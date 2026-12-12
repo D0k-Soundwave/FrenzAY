@@ -1,14 +1,20 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Runs only when started by hand (Actions page, Run workflow): GitHub's
-# free minutes are not spent on every push. Every push is proved first by the
-# whole unit suite run locally. It fails only for a real fault: a test of code that
-# exists and gives the wrong answer, or a lint or licence-header error. Tests
-# of parts not built yet report "not built yet" and do not fail it.
-#
-# The browser tests are not run here: they need working sound output, which
-# these machines do not have. They are run on the build PC.
+# Runs on every push to main, on every pull request, and by hand (Actions
+# page, Run workflow). It runs the whole unit suite and the browser day set on
+# GitHub's standard runners, split into parallel parts. It fails only for a
+# real fault: a test of code that exists and gives the wrong answer, or a lint
+# or licence-header error. Tests of parts not built yet report "not built yet"
+# and do not fail it.
 name: CI
-on: workflow_dispatch
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+# A newer push to the same branch or pull request replaces a run in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   # The unit, licence, architecture and player tests, in four parallel parts
   # that together run every test file once. The files are shared by their kept
@@ -16,7 +22,6 @@ jobs:
   # refresh the table with node tests/run-all.js --write-times.
   test:
     runs-on: ubuntu-latest
-    # 30 (was 20): a margin; each part runs a quarter of the time.
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -51,3 +56,21 @@ jobs:
       # The tests of the lint settings skip themselves until the lint tool is
       # installed, so they are run here, now that it is.
       - run: node tests/run-all.js lint-rules
+  # The browser day set (tests/helpers/e2e-sets.js): Chromium and Firefox
+  # from the folder, Chromium from a web address, and the three touch sizes,
+  # in eight parallel parts of two browsers each.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    name: browser day set (part ${{ matrix.shard }} of 8)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox
+      - run: node tests/helpers/run-e2e-set.js day --workers=2 --shard=${{ matrix.shard }}/8

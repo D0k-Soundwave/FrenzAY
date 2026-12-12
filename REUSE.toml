@@ -25,6 +25,7 @@ SPDX-FileCopyrightText = "2026 D0k and contributors"
 [[annotations]]
 path = [
   ".gitattributes",
+  ".nojekyll",
   ".gitignore",
   "README.md",
   "LICENSE.md",

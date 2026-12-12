@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Folder: proof page</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 52rem; padding: 0 1rem; }
+    button { font: inherit; min-height: 44px; padding: 0 1rem; }
+    pre { background: #f2f2f2; color: #000; padding: 1rem; white-space: pre-wrap; }
+  </style>
+  <script defer src="folder-proof.js"></script>
+</head>
+<body>
+  <h1>Folder: proof page</h1>
+  <p>This page checks whether this browser lets a page choose a folder and write several files into it,
+     from where it was opened (a folder or a web address). Click the button, choose an empty folder,
+     and allow the page to save there. Two small files, <code>proof-1.txt</code> and <code>proof-2.txt</code>,
+     should then be in that folder.</p>
+  <p><button id="choose" type="button">Choose a folder and write two files</button></p>
+  <pre id="result" role="status">Not tried yet.</pre>
+</body>
+</html>

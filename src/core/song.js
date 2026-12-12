@@ -1,0 +1,1474 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The song model (EDT-001, EDT-005, FMT-016): making a new song, checking
+// that a song has the shape the rest of the app relies on, and saying what
+// in a song the PT3 format cannot hold.
+//
+// The shape is set out in docs/02-architecture.md, "Data model". A song is
+// plain data (it can be saved as JSON as it stands); this file holds no
+// state of its own.
+//
+// Pure: no page, no sound output.
+'use strict';
+(function () {
+  var App = window.App = window.App || {};
+  var core = App.core = App.core || {};
+
+  var FORMAT_VERSION = 1;
+  // The machines a song may be made for: the rows of the machine table
+  // (core/machines.js) for release 1 and 1.1, each once (a machine that
+  // plays as another is listed under it). Read when asked, so a row added
+  // to the table is a target at once.
+  function machineIds() {
+    return core.machines.all().filter(function (r) { return r.release !== 'later' && !r.as; }).map(function (r) { return r.id; });
+  }
+  // The reference machine (ENG-010): the table's first listed row.
+  function reference() { return core.machines.listed()[0]; }
+  var STEREO = ['ABC', 'ACB', 'MONO'];
+  // A new song's spread: A left, B right, C centre (ENG-004). The spread is
+  // part of the song: playing, rendering and exporting take it from here.
+  var DEFAULT_STEREO = 'ACB';
+  var DEFAULT_STEREO_WIDTH = 1;
+  var PROFILES = ['game-safe', 'showcase'];
+
+  // The whole-song planner's ways (VCH-010, docs/design/planner-rules.md),
+  // each with whether it is on in a song that has not changed it. Section 2's
+  // seven ways, in their order of use, are on; section 4's are off and are
+  // used only when a song switches them on (section 6). `piece` names the
+  // listening piece D0k marked it on (docs/design/four-parts-listening.md).
+  // A song keeps only the switches it changes: song.planner.ways.
+  // `parts`: the parts a way acts on, whose own switch decides it
+  // (song.planner.partWays, over the song-wide one; four-parts.md 4).
+  // chordCarriesOn acts on whichever melodic part takes turns with the
+  // drums under the song's part order.
+  var PLANNER_WAYS = Object.freeze([
+    Object.freeze({ id: 'sharedChordNotes', on: true, piece: '13', parts: Object.freeze(['chords']) }),
+    Object.freeze({ id: 'doubledNotes', on: true, piece: '', parts: Object.freeze(['chords', 'echo']) }),
+    Object.freeze({ id: 'drumsAttackOnly', on: true, piece: '12', parts: Object.freeze(['drums']) }),
+    Object.freeze({ id: 'echoInTails', on: true, piece: '11', parts: Object.freeze(['echo']) }),
+    Object.freeze({ id: 'echoInGaps', on: true, piece: '05b', parts: Object.freeze(['echo']) }),
+    Object.freeze({ id: 'echoInTuneRests', on: true, piece: '15', parts: Object.freeze(['echo']) }),
+    Object.freeze({ id: 'hopMidNote', on: true, piece: '16b', parts: Object.freeze(['echo']) }),
+    Object.freeze({ id: 'hissOnBass', on: false, piece: '10', parts: Object.freeze(['drums']) }),
+    Object.freeze({ id: 'drumsOnBass', on: false, piece: '10b', parts: Object.freeze(['drums']) }),
+    Object.freeze({ id: 'swapEveryFrame', on: false, piece: '07', parts: Object.freeze(['echo']) }),
+    Object.freeze({ id: 'chordCarriesOn', on: false, piece: '10e', parts: Object.freeze(['tune', 'chords', 'bass']) }),
+    Object.freeze({ id: 'buzzRestart', on: false, piece: '08b', parts: Object.freeze(['bass']) }),
+    Object.freeze({ id: 'buzzSweep', on: false, piece: '08c', parts: Object.freeze(['bass']) }),
+    Object.freeze({ id: 'buzzBeating', on: false, piece: '08d', parts: Object.freeze(['bass']) }),
+    Object.freeze({ id: 'acid', on: false, piece: '09', parts: Object.freeze(['bass']) }),
+    Object.freeze({ id: 'buzzVoice', on: false, piece: '04a', parts: Object.freeze(['bass']) }),
+    // The buzz voice shared cleanly (10 December 2026): a tone under the buzz
+    // only as a whole multiple of it and near the level its part asks for,
+    // else the buzz alone and the tone part taking turns (planner.js).
+    Object.freeze({ id: 'cleanBuzzShare', on: false, piece: '', parts: Object.freeze(['bass']) }),
+    // The counter line (10 December 2026): a fifth line of its own notes,
+    // played in the Tune's sound only on a channel free for a note's whole
+    // length, after the four parts and the Echo (planner.js).
+    Object.freeze({ id: 'counterInGaps', on: false, piece: '', parts: Object.freeze(['tune']) })
+  ]);
+  // The planner's part order (four-parts.md 4): the first three own a
+  // channel each, the fourth takes turns with the third and gives way to
+  // it. Simple view keeps this one; a song keeps another in
+  // song.planner.order (Pro view).
+  var PART_ORDER = Object.freeze(['tune', 'bass', 'drums', 'chords']);
+  // The parts a way's switch may be kept for: the four and the Echo.
+  var WAY_PARTS = ['tune', 'bass', 'drums', 'chords', 'echo'];
+  // What is wrong with a part order: null when it is the four parts, each once.
+  function orderError(order) {
+    if (!Array.isArray(order) || order.length !== PART_ORDER.length) return 'must list the four parts';
+    for (var i = 0; i < order.length; i++) {
+      if (PART_ORDER.indexOf(order[i]) === -1) return 'has no part ' + order[i];
+      if (order.indexOf(order[i]) !== i) return 'lists ' + order[i] + ' twice';
+    }
+    return null;
+  }
+  // What is wrong with switches kept by part: null when each part is one
+  // of WAY_PARTS and each switch a way acting on it, true or false.
+  function partWaysError(pw) {
+    if (!isObject(pw)) return { at: '', why: 'must be an object' };
+    var parts = Object.keys(pw);
+    for (var i = 0; i < parts.length; i++) {
+      var part = parts[i];
+      if (WAY_PARTS.indexOf(part) === -1) return { at: '.' + part, why: 'there is no such part' };
+      if (!isObject(pw[part])) return { at: '.' + part, why: 'must be an object' };
+      var ids = Object.keys(pw[part]);
+      for (var j = 0; j < ids.length; j++) {
+        var w = PLANNER_WAYS.filter(function (x) { return x.id === ids[j]; })[0];
+        if (!w) return { at: '.' + part + '.' + ids[j], why: 'there is no such way' };
+        if (w.parts.indexOf(part) === -1) return { at: '.' + part + '.' + ids[j], why: 'does not act on that part' };
+        if (typeof pw[part][ids[j]] !== 'boolean') return { at: '.' + part + '.' + ids[j], why: 'must be true or false' };
+      }
+    }
+    return null;
+  }
+  // The planner's switches as a song keeps them (song.planner: ways, order,
+  // partWays) or a block does (pattern.planner: ways and partWays only; the
+  // part order is the song's).
+  function validatePlanner(pl, at, withOrder, bad) {
+    if (!isObject(pl)) { bad(at, 'must be an object'); return; }
+    var fields = withOrder ? ['ways', 'order', 'partWays'] : ['ways', 'partWays'];
+    Object.keys(pl).forEach(function (key) { if (fields.indexOf(key) === -1) bad(at, 'unknown field ' + key); });
+    if (withOrder && pl.order !== undefined && orderError(pl.order)) bad(at + '.order', orderError(pl.order));
+    var pwe = pl.partWays === undefined ? null : partWaysError(pl.partWays);
+    if (pwe) bad(at + '.partWays' + pwe.at, pwe.why);
+    if (pl.ways !== undefined) {
+      if (!isObject(pl.ways)) bad(at + '.ways', 'must be an object');
+      else {
+        Object.keys(pl.ways).forEach(function (id) {
+          if (!isWay(id)) bad(at + '.ways.' + id, 'there is no such way');
+          else if (typeof pl.ways[id] !== 'boolean') bad(at + '.ways.' + id, 'must be true or false');
+        });
+      }
+    }
+  }
+  // The staves a song's tab settings may name, and what each may say.
+  var TAB_STAVES = ['A', 'B', 'C', 'D', 'tune', 'chords', 'bass'];
+  var TAB_FIELDS = ['instrument', 'tuning', 'strings', 'capo', 'pins', 'show', 'chords', 'strum', 'shapes', 'slides'];
+  var isWay = function (id) { return PLANNER_WAYS.some(function (w) { return w.id === id; }); };
+
+  // Notes are MIDI numbers. The app's own 96-note table starts at A0 (21);
+  // PT3's 96 notes run from C-1 (24) to B-8 (119), so the range covers both.
+  var NOTE_MIN = 21;
+  var NOTE_MAX = 119;
+
+  // What a machine gives a new song: its chip count and its chip clock
+  // from the table; a machine whose clock is not known yet (the Next) runs
+  // at the reference machine's unless the user selects otherwise (docs/03).
+  function machineDefaults(id) {
+    var row = core.machines.machine(id);
+    return { clock: row.chipClock || reference().chipClock, chips: row.chips };
+  }
+
+  // Each effect's numbers and the range each may take: the lowest and the
+  // highest, both whole numbers. They are what a PT3 file can hold (a byte
+  // for a count of frames, a line or a step of a list; a signed 16-bit
+  // number for an amount added to a period), which is also all the
+  // sequencer can make sense of. A speed of 0 would give rows no frames.
+  // A glide's size may be 32768: it is kept without its sign.
+  var BYTE = [0, 255];
+  // A tempo, beats a minute: above 0, up to 3,000 [A: past any tempo a song
+  // asks for; the speeds it gives are held to 1 to 255 frames a step].
+  var TEMPO_MOST = 3000;
+  var TEMPO_RULE = 'must be a number of beats a minute, above 0 and up to ' + TEMPO_MOST;
+  function isTempo(v) { return typeof v === 'number' && isFinite(v) && v > 0 && v <= TEMPO_MOST; }
+  var EFFECT_RANGES = Object.freeze({
+    slide: Object.freeze({ delay: BYTE, step: [-32768, 32767] }),
+    portamento: Object.freeze({ delay: BYTE, step: [-32768, 32768] }),
+    samplePosition: Object.freeze({ line: BYTE }),
+    ornamentPosition: Object.freeze({ step: BYTE }),
+    onOff: Object.freeze({ on: BYTE, off: BYTE }),
+    envelopeSlide: Object.freeze({ delay: BYTE, step: [-32768, 32767] }),
+    speed: Object.freeze({ frames: [1, 255] }),
+    // Moves (EDT-021, moves.js): frames per step, and the depth or the
+    // number of the move in the Moves list (from 1); 0 stops the move.
+    vibrato: Object.freeze({ frames: [1, 16], depth: BYTE }),
+    buzzVibrato: Object.freeze({ frames: [1, 16], depth: BYTE }),
+    move: Object.freeze({ frames: [1, 16], move: BYTE }),
+    buzzMove: Object.freeze({ frames: [1, 16], move: BYTE })
+  });
+  // keepSlide: the note starts without clearing the slide amount built up so
+  // far (scene-features spec 0.2, "Keep the slide"; set by SQT import only).
+  var CELL_FIELDS = ['note', 'sample', 'ornament', 'volume', 'envelope', 'noise', 'effects', 'placedAt', 'keepSlide'];
+  var FRAME_FIELDS = ['tone', 'noise', 'env', 'volume', 'pitch', 'noiseOffset', 'envOffset', 'volumeSlide',
+    'pitchAccumulates', 'offsetAccumulates'];
+
+  // What PT3 can hold (docs/specs/pt3-spec.md, section 10).
+  var PT3 = Object.freeze({
+    chips: 1, rate: 50, patterns: 85, positions: 255, samples: 31, ornaments: 16,
+    sampleLength: 64, ornamentLength: 64, rows: 100, speedMin: 1, speedMax: 255,
+    noteMin: 24, noteMax: 119
+  });
+
+  var isInt = App.core.small.isInt;
+  var isObject = App.core.small.isObject;
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+
+  function emptyPattern(rows, chips) {
+    var channels = [];
+    for (var c = 0; c < 3 * chips; c++) {
+      var rowsList = [];
+      for (var r = 0; r < rows; r++) rowsList.push(null);
+      channels.push(rowsList);
+    }
+    return { rows: rows, channels: channels };
+  }
+
+  // A plain square tone at full volume: what a note sounds like before the
+  // user has chosen or made an instrument.
+  function plainSample() {
+    return {
+      name: '',
+      loop: 0,
+      frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }]
+    };
+  }
+
+  function emptyOrnament() { return { name: '', loop: 0, steps: [0] }; }
+
+  // options: { title, author, target: { machine, chips, chipType, clock, rate, stereo, stereoWidth },
+  //            speed, rows, profile }
+  // Everything is optional. The default is a 128K song (ENG-010).
+  function createSong(options) {
+    var o = options || {};
+    var t = o.target || {};
+    var machine = t.machine === undefined ? reference().id : t.machine;
+    if (machineIds().indexOf(machine) === -1) throw new RangeError('unknown machine: ' + machine);
+    var defaults = machineDefaults(machine);
+    var chips = t.chips === undefined ? defaults.chips : t.chips;
+    if (!isInt(chips, 1, 3)) throw new RangeError('chips must be 1 to 3');
+
+    var chipType;
+    if (Array.isArray(t.chipType)) chipType = t.chipType.slice();
+    else {
+      chipType = [];
+      for (var c = 0; c < chips; c++) chipType.push(t.chipType === undefined ? core.chips.reference().id : t.chipType);
+    }
+
+    var rows = o.rows === undefined ? 64 : o.rows;
+    if (!isInt(rows, 1, 256)) throw new RangeError('rows must be 1 to 256');
+
+    var song = {
+      formatVersion: FORMAT_VERSION,
+      title: o.title === undefined ? '' : String(o.title),
+      author: o.author === undefined ? '' : String(o.author),
+      target: {
+        machine: machine,
+        chips: chips,
+        chipType: chipType,
+        clock: t.clock === undefined ? defaults.clock : t.clock,
+        rate: t.rate === undefined ? 50 : t.rate,
+        stereo: t.stereo === undefined ? DEFAULT_STEREO : t.stereo,
+        // How far apart the side channels are: 1 = fully, 0 = all in the
+        // centre. Saved with the spread so that a song sounds the same
+        // played, rendered and exported (ENG-004).
+        stereoWidth: t.stereoWidth === undefined ? DEFAULT_STEREO_WIDTH : t.stereoWidth
+      },
+      // Where tone periods come from: the app's own tuning for the machine.
+      // An imported song may instead carry its own table (see validateSong).
+      tuning: { kind: 'machine' },
+      speed: o.speed === undefined ? 6 : o.speed,
+      rowsPerBeat: 4,
+      timeSignature: { beats: 4, unit: 4 },
+      key: { fifths: 0, mode: 'major' },
+      scaleLock: false,
+      positions: [0],
+      loopPosition: 0,
+      patterns: [emptyPattern(rows, chips)],
+      samples: [plainSample()],
+      ornaments: [emptyOrnament()],
+      parts: [],
+      kits: [],
+      chordTrack: [],
+      sections: [],
+      sources: [],
+      meta: {
+        // Read from the identity file, never written here (NFR-009).
+        createdWith: App.identity ? App.identity.name + ' ' + App.version : '',
+        profile: o.profile === undefined ? 'game-safe' : o.profile
+      }
+    };
+
+    var check = validateSong(song);
+    if (!check.ok) throw new RangeError('cannot make that song: ' + check.errors[0]);
+    return song;
+  }
+
+  // Returns { ok, errors }. errors are plain sentences of the form
+  // "where: what is wrong", most useful first. Never throws.
+  function validateSong(song) {
+    var errors = [];
+    var bad = function (where, what) { errors.push(where + ': ' + what); };
+    if (!isObject(song)) return { ok: false, errors: ['song: must be an object'] };
+    // A song using sound lanes, moves, extra columns or the virtual channel
+    // is checked, played and planned only once their code has loaded (ruled
+    // 9 December 2026): never with it missing.
+    if (!core.featureCodeLoaded()) core.needFeatureCode(core.usesFeatureCode(song), 'the song');
+
+    if (song.formatVersion !== FORMAT_VERSION) bad('formatVersion', 'must be ' + FORMAT_VERSION);
+    if (typeof song.title !== 'string') bad('title', 'must be text');
+    if (typeof song.author !== 'string') bad('author', 'must be text');
+
+    // ---- target
+    var t = isObject(song.target) ? song.target : {};
+    if (!isObject(song.target)) bad('target', 'is missing');
+    var ids = machineIds();
+    if (ids.indexOf(t.machine) === -1) bad('target.machine', 'must be one of ' + ids.join(', '));
+    var chips = isInt(t.chips, 1, 3) ? t.chips : 0;
+    if (!chips) bad('target.chips', 'must be 1 to 3');
+    if (!Array.isArray(t.chipType) || t.chipType.length !== chips ||
+        !t.chipType.every(function (x) { return core.chips.playable(x); })) {
+      bad('target.chipType', 'must hold AY or YM for each chip');
+    }
+    if (!isInt(t.clock, 1, 100000000)) bad('target.clock', 'must be a whole number of Hz');
+    if (!isInt(t.rate, 1, 1000)) bad('target.rate', 'must be a whole number');
+    if (STEREO.indexOf(t.stereo) === -1) bad('target.stereo', 'must be one of ' + STEREO.join(', '));
+    // Optional: a song saved before the width was kept has none, and is at full width.
+    if (t.stereoWidth !== undefined && !(typeof t.stereoWidth === 'number' && t.stereoWidth >= 0 && t.stereoWidth <= 1)) {
+      bad('target.stereoWidth', 'must be a number from 0 to 1');
+    }
+
+    // ---- tuning (optional; absent means the machine's own)
+    if (song.tuning !== undefined) {
+      var tu = song.tuning;
+      if (!isObject(tu)) bad('tuning', 'must be an object');
+      else if (tu.kind === 'table') {
+        if (typeof tu.name !== 'string') bad('tuning.name', 'must be text');
+        if (!isInt(tu.firstNote, 0, 127)) bad('tuning.firstNote', 'must be a MIDI note number');
+        if (!Array.isArray(tu.periods) || tu.periods.length !== 96 ||
+            !tu.periods.every(function (p) { return isInt(p, 1, 4095); })) {
+          bad('tuning.periods', 'must be 96 tone periods, each 1 to 4095');
+        }
+      } else if (tu.kind !== 'machine') bad('tuning.kind', 'must be machine or table');
+      // The app's tuning moved by whole cents (OPT-001's tuning optimiser).
+      else if (tu.detune !== undefined && !isInt(tu.detune, -50, 50)) bad('tuning.detune', 'must be whole cents from -50 to 50');
+    }
+
+    // ---- volume table (optional; absent means channel volume x line volume / 15, to the nearest)
+    if (song.volumeTable !== undefined) {
+      var vt = song.volumeTable;
+      if (!isObject(vt)) bad('volumeTable', 'must be an object');
+      else {
+        if (typeof vt.name !== 'string') bad('volumeTable.name', 'must be text');
+        if (!Array.isArray(vt.levels) || vt.levels.length !== 16 || !vt.levels.every(function (row) {
+          return Array.isArray(row) && row.length === 16 && row.every(function (v) { return isInt(v, 0, 15); });
+        })) {
+          bad('volumeTable.levels', 'must be 16 rows of 16 chip levels, each 0 to 15');
+        }
+      }
+    }
+
+    // ---- timing and key (optional)
+    if (!isInt(song.speed, 1, 255)) bad('speed', 'must be 1 to 255');
+    // The tempo asked for (true tempo, EDT-020): when set, the song plays at
+    // it and speed is its first step's speed.
+    if (song.bpm !== undefined && !isTempo(song.bpm)) bad('bpm', TEMPO_RULE);
+    if (song.rowsPerBeat !== undefined && !isInt(song.rowsPerBeat, 1, 64)) bad('rowsPerBeat', 'must be 1 to 64');
+    if (song.timeSignature !== undefined) {
+      var ts = song.timeSignature;
+      if (!isObject(ts) || !isInt(ts.beats, 1, 32) || [2, 4, 8].indexOf(ts.unit) === -1) {
+        bad('timeSignature', 'must be { beats: 1 to 32, unit: 2, 4 or 8 }');
+      }
+    }
+    if (song.key !== undefined) {
+      var k = song.key;
+      if (!isObject(k) || !isInt(k.fifths, -7, 7) || (k.mode !== 'major' && k.mode !== 'minor')) {
+        bad('key', 'must be { fifths: -7 to 7, mode: major or minor }');
+      }
+    }
+    if (song.scaleLock !== undefined && typeof song.scaleLock !== 'boolean') bad('scaleLock', 'must be true or false');
+    if (song.keyUnknown !== undefined && song.keyUnknown !== true) bad('keyUnknown', 'must be true when present');
+
+    // ---- what the last import did (optional; kept with the song until another file is imported)
+    if (song.importReport !== undefined) {
+      var ir = song.importReport;
+      if (!isObject(ir)) bad('importReport', 'must be an object');
+      else {
+        if (typeof ir.file !== 'string') bad('importReport.file', 'must be text');
+        if (typeof ir.format !== 'string') bad('importReport.format', 'must be text');
+        if (ir.channels !== undefined && !isInt(ir.channels, 1, 64)) bad('importReport.channels', 'must be a whole number, 1 to 64');
+        if (!Array.isArray(ir.lines)) bad('importReport.lines', 'must be a list');
+        else ir.lines.forEach(function (ln, li) {
+          var lw = 'importReport.lines[' + li + ']';
+          if (!isObject(ln) || ['in', 'changed', 'left-out'].indexOf(ln.group) === -1 || typeof ln.id !== 'string' || (ln.values !== undefined && !isObject(ln.values))) {
+            bad(lw, 'must be { group: in, changed or left-out, id: text, values?: object }');
+          }
+        });
+        if (ir.samples !== undefined) {
+          if (!Array.isArray(ir.samples)) bad('importReport.samples', 'must be a list');
+          else ir.samples.forEach(function (sm, si) {
+            var sw = 'importReport.samples[' + si + ']';
+            if (!isObject(sm) || !isInt(sm.n, 1, 255) || typeof sm.name !== 'string' || ['tune', 'chords', 'bass', 'drums'].indexOf(sm.part) === -1) {
+              bad(sw, 'must be { n, name, part: tune, chords, bass or drums, ... }');
+            } else {
+              if (sm.closeness !== undefined && !isInt(sm.closeness, 0, 100)) bad(sw + '.closeness', 'must be a whole number, 0 to 100');
+              if (sm.note !== undefined && !isInt(sm.note, 0, 127)) bad(sw + '.note', 'must be a note number, 0 to 127');
+              ['drum', 'soundName', 'pcm'].forEach(function (k) { if (sm[k] !== undefined && typeof sm[k] !== 'string') bad(sw + '.' + k, 'must be text'); });
+              if (sm.sound !== undefined && !isObject(sm.sound)) bad(sw + '.sound', 'must be an object');
+            }
+          });
+        }
+      }
+    }
+
+    // ---- the lists everything else points into
+    var patterns = Array.isArray(song.patterns) ? song.patterns : [];
+    var samples = Array.isArray(song.samples) ? song.samples : [];
+    var ornaments = Array.isArray(song.ornaments) ? song.ornaments : [];
+    // The Moves list (EDT-021, moves.js), left out when empty.
+    var moveCount = Array.isArray(song.moves) ? song.moves.length : 0;
+    if (song.moves !== undefined) core.moveErrors(song.moves).forEach(function (e) { bad('moves' + e.at, e.why); });
+    if (!Array.isArray(song.patterns) || patterns.length === 0) bad('patterns', 'needs at least one pattern');
+    if (!Array.isArray(song.samples)) bad('samples', 'must be a list');
+    if (!Array.isArray(song.ornaments)) bad('ornaments', 'must be a list');
+
+    // ---- order list
+    if (!Array.isArray(song.positions) || song.positions.length === 0) bad('positions', 'needs at least one position');
+    else {
+      song.positions.forEach(function (p, i) {
+        if (!isInt(p, 0, patterns.length - 1)) bad('positions[' + i + ']', 'there is no pattern ' + p);
+      });
+      if (!isInt(song.loopPosition, 0, song.positions.length - 1)) bad('loopPosition', 'must be one of the positions');
+      // The loop's start row and its end (EXP-014; core.loopOf). A place
+      // that no longer exists reads as the song's end or the block's
+      // start; an end at or before the start is refused.
+      if (song.loopRow !== undefined && !isInt(song.loopRow, 0, 255)) bad('loopRow', 'must be a row, 0 to 255');
+      var le = song.loopEnd;
+      if (le !== undefined && le !== null) {
+        if (!isObject(le) || Object.keys(le).length !== 2 || !isInt(le.position, 0, 65535) || !(le.row === null || isInt(le.row, 1, 256))) {
+          bad('loopEnd', 'must be { position, row: 1 to 256, or null for the block end }');
+        } else if (isInt(song.loopPosition, 0, song.positions.length - 1) && le.position < song.positions.length) {
+          var endPattern = patterns[song.positions[le.position]];
+          var endRows = isObject(endPattern) && isInt(endPattern.rows, 1, 256) ? endPattern.rows : 256;
+          var endRow = le.row === null ? endRows : Math.min(le.row, endRows);
+          var startRow = isInt(song.loopRow, 0, 255) ? song.loopRow : 0;
+          if (le.position < song.loopPosition || (le.position === song.loopPosition && endRow <= startRow)) bad('loopEnd', 'must come after the loop start');
+        }
+      }
+    }
+
+    // ---- ornaments
+    if (ornaments.length === 0 || !isObject(ornaments[0]) || ornaments[0].loop !== 0 ||
+        !Array.isArray(ornaments[0].steps) || ornaments[0].steps.length !== 1 || ornaments[0].steps[0] !== 0) {
+      bad('ornaments[0]', 'must be the empty ornament: one step of 0, loop 0');
+    }
+    ornaments.forEach(function (orn, i) {
+      var w = 'ornaments[' + i + ']';
+      if (!isObject(orn)) { bad(w, 'must be an object'); return; }
+      if (typeof orn.name !== 'string') bad(w + '.name', 'must be text');
+      if (!Array.isArray(orn.steps) || orn.steps.length === 0 ||
+          !orn.steps.every(function (s) { return isInt(s, -96, 96); })) {
+        bad(w + '.steps', 'must be whole numbers of semitones, at least one');
+      } else if (!isInt(orn.loop, 0, orn.steps.length - 1)) bad(w + '.loop', 'must point at one of its steps');
+    });
+
+    // ---- samples
+    samples.forEach(function (smp, i) {
+      var w = 'samples[' + i + ']';
+      if (!isObject(smp)) { bad(w, 'must be an object'); return; }
+      if (typeof smp.name !== 'string') bad(w + '.name', 'must be text');
+      // A sound made of lanes (SND-027, sound-lanes.js) holds lanes in
+      // place of frames and a loop.
+      if (smp.lanes !== undefined) {
+        if (smp.frames !== undefined || smp.loop !== undefined) bad(w, 'holds lanes or frames, not both');
+        core.laneErrors(smp.lanes).forEach(function (e) { bad(w + '.lanes' + e.at, e.why); });
+      } else if (!Array.isArray(smp.frames) || smp.frames.length === 0) { bad(w + '.frames', 'needs at least one frame'); return; }
+      if (smp.lanes === undefined && !isInt(smp.loop, 0, smp.frames.length - 1)) bad(w + '.loop', 'must point at one of its frames');
+      (smp.lanes === undefined ? smp.frames : []).forEach(function (f, fi) {
+        var fw = w + '.frames[' + fi + ']';
+        if (!isObject(f)) { bad(fw, 'must be an object'); return; }
+        Object.keys(f).forEach(function (key) {
+          if (FRAME_FIELDS.indexOf(key) === -1) bad(fw, 'unknown field ' + key);
+        });
+        ['tone', 'noise', 'env'].forEach(function (key) {
+          if (typeof f[key] !== 'boolean') bad(fw + '.' + key, 'must be true or false');
+        });
+        if (!isInt(f.volume, 0, 15)) bad(fw + '.volume', 'must be 0 to 15');
+        if (!isInt(f.pitch, -32768, 32767)) bad(fw + '.pitch', 'must be a whole number');
+        if (!isInt(f.noiseOffset, -16, 15)) bad(fw + '.noiseOffset', 'must be -16 to 15');
+        if (f.envOffset !== undefined && !isInt(f.envOffset, -16, 15)) bad(fw + '.envOffset', 'must be -16 to 15');
+        if ([-1, 0, 1].indexOf(f.volumeSlide) === -1) bad(fw + '.volumeSlide', 'must be -1, 0 or 1');
+        ['pitchAccumulates', 'offsetAccumulates'].forEach(function (key) {
+          if (f[key] !== undefined && typeof f[key] !== 'boolean') bad(fw + '.' + key, 'must be true or false');
+        });
+      });
+      // Library details (optional)
+      if (smp.family !== undefined && typeof smp.family !== 'string') bad(w + '.family', 'must be text');
+      if (smp.liteId !== undefined && typeof smp.liteId !== 'string') bad(w + '.liteId', 'must be text');
+      ['usesBuzz', 'usesNoise', 'fixedPitch'].forEach(function (key) {
+        if (smp[key] !== undefined && typeof smp[key] !== 'boolean') bad(w + '.' + key, 'must be true or false');
+      });
+      if (smp.range !== undefined) {
+        var rg = smp.range;
+        if (!isObject(rg) || !isInt(rg.low, NOTE_MIN, NOTE_MAX) || !isInt(rg.high, NOTE_MIN, NOTE_MAX) || rg.low > rg.high) {
+          bad(w + '.range', 'must be { low, high } note numbers, low not above high');
+        }
+      }
+      if (smp.meta !== undefined && !isObject(smp.meta)) bad(w + '.meta', 'must be an object');
+      // The instrument's own envelope (optional): its shape, whether the
+      // envelope period is tuned to each note, and the period used when it
+      // is not (optional, 256 when not given; sequencer.js).
+      if (smp.envelope !== undefined) {
+        var se = smp.envelope;
+        if (!isObject(se) || !isInt(se.shape, 1, 15) || typeof se.followsNote !== 'boolean' ||
+            (se.period !== undefined && !isInt(se.period, 0, 65535)) ||
+            Object.keys(se).some(function (k) { return k !== 'shape' && k !== 'followsNote' && k !== 'period'; })) {
+          bad(w + '.envelope', 'must be { shape: 1 to 15, followsNote: true or false, period: 0 to 65535 (optional) }');
+        }
+      }
+    });
+
+    // ---- patterns
+    patterns.forEach(function (p, pi) {
+      var w = 'patterns[' + pi + ']';
+      if (!isObject(p)) { bad(w, 'must be an object'); return; }
+      if (p.name !== undefined && typeof p.name !== 'string') bad(w + '.name', 'must be text');
+      if (!isInt(p.rows, 1, 256)) { bad(w + '.rows', 'must be 1 to 256'); return; }
+      // Event markers (EXP-009): a value 1 to 255 on a row of the whole
+      // pattern, handed to a game or demo when that row plays.
+      if (p.events !== undefined) {
+        if (!Array.isArray(p.events)) bad(w + '.events', 'must be a list');
+        else {
+          var eventRows = {};
+          p.events.forEach(function (e, ei) {
+            var ew = w + '.events[' + ei + ']';
+            if (!isObject(e)) { bad(ew, 'must be { row, value }'); return; }
+            Object.keys(e).forEach(function (key) { if (key !== 'row' && key !== 'value') bad(ew, 'unknown field ' + key); });
+            if (!isInt(e.row, 0, p.rows - 1)) bad(ew + '.row', 'must be a row of the pattern');
+            else if (has(eventRows, e.row)) bad(ew + '.row', 'has an event marker already');
+            else eventRows[e.row] = true;
+            if (!isInt(e.value, 1, 255)) bad(ew + '.value', 'must be 1 to 255');
+          });
+        }
+      }
+      // The block's own planner switches, over the song's (10 December 2026).
+      if (p.planner !== undefined) validatePlanner(p.planner, w + '.planner', false, bad);
+      // The notes of the four parts, in steps (Simple view; docs/02-architecture.md, "Parts in a block").
+      if (p.parts !== undefined) validateParts(p.parts, w + '.parts', p.rows, bad);
+      // The block's chord track: one chord a bar (Simple slice 4b; "Parts in a block").
+      if (p.chords !== undefined) validateChords(p.chords, w + '.chords', p.rows, song, bad);
+      if (!Array.isArray(p.channels) || (chips && p.channels.length !== 3 * chips)) {
+        bad(w + '.channels', 'must hold three channels for each chip');
+        return;
+      }
+      p.channels.forEach(function (ch, ci) {
+        var chw = w + '.channels[' + ci + ']';
+        if (!Array.isArray(ch) || ch.length !== p.rows) { bad(chw, 'must have one entry for each row'); return; }
+        ch.forEach(function (cell, ri) {
+          if (cell === null) return;
+          validateCell(cell, chw + '[' + ri + ']', p.rows, samples.length, ornaments.length, bad, moveCount);
+        });
+      });
+      // The virtual channel (UIX-025, core/virtual.js): one cell or null a row.
+      if (p.virtual !== undefined) {
+        if (!Array.isArray(p.virtual) || p.virtual.length !== p.rows) bad(w + '.virtual', 'must have one entry for each row');
+        else p.virtual.forEach(function (cell, ri) { if (cell !== null) validateCell(cell, w + '.virtual[' + ri + ']', p.rows, samples.length, ornaments.length, bad, moveCount); });
+      }
+      // Extra columns (EDT-022, core/columns.js): for each channel, up to
+      // as many rows lists as the song gives the channel extra columns.
+      if (p.extra !== undefined) {
+        if (!Array.isArray(p.extra) || p.extra.length !== p.channels.length) { bad(w + '.extra', 'must hold a list for each channel'); return; }
+        p.extra.forEach(function (lists, ci) {
+          var ew = w + '.extra[' + ci + ']';
+          var most = Array.isArray(song.extraColumns) ? song.extraColumns[ci] : 0;
+          if (!Array.isArray(lists) || lists.length > most) { bad(ew, 'must hold no more lists than the channel has extra columns'); return; }
+          lists.forEach(function (list, k) {
+            var lw = ew + '[' + k + ']';
+            if (!Array.isArray(list) || list.length !== p.rows) { bad(lw, 'must have one entry for each row'); return; }
+            list.forEach(function (cell, ri) {
+              if (cell === null) return;
+              validateCell(cell, lw + '[' + ri + ']', p.rows, samples.length, ornaments.length, bad, moveCount);
+            });
+          });
+        });
+      }
+    });
+    if (song.extraColumns !== undefined) {
+      if (!Array.isArray(song.extraColumns) || (chips && song.extraColumns.length !== 3 * chips) ||
+          !song.extraColumns.every(function (n) { return isInt(n, 0, 3); })) {
+        bad('extraColumns', 'must give each channel 0 to 3 extra columns');
+      }
+    }
+
+    // ---- the optional lists (virtual parts, kits, chord track, sections, sources)
+    list(song, 'parts', bad, function (part, w) {
+      if (typeof part.id !== 'string' || part.id === '') bad(w + '.id', 'must be text');
+      if (typeof part.name !== 'string') bad(w + '.name', 'must be text');
+      if (!isInt(part.priority, 0, 1000)) bad(w + '.priority', 'must be a whole number, 0 or more');
+      if (part.colour !== undefined && typeof part.colour !== 'string') bad(w + '.colour', 'must be text');
+      if (part.kitId !== undefined && typeof part.kitId !== 'string') bad(w + '.kitId', 'must be text');
+    });
+    unique(song.parts, 'parts', bad);
+    list(song, 'kits', bad, function (kit, w) {
+      if (typeof kit.id !== 'string' || kit.id === '') bad(w + '.id', 'must be text');
+      if (typeof kit.name !== 'string') bad(w + '.name', 'must be text');
+      if (!Array.isArray(kit.drums)) { bad(w + '.drums', 'must be a list'); return; }
+      kit.drums.forEach(function (d, di) {
+        if (!isObject(d) || typeof d.name !== 'string' || !isInt(d.sample, 0, samples.length - 1)) {
+          bad(w + '.drums[' + di + ']', 'must be { name, sample } with a sample that exists');
+        }
+      });
+    });
+    unique(song.kits, 'kits', bad);
+    if (Array.isArray(song.parts) && Array.isArray(song.kits)) {
+      song.parts.forEach(function (part, i) {
+        if (isObject(part) && part.kitId !== undefined &&
+            !song.kits.some(function (kit) { return isObject(kit) && kit.id === part.kitId; })) {
+          bad('parts[' + i + '].kitId', 'there is no kit ' + part.kitId);
+        }
+      });
+    }
+    list(song, 'chordTrack', bad, function (entry, w) {
+      if (!isInt(entry.bar, 0, 100000)) bad(w + '.bar', 'must be a whole number, 0 or more');
+      if (typeof entry.chord !== 'string' || entry.chord === '') bad(w + '.chord', 'must be text');
+    });
+    list(song, 'sections', bad, function (sec, w) {
+      var count = Array.isArray(song.positions) ? song.positions.length : 0;
+      if (typeof sec.name !== 'string') bad(w + '.name', 'must be text');
+      if (!isInt(sec.from, 0, count - 1) || !isInt(sec.to, 0, count - 1) || sec.from > sec.to) {
+        bad(w, 'from and to must be positions, from not after to');
+      }
+    });
+    // Where a block starts though the position before plays the same pattern (Simple's Song stage and
+    // the Timeline: two blocks of one pattern side by side stay two blocks). A mark that no longer splits
+    // anything (past the end, or where the pattern changes anyway) is ignored, so it is never refused.
+    if (song.blockStarts !== undefined && (!Array.isArray(song.blockStarts) ||
+        !song.blockStarts.every(function (p) { return isInt(p, 1, 100000); }))) {
+      bad('blockStarts', 'must be a list of positions after the first');
+    }
+    list(song, 'sources', bad, function (src, w) {
+      if (typeof src.file !== 'string') bad(w + '.file', 'must be text');
+      if (typeof src.method !== 'string') bad(w + '.method', 'must be text');
+    });
+
+    // ---- the planner's switches (optional; absent means every way as its default)
+    if (song.planner !== undefined) validatePlanner(song.planner, 'planner', true, bad);
+
+    // ---- the Echo's settings (optional; 10 December 2026): how many steps
+    // late an Echo note sounds (1 to 255; a block has at most 256 steps) and
+    // how many levels quieter than its note (0 to 15). Absent: ECHO_STEPS
+    // late at half its note's loudness.
+    if (song.echo !== undefined) {
+      if (!isObject(song.echo)) bad('echo', 'must be an object');
+      else {
+        Object.keys(song.echo).forEach(function (key) { if (key !== 'steps' && key !== 'down') bad('echo', 'unknown field ' + key); });
+        if (song.echo.steps !== undefined && !isInt(song.echo.steps, 1, 255)) bad('echo.steps', 'must be 1 to 255');
+        if (song.echo.down !== undefined && !isInt(song.echo.down, 0, 15)) bad('echo.down', 'must be 0 to 15');
+      }
+    }
+
+    // ---- the staves' tab settings (optional; docs/15-notation-and-tab.md
+    // section 4, src/notation/tab.js): by staff (A to D, tune, chords,
+    // bass), the instrument, its tuning (a preset's id, or 'custom' with
+    // the open strings, highest first), the capo, the strings chosen by
+    // hand by the note's step in the song (a chord's: its strings, lowest
+    // note first), whether the notes are shown over
+    // the tab (show: both or tab), how chords play (chords: strum or
+    // power), the strum speed (strum: frames a note, 1 to 8), the chord
+    // shapes typed while it plays power chords (shapes: by step), and a
+    // slide typed before the note it goes to (slides: by step). Absent:
+    // the default the tab view
+    // works out, as for a staff with no instrument said. Nothing here
+    // changes how the song sounds.
+    if (song.tab !== undefined) {
+      if (!isObject(song.tab)) bad('tab', 'must be an object');
+      else {
+        Object.keys(song.tab).forEach(function (id) {
+          var tw = 'tab.' + id;
+          var ts = song.tab[id];
+          if (TAB_STAVES.indexOf(id) === -1) { bad(tw, 'there is no such staff'); return; }
+          if (!isObject(ts)) { bad(tw, 'must be an object'); return; }
+          Object.keys(ts).forEach(function (key) { if (TAB_FIELDS.indexOf(key) === -1) bad(tw, 'unknown field ' + key); });
+          if (ts.instrument !== undefined && ['guitar', 'bass', 'none'].indexOf(ts.instrument) === -1) bad(tw + '.instrument', 'must be guitar, bass or none');
+          if (ts.tuning !== undefined && typeof ts.tuning !== 'string') bad(tw + '.tuning', 'must be text');
+          if (ts.strings !== undefined && (!Array.isArray(ts.strings) || ts.strings.length < 1 || ts.strings.length > 8 ||
+              !ts.strings.every(function (m) { return isInt(m, 0, 127); }))) {
+            bad(tw + '.strings', 'must be 1 to 8 notes, 0 to 127');
+          }
+          if (ts.capo !== undefined && !isInt(ts.capo, 0, 12)) bad(tw + '.capo', 'must be 0 to 12');
+          if (ts.show !== undefined && ['both', 'tab'].indexOf(ts.show) === -1) bad(tw + '.show', 'must be both or tab');
+          if (ts.chords !== undefined && ['strum', 'power'].indexOf(ts.chords) === -1) bad(tw + '.chords', 'must be strum or power');
+          if (ts.strum !== undefined && !isInt(ts.strum, 1, 8)) bad(tw + '.strum', 'must be 1 to 8');
+          if (ts.shapes !== undefined) {
+            var oneShape = function (v) {
+              return Array.isArray(v) && v.length >= 2 && v.length <= 8 && v[0] === 0 &&
+                v.every(function (x, i) { return isInt(x, 0, 48) && (i === 0 || x > v[i - 1]); });
+            };
+            if (!isObject(ts.shapes) || !Object.keys(ts.shapes).every(function (k) { return /^\d+$/.test(k) && oneShape(ts.shapes[k]); })) {
+              bad(tw + '.shapes', 'must be { step: 2 to 8 semitones over the lowest note, from 0, rising }');
+            }
+          }
+          if (ts.slides !== undefined && (!isObject(ts.slides) || !Object.keys(ts.slides).every(function (k) { return /^\d+$/.test(k) && ts.slides[k] === 1; }))) {
+            bad(tw + '.slides', 'must be { step: 1 }');
+          }
+          if (ts.pins !== undefined) {
+            var onePin = function (v) {
+              if (isInt(v, 1, 8)) return true;
+              return Array.isArray(v) && v.length >= 1 && v.length <= 8 && v.every(function (x, i) { return isInt(x, 1, 8) && v.indexOf(x) === i; });
+            };
+            if (!isObject(ts.pins) || !Object.keys(ts.pins).every(function (k) { return /^\d+$/.test(k) && onePin(ts.pins[k]); })) {
+              bad(tw + '.pins', 'must be { step: string 1 to 8, or the strings of a chord, each once }');
+            }
+          }
+        });
+      }
+    }
+
+    // ---- the parts' chosen sounds (optional): partSounds.drums names the
+    // kit chosen with Change kit (Simple slice 4). Absent: the part's own
+    // first sound, the Rock kit for the Drums. A name this version does not
+    // know plays as that (core.kitOf).
+    if (song.partSounds !== undefined) {
+      if (!isObject(song.partSounds)) bad('partSounds', 'must be an object');
+      else {
+        Object.keys(song.partSounds).forEach(function (key) {
+          var v = song.partSounds[key];
+          var at = 'partSounds.' + key;
+          // The counter line's own sound (10 December 2026), kept as a part's sound is.
+          if (PART_NAMES.indexOf(key) === -1 && key !== COUNTER) bad(at, 'there is no such part');
+          else if (typeof v === 'string') { if (!v) bad(at, 'must name a sound'); }
+          // The song's own copy of its kit (a song holds what it uses): its
+          // id and name, the drums Change kit shows first, and each drum as
+          // the planner takes it (src/presets/part-sounds.js).
+          else if (key === 'drums' && isObject(v)) kitErrors(v, at).forEach(function (e) { errors.push(e); });
+          // A sound from the Sounds stage (Simple slice 5): its id and name
+          // in the library, what it sounds like as the planner plays it, and
+          // Shape it's sliders and Make it a chord as the user left them.
+          else if (key === 'drums' || !isObject(v)) bad(at, 'must name a sound');
+          else {
+            if (typeof v.id !== 'string' || !v.id) bad(at + '.id', 'must name a sound');
+            if (typeof v.name !== 'string' || !v.name) bad(at + '.name', 'must be text');
+            soundErrors(v.sound, false).forEach(function (e) { bad(at + '.sound', e); });
+            if (v.shape !== undefined) {
+              if (!isObject(v.shape)) bad(at + '.shape', 'must be an object');
+              else Object.keys(v.shape).forEach(function (k) { if (!isInt(v.shape[k], 0, 20)) bad(at + '.shape.' + k, 'must be a slider position'); });
+            }
+            if (v.chord !== undefined && ['off', 'major', 'minor', 'octave'].indexOf(v.chord) === -1) bad(at + '.chord', 'must be off, major, minor or octave');
+            if (v.chordSpeed !== undefined && !isInt(v.chordSpeed, 1, 3)) bad(at + '.chordSpeed', 'must be 1 to 3 frames');
+            if (v.thicken !== undefined && typeof v.thicken !== 'boolean') bad(at + '.thicken', 'must be true or false');
+          }
+        });
+      }
+    }
+
+    // ---- the noise order (optional): the order a chip's channels set its one
+    // noise period in a frame of cells where more than one plays noise; the
+    // last wins. Absent: A, B, C (C's wins). An SQT import names C, B, A.
+    if (song.noiseOrder !== undefined && NOISE_ORDERS.indexOf(song.noiseOrder) === -1) {
+      bad('noiseOrder', 'must be one of ' + NOISE_ORDERS.join(', '));
+    }
+
+    // ---- a part's own channel volume (optional; SND-028): the loudness its
+    // notes play at where they have none of their own, 1 to 15 (PT3's
+    // channel volume, C1-CF). Absent: 15.
+    if (song.partLoudness !== undefined) {
+      if (!isObject(song.partLoudness)) bad('partLoudness', 'must be an object');
+      else {
+        Object.keys(song.partLoudness).forEach(function (key) {
+          if (MELODIC_PARTS.indexOf(key) === -1) bad('partLoudness.' + key, 'there is no such part with notes');
+          else if (!isInt(song.partLoudness[key], 1, 15)) bad('partLoudness.' + key, 'must be 1 to 15');
+        });
+      }
+    }
+
+    // ---- what Fill for me writes (optional; Simple slice 4b): a bass line
+    // and a chord part by id (src/presets/chord-sets.js). Absent: the first
+    // of each. A name this version does not know writes the first.
+    if (song.fill !== undefined) {
+      if (!isObject(song.fill)) bad('fill', 'must be an object');
+      else {
+        Object.keys(song.fill).forEach(function (key) {
+          if (key !== 'bass' && key !== 'chords') bad('fill.' + key, 'there is no such part to fill');
+          else if (typeof song.fill[key] !== 'string' || !song.fill[key]) bad('fill.' + key, 'must name a choice');
+        });
+      }
+    }
+
+    // ---- meta
+    if (!isObject(song.meta)) bad('meta', 'is missing');
+    else {
+      if (typeof song.meta.createdWith !== 'string') bad('meta.createdWith', 'must be text');
+      if (PROFILES.indexOf(song.meta.profile) === -1) bad('meta.profile', 'must be one of ' + PROFILES.join(', '));
+    }
+
+    // ---- the project's other songs (EDT-013, src/core/subsongs.js)
+    if (song.subsongs !== undefined) {
+      if (core.subsongErrors) core.subsongErrors(song).forEach(function (e) { errors.push(e); });
+      else bad('subsongs', 'cannot be read before the subsongs are loaded');
+    }
+
+    // ---- the project's sound effects (SND-006, src/core/effects.js)
+    if (song.effects !== undefined) {
+      if (core.effects && core.effects.errors) core.effects.errors(song.effects).forEach(function (e) { errors.push(e); });
+      else bad('effects', 'cannot be read before the effects are loaded');
+    }
+
+    return { ok: errors.length === 0, errors: errors };
+  }
+
+  // Checks an optional list of objects.
+  function list(song, name, bad, each) {
+    if (song[name] === undefined) return;
+    if (!Array.isArray(song[name])) { bad(name, 'must be a list'); return; }
+    song[name].forEach(function (item, i) {
+      var w = name + '[' + i + ']';
+      if (!isObject(item)) { bad(w, 'must be an object'); return; }
+      each(item, w);
+    });
+  }
+
+  // Ids in a list must not repeat.
+  function unique(items, name, bad) {
+    if (!Array.isArray(items)) return;
+    var seen = {};
+    items.forEach(function (item, i) {
+      if (!isObject(item) || typeof item.id !== 'string') return;
+      if (has(seen, item.id)) bad(name + '[' + i + '].id', 'is used more than once: ' + item.id);
+      seen[item.id] = true;
+    });
+  }
+
+  // The four parts of Simple view (docs/design/simple-build-plan.md section
+  // 3), and what a block keeps of each: a note on the Tune, the Chords or the
+  // Bass is { row, length, note, loudness, moves } (loudness and moves
+  // optional); a drum hit is { row, drum, level, roll } (level optional: soft,
+  // normal, strong; roll optional: ROLL_HITS quick hits in the step). A note lies inside its block. Notes of the Chords that
+  // start on the same step sound together as one chord.
+  var PART_NAMES = Object.freeze(['tune', 'chords', 'bass', 'drums']);
+  // The counter line (10 December 2026): a fifth line a block may keep
+  // beside the four parts, `parts.counter`, notes { row, length, note,
+  // loudness } (loudness optional), one line (a note sounds until the next
+  // starts), played by the planner's way counterInGaps only where a channel
+  // is free for a note's whole length. Not one of the four parts: it has no
+  // place in the part order. Its sound (10 December 2026) is the song's
+  // partSounds.counter where it holds one, kept as a part's sound is, else
+  // the Tune's (core.partSoundOf).
+  var COUNTER = 'counter';
+  var COUNTER_FIELDS = ['row', 'length', 'note', 'loudness'];
+  // The song's noise order, when it has one (validateSong).
+  var NOISE_ORDERS = Object.freeze(['ABC', 'ACB', 'BAC', 'BCA', 'CAB', 'CBA']);
+  var MELODIC_PARTS = Object.freeze(['tune', 'chords', 'bass']);
+  // `fill` (optional, only ever true) marks a note Fill for me wrote that
+  // the user has not changed since (Simple slice 4b).
+  // `move` (optional): moves of its own on the note or the buzz (EDT-021,
+  // core.ownMoveErrors in moves.js), played by the planner with the note.
+  // `toneSlide` (optional, SND-028): the tone slide in period steps,
+  // { delay, step } (toneSlideErrors).
+  // `portamento` (optional, SND-028): the glide in period steps from the
+  // note before, { delay, step } (portamentoErrors); a Tune or Bass note's.
+  // Job 3 (SND-028; scene-features spec 2): `baseNoise` (0 to 31, the
+  // song's base noise period from this note on), `buzzSlide` ({ delay,
+  // step }, the buzz period slid song-wide), `onOff` ({ on, off } frames,
+  // the note sounding and silenced in turn), `soundFrom` (1 to 255, the
+  // sound starting at that frame of its volume line) and `patternFrom` (1
+  // to 255, the chord pattern starting at that frame) (sceneNoteErrors).
+  var PART_NOTE_FIELDS = ['row', 'length', 'note', 'loudness', 'moves', 'move', 'fill', 'toneSlide', 'portamento', 'baseNoise', 'buzzSlide', 'onOff', 'soundFrom', 'patternFrom'];
+  // The scene's features a note may hold one of, as a tracker's one effect
+  // column (scene-features spec 2): base noise is a command, not an effect,
+  // and may go with any of them.
+  var NOTE_EFFECTS = ['toneSlide', 'portamento', 'buzzSlide', 'onOff', 'soundFrom', 'patternFrom'];
+  core.NOTE_EFFECTS = NOTE_EFFECTS;
+  // The problems with job 3's fields, a tone slide and a portamento
+  // (core.sceneNoteErrors, toneSlideErrors, portamentoErrors) are checked
+  // in scene.js, loaded with the features group (ruled 9 December 2026).
+  var sceneNoteErrors = function (n) { return core.sceneNoteErrors(n); };
+  var toneSlideErrors = function (t) { return core.toneSlideErrors(t); };
+  var portamentoErrors = function (t) { return core.portamentoErrors(t); };
+  var MOVES = Object.freeze(['vibrato', 'slideIn', 'fadeOut', 'echo']);
+  // Echo: a quieter copy of the note this many steps later [A: a little later, help id simple.move.echo].
+  var ECHO_STEPS = 2;
+  // The drums a hit may name (Simple slice 4): every drum of the four kits,
+  // by what it is rather than by kit, so that Change kit keeps the rhythm.
+  // A kit plays a drum it lacks as its nearest (core.resolveDrum).
+  var DRUMS = Object.freeze(['kick', 'snare', 'hat', 'clap', 'crash', 'openHat', 'ride', 'highTom', 'lowTom', 'rim',
+    'noiseSnare', 'zapTom', 'riser', 'metal', 'crackle']);
+  // A hit's level (1 soft, 2 normal, 3 strong; absent: normal) as the
+  // planner's loudness for it, 0 to 15 [A: strong is the drum as written;
+  // normal and soft about 2 and 5 volume steps under it, for D0k's ear].
+  var HIT_LOUDNESS = Object.freeze({ 1: 10, 2: 13, 3: 15 });
+  // A roll (the drum menu's Roll row, 7 December 2026): a hit may play this many
+  // quick hits inside its one step, `roll` on the hit (absent: one hit)
+  // (two, three or four, as help text drum.roll names them; D0k's ruling of
+  // 7 December 2026 took the roll of six away).
+  var ROLL_HITS = Object.freeze([2, 3, 4]);
+  // The frames, counted from the step's start, a roll of `hits` hits plays
+  // on in a step `frames` frames long: evenly spaced, the k-th at
+  // floor(k x frames / hits). A step shorter than the roll plays one hit a
+  // frame, so no two hits share a frame (a hit on the frame of another
+  // would never be heard).
+  function rollFrames(frames, hits) {
+    var f = Math.max(1, Math.floor(frames));
+    var n = Math.max(1, Math.min(Math.floor(hits) || 1, f));
+    var out = [];
+    for (var k = 0; k < n; k++) out.push(Math.floor(k * f / n));
+    return out;
+  }
+
+  function validateParts(parts, w, rows, bad) {
+    if (!isObject(parts)) { bad(w, 'must be an object'); return; }
+    Object.keys(parts).forEach(function (name) {
+      var pw = w + '.' + name;
+      if (PART_NAMES.indexOf(name) === -1 && name !== COUNTER) { bad(pw, 'there is no such part'); return; }
+      var list = parts[name];
+      if (!Array.isArray(list)) { bad(pw, 'must be a list'); return; }
+      list.forEach(function (n, i) {
+        var nw = pw + '[' + i + ']';
+        if (!isObject(n)) { bad(nw, 'must be an object'); return; }
+        if (!isInt(n.row, 0, rows - 1)) bad(nw + '.row', 'must be a step of the block');
+        if (name === COUNTER) {
+          Object.keys(n).forEach(function (key) { if (COUNTER_FIELDS.indexOf(key) === -1) bad(nw, 'unknown field ' + key); });
+          if (!isInt(n.note, NOTE_MIN, NOTE_MAX)) bad(nw + '.note', 'must be ' + NOTE_MIN + ' to ' + NOTE_MAX);
+          if (!isInt(n.length, 1, rows) || (isInt(n.row, 0, rows - 1) && n.row + n.length > rows)) bad(nw + '.length', 'must end inside the block');
+          if (n.loudness !== undefined && !isInt(n.loudness, 0, 15)) bad(nw + '.loudness', 'must be 0 to 15');
+          if (isInt(n.row, 0, rows - 1) && list.some(function (m, j) { return j < i && isObject(m) && isInt(m.row, 0, rows - 1) && m.row === n.row; })) bad(nw + '.row', 'another counter note starts on this step');
+          return;
+        }
+        if (name === 'drums') {
+          Object.keys(n).forEach(function (key) { if (key !== 'row' && key !== 'drum' && key !== 'level' && key !== 'roll') bad(nw, 'unknown field ' + key); });
+          if (DRUMS.indexOf(n.drum) === -1) bad(nw + '.drum', 'there is no such drum');
+          if (n.level !== undefined && !isInt(n.level, 1, 3)) bad(nw + '.level', 'must be 1 to 3');
+          if (n.roll !== undefined && ROLL_HITS.indexOf(n.roll) === -1) bad(nw + '.roll', 'must be ' + ROLL_HITS.join(', ') + ' hits');
+          return;
+        }
+        Object.keys(n).forEach(function (key) { if (PART_NOTE_FIELDS.indexOf(key) === -1) bad(nw, 'unknown field ' + key); });
+        if (!isInt(n.note, NOTE_MIN, NOTE_MAX)) bad(nw + '.note', 'must be ' + NOTE_MIN + ' to ' + NOTE_MAX);
+        if (!isInt(n.length, 1, rows) || (isInt(n.row, 0, rows - 1) && n.row + n.length > rows)) bad(nw + '.length', 'must end inside the block');
+        if (n.loudness !== undefined && !isInt(n.loudness, 0, 15)) bad(nw + '.loudness', 'must be 0 to 15');
+        if (n.fill !== undefined && n.fill !== true) bad(nw + '.fill', 'must be true when present');
+        if (n.toneSlide !== undefined) toneSlideErrors(n.toneSlide).forEach(function (e) { bad(nw + '.toneSlide', e); });
+        // One effect a note, as in a tracker (scene-features spec 2); a
+        // chord has no one note to glide to.
+        if (n.portamento !== undefined) {
+          portamentoErrors(n.portamento).forEach(function (e) { bad(nw + '.portamento', e); });
+          if (n.toneSlide !== undefined) bad(nw + '.portamento', 'may not be held with a tone slide: one effect a note');
+          if (name === 'chords') bad(nw + '.portamento', 'is for a Tune or Bass note: a chord has no one note to glide to');
+        }
+        if (NOTE_EFFECTS.some(function (k) { return n[k] !== undefined; }) || n.baseNoise !== undefined) sceneNoteErrors(n).forEach(function (e) {
+          if (!(e.field === 'portamento' && n.toneSlide !== undefined && n.portamento !== undefined && NOTE_EFFECTS.filter(function (k) { return n[k] !== undefined; }).length === 2)) bad(nw + '.' + e.field, e.why);
+        });
+        if (n.move !== undefined) core.ownMoveErrors(n.move).forEach(function (e) { bad(nw + '.move' + e.at, e.why); });
+        if (n.moves !== undefined) {
+          if (!isObject(n.moves)) bad(nw + '.moves', 'must be an object');
+          else {
+            Object.keys(n.moves).forEach(function (key) {
+              if (MOVES.indexOf(key) === -1) bad(nw + '.moves', 'there is no movement ' + key);
+              else if (typeof n.moves[key] !== 'boolean') bad(nw + '.moves.' + key, 'must be true or false');
+            });
+          }
+        }
+      });
+    });
+  }
+
+  // A block's chord track (Simple slice 4b): [{ bar, root, quality }], one
+  // chord a bar of the block, `root` the chord's home note as a pitch class
+  // (C = 0 to B = 11), `quality` its kind: major, minor, or a seventh chord
+  // (D0k, 7 December 2026): seventh (7), majorSeventh (maj7), minorSeventh (m7).
+  var CHORD_FIELDS = ['bar', 'half', 'root', 'quality'];
+  var CHORD_QUALITIES = Object.freeze(['major', 'minor', 'seventh', 'majorSeventh', 'minorSeventh']);
+  // Each kind's notes as semitones up from its root: the three-note chord,
+  // and a seventh chord's fourth note 10 or 11 semitones up.
+  var CHORD_SHAPES = {
+    major: [0, 4, 7], minor: [0, 3, 7],
+    seventh: [0, 4, 7, 10], majorSeventh: [0, 4, 7, 11], minorSeventh: [0, 3, 7, 10]
+  };
+  function chordShape(quality) { return has(CHORD_SHAPES, quality) ? CHORD_SHAPES[quality].slice() : null; }
+  function validateChords(list, w, rows, song, bad) {
+    if (!Array.isArray(list)) { bad(w, 'must be a list'); return; }
+    var perBar = (isInt(song.rowsPerBeat, 1, 256) ? song.rowsPerBeat : 4) * (isObject(song.timeSignature) && isInt(song.timeSignature.beats, 1, 64) ? song.timeSignature.beats : 4);
+    var bars = Math.max(1, Math.ceil(rows / perBar));
+    var seen = {};
+    list.forEach(function (c, i) {
+      var cw = w + '[' + i + ']';
+      if (!isObject(c)) { bad(cw, 'must be { bar, root, quality }'); return; }
+      Object.keys(c).forEach(function (key) { if (CHORD_FIELDS.indexOf(key) === -1) bad(cw, 'unknown field ' + key); });
+      if (c.half !== undefined && c.half !== 1) bad(cw + '.half', 'must be 1 (the second half of a split bar) or left out');
+      var slotKey = c.bar + ':' + (c.half === 1 ? 1 : 0);
+      if (!isInt(c.bar, 0, bars - 1)) bad(cw + '.bar', 'must be a bar of the block');
+      else if (has(seen, slotKey)) bad(cw + '.bar', 'has a chord already');
+      else seen[slotKey] = true;
+      if (!isInt(c.root, 0, 11)) bad(cw + '.root', 'must be 0 to 11');
+      if (CHORD_QUALITIES.indexOf(c.quality) === -1) bad(cw + '.quality', 'must be ' + CHORD_QUALITIES.slice(0, -1).join(', ') + ' or ' + CHORD_QUALITIES[CHORD_QUALITIES.length - 1]);
+    });
+    list.forEach(function (c, i) {
+      if (isObject(c) && c.half === 1 && !has(seen, c.bar + ':0')) bad(w + '[' + i + '].half', 'the first half of a split bar needs its own chord');
+    });
+  }
+
+  function validateCell(cell, w, rows, sampleCount, ornamentCount, bad, moveCount) {
+    if (!isObject(cell)) { bad(w, 'must be null or a cell'); return; }
+    var keys = Object.keys(cell);
+    if (keys.length === 0) bad(w, 'an empty row is null, not {}');
+    keys.forEach(function (key) { if (CELL_FIELDS.indexOf(key) === -1) bad(w, 'unknown field ' + key); });
+    if (cell.note !== undefined && cell.note !== 'off' && !isInt(cell.note, NOTE_MIN, NOTE_MAX)) {
+      bad(w + '.note', 'must be a note number ' + NOTE_MIN + ' to ' + NOTE_MAX + ', or "off"');
+    }
+    if (cell.sample !== undefined && !isInt(cell.sample, 0, sampleCount - 1)) bad(w + '.sample', 'there is no sample ' + cell.sample);
+    if (cell.ornament !== undefined && !isInt(cell.ornament, 0, ornamentCount - 1)) bad(w + '.ornament', 'there is no ornament ' + cell.ornament);
+    if (cell.volume !== undefined && !isInt(cell.volume, 1, 15)) bad(w + '.volume', 'must be 1 to 15');
+    if (cell.noise !== undefined && !isInt(cell.noise, 0, 31)) bad(w + '.noise', 'must be 0 to 31');
+    if (cell.placedAt !== undefined && !isInt(cell.placedAt, 0, rows - 1)) bad(w + '.placedAt', 'must be a row of the pattern');
+    if (cell.keepSlide !== undefined && (cell.keepSlide !== true || typeof cell.note !== 'number')) bad(w + '.keepSlide', 'must be true on a note, or left out');
+    if (cell.envelope !== undefined && cell.envelope !== 'off') {
+      var e = cell.envelope;
+      if (!isObject(e) || !isInt(e.shape, 1, 14) || !isInt(e.period, 0, 65535) ||
+          (e.follow !== undefined && !isInt(e.follow, -4, 4))) {
+        bad(w + '.envelope', 'must be { shape: 1 to 14, period: 0 to 65535, follow: -4 to 4 (optional) } or "off"');
+      }
+    }
+    if (cell.effects !== undefined) {
+      if (!Array.isArray(cell.effects) || cell.effects.length === 0) { bad(w + '.effects', 'must be a list with at least one effect'); return; }
+      cell.effects.forEach(function (fx, i) {
+        var fw = w + '.effects[' + i + ']';
+        var ranges = isObject(fx) && has(EFFECT_RANGES, fx.type) ? EFFECT_RANGES[fx.type] : null;
+        if (!ranges) { bad(fw, 'unknown effect'); return; }
+        Object.keys(ranges).forEach(function (f) {
+          var range = ranges[f];
+          if (!isInt(fx[f], range[0], range[1])) bad(fw + '.' + f, 'must be a whole number, ' + range[0] + ' to ' + range[1]);
+        });
+        // A speed effect may carry a tempo instead (true tempo, EDT-020):
+        // bpm, beats a minute; frames is then its first speed.
+        if (fx.type === 'speed' && fx.bpm !== undefined && !isTempo(fx.bpm)) bad(fw + '.bpm', TEMPO_RULE);
+        // With a tempo, at: the speed of its run the step takes (0 to 63,
+        // 0 when left out), where the tempo is put back mid-run at the loop
+        // (compact-player-spec.md 17.1 rule 3).
+        if (fx.type === 'speed' && fx.at !== undefined && (fx.bpm === undefined || !isInt(fx.at, 0, 63))) bad(fw + '.at', 'must be a whole number, 0 to 63, with a tempo');
+        // A move effect names a move of the song's Moves list (EDT-021).
+        if ((fx.type === 'move' || fx.type === 'buzzMove') && isInt(fx.move, 1, 255) && fx.move > moveCount) bad(fw + '.move', 'there is no move ' + fx.move);
+        Object.keys(fx).forEach(function (key) {
+          if (key !== 'type' && !has(ranges, key) && !(fx.type === 'speed' && (key === 'bpm' || key === 'at'))) bad(fw, 'unknown field ' + key);
+        });
+      });
+    }
+  }
+
+  // What in a song stops it being saved as PT3, found where it is (EXP-012,
+  // EDT-005; the live check, and the one check the exporter and
+  // Pro's marks share). Each finding is
+  //   { id, kind, scope, block?, row?, channel?, sound?, values, sentence? }
+  // scope: 'song', 'block' (block = the pattern's index), 'cell' (block,
+  // row, channel) or 'sound' (sound = the sample's or ornament's index, with
+  // what = 'sample' or 'ornament').
+  // kind: 'written' is something the app's own ways hold and PT3 never does
+  // (Simple parts, extra columns, moves, lane sounds: the song is not
+  // written for PT3); 'limit' is a number or range PT3's file cannot hold;
+  // both may stop a song. sentence is the plain sentence of
+  // pt3Compatibility, where it has one. The song must be valid; an invalid
+  // song is one 'song' finding.
+  // What the exporter can still fit exactly (a song's frames that need
+  // more samples than PT3 holds once shared) is found by the fitter at
+  // save time, not here.
+  function pt3Findings(song) {
+    var check = validateSong(song);
+    if (!check.ok) return [{ id: 'invalid', kind: 'limit', scope: 'song', values: {}, sentence: 'The song is not valid: ' + check.errors[0] }];
+    var out = [];
+    var t = song.target;
+    var add = function (id, kind, scope, where, values, sentence) {
+      var f = { id: id, kind: kind, scope: scope, values: values || {} };
+      Object.keys(where || {}).forEach(function (k) { f[k] = where[k]; });
+      if (sentence !== undefined) f.sentence = sentence;
+      out.push(f);
+    };
+
+    if (t.chips !== PT3.chips) add('chips', 'limit', 'song', null, { n: t.chips }, 'PT3 holds one chip; this song uses ' + t.chips + ' chips.');
+    if (t.rate !== PT3.rate) add('rate', 'limit', 'song', null, { n: t.rate }, 'PT3 has no field for the player rate and is always 50 a second; this song has a rate of ' + t.rate + '.');
+    if (song.parts && song.parts.length > 0) add('virtual-parts', 'limit', 'song', null, { n: song.parts.length }, 'PT3 has three channels and no virtual parts; the parts must be flattened to three channels first.');
+    if (song.speed < PT3.speedMin || song.speed > PT3.speedMax) add('speed', 'limit', 'song', null, { n: song.speed }, 'PT3 speed is 1 to 255.');
+    if (song.patterns.length > PT3.patterns) add('patterns', 'limit', 'song', null, { n: song.patterns.length, max: PT3.patterns }, 'PT3 holds ' + PT3.patterns + ' patterns; this song has ' + song.patterns.length + '.');
+    if (song.positions.length > PT3.positions) add('positions', 'limit', 'song', null, { n: song.positions.length, max: PT3.positions }, 'PT3 holds ' + PT3.positions + ' positions; this song has ' + song.positions.length + '.');
+    if (song.samples.length > PT3.samples) add('samples', 'limit', 'song', null, { n: song.samples.length, max: PT3.samples }, 'PT3 holds ' + PT3.samples + ' samples; this song has ' + song.samples.length + '.');
+    if (song.ornaments.length > PT3.ornaments) add('ornaments', 'limit', 'song', null, { n: song.ornaments.length - 1, max: PT3.ornaments - 1 }, 'PT3 holds ' + (PT3.ornaments - 1) + ' ornaments besides the empty one; this song has ' + (song.ornaments.length - 1) + '.');
+
+    song.samples.forEach(function (smp, i) {
+      var where = { sound: i, what: 'sample' };
+      // A lane sound goes to PT3 only as a table sound playing every frame
+      // the same (SND-027, EXP-012).
+      if (core.isLaneSound(smp)) {
+        add('lane', 'written', 'sound', where, {});
+        if (!core.lanesToTable(smp.lanes)) { add('lane-unfit', 'limit', 'sound', where, {}, 'Sample ' + i + ' is a lane sound no PT3 sample plays exactly.'); return; }
+      }
+      var frames = core.isLaneSound(smp) ? core.lanesToTable(smp.lanes).frames : smp.frames;
+      if (frames.length > PT3.sampleLength) add('sample-length', 'limit', 'sound', where, { n: frames.length, max: PT3.sampleLength }, 'Sample ' + i + ' has ' + frames.length + ' frames; PT3 holds ' + PT3.sampleLength + '.');
+    });
+    // Vibrato, buzz vibrato, note and buzz moves (EDT-021, EXP-012): at the
+    // cell that starts one, else (a move kept on a part's sound) the song.
+    var moved = false;
+    song.patterns.forEach(function (p, pi) {
+      (p.channels || []).forEach(function (list, ci) {
+        (list || []).forEach(function (cell, row) {
+          if (cell && Array.isArray(cell.effects) && cell.effects.some(function (e) { return !!e && core.MOVE_EFFECTS[e.type] !== undefined; })) {
+            moved = true;
+            add('move', 'limit', 'cell', { block: pi, row: row, channel: ci }, {});
+          }
+        });
+      });
+    });
+    if (!moved && core.partsUseMoves(song)) { add('move', 'limit', 'song', null, {}); }
+    song.ornaments.forEach(function (orn, i) {
+      if (orn.steps.length > PT3.ornamentLength) add('ornament-length', 'limit', 'sound', { sound: i, what: 'ornament' }, { n: orn.steps.length, max: PT3.ornamentLength }, 'Ornament ' + i + ' has ' + orn.steps.length + ' steps; PT3 holds ' + PT3.ornamentLength + '.');
+    });
+
+    song.patterns.forEach(function (p, pi) {
+      if (p.rows > PT3.rows) add('pattern-rows', 'limit', 'block', { block: pi }, { n: p.rows, max: PT3.rows });
+      // Simple's parts (the Tune, Chords, Bass, drums, the counter line and
+      // the rest) are the app's own way of writing; extra columns and the
+      // virtual channel too.
+      if (core.hasPartNotes && core.hasPartNotes(p)) add('parts', 'written', 'block', { block: pi }, { parts: Object.keys(p.parts).filter(function (k) { return Array.isArray(p.parts[k]) && p.parts[k].length > 0; }) });
+      if ((core.patternHasVirtualNotes && core.patternHasVirtualNotes(p)) || (core.patternHasColumnNotes && core.patternHasColumnNotes(song, p))) add('columns', 'written', 'block', { block: pi }, {});
+      p.channels.forEach(function (ch, ci) {
+        ch.forEach(function (cell, row) {
+          if (!cell) return;
+          var where = { block: pi, row: row, channel: ci };
+          // Only below: PT3's highest note is the model's highest too.
+          if (typeof cell.note === 'number' && cell.note < PT3.noteMin) add('note-low', 'limit', 'cell', where, { note: cell.note });
+          if (typeof cell.note === 'number' && cell.note > PT3.noteMax) add('note-high', 'limit', 'cell', where, { note: cell.note });
+          (cell.effects || []).forEach(function (fx) {
+            var bad = false;
+            if (fx.type === 'slide' || fx.type === 'envelopeSlide') bad = fx.delay < 0 || fx.delay > 255 || fx.step < -32768 || fx.step > 32767;
+            else if (fx.type === 'portamento') bad = fx.delay < 0 || fx.delay > 255 || Math.abs(fx.step) > 32767;
+            else if (fx.type === 'samplePosition') bad = fx.line < 0 || fx.line > 255;
+            else if (fx.type === 'ornamentPosition') bad = fx.step < 0 || fx.step > 255;
+            else if (fx.type === 'onOff') bad = fx.on < 0 || fx.on > 255 || fx.off < 0 || fx.off > 255;
+            else if (fx.type === 'speed') bad = fx.frames < 1 || fx.frames > 255;
+            if (bad) add('effect-value', 'limit', 'cell', where, { effect: fx.type });
+          });
+        });
+      });
+    });
+    // The virtual channel's notes belong to no block.
+    if (core.hasVirtualNotes && core.hasVirtualNotes(song) && !out.some(function (f) { return f.id === 'columns'; })) add('columns', 'written', 'song', null, {});
+    return out;
+  }
+  // Says what in a song the PT3 format cannot hold (EDT-005).
+  // Returns { compatible, issues }: issues are plain sentences. The song must
+  // already be valid; an invalid song is reported as not compatible.
+  // The numbers and ranges PT3's file holds, from pt3Findings.
+  function pt3Compatibility(song) {
+    var found = pt3Findings(song).filter(function (f) { return f.sentence !== undefined || f.id === 'move' || f.id === 'pattern-rows' || f.id === 'note-low'; });
+    var issues = [];
+    var long = 0;
+    var low = 0;
+    var movesSaid = false;
+    found.forEach(function (f) {
+      if (f.id === 'pattern-rows') long += 1;
+      else if (f.id === 'note-low') low += 1;
+      else if (f.id === 'move') {
+        if (!movesSaid) { movesSaid = true; issues.push('PT3 cannot hold vibrato or moves on the note or the buzz.'); }
+      } else issues.push(f.sentence);
+    });
+    if (long) issues.push(long + ' pattern(s) are longer than ' + PT3.rows + ' rows, the most PT3 holds.');
+    if (low) issues.push(low + ' note(s) are below C-1, the lowest note PT3 holds.');
+    return { compatible: issues.length === 0, issues: issues };
+  }
+
+  // Whether a song is written for PT3 (EXP-012, D0k, 10 December 2026): PT3
+  // is offered only for songs written in Pro's tracker cells with what PT3
+  // holds, and for imported PT3 and other tracker songs that fit. Every
+  // other song is not offered PT3 and says why, in reasons the export and
+  // Pro's marks share: { id: 'reason.written-parts' | 'reason.written-columns'
+  // | 'reason.written-moves' | 'reason.written-lanes', values: { n } }, n
+  // being the blocks, sounds or places that use it.
+  // -> { offered, reasons }
+  var WRITTEN_REASONS = { parts: 'reason.written-parts', columns: 'reason.written-columns', move: 'reason.written-moves', lane: 'reason.written-lanes' };
+  function pt3Offer(song) {
+    var found = pt3Findings(song);
+    var count = {};
+    found.forEach(function (f) {
+      if (!WRITTEN_REASONS[f.id]) return;
+      if (!count[f.id]) count[f.id] = 0;
+      count[f.id] += 1;
+    });
+    var reasons = ['parts', 'columns', 'move', 'lane'].filter(function (id) { return count[id]; }).map(function (id) {
+      return { id: WRITTEN_REASONS[id], values: { n: count[id] } };
+    });
+    return { offered: reasons.length === 0, reasons: reasons };
+  }
+
+
+  // The live check for Pro's "Keep this song PT3-compatible"
+  // EXP-012): everything that would stop the song saving as PT3, grouped
+  // by where it is, so a screen can mark a cell, a block or a sound.
+  //   { ok, offered, reasons, findings, song: [...], blocks: { pi: [...] },
+  //     cells: { 'pi:channel:row': [...] }, sounds: { 'sample:i' | 'ornament:i': [...] } }
+  // Each finding carries words: the string id of its plain-words reason,
+  // 'pt3.mark.' + id, with its values ({n}, {max}, {note}).
+  // ok: nothing found (the song can be saved as PT3, as far as the
+  // checks go: the fitter still has to find a file at save time, which
+  // this does not run). Cheap: one pass over the song, no fitting.
+  function pt3Marks(song) {
+    var found = pt3Findings(song);
+    var out = { ok: found.length === 0, offered: true, reasons: [], findings: found, song: [], blocks: {}, cells: {}, sounds: {} };
+    var offer = pt3Offer(song);
+    out.offered = offer.offered;
+    out.reasons = offer.reasons;
+    found.forEach(function (f) {
+      f.words = 'pt3.mark.' + f.id;
+      if (f.scope === 'cell') (out.cells[f.block + ':' + f.channel + ':' + f.row] = out.cells[f.block + ':' + f.channel + ':' + f.row] || []).push(f);
+      else if (f.scope === 'block') (out.blocks[f.block] = out.blocks[f.block] || []).push(f);
+      else if (f.scope === 'sound') (out.sounds[f.what + ':' + f.sound] = out.sounds[f.what + ':' + f.sound] || []).push(f);
+      else out.song.push(f);
+    });
+    return out;
+  }
+
+  core.SONG_FORMAT_VERSION = FORMAT_VERSION;
+  // The song's detune in cents: 0 unless its machine tuning carries one.
+  core.detuneOf = function (song) {
+    var t = song && song.tuning;
+    return t && t.kind === 'machine' && typeof t.detune === 'number' ? t.detune : 0;
+  };
+  core.NOTE_MIN = NOTE_MIN;
+  core.NOTE_MAX = NOTE_MAX;
+  core.PT3_LIMITS = PT3;
+  core.EFFECT_RANGES = EFFECT_RANGES;
+  core.DEFAULT_STEREO = DEFAULT_STEREO;
+  core.DEFAULT_STEREO_WIDTH = DEFAULT_STEREO_WIDTH;
+  core.PLANNER_WAYS = PLANNER_WAYS;
+  core.PART_ORDER = PART_ORDER;
+  core.plannerOrderError = orderError;
+  core.plannerPartWaysError = partWaysError;
+  core.PART_NAMES = PART_NAMES;
+  core.COUNTER_PART = COUNTER;
+  core.NOISE_ORDERS = NOISE_ORDERS;
+  core.CHORD_QUALITIES = CHORD_QUALITIES;
+  core.chordShape = chordShape;
+  core.MELODIC_PARTS = MELODIC_PARTS;
+  core.PART_MOVES = MOVES;
+  core.ECHO_STEPS = ECHO_STEPS;
+  core.PART_DRUMS = DRUMS;
+  core.HIT_LOUDNESS = HIT_LOUDNESS;
+  core.ROLL_HITS = ROLL_HITS;
+  core.rollFrames = rollFrames;
+  // True when any block of the song holds a drum roll.
+  // Whether a song uses the scene's features of SND-028 job 1 that an app
+  // from before them refuses: a part's own channel volume, or a tone slide
+  // in period steps on a part's note or in a part's sound (its Lite version
+  // and ranges included).
+  core.hasSceneFeatures = function (song) {
+    var slides = function (s) {
+      return isObject(s) && (s.toneSlide !== undefined || s.volumeSlide !== undefined || s.toneOffsets !== undefined || s.noiseBuzzOffsets !== undefined || slides(s.lite) ||
+        (Array.isArray(s.ranges) && s.ranges.some(function (r) { return isObject(r) && slides(r.sound); })));
+    };
+    if (song.partLoudness !== undefined) return true;
+    var ps = song.partSounds || {};
+    if (MELODIC_PARTS.some(function (k) { return isObject(ps[k]) && slides(ps[k].sound); })) return true;
+    return (song.patterns || []).some(function (p) {
+      return !!(p && p.parts) && MELODIC_PARTS.some(function (k) {
+        return Array.isArray(p.parts[k]) && p.parts[k].some(function (n) { return n && (NOTE_EFFECTS.some(function (f) { return n[f] !== undefined; }) || n.baseNoise !== undefined); });
+      });
+    });
+  };
+  // True when a cell of the song keeps the slide (scene-features spec 0.2).
+  core.hasKeptSlides = function (song) {
+    return (song.patterns || []).some(function (p) {
+      return !!(p && Array.isArray(p.channels)) && p.channels.some(function (list) {
+        return Array.isArray(list) && list.some(function (c) { return !!c && c.keepSlide === true; });
+      });
+    });
+  };
+  core.hasRolls = function (song) {
+    return (song.patterns || []).some(function (p) {
+      return !!(p && p.parts && Array.isArray(p.parts.drums) && p.parts.drums.some(function (h) { return h && h.roll !== undefined; }));
+    });
+  };
+  // A song's stereo settings as the engine, the player and the sound
+  // exporters take them: { stereo, stereoWidth }.
+  core.stereoOf = function (song) {
+    var t = song.target;
+    return { stereo: t.stereo, stereoWidth: t.stereoWidth === undefined ? DEFAULT_STEREO_WIDTH : t.stereoWidth };
+  };
+  // How many times a second the song's player really runs (ENG-011): the
+  // target machine's frame rate. target.rate is the kind of player, 50 for
+  // one called once a frame, so a 100 player runs at twice the frame rate.
+  core.rateOf = function (song) {
+    return core.frameRate(song.target.machine) * song.target.rate / PT3.rate;
+  };
+  // Everything about a song that decides how its register frames sound, as
+  // the offline renderer and the sound exporters take it. Live playback
+  // uses the same values, so all three change together.
+  core.soundOf = function (song) {
+    var s = core.stereoOf(song);
+    return {
+      clock: song.target.clock, rate: core.rateOf(song), chipType: song.target.chipType.slice(),
+      stereo: s.stereo, stereoWidth: s.stereoWidth, machine: song.target.machine
+    };
+  };
+  // What is wrong with one cell on its own, as a list of sentences; empty
+  // if nothing is. limits: { rows, samples, ornaments, moves }: how many rows
+  // the pattern has and how many samples, ornaments and moves the song has; one left
+  // out is not checked against. Never throws.
+  core.cellErrors = function (cell, limits) {
+    var l = limits || {};
+    var many = function (n) { return isInt(n, 0, 65535) ? n : 65536; };
+    var errors = [];
+    if (cell === null) return errors;
+    validateCell(cell, 'cell', many(l.rows), many(l.samples), many(l.ornaments), function (where, what) { errors.push(where + ': ' + what); }, many(l.moves));
+    return errors;
+  };
+
+  // What is wrong with a part's sound as the planner takes it
+  // (docs/02-architecture.md, "A part's sound"; docs/design/presets/
+  // real-instruments.md 3), as a list of sentences; empty if nothing is.
+  // `lite` is true for a sound's Lite version, which may not have a buzz;
+  // `way` for a sound inside a range (`ranges`), which may not have ranges.
+  // What is wrong with a song's copy of its kit ({ id, name, kit: { main,
+  // drums } }), as "where what" sentences: each drum a known drum id, once,
+  // with its name, its planner role and its frames, each frame a level 0 to
+  // 15, a pitch in Hz or null, a noise period 0 to 31 or null; at most 256
+  // frames a drum [A: five seconds at 50 frames a second, far past the
+  // longest drum of any kit, 32 frames, M 5 December 2026].
+  function kitErrors(v, at) {
+    var out = [];
+    var bad = function (where, what) { out.push(where + ' ' + what); };
+    if (typeof v.id !== 'string' || !v.id) bad(at + '.id', 'must name a kit');
+    if (typeof v.name !== 'string' || !v.name) bad(at + '.name', 'must be text');
+    var kit = v.kit;
+    if (!isObject(kit)) { bad(at + '.kit', 'must be a kit'); return out; }
+    if (!Array.isArray(kit.main) || !kit.main.every(function (d) { return DRUMS.indexOf(d) !== -1; })) bad(at + '.kit.main', 'must list drums');
+    if (!Array.isArray(kit.drums) || !kit.drums.length) { bad(at + '.kit.drums', 'must hold at least one drum'); return out; }
+    var seen = {};
+    kit.drums.forEach(function (d, i) {
+      var w = at + '.kit.drums[' + i + ']';
+      if (!isObject(d)) { bad(w, 'must be a drum'); return; }
+      if (DRUMS.indexOf(d.id) === -1 || seen[d.id]) bad(w + '.id', 'must be a drum, once');
+      seen[d.id] = true;
+      if (typeof d.name !== 'string' || !d.name) bad(w + '.name', 'must be text');
+      if (typeof d.role !== 'string' || !d.role) bad(w + '.role', 'must name a role');
+      if (!Array.isArray(d.frames) || !d.frames.length || d.frames.length > 256) { bad(w + '.frames', 'must hold 1 to 256 frames'); return; }
+      d.frames.forEach(function (f, j) {
+        var fw = w + '.frames[' + j + ']';
+        if (!isObject(f)) { bad(fw, 'must be a frame'); return; }
+        if (!isInt(f.level, 0, 15)) bad(fw + '.level', 'must be 0 to 15');
+        if (f.hz !== null && !(typeof f.hz === 'number' && isFinite(f.hz) && f.hz > 0)) bad(fw + '.hz', 'must be a pitch in Hz or null');
+        if (f.noise !== null && !isInt(f.noise, 0, 31)) bad(fw + '.noise', 'must be 0 to 31 or null');
+      });
+    });
+    return out;
+  }
+
+  var BUZZ_SHAPES = [8, 10, 12, 13, 14];
+  function soundErrors(s, lite, way) {
+    var out = [];
+    var bad = function (where, what) { out.push(where + ' ' + what); };
+    var num = function (v) { return typeof v === 'number' && isFinite(v); };
+    var ints = function (list, lo, hi) { return Array.isArray(list) && list.length > 0 && list.every(function (v) { return isInt(v, lo, hi); }); };
+    if (!isObject(s)) return ['the sound must be an object'];
+    if (typeof s.volume !== 'string' || s.volume.split('|').length > 2 || !/^[0-9A-Fa-f]+$/.test(s.volume.replace('|', ''))) bad('volume', 'must be hex digits, with at most one |');
+    if (s.fade !== undefined && !isInt(s.fade, 0, 255)) bad('fade', 'must be 0 or more frames');
+    // A move of its own on every note it plays (EDT-021, moves.js).
+    if (s.move !== undefined) core.ownMoveErrors(s.move).forEach(function (e) { bad('move' + e.at, e.why); });
+    if (s.vibrato !== undefined && (!isObject(s.vibrato) || !num(s.vibrato.cents) || !num(s.vibrato.hz) || !isInt(s.vibrato.from, 0, 1e6))) bad('vibrato', 'must have cents, hz and a from frame');
+    if (s.noise !== undefined) {
+      var n = s.noise;
+      if (!isObject(n) || !isInt(n.period, 0, 31)) bad('noise', 'must have a period 0 to 31');
+      else if (n.all !== true && !ints(n.frames, 0, 1e6)) bad('noise', 'must list its frames, or be on all of them');
+    }
+    // The tone off, as noise is on: on all frames or the frames listed (a
+    // drum of hiss alone, taken from a song's sample).
+    if (s.toneOff !== undefined && (!isObject(s.toneOff) || (s.toneOff.all !== true && !ints(s.toneOff.frames, 0, 1e6)))) bad('toneOff', 'must list its frames, or be on all of them');
+    if (s.pitch !== undefined && !ints(s.pitch, -96, 96)) bad('pitch', 'must be semitones a frame');
+    if (s.slide !== undefined && (!isObject(s.slide) || !num(s.slide.cents) || !isInt(s.slide.frames, 1, 1e4))) bad('slide', 'must have cents and frames');
+    if (s.glide !== undefined && !isInt(s.glide, 1, 1e4)) bad('glide', 'must be frames');
+    // The slide in period steps (SND-028): the sound's slide in cents or in
+    // steps, not both (scene-features spec 2, "Steps against cents").
+    if (s.toneSlide !== undefined) {
+      toneSlideErrors(s.toneSlide).forEach(function (e) { bad('toneSlide', e); });
+      if (s.slide !== undefined) bad('toneSlide', 'may not be held with a slide in cents: one or the other');
+    }
+    // A volume slide, accumulating pitch and noise or buzz offsets, one a
+    // frame of the volume line (SND-028): checked in scene.js.
+    if (s.volumeSlide !== undefined || s.toneOffsets !== undefined || s.noiseBuzzOffsets !== undefined) core.sceneSoundErrors(s, bad);
+    if (s.arp !== undefined && (!isObject(s.arp) || !ints(s.arp.steps, -48, 48) || !isInt(s.arp.speed, 1, 255) || (s.arp.frames !== undefined && !isInt(s.arp.frames, 1, 1e6)))) bad('arp', 'must have steps and a speed');
+    if (s.gate !== undefined && (!isObject(s.gate) || !isInt(s.gate.on, 1, 255) || !isInt(s.gate.off, 1, 255))) bad('gate', 'must have on and off frames');
+    if (s.hz !== undefined && !(num(s.hz) && s.hz > 0)) bad('hz', 'must be a frequency');
+    // Thicken's second layer, when the part is marked (SND-019): cents above the part.
+    if (s.thicken !== undefined && (!isObject(s.thicken) || !isInt(s.thicken.cents, 1, 50))) bad('thicken', 'must have cents, 1 to 50');
+    if (s.buzz !== undefined) {
+      var b = s.buzz;
+      if (lite) bad('lite', 'may not have a buzz: a Lite version is tone only');
+      else if (!isObject(b) || BUZZ_SHAPES.indexOf(b.shape) === -1) bad('buzz', 'must have a shape: 8, 10, 12, 13 or 14');
+      else {
+        if (b.ratio !== undefined && !(num(b.ratio) && b.ratio > 0)) bad('buzz.ratio', 'must be more than 0');
+        ['detune', 'toneDetune'].forEach(function (k) { if (b[k] !== undefined && !isInt(b[k], -255, 255)) bad('buzz.' + k, 'must be whole periods'); });
+        ['from', 'until'].forEach(function (k) { if (b[k] !== undefined && !isInt(b[k], 0, 1e6)) bad('buzz.' + k, 'must be a frame'); });
+        if (b.seconds !== undefined && !(num(b.seconds) && b.seconds > 0)) bad('buzz.seconds', 'must be more than 0');
+        if (b.sweep !== undefined && !num(b.sweep)) bad('buzz.sweep', 'must be a number');
+        if (b.drift !== undefined && (!isObject(b.drift) || !isInt(b.drift.by, -255, 255) || !isInt(b.drift.every, 1, 1e4))) bad('buzz.drift', 'must have by and every');
+        // The buzz ends at the low point of its wave (the planner's lowEnd; D0k, 9 December 2026).
+        if (b.endLow !== undefined && typeof b.endLow !== 'boolean') bad('buzz.endLow', 'must be true or false');
+        // The formant gate (core.gateTone): the buzz at the note, the tone a
+        // whole number of times faster near `gate` Hz, sweeping at most
+        // `gateSweep` Hz.
+        if (b.gate !== undefined) {
+          if (!(num(b.gate) && b.gate > 0)) bad('buzz.gate', 'must be a frequency');
+          if (b.ratio !== undefined && b.ratio !== 1) bad('buzz.gate', 'needs the buzz at the note (ratio 1)');
+          if (b.seconds !== undefined) bad('buzz.gate', 'needs a buzz that follows the note, not one set in seconds');
+        }
+        if (b.gateSweep !== undefined && (b.gate === undefined || !(num(b.gateSweep) && b.gateSweep > 0))) bad('buzz.gateSweep', 'must be more than 0 Hz, with a gate');
+        if (!isObject(s.lite)) bad('lite', 'is missing: a buzz sound needs its Lite version');
+      }
+    }
+    if (s.lite !== undefined && !lite) {
+      if (isObject(s.lite)) soundErrors(s.lite, true).forEach(function (e) { out.push('lite.' + e); });
+      else bad('lite', 'must be a sound');
+    }
+    // Ways by range: from each `from` note up, `sound` plays instead (one
+    // sound, one name). Rising notes; a way and a Lite version have none.
+    if (s.ranges !== undefined) {
+      if (lite) bad('lite', 'may not have ranges');
+      else if (way) bad('ranges', 'may not be inside a range');
+      else if (!Array.isArray(s.ranges) || !s.ranges.length) bad('ranges', 'must list at least one range');
+      else {
+        s.ranges.forEach(function (r, i) {
+          var at = 'ranges[' + i + ']';
+          if (!isObject(r) || !isInt(r.from, 0, 127)) { bad(at, 'must have a from note 0 to 127'); return; }
+          if (i > 0 && isObject(s.ranges[i - 1]) && !(r.from > s.ranges[i - 1].from)) bad(at, 'must start above the range before it');
+          if (!isObject(r.sound)) { bad(at, 'must have a sound'); return; }
+          soundErrors(r.sound, false, true).forEach(function (e) { out.push(at + '.sound.' + e); });
+        });
+      }
+    }
+    return out;
+  }
+  core.soundErrors = function (s) { return soundErrors(s, false); };
+
+  // Whether a buzz sound's Lite version is heard on every frame its buzz
+  // plays: some level, and the tone on or the noise on. Only such a Lite
+  // version stands in for a buzz that cannot be tuned (core.BUZZ_TUNING_CENTS);
+  // a sound whose Lite version falls silent there (a drum's, as a song's
+  // sample makes it) keeps its buzz at any tuning. Looked at over the Lite
+  // version's levels and one turn of its loop, and at least the first
+  // LITE_LOOK frames, where a sound taken from a song lists its noise and
+  // tone frames. -> false for a sound with no buzz or no Lite version.
+  var LITE_LOOK = 50;
+  function liteCoversBuzz(s) {
+    if (!isObject(s) || !isObject(s.buzz) || !isObject(s.lite) || typeof s.lite.volume !== 'string') return false;
+    var l = s.lite;
+    var levels = l.volume.replace('|', '').split('').map(function (c) { return parseInt(c, 16); });
+    var loop = l.volume.indexOf('|');
+    var span = loop < 0 ? 1 : levels.length - loop;
+    var from = s.buzz.from || 0;
+    var end = from + Math.max(levels.length, LITE_LOOK) + span;
+    if (s.buzz.until !== undefined) end = Math.min(end, s.buzz.until);
+    var on = function (x, a) { return !!x && (x.all === true || (Array.isArray(x.frames) && x.frames.indexOf(a) !== -1)); };
+    for (var a = from; a < end; a++) {
+      var level = a < levels.length ? levels[a] : loop < 0 ? levels[levels.length - 1] : levels[loop + (a - loop) % span];
+      if (!(level > 0) || (on(l.toneOff, a) && !on(l.noise, a))) return false;
+    }
+    return true;
+  }
+  core.liteCoversBuzz = liteCoversBuzz;
+
+  // True where position i starts a block of the song's blocks: the first, a change of pattern, or a
+  // place marked in song.blockStarts.
+  core.isBlockStart = function (song, i) {
+    if (i === 0) return true;
+    if (song.positions[i] !== song.positions[i - 1]) return true;
+    return Array.isArray(song.blockStarts) && song.blockStarts.indexOf(i) !== -1;
+  };
+  // Positions put in after position `after` (by > 0) or taken out there (by < 0): the marks move with them.
+  core.shiftBlockStarts = function (song, after, by) {
+    if (!Array.isArray(song.blockStarts)) return;
+    song.blockStarts = song.blockStarts.map(function (p) { return p > after ? p + by : p; }).filter(function (p) { return p >= 1; });
+    if (!song.blockStarts.length) delete song.blockStarts;
+  };
+  // The number in a block's default name ("Block n") for pattern p, from 1. An imported song
+  // (one carrying its importReport) counts its patterns in the order they are first played, so
+  // Block 1 is the first heard and patterns never played come after, in pattern order; a song
+  // made in the app counts from the pattern number.
+  core.blockNumber = function (song, p) {
+    if (!song.importReport) return p + 1;
+    var seen = [];
+    song.positions.forEach(function (x) { if (seen.indexOf(x) === -1) seen.push(x); });
+    var at = seen.indexOf(p);
+    if (at !== -1) return at + 1;
+    var later = 0;
+    for (var q = 0; q < p; q++) if (seen.indexOf(q) === -1) later++;
+    return seen.length + later + 1;
+  };
+  core.createSong = createSong;
+  core.validateSong = validateSong;
+  core.pt3Compatibility = pt3Compatibility;
+  core.pt3Findings = pt3Findings;
+  core.pt3Offer = pt3Offer;
+  core.pt3Marks = pt3Marks;
+})();

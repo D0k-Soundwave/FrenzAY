@@ -1,0 +1,56 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Settings (board desktop-32-settings-files.png), loaded with Settings the
+   first time it is opened (NFR-008). Tokens from tokens.css only. */
+#app .dialog-backdrop:has(.dialog.settings) { align-items: center; padding-top: var(--sp-4); }
+#app .dialog.settings { width: 900px; max-width: calc(100vw - 32px); padding: 0; }
+#app .dialog.settings .dialog-head { margin: 0; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+#app .settings-body { display: flex; align-items: stretch; min-height: 560px; max-height: calc(100vh - 140px); }
+#app .settings-nav { flex: none; width: 210px; padding: 12px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+#app .settings-section { min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--r-md); background: none; color: var(--text); font: inherit;
+  font-size: var(--fs-lg); text-align: left; cursor: pointer; }
+@media (hover: hover) { #app .settings-section:hover { background: var(--bg-card); } }
+#app .settings-section[aria-current="true"] { background: var(--bg-on); font-weight: 600; }
+#app .settings-pane { flex: 1; min-width: 0; padding: 14px 24px 18px; overflow: auto; }
+#app .settings-title { margin: 4px 0 8px; font-size: var(--fs-xl); font-weight: 600; }
+#app .settings-row { display: flex; gap: 18px; padding: 12px 0 14px; border-bottom: 1px solid var(--line); }
+#app .settings-what { flex: none; width: 200px; }
+#app .settings-name { font-size: var(--fs-lg); font-weight: 600; }
+#app .settings-help { margin: 4px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--text-muted); }
+#app .settings-control { flex: 1; min-width: 0; }
+#app .settings-control .segments { display: inline-flex; }
+#app .settings-note { margin: 8px 0 0; font-size: var(--fs-md); color: var(--text-muted); }
+#app .settings-files { display: flex; flex-direction: column; gap: 10px; }
+#app .settings-files-row { display: flex; align-items: center; gap: 14px; flex-wrap: nowrap; }
+#app .settings-machine { flex: none; width: 96px; font-size: var(--fs-md); color: var(--text-2); }
+#app .settings-file { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; font-family: var(--font-ui); font-size: var(--fs-md); white-space: nowrap; cursor: pointer; }
+/* The board's neutral boxes: outlined, with a white tick. */
+#app .settings-check { flex: none; width: 18px; height: 18px; margin: 0; appearance: none; -webkit-appearance: none; box-sizing: border-box; display: inline-grid; place-content: center;
+  border: 1.5px solid var(--line-control); border-radius: 4px; background: transparent; cursor: pointer; }
+#app .settings-check::after { content: ""; width: 9px; height: 5px; margin-top: -2px; border-left: 2px solid var(--text); border-bottom: 2px solid var(--text); transform: rotate(-45deg) scale(0); }
+#app .settings-check:checked { border-color: var(--text-2); background: var(--bg-on); }
+#app .settings-check:checked::after { transform: rotate(-45deg) scale(1); }
+#app .settings-check:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+#app .settings-kept { margin: 16px 0 0; font-size: var(--fs-md); color: var(--text-2); }
+#app .dialog-close-text { width: auto; padding: 0 var(--sp-4); height: var(--h-control); color: var(--text); }
+
+/* Saving: the switch for keeping My sounds in this browser */
+#app .settings-switch { position: relative; width: 38px; height: 20px; padding: 0; border-radius: 10px; border: 1px solid var(--line-control); background: var(--bg-well); cursor: pointer; }
+#app .settings-switch .switch-knob { position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--text-2); }
+#app .settings-switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+#app .settings-switch[aria-checked="true"] .switch-knob { left: 21px; background: var(--text-on-accent); }
+/* Keyboard: every Pro action's key, with Change and Reset (EDT-023). */
+#app .dialog.settings .settings-key-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); margin: 8px 0 12px; }
+#app .dialog.settings .settings-key-list { display: flex; flex-direction: column; gap: 4px; }
+#app .dialog.settings .settings-key-row { display: grid; grid-template-columns: minmax(0, 1fr) 12ch auto auto; align-items: center; gap: var(--sp-3); padding: 4px 0; border-bottom: 1px solid var(--line); }
+#app .dialog.settings .settings-key-now { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text); }
+#app .dialog.settings .settings-key-now.changed { color: var(--accent); }
+#app .dialog.settings .settings-key-said { font-size: var(--fs-sm); color: var(--text-muted); }
+
+/* Under a finger (a touch layout or any coarse pointer) a tick row and a switch are 44 px tall (UIX-002); the switch's
+   drawn size stays, its press area grows around it. */
+#app[data-layout="tablet"] .settings-file, #app[data-layout="phone"] .settings-file { min-height: 44px; }
+#app[data-layout="tablet"] .settings-switch::before, #app[data-layout="phone"] .settings-switch::before { content: ""; position: absolute; inset: -12px -3px; }
+@media (pointer: coarse) {
+  #app .settings-file { min-height: 44px; }
+  #app .settings-switch::before { content: ""; position: absolute; inset: -12px -3px; }
+}

@@ -1,0 +1,10 @@
+node_modules/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+capture-out/
+__pycache__/
+*.pyc
+/tools/
+/release/

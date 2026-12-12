@@ -1,0 +1,174 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The sound effects designer (boards desktop-71/72, tablet-50/51, phone-48/49):
+   the list on the left (230 wide), the kinds, the effect's lanes and where it
+   can play in the middle, Shape it on the right (300 wide on the desktop).
+   Tablet: list 196, panel 256, targets 44 high. Phone held sideways: list
+   142, a column of buttons on the right (156), the settings in a sheet.
+   Loaded with the screen on first use. */
+
+#app .sfx-host { flex: 1; min-height: 0; display: flex; }
+#app .sfx-host[hidden] { display: none; }
+#app .sfx-stage { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; overflow: hidden; }
+
+/* The list */
+#app .sfx-side { flex: none; width: 230px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 12px; background: var(--bg-panel); border-right: 1px solid var(--line); overflow-y: auto; }
+#app .sfx-side-head { display: flex; align-items: center; gap: 4px; min-height: 28px; }
+/* The Choose switch's own line under the heading (touch sizes; the switch is not shown on the desktop). */
+#app .sfx-side-choose { display: none; }
+#app[data-layout="tablet"] .sfx-side-choose, #app[data-layout="phone"] .sfx-side-choose { display: flex; }
+#app .sfx-back { flex: none; width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-color: transparent; background: transparent; }
+#app .sfx-list-title { margin: 0; font: 600 var(--fs-sm) var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+#app .sfx-count { margin-left: 2px; }
+#app .sfx-list { display: flex; flex-direction: column; gap: 2px; }
+#app .sfx-item { display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: 40px; padding: 0 10px; border-left: 3px solid transparent; border-radius: var(--r-sm); color: var(--text); cursor: default; user-select: none; }
+#app .sfx-item.ia-chosen { background: var(--accent-tint); }
+#app .sfx-item[aria-current="true"] { border-left-color: var(--accent); background: var(--accent-tint); font-weight: 600; }
+#app .sfx-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+#app .sfx-item-number { flex: none; font: 500 var(--fs-xs) var(--font-mono); color: var(--accent-2, var(--text-muted)); }
+#app .sfx-item-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .sfx-item-small { flex: none; color: var(--text-muted); font-size: var(--fs-sm); font-weight: 400; }
+#app .sfx-rename { flex: 1; min-width: 0; box-sizing: border-box; height: 28px; padding: 0 6px; border: 1px solid var(--focus); border-radius: var(--r-sm); background: var(--bg-well); color: var(--text); font: 600 var(--fs-md) var(--font-ui); }
+#app .sfx-thumb { flex: none; fill: var(--text-muted); }
+#app .sfx-item[aria-current="true"] .sfx-thumb, #app .sfx-kind .sfx-thumb { fill: var(--accent); }
+#app .sfx-add { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; }
+#app .sfx-add:disabled { opacity: 0.5; cursor: not-allowed; }
+#app .sfx-list-note { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.4; }
+
+/* The middle */
+#app .sfx-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; overflow-y: auto; }
+#app .sfx-kinds { flex: none; display: flex; align-items: center; gap: 8px; }
+#app .sfx-kinds-label { flex: none; color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; }
+#app .sfx-kind { flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 8px; white-space: nowrap; }
+#app .sfx-title-row { flex: none; display: flex; align-items: center; gap: 8px; min-height: 40px; }
+#app .sfx-name { margin: 0; font: 600 var(--fs-xl, 18px) var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#app .sfx-meta { color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; }
+#app .sfx-mode { display: inline-flex; }
+#app .sfx-mode .segment, #app .sfx-ph-mode .segment, #app .sfx-channels .segment, #app .sfx-ph-channels .segment { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 0 12px; }
+#app .sfx-mode .segment[aria-pressed="true"], #app .sfx-ph-mode .segment[aria-pressed="true"], #app .sfx-channels .segment.on, #app .sfx-ph-channels .segment.on { background: var(--bg-active, var(--bg-well)); border-color: var(--line-control); font-weight: 600; }
+#app .sfx-zoom { display: inline-flex; gap: 2px; }
+#app .sfx-zoom .button { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-color: transparent; background: transparent; }
+#app .sfx-hear { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }
+#app .sfx-on { color: var(--text-muted); font-size: var(--fs-sm); }
+#app .sfx-channels { display: inline-flex; }
+#app .sfx-empty { margin: 24px 0; color: var(--text-muted); text-align: center; }
+#app .sfx-empty[hidden] { display: none; }
+
+/* The lanes */
+#app .sfx-lane-scroll { flex: none; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); }
+#app .sfx-lanes { --lane-h: 92px; --label-w: 108px; display: flex; flex-direction: column; min-width: min-content; outline: none; }
+#app .sfx-lanes:empty { display: none; }
+/* The keyboard's place is shown (interaction.md 1.13): the lanes take the keys as one group. */
+#app .sfx-lanes:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+#app .sfx-ruler { display: flex; height: 18px; border-bottom: 1px solid var(--line); }
+#app .sfx-label { position: sticky; left: 0; z-index: 2; flex: none; width: var(--label-w); box-sizing: border-box; padding: 8px 8px; display: flex; flex-direction: column; justify-content: center; gap: 2px; background: var(--bg-well); border-right: 1px solid var(--line); }
+#app .sfx-label-name { font-weight: 600; font-size: var(--fs-md); }
+#app .sfx-label-sub { color: var(--text-muted); font-size: var(--fs-xs); }
+#app .sfx-label-sub:empty { display: none; }
+#app .sfx-ruler-corner { padding: 0; }
+#app .sfx-strip { position: relative; flex: none; width: calc(var(--fw) * var(--n)); display: flex; color: var(--text-muted); font-size: var(--fs-xs); }
+#app .sfx-tickmark { position: absolute; top: 2px; padding-left: 3px; border-left: 1px solid var(--line-control); line-height: 14px; white-space: nowrap; }
+#app .sfx-index { flex: none; width: var(--fw); text-align: center; font: 500 var(--fs-xs) var(--font-mono); line-height: 18px; color: var(--accent-2, var(--text-muted)); }
+#app .sfx-index-on { color: var(--text); }
+#app .sfx-lane { display: flex; border-bottom: 1px solid var(--line); }
+#app .sfx-lane:last-child { border-bottom: 0; }
+#app .sfx-track { position: relative; flex: none; display: flex; width: calc(var(--fw) * var(--n)); height: var(--lane-h); cursor: crosshair; touch-action: none; user-select: none; }
+#app .sfx-cell { position: relative; flex: none; width: var(--fw); height: 100%; box-sizing: border-box; border-right: 1px solid transparent; }
+#app .sfx-cell:nth-child(even) { background: var(--bg-row-alt); }
+#app .sfx-cell-on { outline: 2px solid var(--text); outline-offset: -2px; z-index: 1; }
+/* Frames chosen (interaction.md 1.1): the run shown in every lane as one box, the accent tint inside a 1.5 px
+   accent outline with rounded ends (approved boards of 12 December 2026). */
+#app .sfx-cell.ia-chosen { background: var(--accent-tint); }
+#app .sfx-cell.ia-chosen::after { content: ""; position: absolute; inset: 0 -1px 0 0; z-index: 1; pointer-events: none; box-sizing: border-box; border-top: 1.5px solid var(--accent); border-bottom: 1.5px solid var(--accent); }
+#app .sfx-cell.ia-run-from::after { border-left: 1.5px solid var(--accent); border-top-left-radius: 3px; border-bottom-left-radius: 3px; }
+#app .sfx-cell.ia-run-to::after { border-right: 1.5px solid var(--accent); border-top-right-radius: 3px; border-bottom-right-radius: 3px; }
+#app .sfx-bar { position: absolute; left: 10%; right: 10%; bottom: 0; border-radius: 2px 2px 0 0; }
+#app .sfx-bar-loud { background: var(--accent); }
+#app .sfx-bar-hiss { background: var(--text-muted); }
+#app .sfx-dot { position: absolute; left: 50%; width: 7px; height: 7px; margin: 0 0 -3px -3px; border-radius: 50%; background: var(--part-1); z-index: 1; pointer-events: none; }
+#app .sfx-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#app .sfx-line polyline { stroke: var(--part-1); stroke-width: 1.5; }
+#app .sfx-val, #app .sfx-val-input { position: absolute; left: 0; right: 0; bottom: 1px; z-index: 3; min-width: 0; height: 16px; padding: 0; border: 0; background: transparent; color: var(--text); font: 500 var(--fs-xs) var(--font-mono); text-align: center; cursor: text; }
+#app .sfx-val-input { background: var(--bg-well); border: 1px solid var(--focus); left: -6px; right: -6px; height: 20px; width: auto; }
+#app .sfx-lanes[data-mode="type"] .sfx-track { cursor: default; }
+
+/* Where it can play, room for effects */
+#app .sfx-room { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); }
+#app .sfx-room-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+#app .sfx-room-title { font-weight: 600; font-size: var(--fs-md); }
+#app .sfx-room-sub, #app .sfx-room-bytes { color: var(--text-muted); font-size: var(--fs-xs); }
+#app .sfx-room-key { display: inline-flex; gap: 10px; color: var(--text-muted); font-size: var(--fs-xs); }
+#app .sfx-key { display: inline-flex; align-items: center; gap: 4px; }
+#app .sfx-key-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+#app .sfx-room-row { display: flex; align-items: center; gap: 12px; min-height: 28px; font-size: var(--fs-md); }
+#app .sfx-room-name { flex: none; width: 212px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .sfx-strip-bars { flex: none; width: 300px; display: flex; gap: 2px; }
+#app .sfx-bar-cell { flex: 1; min-width: 2px; height: 16px; border-radius: 2px; display: inline-flex; align-items: center; justify-content: center; font: 600 8px var(--font-mono); color: var(--bg-app); }
+#app .sfx-bar-free { background: var(--bg-well); border: 0; }
+#app .sfx-room-line { flex: 1; min-width: 0; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .sfx-room-short { display: none; }
+#app .sfx-status { flex: none; margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+
+/* The panel (board: 300 wide) */
+#app .sfx-panel { flex: none; width: 300px; box-sizing: border-box; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; background: var(--bg-panel); border-left: 1px solid var(--line); }
+#app .sfx-panel-title { margin: 0; font: 600 var(--fs-lg) var(--font-ui); }
+#app .sfx-panel-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+#app .sfx-panel-buttons .button, #app .sfx-switch { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; }
+#app .sfx-panel-note { margin: 0; color: var(--text-muted); font-size: var(--fs-xs); line-height: 1.4; }
+#app .sfx-switches { display: flex; gap: 8px; }
+#app .sfx-switch-off .sfx-tick { visibility: hidden; }
+#app .sfx-switch:disabled { opacity: 0.5; }
+#app .sfx-rows { display: flex; flex-direction: column; gap: 10px; }
+#app .sfx-rows-more[hidden] { display: none; }
+#app .sfx-row { display: flex; flex-direction: column; gap: 2px; }
+#app .sfx-row-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: var(--fs-md); color: var(--text-2); }
+#app .sfx-row-value { color: var(--text); font-weight: 600; white-space: nowrap; }
+#app[data-mode="pro"] .sfx-row-value, #app .sfx-stage[data-mode="pro"] .sfx-row-value { font-family: var(--font-mono); font-size: var(--fs-sm); }
+#app .sfx-range { width: 100%; margin: 0; }
+
+#app .sfx-ph-col { display: none; }
+
+/* ---- Tablet (boards tablet-50 and 51): list 196, panel 256, targets 44 high */
+#app[data-layout="tablet"] .sfx-side { width: 196px; }
+#app[data-layout="tablet"] .sfx-panel { width: 256px; }
+#app[data-layout="tablet"] .sfx-lanes { --lane-h: 64px; --label-w: 108px; }
+#app[data-layout="tablet"] .sfx-item { min-height: 48px; }
+#app[data-layout="tablet"] .sfx-kinds-label { display: none; }
+#app[data-layout="tablet"] .sfx-kind { flex-direction: column; gap: 2px; min-height: 44px; font-size: var(--fs-sm); }
+#app[data-layout="tablet"] .sfx-add, #app[data-layout="tablet"] .sfx-hear, #app[data-layout="tablet"] .sfx-panel-buttons .button, #app[data-layout="tablet"] .sfx-switch,
+#app[data-layout="tablet"] .sfx-mode .segment, #app[data-layout="tablet"] .sfx-channels .segment { min-height: 44px; }
+#app[data-layout="tablet"] .sfx-zoom .button { width: 44px; height: 44px; }
+#app[data-layout="tablet"] .sfx-back { width: 44px; height: 44px; }
+#app[data-layout="tablet"] .sfx-room-name { width: 150px; }
+#app[data-layout="tablet"] .sfx-strip-bars { width: 150px; }
+#app[data-layout="tablet"] .sfx-room-line { white-space: normal; }
+
+/* ---- Phone held sideways (boards phone-48 and 49): list 142, a column on the right, settings in a sheet */
+#app[data-layout="phone"] .sfx-side { width: 142px; padding: 8px; gap: 6px; }
+#app[data-layout="phone"] .sfx-list-note, #app[data-layout="phone"] .sfx-side .grow { display: none; }
+#app[data-layout="phone"] .sfx-item { min-height: 44px; padding: 0 6px; }
+#app[data-layout="phone"] .sfx-item-small, #app[data-layout="phone"] .sfx-thumb { display: none; }
+#app[data-layout="phone"] .sfx-item-number { font-size: var(--fs-xs); }
+#app[data-layout="phone"] .sfx-add { min-height: 44px; padding: 0 6px; }
+#app[data-layout="phone"] .sfx-back { width: 44px; height: 44px; }
+#app[data-layout="phone"] .sfx-main { padding: 6px 8px; gap: 6px; overflow: hidden; }
+#app[data-layout="phone"] .sfx-kinds-label, #app[data-layout="phone"] .sfx-title-row { display: none; }
+#app[data-layout="phone"] .sfx-kinds { gap: 4px; }
+#app[data-layout="phone"] .sfx-kind { flex-direction: column; gap: 0; min-height: 44px; padding: 0 2px; font-size: var(--fs-xs); }
+#app[data-layout="phone"] .sfx-lanes { --lane-h: 44px; --label-w: 78px; }
+#app[data-layout="phone"] .sfx-label { padding: 2px 6px; }
+#app[data-layout="phone"] .sfx-label-sub { display: none; }
+#app[data-layout="phone"] .sfx-room { padding: 6px 8px; gap: 2px; }
+#app[data-layout="phone"] .sfx-room-sub, #app[data-layout="phone"] .sfx-room-key, #app[data-layout="phone"] .sfx-room-bytes, #app[data-layout="phone"] .sfx-status, #app[data-layout="phone"] .sfx-room-line { display: none; }
+#app[data-layout="phone"] .sfx-room-short { display: block; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-sm); color: var(--text-2); }
+#app[data-layout="phone"] .sfx-room-row { gap: 8px; min-height: 20px; font-size: var(--fs-sm); }
+#app[data-layout="phone"] .sfx-room-name { width: 96px; }
+#app[data-layout="phone"] .sfx-strip-bars { width: 110px; }
+#app[data-layout="phone"] .sfx-bar-cell { height: 10px; }
+#app[data-layout="phone"] .sfx-ph-col { flex: none; width: 156px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--bg-panel); border-left: 1px solid var(--line); overflow-y: auto; }
+#app[data-layout="phone"] .sfx-ph-col .button, #app[data-layout="phone"] .sfx-ph-col .segment { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+#app[data-layout="phone"] .sfx-ph-channels, #app[data-layout="phone"] .sfx-ph-mode { display: flex; }
+#app[data-layout="phone"] .sfx-ph-channels .segment, #app[data-layout="phone"] .sfx-ph-mode .segment { flex: 1; padding: 0; }
+#app[data-layout="phone"] .sfx-ph-channels[hidden] { display: none; }
+#app[data-layout="phone"] .sfx-panel { display: none; position: absolute; top: 0; right: 156px; bottom: 0; width: min(300px, 55%); z-index: 5; border-left: 1px solid var(--line-control); box-shadow: var(--shadow-pop); }
+#app[data-layout="phone"] .sfx-panel.sfx-panel-open { display: flex; }
+#app[data-layout="phone"] .sfx-panel .sfx-panel-buttons, #app[data-layout="phone"] .sfx-panel-note { display: none; }

@@ -1,0 +1,1134 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The sequencer: a song in, chip register frames out (ENG-008). One frame is
+// the 14 register values the chip is given on one player tick. Everything
+// that makes sound from a song goes through here: live playback, WAV
+// rendering and every export.
+//
+// Written from our own specification of how a PT3 song plays
+// (docs/specs/pt3-spec.md, sections 5 to 9), and from nothing else. Where
+// that text allows two readings, the reading taken is marked CHOICE below
+// and listed in docs/02-architecture.md, so that it can be checked against
+// captures of a reference player.
+//
+// Pure: no page, no sound output.
+'use strict';
+(function () {
+  var App = window.App = window.App || {};
+  var core = App.core = App.core || {};
+
+  var NO_WRITE = 0xff;     // register 13: "do not write the envelope shape"
+  // For each noise order (song.noiseOrder), each channel's rank in it: the
+  // channel of the highest rank playing noise in a frame sets the noise.
+  var NOISE_RANKS = {};
+  ['ABC', 'ACB', 'BAC', 'BCA', 'CAB', 'CBA'].forEach(function (o) {
+    NOISE_RANKS[o] = Object.freeze([o.indexOf('A'), o.indexOf('B'), o.indexOf('C')]);
+  });
+
+  // The most frames a song may come to: 64 MB of register data at 14 bytes
+  // a frame, the same flat limit the file readers use, about 26.6 hours at
+  // 50 frames a second [C: 4,793,490 / 50 / 3,600]. A guard against a
+  // damaged or hand-made song, not a limit a real song meets: 255
+  // positions of 64 rows at speed 6 are 97,920 frames.
+  var MOST_FRAMES = Math.floor(64 * 1024 * 1024 / 14);
+
+  // ---- the instrument's own envelope
+  // An instrument may carry envelope: { shape, followsNote, period }. A
+  // note that plays it, in a cell with no envelope setting of its own,
+  // starts the envelope as a cell naming { shape, period } would: the
+  // period tuned to the note (core.buzzPeriodForNote of its tone period:
+  // a triangle's, shapes 10 and 14, half a saw's, so every shape sounds at
+  // the note) when followsNote is on, else the instrument's own period. A
+  // cell's own envelope, or its "off", wins. An instrument with no line on
+  // the envelope gives none, so it never moves an envelope another channel
+  // is playing.
+  // The instrument's period when it names none: 256, the period the
+  // Studio's Test note has always used with Follows note off.
+  var INSTRUMENT_ENVELOPE_PERIOD = 256;
+  // Shape 15 sounds the same on the chip as shapes 4 to 7, and a cell (and
+  // PT3) holds shapes 1 to 14 only: it is played, and written, as 4.
+  function cellShape(shape) { return shape === 15 ? 4 : shape; }
+
+  // -> { shape, period } for a note played with instrument `sampleIndex`,
+  // or null if the instrument gives no envelope. period: the song's note
+  // to tone period function (made from the song when not given).
+  function instrumentEnvelopeOf(song, sampleIndex, note, period) {
+    var smp = song.samples[sampleIndex];
+    var e = smp && smp.envelope;
+    if (!e || typeof note !== 'number') return null;
+    if (!core.soundUsesBuzz(smp)) return null;
+    var fixed = e.period === undefined ? INSTRUMENT_ENVELOPE_PERIOD : e.period;
+    var p = e.followsNote === false ? fixed : core.buzzPeriodForNote((period || periodLookup(song))(note), e.shape);
+    return { shape: cellShape(e.shape), period: p };
+  }
+
+  // The song with every instrument envelope written into the cells of the
+  // notes it starts on, for the exporters that write cells (PT3, the
+  // compact form): the result plays every frame the same, and has no note
+  // left that takes an envelope from its instrument. The song given is not
+  // changed; it is given back as it is when no instrument has an envelope
+  // to give. A note with no instrument number takes the channel's, which
+  // depends on what was played before: a pattern played after different
+  // instruments is copied for each, and a loop whose second time differs
+  // from its first is written twice, the loop going to the second copy (as
+  // the sequencer plays it). Blocks played from their parts are left as
+  // they are: their cells are not read.
+  function withInstrumentEnvelopes(song) {
+    var gives = song.samples.some(function (smp) { return smp.envelope && core.soundUsesBuzz(smp); });
+    if (!gives) return song;
+    var period = periodLookup(song);
+    var count = song.target.chips * 3;
+
+    // The envelopes position by position, playing `positions` in order
+    // from `cur` (the channels' instruments): one list for each position,
+    // of [channel, row, envelope]. cur is left as the last position leaves it.
+    function needsOf(s, from, to, cur) {
+      var out = [];
+      for (var at = from; at < to; at++) {
+        var pattern = s.patterns[s.positions[at]];
+        var list = [];
+        if (!(core.hasPartNotes && core.hasPartNotes(pattern))) {
+          for (var row = 0; row < pattern.rows; row++) {
+            for (var c = 0; c < count; c++) {
+              var cell = pattern.channels[c][row];
+              if (!cell) continue;
+              if (cell.sample !== undefined) cur[c] = cell.sample;
+              if (cell.envelope !== undefined || typeof cell.note !== 'number') continue;
+              var e = instrumentEnvelopeOf(s, cur[c], cell.note, period);
+              if (e) list.push([c, row, e]);
+            }
+          }
+        }
+        out.push(JSON.stringify(list));
+      }
+      return out;
+    }
+    function startState() { var cur = []; for (var c = 0; c < count; c++) cur.push(0); return cur; }
+
+    var s = JSON.parse(JSON.stringify(song));
+    var n = s.positions.length;
+    var cur = startState();
+    var first = needsOf(s, 0, n, cur);
+    var again = needsOf(s, s.loopPosition, n, cur);
+    var needs = first;
+    if (again.some(function (x, i) { return x !== first[s.loopPosition + i]; })) {
+      // The second time round the loop takes other instruments: the loop
+      // is written twice and the loop goes to the second copy. Its third
+      // time starts as its second did, so the copy plays the same each time.
+      s.positions = s.positions.concat(s.positions.slice(s.loopPosition));
+      s.loopPosition = n;
+      needs = first.concat(again);
+    }
+
+    // Each pattern once for each different list it needs, the first in
+    // place and the others as copies; then the envelopes written in.
+    var made = {};
+    var originals = s.patterns.map(function (p) { return JSON.stringify(p); });
+    s.positions = s.positions.map(function (pi, at) {
+      var key = needs[at];
+      made[pi] = made[pi] || {};
+      if (made[pi][key] !== undefined) return made[pi][key];
+      var target = pi;
+      if (Object.keys(made[pi]).length > 0) {
+        s.patterns.push(JSON.parse(originals[pi]));
+        target = s.patterns.length - 1;
+      }
+      made[pi][key] = target;
+      JSON.parse(key).forEach(function (x) {
+        var list = s.patterns[target].channels[x[0]];
+        list[x[1]] = Object.assign({}, list[x[1]], { envelope: x[2] });
+      });
+      return target;
+    });
+    return s;
+  }
+
+  // The most frames one play of the song can come to, worked out from its
+  // lengths without playing it: every row at the slowest speed the song
+  // ever asks for.
+  function mostFrames(song) {
+    var most = function (pace) { return Math.max.apply(null, pace.speeds); };
+    var slowest = most(core.songPace(song));
+    song.patterns.forEach(function (pattern) {
+      pattern.channels.forEach(function (list) {
+        list.forEach(function (cell) {
+          if (!cell || !cell.effects) return;
+          cell.effects.forEach(function (fx) { if (fx.type === 'speed') slowest = Math.max(slowest, most(core.effectPace(song, fx))); });
+        });
+      });
+    });
+    var rows = 0;
+    song.positions.forEach(function (p) { rows += song.patterns[p].rows; });
+    return rows * slowest;
+  }
+
+  // Channel volume (0 to 15) times a sample frame's volume (0 to 15), on the
+  // chip's 0 to 15 scale: the rule for PT3 version 3.5 and later, and the
+  // app's own. A song may carry a table of its own instead (song.volumeTable),
+  // as one imported from an older PT3 does.
+  function scaleVolume(channelVolume, lineVolume) {
+    return Math.round(channelVolume * lineVolume / 15);
+  }
+
+  // The tone period for each note the song can hold. Returns a function from
+  // a note number to a period; notes outside the table are held to its ends.
+  function periodLookup(song) {
+    var tuning = song.tuning;
+    var first;
+    var periods;
+    if (tuning && tuning.kind === 'table') {
+      first = tuning.firstNote;
+      periods = tuning.periods;
+    } else {
+      // The app's own tuning for the machine: equal temperament, A4 = 440 Hz,
+      // moved by the song's detune in cents if it has one (OPT-001).
+      var a4 = 440 * Math.pow(2, core.detuneOf(song) / 1200);
+      first = core.NOTE_MIN;
+      periods = [];
+      for (var n = core.NOTE_MIN; n <= core.NOTE_MAX; n++) {
+        periods.push(core.periodForFrequency(core.noteToFrequency(n, a4), song.target.clock));
+      }
+    }
+    var last = periods.length - 1;
+    return function (note) {
+      var i = note - first;
+      // CHOICE: a note pushed off the end of the table (by an ornament) is
+      // held at the end, as the specification says for PT3's 96-note table.
+      if (i < 0) i = 0;
+      if (i > last) i = last;
+      return periods[i];
+    };
+  }
+
+  function newChannel() {
+    return {
+      note: core.NOTE_MIN,
+      sounding: false,
+      sample: 0,
+      ornament: 0,
+      samplePos: 0,
+      ornamentPos: 0,
+      // a lane sound's six lane positions (sound-lanes.js)
+      lanePos: core.lanePositions(),
+      volume: 15,
+      envelopeOn: false,
+      // the envelope this channel's last envelope command asked for
+      envelopeAsk: null,
+      // running totals, cleared when a note starts
+      volumeOffset: 0,
+      noiseOffset: 0,
+      envOffset: 0,
+      toneAccumulator: 0,
+      // tone slide and portamento
+      slideAmount: 0,
+      slideCounter: 0,
+      slideDelay: 0,
+      slideStep: 0,
+      slideToTarget: false,
+      slideDistance: 0,
+      targetNote: 0,
+      previousNote: core.NOTE_MIN,
+      previousSlideAmount: 0,
+      // on/off
+      onOffCounter: 0,
+      onTime: 0,
+      offTime: 0,
+      // the last tone period sent to the chip (kept while the channel is silent)
+      tonePeriod: 0,
+      // the move on the note and the move on the buzz (moves.js), or null
+      moveNote: null,
+      moveBuzz: null
+    };
+  }
+
+  function newChip() {
+    return {
+      channels: [newChannel(), newChannel(), newChannel()],
+      baseNoise: 0,
+      frameNoiseOffset: 0,
+      // each channel's rank in the song's noise order, and the rank of the
+      // channel that set the noise this frame (-1: none yet)
+      noiseRanks: NOISE_RANKS.ABC,
+      noiseRank: -1,
+      envelopePeriod: 0,
+      envelopeSlideAmount: 0,
+      envelopeSlideCounter: 0,
+      envelopeSlideDelay: 0,
+      envelopeSlideStep: 0,
+      shapeToWrite: NO_WRITE,
+      // the shape last written, which a lane sound's buzz restart writes again
+      lastShape: 0,
+      // this frame's buzz move step, from the last channel that has one
+      buzzMove: 0,
+      // how many channels have a buzz move this frame
+      buzzMoves: 0,
+      // each channel's needs this frame (see playChannel)
+      wants: [null, null, null],
+      // each channel's extra columns (EDT-022): their own channel states,
+      // which are muted (core.columnMutes, or null), and the last frame's
+      // winner and who sounded ({ win, on } or null)
+      extra: [[], [], []],
+      columnMute: [null, null, null],
+      columnsHeard: [null, null, null]
+    };
+  }
+
+  // Gives a chip's channels the extra columns the song gives them.
+  function withColumns(chip, song, chipIndex, listen) {
+    for (var k = 0; k < 3; k++) {
+      var n = core.extraCount ? core.extraCount(song, chipIndex * 3 + k) : 0;
+      chip.extra[k] = [];
+      for (var j = 0; j < n; j++) chip.extra[k].push(newChannel());
+      chip.columnMute[k] = n ? core.columnMutes(listen, chipIndex * 3 + k, n) : null;
+    }
+    return chip;
+  }
+
+  // A channel with extra columns, one frame: every column is played on its
+  // own; the leftmost one sounding (a level above 0, or the buzz on) wins
+  // the channel's registers and its share of the chip's noise, buzz and
+  // moves; a muted column never sounds. With none sounding the channel's
+  // own column is written (silent, or muted to silence).
+  function playColumns(chip, k, song, period, r) {
+    var states = [chip.channels[k]].concat(chip.extra[k]);
+    var muted = chip.columnMute[k];
+    var start = { fno: chip.frameNoiseOffset, nr: chip.noiseRank, stw: chip.shapeToWrite, bm: chip.buzzMove, bms: chip.buzzMoves };
+    var results = [];
+    var on = [];
+    var win = -1;
+    for (var j = 0; j < states.length; j++) {
+      chip.frameNoiseOffset = start.fno;
+      chip.noiseRank = start.nr;
+      chip.shapeToWrite = start.stw;
+      chip.buzzMove = start.bm;
+      chip.buzzMoves = start.bms;
+      var s = new Uint8Array(14);
+      var add = playChannel(states[j], k, chip, song, period, s);
+      var sounds = !(muted && muted[j]) && (s[8 + k] & 0x1f) !== 0;
+      on.push(sounds);
+      if (sounds && win === -1) win = j;
+      results.push({ s: s, add: add, fno: chip.frameNoiseOffset, nr: chip.noiseRank, stw: chip.shapeToWrite, bm: chip.buzzMove, bms: chip.buzzMoves, want: chip.wants[k] });
+    }
+    var w = win === -1 ? 0 : win;
+    var x = results[w];
+    chip.frameNoiseOffset = x.fno;
+    chip.noiseRank = x.nr;
+    chip.shapeToWrite = x.stw;
+    chip.buzzMove = x.bm;
+    chip.buzzMoves = x.bms;
+    chip.wants[k] = x.want;
+    r[k * 2] = x.s[k * 2];
+    r[k * 2 + 1] = x.s[k * 2 + 1];
+    r[8 + k] = win === -1 && muted && muted[0] ? 0 : x.s[8 + k];
+    r[7] = (r[7] & ~(9 << k)) | (x.s[7] & (9 << k));
+    chip.columnsHeard[k] = { win: w, on: on };
+    return x.add;
+  }
+
+  // ---- the chips' state at a row (EDT-025)
+
+  // A copy of everything a chip and its three channels carry from frame to
+  // frame, so a song can be begun again from it (options.start) and a
+  // screen can read it. Every field is copied as it is, so a field added
+  // to a channel later is carried without a change here.
+  function copyFields(from, skip) {
+    var out = {};
+    Object.keys(from).forEach(function (k) {
+      if (skip && skip.indexOf(k) !== -1) return;
+      var v = from[k];
+      out[k] = Array.isArray(v) ? v.slice() : v && typeof v === 'object' ? Object.assign({}, v) : v;
+    });
+    return out;
+  }
+  var CHIP_SKIP = ['channels', 'extra', 'columnMute', 'columnsHeard', 'wants', 'noiseRanks', 'noiseRank', 'buzzMove', 'buzzMoves', 'frameNoiseOffset'];
+  // chips: the sequencer's own; pace: the speed in force -> a state.
+  function takeChipState(chips, pace) {
+    return {
+      pace: pace,
+      chips: chips.map(function (chip) {
+        var out = copyFields(chip, CHIP_SKIP);
+        out.channels = chip.channels.map(function (ch) { return copyFields(ch); });
+        return out;
+      })
+    };
+  }
+  function putChipState(chips, taken) {
+    chips.forEach(function (chip, i) {
+      var from = taken.chips[i];
+      if (!from) return;
+      Object.keys(from).forEach(function (k) {
+        if (k === 'channels') return;
+        chip[k] = from[k];
+      });
+      from.channels.forEach(function (ch, k) { chip.channels[k] = copyFields(ch); });
+    });
+  }
+  core.chipState = { take: takeChipState, put: putChipState };
+
+  // The resets that happen both when a note starts and at a note-off.
+  function clearNoteState(ch) {
+    ch.samplePos = 0;
+    ch.lanePos = core.lanePositions();
+    ch.ornamentPos = 0;
+    ch.volumeOffset = 0;
+    ch.noiseOffset = 0;
+    ch.envOffset = 0;
+    ch.toneAccumulator = 0;
+    ch.slideAmount = 0;
+    ch.slideCounter = 0;
+    ch.onOffCounter = 0;
+  }
+
+  // One cell of a pattern, applied to its channel. The order of the fields
+  // follows the order a PT3 line is read in: the commands, then the note,
+  // then the effects.
+  function applyCell(cell, ch, chip, state, song, period) {
+    // A note with no envelope setting of its own takes its instrument's
+    // envelope, if the instrument has one: read as if the cell named it.
+    var envelope = cell.envelope;
+    if (envelope === undefined && typeof cell.note === 'number') {
+      envelope = instrumentEnvelopeOf(song, cell.sample !== undefined ? cell.sample : ch.sample, cell.note, period) || undefined;
+    }
+    if (envelope !== undefined) {
+      if (envelope === 'off') {
+        ch.envelopeOn = false;
+      } else {
+        chip.envelopePeriod = envelope.period;
+        ch.envelopeOn = true;
+        ch.envelopeAsk = { period: envelope.period, shape: envelope.shape };
+        chip.shapeToWrite = envelope.shape;   // restarts the shape on this frame
+        // CHOICE: "clear the envelope slide" is read as both the amount slid
+        // so far and the slide itself (it stops), not the amount alone.
+        chip.envelopeSlideAmount = 0;
+        chip.envelopeSlideCounter = 0;
+      }
+      ch.ornamentPos = 0;
+    }
+    if (cell.sample !== undefined) ch.sample = cell.sample;
+    if (cell.ornament !== undefined) {
+      ch.ornament = cell.ornament;
+      ch.ornamentPos = 0;
+    }
+    if (cell.noise !== undefined) chip.baseNoise = cell.noise;
+    if (cell.volume !== undefined) ch.volume = cell.volume;
+
+    if (cell.note !== undefined) {
+      if (cell.note === 'off') {
+        clearNoteState(ch);
+        ch.sounding = false;
+      } else {
+        // Remembered for a portamento on this same line.
+        ch.previousNote = ch.note;
+        ch.previousSlideAmount = ch.slideAmount;
+        clearNoteState(ch);
+        // Keep the slide (scene-features spec 0.2): the amount slid so far
+        // stays; the slide goes on only where the cell names it again.
+        if (cell.keepSlide === true) ch.slideAmount = ch.previousSlideAmount;
+        ch.note = cell.note;
+        ch.sounding = true;
+      }
+    }
+
+    if (cell.effects) {
+      for (var i = 0; i < cell.effects.length; i++) applyEffect(cell.effects[i], ch, chip, state, song, period);
+    }
+  }
+
+  function applyEffect(fx, ch, chip, state, song, period) {
+    switch (fx.type) {
+      case 'slide':
+        ch.slideDelay = fx.delay;
+        ch.slideStep = fx.step;
+        // CHOICE: a delay of 0 means the slide never advances (the rule for
+        // PT3 versions before 7; our exports are written as version 6).
+        ch.slideCounter = fx.delay;
+        ch.slideToTarget = false;
+        ch.onOffCounter = 0;
+        break;
+      case 'portamento': {
+        ch.slideDelay = fx.delay;
+        ch.slideCounter = fx.delay;
+        var step = Math.abs(fx.step);
+        // The channel goes back to the note it had, and glides to the new one.
+        ch.targetNote = ch.note;
+        ch.note = ch.previousNote;
+        ch.slideDistance = period(ch.targetNote) - period(ch.previousNote);
+        // CHOICE: the slide left over from the previous note is the starting
+        // point (the rule for PT3 version 6 and later; before that, 0).
+        ch.slideAmount = ch.previousSlideAmount;
+        ch.slideStep = (ch.slideDistance - ch.slideAmount) < 0 ? -step : step;
+        ch.slideToTarget = true;
+        ch.onOffCounter = 0;
+        break;
+      }
+      case 'samplePosition': {
+        // CHOICE: a position past the end of the sample is held at its last line.
+        // (A song may have no instruments: then there is no line to go to.)
+        // A lane sound: each lane from that step, held at its last.
+        var smp = song.samples[ch.sample];
+        if (smp && core.isLaneSound(smp)) {
+          core.LANES.forEach(function (name, i) {
+            var lane = smp.lanes[name];
+            if (lane) ch.lanePos[i] = Math.max(0, Math.min(fx.line, lane.steps.length - 1));
+          });
+        } else if (smp) ch.samplePos = Math.max(0, Math.min(fx.line, smp.frames.length - 1));
+        break;
+      }
+      case 'ornamentPosition':
+        ch.ornamentPos = Math.max(0, Math.min(fx.step, song.ornaments[ch.ornament].steps.length - 1));
+        break;
+      case 'onOff':
+        ch.onTime = fx.on;
+        ch.offTime = fx.off;
+        ch.onOffCounter = fx.on;
+        ch.slideCounter = 0;
+        ch.slideAmount = 0;
+        break;
+      case 'envelopeSlide':
+        chip.envelopeSlideDelay = fx.delay;
+        chip.envelopeSlideStep = fx.step;
+        chip.envelopeSlideCounter = fx.delay;
+        break;
+      case 'vibrato':
+      case 'buzzVibrato':
+      case 'move':
+      case 'buzzMove': {
+        // A move replaces any move on its target, from its step 0; a
+        // depth or move of 0 stops it (EDT-021, compact-player-spec.md 19.3).
+        var started = core.startMove(song, fx);
+        if (core.MOVE_EFFECTS[fx.type] === 'note') ch.moveNote = started; else ch.moveBuzz = started;
+        break;
+      }
+      case 'speed':
+        // CHOICE: the new speed applies to the line it is on. The frame
+        // countdown is set after the line is read (section 7, step 1), so
+        // this line already lasts the new number of frames. A tempo (bpm)
+        // sets its run of speeds, from its first (EDT-020, tempo.js).
+        state.pace = core.effectPace(song, fx);
+        break;
+      default:
+        break;
+    }
+  }
+
+  // Works out one channel for one frame and writes its registers into r.
+  // Returns the amount to add to this frame's envelope period.
+  function playChannel(ch, index, chip, song, period, r) {
+    var envelopeAdd = 0;
+    // A channel that is not sounding has volume 0 and both its mixer bits
+    // clear, which the chip reads as "enabled": that is what a reference
+    // player leaves there, and at volume 0 nothing is heard (section 17.2).
+    var toneOn = true;
+    var noiseOn = true;
+    var volumeRegister = 0;
+    // What this channel needs of the chip's one noise period and one
+    // envelope this frame, for the sound quality check (OPT-004): the noise
+    // period it would set, and the envelope period and shape it would have.
+    var noiseWant = null;
+    var envelopeWant = null;
+
+    // A valid song may have no instruments at all. A note then has nothing
+    // to play with, and its channel stays as silent as one not sounding.
+    var sample = song.samples[ch.sample];
+    if (ch.sounding && sample) {
+      var ornament = song.ornaments[ch.ornament];
+      // CHOICE: a sample can be changed in the middle of a note without the
+      // note starting again, and the new sample may be shorter than the
+      // place the old one had reached. The specification does not say what
+      // then happens; the sample carries on from its loop line, as it would
+      // after its last line. (An ornament always starts again when changed.)
+      // A lane sound (SND-027, compact-player-spec.md 18.3): its lanes'
+      // steps this frame make the line, and move on; its table position is
+      // left as it is.
+      var lanes = core.isLaneSound(sample) ? core.laneFrame(sample.lanes, ch.lanePos) : null;
+      if (!lanes && ch.samplePos >= sample.frames.length) ch.samplePos = sample.loop;
+      if (ch.ornamentPos >= ornament.steps.length) ch.ornamentPos = ornament.loop;
+      var line = lanes ? lanes.line : sample.frames[ch.samplePos];
+
+      // 1. tone
+      var toneSum = line.pitch + ch.toneAccumulator;
+      if (line.pitchAccumulates) ch.toneAccumulator = toneSum;
+      // CHOICE: "kept to 12 bits" is read as wrapping (the low 12 bits), not
+      // as holding at the largest period.
+      // A move on the note is added after the sound, the ornament and the
+      // slides (19.3 point 2).
+      ch.tonePeriod = (period(ch.note + ornament.steps[ch.ornamentPos]) + toneSum + ch.slideAmount + core.moveStep(ch.moveNote)) & 0xfff;
+
+      // 2. tone slide (takes effect from the next frame)
+      if (ch.slideCounter > 0) {
+        ch.slideCounter -= 1;
+        if (ch.slideCounter === 0) {
+          ch.slideAmount += ch.slideStep;
+          ch.slideCounter = ch.slideDelay;
+          if (ch.slideToTarget &&
+              ((ch.slideStep < 0 && ch.slideAmount <= ch.slideDistance) ||
+               (ch.slideStep >= 0 && ch.slideAmount >= ch.slideDistance))) {
+            ch.note = ch.targetNote;
+            ch.slideAmount = 0;
+            ch.slideCounter = 0;
+          }
+        }
+      }
+
+      // 3. volume
+      if (line.volumeSlide !== 0) {
+        ch.volumeOffset += line.volumeSlide;
+        if (ch.volumeOffset > 15) ch.volumeOffset = 15;
+        if (ch.volumeOffset < -15) ch.volumeOffset = -15;
+      }
+      var lineVolume = line.volume + ch.volumeOffset;
+      if (lineVolume < 0) lineVolume = 0;
+      if (lineVolume > 15) lineVolume = 15;
+      volumeRegister = song.volumeTable ? song.volumeTable.levels[ch.volume][lineVolume] : scaleVolume(ch.volume, lineVolume);
+
+      // 4. envelope flag
+      if (line.env && ch.envelopeOn) volumeRegister |= 0x10;
+
+      // 5. noise or envelope offset
+      if (line.noise) {
+        var noiseSum = line.noiseOffset + ch.noiseOffset;
+        if (line.offsetAccumulates) ch.noiseOffset = noiseSum;
+        // CHOICE: channels are worked out in the order A, B, C, so when more
+        // than one has noise on, the last of them sets the offset; a song's
+        // noise order (song.noiseOrder) ranks them otherwise: the channel
+        // ranked last of those with noise on this frame sets it.
+        var rank = chip.noiseRanks[index];
+        if (rank >= chip.noiseRank) {
+          chip.frameNoiseOffset = noiseSum;
+          chip.noiseRank = rank;
+        }
+        noiseWant = (chip.baseNoise + noiseSum) & 0x1f;
+      } else {
+        // CHOICE: PT3 keeps one offset per line, used for noise when noise is
+        // on and for the envelope when it is off. So envOffset counts only on
+        // a line with noise off, and noiseOffset only on a line with noise on.
+        var envSum = (line.envOffset || 0) + ch.envOffset;
+        if (line.offsetAccumulates) ch.envOffset = envSum;
+        envelopeAdd = envSum;
+      }
+      if (line.env && ch.envelopeOn && ch.envelopeAsk) {
+        envelopeWant = { period: (ch.envelopeAsk.period + (line.noise ? 0 : envelopeAdd)) & 0xffff, shape: ch.envelopeAsk.shape };
+      }
+
+      // 6. mixer
+      toneOn = line.tone;
+      noiseOn = line.noise;
+
+      // A lane sound's buzz shape, then its restart, after the note's own
+      // buzz settings, on a channel whose buzz is on (18.3 point 4): a
+      // restart writes the shape to be written this frame, else the one
+      // last written.
+      if (lanes && ch.envelopeOn) {
+        if (lanes.shape !== null) chip.shapeToWrite = lanes.shape;
+        if (lanes.restart && chip.shapeToWrite === NO_WRITE) chip.shapeToWrite = chip.lastShape;
+      }
+
+      // 7. advance
+      if (!lanes) {
+        ch.samplePos += 1;
+        if (ch.samplePos >= sample.frames.length) ch.samplePos = sample.loop;
+      }
+      ch.ornamentPos += 1;
+      if (ch.ornamentPos >= ornament.steps.length) ch.ornamentPos = ornament.loop;
+    }
+
+    // on/off, whether sounding or not.
+    // CHOICE: if the effect is cancelled while the channel is in its "off"
+    // time, nothing switches the channel back on: it stays silent until the
+    // next note.
+    if (ch.onOffCounter > 0) {
+      ch.onOffCounter -= 1;
+      if (ch.onOffCounter === 0) {
+        ch.sounding = !ch.sounding;
+        ch.onOffCounter = ch.sounding ? ch.onTime : ch.offTime;
+      }
+    }
+
+    // Moves, sounding or not: a buzz move's step this frame (the last
+    // channel of A, B and C with one wins), then each move moves on.
+    if (ch.moveBuzz) {
+      chip.buzzMove = core.moveStep(ch.moveBuzz);
+      chip.buzzMoves += 1;
+    }
+    core.moveOn(ch.moveNote);
+    core.moveOn(ch.moveBuzz);
+
+    r[index * 2] = ch.tonePeriod & 0xff;
+    r[index * 2 + 1] = (ch.tonePeriod >> 8) & 0x0f;
+    r[8 + index] = volumeRegister;
+    // In register 7 a clear bit means "on", as on the chip.
+    // CHOICE: its two top bits (the chip's input and output ports) are left at 0.
+    if (!toneOn) r[7] |= 1 << index;
+    if (!noiseOn) r[7] |= 1 << (index + 3);
+    chip.wants[index] = noiseWant === null && envelopeWant === null ? null : { noise: noiseWant, envelope: envelopeWant };
+    return envelopeAdd;
+  }
+
+  // Plays the song and returns everything about it:
+  //   chips      one list of register frames (Uint8Array(14)) per chip
+  //   frames     the first chip's list
+  //   loopFrame  the frame to go back to after the last one
+  //   rows       [{ frame, position, pattern, row }]: where each row starts
+  //   loop       { carried, settles }: see below
+  //   lanes      for each frame, who holds the first chip's three channels
+  //              in a block played from its parts (the planner's names:
+  //              'tune', 'bass+drums', ...), or null in a block of cells
+  //   voices     for each frame, the note heard on each of the first chip's
+  //              three channels: { age (frames since it started, or null),
+  //              note (its pitch, or null), layer (Thicken's second layer) }
+  //              or null; in a block of cells a note starts on its cell and
+  //              ends at a note-off or the next note
+  //   wants      for each frame of a block of cells, what each of the first
+  //              chip's channels needs of the one noise period and the one
+  //              envelope: [{ noise (period, or null), envelope ({ period,
+  //              shape }, or null) } or null for a channel that needs
+  //              neither] (the sound quality check, OPT-004); null for each
+  //              frame of a block played from its parts, where the planner
+  //              shares them
+  //
+  // Looping (docs/specs/pt3-spec.md, section 15). A real player resets
+  // nothing when a song loops: whatever is sounding or sliding carries over
+  // the loop point. So the song is played once, and then the loop is played
+  // a second and a third time with every channel's state kept.
+  //   - If the second time through the loop gives the same frames as the
+  //     first, the frames are the song played once and loopFrame is where
+  //     the loop position began. loop.carried is false.
+  //   - If it differs, the frames are the song played once followed by the
+  //     loop played the second time, and loopFrame is the start of that
+  //     second copy. loop.carried is true.
+  //   - loop.settles is false if the third time differs from the second:
+  //     the loop never repeats exactly, and looping on the second copy is
+  //     then the nearest that can be done.
+  // options (optional): { listen, virtual }: listen is mute and solo per part (core.listenOf); virtual
+  // is false or 'only' for the virtual track muted or soloed (below);
+  // for playing and the WAV only; every other export calls without it.
+  function sequenceSong(song, options) {
+    var listen = options && options.listen ? core.listenOf(options.listen) : null;
+    var keptSlides = options && Array.isArray(options.keptSlides) ? options.keptSlides : null;
+    var check = core.validateSong(song);
+    if (!check.ok) throw new RangeError('cannot play that song: ' + check.errors[0]);
+    // Refused from its lengths, before any frame is made.
+    if (mostFrames(song) > MOST_FRAMES) {
+      throw new RangeError('cannot play that song: it is too long (more than ' + MOST_FRAMES + ' frames)');
+    }
+    // The virtual channel (UIX-025, core/virtual.js): its notes played on
+    // the real channels they land on, as one more extra column on each.
+    // options.virtual: false plays the song without them (their track
+    // muted), 'only' plays them alone (their track soloed); playing and
+    // the WAV only.
+    var only = !!(options && options.virtual === 'only');
+    if (only && core.placeVirtual) song = core.placeVirtual(song, { only: true }).song;
+    else if (!(options && options.virtual === false) && core.hasVirtualNotes && core.hasVirtualNotes(song)) song = core.placeVirtual(song).song;
+
+    // The loop's start and end (EXP-014, import-export.md section 11): the
+    // song is played split at them (core.loopPieces), to the loop end and
+    // back to the loop start; what lies after the loop end, the outro, is
+    // played once after that and given back apart. The rows name the song's
+    // own positions, patterns and rows.
+    var pieces = core.loopPieces ? core.loopPieces(song) : null;
+    var origin = pieces ? pieces.origin : null;
+    if (pieces) song = pieces.song;
+    var loopEndAt = pieces ? pieces.end : song.positions.length;
+    function rowOf(frame, position, patternIndex, row) {
+      if (!origin) return { frame: frame, position: position, pattern: patternIndex, row: row };
+      var o = origin[position];
+      return { frame: frame, position: o.position, pattern: o.pattern, row: row + o.offset };
+    }
+
+    var period = periodLookup(song);
+    var chipCount = song.target.chips;
+    var chips = [];
+    for (var c = 0; c < chipCount; c++) chips.push(withColumns(newChip(), song, c, listen));
+    // EDT-025: `start` begins the song from a state taken by `watch` (below)
+    // at some row, so a note typed or clicked there sounds as the song does;
+    // `watch(kind, info)` is told, on the first play of the song only, of
+    // each block about to play ('block': position, pattern, pace) and of
+    // each row once its line is read ('row': position, pattern, row, pace,
+    // chips) and changes nothing. Playing, rendering and exports give no
+    // `start` and no `watch`: their frames are as they were.
+    var start = options && options.start ? options.start : null;
+    var watch = options && typeof options.watch === 'function' ? options.watch : null;
+    var carryNoise = false;
+    if (start) { putChipState(chips, start); carryNoise = true; }
+    // Each frame's winner on every channel with extra columns (EDT-022).
+    var withExtra = core.hasExtraColumns ? core.hasExtraColumns(song) : false;
+    function heardNow() {
+      var per = [];
+      for (var x = 0; x < chipCount; x++) for (var y = 0; y < 3; y++) per.push(chips[x].extra[y].length ? chips[x].columnsHeard[y] : null);
+      return per;
+    }
+    // The speed of each line: a run of speeds that carries on across
+    // patterns and the loop (true tempo, EDT-020); a plain speed is a run of one.
+    var state = { pace: start && start.pace ? start.pace : core.songPace(song) };
+    // The pace in force at the loop position as it first played: put back
+    // at the loop where the song ends on another tempo (17.1 rule 3).
+    var atLoop = null;
+    // The note each of the first chip's channels plays in a block of cells.
+    var cellVoice = [null, null, null];
+
+    // A block's plan, made once in this call for each pace it starts at:
+    // the song, the listen and the fixes (core.planFixes) stay the same for
+    // the whole call, and the planner works from its input alone, so a
+    // block played again, and the song played twice more from the loop,
+    // get the same frames without planning again. The plans are only read.
+    var plans = {};
+    function planOf(patternIndex, pace, before) {
+      var key = patternIndex + ':' + JSON.stringify(core.paceOf ? core.paceOf(pace) : pace) + (before ? ':' + JSON.stringify(before) : '');
+      if (!plans[key]) plans[key] = core.planBlockFull(song, patternIndex, pace, listen, before, true);
+      return plans[key];
+    }
+    // The Tune's and the Bass's last note so far, as the planner's `ends`
+    // give it, counted from the start of the next block (SND-028, a glide
+    // from the block before: the song plays on). Given to a block only for
+    // a part whose first note glides, so every other block plans as before;
+    // a block of cells ends it.
+    var carry = {};
+    function firstGlides(pattern) {
+      var out = [];
+      ['tune', 'bass'].forEach(function (role) {
+        var list = pattern.parts && pattern.parts[role];
+        if (!Array.isArray(list) || !list.length || !carry[role]) return;
+        var first = list.reduce(function (a, n) { return n.row < a.row ? n : a; }, list[0]);
+        if (first.portamento) out.push(role);
+      });
+      return out;
+    }
+    function carryOn(plan, length) {
+      ['tune', 'bass'].forEach(function (role) {
+        if (plan.ends && plan.ends[role]) carry[role] = plan.ends[role];
+        else if (carry[role]) {
+          var x = {};
+          Object.keys(carry[role]).forEach(function (k) { x[k] = carry[role][k]; });
+          x.on -= length;
+          carry[role] = x;
+        }
+      });
+    }
+
+    // Plays positions `from` to the last, carrying on from the state as it
+    // stands, and returns that stretch's frames and rows.
+    function playFrom(from, to, watched) {
+      var upTo = to === undefined ? loopEndAt : to;
+      var loopAt = null;
+      var out = [];
+      for (var i = 0; i < chipCount; i++) out.push([]);
+      var rows = [];
+      var events = [];
+      var lanes = [];
+      var voices = [];
+      var wants = [];
+      var heard = [];
+      var frame = 0;
+      var shared = 0;
+      for (var position = from; position < upTo; position++) {
+        var patternIndex = song.positions[position];
+        var pattern = song.patterns[patternIndex];
+        if (position === song.loopPosition) {
+          if (loopAt === null) loopAt = frame;
+          if (atLoop === null) atLoop = state.pace; else state.pace = core.loopPace(song, state.pace, atLoop);
+        }
+        // A new pattern starts with the base noise period back at 0 (kept
+        // once for a song begun from a state taken mid-pattern).
+        if (carryNoise) carryNoise = false;
+        else for (i = 0; i < chipCount; i++) chips[i].baseNoise = 0;
+        if (watched && watch) {
+          var blockAt = rowOf(0, position, patternIndex, 0);
+          watch('block', { position: blockAt.position, pattern: blockAt.pattern, pace: state.pace });
+        }
+
+        var marks = {};
+        (pattern.events || []).forEach(function (e) { marks[e.row] = e.value; });
+
+        // A block with notes in its parts (Simple view) is played from the
+        // whole-song planner's frames for it, at the speed it starts with:
+        // its cells are not read (docs/02-architecture.md, "Parts in a
+        // block"). The first chip plays it; any other chip is silent.
+        if (core.hasPartNotes && core.hasPartNotes(pattern)) {
+          // A tempo change (a speed effect on a step) makes the steps after
+          // it last that many frames, into the blocks that follow.
+          var paced = core.blockPace(song, patternIndex, state.pace);
+          var speeds = paced.speeds;
+          var glides = firstGlides(pattern);
+          var before = null;
+          if (glides.length) { before = {}; glides.forEach(function (role) { before[role] = carry[role]; }); }
+          var plan = planOf(patternIndex, state.pace, before);
+          var planned = plan.frames;
+          carryOn(plan, planned.length);
+          var silent = playFrame(newChip(), song, period);
+          var at = 0;
+          // A channel's extra columns cut the part the planner put on it
+          // while one of them sounds (EDT-022): the planner does not move
+          // their notes, and the channel's planned part sounds underneath.
+          var over = [];
+          for (k = 0; k < 3; k++) if (chips[0].extra[k].length) over.push(k);
+          for (var step = 0; step < pattern.rows; step++) {
+            rows.push(rowOf(frame, position, patternIndex, step));
+            if (marks[step] !== undefined) events.push({ frame: frame, value: marks[step] });
+            over.forEach(function (ok) {
+              chips[0].extra[ok].forEach(function (st, j) {
+                var list = core.columnList(pattern, ok, j + 1);
+                if (list && list[step]) applyCell(list[step], st, chips[0], state, song, period);
+              });
+            });
+            if (watched && watch) { var pr = rows[rows.length - 1]; watch('row', { position: pr.position, pattern: pr.pattern, row: pr.row, pace: state.pace, speed: speeds[step], chips: chips }); }
+            for (var g = 0; g < speeds[step]; g++) {
+              var made = new Uint8Array(planned[at]);
+              if (over.length) {
+                var per = overlayColumns(chips[0], over, made, song, period);
+                for (i = 1; i < chipCount; i++) per.push(null, null, null);
+                heard.push(per);
+              } else if (withExtra) heard.push(heardNow().map(function () { return null; }));
+              out[0].push(made);
+              lanes.push(plan.lanes[at] ? plan.lanes[at].slice() : [null, null, null]);
+              voices.push(plan.voices && plan.voices[at] ? plan.voices[at].slice() : [null, null, null]);
+              wants.push(null);
+              at += 1;
+              for (i = 1; i < chipCount; i++) out[i].push(new Uint8Array(silent));
+              frame += 1;
+            }
+          }
+          state.pace = paced.end;
+          cellVoice = [null, null, null];
+          continue;
+        }
+        carry = {};
+        for (var row = 0; row < pattern.rows; row++) {
+          rows.push(rowOf(frame, position, patternIndex, row));
+          // An event marker fires on the frame its row starts (EXP-009).
+          if (marks[row] !== undefined) events.push({ frame: frame, value: marks[row] });
+
+          // Read the line: every channel of every chip, in order.
+          for (i = 0; i < chipCount; i++) {
+            for (var k = 0; k < 3; k++) {
+              var cell = pattern.channels[i * 3 + k][row];
+              if (cell) applyCell(cell, chips[i].channels[k], chips[i], state, song, period);
+              // Each note keeping the slide, with the amount it kept and its
+              // sound, for core.keptSlidesAsSounds (scene.js).
+              if (keptSlides && cell && cell.keepSlide === true) {
+                var kr = rowOf(frame, position, patternIndex, row);
+                keptSlides.push({ position: kr.position, pattern: kr.pattern, row: kr.row, channel: i * 3 + k,
+                  amount: chips[i].channels[k].slideAmount, sample: chips[i].channels[k].sample });
+              }
+              if (i === 0 && cell && cell.note !== undefined) cellVoice[k] = cell.note === 'off' ? null : { age: 0, note: cell.note };
+              for (var j = 0; j < chips[i].extra[k].length; j++) {
+                var list = core.columnList(pattern, i * 3 + k, j + 1);
+                if (list && list[row]) applyCell(list[row], chips[i].extra[k][j], chips[i], state, song, period);
+              }
+            }
+          }
+
+          if (watched && watch) { var cr = rows[rows.length - 1]; watch('row', { position: cr.position, pattern: cr.pattern, row: cr.row, pace: state.pace, speed: core.paceLength(state.pace), chips: chips }); }
+          // The line lasts `speed` frames (read after the line, so a speed
+          // effect on this line already counts).
+          var length = core.paceLength(state.pace);
+          state.pace = core.paceNext(state.pace);
+          for (var f = 0; f < length; f++) {
+            for (i = 0; i < chipCount; i++) {
+              out[i].push(playFrame(chips[i], song, period));
+              if (chips[i].buzzMoves > 1) shared += 1;
+            }
+            lanes.push(null);
+            voices.push(cellVoice.map(function (v) { return v ? { age: v.age++, note: v.note, layer: false } : null; }));
+            wants.push(chips[0].wants.slice());
+            if (withExtra) heard.push(heardNow());
+            frame += 1;
+          }
+        }
+      }
+      return { chips: out, rows: rows, events: events, lanes: lanes, voices: voices, wants: wants, heard: heard, length: frame, shared: shared, loopAt: loopAt };
+    }
+
+    var first = playFrom(0, undefined, true);
+    var loopFrame = first.loopAt === null ? 0 : first.loopAt;
+    // The song's loop back to its loop position stops every move
+    // (compact-player-spec.md 19.3 point 4); everything else carries over.
+    var stopMoves = function () {
+      chips.forEach(function (chip) { chip.channels.forEach(function (ch) { ch.moveNote = null; ch.moveBuzz = null; }); });
+    };
+    stopMoves();
+    var second = playFrom(song.loopPosition);
+    stopMoves();
+    var third = playFrom(song.loopPosition);
+    // The outro: from the loop end to the song's end, after the loop.
+    var outro = playFrom(loopEndAt, song.positions.length);
+
+    var out = first.chips;
+    var rows = first.rows;
+    var events = first.events;
+    var lanes = first.lanes;
+    var voices = first.voices;
+    var wants = first.wants;
+    var heard = first.heard;
+    var carried = !sameFrames(second.chips, 0, first.chips, loopFrame);
+    var settles = sameFrames(third.chips, 0, second.chips, 0);
+
+    if (carried) {
+      // Loop on the second copy.
+      var offset = first.length;
+      for (c = 0; c < chipCount; c++) out[c] = out[c].concat(second.chips[c]);
+      rows = rows.concat(second.rows.map(function (x) {
+        return { frame: x.frame + offset, position: x.position, pattern: x.pattern, row: x.row };
+      }));
+      lanes = lanes.concat(second.lanes);
+      voices = voices.concat(second.voices);
+      wants = wants.concat(second.wants);
+      heard = heard.concat(second.heard);
+      events = events.concat(second.events.map(function (e) { return { frame: e.frame + offset, value: e.value }; }));
+      loopFrame = offset;
+    }
+
+    return {
+      chips: out,
+      frames: out[0],
+      loopFrame: loopFrame,
+      rows: rows,
+      events: events,
+      lanes: lanes,
+      voices: voices,
+      wants: wants,
+      // for each frame, on every channel with extra columns (EDT-022), the
+      // column that won and which columns sounded: { win, on: [bool] }, or
+      // null for a channel without; null for a song with no extra columns
+      columns: withExtra ? heard : null,
+      loop: { carried: carried, settles: settles },
+      // what lies after the loop end, played once after the loop (the
+      // sound files only; import-export.md 11 point 3): no frames when the
+      // loop ends at the song's end
+      outro: { chips: outro.chips, frames: outro.chips[0], lanes: outro.lanes, voices: outro.voices },
+      // frames of the song played once where two or more channels of a
+      // chip have a buzz move (the last wins; the exporter warns, 19.3)
+      buzzMovesShared: first.shared
+    };
+  }
+
+  // True if stretch a (from frame aFrom to its end) holds exactly the frames
+  // of stretch b from bFrom to its end, for every chip.
+  function sameFrames(a, aFrom, b, bFrom) {
+    for (var c = 0; c < a.length; c++) {
+      var x = a[c];
+      var y = b[c];
+      if (x.length - aFrom !== y.length - bFrom) return false;
+      for (var i = aFrom; i < x.length; i++) {
+        var fx = x[i];
+        var fy = y[i - aFrom + bFrom];
+        for (var k = 0; k < 14; k++) if (fx[k] !== fy[k]) return false;
+      }
+    }
+    return true;
+  }
+
+  // A frame the planner made, with the extra columns of the channels `ks`
+  // of the first chip played over it (EDT-022): the first extra column
+  // sounding takes the channel's tone, level and mixer bits; with none the
+  // planned part (the channel's own column) is heard. -> the readings for
+  // the frame, as playColumns gives them, one a channel.
+  function overlayColumns(chip, ks, r, song, period) {
+    var per = [null, null, null];
+    ks.forEach(function (k) {
+      var muted = chip.columnMute[k];
+      var on = [!(muted && muted[0]) && (r[8 + k] & 0x1f) !== 0];
+      var win = -1;
+      var got = null;
+      chip.extra[k].forEach(function (st, j) {
+        var s = new Uint8Array(14);
+        playChannel(st, k, chip, song, period, s);
+        var sounds = !(muted && muted[j + 1]) && (s[8 + k] & 0x1f) !== 0;
+        on.push(sounds);
+        if (sounds && win === -1) { win = j + 1; got = s; }
+      });
+      if (got) {
+        r[k * 2] = got[k * 2];
+        r[k * 2 + 1] = got[k * 2 + 1];
+        r[8 + k] = got[8 + k];
+        r[7] = (r[7] & ~(9 << k)) | (got[7] & (9 << k));
+      } else if (muted && muted[0]) {
+        r[8 + k] = 0;
+      }
+      per[k] = { win: win === -1 ? 0 : win, on: on };
+    });
+    return per;
+  }
+
+  // One frame of one chip.
+  function playFrame(chip, song, period) {
+    var r = new Uint8Array(14);
+    var envelopeTotal = 0;
+    chip.buzzMove = 0;
+    chip.buzzMoves = 0;
+    chip.noiseRanks = NOISE_RANKS[song.noiseOrder || 'ABC'];
+    chip.noiseRank = -1;
+    for (var k = 0; k < 3; k++) {
+      if (chip.extra[k].length) envelopeTotal += playColumns(chip, k, song, period, r);
+      else envelopeTotal += playChannel(chip.channels[k], k, chip, song, period, r);
+    }
+
+    // shared registers; a buzz move is added last (19.3 point 2)
+    var envelope = (chip.envelopePeriod + envelopeTotal + chip.envelopeSlideAmount + chip.buzzMove) & 0xffff;
+    r[11] = envelope & 0xff;
+    r[12] = (envelope >> 8) & 0xff;
+    // CHOICE: the noise offset stays as the last channel with noise on left
+    // it; only the envelope total is said to start from 0 each frame.
+    r[6] = (chip.baseNoise + chip.frameNoiseOffset) & 0x1f;
+
+    if (chip.envelopeSlideCounter > 0) {
+      chip.envelopeSlideCounter -= 1;
+      if (chip.envelopeSlideCounter === 0) {
+        chip.envelopeSlideCounter = chip.envelopeSlideDelay;
+        chip.envelopeSlideAmount += chip.envelopeSlideStep;
+      }
+    }
+
+    // The envelope shape is written only on a frame where an envelope
+    // command was read; writing it restarts the envelope on the chip.
+    r[13] = chip.shapeToWrite;
+    if (chip.shapeToWrite !== NO_WRITE) chip.lastShape = chip.shapeToWrite;
+    chip.shapeToWrite = NO_WRITE;
+    return r;
+  }
+
+  // The register frames for one chip of the song, one per player tick: the
+  // song played once (and, if the loop carries sound over, the loop a second
+  // time: see sequenceSong).
+  // options: { chipIndex } (default 0)
+  function renderRegisterFrames(song, options) {
+    var chipIndex = options && options.chipIndex !== undefined ? options.chipIndex : 0;
+    var result = sequenceSong(song);
+    if (!(chipIndex >= 0 && chipIndex < result.chips.length) || Math.floor(chipIndex) !== chipIndex) {
+      throw new RangeError('the song has no chip ' + chipIndex);
+    }
+    return result.chips[chipIndex];
+  }
+
+  // How long the song plays, in seconds: its frames played once (not the
+  // loop's second time through), at the target machine's real frame rate
+  // (ENG-011).
+  function playingSeconds(song) {
+    var r = sequenceSong(song);
+    var once = r.loop.carried ? r.loopFrame : r.frames.length;
+    return once / core.rateOf(song);
+  }
+
+  // True when the song's noise order (song.noiseOrder) changes a frame it
+  // plays, against the same song with none (A, B, C): the exports whose
+  // players set the noise in that order take the song only where it does not.
+  function noiseOrderMatters(song) {
+    if (!song.noiseOrder || song.noiseOrder === 'ABC') return false;
+    var plain = Object.assign({}, song);
+    delete plain.noiseOrder;
+    var a = sequenceSong(song);
+    var b = sequenceSong(plain);
+    var whole = function (r) { return r.chips.map(function (list, c) { return list.concat(r.outro.chips[c] || []); }); };
+    return a.loopFrame !== b.loopFrame || !sameFrames(whole(a), 0, whole(b), 0);
+  }
+
+  core.noiseOrderMatters = noiseOrderMatters;
+  core.MOST_FRAMES = MOST_FRAMES;
+  core.playingSeconds = playingSeconds;
+  core.scaleVolume = scaleVolume;
+  core.sequenceSong = sequenceSong;
+  core.renderRegisterFrames = renderRegisterFrames;
+  core.INSTRUMENT_ENVELOPE_PERIOD = INSTRUMENT_ENVELOPE_PERIOD;
+  core.instrumentEnvelopeOf = instrumentEnvelopeOf;
+  core.withInstrumentEnvelopes = withInstrumentEnvelopes;
+  // A function from a note number to its tone period under the song's tuning.
+  core.songPeriodLookup = periodLookup;
+})();

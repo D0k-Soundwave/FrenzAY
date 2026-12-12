@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sound from a folder: proof page</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 60rem; padding: 0 1rem; }
+    button { font: inherit; padding: 0.75rem 1.5rem; min-height: 44px; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    td, th { border: 1px solid #888; padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+    .yes { color: #0a6b2d; font-weight: bold; }
+    .no { color: #a11212; font-weight: bold; }
+    #where, pre { font-size: 0.8rem; color: #555; overflow-wrap: anywhere; white-space: pre-wrap; }
+  </style>
+  <script defer src="audio-proof.js"></script>
+</head>
+<body>
+  <h1>Sound from a folder: proof page</h1>
+  <p>This page checks every way the app can make sound in this browser. Turn the volume to a
+     comfortable level and press the button. You should hear up to six short, quiet tones.</p>
+  <p><button id="run" type="button">Run the sound test</button></p>
+  <p id="summary" role="status"></p>
+  <table>
+    <thead><tr><th>Route</th><th>Result</th><th>Measured</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p id="where"></p>
+  <pre id="json"></pre>
+</body>
+</html>

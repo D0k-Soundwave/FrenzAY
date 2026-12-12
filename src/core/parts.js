@@ -1,0 +1,677 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The four parts in a block (Simple slice 3; docs/02-architecture.md, "Parts
+// in a block"): a block keeps each part's notes in steps; this file turns
+// them into the whole-song planner's input in frames (VCH-010, ADR-0014),
+// so the sequencer can play the planner's frames for that block and what is
+// heard is what exports (rule 6). Also the key's notes, for scale lock
+// (docs/design/simple-mode.md 4.1).
+//
+// Pure: no page.
+'use strict';
+(function () {
+  var App = window.App = window.App || {};
+  var core = App.core = App.core || {};
+
+  // True if the block has a note or a hit in any part.
+  function hasPartNotes(pattern) {
+    var parts = pattern && pattern.parts;
+    if (!parts) return false;
+    return Object.keys(parts).some(function (name) { return Array.isArray(parts[name]) && parts[name].length > 0; });
+  }
+
+  // The part's sound before the user chooses one (src/presets/part-sounds.js).
+  function soundOf(part) {
+    var set = App.presets && App.presets.partSounds;
+    if (!set || !set[part]) throw new Error('the part sounds are not loaded');
+    return set[part];
+  }
+
+  // The sound a melodic part plays in this song: the one chosen on the
+  // Sounds stage (song.partSounds[part], Simple slice 5), which the song
+  // keeps whole so it plays without the library, or the part's own.
+  // -> { id, name, sound }
+  // The counter line (core.COUNTER_PART) plays its own sound where the song
+  // holds one (song.partSounds.counter, 10 December 2026), else the Tune's.
+  function partSoundOf(song, part) {
+    var chosen = song && song.partSounds && song.partSounds[part];
+    if (chosen && typeof chosen === 'object' && chosen.sound) return { id: chosen.id, name: chosen.name, sound: chosen.sound };
+    if (part === core.COUNTER_PART) return partSoundOf(song, 'tune');
+    var own = soundOf(part);
+    return { id: own.id, name: own.name, sound: own.sound };
+  }
+
+  // ---- the kit (Simple slice 4)
+
+  // The song's kit: its own copy, kept with the song
+  // (song.partSounds.drums = { id, name, kit: { main, drums } }), or a kit
+  // named by id (a song made before songs held copies, or not yet saved),
+  // or the default kit; a kit this version does not have plays as the
+  // default kit. -> { id, name, main, drums }
+  function kitOf(song) {
+    var p = App.presets;
+    var v = song && song.partSounds && song.partSounds.drums;
+    if (v && typeof v === 'object' && v.kit && Array.isArray(v.kit.drums)) {
+      return { id: v.id, name: v.name, main: v.kit.main || [], drums: v.kit.drums };
+    }
+    if (!p || !p.kits) throw new Error('the part sounds are not loaded');
+    return p.kits[v] || p.kits[soundOf('drums').kit];
+  }
+
+  // ---- a song holds what it uses (D0k, 5 December 2026)
+
+  var copyOf = function (v) { return JSON.parse(JSON.stringify(v)); };
+  // A kit as the song keeps its copy of it.
+  function kitCopy(kit) {
+    return { id: kit.id, name: kit.name, kit: { main: copyOf(kit.main || []), drums: copyOf(kit.drums) } };
+  }
+  // The parts a song uses: those with a note or hit in any block, of the
+  // song or of the project's other songs. -> { tune, chords, bass, drums }
+  function partsUsed(song) {
+    var used = { tune: false, chords: false, bass: false, drums: false };
+    var lists = [song.patterns || []];
+    (song.subsongs || []).forEach(function (s) { if (s && Array.isArray(s.patterns)) lists.push(s.patterns); });
+    lists.forEach(function (patterns) {
+      patterns.forEach(function (p) {
+        var parts = p && p.parts;
+        if (!parts) return;
+        Object.keys(used).forEach(function (k) { if (Array.isArray(parts[k]) && parts[k].length) used[k] = true; });
+      });
+    });
+    return used;
+  }
+  // True if the song has its own copy of the part's sound or kit.
+  function holdsCopy(song, part) {
+    var v = song.partSounds && song.partSounds[part];
+    if (!v || typeof v !== 'object') return false;
+    return part === 'drums' ? !!(v.kit && Array.isArray(v.kit.drums)) : !!v.sound;
+  }
+  // The song's chosen sounds with a copy of each sound and kit its parts use
+  // and it has no copy of: what it plays now (`set` absent), or the set
+  // given (the earlier defaults, for a song saved before songs held copies).
+  // A kit named by id is copied from the kit of that id. Does not change
+  // `song`; returns the song's own object where nothing is missing, null
+  // where the song has none and needs none. Needs the part sounds.
+  function withCopies(song, set) {
+    var p = App.presets;
+    if (!p || !p.kits || !p.partSounds) return song.partSounds === undefined ? null : song.partSounds;
+    var used = partsUsed(song);
+    // A counter line with no sound of its own plays the Tune's, so a song
+    // with counter notes holds the Tune's sound too.
+    if (!used.tune && !holdsCopy(song, core.COUNTER_PART) && (song.patterns || []).some(function (p) { return !!(p && p.parts && Array.isArray(p.parts.counter) && p.parts.counter.length); })) used.tune = true;
+    var missing = Object.keys(used).filter(function (k) { return used[k] && !holdsCopy(song, k); });
+    if (!missing.length) return song.partSounds === undefined ? null : song.partSounds;
+    var out = {};
+    Object.keys(song.partSounds || {}).forEach(function (k) { out[k] = song.partSounds[k]; });
+    missing.forEach(function (part) {
+      if (part === 'drums') {
+        var named = typeof out.drums === 'string' ? p.kits[out.drums] : null;
+        var kit = named || (set ? p.kits[set.drums.kit] : kitOf(song));
+        out.drums = kitCopy(kit);
+      } else {
+        var own = set ? set[part] : partSoundOf(song, part);
+        out[part] = { id: own.id, name: own.name, sound: copyOf(own.sound) };
+      }
+    });
+    return out;
+  }
+  // A song read from a file saved before songs held copies: each part it
+  // uses and holds no copy of is given the earlier default (or the earlier
+  // kit it names), so it sounds as it did. Changes `song`.
+  function keepEarlierSounds(song) {
+    var set = App.presets && App.presets.earlierPartSounds;
+    if (!set) return song;
+    var v = withCopies(song, set);
+    if (v) song.partSounds = v;
+    return song;
+  }
+
+  // Where a kit lacks a drum, the nearest it has, in this order
+  // (presets/beats.md 1: ride becomes closed hat, clap becomes snare, a
+  // missing low tom becomes the high tom; the rest [A], by likeness of
+  // sound). Every kit has a kick and a snare, so the snare is the last.
+  var NEAREST = {
+    hat: ['ride', 'openHat'], openHat: ['hat', 'ride'], ride: ['hat', 'openHat'],
+    clap: ['snare'], snare: ['clap', 'noiseSnare'], rim: ['snare'], noiseSnare: ['snare'],
+    highTom: ['lowTom', 'zapTom', 'metal'], lowTom: ['highTom', 'zapTom', 'metal'], zapTom: ['highTom', 'lowTom'],
+    crash: ['openHat', 'ride', 'riser'], riser: ['crash', 'openHat'], metal: ['rim', 'ride'], crackle: ['hat', 'ride', 'openHat'], kick: []
+  };
+  function hasDrum(kit, id) { return kit.drums.some(function (d) { return d.id === id; }); }
+  // The id of the kit's drum that plays a hit naming `id`.
+  function resolveDrum(kit, id) {
+    if (hasDrum(kit, id)) return id;
+    var near = NEAREST[id] || [];
+    for (var i = 0; i < near.length; i++) if (hasDrum(kit, near[i])) return near[i];
+    return hasDrum(kit, 'snare') ? 'snare' : kit.drums[0].id;
+  }
+
+  var SCENE_NOTE = ['baseNoise', 'buzzSlide', 'onOff', 'soundFrom', 'patternFrom'];
+  // A note's own loudness and movement, as the planner takes them.
+  function extras(n, into) {
+    if (n.loudness !== undefined) into.loudness = n.loudness;
+    if (n.moves) {
+      var moves = {};
+      var any = false;
+      Object.keys(n.moves).forEach(function (k) { if (n.moves[k]) { moves[k] = true; any = true; } });
+      if (any) into.moves = moves;
+    }
+    // Moves of its own on the note or the buzz (EDT-021).
+    if (n.move) into.move = n.move;
+    // The tone slide in period steps (SND-028).
+    if (n.toneSlide) into.toneSlide = n.toneSlide;
+    // The portamento in period steps (SND-028; a Tune or Bass note's; an
+    // Echo copy plays without it).
+    if (n.portamento) into.portamento = n.portamento;
+    // Job 3's (SND-028): base noise, the buzz slide, on/off and the sound's
+    // or chord pattern's start (an Echo copy plays without them).
+    SCENE_NOTE.forEach(function (k) { if (n[k] !== undefined) into[k] = n[k]; });
+    return into;
+  }
+  // A part's own channel volume (SND-028; song.partLoudness), 15 where it
+  // has none: the loudness of its notes that have none of their own.
+  function partLoudnessOf(song, name) {
+    var l = song.partLoudness && song.partLoudness[name];
+    return l === undefined ? 15 : l;
+  }
+
+  // How many frames each step of a block lasts, a list with one number a
+  // step: the block starts at `pace` (a plain speed, or a pace of true
+  // tempo, tempo.js), and a speed effect on a step (the tempo change of
+  // Simple view, Pro's B effect) sets the speed or tempo from that step on,
+  // until the next one (simple-mode.md 2.3). A tempo's run of speeds
+  // carries on across blocks (EDT-020).
+  function blockPace(song, patternIndex, pace) {
+    var pattern = song.patterns[patternIndex];
+    var out = [];
+    var means = [];
+    var bpms = [];
+    var now = core.paceOf(pace);
+    // The mean depends on the run of speeds alone, the same list from step to step until a tempo change.
+    var meanFor = null, mean = 0;
+    for (var row = 0; row < pattern.rows; row++) {
+      for (var c = 0; c < pattern.channels.length; c++) {
+        var cell = pattern.channels[c][row];
+        if (cell && cell.effects) cell.effects.forEach(function (fx) { if (fx.type === 'speed') now = core.effectPace(song, fx); });
+      }
+      out.push(core.paceLength(now));
+      if (now.speeds !== meanFor) { meanFor = now.speeds; mean = core.paceFrames(now); }
+      means.push(mean);
+      bpms.push(typeof now.bpm === 'number' ? now.bpm : null);
+      now = core.paceNext(now);
+    }
+    // means: the frames a step the tempo in force averages, step by step
+    // (a tempo's mark changes only where the tempo does); bpms: the tempo
+    // asked for, where the speeds come from one (else null).
+    return { speeds: out, means: means, bpms: bpms, end: now };
+  }
+  function rowSpeeds(song, patternIndex, pace) { return blockPace(song, patternIndex, pace).speeds; }
+
+  // The frame each step of a block starts on, and one past the last: a list
+  // of one more than the steps.
+  function rowStarts(song, patternIndex, speed) {
+    var starts = [0];
+    rowSpeeds(song, patternIndex, speed).forEach(function (n) { starts.push(starts[starts.length - 1] + n); });
+    return starts;
+  }
+
+  // The planner's input for one block, at `speed` frames a step to begin
+  // with (and as often as a tempo change says otherwise).
+  // -> { machine, length, ways, parts } (docs/02-architecture.md, planner.js)
+  // The machine whose timing a block is planned at: the song's own, from
+  // the machine table, when the engine has its clock and frame timing (or the one it
+  // plays as); otherwise the reference machine (ENG-010), the table's first.
+  function plannedAs(id) {
+    var row = core.machines.machine(id);
+    var ids = row ? [row.id, row.as] : [];
+    for (var i = 0; i < ids.length; i++) {
+      var r = ids[i] ? core.machines.machine(ids[i]) : null;
+      if (r && r.chipClock > 0 && r.frame) return r.id;
+    }
+    return core.machines.listed()[0].id;
+  }
+
+  // Thicken when there is room (SND-019): the mark on a part's chosen sound,
+  // as the planner takes it: true, or the sound's own cents; null unmarked.
+  function thickenOf(song, part) {
+    var v = song.partSounds && song.partSounds[part];
+    if (!v || typeof v !== 'object' || v.thicken !== true) return null;
+    var own = v.sound && v.sound.thicken;
+    return own && typeof own === 'object' ? { cents: own.cents } : true;
+  }
+
+  function blockPlan(song, patternIndex, speed) {
+    var input = blockPlanAlone(song, patternIndex, speed);
+    beforeFromOrder(song, patternIndex, speed, input);
+    return input;
+  }
+  // A plan made block by block (the room maps, the clash list) gives a
+  // Tune or Bass part whose first note glides the part's last note in the
+  // block before it in the song's order as its `before` (SND-028, ruled 9
+  // December 2026; core.beforeFromOrder in scene.js, loaded with the
+  // features group, as a glide is one of the scene's features). Playing
+  // and every export take `before` from the sequencer instead (planBlockFull).
+  function beforeFromOrder(song, patternIndex, speed, input) {
+    var glides = ['tune', 'bass'].filter(function (role) {
+      var p = input.parts[role];
+      return p && p.notes.length && p.notes.reduce(function (a, n) { return n.on < a.on ? n : a; }, p.notes[0]).portamento;
+    });
+    if (glides.length && App.allocator && App.allocator.partEnds) core.beforeFromOrder(song, patternIndex, speed, input, glides, blockPlanAlone);
+  }
+
+  function blockWays(input, own) {
+    if (own.ways) {
+      var ways = {};
+      Object.keys(input.ways || {}).forEach(function (id) { ways[id] = input.ways[id]; });
+      Object.keys(own.ways).forEach(function (id) { ways[id] = own.ways[id]; });
+      input.ways = ways;
+    }
+    if (own.partWays) {
+      var all = {};
+      Object.keys(input.partWays || {}).forEach(function (part) { all[part] = input.partWays[part]; });
+      Object.keys(own.partWays).forEach(function (part) {
+        var mine = {};
+        Object.keys(all[part] || {}).forEach(function (id) { mine[id] = all[part][id]; });
+        Object.keys(own.partWays[part]).forEach(function (id) { mine[id] = own.partWays[part][id]; });
+        all[part] = mine;
+      });
+      input.partWays = all;
+    }
+  }
+
+  function blockPlanAlone(song, patternIndex, speed) {
+    var pattern = song.patterns[patternIndex];
+    var parts = pattern.parts || {};
+    var starts = rowStarts(song, patternIndex, speed);
+    var at = function (row) { return starts[Math.min(row, starts.length - 1)]; };
+    var input = {
+      machine: plannedAs(song.target.machine),
+      length: starts[starts.length - 1],
+      parts: {}
+    };
+    if (song.planner && song.planner.ways) input.ways = song.planner.ways;
+    // The part order and each part's own switches (four-parts.md 4), where the song has them.
+    if (song.planner && song.planner.order) input.order = song.planner.order;
+    if (song.planner && song.planner.partWays) input.partWays = song.planner.partWays;
+    // The block's own switches over the song's (10 December 2026): a way
+    // used in some blocks only.
+    if (pattern.planner) blockWays(input, pattern.planner);
+    // The song's chip clock, where it is not its machine's (CNV-001).
+    if (song.target.clock !== core.machines.chipClock(input.machine)) input.clock = song.target.clock;
+    // The song's detune (OPT-001): every note's pitch moved by it.
+    if (core.detuneOf(song)) input.detune = core.detuneOf(song);
+
+    ['tune', 'bass'].forEach(function (name) {
+      if (!parts[name] || !parts[name].length) return;
+      input.parts[name] = {
+        sound: partSoundOf(song, name).sound,
+        notes: parts[name].map(function (n) { return extras(n, { note: n.note, on: at(n.row), off: at(n.row + n.length) }); })
+      };
+      if (partLoudnessOf(song, name) !== 15) input.parts[name].loudness = partLoudnessOf(song, name);
+      var thick = thickenOf(song, name);
+      if (thick) input.parts[name].thicken = thick;
+    });
+
+    // Notes of the Chords that start on the same step are one chord; it
+    // lasts as long as its longest note, at the loudest note's loudness.
+    var chordsLoud = partLoudnessOf(song, 'chords');
+    if (parts.chords && parts.chords.length) {
+      var byRow = {};
+      var rows = [];
+      parts.chords.forEach(function (n) {
+        if (!byRow[n.row]) { byRow[n.row] = []; rows.push(n.row); }
+        byRow[n.row].push(n);
+      });
+      rows.sort(function (a, b) { return a - b; });
+      input.parts.chords = {
+        sound: partSoundOf(song, 'chords').sound,
+        chords: rows.map(function (row) {
+          var list = byRow[row];
+          var notes = [];
+          var end = row;
+          var loud;
+          var moves = {};
+          // A chord plays the move of its first note that has one (EDT-021),
+          // and so its tone slide (SND-028).
+          var move;
+          var toneSlide;
+          var scene = {};
+          list.forEach(function (n) {
+            if (n.move && !move) move = n.move;
+            if (n.toneSlide && !toneSlide) toneSlide = n.toneSlide;
+            SCENE_NOTE.forEach(function (k) { if (n[k] !== undefined && scene[k] === undefined) scene[k] = n[k]; });
+            if (notes.indexOf(n.note) === -1) notes.push(n.note);
+            end = Math.max(end, n.row + n.length);
+            var l = n.loudness === undefined ? chordsLoud : n.loudness;
+            loud = loud === undefined ? l : Math.max(loud, l);
+            Object.keys(n.moves || {}).forEach(function (k) { if (n.moves[k]) moves[k] = true; });
+          });
+          notes.sort(function (a, b) { return a - b; });
+          var chord = { notes: notes, on: at(row), off: at(end) };
+          var made = extras({ loudness: loud === chordsLoud ? undefined : loud, moves: moves, move: move, toneSlide: toneSlide }, chord);
+          // A chord plays the first of its notes' job 3 fields (SND-028).
+          Object.keys(scene).forEach(function (k) { made[k] = scene[k]; });
+          return made;
+        })
+      };
+      if (chordsLoud !== 15) input.parts.chords.loudness = chordsLoud;
+      var thickChords = thickenOf(song, 'chords');
+      if (thickChords) input.parts.chords.thicken = thickChords;
+    }
+
+    // Echo (simple-mode.md 2.1): a note marked Echo has a quieter copy (half
+    // its loudness) ECHO_STEPS later, for its own length up to the block's
+    // end, or as the song's Echo settings say (song.echo: steps late, levels
+    // down; 10 December 2026; a copy brought to level 0 is left out), in the planner's Echo part, which takes only room the other parts
+    // leave. A chord echoes its top note. The copy plays in the sound of the
+    // part the first echoing note is on.
+    var echoNotes = [];
+    // The copy carries its note's move (EDT-021).
+    // And its tone slide (SND-028); its loudness is half its note's, the
+    // part's own channel volume where the note has none.
+    var late = song.echo && song.echo.steps !== undefined ? song.echo.steps : core.ECHO_STEPS;
+    var down = song.echo ? song.echo.down : undefined;
+    var asEcho = function (name, note, row, length, loudness, move, toneSlide) {
+      if (row + late >= pattern.rows) return;
+      var end = Math.min(pattern.rows, row + late + length);
+      var loud = loudness === undefined ? partLoudnessOf(song, name) : loudness;
+      var level = down === undefined ? Math.round(loud / 2) : loud - down;
+      if (down !== undefined && level <= 0) return;
+      var e = { on: at(row + late), off: at(end), note: note, loudness: level, part: name };
+      if (move) e.move = move;
+      if (toneSlide) e.toneSlide = toneSlide;
+      echoNotes.push(e);
+    };
+    ['tune', 'bass'].forEach(function (name) {
+      (parts[name] || []).forEach(function (n) { if (n.moves && n.moves.echo) asEcho(name, n.note, n.row, n.length, n.loudness, n.move, n.toneSlide); });
+    });
+    (function () {
+      var byRow = {};
+      (parts.chords || []).forEach(function (n) { (byRow[n.row] = byRow[n.row] || []).push(n); });
+      Object.keys(byRow).forEach(function (r) {
+        var list = byRow[r];
+        if (!list.some(function (n) { return n.moves && n.moves.echo; })) return;
+        var top = list.reduce(function (a, n) { return n.note > a ? n.note : a; }, 0);
+        var length = list.reduce(function (a, n) { return Math.max(a, n.length); }, 0);
+        var loud = list.reduce(function (a, n) { return Math.max(a, n.loudness === undefined ? chordsLoud : n.loudness); }, 0);
+        var withMove = list.filter(function (n) { return !!n.move; })[0];
+        var withSlide = list.filter(function (n) { return !!n.toneSlide; })[0];
+        asEcho('chords', top, Number(r), length, loud, withMove ? withMove.move : undefined, withSlide ? withSlide.toneSlide : undefined);
+      });
+    })();
+    if (echoNotes.length) {
+      echoNotes.sort(function (a, b) { return a.on - b.on; });
+      input.parts.echo = {
+        sound: partSoundOf(song, echoNotes[0].part).sound,
+        notes: echoNotes.map(function (n) {
+          var e = { note: n.note, on: n.on, off: n.off, loudness: n.loudness };
+          if (n.move) e.move = n.move;
+          if (n.toneSlide) e.toneSlide = n.toneSlide;
+          return e;
+        })
+      };
+    }
+
+    // The counter line (10 December 2026): the block's own notes, in its
+    // own sound (song.partSounds.counter) or else the Tune's, each at its
+    // own loudness (else the Tune's channel volume), in step order; the
+    // planner places them only where a channel is free for a note's whole
+    // length (way counterInGaps).
+    if (parts.counter && parts.counter.length) {
+      input.parts.counter = {
+        sound: partSoundOf(song, core.COUNTER_PART).sound,
+        notes: parts.counter.slice().sort(function (a, b) { return a.row - b.row; }).map(function (n) {
+          var c = { note: n.note, on: at(n.row), off: at(n.row + n.length) };
+          if (n.loudness !== undefined) c.loudness = n.loudness;
+          return c;
+        })
+      };
+      if (partLoudnessOf(song, 'tune') !== 15) input.parts.counter.loudness = partLoudnessOf(song, 'tune');
+    }
+
+    // The hits name the song's kit's drums; a hit's level is its loudness
+    // (core.HIT_LOUDNESS), none when it plays the drum as written.
+    if (parts.drums && parts.drums.length) {
+      var kit = kitOf(song);
+      var named = {};
+      kit.drums.forEach(function (d) { named[d.id] = { role: d.role, frames: d.frames }; });
+      var hits = parts.drums.map(function (h) {
+        var hit = { drum: resolveDrum(kit, h.drum), on: at(h.row) };
+        var loud = core.HIT_LOUDNESS[h.level === undefined ? 2 : h.level];
+        if (loud !== 15) hit.loudness = loud;
+        return hit;
+      });
+      // A roll (7 December 2026): the hit's other quick hits, at its loudness, on
+      // the frames core.rollFrames spaces evenly through its step, put
+      // after every written hit, each naming the hit it belongs to
+      // (rollOf, its index), so a written hit keeps its index.
+      parts.drums.forEach(function (h, i) {
+        if (!h.roll) return;
+        var from = at(h.row);
+        var frames = (h.row + 1 < starts.length ? at(h.row + 1) : from + 1) - from;
+        core.rollFrames(frames, h.roll).slice(1).forEach(function (off) {
+          var extra = { drum: hits[i].drum, on: from + off, rollOf: i };
+          if (hits[i].loudness !== undefined) extra.loudness = hits[i].loudness;
+          hits.push(extra);
+        });
+      });
+      input.parts.drums = { kit: named, hits: hits };
+    }
+    return input;
+  }
+
+  // A block's mark: a string that is the same for two songs exactly when
+  // the block plans the same in both, with any one note or hit added or
+  // taken out of it. It holds the planner's input for the block (the
+  // machine, the ways, the part sounds, the notes in frames), the frame
+  // each step starts on at the song's speed and at its pace, the block's
+  // own parts, the song's chosen sounds and its kit. So answers worked out
+  // from a block can be kept while its mark stays the same (the room maps
+  // between draws). Other blocks count only through what they change in
+  // these (the tempo's run fitted to the blocks' lengths).
+  function blockKey(song, patternIndex) {
+    var pattern = song.patterns[patternIndex];
+    return JSON.stringify([
+      blockPlan(song, patternIndex, song.speed),
+      rowStarts(song, patternIndex, song.speed),
+      core.songPace ? rowStarts(song, patternIndex, core.songPace(song)) : null,
+      pattern.rows,
+      pattern.parts || {},
+      song.partSounds || null,
+      App.presets && App.presets.kits ? kitOf(song).id : null,
+      // the channels taken by extra columns (EDT-022): the room map marks them
+      core.channelsWithColumnNotes ? core.channelsWithColumnNotes(song, pattern) : null
+    ]);
+  }
+
+  // The song as the planner is asked about one block of it: the block and
+  // its parts object are copies, so a part's list can be replaced in it;
+  // everything else, every other block among it, is the song's own, read
+  // and never changed. (The room maps once copied the whole song for every
+  // box they asked about, which cost more than the plan.) The part lists
+  // themselves are the song's: replace a list, never change it in place.
+  function blockCopy(song, patternIndex) {
+    var copy = {};
+    Object.keys(song).forEach(function (k) { copy[k] = song[k]; });
+    copy.patterns = song.patterns.slice();
+    var own = song.patterns[patternIndex];
+    var pattern = {};
+    Object.keys(own).forEach(function (k) { pattern[k] = own[k]; });
+    var parts = {};
+    Object.keys(own.parts || {}).forEach(function (k) { parts[k] = own.parts[k]; });
+    pattern.parts = parts;
+    copy.patterns[patternIndex] = pattern;
+    return copy;
+  }
+
+  // The planner's frames for one block: one list of 14 registers a frame.
+  // While core.planFixes is set (Simple view sets it, with the fixes the
+  // user undid), the block plays with the clash fixes made; otherwise (Pro
+  // view) it plays the notes as written (docs/design/clash-fixes.md 4).
+  core.planFixes = null;
+  // The planner's whole answer for a block: { frames, lanes } (lanes:
+  // for each frame, who holds each channel, as the planner names them).
+  // `listen` (optional): mute and solo per part, as core.listenOf gives
+  // them; only playing and the WAV pass it, so no other export mutes.
+  // `before` (optional, SND-028): { tune, bass }, the part's last note in
+  // the blocks before, as the planner's `ends` give it (the sequencer's,
+  // for a block whose first note of that part glides).
+  // `kept` (optional): the caller only reads the answer, which may then be one kept (below).
+  function planBlockFull(song, patternIndex, speed, listen, before, kept) {
+    if (!App.allocator || !App.allocator.plan) throw new Error('the planner is not loaded');
+    var input = planBlockInput(song, patternIndex, speed, listen, before);
+    return kept === true ? keptPlan(input) : App.allocator.plan(input);
+  }
+  // Block plans kept between calls (UIX-024), for a caller that only reads
+  // them (`kept`, the sequencer's): the planner works from its input alone,
+  // so a block whose input is the same as one planned before gets that
+  // plan, read only, as the planner would make it again. A change
+  // made while the song plays is then planned for its changed blocks only,
+  // and a change planned ahead (the Tempo box's, the transport's planAhead)
+  // is handed over without planning. Kept by the input written out exactly
+  // (undefined, NaN, the infinities and -0 apart from null and 0); an input
+  // that cannot be written out is planned every time. The least recently
+  // used go once more than KEPT_FRAMES frames are kept [C: five songs of
+  // three minutes at 50 frames a second, 5 x 180 x 50 = 45,000; about 330
+  // bytes a frame of plan, so about 16 MB at most, A: not measured].
+  var KEPT_FRAMES = 45000;
+  var keptPlans = new Map();
+  var keptFrames = 0;
+  function keyPart(k, v) {
+    if (v === undefined) return { '\u0000': 'undefined' };
+    if (typeof v === 'number' && (v !== v || v === Infinity || v === -Infinity || (v === 0 && 1 / v < 0))) return { '\u0000': v === 0 ? '-0' : String(v) };
+    if (typeof v === 'function' || typeof v === 'symbol' || typeof v === 'bigint') throw new Error('not kept');
+    return v;
+  }
+  function planKey(input) {
+    try { return JSON.stringify(input, keyPart); } catch { return null; }
+  }
+  function keptPlan(input) {
+    var key = planKey(input);
+    var kept = key === null ? undefined : keptPlans.get(key);
+    if (kept) {
+      keptPlans.delete(key);
+      keptPlans.set(key, kept);
+      return kept;
+    }
+    var plan = App.allocator.plan(input);
+    if (key === null) return plan;
+    keptPlans.set(key, plan);
+    keptFrames += plan.frames.length;
+    var it = keptPlans.keys();
+    while (keptFrames > KEPT_FRAMES && keptPlans.size > 1) {
+      var old = it.next().value;
+      keptFrames -= keptPlans.get(old).frames.length;
+      keptPlans.delete(old);
+    }
+    return plan;
+  }
+  // For the tests: the key an input is kept by (null: not kept).
+  core.planKeyOf = planKey;
+  // For the tests: how many plans and frames are kept; reset (true) lets them go.
+  core.keptPlanStats = function (reset) {
+    if (reset) { keptPlans.clear(); keptFrames = 0; }
+    return { plans: keptPlans.size, frames: keptFrames };
+  };
+
+  // The planner's input for that answer: the planner works from it alone.
+  function planBlockInput(song, patternIndex, speed, listen, before) {
+    var input = core.planFixes && App.allocator.fixedBlockPlan
+      ? App.allocator.fixedBlockPlan(song, patternIndex, speed, core.planFixes)
+      : blockPlan(song, patternIndex, speed);
+    // The sequencer's `before` alone, as the song plays (none on the song's first pass).
+    ['tune', 'bass'].forEach(function (role) { if (input.parts[role]) delete input.parts[role].before; });
+    if (before) Object.keys(before).forEach(function (role) { if (input.parts[role] && before[role]) input.parts[role].before = before[role]; });
+    var l = listenOf(listen);
+    if (l && (l.mute.length || l.solo.length)) input.listen = { mute: l.mute, solo: l.solo, giveRoom: l.giveRoom };
+    return input;
+  }
+
+  // Mute and solo per part as the planner takes them: { mute: [parts],
+  // solo: [parts], giveRoom }, or null when nothing is muted or soloed
+  // (giveRoom alone changes nothing).
+  function listenOf(l) {
+    if (!l || typeof l !== 'object') return null;
+    var mute = Array.isArray(l.mute) ? l.mute.slice() : [];
+    var solo = Array.isArray(l.solo) ? l.solo.slice() : [];
+    // Mute and solo per extra column (EDT-022): { mute, solo } of
+    // "channel.column" keys (core.columnKey); the sequencer obeys them.
+    var c = l.columns && typeof l.columns === 'object' ? l.columns : null;
+    var columns = c && ((Array.isArray(c.mute) && c.mute.length) || (Array.isArray(c.solo) && c.solo.length))
+      ? { mute: Array.isArray(c.mute) ? c.mute.slice() : [], solo: Array.isArray(c.solo) ? c.solo.slice() : [] } : null;
+    if (!mute.length && !solo.length && !columns) return null;
+    var out = { mute: mute, solo: solo, giveRoom: l.giveRoom === true };
+    if (columns) out.columns = columns;
+    return out;
+  }
+  function planBlock(song, patternIndex, speed) {
+    return planBlockFull(song, patternIndex, speed).frames;
+  }
+
+  // ---- the key, for scale lock (simple-mode.md 4.1)
+
+  var MAJOR = [0, 2, 4, 5, 7, 9, 11];
+  var MINOR = [0, 2, 3, 5, 7, 8, 10];
+  var mod12 = function (n) { return ((n % 12) + 12) % 12; };
+  var keyOrC = function (key) { return key || { fifths: 0, mode: 'major' }; };
+
+  // The home note's pitch class (C = 0): a major key's is 7 semitones a fifth
+  // from C; a minor key's is its relative major's, a minor third down.
+  function homeOf(key) {
+    var k = keyOrC(key);
+    return mod12(k.fifths * 7 + (k.mode === 'minor' ? 9 : 0));
+  }
+
+  // The key's seven pitch classes, from its home note up.
+  function scaleOf(key) {
+    var k = keyOrC(key);
+    var home = homeOf(k);
+    return (k.mode === 'minor' ? MINOR : MAJOR).map(function (i) { return mod12(home + i); });
+  }
+
+  function inKey(note, key) { return scaleOf(key).indexOf(mod12(note)) !== -1; }
+
+  // The nearest note in the key; the lower one on a tie.
+  function nearestInKey(note, key) {
+    var scale = scaleOf(key);
+    for (var d = 0; d < 12; d++) {
+      if (scale.indexOf(mod12(note - d)) !== -1) return note - d;
+      if (scale.indexOf(mod12(note + d)) !== -1) return note + d;
+    }
+    return note;
+  }
+
+  // The same home note in the other mode ("Happy" and "Sad"): a minor key
+  // is three fifths flatter than the major on the same note. Kept within
+  // 7 flats to 7 sharps by the same notes spelt the other way.
+  function keyWithMode(key, mode) {
+    var k = keyOrC(key);
+    if (k.mode === mode) return { fifths: k.fifths, mode: mode };
+    var f = k.fifths + (mode === 'minor' ? -3 : 3);
+    if (f < -7) f += 12;
+    if (f > 7) f -= 12;
+    return { fifths: f, mode: mode };
+  }
+
+  core.hasPartNotes = hasPartNotes;
+  core.blockPlan = blockPlan;
+  core.blockKey = blockKey;
+  core.blockCopy = blockCopy;
+  core.rowSpeeds = rowSpeeds;
+  core.blockPace = blockPace;
+  core.rowStarts = rowStarts;
+  core.kitOf = kitOf;
+  core.kitCopy = kitCopy;
+  core.partsUsed = partsUsed;
+  core.withCopies = withCopies;
+  core.keepEarlierSounds = keepEarlierSounds;
+  core.partSoundOf = partSoundOf;
+  core.resolveDrum = resolveDrum;
+  core.planBlock = planBlock;
+  core.planBlockFull = planBlockFull;
+  core.planBlockInput = planBlockInput;
+  core.listenOf = listenOf;
+  core.homeOf = homeOf;
+  core.scaleOf = scaleOf;
+  core.inKey = inKey;
+  core.nearestInKey = nearestInKey;
+  core.keyWithMode = keyWithMode;
+})();

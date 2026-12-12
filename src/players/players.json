@@ -1,0 +1,180 @@
+{
+  "players": [
+    {
+      "name": "stream-player",
+      "licence": "0BSD",
+      "sources": [
+        "stream.asm"
+      ],
+      "binary": "stream-bin.js",
+      "spec": "stream-player-spec.md",
+      "origin": 24576,
+      "size": 390
+    },
+    {
+      "name": "compact-player",
+      "licence": "0BSD",
+      "sources": [
+        "compact.asm"
+      ],
+      "binary": "compact-bin.js",
+      "spec": "compact-player-spec.md",
+      "origin": 24576,
+      "size": 1900
+    },
+    {
+      "name": "compact-player-lite",
+      "licence": "0BSD",
+      "sources": [
+        "compact.asm"
+      ],
+      "binary": "compact-lite-bin.js",
+      "spec": "compact-player-spec.md",
+      "origin": 24576,
+      "size": 1518
+    },
+    {
+      "name": "bank-loader",
+      "licence": "0BSD",
+      "sources": [
+        "banks.asm"
+      ],
+      "binary": "banks-bin.js",
+      "spec": "stream-player-spec.md",
+      "origin": 24320,
+      "size": 70
+    },
+    {
+      "name": "stream-game",
+      "licence": "0BSD",
+      "sources": [
+        "stream.asm"
+      ],
+      "binary": "game-bin.js",
+      "spec": "stream-player-spec.md",
+      "origin": 32768,
+      "size": 304
+    },
+    {
+      "name": "stream-events-game",
+      "licence": "0BSD",
+      "sources": [
+        "stream.asm"
+      ],
+      "binary": "game-bin.js",
+      "spec": "stream-player-spec.md",
+      "origin": 32768,
+      "size": 329
+    },
+    {
+      "name": "stream-volume-game",
+      "licence": "0BSD",
+      "sources": [
+        "stream.asm"
+      ],
+      "binary": "game-bin.js",
+      "spec": "stream-player-spec.md",
+      "origin": 32768,
+      "size": 511
+    },
+    {
+      "name": "stream-events-volume-game",
+      "licence": "0BSD",
+      "sources": [
+        "stream.asm"
+      ],
+      "binary": "game-bin.js",
+      "spec": "stream-player-spec.md",
+      "origin": 32768,
+      "size": 536
+    },
+    {
+      "name": "compact-game",
+      "licence": "0BSD",
+      "sources": [
+        "compact.asm"
+      ],
+      "binary": "game-bin.js",
+      "spec": "compact-player-spec.md",
+      "origin": 32768,
+      "size": 1902
+    },
+    {
+      "name": "compact-events-game",
+      "licence": "0BSD",
+      "sources": [
+        "compact.asm"
+      ],
+      "binary": "game-bin.js",
+      "spec": "compact-player-spec.md",
+      "origin": 32768,
+      "size": 1927
+    },
+    {
+      "name": "compact-volume-game",
+      "licence": "0BSD",
+      "sources": [
+        "compact.asm"
+      ],
+      "binary": "game-bin.js",
+      "spec": "compact-player-spec.md",
+      "origin": 32768,
+      "size": 2005
+    },
+    {
+      "name": "compact-events-volume-game",
+      "licence": "0BSD",
+      "sources": [
+        "compact.asm"
+      ],
+      "binary": "game-bin.js",
+      "spec": "compact-player-spec.md",
+      "origin": 32768,
+      "size": 2030
+    },
+    {
+      "name": "compact-lite-game",
+      "licence": "0BSD",
+      "sources": [
+        "compact.asm"
+      ],
+      "binary": "game-bin.js",
+      "spec": "compact-player-spec.md",
+      "origin": 32768,
+      "size": 1520
+    },
+    {
+      "name": "compact-lite-events-game",
+      "licence": "0BSD",
+      "sources": [
+        "compact.asm"
+      ],
+      "binary": "game-bin.js",
+      "spec": "compact-player-spec.md",
+      "origin": 32768,
+      "size": 1545
+    },
+    {
+      "name": "compact-lite-volume-game",
+      "licence": "0BSD",
+      "sources": [
+        "compact.asm"
+      ],
+      "binary": "game-bin.js",
+      "spec": "compact-player-spec.md",
+      "origin": 32768,
+      "size": 1623
+    },
+    {
+      "name": "compact-lite-events-volume-game",
+      "licence": "0BSD",
+      "sources": [
+        "compact.asm"
+      ],
+      "binary": "game-bin.js",
+      "spec": "compact-player-spec.md",
+      "origin": 32768,
+      "size": 1648
+    }
+  ]
+}

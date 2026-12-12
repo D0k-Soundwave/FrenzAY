@@ -1,0 +1,38 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Command search and the History panel (board
+   desktop-10-command-search-history.png). Tokens only. */
+
+#app .dialog-backdrop.palette-backdrop { align-items: flex-start; padding-top: 90px; }
+#app .palette { box-sizing: border-box; width: 620px; max-width: calc(100vw - 32px); max-height: calc(100vh - 140px); display: flex; flex-direction: column; border: 1px solid var(--line-control); border-radius: var(--r-lg); background: var(--bg-card); box-shadow: var(--shadow-dialog); overflow: hidden; }
+#app .palette-head { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); color: var(--text-muted); }
+#app .palette-head .palette-field { flex: 1; min-width: 0; min-height: 32px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text); font: var(--fs-lg) var(--font-ui); outline: 0; }
+#app .palette-head .palette-field:focus, #app .palette-head .palette-field:focus-visible { border: 0; background: none; box-shadow: none; outline: 0; }
+#app .palette kbd { padding: 1px 6px; border: 1px solid var(--line-control); border-radius: var(--r-sm); background: var(--bg-control); color: var(--text-2); font: var(--fs-sm) var(--font-mono); }
+#app .palette-list { overflow-y: auto; padding: var(--sp-2); }
+#app .palette-heading { padding: var(--sp-2) var(--sp-3) var(--sp-1); color: var(--text-muted); font: var(--fs-sm) var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; }
+#app .palette-row { display: flex; align-items: center; gap: var(--sp-3); min-height: 38px; padding: 0 var(--sp-3); border-radius: var(--r-md); color: var(--text); font: var(--fs-md) var(--font-ui); cursor: pointer; }
+#app .palette-row[aria-selected="true"] { background: var(--bg-on); outline: 1px solid var(--line-on); }
+#app .palette-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#app .palette-label strong { color: var(--text); font-weight: 700; }
+#app .palette-icon { display: inline-flex; flex: none; color: var(--text-muted); }
+#app .palette-stage { color: var(--text-muted); }
+#app .palette-keys { display: inline-flex; }
+#app .palette-none { margin: 0; padding: var(--sp-4); color: var(--text-muted); }
+#app .palette-foot { display: flex; gap: var(--sp-4); padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--line); color: var(--text-muted); font: var(--fs-sm) var(--font-ui); }
+
+#app .history-body { display: flex; flex-direction: column; gap: var(--sp-3); }
+#app .history-intro, #app .history-empty { margin: 0; color: var(--text-muted); font: var(--fs-md) var(--font-ui); }
+#app .history-list, #app .history-snaps { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+#app .history-button { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 34px; padding: 0 var(--sp-3); border: 0; border-left: 2px solid transparent; border-radius: var(--r-sm); background: none; color: var(--text); font: var(--fs-md) var(--font-ui); text-align: left; cursor: pointer; }
+#app .history-button:focus-visible { background: var(--bg-on); }
+@media (hover: hover) { #app .history-button:hover { background: var(--bg-on); } }
+#app .history-step.current .history-button { border-left-color: var(--accent); background: var(--accent-tint); }
+#app .history-dot { width: 8px; height: 8px; border: 1px solid var(--line-on); border-radius: 50%; flex: none; }
+#app .history-step.current .history-dot { border-color: var(--accent); background: var(--accent); }
+#app .history-change { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#app .history-time { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+#app .history-step.undone .history-change, #app .history-step.undone .history-time { color: var(--text-muted); text-decoration: line-through; }
+#app .history-snapshot { align-self: stretch; justify-content: center; }
+#app .history-heading { color: var(--text-muted); font: var(--fs-sm) var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; }
+#app .dialog.history { width: 420px; max-width: calc(100vw - 32px); }
+#app .history-dialog { display: flex; flex-direction: column; max-height: 70vh; }

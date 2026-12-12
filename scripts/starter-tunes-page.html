@@ -1,0 +1,152 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The starter tunes' listening page, copied beside its data.js by scripts/make-starter-tunes-page.js. A dev tool. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Starter tunes: listening and marks</title>
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 16px; background: #f6f6f4; color: #222; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  .help { max-width: 70em; margin: 0 0 12px; }
+  .bar { position: sticky; top: 0; background: #f6f6f4; padding: 8px 0; border-bottom: 1px solid #ccc; z-index: 1; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; padding: 4px 10px; }
+  .item { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 10px 12px; margin: 10px 0; }
+  .item.marked { border-color: #6a6; }
+  .item.now { outline: 3px solid #48c; }
+  .head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .head b { font-size: 16px; }
+  table { font-size: 13px; border-collapse: collapse; margin: 6px 0; }
+  td { padding: 1px 10px 1px 0; vertical-align: top; }
+  td:first-child { color: #666; }
+  audio { width: 100%; }
+  .mark { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+  .mark label { cursor: pointer; }
+  .mark input[type=text] { flex: 1; min-width: 20em; font: inherit; padding: 3px 6px; }
+  .small { font-size: 12px; color: #666; }
+</style>
+</head>
+<body>
+<h1>Starter tunes: does each sound like its style?</h1>
+<p class="help">Each starter's own 16-bar tune (an 8-bar A and a B that answers it), played twice through so the join of the loop is heard, with the sounds chosen for its style. Give each a mark from 1 (poor) to 5 (very good), say whether it sounds like its style, and add a note if you like. Marks are kept in this browser as you go; Export marks saves them as a .tsv file.<br>
+Keys: Down and Up next and back; P play, Space stop; 1 to 5 mark the tune; Y and N sounds like its style yes or no; T go to the note box (Escape leaves it).</p>
+<div class="bar">
+  <button id="export">Export marks (.tsv)</button>
+  <span id="count"></span>
+  <span class="small" id="built"></span>
+</div>
+<div id="list"></div>
+<script src="data.js"></script>
+<script>
+(function () {
+  'use strict';
+  var data = window.STARTER_TUNES;
+  // Each batch of tunes keeps its own marks and exports its own file. A
+  // batch is a number, or a word for a page of its own (with its label).
+  var batch = data.batch || 1;
+  var KEY = 'starter-tune-marks-' + batch;
+  if (batch !== 1) document.querySelector('h1').textContent += ' (' + (data.label || 'batch ' + batch) + ')';
+  var marks = {};
+  try { marks = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { marks = {}; }
+  var save = function () { try { localStorage.setItem(KEY, JSON.stringify(marks)); } catch (e) {} count(); };
+  var list = document.getElementById('list');
+  var now = 0;
+  var audios = [];
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === 'text') e.textContent = attrs[k]; else e.setAttribute(k, attrs[k]);
+    });
+    (kids || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+  function stopAll() { audios.forEach(function (a) { a.pause(); }); }
+  function put(id, field, value) {
+    marks[id] = Object.assign({}, marks[id]);
+    marks[id][field] = value;
+    save();
+  }
+  var cards = data.items.map(function (it, i) {
+    var m = marks[it.id] || {};
+    var audio = el('audio', { controls: '', preload: 'none', src: it.file });
+    audio.addEventListener('play', function () { audios.forEach(function (b) { if (b !== audio) b.pause(); }); });
+    audios.push(audio);
+    var rows = [['Key', it.key], ['Tempo', it.tempo], ['Chords', it.chords], ['Tune', it.sounds.tune], ['Chords sound', it.sounds.chords], ['Bass', it.sounds.bass], ['Kit', it.sounds.kit], ['Exports', it.exports]]
+      .map(function (r) { return el('tr', {}, [el('td', { text: r[0] }), el('td', { text: r[1] })]); });
+    var radios = [1, 2, 3, 4, 5].map(function (n) {
+      var r = el('input', { type: 'radio', name: 'mark-' + it.id, value: String(n) });
+      if (m.mark === n) r.checked = true;
+      r.addEventListener('change', function () { setMark(i, n); });
+      return el('label', {}, [r, document.createTextNode(' ' + n)]);
+    });
+    var style = ['yes', 'no'].map(function (v) {
+      var r = el('input', { type: 'radio', name: 'style-' + it.id, value: v });
+      if (m.style === v) r.checked = true;
+      r.addEventListener('change', function () { setStyle(i, v); });
+      return el('label', {}, [r, document.createTextNode(' ' + v)]);
+    });
+    var note = el('input', { type: 'text', placeholder: 'note', value: m.note || '' });
+    note.addEventListener('input', function () { put(it.id, 'note', note.value); });
+    var card = el('div', { class: 'item' + (m.mark ? ' marked' : ''), id: 'item-' + it.id }, [
+      el('div', { class: 'head' }, [el('b', { text: (i + 1) + '. ' + it.title }), el('span', { class: 'small', text: it.seconds + ' s, twice through' })]),
+      audio,
+      el('table', {}, rows),
+      el('div', { class: 'mark' }, [el('span', { text: 'Mark:' })].concat(radios).concat([el('span', { text: 'Sounds like its style:' })]).concat(style).concat([note]))
+    ]);
+    card.addEventListener('click', function () { focus(i, false); });
+    list.appendChild(card);
+    return { card: card, audio: audio, radios: radios, style: style, note: note };
+  });
+  function setMark(i, n) {
+    put(data.items[i].id, 'mark', n);
+    cards[i].radios[n - 1].querySelector('input').checked = true;
+    cards[i].card.classList.add('marked');
+  }
+  function setStyle(i, v) {
+    put(data.items[i].id, 'style', v);
+    cards[i].style[v === 'yes' ? 0 : 1].querySelector('input').checked = true;
+  }
+  function focus(i, scroll) {
+    now = Math.max(0, Math.min(cards.length - 1, i));
+    cards.forEach(function (c, j) { c.card.classList.toggle('now', j === now); });
+    if (scroll) cards[now].card.scrollIntoView({ block: 'center' });
+  }
+  function count() {
+    var n = data.items.filter(function (it) { return marks[it.id] && marks[it.id].mark; }).length;
+    document.getElementById('count').textContent = n + ' of ' + data.items.length + ' marked';
+  }
+  function tsv() {
+    var head = ['id', 'title', 'mark', 'sounds like its style', 'note', 'key', 'tempo', 'chords', 'tune', 'chords sound', 'bass', 'kit'];
+    var clean = function (t) { return String(t === undefined || t === null ? '' : t).replace(/[\t\r\n]+/g, ' '); };
+    var rows = data.items.map(function (it) {
+      var m = marks[it.id] || {};
+      return [it.id, it.title, m.mark || '', m.style || '', m.note || '', it.key, it.tempo, it.chords,
+        it.sounds.tune, it.sounds.chords, it.sounds.bass, it.sounds.kit].map(clean).join('\t');
+    });
+    return head.join('\t') + '\n' + rows.join('\n') + '\n';
+  }
+  document.getElementById('export').addEventListener('click', function () {
+    var url = 'data:text/tab-separated-values;charset=utf-8,' + encodeURIComponent(tsv());
+    var a = el('a', { href: url, download: batch !== 1 ? 'starter-tune-marks-' + batch + '.tsv' : 'starter-tune-marks.tsv' });
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  window.starterTunesTsv = tsv;
+  document.addEventListener('keydown', function (e) {
+    var typing = e.target && e.target.tagName === 'INPUT' && e.target.type === 'text';
+    if (typing) { if (e.key === 'Escape') e.target.blur(); return; }
+    if (e.key === 'ArrowDown') { focus(now + 1, true); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { focus(now - 1, true); e.preventDefault(); }
+    else if (e.key === 'p' || e.key === 'P') { stopAll(); cards[now].audio.currentTime = 0; cards[now].audio.play(); }
+    else if (e.key === ' ') { stopAll(); e.preventDefault(); }
+    else if (e.key >= '1' && e.key <= '5') setMark(now, Number(e.key));
+    else if (e.key === 'y' || e.key === 'Y') setStyle(now, 'yes');
+    else if (e.key === 'n' || e.key === 'N') setStyle(now, 'no');
+    else if (e.key === 't' || e.key === 'T') { cards[now].note.focus(); e.preventDefault(); }
+  });
+  document.getElementById('built').textContent = 'built ' + data.built.slice(0, 16).replace('T', ' ');
+  focus(0, false);
+  count();
+})();
+</script>
+</body>
+</html>

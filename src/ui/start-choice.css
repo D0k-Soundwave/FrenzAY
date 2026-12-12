@@ -1,0 +1,41 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The first-start choice "How do you like to work?" (boards desktop-55,
+   tablet-39, tablet-40): a wide box in the middle of the screen, three
+   cards side by side. */
+#app .dialog-backdrop:has(> .dialog.start-choice) { align-items: center; padding-top: var(--sp-4); }
+#app .dialog.start-choice { width: 910px; padding: 24px 24px 20px; }
+#app .dialog.start-choice .dialog-head { margin-bottom: 6px; }
+#app .dialog.start-choice .dialog-title { font-size: 21px; }
+#app .start-choice-body { margin: 0 0 18px; font-size: var(--fs-lg); line-height: 1.5; color: var(--text-2); }
+#app .start-choice-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+#app .start-choice-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  min-height: 190px; padding: 16px 18px; margin: 0;
+  border: 1px solid var(--line-control); border-radius: var(--r-lg);
+  background: var(--bg-card); color: var(--text); text-align: left; font: inherit; cursor: pointer;
+}
+#app .start-choice-card[aria-checked="true"] { border: 2px solid var(--accent); padding: 15px 17px; background: color-mix(in srgb, var(--accent) 9%, var(--bg-card)); }
+@media (hover: hover) { #app .start-choice-card:hover { border-color: var(--line-on); } #app .start-choice-card[aria-checked="true"]:hover { border-color: var(--accent); } }
+#app .start-choice-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+#app .start-choice-title { font-size: var(--fs-xl); font-weight: 600; }
+#app .start-choice-sub { font-size: var(--fs-md); color: var(--text-muted); }
+#app .start-choice-points { margin: 12px 0 0; padding-left: 18px; font-size: var(--fs-md); line-height: 1.5; color: var(--text-2); }
+#app .start-choice-foot { align-items: center; margin-top: 18px; }
+#app .start-choice-note { flex: 1; font-size: var(--fs-md); color: var(--text-2); }
+#app .dialog-buttons.start-choice-foot .button { min-height: 38px; padding: 0 14px; }
+
+/* Tablet: touch sizes. */
+#app[data-layout="tablet"] .dialog-buttons.start-choice-foot .button,
+#app[data-layout="phone"] .dialog-buttons.start-choice-foot .button { min-height: 44px; min-width: 56px; }
+#app[data-layout="tablet"] .dialog.start-choice { width: 940px; }
+/* A phone held sideways (board phone-57, 844 x 390): the three cards stay side by side, the box takes the screen's width. */
+#app[data-layout="phone"] .dialog.start-choice { width: calc(100vw - 16px); max-width: none; padding: 14px 16px 12px; }
+#app[data-layout="phone"] .dialog.start-choice .dialog-title { font-size: 19px; }
+#app[data-layout="phone"] .start-choice-body { margin: 0 0 10px; font-size: var(--fs-md); line-height: 1.4; }
+#app[data-layout="phone"] .start-choice-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#app[data-layout="phone"] .start-choice-card { min-height: 0; padding: 12px 14px; }
+#app[data-layout="phone"] .start-choice-card[aria-checked="true"] { padding: 11px 13px; }
+#app[data-layout="phone"] .start-choice-title { font-size: var(--fs-lg); }
+#app[data-layout="phone"] .start-choice-sub { font-size: var(--fs-sm); }
+#app[data-layout="phone"] .start-choice-points { margin-top: 8px; font-size: var(--fs-sm); line-height: 1.4; }
+#app[data-layout="phone"] .start-choice-foot { margin-top: 10px; }

@@ -1,0 +1,184 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The Start screen, the lesson card and the tips (Simple slice 8, boards
+   desktop-18 and desktop-23). Colours and sizes from tokens.css. */
+
+/* While Start is shown the transport and the stages give way to it. */
+#app[data-start="true"] .transport, #app[data-start="true"] > .body { display: none; }
+#app .start-host { flex: 1; min-height: 0; overflow: auto; background: var(--bg-app); }
+#app .start-host[hidden] { display: none; }
+#app .start-inner { box-sizing: border-box; max-width: 1180px; margin: 0 auto; padding: 32px var(--sp-5) 24px; display: flex; flex-direction: column; gap: var(--sp-4); }
+#app .start-head { display: block; }
+#app .start-title { margin: 0; font: 700 28px/1.15 var(--font-display); color: var(--text); }
+#app .start-sub { margin: 0; color: var(--text-2); font-size: 15px; }
+
+#app .start-demo { display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--bg-card); }
+#app .start-play { flex: none; width: 72px; height: 72px; border: 0; border-radius: 50%; background: var(--accent); color: var(--text-on-accent); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+@media (hover: hover) { #app .start-play:hover { filter: brightness(1.08); } }
+#app .start-play:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+#app .start-demo-text { flex: 1; min-width: 0; }
+#app .start-demo-text h2 { margin: 0 0 4px; font: 600 22px/1.25 var(--font-ui); color: var(--text); }
+#app .start-demo-text p { margin: 0; color: var(--text-2); }
+#app .start-lesson-buttons { flex: none; display: flex; flex-wrap: wrap; gap: 8px; }
+#app .start-lessons { flex: none; min-height: 44px; padding: 0 var(--sp-4); }
+
+#app .start-columns { display: flex; gap: var(--sp-5); align-items: flex-start; }
+#app .start-styles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
+#app .start-styles h3, #app .start-card h3 { margin: 0; font: 600 var(--fs-lg) var(--font-ui); color: var(--text); }
+#app .style-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+/* One button a card (boards desktop-78 and 79): touch or click chooses it and plays its tune. Its mark at the right is
+   a play triangle, or a green stop mark while the tune sounds. */
+#app .style-card {
+  position: relative; box-sizing: border-box; min-height: 92px; padding: 10px 30px 12px 12px; display: flex; flex-direction: column; align-items: stretch; gap: 2px; text-align: left;
+  border: 1px solid var(--line-control); border-top: 4px solid var(--card, var(--accent)); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); font: var(--fs-md) var(--font-ui); cursor: pointer;
+}
+@media (hover: hover) { #app .style-card:hover { border-color: var(--text-muted); border-top-color: var(--card, var(--accent)); } }
+#app .style-card.selected { border-color: var(--accent); border-top-color: var(--card, var(--accent)); background: color-mix(in srgb, var(--accent) 8%, var(--bg-card)); box-shadow: 0 0 0 1px var(--accent); }
+#app .style-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+#app .style-name { margin-bottom: 2px; font-weight: 600; font-size: 15px; line-height: 21px; }
+#app .style-sample { position: absolute; top: 14px; right: 12px; width: 14px; height: 14px; display: flex; align-items: center; justify-content: center; color: var(--text-2); pointer-events: none; }
+#app .style-sample.playing-on { top: 12px; right: 10px; width: 22px; height: 22px; border-radius: 11px; background: var(--playing); color: var(--text-on-accent); }
+#app .style-sounds, #app .style-feel { font-size: 13px; line-height: 17px; color: var(--text-2); }
+#app .style-feel { color: var(--text-muted); }
+
+/* Under the cards: a Start with button waiting (nothing chosen), or the bar of the chosen style. */
+#app .start-with { min-height: 48px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#app .start-with.chosen { flex-wrap: nowrap; }
+#app .start-with-button, #app .start-empty-button { min-height: 44px; padding: 0 16px; white-space: nowrap; }
+#app .start-loads { color: var(--text-2); font-size: var(--fs-sm); }
+#app .start-stop {
+  flex: none; box-sizing: border-box; width: 44px; min-width: 44px; height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); cursor: pointer;
+}
+#app .start-stop.playing-on { border-color: var(--playing); background: var(--playing); color: var(--text-on-accent); }
+#app .start-stop:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+#app .start-chosen-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+#app .start-chosen-name { font-weight: 600; font-size: 15px; color: var(--text); }
+#app .start-chosen-lines { font-size: 13px; line-height: 17px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+#app .start-side { flex: none; width: 280px; display: flex; flex-direction: column; gap: var(--sp-3); }
+#app .start-card { padding: var(--sp-3) var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); }
+#app .start-card h3 { font-size: var(--fs-sm); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); }
+#app .start-card p { margin: 0; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.45; }
+#app .start-card .button.wide { width: 100%; min-height: 40px; justify-content: center; }
+#app .start-card-icon { display: none; }
+#app .carry-list { display: flex; flex-direction: column; }
+#app .carry-item { display: flex; justify-content: space-between; gap: 8px; padding: 10px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text); font: var(--fs-md) var(--font-ui); cursor: pointer; text-align: left; }
+@media (hover: hover) { #app .carry-item:hover { background: var(--bg-on); } }
+#app .carry-when { color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; }
+
+#app .start-examples-list { display: flex; flex-direction: column; gap: var(--sp-3); align-items: flex-start; }
+#app .start-examples-list h2 { margin: 0; font: 600 22px/1.25 var(--font-ui); color: var(--text); }
+#app .example-grid { align-self: stretch; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--sp-3); }
+#app .example-card { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); }
+#app .example-text { display: flex; flex-direction: column; min-width: 0; }
+#app .example-title { font-weight: 600; color: var(--text); }
+#app .example-style { color: var(--text-muted); font-size: var(--fs-sm); }
+
+/* Windows narrower than a tablet: one column, two cards across. (Phones and tablets have their own rules below
+   and in phone.css, tablet.css.) */
+@media (max-width: 860px) {
+  #app:not([data-layout="phone"]):not([data-layout="tablet"]) .start-columns { flex-direction: column; }
+  #app:not([data-layout="phone"]):not([data-layout="tablet"]) .start-side { width: 100%; }
+  #app .start-demo { flex-wrap: wrap; }
+  #app:not([data-layout="phone"]):not([data-layout="tablet"]) .style-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* The lesson card and the tips (board desktop-23): a card at the top right
+   of the work area. */
+#app .lesson-card {
+  position: fixed; z-index: var(--z-overlay); top: 150px; right: 12px; width: 310px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+  border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-pop);
+}
+/* The lesson's name and step stay on one line; the dots go under them when the line is full. */
+#app .lesson-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; }
+#app .lesson-step { color: var(--text-2); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#app .lesson-dots { display: inline-flex; gap: 5px; }
+#app .lesson-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line-control); }
+#app .lesson-dot.done { background: var(--playing); }
+#app .lesson-dot.now { width: 20px; border-radius: 4px; background: var(--accent); }
+#app .lesson-title { margin: 0; font: 700 var(--fs-xl, 20px) var(--font-ui); color: var(--text); }
+#app .lesson-body { margin: 0; color: var(--text); line-height: 1.45; }
+#app .lesson-progress { display: flex; flex-direction: column; gap: 6px; }
+#app .lesson-count { color: var(--text); }
+#app .lesson-bar { display: block; height: 6px; border-radius: 3px; background: var(--bg-well); overflow: hidden; }
+#app .lesson-fill { display: block; height: 100%; background: var(--playing); }
+#app .lesson-safe { margin: 0; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.45; }
+#app .lesson-buttons { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+#app .lesson-buttons .lesson-share { flex: 1 1 100%; }
+#app .lesson-buttons .button { min-height: 40px; }
+#app .lesson-cannot { margin: 0; padding: 6px 8px; border-radius: var(--r-sm, 4px); background: var(--bg-well); color: var(--text); line-height: 1.45; }
+#app .lesson-skill, #app .lesson-guide { margin: 0; color: var(--text); line-height: 1.45; }
+#app .lesson-guide { color: var(--text-2); font-size: var(--fs-sm); }
+@media (max-width: 860px) {
+  #app .lesson-card { top: auto; bottom: 56px; right: 12px; left: 12px; width: auto; }
+}
+/* A phone held sideways (no board yet): the card stands at the right, below
+   the top bar and the chips row (the lesson card sets its top and height
+   from them), over the roll, its words scrolling inside it, buttons 44 px. */
+#app[data-layout="phone"] .lesson-card:not(.tip-card) {
+  top: 8px; bottom: auto; left: auto; right: 8px; width: 320px; max-height: calc(100vh - 16px); overflow-y: auto; padding: 10px 12px; gap: 6px;
+}
+#app[data-layout="phone"] .lesson-card:not(.tip-card) .lesson-title { font-size: var(--fs-lg, 16px); }
+#app[data-layout="phone"] .lesson-card:not(.tip-card) .lesson-buttons .button { min-height: 44px; }
+
+/* A tip never stands in the way: clicks go through it to the work under it,
+   except on its own two buttons. */
+#app .tip-card { pointer-events: none; }
+#app .tip-card .button { pointer-events: auto; }
+
+/* A tip steps aside while the fixes list, a dialog, a menu or any other
+   panel is open, and comes back when it closes (clash-fixes.md, end). */
+body:has([role="dialog"], [role="menu"]:not(.tip-menu)) #app .tip-card { display: none; }
+
+/* ---- Tablet: no board of its own; the desktop screen laid out by the
+   tablet rules (finger-sized cards). */
+#app[data-layout="tablet"] .start-columns { align-items: stretch; }
+
+#app[data-layout="tablet"] .start-title { font-size: 26px; line-height: 34px; }
+#app[data-layout="tablet"] .start-inner { padding: 14px 24px 12px; gap: 12px; }
+#app[data-layout="tablet"] .start-columns { gap: 16px; }
+#app[data-layout="tablet"] .start-demo { gap: 18px; padding: 12px 24px; }
+#app[data-layout="tablet"] .start-play { width: 64px; height: 64px; }
+#app[data-layout="tablet"] .start-demo-text h2 { font-size: 22px; line-height: 28px; }
+#app[data-layout="tablet"] .style-card { min-height: 92px; padding: 8px 30px 10px 10px; }
+#app[data-layout="tablet"] .style-sounds, #app[data-layout="tablet"] .style-feel { font-size: 12px; line-height: 16px; }
+#app[data-layout="tablet"] .style-sample { top: 12px; right: 10px; }
+#app[data-layout="tablet"] .style-sample.playing-on { top: 12px; right: 10px; }
+#app[data-layout="tablet"] .start-card .button.wide, #app[data-layout="tablet"] .carry-item { min-height: 44px; }
+
+/* The tip's menu button is for the phone's one-line tip (phone style sheet). */
+#app .tip-more { display: none; }
+
+/* ---- The margin notes of an example song (songs.md 17): a strip at the
+   right of the stage; a linked control is lit for two seconds. */
+#app .margin-notes {
+  position: fixed; z-index: var(--z-overlay); right: 12px; bottom: 44px; width: 300px; max-width: calc(100vw - 24px); box-sizing: border-box;
+  padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
+  border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-pop);
+}
+#app .margin-notes.margin-closed { width: auto; padding: 4px; }
+#app .margin-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#app .margin-title { margin: 0; font: 700 var(--fs-md, 15px) var(--font-ui); color: var(--text); }
+#app .margin-note { margin: 0; color: var(--text); line-height: 1.45; }
+#app .margin-link {
+  display: inline; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: var(--accent);
+  text-decoration: underline; cursor: pointer;
+}
+#app .margin-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#app .margin-lit { outline: 3px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 30%, transparent); }
+@media (max-width: 860px) {
+  #app .margin-notes { left: 12px; right: 12px; bottom: 56px; width: auto; }
+  #app .margin-notes.margin-closed { left: auto; }
+}
+
+/* The lessons list (lessons.md section 7): one row a lesson, its name and its marks. */
+#app .lessons-list { width: 440px; max-width: calc(100vw - 24px); }
+#app .lessons-scroll { max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 2px; }
+#app .lessons-heading { margin: 10px 0 4px; font: 600 var(--fs-sm) var(--font-ui); color: var(--text-2); }
+#app .lessons-heading:first-child { margin-top: 0; }
+#app .lessons-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r-sm, 4px); background: var(--bg-card); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+#app .lessons-row:hover, #app .lessons-row:focus-visible { border-color: var(--accent); }
+#app .lessons-name { flex: 1 1 auto; min-width: 0; }
+#app .lessons-marks { flex: none; display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text-2); }
+#app .lessons-first { color: var(--accent); font-weight: 600; }
+#app .lessons-done { display: inline-flex; align-items: center; gap: 4px; color: var(--playing); }

@@ -1,0 +1,161 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* My sounds on the Sounds stage (boards desktop-43, desktop-45, phone-35 to
+   phone-38): the hearts, the groups, the side, the small keyboard and the
+   Sounds found sheet. Loaded with the stage on first use, after sounds.css. */
+
+/* A heart over a built-in sound's card, and on My sounds' own cards */
+#app .sound-card-wrap { position: relative; display: flex; min-width: 0; }
+#app .sound-card-wrap > .sound-card { flex: 1; min-width: 0; padding-right: 36px; }
+#app .mine-heart {
+  display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0;
+  border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text-2); cursor: pointer;
+}
+#app .sound-card-wrap > .mine-heart { position: absolute; top: 6px; right: 6px; }
+#app .heart-icon path { fill: none; stroke: currentColor; stroke-width: 1.8; }
+#app .heart-icon.on path { fill: var(--accent); stroke: var(--accent); }
+@media (hover: hover) { #app .mine-heart:hover { background: var(--bg-control); color: var(--text); } }
+
+/* The middle */
+#app .mine-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#app .mine-main[hidden], #app .sounds-head[hidden], #app .sound-scroll[hidden], #app .mine-head .ia-choose[hidden] { display: none; }
+#app .mine-find { border-color: var(--line-control); }
+#app .mine-import { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+#app .mine-warn, #app .mine-undo {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 10px 12px;
+  border: 1px solid var(--line-control); border-radius: var(--r-md); color: var(--text-2); font-size: var(--fs-sm);
+}
+#app .mine-warn > .mine-warn-text, #app .mine-undo > span { flex: 1; }
+#app .mine-warn .button { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+#app .mine-warn[hidden], #app .mine-undo[hidden], #app .mine-empty[hidden] { display: none; }
+#app .mine-group { display: flex; gap: 8px; margin: 18px 0 10px; }
+#app .mine-groups > .mine-group:first-child { margin-top: 2px; }
+#app .mine-group-count { color: var(--text-muted); font-weight: 400; }
+#app .mine-card { position: relative; padding: 0; cursor: default; }
+#app .mine-pick {
+  display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 100px; padding: 12px 40px 12px 12px; box-sizing: border-box;
+  border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+#app .mine-card > .mine-heart { position: absolute; top: 8px; right: 8px; }
+#app .mine-card.current .sound-wave path { stroke: var(--accent); }
+
+/* The side: the chosen sound */
+#app .mine-side { display: flex; flex-direction: column; gap: 12px; }
+#app .mine-side[hidden], #app .mine-move-menu[hidden], #app .mine-facts[hidden], #app .mine-move[hidden], #app .mine-action[hidden], #app .keep-part[hidden] { display: none; }
+#app .mine-side-card { display: flex; flex-direction: column; gap: 10px; }
+#app .mine-kind { display: flex; align-items: center; gap: 10px; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .mine-kind-value { flex: 1; color: var(--text); font-weight: 600; }
+#app .mine-move-menu { display: flex; flex-direction: column; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); }
+#app .mine-move-item { padding: 6px 10px; border: 0; background: transparent; color: var(--text-2); text-align: left; font: var(--fs-sm) var(--font-ui); cursor: pointer; }
+#app .mine-move-item[aria-checked="true"] { color: var(--text); font-weight: 600; }
+#app .mine-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: var(--fs-sm); }
+#app .mine-facts dt { color: var(--text-muted); }
+#app .mine-facts dd { margin: 0; text-align: right; color: var(--text); }
+#app .mine-example, #app .mine-play, #app .keep-part { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+#app .mine-play-hint { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .lib-hear { display: flex; flex-direction: column; gap: 8px; }
+#app .lib-hear[hidden], #app .lib-example-use[hidden], #app .lib-example-playing[hidden] { display: none; }
+#app .lib-example, #app .lib-play, #app .lib-example-use { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+#app .lib-play-hint { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .lib-example-playing { color: var(--text-2); font-size: var(--fs-sm); }
+#app .mine-use { width: 100%; }
+#app .mine-actions { display: flex; flex-direction: column; gap: 2px; }
+#app .mine-action { display: inline-flex; align-items: center; gap: 8px; padding: 8px 2px; border: 0; background: transparent; color: var(--text); text-align: left; font: var(--fs-md) var(--font-ui); cursor: pointer; }
+
+/* Play it yourself: the small keyboard under the middle */
+#app .mine-keys { flex: none; padding: 10px 12px 12px; border-top: 1px solid var(--line); background: var(--bg-panel); }
+#app .mine-keys[hidden] { display: none; }
+#app .mine-keys-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: var(--fs-sm); color: var(--text-muted); }
+#app .mine-keys-title { color: var(--text); }
+#app .mine-keyboard { position: relative; display: flex; height: 76px; }
+#app .mine-key { flex: 1; min-width: 0; position: relative; padding: 0; border: 1px solid var(--key-white-line); border-radius: 0 0 4px 4px; background: var(--key-white); cursor: pointer; }
+#app .mine-key.black { flex: 0 0 auto; width: 3.2%; margin: 0 -1.6%; z-index: 1; height: 60%; background: var(--key-black); border-color: var(--key-black); }
+#app .mine-key.down { background: var(--key-lit); }
+#app .mine-key-letter { position: absolute; bottom: 4px; left: 0; right: 0; color: var(--key-white-line); font-size: var(--fs-xs); text-align: center; }
+
+/* The Sounds found sheet */
+#app .dialog.sounds-found { width: min(720px, 94vw); max-height: 90vh; display: flex; flex-direction: column; }
+#app .found-list { overflow-y: auto; min-height: 0; flex: 1; padding: 0 2px; }
+#app .found-same { margin: 0 0 8px; color: var(--text-2); font-size: var(--fs-sm); }
+#app .found-same[hidden] { display: none; }
+#app .found-file { margin: 12px 0 4px; font-weight: 600; color: var(--text); font-size: var(--fs-sm); }
+#app .found-group { margin: 8px 0 4px; color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+#app .found-row { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 2px 8px; border-radius: var(--r-md); }
+#app .found-tick { width: 20px; height: 20px; accent-color: var(--accent); }
+#app .found-play { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--line-control); border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; }
+#app .found-name { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .found-wave { width: 84px; height: 22px; }
+#app .found-cat { width: 56px; color: var(--text-2); font-size: var(--fs-sm); }
+#app .found-used { width: 110px; color: var(--text-muted); font-size: var(--fs-sm); text-align: right; }
+#app .found-buttons { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#app .found-skip { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-size: var(--fs-sm); }
+#app .mine-rename-field { width: 100%; height: 34px; margin: 4px 0 12px; padding: 0 10px; box-sizing: border-box; border: 1px solid var(--focus); border-radius: var(--r-sm); background: var(--bg-well); color: var(--text); font: var(--fs-md) var(--font-ui); }
+
+/* Phone: one column, the side under the list (boards phone-35 to phone-38) */
+#app[data-layout="phone"] .mine-head { flex-wrap: wrap; height: auto; padding: 8px 12px; }
+/* The phone's Choose switch is at the right end of the families row (approved board of 12 December 2026, from
+   phone-37), not in this heading. */
+#app[data-layout="phone"] .mine-head .ia-choose { display: none; }
+#app[data-layout="phone"] .mine-find { flex: 1 1 100%; width: auto; order: 5; }
+#app[data-layout="phone"] .mine-warn { flex-wrap: wrap; }
+#app[data-layout="phone"] .found-wave, #app[data-layout="phone"] .found-cat { display: none; }
+#app[data-layout="phone"] .mine-key-letter { display: none; }
+
+/* Pro (board desktop-44): the families in the left panel's Library tab */
+#app .library-host { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+#app .library-host[hidden] { display: none; }
+#app .library-host > .sound-families { flex: 1; width: auto; border-right: 0; background: transparent; }
+#app .library-host .make-open { display: none; }
+
+/* Pro: the head's Choose, the count chosen, Save the chosen sounds */
+#app .mine-choose[aria-pressed="true"] { background: var(--bg-control); border-color: var(--text-2); color: var(--text); }
+#app .mine-chosen { color: var(--text-2); font-size: var(--fs-sm); white-space: nowrap; }
+#app .mine-save-chosen { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+#app .mine-choose[hidden], #app .mine-chosen[hidden], #app .mine-save-chosen[hidden] { display: none; }
+
+/* Pro: one row a sound */
+#app .mine-table-head, #app .mine-row {
+  display: grid; align-items: center; gap: 0 10px;
+  grid-template-columns: 64px minmax(120px, 1.4fr) minmax(64px, 0.6fr) 84px minmax(140px, 1.6fr) 72px minmax(80px, 0.8fr) 64px;
+}
+#app .mine-table-head { position: sticky; top: 0; z-index: 1; padding: 6px 10px; background: var(--bg); border-bottom: 1px solid var(--line);
+  color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+#app .mine-table .mine-group { margin: 12px 0 4px; padding: 0 10px; color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+#app .mine-rows { display: flex; flex-direction: column; }
+#app .mine-row { min-height: 36px; padding: 2px 10px; border-bottom: 1px solid var(--line); cursor: default; user-select: none; }
+@media (hover: hover) { #app .mine-row:hover { background: var(--bg-control); } }
+#app .mine-row.current { background: var(--bg-control); box-shadow: inset 2px 0 0 var(--accent); }
+#app .mine-row.ia-chosen { background: var(--accent-tint); }
+#app .mine-col-lead { display: inline-flex; align-items: center; gap: 8px; }
+#app .mine-tick { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+#app .mine-row-play {
+  display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0;
+  border: 1px solid var(--line-control); border-radius: 50%; background: transparent; color: var(--text); cursor: pointer;
+}
+#app .mine-row-play[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
+#app .mine-row-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .mine-row-cat, #app .mine-row-from { color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .mine-row-range { color: var(--text-2); font-family: var(--font-mono); font-size: var(--fs-sm); white-space: nowrap; }
+#app .mine-col-uses { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+#app .mine-col-end { display: inline-flex; justify-content: flex-end; gap: 2px; }
+#app .mine-more {
+  display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0;
+  border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text-2); cursor: pointer;
+}
+@media (hover: hover) { #app .mine-more:hover { background: var(--bg-control); color: var(--text); } }
+#app .mine-more-menu { display: flex; flex-direction: column; min-width: 180px; padding: 4px; }
+
+/* The side: the label beside Stop, Put this example in the part */
+#app .mine-example-row { display: flex; align-items: center; gap: 10px; }
+#app .mine-example-row > .mine-example { flex: none; }
+#app .mine-example-playing { color: var(--text-2); font-size: var(--fs-sm); }
+#app .mine-example-playing[hidden], #app .mine-example-use[hidden] { display: none; }
+
+/* Phone on its side (844 x 390): the stage is too short for the head, the
+   list and the chosen sound's panel side by side in height, so with My
+   sounds open the stage scrolls as one column: the head, every card, then
+   the chosen sound (UIX-021: every card can be reached). */
+#app[data-layout="phone"][data-orientation="landscape"] .sounds:has(> .sound-main > .mine-main:not([hidden])) { overflow-y: auto; }
+#app[data-layout="phone"][data-orientation="landscape"] .sounds:has(> .sound-main > .mine-main:not([hidden])) > .sound-main { flex: none; min-height: auto; }
+#app[data-layout="phone"][data-orientation="landscape"] .mine-main:not([hidden]) { flex: none; }
+#app[data-layout="phone"][data-orientation="landscape"] .mine-main:not([hidden]) > .mine-scroll { flex: none; overflow: visible; }
+#app[data-layout="phone"][data-orientation="landscape"] .sounds:has(> .sound-main > .mine-main:not([hidden])) > .sound-panel { flex: none; max-height: none; overflow: visible; }

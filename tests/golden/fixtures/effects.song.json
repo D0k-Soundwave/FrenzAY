@@ -1,0 +1,108 @@
+{
+  "formatVersion": 1,
+  "title": "Fixture: effects",
+  "author": "Test fixture",
+  "target": {"machine":"ZX128","chips":1,"chipType":["AY"],"clock":1773400,"rate":50,"stereo":"ABC"},
+  "tuning": {"kind":"table","name":"PT3 note table 1 (Sound Tracker)","firstNote":24,"source":{"format":"pt3","table":1,"version":6},"periods":[
+    3832,3600,3424,3200,3032,2856,2696,2544,2400,2272,2136,2016,
+    1916,1800,1712,1600,1516,1428,1348,1272,1200,1136,1068,1021,
+    958,900,856,800,758,714,674,636,600,568,534,504,
+    479,450,428,400,379,357,337,318,300,284,266,252,
+    239,225,214,200,189,178,168,159,150,142,133,126,
+    119,112,107,100,94,89,84,79,75,71,66,63,
+    59,56,53,50,47,44,42,39,37,35,33,31,
+    29,28,26,25,23,22,21,19,18,17,16,15
+  ]},
+  "speed": 6,
+  "positions": [0],
+  "loopPosition": 0,
+  "patterns": [
+    { "rows": 16, "channels": [
+      [
+        {"note":60,"sample":0,"volume":15},
+        null,
+        {"effects":[{"type":"slide","delay":1,"step":-4}]},
+        null,
+        {"note":60,"effects":[{"type":"slide","delay":2,"step":6}]},
+        null,
+        {"note":67,"effects":[{"type":"portamento","delay":1,"step":12}]},
+        null,
+        null,
+        null,
+        {"note":64,"effects":[{"type":"onOff","on":3,"off":2}]},
+        null,
+        null,
+        null,
+        {"note":"off"},
+        null
+      ],
+      [
+        {"note":48,"sample":1,"volume":15,"envelope":{"shape":10,"period":200}},
+        null,
+        null,
+        null,
+        {"effects":[{"type":"envelopeSlide","delay":2,"step":3}]},
+        null,
+        null,
+        null,
+        {"effects":[{"type":"envelopeSlide","delay":1,"step":-3}]},
+        null,
+        null,
+        null,
+        {"note":"off"},
+        null,
+        null,
+        null
+      ],
+      [
+        {"note":72,"sample":2,"volume":15},
+        null,
+        null,
+        {"note":72,"effects":[{"type":"samplePosition","line":4}]},
+        null,
+        null,
+        {"note":76,"sample":0,"ornament":1,"effects":[{"type":"ornamentPosition","step":2}]},
+        null,
+        {"effects":[{"type":"speed","frames":3}]},
+        null,
+        null,
+        null,
+        {"ornament":0,"effects":[{"type":"speed","frames":6}]},
+        null,
+        null,
+        null
+      ]
+    ] }
+  ],
+  "samples": [
+    { "name": "plain", "loop": 0, "frames": [
+      {"tone":true,"noise":false,"env":false,"volume":15,"pitch":0,"noiseOffset":0,"volumeSlide":0}
+    ] },
+    { "name": "buzz", "loop": 0, "frames": [
+      {"tone":false,"noise":false,"env":true,"volume":15,"pitch":0,"noiseOffset":0,"volumeSlide":0}
+    ] },
+    { "name": "long fade", "loop": 15, "frames": [
+      {"tone":true,"noise":false,"env":false,"volume":15,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":14,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":13,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":12,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":11,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":10,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":9,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":8,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":7,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":6,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":5,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":4,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":3,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":2,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":1,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":0,"pitch":0,"noiseOffset":0,"volumeSlide":0}
+    ] }
+  ],
+  "ornaments": [
+    {"name":"none","loop":0,"steps":[0]},
+    {"name":"major","loop":0,"steps":[0,4,7]}
+  ],
+  "meta": {"createdWith":"test fixture","profile":"game-safe","licence":"CC0-1.0","covers":"Tone slides, portamento, on/off, sample and ornament position, envelope slide, speed changes"}
+}

@@ -1,0 +1,171 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The Timeline layout (UIX-026; boards desktop-58, tablet-37, tablet-38).
+   Track rows are the board's 43 px on a desktop and 51 px on a tablet; the
+   heads column the desktop board's 168 px [M: measured on the boards,
+   5 December 2026]; on a tablet 200 px, wider than the board's 172 px so the
+   track name and two 44 px buttons fit (UIX-002) [A]. Loaded with timeline.js (the timeline group). */
+
+/* Only the Timeline shows in its layout: the grid, the display modes and their tools step aside. */
+#app[data-pro-layout="timeline"] .editor-pro > .display-modes,
+#app[data-pro-layout="timeline"] .editor-pro > .touch-keys-show,
+#app[data-pro-layout="timeline"] .toolbar .not-timeline,
+#app[data-pro-layout="timeline"] .toolbar .split-link,
+#app[data-pro-layout="timeline"] .toolbar .notation-follow { display: none !important; }
+#app[data-pro-layout="timeline"][data-view="pro"] .editor-pro > .touch-dock { display: none; }
+#app[data-pro-layout="timeline"][data-view="pro"][data-layout="tablet"].timeline-keys-on .editor-pro > .touch-dock:not([hidden]) { display: flex; }
+#app:not([data-pro-layout="timeline"]) .timeline,
+#app:not([data-pro-layout="timeline"]) .timeline-keys,
+#app:not([data-pro-layout="timeline"]) .timeline-zoom,
+#app:not([data-pro-layout="timeline"]) .timeline-cards,
+#app[data-layout="desktop"] .timeline-keys { display: none; }
+#app[data-pro-layout="timeline"][data-view="pro"] .inspector .panel-scroll > :not(.timeline-cards) { display: none; }
+
+#app .timeline { --row-h: 43px; --side-w: 168px; flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; background: var(--bg-app); }
+#app[data-layout="tablet"] .timeline { --row-h: 51px; --side-w: 200px; }
+#app .timeline-where { display: none; align-items: baseline; gap: 14px; padding: 6px 12px; border-bottom: 1px solid var(--line-soft); font-family: var(--font-mono); color: var(--text-muted); font-size: var(--fs-sm); }
+#app[data-layout="tablet"] .timeline-where { display: flex; }
+#app .timeline-where-bar { color: var(--text); font-size: var(--fs-lg); font-weight: 600; }
+#app .timeline-where-bpm { color: var(--text); font-size: var(--fs-lg); font-weight: 600; }
+#app .timeline-where .grow { flex: 1; }
+#app .timeline-where-label, #app .timeline-where-spread { font-family: var(--font-ui); }
+
+/* the song: heads on the left, ruler + loop + lanes scrolling sideways */
+#app .timeline-song { display: flex; flex: none; border-bottom: 1px solid var(--line); }
+#app .timeline-side { width: var(--side-w); flex: none; border-right: 1px solid var(--line-soft); background: var(--bg-chrome); }
+#app .timeline-corner { height: 38px; display: flex; align-items: flex-end; padding: 0 12px 2px; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .timeline-scroll { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; }
+#app .timeline-inner { position: relative; padding-top: 38px; min-height: 100%; }
+#app .timeline-loop { position: absolute; top: 2px; height: 16px; background: var(--accent); color: var(--text-on-accent); border-radius: var(--r-xs, 3px); font-size: var(--fs-xs); font-weight: 600; display: flex; align-items: center; white-space: nowrap; overflow: visible; z-index: 2; }
+#app .timeline-loop-text { padding: 0 8px; pointer-events: none; }
+#app .timeline-loop-start, #app .timeline-loop-end { position: absolute; top: -2px; width: 12px; height: 20px; cursor: ew-resize; touch-action: none; }
+#app .timeline-loop-start { left: -6px; }
+#app .timeline-loop-end { right: -6px; }
+#app[data-layout="tablet"] .timeline-loop-start, #app[data-layout="tablet"] .timeline-loop-end { width: 44px; left: auto; }
+#app[data-layout="tablet"] .timeline-loop-start, #app[data-layout="tablet"] .timeline-loop-end { top: -14px; height: 44px; }
+#app[data-layout="tablet"] .timeline-loop-start { left: -22px; }
+#app[data-layout="tablet"] .timeline-loop-end { right: -22px; }
+#app .timeline-ruler { position: absolute; top: 20px; left: 0; right: 0; height: 18px; border-bottom: 1px solid var(--line-soft); }
+#app .timeline-bar-number { position: absolute; top: 1px; padding-left: 3px; border-left: 1px solid var(--line-beat); font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-mono); line-height: 16px; }
+#app .timeline-lanes { position: relative; }
+#app .timeline-lane { position: relative; height: var(--row-h); border-bottom: 1px solid var(--line-soft); }
+#app .timeline-playhead { position: absolute; top: 20px; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); pointer-events: none; z-index: 3; }
+#app .timeline-playhead.playing { box-shadow: var(--glow-playhead); }
+
+#app .timeline-track { height: var(--row-h); display: flex; align-items: center; gap: 4px; padding: 0 6px 0 10px; border-bottom: 1px solid var(--line-soft); border-left: 3px solid var(--part); box-sizing: border-box; }
+#app .timeline-track.virtual { border-left-style: dashed; }
+#app .timeline-track-text { flex: 1; min-width: 0; display: flex; gap: 6px; align-items: baseline; overflow: hidden; }
+#app[data-layout="tablet"] .timeline-track-text { flex-direction: column; gap: 0; }
+#app .timeline-track-name { font-weight: 600; white-space: nowrap; }
+#app .timeline-track-sound { color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .timeline-listen[aria-pressed="true"] { color: var(--accent); background: var(--accent-tint); }
+/* Desktop heads are 168 px as the board: the two listen buttons stay small, so the name and the
+   instrument fit ("A · Left Bass"). */
+#app[data-layout="desktop"] .timeline-listen { width: 20px; min-width: 20px; height: 26px; padding: 0; flex: none; }
+#app[data-layout="desktop"] .timeline-track { gap: 2px; padding: 0 4px 0 8px; }
+#app[data-layout="desktop"] .timeline-track-text { gap: 5px; }
+#app[data-layout="tablet"] .timeline-listen { min-width: 44px; min-height: 44px; flex: none; }
+#app[data-layout="tablet"] .timeline-track { gap: 0; padding-right: 2px; }
+
+#app .timeline-clip { position: absolute; top: 3px; bottom: 3px; border: 1px solid var(--part); border-radius: 4px; background: color-mix(in srgb, var(--part) 22%, var(--bg-card)); overflow: hidden; cursor: grab; touch-action: none; user-select: none; box-sizing: border-box; }
+#app .timeline-clip.virtual { border-style: dashed; background: color-mix(in srgb, var(--part) 10%, var(--bg-app)); }
+#app .timeline-clip.chosen { border: 2px solid var(--text); }
+#app .timeline-clip.dragging { opacity: 0.8; z-index: 4; cursor: grabbing; }
+#app .timeline-clip-name { position: absolute; left: 5px; top: 1px; font-size: var(--fs-xs); white-space: nowrap; color: var(--text); pointer-events: none; }
+#app .timeline-clip-marks { position: absolute; left: 4px; right: 8px; bottom: 3px; height: 45%; pointer-events: none; }
+#app .timeline-clip-marks i { position: absolute; bottom: 0; width: 2px; background: var(--part); }
+#app .timeline-clip-repeat { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--part); pointer-events: none; }
+#app .timeline-clip-edge { position: absolute; right: 0; top: 0; bottom: 0; width: 8px; cursor: ew-resize; }
+#app[data-layout="tablet"] .timeline-clip-edge { width: 16px; }
+#app .timeline-clip-edge:hover { background: color-mix(in srgb, var(--part) 50%, transparent); }
+
+/* the piano roll of the chosen block */
+#app .timeline-roll { flex: 1; min-height: 160px; display: flex; flex-direction: column; border-bottom: 1px solid var(--line-soft); }
+#app .timeline-roll-head { display: flex; height: 26px; flex: none; border-bottom: 1px solid var(--line-soft); }
+#app .timeline-roll-title { width: var(--side-w); flex: none; padding: 4px 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
+#app .timeline-roll-which { margin-left: 8px; font-weight: 400; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .timeline-roll-beats { position: relative; flex: 1; overflow: hidden; }
+#app .timeline-roll-beats-in { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; cursor: pointer; }
+#app .timeline-roll-step { position: absolute; top: 0; bottom: 0; }
+#app .timeline-roll-step:hover { background: var(--bg-row-alt); }
+#app .timeline-roll-beat { pointer-events: none; position: absolute; top: 5px; padding-left: 3px; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-muted); border-left: 1px solid var(--line-beat); }
+#app .timeline-roll-body { flex: 1; min-height: 0; display: flex; }
+#app .timeline-roll-keys { position: sticky; left: 0; z-index: 1; background: var(--bg-app); width: var(--side-w); flex: none; display: flex; flex-direction: column; box-sizing: border-box; border-right: 1px solid var(--line-soft); }
+#app .timeline-roll-key { flex: 1; min-height: 0; padding-left: 12px; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-muted); display: flex; align-items: center; overflow: hidden; }
+#app .timeline-roll-key.black { background: var(--bg-row-alt); }
+#app .timeline-roll-grid { flex: 1; position: relative; overflow: hidden; touch-action: pan-y; cursor: crosshair; }
+#app .timeline-roll-lane { position: absolute; left: 0; right: 0; border-bottom: 1px solid var(--line-soft); box-sizing: border-box; }
+#app .timeline-roll-lane.black { background: var(--bg-row-alt); }
+#app .timeline-roll-line { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line-soft); }
+#app .timeline-roll-line.bar { border-left-color: var(--line-beat); }
+#app .timeline-roll-note { position: absolute; margin: 1px 0 0 1px; background: var(--accent); border-radius: 3px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: var(--fs-xs); font-weight: 600; box-sizing: border-box; }
+#app .timeline-roll-note.virtual { background: color-mix(in srgb, var(--part-4) 18%, transparent); border: 1px dashed var(--part-4); color: var(--text); }
+#app .timeline-roll-note.no-room { border-color: var(--danger); }
+/* Writing notes (interaction.md 1.1, 1.2; as the Pro roll): the chosen notes, the right end that changes the
+   length, the notes being dragged and where they will land. */
+#app .timeline-roll-note { cursor: grab; touch-action: none; }
+#app .timeline-roll-note.chosen { box-shadow: 0 0 0 2px var(--text), 0 0 0 4px var(--accent); z-index: 1; }
+#app .timeline-roll-note.dragging { opacity: 0.35; }
+#app .timeline-roll-ghost { pointer-events: none; opacity: 0.8; z-index: 2; }
+#app .timeline-roll-end { position: absolute; top: 0; right: 0; bottom: 0; width: 6px; cursor: ew-resize; }
+#app .timeline-roll-grid:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#app .timeline-roll-playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); pointer-events: none; }
+
+/* the "3 at once" room strip */
+#app .timeline-room { display: flex; align-items: center; flex: none; height: 30px; border-bottom: 1px solid var(--line-soft); }
+#app .timeline-room-label, #app .timeline-room-short { width: var(--side-w); flex: none; padding: 0 12px; font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap; box-sizing: border-box; }
+#app .timeline-room-short { display: none; }
+#app .timeline-room-clip { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; overflow: hidden; }
+#app .timeline-room-marks { flex: 1; width: 100%; display: flex; gap: 2px; height: 18px; align-items: stretch; padding-right: 2px; }
+#app .timeline-room-mark { flex: 1; display: flex; flex-direction: column-reverse; gap: 1px; min-width: 0; }
+#app .timeline-room-mark i { flex: 1; background: var(--line-soft); border-radius: 1px; }
+#app .timeline-room-mark i.on { background: var(--part-4); }
+#app .timeline-room-mark.full i.on { background: var(--danger); }
+#app .timeline-room-note { display: none; padding: 6px 12px; font-size: var(--fs-xs); color: var(--text-muted); }
+
+/* the hover card: one thing, three names */
+#app .timeline-hover { position: absolute; z-index: 10; width: 290px; padding: 12px 14px; background: var(--bg-card); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-pop); font-size: var(--fs-sm); }
+#app .timeline-hover[hidden] { display: none; }
+#app .timeline-hover-title { font-weight: 600; margin-bottom: 4px; }
+#app .timeline-hover-names { margin-top: 8px; color: var(--text-muted); font-size: var(--fs-xs); }
+#app .timeline-hover-actions { display: flex; gap: 8px; margin-top: 10px; }
+#app .timeline-hover-actions .button { min-height: 44px; }
+
+/* the inspector's cards */
+#app .timeline-card { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+#app .timeline-card-title { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+#app .timeline-card-head { margin: 0; font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+#app .timeline-card-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#app .timeline-card-value { font-family: var(--font-mono); border: 1px solid var(--line-control); border-radius: 4px; padding: 2px 8px; white-space: nowrap; flex: none; }
+#app .timeline-card-label { min-width: 0; }
+#app .timeline-card-text { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .timeline-card-room { border-left: 3px solid var(--part-4); }
+
+/* The roll scrolls up and down when its rows are taller than it (rows at
+   least 14 px); marks at the edges count the notes past them, and a block
+   with no notes on the track says so (help text BI). */
+#app .timeline-roll-frame { flex: 1; min-height: 0; display: flex; position: relative; }
+#app .timeline-roll-body { overflow-x: auto; overflow-y: auto; }
+/* The roll's zoom buttons (interaction.md 1.7): its notes cannot be chosen yet, so no Zoom to the choice.
+   On a desktop they end the roll's head, and the roll and the room strip keep the same right edge as
+   the beats over them; on a tablet they sit in the row of where the song is. */
+#app .timeline-roll-head .timeline-roll-zoom { align-self: center; width: var(--roll-tools-w); justify-content: flex-end; padding-right: 4px; box-sizing: border-box; }
+#app .timeline-roll-head .timeline-roll-zoom .button { min-height: 0; height: 22px; padding: 0 8px; }
+#app .timeline-where .timeline-roll-zoom { align-self: center; margin: -6px 0; }
+/* Four buttons: Zoom out 32, Zoom in 32, Fit 33, Zoom to the choice 138 px, 2 px gaps and 4 px padding [M: Chromium at 1440 x 900, 8 December 2026] = 245 px. */
+#app[data-layout="desktop"] .timeline { --roll-tools-w: 248px; }
+#app[data-layout="desktop"] .timeline-roll-frame, #app[data-layout="desktop"] .timeline-room { padding-right: var(--roll-tools-w); }
+#app .timeline-roll-body.tall .timeline-roll-keys, #app .timeline-roll-body.tall .timeline-roll-grid { flex: none; }
+#app .timeline-roll-body.tall .timeline-roll-grid { flex: 1 0 auto; }
+#app .timeline-roll-more { position: absolute; right: 10px; z-index: 2; padding: 1px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-card); color: var(--text); font-size: var(--fs-xs); cursor: pointer; }
+#app .timeline-roll-more.above { top: 4px; }
+#app .timeline-roll-more.below { bottom: 4px; }
+#app .timeline-roll-more::before { content: ''; display: inline-block; margin-right: 5px; border: 4px solid transparent; vertical-align: middle; }
+#app .timeline-roll-more.above::before { border-bottom-color: currentColor; margin-top: -4px; }
+#app .timeline-roll-more.below::before { border-top-color: currentColor; margin-top: 4px; }
+#app[data-layout="tablet"] .timeline-roll-more { min-height: 44px; }
+#app .timeline-roll-empty { position: absolute; left: calc(var(--side-w) + 12px); top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; z-index: 2; }
+/* The hover card never takes the wheel or a click from the clips under it. */
+#app .timeline-hover:not(.touch) { pointer-events: none; }
+
+/* The tool row keeps Snap, minus, plus and Fit; Zoom to the choice stays in the roll's head and the View menu. */
+#app .timeline-zoom .ia-zoom-choice { display: none; }

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Files and storage from a folder: proof page</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 50rem; padding: 0 1rem; }
+    button { font: inherit; padding: 0.75rem 1.5rem; min-height: 44px; margin: 0 0.5rem 0.5rem 0; }
+    pre { font-size: 0.85rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+  </style>
+  <script defer src="../../src/identity.js"></script>
+  <script defer src="../../src/app.js"></script>
+  <script defer src="../../src/platform/index.js"></script>
+  <script defer src="../../src/platform/storage.js"></script>
+  <script defer src="../../src/platform/recovery.js"></script>
+  <script defer src="../../src/platform/recent-files.js"></script>
+  <script defer src="../../src/platform/files.js"></script>
+  <script defer src="../../src/platform/web.js"></script>
+  <script defer src="platform-proof.js"></script>
+</head>
+<body>
+  <h1>Files and storage from a folder: proof page</h1>
+  <p>This page uses the app's own file and storage code. It shows what this browser will keep,
+     and lets you try opening and saving a file.</p>
+  <p>
+    <button id="open" type="button">Open a file</button>
+    <button id="save" type="button">Save a test file</button>
+    <button id="autosave" type="button">Keep a recovery copy</button>
+    <button id="forget" type="button">Forget recovery copies</button>
+  </p>
+  <pre id="out" role="status"></pre>
+</body>
+</html>

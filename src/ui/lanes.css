@@ -1,0 +1,83 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The Pro lane view, the Arrange stage (board desktop-06-arrange). Colours come from the tokens. */
+#app .lanes-host { flex: 1; min-height: 0; display: flex; }
+#app .lanes-host[hidden] { display: none; }
+#app .lanes { flex: 1; min-width: 0; display: flex; min-height: 0; }
+#app .lanes-main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: var(--sp-4); gap: var(--sp-3); }
+#app .lanes-title { font: 600 var(--fs-lg) var(--font-ui); color: var(--text); }
+#app .lanes-scroll { overflow: auto; min-height: 0; }
+#app .lanes-board { display: flex; flex-direction: column; gap: var(--sp-2); width: max-content; min-width: 100%; }
+#app .lane { display: flex; align-items: stretch; gap: var(--sp-3); }
+#app .lane-name { flex: none; width: 190px; display: flex; align-items: center; color: var(--text-2); font-size: var(--fs-sm); }
+#app .lane.fourth .lane-name { color: var(--part-4); font-weight: 600; }
+#app .lane-cells, #app .lane-ruler { display: flex; gap: 2px; }
+#app .lane-ruler { color: var(--text-muted); font: var(--fs-sm) var(--font-mono); }
+#app .lane-pos { flex: none; width: var(--cell-w, 46px); text-align: center; cursor: pointer; }
+#app .lane-pos.current { color: var(--accent); font-weight: 700; }
+#app .lane-cell {
+  flex: none; width: var(--cell-w, 46px); height: 52px; box-sizing: border-box; padding: 0; border: 1px solid var(--line-control); border-radius: 4px;
+  background: var(--bg-well); color: var(--text); font: var(--fs-sm) var(--font-mono); cursor: pointer; position: relative; overflow: hidden;
+}
+#app .lane-cell.empty { border-style: dashed; border-color: var(--line); background: none; cursor: default; }
+#app .lane-cell.full { background: color-mix(in srgb, var(--part) 30%, var(--bg-well)); border-color: var(--part); }
+#app .lane-cell.trick {
+  background-color: color-mix(in srgb, var(--part) 16%, var(--bg-well)); border-color: var(--part);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--part) 70%, var(--text-muted)) 1.3px, transparent 1.6px); background-size: 100% 14px;
+}
+#app .lane-cell.none { border-color: var(--danger); background-color: color-mix(in srgb, var(--danger) 10%, transparent); background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--danger) 40%, transparent) 0 1.5px, transparent 1.5px 7px); }
+#app .lane-cell.cell-block { border-style: dotted; border-color: var(--line); background: none; cursor: default; }
+#app .lane-cell:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+#app .lane-cell.free { height: 28px; cursor: default; background: color-mix(in srgb, var(--part-4) calc(var(--free, 0) * 55%), var(--bg-well)); border-color: var(--line); }
+#app .lane-cell.free.cell-block { background: none; }
+#app .lanes-side { flex: none; width: 320px; overflow-y: auto; padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-3); background: var(--bg-panel); border-left: 1px solid var(--line); }
+#app .lane-card { padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); display: flex; flex-direction: column; gap: var(--sp-2); }
+#app .lane-card-title { color: var(--text-muted); font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+#app .lane-placed { font: 600 var(--fs-lg) var(--font-ui); color: var(--text); }
+#app .lane-meter { height: 8px; border-radius: 4px; background: var(--bg-well); overflow: hidden; }
+#app .lane-meter-fill { display: block; height: 100%; background: var(--part-4); }
+#app .lane-note { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
+#app .lane-note.warn { color: var(--danger); }
+#app .lane-way { display: flex; align-items: center; gap: var(--sp-2); min-height: 28px; color: var(--text); font-size: var(--fs-md); cursor: pointer; }
+#app .lane-way.kept-off { color: var(--text-2); }
+#app .lane-order { margin: 0; padding-left: 1.2em; color: var(--text); font-size: var(--fs-md); }
+#app .lane-order.movable .lane-order-item { cursor: grab; display: flex; align-items: center; gap: var(--sp-2); min-height: 28px; }
+#app .lane-order-name { flex: 1; }
+#app .lane-order-moves { display: flex; gap: 2px; }
+#app .lane-order-move, #app .lane-listen {
+  min-width: 24px; height: 22px; padding: 0 4px; border: 1px solid var(--line-control); border-radius: 4px;
+  background: var(--bg-well); color: var(--text-2); font: 600 var(--fs-sm) var(--font-mono); cursor: pointer;
+}
+#app .lane-order-move:disabled { opacity: 0.4; cursor: default; }
+#app .lane-mute[aria-pressed="true"] { background: var(--warn); color: var(--bg-card); border-color: transparent; }
+#app .lane-solo[aria-pressed="true"] { background: var(--accent); color: var(--bg-card); border-color: transparent; }
+#app .lane-name { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
+#app .lane-pick { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+#app .lane-pick[aria-pressed="true"] { color: var(--text); font-weight: 700; text-decoration: underline; }
+#app .lane-listens { display: flex; gap: 4px; }
+#app .lane.silenced .lane-cells { opacity: 0.45; }
+#app .lane-give-room { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--text-2); cursor: pointer; }
+
+/* The board's toolbar, sections row, playhead, activity graph and the fourth row's dashed look. */
+#app .lanes-main { position: relative; }
+#app .lanes-head { display: flex; align-items: center; gap: var(--sp-3); }
+#app .lanes-tools { display: inline-flex; gap: var(--sp-2); margin-left: auto; }
+#app .lanes-board { position: relative; }
+#app .lane.fourth .lane-name { border: 1px dashed var(--part-4); border-radius: 4px; padding: 0 var(--sp-2); box-sizing: border-box; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--part-4) 14%, transparent) 0 2px, transparent 2px 7px); }
+#app .lane-sections { display: flex; gap: 2px; }
+#app .lane-section { flex: none; height: 24px; box-sizing: border-box; border-radius: 4px; padding: 0 var(--sp-2); display: flex; align-items: center; overflow: hidden; white-space: nowrap; font-size: var(--fs-sm); color: var(--text-2); }
+#app .lane-section.named { background: var(--bg-card); border: 1px solid var(--line-control); color: var(--text); }
+#app .lane-playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); pointer-events: none; z-index: 2; }
+#app .lane-playhead[hidden] { display: none; }
+#app .lane-cell-label { position: absolute; left: 4px; top: 2px; }
+#app .lane-activity { position: absolute; left: 4px; right: 4px; bottom: 3px; height: 18px; display: flex; align-items: flex-end; gap: 1px; pointer-events: none; }
+#app .lane-activity i { flex: 1; min-height: 1px; background: var(--part); opacity: 0.8; border-radius: 1px 1px 0 0; }
+#app .lane-cell[data-dropped="true"] { outline: 2px dashed var(--warn); outline-offset: -2px; }
+#app .lane-show-dropped { align-self: stretch; justify-content: center; }
+#app .lane-show-dropped[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-tint); }
+
+/* A section name that does not fit is cut with dots, not clipped (the whole name is in its help card). */
+#app .lane-section { display: block; line-height: 22px; text-overflow: ellipsis; }
+/* Boxes chosen (interaction.md 1.1: a box stands for its position), and where a dragged choice will land (1.2). */
+#app .lane-cell.ia-chosen { outline: 2px solid var(--accent); outline-offset: -2px; }
+#app .lane-cell.ia-drop-before { box-shadow: inset 3px 0 0 var(--accent); }
+#app .lane-cell.ia-drop-after { box-shadow: inset -3px 0 0 var(--accent); }

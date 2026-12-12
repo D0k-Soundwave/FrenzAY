@@ -1,0 +1,144 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 D0k and contributors
+#
+# Licence records for every file that carries no SPDX header of its own
+# (documents, images, data, fonts, vendored code). The rule for each group is
+# in docs/09-licensing.md. A header inside a file always wins over a record
+# here ("closest"); the records marked "override" are for third-party files
+# that must keep their own licence whatever is written inside them.
+# tests/licence/reuse.test.js checks that every committed file is covered by a
+# header or by a record here, and that every licence named has its text in
+# LICENSES/.
+version = 1
+
+# --- Our own files first, then the exceptions (third-party files and CC0 data) ---
+
+# Copyright holder of every source file (their licence is in a header), then
+# the app licence for documents, images and the rest, then the exceptions.
+[[annotations]]
+path = [
+  "src/**", "scripts/**", "tests/**", "eslint.config.js", "playwright.config.js",
+  "index.html", "sw.js", ".github/**",
+]
+SPDX-FileCopyrightText = "2026 D0k and contributors"
+
+[[annotations]]
+path = [
+  ".gitattributes",
+  ".gitignore",
+  "README.md",
+  "LICENSE.md",
+  "THIRD_PARTY_NOTICES.md",
+  "package.json",
+  "package-lock.json",
+  "shells/web/**",
+  "docs/**",
+  "tests/fixtures/**/README.md",
+  "tests/golden/**/README.md",
+  "tests/golden/engine/scenarios.json",
+  "tests/golden/musicxml/*.musicxml",
+]
+SPDX-FileCopyrightText = "2026 D0k and contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The public format reference: CC BY 4.0, so anyone may copy, translate or
+# implement from it, with credit (docs/09-licensing.md).
+[[annotations]]
+path = "docs/format-reference.md"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 D0k and contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+[[annotations]]
+path = "vendor/vexflow/vexflow-bravura.js"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "2023-2026 VexFlow contributors",
+  "2010-2022 Mohit Muthanna Cheppudira",
+  "2021 Andrea Giammarchi",
+  "2019 Steinberg Media Technologies GmbH",
+  "2022 Steinberg Media Technologies GmbH",
+]
+SPDX-License-Identifier = "MIT AND ISC AND OFL-1.1"
+
+[[annotations]]
+path = ["vendor/vexflow/AUTHORS.md", "vendor/vexflow/LICENSE.txt", "vendor/vexflow/README.md"]
+precedence = "override"
+SPDX-FileCopyrightText = "2010-2026 VexFlow contributors and Mohit Muthanna Cheppudira"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "vendor/vexflow/ISC-structured-clone.md"
+precedence = "override"
+SPDX-FileCopyrightText = "2021 Andrea Giammarchi"
+SPDX-License-Identifier = "ISC"
+
+[[annotations]]
+path = ["vendor/vexflow/OFL-Academico.txt", "vendor/vexflow/OFL-Bravura.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "Steinberg Media Technologies GmbH"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = ["vendor/fonts/inter/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2016 The Inter Project Authors"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = ["vendor/fonts/jetbrains-mono/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2020 The JetBrains Mono Project Authors"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = ["vendor/fonts/space-grotesk/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2020 The Space Grotesk Project Authors"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = "vendor/fonts/README.md"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 D0k and contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The Z80 core is a test tool only; it is never in the app or the zip.
+[[annotations]]
+path = ["tests/vendor/z80.js", "tests/vendor/z80-LICENSE.md"]
+precedence = "override"
+SPDX-FileCopyrightText = "Molly Howell"
+SPDX-License-Identifier = "MIT"
+
+# Test songs by another composer, used unchanged and for tests only.
+[[annotations]]
+path = ["docs/specs/test-songs/pt3/*.pt3", "tests/golden/pt3/*.pt3"]
+precedence = "override"
+SPDX-FileCopyrightText = "Shiru (shiru8bit)"
+SPDX-License-Identifier = "CC-BY-3.0"
+
+# --- Our own test data, released CC0 ---------------------------------------
+
+[[annotations]]
+path = [
+  "tests/fixtures/lha/*.lzh",
+  "tests/fixtures/pt3/*.pt3",
+  "tests/fixtures/pt3/*.psg",
+  "tests/fixtures/ym/*.ym",
+  "tests/fixtures/balance/*.json",
+  "tests/fixtures/scene-buzz/*.json",
+  "tests/fixtures/revoice/*.json",
+  "tests/fixtures/own-sounds/*.json",
+  "tests/fixtures/midi/*.mid",
+  "tests/golden/fixtures/*.psg",
+  "tests/golden/fixtures/*.json",
+  "tests/golden/foundation/*.json",
+]
+SPDX-FileCopyrightText = "2026 D0k and contributors"
+SPDX-License-Identifier = "CC0-1.0"
+
+# The players' data file is part of the players (0BSD).
+[[annotations]]
+path = "src/players/players.json"
+SPDX-FileCopyrightText = "2026 D0k and contributors"
+SPDX-License-Identifier = "0BSD"

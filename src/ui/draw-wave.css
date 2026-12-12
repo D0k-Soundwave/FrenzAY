@@ -1,0 +1,30 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Draw a wave (SND-025): the box, its starts and tools, and the answer. */
+#app .draw-wave { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+#app .draw-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#app .draw-row-label { min-width: 84px; color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+#app .draw-hear[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+#app .draw-box {
+  --draw-grid: var(--line); --draw-ink: var(--accent);
+  display: block; width: 100%; aspect-ratio: 12 / 5; height: auto; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--bg-panel); touch-action: none; cursor: crosshair;
+}
+#app .draw-note { width: auto; }
+#app .draw-across-group[hidden] { display: none; }
+/* The answer sits below the box, not beside it. */
+#app .draw-answer { display: flex; flex-direction: column; gap: 4px; min-height: 5em; }
+#app .draw-close { font-size: var(--fs-lg, 1.25rem); font-weight: 600; }
+#app .draw-uses { margin: 0; }
+#app .draw-others { margin: 0; padding-left: 1.2em; color: var(--text-2); }
+#app .draw-other { padding: 2px 0; border: 0; background: transparent; color: var(--text-2); font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line-control); text-underline-offset: 3px; }
+@media (hover: hover) { #app .draw-other:hover { color: var(--text); } }
+#app .draw-warn { margin: 0; color: var(--text-muted); font-size: var(--fs-sm, 0.875rem); }
+#app .draw-wave[data-working="true"] .draw-answer { opacity: 0.6; }
+/* The dialog is wide enough for a box of 640 px or more. */
+#app .draw-dialog { width: min(960px, calc(100vw - 32px)); max-width: none; }
+/* On touch every button is 44 px tall. */
+#app[data-layout="tablet"] .draw-wave .segment, #app[data-layout="phone"] .draw-wave .segment,
+#app[data-layout="tablet"] .draw-wave .button, #app[data-layout="phone"] .draw-wave .button,
+#app[data-layout="tablet"] .draw-wave .field, #app[data-layout="phone"] .draw-wave .field,
+#app[data-layout="tablet"] .draw-wave .draw-other, #app[data-layout="phone"] .draw-wave .draw-other { min-height: 44px; }
+#app[data-layout="tablet"] .draw-wave .segment, #app[data-layout="phone"] .draw-wave .segment { min-width: 44px; padding: 0 14px; }

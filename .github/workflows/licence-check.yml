@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The REUSE check: every file in the repository must state its licence.
+# Source files carry SPDX headers (checked on every push by
+# scripts/check-spdx.js); documents, images, fonts and test data are recorded
+# in REUSE.toml. Started by hand before a release (release checklist 3.6).
+name: Licence check (REUSE)
+on: workflow_dispatch
+jobs:
+  reuse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: fsfe/reuse-action@v5

@@ -1,0 +1,33 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The About screen (docs/design/about.md), loaded with it the first time it
+   is opened (NFR-008). Tokens from tokens.css only. */
+#app .dialog-backdrop:has(.dialog.about) { align-items: center; padding: var(--sp-4); overflow: hidden; }
+#app .dialog.about { width: 640px; max-width: calc(100vw - 32px); max-height: 90vh; display: flex; flex-direction: column; box-sizing: border-box; }
+#app .dialog.about .dialog-head, #app .dialog.about .dialog-buttons { flex: none; }
+#app .about-body { flex: 1; min-height: 0; overflow: auto; padding: 4px 2px 8px; outline: none; }
+#app .about-head { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-2) 0 var(--sp-3); }
+#app .about-name { font-size: var(--fs-h1); font-weight: 600; line-height: 1.15; }
+#app .about-version { font-size: var(--fs-lg); color: var(--text-2); }
+#app .about-tagline { margin: 0 0 var(--sp-2); font-size: var(--fs-xl); }
+#app .about-made-by { margin: 0 0 var(--sp-4); font-size: var(--fs-md); color: var(--text-2); }
+#app .about-web { color: var(--text); text-decoration: underline; }
+#app .about-panel { margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); }
+#app .about-panel p { margin: 0; font-size: var(--fs-lg); line-height: 1.5; }
+#app .about-licence p { margin: 0 0 var(--sp-3); font-size: var(--fs-lg); line-height: 1.5; }
+#app .about-buttons { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+#app .about-buttons .button, #app .about-read { display: inline-flex; align-items: center; justify-content: center; min-height: var(--h-control); padding: 0 var(--sp-4); text-decoration: none; color: var(--text); }
+#app .about-h { margin: var(--sp-5) 0 var(--sp-2); font-size: var(--fs-h3); font-weight: 600; }
+#app .about-built, #app .about-thanks { list-style: none; margin: 0; padding: 0; }
+#app .about-component { display: flex; align-items: center; gap: var(--sp-3); min-height: 44px; border-bottom: 1px solid var(--line); }
+#app .about-component-name { flex: 1; min-width: 0; font-size: var(--fs-lg); font-weight: 600; }
+#app .about-component-licence { flex: none; font-size: var(--fs-md); color: var(--text-2); }
+#app .about-thanks li { padding: 3px 0; font-size: var(--fs-md); line-height: 1.45; color: var(--text-2); }
+#app .about-thanks-to { margin: var(--sp-3) 0 0; font-size: var(--fs-lg); line-height: 1.5; }
+#app .about-back { margin: var(--sp-2) 0 0; min-height: var(--h-control); padding: 0 var(--sp-4); }
+#app .about-text-file { margin: var(--sp-3) 0 var(--sp-1); font-size: var(--fs-md); color: var(--text-2); }
+#app .about-text { margin: 0; padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card);
+  font-family: var(--font-mono); font-size: var(--fs-sm); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Tablets and phones: a full sheet. */
+#app[data-layout="tablet"] .dialog-backdrop:has(.dialog.about), #app[data-layout="phone"] .dialog-backdrop:has(.dialog.about) { padding: 0; }
+#app[data-layout="tablet"] .dialog.about, #app[data-layout="phone"] .dialog.about { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+#app[data-layout="phone"] .about-component { flex-wrap: wrap; padding: var(--sp-2) 0; }

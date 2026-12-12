@@ -1,0 +1,2349 @@
+{
+ "mark": "ay-song-project",
+ "version": 3,
+ "savedWith": "",
+ "song": {
+  "formatVersion": 1,
+  "title": "",
+  "author": "",
+  "target": {
+   "machine": "ZX128",
+   "chips": 1,
+   "chipType": [
+    "AY"
+   ],
+   "clock": 1773400,
+   "rate": 50,
+   "stereo": "ACB",
+   "stereoWidth": 1
+  },
+  "tuning": {
+   "kind": "machine"
+  },
+  "speed": 6,
+  "rowsPerBeat": 4,
+  "timeSignature": {
+   "beats": 4,
+   "unit": 4
+  },
+  "key": {
+   "fifths": 2,
+   "mode": "major"
+  },
+  "scaleLock": true,
+  "positions": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "loopPosition": 0,
+  "patterns": [
+   {
+    "rows": 64,
+    "channels": [
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ],
+    "name": "Verse 1",
+    "chords": [
+     {
+      "bar": 0,
+      "root": 2,
+      "quality": "major"
+     },
+     {
+      "bar": 1,
+      "root": 0,
+      "quality": "major"
+     },
+     {
+      "bar": 2,
+      "root": 7,
+      "quality": "major"
+     },
+     {
+      "bar": 3,
+      "root": 2,
+      "quality": "major"
+     }
+    ],
+    "parts": {
+     "bass": [
+      {
+       "row": 0,
+       "length": 8,
+       "note": 38,
+       "fill": true
+      },
+      {
+       "row": 8,
+       "length": 8,
+       "note": 45,
+       "fill": true
+      },
+      {
+       "row": 16,
+       "length": 8,
+       "note": 36,
+       "fill": true
+      },
+      {
+       "row": 24,
+       "length": 8,
+       "note": 43,
+       "fill": true
+      },
+      {
+       "row": 32,
+       "length": 8,
+       "note": 31,
+       "fill": true
+      },
+      {
+       "row": 40,
+       "length": 8,
+       "note": 38,
+       "fill": true
+      },
+      {
+       "row": 48,
+       "length": 8,
+       "note": 38,
+       "fill": true
+      },
+      {
+       "row": 56,
+       "length": 8,
+       "note": 45,
+       "fill": true
+      }
+     ],
+     "chords": [
+      {
+       "row": 0,
+       "length": 16,
+       "note": 62,
+       "fill": true
+      },
+      {
+       "row": 0,
+       "length": 16,
+       "note": 66,
+       "fill": true
+      },
+      {
+       "row": 0,
+       "length": 16,
+       "note": 69,
+       "fill": true
+      },
+      {
+       "row": 16,
+       "length": 16,
+       "note": 60,
+       "fill": true
+      },
+      {
+       "row": 16,
+       "length": 16,
+       "note": 64,
+       "fill": true
+      },
+      {
+       "row": 16,
+       "length": 16,
+       "note": 67,
+       "fill": true
+      },
+      {
+       "row": 32,
+       "length": 16,
+       "note": 55,
+       "fill": true
+      },
+      {
+       "row": 32,
+       "length": 16,
+       "note": 59,
+       "fill": true
+      },
+      {
+       "row": 32,
+       "length": 16,
+       "note": 62,
+       "fill": true
+      },
+      {
+       "row": 48,
+       "length": 16,
+       "note": 62,
+       "fill": true
+      },
+      {
+       "row": 48,
+       "length": 16,
+       "note": 66,
+       "fill": true
+      },
+      {
+       "row": 48,
+       "length": 16,
+       "note": 69,
+       "fill": true
+      }
+     ],
+     "drums": [
+      {
+       "row": 0,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 0,
+       "drum": "snare"
+      },
+      {
+       "row": 2,
+       "drum": "snare"
+      },
+      {
+       "row": 4,
+       "drum": "snare"
+      },
+      {
+       "row": 5,
+       "drum": "snare"
+      },
+      {
+       "row": 6,
+       "drum": "snare"
+      },
+      {
+       "row": 8,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 8,
+       "drum": "snare"
+      },
+      {
+       "row": 10,
+       "drum": "snare"
+      },
+      {
+       "row": 12,
+       "drum": "snare"
+      },
+      {
+       "row": 13,
+       "drum": "snare"
+      },
+      {
+       "row": 14,
+       "drum": "snare"
+      },
+      {
+       "row": 16,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 16,
+       "drum": "snare"
+      },
+      {
+       "row": 18,
+       "drum": "snare"
+      },
+      {
+       "row": 20,
+       "drum": "snare"
+      },
+      {
+       "row": 21,
+       "drum": "snare"
+      },
+      {
+       "row": 22,
+       "drum": "snare"
+      },
+      {
+       "row": 24,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 24,
+       "drum": "snare"
+      },
+      {
+       "row": 26,
+       "drum": "snare"
+      },
+      {
+       "row": 28,
+       "drum": "snare"
+      },
+      {
+       "row": 29,
+       "drum": "snare"
+      },
+      {
+       "row": 30,
+       "drum": "snare"
+      },
+      {
+       "row": 32,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 32,
+       "drum": "snare"
+      },
+      {
+       "row": 34,
+       "drum": "snare"
+      },
+      {
+       "row": 36,
+       "drum": "snare"
+      },
+      {
+       "row": 37,
+       "drum": "snare"
+      },
+      {
+       "row": 38,
+       "drum": "snare"
+      },
+      {
+       "row": 40,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 40,
+       "drum": "snare"
+      },
+      {
+       "row": 42,
+       "drum": "snare"
+      },
+      {
+       "row": 44,
+       "drum": "snare"
+      },
+      {
+       "row": 45,
+       "drum": "snare"
+      },
+      {
+       "row": 46,
+       "drum": "snare"
+      },
+      {
+       "row": 48,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 48,
+       "drum": "snare"
+      },
+      {
+       "row": 50,
+       "drum": "snare"
+      },
+      {
+       "row": 52,
+       "drum": "snare"
+      },
+      {
+       "row": 53,
+       "drum": "snare"
+      },
+      {
+       "row": 54,
+       "drum": "snare"
+      },
+      {
+       "row": 56,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 56,
+       "drum": "snare"
+      },
+      {
+       "row": 58,
+       "drum": "snare"
+      },
+      {
+       "row": 60,
+       "drum": "snare"
+      },
+      {
+       "row": 61,
+       "drum": "snare"
+      },
+      {
+       "row": 62,
+       "drum": "snare"
+      }
+     ]
+    }
+   },
+   {
+    "rows": 64,
+    "channels": [
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ],
+    "name": "Verse 2",
+    "chords": [
+     {
+      "bar": 0,
+      "root": 2,
+      "quality": "major"
+     },
+     {
+      "bar": 1,
+      "root": 0,
+      "quality": "major"
+     },
+     {
+      "bar": 2,
+      "root": 7,
+      "quality": "major"
+     },
+     {
+      "bar": 3,
+      "root": 2,
+      "quality": "major"
+     }
+    ],
+    "parts": {
+     "bass": [
+      {
+       "row": 0,
+       "length": 8,
+       "note": 38,
+       "fill": true
+      },
+      {
+       "row": 8,
+       "length": 8,
+       "note": 45,
+       "fill": true
+      },
+      {
+       "row": 16,
+       "length": 8,
+       "note": 36,
+       "fill": true
+      },
+      {
+       "row": 24,
+       "length": 8,
+       "note": 43,
+       "fill": true
+      },
+      {
+       "row": 32,
+       "length": 8,
+       "note": 31,
+       "fill": true
+      },
+      {
+       "row": 40,
+       "length": 8,
+       "note": 38,
+       "fill": true
+      },
+      {
+       "row": 48,
+       "length": 8,
+       "note": 38,
+       "fill": true
+      },
+      {
+       "row": 56,
+       "length": 8,
+       "note": 45,
+       "fill": true
+      }
+     ],
+     "chords": [
+      {
+       "row": 0,
+       "length": 16,
+       "note": 62,
+       "fill": true
+      },
+      {
+       "row": 0,
+       "length": 16,
+       "note": 66,
+       "fill": true
+      },
+      {
+       "row": 0,
+       "length": 16,
+       "note": 69,
+       "fill": true
+      },
+      {
+       "row": 16,
+       "length": 16,
+       "note": 60,
+       "fill": true
+      },
+      {
+       "row": 16,
+       "length": 16,
+       "note": 64,
+       "fill": true
+      },
+      {
+       "row": 16,
+       "length": 16,
+       "note": 67,
+       "fill": true
+      },
+      {
+       "row": 32,
+       "length": 16,
+       "note": 55,
+       "fill": true
+      },
+      {
+       "row": 32,
+       "length": 16,
+       "note": 59,
+       "fill": true
+      },
+      {
+       "row": 32,
+       "length": 16,
+       "note": 62,
+       "fill": true
+      },
+      {
+       "row": 48,
+       "length": 16,
+       "note": 62,
+       "fill": true
+      },
+      {
+       "row": 48,
+       "length": 16,
+       "note": 66,
+       "fill": true
+      },
+      {
+       "row": 48,
+       "length": 16,
+       "note": 69,
+       "fill": true
+      }
+     ],
+     "drums": [
+      {
+       "row": 0,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 0,
+       "drum": "snare"
+      },
+      {
+       "row": 2,
+       "drum": "snare"
+      },
+      {
+       "row": 4,
+       "drum": "snare"
+      },
+      {
+       "row": 5,
+       "drum": "snare"
+      },
+      {
+       "row": 6,
+       "drum": "snare"
+      },
+      {
+       "row": 8,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 8,
+       "drum": "snare"
+      },
+      {
+       "row": 10,
+       "drum": "snare"
+      },
+      {
+       "row": 12,
+       "drum": "snare"
+      },
+      {
+       "row": 13,
+       "drum": "snare"
+      },
+      {
+       "row": 14,
+       "drum": "snare"
+      },
+      {
+       "row": 16,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 16,
+       "drum": "snare"
+      },
+      {
+       "row": 18,
+       "drum": "snare"
+      },
+      {
+       "row": 20,
+       "drum": "snare"
+      },
+      {
+       "row": 21,
+       "drum": "snare"
+      },
+      {
+       "row": 22,
+       "drum": "snare"
+      },
+      {
+       "row": 24,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 24,
+       "drum": "snare"
+      },
+      {
+       "row": 26,
+       "drum": "snare"
+      },
+      {
+       "row": 28,
+       "drum": "snare"
+      },
+      {
+       "row": 29,
+       "drum": "snare"
+      },
+      {
+       "row": 30,
+       "drum": "snare"
+      },
+      {
+       "row": 32,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 32,
+       "drum": "snare"
+      },
+      {
+       "row": 34,
+       "drum": "snare"
+      },
+      {
+       "row": 36,
+       "drum": "snare"
+      },
+      {
+       "row": 37,
+       "drum": "snare"
+      },
+      {
+       "row": 38,
+       "drum": "snare"
+      },
+      {
+       "row": 40,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 40,
+       "drum": "snare"
+      },
+      {
+       "row": 42,
+       "drum": "snare"
+      },
+      {
+       "row": 44,
+       "drum": "snare"
+      },
+      {
+       "row": 45,
+       "drum": "snare"
+      },
+      {
+       "row": 46,
+       "drum": "snare"
+      },
+      {
+       "row": 48,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 48,
+       "drum": "snare"
+      },
+      {
+       "row": 50,
+       "drum": "snare"
+      },
+      {
+       "row": 52,
+       "drum": "snare"
+      },
+      {
+       "row": 53,
+       "drum": "snare"
+      },
+      {
+       "row": 54,
+       "drum": "snare"
+      },
+      {
+       "row": 56,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 56,
+       "drum": "snare"
+      },
+      {
+       "row": 58,
+       "drum": "snare"
+      },
+      {
+       "row": 60,
+       "drum": "snare"
+      },
+      {
+       "row": 61,
+       "drum": "snare"
+      },
+      {
+       "row": 62,
+       "drum": "snare"
+      }
+     ]
+    }
+   },
+   {
+    "rows": 64,
+    "channels": [
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ],
+    "name": "Chorus",
+    "chords": [
+     {
+      "bar": 0,
+      "root": 2,
+      "quality": "major"
+     },
+     {
+      "bar": 1,
+      "root": 0,
+      "quality": "major"
+     },
+     {
+      "bar": 2,
+      "root": 7,
+      "quality": "major"
+     },
+     {
+      "bar": 3,
+      "root": 2,
+      "quality": "major"
+     }
+    ],
+    "parts": {
+     "bass": [
+      {
+       "row": 0,
+       "length": 8,
+       "note": 38,
+       "fill": true
+      },
+      {
+       "row": 8,
+       "length": 8,
+       "note": 45,
+       "fill": true
+      },
+      {
+       "row": 16,
+       "length": 8,
+       "note": 36,
+       "fill": true
+      },
+      {
+       "row": 24,
+       "length": 8,
+       "note": 43,
+       "fill": true
+      },
+      {
+       "row": 32,
+       "length": 8,
+       "note": 31,
+       "fill": true
+      },
+      {
+       "row": 40,
+       "length": 8,
+       "note": 38,
+       "fill": true
+      },
+      {
+       "row": 48,
+       "length": 8,
+       "note": 38,
+       "fill": true
+      },
+      {
+       "row": 56,
+       "length": 8,
+       "note": 45,
+       "fill": true
+      }
+     ],
+     "chords": [
+      {
+       "row": 0,
+       "length": 16,
+       "note": 62,
+       "fill": true
+      },
+      {
+       "row": 0,
+       "length": 16,
+       "note": 66,
+       "fill": true
+      },
+      {
+       "row": 0,
+       "length": 16,
+       "note": 69,
+       "fill": true
+      },
+      {
+       "row": 16,
+       "length": 16,
+       "note": 60,
+       "fill": true
+      },
+      {
+       "row": 16,
+       "length": 16,
+       "note": 64,
+       "fill": true
+      },
+      {
+       "row": 16,
+       "length": 16,
+       "note": 67,
+       "fill": true
+      },
+      {
+       "row": 32,
+       "length": 16,
+       "note": 55,
+       "fill": true
+      },
+      {
+       "row": 32,
+       "length": 16,
+       "note": 59,
+       "fill": true
+      },
+      {
+       "row": 32,
+       "length": 16,
+       "note": 62,
+       "fill": true
+      },
+      {
+       "row": 48,
+       "length": 16,
+       "note": 62,
+       "fill": true
+      },
+      {
+       "row": 48,
+       "length": 16,
+       "note": 66,
+       "fill": true
+      },
+      {
+       "row": 48,
+       "length": 16,
+       "note": 69,
+       "fill": true
+      }
+     ],
+     "drums": [
+      {
+       "row": 0,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 0,
+       "drum": "snare"
+      },
+      {
+       "row": 2,
+       "drum": "snare"
+      },
+      {
+       "row": 4,
+       "drum": "snare"
+      },
+      {
+       "row": 5,
+       "drum": "snare"
+      },
+      {
+       "row": 6,
+       "drum": "snare"
+      },
+      {
+       "row": 8,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 8,
+       "drum": "snare"
+      },
+      {
+       "row": 10,
+       "drum": "snare"
+      },
+      {
+       "row": 12,
+       "drum": "snare"
+      },
+      {
+       "row": 13,
+       "drum": "snare"
+      },
+      {
+       "row": 14,
+       "drum": "snare"
+      },
+      {
+       "row": 16,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 16,
+       "drum": "snare"
+      },
+      {
+       "row": 18,
+       "drum": "snare"
+      },
+      {
+       "row": 20,
+       "drum": "snare"
+      },
+      {
+       "row": 21,
+       "drum": "snare"
+      },
+      {
+       "row": 22,
+       "drum": "snare"
+      },
+      {
+       "row": 24,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 24,
+       "drum": "snare"
+      },
+      {
+       "row": 26,
+       "drum": "snare"
+      },
+      {
+       "row": 28,
+       "drum": "snare"
+      },
+      {
+       "row": 29,
+       "drum": "snare"
+      },
+      {
+       "row": 30,
+       "drum": "snare"
+      },
+      {
+       "row": 32,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 32,
+       "drum": "snare"
+      },
+      {
+       "row": 34,
+       "drum": "snare"
+      },
+      {
+       "row": 36,
+       "drum": "snare"
+      },
+      {
+       "row": 37,
+       "drum": "snare"
+      },
+      {
+       "row": 38,
+       "drum": "snare"
+      },
+      {
+       "row": 40,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 40,
+       "drum": "snare"
+      },
+      {
+       "row": 42,
+       "drum": "snare"
+      },
+      {
+       "row": 44,
+       "drum": "snare"
+      },
+      {
+       "row": 45,
+       "drum": "snare"
+      },
+      {
+       "row": 46,
+       "drum": "snare"
+      },
+      {
+       "row": 48,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 48,
+       "drum": "snare"
+      },
+      {
+       "row": 50,
+       "drum": "snare"
+      },
+      {
+       "row": 52,
+       "drum": "snare"
+      },
+      {
+       "row": 53,
+       "drum": "snare"
+      },
+      {
+       "row": 54,
+       "drum": "snare"
+      },
+      {
+       "row": 56,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 56,
+       "drum": "snare"
+      },
+      {
+       "row": 58,
+       "drum": "snare"
+      },
+      {
+       "row": 60,
+       "drum": "snare"
+      },
+      {
+       "row": 61,
+       "drum": "snare"
+      },
+      {
+       "row": 62,
+       "drum": "snare"
+      }
+     ]
+    }
+   },
+   {
+    "rows": 64,
+    "channels": [
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    ],
+    "name": "Ending",
+    "chords": [
+     {
+      "bar": 0,
+      "root": 2,
+      "quality": "major"
+     },
+     {
+      "bar": 1,
+      "root": 0,
+      "quality": "major"
+     },
+     {
+      "bar": 2,
+      "root": 7,
+      "quality": "major"
+     },
+     {
+      "bar": 3,
+      "root": 2,
+      "quality": "major"
+     }
+    ],
+    "parts": {
+     "bass": [
+      {
+       "row": 0,
+       "length": 8,
+       "note": 38,
+       "fill": true
+      },
+      {
+       "row": 8,
+       "length": 8,
+       "note": 45,
+       "fill": true
+      },
+      {
+       "row": 16,
+       "length": 8,
+       "note": 36,
+       "fill": true
+      },
+      {
+       "row": 24,
+       "length": 8,
+       "note": 43,
+       "fill": true
+      },
+      {
+       "row": 32,
+       "length": 8,
+       "note": 31,
+       "fill": true
+      },
+      {
+       "row": 40,
+       "length": 8,
+       "note": 38,
+       "fill": true
+      },
+      {
+       "row": 48,
+       "length": 8,
+       "note": 38,
+       "fill": true
+      },
+      {
+       "row": 56,
+       "length": 8,
+       "note": 45,
+       "fill": true
+      }
+     ],
+     "chords": [
+      {
+       "row": 0,
+       "length": 16,
+       "note": 62,
+       "fill": true
+      },
+      {
+       "row": 0,
+       "length": 16,
+       "note": 66,
+       "fill": true
+      },
+      {
+       "row": 0,
+       "length": 16,
+       "note": 69,
+       "fill": true
+      },
+      {
+       "row": 16,
+       "length": 16,
+       "note": 60,
+       "fill": true
+      },
+      {
+       "row": 16,
+       "length": 16,
+       "note": 64,
+       "fill": true
+      },
+      {
+       "row": 16,
+       "length": 16,
+       "note": 67,
+       "fill": true
+      },
+      {
+       "row": 32,
+       "length": 16,
+       "note": 55,
+       "fill": true
+      },
+      {
+       "row": 32,
+       "length": 16,
+       "note": 59,
+       "fill": true
+      },
+      {
+       "row": 32,
+       "length": 16,
+       "note": 62,
+       "fill": true
+      },
+      {
+       "row": 48,
+       "length": 16,
+       "note": 62,
+       "fill": true
+      },
+      {
+       "row": 48,
+       "length": 16,
+       "note": 66,
+       "fill": true
+      },
+      {
+       "row": 48,
+       "length": 16,
+       "note": 69,
+       "fill": true
+      }
+     ],
+     "drums": [
+      {
+       "row": 0,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 0,
+       "drum": "snare"
+      },
+      {
+       "row": 2,
+       "drum": "snare"
+      },
+      {
+       "row": 4,
+       "drum": "snare"
+      },
+      {
+       "row": 5,
+       "drum": "snare"
+      },
+      {
+       "row": 6,
+       "drum": "snare"
+      },
+      {
+       "row": 8,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 8,
+       "drum": "snare"
+      },
+      {
+       "row": 10,
+       "drum": "snare"
+      },
+      {
+       "row": 12,
+       "drum": "snare"
+      },
+      {
+       "row": 13,
+       "drum": "snare"
+      },
+      {
+       "row": 14,
+       "drum": "snare"
+      },
+      {
+       "row": 16,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 16,
+       "drum": "snare"
+      },
+      {
+       "row": 18,
+       "drum": "snare"
+      },
+      {
+       "row": 20,
+       "drum": "snare"
+      },
+      {
+       "row": 21,
+       "drum": "snare"
+      },
+      {
+       "row": 22,
+       "drum": "snare"
+      },
+      {
+       "row": 24,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 24,
+       "drum": "snare"
+      },
+      {
+       "row": 26,
+       "drum": "snare"
+      },
+      {
+       "row": 28,
+       "drum": "snare"
+      },
+      {
+       "row": 29,
+       "drum": "snare"
+      },
+      {
+       "row": 30,
+       "drum": "snare"
+      },
+      {
+       "row": 32,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 32,
+       "drum": "snare"
+      },
+      {
+       "row": 34,
+       "drum": "snare"
+      },
+      {
+       "row": 36,
+       "drum": "snare"
+      },
+      {
+       "row": 37,
+       "drum": "snare"
+      },
+      {
+       "row": 38,
+       "drum": "snare"
+      },
+      {
+       "row": 40,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 40,
+       "drum": "snare"
+      },
+      {
+       "row": 42,
+       "drum": "snare"
+      },
+      {
+       "row": 44,
+       "drum": "snare"
+      },
+      {
+       "row": 45,
+       "drum": "snare"
+      },
+      {
+       "row": 46,
+       "drum": "snare"
+      },
+      {
+       "row": 48,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 48,
+       "drum": "snare"
+      },
+      {
+       "row": 50,
+       "drum": "snare"
+      },
+      {
+       "row": 52,
+       "drum": "snare"
+      },
+      {
+       "row": 53,
+       "drum": "snare"
+      },
+      {
+       "row": 54,
+       "drum": "snare"
+      },
+      {
+       "row": 56,
+       "drum": "kick",
+       "level": 3
+      },
+      {
+       "row": 56,
+       "drum": "snare"
+      },
+      {
+       "row": 58,
+       "drum": "snare"
+      },
+      {
+       "row": 60,
+       "drum": "snare"
+      },
+      {
+       "row": 61,
+       "drum": "snare"
+      },
+      {
+       "row": 62,
+       "drum": "snare"
+      }
+     ]
+    }
+   }
+  ],
+  "samples": [
+   {
+    "name": "",
+    "loop": 0,
+    "frames": [
+     {
+      "tone": true,
+      "noise": false,
+      "env": false,
+      "volume": 15,
+      "pitch": 0,
+      "noiseOffset": 0,
+      "volumeSlide": 0
+     }
+    ]
+   }
+  ],
+  "ornaments": [
+   {
+    "name": "",
+    "loop": 0,
+    "steps": [
+     0
+    ]
+   }
+  ],
+  "parts": [],
+  "kits": [],
+  "chordTrack": [],
+  "sections": [],
+  "sources": [],
+  "meta": {
+   "createdWith": "",
+   "profile": "game-safe"
+  },
+  "bpm": 108,
+  "partSounds": {
+   "tune": {
+    "id": "clarinet",
+    "name": "Clarinet",
+    "sound": {
+     "volume": "8BD|D",
+     "fade": 2
+    }
+   },
+   "chords": {
+    "id": "stringSection",
+    "name": "String section",
+    "sound": {
+     "volume": "3579BCD|D",
+     "fade": 4,
+     "vibrato": {
+      "cents": 12,
+      "hz": 5.5,
+      "from": 10
+     }
+    }
+   },
+   "bass": {
+    "id": "cello",
+    "name": "Cello",
+    "sound": {
+     "volume": "68A",
+     "buzz": {
+      "shape": 12,
+      "from": 3
+     },
+     "vibrato": {
+      "cents": 15,
+      "hz": 5,
+      "from": 14
+     },
+     "lite": {
+      "volume": "68ACD|D",
+      "fade": 3,
+      "vibrato": {
+       "cents": 15,
+       "hz": 5,
+       "from": 14
+      }
+     }
+    }
+   },
+   "drums": "orchestra"
+  },
+  "fill": {
+   "bass": "rootFifth",
+   "chords": "held"
+  }
+ }
+}

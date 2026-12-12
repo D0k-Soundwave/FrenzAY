@@ -1,0 +1,218 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The display modes of Pro view's Write stage (M4.8, M4.9; boards
+   desktop-15-notation, desktop-17-split, phone-07-notation): the panes,
+   the Pro piano roll and the score. Colours only from tokens.css. */
+
+#app .display-modes { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#app .display-modes > .mode-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#app .display-modes .split { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#app .display-modes .split[hidden], #app .display-modes .mode-main[hidden] { display: none; }
+#app .split-pane { flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+#app .split-handle { flex: none; height: 6px; border-top: 1px solid var(--line); background: var(--bg-chrome); }
+#app .pane-head {
+  flex: none; display: flex; align-items: center; gap: var(--sp-2);
+  padding: 4px var(--sp-3); border-bottom: 1px solid var(--line-soft); background: var(--bg-bar);
+}
+#app .pane-title { font-size: var(--fs-xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+#app .pane-body { flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+#app .pane-body > [hidden] { display: none; }
+
+/* The score */
+#app .notation-view { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+#app .notation-bar { flex: none; display: flex; align-items: center; gap: var(--sp-3); padding: 4px var(--sp-3); }
+#app .notation-timing { color: var(--text-muted); font-size: var(--fs-sm); }
+#app .score { flex: 1 1 0; min-height: 0; overflow: auto; background: var(--bg-well); color: var(--text-2); }
+#app .score-paper { position: relative; }
+#app .score-host svg { display: block; }
+/* A note's head and stem take the colour the drawing gives them (its
+   channel's or part's); only our own labels are coloured here. */
+#app .score-host .vf-staff-name text { fill: var(--text-2); }
+#app .score-host .vf-measure-label text { fill: var(--text-muted); }
+#app .score-host .vf-stavenote { cursor: pointer; }
+/* A chord name answers the pointer, for its hover card (the drawing as a whole does not). */
+#app .score-host .vf-chord-symbol { pointer-events: all; cursor: help; }
+#app .score-host .vf-stavenote.selected path,
+#app .score-host .vf-stavenote.selected text { fill: var(--accent); stroke: var(--accent); }
+#app .score-host .vf-stavenote.ia-chosen path,
+#app .score-host .vf-stavenote.ia-chosen text { fill: var(--accent); stroke: var(--accent); }
+#app .score-ring { position: absolute; border: 2px solid var(--text); border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 2px var(--accent); }
+#app .score-ring[hidden] { display: none; }
+/* A Split pane: whole lines of staves, scrolling a line at a time. */
+#app .score.score-fit { flex: none; scroll-snap-type: y mandatory; }
+#app .score-snaps { position: absolute; left: 0; top: 0; width: 1px; }
+#app .score-snap { position: absolute; left: 0; height: 1px; width: 1px; scroll-snap-align: start; }
+
+/* The duration bar */
+#app .notation-bar[hidden] { display: none; }
+#app .entry-bar { display: flex; align-items: center; gap: var(--sp-2); }
+#app .entry-button { min-width: 30px; justify-content: center; }
+#app .entry-button[aria-pressed="true"] { color: var(--text); }
+
+/* Notation and Split keep the toolbar to what the boards show, and bring
+   their own inspector cards. */
+#app[data-view="pro"][data-display="notation"] .editor-pro .toolbar .toggles,
+#app[data-view="pro"][data-display="split"] .editor-pro .toolbar .toggles,
+#app[data-view="pro"][data-display="tab"] .editor-pro .toolbar .toggles,
+#app[data-view="pro"][data-display="notation"] .editor-pro .toolbar [data-help="write.pattern.more"],
+#app[data-view="pro"][data-display="split"] .editor-pro .toolbar [data-help="write.pattern.more"],
+#app[data-view="pro"][data-display="tab"] .editor-pro .toolbar [data-help="write.pattern.more"] { display: none; }
+#app .notation-cards { display: none; }
+#app[data-view="pro"][data-display="notation"] .inspector .panel-scroll > :not(.notation-cards),
+#app[data-view="pro"][data-display="split"] .inspector .panel-scroll > :not(.notation-cards),
+#app[data-view="pro"][data-display="tab"] .inspector .panel-scroll > :not(.notation-cards) { display: none; }
+#app[data-view="pro"][data-display="notation"] .notation-cards,
+#app[data-view="pro"][data-display="split"] .notation-cards,
+#app[data-view="pro"][data-display="tab"] .notation-cards { display: flex; flex-direction: column; gap: var(--sp-3); }
+#app .notation-cards [hidden] { display: none; }
+#app .notation-cards .note-summary { color: var(--accent); }
+#app .tick-line { display: flex; align-items: center; gap: var(--sp-2); padding: 4px 0; cursor: pointer; }
+#app .tick-line input { accent-color: var(--accent); }
+#app .staff-list .tick-line span:nth-of-type(1)::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: var(--sp-2); background: var(--part); }
+#app .staff-clef { color: var(--text-muted); font-size: var(--fs-sm); }
+#app .split-help .card-text { margin: 0; color: var(--text-2); line-height: 1.5; }
+/* The bar numbers are the score's ruler: a click sets the place (interaction.md 1.6). */
+#app .score-bars { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+#app .score-bar { position: absolute; cursor: pointer; border-radius: 4px; }
+#app .score-bar:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+#app .score-playhead { position: absolute; width: 2px; background: var(--accent); opacity: 0.6; pointer-events: none; }
+#app .score-playhead.playing { opacity: 1; }
+#app .score-playhead[hidden] { display: none; }
+
+/* The Pro piano roll */
+#app .proroll { flex: 1; min-height: 0; overflow: auto; background: var(--bg-well); }
+#app .proroll-inner { position: relative; min-height: 100%; display: flex; align-items: flex-start; width: max-content; min-width: 100%; }
+/* The pitch names stay at the left while the steps scroll (board desktop-67: 72 px, each C stronger). */
+#app .proroll-keys-col { position: sticky; left: 0; z-index: 3; flex: none; box-sizing: border-box; width: 72px; align-self: stretch; background: var(--bg-card); border-right: 1px solid var(--line-soft); }
+#app .proroll-corner { position: sticky; top: 40px; z-index: 1; height: 20px; background: var(--bg-card); border-bottom: 1px solid var(--line-soft); }
+#app .proroll-key { height: 18px; box-sizing: border-box; padding-right: 8px; text-align: right; font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 18px; color: var(--text-muted); white-space: nowrap; }
+#app .proroll-key.c { color: var(--text); font-weight: 600; }
+#app .proroll-main { position: relative; flex: none; }
+#app .proroll-field { position: relative; }
+#app .proroll-grid { position: absolute; inset: 0; }
+/* The ruler of steps (interaction.md 1.6): it stays at the top while the pitches scroll. */
+#app .proroll-ruler { position: sticky; top: 0; z-index: 2; height: 20px; background: var(--bg-card); border-bottom: 1px solid var(--line-soft); cursor: pointer; }
+#app .proroll-step { position: absolute; top: 0; bottom: 0; box-sizing: border-box; padding-left: 2px; overflow: visible; white-space: nowrap; font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 20px; color: var(--text-muted); }
+#app .proroll-step.beat { border-left: 1px solid var(--line-soft); }
+#app .proroll-step.bar { border-left: 1px solid var(--line-beat); color: var(--text); }
+#app .proroll-step:hover { background: var(--bg-row-alt); }
+#app .proroll-c { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--line); }
+#app .proroll-beat { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid var(--line-soft); }
+#app .proroll-beat.bar { border-left-color: var(--line-beat); }
+/* A note's name inside it where it fits (board desktop-67). */
+#app .proroll-name { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); font: 600 10px/14px var(--font-ui); color: var(--bg-app); white-space: nowrap; pointer-events: none; }
+#app .proroll-virtual .proroll-name { color: var(--text); }
+#app .proroll-note { position: absolute; border-radius: 2px; background: var(--part); cursor: pointer; }
+#app .proroll-note.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Writing notes (interaction.md 1.1, 1.2): the chosen notes, the right end that changes the length, the notes
+   being dragged and where they will land, and the rows of the sharps (board desktop-67). */
+#app .proroll-field { cursor: crosshair; }
+/* A finger on a note drags it; on empty space it still scrolls the roll (a tap adds). */
+#app .proroll-note, #app .proroll-virtual { cursor: grab; touch-action: none; }
+#app .proroll-note.chosen, #app .proroll-virtual.chosen { box-shadow: 0 0 0 2px var(--text), 0 0 0 4px var(--accent); z-index: 1; }
+#app .proroll-end { position: absolute; top: 0; right: 0; bottom: 0; width: 6px; cursor: ew-resize; }
+#app .proroll-note.dragging, #app .proroll-virtual.dragging { opacity: 0.35; }
+#app .proroll-ghost { pointer-events: none; opacity: 0.8; z-index: 2; }
+#app .roll-edit-box { position: absolute; z-index: 3; pointer-events: none; }
+#app .proroll-sharp { position: absolute; left: 0; right: 0; background: var(--bg-row-alt); opacity: 0.5; pointer-events: none; }
+#app .proroll-c, #app .proroll-beat { pointer-events: none; }
+#app .proroll-channel-chip { cursor: pointer; }
+#app .proroll-channel-chip.current { border-color: var(--accent); }
+#app .proroll-playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); opacity: 0.6; pointer-events: none; }
+#app .proroll-playhead.playing { opacity: 1; }
+#app .proroll-playhead[hidden] { display: none; }
+
+/* The Score card's settings: each a box or a list on its line. */
+#app .score-setting { display: flex; align-items: center; gap: var(--sp-2); }
+#app .score-number { width: 56px; text-align: right; }
+#app .score-number, #app .score-select {
+  background: var(--bg-well); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; font: inherit;
+}
+#app .score-slash { color: var(--text-muted); }
+
+/* Tab (M4.18; boards desktop-16-tab and tablet-05-tab-fretboard) */
+#app .tab-bar { flex-wrap: wrap; }
+#app .tab-type-hint { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); }
+#app .key-chip { padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; color: var(--text-2); font-size: var(--fs-xs); }
+#app .tab-board-open[hidden] { display: none; }
+#app .score-host .vf-tabnote { cursor: pointer; pointer-events: all; }
+#app .score-host .vf-tabnote text { font-family: 'JetBrains Mono', monospace; }
+/* The chosen fret is drawn in the accent colour on the page's own background: the label's box is only as tall as a digit's middle, so a filled box hid the rest of a chord's frets. */
+#app .score-host .vf-tabnote.selected text { fill: var(--accent); stroke: none; font-weight: 700; }
+#app .score-host .vf-tabnote.ia-chosen text { fill: var(--accent); stroke: none; font-weight: 700; }
+/* Tab's Choose switch: on a tablet on the fretboard's row, on a phone in the bar (tab-view.js). */
+#app[data-layout="tablet"] .tab-bar .ia-choose, #app[data-layout="phone"] .fretboard-buttons .ia-choose { display: none; }
+#app .score-host .vf-tabnote.tab-shifted text { fill: var(--warn, var(--accent)); text-decoration: underline; }
+#app .score-host .vf-tab-octave text, #app .score-host .vf-string-names text { fill: var(--text-muted); }
+#app .tab-cursor { position: absolute; border: 2px solid var(--accent); border-radius: 4px; pointer-events: none; }
+#app .tab-cursor[hidden] { display: none; }
+#app .tab-slot { display: flex; flex-direction: column; gap: var(--sp-3); }
+#app .tab-slot[hidden] { display: none; }
+#app .tab-cards { display: flex; flex-direction: column; gap: var(--sp-3); }
+#app .tab-cards [hidden] { display: none; }
+#app .tab-choices { display: flex; flex-direction: column; gap: var(--sp-2); }
+#app .tab-choice {
+  display: flex; justify-content: space-between; align-items: center; min-height: 34px; padding: 4px var(--sp-3);
+  background: var(--bg-well); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font: inherit; cursor: pointer;
+}
+#app .tab-choice[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--bg-well)); }
+#app .tab-sub { padding-left: var(--sp-3); }
+#app .tab-range, #app .tab-chords-full { border-left: 3px solid var(--warn, var(--accent)); }
+#app .tab-range .card-head, #app .tab-chords-full .card-head { display: flex; align-items: center; gap: var(--sp-2); color: var(--warn, var(--accent)); }
+#app .tab-instrument .card-text, #app .tab-range .card-text, #app .tab-chords-full .card-text { margin: 0; color: var(--text-2); line-height: 1.5; font-size: var(--fs-sm); }
+
+/* With the fretboard open it is docked at the bottom, its rows 44 px, and does
+   not scroll; only the staves above it scroll, and they keep the cursor's pair in view. */
+/* The staves keep at least a tab staff and the room above it, however little the fretboard leaves [C: the room
+   over a staff, 36 px (src/notation/render.js TOP), and a tab staff's five gaps of 15 px (TAB_SPACING) are 111 px,
+   plus 1 for the line; was 120 px, A, which with the closed mixer's grabber overflowed a 1024 x 768 tablet by 28 px].
+   114 px, not 112: Firefox gives the tab staff's box 2 px more above and below than Chromium (79 px against 75), so it
+   ends 113.5 px below the staves' top [M, 5 December 2026, 1024 x 768, getBoundingClientRect of .vf-stave]. */
+#app .tab-view:has(.fretboard:not([hidden])) { overflow: hidden; }
+#app .tab-view:has(.fretboard:not([hidden])) .tab-score:not(.score-fit) { flex: 1 1 0; min-height: 114px; overflow-y: auto; }
+#app .tab-view:has(.fretboard:not([hidden])) .fretboard { flex: none; }
+/* On a tablet the docked fretboard's padding is 4 px above and below, not 8. Since the Pro menu row became as tall
+   as its 44 px buttons, the Tab view on a 1024 x 768 tablet is 470 px [M, 5 December 2026, Chromium: 482 before
+   that change] and its bar (56), the staves' least height (112) and the fretboard (308 with 8 px padding) came to
+   476 [C: 56 + 112 + 308], so the fretboard ran 6 px past the foot; with 4 px it is 300 and the staves' 114 fit [C: 56 + 114 + 300 = 470]. */
+#app[data-layout="tablet"] .tab-view:has(.fretboard:not([hidden])) .fretboard { padding-top: var(--sp-1); padding-bottom: var(--sp-1); }
+
+/* The fretboard: strings across, frets 0 to 12, buttons at the right. */
+#app .fretboard { flex: none; display: flex; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--line); background: var(--bg-bar); }
+#app .fretboard[hidden] { display: none; }
+#app .fretboard-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+#app .fretboard-hint { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .fretboard-grid { display: flex; flex-direction: column; }
+#app .fretboard-string, #app .fretboard-numbers { display: grid; grid-template-columns: 20px repeat(var(--frets), 1fr); align-items: center; }
+#app .fretboard-name { color: var(--text-muted); font-size: var(--fs-xs); }
+#app .fretboard-cell {
+  position: relative; min-height: 44px; border: 0; border-right: 1px solid var(--line); background: transparent; cursor: pointer; padding: 0;
+  background-image: linear-gradient(var(--text-muted), var(--text-muted)); background-size: 100% 1px; background-repeat: no-repeat; background-position: center;
+}
+#app .fretboard-cell:first-of-type { border-right: 3px solid var(--text-2); }
+#app .fretboard-cell.dot::after { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--text-muted); }
+#app .fretboard-mark {
+  position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px;
+  border-radius: 13px; background: var(--accent); color: var(--bg-well); font-size: var(--fs-sm);
+}
+#app .fretboard-numbers span { text-align: center; color: var(--text-muted); font-size: var(--fs-xs); }
+#app .fretboard-buttons { flex: none; display: flex; flex-direction: column; gap: var(--sp-2); width: 110px; }
+#app .fretboard-buttons .button { min-height: 44px; justify-content: center; }
+
+/* Print / PDF in the Notation and Tab bars: switched off (not disabled, so the
+   hover card still says why) when the song has no notes. */
+#app .notation-print[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+
+/* The Pro roll's Channels strip and the virtual channel's notes (UIX-027, board desktop-67). */
+#app .proroll-channels { position: sticky; top: 0; left: 0; z-index: 3; box-sizing: border-box; width: 100%; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: var(--bg-card); border-bottom: 1px solid var(--line-soft); font-size: var(--fs-sm); overflow: hidden; }
+#app .proroll-channels .grow { flex: 1; }
+#app .proroll-channels-label { color: var(--text-muted); white-space: nowrap; }
+#app .proroll-channel-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--line-control); border-radius: var(--r-pill); background: var(--bg-control); white-space: nowrap; }
+#app .proroll-channel-chip.virtual { border-style: dashed; }
+#app .proroll-swatch { width: 10px; height: 10px; border-radius: 2px; background: var(--part); }
+#app .proroll-channel-chip.virtual .proroll-swatch { background: transparent; border: 1px dashed var(--part); }
+#app .proroll-channel-sound { color: var(--text-2); }
+#app .proroll-spread { color: var(--text-2); white-space: nowrap; }
+#app .proroll-ruler { top: 40px; }
+#app .proroll-virtual { position: absolute; box-sizing: border-box; border-radius: 2px; border: 1px dashed var(--part-4); background: color-mix(in srgb, var(--part-4) 30%, transparent); }
+#app .proroll-virtual.no-room { opacity: 0.5; }
+#app .proroll-channel { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); height: 14px; padding: 0 5px; border-radius: 7px; background: var(--bg-app); color: var(--text); font: 600 9px/14px var(--font-ui); white-space: nowrap; box-sizing: border-box; pointer-events: none; max-width: calc(100% - 4px); overflow: hidden; }

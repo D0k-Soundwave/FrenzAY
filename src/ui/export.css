@@ -1,0 +1,95 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The Export dialog's styles (board desktop-09, import-export.md 3), loaded
+   with the dialog the first time Export is chosen, not at start-up
+   (NFR-008, import-export.md 8). Tokens from tokens.css only. */
+#app .dialog-backdrop:has(.dialog.export) { align-items: safe center; padding-top: var(--sp-4); padding-bottom: var(--sp-4); }
+#app .dialog.export { width: 1080px; padding: 0; }
+#app .dialog.export .dialog-head { margin: 0; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+#app .export-body { display: flex; align-items: stretch; }
+#app .export-main { flex: 1; min-width: 0; padding: 4px 22px 18px; }
+#app .export-side { flex: none; width: 306px; padding: 4px 18px 18px; border-left: 1px solid var(--line); display: flex; flex-direction: column; }
+/* Never taller than the window, whatever is ticked: the head stays in view
+   and each column scrolls inside the dialog (UIX-023; 1366 x 768 and
+   1440 x 900 with every file ticked). Phones have their own rules below. */
+#app:not([data-layout="phone"]) .dialog.export { display: flex; flex-direction: column; box-sizing: border-box;
+  max-height: calc(100vh - 2 * var(--sp-4)); max-height: calc(100dvh - 2 * var(--sp-4)); }
+#app:not([data-layout="phone"]) .dialog.export .dialog-head { flex: none; }
+#app:not([data-layout="phone"]) .dialog.export .export-body { flex: 1 1 auto; min-height: 0; }
+#app:not([data-layout="phone"]) .dialog.export .export-main { overflow-y: auto; overscroll-behavior: contain; }
+/* In the side column the ready check scrolls; the file name and Export stay in view. */
+#app:not([data-layout="phone"]) .dialog.export .export-side { min-height: 0; overflow: hidden; }
+#app:not([data-layout="phone"]) .dialog.export .export-side > * { flex: none; }
+#app:not([data-layout="phone"]) .dialog.export .export-side > .ready-lines { flex: 0 1 auto; min-height: 3em; overflow-y: auto; overscroll-behavior: contain; }
+#app .export-step { margin: 18px 0 10px; font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+#app .export-targets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+#app .tile { display: flex; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); text-align: left; }
+#app .tile.target { min-height: 70px; padding: 10px 13px; flex-direction: column; justify-content: center; gap: 3px; }
+#app .tile.target[aria-checked="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+#app .tile-title { font-size: var(--fs-xl); font-weight: 600; }
+#app .tile-sub { font-size: var(--fs-md); color: var(--text-muted); }
+#app .export-group-name { margin: 12px 0 7px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-2); }
+#app .export-files { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+#app .tile.file { min-height: 46px; padding: 0 12px; align-items: center; gap: 10px; cursor: pointer; }
+#app .tile.file.on { border-color: var(--line-on); background: var(--bg-on); }
+#app .tile.file.coming { cursor: default; border-color: var(--line); background: transparent; }
+#app .tile.file.coming .tile-ext { color: var(--text-dim); }
+#app .tile.file.off { cursor: default; border-color: var(--line); background: transparent; }
+#app .tile.file.off .tile-ext { color: var(--text-dim); }
+#app .tile-check { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+#app .tile-check:disabled { opacity: 0.4; }
+#app .tile-ext { font-family: var(--font-mono); font-size: var(--fs-xl); font-weight: 600; }
+#app .tile.file .tile-sub { font-size: var(--fs-sm); line-height: 1.25; }
+#app .export-wav { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-5); margin-top: 12px; }
+#app .export-wav[hidden] { display: none; }
+#app .export-option { display: flex; align-items: center; gap: 10px; }
+#app .export-option-label { font-size: var(--fs-sm); color: var(--text-muted); }
+/* WAV's times through the loop and Fade out at the end (EXP-014). */
+#app .export-wav-loop { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
+#app .export-wav-length { font-size: var(--fs-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+#app .export-wav-times { width: 6ch; height: var(--h-control); padding: 0 8px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-well); color: var(--text); font-family: var(--font-mono); font-size: var(--fs-md); }
+#app .export-wav-fade { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+/* The .asm tile's details row (game-export.md section 2). */
+#app .export-asm { align-items: center; }
+#app .export-asm-field { width: 8.5ch; height: var(--h-control); padding: 0 8px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-well); color: var(--text); font-family: var(--font-mono); font-size: var(--fs-md); }
+#app #export-asm-prefix { width: 9.5ch; }
+#app .export-asm-field::placeholder { color: var(--text-muted); opacity: 1; }
+#app .export-asm-binary { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+#app .ready-lines { margin: 0; padding: 0; list-style: none; }
+#app .ready-line { display: flex; gap: 9px; margin-bottom: 9px; font-size: var(--fs-md); line-height: 1.45; color: var(--text); }
+#app .ready-line svg { flex: none; margin-top: 2px; color: var(--playing); }
+#app .ready-line.amber svg { color: var(--warn); }
+/* A form that cannot play the song: the sentence is the button that takes the nearest form. */
+#app .ready-offer { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px; }
+#app .export-label { margin: 10px 0 7px; font-size: var(--fs-md); color: var(--text-2); }
+#app .export-name { height: var(--h-control-lg); padding: 0 12px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-well); color: var(--text); font-family: var(--font-mono); font-size: var(--fs-lg); }
+#app .export-side .export-foot { margin-top: 12px; }
+#app .export-side .button.export-go { flex: 1; margin-top: 0; }
+#app .export-yours { margin-top: 12px; padding: 11px 13px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); }
+#app .export-yours-title { font-size: var(--fs-lg); font-weight: 600; color: var(--playing); }
+#app .export-yours-text { margin: 4px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--text-2); }
+
+/* The Pro Export stage (desktop-09's contents as a stage): the same two
+   columns, filling the editor area. */
+#app .export-host { flex: 1; min-height: 0; display: flex; overflow: auto; }
+#app .export-host[hidden] { display: none; }
+#app .export-stage-panel { flex: 1; min-width: 0; margin: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-panel); }
+#app .export-stage-title { margin: 0; padding: 18px 22px; font-size: var(--fs-lg); border-bottom: 1px solid var(--line); }
+
+#app[data-layout="phone"] .export-targets { grid-template-columns: repeat(2, 1fr); }
+#app[data-layout="phone"] .export-files { grid-template-columns: repeat(2, 1fr); }
+#app[data-layout="phone"] .dialog.export { width: 100%; max-width: 100%; }
+#app[data-layout="phone"] .export-side { width: 250px; }
+
+/* Save as (import-export.md 12.2): the Project file on a row of its own,
+   first; a type that cannot hold the song is amber, with its two offers
+   under Other tools (boards SaveAsDesktop, SaveCannot). */
+#app .export-project { margin-top: 8px; }
+#app .export-project .export-files { grid-template-columns: 1fr; }
+#app .tile.file.cannot, #app .tile.file.off.cannot { border-color: var(--accent); background: transparent; }
+#app .tile.file.cannot .tile-ext { color: var(--accent); }
+#app .save-cannot { margin: 8px 0 4px; padding: 8px 10px; border: 1px solid var(--accent); border-radius: var(--r-sm); }
+#app .save-cannot-text { display: flex; gap: 6px; align-items: flex-start; margin: 0 0 8px; color: var(--accent); }
+#app .save-cannot-text svg { flex: none; margin-top: 2px; }
+#app .save-cannot-offers { display: flex; flex-wrap: wrap; gap: 8px; }
+#app[data-layout="tablet"] .save-cannot-offer, #app[data-layout="phone"] .save-cannot-offer { min-height: 44px; }

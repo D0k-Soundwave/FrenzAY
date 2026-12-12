@@ -1,0 +1,298 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Design tokens: every colour, size, radius and shadow the interface may
+   use. Mirrors docs/design/tokens.md; change a value there first. Nothing in
+   the other style sheets holds a colour or a size of its own.
+
+   The theme is chosen with data-theme on the app root: dark (the default),
+   light, contrast or retro. The view (data-view: pro or simple) changes a
+   few sizes. */
+
+#app {
+  /* 1.1 Surfaces and lines */
+  --bg-app: #121418;
+  --bg-chrome: #0E1013;
+  --bg-well: #0B0D10;
+  --bg-panel: #15181C;
+  --bg-bar: #171A1F;
+  --bg-card: #1B1E23;
+  --bg-control: #20242A;
+  --bg-on: #2E333B;
+  --bg-track: #252930;
+  --bg-row-alt: #191C21;
+  --scrim: rgba(8, 9, 11, 0.72);
+  --line: #2A2E35;
+  --line-soft: #23272D;
+  --line-beat: #343941;
+  --line-control: #6B727C;
+  --line-on: #8A9099;
+  --grid-empty: #3A4049;
+
+  /* 1.2 Text */
+  --text: #E8E6E3;
+  --text-2: #D6D3CF;
+  --text-muted: #A3A9B1;
+  --text-dim: #8A9099;
+  --text-on-accent: #1A1406;
+  --text-on-part: #0B1A2E;
+
+  /* 1.3 Accent and meaning */
+  --accent: #F5B942;
+  --accent-hover: #FFD27A;
+  --accent-tint: #3A2F14;
+  --playing: #6FD08C;
+  --warn: #FF8A65;
+  --move: var(--part-4);
+  --danger: #F28B82;
+  --idea: #7FD1C1;
+  --focus: #FFFFFF;
+  --select-bg: var(--bg-on);
+  --select-text: var(--text);
+  --select-line: var(--line-on);
+  --select-cell-bg: var(--accent-tint);
+  --select-cell-text: var(--accent);
+  --select-cell-line: var(--accent);
+
+  /* 1.4 Parts and channels */
+  --part-1: #4EA1FF;
+  --part-2: #FFB347;
+  --part-3: #C792EA;
+  --part-4: #7FD1C1;
+  --part-5: #F28B82;
+  --noise: #F28B82;
+  --part-6: #9CCC65;
+
+  /* 1.5 Piano keys */
+  --key-white: #D9D6D0;
+  --key-white-line: #B8B5AF;
+  --key-black: #0E1013;
+  --key-lit: var(--accent);
+
+  /* 2. Type. The three named fonts come with the app (fonts.css); nothing
+     is loaded from the network. */
+  --font-ui: Inter, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-display: 'Space Grotesk', var(--font-ui);
+  --font-music: 'Noto Music';
+  --fs-2xs: 10px;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 14px;
+  --fs-xl: 15px;
+  --fs-h3: 18px;
+  --fs-h2: 20px;
+  --fs-h1: 26px;
+  --lh-text: 1.45;
+
+  /* 3. Space and size */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --h-control-sm: 28px;
+  --h-control: 32px;
+  --h-control-lg: 40px;
+  --h-touch: 44px;
+  --h-menubar: 34px;
+  --h-transport: 56px;
+  --h-stages: 38px;
+  --h-toolbar: 46px;
+  --h-status: 28px;
+  --w-inspector: 286px;
+  --w-project: 236px;
+  --w-project-rail: 48px;
+  --row-tracker: 20px;
+  --row-roll: 17px;
+  --step-roll: 26px;
+
+  /* 4. Shape */
+  --r-xs: 2px;
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --r-xl: 12px;
+  --r-pill: 999px;
+  --shadow-pop: 0 10px 28px rgba(0, 0, 0, 0.5);
+  --shadow-dialog: 0 24px 60px rgba(0, 0, 0, 0.5);
+  --glow-playhead: 0 0 8px rgba(245, 185, 66, 0.4);
+  --glow-playing: 0 0 6px var(--playing);
+
+  /* 6. Motion */
+  --t-fast: 80ms;
+  --t-base: 160ms;
+  --t-pulse: 1.6s;
+
+  /* 7. Layers */
+  --z-sticky: 3;
+  --z-overlay: 20;
+  --z-pop: 30;
+  --z-toast: 40;
+}
+
+#app[data-view="simple"] {
+  --h-menubar: 44px;
+  --h-transport: 60px;
+  --h-stages: 46px;
+  --w-inspector: 300px;
+  --row-roll: 24px;
+  --step-roll: 30px;
+}
+
+#app[data-theme="light"] {
+  --bg-app: #F4F2EE;
+  --bg-chrome: #E7E4DE;
+  --bg-well: #FFFFFF;
+  --bg-panel: #ECE9E4;
+  --bg-bar: #E7E4DE;
+  --bg-card: #FFFFFF;
+  --bg-control: #FFFFFF;
+  --bg-on: #D9D5CD;
+  --bg-track: #D9D5CD;
+  --bg-row-alt: #F0EDE8;
+  --scrim: rgba(27, 29, 33, 0.45);
+  --line: #CFCAC1;
+  --line-soft: #DDD9D1;
+  --line-beat: #C4BFB5;
+  --line-control: #7A7468;
+  --line-on: #5F5A51;
+  --grid-empty: #B9B4AA;
+  --text: #1B1D21;
+  --text-2: #2E3137;
+  --text-muted: #4F545C;
+  --text-dim: #5F646D;
+  --text-on-accent: #FFFFFF;
+  --text-on-part: #FFFFFF;
+  --accent: #9A5B00;
+  --accent-hover: #7A4800;
+  --accent-tint: #F6E7C8;
+  --playing: #1B7A3A;
+  --warn: #B93D0A;
+  --move: var(--part-4);
+  --danger: #C02626;
+  --idea: #00756A;
+  --focus: #1B1D21;
+  --select-bg: var(--bg-on);
+  --select-text: var(--text);
+  --select-line: var(--line-on);
+  --select-cell-bg: var(--accent-tint);
+  --select-cell-text: var(--accent);
+  --select-cell-line: var(--accent);
+  --part-1: #1565C0;
+  --part-2: #A85400;
+  --part-3: #7B3FB5;
+  --part-4: #00756A;
+  --part-5: #C02626;
+  --noise: #C02626;
+  --part-6: #4E7A1E;
+  --key-white: #FFFFFF;
+  --key-white-line: #B9B4AA;
+  --key-black: #1B1D21;
+  --shadow-pop: 0 10px 28px rgba(27, 29, 33, 0.18);
+  --shadow-dialog: 0 24px 60px rgba(27, 29, 33, 0.18);
+  --glow-playhead: 0 0 8px rgba(154, 91, 0, 0.4);
+}
+
+#app[data-theme="contrast"] {
+  --bg-app: #000000;
+  --bg-chrome: #000000;
+  --bg-well: #000000;
+  --bg-panel: #0A0A0A;
+  --bg-bar: #0F0F0F;
+  --bg-card: #141414;
+  --bg-control: #1A1A1A;
+  --bg-on: #333333;
+  --bg-track: #333333;
+  --bg-row-alt: #0F0F0F;
+  --scrim: rgba(0, 0, 0, 0.85);
+  --line: #7A7A7A;
+  --line-soft: #3A3A3A;
+  --line-beat: #5A5A5A;
+  --line-control: #9A9A9A;
+  --line-on: #D0D0D0;
+  --grid-empty: #6A6A6A;
+  --text: #FFFFFF;
+  --text-2: #FFFFFF;
+  --text-muted: #E0E0E0;
+  --text-dim: #D0D0D0;
+  --text-on-accent: #000000;
+  --text-on-part: #000000;
+  --accent: #FFD500;
+  --accent-hover: #FFE866;
+  --accent-tint: #4A3D00;
+  --playing: #66FF99;
+  --warn: #FF9F80;
+  --move: var(--part-4);
+  --danger: #FF9A91;
+  --idea: #66FFE0;
+  --focus: #FFFFFF;
+  --select-bg: var(--bg-on);
+  --select-text: var(--text);
+  --select-line: var(--line-on);
+  --select-cell-bg: var(--accent-tint);
+  --select-cell-text: var(--accent);
+  --select-cell-line: var(--accent);
+  --part-1: #66B2FF;
+  --part-2: #FFC266;
+  --part-3: #E0B0FF;
+  --part-4: #66FFE0;
+  --part-5: #FF9A91;
+  --noise: #FF9A91;
+  --part-6: #B6FF7A;
+  --key-white: #FFFFFF;
+  --key-white-line: #000000;
+  --key-black: #000000;
+  --shadow-pop: none;
+  --shadow-dialog: none;
+  --glow-playhead: 0 0 8px rgba(255, 213, 0, 0.4);
+}
+
+#app[data-theme="retro"] {
+  --bg-app: #000000;
+  --bg-chrome: #000000;
+  --bg-well: #000000;
+  --bg-panel: #000018;
+  --bg-bar: #000020;
+  --bg-card: #000028;
+  --bg-control: #000030;
+  --bg-on: #00006A;
+  --bg-track: #00004A;
+  --bg-row-alt: #000020;
+  --scrim: rgba(0, 0, 0, 0.8);
+  --line: #0000AA;
+  --line-soft: #000060;
+  --line-beat: #0000AA;
+  --line-control: #4455FF;
+  --line-on: #AFAFD7;
+  --grid-empty: #3A3AA0;
+  --text: #FFFFFF;
+  --text-2: #D7D7D7;
+  --text-muted: #D7D7D7;
+  --text-dim: #AFAFD7;
+  --text-on-accent: #000000;
+  --text-on-part: #000000;
+  --accent: #FFFF00;
+  --accent-hover: #FFFF7F;
+  --accent-tint: #3A3A00;
+  --playing: #00FF00;
+  --warn: #FF5050;
+  --move: var(--part-4);
+  --danger: #FF3030;
+  --idea: #00D700;
+  --focus: #FFFFFF;
+  --select-bg: #0000D7;
+  --select-text: #FFFFFF;
+  --select-line: #00D7D7;
+  --select-cell-bg: #FFFF00;
+  --select-cell-text: #000000;
+  --select-cell-line: #FFFF00;
+  --part-1: #00D7D7;
+  --part-2: #D7D700;
+  --part-3: #D700D7;
+  --part-4: #00D700;
+  --part-5: #FF3030;
+  --noise: #FF3030;
+  --part-6: #87D700;
+  --glow-playhead: 0 0 8px rgba(255, 255, 0, 0.4);
+}

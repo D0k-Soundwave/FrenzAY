@@ -1,0 +1,106 @@
+{
+  "formatVersion": 1,
+  "title": "Fixture: noise drums",
+  "author": "Test fixture",
+  "target": {"machine":"ZX128","chips":1,"chipType":["AY"],"clock":1773400,"rate":50,"stereo":"ABC"},
+  "tuning": {"kind":"table","name":"PT3 note table 1 (Sound Tracker)","firstNote":24,"source":{"format":"pt3","table":1,"version":6},"periods":[
+    3832,3600,3424,3200,3032,2856,2696,2544,2400,2272,2136,2016,
+    1916,1800,1712,1600,1516,1428,1348,1272,1200,1136,1068,1021,
+    958,900,856,800,758,714,674,636,600,568,534,504,
+    479,450,428,400,379,357,337,318,300,284,266,252,
+    239,225,214,200,189,178,168,159,150,142,133,126,
+    119,112,107,100,94,89,84,79,75,71,66,63,
+    59,56,53,50,47,44,42,39,37,35,33,31,
+    29,28,26,25,23,22,21,19,18,17,16,15
+  ]},
+  "speed": 3,
+  "positions": [0],
+  "loopPosition": 0,
+  "patterns": [
+    { "rows": 16, "channels": [
+      [
+        {"note":36,"sample":0,"volume":15,"noise":8},
+        null,
+        null,
+        null,
+        null,
+        null,
+        {"note":36},
+        null,
+        {"note":36,"noise":8},
+        null,
+        null,
+        null,
+        null,
+        null,
+        {"note":34},
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null,
+        {"note":60,"sample":1,"volume":14,"noise":14},
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        {"note":60,"noise":18},
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        {"note":72,"sample":2,"volume":11,"noise":2},
+        null,
+        null,
+        null,
+        {"note":72,"noise":1},
+        null,
+        null,
+        null,
+        {"note":72,"noise":3},
+        null,
+        null,
+        {"note":72,"volume":7},
+        null,
+        {"note":72,"noise":0}
+      ]
+    ] }
+  ],
+  "samples": [
+    { "name": "kick", "loop": 5, "frames": [
+      {"tone":true,"noise":true,"env":false,"volume":15,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":14,"pitch":60,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":12,"pitch":140,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":9,"pitch":240,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":5,"pitch":360,"noiseOffset":0,"volumeSlide":0},
+      {"tone":false,"noise":false,"env":false,"volume":0,"pitch":0,"noiseOffset":0,"volumeSlide":0}
+    ] },
+    { "name": "snare", "loop": 7, "frames": [
+      {"tone":true,"noise":true,"env":false,"volume":15,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":true,"env":false,"volume":13,"pitch":0,"noiseOffset":2,"volumeSlide":0},
+      {"tone":false,"noise":true,"env":false,"volume":10,"pitch":0,"noiseOffset":4,"volumeSlide":0},
+      {"tone":false,"noise":true,"env":false,"volume":8,"pitch":0,"noiseOffset":4,"volumeSlide":0},
+      {"tone":false,"noise":true,"env":false,"volume":6,"pitch":0,"noiseOffset":6,"volumeSlide":0},
+      {"tone":false,"noise":true,"env":false,"volume":4,"pitch":0,"noiseOffset":6,"volumeSlide":0},
+      {"tone":false,"noise":true,"env":false,"volume":2,"pitch":0,"noiseOffset":8,"volumeSlide":0},
+      {"tone":false,"noise":false,"env":false,"volume":0,"pitch":0,"noiseOffset":0,"volumeSlide":0}
+    ] },
+    { "name": "hat", "loop": 2, "frames": [
+      {"tone":false,"noise":true,"env":false,"volume":12,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":false,"noise":true,"env":false,"volume":6,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":false,"noise":false,"env":false,"volume":0,"pitch":0,"noiseOffset":0,"volumeSlide":0}
+    ] }
+  ],
+  "ornaments": [
+    {"name":"none","loop":0,"steps":[0]}
+  ],
+  "meta": {"createdWith":"test fixture","profile":"game-safe","licence":"CC0-1.0","covers":"Noise period changes; tone and noise mixed; noise offsets inside a sample"}
+}

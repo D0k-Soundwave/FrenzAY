@@ -1,0 +1,23 @@
+{
+  "name": "frenzay",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Free, open-source AY/YM music creation tool for the ZX Spectrum 128K, Pentagon and ZX Spectrum Next. The app has no build step and nothing to install: open index.html. This package exists only for the development tools (browser tests and lint).",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "test": "node tests/run-all.js",
+    "test:e2e": "playwright test",
+    "test:e2e:day": "node tests/helpers/run-e2e-set.js day",
+    "test:e2e:matrix": "node tests/helpers/run-e2e-matrix.js",
+    "test:e2e:release": "node tests/helpers/run-e2e-matrix.js --set=release",
+    "test:e2e:watch": "node tests/helpers/e2e-watch.js",
+    "lint": "eslint . && node scripts/check-spdx.js",
+    "build:portable": "node scripts/build-portable.js",
+    "players": "node scripts/build-players.js",
+    "rename": "node scripts/rename.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.0",
+    "eslint": "^10.14.0"
+  }
+}

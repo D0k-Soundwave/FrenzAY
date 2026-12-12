@@ -1,0 +1,222 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Settings, drawn as board desktop-32-settings-files.png: a dialog with
+// the six sections on the left and the one chosen on the right. Files
+// holds the Spectrum song form, the files to export for each machine, Made
+// for and Ask where to save (help text AG, import-export.md 3.1); Saving
+// holds whether My sounds is kept in this browser (my-sounds.md 2); the
+// other sections have nothing to set yet. Every change is kept at once.
+// The workings are in settings-model.js.
+//
+// Loaded on first use.
+'use strict';
+(function () {
+  var App = window.App = window.App || {};
+  var ui = App.ui = App.ui || {};
+
+  // options: {
+  //   value:   what is kept now (settingsModel.clean is applied)
+  //   change:  function (value), told of every change, to keep it
+  //   section: the section to open on (default 'files')
+  //   mySounds: { value: 'yes', 'no' or null, change(choice) } for Saving
+  //   keys:    { value: the changed Pro keys (key-bindings.js), change(map) } for Keyboard
+  // }
+  function showSettings(root, options) {
+    var doc = root.ownerDocument;
+    var h = ui.h, t = ui.t;
+    var model = ui.settingsModel;
+    var value = model.clean(options.value);
+    var theme = options.theme || null;
+    var section = options.section || 'files';
+    var pane, navButtons = {};
+
+    function keep(next) {
+      value = next;
+      if (options.change) options.change(value);
+      draw();
+    }
+
+    // A setting: its name and what it does on the left, its control on the right.
+    function row(nameId, helpId, control, extra) {
+      return h(doc, 'div', { class: 'settings-row', 'data-help': nameId }, [
+        h(doc, 'div', { class: 'settings-what' }, [
+          h(doc, 'div', { class: 'settings-name', text: t(nameId).split(' · ')[0] }),
+          helpId ? h(doc, 'p', { class: 'settings-help', text: t(helpId) }) : null
+        ]),
+        h(doc, 'div', { class: 'settings-control' }, [control].concat(extra || []))
+      ]);
+    }
+    function choices(nameId, list, current, pick) {
+      return h(doc, 'div', { class: 'segments', role: 'radiogroup', 'aria-label': t(nameId).split(' · ')[0] }, list.map(function (c) {
+        return h(doc, 'button', {
+          class: 'segment', type: 'button', role: 'radio', 'aria-checked': String(c.id === current), text: c.name,
+          on: { click: function () { pick(c.id); } }
+        });
+      }));
+    }
+    function named(nameId, ids) {
+      var n = model.names(nameId);
+      return ids.map(function (id, i) { return { id: id, name: n[i] || id }; });
+    }
+
+    function filesSection() {
+      var form = row('settings.song-form', 'settings.song-form-help',
+        choices('settings.song-form', named('settings.song-form', model.FORMS), value.songForm, function (v) { keep(model.set(value, { songForm: v })); }),
+        [h(doc, 'p', { class: 'settings-note', text: t('settings.form-help') })]);
+      var grid = h(doc, 'div', { class: 'settings-files' }, model.fileRows().map(function (r) {
+        return h(doc, 'div', { class: 'settings-files-row', role: 'group', 'aria-label': r.name }, [
+          h(doc, 'span', { class: 'settings-machine', text: r.name })
+        ].concat(r.files.map(function (f) {
+          var id = 'settings-file-' + r.id + '-' + f;
+          var box = h(doc, 'input', { type: 'checkbox', id: id, class: 'settings-check',
+            on: { change: function () { keep(model.toggle(value, r.id, f, box.checked)); } } });
+          box.checked = value.files[r.id].indexOf(f) !== -1;
+          return h(doc, 'label', { class: 'settings-file', for: id }, [box, h(doc, 'span', { text: model.fileLabel(f) })]);
+        })));
+      }));
+      var files = row('settings.default-files', 'settings.default-files-help', grid);
+      var made = row('settings.made-for', 'settings.made-for-help',
+        choices('settings.made-for', model.madeForChoices(), value.madeFor, function (v) { keep(model.set(value, { madeFor: v })); }));
+      var ask = row('settings.ask-where', 'settings.ask-where-help',
+        choices('settings.ask-where', named('settings.ask-where', model.ASK), value.askWhere, function (v) { keep(model.set(value, { askWhere: v })); }));
+      return [h(doc, 'h3', { class: 'settings-title', text: t('settings.files') }), form, files, made, ask,
+        h(doc, 'p', { class: 'settings-kept', text: t('settings.kept') })];
+    }
+
+    // Look: the colours, in force at once and kept for the next visit.
+    function lookSection() {
+      var current = model.cleanTheme(theme.value);
+      var colours = row('look.theme', 'look.theme-help',
+        choices('look.theme', model.themeChoices(), current, function (v) { theme.value = v; theme.change(v); draw(); }));
+      var buzz = options.envPeriod ? row('settings.env-period', 'settings.env-period.help',
+        choices('settings.env-period', named('settings.env-period', ['note', 'hex']), options.envPeriod.value,
+          function (v) { options.envPeriod.value = v; options.envPeriod.change(v); draw(); })) : null;
+      // How you like to work (UIX-026): the first-start choice again, in force at once.
+      var way = options.workWay && ui.workWays ? row('settings.work-way', 'settings.work-way.help',
+        choices('settings.work-way', ui.workWays.WAYS.map(function (id) { return { id: id, name: t('start-choice.' + id + '.sub') }; }), options.workWay.value,
+          function (v) { options.workWay.value = v; options.workWay.change(v); draw(); })) : null;
+      // Hear things as I place and change them (interaction.md 1.9).
+      var hearOn = options.hear ? !!options.hear.value : false;
+      var hear = options.hear ? row('hear.setting', null, h(doc, 'button', {
+        class: 'switch settings-switch', type: 'button', role: 'switch', 'aria-checked': String(hearOn), 'aria-label': t('hear.setting'),
+        on: { click: function () { options.hear.value = !hearOn; options.hear.change(!hearOn); draw(); } }
+      }, [h(doc, 'span', { class: 'switch-knob', 'aria-hidden': 'true' })])) : null;
+      return [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.look') }), way, hear, colours, buzz,
+        h(doc, 'p', { class: 'settings-kept', text: t('settings.kept') })];
+    }
+
+    // Saving: My sounds kept in this browser, or only for this visit.
+    function savingSection() {
+      var on = options.mySounds.value === 'yes';
+      var sw = h(doc, 'button', {
+        class: 'switch settings-switch', type: 'button', role: 'switch', 'aria-checked': String(on), 'aria-label': t('settings.my-sounds-store'),
+        on: { click: function () { options.mySounds.value = on ? 'no' : 'yes'; options.mySounds.change(options.mySounds.value); draw(); } }
+      }, [h(doc, 'span', { class: 'switch-knob', 'aria-hidden': 'true' })]);
+      var keepRow = row('settings.my-sounds-store', null, sw);
+      return [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.saving') }), keepRow,
+        h(doc, 'p', { class: 'settings-kept', text: t('settings.kept') })];
+    }
+
+    // Keyboard: every Pro action's key, each with Change and Reset, and
+    // Reset to default for all (EDT-023). A key is taken by pressing it.
+    var recording = null;     // the action being given a key, or null
+    var said = '';            // what the last change or refusal said
+    function stopRecording() {
+      if (!recording) return;
+      doc.removeEventListener('keydown', recording.listener, true);
+      recording = null;
+    }
+    function keysSection() {
+      var kb = ui.keyBindings;
+      var map = kb.clean(options.keys.value);
+      function keep(next, words) {
+        map = next;
+        options.keys.value = next;
+        options.keys.change(next);
+        said = words || '';
+        draw();
+      }
+      function record(a) {
+        stopRecording();
+        var listener = function (e) {
+          // The key pressed goes to this and nowhere else: not to a menu,
+          // not to the dialog's Escape.
+          e.preventDefault();
+          e.stopPropagation();
+          var combo = kb.comboOf(e);
+          if (!combo) return;
+          stopRecording();
+          if (e.key === 'Escape' && combo === 'Escape' && a.key !== 'Escape') { said = ''; draw(); return; }
+          var r = kb.set(map, a.id, combo);
+          if (!r.ok) {
+            var by = r.by ? t(kb.action(r.by).name) : '';
+            said = t('keys.refused.' + r.reason, { action: by, key: kb.format(combo) });
+            draw();
+            return;
+          }
+          keep(r.map, t('keys.changed', { action: t(a.name), key: kb.format(combo) }));
+        };
+        recording = { id: a.id, listener: listener };
+        doc.addEventListener('keydown', listener, true);
+        said = t('keys.press', { action: t(a.name) });
+        draw();
+      }
+      var rows = kb.ACTIONS.map(function (a) {
+        var now = kb.keyOf(map, a.id);
+        var changed = Object.prototype.hasOwnProperty.call(map, a.id);
+        var on = recording && recording.id === a.id;
+        return h(doc, 'div', { class: 'settings-key-row', role: 'group', 'aria-label': t(a.name), 'data-action': a.id, 'data-help': 'settings.section.keys' }, [
+          h(doc, 'span', { class: 'settings-key-name', text: t(a.name) }),
+          h(doc, 'kbd', { class: 'settings-key-now' + (changed ? ' changed' : ''), text: now ? kb.format(now) : t('keys.none') }),
+          h(doc, 'button', { class: 'button settings-key-change', type: 'button', 'aria-pressed': String(!!on), text: t(on ? 'keys.waiting' : 'keys.change'),
+            'aria-label': t('keys.change-for', { action: t(a.name) }), on: { click: function () { if (on) { stopRecording(); said = ''; draw(); } else record(a); } } }),
+          h(doc, 'button', { class: 'button settings-key-reset', type: 'button', disabled: !changed, text: t('keys.reset'),
+            'aria-label': t('keys.reset-for', { action: t(a.name) }), on: { click: function () { stopRecording(); keep(kb.reset(map, a.id), ''); } } })
+        ]);
+      });
+      return [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.keys') }),
+        h(doc, 'p', { class: 'settings-help', text: t('keys.intro') }),
+        h(doc, 'div', { class: 'settings-key-bar' }, [
+          h(doc, 'button', { class: 'button settings-keys-reset-all', type: 'button', disabled: !Object.keys(map).length, text: t('keys.reset-all'),
+            on: { click: function () { stopRecording(); keep(kb.reset(map), t('keys.reset-done')); } } }),
+          h(doc, 'span', { class: 'settings-key-said', role: 'status', text: said })
+        ]),
+        h(doc, 'div', { class: 'settings-key-list' }, rows),
+        h(doc, 'p', { class: 'settings-kept', text: t('settings.kept') })];
+    }
+
+    function draw() {
+      // Focus is kept on the control that was used, by its place in the pane.
+      var active = doc.activeElement;
+      var all = pane ? Array.prototype.slice.call(pane.querySelectorAll('button, input')) : [];
+      var at = all.indexOf(active);
+      ui.clear(pane);
+      var parts = section === 'files' ? filesSection() : section === 'look' && theme ? lookSection() : section === 'saving' && options.mySounds ? savingSection() : section === 'keys' && options.keys && ui.keyBindings ? keysSection()
+        : [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.' + section) }), h(doc, 'p', { class: 'settings-help', text: t('settings.empty') })];
+      parts.forEach(function (p) { if (p) pane.appendChild(p); });
+      Object.keys(navButtons).forEach(function (k) { navButtons[k].setAttribute('aria-current', String(k === section)); });
+      if (at !== -1) {
+        var again = pane.querySelectorAll('button, input')[at];
+        if (again) again.focus();
+      }
+    }
+
+    return ui.openDialog(root, {
+      name: t('settings.title'), cls: 'settings',
+      closeLabel: t('common.close'), closeText: true, closeHelp: 'settings.title',
+      escape: function (close) { stopRecording(); close(); },
+      build: function () {
+        var nav = h(doc, 'nav', { class: 'settings-nav', 'aria-label': t('settings.title') }, model.SECTIONS.map(function (s) {
+          var b = h(doc, 'button', { class: 'settings-section', type: 'button', 'data-help': 'settings.section.' + s, text: t('settings.section.' + s),
+            on: { click: function () { stopRecording(); said = ''; section = s; draw(); } } });
+          navButtons[s] = b;
+          return b;
+        }));
+        pane = h(doc, 'div', { class: 'settings-pane' });
+        draw();
+        return [h(doc, 'div', { class: 'settings-body' }, [nav, pane])];
+      }
+    });
+  }
+
+  ui.showSettings = showSettings;
+})();

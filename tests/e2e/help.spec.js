@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// REQ: UIX-016, UIX-018, UIX-019. Spec: docs/17-hover-help.md.
+'use strict';
+const { test, expect } = require('@playwright/test');
+const { startInPro } = require('../helpers/start-in-pro.js');
+const { waitingFor } = require('../helpers/waiting.js');
+
+// These are Pro view's screens; Simple is the default for a new user.
+startInPro(test);
+
+async function startApp(page) {
+  await page.goto('index.html');
+  const start = page.getByRole('button', { name: /tap to start sound|start/i });
+  if (await start.isVisible().catch(() => false)) await start.click();
+}
+
+const INTERACTIVE = 'button, a[href], input, select, textarea, [role=button], [role=tab], [role=radio], [role=slider], [role=menuitem], [role=switch], [role=checkbox], [role=option]';
+
+test('every visible control has hover help', async ({ page }) => {
+  await startApp(page);
+  const missing = await page.evaluate((sel) => {
+    const out = [];
+    for (const el of document.querySelectorAll(sel)) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if (!el.closest('[data-help]')) out.push((el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 40));
+    }
+    return out;
+  }, INTERACTIVE);
+  expect(missing).toEqual([]);
+});
+
+test('arpeggio speed explains frames in real time', async ({ page, isMobile }) => {
+  waitingFor(test, 'M4.3', 'the Arpeggio Builder (the Chords stage)');
+  test.skip(isMobile, 'touch path is covered below');
+  await startApp(page);
+  await page.keyboard.press('F3'); // Chords stage
+  const four = page.getByRole('radio', { name: /^4 frames$/ });
+  await four.hover();
+  const card = page.getByRole('tooltip');
+  await expect(card).toBeVisible({ timeout: 1500 });
+  await expect(card).toContainText('80 milliseconds (0.08 seconds)');
+  await expect(card).toContainText('12.5 notes a second');
+  await expect(card).toContainText(/Frame/);
+  await expect(card).toContainText(/Arpeggio/);
+});
+
+test('keyboard users get help with F1 and close it with Escape', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'desktop keyboard path');
+  await startApp(page);
+  await page.getByRole('button', { name: /play/i }).first().focus();
+  await page.keyboard.press('F1');
+  await expect(page.getByRole('tooltip')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tooltip')).toBeHidden();
+});
+
+test('hovering the speed readout explains frames in real time, with the terms', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'mouse path');
+  await startApp(page);
+  await page.locator('.readout.speed').hover();
+  const card = page.getByRole('tooltip');
+  await expect(card).toBeVisible({ timeout: 1500 });
+  await expect(card).toContainText('Each row lasts 6 frames = 120 milliseconds (0.12 seconds)');
+  await expect(card).toContainText('What the words mean');
+  await expect(card).toContainText(/Frame/);
+  await expect(card).toContainText('On a Pentagon');
+});
+
+test('the card stays on screen, beside the item and not over it', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'mouse path');
+  await startApp(page);
+  const item = page.locator('.readout.speed');
+  await item.hover();
+  const card = page.getByRole('tooltip');
+  await expect(card).toBeVisible({ timeout: 1500 });
+  const a = await item.boundingBox();
+  const b = await card.boundingBox();
+  const vp = page.viewportSize();
+  expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= vp.width && b.y + b.height <= vp.height).toBe(true);
+  const overlap = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  expect(overlap).toBe(false);
+});
+
+// The card's files load the first time help is asked for. A card asked for by the pointer while
+// they load is for the item the pointer was on: once the pointer has left it, the card does not
+// open when the files arrive (it would stay up with nothing under the pointer to close it).
+test('a hover card still loading does not open once the pointer has left its item', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'mouse path');
+  await startApp(page);
+  await page.evaluate(() => window.App.ui.app.ready);
+  expect(await page.evaluate(() => window.App.loaded('help'))).toBe(false);
+  // The help files are held back until the test lets them go.
+  await page.evaluate(() => {
+    const App = window.App;
+    const load = App.load;
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    window.__releaseHelp = release;
+    App.load = function (group) {
+      if (group !== 'help') return load.apply(this, arguments);
+      window.__helpAsked = true;
+      return gate.then(() => load.call(App, group));
+    };
+  });
+  await page.locator('.readout.speed').hover();
+  await expect.poll(() => page.evaluate(() => !!window.__helpAsked)).toBe(true);
+  // The pointer leaves for the menu bar's empty corner, which has no help of its own.
+  await page.mouse.move(1, 1);
+  await page.evaluate(() => window.__releaseHelp());
+  await expect.poll(() => page.evaluate(() => window.App.loaded('help'))).toBe(true);
+  await page.evaluate(() => new Promise((resolve) => window.requestAnimationFrame(() => setTimeout(resolve, 0))));
+  await expect(page.getByRole('tooltip')).toBeHidden();
+  // The card still opens for the next item hovered.
+  await page.locator('.readout.speed').hover();
+  await expect(page.getByRole('tooltip')).toBeVisible({ timeout: 1500 });
+});
+
+test('focusing with the keyboard shows one line, and F1 the whole card', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'desktop keyboard path');
+  await startApp(page);
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('tooltip')).toBeVisible();
+  const short = (await page.getByRole('tooltip').innerText()).length;
+  await page.keyboard.press('F1');
+  await expect.poll(async () => (await page.getByRole('tooltip').innerText()).length).toBeGreaterThan(short);
+});
+
+test('the card text is linked to the item and the link goes when it closes', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'desktop keyboard path');
+  await startApp(page);
+  const play = page.getByRole('button', { name: /play/i }).first();
+  await play.focus();
+  await page.keyboard.press('F1');
+  await expect(page.getByRole('tooltip')).toBeVisible();
+  await expect(play).toHaveAttribute('aria-describedby', 'help-card');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tooltip')).toBeHidden();
+  expect(await play.getAttribute('aria-describedby')).toBeNull();
+});
+
+test('touch users get help with a long press', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'touch only');
+  await startApp(page);
+  const play = page.getByRole('button', { name: /play/i }).first();
+  const box = await play.boundingBox();
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); // ensure focus
+  await play.dispatchEvent('pointerdown', { pointerType: 'touch' });
+  await page.waitForTimeout(600);
+  await play.dispatchEvent('pointerup', { pointerType: 'touch' });
+  await expect(page.getByRole('tooltip')).toBeVisible();
+});
+
+// One Open, one Save (D0k, 5 December 2026), item 9: F1 opens help, so Pro's Write tab
+// no longer shows "F1"; the other stage tabs keep their keys, and Write has none.
+test('Pro\'s Write tab shows no F1; the other stage tabs keep F2 to F7; F1 opens help', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'desktop keyboard path');
+  await startApp(page);
+  await page.evaluate(() => window.App.ui.app.ready);
+  // A new user starts in Simple view, on the Start screen: Pro's stage tabs are shown in Pro.
+  await page.evaluate(() => window.App.ui.app.store.set({ view: 'pro', start: false }));
+  const tabs = page.locator('.stage-tabs.pro-only:not(.pro-phone-tabs) .stage-tab');
+  await expect(tabs.first()).toBeVisible();
+  await expect(tabs.first().locator('.stage-key')).toHaveCount(0);
+  await expect(page.locator('.stage-tabs.pro-only:not(.pro-phone-tabs) .stage-key')).toHaveText(['F2', 'F3', 'F4', 'F5', 'F6', 'F7']);
+  await tabs.first().focus();
+  await page.keyboard.press('F1');
+  await expect(page.getByRole('tooltip')).toBeVisible();
+});

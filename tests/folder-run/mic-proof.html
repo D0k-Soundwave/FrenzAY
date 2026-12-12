@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Microphone from a folder: proof page</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 60rem; padding: 0 1rem; }
+    button { font: inherit; padding: 0.75rem 1.5rem; min-height: 44px; margin-right: 0.5rem; }
+    button[disabled] { opacity: 0.5; }
+    #meter { width: 100%; height: 1.5rem; border: 1px solid #888; background: #eee; }
+    #bar { height: 100%; width: 0; background: #0a6b2d; }
+    #status { font-weight: bold; padding: 0.6rem 0.8rem; border: 2px solid #888; }
+    body[data-state="refused"] #status, body[data-state="nodevice"] #status,
+    body[data-state="error"] #status, body[data-state="silent"] #status { border-color: #a11212; color: #a11212; }
+    body[data-state="recorded"] #status, body[data-state="played"] #status { border-color: #0a6b2d; color: #0a6b2d; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    td, th { border: 1px solid #888; padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+    #report { font-size: 0.85rem; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px dashed #888; padding: 0.6rem; }
+  </style>
+  <script defer src="mic-proof.js"></script>
+</head>
+<body data-state="idle">
+  <h1>Microphone from a folder: proof page</h1>
+  <p>This page checks that this browser lets a page opened from a folder (or from a web address) use the
+     microphone. Nothing is sent anywhere: the recording stays on this page and is gone when you close it.</p>
+  <p>Press the first button. The browser will ask to use the microphone: choose Allow. Make some noise
+     (talk, clap or hum) for 3 seconds and watch the level bar move. Then press the second button to hear
+     it back.</p>
+  <p>
+    <button id="record" type="button">Allow the microphone and record 3 seconds</button>
+    <button id="play" type="button" disabled>Play it back</button>
+  </p>
+  <div id="meter" role="meter" aria-label="Microphone level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="bar"></div></div>
+  <p id="status" role="status">Ready. Nothing has happened yet.</p>
+  <table>
+    <thead><tr><th>Check</th><th>Result</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <h2>What to report</h2>
+  <p>Copy everything in the box below and send it back, along with whether you heard your own voice on playback.</p>
+  <div id="report" tabindex="0"></div>
+</body>
+</html>

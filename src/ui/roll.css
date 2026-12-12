@@ -1,0 +1,474 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Simple view's Write stage (slice 3, boards desktop-19 and desktop-27): the
+   piano roll, the room map, the Selected note panel and the Key chooser. */
+
+#app .write-host { flex: 1; min-height: 0; display: flex; }
+#app .write-host[hidden] { display: none; }
+#app .write { --keys-w: 86px; flex: 1; min-width: 0; min-height: 0; display: flex; position: relative; overflow: hidden; }
+#app .write-main { flex: 1; min-width: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+
+/* The bar above the roll */
+#app .write-bar { display: flex; align-items: center; gap: var(--sp-3); padding: 10px 12px; border-bottom: 1px solid var(--line); flex-wrap: nowrap; }
+#app .block-head { display: inline-flex; align-items: baseline; gap: var(--sp-2); }
+#app .block-title { border: 0; background: transparent; color: var(--text); font: 600 var(--fs-lg) var(--font-ui); padding: 2px 4px; border-radius: var(--r-sm); cursor: text; }
+@media (hover: hover) { #app .block-title:hover { background: var(--bg-control); } }
+#app .block-name { font: 600 var(--fs-lg) var(--font-ui); width: 160px; padding: 2px 6px; border: 1px solid var(--focus); border-radius: var(--r-sm); background: var(--bg-well); color: var(--text); }
+#app .block-bars { color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; }
+#app .write-bar .tool { width: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+#app .write-bar .segment[aria-checked="true"] { background: var(--select-bg); color: var(--select-text); }
+#app .snap-label { color: var(--text-muted); font-size: var(--fs-sm); }
+#app .part-chips { display: inline-flex; gap: var(--sp-2); }
+#app .part-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px;
+  border: 1px solid var(--line-control); border-radius: var(--r-pill); background: var(--bg-control);
+  color: var(--text); font: 500 var(--fs-md) var(--font-ui); cursor: pointer; white-space: nowrap;
+}
+#app .part-chip .chip-dot { width: 9px; height: 9px; border-radius: 2px; background: var(--part); }
+#app .part-chip .chip-tick { display: inline-flex; color: var(--text-muted); }
+/* The chip picks the part being written (its tick); its eye beside it shows or hides the part. */
+#app .part-chip-group { display: inline-flex; align-items: center; gap: 2px; }
+#app .part-chip[aria-pressed="false"] .chip-tick { display: none; }
+#app .part-chip.hidden-part { color: var(--text-muted); background: transparent; border-style: dashed; }
+#app .part-eye {
+  display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 30px; padding: 0;
+  border: 1px solid transparent; border-radius: var(--r-pill); background: transparent; color: var(--text-2); cursor: pointer;
+}
+@media (hover: hover) { #app .part-eye:hover { border-color: var(--line-control); } }
+#app .part-eye[aria-pressed="false"] { color: var(--text-muted); opacity: 0.55; }
+#app .part-chip.editing { border-color: var(--accent); }
+#app .part-chip.editing::after { content: attr(data-editing); color: var(--text-2); }
+#app .new-block { white-space: nowrap; }
+
+/* The room map's key */
+#app .room-legend { display: flex; align-items: center; gap: var(--sp-4); padding: 6px 12px; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); color: var(--text-2); }
+#app .room-for { font-weight: 600; color: var(--text); display: inline-flex; align-items: center; gap: 6px; }
+#app .room-for::before { content: ''; width: 9px; height: 9px; border-radius: 2px; background: var(--part); }
+#app .room-key { display: inline-flex; align-items: center; gap: 6px; }
+#app .room-swatch { width: 22px; height: 14px; border: 1px solid var(--line-control); border-radius: 3px; background: var(--grid-empty); }
+/* Dotted places: the part's colour as a faint tint, with dots (board desktop-27). */
+#app .room-swatch.trick, #app .room-mark.trick {
+  background-color: color-mix(in srgb, var(--part, var(--part-4)) 16%, transparent);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--part, var(--part-4)) 70%, var(--text-muted)) 1.3px, transparent 1.6px);
+  background-size: 100% 24px; background-position: center 0; background-repeat: repeat-y;
+}
+#app .room-swatch.trick { background-size: 100% 14px; }
+#app .room-swatch.none, #app .room-mark.none { background-color: color-mix(in srgb, var(--danger) 10%, transparent); background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--danger) 40%, transparent) 0 1.5px, transparent 1.5px 7px); }
+/* Room to thicken (SND-019): the part's colour as a faint tint, with fine level lines. */
+#app .room-swatch.thick, #app .room-mark.thick {
+  background-color: color-mix(in srgb, var(--part, var(--part-4)) 10%, transparent);
+  background-image: repeating-linear-gradient(0deg, color-mix(in srgb, var(--part, var(--part-4)) 45%, transparent) 0 1px, transparent 1px 6px);
+}
+#app .room-always { color: var(--text-muted); }
+/* The chord row over the roll (slice 4b, board desktop-19): the label in a
+   column as wide as the roll's keys, one slot a bar in a strip as wide as
+   the roll's grid, moved with its sideways scroll so the bars line up. */
+#app .chord-row { flex: none; display: flex; align-items: stretch; height: 38px; border-bottom: 1px solid var(--line); background: var(--bg-panel); }
+#app .chord-label { flex: none; box-sizing: border-box; width: var(--keys-w); padding: 0 6px 0 12px; line-height: 38px; color: var(--text-2); font-size: var(--fs-sm); }
+#app .chord-view { flex: 1; min-width: 0; overflow: hidden; }
+#app .chord-strip { position: relative; display: flex; height: 100%; width: var(--grid-w, 100%); transform: translateX(var(--scroll, 0px)); }
+/* A cell holds a slot (a bar, or a half of a split bar) and its Split or Join
+   button, which shows on hover, on focus and on the chosen bar (board desktop-31). */
+#app .chord-cell { flex: 1 1 0; min-width: 0; position: relative; display: flex; }
+/* The phone's chords sheet: its button and the "Bar n" labels show on a phone only (phone.css). */
+#app .chords-sheet-button, #app .chord-bar-no, #app .chords-sheet { display: none; }
+#app .chord-act {
+  display: none; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); z-index: 1; padding: 0 8px; line-height: 20px;
+  border: 1px solid var(--line-control); border-radius: var(--r-sm); background: var(--bg-panel); color: var(--text); font-size: var(--fs-xs); cursor: pointer;
+}
+@media (hover: hover) { #app .chord-cell:hover .chord-act { display: inline-flex; } }
+#app .chord-cell:focus-within .chord-act, #app .chord-cell.sel .chord-act { display: inline-flex; }
+#app .chord-act:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+#app .chord-slot {
+  flex: 1 1 0; min-width: 0; margin: 5px 2px; padding: 0 8px; box-sizing: border-box; display: inline-flex; align-items: baseline; justify-content: center; gap: 6px;
+  border: 1px solid var(--line-control); border-radius: var(--r-sm); background: var(--bg-control); color: var(--text); cursor: pointer; overflow: hidden; white-space: nowrap;
+  line-height: 26px;
+}
+#app .chord-cell:first-child .chord-slot { margin-left: 0; }
+@media (hover: hover) { #app .chord-slot:hover { border-color: var(--text-muted); } }
+#app .chord-slot[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-tint); }
+/* Chords chosen, and where a drag of them will land (interaction.md 1.1, 1.2). */
+#app .chord-slot.ia-chosen { outline: 2px solid var(--accent); outline-offset: 1px; }
+#app .chord-slot.ia-drop { box-shadow: inset 0 0 0 2px var(--accent); }
+#app .chord-slot:focus-visible, #app .chord-pad:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+#app .chord-name { font: 700 var(--fs-md) var(--font-ui); color: var(--text); }
+#app .chord-feel { font-size: var(--fs-xs); color: var(--text-muted); }
+#app .chord-none { font-size: var(--fs-sm); color: var(--text-muted); }
+
+/* The Chord for this bar card */
+#app .chord-pads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#app .chord-pad {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; height: 46px; padding: 0;
+  border: 1px solid var(--line-control); border-radius: var(--r-sm); background: var(--bg-control); cursor: pointer;
+}
+@media (hover: hover) { #app .chord-pad:hover { border-color: var(--text-muted); } }
+#app .chord-pad.current { border-color: var(--accent); }
+#app .chord-pad[aria-pressed="true"] { background: var(--accent-tint); }
+#app .fill-button { width: 100%; justify-content: center; }
+#app .fill-ask { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--accent); border-radius: var(--r-sm); background: var(--accent-tint); }
+#app .fill-ask[hidden] { display: none; }
+#app .fill-ask p { margin: 0; color: var(--text); font-size: var(--fs-sm); line-height: var(--lh-text); }
+#app .chord-offer-buttons { display: flex; gap: 6px; }
+#app .chord-more { display: flex; flex-direction: column; gap: 6px; }
+#app .chord-more:empty { display: none; }
+#app .chord-sub { margin-top: 4px; color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+#app .chord-hint { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .chord-sets, #app .fill-choice { display: flex; flex-wrap: wrap; gap: 6px; }
+#app .chord-set, #app .fill-option {
+  height: 28px; padding: 0 10px; border: 1px solid var(--line-control); border-radius: var(--r-sm);
+  background: var(--bg-control); color: var(--text-2); font: var(--fs-sm) var(--font-ui); cursor: pointer;
+}
+#app .chord-set[aria-pressed="true"], #app .fill-option[aria-checked="true"] { border-color: var(--accent); color: var(--text); background: var(--accent-tint); }
+
+/* The roll */
+#app .roll { flex: 1; min-height: 0; overflow: auto; position: relative; background: var(--bg-app); }
+#app .roll-inner { display: flex; min-width: min-content; }
+#app .roll-keys { position: sticky; left: 0; z-index: 2; flex: none; box-sizing: border-box; width: var(--keys-w); background: var(--bg-panel); border-right: 1px solid var(--line); }
+#app .roll-key { height: var(--row-h, 24px); line-height: var(--row-h, 24px); box-sizing: border-box; padding-right: 10px; text-align: right; font: var(--fs-sm) var(--font-mono); color: var(--text-muted); cursor: pointer; }
+#app .roll-key.home { color: var(--text); font-weight: 700; }
+#app .roll-key.outside { color: var(--warn); }
+@media (hover: hover) { #app .roll-key:hover { color: var(--text); background: var(--bg-control); } }
+#app .roll-grid { position: relative; flex: 1; cursor: crosshair; touch-action: none; user-select: none; }
+#app .roll-lanes, #app .roll-marks, #app .roll-notes { position: absolute; inset: 0; }
+#app .roll-marks { pointer-events: none; }
+#app .roll-grid.no-room { cursor: not-allowed; }
+#app .roll-lane { position: absolute; left: 0; right: 0; height: var(--row-h, 24px); box-sizing: border-box; border-bottom: 1px solid var(--line-soft); }
+#app .roll-lane.home { background: var(--bg-row-alt); }
+#app .roll-lane.outside { background: color-mix(in srgb, var(--warn) 6%, transparent); }
+#app .roll-line { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line-soft); }
+#app .roll-line.beat { background: var(--line); }
+#app .roll-line.bar { background: var(--line-beat); }
+#app .room-mark { position: absolute; }
+#app .roll-note, #app .roll-ghost {
+  position: absolute; height: 20px; margin-top: 2px; padding: 0 6px; box-sizing: border-box; border: 0;
+  border-radius: 3px; background: var(--part); color: var(--text-on-part); font: 600 var(--fs-xs) var(--font-mono);
+  text-align: left; overflow: hidden; white-space: nowrap; cursor: grab;
+}
+#app .roll-note.other { opacity: 0.5; }
+#app .roll-note.selected { outline: 2px solid var(--text); outline-offset: 1px; }
+#app .roll-note.outside { box-shadow: inset 0 0 0 2px var(--warn); }
+#app .roll-note-end { position: absolute; top: 0; right: 0; bottom: 0; width: 7px; cursor: ew-resize; background: color-mix(in srgb, var(--bg-app) 25%, transparent); }
+#app .roll-ghost { opacity: 0.6; pointer-events: none; }
+#app .roll-note:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; z-index: 2; }
+#app .roll-grid:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+#app .roll-kbcursor { position: absolute; height: 20px; margin-top: 2px; box-sizing: border-box; border: 2px dashed var(--focus); border-radius: 3px; pointer-events: none; z-index: 2; }
+#app .roll-kbcursor[hidden] { display: none; }
+#app .roll-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#app .roll-playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); box-shadow: var(--glow-playhead); pointer-events: none; }
+
+/* The drum grid under the roll (slice 4, board desktop-19): the names in a
+   column as wide as the roll's keys, the boxes in a strip as wide as the
+   roll's grid, moved with its sideways scroll so the steps line up. */
+#app .drum-grid { flex: none; border-top: 1px solid var(--line); background: var(--bg-panel); padding-bottom: 6px; }
+#app .drum-head { display: flex; align-items: center; gap: var(--sp-3); padding: 8px 12px 6px 10px; }
+#app .drum-title { font: 600 var(--fs-md) var(--font-ui); color: var(--text); }
+#app .drum-kitinfo { display: none; }
+#app .drum-hint { color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .drum-head .button { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+#app .drum-head .show-more { min-height: 28px; }
+#app .drum-head .show-more[hidden] { display: none; }
+#app .drum-row { display: flex; height: 26px; }
+#app .drum-name {
+  flex: none; box-sizing: border-box; width: var(--keys-w); padding: 0 6px 0 10px; line-height: 26px;
+  color: var(--text-2); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#app .drum-view { flex: 1; min-width: 0; overflow: hidden; }
+#app .drum-strip { display: flex; width: var(--grid-w, 100%); transform: translateX(var(--scroll, 0px)); }
+#app .drum-box {
+  flex: 1 1 0; min-width: 0; height: 20px; margin: 3px 2px; padding: 0; box-sizing: border-box;
+  border: 1px solid var(--line-beat); border-radius: 3px; background: var(--bg-well); cursor: pointer; touch-action: none;
+}
+#app .drum-box.beat { border-color: color-mix(in srgb, var(--line-control) 55%, var(--line-beat)); }
+@media (hover: hover) { #app .drum-box:hover { border-color: var(--text-muted); } }
+#app .drum-box:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+/* Three levels in the Drums' colour: strong full, normal and soft fainter. */
+/* The room map on the grid: dotted where a hit fits by a trick, hatched where it cannot (four-parts.md 3). */
+#app .drum-box.room-trick[data-level="0"] {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--part-3) 70%, var(--text-muted)) 1.3px, transparent 1.6px);
+  background-size: 100% 100%; background-position: center; background-repeat: no-repeat;
+}
+#app .drum-box.room-none { background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--danger) 45%, transparent) 0 1.5px, transparent 1.5px 6px); }
+#app .drum-box.room-none[data-level="0"] { background-color: color-mix(in srgb, var(--danger) 10%, transparent); }
+/* An empty box with no room is blocked in Simple view (UIX-023): hatched, the pointer says so, and a press explains why and adds nothing. */
+#app[data-view="simple"] .drum-box.room-none[data-level="0"] { cursor: not-allowed; }
+#app .drum-box.room-pick { outline: 2px dashed var(--warn); outline-offset: 1px; }
+/* Hits chosen, and where a drag of them will land (interaction.md 1.1, 1.2). */
+#app .drum-box.ia-chosen { outline: 2px solid var(--accent); outline-offset: 1px; }
+#app .drum-box.ia-drop { box-shadow: inset 0 0 0 2px var(--accent); }
+#app .drum-key { display: inline-flex; align-items: center; gap: var(--sp-3); font-size: var(--fs-sm); color: var(--text-2); }
+#app .drum-key[hidden] { display: none; }
+#app .drum-box[data-level="3"] { background: var(--part-3); border-color: var(--part-3); }
+#app .drum-box[data-level="2"] { background: color-mix(in srgb, var(--part-3) 68%, var(--bg-panel)); border-color: transparent; }
+#app .drum-box[data-level="1"] { background: color-mix(in srgb, var(--part-3) 38%, var(--bg-panel)); border-color: transparent; }
+#app .drum-more[hidden] { display: none; }
+
+/* The Beats menu and Change kit */
+#app .drum-menu {
+  position: absolute; z-index: var(--z-pop); padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-2);
+  background: var(--bg-card); border: 1px solid var(--line-control); border-radius: var(--r-md); box-shadow: var(--shadow-pop);
+  max-height: calc(100% - 16px); overflow-y: auto; box-sizing: border-box;
+}
+#app .drum-menu.beats { width: 560px; }
+#app .drum-menu.kit { width: 220px; }
+#app .drum-menu-hint { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .beat-group { display: flex; flex-direction: column; gap: 4px; }
+#app .beat-group-name { color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+#app .beat-list { display: flex; flex-wrap: wrap; gap: 6px; }
+#app .beat-choice, #app .kit-choice {
+  height: 28px; padding: 0 10px; border: 1px solid var(--line-control); border-radius: var(--r-sm);
+  background: var(--bg-control); color: var(--text-2); font: var(--fs-sm) var(--font-ui); cursor: pointer; text-align: left;
+}
+#app .beat-choice.current { color: var(--text); border-color: var(--part-3); }
+#app .beat-choice[aria-pressed="true"], #app .kit-choice[aria-checked="true"] { border-color: var(--accent); color: var(--text); background: var(--accent-tint); }
+#app .kit-list { display: flex; flex-direction: column; gap: 6px; }
+
+/* No room: why, and what would fit */
+#app .room-why {
+  position: absolute; z-index: var(--z-pop); width: 320px; padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-2);
+  background: var(--bg-card); border: 1px solid var(--line-control); border-radius: var(--r-md); box-shadow: var(--shadow-pop);
+}
+#app .room-why-title { display: flex; align-items: center; gap: 6px; color: var(--danger); font-weight: 600; }
+#app .room-why p { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
+#app .room-fix { align-self: flex-start; }
+#app .room-why-handle { display: none; }
+#app .room-pick { position: absolute; box-sizing: border-box; border: 2px dashed var(--warn); border-radius: 3px; pointer-events: none; }
+
+/* The Selected note panel */
+#app .note-panel { flex: none; width: 288px; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; background: var(--bg-panel); }
+#app .note-card { padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); display: flex; flex-direction: column; gap: 10px; }
+#app .note-card[hidden], #app .note-detail[hidden], #app .note-none[hidden], #app .note-line[hidden] { display: none; }
+#app .note-head { display: flex; justify-content: space-between; align-items: baseline; }
+#app .note-title { font: 600 var(--fs-lg) var(--font-ui); color: var(--text); }
+#app .note-name { font: 700 var(--fs-lg) var(--font-ui); }
+#app .note-line { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); }
+#app .note-label, #app .note-card-title { color: var(--text-muted); font-size: var(--fs-sm); }
+#app .note-card-title { text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+/* Part, Sound and Length as the board draws them: one look for all three,
+   the Part field not the browser's own list box (simple-build-plan.md 7). */
+#app .note-field {
+  display: inline-flex; align-items: center; justify-content: flex-end; box-sizing: border-box;
+  min-width: 82px; height: var(--h-control-sm); padding: 0 10px; margin: 0;
+  background: var(--bg-well); color: var(--text); border: 1px solid var(--line-control); border-radius: var(--r-sm);
+  font: var(--fs-md) var(--font-ui); text-align: right; text-align-last: right;
+}
+#app select.note-field { appearance: none; -webkit-appearance: none; cursor: pointer; min-width: 110px; }
+@media (hover: hover) { #app select.note-field:hover { border-color: var(--line-beat); } }
+#app select.note-field:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+#app .note-stepper { display: inline-flex; align-items: center; gap: 6px; }
+#app .note-detail { display: flex; flex-direction: column; gap: 12px; }
+#app .note-loud { display: flex; align-items: center; gap: var(--sp-3); }
+#app .note-loud .loudness { flex: 1; height: 28px; margin: 0; accent-color: var(--part, var(--part-1)); }
+#app .note-panel .show-more { min-height: 28px; align-self: flex-start; }
+#app .loudness-value { color: var(--text-2); font-size: var(--fs-sm); white-space: nowrap; }
+#app .note-moves { display: flex; flex-wrap: wrap; gap: 6px; }
+#app .pill.move { display: inline-flex; align-items: center; gap: 4px; }
+#app .pill.move svg { display: none; }
+#app .pill.move[aria-pressed="true"] { border-color: var(--accent); color: var(--text); }
+#app .pill.move[aria-pressed="true"] svg { display: inline; }
+#app .note-more { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
+#app .note-none { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .delete-note { align-self: flex-start; }
+#app .how-it-fits p { margin: 0; color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-text); }
+#app .how-it-fits .fits-heard { color: var(--text-muted); }
+
+/* The Key chooser */
+#app .key-chooser {
+  position: absolute; z-index: var(--z-pop); width: 330px; padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-3);
+  background: var(--bg-card); border: 1px solid var(--line-control); border-radius: var(--r-md); box-shadow: var(--shadow-pop);
+}
+#app .key-head { display: flex; justify-content: space-between; align-items: center; }
+#app .key-title { font-weight: 600; color: var(--text); }
+#app .key-chooser .segment[aria-checked="true"] { background: var(--select-bg); color: var(--select-text); }
+#app .key-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#app .key-choice { height: 30px; border: 1px solid var(--line-control); border-radius: var(--r-sm); background: var(--bg-control); color: var(--text-2); font: var(--fs-sm) var(--font-ui); cursor: pointer; }
+#app .key-choice[aria-pressed="true"] { border-color: var(--accent); color: var(--text); background: var(--accent-tint); }
+#app .key-time { display: flex; flex-direction: column; gap: var(--sp-2); }
+#app .time-row { display: flex; align-items: center; gap: var(--sp-2); }
+#app .time-label { flex: 1; color: var(--text-2); }
+#app .time-value { min-width: 2ch; text-align: center; color: var(--text); }
+#app .key-lock { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
+#app .key-lock[aria-pressed="true"] { border-color: var(--accent); color: var(--text); }
+
+/* The Write tools (slice 7, board desktop-25) */
+#app .roll-grid.selecting { cursor: crosshair; }
+#app .roll-box { position: absolute; z-index: 3; pointer-events: none; border: 1px solid var(--accent); background: var(--accent-tint); border-radius: 2px; }
+#app .write-tools { display: flex; flex-direction: column; gap: 12px; }
+#app .tool-card .button.wide { width: 100%; justify-content: center; display: inline-flex; align-items: center; gap: 8px; }
+#app .tool-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#app .tool-pair .button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+#app .tool-card .segments { width: 100%; }
+#app .tool-card .segments .segment { flex: 1; }
+#app .tool-card .segment[aria-checked="true"] { background: var(--select-bg); color: var(--select-text); }
+#app .tidy-button { width: 100%; height: 40px; display: flex; align-items: center; justify-content: center; text-align: center; }
+/* Keep my timing: a full-width switch row, as board desktop-25 draws it. */
+#app .keep-timing { width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; padding: 0 12px; text-align: left; }
+#app .keep-timing .switch { flex: none; position: relative; width: 34px; height: 18px; border-radius: 9px; background: var(--bg-well); border: 1px solid var(--line-control); }
+#app .keep-timing .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--text-2); }
+#app .keep-timing[aria-pressed="true"] { border-color: var(--accent); color: var(--text); }
+#app .keep-timing[aria-pressed="true"] .switch { background: var(--accent); border-color: var(--accent); }
+#app .keep-timing[aria-pressed="true"] .switch::after { left: 18px; background: var(--text-on-accent); }
+/* The panel's own sentences sit at the board's body line height. */
+#app .write-tools p, #app .write-tools .note-more { line-height: 1.45; }
+/* With several notes chosen the panel is the tools alone. */
+#app .note-panel.multi > :not(.write-tools) { display: none; }
+#app .tool-head { display: flex; justify-content: space-between; align-items: baseline; }
+#app .tool-head[hidden] { display: none; }
+#app .tool-title { font: 600 var(--fs-lg) var(--font-ui); color: var(--text); }
+#app .tool-part { font: 700 var(--fs-lg) var(--font-ui); }
+
+/* Tempo box and the Replace or Add question */
+#app .tempo-box, #app .record-ask {
+  position: absolute; z-index: var(--z-pop); width: 330px; padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-3);
+  background: var(--bg-card); border: 1px solid var(--accent); border-radius: var(--r-md); box-shadow: var(--shadow-pop);
+}
+#app .record-ask { width: 280px; border-color: var(--line-control); }
+#app .record-ask p { margin: 0; color: var(--text); }
+#app .tempo-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); }
+#app .tempo-hint { color: var(--text-muted); font-size: var(--fs-sm); }
+#app .tempo-scope { display: flex; width: 100%; }
+#app .tempo-scope .segment { flex: 1; }
+#app .tempo-scope .segment[aria-checked="true"] { background: var(--select-bg); color: var(--select-text); }
+#app .tempo-remove { width: 100%; }
+/* The tempo changes of the block: flags on a row above the roll, lined up with its steps. */
+#app .tempo-row-flags { flex: none; display: flex; align-items: stretch; height: 26px; border-bottom: 1px solid var(--line); background: var(--bg-panel); }
+#app .tempo-row-flags[hidden] { display: none; }
+#app .tempo-flags-label { flex: none; box-sizing: border-box; width: var(--keys-w); padding: 0 6px 0 12px; line-height: 26px; color: var(--text-2); font-size: var(--fs-sm); }
+#app .tempo-flags-view { flex: 1; min-width: 0; overflow: hidden; }
+#app .tempo-strip { position: relative; height: 100%; width: var(--grid-w, 100%); transform: translateX(var(--scroll, 0px)); }
+#app .tempo-flag { position: absolute; top: 3px; height: 20px; padding: 0 8px; border: 1px solid var(--accent); border-radius: var(--r-sm); background: var(--accent-tint); color: var(--text); font: var(--fs-sm) var(--font-ui); cursor: pointer; white-space: nowrap; }
+#app .tempo-row { display: flex; align-items: center; gap: var(--sp-3); }
+#app .tempo-slider { flex: 1; accent-color: var(--accent); }
+#app .tempo-value { color: var(--text-2); font-size: var(--fs-sm); white-space: nowrap; }
+#app .tap-button {
+  display: flex; align-items: center; justify-content: center; gap: var(--sp-3); height: 64px; border-radius: var(--r-md);
+  border: 1px solid var(--accent); background: var(--accent-tint); color: var(--text); font: 600 var(--fs-lg) var(--font-ui); cursor: pointer;
+}
+#app .tap-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+#app .tap-dots { display: inline-flex; gap: 6px; }
+#app .tap-dot { width: 12px; height: 12px; border-radius: var(--r-pill); background: var(--bg-well); border: 1px solid var(--line-control); }
+#app .tap-dot.on { background: var(--accent); border-color: var(--accent); }
+#app .tempo-result { margin: 0; padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-well); color: var(--text-2); }
+#app .tempo-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); }
+
+/* On a laptop screen the tools stack tighter, so four chosen notes still show every card without scrolling. */
+@media (max-height: 800px) {
+  #app .note-panel:has(.write-tools) { padding: 8px 12px; gap: 8px; }
+  #app .write-tools { gap: 8px; }
+  #app .tool-card.note-card { padding: 8px 12px; gap: 6px; }
+  #app .tidy-button { height: 34px; }
+  #app .keep-timing { min-height: 32px; height: 32px; }
+  #app .write-tools { gap: 6px; }
+  #app .note-panel:has(.write-tools) { gap: 6px; }
+  #app .tool-card .button { min-height: 32px; }
+}
+#app .tool-card .button[hidden] { display: none; }
+
+/* The ruler over the roll: a step's button sets the loop there (EXP-014). */
+#app .roll-ruler { flex: none; overflow: hidden; height: 18px; background: var(--bg-panel); border-bottom: 1px solid var(--line); }
+#app .roll-ruler-in { position: relative; height: 100%; }
+#app .roll-ruler-step { position: absolute; top: 0; bottom: 0; box-sizing: border-box; min-width: 0; margin: 0; padding: 0 0 0 2px; border: 0; background: transparent; color: var(--text-muted); font: var(--fs-sm) var(--font-mono); text-align: left; cursor: pointer; }
+#app .roll-ruler-step.bar { border-left: 1px solid var(--line); }
+#app .roll-ruler-step:focus-visible { background: var(--bg-row-alt); }
+@media (hover: hover) { #app .roll-ruler-step:hover { background: var(--bg-row-alt); } }
+#app .roll-ruler-step.loop-start { box-shadow: inset 3px 0 0 var(--accent); }
+#app .roll-ruler-step.at { box-shadow: inset 0 -3px 0 var(--text-muted); }
+#app .roll-ruler-step.loop-end { box-shadow: inset -3px 0 0 var(--accent); }
+
+/* The loop on a tablet (EXP-014; boards tablet-41 to tablet-44): the Loop
+   button and Done on the Write bar, the line and the ruler in place of the
+   chord row while the loop is set. Hidden everywhere else. */
+#app .loop-line, #app .loop-ruler, #app .loop-done { display: none; }
+#app[data-layout="phone"] .loop-button { display: none; }
+#app .loop-button, #app .loop-done { flex: none; gap: 8px; min-height: 44px; padding: 0 16px; font-weight: 600; }
+#app .loop-button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--text); }
+#app .loop-button[aria-pressed="true"] svg { color: var(--accent); }
+#app[data-layout="tablet"][data-view="simple"] .write-main.loop-setting .chord-row { display: none; }
+/* Sideways the room key row gives way too, so the roll keeps its seven note rows (tablet-42). */
+#app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"] .write-main.loop-setting .room-legend { display: none; }
+/* A tip steps aside while the loop is set, as it does for a menu or panel: its
+   buttons would sit over the ruler's handles (start.css, "A tip never stands in the way"). */
+#app:has(.write-main.loop-setting) .tip-card { display: none; }
+#app[data-layout="tablet"][data-view="simple"] .write-main.loop-setting .loop-line { display: flex; }
+#app[data-layout="tablet"][data-view="simple"] .write-main.loop-setting .loop-ruler { display: flex; }
+#app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"] .write-main.loop-setting .loop-done-bar { display: inline-flex; }
+
+#app .loop-line { flex: none; align-items: center; gap: 10px; min-height: 28px; padding: 0 12px; box-sizing: border-box; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
+
+#app .loop-line .grow { flex: 1; }
+#app .loop-line-text { color: var(--accent); font-weight: 600; white-space: nowrap; }
+#app .loop-hint { color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#app .loop-ruler { flex: none; height: 44px; border-bottom: 1px solid var(--line); background: var(--bg-panel); }
+#app .loop-ruler-bar { flex: none; display: flex; align-items: center; box-sizing: border-box; padding-left: 10px; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .loop-ruler-clip { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+#app .loop-ruler-in { position: relative; height: 100%; }
+#app .loop-ruler-steps { position: absolute; inset: 0; }
+#app .loop-ruler-step { position: absolute; top: 0; bottom: 0; box-sizing: border-box; margin: 0; padding: 0; border: 0; border-left: 1px solid var(--line-soft); background: transparent; color: var(--text-muted); font-family: inherit; font-size: var(--fs-sm); text-align: center; cursor: pointer; touch-action: manipulation; }
+#app .loop-ruler-step.beat { color: var(--text); font-weight: 700; border-left-color: var(--line); }
+#app .loop-ruler-step.in-loop { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+#app .loop-ruler-step:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: -2px; }
+#app .loop-handle { position: absolute; top: 0; z-index: 2; width: 44px; height: 44px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 2px solid var(--accent); background: var(--accent); color: var(--text-on-accent); font-size: var(--fs-xs); font-weight: 700; cursor: ew-resize; touch-action: none; user-select: none; }
+#app .loop-handle.start { border-radius: 0 var(--r-md) var(--r-md) 0; }
+#app .loop-handle.end { border-radius: var(--r-md) 0 0 var(--r-md); }
+#app .loop-handle.elsewhere { border-radius: var(--r-md); background: var(--bg-panel); color: var(--accent); }
+#app .loop-handle:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+#app .roll-loop-span { position: absolute; top: 0; bottom: 0; box-sizing: border-box; background: color-mix(in srgb, var(--accent) 10%, transparent); pointer-events: none; }
+#app .roll-loop-span.has-start { border-left: 2px solid var(--accent); }
+#app .roll-loop-span.has-end { border-right: 2px solid var(--accent); }
+
+/* The playhead on the chord row, the drum grid and the loop ruler: the same
+   amber line as the roll's, at the same place (UIX-015; tokens: --accent,
+   --glow-playhead). On the drum grid it is the left edge of the boxes of the
+   step playing. */
+#app .chord-playhead,
+#app .loop-ruler-playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); box-shadow: var(--glow-playhead); pointer-events: none; z-index: 2; }
+#app .drum-box.playing { box-shadow: inset 2px 0 0 var(--accent), var(--glow-playhead); }
+
+/* Imported songs in Simple view (docs/design/imported-songs.md; boards ImportedWrite to PhoneLandImportedWrite):
+   the song's own part buttons, drum hits in a row at the foot, a note's effect mark, the drum line. */
+#app .part-chips[hidden], #app .imported-drums[hidden] { display: none; }
+#app .write.imported .drum-grid, #app .write.imported .chord-row, #app .write.imported .room-legend { display: none; }
+/* The roll's drum row is a row of the roll, not a row of the drum grid (which shares the class name;
+   the doubled class outranks the tablet's and phone's drum-grid row heights). */
+#app .roll-keys .roll-key.drum-row.drum-row { display: block; height: var(--row-h, 24px); line-height: var(--row-h, 24px); color: var(--text-muted); background: var(--bg-panel); }
+#app .roll-lanes .roll-lane.drum-row.drum-row { display: block; height: var(--row-h, 24px); background: var(--bg-panel); border-top: 1px solid var(--line); }
+/* Held at the foot of the roll in view whatever its scroll, over the rows it covers (ruling of 6 December 2026). */
+#app .roll .pin-foot { transform: translateY(var(--drum-pin, 0px)); z-index: 1; }
+#app .roll-key.pin-foot { position: relative; }
+#app .roll-playhead { z-index: 1; }
+#app .roll-note.drum-hit { display: flex; align-items: center; padding: 0 2px; background: color-mix(in srgb, var(--part) 30%, var(--bg-panel)); border: 1px solid var(--part); color: var(--text); gap: 2px; }
+#app .roll-note.drum-hit svg { flex: none; }
+#app .roll-note.drum-hit .roll-note-name { font-size: 9px; }
+/* A drum's name shows only where its step has room (boards ImportedWrite and PhoneImportedWrite). */
+#app .roll-note.drum-hit:not(.named) .roll-note-name { display: none; }
+/* An imported song's small rows (board PhoneImportedWrite: 14 px notes in 18 px rows). */
+#app .roll.rows-small .roll-note, #app .roll.rows-small .roll-ghost { height: calc(var(--row-h) - 4px); margin-top: 2px; }
+#app .roll.rows-small .roll-key { font-size: var(--fs-xs); }
+/* No clipped words: the song's own part buttons wrap a long name inside their pill. */
+#app .cell-chips .cell-chip { white-space: normal; line-height: 1.15; text-align: center; height: auto; min-height: 30px; }
+#app[data-layout="phone"] .cell-chips .cell-chip, #app[data-layout="tablet"] .cell-chips .cell-chip { min-height: 48px; }
+#app .imported-drums-show { flex: none; white-space: nowrap; }
+#app .roll-note .roll-note-move { display: inline-flex; margin-left: auto; padding-right: 2px; }
+#app .imported-drums { flex: none; display: flex; align-items: center; gap: var(--sp-2); padding: 6px 12px; border-top: 2px solid var(--line); background: var(--bg-panel); min-height: 44px; box-sizing: border-box; }
+#app .imported-drums-title { font-weight: 600; }
+#app .imported-drums-mark { display: inline-flex; color: var(--text-muted); }
+#app .imported-drums-text { min-width: 0; flex: 0 1 auto; white-space: normal; }
+#app .imported-drums .grow { flex: 1; }
+#app .note-effect { display: flex; align-items: center; gap: var(--sp-2); color: var(--part); }
+#app .note-effect-words { flex: 1; font-weight: 600; color: var(--text); }
+#app .imported-fill .fill-button[disabled] { opacity: 0.55; }
+/* The Tempo box's exact field beside its slider (every tempo the player can play; D0k, 6 December 2026). */
+#app .tempo-field { width: 4.5em; font: inherit; }
+#app[data-layout="tablet"] .tempo-field, #app[data-layout="phone"] .tempo-field { min-height: 44px; }
+/* The Rubber (interaction.md 1.11): the notes it has crossed fade until the lift takes them out. */
+#app .roll-grid.rubbing { cursor: not-allowed; }
+#app .roll-note.ia-rubbed { opacity: 0.25; }
+/* A desktop Write bar fuller than its width (with the Selected note panel docked beside it) scrolls
+   along within its width rather than running under the panel; focus and the wheel bring the rest in. */
+#app[data-layout="desktop"] .write-bar { overflow-x: auto; scrollbar-width: none; }
+
+/* Channels shown in every roll (UIX-027, boards desktop-66 and phone-45): the chip channel each part plays on
+   beside its name, a small mark on a note the planner plays on another channel than its part's. */
+#app .part-chip .chip-words { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+#app .part-chip .chip-channel { padding: 1px 6px; border: 1px solid var(--line-control); border-radius: 6px; background: var(--bg-panel); color: var(--text); font: 600 var(--fs-xs) var(--font-ui); white-space: nowrap; }
+#app .roll-note-channel { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); height: 16px; padding: 0 5px; border-radius: 8px; background: var(--bg-app); color: var(--text); font: 600 10px/16px var(--font-ui); white-space: nowrap; box-sizing: border-box; pointer-events: none; }
+#app .chord-label-channel { color: var(--text); font-weight: 700; }
+#app .drum-channel { padding: 1px 6px; border: 1px solid var(--line-control); border-radius: 6px; color: var(--text); font: 600 var(--fs-xs) var(--font-ui); white-space: nowrap; }

@@ -1,0 +1,176 @@
+{
+ "measured": "2026-12-05, on the build before the re-voice, by tests/helpers/listening-pieces.js roomOf: for each piece, the drum hits heard at all, the frames the Tune, Chords and Bass give up to the drums, and the drums cut short",
+ "pieces": {
+  "gameLoop": {
+   "hits": 192,
+   "turnFrames": 448,
+   "cuts": 64
+  },
+  "demoTune": {
+   "hits": 256,
+   "turnFrames": 640,
+   "cuts": 128
+  },
+  "rockBand": {
+   "hits": 128,
+   "turnFrames": 64,
+   "cuts": 32
+  },
+  "littleOrchestra": {
+   "hits": 160,
+   "turnFrames": 320,
+   "cuts": 160
+  },
+  "folkTune": {
+   "hits": 128,
+   "turnFrames": 256,
+   "cuts": 96
+  },
+  "lullaby": {
+   "hits": 0,
+   "turnFrames": 0,
+   "cuts": 0
+  },
+  "synthwave": {
+   "hits": 256,
+   "turnFrames": 512,
+   "cuts": 64
+  },
+  "darkwave": {
+   "hits": 128,
+   "turnFrames": 256,
+   "cuts": 128
+  },
+  "sciFi": {
+   "hits": 256,
+   "turnFrames": 512,
+   "cuts": 64
+  },
+  "trance": {
+   "hits": 128,
+   "turnFrames": 256,
+   "cuts": 128
+  },
+  "drumAndBass": {
+   "hits": 128,
+   "turnFrames": 256,
+   "cuts": 128
+  },
+  "italoDisco": {
+   "hits": 256,
+   "turnFrames": 512,
+   "cuts": 128
+  },
+  "baroque": {
+   "hits": 0,
+   "turnFrames": 0,
+   "cuts": 0
+  },
+  "spooky": { "hits": 96, "turnFrames": 192, "cuts": 96, "was": { "hits": 80, "turnFrames": 160, "cuts": 80 }, "why": "re-measured 2026-12-10: the Spooky style starter is in 3/4 with the Waltz beat (genre rewrites), more hits a bar, the same room a hit (2 frames given up, 1 cut)" },
+  "fanfare": {
+   "hits": 160,
+   "turnFrames": 1008,
+   "cuts": 64
+  },
+  "funk": {
+   "hits": 256,
+   "turnFrames": 800,
+   "cuts": 64
+  },
+  "blues": {
+   "hits": 128,
+   "turnFrames": 256,
+   "cuts": 128
+  },
+  "reggaeSka": {
+   "hits": 128,
+   "turnFrames": 160,
+   "cuts": 32
+  },
+  "metal": {
+   "hits": 256,
+   "turnFrames": 1048,
+   "cuts": 64
+  },
+  "lofiBeats": {
+   "hits": 128,
+   "turnFrames": 256,
+   "cuts": 128
+  },
+  "demo": {
+   "hits": 388,
+   "turnFrames": 968,
+   "cuts": 196
+  },
+  "lesson": {
+   "hits": 64,
+   "turnFrames": 128,
+   "cuts": 64
+  },
+  "ode-to-joy": {
+   "hits": 120,
+   "turnFrames": 240,
+   "cuts": 120
+  },
+  "irish-washerwoman": {
+   "hits": 128,
+   "turnFrames": 256,
+   "cuts": 96
+  },
+  "wiegenlied": {
+   "hits": 0,
+   "turnFrames": 0,
+   "cuts": 0
+  },
+  "toccata": {
+   "hits": 72,
+   "turnFrames": 38,
+   "cuts": 19
+  },
+  "infernal-galop": {
+   "hits": 96,
+   "turnFrames": 218,
+   "cuts": 32
+  },
+  "envelope-dance": {
+   "hits": 196,
+   "turnFrames": 488,
+   "cuts": 100
+  },
+  "neon-drive": {
+   "hits": 186,
+   "turnFrames": 372,
+   "cuts": 54
+  },
+  "cold-city": {
+   "hits": 96,
+   "turnFrames": 128,
+   "cuts": 64
+  },
+  "deep-space": {
+   "hits": 128,
+   "turnFrames": 256,
+   "cuts": 32
+  },
+  "red-alert": {
+   "hits": 164,
+   "turnFrames": 264,
+   "cuts": 36
+  },
+  "press-start": {
+   "hits": 94,
+   "turnFrames": 249,
+   "cuts": 31
+  },
+  "level-1": {
+   "hits": 80,
+   "turnFrames": 88,
+   "cuts": 24
+  },
+  "boss-fight": {
+   "hits": 107,
+   "turnFrames": 231,
+   "cuts": 62
+  }
+ }
+}

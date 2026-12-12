@@ -1,0 +1,58 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The Pro Chords stage, the Arpeggio Builder (board desktop-05-chords). Colours come from the tokens. */
+#app .chords-host { flex: 1; min-height: 0; display: flex; }
+#app .chords-host[hidden] { display: none; }
+#app .arp { flex: 1; min-width: 0; display: flex; min-height: 0; }
+#app .arp-left { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+#app .arp-main { flex: 1; min-height: 0; overflow: auto; padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-3); }
+#app .arp-head { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+#app .arp-title { font: 600 var(--fs-lg) var(--font-ui); color: var(--text); }
+#app .arp-title-button { border: 0; background: none; padding: 0; color: inherit; font: inherit; cursor: text; }
+#app .arp-chords { display: flex; gap: var(--sp-2); flex-wrap: wrap; flex: 1; }
+#app .arp-chip {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 var(--sp-3); border: 1px solid var(--line-control); border-radius: 999px;
+  background: var(--bg-well); color: var(--text-2); font: var(--fs-md) var(--font-ui); cursor: pointer;
+}
+#app .arp-chip.selected { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 18%, var(--bg-well)); }
+#app .arp-chip:disabled { opacity: 0.5; cursor: default; }
+#app .arp-capture.selected { border-color: var(--danger); color: var(--danger); }
+#app .arp-capture-note { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
+#app .arp-grid { display: flex; flex-direction: column; gap: 2px; width: max-content; max-width: 100%; }
+#app .arp-row { display: flex; gap: 2px; align-items: center; }
+#app .arp-row-label { flex: none; width: 110px; display: flex; justify-content: space-between; padding-right: var(--sp-2); color: var(--text-2); font-size: var(--fs-sm); }
+#app .arp-row-n { font-family: var(--font-mono); color: var(--text-muted); }
+#app .arp-cell {
+  flex: none; width: 44px; height: 30px; box-sizing: border-box; padding: 0; border: 1px solid var(--line); border-radius: 3px;
+  background: var(--bg-well); cursor: pointer;
+}
+#app .arp-cell.on { background: var(--part-4); border-color: var(--part-4); }
+/* Steps chosen (interaction.md 1.1): every cell of a chosen step. */
+#app .arp-cell.ia-chosen { box-shadow: inset 0 0 0 2px var(--accent); }
+#app .arp-cell.ia-chosen:not(.on) { background: var(--accent-tint); }
+#app .arp-cell.beyond { opacity: 0.45; border-style: dashed; }
+#app .arp-cell.before-loop:not(.on):not(.beyond) { background: color-mix(in srgb, var(--bg-well) 70%, var(--bg)); }
+#app .arp-cell:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+#app .arp-ruler { color: var(--text-muted); font: var(--fs-sm) var(--font-mono); }
+#app .arp-cell-number { flex: none; width: 44px; text-align: center; }
+#app .arp-empty { margin: 0; color: var(--text-2); }
+#app .arp-speed-box { padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); display: flex; flex-direction: column; gap: var(--sp-2); width: max-content; max-width: 100%; }
+#app .arp-speed-box:empty { display: none; }
+#app .arp-speeds { display: flex; gap: var(--sp-2); }
+#app .arp-readout { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
+#app .arp-side { flex: none; width: 320px; overflow-y: auto; padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-3); background: var(--bg-panel); border-left: 1px solid var(--line); }
+#app .arp-card { padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); display: flex; flex-direction: column; gap: var(--sp-2); }
+#app .arp-card-title { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+#app .arp-field { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); color: var(--text-2); font-size: var(--fs-md); }
+#app .arp-input { min-width: 90px; height: 28px; box-sizing: border-box; padding: 0 var(--sp-2); border: 1px solid var(--line-control); border-radius: 4px; background: var(--bg-well); color: var(--text); font: var(--fs-md) var(--font-mono); text-align: right; }
+#app .arp-name { text-align: left; font-family: var(--font-ui); }
+#app .arp-plays-as { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
+#app .arp-use { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+#app .arp-keys { flex: none; padding: var(--sp-2) var(--sp-4) var(--sp-3); border-top: 1px solid var(--line); background: var(--bg-panel); }
+#app .arp-keys-hint { color: var(--text-muted); font-size: var(--fs-sm); }
+#app .arp-piano { position: relative; height: 90px; margin-top: var(--sp-2); }
+#app .arp-key { position: absolute; top: 0; padding: 0; border: 1px solid var(--key-white-line); cursor: pointer; display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box; }
+#app .arp-key-white { height: 100%; background: var(--key-white); color: var(--bg-chrome); border-radius: 0 0 3px 3px; }
+#app .arp-key-black { height: 58%; background: var(--key-black); color: var(--text-muted); border-color: var(--key-black); border-radius: 0 0 3px 3px; z-index: 1; }
+#app .arp-key.lit { background: var(--key-lit); color: var(--text-on-accent); }
+#app .arp-key-letter { font: 600 10px var(--font-mono); padding-bottom: 3px; pointer-events: none; }
+@media (max-width: 900px) { #app .arp { flex-direction: column; } #app .arp-side { width: auto; border-left: 0; border-top: 1px solid var(--line); } }

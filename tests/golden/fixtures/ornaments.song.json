@@ -1,0 +1,96 @@
+{
+  "formatVersion": 1,
+  "title": "Fixture: ornaments",
+  "author": "Test fixture",
+  "target": {"machine":"ZX128","chips":1,"chipType":["AY"],"clock":1773400,"rate":50,"stereo":"ABC"},
+  "tuning": {"kind":"table","name":"PT3 note table 1 (Sound Tracker)","firstNote":24,"source":{"format":"pt3","table":1,"version":6},"periods":[
+    3832,3600,3424,3200,3032,2856,2696,2544,2400,2272,2136,2016,
+    1916,1800,1712,1600,1516,1428,1348,1272,1200,1136,1068,1021,
+    958,900,856,800,758,714,674,636,600,568,534,504,
+    479,450,428,400,379,357,337,318,300,284,266,252,
+    239,225,214,200,189,178,168,159,150,142,133,126,
+    119,112,107,100,94,89,84,79,75,71,66,63,
+    59,56,53,50,47,44,42,39,37,35,33,31,
+    29,28,26,25,23,22,21,19,18,17,16,15
+  ]},
+  "speed": 6,
+  "positions": [0],
+  "loopPosition": 0,
+  "patterns": [
+    { "rows": 16, "channels": [
+      [
+        {"note":60,"sample":0,"ornament":1,"volume":15},
+        null,
+        null,
+        null,
+        {"note":57,"ornament":2},
+        null,
+        null,
+        null,
+        {"note":65,"ornament":1},
+        null,
+        null,
+        null,
+        {"note":67,"ornament":3},
+        null,
+        null,
+        null
+      ],
+      [
+        {"note":48,"sample":1,"ornament":0,"volume":13},
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        {"note":43,"ornament":4},
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        {"note":72,"sample":0,"ornament":0,"volume":11},
+        null,
+        null,
+        null,
+        {"ornament":2},
+        null,
+        null,
+        null,
+        {"note":"off"},
+        null,
+        {"note":76,"ornament":4},
+        null,
+        null,
+        null
+      ]
+    ] }
+  ],
+  "samples": [
+    { "name": "plain", "loop": 0, "frames": [
+      {"tone":true,"noise":false,"env":false,"volume":15,"pitch":0,"noiseOffset":0,"volumeSlide":0}
+    ] },
+    { "name": "tremolo", "loop": 1, "frames": [
+      {"tone":true,"noise":false,"env":false,"volume":15,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":13,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":11,"pitch":0,"noiseOffset":0,"volumeSlide":0},
+      {"tone":true,"noise":false,"env":false,"volume":13,"pitch":0,"noiseOffset":0,"volumeSlide":0}
+    ] }
+  ],
+  "ornaments": [
+    {"name":"none","loop":0,"steps":[0]},
+    {"name":"major","loop":0,"steps":[0,4,7]},
+    {"name":"minor","loop":0,"steps":[0,3,7]},
+    {"name":"octave then fifth","loop":2,"steps":[12,12,0,7]},
+    {"name":"scoop","loop":2,"steps":[-2,-1,0]}
+  ],
+  "meta": {"createdWith":"test fixture","profile":"game-safe","licence":"CC0-1.0","covers":"Arpeggio ornaments; ornament and sample loop points; ornament changed during a note"}
+}

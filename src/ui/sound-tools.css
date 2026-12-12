@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Make a sound from these and Save this sound as a WAV (SND-029, SND-030; boards desktop-73 to
+   desktop-76, tablet-52 to tablet-55, phone-50 to phone-53). Loaded with the soundTools group. */
+
+#app .fromnotes, #app .soundwav { width: min(480px, calc(100vw - 2 * var(--sp-4))); }
+#app .dialog-sub { margin: 0 0 var(--sp-2); color: var(--text-muted); font-size: var(--fs-sm); }
+
+/* ---- Make a sound from these */
+#app .fromnotes-lanes { position: relative; border: 1px solid var(--line); background: var(--bg-well); border-radius: var(--r-sm); overflow: hidden; }
+#app .fromnotes-loop { height: 10px; margin: 4px 4px 0 64px; border: 2px solid var(--playing); border-bottom: 0; }
+#app .fromnotes-lane { display: flex; align-items: stretch; height: 56px; border-top: 1px solid var(--line-soft); }
+#app .fromnotes-lane-name { flex: 0 0 60px; display: flex; align-items: center; padding-left: var(--sp-2); font-weight: 600; font-size: var(--fs-sm); background: var(--bg-card); }
+#app .fromnotes-lane svg { flex: 1 1 auto; min-width: 0; height: 100%; }
+#app .fromnotes-bar { fill: var(--part-4); }
+#app .fromnotes-line { stroke: var(--accent); stroke-width: 2; }
+#app .fromnotes-hearrow { display: flex; align-items: center; gap: var(--sp-3); margin-top: var(--sp-2); }
+#app .fromnotes-round { color: var(--playing); font-size: var(--fs-sm); }
+#app .fromnotes-grid { display: block; }
+#app .fromnotes-right { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: var(--sp-2); }
+#app .fromnotes-how-label { color: var(--text-muted); font-size: var(--fs-sm); }
+#app .fromnotes-how { display: flex; width: 100%; }
+#app .fromnotes-how .segment { flex: 1 1 0; min-height: var(--h-control); }
+#app .fromnotes-how-note { margin: 0; color: var(--text-dim); font-size: var(--fs-sm); }
+#app .fromnotes-name-row { display: flex; align-items: center; gap: var(--sp-3); }
+#app .fromnotes-name-row input { flex: 1 1 auto; min-height: var(--h-control); }
+#app .fromnotes-keep-row { display: flex; align-items: center; gap: var(--sp-2); }
+#app .fromnotes-keep-row input { width: 20px; height: 20px; }
+#app .fromnotes-buttons { margin-top: var(--sp-2); }
+#app .fromnotes-where { margin: var(--sp-2) 0 0; color: var(--text-dim); font-size: var(--fs-sm); }
+
+/* ---- Save this sound as a WAV */
+#app .soundwav-row { display: grid; grid-template-columns: 8.5rem 1fr; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+#app .soundwav-label { color: var(--text-muted); font-size: var(--fs-sm); }
+#app .soundwav-body { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+#app .soundwav-notesrow .soundwav-label { visibility: hidden; }
+#app .soundwav-noterow, #app .soundwav-rangerow { display: flex; align-items: center; gap: var(--sp-3); }
+#app .soundwav-stepper { display: inline-flex; align-items: center; gap: var(--sp-2); }
+#app .soundwav-step { min-width: var(--h-control); min-height: var(--h-control); padding: 0; }
+#app .soundwav-value { min-width: 3.5rem; text-align: center; font-family: var(--font-mono, monospace); font-weight: 700; }
+#app .soundwav-hint, #app .soundwav-small { color: var(--text-dim); font-size: var(--fs-sm); }
+#app .soundwav-length { flex: 1 1 8rem; min-width: 6rem; }
+#app .soundwav-lengthtext { font-family: var(--font-mono, monospace); font-size: var(--fs-sm); }
+#app .soundwav-loopnote { flex: 1 1 100%; margin: 0; color: var(--text-dim); font-size: var(--fs-sm); }
+#app .soundwav-summary { margin: var(--sp-2) 0; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .soundwav-buttons { display: flex; align-items: center; gap: var(--sp-3); }
+#app .soundwav-buttons .grow { flex: 1 1 auto; }
+#app .hear-it[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--playing); }
+
+/* ---- a phone held sideways (phone-50 to phone-53): the sheet spreads into two columns */
+#app[data-layout="phone"] .fromnotes, #app[data-layout="phone"] .soundwav { width: calc(100vw - 2 * var(--sp-3)); }
+#app[data-layout="phone"] .fromnotes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+#app[data-layout="phone"] .fromnotes-lane { height: 44px; }
+#app[data-layout="phone"] .fromnotes-right { margin-top: 0; }
+#app[data-layout="phone"] .soundwav-row { grid-template-columns: 6rem 1fr; margin-bottom: var(--sp-2); }
+#app[data-layout="phone"] .soundwav-step { min-width: 44px; min-height: 44px; }

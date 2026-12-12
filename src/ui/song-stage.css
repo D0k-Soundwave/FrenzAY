@@ -1,0 +1,88 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The Song stage (Simple slice 6, board desktop-21): the heading, the row of
+   blocks with a row per part under it, and This song on the right. Loaded
+   with the stage on first use. Sizes are the board's. */
+
+#app .song-host { flex: 1; min-height: 0; display: flex; }
+#app .song-host[hidden] { display: none; }
+#app .song-stage { flex: 1; min-width: 0; min-height: 0; display: flex; overflow: hidden; }
+#app .song-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+/* The heading (board: 58 high) */
+#app .song-head { flex: none; display: flex; align-items: center; gap: 8px; height: 58px; padding: 0 12px; border-bottom: 1px solid var(--line); }
+#app .song-heading { margin: 0; font: 600 var(--fs-lg) var(--font-ui); color: var(--text); }
+#app .song-summary { margin-left: 4px; color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#app .song-head .button { white-space: nowrap; }
+
+/* The grid: a label column, then the blocks and the bars under them */
+#app .song-grid { position: relative; flex: none; overflow-x: auto; overflow-y: hidden; }
+/* The playhead down the blocks and the parts (UIX-015; tokens: --accent, --glow-playhead) */
+#app .song-playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); box-shadow: var(--glow-playhead); pointer-events: none; z-index: 3; }
+#app .song-row { display: flex; align-items: center; padding-right: 12px; border-bottom: 1px solid var(--line); }
+#app .song-label { flex: none; box-sizing: border-box; width: 234px; padding: 0 12px; display: flex; align-items: center; gap: 8px; min-width: 0; }
+#app .song-drag { color: var(--text-muted); font-size: var(--fs-sm); }
+#app .song-track { flex: 1; min-width: 0; display: flex; gap: 6px; }
+#app .song-grid.zoomed .song-row { width: max-content; min-width: 100%; box-sizing: border-box; }
+#app .song-grid.zoomed .song-track { flex: none; }
+#app .song-grid.zoomed .song-track > * { flex-shrink: 0; }
+#app .song-blocks { height: 74px; align-items: center; }
+
+/* A block: 54 high; the one being worked on in amber */
+#app .song-block {
+  position: relative; flex: none; box-sizing: border-box; height: 54px; padding: 0 12px;
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px;
+  border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); color: var(--text);
+  font: var(--fs-md) var(--font-ui); text-align: left; cursor: grab; touch-action: none; user-select: none; overflow: hidden;
+}
+@media (hover: hover) { #app .song-block:hover { border-color: var(--text-muted); } }
+#app .song-block[aria-current="true"] { border-color: var(--accent); background: var(--accent-tint); }
+#app .song-block:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+#app .song-block.dragging { z-index: 2; cursor: grabbing; box-shadow: var(--shadow-pop); opacity: 0.92; }
+#app .song-block-name { max-width: 100%; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .song-block-plays { max-width: 100%; color: var(--text-muted); font-size: var(--fs-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .song-block-tempo { max-width: 100%; color: var(--accent); font-size: var(--fs-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The edge to pull: the block's last 8 px */
+#app .song-block-edge { position: absolute; top: 0; right: 0; bottom: 0; width: 8px; cursor: ew-resize; }
+#app .song-block-edge::after { content: ""; position: absolute; top: 16px; bottom: 16px; right: 3px; width: 2px; border-radius: 1px; background: var(--line-control); opacity: 0; }
+@media (hover: hover) { #app .song-block:hover .song-block-edge::after { opacity: 1; } }
+#app .song-block-rename { width: 100%; box-sizing: border-box; height: 24px; padding: 0 6px; border: 1px solid var(--focus); border-radius: var(--r-sm); background: var(--bg-well); color: var(--text); font: 600 var(--fs-md) var(--font-ui); }
+
+/* The parts: 45 high a row, a bar 28 high in the part's colour */
+#app .song-part { height: 45px; }
+#app .song-part .song-track { height: 100%; align-items: center; }
+#app .song-part-label .chip-dot { flex: none; width: 9px; height: 9px; border-radius: 2px; background: var(--part); }
+#app .song-part-name { font: 600 var(--fs-md) var(--font-ui); color: var(--text); }
+#app .song-part-sound { color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#app .song-bar { flex: none; box-sizing: border-box; height: 28px; border: 0; border-radius: var(--r-sm); background: transparent; padding: 0; }
+#app .song-bar.on { background: var(--part); cursor: pointer; }
+@media (hover: hover) { #app .song-bar.on:hover { filter: brightness(1.12); } }
+#app .song-bar.on:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+/* Part bars chosen (interaction.md 1.1): an empty one shows where a paste will go. */
+#app .song-bar.ia-chosen { outline: 2px solid var(--accent); outline-offset: 1px; }
+#app .song-bar.ia-chosen:not(.on) { background: var(--accent-tint); }
+
+/* This song (board: 300 wide, a card) */
+#app .song-panel { flex: none; width: 300px; box-sizing: border-box; padding: 12px; overflow-y: auto; background: var(--bg-panel); border-left: 1px solid var(--line); }
+#app .song-card { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); }
+#app .song-panel-title { color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+#app .song-fact { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#app .song-fact-label { color: var(--text-2); font-size: var(--fs-md); }
+#app .song-value {
+  display: inline-flex; align-items: center; justify-content: flex-end; box-sizing: border-box; min-width: 82px; height: var(--h-control-sm); padding: 0 10px;
+  background: var(--bg-well); color: var(--text); border: 1px solid var(--line-soft); border-radius: var(--r-sm); font: var(--fs-md) var(--font-ui);
+}
+#app select.song-repeats { appearance: none; -webkit-appearance: none; cursor: pointer; min-width: 82px; max-width: 150px; }
+@media (hover: hover) { #app select.song-repeats:hover { border-color: var(--line-beat); } }
+#app select.song-repeats:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+/* ---- Tablet (boards tablet-08 and tablet-19): the blocks and parts take
+   the width; the Check my song panel goes under them. */
+#app[data-layout="tablet"] .song-stage { flex-direction: column; overflow-y: auto; }
+#app[data-layout="tablet"] .song-main { flex: none; }
+#app[data-layout="tablet"] .song-panel { flex: none; width: auto; border-left: 0; border-top: 1px solid var(--line); overflow-y: visible; }
+
+/* The loop's edges on the blocks (EXP-014). */
+#app .song-blocks > .loop-start { box-shadow: inset 3px 0 0 var(--accent); }
+#app .song-blocks > .loop-end { box-shadow: inset -3px 0 0 var(--accent); }
+#app .song-blocks > .loop-start.loop-end { box-shadow: inset 3px 0 0 var(--accent), inset -3px 0 0 var(--accent); }
+#app .song-row[hidden] { display: none; }

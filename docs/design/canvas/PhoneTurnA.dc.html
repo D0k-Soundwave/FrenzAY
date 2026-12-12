@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FrenzAY - Phone upright: turn it sideways, picture A (draft)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;600&amp;family=Space+Grotesk:wght@500;700&amp;family=Noto+Music&amp;display=swap" rel="stylesheet">
+<style>body{margin:0;background:#121418}a{color:#F5B942}a:hover{color:#FFD27A}button,a,input{cursor:pointer}:focus-visible{outline:2px solid #FFFFFF;outline-offset:2px}.sc::-webkit-scrollbar{width:10px;height:10px}.sc::-webkit-scrollbar-thumb{background:#3A3F47;border-radius:5px;border:2px solid #15181C}.sc::-webkit-scrollbar-track{background:transparent}@keyframes ph{0%{opacity:.55}50%{opacity:1}100%{opacity:.55}}.live{animation:ph 1.6s ease-in-out infinite}</style>
+</helmet>
+<div role="application" aria-label="FrenzAY" style="position: relative; overflow: hidden; height: 100vh; background: #121418; color: #E8E6E3; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column"><div style="height: 24px; flex: none; background: #171A1F"></div><main data-new aria-live="polite" style="flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px; padding: 24px; box-sizing: border-box; text-align: center">
+<div style="display: flex; align-items: center; gap: 10px"><svg width="36" height="36" viewBox="0 0 28 28" aria-hidden="true" style="flex: none"><rect x="1" y="1" width="26" height="26" rx="6" fill="#1F2329" stroke="#F5B942" stroke-width="2"></rect><path d="M5 18 H9 V10 H14 V18 H19 V10 H23" fill="none" stroke="#F5B942" stroke-width="2.2" stroke-linejoin="round"></path></svg><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 26px; white-space: nowrap">FrenzAY</span></div>
+<svg data-picture="A" width="300" height="200" viewBox="0 0 300 200" aria-hidden="true" style="flex: none; display: block"><g transform="rotate(0 62 100)"><rect x="35" y="48" width="54" height="104" rx="8.64" fill="#1F2329" stroke="#6B7280" stroke-width="3"></rect><rect x="39.32" y="55.776" width="45.36" height="88.448" rx="3.024" fill="#2A2E35"></rect><circle cx="62" cy="148.112" r="2" fill="#6B7280"></circle></g><path d="M112 84 Q150 56 178 84" stroke="#F5B942" stroke-width="3.5" stroke-linecap="round" fill="none"></path><path d="M178 84 l-10 -6 M178 84 l-10 6" transform="rotate(45 178 84)" stroke="#F5B942" stroke-width="3.5" stroke-linecap="round" fill="none"></path><g transform="rotate(90 238 106)"><rect x="211" y="54" width="54" height="104" rx="8.64" fill="#1F2329" stroke="#F5B942" stroke-width="3"></rect><rect x="215.32" y="61.776" width="45.36" height="88.448" rx="3.024" fill="#3A3220"></rect><circle cx="238" cy="154.112" r="2" fill="#F5B942"></circle></g></svg>
+<p data-string="placeholder.turn.phone" style="margin: 0; max-width: 342px; font-size: 17px; line-height: 1.4; font-weight: 500; color: #E8E6E3">Turn your phone sideways to carry on.</p>
+</main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"showNav":{"editor":"boolean","default":true,"section":"Review"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return { showNav: this.props.showNav ?? true }; }
+}
+</script>
+</body>
+</html>

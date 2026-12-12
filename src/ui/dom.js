@@ -1,0 +1,222 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Making page elements in one line. Text always goes in as text, never as
+// markup, so nothing a user typed or a file held can become part of the page.
+'use strict';
+(function () {
+  var App = window.App = window.App || {};
+  var ui = App.ui = App.ui || {};
+
+  // attrs: { class, text, on: { click: fn }, anything else: an attribute }.
+  //        An attribute given as false, null or undefined is left off.
+  // children: elements or texts; empty ones are skipped.
+  function h(doc, tag, attrs, children) {
+    var el = doc.createElement(tag);
+    var a = attrs || {};
+    Object.keys(a).forEach(function (name) {
+      var value = a[name];
+      if (value === false || value === null || value === undefined) return;
+      if (name === 'class') el.className = value;
+      else if (name === 'text') el.textContent = value;
+      else if (name === 'on') Object.keys(value).forEach(function (type) { el.addEventListener(type, value[type]); });
+      else el.setAttribute(name, value === true ? '' : String(value));
+    });
+    (children || []).forEach(function (child) {
+      if (child === null || child === undefined || child === false) return;
+      el.appendChild(typeof child === 'string' ? doc.createTextNode(child) : child);
+    });
+    return el;
+  }
+
+  // What identifies a control after its container is drawn again: its tag, its data-* values and
+  // its label, else its place among the same kind.
+  function signature(control, container) {
+    var data = {};
+    Array.prototype.forEach.call(control.attributes, function (a) { if (a.name.indexOf('data-') === 0 && a.name !== 'data-help') data[a.name] = a.value; });
+    var same = Array.prototype.slice.call(container.querySelectorAll(control.tagName.toLowerCase()));
+    return { tag: control.tagName.toLowerCase(), data: data, label: control.getAttribute('aria-label'), at: same.indexOf(control), text: control.textContent };
+  }
+  function findAgain(container, sig) {
+    var all = Array.prototype.slice.call(container.querySelectorAll(sig.tag));
+    var keys = Object.keys(sig.data);
+    var hits = all.filter(function (el) {
+      return keys.every(function (k) { return el.getAttribute(k) === sig.data[k]; }) && (keys.length || !sig.label || el.getAttribute('aria-label') === sig.label);
+    });
+    if (hits.length === 1) return hits[0];
+    if (hits.length > 1) return hits.filter(function (el) { return el.textContent === sig.text; })[0] || hits[0];
+    return all[sig.at] && !keys.length && !sig.label ? all[sig.at] : null;
+  }
+
+  // Takes everything out of an element. If the control that had the keyboard is inside, it is
+  // found again once the element is drawn again (and the keyboard goes back to it), so a redraw
+  // never drops focus to the page. Code that moves focus itself, straight after, is not undone.
+  function clear(el) {
+    var doc = el.ownerDocument;
+    var ae = doc && doc.activeElement;
+    var keep = ae && ae !== doc.body && ae !== el && el.contains(ae) ? signature(ae, el) : null;
+    while (el.firstChild) el.removeChild(el.firstChild);
+    if (keep && typeof Promise === 'function') {
+      Promise.resolve().then(function () {
+        var now = doc.activeElement;
+        if (now && now !== doc.body) return;
+        if (!el.isConnected) return;
+        var again = findAgain(el, keep);
+        if (again && again.focus) again.focus();
+      });
+    }
+    return el;
+  }
+
+  // Draws a list again in place. An item whose key (the attribute `key`) is already in the list keeps
+  // its element, which takes the new element's attributes and contents: it never leaves the page, so
+  // the keyboard stays on it and nothing pointing at it loses it (clear() and a new list would drop
+  // the keyboard to the page until the next turn). Items no longer there go; new ones go in at their
+  // place. els: the list's new elements in order, made with h(); one without the key always goes in
+  // new. A kept element keeps its own listeners, so the caller's listeners must depend on the key only.
+  function fillKeyed(el, els, key) {
+    var old = {};
+    Array.prototype.slice.call(el.childNodes).forEach(function (c) {
+      var k = c.nodeType === 1 ? c.getAttribute(key) : null;
+      if (k !== null && !Object.prototype.hasOwnProperty.call(old, k)) old[k] = c; else el.removeChild(c);
+    });
+    var want = els.map(function (n) {
+      var k = n.getAttribute(key);
+      var o = k !== null && Object.prototype.hasOwnProperty.call(old, k) ? old[k] : null;
+      if (!o || o.tagName !== n.tagName) return n;
+      delete old[k];
+      takeOver(o, n);
+      return o;
+    });
+    Object.keys(old).forEach(function (k) { el.removeChild(old[k]); });
+    var kids = el.childNodes;
+    want.forEach(function (n, i) { if (kids[i] !== n) el.insertBefore(n, kids[i] || null); });
+    return el;
+  }
+  // The element kept takes the new one's class, attributes and contents.
+  function takeOver(o, n) {
+    if (o.className !== n.className) o.className = n.className;
+    Array.prototype.slice.call(o.attributes).forEach(function (a) { if (a.name !== 'class' && n.getAttribute(a.name) === null) o.removeAttribute(a.name); });
+    Array.prototype.slice.call(n.attributes).forEach(function (a) { if (a.name !== 'class' && o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value); });
+    while (o.firstChild) o.removeChild(o.firstChild);
+    while (n.firstChild) o.appendChild(n.firstChild);
+  }
+
+  // Scrolling by hand: a wheel turn, a finger moving, or a press on the
+  // element's own scroll bar. Scrolls the app makes itself are not these,
+  // so a view that follows the song can tell the two apart (UIX-015).
+  // o.touch(event): which finger moves count, for a view where a finger
+  // also draws (every one when not given).
+  function onHandScroll(el, fn, o) {
+    var touch = o && o.touch;
+    el.addEventListener('wheel', function (e) { if (!e.ctrlKey) fn(e); }, { passive: true });
+    el.addEventListener('touchmove', function (e) { if (!touch || touch(e)) fn(e); }, { passive: true });
+    el.addEventListener('pointerdown', function (e) {
+      if (e.target !== el) return;
+      var box = el.getBoundingClientRect();
+      var x = e.clientX - box.left - el.clientLeft, y = e.clientY - box.top - el.clientTop;
+      if (x >= el.clientWidth || y >= el.clientHeight) fn(e);
+    });
+  }
+  // Whether the views follow the song now (UIX-028, NOT-002): in Pro, the
+  // one shared Follow switch; in Simple, always, unless a hand scroll there
+  // paused it (the next Play resumes it).
+  function following(s) {
+    if (s.view === 'simple') return !s.simpleFollowPaused;
+    return !!s.follow;
+  }
+  // Following the song pauses when the user scrolls a following view by
+  // hand while it plays; Follow pressed again, or the next Play, resumes it.
+  // In Simple the pause is Simple's own: the Pro switch stays as it was.
+  function pauseFollow(store) {
+    var s = store.state;
+    if (s.playRow === null || s.playRow === undefined) return;
+    if (s.view === 'simple') { if (!s.simpleFollowPaused) store.set({ simpleFollowPaused: true }); return; }
+    if (s.follow) store.set({ follow: false, followPaused: true });
+  }
+  // A view's own Follow button (Notation's bar, Tab's mode row) is the one
+  // shared Follow switch (NOT-002): it shows store.state.follow and turns
+  // it off and on; pressed while a hand scroll paused following, it resumes.
+  function followSwitch(doc, store, attrs, children) {
+    var a = {};
+    Object.keys(attrs || {}).forEach(function (k) { a[k] = attrs[k]; });
+    a.type = 'button';
+    a['aria-pressed'] = String(!!store.state.follow);
+    a.on = { click: function () { store.set({ follow: !store.state.follow, followPaused: false }); } };
+    var el = h(doc, 'button', a, children);
+    store.subscribe(function (state, changed) {
+      if (!changed || changed.indexOf('follow') !== -1) el.setAttribute('aria-pressed', String(!!state.follow));
+    });
+    return el;
+  }
+  // Scrolls the box the least that brings [from, to) (px along the axis)
+  // into view, with the start a quarter of the box in, so a moving
+  // playhead jumps a page at a time rather than every frame.
+  function keepInView(box, from, to, sideways) {
+    var at = scrollToKeep(sideways ? box.scrollLeft : box.scrollTop, sideways ? box.clientWidth : box.clientHeight, from, to);
+    if (at === null) return;
+    if (sideways) box.scrollLeft = at; else box.scrollTop = at;
+  }
+  // The same rule without a box: where a view showing [start, start + size)
+  // scrolls to so [from, to) is in sight, or null when it is already.
+  function scrollToKeep(start, size, from, to) {
+    if (!(size > 0)) return null;
+    if (from >= start && to <= start + size) return null;
+    return Math.max(0, Math.round(from - size / 4));
+  }
+
+  // A view that keeps a moving place in sight (UIX-028) without reading
+  // layout each frame: the scroll comes from the box's scroll events and
+  // its size from a resize observer (read when asked where there is none).
+  // keep(from, to): scrolls by keepInView's rule; true when it scrolled.
+  function follower(box, sideways, win) {
+    var RO = win && win.ResizeObserver;
+    var start = 0, size = 0, known = false;
+    function measure() { start = sideways ? box.scrollLeft : box.scrollTop; size = sideways ? box.clientWidth : box.clientHeight; }
+    box.addEventListener('scroll', function () { start = sideways ? box.scrollLeft : box.scrollTop; }, { passive: true });
+    if (RO) new RO(function () { measure(); known = true; }).observe(box);
+    return {
+      keep: function (from, to) {
+        if (!known) measure();
+        var at = scrollToKeep(start, size, from, to);
+        if (at === null) return false;
+        if (sideways) box.scrollLeft = at; else box.scrollTop = at;
+        start = at;
+        return true;
+      }
+    };
+  }
+
+  // The nearest box above el that scrolls up and down, or null.
+  function scrollParent(el) {
+    var win = el.ownerDocument && el.ownerDocument.defaultView;
+    for (var n = el.parentNode; n && n.nodeType === 1; n = n.parentNode) {
+      var y = win && win.getComputedStyle ? win.getComputedStyle(n).overflowY : '';
+      if ((y === 'auto' || y === 'scroll') && n.scrollHeight > n.clientHeight) return n;
+    }
+    return null;
+  }
+  // Brings an item of a list into sight in the box that scrolls it, by
+  // keepInView's rule. For a mark that moves seldom (a position at a time):
+  // it measures the page.
+  function keepItemInView(el) {
+    var box = scrollParent(el);
+    if (!box) return false;
+    var b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+    var from = r.top - b.top - (box.clientTop || 0) + box.scrollTop;
+    var before = box.scrollTop;
+    keepInView(box, from, from + r.height, false);
+    return box.scrollTop !== before;
+  }
+
+  ui.h = h;
+  ui.clear = clear;
+  ui.fillKeyed = fillKeyed;
+  ui.onHandScroll = onHandScroll;
+  ui.pauseFollow = pauseFollow;
+  ui.following = following;
+  ui.followSwitch = followSwitch;
+  ui.keepInView = keepInView;
+  ui.scrollToKeep = scrollToKeep;
+  ui.follower = follower;
+  ui.scrollParent = scrollParent;
+  ui.keepItemInView = keepItemInView;
+})();

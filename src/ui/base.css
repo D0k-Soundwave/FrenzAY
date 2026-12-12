@@ -1,0 +1,187 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The page itself and the small controls every screen shares. Colours and
+   sizes come from tokens.css; none are set here. */
+
+html, body {
+  margin: 0;
+  height: 100%;
+}
+
+#app {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-app);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-md);
+  line-height: 1;
+  scrollbar-color: var(--line-control) transparent;
+  scrollbar-width: thin;
+}
+
+#app [hidden] { display: none; }
+
+#app button,
+#app input {
+  font: inherit;
+  color: inherit;
+}
+
+#app button { cursor: pointer; }
+#app button:disabled { cursor: default; }
+
+/* Keyboard focus: always shown, in every theme. */
+#app :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+#app .grow { flex: 1; min-width: var(--sp-2); }
+#app .mono { font-family: var(--font-mono); }
+#app .icon { flex: none; }
+
+/* The app's mark */
+#app .logo { flex: none; }
+#app .logo-box { fill: var(--bg-control); stroke: var(--accent); }
+#app .logo-wave { stroke: var(--accent); }
+
+/* A button that is only an icon */
+#app .icon-button {
+  width: var(--h-control-sm);
+  height: var(--h-control-sm);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text-muted);
+}
+@media (hover: hover) { #app .icon-button:hover:not(:disabled) { background: var(--bg-control); color: var(--text); } }
+#app .icon-button:disabled { color: var(--text-dim); }
+#app .icon-button.rail { width: var(--h-control); height: var(--h-control); margin: var(--sp-1) 0; }
+#app .icon-button.lg {
+  width: var(--h-control-lg);
+  height: var(--h-control-lg);
+  border-color: var(--line-control);
+  background: var(--bg-control);
+  color: var(--text);
+}
+#app .icon-button.lg:disabled { border-color: var(--line); color: var(--text-dim); }
+#app .icon-button.lg.danger-on { border-color: var(--danger); color: var(--danger); background: var(--bg-card); }
+/* Green means it is playing; a switch that is on is neutral, never amber. */
+#app .icon-button.lg.recording-on { border-color: var(--danger); background: var(--bg-card); color: var(--danger); box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--danger); }
+#app .icon-button.lg.playing-on { border-color: var(--playing); background: var(--playing); color: var(--text-on-accent); }
+#app .icon-button.lg.on { border-color: var(--line-on); background: var(--bg-on); }
+
+/* A button with words */
+#app .button {
+  min-height: var(--h-control);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-md);
+  background: var(--bg-control);
+  color: var(--text);
+  font-weight: 500;
+  white-space: nowrap;
+}
+#app .button:disabled { border-color: var(--line); color: var(--text-dim); }
+
+/* A row of joined choices */
+#app .segments {
+  display: inline-flex;
+  gap: 2px;
+  padding: 1px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg-app);
+}
+#app .segment {
+  min-height: var(--h-control-sm);
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+#app .segment[aria-checked="true"],
+#app .segment[aria-pressed="true"] {
+  background: var(--select-bg);
+  color: var(--select-text);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--select-line);
+}
+#app .segment:disabled { color: var(--text-dim); }
+/* A group of on/off choices: one outline round the group, each one that is
+   on filled, with no outline of its own. */
+#app .segments.toggles .segment[aria-pressed="true"] { box-shadow: none; }
+
+/* A card in a side panel */
+#app .card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: 10px var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg-card);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #app .icon-button,
+  #app .segment { transition: background var(--t-fast), color var(--t-fast); }
+}
+
+/* The interaction standard (interaction.md 1.2): while a drag goes on, the
+   pointer says what will happen, wherever it is. */
+html[data-ia-pointer="move"], html[data-ia-pointer="move"] * { cursor: grabbing !important; }
+html[data-ia-pointer="copy"], html[data-ia-pointer="copy"] * { cursor: copy !important; }
+html[data-ia-pointer="resize"], html[data-ia-pointer="resize"] * { cursor: ew-resize !important; }
+html[data-ia-pointer="blocked"], html[data-ia-pointer="blocked"] * { cursor: not-allowed !important; }
+html[data-ia-pointer="pan"], html[data-ia-pointer="pan"] * { cursor: grabbing !important; }
+/* Zoom and moving the view (1.7): the zoom pair, Fit and Zoom to the choice in a view's tool row. */
+.ia-zoom-tools { display: inline-flex; gap: 2px; align-items: center; flex: none; }
+.ia-zoom-tools .ia-zoom-out, .ia-zoom-tools .ia-zoom-in { min-width: 32px; justify-content: center; font-weight: 600; }
+#app[data-layout="tablet"] .ia-zoom-tools .button, #app[data-layout="phone"] .ia-zoom-tools .button { min-height: 44px; min-width: 44px; }
+:where([data-ia-zoomable]) { touch-action: pan-x pan-y; }
+/* The Choose switch (section 3) is for touch screens: as strong as "#app .button", which would
+   otherwise show it on a desktop. */
+#app .ia-choose { display: none; }
+#app[data-layout="tablet"] .ia-choose, #app[data-layout="phone"] .ia-choose { display: inline-flex; }
+/* The roll's corner Choose is the phone's alone (board phone-22; phone.css shows it there): base.css
+   hides it, since phone.css is loaded only on a phone and a tablet would otherwise lay it under the roll. */
+#app .write-main > .roll-corner-choose.ia-choose { display: none; }
+.ia-choose[aria-pressed="true"] { background: var(--accent-tint); border-color: var(--accent); }
+.ia-box { position: absolute; border: 1px dashed var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); pointer-events: none; z-index: 5; }
+.song-block.ia-chosen { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Snap, shared by every view's tool row (interaction.md 1.12). */
+.ia-snap { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+/* No control that does nothing: the Pro tool row's Snap steps aside where nothing moves along its grid
+   (the score views place notes by the entry length); the Timeline layout's roll moves notes along it. */
+#app[data-display="notation"]:not([data-pro-layout="timeline"]) .toolbar .ia-snap.pro-snap,
+#app[data-display="tab"]:not([data-pro-layout="timeline"]) .toolbar .ia-snap.pro-snap,
+#app[data-display="split"]:not([data-pro-layout="timeline"]) .toolbar .ia-snap.pro-snap { display: none; }
+/* A slider's box to type a value in (interaction.md 1.8). */
+.ia-number-type { font: inherit; padding: 2px 6px; border: 1px solid var(--accent); border-radius: 4px; background: var(--bg-card); color: var(--text); box-sizing: border-box; }
+#app .ia-snap select { font: inherit; color: var(--text); background: var(--bg-card); border: 1px solid var(--line-control); border-radius: 6px; padding: 4px 6px; min-height: 32px; }
+#app[data-layout="tablet"] .ia-snap select, #app[data-layout="phone"] .ia-snap select { min-height: 44px; }
+/* The Write bar's Choose switch stands in for Ctrl and Shift on a touch screen (section 3): a desktop has them. */
+#app[data-layout="desktop"] .write-bar .ia-choose { display: none; }
+/* The keys sheet (interaction.md 1.13): a heading and a table for each view. */
+#app .menu-keys .keys-heading { font-size: inherit; margin: var(--sp-3, 12px) 0 var(--sp-1, 4px); }
+#app .menu-keys .keys-view:first-child .keys-heading { margin-top: 0; }
+#app .menu-keys .keys-keys { text-align: left; padding-right: 12px; white-space: nowrap; vertical-align: top; font-weight: 600; }
+#app .menu-keys .menu-scroll { max-height: 60vh; overflow: auto; }
+#app .menu-keys .keys-foot { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+#app .menu-keys .keys-every[aria-pressed="true"] { background: var(--accent-tint); border-color: var(--accent); }

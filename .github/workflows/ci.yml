@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Runs only when started by hand (Actions page, Run workflow): GitHub's
+# free minutes are not spent on every push. Every push is proved first by the
+# whole unit suite run locally. It fails only for a real fault: a test of code that
+# exists and gives the wrong answer, or a lint or licence-header error. Tests
+# of parts not built yet report "not built yet" and do not fail it.
+#
+# The browser tests are not run here: they need working sound output, which
+# these machines do not have. They are run on the build PC.
+name: CI
+on: workflow_dispatch
+jobs:
+  # The unit, licence, architecture and player tests, in four parallel parts
+  # that together run every test file once. The files are shared by their kept
+  # run times (tests/helpers/test-times.js), so the parts take about the same time;
+  # refresh the table with node tests/run-all.js --write-times.
+  test:
+    runs-on: ubuntu-latest
+    # 30 (was 20): a margin; each part runs a quarter of the time.
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    name: test (part ${{ matrix.shard }} of 4)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      # sjasmplus 1.24.0, built from its tagged source (commit pinned), so the
+      # tests that assemble the players run in full here. A build tool for the
+      # tests only: nothing of it goes into the app.
+      - name: Build sjasmplus 1.24.0
+        run: |
+          git clone --quiet --depth 1 --recurse-submodules --shallow-submodules --branch v1.24.0 https://github.com/z00m128/sjasmplus.git "$RUNNER_TEMP/sjasmplus"
+          test "$(git -C "$RUNNER_TEMP/sjasmplus" rev-parse HEAD)" = d379eeac9ad3857fb48fd3a3929175d0a56038ce
+          make -C "$RUNNER_TEMP/sjasmplus" -j4
+          echo "SJASMPLUS=$RUNNER_TEMP/sjasmplus/sjasmplus" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/sjasmplus/sjasmplus" --version
+      # The main gate needs nothing else installed.
+      - run: node tests/run-all.js --allow-not-built --shard ${{ matrix.shard }}/4
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm run lint
+      # The tests of the lint settings skip themselves until the lint tool is
+      # installed, so they are run here, now that it is.
+      - run: node tests/run-all.js lint-rules

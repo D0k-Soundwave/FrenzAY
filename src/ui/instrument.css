@@ -1,0 +1,161 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The Pro Sound stage, the Instrument Studio (M4.2, board desktop-04): the
+   head, the waveform, the four lanes with the ruler, the settings on the
+   right and the keyboard below. Loaded with the stage on first use. */
+
+#app .studio-host { flex: 1; min-height: 0; display: flex; }
+#app .studio-host[hidden] { display: none; }
+#app .studio { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg-app); }
+
+/* Head */
+#app .studio-head { flex: none; display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+#app .studio-title { min-width: 0; }
+#app .studio-name { border: 0; background: transparent; color: var(--text); font: 600 var(--fs-xl) var(--font-ui); cursor: text; padding: 4px 2px; }
+@media (hover: hover) { #app .studio-name:hover { color: var(--accent); } }
+#app .studio-name-input { height: 30px; padding: 0 8px; border: 1px solid var(--focus); border-radius: var(--r-sm); background: var(--bg-well); color: var(--text); font: 600 var(--fs-lg) var(--font-ui); }
+#app .studio-views .segment[aria-checked="true"], #app .studio-tool[aria-checked="true"] { background: var(--bg-on); color: var(--text); border-color: var(--text-2); }
+#app .studio-tools { display: inline-flex; gap: 4px; }
+#app .studio-tools[hidden], #app .studio-views[hidden], #app .studio-chips[hidden], #app .studio-test[hidden] { display: none; }
+#app .studio-chips { display: flex; align-items: center; gap: 4px; flex: 1 1 160px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+#app .studio-chips > * { flex: none; }
+#app .studio-chips-label { color: var(--text-muted); font-size: var(--fs-sm); margin-right: 2px; }
+#app .studio .chip { height: 28px; padding: 0 9px; border: 1px solid var(--line-control); border-radius: 14px; background: transparent; color: var(--text-2); font: var(--fs-sm) var(--font-ui); cursor: pointer; }
+@media (hover: hover) { #app .studio .chip:hover { background: var(--bg-control); color: var(--text); } }
+#app .studio .chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+#app .studio .studio-test { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); font-weight: 600; }
+@media (hover: hover) { #app .studio .studio-test:hover { background: var(--accent-hover); } }
+
+/* Work area: the lanes and the settings */
+#app .studio-work { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+#app .studio-main { flex: 1; min-width: 0; min-height: 0; overflow: auto; }
+#app .studio-wave { height: 76px; border-bottom: 1px solid var(--line); background: var(--bg-well); }
+#app .studio-wave .wave-svg { display: block; width: 100%; height: 100%; }
+#app .wave-path { stroke: var(--accent); stroke-width: 1; fill: none; vector-effect: non-scaling-stroke; }
+#app .lane-row { display: flex; border-bottom: 1px solid var(--line); }
+#app .lane-switch { display: none; }
+#app .lane-label { flex: none; width: 130px; padding: 10px 12px; box-sizing: border-box; border-right: 1px solid var(--line); }
+#app .lane-name { color: var(--text); font: 600 var(--fs-md) var(--font-ui); }
+#app .lane-sub { margin-top: 2px; color: var(--text-muted); font-size: var(--fs-xs); }
+#app .sub-touch, #app .studio-touch-keys, #app .studio-keys-show { display: none; }
+#app .lane-pic { flex: 1; min-width: 0; position: relative; }
+#app .lane-svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; user-select: none; }
+#app .lane-back { fill: var(--bg-well); }
+#app .lane-loop { fill: var(--bg-card); fill-opacity: 0.6; }
+#app .lane-zero { stroke: var(--line-beat); stroke-width: 1; vector-effect: non-scaling-stroke; }
+#app .lane-selection { fill: var(--accent); fill-opacity: 0.18; pointer-events: none; }
+#app .lane-drop { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+/* Each bar as an item (interaction.md 1.1): clear, on top, so presses find it; the lane does the work. */
+#app .bar-hit { fill: transparent; }
+#app .loop-line { stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+#app .bar-volume { fill: var(--part-2); }
+#app .bar-volume.in-loop { fill: var(--accent); }
+#app .bar-pitch { fill: var(--part-3); }
+#app .bar-noise { fill: var(--noise); }
+#app .bar-empty { fill: var(--grid-empty); }
+#app .cell { fill: var(--bg-track); }
+#app .cell-tone.on { fill: var(--accent); }
+#app .cell-noise.on { fill: var(--noise); }
+#app .cell-env.on { fill: var(--part-1); }
+#app .studio-ruler { display: flex; height: 30px; border-bottom: 1px solid var(--line); }
+#app .ruler-pic { position: relative; }
+#app .ruler-marks { display: flex; height: 100%; align-items: center; }
+#app .ruler-mark { display: block; text-align: center; color: var(--text-muted); font: var(--fs-xs) var(--font-mono); overflow: hidden; }
+#app .ruler-mark.loop { color: var(--accent); }
+#app .loop-tag { padding: 0 4px; border-radius: 3px; background: var(--bg-card); position: absolute; top: 4px; transform: translateX(4px); z-index: 1; color: var(--text-muted); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: 0.06em; pointer-events: none; }
+#app .studio-empty { padding: 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; color: var(--text-muted); }
+
+/* Simple and Advanced views */
+#app .simple-view { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid var(--line); }
+#app .slider-row { display: grid; grid-template-columns: 160px minmax(120px, 360px) 40px; align-items: center; gap: 12px; color: var(--text-2); font-size: var(--fs-md); }
+#app .slider-value { color: var(--text); font: var(--fs-md) var(--font-mono); }
+#app .slider { accent-color: var(--accent); }
+#app .adv-scroll { overflow: auto; padding: 8px 12px; }
+#app .adv-table { border-collapse: collapse; font-size: var(--fs-sm); color: var(--text-2); }
+#app .adv-table th, #app .adv-table td { padding: 3px 8px; text-align: center; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
+#app .adv-table thead th { color: var(--text-muted); font-weight: 600; position: sticky; top: 0; background: var(--bg-app); }
+#app .adv-table tr.loop-row th { color: var(--accent); }
+#app .adv-table .number-box { width: 64px; }
+#app .studio[data-view="simple"] .lane-svg, #app .studio[data-view="simple"] .studio-ruler { pointer-events: none; }
+
+/* The settings */
+#app .studio-panel { flex: none; width: 286px; box-sizing: border-box; padding: 10px 14px; border-left: 1px solid var(--line); background: var(--bg-panel); overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+#app .panel-head { color: var(--text-muted); font: 600 var(--fs-xs) var(--font-ui); text-transform: uppercase; letter-spacing: 0.06em; }
+#app .panel-card { padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-card); display: flex; flex-direction: column; gap: 6px; }
+#app .card-title { color: var(--text-muted); font: 600 var(--fs-xs) var(--font-ui); text-transform: uppercase; letter-spacing: 0.06em; }
+#app .card-text { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); line-height: var(--lh-text); }
+#app .setting { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--text-2); font-size: var(--fs-md); }
+/* A setting is one box holding its value and its unit ("24 frames", "8 -> 15"). */
+#app .value-box { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 96px; height: 26px; padding: 0 8px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-well); color: var(--text); font: var(--fs-md) var(--font-mono); white-space: nowrap; }
+#app .value-box:focus-within { outline: 2px solid var(--focus); }
+#app .value-box .number-box { width: 4ch; height: 100%; padding: 0; border: 0; background: transparent; text-align: right; appearance: textfield; -moz-appearance: textfield; }
+#app .value-box .number-box:focus-visible { outline: none; }
+#app .value-box .number-box::-webkit-inner-spin-button, #app .value-box .number-box::-webkit-outer-spin-button { appearance: none; -webkit-appearance: none; margin: 0; }
+#app .value-unit { color: var(--text); }
+#app .number-box { width: 72px; height: 28px; padding: 0 8px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-well); color: var(--text); text-align: right; font: var(--fs-md) var(--font-mono); }
+#app .number-box:focus-visible { outline: 2px solid var(--focus); }
+#app .toggle-box { min-width: 72px; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-well); color: var(--text); font: var(--fs-md) var(--font-mono); text-align: right; cursor: pointer; }
+#app .toggle-box[aria-checked="true"] { border-color: var(--accent); }
+#app .shape-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+#app .shape-button { min-height: 28px; flex-direction: column; gap: 1px; padding: 2px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: transparent; color: var(--text-2); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+#app .shape-button .shape-thumb { height: 16px; width: auto; }
+#app .shape-chosen { margin: 0; min-height: 1.2em; font-size: var(--fs-sm); line-height: 1.2; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (hover: hover) { #app .shape-button:hover { background: var(--bg-control); color: var(--text); } }
+#app .shape-button[aria-checked="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); }
+#app .used-list { color: var(--text); font-size: var(--fs-md); }
+#app .drag-hint { color: var(--text-muted); font-size: var(--fs-sm); }
+
+/* The keyboard, in the dock at the foot of the window */
+#app .studio-keys { flex: 1; min-height: 0; padding: 0 12px 10px; display: flex; flex-direction: column; }
+#app .piano-hint { padding: 8px 0 6px; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .piano { position: relative; flex: 1; min-height: 70px; }
+#app .key { position: absolute; top: 0; box-sizing: border-box; padding: 0; border: 1px solid var(--key-white-line); display: flex; align-items: flex-end; justify-content: center; cursor: pointer; }
+#app .key-white { height: 100%; background: var(--key-white); color: var(--bg-chrome); border-radius: 0 0 4px 4px; }
+#app .key-black { height: 62%; background: var(--key-black); color: var(--text-muted); border-color: var(--key-black); border-radius: 0 0 3px 3px; z-index: 1; }
+#app .key.lit { background: var(--key-lit); color: var(--text-on-accent); }
+#app .key-letter { font: 600 var(--fs-xs) var(--font-mono); padding-bottom: 6px; pointer-events: none; }
+
+@media (max-width: 1100px) { #app .studio-panel { width: 240px; } #app .lane-label { width: 100px; } }
+
+/* ---- On a tablet (board tablet-03): the head in one line, the lanes drawn
+   with a finger, the settings as cards under them (the stage scrolls), and the
+   keyboard at the foot with its octave buttons and Hide. The mixer dock gives
+   way to it. */
+#app:is([data-layout="tablet"], [data-layout="phone"])[data-pro-stage="sound"] .dock { display: none; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio-head { min-height: 64px; padding: 6px 12px; gap: 8px; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio-head::after { content: ''; order: 9; flex: 0 0 100%; height: 0; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio-views { order: 10; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio-views .segment { min-height: 44px; padding: 0 16px; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio-name { min-height: 44px; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio-tool[data-tool="select"] { display: none; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio-tool { width: 44px; height: 44px; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio-chips-label { display: none; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio .chip { height: 44px; padding: 0 14px; border-radius: 22px; font-size: var(--fs-md); }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio .studio-test { min-height: 44px; padding: 0 16px; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio .draw-open { min-height: 44px; padding: 0 16px; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio-wave { display: none; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .sub-pointer { display: none; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .sub-touch { display: inline; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .lane-label { width: 144px; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio-ruler { height: 44px; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .ruler-mark { cursor: pointer; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio-work { flex-direction: column; overflow-y: auto; overflow-x: hidden; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio-main { flex: none; overflow: visible; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio-panel { flex: none; width: auto; border-left: 0; border-top: 1px solid var(--line); overflow: visible; display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio-panel .panel-head { display: none; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio-panel .panel-card:last-child { grid-column: 1 / -1; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .value-box { min-height: 44px; min-width: 120px; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .value-box .number-box { width: 56px; height: 44px; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .toggle-box { min-height: 44px; min-width: 120px; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .shape-button { min-height: 44px; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio-touch-keys {
+  flex: none; display: flex; gap: 12px; align-items: stretch; height: 188px; padding: 8px 12px; box-sizing: border-box;
+  background: var(--bg-chrome); border-top: 1px solid var(--line);
+}
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio[data-keys="off"] .studio-touch-keys { display: none; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .studio[data-keys="off"] .studio-keys-show { display: inline-flex; align-self: flex-start; align-items: center; margin: 4px 12px; min-height: 44px; }
+@media (max-width: 999px) { #app:is([data-layout="tablet"], [data-layout="phone"]) .studio-chips { flex-wrap: wrap; flex-basis: 100%; overflow: visible; } }
+/* Zoom along the frames (interaction standard 1.7): the lanes widen in a scroller; their names stay at its left. */
+#app .studio-lanes-scroll { overflow-x: auto; overflow-y: hidden; }
+#app .studio-lanes-scroll .lane-label,
+#app .studio-lanes-scroll .sl-label { position: sticky; left: 0; z-index: 3; background: var(--bg-app); }
+#app .studio-zoom-row { display: flex; padding: 6px 12px; }

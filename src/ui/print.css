@@ -1,0 +1,21 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Print and PDF (NOT-011, docs/15-notation-and-tab.md section 6.1): the
+   sheet is drawn in the page but shown only when printing, and then it is
+   all that shows: no menus, panels, transport or hover cards. Black on
+   white, the Paper look. */
+.print-draw { position: fixed; left: -100000px; top: 0; visibility: hidden; color: black; background: white; }
+.print-sheet { display: none; }
+
+@page { margin: 15mm; @bottom-center { content: counter(page); } }
+
+@media print {
+  html, body { margin: 0 !important; background: white !important; color: black !important; height: auto !important; overflow: visible !important; }
+  body > *:not(.print-sheet) { display: none !important; }
+  .print-sheet { display: block; color: black; background: white; font-family: sans-serif; }
+  .print-header { break-after: avoid; break-inside: avoid; }
+  .print-title { margin: 0 0 4px; text-align: center; font-size: 22px; font-weight: 600; }
+  .print-by { margin: 0 0 12px; text-align: center; font-size: 14px; }
+  .print-system { break-inside: avoid; page-break-inside: avoid; }
+  .print-system svg { display: block; width: 100%; height: auto; overflow: hidden; }
+  .print-sheet > svg.print-source { position: absolute; width: 0; height: 0; overflow: hidden; }
+}

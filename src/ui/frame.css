@@ -1,0 +1,1158 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The app frame and the pattern grid, as the approved boards show them
+   (desktop Write, Pro view, at 1440 x 900 and 1366 x 768). Colours and the
+   named sizes come from tokens.css. */
+
+/* ---- menu bar */
+#app .menubar {
+  height: var(--h-menubar);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 0 10px;
+  background: var(--bg-chrome);
+  border-bottom: 1px solid var(--line);
+}
+#app .app-name {
+  margin: 0 10px 0 6px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-lg);
+  white-space: nowrap;
+}
+#app .menus { display: flex; }
+#app .menu {
+  height: var(--h-control-sm);
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-2);
+}
+#app .search {
+  width: 260px;
+  height: var(--h-control-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg-panel);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+#app .search-text { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .search-short { display: none; flex: 1; text-align: left; white-space: nowrap; }
+/* Where the row is tight the Pro placeholder shortens, so it stays on one line. */
+#app:is([data-transport="compact"], [data-transport="tight"], [data-transport="scroll"]) .search-short { display: inline; }
+#app:is([data-transport="compact"], [data-transport="tight"], [data-transport="scroll"]) .search-text { display: none; }
+#app .search kbd {
+  padding: 0 5px;
+  border: 1px solid var(--line-control);
+  border-bottom-width: 2px;
+  border-radius: var(--r-sm);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+#app .song-title { color: var(--text-2); white-space: nowrap; }
+/* How the song is kept: beside its name, as on every board. Meaning is
+   never colour alone: each state has its word, and an icon where the
+   board shows one. */
+#app .audio-line { display: inline-flex; align-items: center; gap: 8px; margin-left: 10px; color: var(--accent); white-space: nowrap; font-size: var(--fs-sm); }
+#app .audio-line[hidden] { display: none; }
+#app .keeping { display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; color: var(--text-muted); white-space: nowrap; font-size: var(--fs-sm); }
+#app .keeping[data-state="saved"] svg, #app .keeping[data-state="kept"] svg { color: var(--playing); }
+#app .keeping[data-state="not-kept"], #app .keeping[data-state="partial"] { color: var(--accent); }
+
+/* ---- transport */
+#app .transport {
+  height: var(--h-transport);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-3);
+  background: var(--bg-bar);
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+}
+#app .transport .gap { width: 6px; flex: none; }
+#app .readout {
+  height: var(--h-control-lg);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg-well);
+}
+/* Wide enough for the longest value each one shows, as on the boards. */
+#app .readout.position { min-width: 122px; }
+/* The position as bar.beat, then position, pattern and row smaller (UIX-026; board desktop-58). */
+#app .readout.position .readout-sub { font-size: var(--fs-md); color: var(--text-muted); }
+/* Where the transport row is short of room, bar.beat takes the label's line, so the box keeps the
+   width it had before the bar was added. */
+#app:is([data-transport="compact"], [data-transport="tight"], [data-transport="scroll"]) .readout.position .readout-label { display: none; }
+#app:is([data-transport="compact"], [data-transport="tight"], [data-transport="scroll"]) .readout.position .readout-both { display: flex; flex-direction: column; gap: 2px; }
+#app:is([data-transport="compact"], [data-transport="tight"], [data-transport="scroll"]) .readout.position .readout-bar { font-family: var(--font-ui); font-size: var(--fs-xs); line-height: 1.2; color: var(--text-dim); }
+#app:is([data-transport="compact"], [data-transport="tight"], [data-transport="scroll"]) .readout.position .readout-sub { font-size: var(--fs-xl); line-height: 1.2; color: inherit; }
+#app .readout.speed { min-width: 86px; }
+#app .readout.tempo { min-width: 82px; }
+#app .readout.octave { min-width: 56px; }
+#app .readout.step { min-width: 48px; }
+/* Speed, Octave and Step collapse into one box where the row is short of room (placeTransport). */
+#app .readout.compact { cursor: pointer; font: inherit; color: inherit; text-align: left; min-width: 76px; }
+#app .readout.compact[aria-expanded="true"] { background: var(--bg-on); }
+#app .readout.compact { min-width: 0; padding: 0 8px; }
+#app .readout.compact .readout-label { display: none; }
+#app .readout.compact .readout-value { font-size: var(--fs-lg); }
+#app:not([data-transport="compact"]):not([data-transport="tight"]):not([data-transport="scroll"]) .readout.compact { display: none; }
+#app:is([data-transport="compact"], [data-transport="tight"], [data-transport="scroll"]) :is(.readout.speed, .readout.octave, .readout.step) { display: none; }
+#app:is([data-transport="tight"], [data-transport="scroll"]) .chip-text .readout-label, #app:is([data-transport="tight"], [data-transport="scroll"]) .channels-label { display: none; }
+#app:is([data-transport="tight"], [data-transport="scroll"]) .channels { width: 56px; }
+#app[data-transport="scroll"] .transport { overflow-x: auto; }
+#app .compact-pop { display: flex; flex-direction: column; gap: 6px; min-width: 150px; }
+#app .compact-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 2px 6px; }
+#app .readout-label { font-size: var(--fs-xs); color: var(--text-dim); }
+#app .readout-value {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xl);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+#app .chip-button {
+  height: var(--h-control-lg);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 10px;
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-md);
+  background: var(--bg-control);
+  color: var(--text);
+}
+#app .chip-button:disabled { border-color: var(--line); }
+#app .chip-text { display: flex; flex-direction: column; gap: 2px; text-align: left; white-space: nowrap; }
+#app .channels { width: 140px; flex: none; display: flex; flex-direction: column; gap: 3px; }
+#app .channels-label { font-size: var(--fs-xs); color: var(--text-dim); white-space: nowrap; }
+#app .channels-bars { display: flex; gap: 3px; height: var(--sp-2); }
+#app .channels-bars span { flex: 1; border-radius: var(--r-xs); }
+#app .level { height: 34px; flex: none; display: flex; gap: 3px; }
+#app .level-bar { width: 6px; border-radius: var(--r-xs); background: var(--bg-track); }
+
+/* ---- the middle: project panel, work area */
+#app .body { flex: 1; display: flex; min-height: 0; }
+#app .work { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+#app .work-row { flex: 1; display: flex; min-height: 0; }
+
+/* ---- project panel (left) */
+#app .project {
+  width: var(--w-project);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--line);
+}
+#app .project.collapsed { width: var(--w-project-rail); }
+#app .project-full { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+#app .project-rail { display: none; flex-direction: column; align-items: center; padding-top: 6px; }
+#app .project.collapsed .project-full { display: none; }
+#app .project.collapsed .project-rail { display: flex; }
+#app .panel-tabs {
+  height: var(--h-menubar);
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding-right: var(--sp-1);
+  border-bottom: 1px solid var(--line);
+}
+#app .panel-tab {
+  flex: 1;
+  height: var(--h-menubar);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+}
+#app .panel-tab.selected { border-bottom-color: var(--accent); color: var(--text); font-weight: 600; }
+#app .panel-tab:disabled { color: var(--text-dim); }
+#app .find {
+  height: var(--h-control);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 10px 2px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg-card);
+  color: var(--text-dim);
+}
+#app .find input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); }
+#app .panel-scroll { flex: 1; overflow-y: auto; padding-bottom: 10px; }
+#app .panel-scroll.padded { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-3); }
+#app .section-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 6px var(--sp-1) var(--sp-3); }
+#app .section-head .ia-choose { margin-left: auto; margin-right: var(--sp-1); }
+#app .section-title { font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); text-transform: uppercase; }
+#app .song-order { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--sp-1); padding: 0 10px; }
+#app .order-item {
+  height: var(--h-control-sm);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bg-card);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+#app .order-item.selected { border-color: var(--select-cell-line); background: var(--select-cell-bg); color: var(--select-cell-text); }
+/* Positions chosen (interaction.md 1.1), and where a dragged choice will land (1.2). */
+#app .order-item.ia-chosen { outline: 2px solid var(--accent); outline-offset: -2px; }
+#app .list .list-item.ia-chosen { outline: 2px solid var(--accent); outline-offset: -2px; }
+#app .order-item.ia-drop-before { box-shadow: inset 3px 0 0 var(--accent); }
+#app .order-item.ia-drop-after { box-shadow: inset -3px 0 0 var(--accent); }
+/* The project lists run downwards: the gap a drag will land in, above or below the item. */
+#app .project .list-item.ia-drop-before { box-shadow: inset 0 3px 0 var(--accent); }
+#app .project .list-item.ia-drop-after { box-shadow: inset 0 -3px 0 var(--accent); }
+#app .list { padding: 0 6px; }
+#app .list-item {
+  width: 100%;
+  min-height: var(--h-control-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+#app .list-item.selected { background: var(--line); box-shadow: inset 2px 0 0 var(--accent); }
+#app .list-row { display: flex; gap: var(--sp-2); padding: 5px var(--sp-1); }
+#app .list-num { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-dim); }
+#app .list-dot { width: var(--sp-2); height: var(--sp-2); flex: none; border-radius: var(--r-xs); }
+#app .list-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .list-type { font-size: var(--fs-xs); color: var(--text-dim); white-space: nowrap; }
+#app .list-empty { margin: 0; padding: 5px var(--sp-1); font-size: var(--fs-sm); color: var(--text-dim); }
+
+/* ---- stage tabs */
+#app .stages {
+  height: var(--h-stages);
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding-left: var(--sp-1);
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--line);
+}
+#app .stage-tabs { flex: 1; display: flex; min-width: 0; overflow-x: auto; }
+#app .stage-tab {
+  height: var(--h-stages);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+#app .stage-tab.selected { border-bottom-color: var(--accent); background: var(--bg-card); color: var(--text); font-weight: 600; }
+#app .stage-tab:disabled { color: var(--text-dim); }
+#app .stage-key { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-dim); }
+#app .view-switch { flex: none; display: flex; align-items: center; gap: var(--sp-2); padding: 0 10px; }
+#app .view-label { font-size: var(--fs-sm); color: var(--text-dim); }
+
+/* ---- editor area */
+#app .editor { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-app); }
+#app .editor-pro { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#app .editor-note { margin: var(--sp-5); color: var(--text-muted); line-height: var(--lh-text); }
+#app .toolbar {
+  min-height: var(--h-toolbar);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 6px var(--sp-3);
+  background: var(--bg-bar);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+#app .pattern-title { font-weight: 600; font-size: var(--fs-lg); white-space: nowrap; }
+
+/* ---- pattern grid */
+#app .tracker { flex: 1; min-height: 0; overflow: auto; }
+#app .tracker:focus-visible { outline-offset: -2px; }
+#app .tracker-head,
+#app .tracker-row {
+  display: grid;
+  /* Row number, the row's own three columns (Env, Ns, Ev), then the
+     channels. The widths are the approved boards': 108px (desktop-29 and
+     desktop-30) and at least 168px. */
+  grid-template-columns: 48px 108px repeat(var(--channels, 3), minmax(168px, 1fr));
+}
+#app .tracker.hide-effects .tracker-head,
+#app .tracker.hide-effects .tracker-row { grid-template-columns: 48px repeat(var(--channels, 3), minmax(168px, 1fr)); }
+
+/* Extra columns on a channel (EDT-022, boards desktop-54 and tablet-34):
+   narrower columns so five fit beside both panels; an extra column's head
+   and cells edged in its channel's colour, dashed; a cut cell hatched over
+   the share of its row's frames it loses, in the cutting column's colour,
+   its text dim where the row is lost whole. */
+#app .tracker.has-extra .tracker-row { grid-template-columns: 48px 108px repeat(var(--channels, 3), minmax(150px, 1fr)); }
+#app .tracker.has-extra.hide-effects .tracker-row { grid-template-columns: 48px repeat(var(--channels, 3), minmax(150px, 1fr)); }
+#app .tracker .tracker-ch-extra, #app .tracker .tracker-cell.extra-column { border-left: 1px dashed var(--part); }
+#app .tracker .tracker-cell.cut { position: relative; }
+#app .tracker .tracker-cell.cut::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: var(--cut-share, 100%); pointer-events: none;
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--cut-colour) 45%, transparent) 0 2px, transparent 2px 7px);
+  border-left: 2px solid var(--cut-colour);
+}
+#app .tracker .tracker-cell.cut-whole .f { opacity: 0.45; }
+#app .room-card[hidden], #app .lands-line[hidden], #app .cut-card[hidden] { display: none; }
+#app .room-card { border-left: 3px solid var(--part-4); }
+#app .room-card .room-why { margin: 6px 0; }
+#app .cut-card { border-left: 3px solid var(--cut-colour, currentColor); }
+#app .cut-card .cut-body, #app .cut-card .cut-rule { margin: 6px 0; }
+#app .cut-card .cut-rule { opacity: 0.75; }
+#app .cut-strip { display: flex; gap: 8px; margin: 6px 0; padding: 6px; border: 1px solid var(--line, currentColor); border-radius: 4px; }
+#app .cut-strip .cut-row { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+#app .cut-strip .cut-row-label { font-size: 0.75em; opacity: 0.75; }
+#app .cut-strip .cut-frames { display: flex; gap: 2px; }
+#app .cut-strip .cut-frame { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+#app .cut-strip .cut-box { width: 11px; height: 18px; border-radius: 2px; background: var(--cut-colour); opacity: 0.6; }
+#app .cut-strip .cut-frame.lost .cut-box { opacity: 1; }
+#app .cut-strip .cut-frame.silent .cut-box { background: transparent; border: 1px dashed currentColor; opacity: 0.3; }
+#app .cut-strip .cut-frame-no { font-size: 0.6em; opacity: 0.7; }
+#app .cut-key { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.85em; margin: 4px 0; }
+#app .cut-key .cut-key-item { display: inline-flex; align-items: center; gap: 5px; }
+#app .cut-key .cut-swatch { width: 10px; height: 10px; border-radius: 2px; background: var(--cut-colour); }
+#app .cut-card .cut-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+#app .column-menu .menu-title, #app .column-menu .menu-note { padding: 6px 12px; opacity: 0.75; font-size: 0.85em; }
+#app .column-menu .menu-item[aria-disabled='true'] { opacity: 0.5; }
+/* Tick items (Mute, Solo): a slot for the tick is kept so the labels line up, ticked or not. */
+#app .column-menu .menu-item[role='menuitemcheckbox'] { position: relative; padding-left: 32px; }
+#app .column-menu .menu-item[role='menuitemcheckbox'][aria-checked='true']::before {
+  content: ''; position: absolute; left: 14px; top: 50%; width: 5px; height: 10px; margin-top: -7px;
+  border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+#app .column-menu .menu-why { display: block; font-size: 0.8em; opacity: 0.8; }
+#app .column-menu .menu-sep { height: 1px; margin: 4px 0; background: currentColor; opacity: 0.15; }
+#app .tracker.hide-effects .tracker-wide,
+#app .tracker.hide-effects .tracker-wide-head { display: none; }
+#app .tracker-wide,
+#app .tracker-wide-head {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 var(--sp-2);
+  box-sizing: border-box;
+  border-left: 1px solid var(--line-soft);
+  white-space: pre;
+}
+/* The head's two names are in the rows' own type, so each sits exactly
+   over its column: four characters, then two. */
+#app .tracker-wide-head { font-family: var(--font-mono); font-size: var(--fs-md); color: var(--text-dim); border-left-color: var(--line); }
+#app .tracker-wide-head .w-period { width: 4ch; }
+#app .tracker-wide .w-period { color: var(--accent); }
+#app .tracker-wide .w-period.follows { text-decoration: underline; text-underline-offset: 2px; }
+#app .tracker-wide .w-noise { color: var(--noise); }
+/* The event marker in the plain text colour, bold, as the boards draw it. */
+#app .tracker-wide .w-event { color: var(--text); font-weight: 600; }
+#app .tracker .w.empty { color: var(--grid-empty); }
+#app .tracker-head {
+  height: var(--h-stages);
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  background: var(--bg-bar);
+  border-bottom: 1px solid var(--line);
+}
+#app .tracker-ch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 6px 0 10px;
+  border-left: 1px solid var(--line);
+  border-top: 3px solid var(--part);
+}
+#app .tracker-ch-name { font-size: var(--fs-lg); font-weight: 600; white-space: nowrap; }
+#app .tracker-ch-sub { flex: 1; min-width: 0; font-size: var(--fs-xs); color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Channel heads, room bars and the virtual channel (UIX-025; boards
+   desktop-56, desktop-57, tablet-35, tablet-36): the side beside the
+   letter; under each head a thin bar, one mark a row: free (empty), the
+   channel's own note, an extra column's (hatched), the virtual channel's
+   (dashed); the virtual channel a fourth column edged dashed, its open
+   places naming a free channel, its blocked ones hatched, each note's
+   landing channel boxed. */
+#app .tracker-ch { position: relative; }
+#app .tracker-ch-side { font-size: var(--fs-lg); font-weight: 600; white-space: nowrap; }
+#app .tracker-ch-count { font-size: var(--fs-xs); color: var(--text-dim); white-space: nowrap; }
+#app .tracker-room { position: absolute; left: 10px; right: 6px; bottom: 3px; height: 4px; display: flex; gap: 1px; pointer-events: auto; }
+#app .tracker-room .room-mark { flex: 1; min-width: 1px; border-radius: 1px; background: var(--grid-empty); opacity: 0.45; }
+#app .tracker-room .room-mark.own { background: var(--part); opacity: 1; }
+#app .tracker-room .room-mark.extra { background: repeating-linear-gradient(45deg, var(--part) 0 2px, transparent 2px 4px); opacity: 1; }
+#app .tracker-room .room-mark.virtual { background: transparent; border-top: 2px dashed var(--part-4); opacity: 1; }
+#app .tracker-room .room-mark.blocked { background: repeating-linear-gradient(45deg, var(--text-dim) 0 2px, transparent 2px 4px); opacity: 0.8; }
+/* The head as the boards draw it: the name and instrument and the listen buttons on the first line (the
+   tablet puts the buttons on a line of their own), the virtual channel's open and blocked count on a line of its
+   own, and the room bar a 6 px strip along the foot. The marks sit in the bar, not over it (the Simple room map's
+   marks are absolute, so these say otherwise). */
+#app .tracker-ch { flex-wrap: wrap; align-content: center; row-gap: 2px; }
+#app .tracker-ch-buttons { display: contents; }
+#app .tracker-ch-sub { flex: 1 1 0; }
+#app .tracker-ch-count { flex: 0 0 100%; order: 8; overflow: hidden; text-overflow: ellipsis; }
+#app .tracker-ch .tracker-room { position: static; order: 9; flex: 0 0 100%; height: 6px; margin: 2px 0 0; }
+#app .tracker-room .room-mark { position: static; height: 6px; }
+#app .tracker-room .room-mark.virtual { background: transparent; border-top: 0; border-bottom: 2px dashed var(--part-4); box-sizing: border-box; }
+#app .tracker-head:has(.tracker-room) { height: 58px; }
+#app[data-layout="tablet"] .tracker-head:has(.tracker-room) { height: auto; min-height: 92px; }
+#app[data-layout="tablet"] .tracker-ch { padding-top: 4px; padding-bottom: 4px; }
+#app[data-layout="tablet"] .tracker-ch-sub { flex: 1 0 auto; }
+#app[data-layout="tablet"] .tracker-ch-buttons { display: flex; flex: 0 0 100%; gap: 6px; order: 7; }
+/* A virtual place with no room shows only its words; one that is open or lands keeps its fields and its label
+   at the right, never cut. */
+#app .tracker-cell.virtual-blocked > .f:not(.f-lands) { display: none; }
+#app .tracker-cell.virtual-cell > .f { min-width: 0; overflow: hidden; }
+#app .tracker-cell.virtual-cell .f-lands { flex: none; }
+#app .tracker-cell.virtual-blocked .f-lands { margin-left: 0; }
+#app .tracker-ch-virtual { border-top-style: dashed; border-left: 1px dashed var(--line); }
+#app .tracker-cell.virtual-cell { border-left: 1px dashed var(--line); position: relative; }
+#app .tracker-cell .f-lands { margin-left: auto; font-size: var(--fs-xs); color: var(--text-dim); white-space: nowrap; }
+#app .tracker-cell.virtual-lands .f-lands { color: var(--text); border: 1px solid var(--line); border-radius: var(--r-xs); padding: 0 4px; }
+#app .tracker-cell.virtual-blocked { background: repeating-linear-gradient(45deg, transparent 0 6px, var(--line-soft) 6px 8px); }
+#app .tracker.has-virtual .tracker-head,
+#app .tracker.has-virtual .tracker-row { grid-template-columns: 48px 108px repeat(var(--channels, 4), minmax(150px, 1fr)); }
+#app .tracker.has-virtual.hide-effects .tracker-head,
+#app .tracker.has-virtual.hide-effects .tracker-row { grid-template-columns: 48px repeat(var(--channels, 4), minmax(150px, 1fr)); }
+#app .toolbar .toolbar-label { font-size: var(--fs-sm); color: var(--text-dim); }
+#app .toolbar .spread-note { font-size: var(--fs-sm); color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#app .tracker-row {
+  height: var(--row-tracker);
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+}
+/* Zoomed out (interaction.md 1.7) the text shrinks with the rows so each row keeps to its height. */
+#app .tracker[style*="--row-tracker"] .tracker-row { font-size: min(var(--fs-md), calc(var(--row-tracker) - 6px)); overflow: hidden; }
+#app .tracker-row.beat,
+#app .tracker-row.bar { background: var(--bg-row-alt); }
+#app .tracker-num {
+  display: flex;
+  align-self: stretch;
+  cursor: pointer;
+  justify-content: flex-end;
+  align-items: center;
+  padding-right: var(--sp-2);
+  color: var(--text-dim);
+}
+#app .tracker-row.beat .tracker-num { color: var(--text-muted); font-weight: 600; }
+#app .tracker-row.bar .tracker-num { color: var(--text-2); font-weight: 600; }
+#app .tracker-cell {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 var(--sp-3);
+  box-sizing: border-box;
+  border-left: 1px solid var(--line-soft);
+  white-space: pre;
+}
+/* The chosen block, and the row sounding now (the playhead, amber). */
+#app .tracker-cell.selected { background: var(--accent-tint); }
+/* Where a dragged block of cells will land (interaction.md 1.2). */
+#app .tracker-cell.ia-drop { box-shadow: inset 0 0 0 2px var(--accent); }
+#app .tracker-row.playing { box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent), var(--glow-playhead); }
+#app .tracker-row.playing .tracker-num { color: var(--accent); font-weight: 600; }
+#app .tracker-cell.cursor,
+#app .tracker-wide.cursor { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r-xs); }
+/* Where Shift+Insert's paste is caught: there for the keyboard, never seen. */
+#app .f-note { color: var(--text); }
+#app .f-volume { color: var(--text-2); }
+#app .f-envelope { color: var(--accent); }
+#app .f-ornament { color: var(--text-2); }
+#app .f-effect { color: var(--text-muted); }
+#app .tracker .f.empty { color: var(--grid-empty) !important; }
+#app .tracker .f.at,
+#app .tracker .w.at { background: var(--accent-tint); border-radius: var(--r-xs); }
+/* In the effect part, a line under the place the next key goes to: the
+   number, x, y or z (--place, 0 to 3). Each place is one character. */
+#app .tracker .f-effect.at {
+  background-image: linear-gradient(var(--focus), var(--focus));
+  background-repeat: no-repeat;
+  background-size: 1ch 2px;
+  background-position: calc(var(--place, 0) * 1ch) 100%;
+}
+#app .tracker.hide-volumes .f-volume,
+#app .tracker.hide-effects .f-envelope,
+#app .tracker.hide-effects .f-ornament,
+#app .tracker.hide-effects .f-effect { display: none; }
+
+/* ---- inspector (right) */
+#app .inspector {
+  width: var(--w-inspector);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--line);
+}
+#app .inspector.collapsed { width: var(--w-project-rail); }
+#app .inspector-full { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+#app .inspector-rail { display: none; flex-direction: column; align-items: center; padding-top: 6px; }
+#app .inspector.collapsed .inspector-full { display: none; }
+#app .inspector.collapsed .inspector-rail { display: flex; }
+#app .panel-head {
+  height: var(--h-menubar);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 var(--sp-3);
+  background: var(--bg-bar);
+  border-bottom: 1px solid var(--line);
+}
+#app .panel-title { flex: 1; font-size: var(--fs-sm); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+#app .card-head { display: flex; flex-direction: column; gap: 6px; }
+#app .card-title { font-size: var(--fs-xl); font-weight: 600; white-space: nowrap; }
+#app .card-summary { font-family: var(--font-mono); font-size: var(--fs-xl); white-space: nowrap; min-height: 1em; }
+#app .card-heading { font-size: var(--fs-sm); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+#app .value-line { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+#app .value-label { color: var(--text-muted); }
+#app .value {
+  min-width: 64px;
+  padding: var(--sp-1) var(--sp-2);
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bg-well);
+  text-align: right;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+#app .fx-line { display: flex; gap: 10px; }
+#app .fx-code { width: 30px; flex: none; font-family: var(--font-mono); }
+#app .fx-name { color: var(--text-muted); }
+/* Envelope and ornament side by side, as on the board. */
+#app .value-pair { display: flex; gap: var(--sp-3); }
+#app .value-pair .value-line { flex: 1; }
+#app .value-pair .value { min-width: 0; }
+/* Each effect of the cell, with a field for each of its places. */
+#app .fx-list { display: flex; flex-direction: column; gap: var(--sp-2); }
+#app .fx-list:empty { display: none; }
+#app .fx-edit { display: flex; flex-direction: column; gap: var(--sp-1); padding-top: var(--sp-2); border-top: 1px solid var(--line-soft); }
+#app .fx-places { display: flex; gap: var(--sp-3); }
+#app .fx-place { display: flex; align-items: center; gap: 6px; color: var(--text-muted); }
+#app .fx-input {
+  width: 6ch;
+  padding: var(--sp-1) var(--sp-2);
+  box-sizing: content-box;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bg-well);
+  color: var(--text);
+  font: inherit;
+  font-family: var(--font-mono);
+  text-align: right;
+}
+#app .fx-input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+#app .fx-input[readonly] { color: var(--text-muted); }
+
+/* ---- mixer dock (bottom) */
+#app .dock {
+  height: 176px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--line);
+}
+#app .dock.collapsed { height: auto; }
+#app .dock.collapsed .strips { display: none; }
+#app .dock.collapsed .dock-keys, #app .dock.collapsed .dock-registers, #app .dock .dock-registers[hidden], #app .dock .dock-keys[hidden], #app .dock .strips[hidden] { display: none; }
+#app .dock-registers { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-3); align-content: flex-start; overflow: auto; }
+#app .register { display: flex; gap: var(--sp-2); align-items: baseline; min-width: 64px; font: var(--fs-sm) var(--font-mono, monospace); }
+#app .register-name { color: var(--text-muted); }
+#app .register-value { color: var(--text); font-size: var(--fs-md, 14px); }
+#app .dock-keys { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#app .editor-pro[hidden] { display: none; }
+#app[data-pro-stage="sound"] .inspector, #app[data-pro-stage="arrange"] .inspector, #app[data-pro-stage="chords"] .inspector, #app[data-pro-stage="convert"] .inspector, #app[data-pro-stage="export"] .inspector { display: none; }
+#app .dock-bar { flex: none; display: flex; align-items: center; padding: 0 6px 0 var(--sp-1); border-bottom: 1px solid var(--line); }
+#app .dock.collapsed .dock-bar { border-bottom: 0; height: var(--h-menubar); }
+#app .dock-tabs { display: flex; }
+#app .dock-tab {
+  height: var(--h-control-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+#app .dock-tab.selected { border-bottom-color: var(--accent); color: var(--text); font-weight: 600; }
+#app .dock-tab:disabled { color: var(--text-dim); }
+#app .dock-mini { display: none; align-items: center; gap: var(--sp-3); padding-left: var(--sp-3); font-size: var(--fs-sm); color: var(--text-muted); }
+#app .dock.collapsed .dock-mini { display: flex; }
+#app .dock.collapsed .dock-tab:not(.selected) { display: none; }
+#app .dock.collapsed .dock-tab.selected { border-bottom-color: transparent; text-transform: uppercase; color: var(--text-muted); }
+#app .mini { display: inline-flex; align-items: center; gap: var(--sp-2); }
+#app .mini-bar { width: var(--sp-5); height: var(--sp-1); overflow: hidden; border-radius: var(--r-xs); background: var(--bg-track); }
+#app .mini-fill { display: block; height: 100%; background: var(--part); transform: scaleX(0); transform-origin: left center; }
+#app .strips { flex: 1; display: flex; gap: var(--sp-2); padding: var(--sp-2) 10px; min-height: 0; }
+#app .strip {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--part);
+  border-radius: var(--r-md);
+  background: var(--bg-card);
+}
+#app .strip-head { display: flex; align-items: baseline; gap: var(--sp-2); font-size: var(--fs-sm); font-weight: 600; }
+#app .strip-name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .strip-value { flex: none; font-size: var(--fs-xs); font-weight: 400; color: var(--text-muted); white-space: nowrap; }
+#app .strip-scope { display: block; width: 100%; height: 30px; flex: none; border-radius: var(--r-sm); background: var(--bg-well); color: var(--part); }
+#app .strip-level { height: 5px; flex: none; overflow: hidden; border-radius: var(--r-xs); background: var(--bg-track); }
+#app .strip-level-fill { display: block; height: 100%; border-radius: var(--r-xs); background: var(--part); transform: scaleX(0); transform-origin: left center; }
+#app .strip-foot { display: flex; align-items: center; gap: 3px; }
+/* T N E: lights, not switches (help text C.8). */
+#app .tne { display: inline-flex; gap: 3px; }
+#app .tne span {
+  min-width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+}
+#app .tne span.lit { border-color: var(--line-on); background: var(--bg-on); color: var(--text); }
+#app .listen-mute[aria-pressed="true"] { color: var(--danger); background: var(--bg-control); }
+#app .listen-solo[aria-pressed="true"] { color: var(--accent); background: var(--bg-control); }
+#app .strip-note { flex: 1 1 0; min-width: 0; font-size: var(--fs-xs); color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- status bar */
+#app .status {
+  height: var(--h-status);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 var(--sp-3);
+  background: var(--bg-chrome);
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+#app .status-hint { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; line-height: var(--lh-text); }
+/* The pointer hint (interaction.md 1.13) takes the hint's place while the mouse is over something, unless there is a notice. */
+#app .status-pointer { display: none; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: var(--lh-text); }
+#app .status[data-pointer="true"]:not([data-notice="true"]) .status-pointer { display: inline; }
+#app .status[data-pointer="true"]:not([data-notice="true"]) .status-hint { display: none; }
+#app .status-edit { display: inline-flex; align-items: center; gap: 5px; }
+#app .status-dot { width: 7px; height: 7px; border-radius: var(--r-pill); background: var(--danger); }
+#app .status-button { padding: 0 var(--sp-1); height: 100%; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .status-save { flex: none; margin-left: var(--sp-2); color: var(--accent); font-weight: 600; }
+#app .status-save[hidden] { display: none; }
+
+/* ---- clash fixes (Simple slice 9, docs/design/clash-fixes.md 3, board desktop-19) */
+#app .fixes-line { flex: none; color: var(--accent); }
+#app .fixes-line.choice { font-weight: 600; }
+#app .fixes-line[hidden] { display: none; }
+#app .check-song { flex: none; margin: 0 var(--sp-3) 0 var(--sp-2); display: inline-flex; align-items: center; gap: 6px; }
+/* Check my song is at the right end of the tab row. */
+#app[data-view="simple"] .stages .check-song { margin-left: auto; }
+#app .sound-for { display: none; }
+#app .fixes-panel {
+  position: fixed;
+  z-index: var(--z-overlay);
+  right: var(--sp-3);
+  bottom: calc(var(--h-status) + 4px);
+  width: 340px;
+  max-height: min(70vh, 560px);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-lg);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-pop);
+}
+#app .fix-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px 8px; }
+#app .fix-title { margin: 0; font-size: var(--fs-md); font-weight: 600; color: var(--text); }
+#app .fix-scroll { overflow-y: auto; padding: 0 14px 14px; }
+#app .fix-group { margin: 4px 0 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--accent); }
+#app .fix-list { list-style: none; margin: 0; padding: 0; }
+#app .fix-row { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+#app .fix-row:first-child { border-top: 0; }
+#app .fix-row.choice { margin: 0 -8px; padding: 10px 8px; border-radius: var(--r-sm); background: var(--accent-tint); }
+#app .fix-swatch { flex: none; width: 10px; height: 10px; margin-top: 4px; border-radius: 3px; background: var(--part); }
+#app .fix-body { min-width: 0; flex: 1; }
+#app .fix-text { font-size: var(--fs-md); line-height: 1.4; color: var(--text); white-space: normal; }
+#app .fix-where { margin-top: 2px; font-size: var(--fs-sm); color: var(--text-muted); }
+#app .fix-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#app .fix-empty { margin: 4px 0 0; font-size: var(--fs-md); color: var(--text-2); }
+
+/* ---- dialogs (keeping songs: docs/design/saving.md 7, board desktop-24) */
+#app .dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 150px var(--sp-4) var(--sp-4);
+  background: var(--scrim);
+  overflow: auto;
+}
+#app .dialog {
+  width: 570px;
+  max-width: 100%;
+  padding: 22px 24px 20px;
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-lg);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-dialog);
+  color: var(--text);
+}
+#app .dialog.restore { border-color: var(--accent); }
+/* A question (save.leave-unkept): the question is the whole of it. */
+#app .dialog.question { width: 460px; }
+#app .dialog.question .dialog-title { font-size: var(--fs-xl); line-height: 1.4; }
+#app .dialog-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+#app .dialog-head svg { color: var(--accent); }
+#app .dialog-title { margin: 0; font-family: var(--font-display); font-size: 21px; font-weight: 600; }
+#app .dialog-text { margin: 0 0 16px; font-size: var(--fs-xl); line-height: 1.5; color: var(--text-2); }
+/* A close button at the right of a dialog's head */
+#app .dialog-close { margin-left: auto; width: var(--h-control); height: var(--h-control); display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: var(--r-md); background: transparent; color: var(--text-muted); }
+@media (hover: hover) { #app .dialog-close:hover { background: var(--bg-control); color: var(--text); } }
+#app .dialog-head .dialog-close svg { color: inherit; }
+
+#app .report-lines { margin: 0; padding: 0 0 0 20px; font-size: var(--fs-lg); line-height: 1.5; color: var(--text-2); }
+#app .report-line + .report-line { margin-top: 8px; }
+#app .dialog-note { margin: 16px 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+#app .dialog-heading { margin: 18px 0 6px; font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+#app .dialog-buttons { display: flex; gap: 10px; margin-top: 14px; }
+#app .dialog-buttons.end { justify-content: flex-end; }
+#app .button.primary { border-color: var(--accent); background: var(--accent); color: var(--text-on-accent); font-weight: 600; }
+@media (hover: hover) { #app .button.primary:hover:not(:disabled) { background: var(--accent-hover); } }
+#app .button.primary:disabled { border-color: var(--line); background: var(--bg-control); color: var(--text-dim); font-weight: 500; }
+#app .button.big { flex: 1; min-height: 48px; justify-content: center; font-size: var(--fs-xl); }
+#app .dialog-buttons .button:not(.big) { min-height: 48px; }
+#app .restore-card { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-well); }
+#app .restore-card svg { color: var(--playing); }
+#app .restore-card-text { display: flex; flex-direction: column; gap: 2px; }
+#app .restore-card-name { font-size: 16px; font-weight: 600; }
+#app .restore-card-time { font-size: var(--fs-md); color: var(--text-muted); }
+#app .copy-list { display: flex; flex-direction: column; }
+#app .copy-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+  background: none;
+  color: var(--text);
+  font-size: var(--fs-lg);
+  text-align: left;
+}
+@media (hover: hover) { #app .copy-row:hover { background: var(--bg-card); } }
+#app .copy-name { flex: 1; }
+#app .copy-time { color: var(--text-muted); font-size: var(--fs-md); }
+#app .copy-action { color: var(--accent); font-size: var(--fs-md); font-weight: 600; }
+
+/* ---- the File menu and the save panel (saving.md 4 and 5) */
+#app .menu[aria-expanded="true"] { background: var(--bg-on); color: var(--text); }
+#app .popover {
+  position: fixed;
+  z-index: var(--z-overlay);
+  min-width: 260px;
+  padding: 6px;
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-lg);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-pop);
+  color: var(--text);
+}
+#app .popover:focus { outline: none; }
+#app .menu-list { display: flex; flex-direction: column; }
+#app .menu-item {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text);
+  font-size: var(--fs-md);
+  text-align: left;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+#app .menu-label { flex: 1 1 auto; }
+/* The key, at the right of the row in muted text (help text R.2). */
+#app .menu-key { flex: none; font-size: var(--fs-sm); color: var(--text-muted); }
+/* The arrow on a row that leads to a list (Open recent). */
+#app .menu-arrow { flex: none; display: flex; color: var(--text-muted); }
+#app .menu-item:focus-visible { background: var(--bg-on); }
+@media (hover: hover) { #app .menu-item:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--bg-on); } }
+#app .menu-item:disabled, #app .menu-item[aria-disabled="true"] { color: var(--text-dim); }
+#app .menu-item.sub { padding-left: 24px; color: var(--text-2); }
+/* Made for: the labels in one column, the choices after them */
+#app .made-for { display: flex; flex-direction: column; gap: 14px; margin-bottom: 4px; }
+#app .made-for-row { display: grid; grid-template-columns: 5.5em 1fr; align-items: center; column-gap: 20px; }
+#app .made-for-retune-row { grid-template-columns: auto 1fr; column-gap: 10px; }
+#app .made-for-label { font-size: var(--fs-lg); color: var(--text-2); }
+#app .made-for-group { justify-self: start; }
+#app .menu-empty { margin: 4px 10px 4px 24px; font-size: var(--fs-sm); color: var(--text-muted); }
+#app .menu-line { height: 1px; margin: 5px 4px; background: var(--line); }
+#app .menu-mark { flex: none; display: inline-flex; width: 14px; margin-right: 6px; color: var(--text); }
+#app .menu-item.sub { padding-left: 24px; }
+#app .keeping { min-height: 28px; border: 0; background: none; padding: 2px 6px; border-radius: var(--r-sm); }
+@media (hover: hover) { #app .keeping:hover:not(:disabled) { background: var(--bg-control); } }
+#app .save-panel { width: 340px; padding: 14px; }
+#app .save-panel-text { margin: 0 0 12px; font-size: var(--fs-md); line-height: 1.5; color: var(--text-2); }
+#app .save-panel-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Level bars glide between frames; with reduced motion they jump (UIX-015). */
+@media (prefers-reduced-motion: no-preference) {
+  #app .strip-level-fill,
+  #app .mini-fill { transition: transform var(--t-fast) linear; }
+}
+
+/* ---- Simple view (boards desktop-19 and desktop-21, top areas): what
+   only one view shows is left out of the other. */
+#app[data-view="simple"] .pro-only,
+#app[data-view="simple"] .project,
+#app[data-view="simple"] .inspector,
+#app[data-view="simple"] .dock,
+#app[data-view="pro"] .simple-only { display: none; }
+#app .title-rule { width: 1px; height: 18px; flex: none; margin: 0 10px 0 2px; background: var(--line); }
+#app[data-view="simple"] .song-title { color: var(--text); font-weight: 600; font-size: var(--fs-xl); }
+#app[data-view="simple"] .menubar { gap: var(--sp-2); padding: 0 12px; }
+#app .top-button {
+  height: 30px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-md);
+  background: var(--bg-control);
+  color: var(--text);
+  font-size: var(--fs-lg);
+}
+#app .menubar .view-switch { padding: 0; }
+#app[data-view="simple"] .transport { gap: var(--sp-2); padding: 0 12px; }
+#app[data-view="simple"] .transport .icon-button.lg { width: 44px; height: 40px; }
+#app[data-view="simple"] .transport .icon-button.lg[data-help="transport.play"] { width: 64px; }
+/* Play is the filled green button at rest, and Record carries its red dot (boards desktop-28, tablet-20, phone-26). */
+#app[data-view="simple"] .transport .icon-button.lg[data-help="transport.play"] { border-color: var(--playing); background: var(--playing); color: var(--text-on-accent); }
+#app[data-view="simple"] .transport .icon-button.lg.recording-anchor:not(.recording-on) { color: var(--danger); }
+#app[data-view="simple"] .transport .gap { width: 12px; }
+#app .readout.simple-only .readout-value { font-family: var(--font-ui); font-weight: 600; font-size: var(--fs-lg); display: inline-flex; align-items: center; gap: 6px; }
+#app .lock { display: inline-flex; color: var(--text-muted); }
+#app .pill {
+  height: 32px;
+  flex: none;
+  padding: 0 14px;
+  border: 1px solid var(--line-control);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-md);
+}
+#app .simple-tabs .stage-tab { width: 156px; justify-content: center; gap: var(--sp-2); padding: 0; font-size: 16px; }
+#app .simple-tabs { flex: none; }
+#app[data-view="simple"] .stages { padding-left: 4px; }
+#app .status-help { color: var(--text-dim); white-space: nowrap; }
+/* Show more: a link in the accent colour with its chevron (desktop-19). */
+#app .show-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: var(--fs-md);
+}
+#app .show-more-chevron { display: inline-flex; }
+#app .show-more-layer[hidden] { display: none !important; }
+
+/* Find anything (Simple view): a field over the list of what matches. */
+#app .dialog.find { width: 460px; max-width: calc(100vw - 32px); }
+#app .find-body { display: flex; flex-direction: column; gap: var(--sp-3); padding: 0 var(--sp-4) var(--sp-4); }
+#app .find-field { box-sizing: border-box; width: 100%; min-height: 40px; padding: 0 var(--sp-3); border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-well); color: var(--text); font: var(--fs-lg) var(--font-ui); }
+#app .find-list { display: flex; flex-direction: column; min-height: 80px; }
+#app .find-item { min-height: 40px; padding: 0 var(--sp-3); border: 0; border-radius: var(--r-md); background: none; color: var(--text); font: var(--fs-lg) var(--font-ui); text-align: left; cursor: pointer; }
+#app .find-item:focus-visible { background: var(--bg-on); }
+@media (hover: hover) { #app .find-item:hover { background: var(--bg-on); } }
+#app .find-stage { color: var(--text-muted, var(--text)); font-size: var(--fs-sm, 0.85em); }
+#app .find-keys { margin-left: auto; padding-left: var(--sp-3); color: var(--text-muted, var(--text)); font: var(--fs-sm, 0.85em) var(--font-ui); }
+#app .find-item { display: flex; align-items: center; }
+#app .find-label { flex: 0 1 auto; }
+#app .find-none { margin: 0; color: var(--text-muted); }
+
+/* The History panel takes the inspector's place while it is asked for. */
+#app .history-slot { display: none; flex: 1; flex-direction: column; min-height: 0; }
+#app .inspector.show-history .inspector-full { display: none; }
+#app .inspector.show-history .history-slot { display: flex; }
+#app .inspector.collapsed .history-slot { display: none; }
+
+/* ---- the menus are always reachable (docs/design/menus.md, "Always reachable"): the bar where
+   its labels fit, else one Menu button at the far left of the top bar. The frame says which, from
+   the room there is (data-menus). */
+#app:not([data-menus="button"]) .menu-button { display: none; }
+#app[data-menus="button"] .menu-button { display: inline-flex; }
+#app[data-menus="button"] .menus { display: none; }
+#app .menu-button[aria-expanded="true"] { background: var(--bg-on); }
+#app .menu-button svg { flex: none; }
+#app .menubar.measuring > :not(.song-title) { flex-shrink: 0; }
+#app .song-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 399px) {
+  #app .menu-button .menu-button-text { display: none; }
+  #app .menu-button { padding: 0 10px; }
+}
+/* The panel: the menu names in one box and the chosen menu's items in another beside it, each
+   drawn as the bar's own menus are. */
+#app .menu-panel { display: flex; align-items: flex-start; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+#app .menu-panel .menu-col {
+  display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(100vh - 56px); overflow-y: auto; padding: 6px;
+  border: 1px solid var(--line-control); border-radius: var(--r-lg); background: var(--bg-panel); box-shadow: var(--shadow-pop);
+}
+#app .menu-names { min-width: 190px; }
+#app .menu-items { min-width: 260px; }
+#app .menu-name[aria-expanded="true"] { background: var(--bg-on); }
+#app .menu-show-more { color: var(--text-2); }
+#app .menu-more { display: flex; flex-direction: column; }
+#app .menu-pro-note { width: 280px; padding: 14px; }
+#app .menu-pro-text { margin: 0 0 12px; font-size: var(--fs-md); line-height: 1.5; color: var(--text-2); }
+/* On a phone: a sheet from the left, full height, the names as sections that open in place. */
+#app .menu-panel.sheet {
+  display: block; width: min(86vw, 360px); min-width: 0; height: auto; overflow-y: auto; padding: 8px 0; box-sizing: border-box;
+  background: var(--bg-panel); border-right: 1px solid var(--line-control); box-shadow: var(--shadow-pop);
+}
+#app .menu-panel.sheet .menu-col { max-height: none; overflow: visible; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; min-width: 0; }
+#app .menu-panel.sheet .menu-items { padding: 2px 0 6px 16px; }
+/* The sheet's head row: the name at the left, a 44 px Close at the right; the scrim dims the app beside it. */
+#app .menu-sheet-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 0 0 16px; border-bottom: 1px solid var(--line); }
+#app .menu-sheet-title { font-size: var(--fs-lg); font-weight: 600; }
+#app .menu-sheet-close {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+  border: 0; background: none; color: var(--text); cursor: pointer;
+}
+@media (hover: hover) { #app .menu-sheet-close:hover { background: var(--bg-on); } }
+#app .menu-scrim { position: fixed; inset: 0; z-index: calc(var(--z-overlay) - 1); background: var(--scrim); }
+/* Where the bar gives way to the Menu button, what is left of the bar's row shrinks to fit. */
+#app .search { flex: 0 1 260px; min-width: 32px; overflow: hidden; }
+@media (max-width: 520px) {
+  #app[data-view="pro"] .app-name, #app[data-view="pro"] .search .search-text, #app[data-view="pro"] .search kbd, #app[data-view="pro"] .keeping-text { display: none; }
+  #app[data-view="pro"] .search { flex: none; padding: 0 var(--sp-2); width: auto; }
+}
+/* Where the row is tight, the chip box gives up width to its own text: shortened with an ellipsis. */
+#app:is([data-transport="tight"], [data-transport="scroll"]) .chip-button { flex: 0 1 auto; min-width: 0; max-width: 120px; }
+#app:is([data-transport="tight"], [data-transport="scroll"]) .chip-text { min-width: 0; overflow: hidden; }
+#app:is([data-transport="tight"], [data-transport="scroll"]) .chip-value { overflow: hidden; text-overflow: ellipsis; }
+
+/* The top bar's Key and Tempo readouts, the count-in and the metronome
+   button: drawn with the frame, so their rules are here, not with the roll. */
+#app .simple-key.opens { cursor: pointer; }
+#app .simple-key .lock.off { opacity: 0.35; }
+#app .simple-tempo.opens { cursor: pointer; }
+#app .count-in { color: var(--accent); font: 600 var(--fs-lg) var(--font-ui); white-space: nowrap; }
+#app .count-in[hidden] { display: none; }
+#app .pill.metronome[aria-pressed="true"] { border-color: var(--accent); color: var(--text); background: var(--accent-tint); }
+
+/* The touch-only controls are hidden on a desktop screen, so these three rules are here and not in the tablet
+   sheet, which a desktop screen never reads. */
+#app .touch-only { display: none; }
+#app[data-layout="tablet"] .touch-only, #app[data-layout="phone"] .touch-only { display: inline-flex; }
+#app[data-view="pro"] .touch-only { display: none; }
+
+/* Rules the phone sheet used to hold that every layout needs: what is hidden unless a phone shows it, and the
+   Simple score view. The tablet and phone sheets are read only by those layouts. */
+#app .chord-control { display: none; }
+#app .phone-note { display: none; }
+#app .beat-inline { display: none; }
+#app .mode-chips[hidden] { display: none; }
+#app .simple-score { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+#app .simple-score[hidden] { display: none; }
+#app .simple-score > * { flex: 1 1 0; min-height: 0; }
+#app .simple-score > [hidden] { display: none; }
+#app .write[data-score="notation"] .write-main > :not(.write-bar):not(.mode-chips):not(.simple-score),
+#app .write[data-score="tab"] .write-main > :not(.write-bar):not(.mode-chips):not(.simple-score) { display: none; }
+
+/* Rules the tablet sheet used to hold that name no layout, so they also applied on a desktop screen. The tablet
+   and phone sheets are read only by those layouts, so these stay here. */
+/* ---- the top bar: the menu bar and the transport become one bar. The two
+   stay separate elements; their parts are laid out together. */
+#app .topbar { display: contents; }
+#app .how-it-fits-button { margin-left: auto; min-height: 44px; padding: 0 var(--sp-4); }
+#app .room-why-close { align-self: stretch; justify-content: center; min-height: 44px; }
+#app .room-key-card { display: flex; flex-direction: column; gap: var(--sp-3); padding: 14px 16px; min-width: 0; font-size: var(--fs-md); color: var(--text-2); }
+/* ---- Pro Write on a tablet (boards tablet-01 and tablet-02): the cell menu,
+   the touch keyboard under the grid and the inspector as a drawer from the
+   right. None of these show on a desktop. */
+#app .inspector-toggle, #app .touch-dock, #app .touch-keys-show { display: none; }
+/* A phone's own pieces of Pro (phone.css shows them): the stage bar, the
+   channel tabs, and the note pad's sound and step. */
+#app .pro-phone-tabs, #app .phone-channels, #app .touch-sound, #app .touch-step, #app .touch-octave-short { display: none; }
+/* The cell menu: rows a finger can hit, and its heading. */
+#app .cell-menu .menu-heading { padding: 8px 14px 4px; color: var(--text-dim); font-size: var(--fs-sm); }
+/* The keyboard: octave on the left, two octaves of keys, Rest, Delete and
+   Hide on the right. The black keys sit over the seams between white keys. */
+#app .touch-dock {
+  flex: none; gap: 12px; align-items: stretch; padding: 8px 12px; height: 188px; box-sizing: border-box;
+  background: var(--bg-chrome); border-top: 1px solid var(--line);
+}
+#app .touch-octave { flex: none; width: 96px; display: flex; flex-direction: column; gap: 6px; }
+#app .touch-octave-row { display: flex; gap: 8px; }
+#app .touch-octave-button { width: 44px; height: 44px; padding: 0; justify-content: center; }
+#app .touch-label, #app .touch-hint { color: var(--text-2); font-size: var(--fs-sm); }
+#app .touch-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+#app .piano { position: relative; flex: 1; display: flex; min-height: 0; }
+#app .piano-key { border: 0; padding: 0; cursor: pointer; touch-action: none; font: inherit; }
+#app .piano-key.white {
+  flex: 1; min-width: 0; background: var(--key-white); color: var(--bg-app); border-right: 1px solid var(--key-white-line); border-radius: 0 0 4px 4px;
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px;
+}
+#app .piano-key.black {
+  position: absolute; top: 0; width: calc(100% / 14 * 0.6); height: 62%; transform: translateX(-50%);
+  background: var(--key-black); color: var(--text); border-radius: 0 0 4px 4px; z-index: 1;
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px;
+}
+#app .piano-key:active { background: var(--key-lit); }
+#app .piano-key-hint { font-size: var(--fs-xs, 11px); pointer-events: none; }
+#app .touch-side-col { flex: none; width: 108px; display: flex; flex-direction: column; gap: 8px; }
+#app .touch-side { flex: 1; min-height: 44px; justify-content: center; }
+/* Rows a held key has been dragged over, while its note is made longer. */
+#app .tracker-row.hold-span { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+/* ---- Pro mixer as a pull-up sheet (boards tablet-04 and phone-04): a
+   grabber over the bar, a card for each channel, the level drawn as a
+   slider, mute and solo of 44 px. On a desktop none of this shows. */
+#app .dock-grabber, #app .strip-thumb { display: none; }
+#app .dock-grabber-bar { width: 44px; height: 5px; border-radius: 3px; background: var(--line-control); }
+/* (from a media block of the tablet sheet) */
+@media (prefers-reduced-motion: no-preference) {
+  #app .strip-thumb { transition: left var(--t-fast) linear; }
+}
+
+/* The project panel's Moves list: a small picture of each move's curve at the row's end (EDT-021) */
+#app .move-curve { flex: none; width: 56px; height: 16px; margin-left: auto; }
+#app .move-curve path { fill: none; stroke: var(--move); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+#app .fx-curve { padding: 4px 0; }
+#app .fx-curve .move-curve { width: 100%; height: 56px; margin: 0; background: var(--bg-well); border-radius: var(--r-sm); }
+#app .fx-card-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+#app .f-effect.move { color: var(--move); }
+
+/* The project panel on a tablet (boards tablet-31 to 33): shut until the button at the left of the bar docks it at the side,
+   pushing the editor; its sections fold, each with its count. A desktop window shows none of these pieces. */
+#app .pro-more, #app .song-where { display: none; }
+#app .project-toggle, #app .project-tablet-head, #app .section-count, #app .section-chevron { display: none; }
+#app .section-fold { cursor: default; }
+#app[data-layout="tablet"][data-view="pro"] .project-toggle { display: inline-flex; min-width: 44px; height: 44px; align-items: center; justify-content: center; }
+#app[data-layout="tablet"] .project { width: 264px; }
+#app[data-layout="tablet"] .project.collapsed { display: none; }
+#app[data-layout="tablet"] .project .project-tablet-head { display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 12px 0 16px; flex: none; border-bottom: 1px solid var(--line); }
+#app[data-layout="tablet"] .project .panel-title { font: 600 var(--fs-lg) var(--font-ui); color: var(--text); }
+#app[data-layout="tablet"] .project .project-close { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text-2); cursor: pointer; }
+#app[data-layout="tablet"] .project .panel-tabs, #app[data-layout="tablet"] .project .find { display: none; }
+#app[data-layout="tablet"] .project .section-head { min-height: 44px; }
+#app[data-layout="tablet"] .project .section-fold { min-height: 44px; flex: 1; cursor: pointer; }
+#app[data-layout="tablet"] .project .section-count { display: inline; color: var(--text-muted); font: var(--fs-sm) var(--font-mono); }
+#app[data-layout="tablet"] .project .section-chevron { display: inline-flex; color: var(--text-muted); transition: transform 0.12s; }
+#app[data-layout="tablet"] .project .section-head[data-open="true"] .section-chevron { transform: rotate(90deg); }
+#app[data-layout="tablet"] .project [data-section-body][data-open="false"] { display: none; }
+#app[data-layout="tablet"] .project .list-item, #app[data-layout="tablet"] .project .order-item { min-height: 44px; }
+#app .list-item[hidden], #app .order-item[hidden] { display: none; }
+
+/* The song's loop start and end on the order list and the grid's row numbers (EXP-014). */
+#app .order-item.loop-start { box-shadow: inset 3px 0 0 var(--accent); }
+/* The position playing: the playhead in the order list (UIX-015). */
+#app .order-item.playing { outline: 2px solid var(--accent); outline-offset: -2px; }
+#app .order-item.loop-end { box-shadow: inset -3px 0 0 var(--accent); }
+#app .order-item.loop-start.loop-end { box-shadow: inset 3px 0 0 var(--accent), inset -3px 0 0 var(--accent); }
+#app .tracker-num.loop-start { box-shadow: inset 0 3px 0 var(--accent); }
+#app .tracker-num.loop-end { box-shadow: inset 0 -3px 0 var(--accent); }
+#app .tracker-num.loop-start.loop-end { box-shadow: inset 0 3px 0 var(--accent), inset 0 -3px 0 var(--accent); }
+/* A file dragged over the window (the drop rulings of 5 December 2026, 4, help text BK): an amber
+   outline round the window, or round My sounds when over it. It never takes
+   the pointer, so the drop lands where it is. */
+#app .drop-hint { position: fixed; z-index: 1000; box-sizing: border-box; border: 3px solid var(--accent); border-radius: var(--r-sm); pointer-events: none; display: flex; align-items: flex-end; justify-content: center; }
+#app .drop-hint-text { margin-bottom: 16px; padding: 6px 14px; border-radius: var(--r-sm); background: var(--accent); color: var(--bg); font-weight: 600; }
+
+/* ---- the turn screen (UIX-021; boards phone-41, tablet-47, desktop-65): shown over the whole page while the
+   screen is taller than it is wide. The app under it is only hidden, so turning back finds it as it was. */
+#app .turn-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 44px;
+  padding: 24px;
+  background: var(--bg-app);
+  color: var(--text);
+  text-align: center;
+}
+#app .turn-screen[hidden] { display: none; }
+#app[data-upright="true"] > :not(.turn-screen) { visibility: hidden; }
+/* Sizes as the boards: the window (desktop-65) here, the phone (phone-41) and the tablet (tablet-47) below. */
+#app .turn-brand { display: flex; align-items: center; gap: 12px; }
+#app .turn-brand .logo { width: 44px; height: 44px; flex: none; }
+#app .turn-name { font-family: var(--font-display); font-weight: 700; font-size: 30px; white-space: nowrap; }
+#app .turn-picture svg { display: block; max-width: 100%; height: auto; }
+#app .turn-from { fill: var(--bg-card); stroke: var(--line-on); stroke-width: 3; }
+#app .turn-from-screen { fill: var(--bg-control); }
+#app .turn-from-dot { fill: var(--line-on); }
+#app .turn-from-bar { fill: none; stroke: var(--line-on); stroke-width: 2.1; }
+#app .turn-to { fill: var(--bg-card); stroke: var(--accent); stroke-width: 3; }
+#app .turn-to-screen { fill: var(--accent-tint); }
+#app .turn-to-dot { fill: var(--accent); }
+#app .turn-to-bar { fill: none; stroke: var(--accent); stroke-width: 2.1; }
+#app :is(.turn-arrow, .turn-arrow-head) { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+#app .turn-line { margin: 0; font-size: 20px; font-weight: 500; line-height: 1.4; max-width: 560px; }
+#app .turn-screen[data-turn="phone"] { gap: 36px; }
+#app .turn-screen[data-turn="phone"] .turn-brand { gap: 10px; }
+#app .turn-screen[data-turn="phone"] .turn-brand .logo { width: 36px; height: 36px; }
+#app .turn-screen[data-turn="phone"] .turn-name { font-size: 26px; }
+#app .turn-screen[data-turn="phone"] .turn-line { font-size: 17px; max-width: 342px; }
+#app .turn-screen[data-turn="tablet"] { gap: 48px; }
+#app .turn-screen[data-turn="tablet"] .turn-brand .logo { width: 48px; height: 48px; }
+#app .turn-screen[data-turn="tablet"] .turn-name { font-size: 34px; }
+#app .turn-screen[data-turn="tablet"] .turn-line { font-size: 22px; max-width: 560px; }

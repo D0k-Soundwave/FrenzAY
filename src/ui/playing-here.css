@@ -1,0 +1,95 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* What is playing here (EDT-025), from boards desktop-77, tablet-56 and
+   phone-54: a tab beside the Inspector (287 px wide on the desktop board), a
+   sheet with a column for each channel on a tablet, and a sheet with the
+   cursor's channel and the tabs A to D on a phone held sideways. */
+
+/* The tab strip over the inspector's head: shown on a desktop in Pro Write. */
+#app .here-tabs { display: flex; flex: none; border-bottom: 1px solid var(--line); background: var(--bg-panel); }
+#app .here-tabs[hidden] { display: none; }
+#app .here-tab {
+  flex: 1; height: 30px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-2);
+  font: inherit; font-size: var(--fs-sm); font-weight: 500; padding: 0 12px; cursor: pointer;
+}
+#app .here-tab[aria-selected="true"] { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
+/* While the tab shows, the inspector's own body gives way. */
+#app .inspector-full[data-here-tab="here"] > .panel-head,
+#app .inspector-full[data-here-tab="here"] > .panel-scroll { display: none; }
+#app .here-panel { flex: 1; min-height: 0; overflow-y: auto; }
+#app .here-panel[hidden], #app .here-sheet[hidden], #app .here-toggle[hidden] { display: none; }
+
+/* The body: the same pieces in all three. */
+#app .here { display: flex; flex-direction: column; gap: var(--sp-2); padding: 8px 10px; font-size: var(--fs-sm); color: var(--text); }
+#app .here-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+#app .here-title { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-lg); }
+#app .here-where { color: var(--text-muted); font-size: var(--fs-xs); }
+#app .here-switch { display: inline-flex; border: 1px solid var(--line-control); border-radius: var(--r-md); overflow: hidden; }
+#app .here-seg {
+  border: 0; background: var(--bg-control); color: var(--text-2); font: inherit; font-size: var(--fs-xs);
+  padding: 2px 8px; height: 22px; cursor: pointer;
+}
+#app .here-seg[aria-checked="true"] { background: var(--bg-on); color: var(--text); }
+#app .here-close { margin-left: auto; }
+#app .here-card-title { font-weight: 600; color: var(--text); }
+#app .here-chip, #app .here-channel {
+  display: flex; flex-direction: column; gap: 3px; padding: 6px 8px; border-radius: var(--r-md);
+  background: var(--bg-card); border: 1px solid var(--line);
+}
+#app .here-channel { border-left: 3px solid var(--part, var(--accent)); }
+#app .here-channel.cursor { background: color-mix(in srgb, var(--accent) 16%, var(--bg-card)); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); border-left-color: var(--part, var(--accent)); }
+#app .here-channel-head { display: flex; align-items: baseline; gap: 8px; }
+#app .here-cursor { color: var(--accent); font-size: var(--fs-xs); }
+#app .here-chip-item { display: flex; align-items: center; gap: 6px; }
+#app .here-line { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+#app .here-label { flex: none; width: 64px; color: var(--text-muted); }
+#app .here-chip-item .here-label { width: auto; }
+#app .here-value { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#app .here-main { font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+#app .here-sub { color: var(--text-muted); font-size: var(--fs-xs); }
+#app .here-badge {
+  flex: none; margin-left: auto; min-width: 28px; height: 20px; padding: 0 4px; border-radius: var(--r-sm);
+  border: 1px solid var(--line-control); background: var(--bg-control); color: var(--accent); font-size: var(--fs-xs); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+#app .here-badge:hover { background: var(--bg-on); }
+#app .here-badge.none { border-color: transparent; background: transparent; cursor: default; }
+#app .here-channels { display: flex; flex-direction: column; gap: var(--sp-2); }
+#app .here-channel[hidden] { display: none; }
+#app .here-channel-tabs { display: none; }
+#app .here-note { margin: 0; color: var(--text-muted); font-size: var(--fs-xs); }
+#app .here-foot { display: flex; flex-direction: column; gap: 2px; }
+#app .here-toggle { display: none; }
+
+/* The sheet, on a tablet and a phone only. */
+#app .here-sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-overlay); max-height: 72%; overflow-y: auto;
+  background: var(--bg-chrome); border-top: 1px solid var(--line); box-shadow: var(--shadow-pop);
+}
+#app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .here-toggle { display: inline-flex; min-height: 44px; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .here-badge { min-width: 44px; height: 44px; font-size: var(--fs-sm); }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .here-close { min-width: 44px; min-height: 44px; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .here-seg { height: 44px; padding: 0 14px; font-size: var(--fs-sm); }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .here-switch { margin-left: auto; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .here-close { margin-left: 0; }
+
+/* Tablet: the chip in one row, then a column for each channel. */
+#app[data-layout="tablet"] .here { padding: 10px 12px 14px; gap: var(--sp-3); }
+#app[data-layout="tablet"] .here-chip { flex-direction: row; align-items: center; gap: 14px; }
+#app[data-layout="tablet"] .here-channels { flex-direction: row; align-items: flex-start; }
+#app[data-layout="tablet"] .here-channel { flex: 1 1 0; min-width: 0; }
+#app[data-layout="tablet"] .here-label { width: auto; min-width: 54px; }
+
+/* Phone held sideways: the sheet beside the navigation rail, the chip in a
+   row, the tabs A to D, then the one channel's lines in two columns. */
+#app[data-layout="phone"] .here-sheet { top: 0; left: 76px; max-height: none; border-top: 0; border-left: 1px solid var(--line); }
+#app[data-layout="phone"] .here { padding: 8px 12px; gap: var(--sp-2); }
+#app[data-layout="phone"] .here-chip { flex-direction: row; align-items: center; gap: 12px; flex-wrap: wrap; }
+#app[data-layout="phone"] .here-channel-tabs { display: flex; gap: 6px; }
+#app[data-layout="phone"] .here-channel-tab {
+  min-height: 44px; padding: 0 12px; border-radius: var(--r-md); border: 1px solid var(--line-control); border-left: 3px solid var(--part, var(--accent));
+  background: var(--bg-control); color: var(--text); font: inherit; cursor: pointer;
+}
+#app[data-layout="phone"] .here-channel-tab[aria-selected="true"] { background: var(--bg-on); border-color: var(--accent); }
+#app[data-layout="phone"] .here-channel-head { display: none; }
+#app[data-layout="phone"] .here-channel:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; row-gap: 4px; }
+#app[data-layout="phone"] .here-label { width: auto; min-width: 48px; }

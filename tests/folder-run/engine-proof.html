@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live sound: proof page</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 52rem; padding: 0 1rem; }
+    button { font: inherit; padding: 0.75rem 1.25rem; min-height: 44px; margin: 0 0.5rem 0.5rem 0; }
+    pre { font-size: 0.85rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+    #status { font-weight: bold; }
+  </style>
+  <script defer src="../../src/identity.js"></script>
+  <script defer src="../../src/app.js"></script>
+  <script defer src="../../src/core/index.js"></script>
+  <script defer src="../../src/core/small.js"></script>
+  <script defer src="../../src/core/chips.js"></script>
+  <script defer src="../../src/core/machines.js"></script>
+  <script defer src="../../src/core/tuning.js"></script>
+  <script defer src="../../src/core/volume.js"></script>
+  <script defer src="../../src/core/features.js"></script>
+  <script defer src="../../src/core/sound-lanes.js"></script>
+  <script defer src="../../src/core/moves.js"></script>
+  <script defer src="../../src/core/song.js"></script>
+  <script defer src="../../src/core/columns.js"></script>
+  <script defer src="../../src/core/virtual.js"></script>
+  <script defer src="../../src/core/scene.js"></script>
+  <script defer src="../../src/allocator/scene-plan.js"></script>
+  <script defer src="../../src/core/tempo.js"></script>
+  <script defer src="../../src/core/parts.js"></script>
+  <script defer src="../../src/core/transpose.js"></script>
+  <script defer src="../../src/core/sequencer.js"></script>
+  <script defer src="../../src/core/project.js"></script>
+  <script defer src="../../src/formats/index.js"></script>
+  <script defer src="../../src/formats/pt3-tables.js"></script>
+  <script defer src="../../src/formats/pt3.js"></script>
+  <script defer src="../../src/engine/index.js"></script>
+  <script defer src="../../src/engine/ayumi.js"></script>
+  <script defer src="../../src/engine/render.js"></script>
+  <script defer src="../../src/engine/player.js"></script>
+  <script defer src="engine-proof.js"></script>
+</head>
+<body>
+  <h1>Live sound: proof page</h1>
+  <p>This page plays the app's real sound engine. Press "Start sound" first (a browser only allows
+     sound after a click), then try the others. Add <code>?force=fallback</code> to the address to
+     use the route for browsers that refuse the audio thread.</p>
+  <p>
+    <button id="start" type="button">Start sound</button>
+    <button id="tune" type="button">Play a tune</button>
+    <button id="song" type="button">Play a song</button>
+    <button id="pt3" type="button">Open a PT3 song and play it</button>
+    <button id="tone" type="button">Play a test tone</button>
+    <button id="stop" type="button">Stop</button>
+    <button id="compare" type="button">Check live against export</button>
+    <button id="speed" type="button">Measure speed</button>
+    <button id="hold" type="button">Hold the page up</button>
+  </p>
+  <input id="pt3-file" type="file" accept=".pt3" hidden>
+  <p id="status" role="status">Not started.</p>
+  <pre id="out"></pre>
+</body>
+</html>

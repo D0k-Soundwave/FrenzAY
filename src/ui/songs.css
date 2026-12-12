@@ -1,0 +1,111 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The Songs in this project screen (boards desktop-69/70, tablet-48/49,
+   phone-46/47): a heading, the songs as rows, and on the right what every
+   song shares and the song set. Loaded with the screen on first use. Sizes
+   are the boards': a row 60 high with 8 between, 300 wide panel on the
+   desktop (288 on a tablet), 44 px touch targets on a tablet and a phone
+   (the song's rows 52 high on a phone held sideways, as its board). */
+
+#app .songs-host { flex: 1; min-height: 0; display: flex; }
+#app .songs-host[hidden] { display: none; }
+#app .songs-stage { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; overflow: hidden; }
+#app .songs-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+
+/* The heading (board: 52 high) */
+#app .songs-head { flex: none; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 12px; border-bottom: 1px solid var(--line); box-sizing: border-box; }
+#app .songs-back { flex: none; width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-color: transparent; background: transparent; }
+#app .songs-title { margin: 0; font: 600 var(--fs-lg) var(--font-ui); color: var(--text); white-space: nowrap; }
+#app .songs-sub, #app .songs-short { color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#app .songs-head .button { white-space: nowrap; }
+#app .songs-dots, #app .songs-short, #app .songs-shared-open, #app .songs-bar { display: none; }
+#app .songs-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+
+/* The songs */
+#app .songs-list { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+#app .songs-item {
+  position: relative; display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-height: 60px; padding: 0 12px 0 10px;
+  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); cursor: default; user-select: none;
+}
+#app .songs-item[aria-current="true"] { border-left: 3px solid var(--playing); padding-left: 8px; }
+#app .songs-item.ia-chosen { border-color: var(--accent); background: var(--accent-tint); }
+#app .songs-item:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+#app .songs-item.dragging { z-index: 2; box-shadow: var(--shadow-pop); opacity: 0.92; }
+#app .songs-dragging { cursor: grabbing; }
+#app .songs-handle {
+  flex: none; width: 14px; height: 22px; cursor: grab; touch-action: none; opacity: 0.6;
+  background: radial-gradient(circle, var(--text-muted) 1.4px, transparent 1.6px) 0 0 / 7px 7px;
+}
+#app .songs-number {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 30px; height: 30px; padding: 0 4px;
+  border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-well); font: 600 var(--fs-md) var(--font-ui);
+}
+#app .songs-stage[data-mode="pro"] .songs-number { font-family: var(--font-mono); }
+#app .songs-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#app .songs-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#app .songs-name { font-weight: 600; font-size: var(--fs-lg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#app .songs-meta { color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .songs-badge { flex: none; padding: 1px 8px; border-radius: var(--r-pill); font-size: var(--fs-xs); white-space: nowrap; }
+#app .songs-badge-open { background: var(--playing); color: var(--bg-app); font-weight: 600; }
+#app .songs-badge-first { border: 1px solid var(--line-control); color: var(--text-2); }
+#app .songs-rename { flex: 1; min-width: 0; box-sizing: border-box; height: 28px; padding: 0 8px; border: 1px solid var(--focus); border-radius: var(--r-sm); background: var(--bg-well); color: var(--text); font: 600 var(--fs-lg) var(--font-ui); }
+#app .songs-actions { flex: none; display: flex; align-items: center; gap: 8px; }
+#app .songs-actions .button { height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; }
+#app .songs-play, #app .songs-more { width: 48px; padding: 0; }
+#app .songs-more { width: 36px; border-color: transparent; background: transparent; }
+#app .songs-hint { flex: none; margin: 0; padding: 0 14px 12px; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .songs-drop { position: absolute; height: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; z-index: 4; }
+#app .songs-drop[hidden] { display: none; }
+
+/* The panel (board: 300 wide) */
+#app .songs-panel { flex: none; width: 300px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; background: var(--bg-panel); border-left: 1px solid var(--line); }
+#app .songs-card { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); }
+#app .songs-card-title { color: var(--text); font-weight: 600; font-size: var(--fs-lg); }
+#app .songs-rows { display: flex; flex-direction: column; gap: 8px; }
+#app .songs-row { display: flex; align-items: center; gap: 8px; }
+#app .songs-row-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+#app .songs-row-label { flex: none; width: 96px; color: var(--text-2); font-size: var(--fs-md); }
+#app .songs-row-value { flex: 1; min-width: 0; color: var(--text); font-size: var(--fs-md); text-align: left; }
+#app .songs-note { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.4; }
+#app .songs-why { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .songs-why[hidden] { display: none; }
+#app .songs-share { width: 100%; height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+#app .songs-share:disabled, #app .songs-bar-share:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---- Tablet (boards tablet-48 and 49): the heading holds Add a song; the panel stays beside the list (288 wide);
+   every target 44 high. */
+#app[data-layout="tablet"] .songs-panel { width: 288px; }
+#app[data-layout="tablet"] .songs-copy { display: none; }
+#app[data-layout="tablet"] .songs-head { min-height: 52px; }
+#app[data-layout="tablet"] .songs-head .button, #app[data-layout="tablet"] .songs-actions .button { min-height: 44px; }
+#app[data-layout="tablet"] .songs-back { width: 44px; height: 44px; }
+#app[data-layout="tablet"] .songs-play { width: 52px; }
+#app[data-layout="tablet"] .songs-more { width: 44px; }
+#app[data-layout="tablet"] .songs-handle { width: 24px; height: 44px; background-position: 4px 11px; background-size: 7px 7px; background-repeat: repeat; }
+#app[data-layout="tablet"] .songs-share { height: 44px; }
+#app[data-layout="tablet"] .songs-item { min-height: 66px; }
+
+/* ---- Phone held sideways (boards phone-46 and 47): no side panel (a sheet from the heading's More), the song set in a
+   bar under the list; rows 52 high with Play and More only (a double tap or the menu opens). */
+#app[data-layout="phone"] .songs-stage { flex-direction: column; }
+#app[data-layout="phone"] .songs-main { overflow: hidden; }
+#app[data-layout="phone"] .songs-list { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px; gap: 6px; }
+#app[data-layout="phone"] .songs-head { min-height: 48px; gap: 6px; }
+#app[data-layout="phone"] .songs-head .songs-sub, #app[data-layout="phone"] .songs-head .songs-add, #app[data-layout="phone"] .songs-head .songs-copy { display: none; }
+/* The touch Choose switch stays in the heading (interaction.md section 3: it stands in for Ctrl and Shift). */
+#app[data-layout="phone"] .songs-dots, #app[data-layout="phone"] .songs-short, #app[data-layout="phone"] .songs-shared-open { display: inline-flex; align-items: center; }
+#app[data-layout="phone"] .songs-shared-open { width: 44px; height: 44px; padding: 0; justify-content: center; border-color: transparent; background: transparent; }
+/* No Back in the phone's heading (boards phone-46 and 47): the Song place in the stage rail goes back. */
+#app[data-layout="phone"] .songs-back { display: none; }
+#app[data-layout="phone"] .songs-hint { display: none; }
+#app[data-layout="phone"] .songs-item { min-height: 52px; padding-right: 8px; }
+#app[data-layout="phone"] .songs-open { display: none; }
+#app[data-layout="phone"] .songs-actions .button { min-height: 44px; }
+#app[data-layout="phone"] .songs-play { width: 52px; }
+#app[data-layout="phone"] .songs-more { width: 44px; }
+#app[data-layout="phone"] .songs-handle { width: 24px; height: 44px; background-position: 4px 11px; }
+#app[data-layout="phone"] .songs-name { font-size: var(--fs-md); }
+#app[data-layout="phone"] .songs-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); }
+#app[data-layout="phone"] .songs-bar .button { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; }
+#app[data-layout="phone"] .songs-panel { display: none; position: absolute; top: 48px; right: 0; bottom: 0; width: min(320px, 70%); z-index: 5; border-left: 1px solid var(--line-control); box-shadow: var(--shadow-pop); }
+#app[data-layout="phone"] .songs-panel.songs-panel-open { display: flex; }
+#app[data-layout="phone"] .songs-panel .songs-set { display: none; }

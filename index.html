@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FrenzAY</title>
+  <link rel="stylesheet" href="src/ui/fonts.css">
+  <link rel="stylesheet" href="src/ui/tokens.css">
+  <link rel="stylesheet" href="src/ui/base.css">
+  <link rel="stylesheet" href="src/ui/frame.css">
+
+  <!-- Start-up files, in order. The same list is in src/app.js (App.files.start);
+       a test fails if the two differ. Everything else loads on first use. -->
+  <script defer src="src/identity.js"></script>
+  <script defer src="src/app.js"></script>
+  <script defer src="src/core/index.js"></script>
+  <script defer src="src/core/small.js"></script>
+  <script defer src="src/core/chips.js"></script>
+  <script defer src="src/core/machines.js"></script>
+  <script defer src="src/core/tuning.js"></script>
+  <script defer src="src/core/volume.js"></script>
+  <script defer src="src/core/features.js"></script>
+  <script defer src="src/core/song.js"></script>
+  <script defer src="src/core/tempo.js"></script>
+  <script defer src="src/core/parts.js"></script>
+  <script defer src="src/core/channel-parts.js"></script>
+  <script defer src="src/core/transpose.js"></script>
+  <script defer src="src/core/loop.js"></script>
+  <script defer src="src/core/sequencer.js"></script>
+  <script defer src="src/core/project.js"></script>
+  <script defer src="src/core/subsongs.js"></script>
+  <script defer src="src/core/effects.js"></script>
+  <script defer src="src/presets/index.js"></script>
+  <script defer src="src/presets/part-sounds.js"></script>
+  <script defer src="src/allocator/index.js"></script>
+  <script defer src="src/allocator/planner.js"></script>
+  <script defer src="src/engine/index.js"></script>
+  <script defer src="src/engine/ayumi.js"></script>
+  <script defer src="src/engine/render.js"></script>
+  <script defer src="src/engine/player.js"></script>
+  <script defer src="src/platform/index.js"></script>
+  <script defer src="src/platform/storage.js"></script>
+  <script defer src="src/platform/recovery.js"></script>
+  <script defer src="src/platform/recent-files.js"></script>
+  <script defer src="src/platform/files.js"></script>
+  <script defer src="src/platform/web.js"></script>
+  <script defer src="src/platform/project-io.js"></script>
+  <script defer src="src/ui/index.js"></script>
+  <script defer src="src/ui/layout.js"></script>
+  <script defer src="src/ui/strings.js"></script>
+  <script defer src="src/ui/strings-en.js"></script>
+  <script defer src="src/ui/strings-write-en.js"></script>
+  <script defer src="src/ui/icons.js"></script>
+  <script defer src="src/ui/dom.js"></script>
+  <script defer src="src/ui/interact.js"></script>
+  <script defer src="src/ui/show-more.js"></script>
+  <script defer src="src/ui/mixer-model.js"></script>
+  <script defer src="src/ui/store.js"></script>
+  <script defer src="src/ui/tracker-basics.js"></script>
+  <script defer src="src/ui/simple-model.js"></script>
+  <script defer src="src/ui/roll-model.js"></script>
+  <script defer src="src/ui/channel-model.js"></script>
+  <script defer src="src/ui/write-tools-model.js"></script>
+  <script defer src="src/ui/drum-model.js"></script>
+  <script defer src="src/ui/chord-model.js"></script>
+  <script defer src="src/ui/transport-model.js"></script>
+  <script defer src="src/ui/transport.js"></script>
+  <script defer src="src/ui/keeper.js"></script>
+  <script defer src="src/ui/song-files.js"></script>
+  <script defer src="src/ui/help-open.js"></script>
+  <script defer src="src/ui/file-menu.js"></script>
+  <script defer src="src/ui/mode-chips.js"></script>
+  <script defer src="src/ui/loop-places.js"></script>
+  <script defer src="src/ui/frame.js"></script>
+  <script defer src="src/start.js"></script>
+</head>
+<body>
+  <div id="app" role="application" aria-label="FrenzAY"></div>
+</body>
+</html>

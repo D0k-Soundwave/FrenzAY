@@ -1,0 +1,32 @@
+# Unbuilt screens: audit
+
+Accepted as listed by D0k, 2 December 2026.
+
+The roadmap still lists screens that were planned before the newer ways of making sounds were built. For each one this page says what it was for, which built screen (or approved board) already meets the same need, and a recommendation:
+
+- **draw**: it needs its own board;
+- **merge into** (a named screen): what it adds goes into a screen that exists, with no board of its own, or only a change to an existing one;
+- **drop**: the need is met and nothing is added.
+
+Nothing is removed from the app by a merge: every requirement stays met, only the place changes.
+
+## The audit
+
+| Screen | Roadmap | What it was for | What already covers the need | Recommendation | Evidence |
+|---|---|---|---|---|---|
+| Buzzer wizard | M4.3 (SND-004) | A bass made with the chip's buzz (hardware envelope), tuned to each note | The Pro Instrument Studio's envelope with "Follows note" tunes the buzz to the note; the Sounds library has a Buzz basses group; Describe it has More buzz; Draw a wave names the buzz shapes; the one-buzz rule hands overlaps to the Lite version | **Merge into** Make a sound: a "Buzz bass" start under New from scratch, then Shape it and Describe it | `src/ui/instrument-model.js` (Test plays the envelope tuned to the note), `strings-sounds-en.js` (`sounds.group.buzzBass`, `sounds.one-buzz`) |
+| Drum designer | M4.3 (SND-005) | Making a kick, snare, hat, tom or clap | Drum kits are one item in the library; Copy a sound takes The drums from a recording; Shape it and Describe it change any drum; the kit fitter matches kit sounds to recordings | **Merge into** Make a sound: kick, snare, hat, tom and clap as starts under New from scratch, edited with Shape it | `strings-sounds-en.js` (`sounds.family.kits`, `sounds.copy.take.drums`), `scripts/fit-kits.js` |
+| Arpeggio Builder | M4.3 (SND-007) | Chord picker, piano-key editing and play-to-capture for arpeggios | Simple: Make it a chord on a sound, and the chord track. Pro: the approved board `desktop-05-chords.png` already draws the Builder | **Merge into** Make it a chord for Simple; Pro is built from the approved `desktop-05`, so no new board | `strings-sounds-en.js` (`simple.make-chord`), `mockups/desktop-05-chords.png` |
+| Resource meter | M4.3 (SND-008) | Showing when parts fight over the one noise generator and the one buzz | The room map shows where a part fits and why not; Simple fixes clashes and says so with undo; the Pro mixer dock has the tone, noise and buzz lights on each strip and the "shared" note; the one-buzz message in Sounds | **Merge into** the room map (Simple) and the mixer dock (Pro) | `mockups/desktop-27-simple-room-map.png`, `src/ui/frame.js` (mixer strip lights), `strings-write-en.js` (`simple.adjusted`, `fixes.pro-line`) |
+| Preset library | M4.3 (SND-009) | Ready sounds by kind, with previews | The Sounds stage: families, groups, kits as one item, hear-in-the-song previews | **Merge into** the Sounds stage; Pro's Library button opens the same list | `mockups/desktop-20-simple-sounds.png`, `src/ui/sounds.js` (previews of parts and kits) |
+| Sound effects designer | M4.25 (SND-006) | Making game sound effects, with Randomise and Mutate, for the effect bank | Nothing on screen. The engine is built: effects in the project, Randomise and Mutate, the effect room, the effect player | **Draw**, after the instrument work: game mode waits behind instruments and music by D0k's priority of 1 December 2026 | `src/core/effects.js`, `src/core/effect-design.js`, roadmap M4.25 |
+| Pick a note | M4.15 (SND-021) | A recording shown as a strip with every note and hit marked; tap one, trim its edges | Already part of Copy a sound, on approved boards for every size | **Merge into** Copy a sound (it already is); no new board | `mockups/desktop-28`, `tablet-20`, `phone-26`; `strings-sounds-en.js` (`sounds.copy.step1`) |
+| Pull it out of a mix | M4.15 (SND-022) | The drums, the tune, or one note's harmonics taken out of a full mix | Copy a sound's "Take from the recording": Everything, The drums, The tune, Follow this note; the separation runs in `src/analysis/separate.js` | **Merge into** Copy a sound (it already is); no new board | `mockups/desktop-28`, `strings-sounds-en.js` (`sounds.copy.take.*`) |
+| Phone display-mode chips | M4.8 (NOT-001..003) | Switching Tracker, Piano roll, Notation and Tab on a phone | The desktop and tablet switch is built; on a phone the display modes are rows of the More button | **Merge into** the phone More button, no board of its own | `docs/15-notation-and-tab.md` section 1 |
+| Tablet Pro: mixer sheet | M4.7 (UIX-014) | The mixer on a touch screen | The approved board `tablet-04-arrange-mixer.png` already draws it; the desktop mixer dock is built | **Merge into** the approved `tablet-04`: build from it, no new board | `mockups/tablet-04-arrange-mixer.png` |
+| Tablet Pro: audio unlock | M4.7 (UIX-004) | A "Tap to resume sound" banner when the browser has stopped sound | Sound starts on the first tap of Play already; there is no banner when the browser suspends it later | **Merge into** the header: a one-line banner in the place the save and clash messages use, with a Resume button; needs help-text wording, not a board | `src/engine/player.js` (resumes on the first play) |
+| Tablet Pro: pen and finger drawing | M4.7 (UIX-014) | Drawing lanes with a finger or a pen | Draw a wave takes freehand drawing; the Draw lanes and the touch grid already take touch pointers; pen and finger are the same pointer events | **Merge into** Draw lanes and Draw a wave: a behaviour, not a screen | `src/ui/draw-wave.js`, `src/ui/lanes.js`, `src/ui/pro-touch.js` |
+| Notation touch entry | M4.9 (NOT-005) | Entering notes on a staff by touch | The duration pad and the note pad are built (`src/ui/notation-view.js`); keyboard and mouse entry are built | **Merge into** the built duration bar (tablet, at 44 px); no new board | `src/ui/notation-view.js` |
+| Chord symbols | M4.9 (NOT-004) | Chord names over the staff | The approved notation board `desktop-15-notation.png` draws them; Simple's chord track already names every chord | **Merge into** Notation as drawn on `desktop-15`, taking the names from the chord track; a harmony guesser only for songs without one | `mockups/desktop-15-notation.png` (Am, F, C, G over the staff), `src/ui/chord-track.js` |
+
+In short: twelve met by built screens or boards already approved.

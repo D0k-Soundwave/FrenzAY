@@ -1,0 +1,287 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The tablet layout of Simple view (boards tablet-06 to tablet-23): one top
+   bar, full-width stage tabs, finger-sized controls. Chosen by the frame's
+   data-layout, never by width alone. The stages' own tablet rules are in
+   their style sheets. */
+#app[data-layout="tablet"][data-view="simple"] { --h-touch: 44px; --h-stages: 52px; }
+#app[data-layout="tablet"][data-view="simple"] > .topbar {
+  display: flex; flex: none; flex-wrap: wrap; align-items: center; column-gap: var(--sp-2);
+  padding: 0 12px; background: var(--bg-chrome); border-bottom: 1px solid var(--line);
+}
+#app[data-layout="tablet"][data-view="simple"] .menubar,
+#app[data-layout="tablet"][data-view="simple"] .transport { display: contents; }
+#app[data-layout="tablet"][data-view="simple"] .topbar > .line-break { display: none; }
+
+/* Items in the bar, left to right: logo, name, undo, redo, stop, play,
+   record, Where, Tempo, Key, (space), Simple/Pro, More. */
+#app[data-layout="tablet"][data-view="simple"] .menubar .logo { order: 1; }
+#app[data-layout="tablet"][data-view="simple"] .app-name,
+#app[data-layout="tablet"][data-view="simple"] .title-rule,
+#app[data-layout="tablet"][data-view="simple"] .keeping,
+#app[data-layout="tablet"][data-view="simple"] .simple-find,
+#app[data-layout="tablet"][data-view="simple"] .simple-help,
+#app[data-layout="tablet"][data-view="simple"] .view-label,
+#app[data-layout="tablet"][data-view="simple"] .transport .gap,
+#app[data-layout="tablet"][data-view="simple"] .metronome,
+#app[data-layout="tablet"][data-view="simple"] .transport .icon-button[data-help="simple.repeat"],
+#app[data-layout="tablet"][data-view="simple"] .transport .icon-button[data-help="transport.loop"] { display: none; }
+#app[data-layout="tablet"][data-view="simple"] .song-title { order: 2; flex: 0 1 auto; min-width: 0; max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: var(--sp-2); }
+#app[data-layout="tablet"][data-view="simple"] .menubar .grow { display: none; }
+#app[data-layout="tablet"][data-view="simple"] .transport .grow { display: block; order: 10; flex: 1; }
+#app[data-layout="tablet"][data-view="simple"] .transport > [data-help="top.undo"] { order: 3; margin-left: auto; }
+#app[data-layout="tablet"][data-view="simple"] .transport > [data-help="top.redo"] { order: 4; }
+#app[data-layout="tablet"][data-view="simple"] .transport > [data-help="transport.stop"] { order: 5; }
+#app[data-layout="tablet"][data-view="simple"] .transport > [data-help="transport.play"] { order: 6; }
+#app[data-layout="tablet"][data-view="simple"] .transport > .recording-anchor { order: 7; }
+#app[data-layout="tablet"][data-view="simple"] .transport > .count-in { order: 7; }
+#app[data-layout="tablet"][data-view="simple"] .transport > .simple-where { order: 8; }
+#app[data-layout="tablet"][data-view="simple"] .transport > .simple-tempo { order: 9; }
+#app[data-layout="tablet"][data-view="simple"] .transport > .simple-key { order: 10; }
+#app[data-layout="tablet"][data-view="simple"] .transport > .simple-made-for { order: 12; display: none; }
+#app[data-layout="tablet"][data-view="simple"] .menubar .view-switch { order: 14; margin-left: auto; }
+#app[data-layout="tablet"][data-view="simple"] .more-button { order: 15; }
+#app[data-layout="tablet"][data-view="simple"] .transport .icon-button.lg { width: 48px; height: 48px; }
+#app[data-layout="tablet"][data-view="simple"] .transport .icon-button.lg[data-help="transport.play"] { width: 64px; }
+#app[data-layout="tablet"][data-view="simple"] .readout { height: 48px; box-sizing: border-box; }
+#app[data-layout="tablet"][data-view="simple"] .segments .segment { min-height: 44px; min-width: 44px; padding: 0 12px; }
+#app[data-layout="tablet"][data-view="simple"] .top-button { height: 44px; min-width: 44px; justify-content: center; }
+#app[data-layout="tablet"][data-view="simple"] .more-button { padding: 0; }
+#app[data-layout="tablet"][data-view="simple"] .readout, #app[data-layout="tablet"][data-view="simple"] .transport .icon-button { margin: 8px 0; }
+
+/* Sideways on a 1024 px tablet the bar is full: the song's name gives way to a
+   short one (cut with dots) and the spacer goes, so the bar stays one row. */
+@media (max-width: 1100px) {
+  #app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"] .song-title { max-width: 72px; }
+  #app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"] .transport .grow { display: none; }
+}
+
+/* Sideways the bar never breaks into a second row, however long Where reads
+   (a starter song's "Verse 1 · bar 1"): Where gives way first, cut with dots. Narrower than 960 px the bar wraps
+   as it did, since the controls alone need more than the width. */
+@media (min-width: 960px) {
+#app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"] > .topbar { flex-wrap: nowrap; }
+#app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"] .transport > .simple-where { flex: 0 1 auto; min-width: 0; }
+#app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"] .transport > .simple-where .readout-value { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"] .transport > .simple-tempo,
+#app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"] .transport > .simple-key { flex: none; }
+}
+
+/* ---- stage tabs: four large touch tabs across the width. */
+#app[data-layout="tablet"][data-view="simple"] .stages { padding-left: 0; border-top: 1px solid var(--line); }
+#app[data-layout="tablet"][data-view="simple"] .simple-tabs { flex: 1; display: flex; }
+#app[data-layout="tablet"][data-view="simple"] .simple-tabs .stage-tab { flex: 1; width: auto; height: 52px; }
+#app[data-layout="tablet"][data-view="simple"] .stages .view-switch { display: none; }
+
+/* ---- the status bar shows only when it has something to tell. */
+#app[data-layout="tablet"][data-view="simple"] .status:not([data-notice="true"]) { display: none; }
+#app[data-layout="tablet"][data-view="simple"] .status .status-help { display: none; }
+#app[data-layout="tablet"][data-view="simple"] .status .status-button { min-height: 44px; }
+
+/* ---- menus and popovers: finger-sized items. */
+#app[data-layout="tablet"] .menu-item { min-height: 44px; }
+
+/* ---- finger-sized controls in Simple view: nothing under 44 px. */
+#app[data-layout="tablet"][data-view="simple"] :is(button, select, summary, input[type="range"], input[type="text"], input[type="search"], input[type="number"]) { min-height: 44px; }
+/* A tick box is drawn at the finger's size (UIX-002). */
+#app[data-layout="tablet"][data-view="simple"] input[type="checkbox"] { width: 44px; height: 44px; }
+#app[data-layout="tablet"][data-view="simple"] :is(button, select):not(.roll-note):not(.chord-slot):not(.roll-key):not(.loop-ruler-step) { min-width: 44px; }
+/* Doubled class: the finger-size rule counts as an id, two attributes, a class and a type through :is(). */
+#app[data-layout="tablet"][data-view="simple"] .roll-note.roll-note { min-height: 0; min-width: 0; }
+
+/* ---- Write: one bar of the block at a time, with Previous and Next bar. */
+#app[data-layout="tablet"] .block-bars { display: none; }
+#app[data-layout="tablet"] .block-bar-of { color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; }
+#app[data-layout="tablet"] .bar-nav { width: 48px; height: 48px; padding: 0; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-control); color: var(--text); align-items: center; justify-content: center; }
+#app[data-layout="tablet"] .bar-nav:disabled { color: var(--text-dim); }
+/* One line, as on the boards: the block, bar n of m, previous and next, and
+   the part chips at the right with the menu button last. Draw and Select,
+   Snap, Selected note and New block live in that menu. */
+#app[data-layout="tablet"] .write-bar { flex-wrap: nowrap; gap: var(--sp-2); padding: 8px 12px; }
+#app[data-layout="tablet"] .write-bar .tools,
+#app[data-layout="tablet"] .write-bar .snap-label,
+#app[data-layout="tablet"] .write-bar .ia-snap,
+#app[data-layout="tablet"] .write-bar .segments,
+#app[data-layout="tablet"] .write-bar .sheet-toggle,
+#app[data-layout="tablet"] .write-bar .new-block { display: none; }
+/* The room map's key stays on its row on a tablet, with How it fits as a button at its end (board tablet-22). */
+#app[data-layout="tablet"] .room-legend { gap: var(--sp-3); padding: 2px 12px; }
+#app[data-layout="tablet"] .write-bar .grow { flex: 1; }
+/* The four part chips, each with its eye, are wider than the tablet leaves them [M: 548 px against
+   about 463 at 768 wide]: the row scrolls sideways inside the bar, so the menu stays on the screen. */
+#app[data-layout="tablet"] .write-bar .part-chips { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; gap: var(--sp-2); }
+#app[data-layout="tablet"] .write-bar .part-chip-group { flex: none; }
+#app[data-layout="tablet"] .part-chip { min-height: 48px; padding: 0 12px; border-radius: var(--r-pill); font-size: var(--fs-lg); }
+#app[data-layout="tablet"] .part-eye { width: 44px; height: 48px; }
+/* The chip being edited is shown by its border; the word would not fit. */
+#app[data-layout="tablet"] .part-chip.editing::after { content: none; }
+#app[data-layout="tablet"] .write-more, #app[data-layout="tablet"] .drum-more-button { width: 48px; height: 48px; padding: 0; justify-content: center; flex: none; }
+#app[data-layout="tablet"] .roll-keys { touch-action: pan-y; }
+/* The note names as wide as the boards draw them (tablet-41 to tablet-44):
+   72 px. */
+#app[data-layout="tablet"][data-view="simple"] .write { --keys-w: 72px; }
+
+/* The note panel is a sheet on a tablet, so the Write column needs no right
+   border: the roll takes the screen's whole width. */
+#app[data-layout="tablet"][data-view="simple"] .write-main { border-right: 0; }
+
+/* ---- the Selected note panel is a sheet from the foot of the Write stage
+   (board tablet-10): shown only while open. */
+#app[data-layout="tablet"] .write .note-panel {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: var(--z-overlay); box-sizing: border-box; width: auto; max-height: 62%;
+  border-top: 1px solid var(--accent); box-shadow: var(--shadow-pop); display: none;
+}
+#app[data-layout="tablet"] .write .note-panel.open { display: flex; }
+#app[data-layout="tablet"] .sheet-close { align-self: flex-end; }
+#app[data-layout="tablet"] .sheet-toggle { border-radius: var(--r-pill); }
+
+/* ---- the drum grid: finger-sized boxes, and it can be folded away. */
+#app[data-layout="tablet"] .drum-row { height: 48px; }
+#app[data-layout="tablet"] .drum-name { line-height: 48px; font-size: var(--fs-md); }
+#app[data-layout="tablet"] .drum-box { height: 42px; margin: 3px 2px; border-radius: var(--r-md); }
+#app[data-layout="tablet"] .drum-head { padding: 6px 16px; flex-wrap: nowrap; align-items: center; gap: var(--sp-2); }
+#app[data-layout="tablet"] .drum-grid.folded .drum-rows { display: none; }
+/* Sideways the screen is short: the drum rows and head are as tight as a
+   finger allows (44 px rows, 40 px boxes) so the roll keeps its 7 rows. */
+#app[data-layout="tablet"][data-orientation="landscape"] .drum-row { height: 44px; }
+#app[data-layout="tablet"][data-orientation="landscape"] .drum-name { line-height: 44px; }
+#app[data-layout="tablet"][data-orientation="landscape"] .drum-box { height: 40px; margin: 2px; }
+#app[data-layout="tablet"][data-orientation="landscape"] .drum-head { padding-top: 2px; padding-bottom: 2px; }
+#app[data-layout="tablet"][data-orientation="landscape"] .drum-more-button { width: 44px; height: 44px; }
+#app[data-layout="tablet"][data-orientation="landscape"] .room-legend { padding-top: 0; padding-bottom: 0; }
+#app[data-layout="tablet"] .drum-fold, #app[data-layout="tablet"] .drum-kit { display: none; }
+
+/* While Start is shown the transport gives way to it, as on the desktop. */
+#app[data-start="true"][data-layout="tablet"][data-view="simple"] .transport { display: none; }
+
+/* ---- Pro view on a tablet (boards tablet-01 to tablet-04): large stage
+   tabs without their key hints, and tracker rows of 28 px (docs/14-responsive-ui.md
+   section 2). The loop is set at the cursor row from the Pro bar's More, whose
+   items are 44 px tall; the row numbers are not loop targets on touch. */
+#app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] { --h-stages: 52px; --row-tracker: 28px; }
+#app[data-layout="tablet"] .pattern-tools .loop-here { min-height: 44px; }
+/* The view toolbar keeps every control at its own width: when the row is wider
+   than the screen it scrolls sideways (frame.css), so nothing is squeezed or
+   drawn over its neighbour. Only the spread note may shorten. */
+#app[data-layout="tablet"][data-view="pro"] .editor-pro > .toolbar > :not(.spread-note):not(.grow) { flex: none; }
+#app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .stage-tab { flex: 1 0 auto; justify-content: center; min-width: 44px; }
+#app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .stage-key { display: none; }
+#app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .inspector-toggle { display: inline-flex; min-height: 44px; }
+#app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .touch-dock { display: flex; }
+#app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .touch-dock[hidden], #app .touch-dock[hidden] { display: none; }
+#app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .touch-keys-show { display: inline-flex; align-self: flex-start; margin: 4px 12px; min-height: 44px; }
+#app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .touch-keys-show[hidden] { display: none; }
+
+/* In Tab the fretboard is the way to enter notes: the piano keyboard and its
+   button stay away, so the tab keeps its room. */
+#app[data-layout][data-view="pro"][data-display-mode="tab"] .touch-dock,
+#app[data-layout][data-view="pro"][data-display-mode="tab"] .touch-keys-show { display: none; }
+/* For the same room, the closed mixer there is its bar alone: the chevron still pulls it up. */
+#app[data-layout][data-view="pro"][data-display-mode="tab"] .dock.collapsed .dock-grabber { display: none; }
+
+/* The inspector floats over the right of the work area; shut, it is gone. */
+#app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .work-row { position: relative; }
+#app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .inspector {
+  position: absolute; top: 0; right: 0; bottom: 0; z-index: 5; width: min(320px, 100%);
+  box-shadow: var(--shadow-pop);
+}
+#app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .inspector.collapsed { display: none; }
+#app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .inspector .icon-button { width: 44px; height: 44px; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .cell-menu .menu-item { min-height: 44px; }
+/* The sheet's handle and Close belong to the phone; a tablet's card sits beside the place and closes on a tap elsewhere. */
+#app[data-layout="tablet"] .room-why-handle, #app[data-layout="tablet"] .room-why-close { display: none; }
+#app[data-layout="tablet"] .dock-grabber, #app[data-layout="phone"] .dock-grabber {
+  display: flex; flex: none; justify-content: center; align-items: center; height: 26px; cursor: pointer; touch-action: manipulation;
+}
+#app[data-layout="tablet"] .dock, #app[data-layout="phone"] .dock {
+  height: auto; max-height: min(320px, 46vh); border-radius: 16px 16px 0 0; overflow: hidden;
+}
+#app[data-layout="tablet"] .dock .dock-bar, #app[data-layout="phone"] .dock .dock-bar { height: 52px; padding: 0 8px 0 12px; }
+#app[data-layout="tablet"] .dock-bar .icon-button, #app[data-layout="phone"] .dock-bar .icon-button { width: 44px; height: 44px; }
+#app[data-layout="tablet"] .dock-tab, #app[data-layout="phone"] .dock-tab { min-height: 44px; }
+#app[data-layout="tablet"] .strips, #app[data-layout="phone"] .strips { overflow: auto; padding: 10px 12px 14px; gap: 12px; }
+#app[data-layout="tablet"] .strip { flex: 1 0 150px; padding: 10px 12px; gap: 8px; }
+#app[data-layout="tablet"] .strip-scope { height: 36px; }
+#app[data-layout="tablet"] .strip-head, #app[data-layout="phone"] .strip-head { font-size: var(--fs-md); }
+#app[data-layout="tablet"] .strip-foot .icon-button, #app[data-layout="phone"] .strip-foot .icon-button { width: 44px; height: 44px; }
+#app[data-layout="tablet"] .strip-foot, #app[data-layout="phone"] .strip-foot { gap: 8px; }
+#app[data-layout="tablet"] .strip-level, #app[data-layout="phone"] .strip-level {
+  position: relative; height: 28px; margin: 0 14px; overflow: visible; background: none;
+}
+#app[data-layout="tablet"] .strip-level::before, #app[data-layout="phone"] .strip-level::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 8px; border-radius: 4px; background: var(--bg-track);
+}
+#app[data-layout="tablet"] .strip-level-fill, #app[data-layout="phone"] .strip-level-fill {
+  position: absolute; left: 0; right: 0; top: 10px; height: 8px; border-radius: 4px;
+}
+#app[data-layout="tablet"] .strip-thumb, #app[data-layout="phone"] .strip-thumb {
+  display: block; position: absolute; top: 0; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%;
+  background: var(--text); box-shadow: var(--shadow-pop); pointer-events: none;
+}
+#app[data-layout="tablet"] .strip:not([data-help="mixer.strip"]) .strip-thumb,
+#app[data-layout="phone"] .strip:not([data-help="mixer.strip"]) .strip-thumb { display: none; }
+
+/* A phone: a row for each channel, down the sheet. */
+#app[data-layout="phone"] .dock { max-height: min(72vh, 560px); }
+#app[data-layout="phone"] .strips { flex-direction: column; }
+#app[data-layout="phone"] .strip {
+  flex: none; display: grid; grid-template-columns: 1fr auto auto; align-items: center; column-gap: 8px; row-gap: 6px;
+  border: 0; border-top: 1px solid var(--line); border-left: 3px solid var(--part); border-radius: 0; background: none; padding: 10px 8px 10px 12px;
+}
+#app[data-layout="phone"] .strip-head { grid-column: 1; grid-row: 1; }
+#app[data-layout="phone"] .strip-scope { display: none; }
+#app[data-layout="phone"] .strip-level { grid-column: 1 / -1; grid-row: 2; width: calc(100% - 28px); }
+#app[data-layout="phone"] .strip-foot { display: contents; }
+#app[data-layout="phone"] .strip-foot .grow { display: none; }
+#app[data-layout="phone"] .listen-mute { grid-column: 2; grid-row: 1; }
+#app[data-layout="phone"] .listen-solo { grid-column: 3; grid-row: 1; }
+#app[data-layout="phone"] .tne, #app[data-layout="phone"] .strip-note { grid-column: 1 / -1; grid-row: 3; }
+#app[data-layout="phone"] .tne { gap: 8px; }
+#app[data-layout="phone"] .tne span { min-width: 44px; height: 32px; border-radius: var(--r-sm); }
+/* A phone's sheet lies over the work from the foot, so a short screen sideways
+   still shows it whole; put away, it is the bar in the flow. */
+#app[data-layout="phone"] .dock:not(.collapsed) {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; max-height: min(72vh, 560px); box-shadow: var(--shadow-pop);
+}
+
+/* Notation on a tablet: the duration bar is the touch entry, every button
+   44 px (board phone-07's pad is its phone form). */
+#app:is([data-layout="tablet"], [data-layout="phone"]) .notation-view .entry-button,
+#app:is([data-layout="tablet"], [data-layout="phone"]) .notation-view .notation-follow { min-height: 44px; min-width: 44px; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .notation-view .entry-bar { gap: var(--sp-3); }
+/* The tab's tool row keeps the zoom pair and Fit on one row with the lengths, so the score keeps its height over
+   the docked fretboard: they take the place of the typing hint (frets are typed on a keyboard; a finger uses the
+   fretboard, whose own line says how), and Zoom to the choice gives its width, as in the Write row (interaction
+   standard 1.7). */
+#app[data-layout="tablet"] .tab-bar .ia-zoom-choice,
+#app[data-layout="tablet"] .tab-bar .tab-type-hint { display: none; }
+/* The roll's ruler held sideways follows the desktop's rule (interaction standard 1.6, 7 December 2026): a tap sets the
+   place, a long press opens its menu (loop start and end, Play from here). Its steps are a finger's size (UIX-002): a
+   bar's sixteenth wide (about 54 px on a tablet) and 44 px tall. While the tablet's Loop button sets the loop, its step
+   ruler takes the place ruler's room. */
+#app:is([data-layout="tablet"], [data-layout="phone"]) .roll-ruler { height: 44px; }
+#app:is([data-layout="tablet"], [data-layout="phone"])[data-view] .roll-ruler .roll-ruler-step { min-width: 0; line-height: 44px; font-size: var(--fs-md); }
+/* The tool row keeps the Choose switch whole beside the zoom buttons. */
+#app[data-layout="tablet"][data-orientation="landscape"] .write-bar .ia-choose { flex: none; }
+#app[data-layout="tablet"][data-view="simple"] .write-main.loop-setting .roll-ruler { display: none; }
+
+/* ---- Pro on a tablet: every button, box and field at a finger's size
+   (UIX-002; docs/14: a coarse pointer always gets 44 px targets). The grid's
+   cells and the keys of a keyboard are surfaces, sized by their rows. */
+#app[data-layout="tablet"][data-view="pro"] :is(button, select, summary, [role="tab"], input[type="text"], input[type="search"], input[type="number"], .number-box, .segment, .icon-button):not(.piano-key):not(.arp-key):not(.key) { min-height: 44px; min-width: 44px; }
+#app[data-layout="tablet"][data-view="pro"] input[type="checkbox"], #app[data-layout="tablet"][data-view="pro"] input[type="radio"] { flex: none; width: 44px; height: 44px; margin: 0; }
+#app[data-layout="tablet"][data-view="pro"] input[type="range"] { min-height: 44px; }
+/* Pro's top rows on a tablet (boards tablet-01, tablet-02, tablet-36): the
+   menu row is as tall as its 44 px buttons, so it never starts above the
+   screen; where the transport row is still too wide once its boxes have
+   given way, it takes a second line instead of running past the edge, so
+   the Chip button and the meters are always wholly on screen. */
+#app[data-layout="tablet"][data-view="pro"] .menubar { height: auto; min-height: var(--h-menubar); }
+#app[data-layout="tablet"][data-view="pro"][data-transport="scroll"] .transport { flex-wrap: wrap; overflow: visible; height: auto; row-gap: 4px; padding-top: 4px; padding-bottom: 4px; }
+
+/* The channel is a second line under the part's name, as on the phone, so the four chips still fit the row (UIX-027). */
+#app[data-layout="tablet"] .part-chip .chip-words { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.15; }
+#app[data-layout="tablet"] .part-chip .chip-channel { padding: 0; border: 0; background: transparent; color: var(--text-2); font-size: 11px; }
+/* Where the chip is too narrow for letter and side, the side wraps to a line that is not shown: the letter stands alone. */
+#app[data-layout="tablet"] .part-chip .chip-channel { display: flex; flex-wrap: wrap; column-gap: 0.25em; max-width: 100%; height: 14px; line-height: 14px; overflow: hidden; }
+#app[data-layout="tablet"] .part-chip .chip-channel > span { white-space: nowrap; }
+#app[data-layout="tablet"] .drum-channel { display: none; }

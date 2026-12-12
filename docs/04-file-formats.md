@@ -1,0 +1,315 @@
+# 04 File formats
+
+Implement from these descriptions and the cited public documentation. Never copy code from implementations without a compatible licence (see docs/10). Where a detail is uncertain, write a spec note in `docs/specs/` and verify against real files and reference players (black-box).
+
+## Project file (FMT-016)
+
+The app's own file, and the only way to save a song without losing anything. Built in M2.4 (`src/core/project.js`).
+
+**It is JSON text, UTF-8, with four fields:**
+
+```json
+{ "mark": "ay-song-project", "version": 3, "savedWith": "<app name and version>", "song": { ... } }
+```
+
+| Field | Meaning |
+|---|---|
+| `mark` | Always `ay-song-project`. **A file is a project if and only if it has this mark.** It is recognised by what is inside it, never by its name or extension, and the mark does not contain the product name (NFR-009), so a file saved under an earlier name still opens |
+| `version` | The layout version, a whole number, now 10 (a song is written in the lowest layout that holds everything in it: layout 3 unless a channel has extra columns, which need 4, it holds a kit copy, which needs 5, a chord track holds a seventh chord, which needs 6, a drum hit holds a roll, which needs 7, it holds one of the scene's features, a noise order or a cell keeping the slide, which need 8, or it holds the Echo's settings or a block's own planner switches, which need 9, or a block holds a counter line or the song holds the counter line's own sound, which need 10). It is raised only when the layout changes in a way an older app could not read |
+| `savedWith` | Which app wrote the file. For people and fault reports only; nothing depends on it |
+| `song` | The song model exactly as it is in memory: see `docs/02-architecture.md`, "Data model (Song)" and "Fields in detail" |
+
+**Rules.**
+
+- **Nothing is lost.** Saving and opening gives back exactly the song that was saved, every field included. Fields this version does not know (written by a later version within the same layout) are kept and written back.
+- **Empty names stay empty.** A song, sound or block with no name is saved with an empty name. The words the interface shows instead ("Untitled song" and so on) are never written into the file.
+- **Only valid songs are saved.** A song that `validateSong` rejects is not written: a file that would not open again is worse than an error at save time.
+- **A newer layout is refused.** A file whose `version` is higher than this app knows is not opened, and the app says why: opening and saving it here could lose what the newer app added.
+- **An older layout is brought up to date** when opened, one version at a time, and the user is told. Layout 1 to 2 (30 November 2026): an instrument's envelope shape and Follows note, kept by layout 1 in the instrument's `meta` (`envShape`, `followsNote`), become its own `envelope: { shape, followsNote }`, which the song plays and exports.
+- **A damaged song is refused,** with the place of the first fault. The app never opens a song it cannot hold correctly.
+- **Reading never fails by crashing:** whatever it is given, it answers with the song or with a plain sentence saying what is wrong.
+
+**File name and extension.** The extension comes from the identity file (now `.FrenzAY`). The suggested file name is the song's title with characters that file systems refuse taken out. When opening, the app offers the current extension, any used under earlier names, and `.json`.
+
+**Size** (measured 14 November 2026): a new empty song is 1,704 bytes; the test songs are 1.9 to 3.3 KB; a song at every PT3 limit (85 patterns of 100 full rows, 31 samples of 64 lines) is 3.7 MB. Files over 64 MB are refused as not being projects; that figure is an assumption, chosen to be more than ten times the largest realistic song.
+
+**Autosave and recovery copies** hold the same text as a saved project.
+
+**Lane sounds (SND-027, 3 December 2026).** A sound may hold `lanes` in place of `frames` and `loop` (`docs/02-architecture.md`, "Lane sound"): six optional lanes, each with its steps, its loop step or `hold: true`, and `keep` on pitch, noise and buzz. The layout version is 3 for lane sounds (design ruling, 3 December 2026): an app from before them refuses the file as a newer layout rather than opening it without its lanes. Layout 2 files open unchanged.
+
+**Moves (EDT-021, 3 December 2026).** A song may hold a Moves list, `moves` (`docs/02-architecture.md`, "Moves"): each move its name, 1 to 64 steps and its loop step or `hold: true`; and a cell may hold the effects `vibrato`, `buzzVibrato`, `move` and `buzzMove`. The Moves list rides on layout 3 (the same step as lane sounds); an older app refuses the file as a newer layout.
+
+**Extra columns (EDT-022, 4 December 2026).** A song may give a channel extra columns: `song.extraColumns` (per channel, 0 to 3) and `pattern.extra` (per channel, a list of rows lists). A song that uses them is written in layout 4 (design ruling, 4 December 2026): an older app says the file is a newer layout rather than damaged. Every other song is still written in layout 3, and layout 4 files are read as they are.
+
+**A song holds what it uses (layout 5, 6 December 2026; D0k's rule of 5 December 2026).** A saved song holds its own copy of every sound and kit its parts use, the part defaults and the default kit included: `writeProject` fills `song.partSounds.tune`, `.chords` and `.bass` (`{ id, name, sound }`) and `song.partSounds.drums` (the kit, `{ id, name, kit: { main, drums } }`, each drum `{ id, name, role, frames: [{ level, hz, noise }] }`) for each part with a note or hit in any block, so a later change to a default or a kit never changes a saved song. A part the song does not use holds nothing. A song holding a kit copy is written in layout 5: an app from before kit copies refuses it as a newer layout. Every other song is still written in layout 3 or 4. **The scene's features (layout 8, 9 December 2026; SND-028).** A part's note or a part's sound (its Lite version and ranges included) may hold `toneSlide: { delay, step }`, the tone slide in period steps, and a song may hold `partLoudness: { tune, chords, bass }`, each part's own channel volume (1 to 15). A Tune or Bass note may also hold `portamento: { delay, step }`, the glide in period steps from the note before, and a part's sound `volumeSlide` (a volume slide mark a frame) and `toneOffsets` (a period offset a frame, which may accumulate) (job 2). A part's note may also hold `baseNoise` (0 to 31), `buzzSlide: { delay, step }`, `onOff: { on, off }`, `soundFrom` and `patternFrom` (1 to 255), and a sound `noiseBuzzOffsets` (one `{ by, accumulates }` a frame of its volume, by -16 to 15) (job 3). A song holding any of them is written in layout 8, so an app from before them refuses it as a newer layout rather than as a damaged song; both are kept exactly. A song with a noise order (`noiseOrder`: the order a chip's channels set the one noise period where more than one plays noise, the last winning; absent A, B, C; an SQT import names C, B, A; 9 December 2026) is written in layout 8 too, since an app from before it would play it with C's noise winning. **Drum rolls (layout 7, 7 December 2026).** A drum hit may hold `roll`, the number of quick hits it plays inside its one step (2, 3 or 4; absent is one hit). A song with any roll is written in layout 7, so an app from before rolls refuses it as a newer layout rather than as a damaged hit; the roll is kept exactly. A file of layout 4 or older, which named a default by leaving it out or a kit by its id only, is given by the reader the earlier default sound (Flute, Electric piano, Bass guitar (picked)) or a copy of the kit it names (the earlier Rock kit where it names none, or one this version does not have), from a set kept only for that, so it sounds as it did.
+
+**Seventh chords (layout 6, 7 December 2026; D0k's decision of the same day).** A block's chord `quality` may be `seventh` (7), `majorSeventh` (maj7) or `minorSeventh` (m7) besides `major` and `minor`. A song holding one anywhere in its chord tracks is written in layout 6: an app from before seventh chords refuses it as a newer layout rather than as a damaged song. Every other song is still written in layout 3, 4 or 5, and files of layout 5 or older open as before.
+
+**The Echo's settings and a block's own planner switches (layout 9, 10 December 2026).** A song may hold `echo: { steps, down }`: how many steps late its Echo notes sound (1 to 255) and how many levels quieter than their notes (0 to 15), each optional; without it the Echo is 2 steps late at half its note's loudness, as before, and a copy brought to level 0 is left out. A block may hold `planner: { ways, partWays }`, its own switches for the planner's ways, over the song's `planner.ways` and `planner.partWays` (the part order stays the song's), so a way can be used in some blocks only. A song holding either is written in layout 9: an app from before them would play the song differently, so it refuses the file as a newer layout. Both are kept exactly; every other song is written as before, and files of layout 8 or older open as before. A cell's `keepSlide` (true on a note: the note starts without clearing the slide amount built up so far; set by SQT import only, 9 December 2026) is written in layout 8, as the scene's features are.
+
+**The counter line (layout 10, 10 December 2026).** A block may hold `parts.counter`, a fifth line of notes `{ row, length, note, loudness }` (loudness optional) beside the four parts, played by the planner's way `counterInGaps` only where a channel is free for a note's whole length, in the song's `partSounds.counter` (the counter line's own sound, kept as a part's sound is: `{ id, name, sound }`) where it holds one, else in the Tune's sound. A song holding either is written in layout 10: an app from before it refuses the file as a newer layout rather than as a damaged song. It is kept exactly; every other song is written as before, and files of layout 9 or older open as before.
+
+**What the last import did (`song.importReport`, optional, 3 December 2026).** A song that came from a file keeps the report of that import until another file is imported: `{ file, format, channels?, lines: [{ group, id, values? }], samples?: [...] }`. `group` is `in`, `changed` or `left-out` (the Convert stage's three groups); `id` is a string-table id and `values` its numbers and names, in the Pro words of the time. For a MOD file `samples` holds one `{ n, name, part, closeness?, note?, drum?, sound?, pcm? }` for each sample the song plays: `part` is `tune`, `chords`, `bass` or `drums`; `pcm` is the first 0.5 seconds of the sample at 8,000 bytes a second [C: 4,000 bytes], as signed bytes in base 64 text, for the Samples view to draw and play. No layout change: an older reader that keeps unknown fields keeps it.
+
+**Attached files (not built yet).** The Conversion Lab will need to keep the original file a song was converted from (FMT-016, "conversion sources"). When that is built, a project with attachments will be a zip file holding `project.json` (exactly the JSON above) and the attachments under `sources/`, with the same mark inside `project.json`. A plain JSON project and a zipped one will both open. Today the song's `sources` list records the names and methods only.
+
+## One project file, a format for each machine (ENG-016)
+
+- **The project file is the universal format**: it holds any song for any machine and any number of chips, says what its numbers mean (the machine and clock they were made for), and is never what goes to a machine. Carrying a song to another machine is one step; saved numbers are never rewritten.
+- **XAY is the format for the ZX Spectrum and the Pentagon** and keeps its name. Each later machine gets its own export format and player, named by one letter for the machine before AY (working examples: MAY, CAY, SAY); the letter is data in the machine table and each name is settled when its machine is addressed.
+- **A common base.** The machine formats share as much as they can: one base (how a file is laid out, how patterns, sounds and items are written, how versions are numbered) with a part for each machine. Each machine keeps its own implementation and player. The shared base never costs a Spectrum song a byte.
+- **Room for later items.** XAY keeps room for items that later releases will add (sync events, effect slots, sampled drums, timer effects). How the room is laid out is to be specified before any of it is built; no code or bit is fixed here.
+- **Minimise, on every format** (EXP-008): a file holds only the data and the player parts the one song needs.
+- The tool can load a machine's exported files back in.
+
+## Register streams
+
+### PSG (.psg)
+- Header: `"PSG"` + `0x1A`, then version and other header bytes to a total of 16 bytes (write zeros where unused).
+- Body: `0xFF` = end of frame (one interrupt); `0xFE n` = skip n x 4 frames; `0xFD` = end of music; otherwise a pair `register, value` (register 0..13).
+- Our writer: emit only changed registers per frame; always write R13 when the envelope must restart.
+
+**Built in M3.1** (`src/formats/psg.js`). Details fixed there:
+
+- The header is `PSG`, `0x1A` and twelve zero bytes.
+- `0xFF` **ends** a frame: the writes before it belong to that frame. This is what the writer writes.
+- **Files that mark the start of each frame instead** (measured, 15 November 2026: Ay_Emul 3.0 beta writes them this way). Such a file begins with `0xFF`; a file marked at the end has no reason to, since that would be an empty first frame. So a file whose first byte after the header is `0xFF` is read with every mark starting a frame: the writes after a mark belong to that frame, each of the n x 4 marks of a `0xFE n` starts a frame (so the writes after it land on the last of them), and the last frame started is kept. Both forms give the same frames, with no empty frame in front and none lost at the end; no offset is needed when comparing. The reader reports the form it found (`frameMarks`: `end` or `start`). One file cannot be told apart: one marked at the end whose first frame really is empty is read as marked at the start, and comes out with its frames one earlier.
+- The writer writes all of registers 0 to 12 on the first frame, then only those that change; register 13 on every frame that asks for it; `0xFF` after every frame; and `0xFD` at the end. It does not write `0xFE`.
+- The reader accepts `0xFE n` (n x 4 more frames, nothing changed; writes read since the last `0xFF` land on the first of them), stops at `0xFD` or at the end of the file, makes a last frame from writes that follow the last `0xFF`, and leaves out writes to registers 14 and up (the chip's ports) with a note. A file cut off in the middle of a write is read up to there.
+- Measured (14 November 2026): a held note costs one byte a frame; the test songs come to 345 to 1,173 bytes for 84 to 192 frames, and the real PT3 songs to 53 to 83 KB for about 7,000 to 9,200 frames.
+
+### YM (.ym)
+- Usually an LHA archive (header level 0, method `-lh0-` stored or `-lh5-` compressed) containing one file; see "LHA" below.
+- YM5!/YM6! layout (big-endian):
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 4 | `YM5!` or `YM6!` |
+| 4 | 8 | `LeOnArD!` |
+| 12 | 4 | number of frames |
+| 16 | 4 | attributes (bit 0 = interleaved) |
+| 20 | 2 | number of digidrums |
+| 22 | 4 | master clock (Hz) |
+| 26 | 2 | player frequency (Hz) |
+| 28 | 4 | loop frame |
+| 32 | 2 | size of additional data (skip) |
+| 34 | | start of digidrums / strings |
+| .. | | digidrums (size + data) |
+| .. | | song name, author, comment (NUL-terminated) |
+| .. | | register data: 16 bytes per frame (14 AY registers + 2 for effects), interleaved = all frames of R0, then all of R1, ... |
+| end | 4 | `End!` |
+
+- R13 = `0xFF` means "do not write R13 this frame" (don't restart the envelope).
+- YM2!/YM3!/YM3b: `YM3!` + 14 interleaved bytes per frame; `YM3b` adds a 4-byte loop frame at the end. Import only.
+- YM6 special effects (SID voice, sync buzzer, digidrums) are Atari timer tricks; on import, drop or approximate and report.
+
+**Built in M3.3** (`src/formats/ym.js`). Details fixed there:
+
+- **Checked against a real program** (measured 15 November 2026). Five YM6 files saved by Ay_Emul 3.0 beta from our own test songs (`tests/fixtures/ym/`) confirm the table above field by field: numbers high byte first, attributes 1, no digidrums, clock 1,773,400, rate 50, three zero-ended texts, 16 bytes a frame stored register by register, `End!`. Read by the app, every register of every frame equals the register-stream recording of the same song made at the same time (420 frames). Written by the app with the same texts, the file is **byte for byte** the one the program made, for all five.
+- **Writing.** `YM5!` unless `YM6!` is asked for; the two differ only in how effects are stored, and the app writes none, so only the first four bytes differ. Registers 14 and 15 of every frame are 0. Stored register by register unless frame by frame is asked for (attributes 0). The clock defaults to the 128K's 1,773,400 Hz and the rate to 50. Title, author and comment are empty unless given: nothing is put into a song that was not asked for. Texts hold printable 7-bit characters; anything else is written as `?` and reported. Wrapped in a compressed (`-lh5-`) LHA archive, made by the app's own packer, unless the bare file is asked for; the file inside is named `song.ym` unless another name is given. A stored (`-lh0-`) archive is not offered: the reference player refused all five of the app's stored files ("Unsupported YM-file header"), and opened the same music both bare and compressed (measured 15 November 2026). A stored archive made elsewhere is still read.
+- **Reading `YM5!` and `YM6!`.** Additional header data and digidrum samples are stepped over. A frame's values are cut to the bits the chip has (registers 1, 3, 5: 4 bits; 6, 8, 9, 10: 5 bits; 13: 4 bits, unless it is `0xFF`, "not written"). Anything in the spare bits or in registers 14 and 15 is an Atari effect: it is left out, and the report counts the frames that had any. Digidrums are left out and counted. A clock or rate of 0 is not believed (2,000,000 Hz and 50 are used, and it says so). A loop frame past the end becomes 0, reported. A missing `End!` is reported and the music read all the same. A file that says it has more frames than it holds is refused.
+- **Reading `YM2!`, `YM3!`, `YM3b`.** Four bytes of mark, then 14 registers a frame, register by register; `YM3b` ends with a 4-byte loop frame. They carry no clock or rate, so the Atari ST's 2,000,000 Hz and 50 a second are assumed and the report says so. Bytes left over that do not make a whole frame are left out, reported. No file of these versions has been tried yet; the reading is from the published layout.
+- **Reading `YM4!`** (assumed, not checked against any file): as YM5 but the header has no clock, rate or additional-data fields: frames at 12, attributes at 16, digidrums at 20, loop frame at 22, then digidrums and texts from 26. Because no YM4 file has been seen, the reader accepts one only if it adds up exactly (the register data ends at `End!` and `End!` ends the file) and refuses it otherwise, so a wrong layout cannot give wrong music.
+- Never throws: anything that is not a YM file, or is damaged, gives a reason.
+- Measured (15 November 2026): unwrapped, a file is 41 bytes with empty texts, plus the length of the texts, plus 16 bytes a frame. Compressed, the five test songs of 48 to 96 frames come to 217 to 337 bytes (unwrapped: 841 to 1,611), and six real songs of 110,657 to 147,536 bytes unwrapped come to 2,461 to 4,707, each packed in under a hundredth of a second on the development PC.
+
+### LHA (.lzh; the wrapping of .ym)
+
+**Built in M3.2** (`src/formats/lha.js`), our own code, written from the published description of the format as set out here.
+
+An archive is a list of members, each a header followed by the member's data, ended by a `0` byte. The app writes archives of one member and reads the first member of any archive.
+
+**Header, level 0** (what the app writes), little-endian:
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 1 | Size of the header from offset 2 on: 22 + the length of the name |
+| 1 | 1 | Sum of the header bytes from offset 2 on, modulo 256 |
+| 2 | 5 | Method: `-lh0-` (stored as it is) or `-lh5-` (compressed) |
+| 7 | 4 | Size as stored |
+| 11 | 4 | Size when unpacked |
+| 15 | 4 | Time and date, MS-DOS form |
+| 19 | 1 | Attribute: `0x20`, an ordinary file |
+| 20 | 1 | Header level: 0 |
+| 21 | 1 | Length of the name |
+| 22 | n | The name |
+| 22 + n | 2 | Check value of the unpacked data: CRC-16, polynomial `0xA001`, start 0 |
+
+- **Level 1** has the same fields with level 1, then a system byte and the 2-byte size of the first extra header; the "size as stored" also counts the extra headers. **Level 2** starts with the 2-byte size of the whole header, has no name field (the check value is at 21, the system byte at 23, the size of the first extra header at 24) and keeps the name in an extra header. An extra header is a type byte, its data and the 2-byte size of the next one (0 = none); type `0x01` is the name, `0x02` a folder. The reader handles all three levels.
+- **The writer** always uses level 0, and always writes the date 1 January 1980, 00:00, so the same song gives the same file every time and nothing about the user's PC is recorded. `wrapLh5` compresses (`-lh5-`) and is what the app uses for the files it saves; `wrapLh0` stores the data as it is and is kept for tests and tools only. Names are kept to printable 7-bit characters with no folder (`/`, `\`, `:` and anything else become `_`), at most 233 characters [C: the size byte holds at most 255, less the 22 fixed bytes]; an empty name becomes `file`.
+- **The reader** gives the name without any folder, checks the header sum (levels 0 and 1) and the check value of the data, and refuses the file if either is wrong. It notes when the archive holds more than one member. Methods other than `-lh0-` and `-lh5-` are refused by name.
+
+**Compressed data, `-lh5-`.** Bits are read from the most significant end of each byte. The data is a run of blocks; unpacking stops when the unpacked size is reached.
+
+1. 16 bits: the number of codes in the block.
+2. The code lengths of the *length alphabet* (19 symbols): a 5-bit count n; if n is 0, a 5-bit symbol follows and stands for everything, using no bits. Otherwise n lengths of 3 bits each, where 7 means "7 or more" and is followed by a 1 bit for each step above 7, then a 0 bit. After the third length comes a 2-bit count of zero lengths that are skipped.
+3. The code lengths of the *main codes* (510 symbols: 256 literal bytes, then match lengths 3 to 256): a 9-bit count n; if 0, a 9-bit symbol that stands for everything. Otherwise symbols of the length alphabet: 0 = one zero length; 1 = 3 to 18 zero lengths (4 bits follow); 2 = 20 to 531 zero lengths (9 bits follow); 3 and up = a length of that value less 2.
+4. The code lengths of the *distance codes* (14 symbols), stored as in step 2 with a 4-bit count and no skip count.
+5. The codes: a main code below 256 is that byte. Otherwise it is a match of (code - 256 + 3) bytes; a distance code d follows; if d is above 1, d - 1 more bits follow and the distance is 2^(d-1) plus those bits. The match is copied from (distance + 1) bytes back. The window is 8,192 bytes and holds spaces before the start of the data.
+
+Codes are given out in order of length and, within a length, in order of symbol, counting up from 0; no code is longer than 16 bits.
+
+- **Limits, each with its reason.** The reader refuses a header whose unpacked size is more than 2,048 times the stored size [C: a code is at least 1 bit and gives at most 256 bytes; 8 x 256], or more than 64 MB [A: the same flat limit as the project file reader; an hour of music as a register stream is about 3 MB (C: 50 frames x 3,600 s x 16 bytes)]. Both are checked before any memory is taken.
+- **One reading chosen without proof:** a block count of 0 is read as 65,536. No file seen so far uses it.
+- **The packer** (built in M3.3a; moved into the app from the test tools, giving the same bytes as before). The data becomes a list of codes: a byte as it is, or a match, which is the longest run of 3 to 256 bytes found among the 64 most recent places within the window where the next three bytes were seen [A: 64 is a starting figure, not tuned]. Matches are taken as they come; no look-ahead. Codes are written in blocks of 16,384 [A: within the 16-bit count; not tuned], each with its own code lengths: the two rarest values are joined again and again, each join making its values one bit longer, equal counts in the order they were made, and if any code would pass 16 bits the counts are halved (rounding up) and the lengths made again. Nothing depends on the clock or the PC, so the same input always gives the same bytes. Data that cannot be made smaller grows slightly (6,000 random bytes become 6,042).
+- **Proof of the packer.** Every archive it makes in the tests is unpacked by the app's own reader to the bytes that went in: the test data, the five test songs and six real songs as YM files, and 500 lots of random bytes. Because the packer and the reader share an author, the same archives are also unpacked by an independent program (7-Zip) wherever it is installed. A compressed archive from this packer was opened by the reference player and gave the right music (measured 15 November 2026, one song). The bits written for the three bytes 1, 2, 3 are worked out by hand in a test.
+- **How it compares** (measured 15 November 2026): given the same bytes and the same name, the app's archive is 1 to 7 bytes larger than the reference player's for the five test songs (264 to 381 bytes), and about a tenth larger for three real songs (4,707 against 4,269; 4,140 against 3,787; 3,850 against 3,450). Looking ahead for a better match would close most of that; not done.
+- **Proof** (measured 14 November 2026): 7-Zip 26.05, an independent program, unpacks what the app writes and finds its check value right; and the app unpacks eight compressed test archives to the same bytes 7-Zip does. Those archives were made by our own packer (then a test tool; since M3.3a part of the app), covering all three header levels, single-code blocks, small blocks and the long form of code lengths.
+- **Archives from a real program** (measured 15 November 2026): twelve .ym files saved by Ay_Emul 3.0 beta, each a `-lh5-` archive with a level-0 header holding one file named `Ay_Emul.ym`, 228 to 4,269 bytes packed and 893 to 123,006 bytes unpacked. The app unpacks all twelve, with the check value right, to exactly the bytes 7-Zip 26.05 gives. The five made from our own test songs are kept in `tests/fixtures/ym/` and tested; the other seven are of other composers' songs and are not kept.
+
+### VGM (.vgm)
+- Write VGM 1.70+ with AY8910 clock field set (chip type AY8910 / YM2149 flag) and register write commands, 50 Hz waits. Verify with VGMPlay or JAM.
+
+**Built in M3.4** (`src/formats/vgm.js`), from the published description of the format, version 1.70, and of its GD3 tag, version 1.00 (both read on 15 November 2026 at smspower.org: `vgmspec170.txt`, `gd3spec100.txt`). Nothing below is from memory except where marked.
+
+A VGM file is a list of chip writes and waits, for any of some forty chips. Time is counted in samples of 1/44,100 s. All numbers are low byte first. A field that says where something is holds the distance from the field itself.
+
+| Offset | Size | Field | What the app writes |
+|---|---|---|---|
+| 0x00 | 4 | `Vgm ` | |
+| 0x04 | 4 | File length less 4 | |
+| 0x08 | 4 | Version, in decimal digits: 1.70 is `0x00000170` | 1.70 |
+| 0x14 | 4 | Where the GD3 tag is, less 0x14; 0 = none | 0 unless a text is given |
+| 0x18 | 4 | Samples in the whole file | |
+| 0x1C | 4 | Where the loop starts, less 0x1C; 0 = no loop | |
+| 0x20 | 4 | Samples from the loop point to the end; 0 = no loop | |
+| 0x24 | 4 | Player rate in Hz; 0 = not said | The rate, to the nearest whole number |
+| 0x34 | 4 | Where the data starts, less 0x34 (from version 1.50; before that the data is at 0x40) | 0xCC: the data follows a 256-byte header |
+| 0x74 | 4 | AY8910 clock in Hz (from version 1.51); 0 = no such chip; bit 30 set = two chips | The song's chip clock |
+| 0x78 | 1 | Chip type: 0x00 AY8910, 0x01 AY8912, 0x02 AY8913, 0x03 AY8930, 0x10 YM2149, 0x11 YM3439, 0x12 YMZ284, 0x13 YMZ294 | 0x00 for AY, 0x10 for YM |
+| 0x79 | 1 | Chip flags (output wiring of an emulated board); default 0x01 | 0x01 |
+| 0xBC | 4 | Extra header (from 1.70); 0 = none | 0 |
+
+Everything else in the header is another chip's and is 0. A header may be shorter than 256 bytes: fields at or past the start of the data count as 0.
+
+| Command | Bytes after it | Meaning |
+|---|---|---|
+| `0xA0` | register, value | A write to the AY/YM. Bit 7 of the register byte picks the second chip [the description gives this rule for "all other chips" and does not name the AY; taken to apply] |
+| `0x61` | 2 | Wait that many samples |
+| `0x62`, `0x63` | 0 | Wait 735 samples (1/60 s), 882 samples (1/50 s) |
+| `0x70` to `0x7F` | 0 | Wait 1 to 16 samples |
+| `0x66` | 0 | End of the music |
+| `0x67` | `0x66`, type, 4-byte size, data | A block of data for another chip |
+| `0x68` | 11 | A memory write for another chip |
+| `0x80` to `0x8F` | 0 | Another chip's sample write, then wait 0 to 15 samples |
+| others | `0x30`-`0x3F`: 1. `0x40`-`0x4E`: 2 (1 in files before version 1.61). `0x4F`, `0x50`: 1. `0x51`-`0x5F`: 2. `0x64`: 3. `0x90`, `0x91`, `0x95`: 4. `0x92`: 5. `0x93`: 10. `0x94`: 1. `0xA1`-`0xBF`: 2. `0xC0`-`0xDF`: 3. `0xE0`-`0xFF`: 4 | Other chips; stepped over |
+
+The description gives no length for `0x00`-`0x2F`, `0x60`, `0x65`, `0x69`-`0x6F` and `0x96`-`0x9F`.
+
+**The GD3 tag:** `Gd3 `, the version `00 01 00 00`, a 4-byte length of what follows, then eleven texts in this order: track name, the same in Japanese, game, game in Japanese, system, system in Japanese, author, author in Japanese, date, who converted it, notes. Each character is two bytes, low byte first, and each text ends with two zero bytes.
+
+- **Writing.** Version 1.70, one chip. Each frame is its register writes and then one wait. The first frame writes registers 0 to 12 in full, so the tune does not depend on what the chip held before; later frames write only what changed. **The frame the loop returns to also writes all of them**, because when the music comes round the chip holds what the end of the song left, not what the frame before the loop point left. Register 13 is written whenever a frame asks for it and never otherwise. Frame *f* starts at sample round(*f* x 44,100 / rate), so a rate that does not divide 44,100 (the Pentagon's 48.83) is held to the nearest sample for ever and does not drift; the header's rate field holds the nearest whole number. A wait is written in its shortest form. The chip type is AY8910 unless YM is asked for. The stereo layout is not written: the format has nowhere for it. Texts go in a GD3 tag (title, author, game, system, date, converter, notes), in any alphabet, and **the tag is left out altogether when no text is given**, so nothing is put into a song that was not asked for. The same input always gives the same file.
+- **Reading** is of a plain .vgm, version 1.51 on (the first with an AY/YM field), and only its AY/YM part; other chips' commands are stepped over by the lengths above and the report says they were there. Time in samples is turned back into frames: a write belongs to the frame its sample falls in, taking a write within half a sample of a frame's start as that frame's. The rate is the header's; if the header gives none, 60 if every wait is a whole number of sixtieths of a second (and not also of fiftieths), otherwise 50, and the report says it was assumed [A: a guess at what the file's maker meant]; the caller may give a rate instead. If a register is written more than once within a frame only the last is kept, and the writes lost are counted in the report: such a file is not frame-based music (sampled sound through the volume register, for example) and a register stream cannot hold it. Register 13 is kept to its four bits. Writes to registers 14 and 15 (the chip's ports) are left out, and so are writes to a second chip the header does not declare; both are reported. With two chips declared, the second chip's frames are returned beside the first's. The loop point becomes the frame it falls in. A command with no published length stops the reading there, with what came before kept and the command named. A file with no AY/YM clock is refused. A compressed file (.vgz) is refused by name: the app has no gzip reader yet. A file that would come to more than 4,793,490 frames is refused before any memory is taken [C: the 64 MB flat limit of the other readers / 14 bytes a frame; A: the 64 MB itself]. Never throws.
+- **A machine's real frame rate (ENG-011).** A song is written at its machine's real rate, 50.0212 frames a second on a 128K and 48.828 on a Pentagon [C: 3,546,900 / 70,908; 3,500,000 / 71,680]. The waits carry it: frame n starts at sample n x 44,100 / rate to the nearest whole sample, so each wait is 881 or 882 samples (903 or 904 on a Pentagon) and they never drift. The header's rate field has room only for the nearest whole number (50, 49). The reader recognises such a file when the caller gives no rate, the header gives one, the waits are of exactly two lengths one sample apart, and the rate they add up to rounds to the header's: it then takes each wait as one frame, and reports the rate as 44,100 x waits / samples with `rateFromWaits`. Over 5,000 frames that is within one part in a million of the real rate [M: test, 15 November 2026].
+- **Measured** (15 November 2026): the five test songs of 48 to 96 frames come to 575 to 1,236 bytes with title and author; six real songs of 6,912 to 9,216 frames come to 76,451 to 120,985 bytes, against 53,073 to 83,245 as PSG, 110,657 to 147,536 as unwrapped YM and 2,461 to 4,707 as compressed YM. VGM is the largest of the three for real music: each write costs three bytes against two in a PSG. A held note costs one byte a frame.
+- **Proof so far, and what is missing.** Every file the app writes in the tests reads back to the same frames: random frames at eight rates from 7 to 44,100 a second, the five test songs as a reference player recorded them, and six real songs. The header and data of a two-frame file are checked byte by byte against the tables above, and the reader is tested on hand-made files with every other command in them. **No independent program has opened a VGM file from the app yet**: the writer and the reader share an author, so their agreeing proves only that they agree. The five test songs are written as `.vgm` beside the other files for the reference recordings, to be opened in a VGM player.
+
+## Sound files
+
+### WAV (.wav)
+
+**Built in M3.5** (`src/formats/wav.js`, FMT-007). The layout is the ordinary one for a WAV file, written from general knowledge of it [A: no description was open while writing; checked instead by an independent reader, below].
+
+| Bytes | What |
+|---|---|
+| 4 | `RIFF` |
+| 4 | Size of everything after this field |
+| 4 | `WAVE` |
+| 4, 4 | `fmt `, then 16: the size of this part |
+| 2 | 1 = samples are whole numbers |
+| 2 | Channels: 2, or 1 for mono |
+| 4 | Samples a second |
+| 4 | Bytes a second |
+| 2 | Bytes for one sample of every channel |
+| 2 | Bits a sample: 16 or 24 |
+| 4, 4 | `data`, then the size of the samples in bytes |
+| | The samples: left then right, low byte first |
+
+All numbers are low byte first. A part with an odd number of bytes is followed by one zero byte, counted in the first size field but not in the part's own. Written as fractions (32 bits, `bits: 'float'`) the `fmt ` part is 18 long, with 3 in place of 1 and two zero bytes on the end, and a `fact` part (4 bytes: the number of samples) comes before `data`.
+
+- **The sound is the engine's.** The file is made by the same frame mixer that plays live and renders offline, so it holds what is heard (ENG-007). A test checks every sample of the file against the offline renderer, for 16 and 24 bits, mono and stereo, both stereo layouts, a narrower width, the YM chip, another clock, a rate of 48.83 and two chips. As fractions the file is the renderer's output bit for bit.
+- **Whole-number samples** are the sound multiplied by 32,767 (16 bits) or 8,388,607 (24 bits) and taken to the nearest whole number, halves away from zero, so up and down are treated alike. No noise is added (no dither): the same song always gives the same file. The engine's output level leaves room for the worst case, so nothing should ever pass full level; if a sample does, it is held there, counted and reported.
+- **Defaults:** 44,100 samples a second [P: the rate of an audio CD, the commonest for WAV], 16 bits, the 128K's clock and its real frame rate (50.0212 a second [C: 3,546,900 / 70,908], ENG-011), AY, stereo ACB. A song's own clock, rate, chip and spread come from `App.core.soundOf(song)`. The caller passes the song's spread. Mono writes one channel.
+- **Loops and fade.** With `loopFrame` and `loops`, the part from the loop frame to the end is played that many more times, exactly as live playback loops (the chip carries on; it is not restarted). `fadeSeconds` fades the end of the file to silence in a straight line; the last sample is silent. Both are 0 unless asked for: what length and fade a looping song should have by default is a design decision not yet made.
+- **Long songs.** The file is made a second of sound at a time, so only the file itself is held in memory. A file that would pass 2 GB is refused before any memory is taken [A: the size fields are 32 bits (4 GB); some readers are said to take them as signed, hence 2 GB; not measured]. At the defaults that is 3 hours 22 minutes [C: 2,147,483,647 / (44,100 x 4)].
+- **Not written:** title and author (the format's text parts are little used; say if wanted), and MP3 or other compressed sound (a separate task).
+- Never throws: bad input gives a reason.
+- **Measured** (15 November 2026, development PC, Node): six real songs of 138 to 184 seconds come to 24.4 to 32.5 MB and take 2.2 to 2.9 seconds each to make, about 60 times faster than they play. Loudest sample, with the centre channel at full level in both sides (ENG-004) and each song's loop played once more: 0.50 to 0.62 of full level in ACB, 0.56 for one song in mono; none held. (With the centre at half level, as first built: 0.48 to 0.61.)
+- **A listening set.** `node scripts/make-listening-set.js` writes each of the six real songs as `<song>.ours.wav` into `capture-out/`: the song once through and its loop once more, no fade, 16 bits, in the song's spread; and one song in mono.
+- **Proof.** Besides the checks against the renderer, Python's standard WAV reader (3.14, an independent program) opens the files and reports the same channels, sample size, rate, length and sample bytes, for six forms including 24 bits, mono, an odd-sized file, and a loop with a fade; the test repeats this wherever Python is installed. It does not read the fractions form, so that form's header is checked against the table above only. **Nobody has listened to a file yet.**
+
+## Modules
+
+### PT3 (.pt3): Pro Tracker 3.x / Vortex Tracker II
+
+**Built in M2.3** (`src/formats/pt3.js`) from the full specification, `docs/specs/pt3-spec.md`, which replaces the outline below wherever they differ. Import and export are described in `docs/02-architecture.md`, "PT3 import and export".
+
+- Magic `"ProTracker 3."` at 0x00 (13 bytes), version digit at 0x0D (`5` for 3.5, `6`, `7`).
+- Title text at 0x1E (32 bytes) after `" compilation of "`, author at 0x42 after `" by "`.
+- 0x63: note (frequency) table number; 0x64: speed (delay); then number of positions, loop position and the patterns-table pointer (exact offsets 0x65-0x68 to be confirmed against Weaver's document and real files before implementing).
+- 0x69: 32 sample pointers (2 bytes each); 0xA9: 16 ornament pointers; 0xC9: position list (pattern index x 3), terminated by 0xFF.
+- Samples: loop, length, then 4 bytes per frame (volume/noise/envelope flags, tone offset).
+- Ornaments: loop, length, then signed semitone offsets.
+- Pattern data: per-channel byte streams of notes, sample/ornament/volume/envelope commands, effects and durations.
+- Note tables: four tables (Pro Tracker, Sound Tracker, ASM/PSC, "natural"/REAL); behaviour differs slightly between versions 3.4-3.7. Build tables from documentation and verify against reference playback.
+- Public reference: Vince Weaver, "How to decode a Vortex Tracker II PT3 file" (2019).
+
+### Vortex Tracker text (.txt)
+Human-readable module export from Vortex Tracker. Specify from VT's own exported files (black-box) in `docs/specs/vt-text.md` before implementing.
+
+### Arkos Tracker (.aks), Furnace (.fur)
+- `.fur`: Furnace publishes its format in `papers/format.md` ("-Furnace module-" magic, zlib-compressible). Follow the published spec.
+- `.aks`: specify from Arkos Tracker's behaviour and exported files; no code reuse until its source licence is confirmed.
+
+### MOD (ProTracker / NoiseTracker / Soundtracker)
+- 20-byte title; 31 sample headers (22-byte name, length in words, finetune, volume 0..64, loop start, loop length), all big-endian.
+- At offset 1080, a 4-byte tag: `M.K.`, `M!K!` (more than 64 patterns), `FLT4`, `4CHN`, `6CHN`, `8CHN`. No tag = original 15-sample Soundtracker (header layout shorter: 15 samples, no tag).
+- Song length, restart byte, 128-byte position table, then patterns: 64 rows x channels x 4 bytes (sample number split across nibbles, 12-bit period, effect, parameter).
+- Period table (finetune 0): C-1 = 856, C-2 = 428, C-3 = 214, B-3 = 113. Map periods to the nearest table entry.
+- Timing: speed (ticks per row, default 6) and BPM (default 125) via effect F; at 125 BPM a tick lasts 20 ms (50 Hz).
+- Where the layout above leaves it open, read as follows (ruled 1 December 2026; built and tested in our reader, `src/formats/mod.js`):
+  - **Loop start and loop length** are counted in words of two bytes, as the sample length is.
+  - **Finetune** is the low four bits of its byte as a signed number: 0 to 7 up, 8 to 15 meaning -8 to -1.
+  - **Number of patterns** stored is one more than the highest entry in all 128 slots of the position table, not only the first song-length slots.
+  - **Checked before it is read** (3 December 2026): a file is refused as not a module where the layout's own limits do not hold: a sample volume over 64, a song length outside 1 to 128, or a played position naming a pattern of 128 or more. Found by a stress run of damaged and random files, where 12 of 26 files of pure random bytes and 18 of 28 of a good header followed by random bytes came in as songs before the check, none after it.
+
+### MIDI (.mid, .midi)
+Read by our own code (`src/formats/midi.js`), written from the published Standard MIDI File layout; no third-party code. It loads on first use.
+- Header chunk `MThd`: 6 bytes of format type, track count and division, all big-endian. Types 0 (one track) and 1 (tracks played together) are read; type 2 (each track a separate song) is refused. A division with its top bit set counts time in frames a second (SMPTE) and is refused; otherwise it is ticks a beat.
+- Track chunks `MTrk`: events, each after a variable-length delta time (7 bits a byte, top bit set on all but the last). Running status is kept across channel events; meta (`FF`) and system exclusive (`F0`, `F7`) events end it.
+- Taken from the events: note on and off (a note on with velocity 0 is an off), tempo (`FF 51`, microseconds a beat; 500,000, that is 120 a minute, when the file gives none), time signature (`FF 58`), program change and track name (`FF 03`). Notes still sounding when their track ends are ended there, and a track that stops before its chunk length is read up to the cut; both are reported.
+- Channel 10 is General MIDI percussion.
+- Import (`src/conversion/midi-song.js`): the song keeps its grid of four steps a beat, so it plays at the tempo whole frames a step give at the target's frame rate; the report gives that tempo and the file's own (120 a minute in a file plays at 125 on the 128K: 50.02 x 60 / (6 frames x 4 steps) = 125.05).
+
+## Spectrum containers
+
+### TAP (.tap)
+- Sequence of blocks: 2-byte little-endian length, then `flag`, data, `checksum` (XOR of flag and all data bytes). Length counts flag + data + checksum.
+- Header block: flag `0x00`, 17 bytes: type (0 = BASIC program, 3 = CODE), 10-byte name (space padded), data length, param1 (autostart line / load address), param2 (program length / 32768).
+- Data block: flag `0xFF`.
+- Our export: BASIC loader (`CLEAR`, `LOAD "" CODE`, `RANDOMIZE USR`), then CODE block with player + song.
+
+### TZX (.tzx) (FMT-028; written, never read)
+- The same tape as our .tap, in another container: the blocks that load are the .tap's, unchanged. Spec: `docs/specs/tape-files-spec.md` section 2 (clean room, from the published TZX 1.20 description); published description: `docs/format-reference.md` 8.18. Writer: `src/formats/tape.js`.
+- .tzx: `ZXTape!`, `#1A`, revision 1.20, then one standard-speed block (ID `#10`, 1000 ms pause, length, the .tap block's bytes) for each .tap block; no other block types.
+
+### NEX (.nex) (v2)
+- Header `"Next"` + version (`V1.2`), RAM required, bank count, loading screen flags, entry PC/SP, bank flags; then 16K banks. Use sjasmplus `SAVENEX` to produce reference files; our exporter must byte-match for the same inputs.
+
+### TRD / SCL (later)
+TR-DOS disk images for Pentagon users.
+
+## Proposed additions (12 November 2026; details to be specified before each is built)
+
+| Format | Direction | Requirement | Notes |
+|---|---|---|---|
+| TurboSound modules | Import, export | FMT-017 | Two PT3 modules in one file (6 channels), and the PT3.7 TurboSound variant. Layout to be confirmed in a spec; not yet verified. |
+| .psg, .vgm, .vgz | Import (and .vgz export) | FMT-018 | Same register-stream path as YM import. .vgz is gzip-compressed VGM. |
+| Vortex Tracker text | Import | FMT-019 | Pairs with the export. |
+| .vtx | Import; export later | FMT-020 | Vortex Project register stream, LH5-compressed body (our LHA reader already handles -lh5-). |
+| .afx / .afb | Import, export | FMT-021 | AYFX single effect and effect bank. Data only; exports use our own SFX player. |
+| PT1, ST1, ST3, STP, AS0, PSC, PSM, FTC, GTR | Import | FMT-022 | Ported decoders, as for PT2/STC/ASC/SQT. |
+| FLS, FXM | Import | FMT-023 | Later. |
+| .aks, .wyz, .fur | Import | FMT-024 | Later. |
+| .tzx, Hobeta | Export | FMT-025 | Later, with .trd/.scl. |
+| 128 BASIC PLAY strings | Import, export | FMT-026 | Later. |

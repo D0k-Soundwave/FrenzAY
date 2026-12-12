@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The Pro Polish stage, the sound check panel (board desktop-08-polish). Colours come from the tokens. */
+#app .polish-slot { display: none; flex: 1; flex-direction: column; min-height: 0; }
+#app .inspector.show-polish .inspector-full { display: none; }
+#app .inspector.show-polish .history-slot { display: none; }
+#app .inspector.show-polish .polish-slot { display: flex; }
+#app .inspector.collapsed .polish-slot { display: none; }
+#app .polish-panel { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+#app .polish-body { display: flex; flex-direction: column; gap: var(--sp-3); }
+#app .polish-score { display: flex; align-items: center; gap: var(--sp-3); }
+#app .polish-ring { width: 56px; height: 56px; flex: none; }
+#app .polish-ring-back { fill: none; stroke: var(--line); stroke-width: 6; }
+#app .polish-ring-arc { fill: none; stroke: var(--accent, var(--text)); stroke-width: 6; stroke-linecap: round; }
+#app .polish-ring-score { fill: var(--text); font: 600 18px var(--font-ui); }
+#app .polish-headline { font: 600 var(--fs-lg) var(--font-ui); color: var(--text); }
+#app .polish-summary { color: var(--text-muted); font-size: var(--fs-sm); }
+#app .polish-apply { width: 100%; }
+#app .polish-card { padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); display: flex; flex-direction: column; gap: var(--sp-2); }
+#app .polish-card[data-severity="fix"] { border-color: var(--warn, var(--line)); }
+#app .polish-card-head { display: flex; align-items: center; gap: var(--sp-2); }
+#app .polish-severity { font-size: var(--fs-sm); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+#app .polish-where { border: 0; background: none; padding: 0; color: var(--text-muted); font: var(--fs-sm) var(--font-mono, monospace); cursor: pointer; text-decoration: underline; }
+#app .polish-text { margin: 0; color: var(--text); }
+#app .polish-actions { display: flex; gap: var(--sp-2); }
+#app .polish-empty { color: var(--text-muted); }

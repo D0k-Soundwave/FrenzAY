@@ -1,0 +1,92 @@
+{
+  "formatVersion": 1,
+  "title": "Fixture: envelope bass",
+  "author": "Test fixture",
+  "target": {"machine":"ZX128","chips":1,"chipType":["AY"],"clock":1773400,"rate":50,"stereo":"ABC"},
+  "tuning": {"kind":"table","name":"PT3 note table 1 (Sound Tracker)","firstNote":24,"source":{"format":"pt3","table":1,"version":6},"periods":[
+    3832,3600,3424,3200,3032,2856,2696,2544,2400,2272,2136,2016,
+    1916,1800,1712,1600,1516,1428,1348,1272,1200,1136,1068,1021,
+    958,900,856,800,758,714,674,636,600,568,534,504,
+    479,450,428,400,379,357,337,318,300,284,266,252,
+    239,225,214,200,189,178,168,159,150,142,133,126,
+    119,112,107,100,94,89,84,79,75,71,66,63,
+    59,56,53,50,47,44,42,39,37,35,33,31,
+    29,28,26,25,23,22,21,19,18,17,16,15
+  ]},
+  "speed": 6,
+  "positions": [0],
+  "loopPosition": 0,
+  "patterns": [
+    { "rows": 16, "channels": [
+      [
+        {"note":36,"sample":0,"volume":15,"envelope":{"shape":8,"period":106}},
+        null,
+        {"note":36,"envelope":{"shape":8,"period":106}},
+        null,
+        {"note":39,"envelope":{"shape":10,"period":89}},
+        null,
+        {"note":39},
+        null,
+        {"note":41,"envelope":{"shape":12,"period":79}},
+        null,
+        null,
+        null,
+        {"note":43,"envelope":{"shape":14,"period":71}},
+        null,
+        null,
+        {"note":"off"}
+      ],
+      [
+        {"note":48,"sample":1,"volume":15},
+        null,
+        null,
+        null,
+        {"note":51},
+        null,
+        null,
+        null,
+        {"note":53,"sample":2,"volume":12,"envelope":"off"},
+        null,
+        null,
+        null,
+        {"note":55},
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        {"note":72,"sample":2,"volume":10},
+        null,
+        null,
+        null,
+        {"note":75},
+        null,
+        null,
+        null,
+        {"note":77},
+        null,
+        null,
+        null,
+        {"note":79},
+        null,
+        null
+      ]
+    ] }
+  ],
+  "samples": [
+    { "name": "buzz", "loop": 0, "frames": [
+      {"tone":false,"noise":false,"env":true,"volume":15,"pitch":0,"noiseOffset":0,"volumeSlide":0}
+    ] },
+    { "name": "tone and buzz", "loop": 0, "frames": [
+      {"tone":true,"noise":false,"env":true,"volume":15,"pitch":0,"noiseOffset":0,"volumeSlide":0}
+    ] },
+    { "name": "plain", "loop": 0, "frames": [
+      {"tone":true,"noise":false,"env":false,"volume":15,"pitch":0,"noiseOffset":0,"volumeSlide":0}
+    ] }
+  ],
+  "ornaments": [
+    {"name":"none","loop":0,"steps":[0]}
+  ],
+  "meta": {"createdWith":"test fixture","profile":"game-safe","licence":"CC0-1.0","covers":"Hardware envelope shapes 8, 10, 12 and 14; envelope restarts and no restart; envelope off"}
+}

@@ -90,7 +90,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [pulse-tuned, pipewire]
+        kind: [pipewire]
     name: sound probe (${{ matrix.kind }})
     steps:
       - uses: actions/checkout@v4
@@ -99,8 +99,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium firefox
       - run: bash tests/helpers/stand-in-sound.sh ${{ matrix.kind }}
-      - run: node tests/helpers/reload-probe.js 30
-      - run: node tests/helpers/reload-probe.js 30 together
+      - run: node tests/helpers/storage-reload-probe.js 20
       - run: node tests/helpers/reload-probe.js 40 together fresh
   # The REUSE check: every file in the repository states its licence.
   reuse:

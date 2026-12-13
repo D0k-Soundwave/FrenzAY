@@ -14,6 +14,7 @@
     'backing.line': '{chords} from your song\'s mood ({mood}) and Fill for me',
     'backing.line-none': 'Chords come from your song\'s mood ({mood}) and Fill for me',
     'backing.mood': '{mood}, {key}',
+    'backing.history.channel': 'Move the chords to another channel',
     'backing.change': 'Change the backing',
     // The open row's header (board desktop-148)
     'backing.open-label': 'Backing chords',

@@ -94,7 +94,12 @@
           on: { click: slotClick(bar, half) }
         };
         if (split) attrs['data-half'] = half;
-        return h(doc, 'button', attrs, c ? face(c) : [h(doc, 'span', { class: 'chord-none', text: t('chord.empty') })]);
+        // Simple tells each chord's time in seconds, never a bar (EDT-027, board desktop-148).
+        var time = store.state.view === 'simple' && ui.backingModel ? ui.backingModel.slotTimes(s, pi(), bar, half) : null;
+        if (time && !c) attrs['aria-label'] = t('backing.empty', { time: time.text });
+        var inside = c ? face(c) : [h(doc, 'span', { class: 'chord-none', text: t('chord.empty') })];
+        if (time) inside.push(h(doc, 'span', { class: 'chord-time', text: time.text }));
+        return h(doc, 'button', attrs, inside);
       }
       // The "Bar n" label above a slot shows on the phone's chords sheet only.
       function cell(bar, steps, children, noLabel) {
@@ -430,6 +435,10 @@
       var w = doc.defaultView || window;
       w.setTimeout(function () { var pad = pads.querySelector('.chord-pad.current') || pads.querySelector('.chord-pad'); if (pad) pad.focus(); }, 0);
     }
+    function isPhone() { return store.state.layoutClass === 'phone'; }
+    function hasChordAt(bar, half) { return !!model.chordOf(pattern(), bar, half); }
+    // The full chord selector (EDT-028), made by the backing (backing.js).
+    function openFull(bar, half) { if (options && options.openSelector) options.openSelector(bar, half); }
     function fillFrom(bar) {
       if (!(pattern().chords || []).length) { store.set({ notice: t('fill.no-chords') }); return; }
       if (model.ownBars(song(), pi()).some(function (b) { return b >= bar; })) { asking = pi(); askFrom = bar; ask.hidden = false; return; }
@@ -556,13 +565,22 @@
       view: 'chord-row', pressDouble: true,
       itemAt: slotCtx,
       menu: chordMenu,
-      main: function (c) { openPicker(c.bar, c.half); return true; },
+      main: function (c) {
+        // A chord opens the full chord selector (EDT-028); a phone keeps its sheet under it.
+        if (hasChordAt(c.bar, c.half)) { if (!isPhone()) openPicker(c.bar, c.half); else store.set({ chordBar: c.bar, chordHalf: c.half }); openFull(c.bar, c.half); return true; }
+        openPicker(c.bar, c.half);
+        return true;
+      },
       current: function () { return slotCtx(doc.activeElement) || (chosen.length ? slotCtx(strip.querySelector('.chord-slot[data-bar="' + chosen[0] + '"]')) : null); }
     });
 
     // ---- the card: pads, Fill for me, Show more
     var heard = null;   // the pad or set heard once, waiting for its second click
     var pads = h(doc, 'div', { class: 'chord-pads', role: 'group', 'aria-label': t('chord.pads'), 'data-help': 'simple.chord-pad' });
+    var everyButton = h(doc, 'button', {
+      class: 'button chord-every', type: 'button', 'data-help': 'backing.pick.title', text: t('backing.open-selector'),
+      on: { click: function () { openFull(barNow(), halfNow()); } }
+    });
     var fillButton = h(doc, 'button', { class: 'button fill-button', type: 'button', 'data-help': 'simple.fill', text: t('simple.fill'), on: { click: fillClick } });
     var cardTitle = h(doc, 'div', { class: 'note-card-title', text: t('chord.panel') });
     var more = h(doc, 'div', { class: 'chord-more' });
@@ -571,6 +589,7 @@
     var card = h(doc, 'div', { class: 'note-card chord-card', 'data-help': 'simple.chord' }, [
       cardTitle,
       pads,
+      everyButton,
       fillButton,
       showMore.element,
       more
@@ -742,6 +761,26 @@
       if (!changeFilled(function (s, index) { var c = model.useSet(s, index, set); return c.length ? c : false; })) drawMore(sets);
     }
 
+    // Puts `c` on the chord at bar `bar` (half 0 or 1) as the selector's Use this chord (EDT-028):
+    // one undo step, what Fill for me wrote following it as when a pad is used.
+    function useChord(bar, half, c) {
+      heard = null;
+      store.set({ chordBar: bar, chordHalf: half });
+      var h1 = half === 1 && model.isSplit(pattern(), bar) ? 1 : 0;
+      if (!changeFilled(function (s, index) { return model.setChord(s.patterns[index], bar, c, h1) ? [bar] : false; })) drawCard();
+    }
+    // Fill for me from the Backing line: where the block has no chords yet, the song's mood gives
+    // them first (a chord set for a happy or a sad key), then the Bass and Chords are written.
+    function fillBacking() {
+      if ((pattern().chords || []).length) { fillClick(); return; }
+      var minor = song().key && song().key.mode === 'minor';
+      loadSets().then(function (sets) {
+        var set = sets.sets.filter(function (x) { return x.id === (minor ? 'sadBallad' : 'pop'); })[0];
+        var given = edit(function (s, index) { var c = model.useSet(s, index, set); return c.length ? c : false; });
+        if (given !== false) fillClick();
+      }, tell);
+    }
+
     function update(state, changed) {
       if (changed && changed.indexOf('position') !== -1) { closeAsk(); heard = null; }
       drawRow();
@@ -757,6 +796,9 @@
       card: card,
       sheet: { element: sheet, button: sheetButton, open: openSheet, close: closeSheet, isOpen: function () { return sheetIsOpen; }, sync: syncSheet },
       update: update,
+      useChord: useChord,
+      hearChord: function (c) { hear([c]); },
+      fillBacking: fillBacking,
       playAt: playAt,
       setWidth: function (px) { if (px !== width) { width = px; place(); } },
       scrollTo: function (x) { if (x !== scroll) { scroll = x; place(); } }

@@ -1964,7 +1964,12 @@
       sound: o.soundDrums || function () {}, editBlock: editBlock, host: element
     });
     // ---- the chord row over the roll (slice 4b), its bars lined up with the roll's
-    var chords = ui.createChordTrack(doc, store, { soundParts: o.soundParts || function () {}, openCard: function () { setSheet(true); } });
+    var backing = null;
+    var chords = ui.createChordTrack(doc, store, {
+      soundParts: o.soundParts || function () {}, openCard: function () { setSheet(true); },
+      openSelector: function (bar, half) { if (backing) backing.openSelector(bar, half); }
+    });
+    backing = ui.createBacking(doc, store, { chords: chords, root: function () { return doc.getElementById('app') || doc.body; } });
     // On a phone the chords sheet's button sits in the chips row, and on Drums beside the kit's name (UIX-021, boards phone-42 to 44).
     var chipsSheetButton = chords.sheet.button();
     var drumHead = drums.element.querySelector('.drum-head');
@@ -2080,7 +2085,7 @@
     cornerChoose.setAttribute('title', t('tool.choose'));
     ui.clear(cornerChoose);
     cornerChoose.appendChild(ui.icon(doc, 'choose', 18));
-    var main = h(doc, 'div', { class: 'write-main' }, [bar, legend, flags.row, chords.row, loopLine, loopRuler, ruler, scroller, cornerChoose, drums.element, drumLine, phoneNote, chords.sheet.element]);
+    var main = h(doc, 'div', { class: 'write-main' }, [bar, legend, flags.row, backing.line, backing.head, chords.row, loopLine, loopRuler, ruler, scroller, cornerChoose, drums.element, drumLine, phoneNote, backing.report, chords.sheet.element]);
 
     // ---- the Selected note panel
     var noteName = h(doc, 'span', { class: 'note-name' });
@@ -2583,7 +2588,7 @@
       legend.hidden = !!cells();
     }
 
-    var DRAWN = ['layoutClass', 'orientation', 'touch', 'song', 'position', 'part', 'hiddenParts', 'note', 'noteLength', 'snap', 'view', 'stage', 'chordBar', 'chordHalf', 'tool', 'selection', 'keepTiming', 'loopSetting'];
+    var DRAWN = ['layoutClass', 'orientation', 'touch', 'song', 'position', 'part', 'hiddenParts', 'note', 'noteLength', 'snap', 'view', 'stage', 'chordBar', 'chordHalf', 'backingOpen', 'tool', 'selection', 'keepTiming', 'loopSetting'];
     function update(state, changed) {
       if (changed && !stale && !changed.some(function (c) { return DRAWN.indexOf(c) !== -1; })) {
         if (changed.indexOf('playRow') !== -1 || changed.indexOf('playPosition') !== -1) drawPlayhead(state);
@@ -2606,6 +2611,8 @@
       drawPlayhead(state);
       if (!changed || changed.some(function (c) { return ['song', 'position', 'hiddenParts', 'view', 'stage', 'part', 'layoutClass'].indexOf(c) !== -1; })) drums.update(state, changed);
       if (!changed || changed.some(function (c) { return ['song', 'position', 'chordBar', 'chordHalf', 'view', 'stage'].indexOf(c) !== -1; })) chords.update(state, changed);
+      var shownNow = backing.update(state);
+      chords.row.classList.toggle('backing-hidden', !shownNow.rowOpen && !shownNow.phone);
       showBar();
       measureGrid();
       // The loop setting turned on changes the roll's height: its notes back into view.

@@ -1728,10 +1728,11 @@
     function chosenNotes() {
       return ui.writeTools.chosen(store.state).map(function (c) { var x = (partsNow()[c.part] || [])[c.index]; return x ? { part: c.part, index: c.index, x: x } : null; }).filter(Boolean);
     }
-    var MELODIC = ['tune', 'bass', 'chords'];
-    function partFor(n) { return n.part && (MELODIC.indexOf(n.part) !== -1 || (cells() && melodic().indexOf(n.part) !== -1)) ? n.part : cells() ? store.state.part : (store.state.part === 'drums' ? (store.state.lastPart || 'tune') : store.state.part); }
+    // Pasted notes go into the part the user has chosen, not the part they were copied from (EDT-026, 'Where a
+    // paste lands'); with the drums chosen, the part last written in.
+    function partFor() { return cells() ? store.state.part : (store.state.part === 'drums' ? (store.state.lastPart || 'tune') : store.state.part); }
     function pasteAt(notes, row) {
-      return addNotes(notes.map(function (n) { return { part: partFor(n), row: row + n.row, length: n.length, note: n.note }; }));
+      return addNotes(notes.map(function (n) { return { part: partFor(), row: row + n.row, length: n.length, note: n.note }; }));
     }
     // Moves the chosen notes by a change of row and of note, as one step;
     // nothing moves if any would leave the block.

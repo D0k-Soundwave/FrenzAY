@@ -233,14 +233,12 @@
         return { row: x.n.row - first, length: x.n.length, note: x.n.note, column: x.col, own: x.n.own };
       }) } };
     }
-    // Pasted notes keep the column they were copied from where this roll shows it; notes from another
-    // view or another column go to the roll's column.
+    // Pasted notes go into the column the user has chosen (the roll's own), not the column they were
+    // copied from (EDT-026, 'Where a paste lands').
     function pasteAt(notes, row) {
       var col = a.target();
-      var cols = a.columns(store.pattern()).concat(['virtual']);
       return addNotes(notes.map(function (n) {
-        var c = n.column !== undefined && cols.indexOf(n.column) !== -1 ? n.column : col;
-        return { col: c, row: row + n.row, length: n.length, note: n.note, own: n.own };
+        return { col: col, row: row + n.row, length: n.length, note: n.note, own: n.own };
       }));
     }
 

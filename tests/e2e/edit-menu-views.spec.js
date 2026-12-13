@@ -118,3 +118,43 @@ test.describe('the tracker cell menu', () => {
     expect((await col()).map((x) => x[0])).toContain(2);
   });
 });
+
+test.describe('where a paste lands (EDT-026)', () => {
+  test.beforeEach(async ({}, info) => { test.skip(!!info.project.use.hasTouch, 'keys: desktop projects'); });
+
+  test('Simple roll: notes copied from the tune and pasted with the bass chosen go into the bass', async ({ page }) => {
+    await ready(page);
+    await page.evaluate(() => {
+      const s = window.App.ui.app.store;
+      s.set({ view: 'simple', stage: 'write', part: 'tune' });
+      const song = window.App.core.createSong({ rows: 32 });
+      song.speed = 6;
+      song.patterns[0].parts = { tune: [{ row: 0, length: 2, note: 72 }, { row: 4, length: 2, note: 71 }] };
+      s.setSong(song);
+    });
+    const view = '[data-ia-view="simple-roll"]';
+    await expect(page.locator(view + ' [data-ia-item]').first()).toBeVisible();
+    await page.locator(view + ' [data-ia-item]').first().click();
+    await page.keyboard.press('Control+C');
+    await page.evaluate(() => window.App.ui.app.store.set({ part: 'bass' }));
+    await expect.poll(() => page.evaluate(() => window.App.ui.app.store.state.part)).toBe('bass');
+    const roll = page.getByRole('group', { name: 'Piano roll' });
+    await roll.focus();
+    await page.keyboard.press('Control+V');
+    const parts = await page.evaluate(() => window.App.ui.app.store.pattern().parts);
+    expect((parts.bass || []).map((n) => n.note)).toEqual([72]);
+    expect(parts.tune.length).toBe(2);
+  });
+
+  test('Pro roll: notes copied on channel A and pasted with channel B chosen go into channel B', async ({ page }) => {
+    await openRoll(page);
+    await page.locator(roll + ' [data-ia-item="0:0"]').click();
+    await page.keyboard.press('Control+C');
+    await page.evaluate(() => window.App.ui.app.store.set({ channel: 1 }));
+    await page.locator(roll).focus();
+    await page.keyboard.press('Control+V');
+    const ch = await page.evaluate(() => window.App.ui.app.store.pattern().channels.map((c) => c.filter((x) => x && typeof x.note === 'number').length));
+    expect(ch[1]).toBe(1);
+    expect(ch[0]).toBe(3);
+  });
+});

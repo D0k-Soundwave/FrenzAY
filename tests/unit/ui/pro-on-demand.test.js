@@ -24,8 +24,10 @@ describe('the Pro grid is not a start-up file', () => {
   // Song stage's position changes they use, before the style sheets; then the project lists' moving,
   // deleting and nudging in the song model (src/core/list-items.js, docs/02-architecture.md).
   const order = ['src/ui/strings-song-en.js', 'src/ui/song-model.js', 'src/ui/order-list.js', 'src/core/list-items.js'];
+  // The sound palette (SND-034) loads between the tracker's rules and the grid: its words, model, card, sheet and the tracker's part.
+  const palette = ['src/ui/strings-sound-palette-en.js', 'src/ui/sound-palette-model.js', 'src/ui/sound-palette.js', 'src/ui/sound-palette.css', 'src/ui/pro-palette.js'];
   it('a group loads them, the rules first, then the grid, then the touch pieces, then the display modes', () => {
-    expect(Array.from(App.files.onDemand.pro)).toEqual(here.concat(grid, modes.slice(0, 4), order, modes.slice(4)));
+    expect(Array.from(App.files.onDemand.pro)).toEqual(here.concat(grid.slice(0, 1), palette, grid.slice(1), modes.slice(0, 4), order, modes.slice(4)));
     for (const f of modes.concat(order)) expect(App.files.start.includes(f), f).toBe(false);
   });
   it('what the first screen needs stays: hex, keys, tempo and frame rate', () => {

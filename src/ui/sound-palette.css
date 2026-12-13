@@ -25,7 +25,7 @@
 #app .spal-buzz-note { padding-top: 4px; }
 #app .spal-ghost { position: fixed; z-index: 1000; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--accent); border-radius: 14px; background: var(--bg-card); color: var(--text); font: 600 var(--fs-md) var(--font-ui); pointer-events: none; }
 #app .spal-ghost.over { background: var(--accent-tint); }
-#app .spal-tip { position: fixed; z-index: 1000; max-width: 280px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); font: var(--fs-sm) var(--font-ui); pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
+#app .spal-tip { position: fixed; z-index: 1000; max-width: 280px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); font: var(--fs-sm) var(--font-ui); pointer-events: none; box-shadow: var(--shadow-pop); }
 #app .spal-tip[hidden] { display: none; }
 #app .spal-tip-title { font-weight: 700; font-size: var(--fs-md); margin-bottom: 4px; }
 #app .spal-tip-body { color: var(--text-muted); line-height: 1.4; }
@@ -34,18 +34,18 @@
 
 /* A note with its own sound: the dot and the tag (board 147), and the notes a drop would change. */
 #app .roll-note.own-sound { overflow: visible; }
-#app .roll-note .roll-note-own { position: absolute; right: 2px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: var(--sound); border: 1px solid #fff; pointer-events: none; }
+#app .roll-note .roll-note-own { position: absolute; right: 2px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: var(--sound); border: 1px solid var(--bg-card); pointer-events: none; }
 #app .roll-note .roll-note-tag { position: absolute; left: 0; top: 100%; margin-top: 1px; padding: 0 6px; border-radius: 3px; background: var(--bg-card); color: var(--text); border: 1px solid var(--sound); font: 600 var(--fs-xs) var(--font-ui); white-space: nowrap; pointer-events: none; z-index: 2; }
 #app .roll-note.sound-drop { outline: 2px dashed var(--accent); outline-offset: 1px; }
 #app .roll-note.sound-hearing { opacity: 0.55; }
-#app .roll-sound-group { position: absolute; z-index: 1; border: 1.5px dashed var(--accent); background: rgba(245, 185, 66, 0.1); pointer-events: none; }
+#app .roll-sound-group { position: absolute; z-index: 1; border: 1.5px dashed var(--accent); background: var(--accent-tint); pointer-events: none; }
 #app .note-sound-line { display: flex; flex-direction: column; gap: 4px; }
 #app .note-sound-name { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
 #app .note-sound-name .spal-dot { width: 10px; height: 10px; }
 #app .note-sound-words { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.4; }
 #app .note-sound-use { display: inline; padding: 0; border: 0; background: transparent; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
 #app .drum-box.own-sound, #app .drum-cell.own-sound { position: relative; }
-#app .drum-box .roll-note-own, #app .drum-cell .roll-note-own { position: absolute; right: 1px; top: 1px; width: 8px; height: 8px; border-radius: 50%; background: var(--sound); border: 1px solid #fff; pointer-events: none; }
+#app .drum-box .roll-note-own, #app .drum-cell .roll-note-own { position: absolute; right: 1px; top: 1px; width: 8px; height: 8px; border-radius: 50%; background: var(--sound); border: 1px solid var(--bg-card); pointer-events: none; }
 #app .drum-box.sound-drop, #app .drum-cell.sound-drop { outline: 2px dashed var(--accent); outline-offset: 1px; }
 
 /* The Sounds page: the + Add and In palette buttons on a card (board 152). */

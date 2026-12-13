@@ -275,9 +275,9 @@
 #app[data-layout="tablet"] .sounds:not([data-make=""]) .sounds-head .grow, #app[data-layout="phone"] .sounds:not([data-make=""]) .sounds-head .grow { display: none; }
 #app[data-layout="tablet"] .sounds:not([data-make=""]) .sounds-head .make-copy-buttons { grid-column: 2; grid-row: 1 / span 2; }
 #app[data-layout="phone"] .sounds:not([data-make=""]) .sounds-head { grid-template-columns: 1fr; }
-/* The library's Choose switch and the way in to Sound effects act on the library, which is put away while a
+/* The library's Choose switch acts on the library, which is put away while a
    sound is made: the boards' head has only the title, its line and the two sources. */
-#app:is([data-layout="tablet"], [data-layout="phone"]) .sounds:not([data-make=""]) .sounds-head :is(.ia-choose, .sounds-effects) { display: none; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .sounds:not([data-make=""]) .sounds-head .ia-choose { display: none; }
 #app[data-layout="phone"] .sounds:not([data-make=""]) .sounds-head .make-copy-buttons { grid-column: 1; grid-row: 3; margin-top: 8px; }
 /* A chosen segment takes the theme's selection colours (Retro: white on blue). */
 #app[data-theme="retro"] .use-for .segment[aria-checked="true"], #app[data-theme="retro"] .chord-speed .segment[aria-checked="true"] { background: var(--select-bg); color: var(--select-text); }

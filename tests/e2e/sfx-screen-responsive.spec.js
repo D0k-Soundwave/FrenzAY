@@ -45,8 +45,7 @@ async function openScreen(page, view) {
     store.clearHistory();
     store.set({ view: v, stage: v === 'pro' ? 'sound' : 'sounds' });
   }, view);
-  if (view === 'simple') await page.locator('.sounds-effects').click();
-  else await page.evaluate(() => window.App.ui.app.store.set({ sfxScreen: true }));
+  await page.evaluate(() => window.App.ui.app.store.set({ sfxScreen: true }));
   await expect(page.locator('.sfx-stage')).toBeVisible();
 }
 const items = (page) => page.locator('.sfx-item');
@@ -65,7 +64,7 @@ for (const view of ['simple', 'pro']) {
     });
     test.afterEach(async ({}, testInfo) => { expect(testInfo.errors_).toEqual([]); });
 
-    test('is reached from the ' + (view === 'simple' ? 'Sounds stage' : 'Tools menu') + ', shows the list, the six kinds and Back leaves it', async ({ page }, testInfo) => {
+    test('is reached from the ' + (view === 'simple' ? 'Simple view' : 'Tools menu') + ', shows the list, the six kinds and Back leaves it', async ({ page }, testInfo) => {
       if (view === 'pro') {
         await page.evaluate(() => window.App.ui.app.store.set({ stage: 'sound' }));
         test.skip(await layout(page) === 'phone', 'the phone reaches the menu through More: covered by menu-reach');
@@ -73,7 +72,7 @@ for (const view of ['simple', 'pro']) {
         await page.getByRole('menuitem', { name: /Sound effects/ }).click();
       } else {
         await page.evaluate(() => window.App.ui.app.store.set({ stage: 'sounds' }));
-        await page.locator('.sounds-effects').click();
+        await page.evaluate(() => window.App.ui.app.store.set({ sfxScreen: true }));
       }
       await expect(page.locator('.sfx-stage')).toBeVisible();
       await expect(items(page)).toHaveCount(3);

@@ -183,10 +183,7 @@
       class: 'sound-find', type: 'search', 'aria-label': t('simple.find-sound'), placeholder: t('simple.find-sound'), 'data-help': 'simple.find-sound', hidden: true,
       on: { input: function () { drawGrid(); }, keydown: function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeFind(); draw(); } } }
     });
-    // The way in to the sound effects designer (SND-006; sfx.js).
-    var effectsButton = h(doc, 'button', { class: 'button sounds-effects', type: 'button', 'data-help': 'sfx.list', on: { click: function () { store.set({ sfxScreen: true }); } } },
-      [h(doc, 'span', { text: t('sounds.effects') })]);
-    var head = h(doc, 'div', { class: 'sounds-head' }, [title, count, h(doc, 'span', { class: 'grow' }), useForBox, findButton, findField, effectsButton, ui.interact.chooseSwitch(doc, store)]);
+    var head = h(doc, 'div', { class: 'sounds-head' }, [title, count, h(doc, 'span', { class: 'grow' }), useForBox, findButton, findField, ui.interact.chooseSwitch(doc, store)]);
     function openFind() {
       finding = true;
       findButton.hidden = true;

@@ -2,7 +2,8 @@
 # The REUSE check: every file in the repository must state its licence.
 # Source files carry SPDX headers (checked on every push by
 # scripts/check-spdx.js); documents, images, fonts and test data are recorded
-# in REUSE.toml. Started by hand before a release (release checklist 3.6).
+# in REUSE.toml. The CI workflow (ci.yml) runs the same check on every push;
+# this one is started by hand before a release (release checklist 3.6).
 name: Licence check (REUSE)
 on: workflow_dispatch
 jobs:

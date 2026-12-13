@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Runs on every push to main, on every pull request, and by hand (Actions
-# page, Run workflow). It runs the whole unit suite and the browser day set on
-# GitHub's standard runners, split into parallel parts. It fails only for a
-# real fault: a test of code that exists and gives the wrong answer, or a lint
-# or licence-header error. Tests of parts not built yet report "not built yet"
+# page, Run workflow). It runs the whole unit suite, the browser day set and
+# the REUSE licence check on GitHub's standard runners, split into parallel
+# parts. It fails only for a real fault: a test of code that exists and gives
+# the wrong answer, or a lint, licence-header or licence-record error. Tests of parts not built yet report "not built yet"
 # and do not fail it.
 name: CI
 on:
@@ -73,4 +73,68 @@ jobs:
         with: { node-version: 24 }
       - run: npm ci
       - run: npx playwright install --with-deps chromium firefox
+      # Firefox plays through a sound server, and the runners have none, so
+      # play never moves on there. A PulseAudio server with a null sink
+      # stands in for the speakers: nothing is heard, the timing is real.
+      - name: Stand-in sound device (PulseAudio, null sink)
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio
+          pulseaudio --daemonize=yes --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=stand_in
+          pactl set-default-sink stand_in
+          pactl info | grep -E 'Server Name|Default Sink'
       - run: node tests/helpers/run-e2e-set.js day --workers=2 --shard=${{ matrix.shard }}/8
+  # The REUSE check: every file in the repository states its licence.
+  reuse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: fsfe/reuse-action@v5
+  # A probe of the browser's storage across a reload from the folder.
+  storage-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Storage kept across a reload
+        run: |
+          node - <<'PROBE'
+          const { chromium } = require('playwright');
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { pathToFileURL } = require('node:url');
+          (async () => {
+            const tmp = path.join(process.env.RUNNER_TEMP, 'probe.html');
+            fs.writeFileSync(tmp, '<!doctype html><title>probe</title>');
+            const pages = { tmp: pathToFileURL(tmp).href, app: pathToFileURL(path.resolve('index.html')).href };
+            const browser = await chromium.launch();
+            console.log('browser', browser.version());
+            for (const [name, url] of Object.entries(pages)) {
+              for (const wait of [0, 300, 2000]) {
+                let kept = 0, seen = [];
+                for (let i = 0; i < 4; i++) {
+                  const ctx = await browser.newContext();
+                  const page = await ctx.newPage();
+                  await page.goto(url);
+                  const before = await page.evaluate((v) => { localStorage.setItem('probe', v); return localStorage.getItem('probe'); }, 'v' + i);
+                  if (wait) await page.waitForTimeout(wait);
+                  await page.reload();
+                  const got = await page.evaluate(() => [localStorage.getItem('probe'), localStorage.length, location.origin]);
+                  if (got[0] === 'v' + i) kept++;
+                  seen.push(before + '->' + JSON.stringify(got));
+                  await ctx.close();
+                }
+                console.log(name, 'wait', wait, 'ms: kept', kept + '/4', seen.join(' '));
+              }
+            }
+            await browser.close();
+          })().catch((e) => { console.error(e); process.exit(1); });
+          PROBE
+      - name: The four tests alone, with the browser's own output
+        env: { DEBUG: 'pw:browser' }
+        run: node tests/helpers/run-e2e-set.js day tests/e2e/settings.spec.js:57 tests/e2e/menu-tools.spec.js:140 tests/e2e/panels.spec.js:151 tests/e2e/audition-tool.spec.js:47 --project=folder-chromium --workers=1 --reporter=line || true

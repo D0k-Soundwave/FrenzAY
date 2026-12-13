@@ -325,7 +325,7 @@ test.describe('the system clipboard and other windows (EDT-026)', () => {
 
   test('where the browser refuses the read, the menu Paste still pastes what was copied in this window', async ({ page }) => {
     await openRoll(page);
-    await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')), readText: () => Promise.reject(new DOMException('denied', 'NotAllowedError')) }, configurable: true }); });
+    await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')), readText: () => Promise.reject(Object.assign(new Error('denied'), { name: 'NotAllowedError' })) }, configurable: true }); });
     await page.locator(roll + ' [data-ia-item="0:0"]').click();
     await clickEdit(page, 'Copy');
     const before = await notes(page);

@@ -7,7 +7,7 @@ const { describe, it, expect, load } = require('../../helpers/harness.js');
 const App = load('src/ui/frame.js');
 load('src/ui/tracker.js');
 load('src/conversion/chip-switch.js');
-const { createStore, tracker, pasteAtCursor, copyChosen } = App.ui;
+const { createStore, tracker, pasteAtCursor } = App.ui;
 const { createSong, validateSong } = App.core;
 
 const bright = (s) => { const x = JSON.parse(JSON.stringify(s)); x.name = 'Bright'; x.frames[0].volume = 11; return x; };

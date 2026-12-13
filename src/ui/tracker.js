@@ -254,7 +254,7 @@
     store.edit(function (song) {
       var use = block;
       if (block.hits) {
-        var kit = null;
+        var kit;
         try { kit = App.core.kitOf(song); } catch { kit = null; }
         if (kit) {
           var made = ui.tracker.hitsBlock(song, block.hits, kit);

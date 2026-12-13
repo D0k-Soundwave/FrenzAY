@@ -31,7 +31,7 @@ test('the tracker shows rows ahead of the playing row each time its page turns',
     s.set({ playing: true, playPosition: 0, playRow: 0 });
     for (let r = 0; r < 128; r++) {
       s.set({ playRow: r });
-      await new Promise((go) => requestAnimationFrame(go));
+      await new Promise((go) => window.requestAnimationFrame(go));
       const row = document.querySelector('.tracker-row.playing');
       if (!row) { out.push({ r, missing: true }); continue; }
       const b = box.getBoundingClientRect(), x = row.getBoundingClientRect();

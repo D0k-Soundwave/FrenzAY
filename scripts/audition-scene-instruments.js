@@ -39,7 +39,7 @@ const P = require('./audition-parts.js');
 const CATEGORIES = Songs.TYPES.concat(['unsorted']);
 // The app's own start-up files the page loads, in the app's order: the song
 // model, the presets, the planner and the engine; then the importers.
-const PAGE_FILES = /^src\/(identity\.js|app\.js|(core|presets|allocator|engine)\/)/;
+const PAGE_FILES = /^src\/(identity\.js|app\.js|platform\/(index|storage)\.js|(core|presets|allocator|engine)\/)/;
 
 const tidy = (text) => String(text || '').replace(/\s+/g, ' ').trim();
 const rating = (p) => Number(p.rating) || 0;
@@ -228,12 +228,48 @@ const PAGE = `<!doctype html>
   var CAT_NAMES = { bass: 'Bass', lead: 'Lead', pad: 'Pad', kick: 'Kick', snare: 'Snare', hat: 'Hat', effect: 'Effect', unsorted: 'Unsorted' };
   var WAY_NAMES = [['own', 'Its own part, solo'], ['own-song', 'Its own part, in the song'], ['test', 'Test part, solo'], ['test-backing', 'Test part with backing'], ['sweep', 'Range sweep']];
   var CHOICES = { keep: 'Keep', drop: 'Drop', unsure: 'Not sure' };
+  // The picks are kept in two places, as the app keeps its settings: the
+  // quick storage, read at once, and the browser's database, which a
+  // browser may keep when it loses the other. The copy that stands is
+  // picked by the app's one rule (App.platform.createKeptSettings).
   var KEY = 'scene-instruments-audition';
-  var saved = {};
-  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
+  var local = null;
+  try { local = window.localStorage; } catch (e) { local = null; }
+  var quick = {
+    record: function (key) {
+      var raw = local.getItem(key);
+      if (raw === null) return null;
+      var v = JSON.parse(raw) || {};
+      return { value: { picks: v.picks || {}, rankings: v.rankings || {} }, at: typeof v.at === 'number' ? v.at : null };
+    },
+    set: function (key, value) {
+      try { local.setItem(key, JSON.stringify({ picks: value.picks, rankings: value.rankings, at: Date.now() })); return true; } catch (e) { return false; }
+    }
+  };
+  var platform = App && App.platform;
+  var database = null;   // opened once, on first use
+  var kept = platform && platform.createKeptSettings ? platform.createKeptSettings(local ? quick : null, function () {
+    if (!database) {
+      var idb = null;
+      try { idb = window.indexedDB; } catch (e) { idb = null; }
+      database = platform.createStorage({ indexedDB: idb, localStorage: local }).then(function (st) {
+        return { record: function (key) { return st.record(st.STORES.SETTINGS, key); }, set: function (key, value) { return st.set(st.STORES.SETTINGS, key, value); } };
+      });
+    }
+    return database;
+  }) : null;
+  var saved = null;
+  try { saved = kept ? kept.now(KEY) : (local ? quick.record(KEY) || {} : {}).value; } catch (e) { saved = null; }
+  saved = saved || {};
   var picks = saved.picks || {};
   var rankings = saved.rankings || {};
-  var store = function () { try { localStorage.setItem(KEY, JSON.stringify({ picks: picks, rankings: rankings })); } catch (e) { /* kept for this visit */ } };
+  var changedHere = false;
+  var store = function () {
+    changedHere = true;
+    var value = { picks: picks, rankings: rankings };
+    if (local) quick.set(KEY, value);
+    if (kept) kept.set(KEY, value);
+  };
   var byId = {};
   data.sounds.forEach(function (s) { byId[s.id] = s; });
   var state = { cat: data.categories[0], at: 0, similar: null, way: null, lastWay: 'own', lastNote: null, noteKeys: false, hold: false, base: 48, compare: null, status: '', lit: null };
@@ -794,6 +830,16 @@ const PAGE = `<!doctype html>
   window.auditionFrames = function () { return audio.frames ? audio.frames.map(function (f) { return Array.prototype.slice.call(f); }) : null; };
   if (current()) state.base = baseFor(current());
   render();
+  // The copy that stands, a moment later: put in place unless picks were
+  // made meanwhile.
+  if (kept) {
+    kept.get(KEY).then(function (value) {
+      if (!value || changedHere) return;
+      picks = value.picks || {};
+      rankings = value.rankings || {};
+      render();
+    });
+  }
 })();
 </script>
 </body>

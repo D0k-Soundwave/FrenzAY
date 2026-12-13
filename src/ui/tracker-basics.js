@@ -54,7 +54,9 @@
     if (patch && NAMES.indexOf(patch.noteNames) !== -1) display.noteNames = patch.noteNames;
   }
   // Keeps the display in step with the store's radix and noteNames, and
-  // keeps them on this device with the theme.
+  // keeps them on this device with the theme. The quick copies are put in
+  // place at once. -> the settings kept, [{ key, valid(value) }], for the
+  // start to put the copy that stands in place a moment later.
   function bindDisplay(store, settings, quick) {
     var KEYS = { radix: 'radix', noteNames: 'noteNames', envPeriod: 'envPeriod' };
     Object.keys(KEYS).forEach(function (k) {
@@ -71,6 +73,9 @@
         if (quick && quick.set) quick.set(KEYS[k], state[k]);
         if (settings) settings.set(KEYS[k], state[k]).then(null, function () { /* kept for this visit only */ });
       });
+    });
+    return Object.keys(KEYS).map(function (k) {
+      return { key: KEYS[k], valid: function (v) { return (k === 'radix' ? RADIX : k === 'envPeriod' ? ENV : NAMES).indexOf(v) !== -1; } };
     });
   }
 

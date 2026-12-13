@@ -154,7 +154,7 @@
   function createAdapter(env) {
     var files = platform.createFiles({ window: env.window, document: env.document });
     var tabs = createTabs(env.navigator);
-    return platform.createStorage({ indexedDB: env.indexedDB, localStorage: env.localStorage })
+    return platform.createStorage({ indexedDB: env.indexedDB, localStorage: env.localStorage, now: env.now })
       .then(function (storage) {
         var recovery = platform.createRecovery(storage, { now: env.now, keep: env.keep });
         var recentFiles = platform.createRecentFiles(storage, { now: env.now });
@@ -280,6 +280,9 @@
 
           // --- settings
           getSetting: function (key) { return storage.get(storage.STORES.SETTINGS, key); },
+          // The setting with the time it was saved, { value, at }, or null
+          // (for createKeptSettings).
+          getSettingRecord: function (key) { return storage.record(storage.STORES.SETTINGS, key); },
           setSetting: function (key, value) {
             return storage.set(storage.STORES.SETTINGS, key, value)
               .then(function () { return true; }, function () { return false; });
@@ -317,6 +320,16 @@
     var local;
     try { local = window.localStorage; } catch { local = null; }
     return platform.createQuickSettings(local);
+  };
+
+  // The settings kept in both places, read back through the one rule that
+  // picks between the copies (createKeptSettings), from the real browser.
+  platform.keptSettings = function () {
+    return platform.createKeptSettings(platform.quick(), function () {
+      return platform.ready().then(function (adapter) {
+        return { record: adapter.getSettingRecord, set: adapter.setSetting };
+      });
+    });
   };
 
   // The app's own adapter, made once on first use from the real browser.

@@ -72,7 +72,13 @@
   // cleared. This tab then lets it go at once, so the other is never
   // blocked, and opens it again the next time it is used (finding 20 of
   // the 16 November code review; saving.md 11).
-  function databaseBackend(first, indexedDB) {
+  // Every copy kept carries the time it was saved (milliseconds since 1970,
+  // from the clock given), so that two copies of one setting can be told
+  // apart by age (newerCopy). A copy kept before times were kept has none.
+  function clockOf(now) { return typeof now === 'function' ? now : function () { return Date.now(); }; }
+  function timeIn(at) { return typeof at === 'number' && isFinite(at) && at > 0 ? at : null; }
+
+  function databaseBackend(first, indexedDB, now) {
     var db = null;
     var opening = null;
     function use(d) {
@@ -109,16 +115,17 @@
     };
     return {
       level: 'indexeddb',
-      get: function (store, key) {
+      record: function (store, key) {
         return run(store, 'readonly', function (os, tx, resolve, reject) {
           var r = os.get(key);
           r.onerror = function () { reject(r.error); };
-          r.onsuccess = function () { resolve(r.result ? r.result.value : null); };
+          r.onsuccess = function () { resolve(r.result ? { value: r.result.value, at: timeIn(r.result.at) } : null); };
         });
       },
       set: function (store, key, value) {
+        var at = now();
         return run(store, 'readwrite', function (os, tx, resolve, reject) {
-          settleWrite(tx, os.put({ key: key, value: value }), resolve, reject);
+          settleWrite(tx, os.put({ key: key, value: value, at: at }), resolve, reject);
         });
       },
       remove: function (store, key) {
@@ -136,19 +143,24 @@
     };
   }
 
-  function localBackend(localStorage) {
+  // A copy in the older store, as text: { value, at } (at: see clockOf).
+  function readLocal(localStorage, name) {
+    var raw = localStorage.getItem(name);
+    if (raw === null || raw === undefined) return null;
+    var kept = JSON.parse(raw);
+    return { value: kept.value, at: timeIn(kept.at) };
+  }
+
+  function localBackend(localStorage, now) {
     var name = function (store, key) { return KEY_PREFIX + store + '/' + key; };
     return {
       level: 'localstorage',
-      get: function (store, key) {
-        return new Promise(function (resolve) {
-          var raw = localStorage.getItem(name(store, key));
-          resolve(raw === null || raw === undefined ? null : JSON.parse(raw).value);
-        });
+      record: function (store, key) {
+        return new Promise(function (resolve) { resolve(readLocal(localStorage, name(store, key))); });
       },
       set: function (store, key, value) {
         return new Promise(function (resolve, reject) {
-          try { localStorage.setItem(name(store, key), JSON.stringify({ value: value })); resolve(); }
+          try { localStorage.setItem(name(store, key), JSON.stringify({ value: value, at: now() })); resolve(); }
           catch (e) { reject(e); }
         });
       },
@@ -169,16 +181,16 @@
     };
   }
 
-  function memoryBackend() {
+  function memoryBackend(now) {
     var data = {};
     var name = function (store, key) { return store + '/' + key; };
     return {
       level: 'none',
-      get: function (store, key) {
+      record: function (store, key) {
         var k = name(store, key);
-        return Promise.resolve(Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null);
+        return Promise.resolve(Object.prototype.hasOwnProperty.call(data, k) ? { value: data[k].value, at: data[k].at } : null);
       },
-      set: function (store, key, value) { data[name(store, key)] = value; return Promise.resolve(); },
+      set: function (store, key, value) { data[name(store, key)] = { value: value, at: now() }; return Promise.resolve(); },
       remove: function (store, key) { delete data[name(store, key)]; return Promise.resolve(); },
       keys: function (store) {
         var prefix = store + '/';
@@ -207,13 +219,15 @@
   function databaseWorks(backend) {
     var key = '__probe__';
     return backend.set(STORES.SETTINGS, key, 1)
-      .then(function () { return backend.get(STORES.SETTINGS, key); })
-      .then(function (v) { return backend.remove(STORES.SETTINGS, key).then(function () { return v === 1; }); });
+      .then(function () { return backend.record(STORES.SETTINGS, key); })
+      .then(function (r) { return backend.remove(STORES.SETTINGS, key).then(function () { return !!r && r.value === 1; }); });
   }
 
-  // env: { indexedDB, localStorage }. Either may be missing or may throw when
-  // touched. Returns a promise of a storage object; it never rejects.
+  // env: { indexedDB, localStorage, now }. Either store may be missing or may
+  // throw when touched; now (the clock, for tests) may be left out. Returns a
+  // promise of a storage object; it never rejects.
   function createStorage(env) {
+    var now = clockOf(env && env.now);
     var pick = function () {
       var idb;
       try { idb = env && env.indexedDB; } catch { idb = null; }
@@ -221,11 +235,11 @@
       try { local = env && env.localStorage; } catch { local = null; }
 
       var useLocal = function () {
-        return local && localStorageWorks(local) ? localBackend(local) : memoryBackend();
+        return local && localStorageWorks(local) ? localBackend(local, now) : memoryBackend(now);
       };
       if (!idb) return Promise.resolve(useLocal());
       return openDatabase(idb).then(function (db) {
-        var backend = databaseBackend(db, idb);
+        var backend = databaseBackend(db, idb, now);
         return databaseWorks(backend).then(function (ok) { return ok ? backend : useLocal(); });
       }).catch(useLocal);
     };
@@ -237,7 +251,10 @@
         level: backend.level,
         // False when nothing will outlive this tab.
         persistent: backend.level !== 'none',
-        get: backend.get,
+        get: function (store, key) { return backend.record(store, key).then(function (r) { return r ? r.value : null; }); },
+        // The value with the time it was saved: { value, at } (at null if
+        // it was kept before times were), or null if none is kept.
+        record: backend.record,
         set: backend.set,
         remove: backend.remove,
         keys: backend.keys
@@ -252,26 +269,92 @@
   // 'localstorage' level uses for a setting, so the two never disagree
   // there. It is a second copy, not the record: whoever uses it also saves
   // through the settings proper. localStorage: may be missing or may throw.
-  // get gives the value or null; set gives true if it was kept. Neither throws.
-  function createQuickSettings(localStorage) {
+  // get gives the value or null; record the value with its saved time,
+  // { value, at }, or null; set gives true if it was kept. None throws.
+  // now: the clock, for tests; may be left out.
+  function createQuickSettings(localStorage, now) {
+    var clock = clockOf(now);
     var name = function (key) { return KEY_PREFIX + STORES.SETTINGS + '/' + key; };
+    var record = function (key) {
+      try { return readLocal(localStorage, name(key)); } catch { return null; }
+    };
     return {
+      get: function (key) { var r = record(key); return r ? r.value : null; },
+      record: record,
+      set: function (key, value) {
+        try { localStorage.setItem(name(key), JSON.stringify({ value: value, at: clock() })); return true; }
+        catch { return false; }
+      }
+    };
+  }
+
+  // Which copy of a setting kept in both places stands at start: the newer,
+  // by the time each was saved. If either has no saved time, or the times
+  // are equal, the database copy wins: it is the durable one. A copy that is
+  // there wins over one that is not. quick, database: { value, at } or null.
+  // -> 'quick', 'database', or null when neither is there.
+  function newerCopy(quick, database) {
+    if (!quick && !database) return null;
+    if (!database) return 'quick';
+    if (!quick) return 'database';
+    var q = timeIn(quick.at);
+    var d = timeIn(database.at);
+    return q !== null && d !== null && q > d ? 'quick' : 'database';
+  }
+
+  function sameValue(a, b) {
+    try { return JSON.stringify(a) === JSON.stringify(b); } catch { return false; }
+  }
+  function sameRecord(a, b) {
+    return a === b || (!!a && !!b && a.at === b.at && sameValue(a.value, b.value));
+  }
+
+  // The one place that reads a setting kept in both places and picks the
+  // copy that stands (newerCopy). Every setting the app keeps in both the
+  // quick copy and the database is read back through get.
+  // quick: { record(key), set(key, value) } answering at once (from
+  // createQuickSettings), or null. database: a function giving a promise of
+  // { record(key), set(key, value) }, both giving promises.
+  // -> {
+  //   now(key): the quick copy's value at once, for the first picture; or null;
+  //   get(key): a promise of the value that stands, or null; never rejects.
+  //     The other copy is made to agree, unless the quick copy changed
+  //     while the database was read (a choice made meanwhile stands);
+  //   set(key, value): a promise of the database copy kept: true or false.
+  // }
+  function createKeptSettings(quick, database) {
+    var quickRecord = function (key) {
+      try { return quick ? quick.record(key) : null; } catch { return null; }
+    };
+    var db = function () { return Promise.resolve().then(database); };
+    return {
+      now: function (key) { var r = quickRecord(key); return r ? r.value : null; },
       get: function (key) {
-        try {
-          var raw = localStorage.getItem(name(key));
-          return raw === null || raw === undefined ? null : JSON.parse(raw).value;
-        } catch {
-          return null;
-        }
+        var mine = quickRecord(key);
+        return db().then(function (d) {
+          return Promise.resolve(d.record(key)).then(function (theirs) {
+            var won = newerCopy(mine, theirs);
+            if (won === null) return null;
+            var value = won === 'quick' ? mine.value : theirs.value;
+            var other = won === 'quick' ? theirs : mine;
+            if ((!other || !sameValue(other.value, value)) && sameRecord(quickRecord(key), mine)) {
+              if (won === 'quick') Promise.resolve().then(function () { return d.set(key, value); }).then(null, function () { /* the quick copy stands */ });
+              else if (quick) { try { quick.set(key, value); } catch { /* the database copy stands */ } }
+            }
+            return value;
+          });
+        }).then(null, function () { return mine ? mine.value : null; });
       },
       set: function (key, value) {
-        try { localStorage.setItem(name(key), JSON.stringify({ value: value })); return true; }
-        catch { return false; }
+        return db().then(function (d) { return d.set(key, value); })
+          .then(function (kept) { return kept !== false; }, function () { return false; });
       }
     };
   }
 
   platform.createStorage = createStorage;
   platform.createQuickSettings = createQuickSettings;
+  platform.newerCopy = newerCopy;
+  platform.createKeptSettings = createKeptSettings;
   platform.STORAGE_NAMES = Object.freeze({ database: DB_NAME, keyPrefix: KEY_PREFIX, stores: STORES });
 })();

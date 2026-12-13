@@ -715,11 +715,12 @@
       // kept in the browser's storage through the platform layer. The
       // quick copy is read at once, so the first picture of the screen has
       // them as they were left; the settings proper are read a moment later
-      // and put in place if they say otherwise.
-      var settings = App.platform && App.platform.ready ? {
-        get: function (key) { return App.platform.ready().then(function (adapter) { return adapter.getSetting(key); }); },
-        set: function (key, value) { return App.platform.ready().then(function (adapter) { return adapter.setSetting(key, value); }); }
-      } : null;
+      // and put in place if they say otherwise. Each copy carries the time
+      // it was saved, and get gives the one that stands by the one rule
+      // (App.platform.newerCopy): a quick copy lost by the browser, or a
+      // database write that never landed, does not undo a later choice.
+      var kept = App.platform && App.platform.keptSettings ? App.platform.keptSettings() : null;
+      var settings = kept ? { get: kept.get, set: kept.set } : null;
       var quick = App.platform && App.platform.quick ? App.platform.quick() : null;
       var view = App.ui.createViewChoice(settings, quick);
       // Settings' Made for (board desktop-32): new songs are made for that
@@ -738,6 +739,25 @@
       store.subscribe(function (state, changed) {
         if (changed.indexOf('view') !== -1 && state.view !== view.current()) view.choose(state.view);
       });
+      // A setting of the store kept in both places: the quick copy was put
+      // in place at once; the copy that stands (kept.get) follows a moment
+      // later and is put in place unless the user changed it meanwhile.
+      var changedHere = {};
+      var placing = false;
+      store.subscribe(function (state, changed) {
+        if (!placing) changed.forEach(function (k) { changedHere[k] = true; });
+      });
+      var placeLater = function (key, valid) {
+        if (!settings) return null;
+        return settings.get(key).then(function (saved) {
+          if (!valid(saved) || changedHere[key] || saved === store.state[key]) return;
+          var patch = {};
+          patch[key] = saved;
+          placing = true;
+          try { store.set(patch); } finally { placing = false; }
+        }, function () { return null; });
+      };
+      var later = [];
       // The theme chosen (UIX-009): the quick copy is read at once so the
       // first picture has it; the settings proper follow a moment later.
       var THEME = 'theme';
@@ -748,11 +768,13 @@
         if (quick && quick.set) quick.set(THEME, state.theme);
         if (settings) settings.set(THEME, state.theme).then(null, function () { /* kept for this visit only */ });
       });
+      later.push(placeLater(THEME, function (v) { return App.ui.THEMES.indexOf(v) !== -1; }));
       // The Pro layout and the grid's order (UIX-025, UIX-026): the app
       // reopens as it was left.
       [['proLayout', ['standard', 'classic', 'timeline']], ['gridOrder', ['chip', 'heard']]].forEach(function (k) {
         var saved = quick && quick.get ? quick.get(k[0]) : null;
         if (k[1].indexOf(saved) !== -1) { var patch = {}; patch[k[0]] = saved; store.set(patch); }
+        later.push(placeLater(k[0], function (v) { return k[1].indexOf(v) !== -1; }));
         store.subscribe(function (state, changed) {
           if (changed.indexOf(k[0]) === -1) return;
           if (quick && quick.set) quick.set(k[0], state[k[0]]);
@@ -763,6 +785,7 @@
       // hand scroll is not a choice and is not kept.
       var savedFollow = quick && quick.get ? quick.get('follow') : null;
       if (typeof savedFollow === 'boolean') store.set({ follow: savedFollow });
+      later.push(placeLater('follow', function (v) { return typeof v === 'boolean'; }));
       store.subscribe(function (state, changed) {
         if (changed.indexOf('follow') === -1 || state.followPaused) return;
         if (quick && quick.set) quick.set('follow', state.follow);
@@ -771,12 +794,15 @@
       // Hearing what you do (interaction.md 1.9): on at first, then as the user left it in Settings.
       var savedHear = quick && quick.get ? quick.get('hearAsYouGo') : null;
       if (typeof savedHear === 'boolean') store.set({ hearAsYouGo: savedHear });
+      later.push(placeLater('hearAsYouGo', function (v) { return typeof v === 'boolean'; }));
       store.subscribe(function (state, changed) {
         if (changed.indexOf('hearAsYouGo') === -1) return;
         if (quick && quick.set) quick.set('hearAsYouGo', state.hearAsYouGo);
         if (settings) settings.set('hearAsYouGo', state.hearAsYouGo).then(null, function () { /* kept for this visit only */ });
       });
-      App.ui.tracker.bindDisplay(store, settings, quick);
+      App.ui.tracker.bindDisplay(store, settings, quick).forEach(function (k) { later.push(placeLater(k.key, k.valid)); });
+      // What the quick copies put in place above is not a change made by the user.
+      changedHere = {};
       var transport = App.ui.createTransport(store, win);
       var panels = App.ui.createPanelChoices(settings, quick);
       var keeper = keep(store, win, doc);
@@ -849,9 +875,7 @@
             // The view saved from the last visit, Simple, begins at the Start screen too.
             if (saved && saved !== store.state.view) store.set(saved === 'simple' ? { view: saved, start: true } : { view: saved });
           }),
-          settings ? settings.get(THEME).then(function (saved) {
-            if (App.ui.THEMES.indexOf(saved) !== -1 && saved !== store.state.theme) store.set({ theme: saved });
-          }, function () { return null; }) : null,
+          Promise.all(later),
           whole ? whole.offerAtStart(root) : false
         ]).then(function (done) {
           return Promise.resolve(whole ? whole.firstOpen(done[3]) : null).then(function () { return askWay(done[3]); });

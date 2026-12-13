@@ -780,6 +780,22 @@ holdSong(songId)                // -> true once this tab holds the song open, fa
 dropSong(songId)                // this tab lets the song go
 songOpenElsewhere(songId)       // -> true if another tab holds it
 getSetting(key)                 // -> value or null
+getSettingRecord(key)           // -> { value, at } or null: the setting with the time it was saved (at: ms since
+                                //    1970; null for a copy kept before times were kept)
+// Settings kept in both places (the quick copy and the database): every copy carries its saved time
+// (createQuickSettings(localStorage, now).record(key) and createStorage(env).record(store, key) give
+// { value, at }). App.platform.newerCopy(quick, database) is the one rule for which copy stands at
+// start: the newer, by saved time; if either has no time, or the times are equal, the database copy
+// (the durable one); a copy that is there wins over none. App.platform.createKeptSettings(quick,
+// database) is the one place that reads them back: now(key) the quick copy at once (the first picture),
+// get(key) a promise of the copy that stands (the other copy is made to agree, unless the quick copy
+// changed meanwhile), set(key, value) the database copy. App.platform.keptSettings() makes it from the
+// real browser; start.js passes it as `settings` to the View choice, the panel choices, the theme, the
+// Pro layout, the grid order, Follow, hearing, the number base, note names and envelope period, and puts
+// the copy that stands in place unless the user changed it meanwhile. Chromium, from the folder, can
+// start a page without a quick-storage value written before a reload [M, 13 December 2026, CI runner];
+// the database copy then wins. The audition page (scripts/audition-scene-instruments.js) keeps its picks
+// the same way.
 // App.platform.keepLeaving(localStorage, { songId, title, time, text }) -> true when written: the waiting
 // song handed to the page's quick storage at once as the page goes (saving.md 2), and as it changes
 // (the keeper's handOver option: at once after a pause, then at most every 250 ms). The adapter, as it

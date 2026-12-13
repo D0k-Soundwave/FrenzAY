@@ -92,6 +92,11 @@
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--bg-well);
+  /* Each letter at its true width. Chromium on Linux otherwise rounds every
+     letter of the shipped fonts up to a whole pixel, so a 13-letter line at
+     13px grows from 101.4 to 104 px and the box from 195 to 198 against the
+     boards; on Windows this changes nothing. */
+  text-rendering: geometricPrecision;
 }
 /* Wide enough for the longest value each one shows, as on the boards. */
 #app .readout.position { min-width: 122px; }

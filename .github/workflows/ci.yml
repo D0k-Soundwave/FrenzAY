@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Runs on every push to main, on every pull request, and by hand (Actions
-# page, Run workflow). It runs the whole unit suite and the browser day set on
-# GitHub's standard runners, split into parallel parts. It fails only for a
-# real fault: a test of code that exists and gives the wrong answer, or a lint
-# or licence-header error. Tests of parts not built yet report "not built yet"
+# page, Run workflow). It runs the whole unit suite, the browser day set and
+# the REUSE licence check on GitHub's standard runners, split into parallel
+# parts. It fails only for a real fault: a test of code that exists and gives
+# the wrong answer, or a lint, licence-header or licence-record error. Tests of parts not built yet report "not built yet"
 # and do not fail it.
 name: CI
 on:
@@ -73,4 +73,25 @@ jobs:
         with: { node-version: 24 }
       - run: npm ci
       - run: npx playwright install --with-deps chromium firefox
+      # Firefox plays through a sound server, and the runners have none, so
+      # play never moves on there. A PulseAudio server with a null sink
+      # stands in for the speakers: nothing is heard, the timing is real.
+      # It runs at a raised priority, so the browsers' work does not hold up
+      # its clock, and its sink never sleeps, so a sound starts at once.
+      - name: Stand-in sound device (PulseAudio, null sink)
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio
+          sudo prlimit --pid $$ --rtprio=95:95 --nice=40:40
+          pulseaudio --daemonize=yes --exit-idle-time=-1 --realtime=yes --high-priority=yes
+          pactl unload-module module-suspend-on-idle || true
+          pactl load-module module-null-sink sink_name=stand_in
+          pactl set-default-sink stand_in
+          pactl info | grep -E 'Server Name|Default Sink'
       - run: node tests/helpers/run-e2e-set.js day --workers=2 --shard=${{ matrix.shard }}/8
+  # The REUSE check: every file in the repository states its licence.
+  reuse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: fsfe/reuse-action@v5

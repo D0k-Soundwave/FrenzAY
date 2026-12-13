@@ -61,13 +61,12 @@
     'timecol.hover': 'The second this row plays at. A line marks each whole second.',
     'timecol.bars.label': 'Where each sound is heard, down the rows',
 
-    // A note's length.
-    'note.starts': 'Starts',
-    'note.at-length': '{name}, {length}',
-    'note.hover.time': '{name}, starts {start}, plays {length}',
-    'note.hover.time.detail': '{steps}, {part}, {sound}',
-    'note.hit.hover': '{name}, starts {start}, hit of 1 step ({length})',
-    'note.length.time': '{steps} · {length}',
-    'note.summary.time': '{name} selected: starts {start}, plays {length}'
+    // A note's length and start, on the note, in its hover help and in the Selected note panel.
+    'notetime.starts': 'Starts',
+    'notetime.hover': '{name}, starts {start}, plays {length}. {steps}, {part}, {sound}.',
+    'notetime.hit.hover': '{name}, starts {start}, hit of 1 step ({length}). {part}, {kit}.',
+    'notetime.length': '{steps} · {length}',
+    'notetime.place': 'bar {bar}, step {step}',
+    'notetime.summary': '{name} selected: starts {start}, plays {length}'
   });
 })();

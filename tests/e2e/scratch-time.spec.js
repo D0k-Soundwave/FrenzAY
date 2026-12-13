@@ -11,5 +11,13 @@ test('scratch shots', async ({ page }, info) => {
   await page.evaluate(() => { window.App.ui.app.store.set({ start: false }); window.App.ui.app.store.setSong(window.__build(5, 32, 125)); });
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'capture-out/scratch-' + info.project.name + '-write.png' });
+  await page.evaluate(() => window.App.ui.app.store.set({ stage: 'song' }));
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: 'capture-out/scratch-' + info.project.name + '-song.png' });
+  await page.evaluate(() => window.App.ui.app.store.set({ stage: 'write' }));
+  await page.waitForTimeout(300);
+  await page.locator('.roll-note').first().click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'capture-out/scratch-' + info.project.name + '-note.png' });
   console.log('ERRORS', JSON.stringify(errs));
 });

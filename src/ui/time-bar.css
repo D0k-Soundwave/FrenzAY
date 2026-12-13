@@ -73,3 +73,7 @@
 #app .timebar[data-lanes="none"] .timebar-in { min-height: 32px; }
 #app .timebar[data-lanes="none"] .timebar-head { justify-content: center; }
 #app .timebar[data-lanes="none"] .timebar-title { height: auto; line-height: 1.2; }
+
+/* A note shows how long it plays where it fits: the length drops away when the note is narrow */
+#app .roll-note { container-type: inline-size; }
+@container (max-width: 76px) { .roll-note-len { display: none; } }

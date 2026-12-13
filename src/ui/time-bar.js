@@ -156,6 +156,8 @@
       var every = model.tickGap(sp.to - sp.from, width, MIN_TICK_PX);
       model.ticks(sp.from, sp.to, every).forEach(function (k) {
         var at = fraction(w, k.second);
+        // the end label sits at the right: no mark under it
+        if (width && (1 - at) * width < 78 && k.second > sp.from) return;
         big.appendChild(h(doc, 'span', { class: 'timebar-tick', 'data-second': String(k.second), style: 'left: ' + (100 * at) + '%', text: core.formatTime(k.second, 0) }));
       });
       // bars: the number on each bar's first row, as far apart as the labels need

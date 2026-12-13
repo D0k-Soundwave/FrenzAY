@@ -960,6 +960,22 @@
       }
     }
 
+    // A note's start and length in time, from the block's real tempo (UIX-030): the seconds from the
+    // block's start, and how long it plays. A drum hit is one step long.
+    function noteTime(x, part) {
+      var times = rollBar.work().times;
+      var len = part === 'drums' || x.drum && !x.length ? 1 : Math.max(1, x.length || 1);
+      var pos = store.state.position;
+      return {
+        start: core.formatTime(core.timeInBlock(times, pos, x.row), 1),
+        length: core.formatLength(core.secondsOfRows(times, pos, x.row, Math.min(x.row + len, times.blocks[pos] ? times.blocks[pos].rows : x.row + len)))
+      };
+    }
+    function noteHover(x, part, name) {
+      var tm = noteTime(x, part);
+      var sound = cells() ? model.cellSoundName(song(), x) : soundName(song(), part);
+      return t('notetime.hover', { name: name, start: tm.start, length: tm.length, steps: steps(x.length || 1), part: nameOf(part), sound: sound });
+    }
     function drawNotes() {
       var ae = doc.activeElement;
       var held = ae && ae.classList && ae.classList.contains('roll-note') && noteLayer.contains(ae)
@@ -982,9 +998,12 @@
             type: 'button', tabindex: '-1', 'data-part': part, 'data-index': index, 'data-ia-item': part + ':' + index, 'data-help': 'simple.note',
             'aria-label': t('simple.note', { note: name, part: nameOf(part) }), style: '--part: ' + colourOf(part)
           }, [x.drum ? ui.icon(doc, 'drum', 10) : null, h(doc, 'span', { class: 'roll-note-name', text: name }),
+            h(doc, 'span', { class: 'roll-note-len', 'aria-hidden': 'true', text: noteTime(x, part).length }),
             x.effect ? h(doc, 'span', { class: 'roll-note-move', 'aria-hidden': 'true', title: t('imported.effect.' + x.effect) }, [ui.icon(doc, 'wave', 10)]) : null,
             h(doc, 'span', { class: 'roll-note-end', 'aria-hidden': 'true' })].filter(Boolean));
           if (x.effect) el.setAttribute('data-effect', x.effect);
+          el.setAttribute('title', noteHover(x, part, name));
+          el.setAttribute('data-start', noteTime(x, part).start);
           // A note the planner plays on another channel than its part's carries that channel (UIX-027).
           var moved = chan ? chan.note(part, x.row, x.length) : -1;
           if (moved >= 0) {
@@ -1955,7 +1974,7 @@
       var s = state.song;
       var count = state.selection.length;
       phoneHint.textContent = t(s.scaleLock === true ? 'touch.hint-locked' : 'touch.hint');
-      stripValue.textContent = x ? t('touch.note-value', { note: model.noteName(x.note, s.key), length: steps(x.length) })
+      stripValue.textContent = x ? t('touch.note-value', { note: model.noteName(x.note, s.key), length: t('notetime.length', { steps: steps(x.length), length: noteTime(x, state.note && state.note.part || state.part).length }) })
         : (count ? t('tools.selected', { n: count }) : t('touch.note-none'));
       phoneStrip.classList.toggle('empty', !x && !count);
       stripShorter.disabled = !x;
@@ -2124,6 +2143,9 @@
     function line(labelKey, help, value) {
       return h(doc, 'div', { class: 'note-line', 'data-help': help }, [h(doc, 'span', { class: 'note-label', text: t(labelKey) }), value]);
     }
+    var startsValue = h(doc, 'span', { class: 'note-starts-value note-field' });
+    var startsLine = line('notetime.starts', 'simple.selected.length', startsValue);
+    startsLine.classList.add('note-starts-line');
     var lengthLine = line('note.length', 'simple.selected.length', h(doc, 'span', { class: 'note-stepper' }, [shorter, lengthText, longer]));
     var detail = h(doc, 'div', { class: 'note-detail' }, [
       h(doc, 'div', { class: 'note-card', 'data-help': 'simple.selected.loudness' }, [
@@ -2171,6 +2193,7 @@
         h(doc, 'div', { class: 'note-head', 'data-help': 'roll.selected' }, [panelTitle, noteName]),
         partLine,
         soundLine,
+        startsLine,
         lengthLine,
         noneText
       ]),
@@ -2213,6 +2236,7 @@
         noneText.textContent = t('drums.editing.hint');
         detail.hidden = true;
         lengthLine.hidden = true;
+        startsLine.hidden = true;
         fits.hidden = true;
         return;
       }
@@ -2240,9 +2264,17 @@
       noneText.textContent = t('note.none', { part: nameOf(part) });
       detail.hidden = !x;
       lengthLine.hidden = !x;
+      startsLine.hidden = !x;
       fits.hidden = !(x && part === 'chords');
       if (!x) return;
-      lengthText.textContent = steps(x.length);
+      lengthText.textContent = t('notetime.length', { steps: steps(x.length), length: noteTime(x, part).length });
+      var startTime = noteTime(x, part).start;
+      var startPlace = t('notetime.place', { bar: Math.floor(x.row / model.stepsPerBar(s)) + 1, step: (x.row % model.stepsPerBar(s)) + 1 });
+      var startWords = ui.timeModel.leads(store.state) === 'bars' ? [startPlace, startTime] : [startTime, startPlace];
+      startsValue.textContent = '';
+      startsValue.appendChild(h(doc, 'span', { class: 'time-first', text: startWords[0] }));
+      startsValue.appendChild(h(doc, 'span', { class: 'time-second', text: ' · ' + startWords[1] }));
+      startsLine.hidden = false;
       var l = x.loudness === undefined ? 15 : x.loudness;
       loud.value = String(l);
       loudText.textContent = t('note.loudness-value', { n: l });

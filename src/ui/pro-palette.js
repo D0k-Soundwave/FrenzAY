@@ -22,7 +22,7 @@
   }
 
   function createProPalette(doc, store, o) {
-    var t = ui.t, h = ui.h;
+    var t = ui.t;
     function song() { return store.state.song; }
     function pi() { return store.patternIndex(); }
 

@@ -93,7 +93,7 @@
     hot(doc, null);
     if (keep && s.over) s.over.target.drop(s.over.hit, s.entry);
   }
-  function startDrag(doc, store, entry, e, source) {
+  function startDrag(doc, store, entry, e) {
     var h = ui.h;
     var ghost = h(doc, 'div', { class: 'spal-ghost', 'aria-hidden': 'true', style: '--sound: ' + colourOf(entry) }, [
       h(doc, 'span', { class: 'spal-dot' }), h(doc, 'span', { text: entry.name })]);
@@ -202,7 +202,7 @@
         suppress = true;
         doc.removeEventListener('pointermove', onMove, true);
         doc.removeEventListener('pointerup', onUp, true);
-        startDrag(doc, store, entry, ev, element);
+        startDrag(doc, store, entry, ev);
       };
       var onUp = function () {
         doc.removeEventListener('pointermove', onMove, true);

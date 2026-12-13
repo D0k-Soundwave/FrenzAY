@@ -166,6 +166,8 @@
     if (!state.editMode) return false;
     var p = store.patternIndex();
     var a = state.channel, b = a + side;
+    // No channel left of the first: nothing to swap, and no name to ask for.
+    if (a < 0 || b < 0) return false;
     var did = false;
     store.edit(function (song) { did = inView(song, p, function (v) { return ui.tracker.swapChannels(v, a, b); }); return did; }, { patterns: [p] },
       { id: 'history.step.swap-channels', vars: { a: gridName(state.song, a), b: gridName(state.song, b) } });

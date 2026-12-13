@@ -86,7 +86,14 @@ jobs:
       # set-up up to three times, and stops the job if it never comes up.
       - name: Stand-in sound device for Firefox
         run: bash tests/helpers/stand-in-sound.sh pipewire
-      - run: node tests/helpers/run-e2e-set.js day --workers=2 --shard=${{ matrix.shard }}/8
+      # Two passes, as the release check runs them: every test not tagged
+      # @paced with 2 workers, then the @paced timing tests alone with one
+      # worker, so nothing else shares the runner while they keep time. The
+      # paced pass runs even when the first has failures.
+      - id: parallel
+        run: node tests/helpers/run-e2e-set.js day --grep-invert @paced --workers=2 --shard=${{ matrix.shard }}/8
+      - if: ${{ !cancelled() && (steps.parallel.outcome == 'success' || steps.parallel.outcome == 'failure') }}
+        run: node tests/helpers/run-e2e-set.js day --grep @paced --workers=1 --shard=${{ matrix.shard }}/8 --pass-with-no-tests
   # The REUSE check: every file in the repository states its licence.
   reuse:
     runs-on: ubuntu-latest

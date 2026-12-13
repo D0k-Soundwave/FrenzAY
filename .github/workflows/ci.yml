@@ -73,21 +73,34 @@ jobs:
         with: { node-version: 24 }
       - run: npm ci
       - run: npx playwright install --with-deps chromium firefox
-      # Firefox plays through a sound server, and the runners have none, so
-      # play never moves on there. A PulseAudio server with a null sink
-      # stands in for the speakers: nothing is heard, the timing is real.
-      # It runs at a raised priority, so the browsers' work does not hold up
-      # its clock, and its sink never sleeps, so a sound starts at once.
-      - name: Stand-in sound device (PulseAudio, null sink)
-        run: |
-          sudo apt-get install -y --no-install-recommends pulseaudio
-          sudo prlimit --pid $$ --rtprio=95:95 --nice=40:40
-          pulseaudio --daemonize=yes --exit-idle-time=-1 --realtime=yes --high-priority=yes
-          pactl unload-module module-suspend-on-idle || true
-          pactl load-module module-null-sink sink_name=stand_in
-          pactl set-default-sink stand_in
-          pactl info | grep -E 'Server Name|Default Sink'
+      # Firefox plays only through a sound server, and the runners have none,
+      # so play never moves on there. A stand-in sound server with a null
+      # sink takes the speakers' place for Firefox only: nothing is heard,
+      # the timing is real (tests/helpers/stand-in-sound.sh). Chromium keeps
+      # its own output (tests/helpers/sound-device.js).
+      - name: Stand-in sound device for Firefox
+        run: bash tests/helpers/stand-in-sound.sh pulse-tuned
       - run: node tests/helpers/run-e2e-set.js day --workers=2 --shard=${{ matrix.shard }}/8
+  # Probe (for a while): how each browser's sound clock keeps time with
+  # each stand-in, and which output each browser plays to.
+  sound-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [pulse, pulse-tuned, pipewire]
+    name: sound probe (${{ matrix.kind }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox
+      - run: bash tests/helpers/stand-in-sound.sh ${{ matrix.kind }}
+      - run: node tests/helpers/sound-clock-probe.js
+      - run: node tests/helpers/sound-clock-probe.js together
+      - run: node tests/helpers/sound-clock-probe.js together
   # The REUSE check: every file in the repository states its licence.
   reuse:
     runs-on: ubuntu-latest

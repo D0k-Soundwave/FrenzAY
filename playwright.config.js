@@ -11,6 +11,7 @@ const { pathToFileURL } = require('node:url');
 const { defineConfig, devices } = require('@playwright/test');
 const { portFor, folderMark } = require('./tests/helpers/test-port.js');
 const { keepProject, narrow } = require('./tests/helpers/e2e-sets.js');
+const { soundLaunch } = require('./tests/helpers/sound-device.js');
 
 // The browser tests play at a quarter of their volume (test set-up only).
 require('./tests/helpers/quiet-speakers.js').install();
@@ -74,9 +75,12 @@ const projects = [];
 for (const [origin, baseURL] of Object.entries(ORIGINS)) {
   for (const p of base) {
     const name = `${origin}-${p.name}`;
+    // On a machine with no speakers, only Firefox is given the stand-in sound
+    // server (tests/helpers/sound-device.js).
+    const launchOptions = { ...p.use.launchOptions, ...soundLaunch(p.use.browserName) };
     // E2E_SET names a set of projects (tests/helpers/e2e-sets.js); unset = all.
     // The release set also narrows what some projects run (e2e-sets.js, narrow).
-    if (keepProject(name, process.env.E2E_SET)) projects.push({ ...p, ...narrow(name, process.env.E2E_SET, responsive), name, use: { ...p.use, baseURL } });
+    if (keepProject(name, process.env.E2E_SET)) projects.push({ ...p, ...narrow(name, process.env.E2E_SET, responsive), name, use: { ...p.use, baseURL, launchOptions } });
   }
 }
 

@@ -122,7 +122,8 @@
   // { drum, step }, the drum as the grid's row (the kit's own id).
 
   // A copied hit keeps the roll of the hit it copies.
-  function withRoll(into, from) { if (from.roll) into.roll = from.roll; return into; }
+  // A roll and a drum of its own (EDT-027) go with a hit when it moves or is copied.
+  function withRoll(into, from) { if (from.roll) into.roll = from.roll; if (from.sound) into.sound = from.sound; return into; }
 
   // The hits at `picks` as { drum, step, level, roll }, in step order
   // (roll only where the box has one); picks with no hit are left out.
@@ -136,6 +137,8 @@
       found.forEach(function (i) { level = Math.max(level, levelOf(parts.drums[i])); roll = Math.max(roll, parts.drums[i].roll || 0); });
       var x = { drum: p.drum, step: p.step, level: level };
       if (roll) x.roll = roll;
+      var own = found.map(function (i) { return parts.drums[i].sound; }).filter(Boolean)[0];
+      if (own) x.sound = own;
       out.push(x);
     });
     out.sort(function (a, b) { return a.step - b.step; });
@@ -162,6 +165,7 @@
       var hit = { row: step, drum: x.drum };
       if (x.level && x.level !== NORMAL) hit.level = x.level;
       if (x.roll && core.ROLL_HITS.indexOf(x.roll) !== -1) hit.roll = x.roll;
+      if (x.sound) hit.sound = x.sound;
       parts.drums.push(hit);
       if (!placed.some(function (p) { return p.drum === x.drum && p.step === step; })) placed.push({ drum: x.drum, step: step });
     });

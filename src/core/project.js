@@ -21,7 +21,7 @@
   // The layout version: raised only when the layout changes in a way an
   // older app could not read. Each older version has an entry in MIGRATIONS
   // that brings a file up by one version.
-  var VERSION = 11;
+  var VERSION = 12;
   var MIGRATIONS = {
     // Layout 2: an instrument's envelope is its own setting,
     // envelope: { shape, followsNote }, played and exported with its notes.
@@ -89,7 +89,11 @@
       return (p && p.chords || []).some(function (c) { return !!c && c.quality !== 'major' && c.quality !== 'minor'; });
     });
   }
+  // Layout 12: a song holds a sound palette, and its notes, chords and hits may play in sounds of their
+  // own (EDT-027, SND-034, 13 December 2026), which an app from before would not play; a song holding
+  // either is written in layout 12.
   function layoutOf(song) {
+    if (core.hasOwnSounds && core.hasOwnSounds(song)) return 12;
     if (core.hasBuzzWays && core.hasBuzzWays(song)) return 11;
     if ((song.patterns || []).some(function (p) { return !!(p && p.parts && p.parts.counter); })) return 10;
     if (song.partSounds && song.partSounds[core.COUNTER_PART] !== undefined) return 10;

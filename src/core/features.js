@@ -144,13 +144,19 @@
     });
   }
 
+  // A palette sound (EDT-027) carrying a move or a scene feature: a note may play in it.
+  function paletteUsesFeatures(song) {
+    var all = isObject(song.palette) && Array.isArray(song.palette.sounds) ? song.palette.sounds : [];
+    return all.some(function (e) { return isObject(e) && e.kind === 'tone' && (soundHasMove(e.sound) || sceneSound(e.sound)); });
+  }
+
   // ---- whether the group is needed, and loading it
   function usesFeatureCode(song) {
     if (!isObject(song)) return false;
     if (Array.isArray(song.moves) && song.moves.length) return true;
     if (Array.isArray(song.samples) && song.samples.some(function (s) { return isObject(s) && isLaneSound(s); })) return true;
     if (hasExtraColumns(song) || hasVirtualNotes(song)) return true;
-    return usesMoves(song) || partsUseMoves(song) || usesScene(song);
+    return usesMoves(song) || partsUseMoves(song) || usesScene(song) || paletteUsesFeatures(song);
   }
   // A planner input: a part's sound or its notes (or chords) carrying a
   // move or a scene feature, or a glide or slide from the block before.
@@ -163,7 +169,7 @@
       if (soundHasMove(p.sound) || (scene && sceneSound(p.sound))) return true;
       if (scene && isObject(p.before) && (p.before.porta || p.before.toneSlide)) return true;
       var list = Array.isArray(p.notes) ? p.notes : Array.isArray(p.chords) ? p.chords : [];
-      return list.some(function (n) { return isObject(n) && (n.move !== undefined || (scene && sceneNote(n))); });
+      return list.some(function (n) { return isObject(n) && (n.move !== undefined || (scene && sceneNote(n)) || (isObject(n.sound) && (soundHasMove(n.sound) || sceneSound(n.sound)))); });
     });
   }
   function featureCodeLoaded() {

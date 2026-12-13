@@ -144,6 +144,14 @@
     return hasDrum(kit, 'snare') ? 'snare' : kit.drums[0].id;
   }
 
+  // A note's own sound (EDT-027): the palette sound it names, handed to the planner with the note
+  // (the part keeps its usual sound; the planner plays this note in the sound given).
+  function ownTone(song, n, into) {
+    var e = n.sound !== undefined ? core.paletteEntry(song, n.sound) : null;
+    if (e && e.kind === 'tone') into.sound = e.sound;
+    return into;
+  }
+
   var SCENE_NOTE = ['baseNoise', 'buzzSlide', 'onOff', 'soundFrom', 'patternFrom'];
   // A note's own loudness and movement, as the planner takes them.
   function extras(n, into) {
@@ -303,7 +311,7 @@
       if (!parts[name] || !parts[name].length) return;
       input.parts[name] = {
         sound: partSoundOf(song, name).sound,
-        notes: parts[name].map(function (n) { return extras(n, { note: n.note, on: at(n.row), off: at(n.row + n.length) }); })
+        notes: parts[name].map(function (n) { return ownTone(song, n, extras(n, { note: n.note, on: at(n.row), off: at(n.row + n.length) })); })
       };
       if (partLoudnessOf(song, name) !== 15) input.parts[name].loudness = partLoudnessOf(song, name);
       var thick = thickenOf(song, name);
@@ -334,7 +342,10 @@
           var move;
           var toneSlide;
           var scene = {};
+          var own = null;
           list.forEach(function (n) {
+            // A chord plays the sound of its first note that has one of its own (EDT-027).
+            if (!own && n.sound !== undefined) own = n;
             if (n.move && !move) move = n.move;
             if (n.toneSlide && !toneSlide) toneSlide = n.toneSlide;
             SCENE_NOTE.forEach(function (k) { if (n[k] !== undefined && scene[k] === undefined) scene[k] = n[k]; });
@@ -349,7 +360,7 @@
           var made = extras({ loudness: loud === chordsLoud ? undefined : loud, moves: moves, move: move, toneSlide: toneSlide }, chord);
           // A chord plays the first of its notes' job 3 fields (SND-028).
           Object.keys(scene).forEach(function (k) { made[k] = scene[k]; });
-          return made;
+          return own ? ownTone(song, own, made) : made;
         })
       };
       if (chordsLoud !== 15) input.parts.chords.loudness = chordsLoud;
@@ -435,6 +446,12 @@
       kit.drums.forEach(function (d) { named[d.id] = { role: d.role, frames: d.frames }; });
       var hits = parts.drums.map(function (h) {
         var hit = { drum: resolveDrum(kit, h.drum), on: at(h.row) };
+        // A hit with a drum of its own (EDT-027) plays that drum's frames, the kit's left as it is.
+        var own = h.sound !== undefined ? core.paletteEntry(song, h.sound) : null;
+        if (own && own.kind === 'drum') {
+          hit.drum = 'own:' + own.id;
+          named[hit.drum] = { role: own.drum.role, frames: own.drum.frames };
+        }
         var loud = core.HIT_LOUDNESS[h.level === undefined ? 2 : h.level];
         if (loud !== 15) hit.loudness = loud;
         return hit;
@@ -476,6 +493,7 @@
       pattern.rows,
       pattern.parts || {},
       song.partSounds || null,
+      song.palette || null,
       App.presets && App.presets.kits ? kitOf(song).id : null,
       // the channels taken by extra columns (EDT-022): the room map marks them
       core.channelsWithColumnNotes ? core.channelsWithColumnNotes(song, pattern) : null

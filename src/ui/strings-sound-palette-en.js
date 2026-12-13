@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The wording of the sound palette and of a sound for every note, in English (SND-034, EDT-027): the
+// palette card at the right of every edit view and on the Sounds page, giving notes a sound by drag, by
+// tap and by menu, the preview, and how a note's own sound is named. The words are the boards'. Every
+// id with a ".help" twin is the hover card's title and sentence.
+'use strict';
+(function () {
+  var App = window.App = window.App || {};
+  var ui = App.ui = App.ui || {};
+
+  ui.addStrings('en', {
+    // ---- the card
+    'spal.title': 'Sound palette',
+    'spal.title.sounds': 'Your palette',
+    'spal.count': '{n} sounds',
+    'spal.count.one': '1 sound',
+    'spal.hint': 'Drag a sound onto notes, or tap a note, then a sound.',
+    'spal.hint.hit': 'Drag a sound onto a hit or a chosen group, or tap a hit, then a sound.',
+    'spal.hint.sounds': 'The song\'s sounds. They show at the right of every edit view.',
+    'spal.hint.pro': 'Drag a sound onto a cell or a chosen block, or choose cells, then click a sound.',
+    'spal.hint.pro-own': 'A cell with its own sound shows the number in the sound\'s colour and a dot.',
+    'spal.empty': 'No sounds in the palette yet. Add one on the Sounds page.',
+    'spal.play': 'Play',
+    'spal.play.label': 'Play {sound}',
+    'spal.add': 'Add a sound',
+    'spal.remove': 'Remove',
+    'spal.save': 'Save set-up',
+    'spal.load': 'Load set-up',
+    'spal.usual': 'usual for {part}',
+    'spal.setup': 'Set-up: {name}. Saved inside your song, so the song always has every sound it plays.',
+    'spal.setup.none': 'Saved inside your song, so the song always has every sound it plays.',
+    'spal.badge.buzz': 'buzz',
+    'spal.badge.hiss': 'hiss',
+    'spal.add.sounds': 'More sounds on the Sounds page',
+    'spal.add.drums': 'Drums of the kit',
+    'spal.buzz-note': 'Only one buzz sound can play at a time. If two overlap, {app} plays the quieter one with its Lite version and tells you.',
+
+    // ---- the Sounds page
+    'spal.card.add': '+ Add',
+    'spal.card.in': 'In palette',
+    'spal.card.in.help': 'In palette: tap to take it out',
+    'spal.card.add.help': 'Add puts a sound in',
+    'spal.card.add.label': 'Add {sound} to the palette',
+    'spal.card.in.label': '{sound} is in the palette; take it out',
+    'spal.double.title': 'Double-click',
+    'spal.double.line': 'a sound to put it in your palette. Double-click one that is already in it to take it out. One click still uses it for the selected part, and + Add and In palette work as before.',
+    'spal.double.out': 'Double-click again: takes {sound} out of the palette. Notes already using it keep it.',
+    'spal.double.in': 'Double-click: put {sound} in the palette.',
+
+    // ---- giving notes a sound
+    'spal.drop.one': 'Drop to give this {what} the {sound} sound',
+    'spal.drop.many': 'Drop to give these {n} {what} the {sound} sound',
+    'spal.drop.body': 'Only their sound changes. Their notes, times and lengths stay. Esc cancels; Undo puts it back.',
+    'spal.drop.body.one': 'Only its sound changes. Its note, time and length stay. Esc cancels; Undo puts it back.',
+    'spal.preview.one': 'You are hearing the {what} once in {sound}. Let go on it to keep it; let go anywhere else and nothing changes. Esc cancels; Undo puts it back.',
+    'spal.preview.many': 'You are hearing the {n} {what} once in {sound}. Let go on them to keep it; let go anywhere else and nothing changes. Esc cancels; Undo puts it back.',
+    'spal.hearing': 'Hearing: {sound}',
+    'spal.what.note': 'note',
+    'spal.what.notes': 'notes',
+    'spal.what.hit': 'hit',
+    'spal.what.hits': 'hits',
+    'spal.what.cell': 'cell',
+    'spal.what.cells': 'cells',
+    'spal.onto.one': 'Drop to give the {n} chosen {what} the {sound} sound',
+    'spal.menu.sound': 'Sound',
+    'spal.menu.usual': 'Use {part}\'s sound',
+    'spal.menu.other': 'Choose another sound...',
+    'spal.menu.other.hint': 'Sounds',
+    'spal.menu.sound.help': 'Gives the chosen notes a sound of their own from the palette. The part keeps its usual sound.',
+
+    // ---- the Selected note panel
+    'spal.note.sound': 'Sound',
+    'spal.note.own': 'Only this note. {part} plays {usual}. ',
+    'spal.note.own.hit': 'Only this hit. {part} plays {usual}. ',
+    'spal.note.own.use': 'Use {part}\'s sound',
+    'spal.note.pick': 'Pick a sound from the palette to change it.',
+    'spal.note.group': 'All {n} play {sound}. Drop a sound on them to change it.',
+    'spal.note.mixed': 'The {n} play different sounds. Drop a sound on them to change it.',
+    'spal.chosen': '{n} notes chosen',
+    'spal.note.shown': 'Sound shown',
+    'spal.note.tag': 'Own sound: {sound}',
+    'spal.note.hover': 'Sound: {sound} (this {what} only; {part} plays {usual})',
+    'spal.hit.hover': 'Sound: {sound} (this hit only; the {kit} plays its own {drum})',
+    'spal.note.hover.usual': 'Sound: {sound} ({part}\'s usual)',
+
+    // ---- what is said
+    'spal.notice.given': '{n} {what} now play {sound}.',
+    'spal.notice.given.one': 'The {what} now plays {sound}.',
+    'spal.notice.cleared': '{n} {what} play {part}\'s sound again.',
+    'spal.notice.cleared.one': 'The {what} plays {part}\'s sound again.',
+    'spal.notice.wrong.tone': 'That sound is for the Tune, the Chords and the Bass, not for drums.',
+    'spal.notice.wrong.drum': 'That sound is for drum hits, not for notes.',
+    'spal.notice.kept': '{sound} is out of the palette. Notes already using it keep it.',
+    'spal.notice.in': '{sound} is in the palette.',
+    'spal.notice.saved': 'Set-up saved: {name}.',
+    'spal.notice.loaded': 'Set-up loaded: {name}.',
+    'spal.notice.bad': 'That file is not a sound set-up.',
+    'spal.notice.choose': 'Choose a note or a group first, then a sound.',
+    'spal.notice.sounds': 'Pick a sound on the Sounds page and press + Add; it will be in the palette.',
+    'spal.help.palette': 'Sound palette',
+    'spal.help.palette.help': 'The sounds this song plays. Drag one onto a note, a drum hit or a chosen group to give it that sound; or choose notes, then click a sound. The part keeps its usual sound.',
+    'spal.help.item': 'Palette sound',
+    'spal.help.item.help': 'A sound in the song\'s palette. Drag it onto notes to give them this sound; click it with notes chosen to do the same; Play to hear it.',
+    'spal.help.play': 'Play a palette sound',
+    'spal.help.play.help': 'Hears the sound once.',
+    'spal.help.add': 'Add a sound',
+    'spal.help.add.help': 'Puts another sound in the palette: a drum of the kit, or one from the Sounds page.',
+    'spal.help.remove': 'Remove',
+    'spal.help.remove.help': 'Takes the chosen sound out of the palette. Notes already using it keep it.',
+    'spal.help.save': 'Save set-up',
+    'spal.help.save.help': 'Saves the palette as a file that loads into any song.',
+    'spal.help.load': 'Load set-up',
+    'spal.help.load.help': 'Loads a saved palette into this song.',
+    'spal.help.own-note': 'Note with its own sound',
+    'spal.help.own-note.help': 'This note plays a sound of its own; its part keeps its usual sound.',
+    'spal.help.card': 'Palette button',
+    'spal.help.card.help': 'Puts the sound in the song\'s palette, or takes it out. Notes already using it keep it.',
+    'history.step.note-sound': 'Change sound of notes',
+    'history.step.palette': 'Change sound palette'
+  });
+})();

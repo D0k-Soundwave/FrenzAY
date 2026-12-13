@@ -115,7 +115,7 @@
       }
       var fits = !!entry && (t.part === 'drums' ? entry.kind === 'drum' : MELODIC.indexOf(t.part) !== -1 && entry.kind === 'tone');
       if (!fits) { out.skipped++; return; }
-      if (n.sound !== id) { n.sound = id; out.changed++; delete entry.out; }
+      if (n.sound !== id) { n.sound = id; out.changed++; }
     });
     return out;
   }

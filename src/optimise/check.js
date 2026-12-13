@@ -453,6 +453,15 @@
       add({ key: 'buzz-too-long:' + part, rule: 'buzz-too-long', severity: 'better', part: part,
         pattern: song.positions[0] || 0, row: 0, values: { sound: v.name, seconds: b.buzz.seconds, longest: Math.floor(longest * 1000) / 1000 }, fix: null, safe: false });
     });
+    // A palette sound a note plays in (EDT-027) is held to the same limit, and named.
+    ((song.palette && song.palette.sounds) || []).forEach(function (e) {
+      if (!e || e.kind !== 'tone' || !e.sound || !core.paletteUsed(song, e.id)) return;
+      var own = [e.sound].concat((e.sound.ranges || []).map(function (r) { return r.sound; }));
+      var long = own.filter(function (x) { return x && x.buzz && core.isOneShotShape(x.buzz.shape) && x.buzz.seconds > longest; })[0];
+      if (!long) return;
+      add({ key: 'buzz-too-long:palette:' + e.id, rule: 'buzz-too-long', severity: 'better', part: 'tune',
+        pattern: song.positions[0] || 0, row: 0, values: { sound: e.name, seconds: long.buzz.seconds, longest: Math.floor(longest * 1000) / 1000 }, fix: null, safe: false });
+    });
   }
 
   // Each frame's level on each channel as Check my song counts it.

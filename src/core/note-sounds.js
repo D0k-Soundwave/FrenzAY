@@ -1,0 +1,234 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A sound for every note (EDT-027) and the sound palette (SND-034): a note, a
+// chord or a drum hit may play in a sound of its own, from the next note on,
+// while its part keeps its usual sound. The song keeps the sounds it plays in
+// its palette (song.palette = { name, sounds: [...] }), so the project file is
+// complete; a note names a palette sound by id (note.sound), and the planner is
+// given that sound with the note, so what is heard is what every export writes.
+//
+// A palette sound: { id, name, kind: 'tone', sound } (a sound as a part keeps
+// it) or { id, name, kind: 'drum', drum: { role, frames } } (one drum, as a
+// kit keeps it), with a colour (a number, the lowest not in use) and `out`
+// (true once taken out of the palette while notes still use it: it stays in
+// the song, hidden from the palette), and `sample` (Pro: the instrument
+// number the sound stands for).
+//
+// A palette is also a file (core.paletteFile) that loads into any song.
+//
+// Pure: no page.
+'use strict';
+(function () {
+  var App = window.App = window.App || {};
+  var core = App.core = App.core || {};
+  var isObject = core.small.isObject;
+  var isInt = core.small.isInt;
+
+  // The colours a palette sound is shown in, in the order they are given out.
+  var COLOURS = Object.freeze(['#f2c94c', '#ef6fa0', '#4cd47a', '#f2874c', '#6fc3ef', '#b9a0f2', '#e8e06a', '#5fd1c0']);
+  var MARK = 'ay-sound-palette';
+  var MELODIC = ['tune', 'chords', 'bass'];
+  var copyOf = function (v) { return JSON.parse(JSON.stringify(v)); };
+
+  function listOf(song) { return song && isObject(song.palette) && Array.isArray(song.palette.sounds) ? song.palette.sounds : []; }
+  // The sounds shown in the palette (those not taken out).
+  function paletteOf(song) { return listOf(song).filter(function (e) { return !e.out; }); }
+  function paletteEntry(song, id) {
+    var all = listOf(song);
+    for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+    return null;
+  }
+  function parts(pattern) { return pattern && isObject(pattern.parts) ? pattern.parts : {}; }
+  // Every note, chord note and hit of the song (and the project's other songs) that has a sound of its own.
+  function eachOwn(song, fn) {
+    var lists = [song.patterns || []];
+    (song.subsongs || []).forEach(function (s) { if (s && Array.isArray(s.patterns)) lists.push(s.patterns); });
+    lists.forEach(function (patterns) {
+      patterns.forEach(function (p) {
+        var ps = parts(p);
+        Object.keys(ps).forEach(function (k) {
+          if (Array.isArray(ps[k])) ps[k].forEach(function (n) { if (isObject(n) && n.sound !== undefined) fn(n, k); });
+        });
+      });
+    });
+  }
+  function used(song, id) {
+    var found = false;
+    eachOwn(song, function (n) { if (n.sound === id) found = true; });
+    return found;
+  }
+  function hasOwnSounds(song) {
+    if (!isObject(song)) return false;
+    if (listOf(song).length) return true;
+    var any = false;
+    eachOwn(song, function () { any = true; });
+    return any;
+  }
+
+  function freeColour(song) {
+    var taken = listOf(song).map(function (e) { return e.colour; });
+    for (var c = 0; c < COLOURS.length; c++) if (taken.indexOf(c) === -1) return c;
+    return listOf(song).length % COLOURS.length;
+  }
+  function ensure(song) {
+    if (!isObject(song.palette) || !Array.isArray(song.palette.sounds)) song.palette = { name: '', sounds: [] };
+    return song.palette;
+  }
+
+  // Puts a sound in the song's palette: entry { id, name, kind, sound | drum }.
+  // A sound already there (same id) is only shown again. Changes `song`. -> the id
+  function paletteAdd(song, entry) {
+    var pal = ensure(song);
+    var had = paletteEntry(song, entry.id);
+    if (had) { delete had.out; return had.id; }
+    var made = { id: entry.id, name: entry.name, kind: entry.kind };
+    if (entry.kind === 'drum') made.drum = copyOf(entry.drum); else made.sound = copyOf(entry.sound);
+    made.colour = freeColour(song);
+    if (entry.sample !== undefined) made.sample = entry.sample;
+    pal.sounds = pal.sounds.concat([made]);
+    return made.id;
+  }
+  // Takes a sound out of the palette. A sound no note plays goes from the song;
+  // one a note plays stays in the song, out of the palette. Changes `song`.
+  // -> 'removed', 'kept' or 'none'
+  function paletteRemove(song, id) {
+    var e = paletteEntry(song, id);
+    if (!e) return 'none';
+    if (used(song, id)) { e.out = true; return 'kept'; }
+    song.palette.sounds = song.palette.sounds.filter(function (x) { return x.id !== id; });
+    return 'removed';
+  }
+
+  // Gives the notes (targets: [{ part, index }] of the block `patternIndex`) the
+  // palette sound `id`, or takes it off with null (they play the part's sound).
+  // A tone sound is for the Tune, Chords and Bass, a drum for Drums.
+  // Changes `song`. -> { changed, skipped }
+  function setNoteSound(song, patternIndex, targets, id) {
+    var ps = parts(song.patterns[patternIndex]);
+    var entry = id === null ? null : paletteEntry(song, id);
+    var out = { changed: 0, skipped: 0 };
+    targets.forEach(function (t) {
+      var n = ps[t.part] && ps[t.part][t.index];
+      if (!n) { out.skipped++; return; }
+      if (id === null) {
+        if (n.sound !== undefined) { delete n.sound; out.changed++; }
+        return;
+      }
+      var fits = !!entry && (t.part === 'drums' ? entry.kind === 'drum' : MELODIC.indexOf(t.part) !== -1 && entry.kind === 'tone');
+      if (!fits) { out.skipped++; return; }
+      if (n.sound !== id) { n.sound = id; out.changed++; delete entry.out; }
+    });
+    return out;
+  }
+  // The palette sound a note plays in, or null (its part's).
+  function ownSoundOf(song, note) {
+    return note && note.sound !== undefined ? paletteEntry(song, note.sound) : null;
+  }
+
+  // What is wrong with the palette and with the notes that name its sounds.
+  function ownSoundErrors(song) {
+    var out = [];
+    var bad = function (where, what) { out.push(where + ': ' + what); };
+    if (song.palette !== undefined) {
+      if (!isObject(song.palette) || !Array.isArray(song.palette.sounds)) bad('palette', 'must hold a list of sounds');
+      else {
+        if (song.palette.name !== undefined && typeof song.palette.name !== 'string') bad('palette.name', 'must be text');
+        var seen = {};
+        song.palette.sounds.forEach(function (e, i) {
+          entryErrors(e, 'palette.sounds[' + i + ']').forEach(function (m) { out.push(m); });
+          if (isObject(e) && typeof e.id === 'string') {
+            if (seen[e.id]) bad('palette.sounds[' + i + '].id', 'is used more than once: ' + e.id);
+            seen[e.id] = true;
+          }
+        });
+      }
+    }
+    var lists = [['', song.patterns || []]];
+    (song.subsongs || []).forEach(function (s, k) { if (s && Array.isArray(s.patterns)) lists.push(['subsongs[' + k + '].', s.patterns]); });
+    lists.forEach(function (pair) {
+      pair[1].forEach(function (p, pi) {
+        var ps = parts(p);
+        Object.keys(ps).forEach(function (k) {
+          if (!Array.isArray(ps[k])) return;
+          ps[k].forEach(function (n, i) {
+            if (!isObject(n) || n.sound === undefined) return;
+            var at = pair[0] + 'patterns[' + pi + '].parts.' + k + '[' + i + '].sound';
+            var e = typeof n.sound === 'string' ? paletteEntry(song, n.sound) : null;
+            if (!e) bad(at, 'must name a sound the song\'s palette holds');
+            else if ((k === 'drums') !== (e.kind === 'drum') || k === core.COUNTER_PART) bad(at, 'a ' + e.kind + ' sound does not go on ' + k);
+          });
+        });
+      });
+    });
+    return out;
+  }
+  function entryErrors(e, at) {
+    var out = [];
+    var bad = function (where, what) { out.push(where + ': ' + what); };
+    if (!isObject(e)) return [at + ': must be a sound'];
+    if (typeof e.id !== 'string' || !e.id) bad(at + '.id', 'must name the sound');
+    if (typeof e.name !== 'string' || !e.name) bad(at + '.name', 'must be text');
+    if (e.colour !== undefined && !isInt(e.colour, 0, 1000)) bad(at + '.colour', 'must be a number');
+    if (e.out !== undefined && e.out !== true) bad(at + '.out', 'must be true when present');
+    if (e.sample !== undefined && !isInt(e.sample, 1, 255)) bad(at + '.sample', 'must be an instrument number');
+    if (e.kind === 'tone') core.soundErrors(e.sound).forEach(function (m) { bad(at + '.sound', m); });
+    else if (e.kind === 'drum') {
+      var d = e.drum;
+      if (!isObject(d) || typeof d.role !== 'string' || !d.role) bad(at + '.drum', 'must have a role');
+      else if (!Array.isArray(d.frames) || !d.frames.length || d.frames.length > 256) bad(at + '.drum.frames', 'must hold 1 to 256 frames');
+      else d.frames.forEach(function (f, j) {
+        if (!isObject(f) || !isInt(f.level, 0, 15)) bad(at + '.drum.frames[' + j + '].level', 'must be 0 to 15');
+        else if (f.hz !== null && !(typeof f.hz === 'number' && isFinite(f.hz) && f.hz > 0)) bad(at + '.drum.frames[' + j + '].hz', 'must be a pitch in Hz or null');
+        else if (f.noise !== null && !isInt(f.noise, 0, 31)) bad(at + '.drum.frames[' + j + '].noise', 'must be 0 to 31 or null');
+      });
+    } else bad(at + '.kind', 'must be tone or drum');
+    return out;
+  }
+
+  // ---- the palette as a file (SND-034: "Save set-up" and "Load set-up")
+  var paletteFile = {
+    MARK: MARK,
+    VERSION: 1,
+    // The song's palette as a file's text. -> { ok, text, bytes }
+    write: function (song, name) {
+      var sounds = paletteOf(song).map(function (e) { var c = copyOf(e); delete c.out; return c; });
+      var text = JSON.stringify({ mark: MARK, version: 1, name: String(name || ''), sounds: sounds });
+      return { ok: true, text: text, bytes: new TextEncoder().encode(text) };
+    },
+    // -> { ok, name, sounds } or { ok: false, error }
+    read: function (input) {
+      var text = typeof input === 'string' ? input : (input && typeof input.length === 'number' ? new TextDecoder('utf-8').decode(input instanceof Uint8Array ? input : new Uint8Array(input)) : null);
+      var data = null;
+      if (text !== null) { try { data = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text); } catch { data = null; } }
+      if (!isObject(data) || data.mark !== MARK) return { ok: false, error: 'This is not a sound set-up file.' };
+      if (data.version !== 1) return { ok: false, error: 'This set-up was saved by a newer version of the app.' };
+      if (!Array.isArray(data.sounds)) return { ok: false, error: 'This set-up holds no list of sounds.' };
+      var errors = [];
+      data.sounds.forEach(function (e, i) { entryErrors(e, 'sounds[' + i + ']').forEach(function (m) { errors.push(m); }); });
+      if (errors.length) return { ok: false, error: 'This set-up cannot be read: ' + errors[0] };
+      return { ok: true, name: typeof data.name === 'string' ? data.name : '', sounds: data.sounds };
+    }
+  };
+  // Makes the palette of `song` the sounds of a set-up (what the palette held and the
+  // set-up lacks goes the way a taken-out sound does). Changes `song`. -> the count loaded
+  function paletteLoad(song, sounds, name) {
+    var keep = {};
+    sounds.forEach(function (e) { keep[e.id] = true; });
+    paletteOf(song).forEach(function (e) { if (!keep[e.id]) paletteRemove(song, e.id); });
+    sounds.forEach(function (e) { paletteAdd(song, e); });
+    if (name !== undefined) ensure(song).name = name;
+    return sounds.length;
+  }
+
+  core.PALETTE_COLOURS = COLOURS;
+  core.paletteOf = paletteOf;
+  core.paletteEntry = paletteEntry;
+  core.paletteAdd = paletteAdd;
+  core.paletteRemove = paletteRemove;
+  core.paletteLoad = paletteLoad;
+  core.paletteFile = paletteFile;
+  core.paletteUsed = used;
+  core.hasOwnSounds = hasOwnSounds;
+  core.setNoteSound = setNoteSound;
+  core.ownSoundOf = ownSoundOf;
+  core.ownSoundErrors = ownSoundErrors;
+})();

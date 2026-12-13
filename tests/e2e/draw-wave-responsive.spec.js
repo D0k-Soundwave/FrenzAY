@@ -484,7 +484,7 @@ test('no raw string id shows on any Draw a wave state, in either view', async ({
   for (const m of ['blocks', 'line']) { await panel(page).locator(`.draw-mode[data-mode="${m}"]`).click(); await settled(page); await noRawIds(page, m); }
   await panel(page).locator('.draw-menu-button').click();
   await noRawIds(page, 'menu open');
-  // The Sounds stage's other ways in, and the library, with the effects button.
+  // The Sounds stage's other ways in, and the library.
   if (await layout(page) === 'desktop') await page.locator('.sounds .make-way', { hasText: 'New from scratch' }).click();
   else await panel(page).locator('.draw-back').click();   // a touch screen goes back to the library
   await noRawIds(page, 'the way after Draw a wave');
@@ -496,7 +496,7 @@ test('the Sounds stage never shows a string the menus bundle would have loaded',
   await page.locator('.stage-tab', { hasText: 'Sounds' }).first().click();
   await expect(page.locator('.sounds')).toBeVisible();
   await noRawIds(page, 'the library');
-  await expect(page.locator('.sounds-effects')).toHaveText('Sound effects…');
+  await expect(page.locator('.sounds-effects')).toHaveCount(0);
 });
 
 // ---- Every change plays; the YM render; Pro's Use it takes the strips

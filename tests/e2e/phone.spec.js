@@ -342,7 +342,7 @@ test('Draw a wave on a phone: the fourth way, one column, the box takes the widt
   expect(b.x + b.width).toBeLessThanOrEqual(v.width);
   expect(b.width).toBeGreaterThan(v.width * 0.5);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-  const use = page.getByRole('button', { name: 'Use it for the Tune' });
+  const use = page.getByRole('button', { name: 'Use it for this sound' });
   await use.scrollIntoViewIfNeeded();
   await expect(use).toBeInViewport();
   expect((await use.boundingBox()).height).toBeGreaterThanOrEqual(44);

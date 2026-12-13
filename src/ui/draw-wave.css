@@ -96,7 +96,7 @@
 #app[data-layout="phone"] .draw-ruler, #app[data-layout="phone"] .draw-strip-row, #app[data-layout="phone"] .draw-hear-row { grid-template-columns: 84px minmax(0, 1fr); }
 #app[data-layout="phone"] .draw-handle { padding: 0 6px; font-size: 0.7rem; }
 #app[data-layout="phone"] .draw-strip-label { padding: 2px 4px; font-size: 0.75rem; }
-#app[data-layout="phone"] .draw-box-wrap { flex-basis: 100%; }
+#app:is([data-layout="tablet"], [data-layout="phone"]) .draw-box-wrap { flex-basis: 100%; }
 #app[data-layout="tablet"] .draw-wave input, #app[data-layout="phone"] .draw-wave input { min-height: 44px; min-width: 44px; }
 /* A handle's tag stays small so it does not hide the blocks; its touch area is 44 px, reaching out past the tag. */
 #app .draw-handle::after { content: ""; position: absolute; left: -9px; right: -9px; top: -9px; bottom: -9px; }

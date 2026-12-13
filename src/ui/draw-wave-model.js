@@ -340,7 +340,7 @@
   function removeRestart(d, index) { return d.restarts.splice(index, 1).length === 1; }
 
   // ---- the shape of the picture on a YM (32 steps) or an AY (16)
-  function stepsOf(chip) { return String(chip).toUpperCase() === 'YM' ? YM_STEPS : LEVELS; }
+  function stepsOf(chip) { return core.chips.need(String(chip).toUpperCase()).ay.envelope.steps; }
   function seconds(d, fps) { return d.frames / fps; }
 
   // ---- copy and paste of the whole drawn wave (EDT-026: the cycle and the

@@ -1,15 +1,15 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Draw a wave (SND-025, SND-032): the tone by Pick, Blocks or Line, the strips of blocks, and what is heard. */
-#app .draw-wave { --draw-ink: var(--accent); --draw-grid: var(--line); --draw-buzz: #52c7a0; --draw-pitch: #4a90e2; --draw-hiss: #9aa0ad; --draw-square: #c9cfdb; --draw-cannot: #e0556a;
+#app .draw-wave { --draw-ink: var(--accent); --draw-grid: var(--line);
   display: flex; flex-direction: column; gap: 12px; min-width: 0; position: relative; }
 #app .draw-title-row { display: flex; align-items: center; gap: 10px; }
 #app .draw-title { font-size: var(--fs-lg, 1.25rem); font-weight: 700; }
 #app .draw-name { color: var(--text-muted); }
-#app .draw-menu { position: absolute; z-index: 5; top: 34px; left: 0; min-width: 280px; display: flex; flex-direction: column; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-panel); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
+#app .draw-menu { position: absolute; z-index: 5; top: 34px; left: 0; min-width: 280px; display: flex; flex-direction: column; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-panel); box-shadow: 0 8px 24px var(--draw-shade); }
 #app .draw-menu[hidden], #app .draw-toast[hidden] { display: none; }
 #app .draw-menu-item { padding: 8px 10px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; border-radius: 6px; }
 #app .draw-menu-item:disabled { color: var(--text-muted); cursor: default; }
-@media (hover: hover) { #app .draw-menu-item:hover:not(:disabled) { background: var(--bg-hover, rgba(255, 255, 255, 0.08)); } }
+@media (hover: hover) { #app .draw-menu-item:hover:not(:disabled) { background: var(--draw-hover); } }
 #app .draw-toast { align-self: flex-start; padding: 6px 12px; border: 1px solid var(--line-control); border-radius: 6px; background: var(--bg-panel); }
 #app .draw-section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 #app .draw-row, #app .draw-head-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -23,7 +23,7 @@
 #app .draw-group-cards { display: flex; flex-wrap: wrap; gap: 6px; }
 #app .draw-card { display: flex; align-items: center; gap: 8px; width: 165px; min-height: 52px; padding: 4px 8px 4px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-panel); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 #app .draw-card[aria-checked="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-#app .draw-thumb { width: 50px; height: 40px; flex: none; background: var(--bg, #14161b); border-radius: 3px; }
+#app .draw-thumb { width: 50px; height: 40px; flex: none; background: var(--bg-panel); border-radius: 3px; }
 #app .draw-card-text { display: flex; flex-direction: column; min-width: 0; font-size: var(--fs-sm, 0.875rem); line-height: 1.15; }
 #app .draw-card-name { font-weight: 600; }
 #app .draw-card-cost { color: var(--text-muted); font-size: var(--fs-xs, 0.75rem); }
@@ -53,25 +53,25 @@
 #app .draw-strip-body { position: relative; min-width: 0; border-top: 1px solid var(--line); }
 #app .draw-strip { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 #app .draw-hatch, #app .draw-ramp-msg { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; gap: 4px; padding: 4px 8px; font-size: var(--fs-xs, 0.75rem); }
-#app .draw-hatch { background: repeating-linear-gradient(135deg, rgba(82, 199, 160, 0.28) 0 6px, transparent 6px 12px); }
+#app .draw-hatch { background: repeating-linear-gradient(135deg, var(--draw-hatch) 0 6px, transparent 6px 12px); }
 #app .draw-ramp-msg.bottom { justify-content: flex-end; }
-#app .draw-strip-msg { align-self: flex-start; padding: 0 4px; background: rgba(0, 0, 0, 0.55); color: var(--draw-buzz); }
+#app .draw-strip-msg { align-self: flex-start; padding: 0 4px; background: var(--draw-shade); color: var(--draw-buzz); }
 #app .draw-strip-msg.ym { color: var(--text); }
-#app .draw-strip-tag { position: absolute; left: 8px; top: 2px; padding: 0 6px; background: rgba(0, 0, 0, 0.6); font-size: var(--fs-xs, 0.75rem); pointer-events: none; }
+#app .draw-strip-tag { position: absolute; left: 8px; top: 2px; padding: 0 6px; background: var(--draw-shade); font-size: var(--fs-xs, 0.75rem); pointer-events: none; }
 #app .draw-strip-tag.beat { top: auto; bottom: 2px; left: 12%; border: 1px solid var(--draw-buzz); border-radius: 4px; }
-#app .draw-handle { position: absolute; padding: 1px 8px; border: 1px solid var(--draw-buzz); border-radius: 6px; background: #0f1a17; color: var(--text); font: inherit; font-size: var(--fs-xs, 0.75rem); white-space: nowrap; cursor: ew-resize; touch-action: none; z-index: 2; }
+#app .draw-handle { position: absolute; padding: 1px 8px; border: 1px solid var(--draw-buzz); border-radius: 6px; background: var(--draw-tag); color: var(--text); font: inherit; font-size: var(--fs-xs, 0.75rem); white-space: nowrap; cursor: ew-resize; touch-action: none; z-index: 2; }
 #app .draw-length-wrap { position: absolute; inset: 0; pointer-events: none; }
 #app .draw-length-wrap > * { pointer-events: auto; }
 #app .draw-length { right: 18px; top: 24px; border-color: var(--draw-ink); }
 #app .draw-length-dot { position: absolute; right: 4px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--draw-ink); cursor: ew-resize; touch-action: none; }
-#app .draw-takes { top: 52%; transform: translateX(-50%); background: var(--draw-buzz); color: #07120e; }
+#app .draw-takes { top: 52%; transform: translateX(-50%); background: var(--draw-buzz); color: var(--draw-on-buzz); }
 #app .draw-marker { top: -2px; transform: translateX(-50%); }
-#app .draw-marker.chosen, #app .draw-marker:focus-visible { background: var(--draw-buzz); color: #07120e; }
+#app .draw-marker.chosen, #app .draw-marker:focus-visible { background: var(--draw-buzz); color: var(--draw-on-buzz); }
 #app .draw-marker.going { opacity: 0.4; }
 #app .draw-sits-handle { transform: translateX(-50%); cursor: ns-resize; }
 #app .draw-sweep { transform: translateX(-50%); cursor: ns-resize; }
 #app .draw-playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); pointer-events: none; }
-#app .draw-hearing { border: 1px solid var(--line); border-radius: 6px; background: #0f1411; }
+#app .draw-hearing { border: 1px solid var(--line); border-radius: 6px; background: var(--draw-deep); }
 #app .draw-hear-row { min-height: 118px; }
 #app .draw-hear-title { color: var(--draw-buzz); font-size: var(--fs-lg, 1.25rem); font-weight: 600; }
 #app .hear-body { height: 118px; border-top: 0; }

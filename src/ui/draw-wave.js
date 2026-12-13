@@ -23,9 +23,8 @@
   var ROW_PX = { loud: 96, pitch: 26, hiss: 34, square: 24, buzz: 56 };   // strip heights [A: from the boards, 1440 wide]
   var PRO_NOTE = { low: 'C-2', middle: 'C-4', high: 'C-6' };
   var CLIP = { value: null };    // the drawn wave last copied, for this window
-  // Help ids the help text already has; the others use a placeholder id until the design side writes them.
-  var KNOWN = { 'draw.across': 1, 'draw.box': 1, 'draw.note': 1, 'draw.hear.chip': 1, 'draw.undo': 1, 'draw.close': 1, 'draw.uses': 1, 'draw.other': 1 };
-  function hid(id) { return KNOWN[id] ? id : 'placeholder.' + id; }    // the drawn wave last copied, for this window
+  // Help ids: the design side writes the text for the new ones.
+  function hid(id) { return id; }    // the drawn wave last copied, for this window
 
   function createDrawWave(doc, api) {
     var h = ui.h, t = ui.t;

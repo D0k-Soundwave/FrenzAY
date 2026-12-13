@@ -11,7 +11,7 @@
 // work" came.
 //   node tests/helpers/reload-probe.js [rounds] [together] [fresh]
 // "fresh" opens every round in a new context, as every browser test is.
-/* global window, navigator */
+/* global window, navigator, document */
 'use strict';
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');

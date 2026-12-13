@@ -2224,8 +2224,8 @@
       if (r.notice) store.set({ notice: r.notice });
     } } });
     var soundDetail = h(doc, 'p', { class: 'note-sound-line note-sound-words' }, [soundWords, soundUse]);
-    var multiName = h(doc, 'span', { class: 'note-title' });
-    var multiSound = h(doc, 'span', { class: 'note-sound note-field' });
+    var multiName = h(doc, 'span', { class: 'note-multi-title' });
+    var multiSound = h(doc, 'span', { class: 'note-multi-value note-field' });
     var multiWords = h(doc, 'p', { class: 'note-sound-words' });
     var multiCard = h(doc, 'div', { class: 'note-card note-multi-sound', hidden: '' }, [
       h(doc, 'div', { class: 'note-head', 'data-help': 'roll.selected' }, [multiName]),

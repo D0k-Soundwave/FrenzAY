@@ -95,3 +95,5 @@
 #app[data-layout="desktop"] .spal-dock { display: none; }
 #app[data-layout] .spal-drawer[hidden], #app[data-layout] .spal-dock[hidden] { display: none; }
 #app .tracker-cell.sound-drop { outline: 2px dashed var(--accent); outline-offset: -2px; }
+#app .note-multi-title { font: 600 var(--fs-lg) var(--font-ui); color: var(--text); }
+#app .note-multi-value { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }

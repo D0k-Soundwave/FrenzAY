@@ -19,10 +19,12 @@
   var MEMORY = 131072;
 
   // The machines Share makes a .tap for: the listed rows of the machine
-  // table (core/machines.js) that take a .tap, read when asked. The first
-  // is the reference machine (ENG-010), used for any other.
+  // table (core/machines.js) that take a .tap and whose export pipeline
+  // makes one (formats.PIPELINES), read when asked. The first is the
+  // reference machine (ENG-010), used for any other.
   function tapMachines() {
-    return App.core.machines.listed().filter(function (r) { return r.files.indexOf('tap') !== -1; }).map(function (r) { return r.id; });
+    return App.core.machines.listed().filter(function (r) { return r.files.indexOf('tap') !== -1 && App.formats.makes(r.id, 'tap'); })
+      .map(function (r) { return r.id; });
   }
   function known(m) {
     var ids = tapMachines();

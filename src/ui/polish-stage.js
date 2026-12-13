@@ -66,8 +66,7 @@
       var v = { part: partWord(f.part) };
       Object.keys(f.values || {}).forEach(function (k) { v[k] = f.values[k]; });
       if (f.channels) v.other = partWord(f.channels[0] === f.part ? f.channels[1] : f.channels[0]);
-      // A finding may name its own words (a placeholder id until the design side words it).
-      var key = f.words || 'check.' + f.rule;
+      var key = 'check.' + f.rule;
       return v.n === 1 && ui.hasString(key + '.one') ? t(key + '.one', v) : t(key, v);
     }
 

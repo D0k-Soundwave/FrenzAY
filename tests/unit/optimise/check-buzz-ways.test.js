@@ -50,7 +50,6 @@ describe('a one-shot longer than the song\'s machine plays is named (2.3)', () =
     expect(f.length).toBe(1);
     expect(f[0].values.sound).toBe('Long fall');
     expect(f[0].part).toBe('tune');
-    expect(f[0].words).toBe('placeholder.check.buzzTooLong');
     expect(optimise.checkSong(songWith(sound, 'PENTAGON', 'Long fall')).findings.some((x) => x.rule === 'buzz-too-long')).toBe(false);
   });
 });

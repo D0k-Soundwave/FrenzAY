@@ -237,7 +237,8 @@ describe('a project saved before the instrument envelope', () => {
   it('the layout version is now 9 (extra columns, EDT-022, then kit copies, then seventh chords, then drum rolls, then the scene features of SND-028, then the Echo settings and the planner switches of a block); a song with none of them is still written in layout 3 (lane sounds, sound-lanes.md 9.2)', () => {
     // 8 until 10 December 2026.
     // 10 since the counter line (10 December 2026); it was 9.
-    expect(core.PROJECT_VERSION).toBe(10);
+    // 11 since the ways a song sound holds (one-shot-buzz spec 8.2, 13 December 2026); it was 10.
+    expect(core.PROJECT_VERSION).toBe(11);
     expect(JSON.parse(core.writeProject(make([])).text).version).toBe(3);
   });
 });

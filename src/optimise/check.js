@@ -438,7 +438,7 @@
 
   // ---- a buzz that plays once longer than the song's machine plays
   // (one-shot-buzz spec 2.3): it plays at period 65,535, and the sound is
-  // named. The words are the design side's (placeholder until then).
+  // named.
   function buzzTooLong(song, add) {
     var clock = song.target && song.target.clock;
     if (!(clock > 0)) return;
@@ -450,7 +450,7 @@
       var list = [v.sound].concat((v.sound.ranges || []).map(function (r) { return r.sound; }));
       var b = list.filter(function (x) { return x && x.buzz && core.isOneShotShape(x.buzz.shape) && x.buzz.seconds > longest; })[0];
       if (!b) return;
-      add({ key: 'buzz-too-long:' + part, rule: 'buzz-too-long', words: 'placeholder.check.buzzTooLong', severity: 'better', part: part,
+      add({ key: 'buzz-too-long:' + part, rule: 'buzz-too-long', severity: 'better', part: part,
         pattern: song.positions[0] || 0, row: 0, values: { sound: v.name, seconds: b.buzz.seconds, longest: Math.floor(longest * 1000) / 1000 }, fix: null, safe: false });
     });
   }

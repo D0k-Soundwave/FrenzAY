@@ -695,6 +695,52 @@ describe('platform adapter', () => {
     expect(localStorage.getItem(key)).toBe(null);
   });
 
+  // REQ: PLT-008. saving.md 2. Chromium, from the folder, sometimes starts
+  // the reloaded page without a value written to the quick storage by the
+  // page before [M, 13 December 2026, CI runner: 2 of 80 on a bare page; the
+  // database 0 of 80]. The database's copy of the hand-over brings the song
+  // back then, and is taken out once the song is kept.
+  it('a hand-over the quick storage lost comes back from the database\'s copy at the next start', async () => {
+    const localStorage = fakeLocalStorage();
+    const first = await make({}, { localStorage });
+    const record = { songId: 's6', title: 'Typed', time: 100, text: '{"d":1}' };
+    expect(platform.keepLeaving(localStorage, record)).toBe(true);
+    expect(await first.adapter.keepLeavingCopy(record)).toBe(true);
+    // The quick storage loses its value, as Chromium did.
+    localStorage.removeItem(platform.STORAGE_NAMES.keyPrefix + 'leaving');
+    const { adapter } = await make({}, { localStorage });
+    expect((await adapter.listAutosaves('s6')).map((c) => [c.title, c.time])).toEqual([['Typed', 100]]);
+    expect((await adapter.loadAutosave('s6')).text).toBe('{"d":1}');
+    expect((await adapter.pendingRestore()).map((p) => p.songId)).toContain('s6');
+    expect(await adapter.getSetting('leaving')).toBe(null);
+  });
+
+  it('a hand-over in both places is one kept copy; two songs\' hand-overs are both kept', async () => {
+    const localStorage = fakeLocalStorage();
+    const first = await make({}, { localStorage });
+    const record = { songId: 's5', title: 'Both', time: 100, text: '{"e":1}' };
+    platform.keepLeaving(localStorage, record);
+    await first.adapter.keepLeavingCopy(record);
+    const second = await make({}, { localStorage });
+    expect((await second.adapter.listAutosaves('s5')).length).toBe(1);
+    // Two songs (two tabs): each hand-over is kept.
+    platform.keepLeaving(localStorage, { songId: 'a1', title: 'A', time: 300, text: '{"a":1}' });
+    await second.adapter.keepLeavingCopy({ songId: 'b1', title: 'B', time: 200, text: '{"b":1}' });
+    const { adapter } = await make({}, { localStorage });
+    expect((await adapter.loadAutosave('a1')).text).toBe('{"a":1}');
+    expect((await adapter.loadAutosave('b1')).text).toBe('{"b":1}');
+  });
+
+  it('the database\'s copy is taken out only for its own song, and never rejects', async () => {
+    const { adapter } = await make();
+    expect(await adapter.keepLeavingCopy({ songId: 'x' })).toBe(false);
+    await adapter.keepLeavingCopy({ songId: 'mine', title: '', time: 1, text: '{}' });
+    expect(await adapter.forgetLeavingCopy('other')).toBe(false);
+    expect((await adapter.getSetting('leaving')).songId).toBe('mine');
+    expect(await adapter.forgetLeavingCopy('mine')).toBe(true);
+    expect(await adapter.getSetting('leaving')).toBe(null);
+  });
+
   it('forgetting a hand-over takes out only that song\'s, and never throws', () => {
     const localStorage = fakeLocalStorage();
     const key = platform.STORAGE_NAMES.keyPrefix + 'leaving';

@@ -60,6 +60,12 @@
   // is written at once, in that same moment; the next start moves the song
   // into its kept copies (settleLeaving). One song at a time: the newest
   // hand-over replaces the one before.
+  // The database keeps a second copy, written as the song changes
+  // (keepLeavingCopy): Chromium, from the folder, sometimes starts the
+  // reloaded page without a value its page before had written to the quick
+  // storage [M, 13 December 2026, CI runner, a bare page in a new browser
+  // context: 2 of 80 lost, one with 1 s between the write and the reload;
+  // the database 0 of 80; a web address 0 of 80; Firefox 0 of 160].
   // record: { songId, title, time, text }. Returns true when written.
   var LEAVING = 'leaving';
   function leavingKey() { return platform.STORAGE_NAMES.keyPrefix + LEAVING; }
@@ -93,30 +99,56 @@
   // its room is free for the copy; if the copy cannot be written, it is put
   // back for the next start, unless a newer hand-over has come meanwhile.
   // Never lost on a refused write.
-  function settleLeaving(localStorage, recovery) {
+  function validLeaving(record) {
+    return !!record && typeof record.songId === 'string' && typeof record.text === 'string' && typeof record.time === 'number';
+  }
+  // One hand-over into the kept copies, unless a newer copy is kept.
+  // Resolves { kept, ok }: ok false when the copy could not be written.
+  function keepHandedOver(recovery, record) {
+    return recovery.load(record.songId).then(function (newest) {
+      if (newest && newest.time >= record.time) return { kept: false, ok: true };
+      return recovery.autosave(record.songId, record.title, record.text, record.time).then(function (r) {
+        return { kept: !!(r && r.ok), ok: !!(r && r.ok) };
+      });
+    }).then(null, function () { return { kept: false, ok: false }; });
+  }
+  // storage: the app's storage (createStorage), whose copy of the hand-over
+  // (keepLeavingCopy) is moved the same way; null where there is none.
+  function settleLeaving(localStorage, recovery, storage) {
     var record = null;
     var text = null;
     try {
       text = localStorage ? localStorage.getItem(leavingKey()) : null;
-      if (text === null || text === undefined) return Promise.resolve(false);
-      localStorage.removeItem(leavingKey());
-      record = JSON.parse(text);
+      if (text !== null && text !== undefined) {
+        localStorage.removeItem(leavingKey());
+        record = JSON.parse(text);
+      }
     } catch {
-      return Promise.resolve(false);
+      record = null;
     }
-    if (!record || typeof record.songId !== 'string' || typeof record.text !== 'string' || typeof record.time !== 'number') return Promise.resolve(false);
+    if (!validLeaving(record)) record = null;
     var putBack = function () {
       try {
         if (localStorage.getItem(leavingKey()) === null) localStorage.setItem(leavingKey(), text);
       } catch { /* the browser refuses: nothing more can be done */ }
       return false;
     };
-    return recovery.load(record.songId).then(function (newest) {
-      if (newest && newest.time > record.time) return false;
-      return recovery.autosave(record.songId, record.title, record.text, record.time).then(function (r) {
-        return r && r.ok ? true : putBack();
+    var quick = !record ? Promise.resolve(false) : keepHandedOver(recovery, record).then(function (r) {
+      return r.ok ? r.kept : putBack();
+    });
+    // The database's copy, for when the quick storage lost its own (see
+    // keepLeavingCopy). Taken out only once its song is kept.
+    var kept = !storage ? Promise.resolve(null) : storage.get(storage.STORES.SETTINGS, LEAVING).then(null, function () { return null; });
+    return Promise.all([quick, kept]).then(function (got) {
+      var copy = got[1];
+      if (!copy) return got[0];
+      if (!validLeaving(copy)) return storage.remove(storage.STORES.SETTINGS, LEAVING).then(function () { return got[0]; }, function () { return got[0]; });
+      return keepHandedOver(recovery, copy).then(function (r) {
+        if (!r.ok) return got[0];
+        return storage.remove(storage.STORES.SETTINGS, LEAVING).then(null, function () { /* taken out at the next start */ })
+          .then(function () { return got[0] || r.kept; });
       });
-    }).then(null, putBack);
+    });
   }
 
   function createAdapter(env) {
@@ -135,7 +167,7 @@
           remove: function (kind) { return storage.remove(storage.STORES.SETTINGS, 'lastFolder.' + kind); }
         }).then(null, function () { /* none kept: the pickers open where the browser chooses */ });
         // A song handed over as the page went is kept before anything asks.
-        return Promise.all([settleLeaving(env.localStorage, recovery), handles]).then(function () { return adapterOf(storage, recovery, recentFiles); });
+        return Promise.all([settleLeaving(env.localStorage, recovery, storage), handles]).then(function () { return adapterOf(storage, recovery, recentFiles); });
       });
 
     function adapterOf(storage, recovery, recentFiles) {
@@ -189,6 +221,21 @@
           holdSong: tabs.hold,
           dropSong: tabs.drop,
           songOpenElsewhere: tabs.elsewhere,
+
+          // --- the hand-over's copy in the database (keepLeaving): written
+          // as the song changes, so that it is there even when the quick
+          // storage loses its own. Resolve true when written; never reject.
+          keepLeavingCopy: function (record) {
+            if (!validLeaving(record)) return Promise.resolve(false);
+            return storage.set(storage.STORES.SETTINGS, LEAVING, record).then(function () { return true; }, function () { return false; });
+          },
+          // Takes out that song's copy only, as forgetLeaving does.
+          forgetLeavingCopy: function (songId) {
+            return storage.get(storage.STORES.SETTINGS, LEAVING).then(function (record) {
+              if (!record || record.songId !== songId) return false;
+              return storage.remove(storage.STORES.SETTINGS, LEAVING).then(function () { return true; });
+            }).then(null, function () { return false; });
+          },
 
           // --- autosave and recovery
           autosave: recovery.autosave,

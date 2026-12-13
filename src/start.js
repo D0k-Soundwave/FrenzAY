@@ -20,10 +20,14 @@
     };
     // Handed to the page's quick storage at once; the next start keeps it
     // (src/platform/web.js, keepLeaving).
+    // And to the database as well, which Chromium keeps where it sometimes
+    // loses the quick storage's value (src/platform/web.js, keepLeaving).
     var handOver = function (id, song) {
       var file = App.core.writeProject(song);
       if (!file.ok) return;
-      App.platform.keepLeaving(quick(), { songId: id, title: song.title || '', time: Date.now(), text: file.text });
+      var record = { songId: id, title: song.title || '', time: Date.now(), text: file.text };
+      App.platform.keepLeaving(quick(), record);
+      App.platform.ready().then(function (adapter) { if (adapter.keepLeavingCopy) adapter.keepLeavingCopy(record); }).then(null, function () { /* the quick storage has it */ });
     };
     var keeper = App.ui.createKeeper(store, {
       io: getIO,
@@ -44,7 +48,10 @@
       // The same as the song changes: the page may not live to run its
       // last moment (src/ui/keeper.js, handOver).
       handOver: handOver,
-      forget: function (id) { App.platform.forgetLeaving(quick(), id); }
+      forget: function (id) {
+        App.platform.forgetLeaving(quick(), id);
+        App.platform.ready().then(function (adapter) { if (adapter.forgetLeavingCopy) adapter.forgetLeavingCopy(id); }).then(null, function () { /* taken out at the next start */ });
+      }
     });
     App.platform.ready().then(function (adapter) { keeper.setPersistent(adapter.appInfo().storagePersistent); });
     var going = function () { keeper.leaving(); keeper.flush(); };

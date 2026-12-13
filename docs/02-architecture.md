@@ -787,6 +787,13 @@ getSetting(key)                 // -> value or null
 // the hand-over is put back for the next start.
 // App.platform.forgetLeaving(localStorage, songId) -> true when taken out: the keeper's forget option,
 // once a copy of the song is written and nothing waits, or the song is saved; another song's is left.
+keepLeavingCopy({ songId, title, time, text }) // -> true when written: the same hand-over kept in the
+                                //    database too, as the song changes. Chromium, from the folder, sometimes
+                                //    starts the reloaded page without a value its page before wrote to the quick
+                                //    storage [M, 13 December 2026, CI runner: 2 of 80; the database 0 of 80].
+                                //    The adapter, as it is made, moves this copy into the song's copies as well
+                                //    (unless a copy as new is kept), then takes it out.
+forgetLeavingCopy(songId)       // -> true when taken out; only that song's (with forgetLeaving)
 setSetting(key, value)          // -> true or false
 appInfo()
   // -> { shell: 'web', from: 'folder'|'site', version,

@@ -817,7 +817,11 @@ getSettingRecord(key)           // -> { value, at } or null: the setting with th
 // Pro layout, the grid order, Follow, hearing, the number base, note names and envelope period, and puts
 // the copy that stands in place unless the user changed it meanwhile. Chromium, from the folder, can
 // start a page without a quick-storage value written before a reload [M, 13 December 2026, CI runner];
-// the database copy then wins. The audition page (scripts/audition-scene-instruments.js) keeps its picks
+// the database copy then wins. Ruled 13 December 2026: the first picture is drawn from the quick copy before
+// the database answers (as it must be when only the database is there); where Chromium has lost the quick
+// copy, the panels correct themselves when the database answers (about 40 ms [M]), and that brief
+// correction is accepted. Browser tests of kept panels therefore check them once the kept settings have
+// settled (App.ui.app.ready), not the very first picture. The audition page (scripts/audition-scene-instruments.js) keeps its picks
 // the same way.
 // App.platform.keepLeaving(localStorage, { songId, title, time, text }) -> true when written: the waiting
 // song handed to the page's quick storage at once as the page goes (saving.md 2), and as it changes

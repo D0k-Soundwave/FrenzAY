@@ -148,7 +148,19 @@ const times = (page) => page.evaluate(() => window.App.ui.app.ready.then(() => n
 })));
 const say = (testInfo, what, t) => console.log(`[panel timing] ${testInfo.project.name} ${what}: drawn ${t.drawn.toFixed(1)} ms, saved choices read ${t.placed.toFixed(1)} ms (${(t.placed - t.drawn).toFixed(1)} after), first picture ${t.picture === null ? 'not reported' : t.picture.toFixed(1) + ' ms'}`);
 
-test('the panels are as they were left from the first moment the screen is drawn', PLATFORM, async ({ page }, testInfo) => {
+// Ruling of 13 December 2026: the first picture is drawn before the database
+// answers, as the next test ("only the database to go by") requires. In the
+// rare case where Chromium has lost the quick-storage copy over a reload, the
+// panels correct themselves when the database answers (about 40 ms [M]); that
+// brief correction is accepted. So this test checks the panels once the kept
+// settings have settled (the app's own ready state, after the panel choices
+// are put in place), not the very first picture.
+const foldedOnceSettled = (page) => page.evaluate(() => window.App.ui.app.ready.then(() => {
+  const folded = (selector) => document.querySelector(selector).classList.contains('collapsed');
+  return { left: folded('.project'), right: folded('.inspector'), bottom: folded('.dock') };
+}));
+
+test('the panels are as they were left once the kept settings have settled after a reload', PLATFORM, async ({ page }, testInfo) => {
   await watchFirstDraw(page);
   await page.goto('index.html');
   const start = startFor(page);
@@ -160,7 +172,8 @@ test('the panels are as they were left from the first moment the screen is drawn
   expect(await saved(page)).toBe(true);
 
   await page.reload();
-  expect(await page.evaluate(() => window.firstDraw)).toEqual({ left: start.left === 'docked', right: true, bottom: start.bottom === 'dock' });
+  expect(await page.evaluate(() => window.firstDraw), 'the frame was drawn').toBeTruthy();
+  expect(await foldedOnceSettled(page)).toEqual({ left: start.left === 'docked', right: true, bottom: start.bottom === 'dock' });
   const t = await times(page);
   say(testInfo, 'at-once copy', t);
   expect(t.placed).toBeGreaterThanOrEqual(t.drawn);

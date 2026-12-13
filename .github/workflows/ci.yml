@@ -91,50 +91,87 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: fsfe/reuse-action@v5
-  # A probe of the browser's storage across a reload from the folder.
-  storage-probe:
+  # A probe of the sound stand-in and of choices kept across a reload, in
+  # three set-ups: no sound server, PulseAudio, PulseAudio at real-time priority.
+  stand-in-probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        sound: [none, pulse, pulse-rt]
+    name: stand-in probe (${{ matrix.sound }})
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - name: Storage kept across a reload
+      - run: npx playwright install --with-deps chromium firefox
+      - name: Sound server
+        if: matrix.sound != 'none'
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio
+          if [ "${{ matrix.sound }}" = pulse-rt ]; then
+            sudo prlimit --pid $$ --rtprio=95:95 --nice=40:40
+            pulseaudio --daemonize=yes --exit-idle-time=-1 --realtime=yes --high-priority=yes
+          else
+            pulseaudio --daemonize=yes --exit-idle-time=-1
+          fi
+          pactl load-module module-null-sink sink_name=stand_in
+          pactl set-default-sink stand_in
+          pactl info | grep -E 'Server Name|Default Sink'
+          ps -eLo pid,tid,cls,rtprio,ni,comm | grep -i pulse || true
+          nproc
+      - name: The settings steps, storage read at each
         run: |
           node - <<'PROBE'
-          const { chromium } = require('playwright');
-          const fs = require('node:fs');
           const path = require('node:path');
           const { pathToFileURL } = require('node:url');
+          const root = process.cwd();
+          require(path.join(root, 'tests/helpers/start-choice-answered.js')).install();
+          const { KEY } = require(path.join(root, 'tests/helpers/start-in-pro.js'));
+          const { chromium } = require('playwright');
           (async () => {
-            const tmp = path.join(process.env.RUNNER_TEMP, 'probe.html');
-            fs.writeFileSync(tmp, '<!doctype html><title>probe</title>');
-            const pages = { tmp: pathToFileURL(tmp).href, app: pathToFileURL(path.resolve('index.html')).href };
             const browser = await chromium.launch();
-            console.log('browser', browser.version());
-            for (const [name, url] of Object.entries(pages)) {
-              for (const wait of [0, 300, 2000]) {
-                let kept = 0, seen = [];
-                for (let i = 0; i < 4; i++) {
-                  const ctx = await browser.newContext();
-                  const page = await ctx.newPage();
-                  await page.goto(url);
-                  const before = await page.evaluate((v) => { localStorage.setItem('probe', v); return localStorage.getItem('probe'); }, 'v' + i);
-                  if (wait) await page.waitForTimeout(wait);
-                  await page.reload();
-                  const got = await page.evaluate(() => [localStorage.getItem('probe'), localStorage.length, location.origin]);
-                  if (got[0] === 'v' + i) kept++;
-                  seen.push(before + '->' + JSON.stringify(got));
-                  await ctx.close();
-                }
-                console.log(name, 'wait', wait, 'ms: kept', kept + '/4', seen.join(' '));
-              }
+            for (let round = 1; round <= 3; round++) {
+              const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+              const page = await ctx.newPage();
+              const logs = [];
+              page.on('console', (m) => logs.push(m.type() + ': ' + m.text()));
+              page.on('pageerror', (e) => logs.push('pageerror: ' + e.message));
+              await page.addInitScript(([key, value]) => { window.localStorage.setItem(key, value); }, [KEY, JSON.stringify({ value: { version: 1, view: 'pro' } })]);
+              await page.addInitScript(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } window.__atStart = o; });
+              const dump = () => page.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!/view|startChoice/.test(k)) o[k.replace(/^.*\//, '')] = localStorage.getItem(k); } return JSON.stringify(o); });
+              await page.goto(pathToFileURL(path.join(root, 'index.html')).href);
+              await page.evaluate(() => window.App.ui.app.ready);
+              await page.getByRole('navigation', { name: 'Main menu' }).getByRole('button', { name: 'File', exact: true }).click();
+              await page.getByRole('menu', { name: 'File' }).getByRole('menuitem', { name: 'Settings…' }).click();
+              const d = page.getByRole('dialog', { name: 'Settings' });
+              await d.waitFor();
+              await d.getByRole('radio', { name: 'Stream' }).click();
+              await d.getByRole('group', { name: 'Spectrum 128K' }).getByLabel('.asm').check();
+              await d.getByRole('radio', { name: 'Pentagon' }).click();
+              await d.getByRole('radio', { name: 'Every file' }).click();
+              const before = await dump();
+              await d.getByRole('button', { name: 'Close' }).click();
+              const closed = await dump();
+              await page.reload();
+              await page.evaluate(() => window.App.ui.app.ready);
+              const atStart = await page.evaluate(() => JSON.stringify(Object.keys(window.__atStart || {}).map((k) => k.replace(/^.*\//, ''))));
+              const after = await dump();
+              const made = await page.evaluate(() => window.App.ui.newSong('pro').target.machine);
+              console.log(`round ${round}: before close ${before}; after close ${closed}; keys at reload start ${atStart}; after ready ${after}; new song ${made}; page log ${JSON.stringify(logs)}`);
+              await ctx.close();
             }
             await browser.close();
           })().catch((e) => { console.error(e); process.exit(1); });
           PROBE
-      - name: The four tests alone, with the browser's own output
-        env: { DEBUG: 'pw:browser' }
-        run: node tests/helpers/run-e2e-set.js day tests/e2e/settings.spec.js:57 tests/e2e/menu-tools.spec.js:140 tests/e2e/panels.spec.js:151 tests/e2e/audition-tool.spec.js:47 --project=folder-chromium --workers=1 --reporter=line || true
+      - name: The sound and kept-choice tests that failed, two workers
+        run: >
+          node tests/helpers/run-e2e-set.js day --workers=2 --reporter=line
+          --project=folder-chromium --project=folder-firefox
+          tests/e2e/mic-proof.spec.js:36 tests/e2e/mixer.spec.js:118 tests/e2e/roll.spec.js:81
+          tests/e2e/sounds.spec.js:102 tests/e2e/transport.spec.js:173 tests/e2e/chords.spec.js:76
+          tests/e2e/classic-layout.spec.js:149 tests/e2e/saving.spec.js:144 tests/e2e/settings.spec.js:57
+          tests/e2e/menu-tools.spec.js:140 tests/e2e/panels.spec.js:151 tests/e2e/audition-tool.spec.js:47
+          || true

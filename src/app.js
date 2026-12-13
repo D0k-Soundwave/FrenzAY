@@ -45,6 +45,7 @@
       'src/core/tempo.js',
       'src/core/parts.js',
       'src/core/channel-parts.js',
+      'src/core/note-sounds.js',
       'src/core/transpose.js',
       'src/core/loop.js',
       'src/core/song-time.js',
@@ -122,7 +123,7 @@
       // The Pro grid (M4.1): its rules, the grid and the touch pieces. Loaded when
       // Pro is first opened or a Pro song is restored; Simple never needs it.
       // The order list's choice and moves use the Song stage's position changes (song-model.js).
-      pro: Object.freeze(['src/core/state-here.js', 'src/ui/strings-here-en.js', 'src/ui/playing-here-model.js', 'src/ui/playing-here.js', 'src/ui/playing-here.css', 'src/ui/tracker-model.js', 'src/ui/tracker.js', 'src/ui/pro-touch.js', 'src/ui/strings-notation-en.js', 'src/ui/roll-edit.js', 'src/ui/pro-roll.js', 'src/ui/display-modes.js', 'src/ui/strings-song-en.js', 'src/ui/song-model.js', 'src/ui/order-list.js', 'src/core/list-items.js', 'src/ui/roll.css', 'src/ui/display-modes.css']),
+      pro: Object.freeze(['src/core/state-here.js', 'src/ui/strings-here-en.js', 'src/ui/playing-here-model.js', 'src/ui/playing-here.js', 'src/ui/playing-here.css', 'src/ui/tracker-model.js', 'src/ui/strings-sound-palette-en.js', 'src/ui/sound-palette-model.js', 'src/ui/sound-palette.js', 'src/ui/sound-palette.css', 'src/ui/pro-palette.js', 'src/ui/tracker.js', 'src/ui/pro-touch.js', 'src/ui/strings-notation-en.js', 'src/ui/roll-edit.js', 'src/ui/pro-roll.js', 'src/ui/display-modes.js', 'src/ui/strings-song-en.js', 'src/ui/song-model.js', 'src/ui/order-list.js', 'src/core/list-items.js', 'src/ui/roll.css', 'src/ui/display-modes.css']),
       // The Timeline layout of the Pro Write stage (UIX-026): the song as
       // tracks and clips, the piano roll of a block and the room strip.
       // Loaded the first time Timeline is chosen; it uses the Song stage's
@@ -136,7 +137,7 @@
       // chord sets load on first use) and the Write tools with the Key and
       // Tempo boxes. A new user begins at Start, so these load once Start is
       // drawn, or when Write is opened; the models they use stay at start-up.
-      write: Object.freeze(['src/ui/drum-grid.js', 'src/ui/chord-track.js', 'src/ui/write-tools.js', 'src/ui/roll.js', 'src/ui/roll.css']),
+      write: Object.freeze(['src/ui/strings-sound-palette-en.js', 'src/ui/sound-palette-model.js', 'src/ui/sound-palette.js', 'src/ui/sound-palette.css', 'src/ui/drum-grid.js', 'src/ui/chord-track.js', 'src/ui/write-tools.js', 'src/ui/roll.js', 'src/ui/roll.css']),
       formats: Object.freeze(['src/formats/index.js', 'src/formats/bars.js', 'src/formats/pt3-tables.js', 'src/formats/pt3.js', 'src/formats/pt3-fit.js', 'src/formats/psg.js', 'src/formats/lha.js', 'src/formats/ym.js', 'src/formats/vgm.js', 'src/engine/threads.js', 'src/formats/wav.js', 'src/formats/stems.js', 'src/formats/stc.js', 'src/formats/zx-import.js', 'src/formats/zxtune/sqt.js', 'src/formats/sqt.js', 'src/formats/zxtune/stp.js', 'src/formats/stp.js']),
       // MOD import (FMT-011): the reader and renderer of Amiga modules, Copy
       // a sound to fit each sample, the four-part song as MIDI import makes
@@ -195,7 +196,7 @@
       chordSets: Object.freeze(['src/presets/chord-sets.js']),
       // The Sounds stage (Simple slice 5): the sound library, its wording,
       // its workings and the stage itself, style sheet last.
-      sounds: Object.freeze(['src/ui/dialogs.js', 'src/presets/chip-library.js', 'src/presets/sound-library.js', 'src/presets/sound-examples.js', 'src/ui/strings-sounds-en.js', 'src/ui/strings-mysounds-en.js', 'src/ui/sounds-model.js', 'src/ui/make-model.js', 'src/ui/my-sounds-model.js', 'src/ui/copy-model.js', 'src/ui/copy-sound.js', 'src/ui/strings-draw-en.js', 'src/ui/draw-wave-model.js', 'src/ui/draw-wave.js', 'src/ui/draw-wave.css', 'src/ui/make-sound.js', 'src/ui/my-sounds.js', 'src/ui/sounds.js', 'src/ui/roll.css', 'src/ui/sounds.css', 'src/ui/my-sounds.css']),
+      sounds: Object.freeze(['src/ui/dialogs.js', 'src/presets/chip-library.js', 'src/presets/sound-library.js', 'src/presets/sound-examples.js', 'src/ui/strings-sounds-en.js', 'src/ui/strings-mysounds-en.js', 'src/ui/sounds-model.js', 'src/ui/make-model.js', 'src/ui/my-sounds-model.js', 'src/ui/copy-model.js', 'src/ui/copy-sound.js', 'src/ui/strings-draw-en.js', 'src/ui/draw-wave-model.js', 'src/ui/draw-wave.js', 'src/ui/draw-wave.css', 'src/ui/make-sound.js', 'src/ui/my-sounds.js', 'src/ui/strings-sound-palette-en.js', 'src/ui/sound-palette-model.js', 'src/ui/sound-palette.js', 'src/ui/sound-palette.css', 'src/ui/sounds.js', 'src/ui/roll.css', 'src/ui/sounds.css', 'src/ui/my-sounds.css']),
       // The Start screen, the first lesson and the first-run tips (Simple
       // slice 8), with the style starters, the demo and example songs and
       // what they are made of.

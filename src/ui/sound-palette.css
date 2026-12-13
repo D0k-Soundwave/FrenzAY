@@ -1,0 +1,101 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The sound palette card, a note's own sound, and the drag that gives it (SND-034, EDT-027; boards 147 to 154, 157, 158, 161). */
+#app .sound-palette { padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); display: flex; flex-direction: column; gap: 10px; }
+#app .note-panel.multi > .sound-palette.spal { display: flex; }
+#app .note-panel.multi > .note-multi-sound.note-card:not([hidden]) { display: flex; }
+#app .sound-palette[hidden] { display: none; }
+#app .spal-head { display: flex; justify-content: space-between; align-items: baseline; }
+#app .spal-title { color: var(--text-muted); font: 600 var(--fs-sm) var(--font-ui); text-transform: uppercase; letter-spacing: 0.06em; }
+#app .spal-count { color: var(--text-dim); font-size: var(--fs-sm); }
+#app .spal-hint, #app .spal-setup, #app .spal-empty, #app .spal-buzz-note { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.4; }
+#app .spal-hint[hidden], #app .spal-setup[hidden], #app .spal-empty[hidden], #app .spal-buzz-note[hidden], #app .spal-list[hidden] { display: none; }
+#app .spal-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+#app .spal-item { display: flex; align-items: center; gap: 6px; padding: 0 4px 0 0; border: 1px solid var(--line-soft); border-radius: var(--r-sm); background: var(--bg-control); }
+#app .spal-item.current, #app .spal-item.picked { border-color: var(--accent); background: var(--accent-tint); }
+#app .spal-item.drop-hot { border-color: var(--accent); background: var(--accent-tint); outline: 2px solid var(--accent); }
+#app .spal-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 8px; border: 0; background: transparent; color: var(--text); font: var(--fs-md) var(--font-ui); text-align: left; cursor: grab; }
+#app .spal-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .spal-usual, #app .spal-badge { color: var(--text-dim); font-size: var(--fs-xs); white-space: nowrap; }
+#app .spal-badge { margin-left: auto; padding: 0 6px; border: 1px solid var(--line-control); border-radius: 8px; }
+#app .spal-dot, #app .spal-ghost .spal-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--sound, var(--accent)); }
+#app .spal-play { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 8px; border: 1px solid var(--line-control); border-radius: var(--r-sm); background: var(--bg-card); color: var(--text); font: var(--fs-sm) var(--font-ui); cursor: pointer; }
+#app .spal-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#app .spal-buttons .button { min-height: 36px; }
+#app .spal-buttons .button:disabled { opacity: 0.5; }
+#app .spal-buzz-note { padding-top: 4px; }
+#app .spal-ghost { position: fixed; z-index: 1000; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--accent); border-radius: 14px; background: var(--bg-card); color: var(--text); font: 600 var(--fs-md) var(--font-ui); pointer-events: none; }
+#app .spal-ghost.over { background: var(--accent-tint); }
+#app .spal-tip { position: fixed; z-index: 1000; max-width: 280px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); font: var(--fs-sm) var(--font-ui); pointer-events: none; box-shadow: var(--shadow-pop); }
+#app .spal-tip[hidden] { display: none; }
+#app .spal-tip-title { font-weight: 700; font-size: var(--fs-md); margin-bottom: 4px; }
+#app .spal-tip-body { color: var(--text-muted); line-height: 1.4; }
+#app .spal-tip-hearing { display: inline-block; margin-bottom: 6px; padding: 1px 8px; border-radius: 10px; background: var(--accent-tint); color: var(--accent); font-weight: 600; }
+#app .spal-tip-hearing[hidden] { display: none; }
+
+/* A note with its own sound: the dot and the tag (board 147), and the notes a drop would change. */
+#app .roll-note.own-sound { overflow: visible; }
+#app .roll-note .roll-note-own { position: absolute; right: 2px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: var(--sound); border: 1px solid var(--bg-card); pointer-events: none; }
+#app .roll-note .roll-note-tag { position: absolute; left: 0; top: 100%; margin-top: 1px; padding: 0 6px; border-radius: 3px; background: var(--bg-card); color: var(--text); border: 1px solid var(--sound); font: 600 var(--fs-xs) var(--font-ui); white-space: nowrap; pointer-events: none; z-index: 2; }
+#app .roll-note.sound-drop { outline: 2px dashed var(--accent); outline-offset: 1px; }
+#app .roll-note.sound-hearing { opacity: 0.55; }
+#app .roll-sound-group { position: absolute; z-index: 1; border: 1.5px dashed var(--accent); background: var(--accent-tint); pointer-events: none; }
+#app .note-sound-line { display: flex; flex-direction: column; gap: 4px; }
+#app .note-sound-name { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
+#app .note-sound-name .spal-dot { width: 10px; height: 10px; }
+#app .note-sound-words { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.4; }
+#app .note-sound-use { display: inline; padding: 0; border: 0; background: transparent; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+#app .drum-box.own-sound, #app .drum-cell.own-sound { position: relative; }
+#app .drum-box .roll-note-own, #app .drum-cell .roll-note-own { position: absolute; right: 1px; top: 1px; width: 8px; height: 8px; border-radius: 50%; background: var(--sound); border: 1px solid var(--bg-card); pointer-events: none; }
+#app .drum-box.sound-drop, #app .drum-cell.sound-drop { outline: 2px dashed var(--accent); outline-offset: 1px; }
+
+/* The Sounds page: the + Add and In palette buttons on a card (board 152). */
+#app .sound-card-wrap { position: relative; }
+#app .spal-card-button { position: absolute; right: 10px; bottom: 10px; min-height: 26px; padding: 0 10px; border: 1px solid var(--line-control); border-radius: 13px; background: var(--bg-card); color: var(--text); font: 600 var(--fs-sm) var(--font-ui); cursor: pointer; }
+#app .spal-card-button.in { border-color: var(--playing); color: var(--playing); }
+#app .sounds-double-line { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--playing); border-radius: var(--r-md); color: var(--text-muted); font-size: var(--fs-sm); }
+#app .sounds-double-line strong { color: var(--playing); margin-right: 6px; }
+#app .sound-card.spal-in-card { outline: 1px solid var(--playing); }
+
+/* Pro: a cell's own sound, its number in the sound's colour with a dot (board 153). */
+#app .cell-own-sound { color: var(--sound) !important; font-weight: 700; }
+#app .cell-own-sound::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 2px; border-radius: 50%; background: var(--sound); vertical-align: middle; }
+#app .sound-palette.spal-pro { margin: 8px; }
+
+@media (max-width: 700px) {
+  #app .spal-pick { min-height: 44px; }
+  #app .spal-play { min-height: 36px; }
+  #app .spal-buttons .button { min-height: 44px; }
+  #app .spal-card-button { min-height: 36px; }
+}
+
+/* A tablet's drawer and a phone's sheet (boards tablet-123, 125, phone-126, 128). */
+#app .spal-dock[hidden] { display: none; }
+#app .spal-dock .spal-tab { display: none; }
+#app[data-layout="tablet"] .spal-tab, #app[data-layout="phone"] .spal-tab { display: inline-flex; }
+#app .spal-drawer[hidden] { display: none; }
+#app .spal-dots { display: inline-flex; gap: 4px; }
+#app .spal-dots .spal-dot { width: 14px; height: 14px; }
+#app[data-layout="tablet"] .spal-tab { position: absolute; right: 0; top: 38%; z-index: var(--z-overlay); flex-direction: column; align-items: center; gap: 8px; min-height: 0; padding: 12px 6px; border-radius: var(--r-md) 0 0 var(--r-md); border-right: 0; background: var(--bg-card); }
+#app[data-layout="tablet"] .spal-dots { flex-direction: column; }
+#app[data-layout="tablet"] .spal-tab-label { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 600; }
+#app[data-layout="tablet"] .spal-tab-up { display: none; }
+#app[data-layout="tablet"] .spal-dock.open .spal-tab { display: none; }
+#app[data-layout="tablet"] .spal-drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 280px; z-index: var(--z-overlay); box-sizing: border-box; padding: 12px; overflow-y: auto; background: var(--bg-panel); border-left: 1px solid var(--accent); box-shadow: var(--shadow-pop); display: flex; flex-direction: column; gap: 10px; }
+#app[data-layout="phone"] .spal-tab { position: static; flex: none; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: var(--r-md); background: var(--bg-card); }
+#app[data-layout="phone"] .spal-dock.open .spal-tab { display: none; }
+#app[data-layout="phone"] .spal-drawer { position: absolute; left: 0; right: 0; bottom: 0; max-height: 80%; z-index: var(--z-overlay); box-sizing: border-box; padding: 8px 12px; overflow-y: auto; background: var(--bg-panel); border-top: 1px solid var(--accent); box-shadow: var(--shadow-pop); display: flex; flex-direction: column; gap: 6px; }
+#app[data-layout="phone"] .spal-drawer .spal-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#app[data-layout="phone"] .spal-drawer .spal-buttons { grid-template-columns: repeat(4, 1fr); }
+#app[data-layout="phone"] .spal-drawer .sound-palette { padding: 0; border: 0; background: transparent; }
+#app[data-layout="phone"] .spal-drawer .spal-head, #app[data-layout="phone"] .spal-drawer .spal-hint { display: none; }
+#app .spal-drawer-head { display: flex; align-items: center; gap: 10px; }
+#app .spal-drawer-title { font: 600 var(--fs-lg) var(--font-ui); color: var(--text); }
+#app .spal-drawer-count { flex: 1; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .spal-drawer-close { min-height: 36px; }
+#app[data-layout="desktop"] .spal-dock { display: none; }
+#app[data-layout] .spal-drawer[hidden], #app[data-layout] .spal-dock[hidden] { display: none; }
+#app .tracker-cell.sound-drop { outline: 2px dashed var(--accent); outline-offset: -2px; }
+#app .note-multi-title { font: 600 var(--fs-lg) var(--font-ui); color: var(--text); }
+#app .note-multi-value { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
+/* On a phone the Sounds page keeps the + Add buttons and the double-tap; the palette itself is the sheet on Write. */
+#app[data-layout="phone"] .sounds .sound-panel .sound-palette { display: none; }

@@ -323,7 +323,9 @@
       return { index: i, on: n.on, off: n.off, note: n.note, notes: n.notes, loudness: n.loudness, moves: n.moves || null, move: n.move || null,
         toneSlide: n.toneSlide || null, portamento: n.portamento || null,
         baseNoise: n.baseNoise === undefined ? null : n.baseNoise, buzzSlide: n.buzzSlide || null, onOff: n.onOff || null,
-        soundFrom: n.soundFrom || 0, patternFrom: n.patternFrom || 0 };
+        soundFrom: n.soundFrom || 0, patternFrom: n.patternFrom || 0,
+        // A note's own sound (EDT-027): played in place of its part's sound.
+        sound: n.sound === undefined || n.sound === null ? null : sound(n.sound, what + '[' + i + '].sound') };
     });
     out.sort(function (x, y) { return x.on - y.on; });
     return { list: out, at: currentAt(out, length) };
@@ -675,16 +677,16 @@
   function outOfTuneNotes(ctx) {
     // A note in tune whose gate sweeps too fast is listed with `sweep`
     // (Hz at its nearest n) and cents 0.
-    var off = function (p, m) {
-      var w = wayOf(p.sound, m);
+    var off = function (p, m, n) {
+      var w = wayOf(n.sound || p.sound, m);
       return !!w.buzz && !!w.lite && w.liteCovers && (buzzCentsOut(ctx, w, m) !== null || gateOf(ctx, w, m) === null);
     };
     var listed = function (p, list, notesOf) {
       if (!p) return;
       list.forEach(function (n) {
-        var out = notesOf(n).filter(function (m) { return off(p, m); });
+        var out = notesOf(n).filter(function (m) { return off(p, m, n); });
         if (!out.length) return;
-        var w = wayOf(p.sound, out[0]);
+        var w = wayOf(n.sound || p.sound, out[0]);
         var cents = buzzCentsOut(ctx, w, out[0]);
         var d = { part: p.role || 'chords', what: 'out-of-tune', note: n.index, frames: [n.on, n.off - 1], cents: cents === null ? 0 : Math.round(cents) };
         if (cents === null) d.sweep = gateSweepOf(ctx, w, out[0]);
@@ -724,7 +726,7 @@
     if (silentAt(n.onOff, a)) return null;
     var held = n.off - start;
     if (n.onOff) { held = soundedBefore(n.onOff, held); a = soundedBefore(n.onOff, a); }
-    return dressed(soundAsk(ctx, p, p.sound, n, n.note, a, held, { prev: prev, since: f - n.on, porta: porta, from: n.soundFrom, pattern: n.patternFrom }), {
+    return dressed(soundAsk(ctx, ownPart(p, n), n.sound || p.sound, n, n.note, a, held, { prev: prev, since: f - n.on, porta: porta, from: n.soundFrom, pattern: n.patternFrom }), {
       pri: NOISE_RANK[p.role], part: p.role, role: p.role, held: f < n.off, note: n.note, age: a, key: p.role + ':' + n.index
     });
   }
@@ -744,6 +746,15 @@
     if (o.noiseBuzzOffsets) return true;
     return Object.keys(o).some(function (k) { return k !== 'running' && o[k] && typeof o[k] === 'object' && carriesOffsets(o[k], depth + 1); });
   }
+  // The part as a note with a sound of its own is played (EDT-027): its sound, for the Lite version's
+  // move and the rest, is the note's.
+  function ownPart(p, n) {
+    if (!n.sound) return p;
+    var q = {};
+    Object.keys(p).forEach(function (k) { q[k] = p[k]; });
+    q.sound = n.sound;
+    return q;
+  }
   var heldAt = function (p, f) { return !!p && p.at[f] >= 0 && f < p.notes[p.at[f]].off; };
 
   // Note i's portamento (SND-028): allocator.scenePlan.
@@ -755,7 +766,7 @@
     var n = p.notes[i];
     return {
       note: n.note, on: n.on,
-      toneSlide: n.portamento || n.onOff ? null : n.toneSlide || wayOf(p.sound, n.note).toneSlide || null,
+      toneSlide: n.portamento || n.onOff ? null : n.toneSlide || wayOf(n.sound || p.sound, n.note).toneSlide || null,
       porta: n.portamento ? portaState(ctx, p, i) : null
     };
   }
@@ -809,7 +820,7 @@
     if (n.onOff) { held = soundedBefore(n.onOff, held); a = soundedBefore(n.onOff, a); pa = soundedBefore(n.onOff, pa); }
     // A chord's patternFrom (SND-028) starts its notes in turn that many frames on.
     var pick = list[(n.cycle + Math.floor((pa + n.patternFrom) / p.speed)) % list.length];
-    return dressed(soundAsk(ctx, p, p.sound, n, pick, a, held, { chord: true, since: f - n.on, from: n.soundFrom }), {
+    return dressed(soundAsk(ctx, ownPart(p, n), n.sound || p.sound, n, pick, a, held, { chord: true, since: f - n.on, from: n.soundFrom }), {
       pri: NOISE_RANK.chords, part: 'chords', role: 'chords', held: f < n.off, note: pick, age: a, key: 'chords:' + n.index
     });
   }
@@ -965,7 +976,7 @@
     lostGlides(ctx);
     var songWide = songWideOf(ctx);
     // The parts whose sounds carry buzz offsets, added at level 0 too (ruled 9 December 2026).
-    var quietParts = ['tune', 'bass', 'chords'].filter(function (role) { return ctx[role] && carriesOffsets(ctx[role].sound, 0); });
+    var quietParts = ['tune', 'bass', 'chords'].filter(function (role) { return !!ctx[role] && (carriesOffsets(ctx[role].sound, 0) || (role === 'chords' ? ctx[role].chords : ctx[role].notes).some(function (n) { return !!n.sound && carriesOffsets(n.sound, 0); })); });
 
     var len = ctx.length;
     // The Tune and the Bass as they are written: what is playing, frame by

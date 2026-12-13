@@ -131,7 +131,29 @@
       box.removeAttribute('data-room');
       if (state) { box.classList.add('room-' + state); box.setAttribute('data-room', state); }
     }
+    // A hit with a drum of its own: the dot and its words (EDT-027).
+    function ownMap() {
+      var out = {};
+      var parts = song().patterns[pi()].parts || {};
+      var k = kit();
+      (parts.drums || []).forEach(function (x) {
+        if (x.sound === undefined) return;
+        var e = core.paletteEntry(song(), x.sound);
+        if (e && e.kind === 'drum') out[core.resolveDrum(k, x.drum) + ':' + x.row] = e;
+      });
+      return out;
+    }
+    function markOwn(box, entry, drumName) {
+      var had = box.querySelector('.roll-note-own');
+      if (had) box.removeChild(had);
+      box.classList.toggle('own-sound', !!entry);
+      if (!entry) { box.style.removeProperty('--sound'); return; }
+      box.style.setProperty('--sound', ui.soundPalette.colourOf(entry));
+      box.appendChild(h(doc, 'span', { class: 'roll-note-own', 'aria-hidden': 'true' }));
+      box.title += ' · ' + t('spal.hit.hover', { sound: entry.name, kit: kit().name, drum: String(drumName).toLowerCase() });
+    }
     function rowFor(r, cells, n, name) {
+      var owns = ownMap();
       var strip = h(doc, 'div', { class: 'drum-strip' });
       for (var step = 0; step < n; step++) {
         var level = cells[r.id + ':' + step];
@@ -144,6 +166,7 @@
         if (level) box.setAttribute('data-ia-item', r.id + ':' + step);
         // Marks already worked out are drawn at once; the rest are filled in a moment later (fillMarks).
         markBox(box, label, level, roomMap ? roomMap.peek(r.id, step) : null);
+        markOwn(box, level ? owns[r.id + ':' + step] : null, r.name);
         strip.appendChild(box);
       }
       return h(doc, 'div', { class: 'drum-row', 'data-drum': r.id }, [
@@ -218,6 +241,7 @@
     function refreshRows(cells) {
       var names = {};
       model.rowsFor(song(), pi(), true).forEach(function (r) { names[r.id] = r.name; });
+      var owns = ownMap();
       allBoxes().forEach(function (b) {
         var drum = b.getAttribute('data-drum');
         var step = Number(b.getAttribute('data-step'));
@@ -229,6 +253,7 @@
         b.setAttribute('aria-label', label);
         if (!why) b.classList.remove('room-pick');
         markBox(b, label, level, roomMap.peek(drum, step));
+        markOwn(b, level ? owns[drum + ':' + step] : null, names[drum]);
       });
     }
     function drawRows() {
@@ -919,10 +944,52 @@
       for (var j = 0; j < now.length; j++) now[j].classList.add('playing');
     }
 
+    // ---- a sound for a drum hit (EDT-027, SND-034): the chosen hits as { part, index } of the block's
+    // drum list, and the hits as what a palette sound is dropped on.
+    function picksOf(ids) {
+      var parts = song().patterns[pi()].parts || {};
+      var k = kit();
+      var out = [];
+      ids.forEach(function (id) {
+        var p = pickOf(id);
+        model.at(parts, k, p.drum, p.step).forEach(function (i) { out.push({ part: 'drums', index: i }); });
+      });
+      return out;
+    }
+    ui.soundPalette.addTarget({
+      at: function (x, y) {
+        if (!element.getClientRects().length || store.state.stage !== 'write') return null;
+        var under = doc.elementFromPoint ? doc.elementFromPoint(x, y) : null;
+        var b = boxOf(under);
+        if (!b || !rowsBox.contains(b) || b.getAttribute('aria-pressed') !== 'true') return null;
+        var id = idOfBox(b);
+        var group = chosen.length >= 2 && chosen.indexOf(id) !== -1 ? chosen.slice() : [id];
+        return { ids: group, picks: picksOf(group) };
+      },
+      keyOf: function (hit) { return hit.ids.join(','); },
+      mark: function (hit) {
+        allBoxes().forEach(function (b) { b.classList.remove('sound-drop'); });
+        if (hit) hit.ids.forEach(function (id) { var b = boxFor(id); if (b) b.classList.add('sound-drop'); });
+      },
+      words: function (hit, entry) {
+        var n = ui.soundPaletteModel.fitting(song(), pi(), hit.picks, entry.id).fits.length;
+        return { n: n, what: t(n === 1 ? 'spal.what.hit' : 'spal.what.hits') };
+      },
+      preview: function (hit, entry) {
+        var p = ui.soundPaletteModel.previewOf(song(), pi(), hit.picks, entry.id);
+        if (p && p.hits.length) sound(p.hits, p.rows);
+      },
+      drop: function (hit, entry) {
+        var r = ui.soundPaletteModel.give(store, pi(), hit.picks, entry.id);
+        if (r.notice) store.set({ notice: r.notice });
+      }
+    });
+
     return {
       element: element,
       update: update,
       playAt: playAt,
+      chosenPicks: function () { return picksOf(chosen); },
       // The roll's grid width and sideways scroll, so the boxes line up.
       setWidth: function (px) { if (px !== width) { width = px; place(); } },
       scrollTo: function (x) { if (x !== scroll) { scroll = x; place(); } },

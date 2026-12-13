@@ -287,6 +287,8 @@
     var note = { row: 0, length: n.length, note: n.note };
     if (n.loudness !== undefined) note.loudness = n.loudness;
     if (n.moves) note.moves = n.moves;
+    // A note with a sound of its own is heard in it (EDT-027).
+    if (n.sound !== undefined) note.sound = n.sound;
     var parts = {};
     parts[part] = [note];
     one.patterns = [{ rows: rows, channels: lists, parts: parts }];
@@ -318,7 +320,7 @@
     var channels = App.core.songChips.channelCount(song);
     var lists = [];
     for (var c = 0; c < channels; c++) { var list = []; for (var r = 0; r < steps; r++) list.push(null); lists.push(list); }
-    one.patterns = [{ rows: steps, channels: lists, parts: { drums: hits.map(function (h) { var x = { row: h.row, drum: h.drum }; if (h.level !== undefined) x.level = h.level; if (h.roll !== undefined) x.roll = h.roll; return x; }) } }];
+    one.patterns = [{ rows: steps, channels: lists, parts: { drums: hits.map(function (h) { var x = { row: h.row, drum: h.drum }; if (h.level !== undefined) x.level = h.level; if (h.roll !== undefined) x.roll = h.roll; if (h.sound !== undefined) x.sound = h.sound; return x; }) } }];
     one.positions = [0];
     one.loopPosition = 0;
     delete one.loopRow;
@@ -350,9 +352,9 @@
     Object.keys(parts).forEach(function (name) {
       // Drum hits keep their drum, level and roll; notes their length and note.
       mine[name] = parts[name].map(function (n) {
-        return name === 'drums' ? { row: n.row, drum: n.drum, level: n.level, roll: n.roll } : { row: n.row, length: Math.min(n.length, steps - n.row), note: n.note };
+        return name === 'drums' ? { row: n.row, drum: n.drum, level: n.level, roll: n.roll, sound: n.sound } : { row: n.row, length: Math.min(n.length, steps - n.row), note: n.note, sound: n.sound };
       });
-      mine[name].forEach(function (n) { if (n.level === undefined) delete n.level; if (name === 'drums' && n.roll === undefined) delete n.roll; });
+      mine[name].forEach(function (n) { if (n.level === undefined) delete n.level; if (name === 'drums' && n.roll === undefined) delete n.roll; if (n.sound === undefined) delete n.sound; });
     });
     one.patterns = [{ rows: steps, channels: lists, parts: mine }];
     one.positions = [0];

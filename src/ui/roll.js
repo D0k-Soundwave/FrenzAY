@@ -977,6 +977,18 @@
       var sound = cells() ? model.cellSoundName(song(), x) : soundName(song(), part);
       return t('notetime.hover', { name: name, start: tm.start, length: tm.length, steps: steps(x.length || 1), part: nameOf(part), sound: sound });
     }
+    // The dot and tag of a note that plays a sound of its own, and what hovering says (EDT-027).
+    function markOwn(el, entry, part, name) {
+      var usual = ui.soundPaletteModel.partSoundName(song(), part);
+      el.classList.add('own-sound');
+      el.style.setProperty('--sound', ui.soundPalette.colourOf(entry));
+      el.setAttribute('data-sound', entry.id);
+      el.setAttribute('data-help', 'spal.help.own-note');
+      el.setAttribute('title', name + '. ' + t('spal.note.hover', { sound: entry.name, what: t('spal.what.note'), part: nameOf(part), usual: usual }));
+      el.setAttribute('aria-label', t('simple.note', { note: name, part: nameOf(part) }) + '. ' + t('spal.note.tag', { sound: entry.name }));
+      el.appendChild(h(doc, 'span', { class: 'roll-note-own', 'aria-hidden': 'true' }));
+      el.appendChild(h(doc, 'span', { class: 'roll-note-tag', 'aria-hidden': 'true', text: entry.name }));
+    }
     function drawNotes() {
       var ae = doc.activeElement;
       var held = ae && ae.classList && ae.classList.contains('roll-note') && noteLayer.contains(ae)
@@ -1005,6 +1017,9 @@
           if (x.effect) el.setAttribute('data-effect', x.effect);
           el.setAttribute('title', noteHover(x, part, name));
           el.setAttribute('data-start', noteTime(x, part).start);
+          // A note with a sound of its own: the dot and the tag in the sound's colour, and its words (EDT-027).
+          var ownSound = !cells() && x.sound !== undefined ? core.paletteEntry(song(), x.sound) : null;
+          if (ownSound) markOwn(el, ownSound, part, name);
           // A note the planner plays on another channel than its part's carries that channel (UIX-027).
           var moved = chan ? chan.note(part, x.row, x.length) : -1;
           if (moved >= 0) {
@@ -1225,6 +1240,26 @@
       var g = gesture;
       if (drag) drag.update(e);
       if (g.kind === 'rubber') { rubAt(e); return; }
+      // A group (or one note) carried over a sound in the palette: it stays where it is, and the notes
+      // play once in that sound; let go there and they have it (board desktop-150, 158).
+      if ((g.kind === 'group' || g.kind === 'move') && !cells()) {
+        var onSound = ui.soundPalette.itemAt(doc, e.clientX, e.clientY);
+        if (onSound) {
+          var carried = g.kind === 'group' ? g.picks.map(function (c) { return { part: c.part, index: c.index }; }) : [{ part: g.part, index: g.index }];
+          if (g.onSound !== onSound.id) {
+            g.onSound = onSound.id;
+            g.moved = true;
+            ui.soundPalette.hot(doc, onSound.id);
+            previewPicks(carried, onSound.id);
+          }
+          var entryOver = core.paletteEntry(song(), onSound.id);
+          var fitN = SP.fitting(song(), pi(), carried, onSound.id).fits.length;
+          if (entryOver) ui.soundPalette.showTip(doc, e.clientX - 250, e.clientY, t(fitN === 1 ? 'spal.drop.one' : 'spal.drop.many', { n: fitN, what: t(fitN === 1 ? 'spal.what.note' : 'spal.what.notes'), sound: entryOver.name }),
+            t(fitN === 1 ? 'spal.preview.one' : 'spal.preview.many', { n: fitN, what: t(fitN === 1 ? 'spal.what.note' : 'spal.what.notes'), sound: entryOver.name }), t('spal.hearing', { sound: entryOver.name }));
+          return;
+        }
+        if (g.onSound) { g.onSound = null; ui.soundPalette.hot(doc, null); ui.soundPalette.hideTip(doc); }
+      }
       // Snap (shared, 1.12); Alt held: freely.
       var snapTo = drag && drag.free() ? 'off' : store.state.snap;
       if (g.kind === 'pickup') {
@@ -1332,6 +1367,14 @@
       if (!g) return;
       // A touch long press showed this note's help: the lift changes nothing.
       if (g.helps !== undefined && g.helps !== (ui.helpPresses || 0)) { drawNotes(); return; }
+      if (g.onSound) {
+        ui.soundPalette.hot(doc, null);
+        ui.soundPalette.hideTip(doc);
+        var given = g.kind === 'group' ? g.picks.map(function (c) { return { part: c.part, index: c.index }; }) : [{ part: g.part, index: g.index }];
+        sayNotice(SP.give(store, pi(), given, g.onSound));
+        drawNotes();
+        return;
+      }
       var s = song();
       if (g.kind === 'box') {
         if (boxEl.parentNode) boxEl.parentNode.removeChild(boxEl);
@@ -1737,7 +1780,10 @@
       editBlock(function (parts) {
         keep.forEach(function (a) {
           parts[a.part] = parts[a.part] || [];
-          parts[a.part].push({ row: a.row, length: a.length, note: a.note });
+          var made1 = { row: a.row, length: a.length, note: a.note };
+          // A note copied with its own sound keeps it where the palette still holds it.
+          if (a.sound !== undefined && core.paletteEntry(song(), a.sound) && core.paletteEntry(song(), a.sound).kind === 'tone' && a.part !== 'drums') made1.sound = a.sound;
+          parts[a.part].push(made1);
           made.push({ part: a.part, index: parts[a.part].length - 1 });
         });
       });
@@ -1752,7 +1798,7 @@
     // paste lands'); with the drums chosen, the part last written in.
     function partFor() { return cells() ? store.state.part : (store.state.part === 'drums' ? (store.state.lastPart || 'tune') : store.state.part); }
     function pasteAt(notes, row) {
-      return addNotes(notes.map(function (n) { return { part: partFor(), row: row + n.row, length: n.length, note: n.note }; }));
+      return addNotes(notes.map(function (n) { var m = { part: partFor(), row: row + n.row, length: n.length, note: n.note }; if (n.sound !== undefined && n.part === m.part) m.sound = n.sound; return m; }));
     }
     // Moves the chosen notes by a change of row and of note, as one step;
     // nothing moves if any would leave the block.
@@ -1815,7 +1861,7 @@
         var list = chosenNotes();
         if (!list.length) return null;
         var first = Math.min.apply(null, list.map(function (c) { return c.x.row; }));
-        return { kind: 'notes', data: { notes: list.map(function (c) { return { part: c.part, row: c.x.row - first, length: c.x.length, note: c.x.note }; }) } };
+        return { kind: 'notes', data: { notes: list.map(function (c) { var n = { part: c.part, row: c.x.row - first, length: c.x.length, note: c.x.note }; if (c.x.sound !== undefined) n.sound = c.x.sound; return n; }) } };
       },
       // At the keyboard cursor when it is shown; else straight after the
       // chosen notes; else at the step last clicked (1.3).
@@ -1833,7 +1879,7 @@
         if (!list.length) return false;
         var first = Math.min.apply(null, list.map(function (c) { return c.x.row; }));
         var end = Math.max.apply(null, list.map(function (c) { return c.x.row + c.x.length; }));
-        return addNotes(list.map(function (c) { return { part: c.part, row: c.x.row + (end - first), length: c.x.length, note: c.x.note }; }));
+        return addNotes(list.map(function (c) { var n = { part: c.part, row: c.x.row + (end - first), length: c.x.length, note: c.x.note }; if (c.x.sound !== undefined) n.sound = c.x.sound; return n; }));
       },
       nudge: function (by) { return shiftChosen(by * model.snapSize(song(), store.state.snap), 0); },
       length: function (by) { return shiftChosen(0, by * model.snapSize(song(), store.state.snap)); },
@@ -1904,6 +1950,7 @@
           // An imported song's note has no Movement buttons: its own effect, with Take it off, stands in.
           { key: 'roll.movement', run: !one ? null : cells() ? (x.effect ? function () { setSheet(true); takeOff.focus(); } : null)
             : moveButtons.length ? function () { setSheet(true); moveButtons[0].focus(); } : null },
+          { key: 'spal.menu.sound', run: !cells() ? function () { ui.soundPalette.openSoundMenu(el, store, pi(), chosenPicks(), at, { hear: hearEntry, openSounds: openSoundsStage }); } : null },
           { key: 'fromnotes.menu', run: !cells() ? makeFromChosen : null },
           { key: 'pick.sound', run: store.state.part !== c.part ? function () { store.set({ part: c.part }); } : null }
         ],
@@ -1975,7 +2022,8 @@
       var s = state.song;
       var count = state.selection.length;
       phoneHint.textContent = t(s.scaleLock === true ? 'touch.hint-locked' : 'touch.hint');
-      stripValue.textContent = x ? t('touch.note-value', { note: model.noteName(x.note, s.key), length: t('notetime.length', { steps: steps(x.length), length: noteTime(x, state.note && state.note.part || state.part).length }) })
+      var ownHere = x && !cells() && x.sound !== undefined ? core.paletteEntry(s, x.sound) : null;
+      stripValue.textContent = ownHere ? t('spal.strip', { note: model.noteName(x.note, s.key), sound: ownHere.name, part: nameOf(state.note.part), usual: ui.soundPaletteModel.partSoundName(s, state.note.part) }) : x ? t('touch.note-value', { note: model.noteName(x.note, s.key), length: t('notetime.length', { steps: steps(x.length), length: noteTime(x, state.note && state.note.part || state.part).length }) })
         : (count ? t('tools.selected', { n: count }) : t('touch.note-none'));
       phoneStrip.classList.toggle('empty', !x && !count);
       stripShorter.disabled = !x;
@@ -2188,6 +2236,185 @@
     var fillCard = h(doc, 'div', { class: 'note-card imported-fill', 'data-help': 'simple.fill' }, [fillOff, h(doc, 'p', { class: 'note-more', text: t('imported.no-chords') })]);
     fillOff.title = t('imported.no-chords');
     var soundLine = line('note.sound', 'roll.selected.sound', soundText);
+    // ---- the sound palette in the panel and what the Selected note panel says of a note's sound (EDT-027, SND-034)
+    var SP = ui.soundPaletteModel;
+    function chosenPicks() { return cells() ? [] : ui.writeTools.chosen(store.state).filter(function (c) { return !!(partsNow()[c.part] || [])[c.index]; }); }
+    function openSoundsStage() { store.set({ view: 'simple', stage: 'sounds', start: false }); }
+    // The note a sound is heard on: the part's, near the middle of the roll in the key's home.
+    function hearEntry(entry) {
+      var s = song();
+      if (entry.kind === 'drum') { if (o.soundDrums) o.soundDrums([{ row: 0, drum: 'snare', sound: entry.id }], 4); return; }
+      var home = core.homeOf(s.key || { fifths: 0, mode: 'major' });
+      var note = home + 12 * Math.round((66 - home) / 12);
+      if (o.soundParts) o.soundParts({ tune: [{ row: 0, length: 6, note: note, sound: entry.id }] }, 6);
+    }
+    var palette = ui.createSoundPalette(doc, store, {
+      variant: 'write', words: 'notes', hear: hearEntry, openSounds: openSoundsStage,
+      chosen: function () {
+        var picks = chosenPicks();
+        if (!picks.length && store.state.part === 'drums') picks = drums.chosenPicks();
+        return picks.length ? { pi: pi(), picks: picks } : null;
+      }
+    });
+    var soundWords = h(doc, 'span', { class: 'note-sound-words' });
+    var soundUse = h(doc, 'button', { class: 'note-sound-use', type: 'button', 'data-help': 'spal.help.own-note', on: { click: function () {
+      var picks = chosenPicks();
+      if (!picks.length) return;
+      var r = SP.give(store, pi(), picks, null);
+      if (r.notice) store.set({ notice: r.notice });
+    } } });
+    var soundDetail = h(doc, 'p', { class: 'note-sound-line note-sound-words' }, [soundWords, soundUse]);
+    var multiName = h(doc, 'span', { class: 'note-multi-title' });
+    var multiSound = h(doc, 'span', { class: 'note-multi-value note-field' });
+    var multiWords = h(doc, 'p', { class: 'note-sound-words' });
+    var multiCard = h(doc, 'div', { class: 'note-card note-multi-sound', hidden: '' }, [
+      h(doc, 'div', { class: 'note-head', 'data-help': 'roll.selected' }, [multiName]),
+      h(doc, 'div', { class: 'note-line', 'data-help': 'roll.selected.sound' }, [h(doc, 'span', { class: 'note-label', text: t('note.sound') }), multiSound]),
+      multiWords]);
+    function soundValue(into, entry, name) {
+      ui.clear(into);
+      if (entry) into.appendChild(h(doc, 'span', { class: 'spal-dot', 'aria-hidden': 'true', style: '--sound: ' + ui.soundPalette.colourOf(entry) }));
+      into.appendChild(h(doc, 'span', { text: name }));
+    }
+    // On a tablet the palette is a drawer from a tab at the right edge; on a phone a sheet from a button at
+    // the foot (boards tablet-123, 125 and phone-126, 128): the card moves between the panel and the drawer.
+    var drawerOpen = false;
+    var dots = h(doc, 'span', { class: 'spal-dots', 'aria-hidden': 'true' });
+    var tab = h(doc, 'button', { class: 'button spal-tab touch-only', type: 'button', 'aria-expanded': 'false', 'data-help': 'spal.help.palette', on: { click: function () { setDrawer(!drawerOpen); } } },
+      [dots, h(doc, 'span', { class: 'spal-tab-label', text: t('spal.tab') }), h(doc, 'span', { class: 'spal-tab-up', 'aria-hidden': 'true' }, [ui.icon(doc, 'up', 12)])]);
+    var drawerTitle = h(doc, 'span', { class: 'spal-drawer-title', text: t('spal.title') });
+    var drawerCount = h(doc, 'span', { class: 'spal-drawer-count' });
+    var drawerClose = h(doc, 'button', { class: 'button spal-drawer-close', type: 'button', 'data-help': 'touch.close', text: t('touch.close'), on: { click: function () { setDrawer(false); } } });
+    var drawer = h(doc, 'aside', { class: 'spal-drawer', 'aria-label': t('spal.title'), hidden: '' }, [h(doc, 'div', { class: 'spal-drawer-head' }, [drawerTitle, drawerCount, drawerClose])]);
+    var dock = h(doc, 'div', { class: 'spal-dock' }, [tab, drawer]);
+    function setDrawer(on) {
+      drawerOpen = on;
+      drawer.hidden = !on;
+      tab.setAttribute('aria-expanded', String(on));
+      dock.classList.toggle('open', on);
+    }
+    doc.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !e.defaultPrevented && drawerOpen && !ui.soundPalette.dragging()) { e.preventDefault(); setDrawer(false); }
+    });
+    function placePalette() {
+      var touch = store.state.layoutClass !== 'desktop';
+      var home = touch ? drawer : panel;
+      if (palette.element.parentNode !== home) {
+        if (touch) drawer.appendChild(palette.element); else panel.insertBefore(palette.element, multiCard.nextSibling);
+      }
+      // On a phone the button sits at the end of the bar, off the strip; on a tablet it is the edge tab.
+      var tabHome = store.state.layoutClass === 'phone' ? bar : dock;
+      if (tab.parentNode !== tabHome) { if (tabHome === bar) bar.appendChild(tab); else dock.insertBefore(tab, dock.firstChild); }
+      dock.hidden = !touch || !!cells();
+      if (!touch && drawerOpen) setDrawer(false);
+      var all = core.paletteOf(song());
+      ui.clear(dots);
+      all.slice(0, 6).forEach(function (e) { dots.appendChild(h(doc, 'span', { class: 'spal-dot', style: '--sound: ' + ui.soundPalette.colourOf(e) })); });
+      var setupName = song().palette && song().palette.name;
+      drawerCount.textContent = (all.length === 1 ? t('spal.count.one') : t('spal.count', { n: all.length })) + (setupName ? ' · ' + t('spal.drawer.setup', { name: setupName }) : '');
+    }
+    function drawSound() {
+      var s = song();
+      var imported = !!cells();
+      placePalette();
+      palette.element.hidden = imported;
+      palette.update();
+      var picks = chosenPicks();
+      var multi = picks.length >= 2;
+      multiCard.hidden = !multi;
+      soundDetail.hidden = true;
+      if (imported || !picks.length) return;
+      var now = SP.soundOfPicks(s, pi(), picks);
+      var part = picks[0].part;
+      var entry = now.id ? core.paletteEntry(s, now.id) : null;
+      var usual = SP.partSoundName(s, part);
+      if (multi) {
+        multiName.textContent = t('spal.chosen', { n: picks.length });
+        soundValue(multiSound, entry, now.mixed ? '' : (entry ? entry.name : usual));
+        multiWords.textContent = now.mixed ? t('spal.note.mixed', { n: picks.length }) : t('spal.note.group', { n: picks.length, sound: entry ? entry.name : usual });
+        return;
+      }
+      var x = (partsNow()[part] || [])[picks[0].index];
+      var drum = part === 'drums';
+      soundValue(soundText, entry, entry ? entry.name : usual);
+      soundDetail.hidden = false;
+      if (entry) {
+        soundWords.textContent = t(drum ? 'spal.note.own.hit' : 'spal.note.own', { part: nameOf(part), usual: usual });
+        soundUse.textContent = t('spal.note.own.use', { part: nameOf(part) });
+        soundUse.hidden = false;
+      } else {
+        soundWords.textContent = t('spal.note.pick');
+        soundUse.hidden = true;
+      }
+      void x;
+    }
+    // ---- the notes as what a palette sound is dropped on (board desktop-149 and 157): one note, or the
+    // chosen group, held over; and a group let go on a sound in the card (board desktop-150 and 158).
+    var groupBox = h(doc, 'div', { class: 'roll-sound-group', 'aria-hidden': 'true' });
+    function gridShown() { return grid.getClientRects().length > 0; }
+    function sayNotice(r) { if (r && r.notice) store.set({ notice: r.notice }); }
+    function previewPicks(picks, id) {
+      var p = SP.previewOf(song(), pi(), picks, id);
+      if (!p) return;
+      if (p.hits.length && o.soundDrums) o.soundDrums(p.hits, p.rows);
+      if (Object.keys(p.parts).length && o.soundParts) o.soundParts(p.parts, p.rows);
+    }
+    function markDrop(picks) {
+      Array.prototype.forEach.call(noteLayer.querySelectorAll('.sound-drop'), function (el) { el.classList.remove('sound-drop'); });
+      if (groupBox.parentNode) groupBox.parentNode.removeChild(groupBox);
+      if (!picks) return;
+      var els = [];
+      picks.forEach(function (c) { var el = noteEl(c.part, c.index); if (el) { el.classList.add('sound-drop'); els.push(el); } });
+      if (picks.length >= 2 && els.length) {
+        var box = unionOf(els);
+        var at = noteLayer.getBoundingClientRect();
+        groupBox.style.left = (box.left - at.left - 4) + 'px';
+        groupBox.style.top = (box.top - at.top - 4) + 'px';
+        groupBox.style.width = (box.right - box.left + 8) + 'px';
+        groupBox.style.height = (box.bottom - box.top + 8) + 'px';
+        noteLayer.appendChild(groupBox);
+      }
+    }
+    function unionOf(els) {
+      var box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+      els.forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        box.left = Math.min(box.left, r.left); box.top = Math.min(box.top, r.top);
+        box.right = Math.max(box.right, r.right); box.bottom = Math.max(box.bottom, r.bottom);
+      });
+      return box;
+    }
+    ui.soundPalette.addTarget({
+      at: function (x, y) {
+        if (!gridShown() || cells() || store.state.stage !== 'write') return null;
+        var group = chosenPicks();
+        var under = doc.elementFromPoint ? doc.elementFromPoint(x, y) : null;
+        var el = under && under.closest ? under.closest('.roll-note') : null;
+        if (el && noteLayer.contains(el)) {
+          var c = { part: el.getAttribute('data-part'), index: Number(el.getAttribute('data-index')) };
+          var inGroup = group.length >= 2 && group.some(function (g) { return g.part === c.part && g.index === c.index; });
+          return { picks: inGroup ? group : [c] };
+        }
+        if (group.length >= 2) {
+          var els = group.map(function (g) { return noteEl(g.part, g.index); }).filter(Boolean);
+          if (els.length) {
+            var b = unionOf(els);
+            if (x >= b.left - 4 && x <= b.right + 4 && y >= b.top - 4 && y <= b.bottom + 4) return { picks: group };
+          }
+        }
+        return null;
+      },
+      keyOf: function (hit) { return hit.picks.map(idOf).join(','); },
+      mark: function (hit) { markDrop(hit ? hit.picks : null); },
+      words: function (hit, entry) {
+        var n = SP.fitting(song(), pi(), hit.picks, entry.id).fits.length;
+        return { n: n, what: t(n === 1 ? 'spal.what.note' : 'spal.what.notes') };
+      },
+      preview: function (hit, entry) { previewPicks(hit.picks, entry.id); },
+      drop: function (hit, entry) { sayNotice(SP.give(store, pi(), hit.picks, entry.id)); drawNotes(); }
+    });
+    // A press on a note while a palette sound is armed by the keyboard is not a thing: a sound is given by
+    // dropping, by tapping a note and then the sound, or by the note's menu.
     var sheetClose = h(doc, 'button', { class: 'button sheet-close touch-only', type: 'button', 'data-help': 'touch.close', text: t('touch.close'), on: { click: function () { setSheet(false); } } });
     var panel = h(doc, 'aside', { class: 'note-panel', 'aria-label': t('roll.selected') }, [
       sheetClose,
@@ -2196,9 +2423,12 @@
         partLine,
         soundLine,
         startsLine,
+        soundDetail,
         lengthLine,
         noneText
       ]),
+      multiCard,
+      palette.element,
       fits,
       effectCard,
       detail,
@@ -2414,6 +2644,7 @@
       var heavy = !changed || changed.some(function (c) { return ['layoutClass', 'touch', 'song', 'position', 'part', 'noteLength', 'view', 'stage'].indexOf(c) !== -1; });
       if (heavy) drawRoll(); else drawNotes();
       drawPanel();
+      drawSound();
       drawPlayhead(state);
       if (!changed || changed.some(function (c) { return ['song', 'position', 'hiddenParts', 'view', 'stage', 'part', 'layoutClass'].indexOf(c) !== -1; })) drums.update(state, changed);
       if (!changed || changed.some(function (c) { return ['song', 'position', 'chordBar', 'chordHalf', 'view', 'stage'].indexOf(c) !== -1; })) chords.update(state, changed);
@@ -2430,6 +2661,7 @@
     element.appendChild(live);
     element.appendChild(main);
     element.appendChild(panel);
+    element.appendChild(dock);
     return {
       element: element,
       update: update,

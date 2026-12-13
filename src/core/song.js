@@ -776,6 +776,9 @@
       else bad('subsongs', 'cannot be read before the subsongs are loaded');
     }
 
+    // ---- the sound palette and the notes' own sounds (EDT-027, SND-034, note-sounds.js)
+    if (core.ownSoundErrors) core.ownSoundErrors(song).forEach(function (e) { errors.push(e); });
+
     // ---- the project's sound effects (SND-006, src/core/effects.js)
     if (song.effects !== undefined) {
       if (core.effects && core.effects.errors) core.effects.errors(song.effects).forEach(function (e) { errors.push(e); });
@@ -841,7 +844,7 @@
   // the note sounding and silenced in turn), `soundFrom` (1 to 255, the
   // sound starting at that frame of its volume line) and `patternFrom` (1
   // to 255, the chord pattern starting at that frame) (sceneNoteErrors).
-  var PART_NOTE_FIELDS = ['row', 'length', 'note', 'loudness', 'moves', 'move', 'fill', 'toneSlide', 'portamento', 'baseNoise', 'buzzSlide', 'onOff', 'soundFrom', 'patternFrom'];
+  var PART_NOTE_FIELDS = ['row', 'length', 'note', 'loudness', 'moves', 'move', 'fill', 'toneSlide', 'portamento', 'baseNoise', 'buzzSlide', 'onOff', 'soundFrom', 'patternFrom', 'sound'];
   // The scene's features a note may hold one of, as a tracker's one effect
   // column (scene-features spec 2): base noise is a command, not an effect,
   // and may go with any of them.
@@ -903,7 +906,7 @@
           return;
         }
         if (name === 'drums') {
-          Object.keys(n).forEach(function (key) { if (key !== 'row' && key !== 'drum' && key !== 'level' && key !== 'roll') bad(nw, 'unknown field ' + key); });
+          Object.keys(n).forEach(function (key) { if (key !== 'row' && key !== 'drum' && key !== 'level' && key !== 'roll' && key !== 'sound') bad(nw, 'unknown field ' + key); });
           if (DRUMS.indexOf(n.drum) === -1) bad(nw + '.drum', 'there is no such drum');
           if (n.level !== undefined && !isInt(n.level, 1, 3)) bad(nw + '.level', 'must be 1 to 3');
           if (n.roll !== undefined && ROLL_HITS.indexOf(n.roll) === -1) bad(nw + '.roll', 'must be ' + ROLL_HITS.join(', ') + ' hits');

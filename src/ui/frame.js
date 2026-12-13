@@ -1745,6 +1745,7 @@
         studio.loading = false;
         studio.stage = ui.createInstrumentStudio(doc, store, {
           sound: function (cell, channel) { return transport.sound(cell, channel); },
+          audioLatency: function () { return transport.latency ? transport.latency() : 0; },
           // A click on a dock key on the Write stage is its computer key at the grid: it sounds and, in edit mode, writes.
           enterKey: function (key) {
             if (!proTouch || store.state.view !== 'pro' || store.state.stage !== 'write') return false;

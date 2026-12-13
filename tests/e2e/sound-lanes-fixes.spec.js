@@ -153,6 +153,16 @@ test('As heard has its frame ruler and a playhead that moves while a test sounds
   await page.waitForTimeout(300);
   const x2 = (await box(head)).x;
   expect(x2).toBeGreaterThan(x1);
+  // The line runs on the audio clock's side: it waits out the output latency (the transport's, a fixed half
+  // second here) before it moves, so it meets the sound it is drawn for (follow gap 8).
+  expect(await page.evaluate(() => typeof window.App.ui.app.transport.latency)).toBe('function');
+  await page.evaluate(() => window.App.ui.soundLanesPlay(document, 48, () => 0.5));
+  await expect(head).toBeVisible();
+  await page.waitForTimeout(120);
+  const w1 = (await box(head)).x;
+  await page.waitForTimeout(300);
+  expect((await box(head)).x).toBe(w1);
+  await expect.poll(async () => (await box(head)).x, { timeout: 4000 }).toBeGreaterThan(w1);
   // the Lanes ruler is under the rows, with the playhead in the strips too
   await page.evaluate(() => window.App.ui.app.store.set({ move: null }));
   await expect(studio(page).locator('.sl-ruler')).toBeVisible();

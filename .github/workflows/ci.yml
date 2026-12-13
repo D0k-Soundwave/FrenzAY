@@ -82,6 +82,8 @@ jobs:
       # with it, against up to 187 ms (PulseAudio, tuned) and 625 ms
       # (PulseAudio as installed) [M, 13 December 2026, runner probe]; with
       # it the "is heard" tests pass, with either PulseAudio 12 of them did not.
+      # The step checks a test tone reaches the null sink, tries its own
+      # set-up up to three times, and stops the job if it never comes up.
       - name: Stand-in sound device for Firefox
         run: bash tests/helpers/stand-in-sound.sh pipewire
       - run: node tests/helpers/run-e2e-set.js day --workers=2 --shard=${{ matrix.shard }}/8

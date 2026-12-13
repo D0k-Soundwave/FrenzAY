@@ -146,6 +146,8 @@ EOF
       exit 1
     fi
     echo "Stand-in sound set-up: up on attempt $attempt of 3, test tone heard ($peak)"
+    # The servers' complaints about the bus, if any, even on success.
+    echo "Stand-in sound set-up: $(cat "$dir"/*.log | grep -ci 'session bus\|D-Bus' || true) bus complaints in the servers' logs"
     ;;
   *) echo "unknown kind: $kind" >&2; exit 2 ;;
 esac

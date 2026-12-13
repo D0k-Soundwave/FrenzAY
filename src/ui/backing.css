@@ -54,6 +54,7 @@
 #app[data-layout="tablet"] .backing-kinds, #app[data-layout="phone"] .backing-kinds { grid-template-columns: repeat(3, 1fr); }
 #app[data-layout="phone"] .backing-mood { grid-template-columns: repeat(3, 1fr); }
 #app[data-layout="phone"] .backing-roots { grid-template-columns: repeat(6, 1fr); }
-#app[data-layout="phone"] .backing-line { flex-wrap: wrap; padding: 4px 12px; }
-#app[data-layout="phone"] .backing-text { white-space: normal; }
+/* A phone keeps its chord control and sheet; the line and the header would cost the roll its rows. */
+#app[data-layout="phone"] .backing-line, #app[data-layout="phone"] .backing-head { display: none; }
+#app[data-layout="tablet"][data-view="simple"] .write-main.loop-setting .backing-line, #app[data-layout="tablet"][data-view="simple"] .write-main.loop-setting .backing-head { display: none; }
 #app[data-layout="phone"] .backing-report { flex-wrap: wrap; }

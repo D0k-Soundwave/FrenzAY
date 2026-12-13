@@ -47,15 +47,18 @@ async function shot(page, name) {
 async function openSelector(page) {
   const layout = await layoutOf(page);
   if (layout === 'phone') {
-    await page.getByRole('button', { name: 'Change the backing' }).click();
-    await page.locator('.chords-sheet .chord-slot[data-bar="1"]').click();
+    await page.locator('button.chords-sheet-button').first().click();
   } else {
     await page.evaluate(() => window.App.ui.app.store.set({ backingOpen: true }));
     await page.locator('.chord-slot[data-bar="1"]').click();
   }
   // Pressing the chord twice opens it; on a desktop the card's button does too.
   if (layout === 'desktop' || layout === 'standard') await page.locator('.chord-every:visible').click();
-  else await (layout === 'phone' ? page.locator('.chords-sheet .chord-slot[data-bar="1"]') : page.locator('.chord-slot[data-bar="1"]')).dblclick();
+  else if (layout === 'phone') {
+    // a double tap opens the chord card, which has the button for the selector
+    await page.locator('.chords-sheet .chord-slot[data-bar="1"]').dblclick();
+    await page.locator('.chord-every:visible').click();
+  } else await page.locator('.chord-slot[data-bar="1"]').dblclick();
   await expect(page.locator('.backing-selector')).toBeVisible();
   // A tap in the first moments is the tail of the press that opened it.
   await page.waitForTimeout(450);
@@ -63,6 +66,14 @@ async function openSelector(page) {
 
 test('Simple hides the chord row and shows the Backing line (board desktop-147)', async ({ page }) => {
   const layout = await layoutOf(page);
+  if (layout === 'phone') {
+    // a phone keeps its chord control and sheet: the line would cost the roll its rows
+    await expect(page.locator('.chord-control')).toBeVisible();
+    await expect(page.locator('.backing-line')).toBeHidden();
+    await expect(page.locator('.chord-row')).toBeHidden();
+    await shot(page, `backing-hidden-@`);
+    return;
+  }
   const line = page.locator('.backing-line');
   await expect(line).toBeVisible();
   await expect(line).toContainText('Am, F, G');
@@ -77,7 +88,7 @@ test('Simple hides the chord row and shows the Backing line (board desktop-147)'
 test('Change the backing opens the row in seconds, and Done puts it away (board desktop-148)', async ({ page }) => {
   const layout = await layoutOf(page);
   if (layout === 'phone') {
-    await page.getByRole('button', { name: 'Change the backing' }).click();
+    await page.locator('button.chords-sheet-button').first().click();
     await expect(page.locator('.chords-sheet')).toBeVisible();
     await expect(page.locator('.chords-sheet .chord-slot').first()).toBeVisible();
     await shot(page, 'backing-open-@');

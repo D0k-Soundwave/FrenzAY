@@ -150,6 +150,7 @@ test('the browser\'s own menu never shows over an editing view; a text box keeps
   await set(page, { view: 'simple', stage: 'write', part: 'tune' });
   await check('Simple roll', page.locator('.roll-grid, .roll').first());
   await check('Simple drum box', page.locator('.drum-box'));
+  await set(page, { backingOpen: true });
   await check('Simple chord row', page.locator('.chord-cell'));
   // Simple Song and Sounds.
   await set(page, { view: 'simple', stage: 'song' });

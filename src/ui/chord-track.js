@@ -566,8 +566,8 @@
       itemAt: slotCtx,
       menu: chordMenu,
       main: function (c) {
-        // A chord opens the full chord selector (EDT-028); a phone keeps its sheet under it.
-        if (hasChordAt(c.bar, c.half)) { if (!isPhone()) openPicker(c.bar, c.half); else store.set({ chordBar: c.bar, chordHalf: c.half }); openFull(c.bar, c.half); return true; }
+        // A chord opens the full chord selector (EDT-028); on a phone the chord card has the button for it.
+        if (hasChordAt(c.bar, c.half) && !isPhone()) { openPicker(c.bar, c.half); openFull(c.bar, c.half); return true; }
         openPicker(c.bar, c.half);
         return true;
       },

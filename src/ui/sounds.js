@@ -834,6 +834,7 @@
       part: part, partName: partName, rate: function () { return core.rateOf(song()); },
       machine: function () { var m = song().target && song().target.machine; return core.machines.chipClock(m) > 0 ? m : undefined; },
       noteName: function (n) { return noteText(n, false); },
+      chip: function () { var c = song().target && song().target.chipType; return (c && c[0]) || 'AY'; },
       audio: function () { return o.audio ? o.audio() : Promise.reject(new Error('no sound output')); },
       picture: picture, hear: hearMade, use: useMade, keep: keepMade, sounds: makeSounds,
       layout: function () { return store.state.layoutClass || 'desktop'; },

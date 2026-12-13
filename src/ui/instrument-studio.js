@@ -137,6 +137,7 @@
           panel = ui.createDrawWave(doc, {
             machine: function () { var m = song().target && song().target.machine; return core.machines.chipClock(m) > 0 ? m : undefined; },
             noteName: noteName, audio: o.audio, busy: function () { return false; },
+            chip: function () { var c = song().target && song().target.chipType; return (c && c[0]) || 'AY'; },
             changed: function (r) { use.disabled = !r; }
           });
           panel.reset();

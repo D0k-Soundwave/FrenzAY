@@ -169,7 +169,7 @@
         'src/ui/strings-share-en.js', 'src/ui/share-model.js', 'src/ui/share.js', 'src/ui/export.css', 'src/ui/share.css']),
       // The Pro Sound stage, the Instrument Studio (M4.2, board desktop-04):
       // its six starting sounds, wording, workings and the stage, style sheet last.
-      instrument: Object.freeze(['src/ui/dialogs.js', 'src/presets/instrument-chips.js', 'src/ui/strings-instrument-en.js', 'src/ui/instrument-model.js', 'src/ui/strings-draw-en.js', 'src/ui/draw-wave.js', 'src/ui/draw-wave.css', 'src/ui/strings-sound-lanes-en.js', 'src/ui/sound-lanes-model.js', 'src/ui/sound-lanes.js', 'src/ui/instrument-studio.js', 'src/ui/instrument.css', 'src/ui/sound-lanes.css']),
+      instrument: Object.freeze(['src/ui/dialogs.js', 'src/presets/instrument-chips.js', 'src/ui/strings-instrument-en.js', 'src/ui/instrument-model.js', 'src/ui/strings-draw-en.js', 'src/ui/draw-wave-model.js', 'src/ui/draw-wave.js', 'src/ui/draw-wave.css', 'src/ui/strings-sound-lanes-en.js', 'src/ui/sound-lanes-model.js', 'src/ui/sound-lanes.js', 'src/ui/instrument-studio.js', 'src/ui/instrument.css', 'src/ui/sound-lanes.css']),
       // The About screen's notices (docs/design/about.md, M7.4): each component
       // shipped, with its licence texts, made from THIRD_PARTY_NOTICES.md.
       about: Object.freeze(['src/ui/dialogs.js', 'src/ui/strings-about-en.js', 'src/ui/about-model.js', 'src/ui/notices-data.js', 'src/ui/gpl-data.js', 'src/ui/about.js', 'src/ui/about.css']),
@@ -190,7 +190,7 @@
       chordSets: Object.freeze(['src/presets/chord-sets.js']),
       // The Sounds stage (Simple slice 5): the sound library, its wording,
       // its workings and the stage itself, style sheet last.
-      sounds: Object.freeze(['src/ui/dialogs.js', 'src/presets/chip-library.js', 'src/presets/sound-library.js', 'src/presets/sound-examples.js', 'src/ui/strings-sounds-en.js', 'src/ui/strings-mysounds-en.js', 'src/ui/sounds-model.js', 'src/ui/make-model.js', 'src/ui/my-sounds-model.js', 'src/ui/copy-model.js', 'src/ui/copy-sound.js', 'src/ui/strings-draw-en.js', 'src/ui/draw-wave.js', 'src/ui/draw-wave.css', 'src/ui/make-sound.js', 'src/ui/my-sounds.js', 'src/ui/sounds.js', 'src/ui/roll.css', 'src/ui/sounds.css', 'src/ui/my-sounds.css']),
+      sounds: Object.freeze(['src/ui/dialogs.js', 'src/presets/chip-library.js', 'src/presets/sound-library.js', 'src/presets/sound-examples.js', 'src/ui/strings-sounds-en.js', 'src/ui/strings-mysounds-en.js', 'src/ui/sounds-model.js', 'src/ui/make-model.js', 'src/ui/my-sounds-model.js', 'src/ui/copy-model.js', 'src/ui/copy-sound.js', 'src/ui/strings-draw-en.js', 'src/ui/draw-wave-model.js', 'src/ui/draw-wave.js', 'src/ui/draw-wave.css', 'src/ui/make-sound.js', 'src/ui/my-sounds.js', 'src/ui/sounds.js', 'src/ui/roll.css', 'src/ui/sounds.css', 'src/ui/my-sounds.css']),
       // The Start screen, the first lesson and the first-run tips (Simple
       // slice 8), with the style starters, the demo and example songs and
       // what they are made of.

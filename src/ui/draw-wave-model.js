@@ -115,7 +115,7 @@
     return found || 'free';
   }
   function setSits(d, id) { d.ratio = SITS[id]; d.free = id === 'bell' || id === 'metal'; return d; }
-  function semitonesBelow(d) { return Math.round(12 * Math.log(d.ratio) / Math.LN2 * 10) / 10; }
+  function semitonesBelow(d) { return Math.floor(Math.round(12 * Math.log(d.ratio) / Math.LN2 * 100) / 10) / 10; }
   function setBeat(d, b) { d.beat = b; return d; }
 
   // Resize every strip to a new length: a longer sound repeats its last
@@ -257,8 +257,7 @@
     }
     return s;
   }
-  function compile(d, options) {
-    var o = options || {};
+  function compile(d) {
     var w = wayOf(d);
     var vol = volumeOf(d);
     var s = plain(d, vol);

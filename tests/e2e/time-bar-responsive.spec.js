@@ -123,18 +123,21 @@ test('Simple Write: the part on screen is lit and the others are background item
   const alpha = await canvas.evaluate((c) => {
     const ctx = c.getContext('2d');
     const r = c.getBoundingClientRect();
-    const read = (lane) => { const y = Math.round((lane * 11 + 6) * (c.height / r.height)); let best = 0; const d = ctx.getImageData(0, y, c.width, 1).data; for (let i = 3; i < d.length; i += 4) best = Math.max(best, d[i]); return best; };
+    const lh = parseFloat(c.parentElement.closest('.timebar').style.getPropertyValue('--timebar-lane')) || 11;
+    const read = (lane) => { const y = Math.round((lane * lh + lh / 2) * (c.height / r.height)); let best = 0; const d = ctx.getImageData(0, y, c.width, 1).data; for (let i = 3; i < d.length; i += 4) best = Math.max(best, d[i]); return best; };
     return [read(0), read(1), read(2), read(3)];
   });
   expect(alpha[0]).toBeGreaterThan(240);
   expect(alpha[1]).toBeLessThan(200);
   expect(alpha[1]).toBeGreaterThan(40);
   await setState(page, { part: 'bass', backgroundLevel: 100 });
-  const full = await canvas.evaluate((c) => { const ctx = c.getContext('2d'); const r = c.getBoundingClientRect(); const y = Math.round((0 * 11 + 6) * (c.height / r.height)); const d = ctx.getImageData(0, y, c.width, 1).data; let best = 0; for (let i = 3; i < d.length; i += 4) best = Math.max(best, d[i]); return best; });
+  const full = await canvas.evaluate((c) => { const ctx = c.getContext('2d'); const r = c.getBoundingClientRect(); const lh = parseFloat(c.closest('.timebar').style.getPropertyValue('--timebar-lane')) || 11; const y = Math.round((lh / 2) * (c.height / r.height)); const d = ctx.getImageData(0, y, c.width, 1).data; let best = 0; for (let i = 3; i < d.length; i += 4) best = Math.max(best, d[i]); return best; });
   expect(full).toBeGreaterThan(240);
 });
 
 test('Simple Write: the drum boxes carry the time over their steps', async ({ page }) => {
+  // A short screen (800 px or less) keeps the roll's height: the strip over the roll serves the drum boxes too.
+  test.skip(page.viewportSize().height <= 800, 'short screen');
   if ((await layoutOf(page)) === 'phone') await setState(page, { part: 'drums' });
   const d = page.locator('.timebar-drums:visible').first();
   await expect(d).toBeVisible();

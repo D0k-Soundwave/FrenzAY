@@ -11,6 +11,7 @@ Detailed specs written during implementation, especially clean-room player and f
 | `compact-player-spec.md` | M5.1 | Spec writer session (main player) |
 | `stream-player-spec.md` | M5.1 | Spec writer session |
 | `tape-files-spec.md` | M5 | Spec writer session |
+| `one-shot-buzz-spec.md` | SND-032, SND-033 | Spec writer session |
 | `CLEAN_ROOM_LOG.md` | M5+ | Both (who did what, when, from which sources) |
 
 Specs describe behaviour and data only. They must not contain code transcribed from existing players.

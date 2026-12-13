@@ -1,6 +1,8 @@
 # Compact player: data format and player behaviour
 
-Version 1.10 (XAY) · 9 December 2026 (section 20: noise order) · spec writer · roadmap M5.1 · requirements EXP-001, EXP-004, EXP-005, EXP-008, FMT-003, FMT-006, LIC-005, NFR-005, ENG-010, ENG-011.
+Version 1.10 (XAY) · 9 December 2026 (section 20: noise order) · section 21, room kept for later items, 13 December 2026 · spec writer · roadmap M5.1 · requirements EXP-001, EXP-004, EXP-005, EXP-008, FMT-003, FMT-006, LIC-005, NFR-005, ENG-010, ENG-011, ENG-016, ENG-017.
+
+**Room kept for later items (13 December 2026):** section 21. It reserves codes and bits only; no song data, player or file changes, and the version stays 1.10.
 
 **Name (D0k, 25 November 2026):** from version 1.5 this form is **XAY** ("expanded AY"), file extension `.xay`, when it is saved as a file of its own.
 
@@ -117,7 +119,7 @@ A track is a list of items. Each row of the pattern is written as: any number of
 | `#E6` | 1: speed | New speed (frames per row) |
 | `#E7` | 1: value | Base noise period, 0 to 31 |
 
-Bytes `#DF`, `#E8`–`#FE` are not used in version 1.
+Bytes `#E8` to `#EF` are the items of sections 14, 15.2, 17 and 19. `#FE` is kept for longer items (section 21). Bytes `#DF` and `#F0` to `#FD` are not used.
 
 Rules:
 
@@ -276,7 +278,7 @@ The compact data must fit in one unbroken block with the player below `#C000`, o
 1. Real sizes and times (10.2, and every test song's data size in both forms).
 2. Settled in version 1.3: the lite player (10.4).
 3. Settled in version 1.5: the header without offsets is an item of section 15.9.2, used where it pays.
-4. Format version 2 for the Next (three chips) and for two-chip boards.
+4. More than one chip. A Spectrum with two chips is a later version of this form, behind the room of section 21 (a second layout byte, bit 4, and longer items); a one-chip song is unchanged by it. The ZX Spectrum Next has an export format of its own (ENG-016).
 5. A "carry on" mark on a note, for hammer-on and pull-off in guitar tab (release 2, `docs/design/tab-song-building.md`): a note that does not restart its sound. It will need one setting item and a branch in the player. Not in version 1.
 6. Whether a wait counter left at the end of one pattern carries into the next (`pt3-spec.md` 19, still open). The player follows whatever the sequencer does; a test is added when it is settled.
 
@@ -298,7 +300,7 @@ The behaviour a game sees is specified in `docs/design/game-extras.md`; this sec
 
 ### 15.1 The `.xay` file
 
-When the song is saved as a file of its own (not inside a .tap or .asm), the file is the four bytes `X`, `A`, `Y` and the version number (`#15` for 1.5), then one **layout byte**, then the song data of section 2 (or the song set of 15.9.3) exactly as the player reads it. Layout byte: bit 0 = tracks numbered (15.9.1), bit 1 = header without offsets (15.9.2), bit 2 = a song set (15.9.3), other bits 0. The five bytes are never copied to the Spectrum: the .tap and .asm carry the song data only, and the player is assembled for the layout the song uses.
+When the song is saved as a file of its own (not inside a .tap or .asm), the file is the four bytes `X`, `A`, `Y` and the version number (`#15` for 1.5), then one **layout byte**, then the song data of section 2 (or the song set of 15.9.3) exactly as the player reads it. Layout byte: bit 0 = tracks numbered (15.9.1), bit 1 = header without offsets (15.9.2), bit 2 = a song set (15.9.3), bit 3 kept for a machine byte (section 21.3), other bits 0. The version byte is read as major and minor in its two halves (`#15` 1.5, `#18` 1.8, `#1A` 1.10), and a file is given the lowest version whose reader plays everything in it. The five bytes are never copied to the Spectrum: the .tap and .asm carry the song data only, and the player is assembled for the layout the song uses.
 
 ### 15.2 New setting items
 
@@ -314,6 +316,8 @@ Bytes `#E9`–`#EC` are taken (`#E8` is the event marker, section 14).
 A shifted copy may not point at another shifted copy, and a "continue at" may not lead back into the track it came from. The exporter checks both.
 
 ### 15.3 Sounds made from settings
+
+Not built; if built, it needs a marker of its own: line size 3 is the lane sound (18.1).
 
 A sound table entry whose first byte has bits 6 and 7 both set (line size 3, unused before) is **a sound made from settings** instead of a list of lines. The player builds each frame's line from these values, the same way the app builds the frames of a sound from its settings (`presets/real-instruments.md` section 3, Shape it in `simple-mode.md`):
 
@@ -591,9 +595,54 @@ Each effect on note and buzz, every frames-per-step, loop and hold, replacement 
 
 A song may name its **noise order**: the order in which the three channels set the chip's one noise period in a frame where more than one channel asks for noise; the last channel in the order wins. The default order is A, B, C (C wins), which every song had before. An imported SQT song names C, B, A (A wins), as its own player does.
 
-- **Data:** a song whose order is not the default carries one header flag and one byte: the order, as the index of one of the six orders of A, B, C (0 = A B C, the default, never written; 1 = A C B; 2 = B A C; 3 = B C A; 4 = C A B; 5 = C B A).
+- **Data:** a song whose order is not the default carries the layout mark, bit 2 of the layout byte (15.11.3), and one byte, the last of the header: the order, as the index of one of the six orders of A, B, C (0 = A B C, the default, never written; 1 = A C B; 2 = B A C; 3 = B C A; 4 = C A B; 5 = C B A).
 - **Player:** each frame, where two or more channels ask for noise, the noise period written to register 6 is the one from the channel last in the song's order. Nothing else changes.
 - **Trimmed player (EXP-011):** the code for this is included only in a player whose songs name a non-default order; every other player is byte for byte as before.
 - **Larger players play smaller players' data:** a player with the code plays a song without the flag in the default order.
 - **Tests:** the exporter writes the byte only where the order changes a frame; the compact form of an imported SQT song plays every frame as the app, on both machines, in the Z80 core.
 
+## 21. Room kept for later items (13 December 2026)
+
+Requirements ENG-016 (a common base for every machine format, room for more than one chip and for timed events), ENG-017 (the sampled drum track, switchable), ENG-014 (timer effects), EXP-008 and EXP-011. Our own design. The format reference, section 8.20, has the same table for readers of the files.
+
+**Rule.** Each code and bit below is written only by a song that uses what it is kept for, and only once the section that builds it exists. A song that uses none of them is byte for byte as in 1.10, and its player holds no code for them (EXP-011). Each later item raises the version (15.1) to the lowest a reader must know to play it.
+
+### 21.1 The longer item
+
+| Byte | Extra bytes | Meaning |
+|---|---|---|
+| `#FE` | 1: kind; then the kind's bytes | **Longer item.** Kinds `#00` to `#7F` are followed by the number of bytes their own definition fixes; kinds `#80` to `#FF` by one length byte n, then n bytes. It applies to the row item that follows, unless its kind says otherwise. No kind is defined in 1.10 |
+
+One-byte items take the other free codes (`#DF`, `#F0` to `#FD`), never `#FE`. The kinds belong to the common base: every machine format numbers them the same way, and the stream form's longer item uses the same numbers.
+
+### 21.2 The second layout byte
+
+The layout byte's bits 6 and 7 hold the effect channel as 0, 1 or 2 (16.4). The value 3 means **a second layout byte follows** straight after the first; the rest of the header comes one byte later. In the second byte:
+
+| Bit | Meaning |
+|---|---|
+| 0, 1 | The effect channel (16.4) when bits 6 and 7 of the first byte carry the mark; 0 when the song has no effect bank |
+| 2 | Kept for the sampled drum track (21.3) |
+| 3 | Kept for timed voices (21.3) |
+| 4 | Kept for a second chip (21.3) |
+| 5, 6 | 0 |
+| 7 | Kept: a further layout byte follows, by the same rule |
+
+A song that needs none of bits 2 to 7 is written without the second byte. The header's added bytes come in the order of their bits: the effect offsets, the noise order byte, then those of the second byte. In a song set (15.9.3) the second byte follows the same rule.
+
+### 21.3 Where each later item sits
+
+| Item | Song data | Player |
+|---|---|---|
+| Sync events | The event item `#E8` (section 14): one value a row for the program playing the music. Nothing new | Game builds store it as section 14 says; how a stand-alone build for demos hands it on is the player's, not the data's |
+| Effect slots | Nothing in the song data | Fixed-size places between sample writes, in the player that plays the sampled drum track; their count and size are set at export and given in its entry block |
+| The sampled drum track (ENG-017) | Second layout byte, bit 2: each pattern has a fourth track, and the header's added bytes give where the samples are. The fourth track's items, the sample table and the rates are specified when the track is built | A part of the player, present only when the bit is set. A song with the track switched off has no bit, no fourth track, no samples and no sample code |
+| Timed voices (ENG-014, v2) | Second layout byte, bit 3, and longer item kinds to start and stop a voice | The player that owns the frame (ENG-014) |
+| A second chip (v2) | Second layout byte, bit 4: each pattern has three more tracks, and longer item kinds where a row needs to name the chip | The channel code run for the second chip, as a switched part |
+| The machine byte | In the .xay file head only (15.1: file layout bit 3, then one byte): which Spectrum-family machine the data was made for. Never in the song data | None |
+
+### 21.4 Tests (when the first reserved item is built)
+
+1. Every shipped song and test song: the same song data, .xay, .tap, .tzx and .asm bytes as before, on both machines.
+2. A song using the second layout byte with an effect bank and no lists: the effect channel read from bits 0 and 1 of the second byte gives the same frames as the same song with it in bits 6 and 7 of the first.
+3. A reader of 1.10 given a file with a reserved bit or a later version refuses it with its reason.

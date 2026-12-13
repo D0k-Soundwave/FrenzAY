@@ -580,7 +580,7 @@ As a file of its own, an AYS stream starts with 16 bytes:
 |---|---|---|
 | 0 | 4 | `AYS1` |
 | 4 | 1 | Format version: 1 |
-| 5 | 1 | Flags. Bit 0: 1 = the song loops |
+| 5 | 1 | Flags. Bit 0: 1 = the song loops. Bit 1: kept for extended items (7.5). Bits 2 to 7 are 0; a reader refuses a stream with a flag it does not know |
 | 6 | 1 | Number of chips: 1 |
 | 7 | 1 | Frames a second: 50, meaning one frame per interrupt of the machine (section 1.4) |
 | 8 | 3 | Number of frames from the start to the end, counted once |
@@ -631,11 +631,15 @@ A stream that does not fit below `#C000` with its player is cut into segments of
 
 To change bank, the player writes the bank number (bits 0 to 2) to port `#7FFD` and to the system's copy of that port at `#5B5C`, keeping the copy's other bits, with interrupts off for the two writes.
 
+### 7.5 Room kept for extended items
+
+Every control byte is taken (7.2), so room for later items is kept behind Flags bit 1. A stream without the bit is exactly the stream of 7.2. With the bit set, the Repeat range is `#C0` to `#DF` (1 to 32 frames, byte - `#BF`), and `#E0` to `#FC` are **extended items**: `#FC` is the longer item, followed by a kind byte numbered as XAY's kinds (8.20), and `#E0` to `#FB` are kept for later items of the stream (among them a Repeat that may play Repeats, a short Repeat, selecting a chip and timed voices). No extended item is defined in this version, and our program does not yet set the bit.
+
 ## 8. XAY: the compact format [D]
 
 XAY ("expanded AY") is our own format for storing a song the way a tracker does (patterns, sounds, ornaments, effects) in the fewest bytes we can, for a Z80 player that works out the register values every frame. It holds no name, title, author, version or padding inside the song data: everything stored is read by the player.
 
-XAY is the format for the ZX Spectrum 128K and the Pentagon. Formats for later machines are planned to share a common base with it (layout, how patterns, sounds and items are written, version numbering), with a part for each machine; they are not described here. The project file is a different, universal format and is never sent to a machine. XAY keeps room for items later releases will add; that room is to be specified, and nothing in this section fixes a code or bit for it. Every machine format follows the minimise rule: a file holds only the data and player parts that its one song needs.
+XAY is the format for the ZX Spectrum 128K and the Pentagon. It is the first machine format built on the common base of section 8.19: how a file is marked, how versions are numbered, how the song data is laid out, how patterns, tracks, sounds and items are written, and how room is kept for later items. Formats for later machines share that base, each with a part for its own machine; they are not described here. The project file is a different, universal format and is never sent to a machine. The room XAY keeps for later items is section 8.20: each reserved code or bit is written only by a song that uses what it is kept for, so a song that uses none of it is byte for byte the same. Every machine format follows the minimise rule: a file holds only the data and player parts that its one song needs.
 
 How each value behaves while the song plays (what a slide does each frame, the order things happen in a row) follows the rules of section 6.5 to 6.7, with the differences this section gives. The rule for every XAY player is that it writes the same register values as the program that made the file, on every frame.
 
@@ -646,8 +650,8 @@ All numbers are low byte first. Every offset counts from the first byte of the s
 | Offset | Size | Field |
 |---|---|---|
 | 0 | 3 | `XAY` |
-| 3 | 1 | Version: `#15` for version 1.5 to 1.7; `#18` when the song uses a lane sound or a move (sections 8.10 and 8.12), so that a reader of 1.5 to 1.7 refuses it |
-| 4 | 1 | Layout: bit 0 tracks numbered (8.4), bit 1 header with counts (8.3), bit 2 a song set (8.15). Bits 3 to 7 are 0. Our program writes song sets only inside game exports, so bit 2 does not appear in a .xay it saves; a reader should still accept it |
+| 3 | 1 | Version (8.19): `#15` for version 1.5 to 1.7; `#18` when the song uses a lane sound or a move (sections 8.10 and 8.12), so that a reader of 1.5 to 1.7 refuses it; `#1A` when the song names a noise order (8.3, layout bit 2), so that a reader of 1.8 refuses it |
+| 4 | 1 | Layout: bit 0 tracks numbered (8.4), bit 1 header with counts (8.3), bit 2 a song set (8.15), bit 3 kept for a machine byte (8.20). Bits 4 to 7 are 0. Our program writes song sets only inside game exports, so bit 2 does not appear in a .xay it saves; a reader should still accept it. A reader refuses a file with a bit set that it does not know |
 | 5 | | The song data, exactly as the player reads it |
 
 The five bytes are never copied into a Spectrum program; only the song data is.
@@ -694,15 +698,30 @@ The position list starts straight after the header.
 |---|---|
 | 0 | Tracks numbered (8.4) |
 | 1 | Header with counts in place of offsets (below) |
-| 2 | Kept at 0 |
+| 2 | The song names a noise order (compact player spec section 20, version 1.10): one byte, the order, ends the header |
 | 3 | The song carries a sound-effect bank (8.16). Its offset (2 bytes) follows the header |
 | 4 | The song carries channel lists for effects. Their offset, length in frames and loop frame (2 bytes each) follow the bank's offset |
 | 5 | The channel lists are 2 bits a frame (otherwise runs) |
-| 6, 7 | The channel every effect plays on when there are no lists: 0 A, 1 B, 2 C |
+| 6, 7 | The channel every effect plays on when there are no lists: 0 A, 1 B, 2 C. **3: a second layout byte follows** (below), and the channel, where there is one, is in the second byte |
 
 A song with no mark has the plain layout, with nothing else.
 
-**Header with counts.** The offsets are replaced by counts, and the player works out where each table starts: speed, positions, loop, lowest note, notes (with bit 7 set), the layout byte, then the counts of patterns, tracks (only when numbered), sounds, ornaments and volume rows, one byte each. A volume row count of 0 means the rows are worked out by rule. The parts then lie in the fixed order of 8.2.
+**The second layout byte (8.20).** When bits 6 and 7 of the layout byte are both set, a second layout byte follows straight after it, and the rest of the header comes one byte later again. Its bits:
+
+| Bit | Meaning |
+|---|---|
+| 0, 1 | The channel every effect plays on when there are no lists: 0 A, 1 B, 2 C (0 when the song has no effect bank) |
+| 2 | Kept for the sampled drum track (8.20) |
+| 3 | Kept for timed voices (8.20) |
+| 4 | Kept for a second chip (8.20) |
+| 5, 6 | 0 |
+| 7 | Kept: a further layout byte follows, by the same rule |
+
+Bits 2 to 7 are 0 in this version. A song that uses nothing the second byte holds is written without it, with the channel in bits 6 and 7 of the layout byte as before.
+
+**The bytes after the header.** The bytes that layout items add after the header come in the order of their bits: the effect offsets (bits 3 and 4), then the noise order byte (bit 2), then, when they are defined, those of the second layout byte in the order of its bits.
+
+**Header with counts.** The offsets are replaced by counts, and the player works out where each table starts: speed, positions, loop, lowest note, notes (with bit 7 set), the layout byte (and the second layout byte, when there is one), then the counts of patterns, tracks (only when numbered), sounds, ornaments and volume rows, one byte each. A volume row count of 0 means the rows are worked out by rule. The parts then lie in the fixed order of 8.2.
 
 ### 8.4 Positions, patterns and tracks
 
@@ -755,7 +774,7 @@ A track is a list of items. Each row is any number of **setting items**, then on
 | `#EE` | 1: frames per step and target; 1: sound table entry | **Start a move** (8.12) |
 | `#EF` | 1: target | **Stop the move** on that target (0 note, 1 envelope period) |
 
-Bytes `#DF` and `#F0` to `#FE` are not used.
+`#FE` is kept for **longer items** (8.20): it is followed by a kind byte, and no kind is defined in this version. Bytes `#DF` and `#F0` to `#FD` are not used.
 
 **Steps and signs.** Every step is stored in the direction it is added to the **period** (a falling period is a rising pitch). The player adds it without interpreting it.
 
@@ -919,6 +938,33 @@ A copy may overlap what it is writing, so a short distance repeats a pattern.
 The same tape can also be saved as a .tzx file, for machines and emulators that take it. The blocks that load are the blocks of the .tap, unchanged, in the same order; nothing else goes in.
 
 **.tzx** [P: TZX format, revision 1.20]. All numbers low byte first. The file starts with the text `ZXTape!`, the byte `#1A`, then the revision, 1 and 20. Then each .tap block becomes one standard-speed data block: the byte `#10`, the pause after the block in milliseconds (2 bytes; we write 1000 after every block, the last included [D]), the block's length (2 bytes) and its bytes (flag, data, checksum). So each block is 3 bytes longer than in the .tap, and the file 10 bytes more for its header [C]. We write no other block type [D].
+
+### 8.19 The common base and the machine part
+
+Every machine format of ours is built the same way. What is common is called the **base**; what belongs to one machine is its **machine part**. XAY is the base with the ZX Spectrum and Pentagon part.
+
+**The file head (base).** A machine format's file starts with five bytes: a three-letter mark, the version, and the file layout byte. The mark is one letter for the machine, then `AY`; the letter is what says which machine part the file holds, and it comes from the machine table. XAY's letter is `X`. The head is never copied to the machine: only the song data is.
+
+**Versions (base).** The version byte holds the major number in its high four bits and the minor number in its low four bits: `#15` is 1.5, `#18` is 1.8, `#1A` is 1.10. Each machine format counts its own versions. A file is given the lowest version whose reader plays everything in it. A version that changes only what the exporter chooses, and no byte a reader reads, has no number of its own in files (1.9). A reader refuses a version above the one it knows and plays every version below it (compact player spec 15.11.4). After a minor of 15 the major rises.
+
+**The song data (base).** Every rule of 8.2 to 8.9 that does not name a register, a clock or a frame rate is base: offsets from the data's first byte, low byte first, nothing stored that the player does not read; the header, the layout mark and the layout bytes; positions, patterns and tracks; setting items then one row item; the sound and ornament tables; the longer item and its kinds (8.20); larger players play smaller players' data.
+
+**The Spectrum and Pentagon part.** The note table's periods (worked out for the machine's clock, 8.8), the speed pattern (worked out for its frame rate, 8.13), the envelope item's shapes 1 to 14 and when R13 is written (8.5, 8.6), the mixer and noise rules (8.6), sound-effect banks and their channel lists (8.16), song sets inside game exports (8.15), and the packed blocks and tape files of 8.17 and 8.18.
+
+### 8.20 Room kept for later items
+
+Each reserved code or bit below is written only by a song that uses what it is kept for. A song that uses none of them is byte for byte as in version 1.10, and a player built for it holds no code for them. When an item is built, its spec says its bytes and the version it raises the file to.
+
+| Room | Where | Kept for |
+|---|---|---|
+| Longer item | Setting item `#FE`, then one kind byte. Kinds `#00` to `#7F` are followed by the number of bytes their own definition fixes; kinds `#80` to `#FF` by one length byte n, then n bytes. Like every setting item it applies to the row item that follows, unless its kind says otherwise. No kind is defined in this version; the kinds are part of the base, so every machine format numbers them the same way | Items that need more than one code: starting and stopping a timed voice, selecting a chip, and items not yet known. One-byte items take the other free codes (8.5), never `#FE` |
+| Second layout byte | Bits 6 and 7 of the layout byte both set (8.3) | Layout items beyond the first byte |
+| The sampled drum track | Second layout byte, bit 2 | A fourth track beside the three channels, played as samples through a channel's level register (ENG-017). A song with the track switched off has no bit, no fourth track, no samples and no sample player |
+| Timed voices | Second layout byte, bit 3, and longer items | Register writes timed inside a frame (ENG-014) |
+| A second chip | Second layout byte, bit 4, and longer items | A second chip's tracks on a Spectrum with two chips |
+| The machine byte | File layout byte, bit 3 (8.1): one byte follows the file head, before the song data | Which machine of the Spectrum family the song data was made for (its clock and frame rate), as the machine table numbers them. Not written in this version |
+| Sync events | The event item `#E8` (8.14) | Values the player hands to the program playing the music. No new code is needed |
+| Effect slots | None in the song data | Fixed-size places for the program's own code between sample writes: they belong to the player that plays the sampled drum track and its entry block, not to the song data |
 
 ## 9. Worked example
 

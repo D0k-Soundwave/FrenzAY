@@ -53,7 +53,7 @@ A stream is a header followed by one or more segments of packed frames. All numb
 |---|---|---|---|
 | 0 | 4 | Mark | The four characters `AYS1`. It does not contain the product name and never will |
 | 4 | 1 | Format version | 1 |
-| 5 | 1 | Flags | bit 0: 1 = the song loops. Other bits 0 |
+| 5 | 1 | Flags | bit 0: 1 = the song loops. Bit 1: kept for extended items (section 15). Other bits 0. A player is never given a stream with a flag it does not hold |
 | 6 | 1 | Chips | 1 in this version |
 | 7 | 1 | Frames per second | 50 in this version, meaning one Play call per frame interrupt of the machine: about 50.02 a second on a 128K, 48.83 on a Pentagon (ENG-011). The field is a marker for faster player rates later, not an exact rate |
 | 8 | 3 | Frame count | Number of frames from the start to the end mark, counted once |
@@ -232,3 +232,12 @@ The behaviour a game sees is specified in `docs/design/game-extras.md`.
 
 No change to the stream player or its data. The stream stores the chip values of every frame, so a song with a speed pattern (EDT-020, `compact-player-spec.md` section 17) is recorded with its rows already at their true lengths, for the machine the export is for. Songs whose tempo is a whole number of frames a row are byte for byte unchanged.
 
+## 15. Room kept for extended items (13 December 2026)
+
+Requirements ENG-016, ENG-014, EXP-008. Our own design. Every control byte is taken (3.2 and 13), so the room for later items is kept behind **Flags bit 1**, and the range is cut once, here.
+
+- **Without the bit** the stream is exactly sections 3 and 13. Our program does not set the bit in this version, so every stream is byte for byte as before.
+- **With the bit** the Repeat range is `#C0` to `#DF`: the control byte minus `#BF` gives 1 to 32 frames. A longer run is written as two Repeats.
+- **Extended items** `#E0` to `#FC`: `#FC` is the **longer item**, followed by a kind byte numbered as the compact form's kinds (compact player spec 21.1); `#E0` to `#FB` are kept for later items of the stream: a Repeat that may play Repeats, a short Repeat with a one-byte distance, selecting a chip, timed voices. Each is defined by the section that builds it.
+- `#FD` (Event), `#FE` (Next segment) and `#FF` (End) are unchanged.
+- **Player:** the code that reads extended items is in the player only for a stream with the bit set (EXP-011).

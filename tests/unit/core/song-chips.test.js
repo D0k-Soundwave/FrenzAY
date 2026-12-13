@@ -125,8 +125,8 @@ describe('the position rule lives in the song accessors alone', () => {
   // A channel's chip or place worked out by the number 3, or a channel
   // count as chips times 3 (the foundation study's 129 lines in 40 files).
   const RULE = /\b3\s*\*\s*[\w.()]*chips\b|\bchips(\(song\))?\s*\*\s*3\b|\b(chips|chipCount|chipIndex|ci|i)\s*\*\s*3\s*\+|Math\.floor\(\s*(c|channel|m\.which)\s*\/\s*3\s*\)|\b(c|channel|m\.which|ci)\s*%\s*3\b/;
-  const SKIP = [/players[\/]sources\.js$/, /players[\/].*-bin\.js$/, /players[\/]game-asm\.js$/, /ui[\/]strings.*\.js$/, /ui[\/]help[\/]/,
-    /ui[\/]notices-data\.js$/, /ui[\/]gpl-data\.js$/, /core[\/]song-chips\.js$/];
+  const SKIP = [/players[\\/]sources\.js$/, /players[\\/].*-bin\.js$/, /players[\\/]game-asm\.js$/, /ui[\\/]strings.*\.js$/, /ui[\\/]help[\\/]/,
+    /ui[\\/]notices-data\.js$/, /ui[\\/]gpl-data\.js$/, /core[\\/]song-chips\.js$/];
   const walk = (dir, out) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, e.name);

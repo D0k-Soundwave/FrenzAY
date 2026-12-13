@@ -67,7 +67,6 @@
   function roots(song) {
     var out = [];
     for (var r = 0; r < 12; r++) {
-      var c = { root: r, quality: 'major' };
       out.push({ root: r, name: spell(r, song.key), inKey: core.inKey(r, song.key || { fifths: 0, mode: 'major' }) });
     }
     return out;
@@ -200,7 +199,6 @@
   // The report after a move: 'Chords now play on A, Left. Tune moved to B,
   // Right to make room. Nothing was lost, and no note changed.'
   function reportText(song, r) {
-    var cm = ui.channelModel;
     var out = [ui.t('backing.report.chords', { text: where(song, r.to) })];
     var rooms = r.moved.filter(function (m) { return m.to === r.from; });
     var along = r.moved.filter(function (m) { return m.to === r.to; });

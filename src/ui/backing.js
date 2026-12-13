@@ -23,7 +23,6 @@
     function pi() { return store.patternIndex(); }
     function pattern() { return store.pattern(); }
     function isPhone() { return store.state.layoutClass === 'phone'; }
-    function isSimple() { return store.state.view === 'simple'; }
 
     // ---- the Backing line (board desktop-147)
     var lineText = h(doc, 'span', { class: 'backing-text' });
@@ -127,7 +126,7 @@
       var s = song();
       ui.openDialog(o.root(), {
         name: t('backing.report.title'), cls: 'backing-moved', closeLabel: t('backing.pick.close'), closeText: true, closeHelp: 'backing.report.see',
-        build: function (close) {
+        build: function () {
           var lines = [{ part: 'chords', from: r.from, to: r.to }].concat(r.moved);
           return [
             h(doc, 'ul', { class: 'backing-moved-list' }, lines.map(function (m) {
@@ -160,7 +159,7 @@
         draw();
         if (!silent) hearPicked();
       }
-      function chordButton(c, cls, sub, fits, attrs) {
+      function chordButton(c, cls, sub, fits) {
         var chosen = cm.same(c, picked);
         return h(doc, 'button', {
           class: 'backing-chord ' + cls + (chosen ? ' chosen' : ''), type: 'button', 'aria-pressed': String(chosen),

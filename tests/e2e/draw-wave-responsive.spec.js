@@ -343,6 +343,7 @@ test('Simple: Use it gives the part the sound the strips and the tone make, and 
 test('every control is a real button, at least 44 px tall on touch, and nothing runs off the page sideways', async ({ page }) => {
   await openSimple(page);
   if (await layout(page) === 'desktop') test.skip(true, 'touch sizes only');
+  await go(page, 'loud');   // a phone shows one part at a time: the handles are on the strips
   await panel(page).locator('.draw-menu-button').scrollIntoViewIfNeeded();
   const small = await page.evaluate(() => [...document.querySelectorAll('#app .draw-wave :is(button, select, input):not(.draw-handle)')]
     .map((el) => [el, el.getBoundingClientRect()])
@@ -350,7 +351,7 @@ test('every control is a real button, at least 44 px tall on touch, and nothing 
     .map(([el, b]) => (el.getAttribute('aria-label') || el.textContent.trim() || el.className) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)));
   expect(small).toEqual([]);
   // A handle's tag is small; the touch area around it (its ::after) is 44 px or more each way.
-  const hitAreas = await page.evaluate(() => [...document.querySelectorAll('#app .draw-wave .draw-handle')].map((el) => {
+  const hitAreas = await page.evaluate(() => [...document.querySelectorAll('#app .draw-wave .draw-handle')].filter((el) => el.getClientRects().length > 0).map((el) => {
     const c = getComputedStyle(el, '::after');
     return Math.min(parseFloat(c.width), parseFloat(c.height));
   }));

@@ -3104,6 +3104,13 @@
               list.push(item('more-check', t('simple.check'), function () { fixes.check.click(); }));
               list.push(item('more-made-for', t('simple.made-for') + ': ' + simpleMachine(store.state), function () { store.set({ stage: 'share' }); }));
             }
+            // Time is shown as (UIX-030, boards tablet-128 and phone-131): the View menu's setting, here on a touch layout.
+            list.push(h(doc, 'div', { class: 'menu-heading', role: 'presentation', text: t('time.setting.title') }));
+            ['seconds', 'bars'].forEach(function (id) {
+              var b = item('more-time-' + id, t('time.' + id + '-first'), function () { store.set({ timeFirst: id }); }, ui.timeModel.leads(store.state) === id);
+              b.setAttribute('role', 'menuitemradio');
+              list.push(b);
+            });
             if (find) list.push(item('more-find', t('top.search.field', null, 'simple'), function () { find.click(); }));
             list.push(item('more-lesson', t('simple.start.lesson'), function () { startLesson(); }));
             list.push(item('more-lessons', t('help.lessons'), function () { listLessons(); }));
@@ -3199,6 +3206,10 @@
                 });
               }
             }
+            list.push(heading(t('time.setting.title')));
+            ['seconds', 'bars'].forEach(function (id) {
+              list.push(item('more-time-' + id, t('time.' + id + '-first'), function () { store.set({ timeFirst: id }); }, ui.timeModel.leads(state) === id, true));
+            });
             list.push(item('more-simple', t('top.view.simple'), function () { store.set({ view: 'simple' }); }));
             return list;
           }

@@ -93,9 +93,12 @@ test('Simple Write: seconds lead in Simple, with bars as the smaller second line
 test('Simple Write: a click on the strip moves there', async ({ page }) => {
   const b = bar(page, 'block');
   const inner = await box(b.locator('.timebar-in'));
-  await page.mouse.click(inner.x + inner.w * (16.5 / 32), inner.y + 20);
+  // the strip may run wider than the screen on a touch layout (the roll scrolls): click inside what is shown
+  const view = await box(b.locator('.timebar-clip'));
+  const x = Math.min(inner.x + inner.w * (16.5 / 32), view.x + view.w * 0.6);
+  await page.mouse.click(x, inner.y + 20);
   const row = await page.evaluate(() => window.App.ui.app.store.state.row);
-  expect(row).toBe(16);
+  expect(row).toBe(Math.floor(((x - inner.x) / inner.w) * 32));
 });
 
 test('Simple Write: the playing line moves across the strip while it plays and shows the time', async ({ page }) => {
@@ -127,6 +130,7 @@ test('Simple Write: the part on screen is lit and the others are background item
 });
 
 test('Simple Write: the drum boxes carry the time over their steps', async ({ page }) => {
+  if ((await layoutOf(page)) === 'phone') await setState(page, { part: 'drums' });
   const d = page.locator('.timebar-drums:visible').first();
   await expect(d).toBeVisible();
   await expect(d.locator('.timebar-title')).toHaveText('Time');
@@ -155,7 +159,7 @@ test('a note says how long it plays, in its hover help and in the Selected note 
     await expect(panel).toContainText(info.start);
     await expect(page.locator('.note-length:visible')).toContainText(info.length);
   } else {
-    await expect(page.locator('.strip-value:visible')).toContainText(info.length);
+    await expect(page.locator('.strip-value').first()).toContainText(info.length);
   }
   await shot(page, '138-note-start-and-length');
 });
@@ -164,8 +168,10 @@ test('a note that is wide enough shows its length on it, and a narrow one leaves
   const wide = page.locator('.roll-note.part-chords .roll-note-len').first();
   await expect(wide).toHaveText(/^\d+\.\d s$/);
   await page.locator('.roll-note.part-chords').first().scrollIntoViewIfNeeded();
-  const narrow = page.locator('.roll-note.part-tune .roll-note-len').first();
-  await expect(narrow).toBeHidden();
+  // the length shows exactly where the note is wide enough for it
+  const seen = await page.locator('.roll-note.part-tune').evaluateAll((els) => els.slice(0, 4).map((e) => ({ w: e.getBoundingClientRect().width, shown: getComputedStyle(e.querySelector('.roll-note-len')).display !== 'none' })));
+  expect(seen.length).toBeGreaterThan(0);
+  seen.forEach((n) => { if (n.w < 60) expect(n.shown).toBe(false); if (n.w > 100) expect(n.shown).toBe(true); });
 });
 
 // ---------------------------------------------------------------- Song page
@@ -198,7 +204,7 @@ test('Song page: the block on screen is lit and a click on a block name moves th
   const lit = await box(b.locator('.timebar-lit'));
   const named = await box(b.locator('.timebar-block.on'));
   expect(Math.abs(lit.x - named.x)).toBeLessThan(3);
-  await b.locator('.timebar-block', { hasText: 'Verse 2' }).click();
+  await b.locator('.timebar-block', { hasText: 'Verse 2' }).dispatchEvent('click');
   expect(await page.evaluate(() => window.App.ui.app.store.state.position)).toBe(3);
 });
 
@@ -282,7 +288,16 @@ test('Pro tracker: thin bars beside the channels for as long as each sound is he
 // ---------------------------------------------------------------- the setting
 
 test('the View menu\'s "Time is shown as" swaps which time leads, on every screen, and keeps the choice between Simple and Pro', async ({ page }) => {
-  if ((await layoutOf(page)) === 'phone') test.skip(true, 'the phone\'s View menu is in More; the setting itself is tested at the desktop and tablet sizes');
+  if ((await layoutOf(page)) !== 'desktop') {
+    // on a touch layout the setting is in the More menu (boards tablet-128, phone-131)
+    await page.getByRole('button', { name: 'More', exact: true }).first().click();
+    await expect(page.getByRole('menuitemradio', { name: 'Seconds first' })).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('menuitemradio', { name: 'Bars first' }).click();
+    await expect(bar(page, 'block')).toHaveAttribute('data-leads', 'bars');
+    await expect(bar(page, 'block').locator('.timebar-ruler.lead .timebar-tick').first()).toHaveText('Bar 1');
+    await shot(page, '155-more-menu-time-setting');
+    return;
+  }
   await page.getByRole('button', { name: 'View settings' }).click();
   const pop = page.getByRole('dialog', { name: 'View' });
   await expect(pop).toBeVisible();

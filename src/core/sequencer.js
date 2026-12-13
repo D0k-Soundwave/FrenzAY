@@ -16,7 +16,7 @@
   var App = window.App = window.App || {};
   var core = App.core = App.core || {};
 
-  var NO_WRITE = 0xff;     // register 13: "do not write the envelope shape"
+  var NO_WRITE = core.frame.NO_WRITE;   // register 13: "do not write the envelope shape" (core/frame.js)
   // For each noise order (song.noiseOrder), each channel's rank in it: the
   // channel of the highest rank playing noise in a frame sets the noise.
   var NOISE_RANKS = {};
@@ -993,10 +993,13 @@
       // what lies after the loop end, played once after the loop (the
       // sound files only; import-export.md 11 point 3): no frames when the
       // loop ends at the song's end
-      outro: { chips: outro.chips, frames: outro.chips[0], lanes: outro.lanes, voices: outro.voices },
+      outro: { chips: outro.chips, frames: outro.chips[0], lanes: outro.lanes, voices: outro.voices, extras: core.frame.NONE },
       // frames of the song played once where two or more channels of a
       // chip have a buzz move (the last wins; the exporter warns, 19.3)
-      buzzMovesShared: first.shared
+      buzzMovesShared: first.shared,
+      // further writes inside a frame and timed voices (core/frame.js):
+      // none for every song; nothing makes or plays them yet (ENG-014)
+      extras: core.frame.NONE
     };
   }
 

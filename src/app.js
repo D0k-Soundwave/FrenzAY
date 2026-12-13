@@ -35,6 +35,7 @@
       'src/core/index.js',
       'src/core/small.js',
       'src/core/chips.js',
+      'src/core/frame.js',
       'src/core/machines.js',
       'src/core/tuning.js',
       'src/core/volume.js',

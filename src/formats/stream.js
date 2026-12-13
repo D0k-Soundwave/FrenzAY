@@ -42,7 +42,7 @@
 
   var MASK = [0xff, 0x0f, 0xff, 0x0f, 0xff, 0x0f, 0x1f, 0x3f, 0x1f, 0x1f, 0x1f, 0xff, 0xff, 0x0f];
   var START = [0, 0, 0, 0, 0, 0, 0, 0x3f, 0, 0, 0, 0, 0];
-  var NO_WRITE = 0xff;
+  var NO_WRITE = App.core.frame.NO_WRITE;   // "do not write the shape" (core/frame.js)
   var SEGMENT_BYTES = 16384;
   // Bank 7 is left out (v1.5): 128 BASIC keeps its editor workspace there.
   var BANKS = [0, 1, 3, 4, 6];

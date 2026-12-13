@@ -1122,7 +1122,8 @@
       hits: hitsHeard
     };
     if (counter) report.counter = counter;
-    return { frames: frames, lanes: lanes, voices: voices, report: report, ends: endsOf(ctx) };
+    // extras: none (core/frame.js); the planner makes no writes inside a frame.
+    return { frames: frames, lanes: lanes, voices: voices, report: report, ends: endsOf(ctx), extras: core.frame.NONE };
   }
 
   function fill(len, fn) { var out = new Array(len); for (var f = 0; f < len; f++) out[f] = fn(f); return out; }

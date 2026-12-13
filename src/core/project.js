@@ -21,7 +21,7 @@
   // The layout version: raised only when the layout changes in a way an
   // older app could not read. Each older version has an entry in MIGRATIONS
   // that brings a file up by one version.
-  var VERSION = 10;
+  var VERSION = 11;
   var MIGRATIONS = {
     // Layout 2: an instrument's envelope is its own setting,
     // envelope: { shape, followsNote }, played and exported with its notes.
@@ -78,6 +78,11 @@
   // app from before it would refuse as a damaged song; a song holding one is written in layout 10.
   // So is a song holding the counter line's own sound (partSounds.counter, 10 December 2026), which
   // an app from before it would refuse as a sound for no such part.
+  // Layout 11: a song sound may hold the ways of the one-shot-buzz spec (13 December 2026): every buzz
+  // shape, restarts, the tone off under the buzz, the free ratio, the "struck again" switch and level
+  // only, which an app from before them would refuse or play differently; a song holding one is written
+  // in layout 11. From layout 11 a sound's restartEvery other than true or false is refused; in an older
+  // file it is read as false.
   // A song is written in the lowest layout that holds everything in it.
   function hasSevenths(song) {
     return (song.patterns || []).some(function (p) {
@@ -85,6 +90,7 @@
     });
   }
   function layoutOf(song) {
+    if (core.hasBuzzWays && core.hasBuzzWays(song)) return 11;
     if ((song.patterns || []).some(function (p) { return !!(p && p.parts && p.parts.counter); })) return 10;
     if (song.partSounds && song.partSounds[core.COUNTER_PART] !== undefined) return 10;
     if (song.echo !== undefined || (song.patterns || []).some(function (p) { return !!p && p.planner !== undefined; })) return 9;
@@ -208,6 +214,7 @@
     if (!core.featureCodeLoaded() && core.usesFeatureCode(data.song)) {
       return fail('The song uses features whose code has not loaded yet.', { needsFeatureCode: true });
     }
+    if (from <= 10 && core.restartEveryAsBefore) core.restartEveryAsBefore(data.song);
     var check = core.validateSong(data.song);
     if (!check.ok) {
       return fail('The song in the project is damaged: ' + check.errors[0], { errors: check.errors });

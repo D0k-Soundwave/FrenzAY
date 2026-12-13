@@ -62,7 +62,7 @@ test.describe('the Edit menu acts on the view in use', () => {
     expect(await notes(page)).toBe(0);
     // Paste puts the copied notes back (Paste and merge acts as Paste in a roll).
     await clickEdit(page, 'Paste');
-    expect(await notes(page)).toBe(4);
+    await expect.poll(() => notes(page)).toBe(4);
   });
 
   test('Cut takes the chosen note out and Paste returns it; rows are off while the view has nothing to act on', async ({ page }) => {
@@ -71,7 +71,7 @@ test.describe('the Edit menu acts on the view in use', () => {
     await clickEdit(page, 'Cut');
     expect(await notes(page)).toBe(2);
     await clickEdit(page, 'Paste');
-    expect(await notes(page)).toBe(3);
+    await expect.poll(() => notes(page)).toBe(3);
     await page.keyboard.press('Escape');
     await page.evaluate(() => window.App.ui.interact.view('pro-roll').clear());
     await nav(page).getByRole('button', { name: 'Edit', exact: true }).click();
@@ -298,5 +298,39 @@ test.describe('between kinds (EDT-026)', () => {
     const did = await page.evaluate(() => window.App.ui.interact.command('paste', 'chord-row'));
     expect(did).toBe(true);
     expect(await page.evaluate(() => window.App.ui.app.store.pattern().chords.map((c) => [c.bar, c.root, c.quality]))).toEqual([[0, 0, 'major']]);
+  });
+});
+
+test.describe('the system clipboard and other windows (EDT-026)', () => {
+  test.beforeEach(async ({}, info) => { test.skip(!!info.project.use.hasTouch, 'desktop projects'); });
+
+  test('a copy in a roll is on the system clipboard as text, and a menu Paste reads another window\'s copy', async ({ page, context, browserName }) => {
+    test.skip(browserName !== 'chromium', 'the permission grant is Chromium\'s; Firefox and the others are measured in the report');
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await openRoll(page);
+    await page.locator(roll + ' [data-ia-item="0:0"]').click();
+    await page.keyboard.press('Control+C');
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    expect(text).toContain('"kind":"app-clip"');
+    expect(JSON.parse(text).holds).toBe('notes');
+    // Another window's copy: nothing held here, the text on the system clipboard.
+    const other = JSON.stringify({ kind: 'app-clip', version: 1, holds: 'notes', data: { notes: [{ row: 0, length: 1, note: 80 }] } });
+    await page.evaluate(async (t) => { window.App.ui.interact.clearClipboard(); await navigator.clipboard.writeText(t); }, other);
+    await page.locator(roll + ' [data-ia-item="0:8"]').click();
+    const before = await notes(page);
+    await clickEdit(page, 'Paste');
+    await expect.poll(() => notes(page)).toBe(before + 1);
+    expect(await page.evaluate(() => window.App.ui.interact.probe('pro-roll').items.some((i) => i.p === 80))).toBe(true);
+  });
+
+  test('where the browser refuses the read, the menu Paste still pastes what was copied in this window', async ({ page }) => {
+    await openRoll(page);
+    await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')), readText: () => Promise.reject(new DOMException('denied', 'NotAllowedError')) }, configurable: true }); });
+    await page.locator(roll + ' [data-ia-item="0:0"]').click();
+    await clickEdit(page, 'Copy');
+    const before = await notes(page);
+    await page.locator(roll + ' [data-ia-item="0:4"]').click();
+    await clickEdit(page, 'Paste');
+    await expect.poll(() => notes(page)).toBe(before + 1);
   });
 });

@@ -110,7 +110,7 @@
         if (onGrid) onGrid(g); else ui.interact.command(rule, n);
         return;
       }
-      ui.interact.command(rule, n);
+      ui.interact.menuCommand(rule, n);
     }
     // Whether an Edit row can be used on the view in use now.
     function editUsable(id) {

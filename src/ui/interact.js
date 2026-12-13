@@ -129,6 +129,27 @@
     return clip;
   }
   function latest() { return clip; }
+
+  // ---- the system clipboard and other windows (EDT-026, interaction.md 1.3)
+  // A copy in any view is also written to the system clipboard as text, so another window of the app can paste
+  // it; a paste reads the text back where the browser allows, and keeps to the clipboard held here where it does
+  // not (Chrome asks once before a page may read; Firefox shows a small Paste button).
+  var lastText = null;      // the text this window last wrote, so it knows its own copy
+  function systemClip() { var w = installed && installed.defaultView; return w && w.navigator && w.navigator.clipboard ? w.navigator.clipboard : null; }
+  function writeSystem(c) {
+    if (!c) return;
+    lastText = toText(c.kind, c.data);
+    try { var sc = systemClip(); if (sc && sc.writeText) sc.writeText(lastText).catch(function () {}); } catch { /* kept here regardless */ }
+  }
+  // The clip a paste uses, given the system clipboard's text: this window's own copy as it stands, or what another
+  // window put there, or (text that is not ours) the clipboard held here.
+  function clipFromText(text) {
+    if (!text || text === lastText) return clip;
+    var p = fromText(text);
+    if (!p) return clip;
+    lastText = text;
+    return put(p.kind, p.data, 'system');
+  }
   function clear() { clip = null; }
   function toText(kind, data) { return JSON.stringify({ kind: MARK, version: 1, holds: kind, data: data }); }
   function fromText(text) {
@@ -293,9 +314,21 @@
     }
     var r = keyRule(e, v);
     if (!r) return;
+    // Paste arrives as the browser's own paste event, which carries the system clipboard (onPaste below).
+    if (r.rule === 'paste' && v.paste && !(v.leaves && v.leaves('paste'))) return;
     var did = run(v, r);
     if (did === undefined || did === null) return;
     if (did !== false || r.rule !== 'clear') { e.preventDefault(); e.stopPropagation(); }
+  }
+
+  function onPaste(e) {
+    if (e.defaultPrevented || typing(e.target)) return;
+    var doc = e.target && e.target.ownerDocument || installed;
+    var name = active(doc);
+    var v = name ? views[name] : null;
+    if (!v || !v.paste || (v.leaves && v.leaves('paste'))) return;
+    e.preventDefault();
+    v.paste(clipFromText(e.clipboardData ? e.clipboardData.getData('text/plain') : ''));
   }
 
   // Runs one rule on a view. Returns what the view's handler returned, or
@@ -307,13 +340,13 @@
       case 'copy': {
         if (!v.copy) return undefined;
         var c = v.copy();
-        if (c) put(c.kind, c.data, v.name);
+        if (c) { put(c.kind, c.data, v.name); if (!v.ownText) writeSystem(clip); }
         return true;
       }
       case 'cut': {
         if (!v.copy || !v.remove) return undefined;
         var x = v.copy();
-        if (x) { put(x.kind, x.data, v.name); v.remove('cut'); }
+        if (x) { put(x.kind, x.data, v.name); if (!v.ownText) writeSystem(clip); v.remove('cut'); }
         return true;
       }
       case 'paste': return v.paste ? (v.paste(clip), true) : undefined;
@@ -336,6 +369,22 @@
     if (!v) return false;
     var r = run(v, { rule: rule });
     return r !== undefined && r !== false;
+  }
+
+  // A rule asked from a menu (Edit, an item's own): Paste reads the system clipboard first where the browser
+  // allows, so a copy from another window pastes too; every other rule is command().
+  function menuCommand(rule, name) {
+    var doc = installed;
+    var n = name || (doc ? active(doc) : null);
+    var v = n ? views[n] : null;
+    var sc = rule === 'paste' ? systemClip() : null;
+    if (!v || !v.paste || !sc || !sc.readText || (v.leaves && v.leaves('paste'))) return command(rule, name);
+    var pasted = false;
+    var local = function () { if (!pasted) { pasted = true; v.paste(clip); } };
+    try {
+      sc.readText().then(function (text) { if (!pasted) { pasted = true; v.paste(clipFromText(text)); } }, local);
+    } catch { local(); }
+    return true;
   }
 
   // ---- drags (1.2)
@@ -465,6 +514,7 @@
     installHint(doc);
     doc.addEventListener('pointerdown', onPress, true);
     doc.addEventListener('keydown', onKey);
+    doc.addEventListener('paste', onPaste);
     installNumbers(doc);
     // Zoom to the choice is shown off while nothing is chosen: looked at again after each press and key.
     var later = function () { var w = doc.defaultView; if (w) w.setTimeout(refreshZoomTools, 0); };
@@ -1001,7 +1051,8 @@
   function keyTextOf(id) { return id && ui.hasString && ui.hasString(id) ? ui.t(id) : null; }
   function canRun(v, rule) {
     if (!v) return false;
-    if (rule === 'paste') return !!v.paste && !!clip;
+    // Another window's copy may be on the system clipboard, so Paste is on wherever the browser lets a page read it.
+    if (rule === 'paste') { var sc = systemClip(); return !!v.paste && (!!clip || !!(sc && sc.readText)); }
     var has = rule === 'cut' ? (v.copy && v.remove) : (rule === 'remove' ? v.remove : v[rule]);
     if (!has) return false;
     // A view may say a rule cannot run on its choice now (the last instrument's Remove).
@@ -1030,7 +1081,7 @@
     var v = n ? views[n] : null;
     if (!v) return null;
     if (rule === 'selectAll') return typeof v.selectAll === 'function' ? function () { command(rule, n); } : null;
-    return canRun(v, rule) ? function () { command(rule, n); } : null;
+    return canRun(v, rule) ? function () { menuCommand(rule, n); } : null;
   }
 
   var openNow = null;
@@ -1086,7 +1137,7 @@
           groups.push(EDIT_ROWS.map(function (e) {
             var run = null;
             if (given) run = given[e.rule] || null;
-            else if (canRun(v, e.rule)) run = function () { command(e.rule, o.view); };
+            else if (canRun(v, e.rule)) run = function () { menuCommand(e.rule, o.view); };
             return row({ key: (o.editWords && o.editWords[e.rule]) || e.key, keys: e.keys, cmd: e.rule, run: run }, 'edit', close);
           }));
         }
@@ -1253,7 +1304,7 @@
     how: how, pick: pick, boxPick: boxPick, keyRule: keyRule, typing: typing, interpolate: interpolate,
     put: put, latest: latest, clearClipboard: clear, toText: toText, fromText: fromText,
     notesOfBlock: notesOfBlock, blockOfNotes: blockOfNotes, notesOf: notesOf,
-    register: register, editView: editView, editRun: editRun, view: view, names: names, command: command, caps: caps, CAPS: CAPS, onScreen: onScreen, ariaKeys: ariaKeys,
+    register: register, menuCommand: menuCommand, clipFromText: clipFromText, editView: editView, editRun: editRun, view: view, names: names, command: command, caps: caps, CAPS: CAPS, onScreen: onScreen, ariaKeys: ariaKeys,
     useHintLine: useHintLine, hintFor: hintFor,
     beginDrag: beginDrag, dragging: dragging, install: install, useStore: useStore, chooseOn: chooseOn, chooseSwitch: chooseSwitch,
     useTransport: useTransport, playFrom: playFrom,

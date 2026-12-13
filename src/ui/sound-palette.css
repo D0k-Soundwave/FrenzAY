@@ -17,20 +17,20 @@
 #app .spal-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #app .spal-usual, #app .spal-badge { color: var(--text-dim); font-size: var(--fs-xs); white-space: nowrap; }
 #app .spal-badge { margin-left: auto; padding: 0 6px; border: 1px solid var(--line-control); border-radius: 8px; }
-#app .spal-dot, .spal-ghost .spal-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--sound, var(--accent)); }
+#app .spal-dot, #app .spal-ghost .spal-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--sound, var(--accent)); }
 #app .spal-play { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 8px; border: 1px solid var(--line-control); border-radius: var(--r-sm); background: var(--bg-card); color: var(--text); font: var(--fs-sm) var(--font-ui); cursor: pointer; }
 #app .spal-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 #app .spal-buttons .button { min-height: 36px; }
 #app .spal-buttons .button:disabled { opacity: 0.5; }
 #app .spal-buzz-note { padding-top: 4px; }
-.spal-ghost { position: fixed; z-index: 1000; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--accent); border-radius: 14px; background: var(--bg-card); color: var(--text); font: 600 var(--fs-md) var(--font-ui); pointer-events: none; }
-.spal-ghost.over { background: var(--accent-tint); }
-.spal-tip { position: fixed; z-index: 1000; max-width: 280px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); font: var(--fs-sm) var(--font-ui); pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
-.spal-tip[hidden] { display: none; }
-.spal-tip-title { font-weight: 700; font-size: var(--fs-md); margin-bottom: 4px; }
-.spal-tip-body { color: var(--text-muted); line-height: 1.4; }
-.spal-tip-hearing { display: inline-block; margin-bottom: 6px; padding: 1px 8px; border-radius: 10px; background: var(--accent-tint); color: var(--accent); font-weight: 600; }
-.spal-tip-hearing[hidden] { display: none; }
+#app .spal-ghost { position: fixed; z-index: 1000; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--accent); border-radius: 14px; background: var(--bg-card); color: var(--text); font: 600 var(--fs-md) var(--font-ui); pointer-events: none; }
+#app .spal-ghost.over { background: var(--accent-tint); }
+#app .spal-tip { position: fixed; z-index: 1000; max-width: 280px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); font: var(--fs-sm) var(--font-ui); pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
+#app .spal-tip[hidden] { display: none; }
+#app .spal-tip-title { font-weight: 700; font-size: var(--fs-md); margin-bottom: 4px; }
+#app .spal-tip-body { color: var(--text-muted); line-height: 1.4; }
+#app .spal-tip-hearing { display: inline-block; margin-bottom: 6px; padding: 1px 8px; border-radius: 10px; background: var(--accent-tint); color: var(--accent); font-weight: 600; }
+#app .spal-tip-hearing[hidden] { display: none; }
 
 /* A note with its own sound: the dot and the tag (board 147), and the notes a drop would change. */
 #app .roll-note.own-sound { overflow: visible; }
@@ -67,3 +67,30 @@
   #app .spal-buttons .button { min-height: 44px; }
   #app .spal-card-button { min-height: 36px; }
 }
+
+/* A tablet's drawer and a phone's sheet (boards tablet-123, 125, phone-126, 128). */
+#app .spal-dock[hidden] { display: none; }
+#app .spal-dock .spal-tab { display: none; }
+#app[data-layout="tablet"] .spal-tab, #app[data-layout="phone"] .spal-tab { display: inline-flex; }
+#app .spal-drawer[hidden] { display: none; }
+#app .spal-dots { display: inline-flex; gap: 4px; }
+#app .spal-dots .spal-dot { width: 14px; height: 14px; }
+#app[data-layout="tablet"] .spal-tab { position: absolute; right: 0; top: 38%; z-index: var(--z-overlay); flex-direction: column; align-items: center; gap: 8px; min-height: 0; padding: 12px 6px; border-radius: var(--r-md) 0 0 var(--r-md); border-right: 0; background: var(--bg-card); }
+#app[data-layout="tablet"] .spal-dots { flex-direction: column; }
+#app[data-layout="tablet"] .spal-tab-label { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 600; }
+#app[data-layout="tablet"] .spal-tab-up { display: none; }
+#app[data-layout="tablet"] .spal-dock.open .spal-tab { display: none; }
+#app[data-layout="tablet"] .spal-drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 280px; z-index: var(--z-overlay); box-sizing: border-box; padding: 12px; overflow-y: auto; background: var(--bg-panel); border-left: 1px solid var(--accent); box-shadow: var(--shadow-pop); display: flex; flex-direction: column; gap: 10px; }
+#app[data-layout="phone"] .spal-tab { position: absolute; right: 8px; bottom: 8px; z-index: var(--z-overlay); align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: var(--r-md); background: var(--bg-card); }
+#app[data-layout="phone"] .spal-dock.open .spal-tab { display: none; }
+#app[data-layout="phone"] .spal-drawer { position: absolute; left: 0; right: 0; bottom: 0; max-height: 80%; z-index: var(--z-overlay); box-sizing: border-box; padding: 8px 12px; overflow-y: auto; background: var(--bg-panel); border-top: 1px solid var(--accent); box-shadow: var(--shadow-pop); display: flex; flex-direction: column; gap: 6px; }
+#app[data-layout="phone"] .spal-drawer .spal-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#app[data-layout="phone"] .spal-drawer .spal-buttons { grid-template-columns: repeat(4, 1fr); }
+#app[data-layout="phone"] .spal-drawer .sound-palette { padding: 0; border: 0; background: transparent; }
+#app[data-layout="phone"] .spal-drawer .spal-head, #app[data-layout="phone"] .spal-drawer .spal-hint { display: none; }
+#app .spal-drawer-head { display: flex; align-items: center; gap: 10px; }
+#app .spal-drawer-title { font: 600 var(--fs-lg) var(--font-ui); color: var(--text); }
+#app .spal-drawer-count { flex: 1; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .spal-drawer-close { min-height: 36px; }
+#app[data-layout="desktop"] .spal-dock { display: none; }
+#app[data-layout] .spal-drawer[hidden], #app[data-layout] .spal-dock[hidden] { display: none; }

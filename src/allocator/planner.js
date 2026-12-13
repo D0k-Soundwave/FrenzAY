@@ -976,7 +976,7 @@
     lostGlides(ctx);
     var songWide = songWideOf(ctx);
     // The parts whose sounds carry buzz offsets, added at level 0 too (ruled 9 December 2026).
-    var quietParts = ['tune', 'bass', 'chords'].filter(function (role) { return ctx[role] && carriesOffsets(ctx[role].sound, 0) || (role === 'chords' ? ctx[role].chords : ctx[role].notes).some(function (n) { return !!n.sound && carriesOffsets(n.sound, 0); }); });
+    var quietParts = ['tune', 'bass', 'chords'].filter(function (role) { return !!ctx[role] && (carriesOffsets(ctx[role].sound, 0) || (role === 'chords' ? ctx[role].chords : ctx[role].notes).some(function (n) { return !!n.sound && carriesOffsets(n.sound, 0); })); });
 
     var len = ctx.length;
     // The Tune and the Bass as they are written: what is playing, frame by

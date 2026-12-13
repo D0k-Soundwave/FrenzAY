@@ -47,6 +47,9 @@
     });
   }
 
+  // Where the floating pieces go: inside the app, where the colours are defined.
+  function hostOf(doc) { return doc.getElementById('app') || doc.body; }
+
   // ---- the floating words while a drag is held (board desktop-149, 157)
   function tipFor(doc) {
     var el = doc.querySelector('.spal-tip');
@@ -54,7 +57,7 @@
     var h = ui.h;
     el = h(doc, 'div', { class: 'spal-tip', role: 'status', 'aria-live': 'polite', hidden: '' }, [
       h(doc, 'div', { class: 'spal-tip-hearing' }), h(doc, 'div', { class: 'spal-tip-title' }), h(doc, 'div', { class: 'spal-tip-body' })]);
-    doc.body.appendChild(el);
+    hostOf(doc).appendChild(el);
     return el;
   }
   function showTip(doc, x, y, title, body, hearing) {
@@ -94,7 +97,7 @@
     var h = ui.h;
     var ghost = h(doc, 'div', { class: 'spal-ghost', 'aria-hidden': 'true', style: '--sound: ' + colourOf(entry) }, [
       h(doc, 'span', { class: 'spal-dot' }), h(doc, 'span', { text: entry.name })]);
-    doc.body.appendChild(ghost);
+    hostOf(doc).appendChild(ghost);
     var s = { entry: entry, ghost: ghost, over: null, key: null, shownKey: '' };
     function place(ev) { ghost.style.left = (ev.clientX + 12) + 'px'; ghost.style.top = (ev.clientY + 4) + 'px'; }
     place(e);

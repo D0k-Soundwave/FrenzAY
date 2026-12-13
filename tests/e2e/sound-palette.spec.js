@@ -38,6 +38,7 @@ test.beforeEach(async ({ page }, testInfo) => {
     App.ui.app.store.set({ view: 'simple', stage: 'write', start: false });
   });
 });
+test.beforeEach(async ({ page }) => { await page.getByRole('button', { name: 'Skip tips' }).click({ timeout: 2500 }).catch(() => {}); });
 test.afterEach(async ({}, testInfo) => { expect(testInfo.errors_).toEqual([]); });
 
 const store = (page, fn, arg) => page.evaluate(fn, arg);
@@ -99,6 +100,7 @@ test('Use the part\'s sound takes a note\'s own sound off', async ({ page }) => 
 
 test('a sound dragged from the palette onto a chosen group previews, and letting go on the group gives it', async ({ page }) => {
   await chooseTune(page, [0, 1, 2, 3]);
+  await expect(page.locator('.note-panel .note-multi-sound')).toBeVisible();
   await expect(page.locator('.note-panel .note-multi-sound')).toContainText('4 notes chosen');
   await expect(page.locator('.note-panel .note-multi-sound')).toContainText('All 4 play Flute. Drop a sound on them to change it.');
   const from = await item(page, 'Violin').locator('.spal-pick').boundingBox();

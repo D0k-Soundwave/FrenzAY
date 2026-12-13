@@ -2002,7 +2002,8 @@
       var s = state.song;
       var count = state.selection.length;
       phoneHint.textContent = t(s.scaleLock === true ? 'touch.hint-locked' : 'touch.hint');
-      stripValue.textContent = x ? t('touch.note-value', { note: model.noteName(x.note, s.key), length: steps(x.length) })
+      var ownHere = x && !cells() && x.sound !== undefined ? core.paletteEntry(s, x.sound) : null;
+      stripValue.textContent = ownHere ? t('spal.strip', { note: model.noteName(x.note, s.key), sound: ownHere.name, part: nameOf(state.note.part), usual: ui.soundPaletteModel.partSoundName(s, state.note.part) }) : x ? t('touch.note-value', { note: model.noteName(x.note, s.key), length: steps(x.length) })
         : (count ? t('tools.selected', { n: count }) : t('touch.note-none'));
       phoneStrip.classList.toggle('empty', !x && !count);
       stripShorter.disabled = !x;
@@ -2235,9 +2236,44 @@
       if (entry) into.appendChild(h(doc, 'span', { class: 'spal-dot', 'aria-hidden': 'true', style: '--sound: ' + ui.soundPalette.colourOf(entry) }));
       into.appendChild(h(doc, 'span', { text: name }));
     }
+    // On a tablet the palette is a drawer from a tab at the right edge; on a phone a sheet from a button at
+    // the foot (boards tablet-123, 125 and phone-126, 128): the card moves between the panel and the drawer.
+    var drawerOpen = false;
+    var dots = h(doc, 'span', { class: 'spal-dots', 'aria-hidden': 'true' });
+    var tab = h(doc, 'button', { class: 'button spal-tab touch-only', type: 'button', 'aria-expanded': 'false', 'data-help': 'spal.help.palette', on: { click: function () { setDrawer(!drawerOpen); } } },
+      [dots, h(doc, 'span', { class: 'spal-tab-label', text: t('spal.tab') }), h(doc, 'span', { class: 'spal-tab-up', 'aria-hidden': 'true' }, [ui.icon(doc, 'up', 12)])]);
+    var drawerTitle = h(doc, 'span', { class: 'spal-drawer-title', text: t('spal.title') });
+    var drawerCount = h(doc, 'span', { class: 'spal-drawer-count' });
+    var drawerClose = h(doc, 'button', { class: 'button spal-drawer-close', type: 'button', 'data-help': 'touch.close', text: t('touch.close'), on: { click: function () { setDrawer(false); } } });
+    var drawer = h(doc, 'aside', { class: 'spal-drawer', 'aria-label': t('spal.title'), hidden: '' }, [h(doc, 'div', { class: 'spal-drawer-head' }, [drawerTitle, drawerCount, drawerClose])]);
+    var dock = h(doc, 'div', { class: 'spal-dock' }, [tab, drawer]);
+    function setDrawer(on) {
+      drawerOpen = on;
+      drawer.hidden = !on;
+      tab.setAttribute('aria-expanded', String(on));
+      dock.classList.toggle('open', on);
+    }
+    doc.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !e.defaultPrevented && drawerOpen && !ui.soundPalette.dragging()) { e.preventDefault(); setDrawer(false); }
+    });
+    function placePalette() {
+      var touch = store.state.layoutClass !== 'desktop';
+      var home = touch ? drawer : panel;
+      if (palette.element.parentNode !== home) {
+        if (touch) drawer.appendChild(palette.element); else panel.insertBefore(palette.element, multiCard.nextSibling);
+      }
+      dock.hidden = !touch || !!cells();
+      if (!touch && drawerOpen) setDrawer(false);
+      var all = core.paletteOf(song());
+      ui.clear(dots);
+      all.slice(0, 6).forEach(function (e) { dots.appendChild(h(doc, 'span', { class: 'spal-dot', style: '--sound: ' + ui.soundPalette.colourOf(e) })); });
+      var setupName = song().palette && song().palette.name;
+      drawerCount.textContent = (all.length === 1 ? t('spal.count.one') : t('spal.count', { n: all.length })) + (setupName ? ' · ' + t('spal.drawer.setup', { name: setupName }) : '');
+    }
     function drawSound() {
       var s = song();
       var imported = !!cells();
+      placePalette();
       palette.element.hidden = imported;
       palette.update();
       var picks = chosenPicks();
@@ -2564,6 +2600,7 @@
     element.appendChild(live);
     element.appendChild(main);
     element.appendChild(panel);
+    element.appendChild(dock);
     return {
       element: element,
       update: update,

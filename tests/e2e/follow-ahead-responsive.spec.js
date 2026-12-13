@@ -50,3 +50,41 @@ test('the tracker shows rows ahead of the playing row each time its page turns',
     expect(t.ahead, 'row ' + t.r + ': rows ahead in sight').toBeGreaterThanOrEqual(Math.min(3, 127 - t.r));
   });
 });
+
+// The playing line in the drum boxes and over the chord row, at every size: the store's playing row is what the
+// transport sets as each frame is heard, so setting it walks the line as playing would (UIX-015, UIX-028).
+async function simple(page, part) {
+  await page.evaluate((p) => {
+    const s = window.App.ui.app.store;
+    const song = window.App.core.createSong({ rows: 48 });
+    song.speed = 6; song.rowsPerBeat = 2;
+    song.patterns[0].parts = { drums: [{ row: 0, drum: 'kick' }, { row: 4, drum: 'snare' }], tune: [{ row: 0, length: 2, note: 72 }] };
+    song.patterns[0].chords = [{ bar: 0, root: 0, quality: 'major' }, { bar: 2, root: 9, quality: 'minor' }];
+    s.setSong(song);
+    s.set({ view: 'simple', stage: 'write', part: p, tool: 'select', chordBar: 0, chordHalf: 0 });
+  }, part);
+}
+
+test('the drum boxes mark the step playing, and the mark moves with the song', async ({ page }) => {
+  await simple(page, 'drums');
+  await expect(page.locator('.drum-box[data-drum="kick"][data-step="5"]')).toBeAttached();
+  for (const step of [2, 5, 9]) {
+    await page.evaluate((r) => window.App.ui.app.store.set({ playing: true, playPosition: 0, playRow: r }), step);
+    await expect(page.locator('.drum-box.playing').first()).toHaveAttribute('data-step', String(step));
+  }
+  await page.evaluate(() => window.App.ui.app.store.set({ playing: false, playRow: null, playPosition: null }));
+  await expect(page.locator('.drum-box.playing')).toHaveCount(0);
+});
+
+test('the chord row shows its line at the place playing, and it moves on', async ({ page }) => {
+  await simple(page, 'tune');
+  const head = page.locator('.chord-playhead');
+  const hasRow = await page.locator('.chord-view').first().isVisible().catch(() => false);
+  test.skip(!hasRow, 'no chord row at this size (a phone shows none)');
+  await page.evaluate(() => window.App.ui.app.store.set({ playing: true, playPosition: 0, playRow: 1 }));
+  await expect(head).toBeVisible();
+  const a = (await head.boundingBox()).x;
+  await page.evaluate(() => window.App.ui.app.store.set({ playRow: 5 }));
+  await expect.poll(async () => (await head.boundingBox()).x).toBeGreaterThan(a);
+  await page.evaluate(() => window.App.ui.app.store.set({ playing: false, playRow: null, playPosition: null }));
+});

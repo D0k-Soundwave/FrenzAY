@@ -452,6 +452,8 @@
     'check.fast-arp.one': { pro: "{part}: the sound's arpeggio changes every frame", simple: "The {part}'s sound changes note every frame, which can buzz" },
     'check.echo-room': { pro: '{part} rests a bar or more after this phrase: room for an echo', simple: 'The {part} rests here: a soft echo could fill the gap' },
     'check.tab-reach': { pro: '{part}: a note is out of reach of its tab, which shows it an octave nearer', simple: 'A {part} note is too far up or down for the tab, which shows it an octave nearer' },
+    // One-shot-buzz spec 2.3: a stand-in until the design side words it, from the spec's own words.
+    'placeholder.check.buzzTooLong': "{sound}: a length beyond the longest on the song's machine plays at period 65,535",
     'check.done.balance': 'Turned two parts down a little',
     'check.done.rebalance': 'Turned the {part} up'
   });

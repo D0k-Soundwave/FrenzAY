@@ -54,10 +54,12 @@ async function openPro(page, chip) {
   }, chip || 'AY');
   const tab = (await layout(page)) === 'desktop' ? page.locator('.stage-tab[data-stage="sound"]') : page.getByRole('navigation', { name: 'Workspace' }).getByRole('button', { name: 'Sound', exact: true });
   await tab.click();
-  // The held-sideways Pro Sound screen hides this button (board phone-03 has no place for it, and a test holds that), so
-  // there the dialog is opened by the button's own click; a visible route is a question for the design side.
-  if ((await layout(page)) === 'phone') await page.locator('section.studio .draw-open').evaluate((el) => el.click());
-  else await page.locator('section.studio .draw-open').click();
+  // The held-sideways Pro Sound screen has no Draw button on the stage (board phone-03); its way in is More, in the
+  // top bar, which lists Draw a wave (a way in that is on screen: board phone-03 keeps the stage's own head free).
+  if ((await layout(page)) === 'phone') {
+    await page.locator('.pro-more').click();
+    await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Draw a wave' }).click();
+  } else await page.locator('section.studio .draw-open').click();
   await expect(page.getByRole('dialog', { name: 'Draw a wave' })).toBeVisible();
   await settled(page);
 }
@@ -77,7 +79,19 @@ async function shot(page, name, view) {
   await page.mouse.move(2, 2);
   const size = await layout(page);
   await page.screenshot({ path: path.join(REVIEW, `draw-${name}-${view}-${size}-page.png`) });
-  {
+  if (size === 'phone' && await panel(page).locator('.draw-menu:visible').count()) {
+    // The open "..." menu covers the tabs: the picture of the window is the picture of the state.
+    await page.screenshot({ path: path.join(REVIEW, `draw-${name}-${view}-${size}-part1.png`) });
+  } else if (size === 'phone' && await panel(page).locator('.draw-tab').count()) {
+    // A phone shows one part at a time: a picture of each tab.
+    const keys = await panel(page).locator('.draw-tab').evaluateAll((els) => els.map((e) => e.dataset.tab));
+    for (let i = 0; i < keys.length; i++) {
+      await panel(page).locator(`.draw-tab[data-tab="${keys[i]}"]`).click();
+      await page.mouse.move(2, 2);
+      await page.screenshot({ path: path.join(REVIEW, `draw-${name}-${view}-${size}-part${i + 1}.png`) });
+    }
+    await panel(page).locator('.draw-tab[data-tab="tone"]').click();
+  } else {
     // The panel is taller than any window it is shown in (a window made taller turns portrait and shows the turn screen),
     // so it is shown in three parts, each scrolled to.
     const parts = ['.draw-tone', '.draw-changes', '.draw-actions'];
@@ -86,6 +100,12 @@ async function shot(page, name, view) {
       await page.screenshot({ path: path.join(REVIEW, `draw-${name}-${view}-${size}-part${i + 1}.png`) });
     }
   }
+}
+// A phone shows one part at a time (tabs): go to the one that holds what the state works on.
+async function go(page, k) {
+  if (await layout(page) !== 'phone') return;
+  const tab = panel(page).locator(`.draw-tab[data-tab="${k}"]`);
+  if (await tab.count()) await tab.click();
 }
 const card = (page, id) => panel(page).locator(`.draw-card[data-way="${id}"]`);
 const strip = (page, id) => panel(page).locator(`canvas.draw-strip[data-strip="${id}"]`);
@@ -112,6 +132,7 @@ const STATES = [
   { name: 'buzz', run: async (page) => {
     await card(page, 'saw-down').click();
     await expect(panel(page).locator('.draw-hatch')).toContainText('so this strip waits');
+    await go(page, 'buzz');
     await expect(strip(page, 'buzz')).toBeVisible();
     expect((await compiled(page)).buzz.shape).toBe(8);
   } },
@@ -166,7 +187,9 @@ const STATES = [
     await expect(panel(page).locator('.draw-fast')).toContainText('One cycle · 0.25 s');
   } },
   { name: 'drum', pro: true, run: async (page) => {
+    await go(page, 'loud');
     await panel(page).locator('.draw-shape[data-shape="drum"]').click();
+    await go(page, 'square');
     await expect(strip(page, 'square')).toBeVisible();
     await expect(panel(page).locator('.draw-hint')).toContainText('A drum hit: two steps of hiss, then the square');
     const s = await compiled(page);
@@ -176,6 +199,7 @@ const STATES = [
   { name: 'restart', pro: true, run: async (page) => {
     await panel(page).locator('.draw-page[data-page="more"]').click();
     await card(page, 'once-fall').click();
+    await go(page, 'loud');
     await panel(page).locator('.draw-add-restart').click();
     await panel(page).locator('.draw-add-restart').click();
     await expect(panel(page).locator('.draw-marker')).toHaveCount(2);
@@ -184,6 +208,7 @@ const STATES = [
   { name: 'restart-shape', pro: true, run: async (page, view) => {
     await panel(page).locator('.draw-page[data-page="more"]').click();
     await card(page, 'once-fall').click();
+    await go(page, 'loud');
     await panel(page).locator('.draw-add-restart').click();
     await panel(page).locator('.draw-add-restart').click();
     await panel(page).locator('.draw-marker').nth(1).click();
@@ -204,6 +229,7 @@ const STATES = [
   } },
   { name: 'drawing', run: async (page) => {
     // A drag across the Loudness strip: each column takes the height under the finger; the path stays as a faint line.
+    await go(page, 'loud');
     await drag(page, strip(page, 'loud'), [[0.02, 0.9], [0.3, 0.6], [0.55, 0.15]]);
     const s = await compiled(page);
     expect(s.volume.length).toBeGreaterThan(30);
@@ -265,6 +291,7 @@ const STATES = [
     await panel(page).locator('.draw-menu-button').click();
     await panel(page).locator('.draw-copy').click();
     await expect(panel(page).locator('.draw-toast')).toContainText('its tone and how it changes');
+    await go(page, 'loud');
     await panel(page).locator('.draw-shape[data-shape="swell"]').click();
     const swell = await page.evaluate(() => document.querySelector('.draw-wave').drawWave.draft().loud);
     await panel(page).locator('.draw-menu-button').click();
@@ -303,6 +330,7 @@ test('there is no Freehand tool anywhere in Draw a wave', async ({ page }) => {
 test('Simple: Use it gives the part the sound the strips and the tone make, and what is played is what is kept', async ({ page }) => {
   await openSimple(page);
   await card(page, 'saw-down+tone').click();
+  await go(page, 'loud');
   await panel(page).locator('.draw-shape[data-shape="fade"]').click();
   await settled(page);
   await page.locator('.make-use').click();
@@ -386,28 +414,47 @@ test('layout: Draw a wave takes the whole stage; its strips and its bottom bar a
   await expect(page.locator('.sounds .make-way')).toHaveText(['New from scratch', 'Copy a sound', 'Blend two', 'Draw a wave']);
   await expect(page.locator('.describe-word:visible, .make-describe:visible, .make-blend-panel:visible')).toHaveCount(0);
   await expect(page.getByText('Draw the shape of the sound; the chip plays the closest it can').filter({ visible: true })).toHaveCount(0);
-  await expect(page.locator('.draw-title')).toHaveCount(1);
+  await expect(page.locator('.draw-title')).toHaveCount(size === 'phone' ? 0 : 1);
   // The panel has the stage's width (the way list takes up to 200 px on a desktop).
   const stage = await page.locator('.sounds').boundingBox();
   const wave = await panel(page).boundingBox();
   expect(wave.width).toBeGreaterThanOrEqual(stage.width - (size === 'desktop' ? 220 : 40));
-  // The bottom bar: Play, Test it at, Before and Now, Undo, Use it, Keep in My sounds.
+  // The buttons of the job: the desktop's bottom bar holds all of them; a tablet has Undo, Use it and Keep in its head
+  // (board tablet-76); a phone has them in the column at the right, with Keep in My sounds in the "..." menu (phone-76).
+  const jobs = size === 'tablet' ? panel(page).locator('.draw-title-row') : bar(page);
   await expect(bar(page).locator('.draw-play')).toHaveText('Play');
-  await expect(bar(page).locator('.draw-testat')).toHaveText('Test it at');
-  await expect(bar(page).locator('.draw-note')).toHaveText(['Low C2', 'Middle C4', 'High C6']);
+  if (size !== 'phone') await expect(bar(page).locator('.draw-testat')).toHaveText('Test it at');
+  await expect(bar(page).locator('.draw-note')).toHaveText(size === 'phone' ? ['Low', 'Mid', 'High'] : ['Low C2', 'Middle C4', 'High C6']);
   await expect(bar(page).locator('.draw-version')).toHaveText(['Before', 'Now']);
-  await expect(bar(page).locator('.draw-undo')).toHaveText('Undo');
-  await expect(bar(page).locator('.make-use')).toHaveText('Use it for this sound');
-  await expect(bar(page).locator('.make-keep')).toHaveText('Keep in My sounds');
+  await expect(jobs.locator('.draw-undo')).toHaveText('Undo');
+  await expect(jobs.locator('.make-use')).toHaveText(size === 'phone' ? 'Use it for this sound' : 'Use it for this sound');
+  if (size === 'phone') {
+    await panel(page).locator('.draw-menu-button').click();
+    await expect(panel(page).locator('.draw-keep-item')).toHaveText('Keep in My sounds');
+    await panel(page).locator('.draw-menu-button').click();
+  } else await expect(jobs.locator('.make-keep')).toHaveText('Keep in My sounds');
   await expect(page.locator('.status-hint')).toHaveText('Pick a tone · click or drag across a strip to set its blocks · Shift+drag for a straight line · every change plays');
-  // Everything the board shows without scrolling is in the window, at 1440 x 900 and at 1024 x 768.
-  if (size !== 'phone') {
+  // Everything the board shows without scrolling is in the window, at 1440 x 900, 1024 x 768 and 844 x 390.
+  if (size === 'phone') {
+    // Tabs: The tone, then one strip at a time; the sound heard stays under them.
+    await expect(panel(page).locator('.draw-tab')).toHaveText(['The tone', 'Loudness', 'Pitch', 'Hiss', 'Buzz pitch']);
+    await insideWindow(page, panel(page).locator('.draw-hearing'), 'the You hear picture, on The tone');
+    await expect(panel(page).locator('.draw-strips')).toBeHidden();
+    for (const k of ['loud', 'pitch', 'hiss', 'buzz']) {
+      await panel(page).locator(`.draw-tab[data-tab="${k}"]`).click();
+      await insideWindow(page, panel(page).locator(`.draw-strip-row[data-strip-row="${k}"]`), 'the ' + k + ' strip');
+      await expect(panel(page).locator('.draw-strip-row:visible')).toHaveCount(1);
+      await insideWindow(page, panel(page).locator('.draw-hearing'), 'the You hear picture');
+    }
+  } else {
     await insideWindow(page, panel(page).locator('.draw-strips'), 'the strips');
     await insideWindow(page, panel(page).locator('.draw-hearing'), 'the You hear picture');
-    for (const sel of ['.draw-play', '.draw-note', '.draw-version', '.draw-undo', '.make-use', '.make-keep']) await insideWindow(page, bar(page).locator(sel).first(), sel);
-    // The page itself does not scroll.
-    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
   }
+  for (const sel of ['.draw-play', '.draw-note', '.draw-version']) await insideWindow(page, bar(page).locator(sel).first(), sel);
+  for (const sel of ['.draw-undo', '.make-use']) await insideWindow(page, jobs.locator(sel).first(), sel);
+  if (size !== 'phone') await insideWindow(page, jobs.locator('.make-keep').first(), 'Keep in My sounds');
+  // The page itself does not scroll.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
   await noRawIds(page, size);
 });
 
@@ -437,8 +484,9 @@ test('no raw string id shows on any Draw a wave state, in either view', async ({
   await panel(page).locator('.draw-menu-button').click();
   await noRawIds(page, 'menu open');
   // The Sounds stage's other ways in, and the library, with the effects button.
-  await page.locator('.sounds .make-way', { hasText: 'New from scratch' }).click();
-  await noRawIds(page, 'new from scratch');
+  if (await layout(page) === 'desktop') await page.locator('.sounds .make-way', { hasText: 'New from scratch' }).click();
+  else await panel(page).locator('.draw-back').click();   // a touch screen goes back to the library
+  await noRawIds(page, 'the way after Draw a wave');
 });
 
 test('the Sounds stage never shows a string the menus bundle would have loaded', async ({ page }) => {
@@ -448,4 +496,86 @@ test('the Sounds stage never shows a string the menus bundle would have loaded',
   await expect(page.locator('.sounds')).toBeVisible();
   await noRawIds(page, 'the library');
   await expect(page.locator('.sounds-effects')).toHaveText('Sound effects…');
+});
+
+// ---- Every change plays; the YM render; Pro's Use it takes the strips
+
+test('every change plays at once, and while the sound is playing the new sound takes over in place', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__starts = [];
+    const proto = window.AudioBufferSourceNode.prototype;
+    const start = proto.start;
+    proto.start = function (when, offset) {
+      window.__starts.push({ loop: this.loop, offset: offset || 0, frames: this.buffer ? this.buffer.length : 0 });
+      return start.apply(this, arguments);
+    };
+  });
+  await openSimple(page);
+  const starts = () => page.evaluate(() => window.__starts.length);
+  const play = bar(page).locator('.draw-play');
+  // Opening the panel plays nothing; a change plays the sound once.
+  expect(await starts()).toBe(0);
+  await card(page, 'saw-down').click();
+  await expect.poll(starts).toBe(1);
+  expect(await page.evaluate(() => window.__starts[0].loop)).toBe(false);
+  // Stop, then Play: the sound again and again.
+  if (await play.getAttribute('aria-pressed') === 'true') await play.click();
+  await expect(play).toHaveText('Play');
+  await play.click();
+  await expect(play).toHaveText('Stop');
+  await expect.poll(starts).toBe(2);
+  expect(await page.evaluate(() => window.__starts[1].loop)).toBe(true);
+  // A change while it plays: heard at once, still playing, not stopped and begun again from nothing.
+  await card(page, 'triangle').click();
+  await expect.poll(starts).toBe(3);
+  await expect(play).toHaveText('Stop');
+  const last = await page.evaluate(() => window.__starts[2]);
+  expect(last.loop).toBe(true);
+  expect(last.offset).toBeGreaterThanOrEqual(0);
+  // A strip drawn on plays too.
+  await go(page, 'pitch');
+  await drag(page, strip(page, 'pitch'), [[0.1, 0.9], [0.4, 0.2]]);
+  await expect.poll(starts).toBeGreaterThan(3);
+  await play.click();
+  await expect(play).toHaveText('Play');
+});
+
+test('the sound is played on the song\'s own chip: a YM song is not heard as an AY', async ({ page }) => {
+  const heard = async (chip) => {
+    await openSimple(page, chip);
+    return page.evaluate(() => {
+      const p = document.querySelector('.draw-wave').drawWave;
+      const rec = p.heard();
+      const s = p.sound();
+      const ay = window.App.analysis.playSound(s, 60, 40, 42, {});
+      let worst = 0;
+      for (let i = 0; i < Math.min(rec.samples.length, ay.samples.length); i++) worst = Math.max(worst, Math.abs(rec.samples[i] - ay.samples[i]));
+      return { worst, length: rec.samples.length };
+    });
+  };
+  const onAy = await heard('AY');
+  expect(onAy.length).toBeGreaterThan(1000);
+  expect(onAy.worst).toBeLessThan(1e-6);
+  const onYm = await heard('YM');
+  expect(onYm.worst).toBeGreaterThan(1e-3);
+});
+
+test('Pro: Use it writes the whole drawing into the instrument, a line for every step, in one undo step', async ({ page }) => {
+  await openPro(page);
+  const dialog = page.getByRole('dialog', { name: 'Draw a wave' });
+  await settled(page);
+  const undoBefore = await page.evaluate(() => window.App.ui.app.store.history().undo);
+  const loud = await page.evaluate(() => document.querySelector('.draw-wave').drawWave.draft().loud);
+  await dialog.locator('.draw-use').click();
+  await expect(dialog).toHaveCount(0);
+  const s = await page.evaluate(() => JSON.parse(JSON.stringify(window.App.ui.app.store.state.song.samples[0])));
+  // The Pluck it opens as: 40 steps, the first two with hiss and a rise in pitch, the loudness falling to nothing.
+  expect(s.frames).toHaveLength(40);
+  expect(s.frames[0]).toMatchObject({ tone: true, noise: true, env: false, volume: 15 });
+  expect(s.frames[0].pitch).toBeLessThan(0);
+  expect(s.frames[2]).toMatchObject({ noise: false, pitch: 0 });
+  expect(s.frames.map((f) => f.volume)).toEqual(loud);
+  expect(s.frames.every((f) => f.noiseOffset >= -16 && f.noiseOffset <= 15)).toBe(true);
+  expect(s.envelope).toBeUndefined();
+  expect(await page.evaluate(() => window.App.ui.app.store.history().undo)).toBe(undoBefore + 1);
 });

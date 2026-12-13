@@ -127,7 +127,7 @@
     // Draw a wave (SND-025): the chip's closest way to the drawing becomes
     // the sound being made.
     var drawPanel = ui.createDrawWave(doc, {
-      machine: api.machine, noteName: api.noteName, audio: api.audio, busy: api.busy, chip: api.chip,
+      machine: api.machine, noteName: api.noteName, audio: api.audio, busy: api.busy, chip: api.chip, back: api.back,
       changed: function (r) { draft = r ? r.best.sound : null; sideLast = null; refresh(); if (api.changed) api.changed(); }
     });
     var drawCard = drawPanel.element;

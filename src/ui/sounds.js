@@ -846,6 +846,8 @@
         return ['tune', 'chords', 'bass'].some(function (q) { var s = q !== p && core.partSoundOf(song(), q); return !!(s && s.sound && s.sound.buzz); });
       },
       changed: function () { if (o.changed) o.changed(); },
+      // Back from Draw a wave to the library (a touch screen has no list of ways beside it).
+      back: function () { leaveMake(); draw(); if (o.changed) o.changed(); },
       current: function () { var c = choice(); return { id: c.id, name: nameOf(entryOf(c.id)), sound: core.partSoundOf(song(), part()).sound }; },
       say: function (text) { store.set({ notice: text }); }
     };

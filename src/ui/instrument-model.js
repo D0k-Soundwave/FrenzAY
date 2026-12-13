@@ -230,6 +230,42 @@
     return true;
   }
 
+  // Draw a wave's whole drawing given to the instrument (SND-025): one line a frame, as drawn. The loudness, the square's steps,
+  // the hiss and the pitch come from the strips; the way's buzz is the envelope. A pitch step is a period offset worked out at
+  // `note` (an instrument's pitch is a period, the strips' a number of semitones), so it is exact at that note; a buzz that plays
+  // once or slowly is an envelope of its own period (its seconds, at the chip's clock); the ratio (the buzz below the note) and
+  // the restart markers have no place in an instrument. draft: App.ui.drawWaveModel's draft. -> true.
+  function applyDrawn(sample, draft, note, clock) {
+    var M = ui.drawWaveModel, core = App.core;
+    var w = M.wayOf(draft), n = draft.frames;
+    var buzz = w.shape !== undefined;
+    var base = core.periodForFrequency(core.noteToFrequency(note), clock);
+    var frames = [];
+    for (var i = 0; i < n; i++) {
+      var p = 32 - draft.hiss[i];
+      var f = {
+        tone: !!w.tone && !!draft.square[i] && !w.level ? true : false,
+        noise: draft.hiss[i] > 0 && !w.level,
+        env: buzz && !w.level,
+        volume: buzz && !w.level ? 15 : draft.loud[i],
+        pitch: 0, noiseOffset: 0, volumeSlide: 0
+      };
+      if (f.noise) f.noiseOffset = p >= 16 ? p - 32 : p;
+      var semis = draft.pitch[i] || 0;
+      if (semis && !w.level) f.pitch = core.periodForFrequency(core.noteToFrequency(note + semis), clock) - base;
+      if (w.hiss && !f.noise && !buzz && !w.tone) f.noise = true;
+      frames.push(f);
+    }
+    sample.frames = frames;
+    sample.loop = draft.hold ? n - 1 : Math.max(0, Math.min(n - 1, draft.loopFrom || 0));
+    if (buzz && !w.level) {
+      var seconds = w.once ? draft.seconds : w.slow ? draft.slow / 2 : 0;
+      var period = seconds > 0 ? Math.max(1, Math.min(65535, Math.round(seconds * clock / 256))) : envPeriod(sample);
+      sample.envelope = ownEnvelope(w.shape, !(w.once || w.slow), period);
+    } else delete sample.envelope;
+    return true;
+  }
+
   // An instrument's envelope has no ratio, so it cannot hold the octave and
   // fifth ways. -> the best way in a Draw a wave result that it can hold.
   function holdableWay(result) {
@@ -340,7 +376,7 @@
     maxFrames: MAX_FRAMES, stepOf: stepOf, barCount: barCount, framesOfBar: framesOfBar, valueAt: valueAt,
     setBar: setBar, setLine: setLine, laneClip: laneClip, pasteLane: pasteLane, framesOfLoudness: framesOfLoudness, setLoop: setLoop, setLength: setLength, setStep: setStep,
     baseVolume: baseVolume, setBaseVolume: setBaseVolume,
-    applyWay: applyWay, holdableWay: holdableWay, envShape: envShape, chosenShape: chosenShape, setEnvShape: setEnvShape, followsNote: followsNote, setFollowsNote: setFollowsNote,
+    applyWay: applyWay, applyDrawn: applyDrawn, holdableWay: holdableWay, envShape: envShape, chosenShape: chosenShape, setEnvShape: setEnvShape, followsNote: followsNote, setFollowsNote: setFollowsNote,
     envPeriod: envPeriod, setEnvPeriod: setEnvPeriod, keepEnvelope: keepEnvelope, usesEnvelope: usesEnvelope,
     setField: setField, simpleOf: simpleOf, compileSimple: compileSimple, setSimple: setSimple,
     usedIn: usedIn, testCell: testCell, numberOf: numberOf

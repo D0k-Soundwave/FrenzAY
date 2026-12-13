@@ -138,3 +138,65 @@
 #app[data-layout="desktop"] .sounds[data-make="draw"] .make-foot { display: block; }
 #app[data-layout] .sounds[data-make="draw"] .sound-panel { display: none; }
 #app .sounds[data-make="draw"] .sounds-head { display: none; }
+
+/* ---- Tablet (board tablet-76): no list of ways; Back, the title, the mode and the job's buttons in one head; Play, Test it at
+   and Before and Now in the bottom bar. */
+#app .draw-back { display: none; }
+#app .draw-grow { flex: 1 1 auto; }
+#app[data-layout="tablet"] .draw-back, #app[data-layout="phone"] .draw-back { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+#app[data-layout="tablet"] .sounds[data-make="draw"] { grid-template-columns: minmax(0, 1fr); }
+#app[data-layout="tablet"] .sounds[data-make="draw"] .sound-families, #app[data-layout="phone"] .sounds[data-make="draw"] .sound-families { display: none; }
+#app[data-layout="tablet"] .sounds[data-make="draw"] .sound-main { grid-column: 1; grid-row: 1 / span 2; }
+#app .draw-wave[data-size="tablet"] .draw-title-row { flex-wrap: nowrap; }
+#app .draw-wave[data-size="tablet"] .draw-actions { justify-content: flex-start; }
+#app .draw-wave[data-size="tablet"] .draw-bar-end { gap: 8px; }
+
+/* ---- Phone held sideways (boards phone-59 to 95): tabs for The tone and each strip, the sound heard in a thin strip under them,
+   and a column at the right with Play, Test it at, Before and Now, Undo and Use it. Keep in My sounds is in the "..." menu. */
+#app .draw-wave[data-size="phone"] { display: grid; grid-template-columns: minmax(0, 1fr) 188px; grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 8px; row-gap: 6px; }
+#app .draw-wave[data-size="phone"] > .draw-title-row { grid-column: 1; grid-row: 1; flex-wrap: nowrap; gap: 6px; }
+#app .draw-wave[data-size="phone"] > .draw-body { grid-column: 1; grid-row: 2; }
+#app .draw-wave[data-size="phone"] > .draw-hearing { grid-column: 1; grid-row: 3; }
+#app .draw-wave[data-size="phone"] > .draw-actions { grid-column: 2; grid-row: 1 / span 3; flex-direction: column; align-items: stretch; flex-wrap: nowrap; border-top: 0; padding-top: 0; gap: 6px; overflow-y: auto; }
+#app .draw-wave[data-size="phone"] > .draw-toast { position: absolute; z-index: 6; left: 8px; top: 50px; }
+#app .draw-wave[data-size="phone"] .draw-testat { display: none; }
+#app .draw-wave[data-size="phone"] .draw-actions .segments { display: flex; }
+#app .draw-wave[data-size="phone"] .draw-actions .segments .segment { flex: 1 1 0; }
+#app .draw-wave[data-size="phone"] .draw-actions .draw-play { width: 100%; }
+#app .draw-wave[data-size="phone"] .draw-actions .draw-undo { margin-top: auto; margin-left: 0; justify-content: center; }
+#app .draw-wave[data-size="phone"] .draw-bar-end { flex-direction: column; align-items: stretch; gap: 6px; }
+#app .draw-wave[data-size="phone"] .draw-bar-end .make-keep { display: none; }
+#app .draw-wave[data-size="phone"] .draw-bar-end .make-use { width: 100%; }
+/* The tabs show one part at a time. */
+#app .draw-wave[data-size="phone"][data-tab="tone"] .draw-changes { display: none; }
+#app .draw-wave[data-size="phone"]:not([data-tab="tone"]) .draw-tone { display: none; }
+#app .draw-wave[data-size="phone"][data-tab="loud"] .draw-strip-row:not([data-strip-row="loud"]),
+#app .draw-wave[data-size="phone"][data-tab="pitch"] .draw-strip-row:not([data-strip-row="pitch"]),
+#app .draw-wave[data-size="phone"][data-tab="hiss"] .draw-strip-row:not([data-strip-row="hiss"]),
+#app .draw-wave[data-size="phone"][data-tab="square"] .draw-strip-row:not([data-strip-row="square"]),
+#app .draw-wave[data-size="phone"][data-tab="buzz"] .draw-strip-row:not([data-strip-row="buzz"]) { display: none; }
+#app .draw-wave[data-size="phone"] .draw-tone-head .draw-no, #app .draw-wave[data-size="phone"] .draw-tone-head .draw-head-title,
+#app .draw-wave[data-size="phone"] .draw-changes > .draw-head-line { display: none; }
+#app .draw-wave[data-size="phone"] .draw-changes-bar { flex-wrap: nowrap; overflow-x: auto; }
+#app .draw-wave[data-size="phone"] .draw-hear-row { min-height: 48px; grid-template-columns: 64px minmax(0, 1fr); }
+#app .draw-wave[data-size="phone"] .hear-body { height: 52px; }
+#app .draw-wave[data-size="phone"] .draw-strip-label.hear .draw-strip-sub, #app .draw-wave[data-size="phone"] .draw-mini { display: none; }
+#app .draw-wave[data-size="phone"] .draw-hear-title { font-size: var(--fs-sm); }
+#app[data-layout] .sounds[data-make="draw"] .sound-main > .sounds-head { display: none; }
+#app .draw-wave[data-size="phone"] > :is(.draw-title-row, .draw-body, .draw-hearing) { min-width: 0; }
+#app .draw-wave[data-size="phone"] > .draw-title-row { overflow-x: auto; }
+#app .draw-wave[data-size="phone"] .draw-title-row .segment { padding: 0 8px; min-width: 0; }
+#app .draw-wave[data-size="phone"] .draw-title-row .draw-back { min-width: 36px; }
+/* The Pro dialog: as tall as the window allows; the panel's body scrolls and its bottom bar stays in sight. */
+#app .draw-dialog { display: flex; flex-direction: column; max-height: calc(100vh - 24px); }
+#app .draw-dialog > .draw-wave { flex: 1 1 auto; min-height: 0; }
+/* Tablet: the cards are the board's size (about 132 wide, small type), so the strips and the bar fit under them. */
+#app .draw-wave[data-size="tablet"] .draw-card { min-height: 44px; padding: 3px 4px; gap: 4px; }
+#app .draw-wave[data-size="tablet"] .draw-thumb { width: 36px; height: 34px; }
+#app .draw-wave[data-size="tablet"] .draw-card-name { font-size: var(--fs-xs); }
+#app .draw-wave[data-size="tablet"] .draw-card-cost { font-size: var(--fs-2xs); }
+#app .draw-wave[data-size="tablet"] .draw-body, #app .draw-wave[data-size="tablet"] { gap: 6px; }
+#app .draw-wave[data-size="tablet"] .draw-section { gap: 4px; }
+#app .draw-wave[data-size="tablet"] .draw-strip-label { padding: 0 6px; }
+#app .draw-wave[data-size="tablet"] .draw-hear-row { min-height: 84px; }
+#app .draw-wave[data-size="tablet"] .hear-body { height: 84px; }

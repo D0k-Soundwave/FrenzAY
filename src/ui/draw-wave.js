@@ -98,6 +98,37 @@
       on: { click: function () { toggleMenu(); } } });
     var menu = h(doc, 'div', { class: 'draw-menu', role: 'menu', hidden: true });
     var headRow = h(doc, 'div', { class: 'draw-title-row' }, [title, nameEl, menuButton]);
+    // The window's size class: the boards lay Draw a wave out three ways (desktop, tablet, phone).
+    function size() { var a = doc.getElementById('app'); return (a && a.getAttribute('data-layout')) || 'desktop'; }
+    var tab = 'tone';              // the phone's tabs: The tone, then one strip at a time
+    var backButton = h(doc, 'button', { class: 'icon-button draw-back', type: 'button', 'aria-label': t('draw.back'), 'data-help': hid('draw.back'),
+      on: { click: function () { if (api.back) api.back(); } } }, [ui.icon ? ui.icon(doc, 'left', 16) : null]);
+    function modeSegs() {
+      return segs('draw-mode', t('draw.tone'), ['pick', 'blocks', 'line'].map(function (m) { return { id: m, label: t('draw.mode.' + m) }; }), d.mode, setMode, 'draw.mode');
+    }
+    function phoneTabs() {
+      var list = ['tone'].concat(M.stripsOf(d));
+      if (list.indexOf(tab) < 0) tab = 'tone';
+      return segs('draw-tab', t('draw.tabs'), list.map(function (k) { return { id: k, label: k === 'tone' ? t('draw.tone') : t('draw.strip.' + k) }; }), tab,
+        function (k) { tab = k; root.setAttribute('data-tab', k); renderHead(); paintStrips(); }, 'draw.tab');
+    }
+    // The head: desktop has the title and the name; a tablet adds Back, the mode and the buttons of the job; a phone has tabs.
+    function renderHead() {
+      var sz = size();
+      ui.clear(headRow);
+      if (sz !== 'desktop' && api.back) headRow.appendChild(backButton);
+      if (sz === 'phone') {
+        headRow.appendChild(phoneTabs());
+        if (tab === 'tone') headRow.appendChild(modeSegs());
+        headRow.appendChild(h(doc, 'span', { class: 'draw-grow' }));
+        headRow.appendChild(menuButton);
+      } else {
+        headRow.appendChild(title); headRow.appendChild(nameEl); headRow.appendChild(menuButton);
+        if (sz === 'tablet') { headRow.appendChild(modeSegs()); headRow.appendChild(h(doc, 'span', { class: 'draw-grow' })); headRow.appendChild(undo); headRow.appendChild(endSlot); }
+      }
+      root.setAttribute('data-size', sz);
+      root.setAttribute('data-tab', sz === 'phone' ? tab : 'all');
+    }
     function soundName() { return (api.name && api.name()) || t('draw.name', { shape: t('draw.shape.' + shapeName).toLowerCase() }); }
     function say(text) {
       toast.textContent = text;
@@ -111,6 +142,9 @@
       menuButton.setAttribute('aria-expanded', String(show));
       if (!show) return;
       ui.clear(menu);
+      var keep = size() === 'phone' ? endSlot.querySelector('.make-keep') : null;
+      if (keep) menu.appendChild(h(doc, 'button', { class: 'draw-menu-item draw-keep-item', type: 'button', role: 'menuitem', disabled: keep.disabled, text: keep.textContent,
+        on: { click: function () { toggleMenu(false); keep.click(); } } }));
       menu.appendChild(h(doc, 'button', { class: 'draw-menu-item draw-copy', type: 'button', role: 'menuitem', 'aria-keyshortcuts': 'Control+C', text: t('draw.copy'),
         on: { click: function () { toggleMenu(false); copyWave(); } } }));
       var clip = CLIP.value;
@@ -180,10 +214,9 @@
     }
     function renderTone() {
       ui.clear(toneBox);
-      var modes = ['pick', 'blocks', 'line'].map(function (m) { return { id: m, label: t('draw.mode.' + m) }; });
       var top = h(doc, 'div', { class: 'draw-row draw-tone-head' }, [
         h(doc, 'span', { class: 'draw-no', text: '1' }), h(doc, 'span', { class: 'draw-head-title', text: t('draw.tone') }),
-        segs('draw-mode', t('draw.tone'), modes, d.mode, setMode, 'draw.mode')
+        size() === 'desktop' ? modeSegs() : null
       ]);
       toneBox.appendChild(top);
       if (d.mode === 'pick') {
@@ -538,7 +571,7 @@
       changesBox.appendChild(head(2, t('draw.changes'), t('draw.changes.hint')));
       var tools = segs('draw-strip-tool', t('draw.tools'), [{ id: 'blocks', label: t('draw.stool.blocks') }, { id: 'line', label: t('draw.stool.line') }], stripTool, function (k) { stripTool = k; renderChanges(); renderStrips(); }, 'draw.stool');
       var shapes = h(doc, 'div', { class: 'draw-shapes' }, [label(t('draw.shapes'))].concat(M.SHAPES.map(function (s) {
-        return h(doc, 'button', { class: 'segment draw-shape', type: 'button', 'data-shape': s, 'data-help': hid('draw.shape'), text: t('draw.shape.' + s), on: { click: function () { remember(); M.preset(d, s); shapeName = s; nameEl.textContent = soundName(); selected = -1; renderStrips(); change(true); } } });
+        return h(doc, 'button', { class: 'segment draw-shape', type: 'button', 'data-shape': s, 'data-help': hid('draw.shape'), text: t('draw.shape.' + s), on: { click: function () { remember(); M.preset(d, s); shapeName = s; nameEl.textContent = soundName(); selected = -1; renderHead(); renderStrips(); change(true); } } });
       })));
       var holds = segs('draw-hold', t('draw.hold.label'), [{ id: 'hold', label: t('draw.hold') }, { id: 'repeat', label: t('draw.repeat') }], d.hold ? 'hold' : 'repeat', function (k) { remember(); d.hold = k === 'hold'; renderChanges(); renderStrips(); change(true); }, 'draw.hold');
       changesBox.appendChild(h(doc, 'div', { class: 'draw-row draw-changes-bar' }, [tools, shapes, holds]));
@@ -562,7 +595,6 @@
         changesBox.appendChild(row);
       }
       changesBox.appendChild(strips);
-      changesBox.appendChild(hearBox);
       changesBox.appendChild(hint);
       renderStrips();
     }
@@ -986,13 +1018,12 @@
     var endSlot = h(doc, 'div', { class: 'draw-bar-end' });
     function renderActions() {
       ui.clear(actions);
-      var notes = NOTES.map(function (n) { return { id: String(n[1]), label: simple() ? t('draw.note.' + n[0]) : PRO_NOTE[n[0]] }; });
+      var notes = NOTES.map(function (n) { return { id: String(n[1]), label: simple() ? t('draw.note.' + (size() === 'phone' ? 'short.' : '') + n[0]) : PRO_NOTE[n[0]] }; });
       actions.appendChild(play);
       actions.appendChild(label(t('draw.testat'), 'draw-testat'));
       actions.appendChild(segs('draw-note', t('draw.note'), notes, String(note), function (n) { note = Number(n); renderActions(); if (d.mode !== 'pick' && wave) settleWay(false); change(true); }, 'draw.note'));
       actions.appendChild(segs('draw-version', t('draw.version'), [{ id: 'before', label: t('draw.before') }, { id: 'now', label: t('draw.now') }], version, function (v) { version = v; renderActions(); heardChange(); }, 'draw.version'));
-      actions.appendChild(undo);
-      actions.appendChild(endSlot);
+      if (size() !== 'tablet') { actions.appendChild(undo); actions.appendChild(endSlot); }
       playLabel();
     }
     function stop() {
@@ -1074,6 +1105,7 @@
 
     function renderAll() {
       nameEl.textContent = soundName();
+      renderHead();
       renderTone();
       renderChanges();
       renderActions();
@@ -1084,7 +1116,7 @@
     }
 
     var drawBody = h(doc, 'div', { class: 'draw-body' }, [toneBox, changesBox]);
-    var root = h(doc, 'div', { class: 'note-card draw-wave' }, [headRow, menu, toast, drawBody, actions]);
+    var root = h(doc, 'div', { class: 'note-card draw-wave' }, [headRow, menu, toast, drawBody, hearBox, actions]);
     root.addEventListener('keydown', function (e) {
       var tag = e.target && e.target.tagName;
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); e.stopPropagation(); undoStep(); return; }
@@ -1114,6 +1146,8 @@
       draft: function () { return M.copy(d); },
       load: function (draft) { var got = M.importDrawn(M.exportDrawn(draft, '')); if (!got) return false; d = got; renderAll(); change(true); return true; },
       working: function () { return working; },
+      heard: function () { return recs.now; },
+      note: function () { return note; },
       tool: function () { return d.mode; },
       wave: function () { return wave ? wave.slice() : null; },
       blocks: function () { return blocks ? blocks.slice() : null; },

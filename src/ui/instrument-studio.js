@@ -118,6 +118,7 @@
     }
     // Draw a wave (SND-025): the chip's closest way to a drawn cycle, given
     // to this instrument with Use it (one undo step).
+    function machineOf() { var m = song().target && song().target.machine; return core.machines.chipClock(m) > 0 ? m : undefined; }
     function openDraw() {
       var root = doc.getElementById('app') || doc.body;
       var panel = null;
@@ -132,10 +133,13 @@
               panel.stop();
               close();
               var way = model.holdableWay(r);
-              if (change(function (d) { return model.applyWay(d, way); })) store.set({ notice: t(way === r.best ? 'draw.used' : 'draw.used.near', { way: panel.wayWords(way) }) });
+              // The whole drawing: the loudness, hiss, square and pitch strips as well as the tone's way.
+              var drawn = panel.draft(), at = panel.note();
+              var clock = core.machines.chipClock(machineOf() || core.machines.listed()[0].id);
+              if (change(function (d) { return model.applyDrawn(d, drawn, at, clock); })) store.set({ notice: t(way === r.best ? 'draw.used' : 'draw.used.near', { way: panel.wayWords(way) }) });
             } } });
           panel = ui.createDrawWave(doc, {
-            machine: function () { var m = song().target && song().target.machine; return core.machines.chipClock(m) > 0 ? m : undefined; },
+            machine: machineOf,
             noteName: noteName, audio: o.audio, busy: function () { return false; },
             chip: function () { var c = song().target && song().target.chipType; return (c && c[0]) || 'AY'; },
             changed: function (r) { use.disabled = !r; }

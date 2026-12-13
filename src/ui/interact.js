@@ -123,11 +123,17 @@
   var MARK = 'app-clip';
   var clip = null;
   var serial = 0;
+  // left: the window has lost the focus since the clip held here was made, so another window or program may have
+  // put something newer on the system clipboard. While it has not, the clip held here is the newest copy, and a
+  // paste uses it at once rather than waiting for the browser to read the system clipboard.
+  var left = true;
   function put(kind, data, from) {
     serial += 1;
     clip = { kind: kind, data: data, from: from || '', serial: serial };
+    left = false;
     return clip;
   }
+  function heldIsNewest() { return !!clip && !left; }
   function latest() { return clip; }
 
   // ---- the system clipboard and other windows (EDT-026, interaction.md 1.3)
@@ -314,8 +320,9 @@
     }
     var r = keyRule(e, v);
     if (!r) return;
-    // Paste arrives as the browser's own paste event, which carries the system clipboard (onPaste below).
-    if (r.rule === 'paste' && v.paste && !(v.leaves && v.leaves('paste'))) return;
+    // Paste arrives as the browser's own paste event, which carries the system clipboard (onPaste below), unless
+    // the clip held here is the newest copy: then it pastes now.
+    if (r.rule === 'paste' && v.paste && !(v.leaves && v.leaves('paste')) && !heldIsNewest()) return;
     var did = run(v, r);
     if (did === undefined || did === null) return;
     if (did !== false || r.rule !== 'clear') { e.preventDefault(); e.stopPropagation(); }
@@ -378,7 +385,7 @@
     var n = name || (doc ? active(doc) : null);
     var v = n ? views[n] : null;
     var sc = rule === 'paste' ? systemClip() : null;
-    if (!v || !v.paste || !sc || !sc.readText || (v.leaves && v.leaves('paste'))) return command(rule, name);
+    if (!v || !v.paste || !sc || !sc.readText || (v.leaves && v.leaves('paste')) || heldIsNewest()) return command(rule, name);
     var pasted = false;
     var local = function () { if (!pasted) { pasted = true; v.paste(clip); } };
     try {
@@ -515,6 +522,7 @@
     doc.addEventListener('pointerdown', onPress, true);
     doc.addEventListener('keydown', onKey);
     doc.addEventListener('paste', onPaste);
+    if (doc.defaultView) doc.defaultView.addEventListener('blur', function () { left = true; });
     installNumbers(doc);
     // Zoom to the choice is shown off while nothing is chosen: looked at again after each press and key.
     var later = function () { var w = doc.defaultView; if (w) w.setTimeout(refreshZoomTools, 0); };

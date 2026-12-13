@@ -224,14 +224,15 @@ test('the keys: Delete, Ctrl+C and Ctrl+V at the cursor, Ctrl+X, Ctrl+Shift+D, a
   // Duplicate: straight after.
   await page.keyboard.press('Control+Shift+D');
   expect(await chosen(page)).toEqual(['0:12']);
-  // Copy, then paste at the cursor (row 20 on B).
+  // Copy, then paste at the cursor (row 20 on B): the note goes into the column chosen, not the one it was
+  // copied from (EDT-026, where a paste lands).
   await page.keyboard.press('Control+c');
   await page.evaluate(() => window.App.ui.app.store.set({ row: 20, channel: 1 }));
   await page.keyboard.press('Control+v');
-  await expect(item(page, '0:20')).toBeVisible();
+  await expect(item(page, '1:20')).toBeVisible();
   // Cut takes the note away; Delete too.
   await page.keyboard.press('Control+x');
-  await expect(item(page, '0:20')).toHaveCount(0);
+  await expect(item(page, '1:20')).toHaveCount(0);
   await item(page, '1:4').click();
   await page.keyboard.press('Delete');
   await expect(item(page, '1:4')).toHaveCount(0);

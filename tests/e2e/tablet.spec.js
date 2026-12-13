@@ -442,7 +442,8 @@ test.describe('Pro Write touch pieces', () => {
     await page.waitForTimeout(650);
     const menu = page.getByRole('menu');
     await expect(menu).toBeVisible();
-    for (const name of ['Copy', 'Paste', 'Change instrument...', 'Add effect...']) await expect(menu.getByRole('menuitem', { name })).toBeVisible();
+    // Paste by its exact name: the cell menu also has Magic paste (EDT-026).
+    for (const name of ['Copy', 'Paste', 'Change instrument...', 'Add effect...']) await expect(menu.getByRole('menuitem', { name, exact: name === 'Paste' })).toBeVisible();
     const m = await menu.boundingBox();
     const v = page.viewportSize();
     expect(m.y).toBeGreaterThanOrEqual(0);

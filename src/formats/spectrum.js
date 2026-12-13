@@ -92,6 +92,12 @@
     return out;
   }
 
+  // Can a .tap, .tzx or .xay build hold this? (core/frame.js) Its players
+  // write one chip, once a frame: no second chip and no writes inside a
+  // frame.
+  var HOLDS = Object.freeze({ chips: 1, extras: false });
+  function holds(heard) { return App.core.frame.canHold(HOLDS, heard); }
+
   function buildSpectrum(song, options) {
     var o = options || {};
     var machine = o.target || song.target.machine;
@@ -104,6 +110,10 @@
     } catch (e) {
       return { ok: false, id: 'export.spectrum.cannot', error: String(e.message || e) };
     }
+    // What it cannot hold is refused with the reason, never cut to the
+    // first chip (audit row F01).
+    var held = holds(played);
+    if (!held.ok) return held;
 
     // The compact form, if it can hold the song, with its player trimmed to
     // what the song uses (EXP-011): every part its data does not need is
@@ -266,6 +276,8 @@
   }
 
   formats.SPECTRUM = Object.freeze({ MACHINE_BYTES: MACHINE_BYTES });
+  formats.holds = formats.holds || {};
+  formats.holds.spectrum = holds;
   formats.buildSpectrum = buildSpectrum;
   formats.servesMachine = serves;
   formats.machineRefusal = machineRefusal;

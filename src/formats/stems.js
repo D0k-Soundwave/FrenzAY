@@ -110,10 +110,17 @@
     return { ok: true, stems: stems };
   }
 
+  // Can a set of stems hold this? (core/frame.js) It writes every chip and no
+  // writes inside a frame.
+  var HOLDS = Object.freeze({ chips: Infinity, extras: false });
+  function holds(heard) { return App.core.frame.canHold(HOLDS, heard); }
+
   // Every stem as a WAV. options: exportWAVChips's, with by ('part' or
   // 'channel'). -> { ok: true, stems: [{ id, bytes, clipped }] } or
   // { ok: false, id } or { ok: false, error } (the WAV writer's).
   function exportStems(heard, options) {
+    var held = holds(heard);
+    if (!held.ok) return held;
     var o = options || {};
     var split = stemFrames(heard, o.by === 'channel' ? 'channel' : 'part');
     if (!split.ok) return split;
@@ -151,5 +158,7 @@
   formats.STEM_PARTS = PARTS;
   formats.exportStemsInThreads = exportStemsInThreads;
   formats.stemFrames = stemFrames;
+  formats.holds = formats.holds || {};
+  formats.holds.stems = holds;
   formats.exportStems = exportStems;
 })();

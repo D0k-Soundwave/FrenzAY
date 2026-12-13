@@ -351,6 +351,12 @@
     return { bank: bank.bytes, channel: chosen, lists: lists, count: s.effects.length };
   }
 
+  // Can the game build (.asm, .bin) hold this? (core/frame.js) Its
+  // players write one chip, once a frame: no second chip and no writes
+  // inside a frame.
+  var HOLDS = Object.freeze({ chips: 1, extras: false });
+  function holds(heard) { return App.core.frame.canHold(HOLDS, heard); }
+
   function buildGame(song, options) {
     var o = options || {};
     if (o.bank !== undefined && o.bank !== null) return bankGame(song, o);
@@ -376,6 +382,10 @@
     } catch (e) {
       return { ok: false, id: 'export.spectrum.cannot', error: String(e.message || e) };
     }
+    // What it cannot hold is refused with the reason, never cut to the
+    // first chip (audit row F01).
+    var held = holds(played);
+    if (!held.ok) return held;
     var apart = songAt !== null || what !== 'both';
     var fx = effectsOf(s, played, o);
     if (fx && fx.ok === false) return fx;
@@ -977,6 +987,8 @@
   formats.gameContendedT = contendedT;
   formats.GAME = Object.freeze({ LOWEST: LOWEST, HIGHEST: HIGHEST, DEFAULT_ADDRESS: DEFAULT_ADDRESS, PREFIX: PREFIX, SLOW: SLOW, CONTENTION_FREE: CONTENTION_FREE,
     MARGIN: MARGIN, STREAM_SLOWEST: STREAM_SLOWEST });
+  formats.holds = formats.holds || {};
+  formats.holds.game = holds;
   formats.buildGame = buildGame;
   formats.writeGameAsm = writeGameAsm;
   formats.writeBankAsm = writeBankAsm;

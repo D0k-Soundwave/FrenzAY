@@ -323,7 +323,19 @@
     return finish(written.bytes, formatOf(plan.bits), plan.channels, plan.sampleRate, plan.samples, { peak: written.peak, clipped: written.clipped });
   }
 
+  // Can a WAV hold this? (core/frame.js) It writes every chip and no
+  // writes inside a frame.
+  var HOLDS = Object.freeze({ chips: Infinity, extras: false });
+  function holds(heard) { return App.core.frame.canHold(HOLDS, heard); }
+
   function exportWAVChips(chipFrames, options) {
+    // The producer's whole result: checked first (core/frame.js), then
+    // every chip's frames.
+    if (chipFrames && !Array.isArray(chipFrames) && Array.isArray(chipFrames.chips)) {
+      var held = holds(chipFrames);
+      if (!held.ok) return held;
+      chipFrames = chipFrames.chips;
+    }
     var p = wavPlan(chipFrames, options);
     if (!p.ok) return p;
     return finishPlan(p.plan, W.write(App.engine, p.plan));
@@ -363,6 +375,8 @@
 
   formats.encodeWAV = encodeWAV;
   formats.exportWAV = exportWAV;
+  formats.holds = formats.holds || {};
+  formats.holds.wav = holds;
   formats.exportWAVChips = exportWAVChips;
   formats.wavFits = wavFits;
   formats.exportWAVChipsInThreads = exportWAVChipsInThreads;

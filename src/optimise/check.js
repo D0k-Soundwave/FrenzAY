@@ -66,8 +66,9 @@
   var loud = function (n) { return n.loudness === undefined ? TOP : n.loudness; };
 
   function channelName(song, c) {
-    var chips = Math.max(1, Math.round(song.patterns[0].channels.length / 3));
-    return chips > 1 ? 'chip' + (Math.floor(c / 3) + 1) + '-' + LETTERS[c % 3] : LETTERS[c % 3];
+    var S = core.songChips;
+    var chips = Math.max(1, Math.round(song.patterns[0].channels.length / S.CHANNELS));
+    return chips > 1 ? 'chip' + (S.chipOf(c) + 1) + '-' + LETTERS[S.placeOf(c)] : LETTERS[S.placeOf(c)];
   }
   function channelIndex(song, name) {
     for (var c = 0; c < song.patterns[0].channels.length; c++) if (channelName(song, c) === name) return c;
@@ -449,7 +450,7 @@
         } else {
           // Channel A kept; the others' notes in the block two levels down.
           p.channels.forEach(function (chn, ci) {
-            if (ci % 3 === 0) return;
+            if (core.songChips.placeOf(ci) === 0) return;
             chn.forEach(function (x) { if (x && typeof x.note === 'number') x.volume = Math.min(x.volume === undefined ? 15 : x.volume, 15 - STEP); });
           });
         }

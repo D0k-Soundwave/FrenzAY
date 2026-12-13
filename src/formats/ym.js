@@ -42,9 +42,9 @@
   var App = window.App = window.App || {};
   var formats = App.formats = App.formats || {};
 
-  var REGISTERS = 14;
+  var REGISTERS = App.core.frame.REGISTERS;
   var STORED = 16;                     // registers a frame in YM4 to YM6: 14 and two for effects
-  var NO_WRITE = 0xff;
+  var NO_WRITE = App.core.frame.NO_WRITE;   // "do not write the shape" (core/frame.js)
   var CHECK = 'LeOnArD!';
   var END = 'End!';
   var ST_CLOCK = 2000000;              // the Atari ST's chip clock, where the format comes from
@@ -236,7 +236,19 @@
   function whole(v, low, high) { return typeof v === 'number' && v === Math.floor(v) && v >= low && v <= high; }
 
   // frames: a list of register frames (14 values each).
+  // Can a YM file hold this? (core/frame.js) It writes one chip and no
+  // writes inside a frame.
+  var HOLDS = Object.freeze({ chips: 1, extras: false });
+  function holds(heard) { return App.core.frame.canHold(HOLDS, heard); }
+
   function exportYM(frames, options) {
+    // The producer's whole result (core.sequenceSong): what this file
+    // cannot hold is refused with the reason, then its first chip's frames.
+    if (frames && !Array.isArray(frames) && Array.isArray(frames.chips)) {
+      var held = holds(frames);
+      if (!held.ok) return held;
+      frames = frames.frames;
+    }
     var o = options || {};
     if (!Array.isArray(frames)) return { ok: false, error: 'There are no register frames to write.' };
     for (var k = 0; k < frames.length; k++) {
@@ -311,6 +323,8 @@
 
   formats.isYM = isYM;
   formats.importYM = importYM;
+  formats.holds = formats.holds || {};
+  formats.holds.ym = holds;
   formats.exportYM = exportYM;
   formats.readYM = importYM;
   formats.writeYM = writeYM;

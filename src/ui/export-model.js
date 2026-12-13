@@ -78,11 +78,18 @@
     return !!f && !(f.pro && view === 'simple');
   }
 
-  // Whether a file can be ticked for a target.
+  // Whether a file can be ticked for a target. A file a machine's own
+  // export branch makes (.tap, .tzx, .asm, .xay) is asked of the pipeline
+  // list (formats.PIPELINES): usable where the target's pipeline makes it.
   function usable(id, target) {
     var f = fileOf(id);
     if (!f || !f.ready) return false;
-    return target !== 'PC' || PC_FILES.indexOf(id) !== -1;
+    if (target === 'PC') return PC_FILES.indexOf(id) !== -1;
+    return !branchFile(id) || App.formats.makes(target, id);
+  }
+  function branchFile(id) {
+    var list = App.formats.PIPELINES;
+    return Object.keys(list).some(function (k) { return list[k].files.indexOf(id) !== -1; });
   }
 
   // PT3 for every song that fits it cleanly (EXP-012, help text AC): the
@@ -736,12 +743,12 @@
     var out = {};
     for (var k in heard) if (Object.prototype.hasOwnProperty.call(heard, k)) out[k] = heard[k];
     out.chips = each(heard.chips);
-    out.frames = out.chips[0];
+    out.frames = App.core.songChips.framesOf(out, App.core.songChips.PARTS_CHIP);
     if (heard.outro && heard.outro.chips) {
       var o = {};
       for (var j in heard.outro) if (Object.prototype.hasOwnProperty.call(heard.outro, j)) o[j] = heard.outro[j];
       o.chips = each(heard.outro.chips);
-      if (o.frames) o.frames = o.chips[0];
+      if (o.frames) o.frames = App.core.songChips.framesOf(o, App.core.songChips.PARTS_CHIP);
       out.outro = o;
     }
     return out;
@@ -827,7 +834,7 @@
     var cut = {};
     for (var k in heard) if (Object.prototype.hasOwnProperty.call(heard, k)) cut[k] = heard[k];
     cut.chips = heard.chips.map(function (frames, c) { return lay(frames, o.chips ? o.chips[c] : null); });
-    cut.frames = cut.chips[0];
+    cut.frames = App.core.songChips.framesOf(cut, App.core.songChips.PARTS_CHIP);
     if (Array.isArray(heard.lanes)) cut.lanes = lay(heard.lanes, o.lanes || []);
     if (Array.isArray(heard.voices)) cut.voices = lay(heard.voices, o.voices || []);
     cut.loopFrame = null;
@@ -855,6 +862,14 @@
     return o;
   }
 
+  // A file's "can I hold this?" refusal (core/frame.js: a second chip, or
+  // writes inside a frame) in the string table's words.
+  var HELD_IDS = { 'export.reason.chips': true, 'export.reason.extras': true };
+  function heldWords(r) {
+    if (!r || r.ok || !HELD_IDS[r.id]) return r;
+    return { ok: false, error: ui.t(r.id, r.values) };
+  }
+
   // Makes one file: -> { ok: true, bytes, notes } or { ok: false, error }.
   // ready: the WAV writer's answer for the WAV or the stems, already made
   // in render threads (makeFilesAsync), or nothing.
@@ -874,14 +889,14 @@
         if (tapAt === null && tp.address.trim() !== '') return { ok: false, id: 'export.game.address-help', values: {} };
         var songApart = tp.songAddress.trim() === '' ? null : f.parseAddress(tp.songAddress);
         if (songApart === null && tp.songAddress.trim() !== '') return { ok: false, id: 'export.game.song-address-help', values: {} };
-        var tr = f.exportTap(looped, { target: song.target.machine, name: name.replace(/\.tap$/, ''), tapAddress: tapAt, songAddress: songApart, form: askedForm(choice) });
+        var tr = heldWords(f.exportFor('tap', looped, { target: song.target.machine, name: name.replace(/\.tap$/, ''), tapAddress: tapAt, songAddress: songApart, form: askedForm(choice) }));
         // A song only the stream player holds keeps its song with the player.
         if (tr.ok && songApart !== null && !tr.spectrum.songBlock) tr.notes = tr.notes.concat([{ id: 'not-apart', values: {} }]);
         return tr;
       }
       // The song data alone, as the compact player reads it (help text AF).
       case 'xay': {
-        var x = f.exportXay(looped, { target: song.target.machine });
+        var x = f.exportFor('xay', looped, { target: song.target.machine });
         if (!x.ok) return { ok: false, error: reasonWords(x.id.replace(/^export\.reason\./, ''), x.values, null) };
         x.notes = (x.items && x.items.length ? [{ id: 'xay-items', values: { items: x.items } }] : []).concat(x.notes || []);
         return x;
@@ -903,10 +918,10 @@
         var bank = bankOf(a);
         var stubAt = bank === null ? null : f.parseAddress(a.stubAddress);
         if (bank !== null && stubAt === null) return { ok: false, id: 'export.game.address-help', values: {} };
-        var g = f.exportGame(looped, { target: song.target.machine, address: address, work: work, player: a.player, fade: a.fade, prefix: a.prefix,
+        var g = f.exportFor('asm', looped, { target: song.target.machine, address: address, work: work, player: a.player, fade: a.fade, prefix: a.prefix,
           binary: a.binary, title: song.title || base, t: ui.t, songAddress: songAt, what: a.what, playerFor: a.playerFor, name: base, form: askedForm(choice),
           bank: bank, stubAddress: stubAt, romSafe: a.romSafe });
-        if (!g.ok) return g;
+        if (!g.ok) return heldWords(g);
         // Two parts: {song}-main for main memory and {song}-bank{n} for the bank.
         if (g.bank) {
           var bt = a.what === 'player' ? '-player' : '';
@@ -931,21 +946,25 @@
         var score = f.exportMusicXML(song, { packed: false });
         return { ok: true, bytes: score.bytes, notes: score.notes || [] };
       }
-      case 'psg': return f.exportPSG(heard.frames);
+      // The PC files are given the whole result, so each can refuse what
+      // it cannot hold (core/frame.js) before writing the first chip.
+      case 'psg': return heldWords(f.exportPSG(heard));
       case 'ym':
         // A YM file holds the rate as a whole number of frames a second:
         // the nearest is written (50 for a 128K's 50.02, 49 for a
         // Pentagon's 48.83).
-        return f.exportYM(heard.frames, {
+        return heldWords(f.exportYM(heard, {
           clock: sound.clock, rate: Math.round(sound.rate), loopFrame: heard.loopFrame,
           title: texts.title, author: texts.author, filename: name
-        });
+        }));
       case 'vgm':
-        return f.exportVGM(heard.frames, {
+        return heldWords(f.exportVGM(heard, {
           clock: sound.clock, rate: sound.rate, loopFrame: heard.loopFrame, chipType: sound.chipType[0],
           title: texts.title || undefined, author: texts.author || undefined
-        });
+        }));
       case 'wav': {
+        var wavHeld = f.holds.wav(made.heard);
+        if (!wavHeld.ok) return heldWords(wavHeld);
         var r = ready || f.exportWAVChips(wavHeard(made, choice).chips, wavOptions(made, choice));
         if (r.ok) r.notes = r.clipped ? [{ id: 'clipped', values: { n: r.clipped } }] : [];
         return r;
@@ -953,6 +972,8 @@
       // Stems (FMT-027): {song}-tune.wav ... or {song}-a.wav ..., the first
       // as the file and the rest with it, each written as the WAV is.
       case 'stems': {
+        var stemsHeld = f.holds.stems(made.heard);
+        if (!stemsHeld.ok) return heldWords(stemsHeld);
         var st = ready || f.exportStems(wavHeard(made, choice), stemOptions(made, choice));
         if (!st.ok && st.id) return { ok: false, id: 'export.' + st.id, values: {} };
         if (!st.ok) return st;

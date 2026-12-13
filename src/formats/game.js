@@ -104,6 +104,9 @@
   function forms(s, played, machine, address, fade, how) {
     var h = how || {};
     var players = App.players;
+    // The players, from the player list by the form each reads.
+    var compactPlayer = players.forForm('spectrum', 'compact');
+    var streamPlayer = players.forForm('spectrum', 'stream');
     var out = [];
     // XAY 1.5's items where they make the song smaller (formats.bestCompact).
     // A working-memory address chosen is where the search lays it out
@@ -121,19 +124,19 @@
     if (compact.ok) {
       var lite = !compact.report.effects.some(function (e) { return RARE.indexOf(e) !== -1; });
       var events = compact.report.events > 0;
-      var key = buildKey(lite ? 'compactLite' : 'compact', events, fade);
+      var key = buildKey(lite ? compactPlayer.lite : compactPlayer.whole, events, fade);
       var cb = best.player;
       if (h.any) {
-        cb = formats.buildPlayer('compact', { game: true, events: true, volume: fade, effects: !!h.effects, switches: formats.COMPACT_ANY_PARTS.slice() });
+        cb = formats.buildPlayer(compactPlayer.id, { game: true, events: true, volume: fade, effects: !!h.effects, switches: formats.COMPACT_ANY_PARTS.slice() });
         cb.form = {};
-        key = buildKey('compact', true, fade);
+        key = buildKey(compactPlayer.whole, true, fade);
         lite = false;
       }
       out.push({ key: key, build: cb, items: h.any ? [] : best.items, form: 'compact', player: lite ? 'lite' : 'full', data: compact.data, report: compact.report,
         size: cb.size + (h.apart ? 0 : compact.data.length), slowestT: compactSlowest(cb, compact.data, compact.frames.length) });
     }
     var streamEvents = played.events.length > 0;
-    var streamKey = buildKey('stream', streamEvents, fade);
+    var streamKey = buildKey(streamPlayer.whole, streamEvents, fade);
     var sp = players.game[streamKey];
     var room = TOP - address - sp.size - 6;
     if (room > 0 && !h.effects) {
@@ -142,7 +145,7 @@
         var data = formats.streamBytes(packed);
         var sw = h.any ? ['SONG_ADDR'] : formats.streamSwitches({ repeats: packed.repeats, banked: false, game: true });
         if (h.apart && sw.indexOf('SONG_ADDR') === -1) sw.push('SONG_ADDR');
-        var sb = formats.buildPlayer('stream', { game: true, events: h.any || streamEvents, volume: fade, switches: sw });
+        var sb = formats.buildPlayer(streamPlayer.id, { game: true, events: h.any || streamEvents, volume: fade, switches: sw });
         // Repeated runs need a part of the player: kept only where the
         // player and the data together take less memory (EXP-008).
         if (packed.repeats && !h.any) {
@@ -154,7 +157,7 @@
           }
           var sw0 = formats.streamSwitches({ repeats: 0, banked: false, game: true });
           if (h.apart && sw0.indexOf('SONG_ADDR') === -1) sw0.push('SONG_ADDR');
-          var sb0 = formats.buildPlayer('stream', { game: true, events: streamEvents, volume: fade, switches: sw0 });
+          var sb0 = formats.buildPlayer(streamPlayer.id, { game: true, events: streamEvents, volume: fade, switches: sw0 });
           var data0 = packed0 ? formats.streamBytes(packed0) : null;
           if (data0 && sb0.size + data0.length + sb0.workSize < sb.size + data.length + sb.workSize) { packed = packed0; data = data0; sb = sb0; }
         }
@@ -351,6 +354,12 @@
     return { bank: bank.bytes, channel: chosen, lists: lists, count: s.effects.length };
   }
 
+  // Can the game build (.asm, .bin) hold this? (core/frame.js) Its
+  // players write one chip, once a frame: no second chip and no writes
+  // inside a frame.
+  var HOLDS = Object.freeze({ chips: 1, extras: false });
+  function holds(heard) { return App.core.frame.canHold(HOLDS, heard); }
+
   function buildGame(song, options) {
     var o = options || {};
     if (o.bank !== undefined && o.bank !== null) return bankGame(song, o);
@@ -376,6 +385,10 @@
     } catch (e) {
       return { ok: false, id: 'export.spectrum.cannot', error: String(e.message || e) };
     }
+    // What it cannot hold is refused with the reason, never cut to the
+    // first chip (audit row F01).
+    var held = holds(played);
+    if (!held.ok) return held;
     var apart = songAt !== null || what !== 'both';
     var fx = effectsOf(s, played, o);
     if (fx && fx.ok === false) return fx;
@@ -977,6 +990,8 @@
   formats.gameContendedT = contendedT;
   formats.GAME = Object.freeze({ LOWEST: LOWEST, HIGHEST: HIGHEST, DEFAULT_ADDRESS: DEFAULT_ADDRESS, PREFIX: PREFIX, SLOW: SLOW, CONTENTION_FREE: CONTENTION_FREE,
     MARGIN: MARGIN, STREAM_SLOWEST: STREAM_SLOWEST });
+  formats.holds = formats.holds || {};
+  formats.holds.game = holds;
   formats.buildGame = buildGame;
   formats.writeGameAsm = writeGameAsm;
   formats.writeBankAsm = writeBankAsm;

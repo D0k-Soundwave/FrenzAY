@@ -37,8 +37,8 @@
   var END_OF_FRAME = 0xff;
   var SKIP = 0xfe;
   var END_OF_MUSIC = 0xfd;
-  var NO_WRITE = 0xff;
-  var REGISTERS = 14;
+  var NO_WRITE = App.core.frame.NO_WRITE;   // "do not write the shape" (core/frame.js)
+  var REGISTERS = App.core.frame.REGISTERS;
   // The most frames a file may come to: 64 MB of register data, the same
   // flat limit the VGM and LHA readers use. A "skip" mark makes up to
   // 1,020 frames from two bytes, so without a limit a small damaged file
@@ -126,7 +126,19 @@
   // ------------------------------------------------------------------ write
 
   // frames: a list of register frames (14 values each).
+  // Can a PSG file hold this? (core/frame.js) It writes one chip and no
+  // writes inside a frame.
+  var HOLDS = Object.freeze({ chips: 1, extras: false });
+  function holds(heard) { return App.core.frame.canHold(HOLDS, heard); }
+
   function exportPSG(frames) {
+    // The producer's whole result (core.sequenceSong): what this file
+    // cannot hold is refused with the reason, then its first chip's frames.
+    if (frames && !Array.isArray(frames) && Array.isArray(frames.chips)) {
+      var held = holds(frames);
+      if (!held.ok) return held;
+      frames = frames.frames;
+    }
     if (!Array.isArray(frames)) return { ok: false, error: 'There are no register frames to write.' };
     if (frames.length > MOST_FRAMES) return { ok: false, error: 'The music is too long for the app to write (more than ' + MOST_FRAMES + ' frames).' };
     for (var k = 0; k < frames.length; k++) {
@@ -172,6 +184,8 @@
   formats.PSG_MOST_FRAMES = MOST_FRAMES;
   formats.isPSG = isPSG;
   formats.importPSG = importPSG;
+  formats.holds = formats.holds || {};
+  formats.holds.psg = holds;
   formats.exportPSG = exportPSG;
   formats.readPSG = readPSG;
   formats.writePSG = writePSG;

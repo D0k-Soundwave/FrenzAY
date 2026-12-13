@@ -52,8 +52,7 @@
   var MARGIN = 2;
 
   function core() { return App.core; }
-  function chips(song) { return (song.target && song.target.chips) || 1; }
-  function channelCount(song) { return 3 * chips(song); }
+  function channelCount(song) { return core().songChips.channelCount(song); }
 
   // The shared readings of the song's beat and bar (core/small.js).
   function perBar(song) { return App.core.small.stepsPerBar(song); }

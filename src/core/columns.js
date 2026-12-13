@@ -19,7 +19,7 @@
 
   var MOST = 3;
 
-  function channelCount(song) { return 3 * song.target.chips; }
+  function channelCount(song) { return core.songChips.channelCount(song); }
 
   // How many extra columns a channel has, and whether a song has any, are
   // answered at start-up (features.js).

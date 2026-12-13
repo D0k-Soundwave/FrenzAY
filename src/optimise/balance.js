@@ -85,7 +85,7 @@
     if (!engine.FrameMixer || !engine.mixerOptions) return engine.renderOfflineChips(chips, o);
     chips.forEach(function (frames) { engine.checkFrames(frames); });
     var mixer = new engine.FrameMixer(engine.mixerOptions(o, chips.length));
-    var total = Math.round(chips[0].length * o.sampleRate / o.rate);
+    var total = Math.round(core.songChips.frameCount(chips) * o.sampleRate / o.rate);
     var left = new Float32Array(total);
     var right = new Float32Array(total);
     mixer.play(chips, o.rate, -1);
@@ -168,7 +168,7 @@
     chips.forEach(function (frames) { engine.checkFrames(frames); });
     return {
       mixer: engine.mixerOptions(o, chips.length), chips: chips, rate: o.rate,
-      samples: Math.round(chips[0].length * o.sampleRate / o.rate), piece: PIECE, ranges: ranges, peak: !!peak
+      samples: Math.round(core.songChips.frameCount(chips) * o.sampleRate / o.rate), piece: PIECE, ranges: ranges, peak: !!peak
     };
   }
 

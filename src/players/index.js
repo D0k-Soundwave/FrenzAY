@@ -8,6 +8,41 @@
   var App = window.App = window.App || {};
   var players = App.players = App.players || {};
 
+  // The list of players (ENG-016): each with its processor, the machine
+  // family it plays on and how it reaches the chip, the form of song data
+  // it reads, and its prebuilt players in this folder (whole: every part;
+  // lite: without the five rarer effects, compact-player-spec.md 10.4).
+  // The exporters find a player here, by family and form. Both write the
+  // chip through ports #FFFD (select) and #BFFD (write) [M: compact.asm
+  // and stream.asm, write_regs, 13 December 2026].
+  var SPECTRUM_PORTS = Object.freeze({ by: 'ports', select: 0xFFFD, write: 0xBFFD });
+  var LIST = Object.freeze([
+    Object.freeze({ id: 'compact', form: 'compact', processor: 'Z80', family: 'spectrum', access: SPECTRUM_PORTS,
+      whole: 'compact', lite: 'compactLite', source: 'compact.asm', spec: 'compact-player-spec.md' }),
+    Object.freeze({ id: 'stream', form: 'stream', processor: 'Z80', family: 'spectrum', access: SPECTRUM_PORTS,
+      whole: 'stream', lite: null, source: 'stream.asm', spec: 'stream-player-spec.md' })
+  ]);
+  players.LIST = LIST;
+  // A player by its id, or null.
+  players.player = function (id) {
+    for (var i = 0; i < LIST.length; i++) if (LIST[i].id === id) return LIST[i];
+    return null;
+  };
+  // The players of a machine family.
+  players.listed = function (family) {
+    return LIST.filter(function (p) { return p.family === family; });
+  };
+  // The player of a family that reads a form of song data, or null.
+  players.forForm = function (family, form) {
+    for (var i = 0; i < LIST.length; i++) if (LIST[i].family === family && LIST[i].form === form) return LIST[i];
+    return null;
+  };
+  // The player a prebuilt one ('compact', 'compactLite', 'stream') is of, or null.
+  players.ofBuild = function (key) {
+    for (var i = 0; i < LIST.length; i++) if (LIST[i].whole === key || LIST[i].lite === key) return LIST[i];
+    return null;
+  };
+
   // A player's bytes, from the hex text its script file holds.
   players.bytesOf = function (player) {
     var hex = player.hex;

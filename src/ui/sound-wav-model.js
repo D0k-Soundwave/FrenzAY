@@ -149,7 +149,7 @@
       song.partSounds = { tune: { id: 'wav', name: source.name || 'Sound', sound: JSON.parse(JSON.stringify(source.sound)) } };
       chips = ui.transportModel.partsFrames(song, { tune: [{ row: 0, length: frames, note: note }] }, frames - 1, core.sequenceSong);
     }
-    var out = chips[0].slice(0, frames);
+    var out = core.songChips.framesOf(chips, 0).slice(0, frames);
     while (out.length < frames) out.push(new out[0].constructor(14));
     return centre(out);
   }

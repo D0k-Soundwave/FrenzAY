@@ -16,7 +16,7 @@
   var App = window.App = window.App || {};
   var core = App.core = App.core || {};
 
-  var NO_WRITE = 0xff;     // register 13: "do not write the envelope shape"
+  var NO_WRITE = core.frame.NO_WRITE;   // register 13: "do not write the envelope shape" (core/frame.js)
   // For each noise order (song.noiseOrder), each channel's rank in it: the
   // channel of the highest rank playing noise in a frame sets the noise.
   var NOISE_RANKS = {};
@@ -76,7 +76,7 @@
     var gives = song.samples.some(function (smp) { return smp.envelope && core.soundUsesBuzz(smp); });
     if (!gives) return song;
     var period = periodLookup(song);
-    var count = song.target.chips * 3;
+    var count = core.songChips.channelCount(song);
 
     // The envelopes position by position, playing `positions` in order
     // from `cur` (the channels' instruments): one list for each position,
@@ -274,11 +274,12 @@
 
   // Gives a chip's channels the extra columns the song gives them.
   function withColumns(chip, song, chipIndex, listen) {
-    for (var k = 0; k < 3; k++) {
-      var n = core.extraCount ? core.extraCount(song, chipIndex * 3 + k) : 0;
+    for (var k = 0; k < core.songChips.CHANNELS; k++) {
+      var at = core.songChips.indexOf(chipIndex, k);
+      var n = core.extraCount ? core.extraCount(song, at) : 0;
       chip.extra[k] = [];
       for (var j = 0; j < n; j++) chip.extra[k].push(newChannel());
-      chip.columnMute[k] = n ? core.columnMutes(listen, chipIndex * 3 + k, n) : null;
+      chip.columnMute[k] = n ? core.columnMutes(listen, at, n) : null;
     }
     return chip;
   }
@@ -735,9 +736,18 @@
     }
 
     var period = periodLookup(song);
-    var chipCount = song.target.chips;
+    var chipCount = core.songChips.chipCount(song);
     var chips = [];
     for (var c = 0; c < chipCount; c++) chips.push(withColumns(newChip(), song, c, listen));
+    // The song's channel number for each chip's channels (core.songChips)
+    // and the chip the planner's parts play on.
+    var CHANNELS = core.songChips.CHANNELS;
+    var channelAt = [];
+    for (c = 0; c < chipCount; c++) {
+      channelAt.push([]);
+      for (var p = 0; p < CHANNELS; p++) channelAt[c].push(core.songChips.indexOf(c, p));
+    }
+    var partsChip = core.songChips.PARTS_CHIP;
     // EDT-025: `start` begins the song from a state taken by `watch` (below)
     // at some row, so a note typed or clicked there sounds as the song does;
     // `watch(kind, info)` is told, on the first play of the song only, of
@@ -753,7 +763,7 @@
     var withExtra = core.hasExtraColumns ? core.hasExtraColumns(song) : false;
     function heardNow() {
       var per = [];
-      for (var x = 0; x < chipCount; x++) for (var y = 0; y < 3; y++) per.push(chips[x].extra[y].length ? chips[x].columnsHeard[y] : null);
+      for (var x = 0; x < chipCount; x++) for (var y = 0; y < CHANNELS; y++) per.push(chips[x].extra[y].length ? chips[x].columnsHeard[y] : null);
       return per;
     }
     // The speed of each line: a run of speeds that carries on across
@@ -841,7 +851,7 @@
         // A block with notes in its parts (Simple view) is played from the
         // whole-song planner's frames for it, at the speed it starts with:
         // its cells are not read (docs/02-architecture.md, "Parts in a
-        // block"). The first chip plays it; any other chip is silent.
+        // block"). The parts' chip plays it; any other chip is silent.
         if (core.hasPartNotes && core.hasPartNotes(pattern)) {
           // A tempo change (a speed effect on a step) makes the steps after
           // it last that many frames, into the blocks that follow.
@@ -859,30 +869,34 @@
           // while one of them sounds (EDT-022): the planner does not move
           // their notes, and the channel's planned part sounds underneath.
           var over = [];
-          for (k = 0; k < 3; k++) if (chips[0].extra[k].length) over.push(k);
+          var lead = chips[partsChip];
+          for (k = 0; k < CHANNELS; k++) if (lead.extra[k].length) over.push(k);
           for (var step = 0; step < pattern.rows; step++) {
             rows.push(rowOf(frame, position, patternIndex, step));
             if (marks[step] !== undefined) events.push({ frame: frame, value: marks[step] });
             over.forEach(function (ok) {
-              chips[0].extra[ok].forEach(function (st, j) {
-                var list = core.columnList(pattern, ok, j + 1);
-                if (list && list[step]) applyCell(list[step], st, chips[0], state, song, period);
+              lead.extra[ok].forEach(function (st, j) {
+                var list = core.columnList(pattern, channelAt[partsChip][ok], j + 1);
+                if (list && list[step]) applyCell(list[step], st, lead, state, song, period);
               });
             });
             if (watched && watch) { var pr = rows[rows.length - 1]; watch('row', { position: pr.position, pattern: pr.pattern, row: pr.row, pace: state.pace, speed: speeds[step], chips: chips }); }
             for (var g = 0; g < speeds[step]; g++) {
               var made = new Uint8Array(planned[at]);
               if (over.length) {
-                var per = overlayColumns(chips[0], over, made, song, period);
-                for (i = 1; i < chipCount; i++) per.push(null, null, null);
+                var per = [];
+                for (i = 0; i < chipCount; i++) {
+                  if (i === partsChip) Array.prototype.push.apply(per, overlayColumns(lead, over, made, song, period));
+                  else for (k = 0; k < CHANNELS; k++) per.push(null);
+                }
                 heard.push(per);
               } else if (withExtra) heard.push(heardNow().map(function () { return null; }));
-              out[0].push(made);
+              out[partsChip].push(made);
               lanes.push(plan.lanes[at] ? plan.lanes[at].slice() : [null, null, null]);
               voices.push(plan.voices && plan.voices[at] ? plan.voices[at].slice() : [null, null, null]);
               wants.push(null);
               at += 1;
-              for (i = 1; i < chipCount; i++) out[i].push(new Uint8Array(silent));
+              for (i = 0; i < chipCount; i++) if (i !== partsChip) out[i].push(new Uint8Array(silent));
               frame += 1;
             }
           }
@@ -898,19 +912,19 @@
 
           // Read the line: every channel of every chip, in order.
           for (i = 0; i < chipCount; i++) {
-            for (var k = 0; k < 3; k++) {
-              var cell = pattern.channels[i * 3 + k][row];
+            for (var k = 0; k < CHANNELS; k++) {
+              var cell = pattern.channels[channelAt[i][k]][row];
               if (cell) applyCell(cell, chips[i].channels[k], chips[i], state, song, period);
               // Each note keeping the slide, with the amount it kept and its
               // sound, for core.keptSlidesAsSounds (scene.js).
               if (keptSlides && cell && cell.keepSlide === true) {
                 var kr = rowOf(frame, position, patternIndex, row);
-                keptSlides.push({ position: kr.position, pattern: kr.pattern, row: kr.row, channel: i * 3 + k,
+                keptSlides.push({ position: kr.position, pattern: kr.pattern, row: kr.row, channel: channelAt[i][k],
                   amount: chips[i].channels[k].slideAmount, sample: chips[i].channels[k].sample });
               }
-              if (i === 0 && cell && cell.note !== undefined) cellVoice[k] = cell.note === 'off' ? null : { age: 0, note: cell.note };
+              if (i === partsChip && cell && cell.note !== undefined) cellVoice[k] = cell.note === 'off' ? null : { age: 0, note: cell.note };
               for (var j = 0; j < chips[i].extra[k].length; j++) {
-                var list = core.columnList(pattern, i * 3 + k, j + 1);
+                var list = core.columnList(pattern, channelAt[i][k], j + 1);
                 if (list && list[row]) applyCell(list[row], chips[i].extra[k][j], chips[i], state, song, period);
               }
             }
@@ -928,7 +942,7 @@
             }
             lanes.push(null);
             voices.push(cellVoice.map(function (v) { return v ? { age: v.age++, note: v.note, layer: false } : null; }));
-            wants.push(chips[0].wants.slice());
+            wants.push(chips[partsChip].wants.slice());
             if (withExtra) heard.push(heardNow());
             frame += 1;
           }
@@ -978,7 +992,7 @@
 
     return {
       chips: out,
-      frames: out[0],
+      frames: out[partsChip],
       loopFrame: loopFrame,
       rows: rows,
       events: events,
@@ -993,10 +1007,13 @@
       // what lies after the loop end, played once after the loop (the
       // sound files only; import-export.md 11 point 3): no frames when the
       // loop ends at the song's end
-      outro: { chips: outro.chips, frames: outro.chips[0], lanes: outro.lanes, voices: outro.voices },
+      outro: { chips: outro.chips, frames: outro.chips[partsChip], lanes: outro.lanes, voices: outro.voices, extras: core.frame.NONE },
       // frames of the song played once where two or more channels of a
       // chip have a buzz move (the last wins; the exporter warns, 19.3)
-      buzzMovesShared: first.shared
+      buzzMovesShared: first.shared,
+      // further writes inside a frame and timed voices (core/frame.js):
+      // none for every song; nothing makes or plays them yet (ENG-014)
+      extras: core.frame.NONE
     };
   }
 

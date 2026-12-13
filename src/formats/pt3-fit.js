@@ -174,7 +174,8 @@
   // -> { frames, rowStarts, slotStarts, loopFrame, lanes }
   function songTarget(song) {
     var played = core.sequenceSong(song);
-    var frames = played.chips[0];
+    // PT3 holds one chip (formats.holds.pt3 refuses more).
+    var frames = core.songChips.framesOf(played, 0);
     var rowStarts = [];
     var slotStarts = [];
     played.rows.forEach(function (row, i) {
@@ -203,7 +204,7 @@
         i += n;
       }
     }
-    return { frames: frames, rowStarts: rowStarts, slotStarts: slotStarts, loopFrame: played.loopFrame, lanes: lanes, hints: hints };
+    return { frames: frames, rowStarts: rowStarts, slotStarts: slotStarts, loopFrame: played.loopFrame, lanes: lanes, hints: hints, heard: played };
   }
   // The song's own glides (SND-028): each Tune or Bass note of a block that
   // carries a portamento, by the frame it starts on and the channel the
@@ -2143,17 +2144,28 @@
 
   // PT3 for a song that fits it cleanly (EXP-012): the song's frames,
   // fitted, and given only when the file plays them exactly.
+  // Can a PT3 file hold this? (core/frame.js) One chip, once a frame.
+  // Its reasons are PT3's own ids (pt3.limit.chips is worded;
+  // pt3.limit.extras is not yet).
+  var HOLDS = Object.freeze({ chips: LIMIT.chips, extras: false, reasons: { chips: 'limit.chips', extras: 'limit.extras' } });
+  function holds(heard) { return App.core.frame.canHold(HOLDS, heard); }
+
   function fitPT3(song, options) { return finish(fitPT3Steps(song, options)); }
   function* fitPT3Steps(song, options) {
     var t = song.target;
     var pre = [];
-    if (t.chips !== LIMIT.chips) pre.push({ id: 'limit.chips', values: { n: t.chips } });
+    // PT3's "can I hold this?" (core/frame.js): one chip; the writes
+    // inside a frame are checked once the song is played, below.
+    var chipsHeld = holds({ chips: t.chips });
+    if (!chipsHeld.ok) pre.push({ id: chipsHeld.id, values: chipsHeld.values });
     if (t.rate !== LIMIT.rate) pre.push({ id: 'reason.showcase', values: { what: 'rate' } });
     // A song with moves (EDT-021) is fitted like any other: written where
     // its frames fit PT3's samples and effects exactly, else refused with
     // the fitter's reason (D0k, 8 December 2026; pt3-spec.md 16.4 step 6).
     if (pre.length) return refused(pre, { path: 'fitted', fits: false });
     var target = songTarget(song);
+    var held = holds(target.heard);
+    if (!held.ok) return refused([{ id: held.id, values: held.values }], { path: 'fitted', fits: false });
     var tuning = tuningOf(song, target.frames, t.clock);
     var bars = !(options && options.bars === false);
     var fitOpts = { tuning: tuning, volume: volumeMap(tuning.version), title: song.title, author: song.author, share: bars };
@@ -2397,6 +2409,8 @@
     return made.fits || made.near ? given(made, tuning) : refused(made.reasons, reportOf(made));
   }
 
+  formats.holds = formats.holds || {};
+  formats.holds.pt3 = holds;
   formats.fitPT3 = fitPT3;
   formats.fitPT3Steps = fitPT3Steps;
   formats.fitFramesPT3 = fitFramesPT3;

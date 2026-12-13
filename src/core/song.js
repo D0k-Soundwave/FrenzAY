@@ -185,7 +185,7 @@
 
   function emptyPattern(rows, chips) {
     var channels = [];
-    for (var c = 0; c < 3 * chips; c++) {
+    for (var c = 0; c < core.songChips.channelsFor(chips); c++) {
       var rowsList = [];
       for (var r = 0; r < rows; r++) rowsList.push(null);
       channels.push(rowsList);
@@ -526,7 +526,7 @@
       if (p.parts !== undefined) validateParts(p.parts, w + '.parts', p.rows, bad);
       // The block's chord track: one chord a bar (Simple slice 4b; "Parts in a block").
       if (p.chords !== undefined) validateChords(p.chords, w + '.chords', p.rows, song, bad);
-      if (!Array.isArray(p.channels) || (chips && p.channels.length !== 3 * chips)) {
+      if (!Array.isArray(p.channels) || (chips && p.channels.length !== core.songChips.channelsFor(chips))) {
         bad(w + '.channels', 'must hold three channels for each chip');
         return;
       }
@@ -563,7 +563,7 @@
       }
     });
     if (song.extraColumns !== undefined) {
-      if (!Array.isArray(song.extraColumns) || (chips && song.extraColumns.length !== 3 * chips) ||
+      if (!Array.isArray(song.extraColumns) || (chips && song.extraColumns.length !== core.songChips.channelsFor(chips)) ||
           !song.extraColumns.every(function (n) { return isInt(n, 0, 3); })) {
         bad('extraColumns', 'must give each channel 0 to 3 extra columns');
       }

@@ -43,8 +43,8 @@
   var App = window.App = window.App || {};
   var formats = App.formats = App.formats || {};
 
-  var REGISTERS = 14;
-  var NO_WRITE = 0xff;
+  var REGISTERS = App.core.frame.REGISTERS;
+  var NO_WRITE = App.core.frame.NO_WRITE;   // "do not write the shape" (core/frame.js)
   var SAMPLE_RATE = 44100;             // the format's time base
   var HEADER_BYTES = 0x100;
   var VERSION = 0x170;
@@ -84,7 +84,19 @@
   var TEXTS = ['title', '', 'game', '', 'system', '', 'author', '', 'date', 'converter', 'notes'];
 
   // frames: a list of register frames (14 values each).
+  // Can a VGM file (as this app writes it) hold this? (core/frame.js) It writes one chip and no
+  // writes inside a frame.
+  var HOLDS = Object.freeze({ chips: 1, extras: false });
+  function holds(heard) { return App.core.frame.canHold(HOLDS, heard); }
+
   function exportVGM(frames, options) {
+    // The producer's whole result (core.sequenceSong): what this file
+    // cannot hold is refused with the reason, then its first chip's frames.
+    if (frames && !Array.isArray(frames) && Array.isArray(frames.chips)) {
+      var held = holds(frames);
+      if (!held.ok) return held;
+      frames = frames.frames;
+    }
     var o = options || {};
     if (!Array.isArray(frames)) return { ok: false, error: 'There are no register frames to write.' };
     for (var k = 0; k < frames.length; k++) {
@@ -455,6 +467,8 @@
 
   formats.isVGM = isVGM;
   formats.importVGM = importVGM;
+  formats.holds = formats.holds || {};
+  formats.holds.vgm = holds;
   formats.exportVGM = exportVGM;
   formats.readVGM = readVGM;
   formats.writeVGM = writeVGM;

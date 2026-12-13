@@ -69,6 +69,10 @@
   // its Export dialog name where the strings are loaded, otherwise by its
   // row's name.
   var PIPELINE = 'spectrum';
+  // The players of this family, found in the player list (App.players.LIST)
+  // by the form of song data each reads.
+  var FAMILY = 'spectrum';
+  function playerOf(form) { return App.players.forForm(FAMILY, form); }
   function serves(machine) {
     var row = App.core.machines ? App.core.machines.machine(machine) : null;
     return !!(row && row.live && !row.as && row.pipeline === PIPELINE);
@@ -92,11 +96,19 @@
     return out;
   }
 
+  // Can a .tap, .tzx or .xay build hold this? (core/frame.js) Its players
+  // write one chip, once a frame: no second chip and no writes inside a
+  // frame.
+  var HOLDS = Object.freeze({ chips: 1, extras: false });
+  function holds(heard) { return App.core.frame.canHold(HOLDS, heard); }
+
   function buildSpectrum(song, options) {
     var o = options || {};
     var machine = o.target || song.target.machine;
     if (!serves(machine)) return machineRefusal();
     var players = App.players;
+    var compactPlayer = playerOf('compact');
+    var streamPlayer = playerOf('stream');
     var s = forTarget(song, machine);
     var played;
     try {
@@ -104,6 +116,10 @@
     } catch (e) {
       return { ok: false, id: 'export.spectrum.cannot', error: String(e.message || e) };
     }
+    // What it cannot hold is refused with the reason, never cut to the
+    // first chip (audit row F01).
+    var held = holds(played);
+    if (!held.ok) return held;
 
     // The compact form, if it can hold the song, with its player trimmed to
     // what the song uses (EXP-011): every part its data does not need is
@@ -142,7 +158,7 @@
     // The stream form: one segment after the player if it fits below
     // #C000, otherwise in memory banks. The room is worked out for the
     // whole player; the one trimmed to the stream is never larger.
-    var sp = players.stream;
+    var sp = players[streamPlayer.whole];
     var room = TOP - (tapAt === null ? sp.labels.song : tapAt + sp.size);
     var packed;
     var banked = false;
@@ -158,7 +174,7 @@
     }
     var streamHead = packed ? formats.streamBytes(packed) : null;
     // The .tap's stream holds no Event items (stream-player-spec.md 13).
-    var spb = packed ? formats.buildPlayer('stream', { switches: formats.streamSwitches({ repeats: packed.repeats, banked: banked, events: false }),
+    var spb = packed ? formats.buildPlayer(streamPlayer.id, { switches: formats.streamSwitches({ repeats: packed.repeats, banked: banked, events: false }),
       origin: tapAt !== null && !banked ? tapAt : undefined }) : null;
     var streamSize = packed ? spb.size + streamHead.length + (banked ? packed.bytes : 0) : null;
     // Repeated runs need a part of the player: they are kept only where the
@@ -172,7 +188,7 @@
       }
       if (packed0) {
         var head0 = formats.streamBytes(packed0);
-        var spb0 = formats.buildPlayer('stream', { switches: formats.streamSwitches({ repeats: 0, banked: false, events: false }), origin: tapAt !== null ? tapAt : undefined });
+        var spb0 = formats.buildPlayer(streamPlayer.id, { switches: formats.streamSwitches({ repeats: 0, banked: false, events: false }), origin: tapAt !== null ? tapAt : undefined });
         var size0 = spb0.size + head0.length;
         if (size0 + spb0.workSize < streamSize + spb.workSize) { packed = packed0; streamHead = head0; spb = spb0; streamSize = size0; }
       }
@@ -223,7 +239,7 @@
       form: useCompact ? 'compact' : 'stream',
       player: useCompact ? (lite ? 'lite' : 'full') : null,
       // The prebuilt player this one is trimmed from, and the build itself.
-      playerKey: useCompact ? (lite ? 'compactLite' : 'compact') : 'stream',
+      playerKey: useCompact ? (lite ? compactPlayer.lite : compactPlayer.whole) : streamPlayer.whole,
       playerBuild: player,
       // The XAY 1.5 savings used (15.7), for the ready check.
       items: useCompact && best.items ? best.items.slice() : [],
@@ -233,7 +249,7 @@
       // (compact-player-spec.md 19.3: the exporter warns).
       buzzMovesShared: played.buzzMovesShared || 0,
       // How much smaller than the whole player (the compact or the stream).
-      trimmed: (useCompact ? players.compact.size : players.stream.size) - player.size,
+      trimmed: players[(useCompact ? compactPlayer : streamPlayer).whole].size - player.size,
       origin: player.origin,
       entries: {
         program: player.labels.program, start: player.labels.start, play: player.labels.play,
@@ -266,6 +282,8 @@
   }
 
   formats.SPECTRUM = Object.freeze({ MACHINE_BYTES: MACHINE_BYTES });
+  formats.holds = formats.holds || {};
+  formats.holds.spectrum = holds;
   formats.buildSpectrum = buildSpectrum;
   formats.servesMachine = serves;
   formats.machineRefusal = machineRefusal;

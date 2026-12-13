@@ -44,7 +44,7 @@
   // each row (any frame of the row above level 0) and which column wins.
   function soundingOf(song) {
     var played = core.sequenceSong(song, { virtual: false });
-    var count = 3 * song.target.chips;
+    var count = core.songChips.channelCount(song);
     var per = {};
     var rows = played.rows;
     for (var i = 0; i < rows.length; i++) {
@@ -55,8 +55,8 @@
       if (end <= at.frame) end = at.frame + 1;
       var sounding = [], extra = [];
       for (var c = 0; c < count; c++) {
-        var frames = played.chips[Math.floor(c / 3)];
-        var k = c % 3;
+        var frames = played.chips[core.songChips.chipOf(c)];
+        var k = core.songChips.placeOf(c);
         var on = false, byExtra = false;
         for (var f = at.frame; f < end && f < frames.length; f++) {
           if ((frames[f][8 + k] & 0x1f) !== 0) {
@@ -117,7 +117,7 @@
   function virtualRoom(song, patternIndex, options) {
     var sounding = (options && options.sounding) || soundingOf(inOrder(song, patternIndex));
     var pattern = song.patterns[patternIndex];
-    var count = 3 * song.target.chips;
+    var count = core.songChips.channelCount(song);
     var mine = sounding[patternIndex] || { rows: [] };
     var landing = landingOf(pattern, mine.rows, count);
     var open = 0, blocked = 0, notes = [];
@@ -159,7 +159,7 @@
   function placeVirtual(song, options) {
     var only = !!(options && options.only);
     var sounding = soundingOf(song);
-    var count = 3 * song.target.chips;
+    var count = core.songChips.channelCount(song);
     var placed = JSON.parse(JSON.stringify(song));
     var own = [];
     for (var c = 0; c < count; c++) own.push(core.extraCount(song, c));

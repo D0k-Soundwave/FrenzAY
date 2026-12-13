@@ -45,7 +45,7 @@
 
   var NOTE_BASE = 24;          // compact note 0 is MIDI 24 (C-1), so 0 to 95 reach MIDI 119
   var START_NOTE = -3;         // the sequencer's starting note, MIDI 21, as a compact note
-  var NO_WRITE = 0xff;
+  var NO_WRITE = App.core.frame.NO_WRITE;   // "do not write the shape" (core/frame.js)
   var HEADER = 15;
   // The note count's high bit: a layout byte follows (15.11 point 3). The
   // note table holds at most 99 notes (MIDI 21 to 119), so the bit is spare.
@@ -1273,6 +1273,12 @@
   // ('plain'). Both are built and the shorter kept, the player code the
   // item needs counted; a song whose tempos are all whole numbers of frames
   // a step is written as plain speeds, byte for byte as before (17.4.1).
+  // Can the compact player (.xay and its builds) hold this?
+  // (core/frame.js) One chip, once a frame. Its reasons are its own
+  // reason ids ('chips', as reasonsItDoesNotFit gives, and 'extras').
+  var HOLDS = Object.freeze({ chips: 1, extras: false, reasons: { chips: 'chips', extras: 'extras' } });
+  function holds(heard) { return App.core.frame.canHold(HOLDS, heard); }
+
   function buildCompact(song, options) {
     try {
       var o = options || {};
@@ -1486,6 +1492,10 @@
       s = asked;
     }
     var played = App.core.sequenceSong(s);
+    // What the compact player cannot hold is refused with the reason
+    // (core/frame.js); the song's own chip count is refused above.
+    var held = holds(played);
+    if (!held.ok) return refused(why(held.id, {}, held.error));
     // Sounds started at a line where asked (the .xay file): kept only
     // where the song then plays every frame the same.
     var lineStarts = 0;
@@ -2095,6 +2105,8 @@
   formats.COMPACT = Object.freeze({ NOTE_BASE: NOTE_BASE, START_NOTE: START_NOTE, HEADER: HEADER });
   formats.compactUses = compactUses;
   formats.shareCompactSet = shareSet;
+  formats.holds = formats.holds || {};
+  formats.holds.compact = holds;
   formats.buildCompact = buildCompact;
   formats.compactLineStarts = lineStartsOf;
   formats.playCompact = playCompact;

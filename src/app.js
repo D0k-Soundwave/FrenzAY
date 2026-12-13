@@ -17,7 +17,7 @@
     // name, the web-app manifest and its icons.
     shell: Object.freeze([
       'index.html',
-      'src/ui/fonts.css', 'src/ui/tokens.css', 'src/ui/base.css', 'src/ui/frame.css',
+      'src/ui/fonts.css', 'src/ui/tokens.css', 'src/ui/base.css', 'src/ui/frame.css', 'src/ui/time-bar.css',
       'vendor/fonts/inter/inter-latin-400-normal.woff2',
       'vendor/fonts/inter/inter-latin-500-normal.woff2',
       'vendor/fonts/inter/inter-latin-600-normal.woff2',
@@ -77,6 +77,7 @@
       'src/ui/strings.js',
       'src/ui/strings-en.js',
       'src/ui/strings-write-en.js',
+      'src/ui/strings-time-en.js',
       'src/ui/icons.js',
       'src/ui/dom.js',
       'src/ui/interact.js',
@@ -90,6 +91,8 @@
       'src/ui/write-tools-model.js',
       'src/ui/drum-model.js',
       'src/ui/chord-model.js',
+      'src/ui/time-model.js',
+      'src/ui/time-bar.js',
       'src/ui/transport-model.js',
       'src/ui/transport.js',
       'src/ui/keeper.js',

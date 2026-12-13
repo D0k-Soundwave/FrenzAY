@@ -1928,10 +1928,10 @@
     // A hand move while the song plays pauses following (UIX-028): the wheel, the scroll bar, two fingers,
     // or a finger on the keys. One finger on the grid draws, which is an edit and does not pause it.
     ui.onHandScroll(scroller, function () { ui.pauseFollow(store); }, { touch: function (e) { return (e.touches && e.touches.length > 1) || keys.contains(e.target); } });
-    scroller.addEventListener('scroll', function () { leftNow = scroller.scrollLeft; drums.scrollTo(scroller.scrollLeft); chords.scrollTo(scroller.scrollLeft); flags.scrollTo(scroller.scrollLeft); pinDrums(); });
+    scroller.addEventListener('scroll', function () { leftNow = scroller.scrollLeft; drums.scrollTo(scroller.scrollLeft); chords.scrollTo(scroller.scrollLeft); flags.scrollTo(scroller.scrollLeft); rollBar.place(); drumBar.place(); pinDrums(); });
     function measureGrid() { var w = grid.getBoundingClientRect().width; gridNow = w; viewNow = viewWidth(); leftNow = scroller.scrollLeft; if (w) { drums.setWidth(w); chords.setWidth(w); flags.setWidth(w); } }
     if (typeof window.ResizeObserver === 'function') {
-      new window.ResizeObserver(function () { measureGrid(); drawLoop(); fitDrumNames(); }).observe(grid);
+      new window.ResizeObserver(function () { measureGrid(); drawLoop(); fitDrumNames(); rollBar.redraw(); drumBar.redraw(); }).observe(grid);
       new window.ResizeObserver(function () { if (paged()) { applyWidth(); showBar(); } viewNow = viewWidth(); placeRuler(); pinDrums(); }).observe(scroller);
     }
 
@@ -2032,7 +2032,23 @@
     cornerChoose.setAttribute('title', t('tool.choose'));
     ui.clear(cornerChoose);
     cornerChoose.appendChild(ui.icon(doc, 'choose', 18));
-    var main = h(doc, 'div', { class: 'write-main' }, [bar, legend, flags.row, chords.row, loopLine, loopRuler, ruler, scroller, cornerChoose, drums.element, drumLine, phoneNote, chords.sheet.element]);
+    // ---- the time bar over the roll and over the drum boxes (UIX-030), lined up with them step for step
+    var timeKind = function () { return cells() ? 'channels' : 'parts'; };
+    var rollBar = ui.createTimeBar(doc, store, {
+      scope: 'block', kind: timeKind, label: 'timebar.label.block',
+      align: function () { return { left: keys.getBoundingClientRect().width || 0, width: grid.getBoundingClientRect().width || 0, scroll: scroller.scrollLeft }; }
+    });
+    var drumBar = ui.createTimeBar(doc, store, {
+      scope: 'block', kind: 'parts', label: 'timebar.label.block', head: 'timebar.time', lanes: false,
+      align: function () {
+        var nm = drums.element.querySelector('.drum-name');
+        return { left: nm ? nm.getBoundingClientRect().width : 0, width: grid.getBoundingClientRect().width || 0, scroll: scroller.scrollLeft };
+      }
+    });
+    drumBar.element.classList.add('timebar-drums');
+    var drumRowsBox = drums.element.querySelector('.drum-rows');
+    if (drumRowsBox) drums.element.insertBefore(drumBar.element, drumRowsBox);
+    var main = h(doc, 'div', { class: 'write-main' }, [bar, legend, flags.row, chords.row, loopLine, loopRuler, ruler, rollBar.element, scroller, cornerChoose, drums.element, drumLine, phoneNote, chords.sheet.element]);
 
     // ---- the Selected note panel
     var noteName = h(doc, 'span', { class: 'note-name' });
@@ -2283,7 +2299,13 @@
       var w = ui.simpleModel.where(s, state.position, 0);
       title.textContent = w.name || t('simple.block-default', { n: w.number });
       var b = model.bars(s, pi());
-      barsText.textContent = b === 1 ? t('write.bars.one') : t('write.bars', { n: b });
+      // The block's length both ways, the one that leads first (UIX-030).
+      var bt = rollBar.work().times.blocks[state.position];
+      var words = ui.timeModel.lengthWords(s, bt ? bt.length : 0, s.patterns[pi()].rows, ui.timeModel.leads(state));
+      barsText.textContent = '';
+      barsText.setAttribute('data-bars', String(b));
+      barsText.appendChild(h(doc, 'span', { class: 'time-lead', text: words.first }));
+      barsText.appendChild(h(doc, 'span', { class: 'time-second', text: ' · ' + words.second }));
       draw.setAttribute('aria-checked', String(state.tool !== 'select' && state.tool !== 'rubber'));
       pick.setAttribute('aria-checked', String(state.tool === 'select'));
       rubber.setAttribute('aria-checked', String(state.tool === 'rubber'));
@@ -2337,8 +2359,10 @@
       legend.hidden = !!cells();
     }
 
-    var DRAWN = ['layoutClass', 'orientation', 'touch', 'song', 'position', 'part', 'hiddenParts', 'note', 'noteLength', 'snap', 'view', 'stage', 'chordBar', 'chordHalf', 'tool', 'selection', 'keepTiming', 'loopSetting'];
+    var DRAWN = ['layoutClass', 'orientation', 'touch', 'song', 'position', 'part', 'hiddenParts', 'note', 'noteLength', 'snap', 'view', 'stage', 'chordBar', 'chordHalf', 'tool', 'selection', 'keepTiming', 'loopSetting', 'timeFirst', 'timeDefault'];
     function update(state, changed) {
+      rollBar.update(state, changed);
+      drumBar.update(state, changed);
       if (changed && !stale && !changed.some(function (c) { return DRAWN.indexOf(c) !== -1; })) {
         if (changed.indexOf('playRow') !== -1 || changed.indexOf('playPosition') !== -1) drawPlayhead(state);
         return;

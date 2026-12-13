@@ -933,6 +933,7 @@
       var m = makeMode();
       element.setAttribute('data-make', m || '');
       scroll.hidden = !!m;
+      doubleLine.hidden = !!m;
       Array.prototype.forEach.call(makeList.children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === m)); });
       if (m) {
         title.textContent = t(wayId(m));

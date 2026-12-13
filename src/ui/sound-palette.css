@@ -75,7 +75,7 @@
 #app .spal-drawer[hidden] { display: none; }
 #app .spal-dots { display: inline-flex; gap: 4px; }
 #app .spal-dots .spal-dot { width: 14px; height: 14px; }
-#app[data-layout="tablet"] .spal-tab { position: absolute; right: 0; top: 38%; z-index: var(--z-overlay); flex-direction: column; align-items: center; gap: 8px; min-height: 0; padding: 12px 6px; border-radius: var(--r-md) 0 0 var(--r-md); border-right: 0; background: var(--bg-card); }
+#app[data-layout="tablet"] .spal-tab { position: absolute; right: 0; top: 38%; z-index: calc(var(--z-overlay) - 1); flex-direction: column; align-items: center; gap: 8px; min-height: 0; padding: 12px 6px; border-radius: var(--r-md) 0 0 var(--r-md); border-right: 0; background: var(--bg-card); }
 #app[data-layout="tablet"] .spal-dots { flex-direction: column; }
 #app[data-layout="tablet"] .spal-tab-label { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 600; }
 #app[data-layout="tablet"] .spal-tab-up { display: none; }

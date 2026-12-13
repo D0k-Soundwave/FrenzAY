@@ -77,7 +77,7 @@ for (const [origin, baseURL] of Object.entries(ORIGINS)) {
     const name = `${origin}-${p.name}`;
     // On a machine with no speakers, only Firefox is given the stand-in sound
     // server (tests/helpers/sound-device.js).
-    const launchOptions = { ...p.use.launchOptions, ...soundLaunch(p.use.browserName) };
+    const launchOptions = { ...p.use.launchOptions, ...soundLaunch(p.use.browserName || p.use.defaultBrowserType) };
     // E2E_SET names a set of projects (tests/helpers/e2e-sets.js); unset = all.
     // The release set also narrows what some projects run (e2e-sets.js, narrow).
     if (keepProject(name, process.env.E2E_SET)) projects.push({ ...p, ...narrow(name, process.env.E2E_SET, responsive), name, use: { ...p.use, baseURL, launchOptions } });

@@ -25,6 +25,8 @@ chmod 700 "$dir"
 echo "autospawn = no" > "$HOME/.config/pulse/client.conf"
 export XDG_RUNTIME_DIR="$dir"
 server="unix:$dir/pulse/native"
+# On a failure, the servers' own words.
+trap 'status=$?; if [ $status -ne 0 ]; then tail -n 30 "$dir"/*.log 2>/dev/null || true; fi' EXIT
 case "$kind" in
   pulse)
     sudo apt-get install -y --no-install-recommends pulseaudio >/dev/null
@@ -57,7 +59,8 @@ EOF
     nohup setsid wireplumber > "$dir/wireplumber.log" 2>&1 &
     nohup setsid pipewire-pulse > "$dir/pipewire-pulse.log" 2>&1 &
     for _ in $(seq 50); do [ -S "$dir/pulse/native" ] && break; sleep 0.1; done
-    PULSE_SERVER="$server" pactl load-module module-null-sink sink_name=stand_in >/dev/null
+    pw-cli create-node adapter '{ factory.name = support.null-audio-sink node.name = stand_in media.class = Audio/Sink object.linger = true audio.position = [ FL FR ] priority.session = 1009 priority.driver = 1009 }' >/dev/null
+    for _ in $(seq 50); do PULSE_SERVER="$server" pactl list short sinks | grep -q stand_in && break; sleep 0.1; done
     PULSE_SERVER="$server" pactl set-default-sink stand_in
     ;;
   *) echo "unknown kind: $kind" >&2; exit 2 ;;

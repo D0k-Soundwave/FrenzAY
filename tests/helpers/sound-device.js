@@ -8,7 +8,8 @@
 // STAND_IN_SOUND is not set (any machine with speakers) nothing changes.
 'use strict';
 
-// The launch options to add for a browser ('chromium' or 'firefox').
+// The launch options to add for a browser ('chromium' or 'firefox': the
+// project's browserName, or its device's defaultBrowserType).
 function soundLaunch(browserName, env = process.env) {
   const server = env.STAND_IN_SOUND;
   if (!server) return {};

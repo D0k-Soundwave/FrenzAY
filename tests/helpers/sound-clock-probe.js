@@ -75,7 +75,7 @@ function threads() {
 
 async function one(projectName, label) {
   const project = config.projects.find((p) => p.name === projectName);
-  const type = project.use.browserName === 'firefox' ? firefox : chromium;
+  const type = (project.use.browserName || project.use.defaultBrowserType) === 'firefox' ? firefox : chromium;
   const browser = await type.launch({ ...project.use.launchOptions, headless: true });
   try {
     const page = await browser.newPage();
@@ -85,7 +85,7 @@ async function one(projectName, label) {
     const heardBy = clients();
     const rt = threads();
     const got = await running;
-    return { label, project: projectName, PULSE_SERVER: (project.use.launchOptions.env || {}).PULSE_SERVER || '(none)', ...got, standInClients: heardBy, realTimeThreads: rt };
+    return { label, project: projectName, browser: browser.browserType().name(), version: browser.version(), PULSE_SERVER: (project.use.launchOptions.env || {}).PULSE_SERVER || '(none)', ...got, standInClients: heardBy, realTimeThreads: rt };
   } finally {
     await browser.close();
   }

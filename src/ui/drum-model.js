@@ -189,6 +189,29 @@
     return got.map(function (x) { return withRoll({ drum: x.drum, step: x.step - first, level: x.level }, x); });
   }
 
+  // The drum hits of tracker cells: a note on a sample that plays a drum (core.channelParts.drumOf: a kick, a
+  // snare or a hat) is a hit of the kit's drum of that role; its volume is the hit's level. block: cells;
+  // samples: the sample at each number, { number: sample } (the clipboard carries them). -> [{ drum, step,
+  // level }], steps from the first hit.
+  function hitsOfCells(kit, block, samples) {
+    var hits = [];
+    var kinds = App.core.channelParts;
+    (block.channels || []).forEach(function (list) {
+      (list || []).forEach(function (cell, row) {
+        if (!cell || typeof cell.note !== 'number' || cell.sample === undefined) return;
+        var role = kinds.drumOf(samples[cell.sample]);
+        var drum = role && kit.drums.filter(function (d) { return d.role === role; })[0];
+        if (!drum) return;
+        var v = cell.volume === undefined ? 15 : cell.volume;
+        hits.push({ drum: drum.id, step: row, level: v <= 10 ? 1 : (v <= 13 ? 2 : 3) });
+      });
+    });
+    if (!hits.length) return hits;
+    var first = Math.min.apply(null, hits.map(function (h) { return h.step; }));
+    hits.forEach(function (h) { h.step -= first; });
+    return hits;
+  }
+
   // The bar holding `step`: { from, to } (to: the step after its last, inside the block).
   function barAt(song, patternIndex, step) {
     var per = core.small.stepsPerBar(song);
@@ -407,6 +430,7 @@
     putHits: putHits,
     moveHits: moveHits,
     copyHits: copyHits,
+    hitsOfCells: hitsOfCells,
     barAt: barAt,
     barBeat: barBeat,
     pasteBeat: pasteBeat,

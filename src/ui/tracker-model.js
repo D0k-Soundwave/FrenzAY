@@ -1016,6 +1016,60 @@
     return res;
   }
 
+  // ---- drum hits and tracker cells (EDT-026, "Between kinds")
+
+  var DRUM_NOTE = 60;
+  var HIT_VOLUME = { 1: 10, 2: 13, 3: 15 };
+
+  // A song sample that plays a kit drum: the drum's frames as tracker sample frames, each pitch a period
+  // offset from the note the cells play (so it sounds at the drum's own pitch on this song's clock) and each
+  // hiss pitch an offset from the cell's base noise 16.
+  function drumSample(song, drum) {
+    var period = App.core.songPeriodLookup(song);
+    var base = period(DRUM_NOTE);
+    var clock = song.target.clock;
+    var frames = drum.frames.map(function (f) {
+      var tone = typeof f.hz === 'number' && f.hz > 0;
+      var noise = typeof f.noise === 'number';
+      var p = tone ? Math.round(clock / (16 * f.hz)) - base : 0;
+      return {
+        tone: tone, noise: noise, env: false, volume: Math.max(0, Math.min(15, f.level)), pitch: Math.max(-4000, Math.min(4000, p)),
+        noiseOffset: noise ? Math.max(-16, Math.min(15, f.noise - 16)) : 0, volumeSlide: 0
+      };
+    });
+    // A drum ends: a silent last frame is where the sample stays.
+    frames.push({ tone: false, noise: false, env: false, volume: 0, pitch: 0, noiseOffset: 0, volumeSlide: 0 });
+    return { name: drum.name || drum.id, loop: frames.length - 1, frames: frames };
+  }
+
+  // Cells for drum hits ({ drum, step, level }, steps from the first): one channel, each hit a note on a
+  // sample that plays that drum, found in the song (an identical one is used) or added to it. Changes the song
+  // only by adding samples; call it inside the edit that pastes. kit: core.kitOf(song).
+  function hitsBlock(song, hits, kit) {
+    var made = {}, rows = 1;
+    var list = [];
+    hits.forEach(function (x) { rows = Math.max(rows, x.step + 1); });
+    for (var i = 0; i < rows; i++) list.push(null);
+    var added = 0;
+    hits.forEach(function (x) {
+      var id = App.core.resolveDrum(kit, x.drum);
+      var drum = kit.drums.filter(function (d) { return d.id === id; })[0];
+      if (!drum) return;
+      if (made[id] === undefined) {
+        var smp = drumSample(song, drum);
+        var found = -1;
+        for (var k = 0; k < song.samples.length && found < 0; k++) if (sameSound(song.samples[k], smp)) found = k;
+        if (found < 0 && song.samples.length < 31) { song.samples.push(smp); found = song.samples.length - 1; added += 1; }
+        made[id] = found;
+      }
+      if (made[id] < 0) return;
+      var cell = { note: DRUM_NOTE, sample: made[id], volume: HIT_VOLUME[x.level] || HIT_VOLUME[2] };
+      if (drum.frames.some(function (f) { return typeof f.noise === 'number'; })) cell.noise = 16;
+      list[x.step] = cell;
+    });
+    return { block: { rows: rows, channels: [list] }, added: added };
+  }
+
   // The mark at the start of a block's text. Neutral on purpose (NFR-009):
   // it is how one window of the app knows another's rows.
   var BLOCK_KIND = 'pattern-block';
@@ -1260,6 +1314,8 @@
     pasteBlock: pasteBlock,
     soundsOfBlock: soundsOfBlock,
     carryBlock: carryBlock,
+    hitsBlock: hitsBlock,
+    drumSample: drumSample,
     sameSound: sameSound,
     blockToText: blockToText,
     blockFromText: blockFromText,

@@ -234,3 +234,69 @@ test.describe('between projects (EDT-026)', () => {
     expect(await page.evaluate(() => window.App.ui.app.store.state.notice)).toMatch(/retuned|tuned/);
   });
 });
+
+test.describe('between kinds (EDT-026)', () => {
+  test.beforeEach(async ({}, info) => { test.skip(!!info.project.use.hasTouch, 'desktop projects'); });
+
+  test('drum hits pasted into the tracker become drum cells, and the tracker\'s drum cells paste back as hits', async ({ page }) => {
+    await ready(page);
+    await page.evaluate(async () => {
+      const App = window.App, s = App.ui.app.store;
+      await App.load('pro');
+      const song = App.core.createSong({ rows: 16, speed: 6 });
+      s.setSong(song);
+      s.set({ view: 'pro', proLayout: 'standard', displayMode: 'tracker', editMode: true, position: 0, row: 2, channel: 0, anchor: null });
+      App.ui.interact.put('drums', { hits: [{ drum: 'kick', step: 0, level: 3 }, { drum: 'snare', step: 4, level: 2 }, { drum: 'kick', step: 8, level: 3 }] }, 'drum-grid');
+    });
+    await expect(page.locator('#cell-2-0')).toBeVisible();
+    await page.evaluate(() => document.querySelector('.tracker').pasteKept(false));
+    const cells = await page.evaluate(() => { const s = window.App.ui.app.store; return { col: s.pattern().channels[0].map((c, i) => [i, c && c.sample]).filter((x) => x[1] !== null && x[1] !== undefined), samples: s.state.song.samples.length }; });
+    expect(cells.col.map((x) => x[0])).toEqual([2, 6, 10]);
+    expect(cells.col[0][1]).toBe(cells.col[2][1]);
+    expect(cells.samples).toBe(3);
+    // Back: choose the cells and copy, then paste in the drum boxes.
+    await page.evaluate(() => {
+      const s = window.App.ui.app.store;
+      s.set({ anchor: { row: 2, channel: 0 }, row: 10, channel: 0 });
+      document.querySelector('.tracker').copyChosen();
+      // A song written in parts, the drum boxes open: the copy waits on the shared clipboard.
+      const parted = window.App.core.createSong({ rows: 32 });
+      parted.speed = 6;
+      parted.patterns[0].parts = { drums: [{ row: 12, drum: 'hat' }] };
+      s.setSong(parted);
+      s.set({ view: 'simple', stage: 'write', part: 'drums', tool: 'select', anchor: null });
+    });
+    await expect(page.locator('.drum-box[data-drum="kick"][data-step="8"]')).toBeVisible();
+    const did = await page.evaluate(() => window.App.ui.interact.command('paste', 'drum-grid'));
+    expect(did).toBe(true);
+    const hits = await page.evaluate(() => (window.App.ui.app.store.pattern().parts.drums || []).map((h) => [h.row, h.drum]).sort((a, b) => a[0] - b[0]));
+    expect(hits).toEqual([[0, 'kick'], [4, 'snare'], [8, 'kick'], [12, 'hat']].sort((x, y) => x[0] - y[0]));
+  });
+
+  test('chords copied on one song\'s chord row paste into another song\'s', async ({ page }) => {
+    await ready(page);
+    await page.evaluate(() => {
+      const s = window.App.ui.app.store;
+      const song = window.App.core.createSong({ rows: 48 });
+      song.speed = 6; song.rowsPerBeat = 2;
+      song.patterns[0].chords = [{ bar: 0, root: 0, quality: 'major' }, { bar: 2, root: 9, quality: 'minor' }];
+      s.setSong(song);
+      s.set({ view: 'simple', stage: 'write', chordBar: 0, chordHalf: 0 });
+    });
+    const row = '[data-ia-view="chord-row"]';
+    await expect.poll(() => page.evaluate(() => window.App.ui.interact.probe('chord-row').items.length)).toBe(2);
+    await page.locator(row + ' [data-ia-item="bar0"]').click();
+    await page.keyboard.press('Control+C');
+    await page.evaluate(() => {
+      const s = window.App.ui.app.store;
+      const other = window.App.core.createSong({ rows: 48 });
+      other.speed = 6; other.rowsPerBeat = 2;
+      s.setSong(other);
+      s.set({ view: 'simple', stage: 'write', chordBar: 0, chordHalf: 0 });
+    });
+    await expect.poll(() => page.evaluate(() => window.App.ui.interact.probe('chord-row').items.length)).toBe(0);
+    const did = await page.evaluate(() => window.App.ui.interact.command('paste', 'chord-row'));
+    expect(did).toBe(true);
+    expect(await page.evaluate(() => window.App.ui.app.store.pattern().chords.map((c) => [c.bar, c.root, c.quality]))).toEqual([[0, 0, 'major']]);
+  });
+});

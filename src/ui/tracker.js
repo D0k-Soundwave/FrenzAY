@@ -253,7 +253,15 @@
     var result = null, carried = null;
     store.edit(function (song) {
       var use = block;
-      if (foreign) {
+      if (block.hits) {
+        var kit = null;
+        try { kit = App.core.kitOf(song); } catch { kit = null; }
+        if (kit) {
+          var made = ui.tracker.hitsBlock(song, block.hits, kit);
+          use = made.block;
+          carried = { added: made.added, left: 0, retuned: false };
+        }
+      } else if (foreign) {
         // Tried on a copy first: sounds from another file that the song model would refuse are left behind.
         var trial = JSON.parse(JSON.stringify(song));
         ui.tracker.carryBlock(trial, block, from.origin);
@@ -262,7 +270,7 @@
       result = inView(song, p, function (v) { return ui.tracker.pasteBlock(v, use, at, { samples: song.samples.length, ornaments: song.ornaments.length }, !!(options && options.merge)); });
       return result.changed || !!(carried && carried.added);
     // Sounds added to the song change more than the pattern: the step then holds the whole song.
-    }, foreign ? undefined : { patterns: [p] });
+    }, foreign || block.hits ? undefined : { patterns: [p] });
     store.set({ notice: pasteNotice(result, block, state.view, carried) });
     return result;
   }
@@ -1129,6 +1137,11 @@
     function fromOtherView() {
       var c = ui.interact.latest();
       if (!c || c.serial <= sharedAt || c.from === 'tracker') return null;
+      // Drum hits from the drum boxes: one channel of cells that play the kit's drums, made at the paste.
+      if (c.kind === 'drums' && c.data && c.data.hits && c.data.hits.length) {
+        var span = c.data.hits.reduce(function (m, x) { return Math.max(m, x.step + 1); }, 1);
+        return { rows: span, channels: [new Array(span).fill(null)], hits: c.data.hits };
+      }
       var notes = ui.interact.notesOf(c);
       return notes && notes.length ? ui.interact.blockOfNotes(notes) : null;
     }

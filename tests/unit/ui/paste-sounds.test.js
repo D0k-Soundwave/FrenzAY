@@ -134,3 +134,44 @@ describe('pasting from another project through the store', () => {
     expect(store.pattern().channels[0][2].sample).toBe(undefined);
   });
 });
+
+describe('drum hits and tracker cells', () => {
+  load('src/presets/part-sounds.js');
+  load('src/ui/drum-model.js');
+  const kitOf = (song) => App.core.kitOf(song);
+
+  it('hits pasted into the tracker become notes on samples that play the kit\'s drums, and a second paste reuses the samples', () => {
+    const song = createSong({ rows: 16 });
+    const kit = kitOf(song);
+    const hits = [{ drum: 'kick', step: 0, level: 3 }, { drum: 'snare', step: 4, level: 2 }, { drum: 'kick', step: 8, level: 1 }];
+    const first = tracker.hitsBlock(song, hits, kit);
+    expect(first.added).toBe(2);
+    expect(first.block.rows).toBe(9);
+    const cells = first.block.channels[0];
+    expect(cells[0].sample).toBe(cells[8].sample);
+    expect(cells[0].sample).not.toBe(cells[4].sample);
+    expect(cells[0].volume).toBe(15);
+    expect(cells[8].volume).toBe(10);
+    expect(validateSong(song).errors).toEqual([]);
+    const again = tracker.hitsBlock(song, hits, kit);
+    expect(again.added).toBe(0);
+  });
+
+  it('and cells that play drums are hits again, level and place kept', () => {
+    const song = createSong({ rows: 16 });
+    const kit = kitOf(song);
+    const hits = [{ drum: 'kick', step: 0, level: 3 }, { drum: 'snare', step: 4, level: 2 }, { drum: 'kick', step: 8, level: 1 }];
+    const block = tracker.hitsBlock(song, hits, kit).block;
+    const samples = {};
+    song.samples.forEach((x, i) => { samples[i] = x; });
+    const back = App.ui.drumModel.hitsOfCells(kit, block, samples);
+    expect(back.map((h) => [h.drum, h.step, h.level])).toEqual(hits.map((h) => [App.core.resolveDrum(kit, h.drum), h.step, h.level]));
+  });
+
+  it('ignores cells that play no drum', () => {
+    const song = createSong({ rows: 8 });
+    const kit = kitOf(song);
+    const block = { rows: 2, channels: [[{ note: 60, sample: 0 }, null]] };
+    expect(App.ui.drumModel.hitsOfCells(kit, block, { 0: song.samples[0] })).toEqual([]);
+  });
+});

@@ -600,8 +600,6 @@
       }, view);
     }
     if (id === 'differs-at') id = 'differs';
-    // Writes inside a frame (core/frame.js): not worded yet.
-    if (id === 'extras') return ui.t('placeholder.export.reason.extras', values, view);
     return ui.t('export.reason.' + id, values, view);
   }
 
@@ -859,7 +857,7 @@
 
   // A file's "can I hold this?" refusal (core/frame.js: a second chip, or
   // writes inside a frame) in the string table's words.
-  var HELD_IDS = { 'export.reason.chips': true, 'placeholder.export.reason.extras': true };
+  var HELD_IDS = { 'export.reason.chips': true, 'export.reason.extras': true };
   function heldWords(r) {
     if (!r || r.ok || !HELD_IDS[r.id]) return r;
     return { ok: false, error: ui.t(r.id, r.values) };

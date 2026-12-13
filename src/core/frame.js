@@ -85,7 +85,7 @@
       return { ok: false, what: 'chips', id: reasons.chips || 'export.reason.chips', values: { n: chips }, error: 'it uses more than one chip' };
     }
     if (!holds.extras && hasExtras(h)) {
-      return { ok: false, what: 'extras', id: reasons.extras || 'placeholder.export.reason.extras', values: {},
+      return { ok: false, what: 'extras', id: reasons.extras || 'export.reason.extras', values: {},
         error: 'it has register writes inside a frame or timed voices, which this file cannot hold' };
     }
     return { ok: true };

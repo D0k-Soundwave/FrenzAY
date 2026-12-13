@@ -113,7 +113,7 @@ describe('the shared check: what a consumer can hold', () => {
     const r = frame.canHold({ chips: 1, extras: false }, { chips: 1, extras: [oneWrite()] });
     expect(r.ok).toBe(false);
     expect(r.what).toBe('extras');
-    expect(r.id).toBe('placeholder.export.reason.extras');
+    expect(r.id).toBe('export.reason.extras');
     expect(typeof r.error).toBe('string');
     expect(r.error.length > 0).toBe(true);
   });
@@ -159,6 +159,9 @@ describe('each exporter has one "can I hold this?" check', () => {
       expect(r.what, id).toBe('chips');
     }
     expect(F.holds.pt3(heard).id).toBe('limit.chips');
+    // every refusal's words are in the string table (stand-ins until worded)
+    expect(App.ui.hasString('export.reason.extras')).toBe(true);
+    expect(App.ui.hasString('pt3.limit.extras')).toBe(true);
     expect(F.holds.psg(heard).id).toBe('export.reason.chips');
     for (const id of ANY_CHIPS) expect(F.holds[id](heard).ok, id).toBe(true);
   });

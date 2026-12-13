@@ -99,6 +99,9 @@
     'pt3.reason.length': { pro: 'It needs {n} patterns or positions; PT3 holds {max}.', simple: 'The song is too long for one PT3 file.' },
     'pt3.reason.showcase': { pro: '{what} needs more than one player call a frame.', simple: "{what} can't be played by PT3 players." },
     'pt3.limit.chips': { pro: 'PT3 holds one chip; this song uses {n}.', simple: 'PT3 files are for one sound chip. This song uses {n}.' },
+    // Stand-in until the help text words it (core/frame.js: writes inside a
+    // frame; no song has them yet).
+    'pt3.limit.extras': 'PT3 holds one write to each register a frame; this song has more.',
     // The {what} of pt3.reason.showcase.
     'pt3.showcase.rate': 'the faster player rate',
     'pt3.showcase.beeper': 'the beeper part',
@@ -154,6 +157,9 @@
     'export.reason.note-range': 'a note is outside C-1 to B-8',
     'export.reason.differs': 'part of it would not play exactly the same',
     'export.reason.chips': 'it uses more than one chip',
+    // Stand-in until the help text words it (core/frame.js: writes inside a
+    // frame or timed voices; no song has them yet).
+    'export.reason.extras': 'it has writes inside a frame, which this file cannot hold',
     'export.reason.no-sounds': 'it has no instruments',
     'export.reason.positions': 'it has more than 255 positions',
     'export.reason.sound-long': 'instrument {nn} is longer than 64 lines',

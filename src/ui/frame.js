@@ -349,7 +349,7 @@
       updates.push(function (state) {
         var target = state.song.target;
         chipValue.textContent = t('top.chip.value', { chip: t('chip.' + target.chipType[0]), machine: t('machine.' + target.machine) });
-        var real = target.chips * 3;
+        var real = App.core.songChips.channelCount(state.song);
         var extra = (state.song.parts || []).length;
         channelsLabel.textContent = extra ? t('transport.channels.virtual', { real: real, virtual: extra }) : t('transport.channels', { real: real });
         ui.clear(channelsBars);
@@ -2403,7 +2403,7 @@
       var reduce = win.matchMedia ? win.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
       updates.push(function (state, changed) {
-        var count = state.song.target.chips * 3;
+        var count = App.core.songChips.channelCount(state.song);
         if (count !== madeFor) {
           madeFor = count;
           ui.clear(strips);
@@ -2497,23 +2497,24 @@
         }
         if (where !== 'dock') {
           minis.forEach(function (m, c) {
-            var now = heardNow[Math.floor(c / 3)];
-            setLevel(m, now ? now.read.channels[c % 3].level : 0);
+            var now = heardNow[App.core.songChips.chipOf(c)];
+            setLevel(m, now ? now.read.channels[App.core.songChips.placeOf(c)].level : 0);
           });
         } else made.forEach(function (m) {
           var points = Math.max(16, Math.min(160, Math.round(m.scope.clientWidth / 2)));
           if (typeof m.which === 'number') {
-            var chip = Math.floor(m.which / 3);
+            var chip = App.core.songChips.chipOf(m.which);
+            var place = App.core.songChips.placeOf(m.which);
             var now = heardNow[chip];
             var mark = shapes[chip];
-            var ch = now ? now.read.channels[m.which % 3] : REST;
+            var ch = now ? now.read.channels[place] : REST;
             setText(m, t('mixer.level', { n: ch.volume }));
             setLevel(m, ch.level);
             if (m.shown.volume !== ch.volume) { m.shown.volume = ch.volume; m.bar.setAttribute('aria-valuenow', String(ch.volume)); }
             setLight(m.lights.t, ch.tone);
             setLight(m.lights.n, ch.noise);
             setLight(m.lights.e, ch.envelope);
-            trace(m, now && ch.level > 0 ? mm.scopeTrace(now.r, m.which % 3, {
+            trace(m, now && ch.level > 0 ? mm.scopeTrace(now.r, place, {
               clock: clock, points: points, seed: seed, shape: mark ? mark.shape : null,
               envelopeTime: mark && heard.frame >= mark.frame ? (heard.frame - mark.frame) / rate : 0
             }) : null);

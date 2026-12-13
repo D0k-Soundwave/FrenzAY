@@ -66,6 +66,8 @@ describe('the song accessors: a two-chip song', () => {
     const heard = core.sequenceSong(s);
     expect(S.framesOf(heard, 1)).toBe(heard.chips[1]);
     expect(S.frameCount(heard)).toBe(heard.chips[0].length);
+    expect(S.frameCount(heard.chips)).toBe(heard.chips[0].length);
+    expect(S.framesOf(heard.chips, 1)).toBe(heard.chips[1]);
     expect(S.framesOf(heard, 1)[0][8]).toBeGreaterThan(0);
     expect(S.framesOf(heard, 0)[0][8]).toBe(0);
   });
@@ -94,6 +96,7 @@ describe('the song accessors: an unknown channel or chip is refused', () => {
     const heard = core.sequenceSong(one);
     expect(() => S.framesOf(heard, 1)).toThrow(RangeError);
     expect(() => S.framesOf(heard, -1)).toThrow(RangeError);
+    expect(() => S.framesOf(heard.chips, 1)).toThrow(RangeError);
   });
   it('a channel or chip number in the position rule itself', () => {
     expect(() => S.chipOf(-1)).toThrow(RangeError);
@@ -112,5 +115,31 @@ describe('the song accessors: frames as the player takes them', () => {
   });
   it('the chip the planner\'s parts play on is chip 0', () => {
     expect(S.PARTS_CHIP).toBe(0);
+  });
+});
+
+describe('the position rule lives in the song accessors alone', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const ROOT = path.resolve(__dirname, '..', '..', '..');
+  // A channel's chip or place worked out by the number 3, or a channel
+  // count as chips times 3 (the foundation study's 129 lines in 40 files).
+  const RULE = /\b3\s*\*\s*[\w.()]*chips\b|\bchips(\(song\))?\s*\*\s*3\b|\b(chips|chipCount|chipIndex|ci|i)\s*\*\s*3\s*\+|Math\.floor\(\s*(c|channel|m\.which)\s*\/\s*3\s*\)|\b(c|channel|m\.which|ci)\s*%\s*3\b/;
+  const SKIP = [/players[\/]sources\.js$/, /players[\/].*-bin\.js$/, /players[\/]game-asm\.js$/, /ui[\/]strings.*\.js$/, /ui[\/]help[\/]/,
+    /ui[\/]notices-data\.js$/, /ui[\/]gpl-data\.js$/, /core[\/]song-chips\.js$/];
+  const walk = (dir, out) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p, out);
+      else if (/\.js$/.test(e.name) && !SKIP.some((re) => re.test(p))) out.push(p);
+    }
+    return out;
+  };
+  it('no other source file works out where a channel is by the number 3', () => {
+    const found = [];
+    for (const f of walk(path.join(ROOT, 'src'), [])) {
+      fs.readFileSync(f, 'utf8').split(/\r?\n/).forEach((line, i) => { if (RULE.test(line)) found.push(path.relative(ROOT, f) + ':' + (i + 1)); });
+    }
+    expect(found).toEqual([]);
   });
 });

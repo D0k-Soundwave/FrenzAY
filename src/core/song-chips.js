@@ -81,12 +81,15 @@
 
   // ------------------------------------- frames made for a song's chips
   // A producer's result (the sequencer's, a loop cut) holds `chips`: one
-  // list of frames a chip, every list the same length.
+  // list of frames a chip, every list the same length. Both take the
+  // result or its `chips` list.
+  function listOf(result) { return Array.isArray(result) ? result : result.chips; }
   function framesOf(result, chip) {
-    if (!whole(chip) || chip >= result.chips.length) refuse('chip', chip);
-    return result.chips[chip];
+    var list = listOf(result);
+    if (!whole(chip) || chip >= list.length) refuse('chip', chip);
+    return list[chip];
   }
-  function frameCount(result) { return result.chips[0].length; }
+  function frameCount(result) { return listOf(result)[0].length; }
   // The frames as the player takes them: one chip's list for a one-chip
   // song, else the list of chips.
   function playable(list) { return list.length === 1 ? list[0] : list; }

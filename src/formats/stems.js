@@ -89,22 +89,26 @@
       return { ok: true, stems: stems };
     }
     var lanes = heard.lanes || [];
-    var first = chips[0];
+    // The parts are planned on one chip (core.songChips.PARTS_CHIP); the
+    // other chips are silent in a stem.
+    var S = App.core.songChips;
+    var lead = S.PARTS_CHIP;
+    var first = S.framesOf(heard, lead);
     for (var f = 0; f < first.length; f++) {
       if (lanes[f]) continue;
-      for (var i = 0; i < chips.length; i++) for (var c = 0; c < 3; c++) if (sounds(chips[i][f], c)) return { ok: false, id: 'stems.no-parts' };
+      for (var i = 0; i < chips.length; i++) for (var c = 0; c < S.CHANNELS; c++) if (sounds(chips[i][f], c)) return { ok: false, id: 'stems.no-parts' };
     }
     PARTS.forEach(function (part) {
       var heardAny = false;
       var own = first.map(function (r, g) {
         var x = Uint8Array.from(r);
-        for (var c = 0; c < 3; c++) {
+        for (var c = 0; c < S.CHANNELS; c++) {
           keepPart(x, c, lanes[g] && lanes[g][c], part);
           if (sounds(x, c)) heardAny = true;
         }
         return x;
       });
-      if (heardAny) stems.push({ id: part, chips: [own].concat(chips.slice(1).map(quiet)) });
+      if (heardAny) stems.push({ id: part, chips: chips.map(function (other, j) { return j === lead ? own : quiet(other); }) });
     });
     if (!stems.length) return { ok: false, id: 'stems.nothing' };
     return { ok: true, stems: stems };

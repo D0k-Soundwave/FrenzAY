@@ -82,6 +82,26 @@ The chip table (ENG-016): one row per chip, a start-up file loaded before `src/c
 ### src/core/frame.js
 The frame hand-over (ENG-016), a start-up file loaded after `src/core/chips.js` (also in `tests/folder-run/engine-proof.html`): the shape of what passes from a producer to every consumer. The base frame is, for each chip and each frame, 14 register values applied together at the frame's start; 255 in register 13 means "do not write the shape". `core.frame.REGISTERS` (14), `.SHAPE` (13), `.NO_WRITE` (255), `.blank()`, `.copy(f)`, `.same(a, b)`, `.isFrame(f)`; the PSG, YM, VGM, stream and compact writers and the sequencer read these instead of their own numbers. **Extras** are a list beside the frames for what one value a register a frame cannot say, each entry tied to a chip and a frame: `{ kind: 'write', chip, frame, at (millionths of a second from the frame's start), register (0 to 15), value }` or `{ kind: 'voice', chip, frame, register, rate (writes a second), table }` (`.EXTRA_KINDS`, `.isExtra(e)`). Every producer's result carries `extras: core.frame.NONE` (one frozen empty list): `core.sequenceSong` (and its `outro`) and `allocator.plan`. Nothing makes or plays extras yet (ENG-014, v2). `.extrasOf(heard)`, `.hasExtras(heard)` (the outro's too), and `.canHold(holds, heard)`, where `holds` is `{ chips, extras, reasons: { chips, extras } }` and `heard` a producer's result or `{ chips: n, extras }` -> `{ ok: true }` or `{ ok: false, what: 'chips' | 'extras', id, values, error }`. **Each exporter has one "can I hold this?" check**, `App.formats.holds.<id>(heard)`: `psg`, `ym`, `vgm`, `spectrum` (.tap, .tzx), `game` (.asm, .bin), `compact` (.xay and the compact form), `pt3` hold one chip; `wav` and `stems` hold every chip; none holds extras. What a file cannot hold is refused with the reason, never dropped: a second chip is `export.reason.chips` (PT3: `pt3.limit.chips`), extras `export.reason.extras` (compact: reason id `extras`; PT3: `pt3.limit.extras`), both with stand-in words until the help text words them. `formats.exportPSG`, `exportYM`, `exportVGM` and `exportWAVChips` take a producer's whole result as well as bare frames (the same bytes; the check runs first), and the Export dialog passes the whole result. `buildSpectrum` and `buildGame` refuse a two-chip song with `export.reason.chips`, where before they wrote chip 0 alone in the stream form.
 
+### src/core/song-chips.js
+The song accessors (ENG-016), a start-up file loaded after `src/core/frame.js` and before `src/core/song.js` (also in `tests/folder-run/engine-proof.html`): the one place that answers "which chips and channels does this song have, and where is channel n". The position rule lives here alone: a song's channels are numbered from 0, three to a chip, in chip order, so channel n is place n mod 3 of chip n div 3; a pattern's `channels` and the song's `extraColumns` are lists in that order. Nothing in it is saved: the project file is unchanged and every saved file reads as before. The sequencer, the song check, the scene, state here, the extra columns, the virtual channel, the stems, the PT3 fit, the balance and range checks, the transport, the export model and the screens' channel names ask it (`tests/unit/core/song-chips.test.js`).
+```js
+// App.core.songChips (frozen)
+CHANNELS                  // 3: channels a chip (A, B, C)
+PARTS_CHIP                // 0: the chip the planner's parts play on (Simple view); any other chip is silent in those blocks
+chipOf(n), placeOf(n)     // channel n's chip, and its place on the chip (0, 1, 2); RangeError for a number that is not a whole number 0 or more
+indexOf(chip, place)      // the song's channel number for that place of that chip; RangeError for a place outside 0 to 2
+channelsFor(chips)        // channels that many chips have
+chipCount(song), channelCount(song)
+chips(song)               // [{ index, kind (target.chipType[i]), clock (target.clock: one clock for every chip today) }]
+channels(song)            // [{ index, chip, channel, kind: 'tone' }] in order
+channel(song, n)          // { index, chip, channel, kind }; RangeError for a channel the song does not have
+has(song, n)              // true if the song has channel n
+framesOf(result, chip)    // a producer's result (or its `chips` list): that chip's frames; RangeError for a chip it does not hold
+frameCount(result)        // frames in each chip's list (every list is the same length)
+playable(list)            // the frames as the player takes them: one chip's list for one chip, else the list of chips
+```
+The sequencer's `frames` (and the outro's) and the export model's copies of it name `chips[PARTS_CHIP]`, which is chip 0, as before.
+
 ### src/core/tuning.js
 Loaded right after `src/core/machines.js`, whose rows hold every machine's clocks (ENG-016).
 ```js

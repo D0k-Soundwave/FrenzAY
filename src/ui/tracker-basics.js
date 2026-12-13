@@ -24,8 +24,9 @@
   var PART_OF_CHANNEL = [1, 2, 3, 5, 6, 4, 1, 2, 3];
 
   function channelLetter(song, channel) {
-    var letter = LETTERS[channel % 3];
-    return song.target.chips > 1 ? letter + (Math.floor(channel / 3) + 1) : letter;
+    var S = App.core.songChips;
+    var letter = LETTERS[S.placeOf(channel)];
+    return song.target.chips > 1 ? letter + (S.chipOf(channel) + 1) : letter;
   }
 
   // How numbers and notes are shown (the View menu): 'hex' or 'dec', and

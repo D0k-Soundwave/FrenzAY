@@ -193,10 +193,10 @@
         // Mute and solo per part are heard through the planner (lane-model.js).
         var sequence = App.core.sequenceSong(song, listenOptions());
         var planned = model.plan(sequence, request);
-        if (!planned || !planned.chips[0].length) { if (!wasPlaying) finish(); return false; }
+        if (!planned || !App.core.songChips.frameCount(planned)) { if (!wasPlaying) finish(); return false; }
         var view = { sequence: sequence, plan: planned, positions: song.positions.slice() };
         current = { song: store.state.song, trial: !!trial, request: request, view: view, views: {}, countBase: 0, last: null };
-        var gen = p.play(planned.chips.length === 1 ? planned.chips[0] : planned.chips, {
+        var gen = p.play(App.core.songChips.playable(planned.chips), {
           rate: App.core.rateOf(song),
           loopFrom: planned.loopFrom === null ? undefined : planned.loopFrom
         });
@@ -302,7 +302,7 @@
         var p = got[0];
         if (mine !== run) return false;
         var chips = model.noteFrames(song, cell, channel, App.core.sequenceSong, place);
-        p.play(chips.length === 1 ? chips[0] : chips, { rate: App.core.rateOf(song) });
+        p.play(App.core.songChips.playable(chips), { rate: App.core.rateOf(song) });
         return true;
       }).catch(function (error) { store.set({ notice: error && error.message ? error.message : String(error) }); return false; });
     }
@@ -319,7 +319,7 @@
         var p = got[0];
         if (mine !== run) return false;
         var chips = model.partNoteFrames(song, part, n, App.core.sequenceSong, place);
-        p.play(chips.length === 1 ? chips[0] : chips, { rate: App.core.rateOf(song) });
+        p.play(App.core.songChips.playable(chips), { rate: App.core.rateOf(song) });
         return true;
       }).catch(function (error) { store.set({ notice: error && error.message ? error.message : String(error) }); return false; });
     }
@@ -335,7 +335,7 @@
       return ready().then(function (p) {
         if (mine !== run) return false;
         var chips = model.drumFrames(song, hits, rows || 1, App.core.sequenceSong);
-        p.play(chips.length === 1 ? chips[0] : chips, { rate: App.core.rateOf(song) });
+        p.play(App.core.songChips.playable(chips), { rate: App.core.rateOf(song) });
         return true;
       }).catch(function (error) { store.set({ notice: error && error.message ? error.message : String(error) }); return false; });
     }
@@ -352,7 +352,7 @@
       return ready().then(function (p) {
         if (mine !== run) return false;
         var chips = model.partsFrames(song, parts, rows || 1, App.core.sequenceSong);
-        p.play(chips.length === 1 ? chips[0] : chips, { rate: App.core.rateOf(song) });
+        p.play(App.core.songChips.playable(chips), { rate: App.core.rateOf(song) });
         return true;
       }).catch(function (error) {
         if (sample && sample.run === mine) endSample();
@@ -410,7 +410,7 @@
       }
       return monitorStarting.then(function (p) {
         var chips = model.partNoteFrames(song, part, n, App.core.sequenceSong);
-        p.play(chips.length === 1 ? chips[0] : chips, { rate: App.core.rateOf(song) });
+        p.play(App.core.songChips.playable(chips), { rate: App.core.rateOf(song) });
         return true;
       }).catch(function () { return false; });
     }
@@ -469,11 +469,11 @@
       var request = fitRequest(current.request, current.view.positions, song);
       var sequence = App.core.sequenceSong(song, listenOptions());
       var planned = request && model.plan(sequence, request);
-      if (!planned || !planned.chips[0].length) return null;
+      if (!planned || !App.core.songChips.frameCount(planned)) return null;
       return { request: request, view: { sequence: sequence, plan: planned, positions: song.positions.slice() } };
     }
 
-    function framesOf(plan) { return plan.chips.length === 1 ? plan.chips[0] : plan.chips; }
+    function framesOf(plan) { return App.core.songChips.playable(plan.chips); }
     function loopOf(plan) { return plan.loopFrom === null ? undefined : plan.loopFrom; }
 
     // Makes the frames again and hands them over at the frame now sounding.
@@ -511,7 +511,7 @@
         var map = model.follow(from, now.view);
         var plan = now.view.plan;
         var startAt = last ? map[Math.min(last.frame + 1, map.length - 1)] : map[0];
-        if (startAt >= plan.chips[0].length) {
+        if (startAt >= App.core.songChips.frameCount(plan)) {
           if (plan.loopFrom === null) { if (player) player.stop(); finish(); return; }
           startAt = plan.loopFrom;
         }

@@ -162,8 +162,8 @@
   // past the row's new end (a faster tempo) goes on to the next row; a row
   // that is gone goes on to the next place still there; the end is the end.
   function follow(from, to) {
-    var oldLength = from.plan.chips[0].length;
-    var newLength = to.plan.chips[0].length;
+    var oldLength = App.core.songChips.frameCount(from.plan);
+    var newLength = App.core.songChips.frameCount(to.plan);
     var seq = to.sequence;
     var total = seq.frames.length;
     var inPlan = new Int32Array(total).fill(-1);
@@ -232,7 +232,7 @@
   function noteFrames(song, cell, channel, sequenceSong, place) {
     var one = {};
     Object.keys(song).forEach(function (key) { one[key] = song[key]; });
-    var channels = song.target.chips * 3;
+    var channels = App.core.songChips.channelCount(song);
     var lists = [];
     var carried = place && App.core.noteStart ? App.core.noteStart(song, place.position, place.row, channel, cell, NOTE_FRAMES) : null;
     var played = carried ? carried.cell : cell;
@@ -263,7 +263,7 @@
     var perRow = pace ? Math.round(App.core.paceFrames(pace)) : song.speed;
     Object.keys(song).forEach(function (key) { one[key] = song[key]; });
     var rows = n.length + 2;
-    var channels = song.target.chips * 3;
+    var channels = App.core.songChips.channelCount(song);
     var lists = [];
     for (var c = 0; c < channels; c++) { var list = []; for (var r = 0; r < rows; r++) list.push(null); lists.push(list); }
     var cp = App.core.channelParts;
@@ -315,7 +315,7 @@
     var last = 0;
     hits.forEach(function (h) { last = Math.max(last, h.row); });
     var steps = Math.max(rows, last + 1 + Math.ceil(longest / song.speed));
-    var channels = song.target.chips * 3;
+    var channels = App.core.songChips.channelCount(song);
     var lists = [];
     for (var c = 0; c < channels; c++) { var list = []; for (var r = 0; r < steps; r++) list.push(null); lists.push(list); }
     one.patterns = [{ rows: steps, channels: lists, parts: { drums: hits.map(function (h) { var x = { row: h.row, drum: h.drum }; if (h.level !== undefined) x.level = h.level; if (h.roll !== undefined) x.roll = h.roll; return x; }) } }];
@@ -343,7 +343,7 @@
     var one = {};
     Object.keys(song).forEach(function (key) { one[key] = song[key]; });
     var steps = rows + 2;
-    var channels = song.target.chips * 3;
+    var channels = App.core.songChips.channelCount(song);
     var lists = [];
     for (var c = 0; c < channels; c++) { var list = []; for (var r = 0; r < steps; r++) list.push(null); lists.push(list); }
     var mine = {};

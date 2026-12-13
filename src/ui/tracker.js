@@ -583,7 +583,7 @@
       grid.setAttribute('aria-label', t('write.pattern', { pattern: model.hex(store.patternIndex(), 2) }));
       grid.setAttribute('aria-rowcount', pattern.rows);
       grid.style.setProperty('--channels', pattern.channels.length);
-      grid.classList.toggle('has-extra', pattern.channels.length > song.target.chips * 3);
+      grid.classList.toggle('has-extra', pattern.channels.length > App.core.songChips.channelCount(song));
       // The cells a column to the left cuts (pro-grid.md 7): hatched over
       // the frames lost, in the cutting column's colour; a row lost whole
       // in dim text.

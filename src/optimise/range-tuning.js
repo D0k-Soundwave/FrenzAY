@@ -61,8 +61,9 @@
   var isTable = function (song) { return !!(song.tuning && song.tuning.kind === 'table'); };
 
   function channelName(song, c) {
-    var chips = Math.max(1, Math.round(song.patterns[0].channels.length / 3));
-    return chips > 1 ? 'chip' + (Math.floor(c / 3) + 1) + '-' + CHANNELS[c % 3] : CHANNELS[c % 3];
+    var S = core.songChips;
+    var chips = Math.max(1, Math.round(song.patterns[0].channels.length / S.CHANNELS));
+    return chips > 1 ? 'chip' + (S.chipOf(c) + 1) + '-' + CHANNELS[S.placeOf(c)] : CHANNELS[S.placeOf(c)];
   }
 
   // Each part's written notes, each time the order plays its block.

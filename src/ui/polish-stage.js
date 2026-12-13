@@ -29,7 +29,9 @@
     channelOf: function (song, part) {
       var m = /^(?:chip(\d+)-)?([abc])$/.exec(part || '');
       if (!m) return -1;
-      var at = ((m[1] ? Number(m[1]) : 1) - 1) * 3 + 'abc'.indexOf(m[2]);
+      var chip = (m[1] ? Number(m[1]) : 1) - 1;
+      if (chip < 0) return -1;
+      var at = App.core.songChips.indexOf(chip, 'abc'.indexOf(m[2]));
       return at < song.patterns[0].channels.length ? at : -1;
     },
     barOf: function (song, f) { return Math.floor(f.row / App.core.small.stepsPerBar(song)) + 1; },
@@ -37,7 +39,7 @@
     location: function (song, f) {
       var c = model.channelOf(song, f.part);
       var ch = '';
-      if (c >= 0) ch = ui.channelLetter ? ui.channelLetter(song, c) : String.fromCharCode(65 + c % 3);
+      if (c >= 0) ch = ui.channelLetter ? ui.channelLetter(song, c) : String.fromCharCode(65 + App.core.songChips.placeOf(c));
       else if (f.part && ui.hasString('part.' + f.part)) ch = ui.t('part.' + f.part);
       return { pattern: hex2(f.pattern), row: hex2(f.row), ch: ch };
     }

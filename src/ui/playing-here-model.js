@@ -64,8 +64,9 @@
   }
 
   function channelLines(song, rec, c, here, cursor) {
-    var chipIndex = Math.floor(c / 3);
-    var ch = rec.state.chips[chipIndex].channels[c % 3];
+    var where = App.core.songChips.channel(song, c);
+    var chipIndex = where.chip;
+    var ch = rec.state.chips[chipIndex].channels[where.channel];
     var o = rec.origins.channels[c];
     var P = App.core.placeOf;
     var lines = [];
@@ -126,7 +127,7 @@
     rec.state.chips.forEach(function (c) { c.channels.forEach(function (ch) { if (ch.envelopeOn) anyBuzz = true; }); });
     if (anyBuzz) chip.buzz = line('buzz', hex(chipState.envelopePeriod, 4), '', P(rec.origins.chip.buzz));
     if (chipState.baseNoise !== 0) chip.noise = line('noise', hex(chipState.baseNoise, 2), '', P(rec.origins.chip.noise));
-    var count = song.target.chips * 3;
+    var count = App.core.songChips.channelCount(song);
     var channels = [];
     var none = true;
     var pat = song.patterns[pattern];

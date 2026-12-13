@@ -736,12 +736,12 @@
     var out = {};
     for (var k in heard) if (Object.prototype.hasOwnProperty.call(heard, k)) out[k] = heard[k];
     out.chips = each(heard.chips);
-    out.frames = out.chips[0];
+    out.frames = App.core.songChips.framesOf(out, App.core.songChips.PARTS_CHIP);
     if (heard.outro && heard.outro.chips) {
       var o = {};
       for (var j in heard.outro) if (Object.prototype.hasOwnProperty.call(heard.outro, j)) o[j] = heard.outro[j];
       o.chips = each(heard.outro.chips);
-      if (o.frames) o.frames = o.chips[0];
+      if (o.frames) o.frames = App.core.songChips.framesOf(o, App.core.songChips.PARTS_CHIP);
       out.outro = o;
     }
     return out;
@@ -827,7 +827,7 @@
     var cut = {};
     for (var k in heard) if (Object.prototype.hasOwnProperty.call(heard, k)) cut[k] = heard[k];
     cut.chips = heard.chips.map(function (frames, c) { return lay(frames, o.chips ? o.chips[c] : null); });
-    cut.frames = cut.chips[0];
+    cut.frames = App.core.songChips.framesOf(cut, App.core.songChips.PARTS_CHIP);
     if (Array.isArray(heard.lanes)) cut.lanes = lay(heard.lanes, o.lanes || []);
     if (Array.isArray(heard.voices)) cut.voices = lay(heard.voices, o.voices || []);
     cut.loopFrame = null;

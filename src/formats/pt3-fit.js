@@ -174,7 +174,8 @@
   // -> { frames, rowStarts, slotStarts, loopFrame, lanes }
   function songTarget(song) {
     var played = core.sequenceSong(song);
-    var frames = played.chips[0];
+    // PT3 holds one chip (formats.holds.pt3 refuses more).
+    var frames = core.songChips.framesOf(played, 0);
     var rowStarts = [];
     var slotStarts = [];
     played.rows.forEach(function (row, i) {

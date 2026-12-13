@@ -280,7 +280,7 @@
       var cell = model.testCell(song(), s, index(), testNote);
       var one = {};
       Object.keys(song()).forEach(function (key) { one[key] = song()[key]; });
-      var channels = song().target.chips * 3, lists = [];
+      var channels = core.songChips.channelCount(song()), lists = [];
       for (var c = 0; c < channels; c++) lists.push([c === 0 ? cell : null]);
       one.patterns = [{ rows: 1, channels: lists }];
       one.positions = [0];
@@ -289,7 +289,8 @@
       delete one.loopEnd;
       one.speed = Math.max(25, Math.min(72, s.frames.length + 8));
       delete one.sections; delete one.chordTrack; delete one.subsongs;
-      return core.sequenceSong(one).chips[0].slice(0, one.speed);
+      // The test note is on channel 0: chip 0's frames.
+      return core.songChips.framesOf(core.sequenceSong(one), core.songChips.chipOf(0)).slice(0, one.speed);
     }
     function drawWave(s) {
       ui.clear(waveHost);

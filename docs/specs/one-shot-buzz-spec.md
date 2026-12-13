@@ -12,13 +12,14 @@ where used; no player's or tracker's code or text was read. Figures are tagged [
 | Way | What a song sound gains | Spectrum player code | Song data |
 |---|---|---|---|
 | 1. The buzz that plays once (one-shot shapes) | Every one-shot shape, with its length in seconds (Pro: also the chip period); a per-sound switch for a note that loses the buzz | 0 bytes [M] | 0 extra bytes for the same frames [M] |
-| 2. Level only | A sound field that asks for it, frame by frame | 0 bytes [M] | as a square with the same levels [M] |
+| 2. Level only | A sound field that asks for it, frame by frame | 0 bytes; compact: 73 T more in its slowest frame [M] | as a square with the same levels [M] |
 | 3. Buzz at a free ratio | A marker: a free-ratio sound is not held to the buzz tuning limit | 0 | 0 |
-| 4. The buzz started again partway, with or without a new shape | A list of restart frames, each with an optional shape, kept where drawn | 0 bytes [M] | compact: 3 bytes a restart on a row's first frame, 10 inside a row; stream: 1.5 [M, one example] |
-| 5. Tone switched step by step under the buzz | Tone off on chosen buzz frames | 0 bytes [M] | 21 bytes for 8 notes in the example [M] |
+| 4. The buzz started again partway, with or without a new shape | A list of restart frames, each with an optional shape, kept where drawn | compact: 79 bytes and 93 T more in its slowest frame when a restart falls inside a row; otherwise 0 [M] | compact: 3 bytes a restart on a row's first frame, 10 inside a row; stream: 1.5 [M, one example] |
+| 5. Tone switched step by step under the buzz | Tone off on chosen buzz frames | 0 bytes; compact: 73 T more in its slowest frame [M] | 21 bytes for 8 notes in the example [M] |
 | 6. Copy a sound | The sound matcher may choose a one-shot buzz | 0 | 0 |
 
-A song that uses none of this is byte for byte the same in every export and in its project file (section 8).
+A song that uses none of this is byte for byte the same in every export and in its project file (section 8). The
+player costs above are paid only by a song that uses the way.
 Nothing here changes the XAY format, the compact or stream player, or the version of any export.
 
 ## 1. Where the change lives
@@ -54,14 +55,15 @@ song sound takes every code; the planner writes one code for each shape:
 
 | Card | Chip codes | Code the planner writes | Why |
 |---|---|---|---|
-| Falls once | 0, 1, 2, 3, 9 | as stored, except 0 is written as 9 | The compact form's envelope item holds codes 1 to 14 only; a written 0 would fail the compact fit and send the export to the stream form [M] |
-| Rises once, then silent | 4, 5, 6, 7, 15 | as stored, except 15 is written as 4 | The same, for 15 [M] |
+| Falls once | 0, 1, 2, 3, 9 | 9 | The compact form's envelope step writes 0 to 3 as 9; any of 0 to 3 written as stored fails the exact compact fit and sends the export to the stream form [M] |
+| Rises once, then silent | 4, 5, 6, 7, 15 | 4 | The same step writes 4 to 7 as 4, and the envelope item holds codes 1 to 14 only; any of 5 to 7 or 15 written as stored sends the export to the stream form [M] |
 | Falls once, then loud | 11 | 11 | |
 | Rises once, then holds | 13 | 13 | |
 
-The two codes in each group make the same sound on the chip [P: the GI AY-3-8910 and Yamaha YM2149 data sheets].
-The cards store 9, 4, 11 and 13. A code from another source (a sound kept from an instrument, a sound file) is kept
-as stored, so the sound reads back as saved; only the register write is mapped.
+The codes in each group make the same sound on the chip [P: the GI AY-3-8910 and Yamaha YM2149 data sheets], so
+the planner writes each code's twin that sounds the same, and the song stays in the smallest form. The cards store
+9, 4, 11 and 13. A code from another source (a sound kept from an instrument, a sound file) is kept as stored: the
+sound keeps the code it was given and reads back as saved; only the register write is mapped.
 
 ### 2.3 The length: seconds, and the chip period in Pro
 
@@ -87,6 +89,10 @@ one ramp takes. The buzz period written is `round(clock x seconds / 256)` on the
 Checks `soundErrors` adds for a one-shot shape: `seconds` is required; `ratio`, `detune`, `sweep`, `drift`, `gate`,
 `gateSweep`, `atNote` and `endLow` are refused (each is about a repeating pitch or a cycle's end). The Lite version
 stays required, as for every buzz.
+
+**Code 13** is held to none of these checks, so songs saved before still open (2.6): a code 13 sound without
+`seconds` is allowed and keeps its ratio and its other fields, and its buzz follows the note as before; with
+`seconds`, its length is set in seconds as for every one-shot.
 
 ### 2.4 How the planner plays it
 
@@ -122,8 +128,8 @@ The switch's words and its place on the boards are the design side's (`placehold
 ### 2.6 Songs saved before
 
 Every saved song holds only shapes 8, 10, 12, 13 or 14 (the check refused the others), so it loads and plays the same
-frames: the planner writes those codes as before, and a code 13 sound without the switch is struck again as before
-(2.5).
+frames: the planner writes those codes as before, a code 13 sound without `seconds` is allowed and follows the note as
+before (2.3), and a code 13 sound without the switch is struck again as before (2.5).
 
 ### 2.7 Check my song: the buzz's real level
 
@@ -136,7 +142,7 @@ that frame, from the envelope model `src/optimise/balance.js` uses. Repeating sh
 
 | Player | Code bytes | T-states |
 |---|---|---|
-| Compact (every build) | 0: the envelope item `#D1` to `#DE` holds 1 to 14 [P: compact player spec 5.2; M] | 0 more in the worst frame: a frame that writes the shape already exists at every buzz note's start. A frame that writes the shape takes 35 T more than one that does not [C: write path 53 T against skip path 18 T, from the player's instruction times] |
+| Compact (every build) | 0: the envelope item `#D1` to `#DE` holds 1 to 14 [P: compact player spec 5.2; M] | 0 more in the slowest frame: a frame that writes the shape already exists at every buzz note's start [M, the Z80 core, 128K and Pentagon alike]. A frame that writes the shape takes 35 T more than one that does not [C: write path 53 T against skip path 18 T, from the player's instruction times] |
 | Stream (and its game build) | 0 | 46 T more on a frame that writes R13 [C: 90 T against 44 T, from the player's instruction times] |
 
 Song data: the same frames take the same bytes whichever one-shot code is written: 100 bytes for 8 notes, codes 1 to
@@ -144,10 +150,11 @@ Song data: the same frames take the same bytes whichever one-shot code is writte
 
 ### 2.9 Tests
 
-1. `soundErrors` takes each code 0 to 15 with `seconds`; refuses a one-shot without `seconds`, with `seconds` at or
-   below 0, and with `ratio`, `detune`, `sweep`, `drift`, `gate`, `atNote` or `endLow`.
+1. `soundErrors` takes each code 0 to 15 with `seconds`; refuses a one-shot other than 13 without `seconds`, with
+   `seconds` at or below 0, and with `ratio`, `detune`, `sweep`, `drift`, `gate`, `atNote` or `endLow`; takes a code
+   13 sound without `seconds` and with its ratio.
 2. For each card's code, at three notes, on the 128K and the Pentagon: R13 written on the note's first frame only;
-   0 written as 9 and 15 as 4; R11-R12 = `round(clock x seconds / 256)`; R8 = `10` on every buzz frame.
+   0 to 3 written as 9, 4 to 7 and 15 as 4; R11-R12 = `round(clock x seconds / 256)`; R8 = `10` on every buzz frame.
 3. A period typed in Pro (2078 on the 128K) is stored as seconds and gives back exactly 2078 when written; the
    seconds shown equal 2078 x 256 / 1,773,400; the same sound on the Pentagon writes 2051.
 4. A length past the longest on the song's machine writes 65,535 and Check my song names the sound.
@@ -205,7 +212,9 @@ hand checks.
 Players: 0 code bytes: a compact sound line with tone, hiss and buzz bits 0 and a volume is level only [P: compact
 player spec section 6]; the stream form writes R7 and R8 as for any frame. Song data for 8 notes: level only 229
 bytes compact and 88 stream, against a square with the same levels at 229 and 89; level only on the first 2 frames
-of each note, then the square, 256 and 98 [M, 12 December 2026, the app's exporter]. T-states: none extra.
+of each note, then the square, 256 and 98 [M, 12 December 2026, the app's exporter]. T-states: level only adds 73 T
+to the compact player's slowest frame; the stream player's slowest frame is not slower [M, 13 December 2026, the Z80
+core, against a square with the same levels, 128K and Pentagon alike]. Only a song that uses level only pays it.
 
 ### 3.6 Tests
 
@@ -289,8 +298,12 @@ from its new place. The words are the design side's (`placeholder.check.restartO
 
 ### 5.6 Cost
 
-Players: 0 code bytes. T-states: a restart frame writes R13, 35 T more (compact) or 46 T more (stream) than a frame
-that does not (2.8); never more than the note-start frame that already exists.
+Players: a restart on a row's first frame costs 0 code bytes and nothing in the slowest frame. A restart inside a
+row adds 79 bytes and 93 T in the slowest frame to the compact player: the fitter starts a row there with a speed
+change, and the trimmed compact player keeps its speed-change code (EXP-011) [M, 13 December 2026, the Z80 core,
+128K and Pentagon alike]. The stream player: 0 code bytes and nothing in the slowest frame [M, the same]. A restart
+frame writes R13, 35 T more (compact) or 46 T more (stream) than a frame that does not (2.8). Only a song that
+uses restarts inside a row pays the compact cost.
 
 Song data on 8 notes [M, 12 December 2026, the app's exporter]: compact, 3 bytes a restart on a row's first frame
 [C: (124 - 100) / 8] and 10 bytes a restart inside a row [C: (180 - 100) / 8], where the fitter starts a row there and
@@ -337,7 +350,9 @@ On a buzz frame listed in `buzz.toneOff`, the channel's tone bit is off. Hiss un
 
 Players: 0 code bytes: the sound line's tone bit is per frame [P: compact player spec section 6]. Data: saw x2 with
 the square, the square off on frames 0-1 of each of 8 notes: 270 bytes compact against 249, 88 stream against 63
-[M, 12 December 2026, the app's exporter]. T-states: none extra.
+[M, 12 December 2026, the app's exporter]. T-states: tone off under the buzz adds 73 T to the compact player's
+slowest frame, and nothing to the stream player's [M, 13 December 2026, the Z80 core, 128K and Pentagon alike]. Only
+a song that uses it pays it.
 
 ### 6.5 Tests
 
@@ -392,7 +407,7 @@ lines switch the tone under the envelope gives `buzz.toneOff`.
 
 | Format | Effect |
 |---|---|
-| XAY (compact form) | None. Shapes 1 to 14 already; 0 and 15 never written (2.2). A later one-byte saving item for "the same buzz again" would take a free code, never the longer-item code `#FE` (compact player spec 21) |
+| XAY (compact form) | None. Shapes 1 to 14 already; of the one-shot codes only 4, 9, 11 and 13 are written (2.2). A later one-byte saving item for "the same buzz again" would take a free code, never the longer-item code `#FE` (compact player spec 21) |
 | .tap, .tzx, .asm, game binary | None |
 | Stream form | None |
 | PT3 | None: songs with Simple parts are not offered PT3 (EXP-012) |
@@ -422,11 +437,15 @@ Yamaha YM2149 data sheet, the same ramp time].
 | Longest one-shot: 9.460 s (128K), 9.587 s (Pentagon) | C | 65,535 x 256 / 1,773,400; 65,535 x 256 / 1,750,000 |
 | 128K clock 1,773,400 Hz as the engine holds it | P | `src/core/tuning.js` (the research gives 1,773,450; a product decision, not this spec's) |
 | Compact data 100 bytes for 8 one-shot notes, codes 1 to 14 alike | M | the app's exporter, 12 December 2026 |
-| Codes 0 and 15 do not fit the compact form | M | the same |
+| One-shot codes written as stored other than 4, 9, 11, 13 fail the exact compact fit | M | the app's exporter, 13 December 2026 |
 | Restart: 3 bytes on a row start, 10 inside a row (compact); 1.5 (stream) | M, C | the same; (124 - 100) / 8, (180 - 100) / 8, (39 - 27) / 8 |
 | Moving a restart onto a row start saves 7 bytes | C | 10 - 3 |
 | Level only: 229 compact, 88 stream (square 229, 89) | M | the app's exporter, 12 December 2026 |
 | Square off under the buzz on 2 frames: 270 against 249 compact, 88 against 63 stream | M | the same |
+| Restart inside a row: compact player 79 bytes and 93 T more in its slowest frame; stream 0, 0 | M | the Z80 core against the same song without it, 128K and Pentagon alike, 13 December 2026 |
+| Level only: compact player 73 T more in its slowest frame, 0 bytes; stream not slower | M | the same, against a square with the same levels |
+| Tone off under the buzz: compact player 73 T more in its slowest frame, 0 bytes; stream 0, 0 | M | the same |
+| One-shot shape, strike again, restart on a row's first frame, free ratio: 0 bytes, 0 T in the slowest frame, both players | M | the same |
 | Compact R13 write 35 T more than a skip | C | 53 - 18 |
 | Stream R13 write 46 T more than a skip | C | 90 - 44 |
 | Library and part defaults: ratios 1 (62 sounds), 2 (6), 1.5 (1); shapes 8 (22), 10 (19), 12 (20), 13 (1), 14 (7) | M | 302 sounds walked, 12 December 2026 |

@@ -253,7 +253,15 @@
       if (!lib.sounds[entry.id]) return cardEl;
       // A heart on a built-in sound lists it under Favourites in My sounds, without a copy.
       var on = hearts.indexOf(entry.id) !== -1;
-      return h(doc, 'div', { class: 'sound-card-wrap' }, [cardEl, h(doc, 'button', {
+      var inNow = inPalette(entry.id);
+      cardEl.classList.toggle('spal-in-card', inNow);
+      var addBtn = h(doc, 'button', {
+        class: 'spal-card-button' + (inNow ? ' in' : ''), type: 'button', 'data-help': 'spal.help.card', 'data-spal': inNow ? 'in' : 'add',
+        'aria-label': t(inNow ? 'spal.card.in.label' : 'spal.card.add.label', { sound: nameOf(entry) }), title: t(inNow ? 'spal.card.in.help' : 'spal.card.add.help'),
+        text: t(inNow ? 'spal.card.in' : 'spal.card.add'),
+        on: { click: function () { togglePalette(entry); } }
+      });
+      return h(doc, 'div', { class: 'sound-card-wrap' }, [cardEl, addBtn, h(doc, 'button', {
         class: 'mine-heart', type: 'button', 'aria-pressed': String(on), 'aria-label': t('mysounds.favourite') + ' · ' + nameOf(entry), 'data-help': 'mysounds.favourite',
         on: { click: function () { mineHistory.setHearts(on ? hearts.filter(function (x) { return x !== entry.id; }) : hearts.concat([entry.id]), { name: nameOf(entry) }); draw(); } }
       }, [heartIcon(on)])]);
@@ -464,6 +472,8 @@
         var entry = lib.sounds[ctx.id];
         if (!entry) return false;
         if (choice().id !== entry.id) useSound(entry);
+        // A double click puts the sound in the palette, or takes it out when it is there (SND-034).
+        togglePalette(entry);
         return true;
       }
     });
@@ -533,7 +543,34 @@
       h(doc, 'div', { class: 'shape-title', text: t('sounds.chord') }), chordGroup
     ]);
     var buzzNote = h(doc, 'p', { class: 'buzz-note', 'data-help': 'simple.badge.buzz', text: t('sounds.one-buzz') });
-    var panel = h(doc, 'aside', { class: 'sound-panel', 'aria-label': t('simple.stage.sounds') }, [soundCardEl, shapeCard, chordCard, buzzNote]);
+    // ---- the palette (SND-034): the song's sounds at the right of every edit view, built here
+    var SP = ui.soundPaletteModel;
+    function hearPalette(entry) {
+      var s = song();
+      if (entry.kind === 'drum') { soundDrums([{ row: 0, drum: 'snare', sound: entry.id }], 4, s); return; }
+      var home = core.homeOf(s.key || { fifths: 0, mode: 'major' });
+      var note = home + 12 * Math.round((66 - home) / 12);
+      soundParts({ tune: [{ row: 0, length: model.HEAR_STEPS, note: note, sound: entry.id }] }, model.HEAR_STEPS, s);
+    }
+    var spal = ui.createSoundPalette(doc, store, {
+      variant: 'sounds', hear: hearPalette, chosen: function () { return null; },
+      openSounds: function () { /* already here */ }
+    });
+    function inPalette(id) { return SP.inPalette(song(), id); }
+    // Puts a library sound in the palette, or takes it out (+ Add, In palette, a double click).
+    function togglePalette(entry) {
+      var was = inPalette(entry.id);
+      var note = '';
+      store.edit(function (s) {
+        if (was) { var r = core.paletteRemove(s, entry.id); if (r === 'kept') note = t('spal.notice.kept', { sound: nameOf(entry) }); return r !== 'none'; }
+        core.paletteAdd(s, SP.fromLibrary(entry));
+        note = t('spal.notice.in', { sound: nameOf(entry) });
+        return true;
+      }, null, 'history.step.palette');
+      if (note) store.set({ notice: note });
+    }
+    var doubleLine = h(doc, 'p', { class: 'sounds-double-line', 'data-help': 'spal.help.card' }, [h(doc, 'strong', { text: t('spal.double.title') }), h(doc, 'span', { text: t('spal.double.line') })]);
+    var panel = h(doc, 'aside', { class: 'sound-panel', 'aria-label': t('simple.stage.sounds') }, [soundCardEl, spal.element, shapeCard, chordCard, buzzNote]);
 
     function kitShown() { return !finding && familyId === 'kits'; }
     function wordFor(id, i, sound) {
@@ -887,6 +924,7 @@
         if (JSON.stringify([mine, hearts]) !== shown) draw();
       }, function () { /* nothing kept, or the browser keeps nothing */ });
     }
+    main.appendChild(doubleLine);
     element.appendChild(families);
     element.appendChild(main);
     element.appendChild(panel);
@@ -944,6 +982,7 @@
       drawPanel();
       drawMaking();
       drawMine();
+      spal.update();
     }
 
     function update(state, changed) {

@@ -14,8 +14,9 @@
 //     recorded, for the .tap and for the .asm, and the player it names is
 //     one of the list's.
 //   The Export dialog and Share ask the list: the Spectrum files are offered
-//     for a machine whose pipeline makes them, and Share makes its .tap for
-//     the machines whose pipeline makes one.
+//     for a machine whose pipeline makes them, and Share, which makes its
+//     .tap through the dialog's workings, makes none for a machine whose
+//     pipeline is not listed.
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const G = require('../../helpers/foundation-guard.js');
@@ -200,15 +201,17 @@ describe('the Export dialog and Share ask the list', () => {
     }
   });
 
-  it('Share makes its .tap for the machines whose pipeline makes one, else for the reference machine', () => {
+  it('Share makes its .tap through the Export dialog workings: for a machine whose pipeline is not listed none is made', () => {
     const share = App.ui.shareModel;
     const song = (m) => App.core.createSong({ rows: 4, speed: 3, target: { machine: m } });
     expect(share.machineOf(song('ZX128'))).toBe('ZX128');
     expect(share.machineOf(song('PENTAGON'))).toBe('PENTAGON');
+    expect(share.tapFacts(song('PENTAGON'), 'Song').ok).toBe(true);
     machines.add({ id: 'OTHERBOX', name: 'Other box', release: '1', live: true, pipeline: 'other', chip: 'AY-3-8912', chipClock: 1773400,
       processor: 'Z80', cpuClock: 3546900, frameRate: 50, exportName: 'export.target.128k', files: ['tap', 'wav'] });
     try {
-      expect(share.machineOf(song('OTHERBOX'))).toBe('ZX128');
+      expect(share.machineOf(song('OTHERBOX'))).toBe('OTHERBOX');
+      expect(share.tapFacts(song('OTHERBOX'), 'Song').ok).toBe(false);
     } finally {
       machines.remove('OTHERBOX');
     }

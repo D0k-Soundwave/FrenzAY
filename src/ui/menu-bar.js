@@ -93,6 +93,33 @@
       var g = ctx.grid ? ctx.grid() : null;
       return g && g.offsetParent !== null ? g : null;
     }
+    // The Edit menu's rows act on the view in use (the shared choose-and-copy layer). The tracker and
+    // Classic keep their own route (the grid keeps the block it copied and pastes and merges);
+    // every other view runs the rule it registered with the layer.
+    function editName() {
+      var ia = ui.interact;
+      var n = ia && ia.editView ? ia.editView(doc, grid() ? (store.state.proLayout === 'classic' ? 'classic' : 'tracker') : null) : null;
+      return n || (grid() ? 'tracker' : null);
+    }
+    function editRow(rule, onGrid) {
+      var n = editName();
+      if (!n) return;
+      if (n === 'tracker' || n === 'classic') {
+        var g = grid();
+        if (!g) return;
+        if (onGrid) onGrid(g); else ui.interact.command(rule, n);
+        return;
+      }
+      ui.interact.command(rule, n);
+    }
+    // Whether an Edit row can be used on the view in use now.
+    function editUsable(id) {
+      var n = editName();
+      if (!n) return false;
+      if (n === 'tracker' || n === 'classic') return !!grid();
+      var rule = { 'edit.cut': 'cut', 'edit.copy': 'copy', 'edit.paste': 'paste', 'edit.paste-merge': 'paste', 'edit.duplicate': 'duplicate', 'edit.select-all': 'selectAll', 'edit.clear': 'remove' }[id];
+      return !!ui.interact.editRun(rule, n);
+    }
     // A key pressed on the grid: the same path as the keyboard.
     function press(key, extra) {
       var g = grid();
@@ -125,12 +152,13 @@
       'edit.undo': function () { store.undo(); },
       'edit.redo': function () { store.redo(); },
       'edit.history': function () { commands.history(); },
-      'edit.cut': function () { var g = grid(); if (g) { g.copyChosen(); ui.cutChosen(store); } },
-      'edit.copy': function () { var g = grid(); if (g) g.copyChosen(); },
-      'edit.paste': function () { var g = grid(); if (g) g.pasteKept(false); },
-      'edit.paste-merge': function () { var g = grid(); if (g) g.pasteKept(true); },
-      'edit.select-all': function () { var p = store.pattern(); store.set({ anchor: { row: 0, channel: 0 }, row: p.rows - 1, channel: p.channels.length - 1 }); },
-      'edit.clear': function () { press('Delete'); },
+      'edit.cut': function () { editRow('cut', function (g) { g.copyChosen(); ui.cutChosen(store); }); },
+      'edit.copy': function () { editRow('copy', function (g) { g.copyChosen(); }); },
+      'edit.paste': function () { editRow('paste', function (g) { g.pasteKept(false); }); },
+      'edit.paste-merge': function () { editRow('paste', function (g) { g.pasteKept(true); }); },
+      'edit.duplicate': function () { editRow('duplicate', null); },
+      'edit.select-all': function () { editRow('selectAll', function () { var p = store.pattern(); store.set({ anchor: { row: 0, channel: 0 }, row: p.rows - 1, channel: p.channels.length - 1 }); }); },
+      'edit.clear': function () { editRow('remove', function () { press('Delete'); }); },
       'edit.transpose.up': function () { press('ArrowUp', { altKey: true }); },
       'edit.transpose.down': function () { press('ArrowDown', { altKey: true }); },
       'edit.tidy': tidy,
@@ -233,6 +261,7 @@
     function usable(it) {
       var s = store.state;
       if (it.needs === 'grid' && !grid()) return false;
+      if (it.needs === 'edit') return editUsable(it.id);
       switch (it.id) {
         case 'edit.undo': return store.canUndo();
         case 'edit.redo': return store.canRedo();

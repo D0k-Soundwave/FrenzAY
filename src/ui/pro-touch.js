@@ -163,7 +163,8 @@
             if (hook.openInspector) hook.openInspector();
           } },
           { key: 'fromnotes.menu', cls: 'cell-from-notes', run: notesOfBlock().length ? makeFromBlock : null },
-          { key: 'cell.clear', cls: 'cell-clear', run: c.clear }
+          { key: 'cell.clear', cls: 'cell-clear', run: c.clear },
+          { key: 'cell.magic-paste', cls: 'cell-magic-paste', run: c.magicPaste }
         ],
         play: ui.interact.playRows({ view: store.state.proLayout === 'classic' ? 'classic' : 'tracker', here: { position: store.state.position, row: row } })
       });

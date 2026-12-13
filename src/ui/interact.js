@@ -1010,6 +1010,29 @@
     return !p || !p.chosen || p.chosen.length > 0;
   }
 
+  // The view the Edit menu acts on: the one holding the keyboard, else the one last pressed in while it
+  // is still on screen, else the first view on screen that can copy or choose (menus.md, Edit).
+  // prefer: a view to take before the scan, where the page has one it favours (the Pro grid).
+  function editView(doc, prefer) {
+    var d = doc || installed;
+    if (!d) return null;
+    var n = active(d);
+    if (n) return n;
+    if (prefer && views[prefer] && views[prefer].root && shown(views[prefer].root)) return prefer;
+    var list = onScreen(d);
+    for (var i = 0; i < list.length; i++) { var v = views[list[i]]; if (v && (v.copy || v.selectAll || v.paste)) return list[i]; }
+    return null;
+  }
+  // What an Edit menu row does on a view, or null where the view cannot do it now. rule: cut, copy,
+  // paste, duplicate, remove (the Clear row) or selectAll.
+  function editRun(rule, name) {
+    var n = name || editView();
+    var v = n ? views[n] : null;
+    if (!v) return null;
+    if (rule === 'selectAll') return typeof v.selectAll === 'function' ? function () { command(rule, n); } : null;
+    return canRun(v, rule) ? function () { command(rule, n); } : null;
+  }
+
   var openNow = null;
   function closeMenu() { if (openNow && openNow.isOpen()) openNow.close(false); openNow = null; }
   function menuOpen() { return !!(openNow && openNow.isOpen()); }
@@ -1230,7 +1253,7 @@
     how: how, pick: pick, boxPick: boxPick, keyRule: keyRule, typing: typing, interpolate: interpolate,
     put: put, latest: latest, clearClipboard: clear, toText: toText, fromText: fromText,
     notesOfBlock: notesOfBlock, blockOfNotes: blockOfNotes, notesOf: notesOf,
-    register: register, view: view, names: names, command: command, caps: caps, CAPS: CAPS, onScreen: onScreen, ariaKeys: ariaKeys,
+    register: register, editView: editView, editRun: editRun, view: view, names: names, command: command, caps: caps, CAPS: CAPS, onScreen: onScreen, ariaKeys: ariaKeys,
     useHintLine: useHintLine, hintFor: hintFor,
     beginDrag: beginDrag, dragging: dragging, install: install, useStore: useStore, chooseOn: chooseOn, chooseSwitch: chooseSwitch,
     useTransport: useTransport, playFrom: playFrom,

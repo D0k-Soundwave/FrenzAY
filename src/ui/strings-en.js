@@ -847,6 +847,7 @@
     'cell.transpose.up-octave': 'Up an octave',
     'cell.transpose.down-octave': 'Down an octave',
     'cell.clear': 'Clear',
+    'cell.magic-paste': 'Magic paste',
     'channel.clear-here': 'Clear channel in this pattern',
     'order.separate-copy': 'Make a separate copy',
     'order.remove': 'Remove from the order'

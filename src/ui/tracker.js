@@ -1147,8 +1147,15 @@
     };
     grid.fadeChosen = function (direction) { fadeChosen(store, direction); };
     grid.swapChosen = function (side) { swapChosen(store, side); };
-    grid.pasteKept = function (merge) { if (kept) pasteAtCursor(store, kept, { merge: !!merge }); };
-    grid.canPaste = function () { return !!kept && store.state.editMode; };
+    // What a menu's Paste puts in: notes copied in another view since this grid's last copy come first
+    // (the shared clipboard, interaction.md 1.3), else the block kept here.
+    function pasteSource() {
+      var other = fromOtherView();
+      if (other) { sharedAt = ui.interact.latest().serial; kept = other; }
+      return kept;
+    }
+    grid.pasteKept = function (merge) { var block = pasteSource(); if (block) pasteAtCursor(store, block, { merge: !!merge }); };
+    grid.canPaste = function () { return !!(kept || fromOtherView()) && store.state.editMode; };
     // The cell menu's commands (interaction.md section 2: a cell), each the same as its key; all
     // but Copy need edit mode, as the keys do.
     grid.cellCommands = function () {
@@ -1168,6 +1175,7 @@
         cut: edit(function () { var block = cutChosen(store); if (block) { kept = block; share(block); } }),
         copy: function () { grid.copyChosen(); },
         paste: grid.canPaste() ? function () { grid.pasteKept(); } : null,
+        magicPaste: grid.canPaste() ? function () { grid.pasteKept(true); } : null,
         duplicate: edit(function () { ui.interact.command('duplicate', store.state.proLayout === 'classic' ? 'classic' : 'tracker'); }),
         remove: edit(function () { editPattern(function (p) { return model.clearBlock(p, corners[0], corners[1]) > 0; }); })
       };

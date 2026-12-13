@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// REQ: EDT-026, UIX-001. The Edit menu's Cut, Copy, Paste, Paste and merge, Duplicate, Choose all and
+// Clear act on the view that has the focus (the shared choose-and-copy layer), not on the tracker only
+// (docs/design/menus.md, Edit); and the tracker cell menu's Paste reads the same clipboard and has a
+// Magic paste row.
+'use strict';
+const { test, expect } = require('@playwright/test');
+const { startInPro } = require('../helpers/start-in-pro.js');
+
+startInPro(test);
+
+async function ready(page) {
+  await page.goto('index.html');
+  await page.evaluate(() => window.App.ui.app.ready);
+  await page.evaluate(() => window.App.platform.ready().then((a) => a.setSetting('tips', { seen: {}, enabled: false })));
+  await page.evaluate(() => window.App.ui.app.store.set({ start: false }));
+}
+const nav = (page) => page.getByRole('navigation', { name: 'Main menu' });
+async function editItem(page, name) {
+  await nav(page).getByRole('button', { name: 'Edit', exact: true }).click();
+  return page.getByRole('menu', { name: 'Edit', exact: true }).getByRole('menuitem', { name, exact: true });
+}
+async function clickEdit(page, name) {
+  const it = await editItem(page, name);
+  await expect(it).toBeEnabled();
+  await it.click();
+}
+const roll = '[data-ia-view="pro-roll"]';
+const notes = (page) => page.evaluate(() => window.App.ui.interact.probe('pro-roll').items.length);
+const chosen = (page) => page.evaluate(() => window.App.ui.interact.probe('pro-roll').chosen.length);
+
+async function openRoll(page) {
+  await ready(page);
+  await page.evaluate(async () => {
+    const App = window.App, s = App.ui.app.store;
+    const song = App.core.createSong({ rows: 32, speed: 6 });
+    [0, 4, 8].forEach((r, i) => { song.patterns[0].channels[0][r] = { note: [72, 71, 69][i], sample: 0 }; song.patterns[0].channels[0][r + 1] = { note: 'off' }; });
+    s.setSong(song);
+    await App.load('pro');
+    s.set({ view: 'pro', proLayout: 'standard', displayMode: 'roll', position: 0, row: 0, channel: 0, snap: 'step' });
+  });
+  await expect(page.locator(roll + ' [data-ia-item="0:8"]')).toBeVisible();
+}
+
+test.describe('the Edit menu acts on the view in use', () => {
+  test.beforeEach(async ({}, info) => { test.skip(!!info.project.use.hasTouch, 'the menu bar: desktop projects'); });
+
+  test('Pro roll: Choose all, Copy, Paste, Duplicate and Clear; the Duplicate row is on the menu', async ({ page }) => {
+    await openRoll(page);
+    expect(await notes(page)).toBe(3);
+    await page.locator(roll + ' [data-ia-item="0:0"]').click();
+    expect(await chosen(page)).toBe(1);
+    // Duplicate: a copy straight after the chosen note.
+    await clickEdit(page, 'Duplicate');
+    expect(await notes(page)).toBe(4);
+    // Choose all, then Clear takes every note out.
+    await page.locator(roll + ' [data-ia-item="0:0"]').click();
+    await clickEdit(page, 'Choose all');
+    expect(await chosen(page)).toBe(4);
+    await clickEdit(page, 'Copy');
+    await clickEdit(page, 'Clear');
+    expect(await notes(page)).toBe(0);
+    // Paste puts the copied notes back (Paste and merge acts as Paste in a roll).
+    await clickEdit(page, 'Paste');
+    expect(await notes(page)).toBe(4);
+  });
+
+  test('Cut takes the chosen note out and Paste returns it; rows are off while the view has nothing to act on', async ({ page }) => {
+    await openRoll(page);
+    await page.locator(roll + ' [data-ia-item="0:4"]').click();
+    await clickEdit(page, 'Cut');
+    expect(await notes(page)).toBe(2);
+    await clickEdit(page, 'Paste');
+    expect(await notes(page)).toBe(3);
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.App.ui.interact.view('pro-roll').clear());
+    await nav(page).getByRole('button', { name: 'Edit', exact: true }).click();
+    const menu = page.getByRole('menu', { name: 'Edit', exact: true });
+    await expect(menu.getByRole('menuitem', { name: 'Cut', exact: true })).toBeDisabled();
+    await expect(menu.getByRole('menuitem', { name: 'Copy', exact: true })).toBeDisabled();
+    await expect(menu.getByRole('menuitem', { name: 'Choose all', exact: true })).toBeEnabled();
+  });
+});
+
+test.describe('the tracker cell menu', () => {
+  test.beforeEach(async ({}, info) => { test.skip(!!info.project.use.hasTouch, 'right click: desktop projects'); });
+
+  test('Paste there reads the shared clipboard, and Magic paste leaves a cell alone where the copy is empty', async ({ page }) => {
+    await ready(page);
+    await page.evaluate(async () => {
+      const App = window.App, s = App.ui.app.store;
+      const song = App.core.createSong({ rows: 32, speed: 6 });
+      song.patterns[0].channels[1][4] = { note: 50, sample: 0 };
+      s.setSong(song);
+      await App.load('pro');
+      s.set({ view: 'pro', proLayout: 'standard', displayMode: 'tracker', editMode: true, position: 0, row: 0, channel: 0, anchor: null });
+      // Notes copied in another view: the shared clipboard holds two notes, the second two rows after the first.
+      App.ui.interact.put('notes', { notes: [{ row: 0, length: 1, note: 60 }, { row: 4, length: 1, note: 62 }] }, 'simple-roll');
+      s.set({ row: 0, channel: 1 });
+    });
+    const cell = (r, c) => page.locator('#cell-' + r + '-' + c);
+    await expect(cell(0, 1)).toBeVisible();
+    await cell(0, 1).click({ button: 'right' });
+    const menu = page.getByRole('menu').last();
+    await expect(menu.getByRole('menuitem', { name: 'Magic paste', exact: true })).toBeEnabled();
+    await menu.getByRole('menuitem', { name: 'Paste', exact: true }).click();
+    const col = () => page.evaluate(() => window.App.ui.app.store.pattern().channels[1].map((c, i) => [i, c && c.note]).filter((x) => typeof x[1] === 'number'));
+    // The plain paste wrote both notes (the one already at row 4 is replaced).
+    expect(await col()).toEqual([[0, 60], [4, 62]]);
+    // Magic paste: the empty cells of the copied block leave what is there alone.
+    await page.evaluate(() => {
+      const App = window.App, s = App.ui.app.store;
+      s.edit(() => App.ui.tracker.editCell(s.pattern(), 1, 2, { note: 40, sample: 0 }), { pattern: 0, channel: 1, row: 2 });
+      s.set({ row: 0, channel: 1, anchor: null });
+    });
+    await cell(0, 1).click({ button: 'right' });
+    await page.getByRole('menu').last().getByRole('menuitem', { name: 'Magic paste', exact: true }).click();
+    expect((await col()).map((x) => x[0])).toContain(2);
+  });
+});

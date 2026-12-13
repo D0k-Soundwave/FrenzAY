@@ -49,7 +49,7 @@
         h(doc, 'p', { class: 'about-tagline', text: t('about.tagline') }),
         h(doc, 'p', { class: 'about-made-by' }, [
           doc.createTextNode(madeBy[0]),
-          h(doc, 'a', { class: 'about-web', href: f.studioAddress, target: '_blank', rel: 'noopener noreferrer', text: t('about.made-by.name') }),
+          h(doc, 'a', { class: 'about-web', href: f.authorAddress, target: '_blank', rel: 'noopener noreferrer', text: t('about.made-by.name') }),
           doc.createTextNode(madeBy[1])
         ]),
         h(doc, 'div', { class: 'about-panel about-yours' }, [h(doc, 'p', { text: t('about.yours') })]),

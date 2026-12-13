@@ -19,8 +19,9 @@
     // and never changes, so sound files saved under any name still open.
     soundFileExtension: '.FrenzAYsounds',
     soundFileMark: 'ay-song-sounds',
-    // The studio's own site, linked from the About screen's Made by line.
-    studioAddress: 'https://soundwave.team',
+    // The author's GitHub page, linked from the About screen's Made by line
+    // (D0k, 12 December 2026).
+    authorAddress: 'https://github.com/D0k-Soundwave',
 
     // The version, set here only and read as App.version. The release tool
     // stamps it, and the package files' copies, at once:

@@ -12,7 +12,7 @@
     var id = App.identity || {};
     return {
       name: id.name || '', version: App.version || id.version || '', date: id.releaseDate || '',
-      webAddress: id.webAddress || '', studioAddress: id.studioAddress || '', sourceAddress: id.sourceAddress || ''
+      webAddress: id.webAddress || '', authorAddress: id.authorAddress || '', sourceAddress: id.sourceAddress || ''
     };
   }
 

@@ -53,7 +53,9 @@ test('the screen: name, version, tagline, made by, promise, licence, built with,
   await expect(d.locator('.about-version')).toHaveText(new RegExp('^Version ' + version.replace(/\./g, '\\.')));
   await expect(d.locator('.about-tagline')).toHaveText('Music for the ZX Spectrum\'s sound chip, free and open for everyone.');
   await expect(d.locator('.about-made-by')).toHaveText('Made by D0k (Raww Arse)');
-  await expect(d.locator('.about-made-by a')).toHaveAttribute('href', 'https://soundwave.team');
+  await expect(d.locator('.about-made-by a')).toHaveAttribute('href', 'https://github.com/D0k-Soundwave');
+  await expect(d.locator('.about-made-by a')).toHaveAttribute('target', '_blank');
+  await expect(d.locator('.about-made-by a')).toHaveAttribute('rel', /\bnoopener\b/);
   await expect(d.locator('.about-yours')).toHaveText('Your music is yours. Files you export hold only your music and ' + identity.name + '\'s own player, which you may use for anything, with no credit needed.');
   await expect(d.locator('.about-licence p')).toHaveText(identity.name + ' is free software under the GNU General Public License, version 3 or later. You may use it, change it and share it.');
   await expect(d.getByRole('link', { name: 'Source code' })).toHaveAttribute('href', identity.sourceAddress);

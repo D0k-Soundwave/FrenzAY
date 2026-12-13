@@ -378,6 +378,8 @@
         ]), gc));
       });
       var headRow = h(doc, 'div', { class: 'tracker-head', role: 'row' }, cells);
+      // The time column's heading, in the room left of the row numbers (UIX-030).
+      headRow.appendChild(h(doc, 'span', { class: 'tracker-time-head', 'aria-hidden': 'true', text: t('timecol.title'), title: t('timecol.hover') }));
       longPressMenus(headRow);
       return headRow;
     }
@@ -597,6 +599,44 @@
       columnButtons.forEach(function (x) { x.button.setAttribute('aria-pressed', String(c[x.kind].indexOf(x.key) !== -1)); });
     }
 
+    // The time column down the rows, with a line at every whole second, and the thin bars: one beside each
+    // channel, then noise and buzz, running down for as long as each sound is heard (UIX-030). The times are
+    // the song's real ones (core.songTimes): its tempo, its changes of speed and its machine's frame rate.
+    function drawTimes(song, pattern) {
+      if (!ui.timeModel || !App.core.songTimes) return;
+      var position = store.state.position;
+      var times = App.core.songTimes(song);
+      var tt = ui.timeModel.trackerTimes(song, times, position);
+      var beats = song.timeSignature ? song.timeSignature.beats : 4;
+      var perBeat = song.rowsPerBeat || 4;
+      var first = tt.lanes.filter(function (l) { return l.channel !== undefined; });
+      var side = tt.lanes.filter(function (l) { return l.channel === undefined; });
+      rows.forEach(function (x, r) {
+        var info = tt.rows[r];
+        if (!info) return;
+        var bar = Math.floor(r / (perBeat * beats)) + 1, beat = Math.floor((r % (perBeat * beats)) / perBeat) + 1;
+        x.el.appendChild(h(doc, 'span', {
+          class: 'tracker-time' + (info.line ? ' line' : ''), 'aria-hidden': 'true', 'data-second': String(info.second),
+          title: t('timecol.row', { time: App.core.formatTime(info.time, 2), bar: bar, beat: beat }), text: App.core.formatTime(info.time, 2)
+        }));
+        if (info.line) x.el.classList.add('time-line');
+        side.forEach(function (lane, i) {
+          var on = lane.boxes.some(function (b) { return r >= b.row && r < b.row + b.length; });
+          if (on) x.el.appendChild(h(doc, 'span', { class: 'tracker-heat ' + lane.key, 'aria-hidden': 'true', 'data-lane': lane.key, style: 'right: ' + (-(8 + i * 7)) + 'px' }));
+        });
+      });
+      first.forEach(function (lane) {
+        var colour = 'var(--part-' + (ui.PART_OF_CHANNEL ? ui.PART_OF_CHANNEL[lane.channel % 9] : lane.channel + 1) + ')';
+        lane.boxes.forEach(function (b) {
+          for (var r = b.row; r < b.row + b.length && r < rows.length; r++) {
+            rows[r].cells.forEach(function (cell) {
+              if (cell.el.getAttribute('data-channel') === String(lane.channel)) { cell.el.classList.add('sounding'); cell.el.style.setProperty('--sound-colour', colour); }
+            });
+          }
+        });
+      });
+    }
+
     function render() {
       listenButtons = [];
       columnButtons = [];
@@ -701,6 +741,7 @@
         body.appendChild(rowEl);
       }
       grid.appendChild(body);
+      drawTimes(song, pattern);
       showColumns();
       showOneChannel();
       showCursor(false);

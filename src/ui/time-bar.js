@@ -52,7 +52,7 @@
     var clip = h(doc, 'div', { class: 'timebar-clip' }, [inner]);
     var element = h(doc, 'div', {
       class: 'timebar', role: 'group', 'aria-label': t(o.label || 'timebar.label'),
-      'data-scope': scope, 'data-kind': kind, 'data-help': 'timebar', 'data-lanes': o.lanes === false ? 'none' : 'all'
+      'data-scope': scope, 'data-kind': kind, 'data-help': 'timebar', 'data-lanes': o.lanes === false ? 'none' : 'all', 'data-blocks': o.blocks ? 'yes' : 'no'
     }, [head, clip]);
 
     function state() { return store.state; }

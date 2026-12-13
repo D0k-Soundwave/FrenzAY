@@ -93,6 +93,7 @@
       'src/ui/chord-model.js',
       'src/ui/time-model.js',
       'src/ui/time-bar.js',
+      'src/ui/time-setting.js',
       'src/ui/transport-model.js',
       'src/ui/transport.js',
       'src/ui/keeper.js',

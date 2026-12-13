@@ -114,6 +114,26 @@
     }
     var out = [];
     var noise = [], buzz = [];
+    // A block written in Simple view's parts plays on the channels the planner gives them (UIX-027): each
+    // part's notes on its channel; the Drums' hits also on the noise lane, as the kit's drums use the noise.
+    if (fromParts && ui.channelModel && ui.channelModel.forBlock) {
+      var chan = ui.channelModel.forBlock(song, b.pattern);
+      var made = [0, 1, 2].map(function (c) { return { key: 'channel-' + c, channel: c, boxes: [] }; });
+      var hitRows = [];
+      PART_LANES.forEach(function (key) {
+        var list = pattern.parts && Array.isArray(pattern.parts[key]) ? pattern.parts[key] : [];
+        var c = chan.part(key);
+        list.forEach(function (n) {
+          var len = key === 'drums' ? DRUM_STEPS : Math.max(1, n.length || 1);
+          var end = Math.min(pattern.rows, n.row + len);
+          var dest = c >= 0 && c < 3 ? c : 0;
+          made[dest].boxes.push({ a: at(n.row), b: at(end), row: n.row, length: end - n.row });
+          if (key === 'drums') hitRows.push({ a: n.row, b: end });
+        });
+      });
+      var asRuns = function (rs) { return runs(rs, 0).map(function (x) { return { a: at(x.a), b: at(x.b), row: x.a, length: x.b - x.a }; }); };
+      return made.concat([{ key: 'noise', boxes: asRuns(hitRows) }, { key: 'buzz', boxes: [] }]);
+    }
     var samples = song.samples || [];
     var sampleHas = function (idx, field) {
       var sm = samples[idx];

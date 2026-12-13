@@ -77,3 +77,18 @@
 /* A note shows how long it plays where it fits: the length drops away when the note is narrow */
 #app .roll-note { container-type: inline-size; }
 @container (max-width: 76px) { .roll-note-len { display: none; } }
+
+/* The Pro tracker: the time column in the room left of the rows, thin bars beside the channels */
+#app .tracker { padding-left: var(--time-col-w, 60px); padding-right: 22px; }
+#app .tracker-row { position: relative; }
+#app .tracker-time, #app .tracker-time-head { position: absolute; left: calc(-1 * var(--time-col-w, 60px)); width: var(--time-col-w, 60px); box-sizing: border-box; padding: 0 6px 0 4px; font: var(--fs-sm) var(--font-mono); color: var(--text-dim); text-align: right; white-space: nowrap; pointer-events: auto; }
+#app .tracker-time { top: 50%; transform: translateY(-50%); }
+#app .tracker-time.line { color: var(--accent); }
+#app .tracker-time-head { top: 0; bottom: 0; display: flex; align-items: center; justify-content: flex-start; color: var(--text-muted); }
+#app .tracker-row.time-line::before { content: ""; position: absolute; left: calc(-1 * var(--time-col-w, 60px)); right: -22px; top: 0; border-top: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent); pointer-events: none; z-index: 1; }
+#app .tracker-cell.sounding { background-image: linear-gradient(var(--sound-colour), var(--sound-colour)); background-size: 3px 100%; background-repeat: no-repeat; background-position: left top; }
+#app .tracker-heat { position: absolute; top: 1px; bottom: 1px; width: 4px; border-radius: 2px; pointer-events: none; }
+#app .tracker-heat.noise { background: var(--part-5, #E26D5A); }
+#app .tracker-heat.buzz { background: var(--text-muted); }
+#app .timebar[data-blocks="yes"] .timebar-names { padding-top: 44px; }
+#app .timebar[data-blocks="yes"] .timebar-in { min-height: calc(46px + var(--timebar-lanes, 4) * 11px + 2px); }

@@ -58,7 +58,8 @@
 
     // The time column and the thin bars down the tracker.
     'timecol.title': 'Time',
-    'timecol.hover': 'The second this row plays at. A line marks each whole second.',
+    'timecol.hover': 'The second each row plays at. A line marks each whole second.',
+    'timecol.row': 'Plays at {time} (bar {bar}, beat {beat})',
     'timecol.bars.label': 'Where each sound is heard, down the rows',
 
     // A note's length and start, on the note, in its hover help and in the Selected note panel.

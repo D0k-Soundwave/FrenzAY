@@ -19,5 +19,11 @@ test('scratch shots', async ({ page }, info) => {
   await page.locator('.roll-note').first().click();
   await page.waitForTimeout(300);
   await page.screenshot({ path: 'capture-out/scratch-' + info.project.name + '-note.png' });
+  await page.evaluate(() => window.App.ui.app.store.set({ view: 'pro', stage: 'write' }));
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: 'capture-out/scratch-' + info.project.name + '-pro.png' });
+  await page.getByRole('button', { name: 'View settings' }).click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'capture-out/scratch-' + info.project.name + '-view.png' });
   console.log('ERRORS', JSON.stringify(errs));
 });

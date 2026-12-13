@@ -100,7 +100,8 @@
         pro.setAttribute('aria-checked', String(state.view === 'pro'));
       });
       return h(doc, 'div', { class: 'view-switch ' + cls, 'data-help': 'top.simple-pro' }, [
-        h(doc, 'span', { class: 'view-label', text: t('top.view') }),
+        h(doc, 'button', { class: 'view-label view-button', type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': t('time.view-button'), text: t('top.view'),
+          on: { click: function (e) { ui.openViewMenu(doc, store, e.currentTarget); } } }),
         segments(t('top.view.label'), [simple, pro])
       ]);
     }
@@ -1338,6 +1339,13 @@
         // Notation and Split bring their own inspector cards (display-modes.css shows them).
         root.querySelector('.inspector .panel-scroll').appendChild(modes.cards);
         updates.push(function (state, changed) { if (state.view === 'pro') modes.update(state, changed); });
+        // The time bar across the top of every Pro layout and roll: the whole song, one lane a channel, then
+        // noise and buzz; the playing line, the block on screen lit, a click moves there (UIX-030).
+        var proBar = ui.createTimeBar(doc, store, { scope: 'song', kind: 'channels', label: 'timebar.label.song', head: 'timebar.time', blocks: true });
+        proBar.element.classList.add('timebar-pro');
+        pro.insertBefore(proBar.element, toolbar.nextSibling);
+        updates.push(function (state, changed) { if (state.view === 'pro') proBar.update(state, changed); });
+        proBar.redraw();
         [modes.element, touch.show, touch.dock].forEach(function (el) { pro.appendChild(el); });
         // A phone's channel tabs (UIX-013); the style sheet shows them only there.
         pro.insertBefore(touch.channels, pro.firstChild);
@@ -3205,6 +3213,8 @@
       ui.setView(state.view);
       root.setAttribute('data-theme', state.theme);
       root.setAttribute('data-view', state.view);
+      // Background items are drawn at the Settings level (UIX-030): faint guides and the time bar's other lanes.
+      root.style.setProperty('--bg-items', String((typeof state.backgroundLevel === 'number' ? state.backgroundLevel : 40) / 100));
       root.setAttribute('data-display-mode', state.displayMode || 'tracker');
       root.setAttribute('data-pro-layout', state.proLayout || 'standard');
       if (state.view === 'pro' && state.proLayout === 'timeline' && !timeline) ensureTimeline();

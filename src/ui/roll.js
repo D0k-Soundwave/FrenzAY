@@ -154,7 +154,8 @@
     var title = h(doc, 'button', { class: 'block-title', type: 'button', 'data-help': 'simple.block-title' });
     var barsText = h(doc, 'span', { class: 'block-bars' });
     var barOf = h(doc, 'span', { class: 'block-bar-of touch-only' });
-    var titleBox = h(doc, 'div', { class: 'block-head', 'data-help': 'simple.block-title' }, [title, barsText, barOf]);
+    var timeText = h(doc, 'span', { class: 'block-time' });
+    var titleBox = h(doc, 'div', { class: 'block-head', 'data-help': 'simple.block-title' }, [title, timeText, barsText, barOf]);
     function navButton(key, icon, by) {
       return h(doc, 'button', { class: 'bar-nav touch-only ' + (by < 0 ? 'bar-prev' : 'bar-next'), type: 'button', 'aria-label': t(key), title: t(key), 'data-help': 'simple.bar-nav', on: { click: function () { ui.pauseFollow(store); goBar(by); } } }, [ui.icon(doc, icon, 16)]);
     }
@@ -2093,6 +2094,7 @@
     });
     var soundText = h(doc, 'span', { class: 'note-sound note-field' });
     var lengthText = h(doc, 'span', { class: 'note-length note-field' });
+    var lengthSeconds = h(doc, 'span', { class: 'note-seconds' });
     function changeLength(by) {
       var x = selected();
       if (!x) return;
@@ -2146,7 +2148,7 @@
     var startsValue = h(doc, 'span', { class: 'note-starts-value note-field' });
     var startsLine = line('notetime.starts', 'simple.selected.length', startsValue);
     startsLine.classList.add('note-starts-line');
-    var lengthLine = line('note.length', 'simple.selected.length', h(doc, 'span', { class: 'note-stepper' }, [shorter, lengthText, longer]));
+    var lengthLine = line('note.length', 'simple.selected.length', h(doc, 'span', { class: 'note-stepper' }, [shorter, lengthText, longer, lengthSeconds]));
     var detail = h(doc, 'div', { class: 'note-detail' }, [
       h(doc, 'div', { class: 'note-card', 'data-help': 'simple.selected.loudness' }, [
         h(doc, 'div', { class: 'note-card-title', text: t('note.loudness') }),
@@ -2267,7 +2269,8 @@
       startsLine.hidden = !x;
       fits.hidden = !(x && part === 'chords');
       if (!x) return;
-      lengthText.textContent = t('notetime.length', { steps: steps(x.length), length: noteTime(x, part).length });
+      lengthText.textContent = steps(x.length);
+      lengthSeconds.textContent = noteTime(x, part).length;
       var startTime = noteTime(x, part).start;
       var startPlace = t('notetime.place', { bar: Math.floor(x.row / model.stepsPerBar(s)) + 1, step: (x.row % model.stepsPerBar(s)) + 1 });
       var startWords = ui.timeModel.leads(store.state) === 'bars' ? [startPlace, startTime] : [startTime, startPlace];
@@ -2331,13 +2334,12 @@
       var w = ui.simpleModel.where(s, state.position, 0);
       title.textContent = w.name || t('simple.block-default', { n: w.number });
       var b = model.bars(s, pi());
-      // The block's length both ways, the one that leads first (UIX-030).
+      // The block's length both ways, the one that leads first (UIX-030): the bars count as it was, the time beside it.
       var bt = rollBar.work().times.blocks[state.position];
-      var words = ui.timeModel.lengthWords(s, bt ? bt.length : 0, s.patterns[pi()].rows, ui.timeModel.leads(state));
-      barsText.textContent = '';
+      barsText.textContent = b === 1 ? t('write.bars.one') : t('write.bars', { n: b });
       barsText.setAttribute('data-bars', String(b));
-      barsText.appendChild(h(doc, 'span', { class: 'time-lead', text: words.first }));
-      barsText.appendChild(h(doc, 'span', { class: 'time-second', text: ' · ' + words.second }));
+      timeText.textContent = core.formatTime(bt ? bt.length : 0, 1);
+      titleBox.setAttribute('data-leads', ui.timeModel.leads(state));
       draw.setAttribute('aria-checked', String(state.tool !== 'select' && state.tool !== 'rubber'));
       pick.setAttribute('aria-checked', String(state.tool === 'select'));
       rubber.setAttribute('aria-checked', String(state.tool === 'rubber'));

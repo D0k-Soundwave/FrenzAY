@@ -86,8 +86,13 @@ test('Simple Write: seconds lead in Simple, with bars as the smaller second line
   await expect(b.locator('.timebar-ruler.lead .timebar-tick').first()).toHaveText('0:00');
   await expect(b.locator('.timebar-ruler:not(.lead) .timebar-tick').first()).toHaveText('Bar 1');
   const t = await page.evaluate(() => { const s = window.App.ui.app.store.state; return window.App.core.formatTime(window.App.core.songTimes(s.song).blocks[0].length, 1); });
-  if ((await layoutOf(page)) === 'desktop') await expect(page.locator('.block-bars')).toHaveText(t + ' \u00b7 2 bars');
-  else await expect(page.locator('.block-bars')).toHaveAttribute('data-bars', '2');
+  await expect(page.locator('.block-bars')).toHaveText('2 bars');
+  if ((await layoutOf(page)) === 'desktop') {
+    await expect(page.locator('.block-time')).toHaveText(t);
+    await expect(page.locator('.block-head')).toHaveAttribute('data-leads', 'seconds');
+    expect((await box(page.locator('.block-time'))).x).toBeLessThan((await box(page.locator('.block-bars'))).x);
+  }
+  await expect(page.locator('.block-bars')).toHaveAttribute('data-bars', '2');
 });
 
 test('Simple Write: a click on the strip moves there', async ({ page }) => {
@@ -157,7 +162,8 @@ test('a note says how long it plays, in its hover help and in the Selected note 
     const panel = page.locator('.note-starts-line:visible');
     await expect(panel).toContainText('Starts');
     await expect(panel).toContainText(info.start);
-    await expect(page.locator('.note-length:visible')).toContainText(info.length);
+    await expect(page.locator('.note-length:visible')).toContainText('steps');
+    await expect(page.locator('.note-seconds:visible')).toHaveText(info.length);
   } else {
     await expect(page.locator('.strip-value').first()).toContainText(info.length);
   }
@@ -188,7 +194,8 @@ test('Song page: the whole song on one strip, the block names, each block\'s len
   // each block's tile says its length: time first, bars second
   const tile = page.locator('.song-block').first();
   await expect(tile.locator('.song-block-time')).toHaveText(/^\d:\d\d\.\d$/);
-  await expect(tile.locator('.song-block-plays')).toContainText('2 bars');
+  await expect(tile.locator('.song-block-second')).toHaveText('2 bars');
+  await expect(tile.locator('.song-block-plays')).toHaveText('plays once');
   // the strip spans the tiles' row exactly
   const tiles = await page.locator('.song-block:visible').evaluateAll((els) => { const a = els[0].getBoundingClientRect(), z = els[els.length - 1].getBoundingClientRect(); return { x: a.left, w: z.right - a.left }; });
   const inner = await box(b.locator('.timebar-in'));
@@ -264,14 +271,16 @@ test('Pro tracker: a time column down the rows with a line at every whole second
     const t = c.songTimes(s.song);
     return { rows: s.song.patterns[0].rows, times: Array.from({ length: 6 }, (_, r) => c.formatTime(c.timeInBlock(t, 0, r), 2)) };
   });
-  const cells = page.locator('.tracker-row:visible .tracker-time');
-  await expect(cells).toHaveCount(model.rows);
-  await expect(cells.nth(0)).toHaveText(model.times[0]);
-  await expect(cells.nth(5)).toHaveText(model.times[5]);
+  const rows = page.locator('.tracker-row[data-time]');
+  await expect(rows).toHaveCount(model.rows);
+  await expect(rows.nth(0)).toHaveAttribute('data-time', model.times[0]);
+  await expect(rows.nth(5)).toHaveAttribute('data-time', model.times[5]);
+  // the time is drawn beside the row, in the room left of the row numbers
+  expect(await rows.nth(5).evaluate((el) => getComputedStyle(el, '::before').content)).toBe('"' + model.times[5] + '"');
   // the lines: the first row at or after 0, 1, 2 and 3 seconds
-  const lines = await page.locator('.tracker-row.time-line .tracker-time').evaluateAll((els) => els.map((e) => e.getAttribute('data-second')));
+  const lines = await page.locator('.tracker-row.time-line').evaluateAll((els) => els.map((e) => e.getAttribute('data-second')));
   expect(lines).toEqual(['0', '1', '2', '3']);
-  await expect(page.locator('.tracker-time-head')).toHaveText('Time');
+  expect(await page.locator('.tracker-head').first().getAttribute('data-time-head')).toBe('Time');
   await shot(page, '141-pro-tracker-time-column');
 });
 
@@ -282,7 +291,7 @@ test('Pro tracker: thin bars beside the channels for as long as each sound is he
   expect(n).toBeGreaterThan(0);
   const colours = await page.locator('.tracker-cell.sounding').evaluateAll((els) => [...new Set(els.map((e) => e.style.getPropertyValue('--sound-colour')))]);
   expect(colours.length).toBeGreaterThanOrEqual(2);
-  await expect(page.locator('.tracker-heat.noise').first()).toBeAttached();
+  await expect(page.locator('.tracker-row.heat-noise').first()).toBeAttached();
 });
 
 // ---------------------------------------------------------------- the setting
@@ -309,7 +318,10 @@ test('the View menu\'s "Time is shown as" swaps which time leads, on every scree
   await expect(bar(page, 'block')).toHaveAttribute('data-leads', 'bars');
   await expect(bar(page, 'block').locator('.timebar-ruler.lead .timebar-tick').first()).toHaveText('Bar 1');
   const t = await page.evaluate(() => window.App.core.formatTime(window.App.core.songTimes(window.App.ui.app.store.state.song).blocks[0].length, 1));
-  if ((await layoutOf(page)) === 'desktop') await expect(page.locator('.block-bars')).toHaveText('2 bars \u00b7 ' + t);
+  if ((await layoutOf(page)) === 'desktop') {
+    await expect(page.locator('.block-head')).toHaveAttribute('data-leads', 'bars');
+    expect((await box(page.locator('.block-bars'))).x).toBeLessThan((await box(page.locator('.block-time'))).x);
+  }
   // Pro keeps the choice now it is made: bars first there too, and seconds first when chosen again
   await page.keyboard.press('Escape');
   await setState(page, { view: 'pro' });

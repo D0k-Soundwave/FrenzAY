@@ -379,7 +379,7 @@
       });
       var headRow = h(doc, 'div', { class: 'tracker-head', role: 'row' }, cells);
       // The time column's heading, in the room left of the row numbers (UIX-030).
-      headRow.appendChild(h(doc, 'span', { class: 'tracker-time-head', 'aria-hidden': 'true', text: t('timecol.title'), title: t('timecol.hover') }));
+      headRow.setAttribute('data-time-head', t('timecol.title'));
       longPressMenus(headRow);
       return headRow;
     }
@@ -607,22 +607,17 @@
       var position = store.state.position;
       var times = App.core.songTimes(song);
       var tt = ui.timeModel.trackerTimes(song, times, position);
-      var beats = song.timeSignature ? song.timeSignature.beats : 4;
-      var perBeat = song.rowsPerBeat || 4;
       var first = tt.lanes.filter(function (l) { return l.channel !== undefined; });
       var side = tt.lanes.filter(function (l) { return l.channel === undefined; });
       rows.forEach(function (x, r) {
         var info = tt.rows[r];
         if (!info) return;
-        var bar = Math.floor(r / (perBeat * beats)) + 1, beat = Math.floor((r % (perBeat * beats)) / perBeat) + 1;
-        x.el.appendChild(h(doc, 'span', {
-          class: 'tracker-time' + (info.line ? ' line' : ''), 'aria-hidden': 'true', 'data-second': String(info.second),
-          title: t('timecol.row', { time: App.core.formatTime(info.time, 2), bar: bar, beat: beat }), text: App.core.formatTime(info.time, 2)
-        }));
+        // The time is drawn from the row's own attribute, so the row keeps just its cells.
+        x.el.setAttribute('data-time', App.core.formatTime(info.time, 2));
+        x.el.setAttribute('data-second', String(info.second));
         if (info.line) x.el.classList.add('time-line');
-        side.forEach(function (lane, i) {
-          var on = lane.boxes.some(function (b) { return r >= b.row && r < b.row + b.length; });
-          if (on) x.el.appendChild(h(doc, 'span', { class: 'tracker-heat ' + lane.key, 'aria-hidden': 'true', 'data-lane': lane.key, style: 'right: ' + (-(8 + i * 7)) + 'px' }));
+        side.forEach(function (lane) {
+          if (lane.boxes.some(function (b) { return r >= b.row && r < b.row + b.length; })) x.el.classList.add('heat-' + lane.key);
         });
       });
       first.forEach(function (lane) {

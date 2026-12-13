@@ -112,6 +112,7 @@
       return h(doc, 'div', { class: 'song-fact', 'data-help': help }, [h(doc, 'span', { class: 'song-fact-label', text: label }), value]);
     }
     var lengthOut = h(doc, 'output', { class: 'song-length song-value' });
+    var lengthBars = h(doc, 'span', { class: 'song-length-second', 'data-help': 'simple.song-summary' });
     var tempoOut = h(doc, 'output', { class: 'song-tempo song-value' });
     var keyOut = h(doc, 'output', { class: 'song-key song-value' });
     var fromSelect = h(doc, 'select', { class: 'song-repeats note-field', 'aria-label': t('simple.repeats-from'), 'data-help': 'simple.repeats-from' });
@@ -132,7 +133,7 @@
     var panel = h(doc, 'aside', { class: 'song-panel', 'aria-label': t('song.this-song') }, [
       h(doc, 'div', { class: 'song-card' }, [
         h(doc, 'div', { class: 'song-panel-title', text: t('song.this-song') }),
-        fact(t('song.length'), lengthOut, 'simple.song-summary'),
+        fact(t('song.length'), h(doc, 'span', { class: 'song-length-both' }, [lengthOut, lengthBars]), 'simple.song-summary'),
         fact(t('simple.tempo'), tempoOut, 'simple.tempo'),
         fact(t('simple.key'), keyOut, 'simple.key'),
         fact(t('simple.repeats-from'), fromSelect, 'simple.repeats-from'),
@@ -277,7 +278,8 @@
       var tm = App.core.songTimes(song()).blocks[b.start];
       var lw = ui.timeModel.lengthWords(song(), tm ? tm.length : 0, song().patterns[b.pattern].rows, ui.timeModel.leads(store.state));
       var length = h(doc, 'span', { class: 'song-block-time', text: lw.first });
-      var plays = h(doc, 'span', { class: 'song-block-plays', text: lw.second + ' · ' + model.playsWords(b.count) });
+      var second = h(doc, 'span', { class: 'song-block-second', text: lw.second });
+      var plays = h(doc, 'span', { class: 'song-block-plays', text: model.playsWords(b.count) });
       // A block that changes the tempo at its start says so under its name.
       var changed = b.start > 0 && ui.writeTools.changesIn(song(), b.pattern).some(function (c) { return c.row === 0; });
       var tempo = changed ? h(doc, 'span', { class: 'song-block-tempo', text: t('song.tempo-from', { bpm: ui.writeTools.tempoAt(song(), b.start, 0) }) }) : null;
@@ -285,7 +287,7 @@
         class: 'song-block' + (isPicked(index) ? ' ia-chosen' : ''), type: 'button', 'data-help': 'simple.block', 'aria-current': current ? 'true' : 'false',
         'data-ia-item': 'b' + index,
         'aria-haspopup': 'menu', style: 'width: ' + widthOf(b.count) + 'px'
-      }, [name, length, tempo, plays, h(doc, 'span', { class: 'song-block-edge', 'aria-hidden': 'true' })]);
+      }, [name, length, tempo, second, plays, h(doc, 'span', { class: 'song-block-edge', 'aria-hidden': 'true' })]);
 
       var press = null;
       var timer = null;
@@ -693,7 +695,9 @@
       // The song's length both ways (UIX-030): the one that leads first.
       var totalRows = s.positions.reduce(function (n, pi) { return n + s.patterns[pi].rows; }, 0);
       var lengthWords = ui.timeModel.lengthWords(s, seconds, totalRows, ui.timeModel.leads(store.state));
-      lengthOut.textContent = (ui.timeModel.leads(store.state) === 'bars' ? lengthWords.first : model.clock(seconds)) + ' · ' + lengthWords.second;
+      lengthOut.textContent = ui.timeModel.leads(store.state) === 'bars' ? lengthWords.first : model.clock(seconds);
+      lengthBars.textContent = ui.timeModel.leads(store.state) === 'bars' ? model.clock(seconds) : lengthWords.second;
+      lengthOut.parentNode.setAttribute('data-leads', ui.timeModel.leads(store.state));
       timeBar.redraw();
       tempoOut.textContent = ui.tracker.tempoText(s, App.core.songPace(s), ui.tracker.tempo(s));
       var k = ui.simpleModel.keyName(s.key);

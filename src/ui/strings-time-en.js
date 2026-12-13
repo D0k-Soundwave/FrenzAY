@@ -51,7 +51,7 @@
     'timebar.lane.buzz': 'Buzz',
     'timebar.lane.channel': '{letter}',
     'timebar.lane.virtual': '{letter} virtual',
-    'timebar.block.hover': '{name} plays {from} to {to}. Click to go there.',
+    'timebar.block.hover': '{name} plays {from} to {to}',
     'timebar.block.length': '{first}',
     'timebar.song.length': 'The song is {first} long, {second}.',
     'timebar.playing-at': 'Playing at {time}',

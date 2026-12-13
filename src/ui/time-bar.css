@@ -9,16 +9,16 @@
 #app .timebar-title { height: 30px; line-height: 30px; font-size: var(--fs-sm); color: var(--text-muted); }
 #app .timebar-names { display: flex; flex-direction: column; margin-top: 0; }
 #app .timebar-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-2xs); font-weight: 600; }
-#app .timebar[data-scope="block"] .timebar-names, #app .timebar[data-scope="song"] .timebar-names { padding-top: 30px; }
+#app .timebar-names { padding-top: var(--timebar-top, 30px); }
 #app .timebar-clip { position: relative; flex: 1; min-width: 0; overflow: hidden; cursor: pointer; }
-#app .timebar-in { position: relative; min-height: calc(30px + var(--timebar-lanes, 4) * 11px + 2px); }
+#app .timebar-in { position: relative; min-height: calc(var(--timebar-top, 30px) + var(--timebar-lanes, 4) * var(--timebar-lane, 11px) + 2px); }
 #app .timebar-ruler { position: absolute; left: 0; right: 0; height: 15px; pointer-events: none; }
 #app .timebar-ruler-first { top: 0; }
 #app .timebar-ruler-second { top: 15px; }
 #app .timebar-tick { position: absolute; top: 0; height: 100%; padding-left: 3px; border-left: 1px solid var(--line-beat); font: var(--fs-xs) var(--font-mono); color: var(--text-dim); white-space: nowrap; }
 #app .timebar-ruler.lead .timebar-tick { color: var(--text); font-size: var(--fs-sm); }
 #app .timebar-ruler:not(.lead) .timebar-tick { font-size: var(--fs-2xs); color: var(--text-dim); border-left-color: var(--line-soft); }
-#app .timebar-canvas { position: absolute; left: 0; top: 30px; display: block; }
+#app .timebar-canvas { position: absolute; left: 0; top: var(--timebar-top, 30px); display: block; }
 #app .timebar-blocks { position: absolute; left: 0; right: 0; top: 30px; height: 13px; }
 #app .timebar-blocks ~ .timebar-canvas { top: 44px; }
 #app .timebar[data-scope="song"][data-kind] .timebar-blocks ~ .timebar-canvas { top: 44px; }
@@ -81,14 +81,39 @@
 /* The Pro tracker: the time column in the room left of the rows, thin bars beside the channels */
 #app .tracker { padding-left: var(--time-col-w, 60px); padding-right: 22px; }
 #app .tracker-row { position: relative; }
-#app .tracker-time, #app .tracker-time-head { position: absolute; left: calc(-1 * var(--time-col-w, 60px)); width: var(--time-col-w, 60px); box-sizing: border-box; padding: 0 6px 0 4px; font: var(--fs-sm) var(--font-mono); color: var(--text-dim); text-align: right; white-space: nowrap; pointer-events: auto; }
-#app .tracker-time { top: 50%; transform: translateY(-50%); }
-#app .tracker-time.line { color: var(--accent); }
-#app .tracker-time-head { top: 0; bottom: 0; display: flex; align-items: center; justify-content: flex-start; color: var(--text-muted); }
-#app .tracker-row.time-line::before { content: ""; position: absolute; left: calc(-1 * var(--time-col-w, 60px)); right: -22px; top: 0; border-top: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent); pointer-events: none; z-index: 1; }
+#app .tracker-row::before, #app .tracker-head::before { content: attr(data-time); position: absolute; left: calc(-1 * var(--time-col-w, 60px)); top: 50%; transform: translateY(-50%); width: var(--time-col-w, 60px); box-sizing: border-box; padding: 0 6px 0 4px; font: var(--fs-sm) var(--font-mono); color: var(--text-dim); text-align: right; white-space: nowrap; pointer-events: none; }
+#app .tracker-head::before { content: attr(data-time-head); text-align: left; color: var(--text-muted); }
+#app .tracker-row.time-line::before { color: var(--accent); }
+#app .tracker-row::after { content: ""; position: absolute; left: calc(-1 * var(--time-col-w, 60px)); right: -22px; top: 0; bottom: 0; pointer-events: none; z-index: 1; background-repeat: no-repeat; background-image: var(--line-mark, none), var(--noise-mark, none), var(--buzz-mark, none); background-size: 100% 1px, 4px 100%, 4px 100%; background-position: left top, right 12px top, right 4px top; }
+#app .tracker-row.time-line { --line-mark: repeating-linear-gradient(90deg, color-mix(in srgb, var(--accent) 60%, transparent) 0 4px, transparent 4px 8px); }
+#app .tracker-row.heat-noise { --noise-mark: linear-gradient(var(--part-5, #E26D5A), var(--part-5, #E26D5A)); }
+#app .tracker-row.heat-buzz { --buzz-mark: linear-gradient(var(--text-muted), var(--text-muted)); }
 #app .tracker-cell.sounding { background-image: linear-gradient(var(--sound-colour), var(--sound-colour)); background-size: 3px 100%; background-repeat: no-repeat; background-position: left top; }
-#app .tracker-heat { position: absolute; top: 1px; bottom: 1px; width: 4px; border-radius: 2px; pointer-events: none; }
-#app .tracker-heat.noise { background: var(--part-5, #E26D5A); }
-#app .tracker-heat.buzz { background: var(--text-muted); }
 #app .timebar[data-blocks="yes"] .timebar-names { padding-top: 44px; }
-#app .timebar[data-blocks="yes"] .timebar-in { min-height: calc(46px + var(--timebar-lanes, 4) * 11px + 2px); }
+#app .timebar[data-blocks="yes"] .timebar-in { min-height: calc(46px + var(--timebar-lanes, 4) * var(--timebar-lane, 11px) + 2px); }
+
+/* The block's time beside its bars: the one that leads first and bigger */
+#app .block-head { --lead-order: -1; }
+#app .block-head .block-title, #app .block-head .block-name { order: -3; }
+#app .block-time { white-space: nowrap; font-size: var(--fs-sm); color: var(--text-muted); }
+#app .block-head[data-leads="seconds"] .block-time { order: -2; font-weight: 700; color: var(--text); }
+#app .block-head[data-leads="seconds"] .block-time::after { content: " \00b7"; font-weight: 400; color: var(--text-muted); }
+#app .block-head[data-leads="bars"] .block-bars { order: -2; font-weight: 700; color: var(--text); }
+#app .block-head[data-leads="bars"] .block-bars::after { content: " \00b7"; font-weight: 400; color: var(--text-muted); }
+#app .block-head[data-leads="bars"] .block-time { order: -1; font-size: var(--fs-xs); }
+#app .block-head[data-leads="seconds"] .block-bars { order: -1; font-size: var(--fs-xs); }
+#app .note-seconds { margin-left: 6px; color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; }
+#app .song-block-time { font-weight: 700; font-size: var(--fs-sm); }
+#app .song-block-second { color: var(--text-muted); font-size: var(--fs-xs); white-space: nowrap; }
+#app .song-block-second::after { content: " \00b7 "; }
+#app .song-block-plays { display: inline; }
+
+/* A short screen keeps the roll's height: a lighter strip and no second one over the drum boxes */
+@media (max-height: 800px) {
+  #app .timebar-drums { display: none; }
+  #app .timebar[data-scope="block"] { --timebar-top: 15px; }
+  #app .timebar[data-scope="block"] .timebar-ruler-second { display: none; }
+}
+#app .song-length-both { display: inline-flex; align-items: baseline; gap: 6px; }
+#app .song-length-second { color: var(--text-muted); font-size: var(--fs-sm); }
+#app .song-length-both[data-leads="bars"] { flex-direction: row; }

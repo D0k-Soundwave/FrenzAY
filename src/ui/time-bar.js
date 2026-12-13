@@ -26,6 +26,9 @@
   var ui = App.ui = App.ui || {};
 
   var LANE_H = { parts: 11, channels: 11 };
+  // A short screen keeps the roll's room: thinner lanes over the roll.
+  var SHORT_PX = 800;
+  var SHORT_LANE = 7;
   var MIN_TICK_PX = 46;
 
   function createTimeBar(doc, store, o) {
@@ -132,6 +135,11 @@
       return ui.channelModel ? ui.channelModel.text(state().song, lane.channel) : String.fromCharCode(65 + lane.channel);
     }
 
+    function laneHeight() {
+      var view = doc.defaultView;
+      return scope === 'block' && view && view.innerHeight <= SHORT_PX ? SHORT_LANE : LANE_H[kind];
+    }
+
     function drawNames(w) {
       ui.clear(laneNames);
       if (o.lanes === false) return;
@@ -212,7 +220,7 @@
 
     function drawLanes(w) {
       if (o.lanes === false) { canvas.width = 0; canvas.height = 0; canvas.style.width = '0'; canvas.style.height = '0'; return; }
-      var laneH = LANE_H[kind];
+      var laneH = laneHeight();
       var count = w.lanes.length || laneCount();
       var cssW = Math.max(1, Math.round(width));
       var cssH = count * laneH;
@@ -301,6 +309,7 @@
       var s = state();
       element.setAttribute('data-leads', model.leads(s));
       var rows = w.lanes.length || laneCount();
+      element.style.setProperty('--timebar-lane', laneHeight() + 'px');
       element.style.setProperty('--timebar-lanes', String(o.lanes === false ? 0 : rows));
       drawNames(w);
       drawRuler(w);

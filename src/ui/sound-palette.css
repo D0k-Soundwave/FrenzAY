@@ -57,7 +57,7 @@
 #app .sound-card.spal-in-card { outline: 1px solid var(--playing); }
 
 /* Pro: a cell's own sound, its number in the sound's colour with a dot (board 153). */
-#app .cell-own-sound { color: var(--sound); font-weight: 700; }
+#app .cell-own-sound { color: var(--sound) !important; font-weight: 700; }
 #app .cell-own-sound::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 2px; border-radius: 50%; background: var(--sound); vertical-align: middle; }
 #app .sound-palette.spal-pro { margin: 8px; }
 
@@ -94,3 +94,4 @@
 #app .spal-drawer-close { min-height: 36px; }
 #app[data-layout="desktop"] .spal-dock { display: none; }
 #app[data-layout] .spal-drawer[hidden], #app[data-layout] .spal-dock[hidden] { display: none; }
+#app .tracker-cell.sound-drop { outline: 2px dashed var(--accent); outline-offset: -2px; }

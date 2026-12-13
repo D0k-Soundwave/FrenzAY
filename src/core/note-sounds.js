@@ -81,7 +81,8 @@
     var had = paletteEntry(song, entry.id);
     if (had) { delete had.out; return had.id; }
     var made = { id: entry.id, name: entry.name, kind: entry.kind };
-    if (entry.kind === 'drum') made.drum = copyOf(entry.drum); else made.sound = copyOf(entry.sound);
+    // kind 'instrument' (Pro): an instrument of the song, named by its number; the song holds it already.
+    if (entry.kind === 'drum') made.drum = copyOf(entry.drum); else if (entry.kind === 'tone') made.sound = copyOf(entry.sound);
     made.colour = freeColour(song);
     if (entry.sample !== undefined) made.sample = entry.sample;
     pal.sounds = pal.sounds.concat([made]);
@@ -170,7 +171,8 @@
     if (e.colour !== undefined && !isInt(e.colour, 0, 1000)) bad(at + '.colour', 'must be a number');
     if (e.out !== undefined && e.out !== true) bad(at + '.out', 'must be true when present');
     if (e.sample !== undefined && !isInt(e.sample, 1, 255)) bad(at + '.sample', 'must be an instrument number');
-    if (e.kind === 'tone') core.soundErrors(e.sound).forEach(function (m) { bad(at + '.sound', m); });
+    if (e.kind === 'instrument') { if (e.sample === undefined) bad(at + '.sample', 'must name the instrument'); }
+    else if (e.kind === 'tone') core.soundErrors(e.sound).forEach(function (m) { bad(at + '.sound', m); });
     else if (e.kind === 'drum') {
       var d = e.drum;
       if (!isObject(d) || typeof d.role !== 'string' || !d.role) bad(at + '.drum', 'must have a role');
@@ -180,7 +182,7 @@
         else if (f.hz !== null && !(typeof f.hz === 'number' && isFinite(f.hz) && f.hz > 0)) bad(at + '.drum.frames[' + j + '].hz', 'must be a pitch in Hz or null');
         else if (f.noise !== null && !isInt(f.noise, 0, 31)) bad(at + '.drum.frames[' + j + '].noise', 'must be 0 to 31 or null');
       });
-    } else bad(at + '.kind', 'must be tone or drum');
+    } else bad(at + '.kind', 'must be tone, drum or instrument');
     return out;
   }
 

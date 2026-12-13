@@ -118,7 +118,7 @@
       // The Pro grid (M4.1): its rules, the grid and the touch pieces. Loaded when
       // Pro is first opened or a Pro song is restored; Simple never needs it.
       // The order list's choice and moves use the Song stage's position changes (song-model.js).
-      pro: Object.freeze(['src/core/state-here.js', 'src/ui/strings-here-en.js', 'src/ui/playing-here-model.js', 'src/ui/playing-here.js', 'src/ui/playing-here.css', 'src/ui/tracker-model.js', 'src/ui/strings-sound-palette-en.js', 'src/ui/sound-palette-model.js', 'src/ui/sound-palette.js', 'src/ui/sound-palette.css', 'src/ui/tracker.js', 'src/ui/pro-touch.js', 'src/ui/strings-notation-en.js', 'src/ui/roll-edit.js', 'src/ui/pro-roll.js', 'src/ui/display-modes.js', 'src/ui/strings-song-en.js', 'src/ui/song-model.js', 'src/ui/order-list.js', 'src/core/list-items.js', 'src/ui/roll.css', 'src/ui/display-modes.css']),
+      pro: Object.freeze(['src/core/state-here.js', 'src/ui/strings-here-en.js', 'src/ui/playing-here-model.js', 'src/ui/playing-here.js', 'src/ui/playing-here.css', 'src/ui/tracker-model.js', 'src/ui/strings-sound-palette-en.js', 'src/ui/sound-palette-model.js', 'src/ui/sound-palette.js', 'src/ui/sound-palette.css', 'src/ui/pro-palette.js', 'src/ui/tracker.js', 'src/ui/pro-touch.js', 'src/ui/strings-notation-en.js', 'src/ui/roll-edit.js', 'src/ui/pro-roll.js', 'src/ui/display-modes.js', 'src/ui/strings-song-en.js', 'src/ui/song-model.js', 'src/ui/order-list.js', 'src/core/list-items.js', 'src/ui/roll.css', 'src/ui/display-modes.css']),
       // The Timeline layout of the Pro Write stage (UIX-026): the song as
       // tracks and clips, the piano roll of a block and the room strip.
       // Loaded the first time Timeline is chosen; it uses the Song stage's

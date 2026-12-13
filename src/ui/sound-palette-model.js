@@ -39,7 +39,8 @@
   }
   // 'buzz', 'hiss' or '' for a palette sound.
   function badgeOf(entry) {
-    if (!entry || entry.kind === 'drum') return entry && entry.kind === 'drum' ? 'hiss' : '';
+    if (!entry || entry.kind === 'instrument') return '';
+    if (entry.kind === 'drum') return 'hiss';
     return entry.sound.buzz ? 'buzz' : (entry.sound.noise ? 'hiss' : '');
   }
   function inPalette(song, id) {

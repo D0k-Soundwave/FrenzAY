@@ -1337,6 +1337,10 @@
         if (modes.rollZoom) toolbar.insertBefore(modes.rollZoom, toolbar.querySelector('.grow'));
         // Notation and Split bring their own inspector cards (display-modes.css shows them).
         root.querySelector('.inspector .panel-scroll').appendChild(modes.cards);
+        // The sound palette at the right of the grid (SND-034, EDT-027).
+        var proPal = ui.createProPalette(doc, store, { transport: transport });
+        root.querySelector('.inspector .panel-scroll').appendChild(proPal.element);
+        updates.push(function (state, changed) { if (state.view === 'pro' && (!changed || changed.some(function (c) { return ['song', 'row', 'channel', 'anchor', 'view'].indexOf(c) !== -1; }))) proPal.update(); });
         updates.push(function (state, changed) { if (state.view === 'pro') modes.update(state, changed); });
         [modes.element, touch.show, touch.dock].forEach(function (el) { pro.appendChild(el); });
         // A phone's channel tabs (UIX-013); the style sheet shows them only there.

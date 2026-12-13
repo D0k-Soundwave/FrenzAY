@@ -303,6 +303,10 @@
         span.textContent = text[field] || model.EMPTY[field];
         span.classList.toggle('empty', !text[field]);
       });
+      // A cell on an instrument of the palette shows its number in the sound's colour, with a dot (SND-034).
+      var own = cell && typeof cell.sample === 'number' ? ui.proPalette && ui.proPalette.entryFor(store.state.song, cell.sample) : null;
+      parts.fields.instrument.classList.toggle('cell-own-sound', !!own);
+      if (own) parts.fields.instrument.style.setProperty('--sound', ui.soundPalette.colourOf(own)); else parts.fields.instrument.style.removeProperty('--sound');
       // Effects 7, 8, C and D are shown in the move colour (sound-lanes.md 8.7).
       parts.fields.effect.classList.toggle('move', !!cell && Array.isArray(cell.effects) && cell.effects.some(function (e) { return !!e && App.core.MOVE_EFFECTS[e.type] !== undefined; }));
     }

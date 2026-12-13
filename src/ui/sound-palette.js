@@ -215,6 +215,7 @@
     // otherwise it is chosen in the card, for Remove, and heard.
     function pressed(entry) {
       if (suppress) { suppress = false; return; }
+      if (o.apply && o.apply(entry)) { hear(entry); return; }
       var c = o.chosen ? o.chosen() : null;
       if (c && c.picks && c.picks.length) {
         var r = model.give(store, c.pi, c.picks, entry.id);
@@ -258,11 +259,11 @@
     }
     function openAdd(anchor) {
       var rows = [];
-      var kit = o.kitDrums ? o.kitDrums() : model.kitDrums(song());
+      var kit = o.addList ? o.addList() : model.kitDrums(song());
       kit.forEach(function (d) {
         rows.push({ text: d.name, checked: model.inPalette(song(), d.id), run: function () { put(d); } });
       });
-      rows.push({ text: t('spal.add.sounds'), run: function () { if (o.openSounds) o.openSounds(); say(t('spal.notice.sounds')); } });
+      if (!o.addList) rows.push({ text: t('spal.add.sounds'), run: function () { if (o.openSounds) o.openSounds(); say(t('spal.notice.sounds')); } });
       var ia = ui.interact;
       if (ia && ia.openItemMenu) ia.openItemMenu(anchor, { view: null, edit: false, own: rows, words: 'simple', help: addButton });
     }

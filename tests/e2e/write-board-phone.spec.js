@@ -132,13 +132,14 @@ test('every moved control is reachable from More in Simple: Piano roll, Notation
   expect(await page.evaluate(() => window.App.ui.app.store.state.displayMode)).toBe('roll');
 });
 
-test('the chips row: the four part chips, the chord control, the chords sheet\'s button, Previous and Next bar; nothing else, nothing clipped', async ({ page }) => {
+test('the chips row: the four part chips, the chord control, the chords sheet\'s button, Previous and Next bar, the Palette button; nothing else, nothing clipped', async ({ page }) => {
   const row = page.locator('.write-bar');
   const shown = await row.evaluate((bar) => [...bar.querySelectorAll('button')]
     .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden')
     .map((e) => { const r = e.getBoundingClientRect(); return { cls: e.className, name: e.getAttribute('aria-label') || (e.querySelector('.chip-name') || e).textContent.trim(), x: r.x, w: r.width, h: r.height, cut: e.scrollWidth - e.clientWidth }; }));
   const kinds = shown.map((b) => (/part-chip/.test(b.cls) ? 'part' : /chord-control/.test(b.cls) ? 'chord' : /chords-sheet-button/.test(b.cls) ? 'sheet' : b.name));
-  expect(kinds).toEqual(['part', 'part', 'part', 'part', 'chord', 'sheet', 'Previous bar', 'Next bar']);
+  // The palette's button sits at the end of the bar (phone boards 126 and 128).
+  expect(kinds).toEqual(['part', 'part', 'part', 'part', 'chord', 'sheet', 'Previous bar', 'Next bar', 'Palette']);
   expect(shown.slice(0, 4).map((b) => b.name)).toEqual(['Tune', 'Chords', 'Bass', 'Drums']);
   const xs = shown.map((b) => b.x);
   expect([...xs].sort((a, b) => a - b)).toEqual(xs);

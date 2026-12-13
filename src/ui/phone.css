@@ -172,6 +172,8 @@
 #app[data-layout="phone"][data-view="simple"] .write-bar .chords-sheet-button { order: 3; }
 #app[data-layout="phone"][data-view="simple"] .write-bar .bar-prev { order: 4; }
 #app[data-layout="phone"][data-view="simple"] .write-bar .bar-next { order: 5; }
+/* The palette's button ends the bar (phone boards 126 and 128). */
+#app[data-layout="phone"][data-view="simple"] .write-bar .spal-tab { order: 6; }
 #app[data-layout="phone"][data-view="simple"] .write-bar .part-chip { min-height: 44px; height: 44px; }
 #app[data-layout="phone"][data-view="simple"] .write-main > .roll-corner-choose.ia-choose {
   display: inline-flex; position: absolute; left: 0; z-index: 4; width: 44px; height: 44px; min-height: 44px; padding: 0;

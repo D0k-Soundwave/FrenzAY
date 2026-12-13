@@ -261,7 +261,7 @@ async function labelProblems(page) {
         // A time as m:ss ("2:41", help text's `duration`, board desktop-21)
         // is read whole, digits only with seconds under 60, so its seconds
         // ("08" of "1:08") are not taken for hex; anything else is split.
-        const words = text.replace(/(^|\s)\d+:[0-5]\d(?=$|\s)/g, ' ');
+        const words = text.replace(/(^|\s)\d+:[0-5]\d(?:\.\d+)?(?=$|[\s,])/g, ' ');
         for (const w of words.split(/[\s·,.:;()]+/)) if (w && hexToken(w)) found.push('hex: ' + text);
       }
     }

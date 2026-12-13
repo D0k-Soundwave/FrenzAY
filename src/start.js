@@ -288,6 +288,9 @@
             App.platform.ready().then(function (adapter) { return adapter.setSetting(KEYS_SETTING, map); }).then(null, function () { /* kept for this visit only */ });
           } },
           envPeriod: { value: store.state.envPeriod, change: function (v) { store.set({ envPeriod: v }); } },
+          // Look: the time each view shows first, and how strong background items are (UIX-030).
+          time: { value: store.state.timeDefault, change: function (v) { store.set({ timeDefault: v }); } },
+          background: { value: store.state.backgroundLevel, change: function (v) { store.set({ backgroundLevel: v }); } },
           // Look: Hear things as I place and change them (interaction.md 1.9).
           hear: { value: store.state.hearAsYouGo !== false, change: function (on) { store.set({ hearAsYouGo: on }); } },
           // Look: How you like to work, the first-start choice again (UIX-026).
@@ -775,6 +778,19 @@
         var saved = quick && quick.get ? quick.get(k[0]) : null;
         if (k[1].indexOf(saved) !== -1) { var patch = {}; patch[k[0]] = saved; store.set(patch); }
         later.push(placeLater(k[0], function (v) { return k[1].indexOf(v) !== -1; }));
+        store.subscribe(function (state, changed) {
+          if (changed.indexOf(k[0]) === -1) return;
+          if (quick && quick.set) quick.set(k[0], state[k[0]]);
+          if (settings) settings.set(k[0], state[k[0]]).then(null, function () { /* kept for this visit only */ });
+        });
+      });
+      // Time shown as and the background level (UIX-030): kept as the user set them.
+      [['timeFirst', function (v) { return v === 'seconds' || v === 'bars'; }],
+        ['timeDefault', function (v) { return !!v && (v.simple === 'seconds' || v.simple === 'bars') && (v.pro === 'seconds' || v.pro === 'bars'); }],
+        ['backgroundLevel', function (v) { return typeof v === 'number' && v >= 10 && v <= 100; }]].forEach(function (k) {
+        var saved = quick && quick.get ? quick.get(k[0]) : null;
+        if (k[1](saved)) { var patch = {}; patch[k[0]] = saved; store.set(patch); }
+        later.push(placeLater(k[0], k[1]));
         store.subscribe(function (state, changed) {
           if (changed.indexOf(k[0]) === -1) return;
           if (quick && quick.set) quick.set(k[0], state[k[0]]);

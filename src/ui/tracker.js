@@ -382,6 +382,8 @@
         ]), gc));
       });
       var headRow = h(doc, 'div', { class: 'tracker-head', role: 'row' }, cells);
+      // The time column's heading, in the room left of the row numbers (UIX-030).
+      headRow.setAttribute('data-time-head', t('timecol.title'));
       longPressMenus(headRow);
       return headRow;
     }
@@ -601,6 +603,39 @@
       columnButtons.forEach(function (x) { x.button.setAttribute('aria-pressed', String(c[x.kind].indexOf(x.key) !== -1)); });
     }
 
+    // The time column down the rows, with a line at every whole second, and the thin bars: one beside each
+    // channel, then noise and buzz, running down for as long as each sound is heard (UIX-030). The times are
+    // the song's real ones (core.songTimes): its tempo, its changes of speed and its machine's frame rate.
+    function drawTimes(song) {
+      if (!ui.timeModel || !App.core.songTimes) return;
+      var position = store.state.position;
+      var times = App.core.songTimes(song);
+      var tt = ui.timeModel.trackerTimes(song, times, position);
+      var first = tt.lanes.filter(function (l) { return l.channel !== undefined; });
+      var side = tt.lanes.filter(function (l) { return l.channel === undefined; });
+      rows.forEach(function (x, r) {
+        var info = tt.rows[r];
+        if (!info) return;
+        // The time is drawn from the row's own attribute, so the row keeps just its cells.
+        x.el.setAttribute('data-time', App.core.formatTime(info.time, 2));
+        x.el.setAttribute('data-second', String(info.second));
+        if (info.line) x.el.classList.add('time-line');
+        side.forEach(function (lane) {
+          if (lane.boxes.some(function (b) { return r >= b.row && r < b.row + b.length; })) x.el.classList.add('heat-' + lane.key);
+        });
+      });
+      first.forEach(function (lane) {
+        var colour = 'var(--part-' + (ui.PART_OF_CHANNEL ? ui.PART_OF_CHANNEL[lane.channel % 9] : lane.channel + 1) + ')';
+        lane.boxes.forEach(function (b) {
+          for (var r = b.row; r < b.row + b.length && r < rows.length; r++) {
+            rows[r].cells.forEach(function (cell) {
+              if (cell.el.getAttribute('data-channel') === String(lane.channel)) { cell.el.classList.add('sounding'); cell.el.style.setProperty('--sound-colour', colour); }
+            });
+          }
+        });
+      });
+    }
+
     function render() {
       listenButtons = [];
       columnButtons = [];
@@ -705,6 +740,7 @@
         body.appendChild(rowEl);
       }
       grid.appendChild(body);
+      drawTimes(song);
       showColumns();
       showOneChannel();
       showCursor(false);

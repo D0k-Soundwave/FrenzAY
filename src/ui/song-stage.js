@@ -92,13 +92,27 @@
     var cellRows = h(doc, 'div', { class: 'song-cell-parts' });
     var partsBox = h(doc, 'div', { class: 'song-parts', role: 'group', 'aria-label': t('song.parts') }, partRows.concat([cellRows]));
     var grid = h(doc, 'div', { class: 'song-grid' }, [blockRow, partsBox, playLine]);
-    var main = h(doc, 'div', { class: 'song-main' }, [head, grid]);
+    // The time bar over the blocks: the whole song in seconds and bars, one lane a part, lined up with the blocks' row (UIX-030).
+    var timeBar = ui.createTimeBar(doc, store, {
+      scope: 'song', kind: 'parts', label: 'timebar.label.song', head: 'timebar.whole-song', blocks: true,
+      align: function () {
+        // The strip spans the tiles' row exactly: from the first tile's left edge to the last one's right.
+        var tiles = blockTrack.children;
+        var g = grid.getBoundingClientRect();
+        if (!tiles.length) return { left: 234, width: 0, scroll: 0 };
+        var a = tiles[0].getBoundingClientRect(), z = tiles[tiles.length - 1].getBoundingClientRect();
+        return { left: a.left - g.left + grid.scrollLeft, width: z.right - a.left, scroll: grid.scrollLeft };
+      }
+    });
+    grid.addEventListener('scroll', function () { timeBar.place(); });
+    var main = h(doc, 'div', { class: 'song-main' }, [head, timeBar.element, grid]);
 
     // ---- This song
     function fact(label, value, help) {
       return h(doc, 'div', { class: 'song-fact', 'data-help': help }, [h(doc, 'span', { class: 'song-fact-label', text: label }), value]);
     }
     var lengthOut = h(doc, 'output', { class: 'song-length song-value' });
+    var lengthBars = h(doc, 'span', { class: 'song-length-second', 'data-help': 'simple.song-summary' });
     var tempoOut = h(doc, 'output', { class: 'song-tempo song-value' });
     var keyOut = h(doc, 'output', { class: 'song-key song-value' });
     var fromSelect = h(doc, 'select', { class: 'song-repeats note-field', 'aria-label': t('simple.repeats-from'), 'data-help': 'simple.repeats-from' });
@@ -119,7 +133,7 @@
     var panel = h(doc, 'aside', { class: 'song-panel', 'aria-label': t('song.this-song') }, [
       h(doc, 'div', { class: 'song-card' }, [
         h(doc, 'div', { class: 'song-panel-title', text: t('song.this-song') }),
-        fact(t('song.length'), lengthOut, 'simple.song-summary'),
+        fact(t('song.length'), h(doc, 'span', { class: 'song-length-both' }, [lengthOut, lengthBars]), 'simple.song-summary'),
         fact(t('simple.tempo'), tempoOut, 'simple.tempo'),
         fact(t('simple.key'), keyOut, 'simple.key'),
         fact(t('simple.repeats-from'), fromSelect, 'simple.repeats-from'),
@@ -261,6 +275,10 @@
 
     function makeTile(b, index, current) {
       var name = h(doc, 'span', { class: 'song-block-name', text: model.blockName(song(), b) });
+      var tm = App.core.songTimes(song()).blocks[b.start];
+      var lw = ui.timeModel.lengthWords(song(), tm ? tm.length : 0, song().patterns[b.pattern].rows, ui.timeModel.leads(store.state));
+      var length = h(doc, 'span', { class: 'song-block-time', text: lw.first });
+      var second = h(doc, 'span', { class: 'song-block-second', text: lw.second });
       var plays = h(doc, 'span', { class: 'song-block-plays', text: model.playsWords(b.count) });
       // A block that changes the tempo at its start says so under its name.
       var changed = b.start > 0 && ui.writeTools.changesIn(song(), b.pattern).some(function (c) { return c.row === 0; });
@@ -269,7 +287,7 @@
         class: 'song-block' + (isPicked(index) ? ' ia-chosen' : ''), type: 'button', 'data-help': 'simple.block', 'aria-current': current ? 'true' : 'false',
         'data-ia-item': 'b' + index,
         'aria-haspopup': 'menu', style: 'width: ' + widthOf(b.count) + 'px'
-      }, [name, tempo, plays, h(doc, 'span', { class: 'song-block-edge', 'aria-hidden': 'true' })]);
+      }, [name, length, tempo, second, plays, h(doc, 'span', { class: 'song-block-edge', 'aria-hidden': 'true' })]);
 
       var press = null;
       var timer = null;
@@ -674,7 +692,13 @@
       });
       var seconds = App.core.playingSeconds(s);
       summary.textContent = model.summary(s, seconds);
-      lengthOut.textContent = model.clock(seconds);
+      // The song's length both ways (UIX-030): the one that leads first.
+      var totalRows = s.positions.reduce(function (n, pi) { return n + s.patterns[pi].rows; }, 0);
+      var lengthWords = ui.timeModel.lengthWords(s, seconds, totalRows, ui.timeModel.leads(store.state));
+      lengthOut.textContent = ui.timeModel.leads(store.state) === 'bars' ? lengthWords.first : model.clock(seconds);
+      lengthBars.textContent = ui.timeModel.leads(store.state) === 'bars' ? model.clock(seconds) : lengthWords.second;
+      lengthOut.parentNode.setAttribute('data-leads', ui.timeModel.leads(store.state));
+      timeBar.redraw();
       tempoOut.textContent = ui.tracker.tempoText(s, App.core.songPace(s), ui.tracker.tempo(s));
       var k = ui.simpleModel.keyName(s.key);
       keyOut.textContent = s.keyUnknown ? t('simple.key.not-set') : t('simple.key.' + k.mode, { note: k.note });
@@ -756,7 +780,8 @@
     // edit and does not.
     ui.onHandScroll(grid, function () { ui.pauseFollow(store); }, { touch: function () { return !grid.querySelector('.dragging'); } });
     function update(state, changed) {
-      if (stale || !changed || changed.indexOf('song') !== -1 || changed.indexOf('stage') !== -1 || changed.indexOf('view') !== -1) {
+      timeBar.update(state, changed);
+      if (stale || !changed || changed.indexOf('song') !== -1 || changed.indexOf('timeFirst') !== -1 || changed.indexOf('timeDefault') !== -1 || changed.indexOf('stage') !== -1 || changed.indexOf('view') !== -1) {
         stale = false;
         draw();
       } else if (changed.indexOf('position') !== -1) {

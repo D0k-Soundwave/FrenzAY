@@ -1,0 +1,123 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The time bar, the time column and the thin bars (UIX-030). Colours come
+   from the tokens file; --bg-items is the Settings background level (0.1 to 1). */
+
+#app { --bg-items: 0.4; }
+
+#app .timebar { display: flex; flex: none; box-sizing: border-box; width: 100%; min-width: 0; background: var(--bg-panel); border-bottom: 1px solid var(--line); font-size: var(--fs-xs); color: var(--text-muted); }
+#app .timebar-head { flex: none; width: 84px; box-sizing: border-box; padding: 0 6px; overflow: hidden; display: flex; flex-direction: column; background: var(--bg-panel); border-right: 1px solid var(--line); z-index: 2; }
+#app .timebar-title { height: 30px; line-height: 30px; font-size: var(--fs-sm); color: var(--text-muted); }
+#app .timebar-names { display: flex; flex-direction: column; margin-top: 0; }
+#app .timebar-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-2xs); font-weight: 600; }
+#app .timebar-names { padding-top: var(--timebar-top, 30px); }
+#app .timebar-clip { position: relative; flex: 1; min-width: 0; overflow: hidden; cursor: pointer; }
+#app .timebar-in { position: relative; min-height: calc(var(--timebar-top, 30px) + var(--timebar-lanes, 4) * var(--timebar-lane, 11px) + 2px); }
+#app .timebar-ruler { position: absolute; left: 0; right: 0; height: 15px; pointer-events: none; }
+#app .timebar-ruler-first { top: 0; }
+#app .timebar-ruler-second { top: 15px; }
+#app .timebar-tick { position: absolute; top: 0; height: 100%; padding-left: 3px; border-left: 1px solid var(--line-beat); font: var(--fs-xs) var(--font-mono); color: var(--text-dim); white-space: nowrap; }
+#app .timebar-ruler.lead .timebar-tick { color: var(--text); font-size: var(--fs-sm); }
+#app .timebar-ruler:not(.lead) .timebar-tick { font-size: var(--fs-2xs); color: var(--text-dim); border-left-color: var(--line-soft); }
+#app .timebar-canvas { position: absolute; left: 0; top: var(--timebar-top, 30px); display: block; }
+#app .timebar-blocks { position: absolute; left: 0; right: 0; top: 30px; height: 13px; }
+#app .timebar-blocks ~ .timebar-canvas { top: 44px; }
+#app .timebar[data-scope="song"][data-kind] .timebar-blocks ~ .timebar-canvas { top: 44px; }
+#app .timebar-block { position: absolute; top: 0; height: 12px; box-sizing: border-box; min-width: 0; margin: 0; padding: 0 3px; border: 1px solid var(--line); border-radius: 2px; background: var(--bg-card); color: var(--text-muted); font: var(--fs-2xs) var(--font-ui, inherit); line-height: 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; cursor: pointer; }
+#app .timebar-block.on { border-color: var(--accent); color: var(--accent); }
+#app .timebar-lit { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); pointer-events: none; }
+#app .timebar[data-scope="block"] .timebar-lit { background: transparent; box-shadow: none; }
+#app .timebar-loop { position: absolute; top: 0; height: 3px; background: var(--accent); opacity: 0.8; pointer-events: none; }
+#app .timebar-end { position: absolute; right: 4px; top: 0; font: var(--fs-xs) var(--font-mono); color: var(--accent); pointer-events: none; z-index: 1; }
+#app .timebar-play { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); box-shadow: var(--glow-playhead); pointer-events: none; z-index: 2; }
+#app .timebar-play.idle { opacity: 0.55; box-shadow: none; }
+#app .timebar-pill { position: absolute; bottom: 1px; left: 3px; padding: 0 4px; border: 1px solid var(--accent); border-radius: 3px; background: var(--bg-app); color: var(--accent); font: var(--fs-xs) var(--font-mono); white-space: nowrap; }
+#app .timebar-play.late .timebar-pill { left: auto; right: 3px; }
+#app .timebar-play.idle .timebar-pill { display: none; }
+
+/* The part lanes not on screen are background items (Settings level). */
+#app .roll-lane:not(.home), #app .roll-line.beat { opacity: calc(0.5 + 0.5 * var(--bg-items)); }
+
+/* A note's length on the note */
+#app .roll-note-len { margin-left: 4px; font-size: var(--fs-xs); font-weight: 400; opacity: 0.85; white-space: nowrap; }
+#app .roll-note.too-short .roll-note-len { display: none; }
+
+/* The time setting in the View menu */
+#app .view-pop { position: absolute; z-index: 40; right: 8px; top: 48px; width: 330px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 14px 16px; background: var(--bg-card); border: 1px solid var(--line-on); border-radius: 8px; color: var(--text); box-shadow: var(--shadow-pop); }
+#app .view-pop h3 { margin: 0 0 8px; font-size: var(--fs-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+#app .view-pop-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-size: var(--fs-lg); }
+#app .view-pop-title { margin: 8px 0 2px; font-weight: 700; }
+#app .view-pop-help { margin: 0 0 8px; font-size: var(--fs-sm); color: var(--text-muted); }
+#app .view-pop-choice { display: block; width: 100%; box-sizing: border-box; text-align: left; margin: 0 0 4px; padding: 8px 10px 8px 34px; position: relative; border: 0; border-radius: 6px; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+#app .view-pop-choice[aria-checked="true"] { background: var(--bg-control); }
+#app .view-pop-choice::before { content: ""; position: absolute; left: 10px; top: 12px; width: 12px; height: 12px; box-sizing: border-box; border: 2px solid var(--line-control); border-radius: 50%; }
+#app .view-pop-choice[aria-checked="true"]::before { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 38%, transparent 42%); }
+#app .view-pop-eg { display: block; font-size: var(--fs-sm); color: var(--text-muted); }
+#app .view-pop-note { margin: 8px 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+#app .view-label.view-button { cursor: pointer; background: transparent; border: 1px solid transparent; border-radius: 4px; color: var(--text-muted); font: inherit; padding: 4px 6px; }
+#app .view-label.view-button[aria-expanded="true"], #app .view-label.view-button:focus-visible { border-color: var(--accent); color: var(--text); }
+
+/* Time in the block's heading: the lead big, the other beside it, smaller */
+#app .block-bars .time-lead { font-weight: 700; }
+#app .block-bars .time-second { font-size: var(--fs-xs); color: var(--text-muted); }
+#app .time-pair .time-first { font-weight: 700; }
+#app .time-pair .time-second { font-size: var(--fs-xs); color: var(--text-muted); margin-left: 4px; }
+
+/* The time column and the thin bars down the Pro tracker */
+#app .time-col { flex: none; width: 60px; box-sizing: border-box; border-right: 1px solid var(--line); font: var(--fs-sm) var(--font-mono); color: var(--text-dim); }
+#app .time-col-row { box-sizing: border-box; padding: 0 4px; white-space: nowrap; }
+#app .time-col-row.line { color: var(--accent); border-top: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent); }
+#app .thin-bars { position: absolute; top: 0; bottom: 0; width: 5px; pointer-events: none; }
+#app .thin-bar { position: absolute; width: 4px; border-radius: 2px; }
+
+/* A strip with no lanes (over the drum boxes): the ruler alone */
+#app .timebar[data-lanes="none"] .timebar-in { min-height: 32px; }
+#app .timebar[data-lanes="none"] .timebar-head { justify-content: center; }
+#app .timebar[data-lanes="none"] .timebar-title { height: auto; line-height: 1.2; }
+
+/* A note shows how long it plays where it fits: the length drops away when the note is narrow */
+#app .roll-note { container-type: inline-size; }
+@container (max-width: 76px) { .roll-note-len { display: none; } }
+
+/* The Pro tracker: the time column in the room left of the rows, thin bars beside the channels */
+#app .tracker { padding-left: var(--time-col-w, 60px); padding-right: 22px; }
+#app .tracker-row { position: relative; }
+#app .tracker-row::before, #app .tracker-head::before { content: attr(data-time); position: absolute; left: calc(-1 * var(--time-col-w, 60px)); top: 50%; transform: translateY(-50%); width: var(--time-col-w, 60px); box-sizing: border-box; padding: 0 6px 0 4px; font: var(--fs-sm) var(--font-mono); color: var(--text-dim); text-align: right; white-space: nowrap; pointer-events: none; }
+#app .tracker-head::before { content: attr(data-time-head); text-align: left; color: var(--text-muted); }
+#app .tracker-row.time-line::before { color: var(--accent); }
+#app .tracker-row::after { content: ""; position: absolute; left: calc(-1 * var(--time-col-w, 60px)); right: -22px; top: 0; bottom: 0; pointer-events: none; z-index: 1; background-repeat: no-repeat; background-image: var(--line-mark, none), var(--noise-mark, none), var(--buzz-mark, none); background-size: 100% 1px, 4px 100%, 4px 100%; background-position: left top, right 12px top, right 4px top; }
+#app .tracker-row.time-line { --line-mark: repeating-linear-gradient(90deg, color-mix(in srgb, var(--accent) 60%, transparent) 0 4px, transparent 4px 8px); }
+#app .tracker-row.heat-noise { --noise-mark: linear-gradient(var(--part-5), var(--part-5)); }
+#app .tracker-row.heat-buzz { --buzz-mark: linear-gradient(var(--text-muted), var(--text-muted)); }
+#app .tracker-cell.sounding { background-image: linear-gradient(var(--sound-colour), var(--sound-colour)); background-size: 3px 100%; background-repeat: no-repeat; background-position: left top; }
+#app .timebar[data-blocks="yes"] .timebar-names { padding-top: 44px; }
+#app .timebar[data-blocks="yes"] .timebar-in { min-height: calc(46px + var(--timebar-lanes, 4) * var(--timebar-lane, 11px) + 2px); }
+
+/* The block's time beside its bars: the one that leads first and bigger */
+#app .block-head { --lead-order: -1; }
+#app .block-head .block-title, #app .block-head .block-name { order: -3; }
+#app .block-time { white-space: nowrap; font-size: var(--fs-sm); color: var(--text-muted); }
+#app .block-head[data-leads="seconds"] .block-time { order: -2; font-weight: 700; color: var(--text); }
+#app .block-head[data-leads="seconds"] .block-time::after { content: " \00b7"; font-weight: 400; color: var(--text-muted); }
+#app .block-head[data-leads="bars"] .block-bars { order: -2; font-weight: 700; color: var(--text); }
+#app .block-head[data-leads="bars"] .block-bars::after { content: " \00b7"; font-weight: 400; color: var(--text-muted); }
+#app .block-head[data-leads="bars"] .block-time { order: -1; font-size: var(--fs-xs); }
+#app .block-head[data-leads="seconds"] .block-bars { order: -1; font-size: var(--fs-xs); }
+#app .note-seconds { margin-left: 6px; color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; }
+#app .song-block-time { font-weight: 700; font-size: var(--fs-sm); }
+#app .song-block-second { color: var(--text-muted); font-size: var(--fs-xs); white-space: nowrap; }
+#app .song-block-second::after { content: " \00b7 "; }
+#app .song-block-plays { display: inline; }
+
+/* A short screen keeps the roll's height: lighter strips, the one over the drum boxes a single ruler line
+   (the boards show the time bar in every view) */
+@media (max-height: 800px) {
+  #app .timebar.timebar-drums .timebar-in { min-height: 15px; }
+  #app .timebar.timebar-drums .timebar-names { padding-top: 0; }
+  /* the lane names keep to the thin lanes they name */
+  #app .timebar[data-scope="block"] .timebar-name { font-size: calc(var(--fs-2xs) - 2px); overflow: visible; }
+  #app .timebar[data-scope="block"] { --timebar-top: 15px; }
+  #app .timebar[data-scope="block"] .timebar-ruler-second { display: none; }
+}
+#app .song-length-both { display: inline-flex; align-items: baseline; gap: 6px; }
+#app .song-length-second { color: var(--text-muted); font-size: var(--fs-sm); }
+#app .song-length-both[data-leads="bars"] { flex-direction: row; }

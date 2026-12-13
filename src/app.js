@@ -47,6 +47,7 @@
       'src/core/channel-parts.js',
       'src/core/transpose.js',
       'src/core/loop.js',
+      'src/core/song-time.js',
       'src/core/sequencer.js',
       'src/core/project.js',
       'src/core/subsongs.js',

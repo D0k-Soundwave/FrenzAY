@@ -1237,6 +1237,39 @@
       });
     });
   };
+  // Every sound the song holds as the planner plays it: the parts' chosen
+  // sounds (the counter line's included), their Lite versions and ranges.
+  function songSounds(song) {
+    var out = [];
+    var take = function (s) {
+      if (!isObject(s)) return;
+      out.push(s);
+      take(s.lite);
+      if (Array.isArray(s.ranges)) s.ranges.forEach(function (r) { if (isObject(r)) take(r.sound); });
+    };
+    var ps = isObject(song.partSounds) ? song.partSounds : {};
+    Object.keys(ps).forEach(function (k) { if (k !== 'drums' && isObject(ps[k])) take(ps[k].sound); });
+    return out;
+  }
+  // Whether a sound holds one of the ways of the one-shot-buzz spec (8.2):
+  // a buzz shape outside 8, 10, 12, 13 and 14, restarts, the tone off under
+  // the buzz, the free ratio, the "struck again" switch, or level only.
+  var SHAPES_BEFORE = [8, 10, 12, 13, 14];
+  core.soundHoldsBuzzWays = function (s) {
+    if (!isObject(s)) return false;
+    if (s.levelOnly !== undefined) return true;
+    var b = s.buzz;
+    return isObject(b) && (SHAPES_BEFORE.indexOf(b.shape) === -1 || b.restarts !== undefined || b.toneOff !== undefined ||
+      b.free !== undefined || b.strikeAgain !== undefined);
+  };
+  core.hasBuzzWays = function (song) { return songSounds(song).some(core.soundHoldsBuzzWays); };
+  // A file of layout 10 or older read as it played (one-shot-buzz spec 5.7):
+  // restartEvery other than true or false is read as false.
+  core.restartEveryAsBefore = function (song) {
+    songSounds(song).forEach(function (s) {
+      if (isObject(s.buzz) && s.buzz.restartEvery !== undefined && typeof s.buzz.restartEvery !== 'boolean') s.buzz.restartEvery = false;
+    });
+  };
   // True when a cell of the song keeps the slide (scene-features spec 0.2).
   core.hasKeptSlides = function (song) {
     return (song.patterns || []).some(function (p) {
@@ -1325,7 +1358,6 @@
     return out;
   }
 
-  var BUZZ_SHAPES = [8, 10, 12, 13, 14];
   function soundErrors(s, lite, way) {
     var out = [];
     var bad = function (where, what) { out.push(where + ' ' + what); };
@@ -1344,7 +1376,11 @@
     }
     // The tone off, as noise is on: on all frames or the frames listed (a
     // drum of hiss alone, taken from a song's sample).
-    if (s.toneOff !== undefined && (!isObject(s.toneOff) || (s.toneOff.all !== true && !ints(s.toneOff.frames, 0, 1e6)))) bad('toneOff', 'must list its frames, or be on all of them');
+    var framesOn = function (v) { return isObject(v) && (v.all === true || ints(v.frames, 0, 1e6)); };
+    if (s.toneOff !== undefined && !framesOn(s.toneOff)) bad('toneOff', 'must list its frames, or be on all of them');
+    // Level only (one-shot-buzz spec 3.2): on these frames no tone and no
+    // hiss, the volume line's level held as a steady level.
+    if (s.levelOnly !== undefined && !framesOn(s.levelOnly)) bad('levelOnly', 'must list its frames, or be on all of them');
     if (s.pitch !== undefined && !ints(s.pitch, -96, 96)) bad('pitch', 'must be semitones a frame');
     if (s.slide !== undefined && (!isObject(s.slide) || !num(s.slide.cents) || !isInt(s.slide.frames, 1, 1e4))) bad('slide', 'must have cents and frames');
     if (s.glide !== undefined && !isInt(s.glide, 1, 1e4)) bad('glide', 'must be frames');
@@ -1365,8 +1401,36 @@
     if (s.buzz !== undefined) {
       var b = s.buzz;
       if (lite) bad('lite', 'may not have a buzz: a Lite version is tone only');
-      else if (!isObject(b) || BUZZ_SHAPES.indexOf(b.shape) === -1) bad('buzz', 'must have a shape: 8, 10, 12, 13 or 14');
+      else if (!isObject(b) || !isInt(b.shape, 0, 15)) bad('buzz', 'must have a shape: 0 to 15');
       else {
+        // The buzz that plays once (one-shot-buzz spec 2.3): its length in
+        // seconds, and nothing about a repeating pitch or a cycle's end. A
+        // code 13 sound keeps what it could hold before (2.6).
+        if (core.isOneShotShape(b.shape) && b.shape !== 13) {
+          if (b.seconds === undefined) bad('buzz.seconds', 'is needed: a buzz that plays once lasts a length in seconds');
+          ['ratio', 'detune', 'sweep', 'drift', 'gate', 'gateSweep', 'atNote', 'endLow'].forEach(function (k) {
+            if (b[k] !== undefined) bad('buzz.' + k, 'is not for a buzz that plays once');
+          });
+        }
+        ['strikeAgain', 'free', 'restartEvery'].forEach(function (k) { if (b[k] !== undefined && typeof b[k] !== 'boolean') bad('buzz.' + k, 'must be true or false'); });
+        if (b.toneOff !== undefined && !framesOn(b.toneOff)) bad('buzz.toneOff', 'must list its frames, or be on all of them');
+        // The buzz started again partway (5.2): rising frames inside from and
+        // until, each with an optional shape; not with restartEvery.
+        if (b.restarts !== undefined) {
+          var rs = b.restarts;
+          if (!Array.isArray(rs) || !rs.length) bad('buzz.restarts', 'must list at least one frame');
+          else {
+            rs.forEach(function (x, i) {
+              var at = 'buzz.restarts[' + i + ']';
+              if (!isObject(x) || !isInt(x.at, 0, 1e6)) { bad(at, 'must have a frame'); return; }
+              if (i > 0 && isObject(rs[i - 1]) && !(x.at > rs[i - 1].at)) bad(at, 'must come after the one before it');
+              if (x.at < (isInt(b.from, 0, 1e6) ? b.from : 0) || (isInt(b.until, 0, 1e6) && x.at >= b.until)) bad(at, 'must be inside the buzz');
+              if (x.shape !== undefined && !isInt(x.shape, 0, 15)) bad(at + '.shape', 'must be 0 to 15');
+              else if (x.shape !== undefined && core.isOneShotShape(x.shape) && b.seconds === undefined) bad(at + '.shape', 'needs the sound to have seconds');
+            });
+            if (b.restartEvery === true) bad('buzz.restarts', 'may not be held with restartEvery: one or the other');
+          }
+        }
         if (b.ratio !== undefined && !(num(b.ratio) && b.ratio > 0)) bad('buzz.ratio', 'must be more than 0');
         ['detune', 'toneDetune'].forEach(function (k) { if (b[k] !== undefined && !isInt(b[k], -255, 255)) bad('buzz.' + k, 'must be whole periods'); });
         ['from', 'until'].forEach(function (k) { if (b[k] !== undefined && !isInt(b[k], 0, 1e6)) bad('buzz.' + k, 'must be a frame'); });

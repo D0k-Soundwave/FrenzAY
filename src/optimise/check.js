@@ -80,8 +80,50 @@
     return song.positions.filter(function (p) { if (seen[p]) return false; seen[p] = true; return true; });
   }
   var hasParts = function (p) { return core.hasPartNotes && core.hasPartNotes(p); };
-  // A channel's level in a frame: its volume, full while it plays the envelope.
-  var levelOf = function (frame, c) { return frame[8 + c] & 0x10 ? TOP : frame[8 + c] & 0x0f; };
+  // A channel's level in a frame: its volume, full while it plays a
+  // repeating envelope; a one-shot envelope at the level it plays in that
+  // frame (envLevels, one-shot-buzz spec 2.7).
+  var ENV_LEVEL = typeof WeakMap === 'function' ? new WeakMap() : null;
+  var levelOf = function (frame, c) {
+    if (!(frame[8 + c] & 0x10)) return frame[8 + c] & 0x0f;
+    var v = ENV_LEVEL ? ENV_LEVEL.get(frame) : undefined;
+    return v === undefined ? TOP : v;
+  };
+  // The envelope's level frame by frame where its shape plays once: inside
+  // the ramp the mean of the steps it passes in the frame, after it the
+  // level the shape holds (0, or 15 for codes 11 and 13); a repeating
+  // shape is left at full, as before. One ramp is 16 steps of 16 x period /
+  // clock seconds each [P: docs/03-hardware-reference.md].
+  function envLevels(frames, clock, rate) {
+    if (!ENV_LEVEL || !(clock > 0) || !(rate > 0)) return;
+    var shape = -1;
+    var pos = 0;
+    var level = function (sh, k) {
+      var rises = sh >= 4 && sh <= 7 || sh === 13 || sh === 15;
+      if (k < 16) return rises ? k : 15 - k;
+      return sh === 11 || sh === 13 ? 15 : 0;
+    };
+    for (var f = 0; f < frames.length; f++) {
+      var r = frames[f];
+      if (r[13] !== 0xff) { shape = r[13] & 15; pos = 0; }
+      var period = (r[11] | (r[12] << 8)) || 1;
+      var n = clock / (16 * period * rate);
+      if (shape >= 0 && core.isOneShotShape(shape) && ((r[8] | r[9] | r[10]) & 0x10)) {
+        // The mean over the frame's span of steps, each step for the part of it the frame holds.
+        var sum = 0;
+        var end = pos + n;
+        for (var x = pos; x < end;) {
+          var k = Math.floor(x);
+          if (k >= 16) { sum += level(shape, 16) * (end - x); break; }
+          var next = Math.min(k + 1, end);
+          sum += level(shape, k) * (next - x);
+          x = next;
+        }
+        ENV_LEVEL.set(r, Math.round(sum / n * 1e6) / 1e6);
+      }
+      pos += n;
+    }
+  }
 
   // ---- 1. out of tune
 
@@ -118,6 +160,7 @@
 
   function framesOf(song) {
     var seq = core.sequenceSong(song);
+    if (song.target) envLevels(seq.frames, song.target.clock, core.rateOf(song));
     // Only the song played once: a loop played again finds nothing new.
     var length = seq.loop && seq.loop.carried ? seq.loopFrame : seq.frames.length;
     var at = [];
@@ -393,6 +436,31 @@
 
   // ---- the check
 
+  // ---- a buzz that plays once longer than the song's machine plays
+  // (one-shot-buzz spec 2.3): it plays at period 65,535, and the sound is
+  // named.
+  function buzzTooLong(song, add) {
+    var clock = song.target && song.target.clock;
+    if (!(clock > 0)) return;
+    var longest = core.buzzLongestSeconds(clock);
+    var ps = song.partSounds || {};
+    Object.keys(ps).forEach(function (part) {
+      var v = ps[part];
+      if (!v || typeof v !== 'object' || !v.sound) return;
+      var list = [v.sound].concat((v.sound.ranges || []).map(function (r) { return r.sound; }));
+      var b = list.filter(function (x) { return x && x.buzz && core.isOneShotShape(x.buzz.shape) && x.buzz.seconds > longest; })[0];
+      if (!b) return;
+      add({ key: 'buzz-too-long:' + part, rule: 'buzz-too-long', severity: 'better', part: part,
+        pattern: song.positions[0] || 0, row: 0, values: { sound: v.name, seconds: b.buzz.seconds, longest: Math.floor(longest * 1000) / 1000 }, fix: null, safe: false });
+    });
+  }
+
+  // Each frame's level on each channel as Check my song counts it.
+  optimise.heardLevels = function (song) {
+    var fr = framesOf(song);
+    return fr.seq.frames.map(function (r) { return [levelOf(r, 0), levelOf(r, 1), levelOf(r, 2)]; });
+  };
+
   function checkSong(song) {
     var findings = [];
     var keys = {};
@@ -405,6 +473,7 @@
     fastArp(song, add);
     echoRoom(song, add);
     tabReach(song, add);
+    buzzTooLong(song, add);
     var position = {};
     song.positions.forEach(function (p, i) { if (position[p] === undefined) position[p] = i; });
     findings.sort(function (a, b) {

@@ -218,6 +218,7 @@
       vibrato: s.vibrato || null,
       noise: s.noise || null,
       toneOff: s.toneOff || null,
+      levelOnly: s.levelOnly || null,
       pitch: s.pitch || null,
       slide: s.slide || null,
       toneSlide: s.toneSlide || null,
@@ -235,7 +236,12 @@
         shape: b.shape, tone: !!b.tone, ratio: b.ratio || 1, detune: b.detune || 0, toneDetune: b.toneDetune || 0,
         from: b.from || 0, until: b.until === undefined ? null : b.until, seconds: b.seconds || 0, sweep: b.sweep || 0,
         drift: b.drift || null, restartEvery: !!b.restartEvery, atNote: !!b.atNote, endLow: !!b.endLow,
-        gate: b.gate || 0, gateSweep: b.gateSweep === undefined ? core.GATE_SWEEP_HZ : b.gateSweep
+        gate: b.gate || 0, gateSweep: b.gateSweep === undefined ? core.GATE_SWEEP_HZ : b.gateSweep,
+        // One-shot-buzz spec 2.5, 4.3, 5.2 and 6.2: the "struck again"
+        // switch (absent: on for a code 13 sound, as it always played),
+        // the free ratio, the restarts and the tone off under the buzz.
+        strikeAgain: b.strikeAgain === undefined ? b.shape === 13 : b.strikeAgain,
+        free: !!b.free, restarts: b.restarts || null, toneOff: b.toneOff || null
       } : null,
       lite: s.lite ? compiled(s.lite) : null,
       // The Lite version stands in for a buzz out of tune only where it is
@@ -546,8 +552,15 @@
       tone = Math.max(1, Math.min(4095, tone + core.ownMoveStep(mv.note, since)));
       heard = Math.max(1, Math.min(4095, heard + core.ownMoveStep(mv.note, since)));
     }
-    var off = s.toneOff && (s.toneOff.all || s.toneOff.frames.indexOf(L) !== -1);
+    var off = framesOn(s.toneOff, L);
     var ask = { tone: off ? null : heard, noise: noiseOf(s, L), level: level, env: null };
+    // Level only (one-shot-buzz spec 3.3): no tone and no hiss asked, the
+    // level held; hiss listed for the frame wins (the frame is hiss alone),
+    // and a buzz playing wins (below).
+    if (!buzzOn && framesOn(s.levelOnly, L)) {
+      ask.tone = null;
+      if (ask.noise === null) ask.levelOnly = true;
+    }
     // The noise offset with its running total (SND-028), within PT3's five bits.
     var run = s.noiseBuzzOffsets ? runningAt(s, a, k0) : null;
     if (run && ask.noise !== null) ask.noise = (ask.noise + run.noise) & 0x1f;
@@ -567,16 +580,23 @@
       var base = b.atNote ? periodOf(ctx, note, vibratoCents(ctx, s, a)) : tone;
       // In tune with the note for every shape: a triangle's period is half
       // a saw's (core.buzzPeriodForNote).
-      var period = b.seconds ? Math.round(ctx.clock * b.seconds / 256) : core.buzzPeriodForNote(base, b.shape, b.ratio);
+      // The shape in force (one-shot-buzz spec 5.3): the sound's, or the
+      // last restart's that names one. A one-shot shape's period comes from
+      // the seconds; a repeating shape after a one-shot follows the note.
+      var sh = shapeInForce(b, L);
+      var period = b.seconds && (core.isOneShotShape(sh) || !core.isOneShotShape(b.shape)) ? Math.round(ctx.clock * b.seconds / 256) : core.buzzPeriodForNote(base, sh, b.ratio);
       period += b.detune;
       if (b.drift) period += Math.floor(a / b.drift.every) % 2 ? -b.drift.by : b.drift.by;
       if (b.sweep) { var half = held / 2; period = Math.round(period * (1 + b.sweep * (a < half ? a / half : (held - a) / half))); }
       if (mv.buzz) period += core.ownMoveStep(mv.buzz, since);
-      ask.env = { period: Math.max(1, Math.min(65535, period)), shape: b.shape, restart: L === b.from || (a === 0 && L > b.from) || b.restartEvery };
+      var again = !!b.restarts && b.restarts.some(function (x) { return x.at === L; });
+      ask.env = { period: Math.max(1, Math.min(65535, period)), shape: sh, restart: L === b.from || (a === 0 && L > b.from) || b.restartEvery || again };
+      // A one-shot whose switch is off is never struck twice (2.5).
+      if (core.isOneShotShape(sh) && !b.strikeAgain) ask.env.once = true;
       // The buzz's last frame of the note, for a sound whose buzz ends at
       // the low point of its wave (endLow; lowEnd below).
       if (b.endLow && a === held - 1) ask.env.last = true;
-      ask.tone = b.tone ? Math.max(1, heard + b.toneDetune) : null;
+      ask.tone = b.tone && !framesOn(b.toneOff, L) ? Math.max(1, heard + b.toneDetune) : null;
       // The formant gate: the tone n times the buzz's pitch, n as the
       // written note gives it, so the tone follows the buzz's vibrato.
       if (b.gate) {
@@ -603,6 +623,14 @@
     if (s.toneOffsets && ask.tone !== null) ask.tone = (ask.tone + runningAt(s, a, k0).tone) & 0xfff;
     return ask;
   }
+  // Whether a frames field ({ all } or { frames }) is on at frame L.
+  function framesOn(x, L) { return !!x && (x.all === true || x.frames.indexOf(L) !== -1); }
+  // The buzz shape in force at frame L of the sound (one-shot-buzz spec 5.3).
+  function shapeInForce(b, L) {
+    var sh = b.shape;
+    if (b.restarts) b.restarts.forEach(function (x) { if (x.at <= L && x.shape !== undefined) sh = x.shape; });
+    return sh;
+  }
   // The moves a note plays on each target: its own where it has one, else
   // the sound's (the way's, the sound's own, or the part's for a Lite
   // version standing in). -> { note, buzz }, each a move or null.
@@ -621,7 +649,7 @@
   // -> the cents out when over the limit, else null
   function buzzCentsOut(ctx, s, note) {
     var b = s.buzz;
-    if (!b || b.seconds || s.hz) return null;
+    if (!b || b.seconds || b.free || s.hz) return null;
     var cents = core.buzzCentsOut(core.noteToFrequency(note + ctx.detune / 100), ctx.clock, b.shape, b.ratio);
     return Math.abs(cents) > core.BUZZ_TUNING_CENTS ? cents : null;
   }
@@ -1068,10 +1096,22 @@
       }
       var buzzSlide = null;
       var slidesEnded = [];
+      // Each channel's note that lost the buzz with its "struck again"
+      // switch off (one-shot-buzz spec 2.5): it plays its Lite version to
+      // its end.
+      var gone = [null, null, null];
       for (var h = 0; h < len; h++) {
         var asks = [chans[A][h], chans[B][h], chans[C][h]];
         if (hissless) asks = asks.map(function (x) { return withoutHiss(x, hissless); });
+        var once = null;
+        asks = asks.map(function (x, c) {
+          if (!x || !x.env || !x.env.once || gone[c] === null || gone[c] !== x.key) return x;
+          (once = once || []).push({ channel: c, part: x.role });
+          return x.lite || null;
+        });
         var made = registers(asks, frames[h - 1], lastEnv, ctx.claims, quietParts.length ? quietBy(asks, h) : 0);
+        made.lite.forEach(function (l) { var x = asks[l.channel]; if (x && x.env && x.env.once && x.key !== undefined) gone[l.channel] = x.key; });
+        if (once) once.forEach(function (l) { made.lite.push({ channel: l.channel, part: l.part, to: made.env ? made.env.role : null }); });
         if (songWide) buzzSlide = songWideFrame(songWide, made, h, buzzSlide, slidesEnded);
         if (made.env && made.env.last) lowEnd(ctx, frames, made.r, h);
         asks.forEach(function (x, c) {
@@ -1856,7 +1896,7 @@
     asks.forEach(function (a, c) {
       var tone = a ? a.tone : null;
       var hasNoise = !!a && a.noise !== null && a.noise === noise;
-      if (a && tone === null && !hasNoise && !a.env) a = null;
+      if (a && tone === null && !hasNoise && !a.env && !a.levelOnly) a = null;
       if (tone !== null) { r[2 * c] = tone & 0xFF; r[2 * c + 1] = tone >> 8; } else mixer |= 1 << c;
       if (!hasNoise) mixer |= 8 << c;
       if (a && a.env) { r[8 + c] = 0x10; env = a.env; } else r[8 + c] = a ? a.level : 0;
@@ -1875,7 +1915,7 @@
       // A buzz that changes hands, or comes back after a frame without it, starts again.
       var again = !lastEnv || lastEnv.role !== kept.role || lastEnv.shape !== kept.shape;
       var period = buzzBy ? (env.period + buzzBy) & 0xffff : env.period;
-      r[11] = period & 0xFF; r[12] = period >> 8; r[13] = env.restart || again ? env.shape : 0xFF;
+      r[11] = period & 0xFF; r[12] = period >> 8; r[13] = env.restart || again ? core.buzzWrittenShape(env.shape) : 0xFF;
     } else {
       r[11] = last ? last[11] : 0; r[12] = last ? last[12] : 0; r[13] = 0xFF;
     }

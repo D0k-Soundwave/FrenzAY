@@ -145,8 +145,9 @@ describe('a song holds its own copy of every sound and kit it uses', () => {
     expect(file.version).toBe(5);
     // This app reads up to layout 8 (seventh chords 6, drum rolls 7, 7 December 2026; the scene features of SND-028 8, 9 December 2026);
     // a song with none of them stays layout 5. (Layout 9: the Echo settings and a block's own planner switches, 10 December 2026; 8 until then.)
-    // 10 since the counter line (10 December 2026); it was 9.
-    expect(core.PROJECT_VERSION).toBe(10);
+    // 10 since the counter line (10 December 2026); it was 9. 11 since the ways a song sound holds
+    // (one-shot-buzz spec 8.2, 13 December 2026); it was 10.
+    expect(core.PROJECT_VERSION).toBe(11);
     const bad = copy(file);
     bad.song.partSounds.drums.kit.drums[0].frames[0].level = 16;
     const r = core.readProject(JSON.stringify(bad));

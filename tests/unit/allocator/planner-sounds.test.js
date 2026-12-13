@@ -98,7 +98,10 @@ describe('a buzz sound (real-instruments.md 3: "B8 follows")', () => {
   it('a buzz sound needs a Lite version without a buzz', () => {
     expect(() => one('tune', { volume: 'F', buzz: { shape: 8 } }, [{ note: 60, on: 0, off: 4 }])).toThrow(/Lite/);
     expect(() => one('tune', { volume: 'F', buzz: { shape: 8 }, lite: { volume: 'F', buzz: { shape: 8 } } }, [{ note: 60, on: 0, off: 4 }])).toThrow(/Lite/);
-    expect(() => one('tune', { volume: 'F', buzz: { shape: 3 }, lite: { volume: 'F' } }, [{ note: 60, on: 0, off: 4 }])).toThrow(/shape/);
+    // Every code 0 to 15 is a shape since the buzz that plays once (one-shot-buzz spec 2.3, 13 December
+    // 2026): code 3 is refused for want of its seconds, and a code past 15 for its shape.
+    expect(() => one('tune', { volume: 'F', buzz: { shape: 3 }, lite: { volume: 'F' } }, [{ note: 60, on: 0, off: 4 }])).toThrow(/seconds/);
+    expect(() => one('tune', { volume: 'F', buzz: { shape: 16 }, lite: { volume: 'F' } }, [{ note: 60, on: 0, off: 4 }])).toThrow(/shape/);
   });
 });
 

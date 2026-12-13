@@ -73,7 +73,8 @@ describe('a project file keeps them', () => {
   it('round trip exactly, in layout 8; a song without them keeps its earlier layout', () => {
     // 8 until the Echo settings and a block's own planner switches made 9 (10 December 2026).
     // 10 since the counter line (10 December 2026); it was 9.
-    expect(core.PROJECT_VERSION).toBe(10);
+    // 11 since the ways a song sound holds (one-shot-buzz spec 8.2, 13 December 2026); it was 10.
+    expect(core.PROJECT_VERSION).toBe(11);
     const plain = tune({ loudness: 8 });
     expect(core.projectLayoutOf(plain)).toBeLessThan(8);
     const s = tune({ toneSlide: { delay: 2, step: -5 }, loudness: 9 });

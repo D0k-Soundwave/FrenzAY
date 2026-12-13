@@ -148,7 +148,8 @@ describe('the layout a song is written in: the lowest that holds everything in i
   it('seventh chords are layout 6, rolls are layout 7, and a song with both is layout 7', () => {
     // 8 until the Echo settings and a block's own planner switches made 9 (10 December 2026).
     // 10 since the counter line (10 December 2026); it was 9.
-    expect(core.PROJECT_VERSION).toBe(10);
+    // 11 since the ways a song sound holds (one-shot-buzz spec 8.2, 13 December 2026); it was 10.
+    expect(core.PROJECT_VERSION).toBe(11);
     expect(core.projectLayoutOf(sevenths(songWith({ drums: [{ row: 0, drum: 'kick' }] })))).toBe(6);
     expect(core.projectLayoutOf(songWith({ drums: [{ row: 0, drum: 'kick', roll: 2 }] }))).toBe(7);
     const both = sevenths(songWith({ drums: [{ row: 0, drum: 'kick', roll: 4 }] }));
@@ -160,16 +161,17 @@ describe('the layout a song is written in: the lowest that holds everything in i
     expect(back.song.patterns[0].chords).toEqual([{ bar: 0, root: 7, quality: 'seventh' }]);
     expect(back.song.patterns[0].parts.drums).toEqual([{ row: 0, drum: 'kick', roll: 4 }]);
   });
-  it('a song of sevenths written in layout 6 opens as before; a file newer than 10 is refused as newer', () => {
+  it('a song of sevenths written in layout 6 opens as before; a file newer than 11 is refused as newer', () => {
     // (newer than 8 until 10 December 2026, when this read 9 for the newer file; then newer than 9,
-    // with 10 for the newer file, until the counter line's layout 10 the same day)
+    // with 10 for the newer file, until the counter line's layout 10 the same day; 11 for the newer file
+    // until layout 11, 13 December 2026)
     const w = core.writeProject(sevenths(songWith({ drums: [{ row: 0, drum: 'kick' }] })));
     const file = JSON.parse(w.text);
     expect(file.version).toBe(6);
     expect(core.readProject(w.text).ok).toBe(true);
-    file.version = 11;
+    file.version = 12;
     const r = core.readProject(JSON.stringify(file));
     expect(r.ok).toBe(false);
-    expect(r.version).toBe(11);
+    expect(r.version).toBe(12);
   });
 });

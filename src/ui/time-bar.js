@@ -143,35 +143,35 @@
       });
     }
 
+    // The ruler: two rows. The unit that leads is the top row, bigger; the other is the small row under it.
     function drawRuler(w) {
       ui.clear(rulerTop);
       ui.clear(rulerSecond);
       var s = state();
       var sp = span(w);
       var secondsFirst = model.leads(s) === 'seconds';
-      var big = secondsFirst ? rulerTop : rulerSecond;
-      var small = secondsFirst ? rulerSecond : rulerTop;
-      big.classList.add('lead');
-      small.classList.remove('lead');
+      rulerTop.classList.add('lead');
+      rulerSecond.classList.remove('lead');
+      var secRow = secondsFirst ? rulerTop : rulerSecond;
+      var barRow = secondsFirst ? rulerSecond : rulerTop;
       var every = model.tickGap(sp.to - sp.from, width, MIN_TICK_PX);
       model.ticks(sp.from, sp.to, every).forEach(function (k) {
         var at = fraction(w, k.second);
         // the end label sits at the right: no mark under it
         if (width && (1 - at) * width < 78 && k.second > sp.from) return;
-        big.appendChild(h(doc, 'span', { class: 'timebar-tick', 'data-second': String(k.second), style: 'left: ' + (100 * at) + '%', text: core.formatTime(k.second, 0) }));
+        secRow.appendChild(h(doc, 'span', { class: 'timebar-tick', 'data-second': String(k.second), style: 'left: ' + (100 * at) + '%', text: core.formatTime(k.second, 0) }));
       });
       // bars: the number on each bar's first row, as far apart as the labels need
-      var firstBar = 0, lastRow = 0, perBar = 0;
       var beats = s.song.timeSignature ? s.song.timeSignature.beats : 4;
-      perBar = (s.song.rowsPerBeat || 4) * beats;
-      var barLabel = function (n) { return t('timebar.bar', { n: n }); };
+      var perBar = (s.song.rowsPerBeat || 4) * beats;
+      var barLabel = function (n) { return scope === 'block' ? t('timebar.bar', { n: n }) : String(n); };
       if (scope === 'block') {
         var b = w.times.blocks[s.position];
         if (b) {
           var gap = Math.max(1, Math.ceil(MIN_TICK_PX / Math.max(1, width * perBar / b.rows)));
           for (var r = 0, n = 1; r < b.rows; r += perBar, n++) {
             if ((n - 1) % gap) continue;
-            small.appendChild(h(doc, 'span', { class: 'timebar-tick bar', 'data-bar': String(n), style: 'left: ' + (100 * r / b.rows) + '%', text: barLabel(n) }));
+            barRow.appendChild(h(doc, 'span', { class: 'timebar-tick bar', 'data-bar': String(n), style: 'left: ' + (100 * r / b.rows) + '%', text: barLabel(n) }));
           }
         }
       } else {
@@ -181,12 +181,13 @@
         var bar = 0;
         w.times.blocks.forEach(function (b2) {
           for (var r2 = 0; r2 < b2.rows; r2 += perBar) {
-            if (bar % gap2 === 0) small.appendChild(h(doc, 'span', { class: 'timebar-tick bar', 'data-bar': String(bar + 1), style: 'left: ' + (100 * fraction(w, b2.start + core.timeInBlock(w.times, b2.position, r2))) + '%', text: String(bar + 1) }));
+            if (bar % gap2 === 0) {
+              barRow.appendChild(h(doc, 'span', { class: 'timebar-tick bar', 'data-bar': String(bar + 1), style: 'left: ' + (100 * fraction(w, b2.start + core.timeInBlock(w.times, b2.position, r2))) + '%', text: barLabel(bar + 1) }));
+            }
             bar++;
           }
         });
       }
-      firstBar = lastRow; void firstBar;
     }
 
     function drawBlocks(w) {

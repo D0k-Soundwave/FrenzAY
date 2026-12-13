@@ -770,7 +770,7 @@
       playingRow.classList.add('playing');
       // The page turns when the row leaves it, the row a quarter of the way down, so the rows ahead are in sight (as the
       // rolls do), not row by row at the bottom edge (follow gap 6b).
-      if (scroll && state.playing && ui.following(state)) ui.keepItemInView(playingRow);
+      if (scroll && state.playing && ui.following(state) && !ui.keepItemInView(playingRow) && playingRow.scrollIntoView) playingRow.scrollIntoView({ block: 'nearest' });
     }
 
     // The columns switch: Volumes is the volume; Effects is the envelope

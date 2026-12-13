@@ -103,9 +103,11 @@
     var families = h(doc, 'nav', { class: 'sound-families', 'aria-label': t('sounds.families') }, [
       makeOpen,
       h(doc, 'div', { class: 'families-title', text: t('sounds.families') }),
-      familyList, makeNav, familiesChoose,
-      // Draw a wave takes the whole stage (boards desktop-97 and the rest); the note about the sound's being the same everywhere sits at the foot of the list.
-      h(doc, 'p', { class: 'make-foot', text: t('sounds.copy.same') })
+      familyList, makeNav,
+      // Draw a wave takes the whole stage (boards desktop-97 and the rest); the note about the sound's being the same everywhere sits at the foot of the list
+      // (desktop only, where the Choose switch below is never shown; the switch stays the row's last child for the phone's row end).
+      h(doc, 'p', { class: 'make-foot', text: t('sounds.copy.same') }),
+      familiesChoose
     ]);
     // ---- an imported song's own sounds (docs/design/imported-songs.md 5.2):
     // "This song", the first family, its sounds under their categories.

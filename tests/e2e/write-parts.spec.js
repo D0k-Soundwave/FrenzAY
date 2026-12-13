@@ -60,8 +60,13 @@ async function rollClick(page, step, nth) {
 async function openBox(page) {
   // The room marks come in pieces after each redraw: wait until every box has
   // its mark, or a box with no room not yet marked may be picked (and the app
-  // rightly refuses it).
-  await expect(page.locator('.drum-rows')).toHaveAttribute('data-marked', 'true');
+  // rightly refuses it). The marks are the planner asked once per box, in
+  // the background: 768 boxes in Reggae and ska took 1.7-2.0 s in Firefox
+  // and 1.1 s in Chromium at 8 workers on Windows [M, 13 December 2026, a
+  // MutationObserver on data-marked], and more than the 5 s default on a
+  // GitHub runner in Firefox [M, run 49074441803]. So the wait is for the
+  // app's work, bounded by the test's own 30 s, not the 5 s default.
+  await expect(page.locator('.drum-rows')).toHaveAttribute('data-marked', 'true', { timeout: 20000 });
   await expect.poll(() => page.locator('.drum-box[data-room]').count()).toBeGreaterThan(0);
   const at = await page.locator('.drum-box[aria-pressed="false"]:not([data-room="none"])').first().evaluate((e) => ({ drum: e.getAttribute('data-drum'), step: e.getAttribute('data-step') }));
   return page.locator('.drum-box[data-drum="' + at.drum + '"][data-step="' + at.step + '"]');

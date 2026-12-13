@@ -41,7 +41,7 @@
   // Every note, chord note and hit of the song (and the project's other songs) that has a sound of its own.
   function eachOwn(song, fn) {
     var lists = [song.patterns || []];
-    (song.subsongs || []).forEach(function (s) { if (s && Array.isArray(s.patterns)) lists.push(s.patterns); });
+    (Array.isArray(song.subsongs) ? song.subsongs : []).forEach(function (s) { if (s && Array.isArray(s.patterns)) lists.push(s.patterns); });
     lists.forEach(function (patterns) {
       patterns.forEach(function (p) {
         var ps = parts(p);
@@ -144,7 +144,7 @@
       }
     }
     var lists = [['', song.patterns || []]];
-    (song.subsongs || []).forEach(function (s, k) { if (s && Array.isArray(s.patterns)) lists.push(['subsongs[' + k + '].', s.patterns]); });
+    (Array.isArray(song.subsongs) ? song.subsongs : []).forEach(function (s, k) { if (s && Array.isArray(s.patterns)) lists.push(['subsongs[' + k + '].', s.patterns]); });
     lists.forEach(function (pair) {
       pair[1].forEach(function (p, pi) {
         var ps = parts(p);

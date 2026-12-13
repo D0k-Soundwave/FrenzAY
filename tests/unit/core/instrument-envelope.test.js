@@ -238,7 +238,7 @@ describe('a project saved before the instrument envelope', () => {
     // 8 until 10 December 2026.
     // 10 since the counter line (10 December 2026); it was 9.
     // 11 since the ways a song sound holds (one-shot-buzz spec 8.2, 13 December 2026); it was 10.
-    expect(core.PROJECT_VERSION).toBe(11);
+    expect(core.PROJECT_VERSION).toBe(12);
     expect(JSON.parse(core.writeProject(make([])).text).version).toBe(3);
   });
 });

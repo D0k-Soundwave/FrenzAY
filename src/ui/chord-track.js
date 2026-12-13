@@ -567,7 +567,7 @@
       menu: chordMenu,
       main: function (c) {
         // A chord opens the full chord selector (EDT-028); on a phone the chord card has the button for it.
-        if (hasChordAt(c.bar, c.half) && !isPhone()) { openPicker(c.bar, c.half); openFull(c.bar, c.half); return true; }
+        if (hasChordAt(c.bar, c.half) && !isPhone()) { heard = null; store.set({ chordBar: c.bar, chordHalf: c.half }); openFull(c.bar, c.half); return true; }
         openPicker(c.bar, c.half);
         return true;
       },

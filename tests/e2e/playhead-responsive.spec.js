@@ -83,7 +83,7 @@ const VIEWS = [
   ['Simple Write: the roll', ['desktop', 'tablet', 'phone'], { view: 'simple', stage: 'write', part: 'tune' }, '.roll-playhead', '.roll-grid', 'simple-roll'],
   ['Simple Write: the drum grid', ['desktop', 'tablet'], { view: 'simple', stage: 'write', part: 'tune' }, '.drum-box.playing', '.drum-grid', 'simple-drums'],
   ['Simple Write: the drums part', ['phone'], { view: 'simple', stage: 'write', part: 'drums' }, '.drum-box.playing', '.drum-grid', null],
-  ['Simple Write: the chord row', ['desktop', 'tablet'], { view: 'simple', stage: 'write', part: 'tune' }, '.chord-playhead', '.chord-row', 'simple-chords'],
+  ['Simple Write: the chord row', ['desktop', 'tablet'], { view: 'simple', stage: 'write', part: 'tune', backingOpen: true }, '.chord-playhead', '.chord-row', 'simple-chords'],
   ['Simple Write: the loop ruler', ['tablet'], { view: 'simple', stage: 'write', part: 'tune', loopSetting: true }, '.loop-ruler-playhead', '.loop-ruler', null],
   ['Simple Song: the blocks', ['desktop', 'tablet', 'phone'], { view: 'simple', stage: 'song' }, '.song-playhead', '.song-grid', 'simple-song'],
   ['Pro Write: Tracker', ['desktop', 'tablet', 'phone'], { view: 'pro', stage: 'write', proLayout: 'standard', displayMode: 'tracker' }, '.tracker-row.playing', '.body, .editor-pro', 'pro-tracker'],

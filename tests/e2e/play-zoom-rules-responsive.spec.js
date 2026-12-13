@@ -242,7 +242,7 @@ const VIEWS = {
         song.rowsPerBeat = 2;
         song.patterns[0].chords = [{ bar: 0, root: 0, quality: 'major' }, { bar: 2, root: 9, quality: 'minor' }];
         s.setSong(song);
-        s.set({ view: 'simple', stage: 'write', chordBar: 0, chordHalf: 0 });
+        s.set({ view: 'simple', stage: 'write', chordBar: 0, chordHalf: 0, backingOpen: true });
       });
       await expect.poll(() => page.evaluate(() => window.App.ui.interact.probe('chord-row').items.length)).toBe(2);
     },

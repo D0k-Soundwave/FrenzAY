@@ -485,7 +485,7 @@ const VIEWS = {
         song.rowsPerBeat = 2;
         song.patterns[0].chords = [{ bar: 0, root: 0, quality: 'major' }, { bar: 2, root: 9, quality: 'minor' }, { bar: 4, root: 7, quality: 'major' }];
         s.setSong(song);
-        s.set({ view: 'simple', stage: 'write', chordBar: 0, chordHalf: 0 });
+        s.set({ view: 'simple', stage: 'write', chordBar: 0, chordHalf: 0, backingOpen: true });
       });
       await expect(page.locator('[data-ia-view="chord-row"] [data-ia-item="bar2"]')).toBeVisible();
     },

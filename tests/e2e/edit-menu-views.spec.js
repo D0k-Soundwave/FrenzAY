@@ -158,3 +158,79 @@ test.describe('where a paste lands (EDT-026)', () => {
     expect(ch[0]).toBe(3);
   });
 });
+
+test.describe('between projects (EDT-026)', () => {
+  test.beforeEach(async ({}, info) => { test.skip(!!info.project.use.hasTouch, 'desktop projects'); });
+
+  test('cells copied in one project and pasted into another bring their sound; an identical sound is used again', async ({ page }) => {
+    await ready(page);
+    await page.evaluate(async () => {
+      const App = window.App, s = App.ui.app.store;
+      await App.load('pro');
+      const song = App.core.createSong({ rows: 16, speed: 6 });
+      const bright = JSON.parse(JSON.stringify(song.samples[0]));
+      bright.name = 'Bright'; bright.frames[0].volume = 9;
+      song.samples.push(bright);
+      song.patterns[0].channels[0][0] = { note: 60, sample: 1 };
+      s.setSong(song);
+      s.set({ view: 'pro', proLayout: 'standard', displayMode: 'tracker', editMode: true, position: 0, row: 0, channel: 0, anchor: null });
+    });
+    await expect(page.locator('#cell-0-0')).toBeVisible();
+    const state = () => page.evaluate(() => {
+      const s = window.App.ui.app.store;
+      return { samples: s.state.song.samples.length, cell: s.pattern().channels[1][2], undo: s.history().undo };
+    });
+    const paste = () => page.evaluate(() => {
+      const s = window.App.ui.app.store, g = document.querySelector('.tracker');
+      s.set({ row: 2, channel: 1, anchor: null });
+      g.pasteKept(false);
+    });
+    await page.evaluate(() => document.querySelector('.tracker').copyChosen());
+    // Another project: a new song put in the store.
+    await page.evaluate(() => {
+      const App = window.App, s = App.ui.app.store;
+      s.setSong(App.core.createSong({ rows: 16, speed: 6 }));
+      s.set({ editMode: true });
+    });
+    await paste();
+    let st = await state();
+    expect(st.samples).toBe(2);
+    expect(st.cell.sample).toBe(1);
+    expect(st.undo).toBe(1);
+    // Pasted again: the sound is already there and is used, not added a second time.
+    await paste();
+    st = await state();
+    expect(st.samples).toBe(2);
+    expect(st.cell.sample).toBe(1);
+    // Undo takes the sound out again with the notes.
+    await page.evaluate(() => window.App.ui.app.store.undo());
+    await page.evaluate(() => window.App.ui.app.store.undo());
+    st = await state();
+    expect(st.samples).toBe(1);
+  });
+
+  test('a paste between clocks (128K into a Pentagon-clock song) is retuned and says so', async ({ page }) => {
+    await ready(page);
+    await page.evaluate(async () => {
+      const App = window.App, s = App.ui.app.store;
+      await App.load('pro');
+      const song = App.core.createSong({ rows: 16, speed: 6 });
+      song.target.clock = 1750000;
+      song.patterns[0].channels[0][0] = { note: 60, sample: 0, envelope: { shape: 8, period: 1000 } };
+      s.setSong(song);
+      s.set({ view: 'pro', proLayout: 'standard', displayMode: 'tracker', editMode: true, position: 0, row: 0, channel: 0, anchor: null });
+    });
+    await expect(page.locator('#cell-0-0')).toBeVisible();
+    await page.evaluate(() => document.querySelector('.tracker').copyChosen());
+    await page.evaluate(() => {
+      const App = window.App, s = App.ui.app.store;
+      const other = App.core.createSong({ rows: 16, speed: 6 });
+      other.target.clock = 1773400;
+      s.setSong(other);
+      s.set({ editMode: true, row: 3, channel: 0, anchor: null });
+      document.querySelector('.tracker').pasteKept(false);
+    });
+    await expect.poll(() => page.evaluate(() => { const c = window.App.ui.app.store.pattern().channels[0][3]; return c && c.envelope && c.envelope.period; })).toBe(Math.round(1000 * 1773400 / 1750000));
+    expect(await page.evaluate(() => window.App.ui.app.store.state.notice)).toMatch(/retuned|tuned/);
+  });
+});

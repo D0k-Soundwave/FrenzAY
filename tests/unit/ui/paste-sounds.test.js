@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// REQ: EDT-026. "Between projects": cells pasted into another project bring their sounds; a sound already
+// there that is identical is used, not added again; a block written for another chip clock is retuned
+// through the chip switch's rule; the text of a copied block carries the sounds to another window.
+'use strict';
+const { describe, it, expect, load } = require('../../helpers/harness.js');
+const App = load('src/ui/frame.js');
+load('src/ui/tracker.js');
+load('src/conversion/chip-switch.js');
+const { createStore, tracker, pasteAtCursor, copyChosen } = App.ui;
+const { createSong, validateSong } = App.core;
+
+const bright = (s) => { const x = JSON.parse(JSON.stringify(s)); x.name = 'Bright'; x.frames[0].volume = 11; return x; };
+
+function source(clock) {
+  const s = createSong({ rows: 8, target: clock ? { clock, chips: 1 } : undefined });
+  s.samples.push(bright(s.samples[0]));
+  s.patterns[0].channels[0][0] = { note: 60, sample: 1 };
+  s.patterns[0].channels[0][1] = { note: 62, sample: 0 };
+  expect(validateSong(s).errors).toEqual([]);
+  return s;
+}
+const blockOf = (s) => tracker.copyBlock(s.patterns[0], { row: 0, channel: 0 }, { row: 1, channel: 0 });
+
+describe('carryBlock', () => {
+  it('adds the sound a cell uses to a project that lacks it, and renumbers the cell', () => {
+    const from = source();
+    const block = blockOf(from);
+    const origin = tracker.soundsOfBlock(from, block);
+    expect(Object.keys(origin.samples).sort()).toEqual(['0', '1']);
+    const dest = createSong({ rows: 8 });
+    const r = tracker.carryBlock(dest, block, origin);
+    expect(r.added).toBe(1);
+    expect(r.reused).toBe(1);
+    expect(dest.samples.length).toBe(2);
+    expect(r.block.channels[0][0].sample).toBe(1);
+    expect(r.block.channels[0][1].sample).toBe(0);
+    expect(validateSong(dest).errors).toEqual([]);
+  });
+
+  it('uses an identical sound already there, whatever it is called and wherever it stands', () => {
+    const from = source();
+    const block = blockOf(from);
+    const dest = createSong({ rows: 8 });
+    dest.samples.unshift(bright(dest.samples[0]));
+    dest.samples[0].name = 'Mine';
+    const r = tracker.carryBlock(dest, block, tracker.soundsOfBlock(from, block));
+    expect(r.added).toBe(0);
+    expect(dest.samples.length).toBe(2);
+    expect(r.block.channels[0][0].sample).toBe(0);
+    expect(r.block.channels[0][1].sample).toBe(1);
+  });
+
+  it('leaves a sound out, and says so, where the project has no room for it', () => {
+    const from = source();
+    const block = blockOf(from);
+    const dest = createSong({ rows: 8 });
+    while (dest.samples.length < 31) { const x = JSON.parse(JSON.stringify(dest.samples[0])); x.frames[0].volume = 1 + dest.samples.length % 14; x.frames[0].pitch = dest.samples.length; dest.samples.push(x); }
+    const r = tracker.carryBlock(dest, block, tracker.soundsOfBlock(from, block));
+    expect(r.left).toBe(1);
+    expect(r.block.channels[0][0].sample).toBe(undefined);
+    expect(dest.samples.length).toBe(31);
+  });
+
+  it('retunes a block written for another clock, so each note keeps its pitch', () => {
+    const from = source(1750000);
+    from.samples[1].frames[0].pitch = 40;
+    from.patterns[0].channels[0][0].envelope = { shape: 8, period: 1000 };
+    const block = blockOf(from);
+    const origin = tracker.soundsOfBlock(from, block);
+    const dest = createSong({ rows: 8, target: { clock: 1773400, chips: 1 } });
+    const r = tracker.carryBlock(dest, block, origin);
+    expect(r.retuned).toBe(true);
+    const was = block.channels[0][0].envelope.period;
+    const now = r.block.channels[0][0].envelope.period;
+    expect(now).toBe(Math.round(was * 1773400 / 1750000));
+    expect(dest.samples.some((x) => x.frames[0].pitch !== 40 && x.name === 'Bright')).toBe(true);
+    // The block as given is untouched.
+    expect(block.channels[0][0].envelope.period).toBe(was);
+  });
+
+  it('does nothing to the sounds of a block written for the same clock beyond renumbering', () => {
+    const from = source();
+    const block = blockOf(from);
+    const dest = createSong({ rows: 8 });
+    const r = tracker.carryBlock(dest, block, tracker.soundsOfBlock(from, block));
+    expect(r.retuned).toBe(false);
+    expect(r.block.channels[0][0].envelope).toBe(undefined);
+  });
+});
+
+describe('the text of a copied block', () => {
+  it('carries the sounds and where it came from to another window, and reads them back', () => {
+    const from = source();
+    const block = blockOf(from);
+    const origin = tracker.soundsOfBlock(from, block);
+    const text = tracker.blockToText(block, { token: 'a:1', origin });
+    const back = tracker.blockFromText(text);
+    expect(back.from.token).toBe('a:1');
+    expect(back.from.origin.clock).toBe(from.target.clock);
+    expect(Object.keys(back.from.origin.samples).sort()).toEqual(['0', '1']);
+    expect(back.channels).toEqual(block.channels);
+  });
+  it('drops sounds that are not the right shape and still reads the rows', () => {
+    const block = { rows: 1, channels: [[{ note: 60 }]] };
+    const text = tracker.blockToText(block, { token: 'a:1', origin: { clock: 1773400, samples: { x: {} }, ornaments: {} } });
+    const back = tracker.blockFromText(text);
+    expect(back.from).toBe(undefined);
+    expect(back.rows).toBe(1);
+  });
+  it('is the same text as before where nothing travels with it', () => {
+    const block = { rows: 1, channels: [[{ note: 60 }]] };
+    expect(tracker.blockFromText(tracker.blockToText(block))).toEqual(block);
+  });
+});
+
+describe('pasting from another project through the store', () => {
+  it('is one undo step and brings the sound; pasting into the same project does not', () => {
+    const from = source();
+    const block = blockOf(from);
+    const origin = tracker.soundsOfBlock(from, block);
+    const dest = createSong({ rows: 8 });
+    const store = createStore({ song: dest });
+    store.set({ editMode: true, row: 2, channel: 0, anchor: null });
+    pasteAtCursor(store, block, { from: { token: 'elsewhere:1', origin } });
+    expect(store.state.song.samples.length).toBe(2);
+    expect(store.pattern().channels[0][2].sample).toBe(1);
+    expect(store.history().undo).toBe(1);
+    store.undo();
+    expect(store.state.song.samples.length).toBe(1);
+    // The same project: the numbers stand as copied.
+    pasteAtCursor(store, block, { from: { token: store.projectToken(), origin } });
+    expect(store.state.song.samples.length).toBe(1);
+    expect(store.pattern().channels[0][2].sample).toBe(undefined);
+  });
+});

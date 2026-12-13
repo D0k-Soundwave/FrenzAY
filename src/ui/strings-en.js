@@ -616,6 +616,16 @@
       simple: "1 of the pasted notes uses a chord pattern this song doesn't have, so it plays as a plain note."
     },
 
+    // Between projects (EDT-026): proposed words, for the design side to settle.
+    'paste.retuned': {
+      pro: 'The pasted rows came from a song with another chip clock, so their periods were retuned to keep their pitch.',
+      simple: 'What you pasted came from a song made for another machine, so it was tuned to keep its notes the same.'
+    },
+    'paste.sounds-left': {
+      pro: '{n} sounds from the pasted rows were left out because this song has no room for more. Their notes are pasted without an instrument.',
+      simple: "{n} of the sounds that came with what you pasted didn't fit, so those notes have no sound set."
+    },
+
     // Moving and removing in the lists (help text BM: the instruments, arpeggios and moves lists).
     'list.move.up': 'Move up',
     'list.move.down': 'Move down',

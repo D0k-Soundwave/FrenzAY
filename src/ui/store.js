@@ -45,6 +45,10 @@
   function createStore(options) {
     var o = options || {};
     var undoLimit = o.undoLimit === undefined ? UNDO_LIMIT : o.undoLimit;
+    // Which project is open: one mark for this window and a count that goes up each time a song is put in,
+    // so a copy knows whether it is being pasted into the project it came from (EDT-026).
+    var windowMark = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    var projectCount = 0;
     var panels = (o.layout && o.layout.panels) || { left: 'docked', right: 'docked', bottom: 'dock' };
     var state = {
       song: o.song,
@@ -437,10 +441,12 @@
       undoSize: function () { return doneSize; },
       // A number that goes up with every change to the song.
       revision: function () { return revision; },
+      projectToken: function () { return windowMark + ':' + projectCount; },
       subscribe: subscribe,
       pattern: pattern,
       patternIndex: patternIndex,
       setSong: function (song) {
+        projectCount += 1;
         state.song = song;
         state.songOpen = 0; state.songsScreen = false; state.sfxScreen = false;
         // Another song: the steps belonged to the one before.

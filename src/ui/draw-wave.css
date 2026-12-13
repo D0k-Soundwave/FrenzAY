@@ -3,7 +3,10 @@
 #app .draw-wave { --draw-ink: var(--accent); --draw-grid: var(--line);
   display: flex; flex-direction: column; gap: 12px; min-width: 0; position: relative; }
 #app .draw-title-row { display: flex; align-items: center; gap: 10px; }
-#app .draw-title { font-size: var(--fs-lg, 1.25rem); font-weight: 700; }
+#app .draw-title { font-size: var(--fs-h3, 18px); font-weight: 700; }
+#app .draw-undo { display: inline-flex; align-items: center; gap: 6px; }
+#app .draw-shape { border: 1px solid var(--line-control); border-radius: var(--r-sm); background: var(--bg-control); }
+#app .draw-strip-label.hear .draw-strip-sub { font-size: var(--fs-2xs); }
 #app .draw-name { color: var(--text-muted); }
 #app .draw-menu { position: absolute; z-index: 5; top: 34px; left: 0; min-width: 280px; display: flex; flex-direction: column; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-panel); box-shadow: 0 8px 24px var(--draw-shade); }
 #app .draw-menu[hidden], #app .draw-toast[hidden] { display: none; }
@@ -72,9 +75,9 @@
 #app .draw-sweep { transform: translateX(-50%); cursor: ns-resize; }
 #app .draw-playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); pointer-events: none; }
 #app .draw-hearing { border: 1px solid var(--line); border-radius: 6px; background: var(--draw-deep); }
-#app .draw-hear-row { min-height: 118px; }
+#app .draw-hear-row { min-height: 100px; }
 #app .draw-hear-title { color: var(--draw-buzz); font-size: var(--fs-lg, 1.25rem); font-weight: 600; }
-#app .hear-body { height: 118px; border-top: 0; }
+#app .hear-body { height: 100px; border-top: 0; }
 #app .draw-hear-canvas { display: block; width: 100%; height: 100%; }
 #app .draw-legend-line { position: absolute; left: 8px; top: 2px; display: flex; gap: 12px; font-size: var(--fs-xs, 0.75rem); pointer-events: none; }
 #app .draw-leg.loud { color: var(--draw-ink); } #app .draw-leg { color: var(--draw-buzz); }
@@ -89,7 +92,6 @@
 #app[data-layout="tablet"] .draw-wave :is(.segment, .button, .field, .draw-card, .draw-other, .draw-menu-item),
 #app[data-layout="phone"] .draw-wave :is(.segment, .button, .field, .draw-card, .draw-other, .draw-menu-item) { min-height: 44px; }
 #app[data-layout="tablet"] .draw-wave .segment, #app[data-layout="phone"] .draw-wave .segment { min-width: 44px; padding: 0 12px; }
-#app[data-layout="tablet"] .draw-card, #app[data-layout="phone"] .draw-card { width: 150px; }
 #app[data-layout="tablet"] .draw-ruler, #app[data-layout="tablet"] .draw-strip-row, #app[data-layout="tablet"] .draw-hear-row,
 #app[data-layout="phone"] .draw-ruler, #app[data-layout="phone"] .draw-strip-row, #app[data-layout="phone"] .draw-hear-row { grid-template-columns: 84px minmax(0, 1fr); }
 #app[data-layout="phone"] .draw-handle { padding: 0 6px; font-size: 0.7rem; }
@@ -99,3 +101,40 @@
 /* A handle's tag stays small so it does not hide the blocks; its touch area is 44 px, reaching out past the tag. */
 #app .draw-handle::after { content: ""; position: absolute; left: -9px; right: -9px; top: -9px; bottom: -9px; }
 #app[data-layout="tablet"] .draw-handle, #app[data-layout="phone"] .draw-handle { min-height: 26px; }
+
+/* ---- Draw a wave on the Sounds stage (boards desktop-97 to 116, tablet-76, phone-76): the panel takes the whole stage,
+   its body scrolls only when the window is too small, and the bottom bar (Play, Test it at, Before and Now, Undo, Use it,
+   Keep in My sounds) is always in sight. */
+#app .draw-wave { overflow: hidden; }
+#app .draw-body { display: flex; flex-direction: column; gap: 12px; min-height: 0; flex: 1 1 auto; overflow-y: auto; padding-right: 2px; }
+#app .draw-title-row, #app .draw-actions { flex: none; }
+#app .draw-actions { padding-top: 8px; border-top: 1px solid var(--line); gap: 12px; }
+#app .draw-actions .draw-undo { margin-left: auto; }
+#app .draw-bar-end { display: flex; align-items: center; gap: 12px; }
+#app .draw-bar-end:empty { display: none; }
+#app .draw-play { min-width: 92px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+#app .draw-legend-line .draw-leg::before { content: ""; display: inline-block; vertical-align: middle; margin-right: 5px; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+#app .draw-legend-line .draw-leg.loud::before { width: 12px; height: 2px; border-radius: 0; }
+#app .draw-changes-bar .draw-hold-group { margin-left: auto; }
+#app .draw-playhead { z-index: 3; }
+#app .sounds[data-make="draw"] .make-main { overflow: hidden; padding: 12px 12px 12px; gap: 0; }
+#app .sounds[data-make="draw"] .draw-wave { flex: 1 1 auto; min-height: 0; padding: 0; border: 0; background: transparent; gap: 8px; }
+#app .sounds[data-make="draw"] .draw-body { gap: 10px; }
+#app .draw-cards { gap: 6px 12px; }
+#app .draw-group-cards { gap: 12px; }
+#app .draw-wave { --draw-card: 160px; --draw-gap: 12px; }
+#app[data-layout="tablet"] .draw-wave { --draw-card: 132px; }
+#app .draw-group { flex: 0 1 calc(var(--n, 1) * var(--draw-card) + (var(--n, 1) - 1) * var(--draw-gap)); }
+#app .draw-group-cards { flex-wrap: nowrap; }
+#app .draw-card { flex: 1 1 0; width: auto; min-width: 0; gap: 6px; padding: 4px 6px 4px 4px; }
+#app .draw-thumb { width: 46px; }
+#app .draw-card-name { font-size: var(--fs-sm); }
+#app .draw-card-cost { font-size: var(--fs-2xs); }
+#app .make-foot { display: none; margin: auto 0 0; padding: 12px; color: var(--text-muted); font-size: var(--fs-sm); line-height: var(--lh-text); }
+/* Desktop: the list on the left is the four ways only, and the panel has the rest of the window. */
+#app[data-layout="desktop"] .sounds[data-make="draw"] .sound-families { display: flex; flex-direction: column; }
+#app[data-layout="desktop"] .sounds[data-make="draw"] .family-list, #app[data-layout="desktop"] .sounds[data-make="draw"] .families-title { display: none; }
+#app[data-layout="desktop"] .sounds[data-make="draw"] .make-nav { margin-top: 0; border-top: 0; padding-top: 0; }
+#app[data-layout="desktop"] .sounds[data-make="draw"] .make-foot { display: block; }
+#app[data-layout] .sounds[data-make="draw"] .sound-panel { display: none; }
+#app .sounds[data-make="draw"] .sounds-head { display: none; }

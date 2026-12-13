@@ -21,7 +21,9 @@
   var SETTLE_MS = 250;           // the line moves to the chip's copy over a quarter of a second (D0k, 30 November 2026)
   var HISTORY = 50;              // steps that can be taken back [A]
   var ROW_PX = { loud: 96, pitch: 26, hiss: 34, square: 24, buzz: 56 };   // strip heights [A: from the boards, 1440 wide]
+  var ROW_WAITS = 44;            // the loudness strip while the buzz is its own loudness: nothing to draw, so it gives its room to the rest [A: from board desktop-99]
   var PRO_NOTE = { low: 'C-2', middle: 'C-4', high: 'C-6' };
+  var RATE = 44100;              // the sample rate the sound is rendered and heard at [P: the CD rate, the one the analysis uses]
   var CLIP = { value: null };    // the drawn wave last copied, for this window
   // Help ids: the design side writes the text for the new ones.
   function hid(id) { return id; }    // the drawn wave last copied, for this window
@@ -34,6 +36,7 @@
     var core = App.core;
 
     var d = M.blank();
+    var shapeName = 'pluck';       // the ready-made shape the sound started from: "My pluck"
     var before = M.copy(d);
     var history = [];
     var note = 60;
@@ -95,7 +98,7 @@
       on: { click: function () { toggleMenu(); } } });
     var menu = h(doc, 'div', { class: 'draw-menu', role: 'menu', hidden: true });
     var headRow = h(doc, 'div', { class: 'draw-title-row' }, [title, nameEl, menuButton]);
-    function soundName() { return (api.name && api.name()) || t('draw.name.default'); }
+    function soundName() { return (api.name && api.name()) || t('draw.name', { shape: t('draw.shape.' + shapeName).toLowerCase() }); }
     function say(text) {
       toast.textContent = text;
       toast.hidden = false;
@@ -189,7 +192,7 @@
         var cards = h(doc, 'div', { class: 'draw-cards', role: 'radiogroup', 'aria-label': t('draw.tone') });
         M.GROUPS[d.page].forEach(function (g) {
           var ways = M.WAYS.filter(function (w) { return w.group === g; });
-          cards.appendChild(h(doc, 'div', { class: 'draw-group draw-group-' + g, 'data-group': g }, [
+          cards.appendChild(h(doc, 'div', { class: 'draw-group draw-group-' + g, 'data-group': g, style: '--n:' + ways.length }, [
             h(doc, 'div', { class: 'draw-group-title', text: t('draw.group.' + g) }),
             h(doc, 'div', { class: 'draw-group-cards' }, ways.map(function (w) { return card(w.id); }))
           ]));
@@ -535,12 +538,13 @@
       changesBox.appendChild(head(2, t('draw.changes'), t('draw.changes.hint')));
       var tools = segs('draw-strip-tool', t('draw.tools'), [{ id: 'blocks', label: t('draw.stool.blocks') }, { id: 'line', label: t('draw.stool.line') }], stripTool, function (k) { stripTool = k; renderChanges(); renderStrips(); }, 'draw.stool');
       var shapes = h(doc, 'div', { class: 'draw-shapes' }, [label(t('draw.shapes'))].concat(M.SHAPES.map(function (s) {
-        return h(doc, 'button', { class: 'segment draw-shape', type: 'button', 'data-shape': s, 'data-help': hid('draw.shape'), text: t('draw.shape.' + s), on: { click: function () { remember(); M.preset(d, s); selected = -1; renderStrips(); change(true); } } });
+        return h(doc, 'button', { class: 'segment draw-shape', type: 'button', 'data-shape': s, 'data-help': hid('draw.shape'), text: t('draw.shape.' + s), on: { click: function () { remember(); M.preset(d, s); shapeName = s; nameEl.textContent = soundName(); selected = -1; renderStrips(); change(true); } } });
       })));
       var holds = segs('draw-hold', t('draw.hold.label'), [{ id: 'hold', label: t('draw.hold') }, { id: 'repeat', label: t('draw.repeat') }], d.hold ? 'hold' : 'repeat', function (k) { remember(); d.hold = k === 'hold'; renderChanges(); renderStrips(); change(true); }, 'draw.hold');
       changesBox.appendChild(h(doc, 'div', { class: 'draw-row draw-changes-bar' }, [tools, shapes, holds]));
       var w = M.wayOf(d);
-      if (w.shape !== undefined) {
+      // The markers start the buzz again, so they belong to the buzz that plays once (boards desktop-109 and 106; the repeating buzz has none).
+      if (w.once) {
         var row = h(doc, 'div', { class: 'draw-row draw-restart-row' }, [
           h(doc, 'button', { class: 'button draw-add-restart', type: 'button', 'data-help': hid('draw.restart'), text: t('draw.restart'), on: { click: function () { remember(); var a = M.addRestart(d); selected = a === null ? selected : indexOfRestart(a); renderChanges(); renderStrips(); change(true); } } }),
           h(doc, 'span', { class: 'draw-head-hint', text: t('draw.restart.hint') })
@@ -589,7 +593,7 @@
       list.forEach(function (k) {
         var c = h(doc, 'canvas', { class: 'draw-strip', 'data-strip': k, 'aria-label': t('draw.strip.' + k) + ' ' + t('draw.strip.' + k + '.sub'), role: 'img', 'data-help': hid('draw.strip.') + k });
         stripCanvas[k] = c;
-        var bodyEl = h(doc, 'div', { class: 'draw-strip-body', style: 'height:' + ROW_PX[k] + 'px' }, [c]);
+        var bodyEl = h(doc, 'div', { class: 'draw-strip-body', style: 'height:' + (k === 'loud' && kind === 'waits' ? ROW_WAITS : ROW_PX[k]) + 'px' }, [c]);
         var row = h(doc, 'div', { class: 'draw-strip-row', 'data-strip-row': k }, [stripLabel(k), bodyEl]);
         strips.appendChild(row);
         wireStrip(c, k);
@@ -840,26 +844,34 @@
       g.clearRect(0, 0, W, H);
       g.strokeStyle = css('--draw-grid', '#3a3f4b'); g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
       if (!rec) return;
-      var n = rec.samples.length;
-      var peak = 0.0001;
-      for (var i = 0; i < n; i += 7) peak = Math.max(peak, Math.abs(rec.samples[i]));
-      var teal = css('--draw-buzz', '#52c7a0'), amber = css('--draw-ink', '#e8b84a');
-      g.fillStyle = teal; g.globalAlpha = 0.65;
-      var env = [];
-      var span = Math.round(d.frames / fps() * rec.rate);
-      for (var x = 0; x < W; x++) {
-        var a = Math.floor(x / W * span), b = Math.max(a + 1, Math.floor((x + 1) / W * span));
-        var lo = 1, hi = -1;
-        for (var k = a; k < b && k < n; k++) { var s = rec.samples[k]; if (s < lo) lo = s; if (s > hi) hi = s; }
-        if (lo > hi) { lo = 0; hi = 0; }
-        env.push(Math.max(Math.abs(lo), Math.abs(hi)));
-        g.fillRect(x, H / 2 - hi / peak * (H / 2 - 4), 1, Math.max(1, (hi - lo) / peak * (H / 2 - 4)));
+      // The whole sound as the chip plays it, up close: each frame's slot shows one cycle of the note from the start of
+      // that frame (the buzz and the square together, at the line), and the amber line round it is how loud the frame is.
+      var n = rec.samples.length, frames = d.frames, slot = W / frames, spf = rec.rate / fps();
+      var cycle = rec.rate / core.noteToFrequency(note), per = Math.max(1, cycle / Math.max(4, slot));
+      var peaks = [], peak = 0.0001;
+      for (var f = 0; f < frames; f++) {
+        var a = Math.floor(f * spf), b = Math.min(n, Math.floor((f + 1) * spf)), m = 0;
+        for (var k = a; k < b; k++) { var av = Math.abs(rec.samples[k]); if (av > m) m = av; }
+        peaks.push(m); if (m > peak) peak = m;
       }
-      g.globalAlpha = 1;
+      var half = H / 2 - 6;
+      var teal = css('--draw-buzz', '#52c7a0'), amber = css('--draw-ink', '#e8b84a');
+      var wavePoint = function (x) {
+        var fr = Math.min(frames - 1, Math.floor(x / slot));
+        var idx = Math.min(n - 1, Math.floor(fr * spf + (x - fr * slot) * per));
+        return H / 2 - rec.samples[idx] / peak * half;
+      };
+      g.beginPath(); g.moveTo(0, H / 2);
+      for (var x = 0; x <= W; x++) g.lineTo(x, wavePoint(x));
+      g.lineTo(W, H / 2); g.closePath();
+      g.fillStyle = teal; g.globalAlpha = 0.3; g.fill(); g.globalAlpha = 1;
+      g.strokeStyle = teal; g.lineWidth = 1.5; g.beginPath();
+      for (var x2 = 0; x2 <= W; x2++) { if (x2 === 0) g.moveTo(0, wavePoint(0)); else g.lineTo(x2, wavePoint(x2)); }
+      g.stroke();
       g.strokeStyle = amber; g.lineWidth = 1.5;
       [1, -1].forEach(function (sign) {
         g.beginPath();
-        env.forEach(function (e, x2) { var yy = H / 2 - sign * (Math.min(1, e / peak)) * (H / 2 - 4); if (x2 === 0) g.moveTo(0, yy); else g.lineTo(x2, yy); });
+        peaks.forEach(function (e, f2) { var yy = H / 2 - sign * (e / peak) * half; var px = (f2 + 0.5) * slot; if (f2 === 0) { g.moveTo(0, yy); g.lineTo(px, yy); } else g.lineTo(px, yy); if (f2 === frames - 1) g.lineTo(W, yy); });
         g.stroke();
       });
     }
@@ -929,85 +941,123 @@
       var alt = { id: w.tone || w.shape === undefined ? 'tone' : 'saw-down', shape: undefined, cost: 'none', closeness: 0, sound: s };
       return { ok: true, best: best, ways: [best, alt], sound: s, draft: d, standIn: false };
     }
-    function change(commit) {
+    function change(commit, quiet) {
       if (undo) undo.disabled = !history.length;
       win.clearTimeout(timer);
       var step = function () {
         var s = sound();
         var errs = core.soundErrors(s);
         App.load('analysis').then(function () {
+          var fresh = false;
           if (!errs.length) {
-            try { recs.now = render(s); } catch { recs.now = null; }
+            try { recs.now = render(s); fresh = true; } catch { recs.now = null; }
             if (!recs.before) { try { recs.before = render(M.compile(before)); } catch { recs.before = null; } }
           }
           paintHear();
           root.setAttribute('data-heard', String(!!recs.now));
           if (api.changed) api.changed(errs.length ? null : resultFor());
+          // Every change plays (the status line says so; UIX-024): at once, in place while the sound is playing.
+          if (fresh && !quiet) heardChange();
         });
       };
       if (commit) { step(); } else timer = win.setTimeout(step, 30);
-      if (commit && version === 'now') { /* every change can be heard by Play */ }
     }
+    // The sound as the song plays it on the song's own chip (an AY or a YM), through the same planner and engine.
     function render(s) {
-      return A().playSound(s, note, d.frames, d.frames + 2, { machine: machine() });
+      var m = machine() || core.machines.listed()[0].id;
+      var plan = App.allocator.plan({ machine: m, length: d.frames + 2, parts: { tune: { sound: s, notes: [{ note: note, on: 0, off: d.frames }] } } });
+      var out = plan.frames.map(function (f) { return Array.prototype.slice.call(f); });
+      var r = A().run(App.engine.renderOfflineSteps(out, { clock: core.machines.chipClock(m), rate: core.frameRate(m), sampleRate: RATE, chipType: chip(), stereo: 'MONO', machine: m, output: { lowPassHz: 0 } }));
+      return A().recording([r.left, r.right], RATE);
     }
 
     // ---- Play, Test it at, Before and Now, Undo
     var play = h(doc, 'button', { class: 'button draw-play', type: 'button', 'aria-pressed': 'false', 'data-help': hid('draw.hear.chip'), on: { click: function () { toggle(); } } });
     function playLabel() {
       ui.clear(play);
-      play.appendChild(ui.icon ? ui.icon(doc, playing ? 'stop' : 'play', 14) : doc.createTextNode(''));
+      play.appendChild(ui.icon ? ui.icon(doc, playing ? 'tick' : 'play', 14) : doc.createTextNode(''));
       play.appendChild(h(doc, 'span', { text: playing ? t('draw.stop') : t('draw.hear.chip') }));
       play.setAttribute('aria-pressed', String(!!playing));
     }
-    var undo = h(doc, 'button', { class: 'button draw-undo', type: 'button', 'data-help': hid('draw.undo'), disabled: true, text: t('draw.undo'), 'aria-keyshortcuts': 'Control+Z', on: { click: function () { undoStep(); } } });
+    var undo = h(doc, 'button', { class: 'button draw-undo', type: 'button', 'data-help': hid('draw.undo'), disabled: true, 'aria-keyshortcuts': 'Control+Z', on: { click: function () { undoStep(); } } },
+      [ui.icon ? ui.icon(doc, 'undo', 14) : null, h(doc, 'span', { text: t('draw.undo') })]);
     var actions = h(doc, 'div', { class: 'draw-actions' });
+    // The host's own buttons (Use it, Keep in My sounds) sit at the right end of this bar.
+    var endSlot = h(doc, 'div', { class: 'draw-bar-end' });
     function renderActions() {
       ui.clear(actions);
       var notes = NOTES.map(function (n) { return { id: String(n[1]), label: simple() ? t('draw.note.' + n[0]) : PRO_NOTE[n[0]] }; });
       actions.appendChild(play);
       actions.appendChild(label(t('draw.testat'), 'draw-testat'));
       actions.appendChild(segs('draw-note', t('draw.note'), notes, String(note), function (n) { note = Number(n); renderActions(); if (d.mode !== 'pick' && wave) settleWay(false); change(true); }, 'draw.note'));
-      actions.appendChild(segs('draw-version', t('draw.version'), [{ id: 'before', label: t('draw.before') }, { id: 'now', label: t('draw.now') }], version, function (v) { version = v; renderActions(); }, 'draw.version'));
+      actions.appendChild(segs('draw-version', t('draw.version'), [{ id: 'before', label: t('draw.before') }, { id: 'now', label: t('draw.now') }], version, function (v) { version = v; renderActions(); heardChange(); }, 'draw.version'));
       actions.appendChild(undo);
+      actions.appendChild(endSlot);
       playLabel();
     }
     function stop() {
-      if (playing) { try { playing.source.stop(); } catch { /* already stopped */ } }
+      var st = playing;
       playing = null;
+      if (st && st.source) { try { st.source.stop(); } catch { /* already stopped */ } }
       playLabel();
       if (strips.playhead) strips.playhead.hidden = true;
     }
     function toggle() { if (playing) { stop(); return; } hear(); }
-    function hear() {
-      var rec = version === 'before' ? recs.before : recs.now;
+    function recFor() { return version === 'before' ? recs.before : recs.now; }
+    // Play: the sound again and again until Stop.
+    function hear() { var rec = recFor(); if (rec && api.audio) begin(rec, true); }
+    // A change was made: heard at once. Playing, the new sound takes over at the same place; stopped, it plays once.
+    function heardChange() {
+      var rec = recFor();
       if (!rec || !api.audio) return;
-      playing = { source: null, pending: true };
+      if (playing) swapIn(rec); else begin(rec, false);
+    }
+    function begin(rec, loop) {
+      var mine = { source: null, pending: true, loop: loop, rec: rec, ctx: null, t0: 0, dur: 0, head: false };
+      playing = mine;
       playLabel();
       api.audio().then(function (ctx) {
-        if (!playing || !playing.pending) return;
-        var buffer = ctx.createBuffer(1, rec.samples.length, rec.rate);
-        buffer.getChannelData(0).set(rec.samples);
-        var source = ctx.createBufferSource();
-        source.buffer = buffer;
-        source.connect(ctx.destination);
-        source.onended = function () { if (playing && playing.source === source) stop(); };
-        source.start();
-        playing = { source: source };
-        runHead(rec.samples.length / rec.rate);
-      }, function () { playing = null; playLabel(); });
+        if (playing !== mine) return;
+        sound1(ctx, mine, mine.rec, 0);
+      }, function () { if (playing === mine) { playing = null; playLabel(); } });
     }
-    function runHead(secs) {
-      var ph = strips.playhead;
-      if (!ph || !win.requestAnimationFrame) return;
-      var began = null, span = d.frames / fps();
-      ph.hidden = false;
-      var step = function (now) {
-        if (!playing) { ph.hidden = true; return; }
-        if (began === null) began = now;
-        var e = (now - began) / 1000;
-        ph.style.left = 'calc(116px + (100% - 116px) * ' + Math.min(1, e / span) + ')';
-        if (e < secs) win.requestAnimationFrame(step); else ph.hidden = true;
+    function sound1(ctx, st, rec, offset) {
+      var buffer = ctx.createBuffer(1, rec.samples.length, rec.rate);
+      buffer.getChannelData(0).set(rec.samples);
+      var source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = st.loop;
+      source.connect(ctx.destination);
+      source.onended = function () { if (playing === st && st.source === source) stop(); };
+      var dur = rec.samples.length / rec.rate;
+      source.start(0, dur > 0 ? offset % dur : 0);
+      st.source = source; st.pending = false; st.ctx = ctx; st.rec = rec; st.dur = dur; st.t0 = ctx.currentTime - offset;
+      runHead(st);
+    }
+    function swapIn(rec) {
+      var st = playing;
+      if (st.pending || !st.ctx) { st.rec = rec; return; }
+      var pos = st.ctx.currentTime - st.t0;
+      var old = st.source;
+      st.source = null;
+      try { old.stop(); } catch { /* already stopped */ }
+      if (!st.loop && pos >= rec.samples.length / rec.rate) { stop(); return; }
+      sound1(st.ctx, st, rec, pos);
+    }
+    function runHead(st) {
+      if (st.head || !win.requestAnimationFrame) return;
+      st.head = true;
+      var span = function () { return d.frames / fps(); };
+      var step = function () {
+        var ph = strips.playhead;
+        if (playing !== st) { if (ph) ph.hidden = true; return; }
+        if (ph && st.ctx) {
+          var e = st.ctx.currentTime - st.t0;
+          if (st.loop && st.dur > 0) e = e % st.dur;
+          ph.hidden = e > st.dur;
+          ph.style.left = 'calc(var(--draw-label, 116px) + (100% - var(--draw-label, 116px)) * ' + Math.min(1, e / span()) + ')';
+        }
+        win.requestAnimationFrame(step);
       };
       win.requestAnimationFrame(step);
     }
@@ -1033,7 +1083,8 @@
       undo.disabled = !history.length;
     }
 
-    var root = h(doc, 'div', { class: 'note-card draw-wave' }, [headRow, menu, toast, toneBox, changesBox, actions]);
+    var drawBody = h(doc, 'div', { class: 'draw-body' }, [toneBox, changesBox]);
+    var root = h(doc, 'div', { class: 'note-card draw-wave' }, [headRow, menu, toast, drawBody, actions]);
     root.addEventListener('keydown', function (e) {
       var tag = e.target && e.target.tagName;
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); e.stopPropagation(); undoStep(); return; }
@@ -1045,16 +1096,17 @@
     function reset() {
       stop(); stopAnim();
       d = M.preset(M.blank(), 'pluck');
+      shapeName = 'pluck';
       before = M.copy(d);
       history = []; result = null; wave = null; shown = null; outline = null; blocks = null; across = 16; traces = {};
       selected = -1; version = 'now'; note = 60; recs = { now: null, before: null };
       toggleMenu(false);
-      ready = App.load('analysis').then(function () { renderAll(); change(true); return resultFor(); });
+      ready = App.load('analysis').then(function () { renderAll(); change(true, true); return resultFor(); });
       return ready;
     }
     // The wave the sound holds now, as the model keeps it (to copy, to test).
     var self = {
-      element: root, reset: reset, stop: stop, undo: undoStep,
+      element: root, endSlot: endSlot, reset: reset, stop: stop, undo: undoStep,
       setMode: setMode, pickWay: pickWay, setAcross: setAcross, choose: choose,
       copy: copyWave, paste: pasteWave,
       result: function () { return core.soundErrors(sound()).length ? null : resultFor(); },

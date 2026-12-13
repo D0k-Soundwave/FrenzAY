@@ -103,7 +103,9 @@
     var families = h(doc, 'nav', { class: 'sound-families', 'aria-label': t('sounds.families') }, [
       makeOpen,
       h(doc, 'div', { class: 'families-title', text: t('sounds.families') }),
-      familyList, makeNav, familiesChoose
+      familyList, makeNav, familiesChoose,
+      // Draw a wave takes the whole stage (boards desktop-97 and the rest); the note about the sound's being the same everywhere sits at the foot of the list.
+      h(doc, 'p', { class: 'make-foot', text: t('sounds.copy.same') })
     ]);
     // ---- an imported song's own sounds (docs/design/imported-songs.md 5.2):
     // "This song", the first family, its sounds under their categories.
@@ -181,7 +183,7 @@
     });
     // The way in to the sound effects designer (SND-006; sfx.js).
     var effectsButton = h(doc, 'button', { class: 'button sounds-effects', type: 'button', 'data-help': 'sfx.list', on: { click: function () { store.set({ sfxScreen: true }); } } },
-      [h(doc, 'span', { text: t('menu.item.tools.sfx') })]);
+      [h(doc, 'span', { text: t('sounds.effects') })]);
     var head = h(doc, 'div', { class: 'sounds-head' }, [title, count, h(doc, 'span', { class: 'grow' }), useForBox, findButton, findField, effectsButton, ui.interact.chooseSwitch(doc, store)]);
     function openFind() {
       finding = true;
@@ -911,7 +913,8 @@
     function drawMine() {
       var on = mineShown();
       if (familiesChoose) familiesChoose.hidden = !on || store.state.view === 'pro';
-      head.hidden = on;
+      // Draw a wave's own panel carries its title; the library's header line is not shown over it.
+      head.hidden = on || makeMode() === 'draw';
       scroll.hidden = on || !!makeMode();
       if (on) {
         soundCardEl.hidden = shapeCard.hidden = chordCard.hidden = buzzNote.hidden = true;
@@ -982,6 +985,7 @@
         // Pro's My sounds: a click hears an example, a double-click uses the sound.
         if (!makeMode()) return t(mineShown() && store.state.view === 'pro' ? 'mysounds.status' : 'sounds.status');
         // Until a note or hit is picked, Copy a sound says how to pick one.
+        if (makeMode() === 'draw') return t('draw.status');
         return makeMode() === 'copy' && !make.picked() ? t(store.state.layoutClass && store.state.layoutClass !== 'desktop' ? 'copy.status.touch' : 'copy.status') : t('make.status');
       }
     };

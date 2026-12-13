@@ -343,3 +343,109 @@ test('Pro: Use it gives the instrument the chip\'s way for the tone, one undo st
   expect(s.envelope).toEqual({ shape: 8, followsNote: true });
   expect(await page.evaluate(() => window.App.ui.app.store.history().undo)).toBe(undoBefore + 1);
 });
+
+// ---- The stage as the boards lay it out (the design side's review of board desktop-97 against the build)
+
+// Text that is a raw string id ("[menu.item.tools.sfx]") anywhere on the page, shown or in a label.
+async function rawIds(page) {
+  return page.evaluate(() => {
+    const out = [];
+    const ID = /\[[a-z][a-z0-9_-]*(\.[a-z0-9_-]+)+\]/i;
+    const text = document.body.innerText || '';
+    (text.match(new RegExp(ID.source, 'gi')) || []).forEach((m) => out.push('text ' + m));
+    for (const el of document.querySelectorAll('#app *, dialog, [role="dialog"], [role="dialog"] *')) {
+      for (const a of ['aria-label', 'title', 'placeholder', 'alt']) {
+        const v = el.getAttribute(a);
+        if (v && ID.test(v)) out.push(a + ' ' + v);
+      }
+    }
+    return out;
+  });
+}
+async function noRawIds(page, title) { expect(await rawIds(page), 'raw string ids shown: ' + (title || '')).toEqual([]); }
+async function insideWindow(page, loc, what) {
+  await expect(loc, what).toBeVisible();
+  const b = await loc.boundingBox();
+  const v = page.viewportSize();
+  expect(b.y, what + ' top').toBeGreaterThanOrEqual(-0.5);
+  expect(b.y + b.height, what + ' bottom is inside the window').toBeLessThanOrEqual(v.height + 0.5);
+  expect(b.x, what + ' left').toBeGreaterThanOrEqual(-0.5);
+  expect(b.x + b.width, what + ' right').toBeLessThanOrEqual(v.width + 0.5);
+}
+const bar = (page) => page.locator('.sounds .draw-actions');
+
+test('layout: Draw a wave takes the whole stage; its strips and its bottom bar are inside the window', async ({ page }) => {
+  await openSimple(page);
+  const size = await layout(page);
+  await card(page, 'saw-down').click();
+  await settled(page);
+  // No library list, no right-hand column, no header line over the panel.
+  await expect(page.locator('.sounds .sound-family:visible')).toHaveCount(0);
+  await expect(page.locator('.sounds .sound-panel')).toBeHidden();
+  await expect(page.locator('.sounds .sounds-head')).toBeHidden();
+  await expect(page.locator('.sounds .make-way')).toHaveText(['New from scratch', 'Copy a sound', 'Blend two', 'Draw a wave']);
+  await expect(page.locator('.describe-word:visible, .make-describe:visible, .make-blend-panel:visible')).toHaveCount(0);
+  await expect(page.getByText('Draw the shape of the sound; the chip plays the closest it can').filter({ visible: true })).toHaveCount(0);
+  await expect(page.locator('.draw-title')).toHaveCount(1);
+  // The panel has the stage's width (the way list takes up to 200 px on a desktop).
+  const stage = await page.locator('.sounds').boundingBox();
+  const wave = await panel(page).boundingBox();
+  expect(wave.width).toBeGreaterThanOrEqual(stage.width - (size === 'desktop' ? 220 : 40));
+  // The bottom bar: Play, Test it at, Before and Now, Undo, Use it, Keep in My sounds.
+  await expect(bar(page).locator('.draw-play')).toHaveText('Play');
+  await expect(bar(page).locator('.draw-testat')).toHaveText('Test it at');
+  await expect(bar(page).locator('.draw-note')).toHaveText(['Low C2', 'Middle C4', 'High C6']);
+  await expect(bar(page).locator('.draw-version')).toHaveText(['Before', 'Now']);
+  await expect(bar(page).locator('.draw-undo')).toHaveText('Undo');
+  await expect(bar(page).locator('.make-use')).toHaveText('Use it for this sound');
+  await expect(bar(page).locator('.make-keep')).toHaveText('Keep in My sounds');
+  await expect(page.locator('.status-hint')).toHaveText('Pick a tone · click or drag across a strip to set its blocks · Shift+drag for a straight line · every change plays');
+  // Everything the board shows without scrolling is in the window, at 1440 x 900 and at 1024 x 768.
+  if (size !== 'phone') {
+    await insideWindow(page, panel(page).locator('.draw-strips'), 'the strips');
+    await insideWindow(page, panel(page).locator('.draw-hearing'), 'the You hear picture');
+    for (const sel of ['.draw-play', '.draw-note', '.draw-version', '.draw-undo', '.make-use', '.make-keep']) await insideWindow(page, bar(page).locator(sel).first(), sel);
+    // The page itself does not scroll.
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+  }
+  await noRawIds(page, size);
+});
+
+test('layout: the cards wrap as the board wraps them', async ({ page }) => {
+  await openSimple(page);
+  if (await layout(page) !== 'desktop') test.skip(true, 'the card rows are a desktop board');
+  const rows = await page.evaluate(() => {
+    const by = {};
+    document.querySelectorAll('.draw-wave .draw-card').forEach((c) => { const y = Math.round(c.getBoundingClientRect().top / 30); (by[y] = by[y] || []).push(c.querySelector('.draw-card-name').textContent); });
+    return Object.values(by).map((r) => r.length);
+  });
+  expect(rows).toEqual([7, 7]);
+  const groups = await page.evaluate(() => [...document.querySelectorAll('.draw-wave .draw-group')].map((g) => [Math.round(g.getBoundingClientRect().top / 30), g.querySelector('.draw-group-title').textContent]));
+  const firstRow = groups.filter((g) => g[0] === groups[0][0]).map((g) => g[1]);
+  expect(firstRow).toEqual(['Plain', 'The buzz', 'Buzz and square together']);
+});
+
+test('no raw string id shows on any Draw a wave state, in either view', async ({ page }) => {
+  await openSimple(page);
+  await noRawIds(page, 'simple, opened');
+  for (const [way, more] of [['saw-down', false], ['once-fall', true], ['slow-triangle', true], ['level', true]]) {
+    if (more) await panel(page).locator('.draw-page[data-page="more"]').click();
+    await card(page, way).click();
+    await noRawIds(page, way);
+  }
+  for (const m of ['blocks', 'line']) { await panel(page).locator(`.draw-mode[data-mode="${m}"]`).click(); await settled(page); await noRawIds(page, m); }
+  await panel(page).locator('.draw-menu-button').click();
+  await noRawIds(page, 'menu open');
+  // The Sounds stage's other ways in, and the library, with the effects button.
+  await page.locator('.sounds .make-way', { hasText: 'New from scratch' }).click();
+  await noRawIds(page, 'new from scratch');
+});
+
+test('the Sounds stage never shows a string the menus bundle would have loaded', async ({ page }) => {
+  await ready(page);
+  await page.evaluate(() => window.App.ui.app.store.set({ view: 'simple' }));
+  await page.locator('.stage-tab', { hasText: 'Sounds' }).first().click();
+  await expect(page.locator('.sounds')).toBeVisible();
+  await noRawIds(page, 'the library');
+  await expect(page.locator('.sounds-effects')).toHaveText('Sound effects…');
+});

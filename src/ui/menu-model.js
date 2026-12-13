@@ -8,7 +8,9 @@
 //   kind 'item' runs a command; 'check' is on or off; 'sub' opens a short
 //   list of choices under it (the recent songs, the display, the theme).
 //   needs 'grid' means it acts on the pattern grid, so it is switched off
-//   while the grid is not on screen.
+//   while the grid is not on screen; needs 'edit' means it acts on the view
+//   in use (the shared choose-and-copy layer), so it is switched off while
+//   that view cannot do it.
 //   label, keyId: string ids for the item's words and its key, where they are
 //   not menu.item.<id> and menu.key.<id> (stand-ins until the design words them).
 //   help: the id of the item's own help row, where the help text has one;
@@ -54,8 +56,10 @@
     ] },
     { id: 'edit', letter: 'E', items: [
       helped('edit.undo'), helped('edit.redo'), item('edit.history'), 'sep',
-      helped('edit.cut', { needs: 'grid' }), helped('edit.copy', { needs: 'grid' }), helped('edit.paste', { needs: 'grid' }), helped('edit.paste-merge', { needs: 'grid' }), 'sep',
-      helped('edit.select-all', { needs: 'grid' }), helped('edit.clear', { needs: 'grid' }), 'sep',
+      helped('edit.cut', { needs: 'edit' }), helped('edit.copy', { needs: 'edit' }), helped('edit.paste', { needs: 'edit' }), helped('edit.paste-merge', { needs: 'edit' }),
+      // Duplicate acts on the view in use, like the rows above (menus.md, Edit).
+      item('edit.duplicate', { needs: 'edit', label: 'edit.duplicate', help: 'edit.duplicate' }), 'sep',
+      helped('edit.select-all', { needs: 'edit' }), helped('edit.clear', { needs: 'edit' }), 'sep',
       item('edit.transpose.up', { needs: 'grid', help: 'edit.transpose.up' }), item('edit.transpose.down', { needs: 'grid', help: 'edit.transpose.down' }),
       helped('edit.tidy'),
       item('find.open')
@@ -125,7 +129,7 @@
   // act on the pattern grid and the tracker's own words and numbers. In Simple view they sit under
   // a Show more row at the foot of their menu; nothing is removed.
   var PRO_ONLY = ['edit.history', 'view.layout', 'view.order', 'view.note-names', 'view.radix', 'view.project', 'view.mixer', 'pattern.length', 'pattern.double', 'pattern.halve', 'instrument.studio', 'instrument.ornaments'];
-  function proOnly(it) { return it !== 'sep' && (it.needs === 'grid' || PRO_ONLY.indexOf(it.id) !== -1); }
+  function proOnly(it) { return it !== 'sep' && (it.needs === 'grid' || it.needs === 'edit' || PRO_ONLY.indexOf(it.id) !== -1); }
 
   // A list of items with no separator at either end or two in a row.
   function tidied(list) {

@@ -146,7 +146,7 @@
       });
     }
     // The playhead runs over the strips while a test sounds: the frames the strips show, or the 64 a move is heard for.
-    function runHead(frames) { if (ui.soundLanesPlay) ui.soundLanesPlay(doc, frames); }
+    function runHead(frames) { if (ui.soundLanesPlay) ui.soundLanesPlay(doc, frames, o.audioLatency); }
     function hear() {
       if (selectedMove() >= 0) { hearMove(); return; }
       var s = raw();

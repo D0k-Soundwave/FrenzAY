@@ -27,7 +27,10 @@
   var heads = [];      // { el, at(frame) -> 0..1 of the strip's width, ruler? }
   var playing = null;  // { start, frames }
   function register(head) { heads.push(head); if (playing) place(head, frameNow()); }
-  function frameNow() { return (playing.win.performance.now() - playing.start) / 1000 * RATE; }
+  // The line runs on the audio clock's side of the wall clock: a sound started now is heard its output latency
+  // later (about 50 ms in Chrome, 41 ms in Firefox, measured 13 December 2026: 2 to 2.5 frames), so the line starts
+  // that much after the press and meets the sound it is drawn for (follow gap 8).
+  function frameNow() { return Math.max(0, (playing.win.performance.now() - playing.start) / 1000 - playing.lag()) * RATE; }
   function place(head, f) {
     if (!head.el.isConnected) return;
     head.el.hidden = false;
@@ -52,10 +55,11 @@
       if (hd.marks) Array.prototype.forEach.call(hd.marks, function (m) { m.classList.remove('now'); });
     });
   }
-  function startPlay(doc, frames) {
+  // lag(): the seconds from starting a sound to hearing it (the audio output's latency), 0 where it is not known.
+  function startPlay(doc, frames, lag) {
     var win = doc.defaultView;
     var again = !!playing;
-    playing = { start: win.performance.now(), frames: frames, win: win };
+    playing = { start: win.performance.now(), frames: frames, win: win, lag: function () { var x = lag ? Number(lag()) : 0; return x > 0 && x < 1 ? x : 0; } };
     if (!again) win.requestAnimationFrame(tick);
   }
 

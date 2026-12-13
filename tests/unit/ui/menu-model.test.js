@@ -36,7 +36,7 @@ describe('the menus', () => {
     expect(new Set(all).size).toBe(all.length);
     // One Open, one Save (import-export.md 12, board FileMenu): no Import, Import sounds or Export.
     expect(ids(m.MENUS[0])).toEqual(['file.new', 'file.open', 'file.recent', 'file.start', 'file.save', 'file.save-as', 'file.earlier', 'file.backup', 'file.print', 'file.settings']);
-    expect(ids(m.MENUS[1])).toEqual(['edit.undo', 'edit.redo', 'edit.history', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.paste-merge', 'edit.select-all', 'edit.clear', 'edit.transpose.up', 'edit.transpose.down', 'edit.tidy', 'find.open']);
+    expect(ids(m.MENUS[1])).toEqual(['edit.undo', 'edit.redo', 'edit.history', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.paste-merge', 'edit.duplicate', 'edit.select-all', 'edit.clear', 'edit.transpose.up', 'edit.transpose.down', 'edit.tidy', 'find.open']);
   });
   it('leave out the items of features not built yet: no Lab, Help for this (Songs in this project and Sound effects are built, M4.25)', () => {
     const all = [].concat(...m.MENUS.map(ids));
@@ -58,7 +58,7 @@ describe('the menus', () => {
       expect(t(x.label || 'menu.item.' + x.id), x.id).not.toMatch(/^\[/);
       if (x.kind !== 'sub') return;
     });
-    ['file.open', 'file.save', 'file.save-as', 'file.print', 'file.settings', 'edit.undo', 'edit.redo', 'edit.history', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.paste-merge', 'edit.select-all', 'edit.clear',
+    ['file.open', 'file.save', 'file.save-as', 'file.print', 'file.settings', 'edit.undo', 'edit.redo', 'edit.history', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.paste-merge', 'edit.duplicate', 'edit.select-all', 'edit.clear',
       'edit.transpose.up', 'edit.transpose.down', 'find.open', 'view.project', 'view.mixer', 'play.play', 'play.from-here', 'play.stop', 'pattern.insert-row', 'pattern.delete-row', 'octave.up', 'octave.down']
       .forEach((id) => expect(t('menu.key.' + id), id).not.toMatch(/^\[/));
   });

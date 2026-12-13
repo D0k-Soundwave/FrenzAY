@@ -929,6 +929,147 @@
     return result;
   }
 
+  // ---- the sounds that travel with a paste (EDT-026, "Between projects")
+
+  // The sounds and ornaments a block's cells use, as they stand in the song now, with the chip clock they
+  // were written for: what the clipboard keeps beside the cells so another project can bring them.
+  function soundsOfBlock(song, block) {
+    var origin = { clock: song.target.clock, samples: {}, ornaments: {} };
+    (block.channels || []).forEach(function (list) {
+      (list || []).forEach(function (cell) {
+        if (!cell) return;
+        if (cell.sample !== undefined && song.samples[cell.sample]) origin.samples[cell.sample] = copyOf(song.samples[cell.sample]);
+        if (cell.ornament !== undefined && song.ornaments && song.ornaments[cell.ornament]) origin.ornaments[cell.ornament] = copyOf(song.ornaments[cell.ornament]);
+      });
+    });
+    return origin;
+  }
+
+  // Two sounds are the same when everything but their names is.
+  function sameSound(a, b) {
+    var x = copyOf(a), y = copyOf(b);
+    delete x.name; delete y.name;
+    return JSON.stringify(x) === JSON.stringify(y);
+  }
+
+  // Moves the sounds of a block written for another clock to this song's clock through the chip switch's
+  // retune (CNV-001), the cells with them. Returns { block, samples, ornaments } or null where the retune is
+  // not loaded; the cells and sounds are the same shape as given.
+  function retuned(song, block, origin) {
+    var sw = App.conversion && App.conversion.switchChip;
+    if (!sw || !App.core || !App.core.createSong) return null;
+    var most = function (o) { return Object.keys(o).reduce(function (m, k) { return Math.max(m, Number(k)); }, -1); };
+    var scratch = App.core.createSong({ rows: block.rows, target: { clock: origin.clock, chips: Math.max(1, Math.ceil(block.channels.length / 3)) } });
+    var fillS = scratch.samples[0];
+    scratch.samples = [];
+    for (var i = 0; i <= most(origin.samples); i++) scratch.samples.push(origin.samples[i] ? copyOf(origin.samples[i]) : copyOf(fillS));
+    var fillO = (scratch.ornaments || [])[0];
+    if (scratch.ornaments && fillO) {
+      scratch.ornaments = [];
+      for (var j = 0; j <= most(origin.ornaments); j++) scratch.ornaments.push(origin.ornaments[j] ? copyOf(origin.ornaments[j]) : copyOf(fillO));
+    }
+    scratch.patterns[0].channels = block.channels.map(function (list) { return copyOf(list); });
+    var res = sw(scratch, { clock: song.target.clock, retune: true });
+    var out = { block: { rows: block.rows, channels: res.song.patterns[0].channels, events: block.events }, samples: {}, ornaments: {}, report: res.report };
+    Object.keys(origin.samples).forEach(function (k) { out.samples[k] = res.song.samples[k]; });
+    Object.keys(origin.ornaments).forEach(function (k) { out.ornaments[k] = (res.song.ornaments || [])[k] || origin.ornaments[k]; });
+    return out;
+  }
+
+  // Brings a block of cells from another project into this song, inside the edit that pastes it: the
+  // sounds and ornaments its cells use are looked for in this song (an identical one is used, not added a
+  // second time), else added at the end; the cells are renumbered to them. A block written for another chip
+  // clock is first moved to this song's clock through the retune. Returns { block, added, reused, left,
+  // retuned } with the block to paste; a sound with no room left is counted in `left` and its cells lose it.
+  function carryBlock(song, block, origin) {
+    var o = { clock: origin.clock, samples: origin.samples || {}, ornaments: origin.ornaments || {} };
+    var made = { block: block, samples: o.samples, ornaments: o.ornaments };
+    var retunedBy = false;
+    if (o.clock !== song.target.clock) {
+      var r = retuned(song, block, o);
+      if (r) { made = r; retunedBy = true; }
+    }
+    var res = { block: copyOf(made.block), added: 0, reused: 0, left: 0, retuned: retunedBy };
+    var lim = { samples: 31, ornaments: 16 };
+    song.ornaments = song.ornaments || [];
+    var maps = { sample: {}, ornament: {} };
+    function bring(kind, list, from, limit) {
+      Object.keys(from).forEach(function (k) {
+        var found = -1;
+        for (var i = 0; i < list.length && found < 0; i++) if (sameSound(list[i], from[k])) found = i;
+        if (found >= 0) { maps[kind][k] = found; res.reused += 1; return; }
+        if (list.length >= limit) { maps[kind][k] = null; res.left += 1; return; }
+        list.push(copyOf(from[k]));
+        maps[kind][k] = list.length - 1;
+        res.added += 1;
+      });
+    }
+    bring('sample', song.samples, made.samples, lim.samples);
+    bring('ornament', song.ornaments, made.ornaments, lim.ornaments);
+    res.block.channels.forEach(function (list) {
+      (list || []).forEach(function (cell) {
+        if (!cell) return;
+        if (cell.sample !== undefined) { if (maps.sample[cell.sample] === undefined || maps.sample[cell.sample] === null) delete cell.sample; else cell.sample = maps.sample[cell.sample]; }
+        if (cell.ornament !== undefined) { if (maps.ornament[cell.ornament] === undefined || maps.ornament[cell.ornament] === null) delete cell.ornament; else cell.ornament = maps.ornament[cell.ornament]; }
+      });
+    });
+    return res;
+  }
+
+  // ---- drum hits and tracker cells (EDT-026, "Between kinds")
+
+  var DRUM_NOTE = 60;
+  var HIT_VOLUME = { 1: 10, 2: 13, 3: 15 };
+
+  // A song sample that plays a kit drum: the drum's frames as tracker sample frames, each pitch a period
+  // offset from the note the cells play (so it sounds at the drum's own pitch on this song's clock) and each
+  // hiss pitch an offset from the cell's base noise 16.
+  function drumSample(song, drum) {
+    var period = App.core.songPeriodLookup(song);
+    var base = period(DRUM_NOTE);
+    var clock = song.target.clock;
+    var frames = drum.frames.map(function (f) {
+      var tone = typeof f.hz === 'number' && f.hz > 0;
+      var noise = typeof f.noise === 'number';
+      var p = tone ? Math.round(clock / (16 * f.hz)) - base : 0;
+      return {
+        tone: tone, noise: noise, env: false, volume: Math.max(0, Math.min(15, f.level)), pitch: Math.max(-4000, Math.min(4000, p)),
+        noiseOffset: noise ? Math.max(-16, Math.min(15, f.noise - 16)) : 0, volumeSlide: 0
+      };
+    });
+    // A drum ends: a silent last frame is where the sample stays.
+    frames.push({ tone: false, noise: false, env: false, volume: 0, pitch: 0, noiseOffset: 0, volumeSlide: 0 });
+    return { name: drum.name || drum.id, loop: frames.length - 1, frames: frames };
+  }
+
+  // Cells for drum hits ({ drum, step, level }, steps from the first): one channel, each hit a note on a
+  // sample that plays that drum, found in the song (an identical one is used) or added to it. Changes the song
+  // only by adding samples; call it inside the edit that pastes. kit: core.kitOf(song).
+  function hitsBlock(song, hits, kit) {
+    var made = {}, rows = 1;
+    var list = [];
+    hits.forEach(function (x) { rows = Math.max(rows, x.step + 1); });
+    for (var i = 0; i < rows; i++) list.push(null);
+    var added = 0;
+    hits.forEach(function (x) {
+      var id = App.core.resolveDrum(kit, x.drum);
+      var drum = kit.drums.filter(function (d) { return d.id === id; })[0];
+      if (!drum) return;
+      if (made[id] === undefined) {
+        var smp = drumSample(song, drum);
+        var found = -1;
+        for (var k = 0; k < song.samples.length && found < 0; k++) if (sameSound(song.samples[k], smp)) found = k;
+        if (found < 0 && song.samples.length < 31) { song.samples.push(smp); found = song.samples.length - 1; added += 1; }
+        made[id] = found;
+      }
+      if (made[id] < 0) return;
+      var cell = { note: DRUM_NOTE, sample: made[id], volume: HIT_VOLUME[x.level] || HIT_VOLUME[2] };
+      if (drum.frames.some(function (f) { return typeof f.noise === 'number'; })) cell.noise = 16;
+      list[x.step] = cell;
+    });
+    return { block: { rows: rows, channels: [list] }, added: added };
+  }
+
   // The mark at the start of a block's text. Neutral on purpose (NFR-009):
   // it is how one window of the app knows another's rows.
   var BLOCK_KIND = 'pattern-block';
@@ -938,9 +1079,11 @@
   var BLOCK_MAX_ROWS = 256;
   var BLOCK_MAX_CHANNELS = 9;
 
-  function blockToText(block) {
+  // from: where the block came from ({ token, origin }, soundsOfBlock), so another window can bring the sounds.
+  function blockToText(block, from) {
     var marks = Array.isArray(block.events) ? ',"events":' + JSON.stringify(block.events) : '';
-    return BLOCK_START + '"rows":' + block.rows + ',"channels":' + JSON.stringify(block.channels) + marks + '}';
+    var came = from && from.origin ? ',"from":' + JSON.stringify({ token: from.token, origin: from.origin }) : '';
+    return BLOCK_START + '"rows":' + block.rows + ',"channels":' + JSON.stringify(block.channels) + marks + came + '}';
   }
 
   // Whether a block's event markers are ones the song model would take:
@@ -961,6 +1104,11 @@
   // The block a text holds, or null if the text is anything else: other
   // text from the clipboard, or a block with a cell the song model would
   // refuse. Never throws.
+  function plainMap(m, most) {
+    return !!m && typeof m === 'object' && !Array.isArray(m) && Object.keys(m).length <= most &&
+      Object.keys(m).every(function (k) { return /^[0-9]+$/.test(k) && Number(k) < 256 && m[k] && typeof m[k] === 'object'; });
+  }
+
   function blockFromText(text) {
     if (typeof text !== 'string' || text.indexOf(BLOCK_START) !== 0) return null;
     var data;
@@ -975,11 +1123,19 @@
         if (channels[c][r] === undefined || App.core.cellErrors(channels[c][r]).length) return null;
       }
     }
+    var block = { rows: rows, channels: channels };
     if (data.events !== undefined) {
       if (!goodEvents(data.events, rows)) return null;
-      return { rows: rows, channels: channels, events: data.events };
+      block.events = data.events;
     }
-    return { rows: rows, channels: channels };
+    // The sounds that came with the block: kept only where they are the right shape (the song model checks them
+    // again before they are used).
+    var f = data.from;
+    if (f && typeof f === 'object' && f.origin && typeof f.origin === 'object' && Number.isInteger(f.origin.clock) && f.origin.clock > 0 &&
+        plainMap(f.origin.samples, 31) && plainMap(f.origin.ornaments, 16)) {
+      block.from = { token: typeof f.token === 'string' ? f.token : undefined, origin: { clock: f.origin.clock, samples: f.origin.samples, ornaments: f.origin.ornaments } };
+    }
+    return block;
   }
 
   // What a key typed at the cursor does to the cell: a patch for editCell,
@@ -1156,6 +1312,11 @@
     fadeBlock: fadeBlock,
     swapChannels: swapChannels,
     pasteBlock: pasteBlock,
+    soundsOfBlock: soundsOfBlock,
+    carryBlock: carryBlock,
+    hitsBlock: hitsBlock,
+    drumSample: drumSample,
+    sameSound: sameSound,
     blockToText: blockToText,
     blockFromText: blockFromText,
     instrumentType: instrumentType,

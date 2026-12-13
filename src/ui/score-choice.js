@@ -462,6 +462,8 @@
       o.root.addEventListener('focusin', function () { lastPane = pane; });
       if (!ia.view('split') || ia.view('split').root !== o.split) ia.register('split', splitAdapter(o.split));
     } else {
+      // The Tab view writes its own text to the system clipboard (its copy event).
+      if (o.tab) adapter.ownText = true;
       ia.register(o.name, adapter);
     }
 

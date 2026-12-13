@@ -208,7 +208,7 @@
   // as copied; otherwise one sentence, the most important that applies,
   // followed by the number of others. They are gathered below in the
   // design's order of importance (help text Q.7).
-  function pasteNotice(result, block, view) {
+  function pasteNotice(result, block, view, carried) {
     var said = [];
     function say(key, values) { said.push(ui.t(key, values, view)); }
     if (result.rowsLeftOut) say('paste.cut-short', { n: block.rows - result.rowsLeftOut, m: block.rows });
@@ -219,6 +219,8 @@
     else if (result.noInstrument) say('paste.no-instrument', { n: result.noInstrument });
     if (result.noOrnament === 1) say('paste.no-ornament.one');
     else if (result.noOrnament) say('paste.no-ornament', { n: result.noOrnament });
+    if (carried && carried.left) say('paste.sounds-left', { n: carried.left });
+    if (carried && carried.retuned) say('paste.retuned');
     if (said.length < 2) return said[0] || '';
     return ui.t('paste.more', { sentence: said[0], k: said.length - 1 }, view);
   }
@@ -240,12 +242,36 @@
       row: Math.min(corners[0].row, corners[1].row),
       channel: Math.min(corners[0].channel, corners[1].channel)
     };
-    var result = null;
+    // A block from another project brings its sounds, and is retuned when it was written for another chip
+    // clock (EDT-026, 'Between projects'); the retune loads on first use.
+    var from = options && options.from;
+    var foreign = !!(from && from.origin && (from.token === undefined || !store.projectToken || from.token !== store.projectToken()));
+    if (foreign && from.origin.clock !== state.song.target.clock && !(App.conversion && App.conversion.switchChip) && App.load) {
+      App.load('conversion').then(function () { pasteAtCursor(store, block, options); }, function () { pasteAtCursor(store, block, { merge: options.merge }); });
+      return null;
+    }
+    var result = null, carried = null;
     store.edit(function (song) {
-      result = inView(song, p, function (v) { return ui.tracker.pasteBlock(v, block, at, { samples: song.samples.length, ornaments: song.ornaments.length }, !!(options && options.merge)); });
-      return result.changed;
-    }, { patterns: [p] });
-    store.set({ notice: pasteNotice(result, block, state.view) });
+      var use = block;
+      if (block.hits) {
+        var kit;
+        try { kit = App.core.kitOf(song); } catch { kit = null; }
+        if (kit) {
+          var made = ui.tracker.hitsBlock(song, block.hits, kit);
+          use = made.block;
+          carried = { added: made.added, left: 0, retuned: false };
+        }
+      } else if (foreign) {
+        // Tried on a copy first: sounds from another file that the song model would refuse are left behind.
+        var trial = JSON.parse(JSON.stringify(song));
+        ui.tracker.carryBlock(trial, block, from.origin);
+        if (App.core.validateSong(trial).ok) { carried = ui.tracker.carryBlock(song, block, from.origin); use = carried.block; }
+      }
+      result = inView(song, p, function (v) { return ui.tracker.pasteBlock(v, use, at, { samples: song.samples.length, ornaments: song.ornaments.length }, !!(options && options.merge)); });
+      return result.changed || !!(carried && carried.added);
+    // Sounds added to the song change more than the pattern: the step then holds the whole song.
+    }, foreign || block.hits ? undefined : { patterns: [p] });
+    store.set({ notice: pasteNotice(result, block, state.view, carried) });
     return result;
   }
 
@@ -742,7 +768,9 @@
       if (state.playRow === null || state.playPosition !== state.position || !rows[state.playRow]) return;
       playingRow = rows[state.playRow].el;
       playingRow.classList.add('playing');
-      if (scroll && state.playing && ui.following(state) && playingRow.scrollIntoView) playingRow.scrollIntoView({ block: 'nearest' });
+      // The page turns when the row leaves it, the row a quarter of the way down, so the rows ahead are in sight (as the
+      // rolls do), not row by row at the bottom edge (follow gap 6b).
+      if (scroll && state.playing && ui.following(state) && !ui.keepItemInView(playingRow) && playingRow.scrollIntoView) playingRow.scrollIntoView({ block: 'nearest' });
     }
 
     // The columns switch: Volumes is the volume; Effects is the envelope
@@ -1102,11 +1130,20 @@
     var kept = null;
     function mine() { return doc.activeElement === grid; }
     var sharedAt = 0;   // the shared clipboard's count when this grid last put a block there
-    function share(block) { sharedAt = ui.interact.put('cells', { block: block, notes: ui.interact.notesOfBlock(block) }, 'tracker').serial; }
+    var keptFrom = null;   // where the kept block came from: { token, origin }, the sounds its cells use (EDT-026)
+    function share(block) {
+      keptFrom = { token: store.projectToken ? store.projectToken() : undefined, origin: model.soundsOfBlock(store.state.song, block) };
+      sharedAt = ui.interact.put('cells', { block: block, notes: ui.interact.notesOfBlock(block), from: keptFrom }, 'tracker').serial;
+    }
     // Notes copied in another view since this grid's last copy, as a block of one channel.
     function fromOtherView() {
       var c = ui.interact.latest();
       if (!c || c.serial <= sharedAt || c.from === 'tracker') return null;
+      // Drum hits from the drum boxes: one channel of cells that play the kit's drums, made at the paste.
+      if (c.kind === 'drums' && c.data && c.data.hits && c.data.hits.length) {
+        var span = c.data.hits.reduce(function (m, x) { return Math.max(m, x.step + 1); }, 1);
+        return { rows: span, channels: [new Array(span).fill(null)], hits: c.data.hits };
+      }
       var notes = ui.interact.notesOf(c);
       return notes && notes.length ? ui.interact.blockOfNotes(notes) : null;
     }
@@ -1114,7 +1151,7 @@
       if (!block) return;
       kept = block;
       share(block);
-      if (event.clipboardData) event.clipboardData.setData('text/plain', model.blockToText(block));
+      if (event.clipboardData) event.clipboardData.setData('text/plain', model.blockToText(block, keptFrom));
       event.preventDefault();
     }
     doc.addEventListener('copy', function (event) { if (mine()) toClipboard(event, copyChosen(store)); });
@@ -1130,8 +1167,10 @@
       var block = other || (text ? model.blockFromText(text) : kept);
       if (other) sharedAt = ui.interact.latest().serial;
       if (!block) { if (text && store.state.editMode) store.set({ notice: t('paste.not-rows', null, store.state.view) }); return; }
+      var from = other ? null : (block.from || (block === kept ? keptFrom : null));
+      keptFrom = from;
       kept = block;
-      pasteAtCursor(store, block);
+      pasteAtCursor(store, block, { from: from });
     });
 
     // Copy and Paste for the cell menu (long-press on a tablet, right-click),
@@ -1143,12 +1182,19 @@
       kept = block;
       share(block);
       var nav = doc.defaultView && doc.defaultView.navigator;
-      try { if (nav && nav.clipboard) nav.clipboard.writeText(model.blockToText(block)).catch(function () {}); } catch { /* kept here regardless */ }
+      try { if (nav && nav.clipboard) nav.clipboard.writeText(model.blockToText(block, keptFrom)).catch(function () {}); } catch { /* kept here regardless */ }
     };
     grid.fadeChosen = function (direction) { fadeChosen(store, direction); };
     grid.swapChosen = function (side) { swapChosen(store, side); };
-    grid.pasteKept = function (merge) { if (kept) pasteAtCursor(store, kept, { merge: !!merge }); };
-    grid.canPaste = function () { return !!kept && store.state.editMode; };
+    // What a menu's Paste puts in: notes copied in another view since this grid's last copy come first
+    // (the shared clipboard, interaction.md 1.3), else the block kept here.
+    function pasteSource() {
+      var other = fromOtherView();
+      if (other) { sharedAt = ui.interact.latest().serial; kept = other; keptFrom = null; }
+      return kept;
+    }
+    grid.pasteKept = function (merge) { var block = pasteSource(); if (block) pasteAtCursor(store, block, { merge: !!merge, from: keptFrom }); };
+    grid.canPaste = function () { return !!(kept || fromOtherView()) && store.state.editMode; };
     // The cell menu's commands (interaction.md section 2: a cell), each the same as its key; all
     // but Copy need edit mode, as the keys do.
     grid.cellCommands = function () {
@@ -1168,6 +1214,7 @@
         cut: edit(function () { var block = cutChosen(store); if (block) { kept = block; share(block); } }),
         copy: function () { grid.copyChosen(); },
         paste: grid.canPaste() ? function () { grid.pasteKept(); } : null,
+        magicPaste: grid.canPaste() ? function () { grid.pasteKept(true); } : null,
         duplicate: edit(function () { ui.interact.command('duplicate', store.state.proLayout === 'classic' ? 'classic' : 'tracker'); }),
         remove: edit(function () { editPattern(function (p) { return model.clearBlock(p, corners[0], corners[1]) > 0; }); })
       };

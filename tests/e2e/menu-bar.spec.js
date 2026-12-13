@@ -33,7 +33,7 @@ const typeTwoNotes = (page) => page.evaluate(() => {
 
 const NAMES = {
   File: ['New song', 'Open…', 'Open recent', 'Start page', 'Save', 'Save as…', 'Earlier copies…', 'Keep a backup file…', 'Print score…', 'Settings…'],
-  Edit: ['Undo', 'Redo', 'Undo history…', 'Cut', 'Copy', 'Paste', 'Paste and merge', 'Choose all', 'Clear', 'Move up a note', 'Move down a note', 'Tidy timing…', 'Find anything…'],
+  Edit: ['Undo', 'Redo', 'Undo history…', 'Cut', 'Copy', 'Paste', 'Paste and merge', 'Duplicate', 'Choose all', 'Clear', 'Move up a note', 'Move down a note', 'Tidy timing…', 'Find anything…'],
   View: ['Simple view', 'Pro view', 'Tracker, Piano roll, Notation, Split or Tab', 'Project panel', 'Mixer', 'Layout', 'Order', 'Fit', 'Zoom to the choice', 'Show note names as', 'Numbers in', 'Theme'],
   Song: ['Play', 'Play from the cursor', 'Repeat', 'Stop', 'Tempo…', 'Key and time…', 'Made for…', 'Songs in this project…', 'Check my song'], // Songs in this project added with its screen (11 December 2026)
   Pattern: ['New pattern', 'Copy pattern', 'Rename…', 'Insert a row', 'Delete a row', 'Pattern length…', 'Double the pattern', 'Halve the pattern', 'Swap with the channel on the left', 'Swap with the channel on the right', 'Fade in the chosen rows', 'Fade out the chosen rows', 'Next pattern', 'Previous pattern'],
@@ -89,7 +89,7 @@ test('a key is shown at the right of its row, in muted text, and in aria-keyshor
   await open(page);
   await button(page, 'Edit').click();
   const m = menu(page, 'Edit');
-  await expect(m.locator('.menu-key')).toHaveText(['Ctrl+Z', 'Ctrl+Y', 'Ctrl+Shift+H', 'Ctrl+X', 'Ctrl+C', 'Ctrl+V', 'Ctrl+Alt+V', 'Ctrl+A', 'Delete', 'Alt+Up', 'Alt+Down', 'Ctrl+K']);
+  await expect(m.locator('.menu-key')).toHaveText(['Ctrl+Z', 'Ctrl+Y', 'Ctrl+Shift+H', 'Ctrl+X', 'Ctrl+C', 'Ctrl+V', 'Ctrl+Alt+V', 'Ctrl+Shift+D', 'Ctrl+A', 'Delete', 'Alt+Up', 'Alt+Down', 'Ctrl+K']);
   await expect(m.getByRole('menuitem', { name: 'Paste and merge' })).toHaveAttribute('aria-keyshortcuts', 'Control+Alt+V');
   await expect(m.getByRole('menuitem', { name: 'Undo', exact: true })).toHaveAccessibleName('Undo');
   const seps = await m.locator('[role=separator]').count();

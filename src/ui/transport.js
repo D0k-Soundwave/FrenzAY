@@ -597,6 +597,8 @@
     });
 
     return {
+      // Seconds from starting a sound to hearing it: the audio output's own latency, 0 before sound has started.
+      latency: function () { var c = player && player.context; return c ? (c.baseLatency || 0) + (c.outputLatency || 0) : 0; },
       play: play,
       playFromCursor: playFromCursor,
       playSpan: playSpan,

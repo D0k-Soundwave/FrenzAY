@@ -738,8 +738,13 @@
       },
       // After the last chosen hit; with none chosen, at the step last pressed (the grid has no cursor).
       paste: function (c) {
-        if (!c || c.kind !== 'drums' || !c.data || !c.data.hits || !c.data.hits.length) return false;
-        return pasteHits(c.data.hits, chosen.length ? lastChosenStep() + 1 : lastStep);
+        var hits = c && c.kind === 'drums' && c.data ? c.data.hits : null;
+        // Tracker cells that play drums are hits (EDT-026, 'Between kinds'): the drum sounds they use come with the copy.
+        if (c && c.kind === 'cells' && c.data && c.data.block) {
+          hits = model.hitsOfCells(kit(), c.data.block, (c.data.from && c.data.from.origin && c.data.from.origin.samples) || {});
+        }
+        if (!hits || !hits.length) return false;
+        return pasteHits(hits, chosen.length ? lastChosenStep() + 1 : lastStep);
       },
       remove: function () {
         if (!chosen.length) return false;

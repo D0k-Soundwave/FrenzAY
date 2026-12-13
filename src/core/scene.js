@@ -181,7 +181,7 @@
       out.samples.push(c);
       return copies[k];
     }
-    var channels = out.target.chips * 3;
+    var channels = core.songChips.channelCount(out);
     var state = [];
     for (var c = 0; c < channels; c++) state.push({ amount: 0, base: null, shown: null });
     var versions = {};

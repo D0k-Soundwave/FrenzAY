@@ -54,7 +54,7 @@
   //      count, at(position, row) } for the song, or null if it cannot be played.
   function traceOf(song) {
     if (cache && cache.has(song)) return cache.get(song);
-    var count = song.target.chips * 3;
+    var count = core.songChips.channelCount(song);
     var rows = {};
     var blocks = {};
     var origins = newOrigins(count);
@@ -97,8 +97,8 @@
       // way the channel's last ask is a new object.
       var chips = info.chips;
       for (var i = 0; i < chips.length; i++) {
-        for (var k = 0; k < 3; k++) {
-          var idx = i * 3 + k;
+        for (var k = 0; k < core.songChips.CHANNELS; k++) {
+          var idx = core.songChips.indexOf(i, k);
           var ch = chips[i].channels[k];
           var cell2 = cells[idx];
           if (asks[idx] !== ch.envelopeAsk || (cell2 && cell2.envelope === 'off')) {
@@ -182,7 +182,7 @@
     var state = cloneState(rec.state);
     state.chips.forEach(function (chip, ci) {
       chip.channels.forEach(function (ch, k) {
-        if (ci * 3 + k === channel) return;
+        if (core.songChips.indexOf(ci, k) === channel) return;
         ch.sounding = false;
         ch.onOffCounter = 0;
         ch.moveNote = null;

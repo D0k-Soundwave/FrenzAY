@@ -113,8 +113,8 @@
     }
 
     function css(name, fallback) {
-      var v = '';
-      try { v = (doc.defaultView || window).getComputedStyle(element).getPropertyValue(name); } catch (e) { v = ''; }
+      var v;
+      try { v = (doc.defaultView || window).getComputedStyle(element).getPropertyValue(name); } catch { v = ''; }
       return v && v.trim() ? v.trim() : fallback;
     }
     function colourOf(variable) {

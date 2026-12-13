@@ -320,7 +320,6 @@ test('the View menu\'s "Time is shown as" swaps which time leads, on every scree
   await pop.getByRole('radio', { name: /Bars first/ }).click();
   await expect(bar(page, 'block')).toHaveAttribute('data-leads', 'bars');
   await expect(bar(page, 'block').locator('.timebar-ruler.lead .timebar-tick').first()).toHaveText('Bar 1');
-  const t = await page.evaluate(() => window.App.core.formatTime(window.App.core.songTimes(window.App.ui.app.store.state.song).blocks[0].length, 1));
   if ((await layoutOf(page)) === 'desktop') {
     await expect(page.locator('.block-head')).toHaveAttribute('data-leads', 'bars');
     expect((await box(page.locator('.block-bars'))).x).toBeLessThan((await box(page.locator('.block-time'))).x);

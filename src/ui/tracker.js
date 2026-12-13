@@ -606,7 +606,7 @@
     // The time column down the rows, with a line at every whole second, and the thin bars: one beside each
     // channel, then noise and buzz, running down for as long as each sound is heard (UIX-030). The times are
     // the song's real ones (core.songTimes): its tempo, its changes of speed and its machine's frame rate.
-    function drawTimes(song, pattern) {
+    function drawTimes(song) {
       if (!ui.timeModel || !App.core.songTimes) return;
       var position = store.state.position;
       var times = App.core.songTimes(song);
@@ -740,7 +740,7 @@
         body.appendChild(rowEl);
       }
       grid.appendChild(body);
-      drawTimes(song, pattern);
+      drawTimes(song);
       showColumns();
       showOneChannel();
       showCursor(false);

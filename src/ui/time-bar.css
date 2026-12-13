@@ -42,7 +42,7 @@
 #app .roll-note.too-short .roll-note-len { display: none; }
 
 /* The time setting in the View menu */
-#app .view-pop { position: absolute; z-index: 40; right: 8px; top: 48px; width: 330px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 14px 16px; background: var(--bg-card); border: 1px solid var(--line-on); border-radius: 8px; color: var(--text); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
+#app .view-pop { position: absolute; z-index: 40; right: 8px; top: 48px; width: 330px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 14px 16px; background: var(--bg-card); border: 1px solid var(--line-on); border-radius: 8px; color: var(--text); box-shadow: var(--shadow-pop); }
 #app .view-pop h3 { margin: 0 0 8px; font-size: var(--fs-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
 #app .view-pop-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-size: var(--fs-lg); }
 #app .view-pop-title { margin: 8px 0 2px; font-weight: 700; }
@@ -86,7 +86,7 @@
 #app .tracker-row.time-line::before { color: var(--accent); }
 #app .tracker-row::after { content: ""; position: absolute; left: calc(-1 * var(--time-col-w, 60px)); right: -22px; top: 0; bottom: 0; pointer-events: none; z-index: 1; background-repeat: no-repeat; background-image: var(--line-mark, none), var(--noise-mark, none), var(--buzz-mark, none); background-size: 100% 1px, 4px 100%, 4px 100%; background-position: left top, right 12px top, right 4px top; }
 #app .tracker-row.time-line { --line-mark: repeating-linear-gradient(90deg, color-mix(in srgb, var(--accent) 60%, transparent) 0 4px, transparent 4px 8px); }
-#app .tracker-row.heat-noise { --noise-mark: linear-gradient(var(--part-5, #E26D5A), var(--part-5, #E26D5A)); }
+#app .tracker-row.heat-noise { --noise-mark: linear-gradient(var(--part-5), var(--part-5)); }
 #app .tracker-row.heat-buzz { --buzz-mark: linear-gradient(var(--text-muted), var(--text-muted)); }
 #app .tracker-cell.sounding { background-image: linear-gradient(var(--sound-colour), var(--sound-colour)); background-size: 3px 100%; background-repeat: no-repeat; background-position: left top; }
 #app .timebar[data-blocks="yes"] .timebar-names { padding-top: 44px; }

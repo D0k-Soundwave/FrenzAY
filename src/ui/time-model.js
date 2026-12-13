@@ -87,8 +87,6 @@
   var PART_COLOUR = { tune: 'var(--part-1)', chords: 'var(--part-4)', bass: 'var(--part-2)', drums: 'var(--part-3)' };
   var DRUM_STEPS = 1;     // a drum hit is drawn one step long: the box shows where it falls
 
-  function hasCell(c) { return !!c && (c.note !== undefined || c.sample !== undefined || c.envelope !== undefined || c.noise !== undefined); }
-
   // The lanes of one block, in seconds from the song's start, `kind`
   // 'parts' (one lane a part: Simple) or 'channels' (one lane a channel,
   // then noise and buzz: Pro). A Simple block written in parts is read from

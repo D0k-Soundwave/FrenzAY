@@ -3,6 +3,7 @@
 // blocks of Simple view's parts at a real tempo, the way a user writes them.
 // Run in the page: pass the function's source to page.evaluate.
 'use strict';
+/* global window */
 
 // Runs in the page. blocks: how many; rows: rows a block; bpm: tempo.
 function buildSong(blocks, rows, bpm) {

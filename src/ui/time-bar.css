@@ -118,6 +118,22 @@
   #app .timebar[data-scope="block"] { --timebar-top: 15px; }
   #app .timebar[data-scope="block"] .timebar-ruler-second { display: none; }
 }
+/* A short desktop screen gives the roll back its height and keeps the lanes: the bar-number ruler lies
+   over the strip's seconds line (the strip shows seconds and bars), and the room key is one compact line
+   in the status bar, beside the help words. */
+@media (max-height: 800px) {
+  #app[data-layout="desktop"] .write-main > .timebar { --timebar-fold: 1; }
+  #app[data-layout="desktop"] .write-main > .roll-ruler { position: relative; z-index: 3; height: 15px; margin-bottom: -15px; background: transparent; border-bottom: 0; }
+  #app[data-layout="desktop"] .write-main > .roll-ruler .roll-ruler-step { font-size: var(--fs-xs); line-height: 15px; color: var(--text); }
+  #app[data-layout="desktop"][data-view="simple"] .write-main > .room-legend {
+    position: fixed; z-index: 5; right: 176px; bottom: 0; height: calc(var(--h-status) - 1px); max-width: 48vw; box-sizing: border-box;
+    justify-content: flex-end; gap: var(--sp-3); padding: 0 var(--sp-2); border: 0; overflow: hidden; white-space: nowrap;
+    font-size: var(--fs-xs); background: var(--bg-chrome);
+  }
+  #app[data-layout="desktop"][data-view="simple"] .write-main > .room-legend .grow { display: none; }
+  #app[data-layout="desktop"][data-view="simple"] .write-main > .room-legend .room-swatch { width: 16px; height: 11px; }
+  #app[data-layout="desktop"][data-view="simple"]:has(.write-host:not([hidden]) .write-main > .room-legend) .status :is(.status-hint, .status-pointer) { max-width: calc(52vw - 196px); }
+}
 #app .song-length-both { display: inline-flex; align-items: baseline; gap: 6px; }
 #app .song-length-second { color: var(--text-muted); font-size: var(--fs-sm); }
 #app .song-length-both[data-leads="bars"] { flex-direction: row; }

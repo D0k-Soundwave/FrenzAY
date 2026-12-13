@@ -158,20 +158,41 @@
       var s = state();
       var sp = span(w);
       var secondsFirst = model.leads(s) === 'seconds';
+      // Folded (a short desktop screen): the roll's bar-number ruler lies over this strip's top line, so
+      // the top line is the seconds, and a seconds label steps aside from a bar number.
+      var folded = scope === 'block' && css('--timebar-fold', '') === '1';
+      if (folded) secondsFirst = true;
       rulerTop.classList.add('lead');
       rulerSecond.classList.remove('lead');
       var secRow = secondsFirst ? rulerTop : rulerSecond;
       var barRow = secondsFirst ? rulerSecond : rulerTop;
+      var beats = s.song.timeSignature ? s.song.timeSignature.beats : 4;
+      var perBar = (s.song.rowsPerBeat || 4) * beats;
+      var foldBlock = folded ? w.times.blocks[s.position] : null;
+      // px from a bar number's left edge: a label starting this far before it would run into it; one
+      // starting less than this far after it is moved along past it
+      var BEFORE = 36, AFTER = 16;
+      function besideBar(px) {
+        if (!foldBlock || !width) return 0;
+        for (var r0 = 0; r0 < foldBlock.rows; r0 += perBar) {
+          var bx = width * r0 / foldBlock.rows;
+          if (px > bx - BEFORE && px < bx) return -1;
+          if (px >= bx && px < bx + AFTER) return bx + AFTER - px;
+        }
+        return 0;
+      }
       var every = model.tickGap(sp.to - sp.from, width, MIN_TICK_PX);
       model.ticks(sp.from, sp.to, every).forEach(function (k) {
         var at = fraction(w, k.second);
         // the end label sits at the right: no mark under it
         if (width && (1 - at) * width < 78 && k.second > sp.from) return;
-        secRow.appendChild(h(doc, 'span', { class: 'timebar-tick', 'data-second': String(k.second), style: 'left: ' + (100 * at) + '%', text: core.formatTime(k.second, 0) }));
+        var aside = besideBar(at * width);
+        if (aside < 0) return;
+        var tick = h(doc, 'span', { class: 'timebar-tick', 'data-second': String(k.second), style: 'left: ' + (100 * at) + '%', text: core.formatTime(k.second, 0) });
+        if (aside > 0) tick.style.paddingLeft = (3 + aside) + 'px';
+        secRow.appendChild(tick);
       });
       // bars: the number on each bar's first row, as far apart as the labels need
-      var beats = s.song.timeSignature ? s.song.timeSignature.beats : 4;
-      var perBar = (s.song.rowsPerBeat || 4) * beats;
       var barLabel = function (n) { return scope === 'block' ? t('timebar.bar', { n: n }) : String(n); };
       if (scope === 'block') {
         var b = w.times.blocks[s.position];

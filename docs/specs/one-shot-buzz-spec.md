@@ -282,7 +282,7 @@ a restart takes the sound's `seconds` for its length; a repeating shape keeps fo
    from `seconds`.
 4. A restart frame on which the part has lost the buzz is not written; the Lite version plays, and 2.5 decides the
    rest of the note.
-5. 0 is written as 9 and 15 as 4 at a restart too.
+5. 0 to 3 are written as 9, and 4 to 7 and 15 as 4, at a restart too.
 
 ### 5.4 Kept where drawn
 

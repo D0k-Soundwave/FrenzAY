@@ -153,8 +153,10 @@
         busy = false;
         if (r === null) return;
         record = M.progress.startAgain(record, id);
-        cur = { id: id, origin: M.buildSong(id) };
+        // The screen first, then the lesson: the store's update clears the
+        // lesson open while the state holds none yet.
         store.set({ start: false, view: 'simple', position: 0, row: 0 });
+        cur = { id: id, origin: M.buildSong(id) };
         begin(1);
       }, function (e) { busy = false; throw e; });
     }
@@ -167,8 +169,8 @@
         busy = false;
         if (r === null) return;
         if (!r || r.ok === false) return fresh(id);
-        cur = { id: id, origin: M.buildSong(id) };
         store.set({ start: false, view: 'simple' });
+        cur = { id: id, origin: M.buildSong(id) };
         begin(n);
       }, function (e) { busy = false; throw e; });
     }

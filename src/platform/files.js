@@ -106,6 +106,7 @@
         input.accept = extensionsOf(accept).join(',');
         input.style.display = 'none';
         input.setAttribute('data-file-input', 'open');
+        input.setAttribute('name', 'open-file');   // every field has a name (a clean browser console)
         var settled = false;
         var cancelTimer = null;
         var done = function (value) {

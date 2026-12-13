@@ -282,7 +282,7 @@
     }
 
     // ---- the note and the one loop
-    var notePick = h(doc, 'select', { class: 'field draw-note', 'aria-label': t('draw.note'), 'data-help': 'draw.note',
+    var notePick = h(doc, 'select', { id: 'draw-note', class: 'field draw-note', 'aria-label': t('draw.note'), 'data-help': 'draw.note',
       on: { change: function () { note = Number(notePick.value); drawn(!!outline); } } });
     for (var n = NOTES[0]; n <= NOTES[1]; n++) notePick.appendChild(h(doc, 'option', { value: String(n), text: api.noteName ? api.noteName(n) : String(n) }));
     notePick.value = String(note);
@@ -291,7 +291,7 @@
     var undoButton = h(doc, 'button', { class: 'button draw-undo', type: 'button', 'data-help': 'draw.undo', disabled: true, text: t('draw.undo'),
       'aria-keyshortcuts': 'Control+Z', on: { click: function () { undo(); } } });
     var hearRow = h(doc, 'div', { class: 'draw-row draw-hear-row' }, [
-      h(doc, 'label', { class: 'draw-row-label', text: t('draw.note') }), notePick, hearChip, undoButton
+      h(doc, 'label', { class: 'draw-row-label', for: 'draw-note', text: t('draw.note') }), notePick, hearChip, undoButton
     ]);
 
     // ---- what the chip makes of it

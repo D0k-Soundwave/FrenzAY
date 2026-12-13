@@ -24,8 +24,40 @@
       if (child === null || child === undefined || child === false) return;
       el.appendChild(typeof child === 'string' ? doc.createTextNode(child) : child);
     });
+    if (FIELDS.test(tag) && !el.getAttribute('id') && !el.getAttribute('name')) el.setAttribute('name', fieldName(doc, el, a));
     return el;
   }
+
+  // Every form field has a name (a clean browser console, D0k, 13 December
+  // 2026: the browser lists a field with neither an id nor a name as an
+  // issue). The name says what the field is, from its help id, else its first
+  // class, else its type: 'simple-snap', 'number-box'. A second field of the
+  // same kind on the page at once gets '-2', the next '-3', so no two fields
+  // share a name; a number is free again once its field has left the page.
+  // Fields made in the same run of code count as on the page, since they are
+  // put there together. Nothing reads these names: no field is in a form.
+  var FIELDS = /^(input|select|textarea)$/i;
+  var made = typeof WeakMap === 'function' ? new WeakMap() : null;   // doc -> { run, waiting, kinds: { base: [{ el, run }] } }
+  function fieldName(doc, el, a) {
+    var base = String(a['data-help'] || (a['class'] || '').split(/\s+/)[0] || a.type || tag(el))
+      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'field';
+    if (!made) return base;
+    var mine = made.get(doc);
+    if (!mine) { mine = { run: 0, waiting: false, kinds: {} }; made.set(doc, mine); }
+    if (!mine.waiting) {
+      mine.waiting = true;
+      Promise.resolve().then(function () { mine.run += 1; mine.waiting = false; });
+    }
+    var list = (mine.kinds[base] || []).filter(function (x) { return x.run === mine.run || x.el.isConnected; });
+    var taken = {};
+    list.forEach(function (x) { taken[x.n] = true; });
+    var n = 1;
+    while (taken[n]) n += 1;
+    list.push({ el: el, run: mine.run, n: n });
+    mine.kinds[base] = list;
+    return n === 1 ? base : base + '-' + n;
+  }
+  function tag(el) { return String(el.tagName || 'field').toLowerCase(); }
 
   // What identifies a control after its container is drawn again: its tag, its data-* values and
   // its label, else its place among the same kind.

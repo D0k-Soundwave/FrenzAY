@@ -314,6 +314,21 @@
 #app .tool-head[hidden] { display: none; }
 #app .tool-title { font: 600 var(--fs-lg) var(--font-ui); color: var(--text); }
 #app .tool-part { font: 700 var(--fs-lg) var(--font-ui); }
+/* Several notes chosen (boards desktop-149 and 150): the group card is compact, one line of words, and the
+   tools under the palette stack as tight rows, each section its buttons alone, so the palette stays in view. */
+#app .note-panel.multi > .note-multi-sound { padding: 10px 12px; gap: 6px; }
+#app .note-panel.multi > .note-multi-sound .note-head[hidden] { display: none; }
+#app .note-panel.multi > .note-multi-sound .note-line { min-height: 22px; }
+#app .note-panel.multi > .note-multi-sound .note-field { height: 24px; min-height: 24px; box-sizing: border-box; }
+#app .note-panel.multi .note-multi-words { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .tidy-go { display: contents; }
+#app .write-tools.multi { gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); }
+#app .write-tools.multi > .tool-card.note-card { padding: 0; border: 0; background: none; gap: 8px; }
+#app .write-tools.multi .note-card-title, #app .write-tools.multi .note-more, #app .write-tools.multi .note-label { display: none; }
+#app .write-tools.multi .tool-play { display: grid; grid-template-columns: 1fr 1fr; }
+#app .write-tools.multi .tool-play .button.wide { min-height: 32px; padding: 0 6px; }
+#app .write-tools.multi .tidy-go { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#app .write-tools.multi .tidy-button, #app .write-tools.multi .keep-timing { height: 32px; min-height: 32px; }
 
 /* Tempo box and the Replace or Add question */
 #app .tempo-box, #app .record-ask {

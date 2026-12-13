@@ -126,8 +126,11 @@
       h(doc, 'span', { class: 'note-label', text: t('tools.grid') }),
       h(doc, 'div', { class: 'segments', role: 'radiogroup', 'aria-label': t('tools.grid'), 'data-help': 'edit.tidy.grid' }, gridButtons),
       h(doc, 'span', { class: 'note-label', text: t('tools.amount') }),
-      h(doc, 'div', { class: 'segments', role: 'radiogroup', 'aria-label': t('tools.amount'), 'data-help': 'edit.tidy.amount' }, amountButtons),
-      tidyButton
+      // With several notes chosen How much and the Tidy button share a row (board desktop-149: a compact panel).
+      h(doc, 'div', { class: 'tidy-go' }, [
+        h(doc, 'div', { class: 'segments', role: 'radiogroup', 'aria-label': t('tools.amount'), 'data-help': 'edit.tidy.amount' }, amountButtons),
+        tidyButton
+      ])
     ]);
 
     // ---- recording
@@ -169,7 +172,7 @@
 
     // Arrow up and down on the chosen notes are the shared layer's keys
     // (interact.js; the roll's adapter calls move).
-    return { element: element, update: update, playFromHere: playFromHere, move: move };
+    return { element: element, head: head, playCard: playCard, update: update, playFromHere: playFromHere, move: move };
   }
 
   // ---- the Tempo box with tap tempo (EDT-010), opened from Tempo in the top bar

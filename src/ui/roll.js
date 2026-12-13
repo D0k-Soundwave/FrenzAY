@@ -2226,11 +2226,22 @@
     var soundDetail = h(doc, 'p', { class: 'note-sound-line note-sound-words' }, [soundWords, soundUse]);
     var multiName = h(doc, 'span', { class: 'note-multi-title' });
     var multiSound = h(doc, 'span', { class: 'note-multi-value note-field' });
-    var multiWords = h(doc, 'p', { class: 'note-sound-words' });
+    var multiPart = h(doc, 'span', { class: 'note-multi-value note-field' });
+    var multiWords = h(doc, 'p', { class: 'note-sound-words note-multi-words' });
+    var multiHead = h(doc, 'div', { class: 'note-head', 'data-help': 'roll.selected' }, [multiName]);
+    // The group card is compact (boards desktop-149 and 150): the chosen notes' heading, Part, Sound and
+    // one line of words; the tools' heading stands in for its own, so the panel names the group once.
     var multiCard = h(doc, 'div', { class: 'note-card note-multi-sound', hidden: '' }, [
-      h(doc, 'div', { class: 'note-head', 'data-help': 'roll.selected' }, [multiName]),
+      multiHead,
+      h(doc, 'div', { class: 'note-line', 'data-help': 'roll.selected.part' }, [h(doc, 'span', { class: 'note-label', text: t('note.part') }), multiPart]),
       h(doc, 'div', { class: 'note-line', 'data-help': 'roll.selected.sound' }, [h(doc, 'span', { class: 'note-label', text: t('note.sound') }), multiSound]),
       multiWords]);
+    function placeGroupHead(multi) {
+      var home = multi ? multiCard : writeTools.playCard;
+      if (writeTools.head.parentNode === home) return;
+      if (multi) multiCard.insertBefore(writeTools.head, multiHead); else home.insertBefore(writeTools.head, home.firstChild);
+      multiHead.hidden = multi;
+    }
     function soundValue(into, entry, name) {
       ui.clear(into);
       if (entry) into.appendChild(h(doc, 'span', { class: 'spal-dot', 'aria-hidden': 'true', style: '--sound: ' + ui.soundPalette.colourOf(entry) }));
@@ -2282,6 +2293,7 @@
       var picks = chosenPicks();
       var multi = picks.length >= 2;
       multiCard.hidden = !multi;
+      placeGroupHead(multi && !imported);
       soundDetail.hidden = true;
       if (imported || !picks.length) return;
       var now = SP.soundOfPicks(s, pi(), picks);
@@ -2291,7 +2303,11 @@
       if (multi) {
         multiName.textContent = t('spal.chosen', { n: picks.length });
         soundValue(multiSound, entry, now.mixed ? '' : (entry ? entry.name : usual));
+        var onePart = picks.every(function (c) { return c.part === part; });
+        multiPart.textContent = onePart ? nameOf(part) : '';
+        multiPart.parentNode.hidden = !onePart;
         multiWords.textContent = now.mixed ? t('spal.note.mixed', { n: picks.length }) : t('spal.note.group', { n: picks.length, sound: entry ? entry.name : usual });
+        multiWords.title = multiWords.textContent;
         return;
       }
       var x = (partsNow()[part] || [])[picks[0].index];

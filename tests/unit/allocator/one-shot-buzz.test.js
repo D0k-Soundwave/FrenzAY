@@ -22,9 +22,10 @@ const C2 = 36;
 const C4 = 60;
 const C6 = 84;
 const LITE = { volume: 'DCBA9|8' };
-// The cards' codes and every other one-shot code; 0 is written as 9 and 15 as 4.
+// The cards' codes and every other one-shot code; 0 is written as 9 and 15 as 4 (spec 2.2), and
+// 1 to 3 as 9 and 5 to 7 as 4, their twins, the codes the compact fitter writes for them.
 const ONE_SHOT = [0, 1, 2, 3, 4, 5, 6, 7, 9, 11, 13, 15];
-const WRITTEN = (c) => (c === 0 ? 9 : c === 15 ? 4 : c);
+const WRITTEN = (c) => (c < 4 ? 9 : c < 8 || c === 15 ? 4 : c);
 const oneShot = (shape, more) => ({ volume: 'F', buzz: Object.assign({ shape, seconds: 0.3 }, more || {}), lite: LITE });
 const SAW = { volume: 'F', buzz: { shape: 8 }, lite: { volume: 'D' } };
 

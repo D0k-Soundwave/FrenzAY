@@ -121,11 +121,15 @@
 
   // The buzz that plays once (one-shot-buzz spec 2.2 and 2.3): every shape
   // code but the four repeating ones (8, 10, 12, 14) rises or falls once.
-  // The compact form's envelope item holds codes 1 to 14 only, so 0 is
-  // written as 9 and 15 as 4: the same sound on the chip [P: the GI
-  // AY-3-8910 and Yamaha YM2149 data sheets].
+  // The compact form's envelope item holds codes 1 to 14 only, and its
+  // fitter writes each group of codes that sound the same as one code (0 to
+  // 3 as 9, 4 to 7 and 15 as 4, the PT3 fitter's envelope step), so the
+  // planner writes that code: the same sound on the chip [P: the GI
+  // AY-3-8910 and Yamaha YM2149 data sheets], and the compact form holds it
+  // [M, 13 December 2026: codes 1, 2, 3, 5, 6 and 7 written as stored failed
+  // the compact fit, every other code fitted].
   function isOneShotShape(shape) { return shape !== 8 && shape !== 10 && shape !== 12 && shape !== 14; }
-  function buzzWrittenShape(shape) { return shape === 0 ? 9 : shape === 15 ? 4 : shape; }
+  function buzzWrittenShape(shape) { return shape < 4 ? 9 : shape < 8 || shape === 15 ? 4 : shape; }
   // One ramp lasts 256 x period / clock seconds [P: docs/03-hardware-reference.md];
   // R11 and R12 hold 1 to 65,535 [P].
   var BUZZ_LONGEST_PERIOD = 65535;

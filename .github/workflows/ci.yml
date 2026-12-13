@@ -79,7 +79,7 @@ jobs:
       # the timing is real (tests/helpers/stand-in-sound.sh). Chromium keeps
       # its own output (tests/helpers/sound-device.js).
       - name: Stand-in sound device for Firefox
-        run: bash tests/helpers/stand-in-sound.sh pulse-tuned
+        run: bash tests/helpers/stand-in-sound.sh pipewire
       - run: node tests/helpers/run-e2e-set.js day --workers=2 --shard=${{ matrix.shard }}/8
   # Probe (for a while): how each browser's sound clock keeps time with
   # each stand-in, which output each browser plays to, and what a reloaded
@@ -90,7 +90,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [pulse, pulse-tuned, pipewire]
+        kind: [pulse-tuned, pipewire]
     name: sound probe (${{ matrix.kind }})
     steps:
       - uses: actions/checkout@v4
@@ -99,11 +99,9 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium firefox
       - run: bash tests/helpers/stand-in-sound.sh ${{ matrix.kind }}
-      - run: node tests/helpers/sound-clock-probe.js
-      - run: node tests/helpers/sound-clock-probe.js together
-      - run: node tests/helpers/sound-clock-probe.js together
       - run: node tests/helpers/reload-probe.js 30
       - run: node tests/helpers/reload-probe.js 30 together
+      - run: node tests/helpers/reload-probe.js 40 together fresh
   # The REUSE check: every file in the repository states its licence.
   reuse:
     runs-on: ubuntu-latest

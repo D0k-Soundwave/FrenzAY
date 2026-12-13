@@ -103,7 +103,9 @@
     var families = h(doc, 'nav', { class: 'sound-families', 'aria-label': t('sounds.families') }, [
       makeOpen,
       h(doc, 'div', { class: 'families-title', text: t('sounds.families') }),
-      familyList, makeNav, familiesChoose
+      familyList, makeNav, familiesChoose,
+      // Draw a wave takes the whole stage (boards desktop-97 and the rest); the note about the sound's being the same everywhere sits at the foot of the list.
+      h(doc, 'p', { class: 'make-foot', text: t('sounds.copy.same') })
     ]);
     // ---- an imported song's own sounds (docs/design/imported-songs.md 5.2):
     // "This song", the first family, its sounds under their categories.
@@ -181,7 +183,7 @@
     });
     // The way in to the sound effects designer (SND-006; sfx.js).
     var effectsButton = h(doc, 'button', { class: 'button sounds-effects', type: 'button', 'data-help': 'sfx.list', on: { click: function () { store.set({ sfxScreen: true }); } } },
-      [h(doc, 'span', { text: t('menu.item.tools.sfx') })]);
+      [h(doc, 'span', { text: t('sounds.effects') })]);
     var head = h(doc, 'div', { class: 'sounds-head' }, [title, count, h(doc, 'span', { class: 'grow' }), useForBox, findButton, findField, effectsButton, ui.interact.chooseSwitch(doc, store)]);
     function openFind() {
       finding = true;
@@ -834,6 +836,7 @@
       part: part, partName: partName, rate: function () { return core.rateOf(song()); },
       machine: function () { var m = song().target && song().target.machine; return core.machines.chipClock(m) > 0 ? m : undefined; },
       noteName: function (n) { return noteText(n, false); },
+      chip: function () { var c = song().target && song().target.chipType; return (c && c[0]) || 'AY'; },
       audio: function () { return o.audio ? o.audio() : Promise.reject(new Error('no sound output')); },
       picture: picture, hear: hearMade, use: useMade, keep: keepMade, sounds: makeSounds,
       layout: function () { return store.state.layoutClass || 'desktop'; },
@@ -843,6 +846,8 @@
         return ['tune', 'chords', 'bass'].some(function (q) { var s = q !== p && core.partSoundOf(song(), q); return !!(s && s.sound && s.sound.buzz); });
       },
       changed: function () { if (o.changed) o.changed(); },
+      // Back from Draw a wave to the library (a touch screen has no list of ways beside it).
+      back: function () { leaveMake(); draw(); if (o.changed) o.changed(); },
       current: function () { var c = choice(); return { id: c.id, name: nameOf(entryOf(c.id)), sound: core.partSoundOf(song(), part()).sound }; },
       say: function (text) { store.set({ notice: text }); }
     };
@@ -910,7 +915,8 @@
     function drawMine() {
       var on = mineShown();
       if (familiesChoose) familiesChoose.hidden = !on || store.state.view === 'pro';
-      head.hidden = on;
+      // Draw a wave's own panel carries its title; the library's header line is not shown over it.
+      head.hidden = on || makeMode() === 'draw';
       scroll.hidden = on || !!makeMode();
       if (on) {
         soundCardEl.hidden = shapeCard.hidden = chordCard.hidden = buzzNote.hidden = true;
@@ -981,6 +987,7 @@
         // Pro's My sounds: a click hears an example, a double-click uses the sound.
         if (!makeMode()) return t(mineShown() && store.state.view === 'pro' ? 'mysounds.status' : 'sounds.status');
         // Until a note or hit is picked, Copy a sound says how to pick one.
+        if (makeMode() === 'draw') return t('draw.status');
         return makeMode() === 'copy' && !make.picked() ? t(store.state.layoutClass && store.state.layoutClass !== 'desktop' ? 'copy.status.touch' : 'copy.status') : t('make.status');
       }
     };

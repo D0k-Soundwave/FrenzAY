@@ -327,13 +327,14 @@ test('Draw a wave on a phone: the fourth way, one column, the box takes the widt
   await page.locator('.make-open').click();
   await expect(page.locator('.make-way')).toHaveText(['New from scratch', 'Copy a sound', 'Blend two', 'Draw a wave']);
   await page.locator('.make-way', { hasText: 'Draw a wave' }).click();
-  await expect(page.locator('.draw-uses')).toHaveText('Square tone \u00b7 nothing special');
+  await expect(page.locator('.draw-card[data-way="square"]')).toHaveAttribute('aria-checked', 'true');
   const v = page.viewportSize();
   const small = await page.evaluate(() => [...document.querySelectorAll('#app .make-way, #app .draw-wave :is(button, select, input)')]
     .map((el) => [el, el.getBoundingClientRect()])
     .filter(([, b]) => b.width > 0 && b.height > 0 && b.height < 43.5)
     .map(([el, b]) => (el.getAttribute('aria-label') || el.textContent.trim() || el.className) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)));
   expect(small).toEqual([]);
+  await page.locator('.draw-mode[data-mode="blocks"]').click();
   const b = await box(page, 'canvas.draw-box');
   const a = await box(page, '.draw-answer');
   expect(a.y).toBeGreaterThanOrEqual(b.y + b.height - 1);

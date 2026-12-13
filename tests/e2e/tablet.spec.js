@@ -289,12 +289,13 @@ test('Draw a wave on a tablet: the chip and every button in it are 44 px, the bo
   await stage(page, 'Sounds');
   await page.locator('.make-open').click();
   await page.locator('.make-way', { hasText: 'Draw a wave' }).click();
-  await expect(page.locator('.draw-uses')).toHaveText('Square tone · nothing special');
+  await expect(page.locator('.draw-card[data-way="square"]')).toHaveAttribute('aria-checked', 'true');
   const small = await page.evaluate(() => [...document.querySelectorAll('#app .make-way, #app .draw-wave :is(button, select, input)')]
     .map((el) => [el, el.getBoundingClientRect()])
     .filter(([, b]) => b.width > 0 && b.height > 0 && b.height < 43.5)
     .map(([el, b]) => (el.getAttribute('aria-label') || el.textContent.trim() || el.className) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)));
   expect(small).toEqual([]);
+  await page.locator('.draw-mode[data-mode="blocks"]').click();
   const b = await box(page, 'canvas.draw-box');
   const a = await box(page, '.draw-answer');
   expect(a.y).toBeGreaterThanOrEqual(b.y + b.height - 1);
@@ -647,7 +648,8 @@ for (const kind of ['finger', 'pen']) {
     await stage(page, 'Sounds');
     await page.locator('.make-open').click();
     await page.locator('.make-way', { hasText: 'Draw a wave' }).click();
-    await expect(page.locator('.draw-uses')).toHaveText('Square tone · nothing special');
+    await expect(page.locator('.draw-card[data-way="square"]')).toHaveAttribute('aria-checked', 'true');
+    await page.locator('.draw-mode[data-mode="line"]').click();
     const picture = () => page.evaluate(() => document.querySelector('canvas.draw-box').toDataURL());
     // The box settles into place before the stroke starts.
     await expect.poll(async () => { const a = await box(page, 'canvas.draw-box'); await page.waitForTimeout(150); const c = await box(page, 'canvas.draw-box'); return a.y === c.y; }).toBe(true);

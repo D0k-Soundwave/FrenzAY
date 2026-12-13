@@ -127,7 +127,7 @@
     // Draw a wave (SND-025): the chip's closest way to the drawing becomes
     // the sound being made.
     var drawPanel = ui.createDrawWave(doc, {
-      machine: api.machine, noteName: api.noteName, audio: api.audio, busy: api.busy,
+      machine: api.machine, noteName: api.noteName, audio: api.audio, busy: api.busy, chip: api.chip, back: api.back,
       changed: function (r) { draft = r ? r.best.sound : null; sideLast = null; refresh(); if (api.changed) api.changed(); }
     });
     var drawCard = drawPanel.element;
@@ -137,7 +137,8 @@
       on: { click: function () { if (!draft) return; var e = api.keep(draft); if (e) api.say(t('make.kept', { sound: e.name })); } } });
     var changeButton = h(doc, 'button', { class: 'button make-change', type: 'button', 'data-help': 'sounds.make.describe', text: t('make.change'), on: { click: function () { sheet(true); } } });
     var same = h(doc, 'p', { class: 'make-same', text: t('sounds.copy.same') });
-    var actions = h(doc, 'div', { class: 'make-actions' }, [h(doc, 'div', { class: 'make-buttons' }, [changeButton, useButton, keepButton]), same]);
+    var buttonsBox = h(doc, 'div', { class: 'make-buttons' }, [changeButton, useButton, keepButton]);
+    var actions = h(doc, 'div', { class: 'make-actions' }, [buttonsBox, same]);
     var center = h(doc, 'div', { class: 'make-main', hidden: true }, [madeCard, blendCard, copyCard, drawCard, actions]);
 
     // ---- the side: Describe it, Shape it, Thicken when there is room
@@ -260,15 +261,20 @@
       blendCard.hidden = mode !== 'blend';
       copyCard.hidden = mode !== 'copy';
       drawCard.hidden = mode !== 'draw';
-      actions.hidden = !made;
+      // Draw a wave carries Use it and Keep in its own bottom bar (the boards); every other way keeps them here.
+      var inBar = mode === 'draw';
+      actions.hidden = !made || inBar;
+      if (inBar && useButton.parentNode !== drawPanel.endSlot) { drawPanel.endSlot.appendChild(useButton); drawPanel.endSlot.appendChild(keepButton); }
+      else if (!inBar && useButton.parentNode !== buttonsBox) { buttonsBox.appendChild(useButton); buttonsBox.appendChild(keepButton); }
+      useButton.disabled = keepButton.disabled = inBar && !draft;
       side.querySelector('.make-blend-link').hidden = mode === 'blend';
-      blendPanel.hidden = mode === 'blend' || !made;
+      blendPanel.hidden = mode === 'blend' || !made || inBar;
       copyPanel.refresh();
       if (draft !== sideLast && sideSlider.value !== '0') { sideSlider.value = '0'; sideWords.textContent = t('make.blend.mix', { a: 100, b: 0 }); }
-      describeCard.hidden = shapeCard.hidden = thickenCard.hidden = !made;
-      sideHead.hidden = !made;
-      changeButton.hidden = !made;
-      useButton.textContent = t('sounds.copy.use', { part: api.partName(api.part()) });
+      describeCard.hidden = shapeCard.hidden = thickenCard.hidden = !made || inBar;
+      sideHead.hidden = !made || inBar;
+      changeButton.hidden = !made || inBar;
+      useButton.textContent = inBar ? t('draw.use.sound') : t('sounds.copy.use', { part: api.partName(api.part()) });
       useButton.setAttribute('data-help', 'sounds.copy.use');
       thickenButton.setAttribute('aria-pressed', String(thicken));
       thickenButton.textContent = t(thicken ? 'make.on' : 'make.off');

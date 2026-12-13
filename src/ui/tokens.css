@@ -8,6 +8,10 @@
    few sizes. */
 
 #app {
+  /* Draw a wave (SND-025): the colours of its strips and tags */
+  --draw-buzz: #52c7a0; --draw-pitch: #4a90e2; --draw-hiss: #9aa0ad; --draw-square: #c9cfdb; --draw-cannot: #e0556a;
+  --draw-shade: rgba(0, 0, 0, 0.6); --draw-hatch: rgba(82, 199, 160, 0.28); --draw-deep: #0f1411; --draw-tag: #0f1a17; --draw-on-buzz: #07120e; --draw-hover: rgba(255, 255, 255, 0.08);
+
   /* 1.1 Surfaces and lines */
   --bg-app: #121418;
   --bg-chrome: #0E1013;

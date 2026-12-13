@@ -126,6 +126,8 @@
     'make.kept': '{sound} is kept in My sounds.',
     'make.mine-empty': 'Nothing is kept yet. Make a sound and choose Keep in My sounds.',
     'make.status': 'Describe it and Shape it change the sound \u00b7 Use it when you like it',
+    // The Sounds stage's own way in to the effects designer; it must not read a string of the menus' lazily loaded bundle.
+    'sounds.effects': 'Sound effects\u2026',
 
     // Stand-ins, to be worded by the design side.
     'sounds.families': 'Families',

@@ -15,7 +15,7 @@ Requirements: LIC-004 (About and credits, with notices and licence texts), `docs
 
 1. **Name and version:** the app's mark and name from the identity file, then "Version {version}" and the release date. The version comes from `App.version` (M7.4).
 2. **One line:** `about.tagline`.
-3. **Made by:** `about.made-by`: "Made by D0k (Raww Arse)" (D0k, 12 December 2026), where "D0k" is the link, to https://soundwave.team; no e-mail address or separate address is shown. Raww Arse is D0k's ZX Spectrum demo group. The app names no other author and no contributor list until there is a second human contributor.
+3. **Made by:** `about.made-by`: "Made by D0k (Raww Arse)" (D0k, 12 December 2026), where "D0k" is the link, to https://github.com/D0k-Soundwave (opens in a new tab); no e-mail address or separate address is shown. Raww Arse is D0k's ZX Spectrum demo group. The app names no other author and no contributor list until there is a second human contributor.
 4. **Your music is yours:** `about.yours`, the same promise as the Export dialog (`export.yours`).
 5. **Licence:** `about.licence`, with two buttons: **Read the licence** (the GPL text, shown in the dialog from a JS string file, never fetched) and **Source code** (the repository's web address, a new `sourceAddress` field in the identity file; opens a new tab, and is the only link that leaves the app).
 6. **Built with:** one row a component that ships in the app, from `THIRD_PARTY_NOTICES.md` with status "In use": name, author, licence, and **Licence text** to read it in the dialog. Today: ayumi (MIT), Inter, JetBrains Mono and Space Grotesk fonts (OFL 1.1), VexFlow (MIT), Bravura and Academico (OFL 1.1, inside VexFlow), structured-clone (ISC, inside VexFlow). Planned items appear only when they ship.

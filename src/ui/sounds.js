@@ -570,7 +570,7 @@
       if (note) store.set({ notice: note });
     }
     var doubleLine = h(doc, 'p', { class: 'sounds-double-line', 'data-help': 'spal.help.card' }, [h(doc, 'strong', { text: t('spal.double.title') }), h(doc, 'span', { text: t('spal.double.line') })]);
-    var panel = h(doc, 'aside', { class: 'sound-panel', 'aria-label': t('simple.stage.sounds') }, [soundCardEl, spal.element, shapeCard, chordCard, buzzNote]);
+    var panel = h(doc, 'aside', { class: 'sound-panel', 'aria-label': t('simple.stage.sounds') }, [soundCardEl, shapeCard, chordCard, buzzNote, spal.element]);
 
     function kitShown() { return !finding && familyId === 'kits'; }
     function wordFor(id, i, sound) {

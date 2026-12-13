@@ -81,7 +81,7 @@
 #app[data-layout="tablet"] .spal-tab-up { display: none; }
 #app[data-layout="tablet"] .spal-dock.open .spal-tab { display: none; }
 #app[data-layout="tablet"] .spal-drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 280px; z-index: var(--z-overlay); box-sizing: border-box; padding: 12px; overflow-y: auto; background: var(--bg-panel); border-left: 1px solid var(--accent); box-shadow: var(--shadow-pop); display: flex; flex-direction: column; gap: 10px; }
-#app[data-layout="phone"] .spal-tab { position: absolute; right: 8px; bottom: 8px; z-index: var(--z-overlay); align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: var(--r-md); background: var(--bg-card); }
+#app[data-layout="phone"] .spal-tab { position: static; flex: none; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: var(--r-md); background: var(--bg-card); }
 #app[data-layout="phone"] .spal-dock.open .spal-tab { display: none; }
 #app[data-layout="phone"] .spal-drawer { position: absolute; left: 0; right: 0; bottom: 0; max-height: 80%; z-index: var(--z-overlay); box-sizing: border-box; padding: 8px 12px; overflow-y: auto; background: var(--bg-panel); border-top: 1px solid var(--accent); box-shadow: var(--shadow-pop); display: flex; flex-direction: column; gap: 6px; }
 #app[data-layout="phone"] .spal-drawer .spal-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -97,3 +97,5 @@
 #app .tracker-cell.sound-drop { outline: 2px dashed var(--accent); outline-offset: -2px; }
 #app .note-multi-title { font: 600 var(--fs-lg) var(--font-ui); color: var(--text); }
 #app .note-multi-value { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
+/* On a phone the Sounds page keeps the + Add buttons and the double-tap; the palette itself is the sheet on Write. */
+#app[data-layout="phone"] .sounds .sound-panel .sound-palette { display: none; }

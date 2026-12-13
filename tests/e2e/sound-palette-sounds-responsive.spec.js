@@ -42,7 +42,7 @@ test('each card says + Add or In palette; the button puts the sound in the palet
   await toOrchestra(page);
   const add = wrap(page, 'violin').locator('.spal-card-button');
   await expect(add).toHaveText('+ Add');
-  await expect(page.locator('.sounds .sound-palette .spal-empty')).toBeVisible();
+  if ((await layoutOf(page)) !== 'phone') await expect(page.locator('.sounds .sound-palette .spal-empty')).toBeVisible();
   await add.click();
   expect(await palette(page)).toEqual(['violin']);
   await expect(add).toHaveText('In palette');

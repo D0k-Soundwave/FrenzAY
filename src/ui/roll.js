@@ -2262,6 +2262,9 @@
       if (palette.element.parentNode !== home) {
         if (touch) drawer.appendChild(palette.element); else panel.insertBefore(palette.element, multiCard.nextSibling);
       }
+      // On a phone the button sits at the end of the bar, off the strip; on a tablet it is the edge tab.
+      var tabHome = store.state.layoutClass === 'phone' ? bar : dock;
+      if (tab.parentNode !== tabHome) { if (tabHome === bar) bar.appendChild(tab); else dock.insertBefore(tab, dock.firstChild); }
       dock.hidden = !touch || !!cells();
       if (!touch && drawerOpen) setDrawer(false);
       var all = core.paletteOf(song());

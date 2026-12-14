@@ -142,7 +142,7 @@
    on screen lit, where the cursor is and the playing position; a click opens the full lanes under the
    toolbar and another closes them. Every control on the strip is at least 28 px. */
 #app .timebar.timebar-folded { display: none; }
-#app .timebar-slim { flex: 1 1 160px; min-width: 64px; max-width: 420px; height: 28px; min-height: 28px; padding: 0 6px; display: inline-flex; align-items: center; }
+#app .timebar-slim { flex: 1 1 0; min-width: 40px; max-width: 420px; height: 28px; min-height: 28px; padding: 0 6px; display: inline-flex; align-items: center; }
 #app .timebar-slim-track { position: relative; display: block; width: 100%; height: 10px; border-radius: 2px; background: var(--bg-app); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
 #app .timebar-slim-lit { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 35%, transparent); box-shadow: inset 0 0 0 1px var(--accent); }
 #app .timebar-slim-cursor { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); }

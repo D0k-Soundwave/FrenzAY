@@ -8,6 +8,8 @@
 #app .backing-text, #app .backing-note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #app .backing-buttons { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; flex: none; }
 #app .backing-line .backing-change { margin-left: auto; flex: none; min-height: 32px; }
+/* The line is as tall as the chord row it stands in for (39 px with its line), so the roll keeps its height. */
+#app .backing-line:not(.backing-in-bar) { min-height: 38px; padding-top: 3px; padding-bottom: 3px; }
 #app .backing-head .button, #app .backing-report .button { min-height: 32px; }
 #app .backing-menu-host { position: relative; display: inline-block; }
 #app .backing-channel::after { content: ""; display: inline-block; margin-left: 8px; width: 6px; height: 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }

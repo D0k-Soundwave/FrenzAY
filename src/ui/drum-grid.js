@@ -261,8 +261,10 @@
       var s = song();
       var hidden = !!store.state.hiddenParts.drums;
       var all = model.rowsFor(s, pi(), true);
-      // The Drums page is the grid alone: every row of the kit, no Show more (board desktop-165).
-      var shown = store.state.partPage === 'drums' ? all : model.rowsFor(s, pi(), false, touchLayout() ? TOUCH_MAIN : 0);
+      // The Drums page is the grid alone: every row of the kit, no Show more (boards desktop-165, tablet-137).
+      // A phone keeps its Write page's drum view there for now.
+      var whole = store.state.partPage === 'drums' && store.state.layoutClass !== 'phone';
+      var shown = whole ? all : model.rowsFor(s, pi(), false, touchLayout() ? TOUCH_MAIN : 0);
       var extra = all.filter(function (r) { return !shown.some(function (x) { return x.id === r.id; }); });
       showMore.element.hidden = hidden || !extra.length;
       var n = steps();

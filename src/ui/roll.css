@@ -550,24 +550,21 @@
 #app .part-page-beat-tempo { color: var(--text-muted); font-size: var(--fs-sm); }
 #app .part-page-beat-card .part-page-hint { margin: 0; }
 /* The drum grid is the Drums page (board desktop-165): every row of the kit, the boxes growing to fill the
-   page's height; where the rows cannot all fit at their least height (30 px; 44 px under a finger, 40 px on
-   a phone as board phone-139) the rows scroll up and down and the head and the beat card stay. On a phone
-   the beat card's Pick a beat stands for the beats list under the grid, and the grid has no head (board
-   phone-139). */
-#app .write.part-page[data-page="drums"] .drum-grid { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
-#app .write.part-page[data-page="drums"] .drum-grid > :not(.drum-rows) { flex: none; }
-#app .write.part-page[data-page="drums"] .drum-rows { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
-#app .write.part-page[data-page="drums"] .drum-rows > .drum-more { flex: none; }
-#app .write.part-page[data-page="drums"] .drum-row { flex: 1 0 auto; height: auto; min-height: 30px; }
+   page's height; where the rows cannot all fit at their least height (30 px; 44 px under a finger) the rows
+   scroll up and down and the head and the beat card stay. A phone keeps the drum view of its Write page
+   here (the main rows, the head, the beats listed under the grid) for now. */
+#app .write.part-page[data-page="drums"] .drum-row { min-height: 36px; }
+#app .write.part-page[data-page="drums"] .drum-box { min-height: 34px; }
+#app:not([data-layout="phone"]) .write.part-page[data-page="drums"] .drum-grid { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+#app:not([data-layout="phone"]) .write.part-page[data-page="drums"] .drum-grid > :not(.drum-rows) { flex: none; }
+#app:not([data-layout="phone"]) .write.part-page[data-page="drums"] .drum-rows { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+#app:not([data-layout="phone"]) .write.part-page[data-page="drums"] .drum-rows > .drum-more { flex: none; }
+#app:not([data-layout="phone"]) .write.part-page[data-page="drums"] .drum-row { flex: 1 0 auto; height: auto; min-height: 30px; }
 #app[data-layout="tablet"] .write.part-page[data-page="drums"] .drum-row { min-height: 44px; }
-#app[data-layout="phone"] .write.part-page[data-page="drums"] .drum-row { min-height: 40px; }
-#app[data-layout="phone"] .write.part-page[data-page="drums"] .drum-grid { overflow: hidden; }
-#app[data-layout="phone"] .write.part-page[data-page="drums"] .beat-inline,
-#app[data-layout="phone"] .write.part-page[data-page="drums"] .drum-head { display: none; }
-#app .write.part-page[data-page="drums"] .drum-name { display: flex; align-items: center; line-height: normal; }
-#app .write.part-page[data-page="drums"] .drum-view { display: flex; }
-#app .write.part-page[data-page="drums"] .drum-strip { flex: none; align-items: stretch; }
-#app .write.part-page[data-page="drums"] .drum-box { height: auto; min-height: 0; }
+#app:not([data-layout="phone"]) .write.part-page[data-page="drums"] .drum-name { display: flex; align-items: center; line-height: normal; }
+#app:not([data-layout="phone"]) .write.part-page[data-page="drums"] .drum-view { display: flex; }
+#app:not([data-layout="phone"]) .write.part-page[data-page="drums"] .drum-strip { flex: none; align-items: stretch; }
+#app:not([data-layout="phone"]) .write.part-page[data-page="drums"] .drum-box { height: auto; min-height: 0; }
 /* The Drums page is the larger grid alone under the time strip: no roll, no second strip over the boxes. */
 /* The roll keeps its width, for the strip and the boxes to line up with, and has no height. */
 #app .write.part-page[data-page="drums"] .roll { flex: none; height: 0; min-height: 0; overflow: hidden; visibility: hidden; }

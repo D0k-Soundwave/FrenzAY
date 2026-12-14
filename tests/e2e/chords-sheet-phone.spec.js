@@ -71,7 +71,9 @@ test('the chips row keeps the chord control and gains the sheet button, 44 px; t
   // The board shows 6 rows; at 844 x 390 the built roll shows 6 whole rows of 44 px [M, 8 December 2026: 264 px of
   // roll; it was 3 rows, 145 px, before the Write screen was matched to board phone-22]. The button takes no height.
   const v = page.viewportSize();
-  expect(rows).toBeGreaterThanOrEqual(v.width === 844 && v.height === 390 ? 6 : 3);
+  // Phone held sideways: the time strip always shows and the roll shows 4 whole rows, scrolling to the rest (D0k,
+  // 13 December 2026; measured 14 December 2026: 218 px). Before: 6 asked at 844 x 390.
+  expect(rows).toBeGreaterThanOrEqual(v.width === 844 && v.height === 390 ? 4 : 3);
   fs.mkdirSync(path.join(reviewDir(), 'phone-chords'), { recursive: true });
   await page.screenshot({ path: path.join(reviewDir(), 'phone-chords', 'phone-42-chords-sheet-closed.png') });
 });

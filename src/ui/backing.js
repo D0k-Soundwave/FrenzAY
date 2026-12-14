@@ -28,6 +28,8 @@
     var line = h(doc, 'div', { class: 'backing-line', role: 'group', 'aria-label': t('backing.label'), 'data-help': 'backing.line' }, [
       h(doc, 'b', { class: 'backing-label', text: t('backing.label') }), lineText, changeButton
     ]);
+    // In the tablet's part-chips row the whole line is one button: a tap anywhere on it changes the backing.
+    line.addEventListener('click', function (e) { if (line.classList.contains('backing-in-bar') && !changeButton.contains(e.target)) openRow(); });
     function drawLine() {
       var s = song();
       var names = [];

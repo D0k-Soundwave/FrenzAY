@@ -228,10 +228,55 @@ test('Song page: a click on the strip moves to the block and row that second fal
 
 // ---------------------------------------------------------------- Pro
 
+// The Pro strip is folded to one slim line in the toolbar; a click opens its lanes (D0k, 14 December 2026).
+async function openLanes(page) {
+  const slim = page.locator('.timebar-slim:visible').first();
+  await expect(slim).toBeVisible();
+  if ((await slim.getAttribute('aria-expanded')) !== 'true') await slim.click();
+  await expect(slim).toHaveAttribute('aria-expanded', 'true');
+}
+
 async function pro(page, layout) {
   await setState(page, { view: 'pro', stage: 'write', proLayout: layout || 'standard' });
+  await openLanes(page);
   await expect(page.locator('.timebar-pro:visible').first()).toBeVisible();
 }
+
+test('Pro: the strip is one slim line in the toolbar, the tracker keeps its rows; a click opens the lanes, another closes them', async ({ page }) => {
+  if ((await layoutOf(page)) === 'phone') test.skip(true, 'covered at the desktop and tablet sizes');
+  await setState(page, { view: 'pro', stage: 'write', proLayout: 'standard', position: 1, row: 8 });
+  const slim = page.locator('.timebar-slim:visible').first();
+  await expect(slim).toBeVisible();
+  await expect(slim).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.timebar-pro')).toBeHidden();
+  // in the toolbar: the channel headings sit straight under it
+  const tool = await box(page.locator('.toolbar:visible').first());
+  const s = await box(slim);
+  expect(s.y).toBeGreaterThanOrEqual(tool.y);
+  expect(s.y + s.h).toBeLessThanOrEqual(tool.y + tool.h);
+  expect(Math.min(s.w, s.h)).toBeGreaterThanOrEqual(28);
+  expect(Math.round((await box(page.locator('.tracker-head:visible').first())).y)).toBe(Math.round(tool.y + tool.h));
+  // the block on screen lit across the whole song, and the cursor inside it (5 blocks of 32 rows: block 2, row 8)
+  const track = await box(slim.locator('.timebar-slim-track'));
+  const lit = await box(slim.locator('.timebar-slim-lit'));
+  expect(Math.abs((lit.x - track.x) / track.w - 0.2)).toBeLessThan(0.02);
+  expect(Math.abs(lit.w / track.w - 0.2)).toBeLessThan(0.02);
+  const cursor = await box(slim.locator('.timebar-slim-cursor'));
+  expect(Math.abs((cursor.x + cursor.w / 2 - track.x) / track.w - 0.25)).toBeLessThan(0.02);
+  await expect(slim.locator('.timebar-slim-play')).toBeHidden();
+  await slim.click();
+  await expect(slim).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.timebar-pro:visible')).toHaveCount(1);
+  // every block button at least 28 px, once the opened strip is laid out
+  const blocks = () => page.locator('.timebar-pro:visible .timebar-block').evaluateAll((l) => l.map((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
+  await expect.poll(async () => (await blocks()).length).toBe(5);
+  await expect.poll(async () => (await blocks()).filter(([w, h]) => Math.min(w, h) < 28)).toEqual([]);
+  await shot(page, 'pro-slim-open');
+  await slim.click();
+  await expect(slim).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.timebar-pro')).toBeHidden();
+  await shot(page, 'pro-slim-closed');
+});
 
 test('Pro: one lane a channel then noise and buzz, across the top, in every layout', async ({ page }) => {
   if ((await layoutOf(page)) === 'phone') test.skip(true, 'the phone shows one Pro channel at a time; its bar is covered by the tablet and desktop runs');
@@ -326,6 +371,7 @@ test('the View menu\'s "Time is shown as" swaps which time leads, on every scree
   // Pro keeps the choice now it is made: bars first there too, and seconds first when chosen again
   await page.keyboard.press('Escape');
   await setState(page, { view: 'pro' });
+  await openLanes(page);
   await expect(page.locator('.timebar-pro:visible').first()).toHaveAttribute('data-leads', 'bars');
   await setState(page, { timeFirst: 'seconds' });
   await expect(page.locator('.timebar-pro:visible').first()).toHaveAttribute('data-leads', 'seconds');
@@ -347,6 +393,7 @@ test('Settings holds the user\'s own default for each view, and the View menu st
   await d.getByRole('radiogroup', { name: 'In Simple view' }).getByRole('radio', { name: 'Bars' }).click();
   expect(await page.evaluate(() => window.App.ui.app.store.state.timeDefault)).toEqual({ simple: 'bars', pro: 'seconds' });
   await page.keyboard.press('Escape');
+  await openLanes(page);
   await expect(page.locator('.timebar-pro:visible').first()).toHaveAttribute('data-leads', 'seconds');
   await setState(page, { view: 'simple' });
   await expect(bar(page, 'block')).toHaveAttribute('data-leads', 'bars');

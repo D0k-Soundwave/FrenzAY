@@ -2695,6 +2695,15 @@
       if (!changed || changed.some(function (c) { return ['song', 'position', 'hiddenParts', 'view', 'stage', 'part', 'layoutClass'].indexOf(c) !== -1; })) drums.update(state, changed);
       if (!changed || changed.some(function (c) { return ['song', 'position', 'chordBar', 'chordHalf', 'view', 'stage'].indexOf(c) !== -1; })) chords.update(state, changed);
       var shownNow = backing.update(state);
+      // On a tablet in Simple the Backing line has no line of its own: it is one 44 px button in the
+      // part-chips row (D0k, 14 December 2026, board tablet-height), so the roll keeps its rows.
+      var inBar = state.layoutClass === 'tablet' && state.view === 'simple';
+      if (inBar !== (backing.line.parentNode === partChipsEl)) {
+        // first in the row, as the board; the row scrolls sideways inside the bar, as the chips did
+        if (inBar) partChipsEl.insertBefore(backing.line, partChipsEl.firstChild);
+        else main.insertBefore(backing.line, backing.head);
+        backing.line.classList.toggle('backing-in-bar', inBar);
+      }
       chords.row.classList.toggle('backing-hidden', !shownNow.rowOpen && !shownNow.phone);
       showBar();
       measureGrid();

@@ -125,13 +125,22 @@ test('Room map key opens from the menu and closes again', async ({ page }) => {
   await expect(key).toBeHidden();
 });
 
-test('the roll shows at least the 7 rows of the board (6 on a tablet under 800 px tall; the roll scrolls to the rest)', async ({ page }) => {
+// D0k, 14 December 2026 (board tablet-height): the time strip always shows and the note area shows about 6 rows
+// of 44 px, scrolling for the rest; measured 14 December 2026: 6 whole rows at 1024 x 768 (290 px) and at
+// 1180 x 820 (282 px). Before: 7 rows asked (6 under 800 px tall).
+test('the roll shows the 6 whole rows of the board and scrolls to every other row', async ({ page }) => {
   const rows = await page.evaluate(() => Math.floor(document.querySelector('.roll').clientHeight / 44));
-  // The ruler (a tap sets the
-  // place, interaction standard 1.6; 44 px under a finger, UIX-002) takes one row's height where the screen is under
-  // 800 px tall: measured 7 December 2026, the 1024 x 768 tablet's roll is 313 px without it, 268 px with it.
-  const short = page.viewportSize().height < 800;
-  expect(rows).toBeGreaterThanOrEqual(short ? 6 : 7);
+  expect(rows).toBeGreaterThanOrEqual(6);
+  const reach = await page.evaluate(() => {
+    const roll = document.querySelector('.roll');
+    const keys = [...document.querySelectorAll('.roll-keys .roll-key')];
+    const whole = (k) => { const a = k.getBoundingClientRect(), b = roll.getBoundingClientRect(); return a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5; };
+    roll.scrollTop = 0; const first = whole(keys[0]);
+    roll.scrollTop = roll.scrollHeight; const last = whole(keys[keys.length - 1]);
+    return { first, last, more: roll.scrollHeight - roll.clientHeight };
+  });
+  expect([reach.first, reach.last]).toEqual([true, true]);
+  expect(reach.more).toBeGreaterThan(44);
 });
 
 test('the Simple / Pro switch is 44 px under a finger in both of its halves', async ({ page }) => {

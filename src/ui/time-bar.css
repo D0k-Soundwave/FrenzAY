@@ -137,3 +137,56 @@
 #app .song-length-both { display: inline-flex; align-items: baseline; gap: 6px; }
 #app .song-length-second { color: var(--text-muted); font-size: var(--fs-sm); }
 #app .song-length-both[data-leads="bars"] { flex-direction: row; }
+
+/* The Pro strip folded to one slim line in the toolbar (D0k, 14 December 2026): the whole song, the block
+   on screen lit, where the cursor is and the playing position; a click opens the full lanes under the
+   toolbar and another closes them. Every control on the strip is at least 28 px. */
+#app .timebar.timebar-folded { display: none; }
+#app .timebar-slim { flex: 1 1 160px; min-width: 64px; max-width: 420px; height: 28px; min-height: 28px; padding: 0 6px; display: inline-flex; align-items: center; }
+#app .timebar-slim-track { position: relative; display: block; width: 100%; height: 10px; border-radius: 2px; background: var(--bg-app); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+#app .timebar-slim-lit { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 35%, transparent); box-shadow: inset 0 0 0 1px var(--accent); }
+#app .timebar-slim-cursor { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); }
+#app .timebar-slim-play { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); box-shadow: var(--glow-playhead); }
+#app .timebar-slim[aria-expanded="true"] { border-color: var(--accent); }
+#app .timebar-pro .timebar-blocks { top: 30px; height: 28px; }
+#app .timebar-pro .timebar-block { height: 28px; line-height: 26px; }
+#app .timebar-pro.timebar[data-blocks="yes"] .timebar-names { padding-top: 60px; }
+#app .timebar-pro.timebar[data-blocks="yes"] .timebar-in { min-height: calc(62px + var(--timebar-lanes, 4) * var(--timebar-lane, 11px) + 2px); }
+#app .timebar-pro .timebar-blocks ~ .timebar-canvas { top: 60px; }
+#app .view-label.view-button { min-height: 28px; }
+
+/* A tablet in Simple: the time strip always shows, and the bar-number ruler (still the 44 px place and loop
+   control under a finger) lies over the strip, its numbers on the strip's seconds line, so the note area
+   keeps about 6 rows of 44 px and scrolls for the rest (D0k, 14 December 2026, board tablet-height). */
+#app[data-layout="tablet"][data-view="simple"] .write-main > .timebar { --timebar-fold: 1; }
+#app[data-layout="tablet"][data-view="simple"] .write-main > .roll-ruler { position: relative; z-index: 3; margin-bottom: -44px; background: transparent; border-bottom: 0; }
+#app[data-layout="tablet"][data-view="simple"] .write-main > .roll-ruler .roll-ruler-step { line-height: 15px; padding: 0 0 29px 2px; font-size: var(--fs-xs); color: var(--text); }
+
+/* A phone's Song page: the whole-song strip kept short so the parts' rows stay on the screen: one seconds
+   line, the block names, thin lanes (board phone-124 draws it one line over thin lanes). */
+#app[data-layout="phone"] .song-main > .timebar { --timebar-top: 15px; --timebar-short: 1; }
+#app[data-layout="phone"] .song-main > .timebar .timebar-ruler-second { display: none; }
+#app[data-layout="phone"] .song-main > .timebar .timebar-blocks { top: 15px; }
+#app[data-layout="phone"] .song-main > .timebar[data-blocks="yes"] .timebar-names { padding-top: 29px; }
+#app[data-layout="phone"] .song-main > .timebar[data-blocks="yes"] .timebar-in { min-height: calc(31px + var(--timebar-lanes, 4) * var(--timebar-lane, 11px)); }
+#app[data-layout="phone"] .song-main > .timebar .timebar-blocks ~ .timebar-canvas { top: 29px; }
+#app[data-layout="phone"] .song-main > .timebar .timebar-title { height: 15px; line-height: 15px; }
+
+/* Where the bar-number ruler lies over the strip (a tablet in Simple, a short desktop) and bars lead, the
+   strip's top line shows the bars: the ruler keeps its place under the finger and pointer, its numbers unseen. */
+#app[data-layout="tablet"][data-view="simple"] .write-main:has(> .timebar[data-leads="bars"]) > .roll-ruler .roll-ruler-step { color: transparent; }
+@media (max-height: 800px) {
+  #app[data-layout="desktop"] .write-main:has(> .timebar[data-leads="bars"]) > .roll-ruler .roll-ruler-step { color: transparent; }
+}
+
+/* A phone's Pro tracker shows one channel at a time and no time column: its cells keep the width. */
+#app[data-layout="phone"] .tracker { --time-col-w: 0px; padding-left: 0; padding-right: 0; }
+#app[data-layout="phone"] :is(.tracker-row, .tracker-head)::before, #app[data-layout="phone"] .tracker-row::after { content: none; }
+
+/* A tablet's write bar with an imported song's part buttons: the block's time beside its bars took the room
+   the buttons had; the spacer gives it back and the buttons keep to the right by their margin. */
+#app[data-layout="tablet"] .write.imported .write-bar .grow { display: none; }
+#app[data-layout="tablet"] .write.imported .write-bar .cell-chips { margin-left: auto; }
+#app[data-layout="tablet"] .write.imported .write-bar { gap: 4px; }
+#app[data-layout="tablet"] .write.imported .cell-chips { gap: 4px; }
+#app[data-layout="tablet"] .write.imported .cell-chips .cell-chip { padding: 0 6px; }

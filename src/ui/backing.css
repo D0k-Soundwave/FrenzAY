@@ -58,5 +58,10 @@
 #app .backing-pick-play { display: inline-flex; align-items: center; gap: 6px; }
 /* A phone keeps its chord control and sheet; the line and the header would cost the roll its rows. */
 #app[data-layout="phone"] .backing-line, #app[data-layout="phone"] .backing-head { display: none; }
-#app[data-layout="tablet"][data-view="simple"] .write-main.loop-setting .backing-line, #app[data-layout="tablet"][data-view="simple"] .write-main.loop-setting .backing-head { display: none; }
+#app[data-layout="tablet"][data-view="simple"] .write-main.loop-setting > .backing-line, #app[data-layout="tablet"][data-view="simple"] .write-main.loop-setting .backing-head { display: none; }
+/* A tablet in Simple: the Backing line is one 44 px button in the part-chips row, Backing, the chords and
+   mood, and Change (D0k, 14 December 2026, board tablet-height); it takes the room the row leaves. */
+#app .backing-line.backing-in-bar { flex: none; width: 300px; height: 44px; min-height: 44px; gap: 10px; padding: 0 0 0 16px; border: 0; border-radius: var(--r-pill); box-shadow: inset 0 0 0 1px var(--line-control); background: var(--bg-control); cursor: pointer; }
+#app .backing-line.backing-in-bar .backing-change { min-height: 44px; height: 44px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text); font-weight: 600; }
+
 #app[data-layout="phone"] .backing-report { flex-wrap: wrap; }

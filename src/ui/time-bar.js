@@ -8,7 +8,7 @@
 // the top of the Pro tracker, Classic, Timeline). Every time comes from
 // core.songTimes: the song's real tempo and the machine's real frame rate.
 //
-//   App.ui.createTimeBar(doc, store, options) -> { element, update(state, changed), redraw() }
+//   App.ui.createTimeBar(doc, store, options) -> { element, slim, setOpen(on), isOpen(), update(state, changed), redraw() }
 //   options: {
 //     scope:  'block' (the block on screen, step for step) or 'song'
 //     kind:   'parts' (a lane a part) or 'channels' (a lane a channel, noise, buzz)
@@ -18,6 +18,8 @@
 //             its sideways scroll), so it lines up with it
 //     head:   the words in the label column's first line (string id), or none
 //     blocks: true to draw the block names along the top (the whole song)
+//     fold:   true to start folded to one slim line (`slim`, a button the caller places); a click on it
+//             opens the full lanes and another closes them
 //   }
 // Loaded at start-up; the styles are in time-bar.css.
 'use strict';
@@ -57,6 +59,27 @@
       class: 'timebar', role: 'group', 'aria-label': t(o.label || 'timebar.label'),
       'data-scope': scope, 'data-kind': kind, 'data-help': 'timebar', 'data-lanes': o.lanes === false ? 'none' : 'all', 'data-blocks': o.blocks ? 'yes' : 'no'
     }, [head, clip]);
+
+    // Folded (the Pro tracker, D0k 14 December 2026): one slim line, put where the caller places it, with
+    // the whole song, the block on screen lit, where the cursor is and the playing position; a click opens
+    // the full lanes and another closes them.
+    var slim = null, slimLit = null, slimCursor = null, slimPlay = null, lanesOpen = !o.fold;
+    if (o.fold) {
+      slimLit = h(doc, 'span', { class: 'timebar-slim-lit' });
+      slimCursor = h(doc, 'span', { class: 'timebar-slim-cursor' });
+      slimPlay = h(doc, 'span', { class: 'timebar-slim-play', hidden: true });
+      slim = h(doc, 'button', {
+        class: 'button timebar-slim', type: 'button', 'aria-expanded': 'false', 'aria-label': t(o.label || 'timebar.label'), 'data-help': 'timebar',
+        on: { click: function () { setOpen(!lanesOpen); } }
+      }, [h(doc, 'span', { class: 'timebar-slim-track', 'aria-hidden': 'true' }, [slimLit, slimCursor, slimPlay])]);
+      element.classList.add('timebar-folded');
+    }
+    function setOpen(on) {
+      lanesOpen = !!on;
+      element.classList.toggle('timebar-folded', !lanesOpen);
+      if (slim) slim.setAttribute('aria-expanded', String(lanesOpen));
+      if (lanesOpen) redraw();
+    }
 
     function state() { return store.state; }
     function laneCount() { return kind === 'parts' ? 4 : 5; }
@@ -137,7 +160,9 @@
 
     function laneHeight() {
       var view = doc.defaultView;
-      return scope === 'block' && view && view.innerHeight <= SHORT_PX ? SHORT_LANE : LANE_H[kind];
+      // a short screen keeps its room: thin lanes over a roll, and where the style sheet asks (a phone's Song page)
+      var short = view && view.innerHeight <= SHORT_PX && (scope === 'block' || css('--timebar-short', '') === '1');
+      return short ? SHORT_LANE : LANE_H[kind];
     }
 
     function drawNames(w) {
@@ -158,10 +183,9 @@
       var s = state();
       var sp = span(w);
       var secondsFirst = model.leads(s) === 'seconds';
-      // Folded (a short desktop screen): the roll's bar-number ruler lies over this strip's top line, so
-      // the top line is the seconds, and a seconds label steps aside from a bar number.
+      // Folded (a short desktop screen, a tablet in Simple): the roll's bar-number ruler lies over this strip's
+      // top line; a seconds label steps aside from a bar number (where bars lead, the ruler's numbers are unseen).
       var folded = scope === 'block' && css('--timebar-fold', '') === '1';
-      if (folded) secondsFirst = true;
       rulerTop.classList.add('lead');
       rulerSecond.classList.remove('lead');
       var secRow = secondsFirst ? rulerTop : rulerSecond;
@@ -305,9 +329,26 @@
       litSpan.style.width = (100 * b.length / w.times.seconds) + '%';
     }
 
+    // The slim line: the block on screen, the cursor and the playing position across the whole song.
+    function drawSlim(s, w) {
+      if (!slim) return;
+      var total = w.times.seconds || 0;
+      var b = w.times.blocks[s.position];
+      var pct = function (sec) { return total > 0 ? (100 * Math.max(0, Math.min(1, sec / total))) + '%' : '0'; };
+      slimLit.style.left = b ? pct(b.start) : '0';
+      slimLit.style.width = b && total > 0 ? (100 * b.length / total) + '%' : '0';
+      var cursorAt = b ? core.timeOfRow(w.times, s.position, s.row || 0) : 0;
+      slimCursor.style.left = pct(cursorAt);
+      var playing = s.playRow !== null && s.playPosition !== null && !!w.times.blocks[s.playPosition];
+      slimPlay.hidden = !playing;
+      if (playing) slimPlay.style.left = pct(core.timeOfRow(w.times, s.playPosition, s.playRow));
+      slim.setAttribute('data-cursor', core.formatTime(cursorAt, 1));
+    }
+
     // The playing line, or where the cursor is while stopped.
     function drawPlay(s) {
       var w = work();
+      drawSlim(s, w);
       var playing = s.playRow !== null && s.playPosition !== null;
       var position = playing ? s.playPosition : s.position;
       var row = playing ? s.playRow : s.row;
@@ -326,9 +367,11 @@
 
     function redraw() {
       var w = work();
-      place();
       var s = state();
       element.setAttribute('data-leads', model.leads(s));
+      // folded: the slim line alone is drawn; the lanes are drawn when they open
+      if (!lanesOpen) { drawSlim(s, w); return; }
+      place();
       var rows = w.lanes.length || laneCount();
       element.style.setProperty('--timebar-lane', laneHeight() + 'px');
       element.style.setProperty('--timebar-lanes', String(o.lanes === false ? 0 : rows));
@@ -383,7 +426,7 @@
       ro.observe(clip);
     }
 
-    return { element: element, update: update, redraw: redraw, place: place, work: work };
+    return { element: element, slim: slim, setOpen: setOpen, isOpen: function () { return lanesOpen; }, update: update, redraw: redraw, place: place, work: work };
   }
 
   ui.createTimeBar = createTimeBar;

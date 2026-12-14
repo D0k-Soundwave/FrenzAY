@@ -129,7 +129,9 @@ test('the Loop button sits after the bar arrows; on, the chord row gives way to 
   await expect(page.locator('.loop-line')).toBeHidden();
 });
 
-test('sideways with the loop set: the board\'s seven note rows, G5 to A4, wholly in view (tablet-42)', async ({ page }) => {
+// With the time strip always shown the rows scroll (D0k, 14 December 2026): each of the board's seven rows,
+// scrolled to, is wholly in view, and the roll shows at least 5 whole rows [M: 6 at 1024 x 768 and 1180 x 820].
+test('sideways with the loop set: the board\'s seven note rows, G5 to A4, each wholly in view when scrolled to (tablet-42)', async ({ page }) => {
   // The board's song: A minor, notes kept in the key, Verse 1 bar 2 with A4, C5, E5 and D5; the loop from bar 2 step 5 into Chorus.
   await page.evaluate(() => {
     const core = window.App.core;
@@ -153,8 +155,10 @@ test('sideways with the loop set: the board\'s seven note rows, G5 to A4, wholly
   const roll = await page.locator('.roll').boundingBox();
   const drums = await page.locator('.write-main .drum-grid').first().boundingBox();
   const bottom = Math.min(roll.y + roll.height, drums.y);
+  expect(Math.floor(Math.min(roll.height, bottom - roll.y) / 44)).toBeGreaterThanOrEqual(5);
   const rows = [79, 77, 76, 74, 72, 71, 69];
   for (const note of rows) {
+    await page.locator('.roll-keys .roll-key[data-note="' + note + '"]').evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
     const key = await page.locator('.roll-keys .roll-key[data-note="' + note + '"]').boundingBox();
     expect(key, 'note ' + note).not.toBeNull();
     expect(key.y).toBeGreaterThanOrEqual(roll.y - 0.5);

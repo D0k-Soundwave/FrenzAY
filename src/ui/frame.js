@@ -1345,9 +1345,12 @@
         updates.push(function (state, changed) { if (state.view === 'pro') modes.update(state, changed); });
         // The time bar across the top of every Pro layout and roll: the whole song, one lane a channel, then
         // noise and buzz; the playing line, the block on screen lit, a click moves there (UIX-030).
-        var proBar = ui.createTimeBar(doc, store, { scope: 'song', kind: 'channels', label: 'timebar.label.song', head: 'timebar.time', blocks: true });
+        // Folded to one slim line in the toolbar, so the tracker keeps its rows (D0k, 14 December 2026): the
+        // whole song, the block lit, where the cursor is and the playing position; a click opens the lanes.
+        var proBar = ui.createTimeBar(doc, store, { scope: 'song', kind: 'channels', label: 'timebar.label.song', head: 'timebar.time', blocks: true, fold: true });
         proBar.element.classList.add('timebar-pro');
         pro.insertBefore(proBar.element, toolbar.nextSibling);
+        toolbar.insertBefore(proBar.slim, toolbar.querySelector('.grow'));
         updates.push(function (state, changed) { if (state.view === 'pro') proBar.update(state, changed); });
         proBar.redraw();
         [modes.element, touch.show, touch.dock].forEach(function (el) { pro.appendChild(el); });

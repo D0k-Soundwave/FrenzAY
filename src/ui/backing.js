@@ -219,7 +219,8 @@
           draw();
           var sub = h(doc, 'p', { class: 'dialog-sub backing-pick-for', text: t('backing.pick.for', { time: times.text }) });
           var buttons = h(doc, 'div', { class: 'dialog-buttons backing-pick-buttons' }, [
-            h(doc, 'button', { class: 'button', type: 'button', 'data-help': 'backing.pick.play', text: t('backing.pick.play'), on: { click: hearPicked } }),
+            h(doc, 'button', { class: 'button backing-pick-play', type: 'button', 'data-help': 'backing.pick.play', on: { click: hearPicked } },
+              [ui.icon(doc, 'play', 12), h(doc, 'span', { text: t('backing.pick.play') })]),
             h(doc, 'button', { class: 'button', type: 'button', 'data-help': 'backing.pick.cancel', text: t('backing.pick.cancel'), on: { click: shut } }),
             h(doc, 'button', {
               class: 'button primary', type: 'button', 'data-help': 'backing.pick.use', text: t('backing.pick.use'),
@@ -229,6 +230,46 @@
           return [sub, body, h(doc, 'div', { class: 'backing-pick-bottom' }, [foot, buttons])];
         }
       });
+      anchor();
+    }
+    // The selector opens under the chord row, the row and its chosen chord
+    // still in sight (boards desktop-159, tablet-129); a phone, which draws no
+    // row on the page, has it over the page under the header (board phone-132).
+    function anchor() {
+      var root = o.root();
+      var box = root.querySelector('.dialog.backing-selector');
+      if (!box || !box.parentNode) return;
+      var backdrop = box.parentNode;
+      var win = doc.defaultView;
+      backdrop.classList.add('backing-anchored');
+      function place() {
+        if (!box.isConnected) { win.removeEventListener('resize', place); return; }
+        var vw = doc.documentElement.clientWidth, vh = doc.documentElement.clientHeight;
+        var row = Array.prototype.filter.call(root.querySelectorAll('.chord-row'), function (r) {
+          return r.getClientRects().length && !r.closest('.chords-sheet') && !r.closest('.dialog-backdrop');
+        })[0];
+        var top, left, right;
+        if (row) {
+          var r = row.getBoundingClientRect();
+          top = r.bottom + 4;
+          var w = box.offsetWidth;
+          left = Math.max(8, Math.min(vw - w - 8, Math.round(r.left + (r.width - w) / 2)));
+          box.style.left = left + 'px';
+          box.style.right = '';
+        } else {
+          var head = root.querySelector('.topbar');
+          var rail = root.querySelector('.stages');
+          top = head && head.getClientRects().length ? head.getBoundingClientRect().bottom : 8;
+          left = rail && rail.getClientRects().length ? rail.getBoundingClientRect().right + 4 : 8;
+          right = 6;
+          box.style.left = left + 'px';
+          box.style.right = right + 'px';
+        }
+        box.style.top = Math.round(top) + 'px';
+        box.style.maxHeight = Math.max(160, vh - Math.round(top) - 6) + 'px';
+      }
+      place();
+      win.addEventListener('resize', place);
     }
     function core() { return App.core; }
 

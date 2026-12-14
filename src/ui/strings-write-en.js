@@ -262,7 +262,7 @@
     'fill.bass.rolling': 'Rolling',
     'fill.bass.funky': 'Funky',
     'fill.bass.boogie': 'Boogie',
-    'chord.panel': 'Chord for this bar',
+    'chord.panel': 'Chord here',
     // Help text AE (board desktop-31).
     'chord.panel-half': 'Chord for this half bar',
     'chord.split': 'Split',

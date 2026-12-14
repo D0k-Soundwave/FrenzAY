@@ -49,11 +49,13 @@
 #app .backing-pick-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--text-muted); font-size: var(--fs-sm); }
 #app .backing-pick-buttons { display: flex; gap: 8px; margin: 0; }
 #app .backing-pick-foot + .backing-pick-buttons { margin-left: auto; }
-#app[data-layout="tablet"] .backing-mood { grid-template-columns: repeat(3, 1fr); }
-#app[data-layout="tablet"] .backing-roots { grid-template-columns: repeat(6, 1fr); }
-#app[data-layout="tablet"] .backing-kinds, #app[data-layout="phone"] .backing-kinds { grid-template-columns: repeat(3, 1fr); }
-#app[data-layout="phone"] .backing-mood { grid-template-columns: repeat(3, 1fr); }
-#app[data-layout="phone"] .backing-roots { grid-template-columns: repeat(6, 1fr); }
+/* Anchored under the chord row, the page left in sight (boards desktop-159, tablet-129, phone-132); every size has the board's six moods, twelve roots and five kinds a line */
+#app .dialog-backdrop.backing-anchored { display: block; padding: 0; background: transparent; overflow: hidden; }
+#app .backing-anchored .dialog.backing-selector { position: absolute; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; padding: 14px 16px 12px; border-color: var(--accent); box-shadow: var(--shadow-pop); }
+#app .backing-anchored .dialog.backing-selector .dialog-head { margin-bottom: 4px; }
+#app[data-layout="tablet"] .backing-anchored .dialog.backing-selector { width: calc(100vw - 84px); }
+#app[data-layout="phone"] .backing-anchored .dialog.backing-selector { width: auto; max-width: none; }
+#app .backing-pick-play { display: inline-flex; align-items: center; gap: 6px; }
 /* A phone keeps its chord control and sheet; the line and the header would cost the roll its rows. */
 #app[data-layout="phone"] .backing-line, #app[data-layout="phone"] .backing-head { display: none; }
 #app[data-layout="tablet"][data-view="simple"] .write-main.loop-setting .backing-line, #app[data-layout="tablet"][data-view="simple"] .write-main.loop-setting .backing-head { display: none; }

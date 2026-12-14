@@ -163,6 +163,53 @@ test('Cancel in the selector changes nothing', async ({ page }) => {
   expect(await block(page)).toEqual(before);
 });
 
+test('the selector opens under the chord row with the chosen chord in sight, home chord first, kinds in the key dotted, Play with its icon (boards desktop-159, tablet-129, phone-132)', async ({ page }, testInfo) => {
+  const layout = await layoutOf(page);
+  await openSelector(page);
+  const sel = page.locator('.dialog.backing-selector');
+  const box = await sel.boundingBox();
+  const view = page.viewportSize();
+  // inside the window, not a box centred over a dimmed page
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(view.width + 0.5);
+  expect(box.y + box.height).toBeLessThanOrEqual(view.height + 0.5);
+  expect(await page.locator('.dialog-backdrop.backing-anchored').evaluate((b) => getComputedStyle(b).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  if (layout === 'phone') {
+    // no chord row on a phone's page: the selector sits under the header, beside the stage rail
+    const head = await page.evaluate(() => {
+      const r = document.querySelector('#app .topbar').getBoundingClientRect();
+      return { bottom: r.bottom };
+    });
+    expect(box.y).toBeGreaterThanOrEqual(head.bottom - 0.5);
+    expect(box.y).toBeLessThanOrEqual(head.bottom + 8);
+  } else {
+    // under the chord row, which stays in sight with the chosen chord, not covered
+    const row = await page.locator('.write .chord-row').first().boundingBox();
+    expect(box.y).toBeGreaterThanOrEqual(row.y + row.height - 0.5);
+    expect(box.y).toBeLessThanOrEqual(row.y + row.height + 8);
+    const chosen = page.locator('.write .chord-row .chord-slot[data-bar="1"]').first();
+    const c = await chosen.boundingBox();
+    expect(c.y).toBeGreaterThanOrEqual(0);
+    expect(c.y + c.height).toBeLessThanOrEqual(box.y + 0.5);
+  }
+  // the mood row: home first, then by how well each fits (A minor, Sad)
+  await expect(sel.locator('.backing-mood .backing-chord-name')).toHaveText(['Am', 'Dm', 'F', 'G', 'C', 'E']);
+  // the dot on every kind whose notes are all in the key; every root in the key underlined
+  const dotted = await sel.locator('.backing-kinds .backing-chord').evaluateAll((els) => els.filter((e) => e.querySelector('.backing-fit')).map((e) => e.querySelector('.backing-chord-name').firstChild.textContent));
+  expect(dotted).toEqual(['F', 'Fmaj7', 'Fsus2', 'F6', 'Fadd9', 'F5']);
+  await expect(sel.locator('.backing-root.in-key')).toHaveText(['C', 'D', 'E', 'F', 'G', 'A', 'B']);
+  await expect(sel.locator('.backing-pick-legend')).toContainText('fits your song\'s mood');
+  await expect(sel.locator('.backing-pick-legend')).toContainText('root is in your key');
+  // Play carries the play icon, as the other Play buttons do
+  const play = sel.getByRole('button', { name: 'Play', exact: true });
+  await expect(play.locator('svg')).toHaveCount(1);
+  await expect(play).toHaveText('Play');
+  // the board's picture, once per size: Chromium on the desktop, the 1024 x 768 tablet, the phone
+  const board = { desktop: 'desktop-159', tablet: 'tablet-129', phone: 'phone-132' }[layout];
+  const once = /-chromium$/.test(testInfo.project.name) || (layout === 'tablet' && view.width === 1024) || layout === 'phone';
+  if (board && once) await page.screenshot({ path: path.join(reviewDir(), board + '-chord-selector.png') });
+});
+
 test('the chords\' channel: the chooser says what would move, the part there swaps, the report has Undo (board desktop-160)', async ({ page }) => {
   const layout = await layoutOf(page);
   const before = await block(page);

@@ -53,12 +53,27 @@
 
   // ---- the full chord selector (board desktop-159)
 
-  // The chords that fit the song's mood, as pads with their feel words; a
-  // chord's `fits` is true for them.
+  // The order the mood chords show in: the home chord first, then the others
+  // by how well they fit, as semitones up from the key's home note. A minor
+  // key's is board desktop-159's (Am, Dm, F, G, C, E: i, iv, bVI, bVII, bIII,
+  // V); a major key's is the same idea, the main chords first (C, F, G, Am,
+  // Dm, Em: I, IV, V, vi, ii, iii) [A: no board draws a major key].
+  var FIT_ORDER = { minor: [0, 5, 8, 10, 3, 7], major: [0, 5, 7, 9, 2, 4] };
+
+  // The chords that fit the song's mood, as pads with their feel words, home first.
   function moodChords(song) {
-    return model().padsFor(song.key).map(function (c) {
+    var k = song.key || { fifths: 0, mode: 'major' };
+    var home = core.homeOf(k);
+    var order = FIT_ORDER[k.mode === 'minor' ? 'minor' : 'major'];
+    var rank = function (c) { var i = order.indexOf(((c.root - home) % 12 + 12) % 12); return i === -1 ? order.length : i; };
+    return model().padsFor(song.key).slice().sort(function (a, b) { return rank(a) - rank(b); }).map(function (c) {
       return { root: c.root, quality: c.quality, name: model().nameOf(c, song.key), feel: model().feelOf(c, song.key) };
     });
+  }
+  // Whether every note of a chord sits in the song's key (the selector's dot).
+  function allInKey(song, chord) {
+    var k = song.key || { fifths: 0, mode: 'major' };
+    return model().shapeOf(chord).every(function (i) { return core.inKey(chord.root + i, k); });
   }
   function fitsMood(song, chord) {
     return model().padsFor(song.key).some(function (c) { return model().same(c, chord); });
@@ -72,13 +87,13 @@
     return out;
   }
   // Every kind on one root: the chord, its name, its words, its notes, and
-  // whether it fits the mood.
+  // whether it fits the mood: every one of its notes is in the song's key.
   function kindsOn(song, root) {
     return KINDS.map(function (q) {
       var c = { root: root, quality: q };
       return {
         root: root, quality: q, name: nameIn(c, song.key), words: kindWords(q),
-        notes: noteLetters(c, song.key), fits: fitsMood(song, c)
+        notes: noteLetters(c, song.key), fits: allInKey(song, c)
       };
     });
   }
@@ -209,7 +224,7 @@
   }
 
   ui.backingModel = {
-    KINDS: KINDS, kindWords: kindWords, moodText: moodText, moodChords: moodChords, fitsMood: fitsMood, roots: roots,
+    KINDS: KINDS, kindWords: kindWords, moodText: moodText, moodChords: moodChords, fitsMood: fitsMood, allInKey: allInKey, roots: roots,
     kindsOn: kindsOn, selector: selector, notesLine: notesLine, secondsText: secondsText, slotTimes: slotTimes,
     partsOn: partsOn, where: where, channelChoices: channelChoices, moveChords: moveChords, swapChannels: swapChannels, reportText: reportText
   };

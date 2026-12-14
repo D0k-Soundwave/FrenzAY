@@ -112,6 +112,19 @@ describe('the full chord selector\'s data (board desktop-159)', () => {
     expect(sel.kinds[0].fits).toBe(true);
     expect(sel.kinds[1].fits).toBe(false);
   });
+  it('lists the mood chords home first, then by how well they fit: Am, Dm, F, G, C, E in A minor', () => {
+    const sel = backing.selector(songWith(Am), { root: 5, quality: 'major' });
+    expect(sel.mood.map((c) => c.name)).toEqual(['Am', 'Dm', 'F', 'G', 'C', 'E']);
+    const major = backing.selector(songWith({ fifths: 0, mode: 'major' }), { root: 0, quality: 'major' });
+    expect(major.mood[0].name).toBe('C');
+    expect(major.mood.map((c) => c.name).sort()).toEqual(['Am', 'C', 'Dm', 'Em', 'F', 'G']);
+  });
+  it('dots every kind whose notes all sit in the song\'s key', () => {
+    const sel = backing.selector(songWith(Am), { root: 5, quality: 'major' });
+    expect(sel.kinds.filter((k) => k.fits).map((k) => k.name)).toEqual(['F', 'Fmaj7', 'Fsus2', 'F6', 'Fadd9', 'F5']);
+    const onA = backing.kindsOn(songWith(Am), 9);
+    expect(onA.filter((k) => k.fits).map((k) => k.name)).toEqual(['Am', 'Am7', 'Asus2', 'Asus4', 'A5', 'Am9']);
+  });
   it('every kind has plain words, and none says bar', () => {
     core.CHORD_KINDS.forEach((q) => {
       expect(ui.hasString('backing.kind.' + q), q).toBe(true);

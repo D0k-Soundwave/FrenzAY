@@ -113,6 +113,7 @@
       var level = null;
       if (options.background) {
         var now = ui.timeModel.cleanLevel(options.background.value);
+        var v0 = function () { return now; };
         var out = h(doc, 'span', { class: 'settings-level-value', text: t('settings.background.value', { n: now }) });
         var slider = h(doc, 'input', { class: 'settings-level', type: 'range', min: String(ui.timeModel.LEVEL_MIN), max: String(ui.timeModel.LEVEL_MAX), step: '5', value: String(now),
           'aria-label': t('settings.background'), on: { input: function () {
@@ -121,7 +122,15 @@
             options.background.change(v);
             out.textContent = t('settings.background.value', { n: v });
           } } });
-        level = row('settings.background', 'settings.background.help', h(doc, 'span', { class: 'settings-level-box' }, [slider, out]));
+        // A live preview: a note of the part on screen beside one of a background part, drawn at the level (and the
+        // rest of the app follows at once, as --bg-items is set on the root).
+        var preview = h(doc, 'span', { class: 'settings-level-preview', 'aria-hidden': 'true' }, [
+          h(doc, 'span', { class: 'settings-level-note this', text: t('settings.background.this') }),
+          h(doc, 'span', { class: 'settings-level-note other', text: t('settings.background.other') })
+        ]);
+        preview.lastChild.style.opacity = String(v0() / 100);
+        slider.addEventListener('input', function () { preview.lastChild.style.opacity = String(ui.timeModel.cleanLevel(Number(slider.value)) / 100); });
+        level = row('settings.background', 'settings.background.help', h(doc, 'span', { class: 'settings-level-box' }, [slider, out, preview]));
       }
       // Hear things as I place and change them (interaction.md 1.9).
       var hearOn = options.hear ? !!options.hear.value : false;

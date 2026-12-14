@@ -54,3 +54,9 @@
   #app .settings-file { min-height: 44px; }
   #app .settings-switch::before { content: ""; position: absolute; inset: -12px -3px; }
 }
+
+/* The background level's live preview (UIX-031): a note of the part on screen beside one of a background part. */
+#app .settings-level-box { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#app .settings-level-preview { display: inline-flex; gap: 8px; }
+#app .settings-level-note { display: inline-block; padding: 2px 10px; border-radius: 3px; background: var(--part-1); color: var(--text-on-part); font: 600 var(--fs-xs) var(--font-mono); }
+#app .settings-level-note.other { background: var(--part-2); }

@@ -206,13 +206,8 @@
       chips[part] = h(doc, 'button', {
         class: 'part-chip', type: 'button', 'data-part': part, 'data-help': 'chips.pick', style: '--part: ' + COLOUR[part],
         on: {
-          click: function () {
-            var shown = {};
-            Object.keys(store.state.hiddenParts).forEach(function (k) { if (k !== part) shown[k] = store.state.hiddenParts[k]; });
-            var patch = { part: part, hiddenParts: shown };
-            if (store.state.part !== part) patch.note = null;
-            store.set(patch);
-          }
+          // A part's chip opens the part's own page (UIX-031); on the page it moves to that part's page.
+          click: function () { store.set(ui.partPageModel.open(store.state, part)); }
         }
       }, [h(doc, 'span', { class: 'chip-tick', 'aria-hidden': 'true' }, [ui.icon(doc, 'tick', 12)]), h(doc, 'span', { class: 'chip-dot', 'aria-hidden': 'true' }),
         h(doc, 'span', { class: 'chip-words' }, [h(doc, 'span', { class: 'chip-name', text: partName(part) }), h(doc, 'span', { class: 'chip-channel', 'data-ch': '', 'data-help': 'channel.part' })])]);
@@ -2121,7 +2116,191 @@
     drumBar.element.classList.add('timebar-drums');
     var drumRowsBox = drums.element.querySelector('.drum-rows');
     if (drumRowsBox) drums.element.insertBefore(drumBar.element, drumRowsBox);
-    var main = h(doc, 'div', { class: 'write-main' }, [bar, legend, flags.row, backing.line, backing.head, chords.row, loopLine, loopRuler, ruler, rollBar.element, scroller, cornerChoose, drums.element, drumLine, phoneNote, backing.report, chords.sheet.element]);
+    // ---- a page for each part (UIX-031, boards desktop-164 and 165, tablet-136 and 137, phone-138 and 139):
+    // the Write stage with one part on its own. The page is a state of this stage, so everything that edits
+    // the part works as on the Write page, each edit one Undo step; Back keeps the place, the choice and the playing.
+    var PP = ui.partPageModel;
+    function pagePart() { return store.state.partPage; }
+    function goBack() { if (pagePart()) store.set(PP.leave(store.state)); }
+    var pageBack = h(doc, 'button', {
+      class: 'button part-page-back', type: 'button', 'data-help': 'partpage.back', on: { click: goBack }
+    }, [ui.icon(doc, 'left', 14), h(doc, 'span', { text: t('partpage.back') })]);
+    var pageName = h(doc, 'span', { class: 'part-page-name' });
+    var pageChannel = h(doc, 'span', { class: 'part-page-channel' });
+    var pageTitle = h(doc, 'div', { class: 'part-page-title', role: 'heading', 'aria-level': '2' }, [pageName, pageChannel]);
+    var pageBreak = h(doc, 'span', { class: 'part-page-break', 'aria-hidden': 'true' });
+    var pageMute = h(doc, 'button', {
+      class: 'button part-page-mute', type: 'button', 'aria-pressed': 'false', 'data-help': 'partpage.mute',
+      on: { click: function () { var p = PP.setMuted(store.state, !store.state.otherMuted); if (p) store.set(p); } }
+    });
+    var pageAlone = h(doc, 'strong', { class: 'part-page-alone' });
+    var pageCompany = h(doc, 'span', { class: 'part-page-company', text: t('partpage.company') });
+    var pageNote = h(doc, 'div', { class: 'part-page-note', 'data-help': 'partpage.alone' }, [pageAlone, pageCompany, h(doc, 'span', { class: 'grow' }), pageMute]);
+
+    // The part's sound and its movements, under the roll.
+    var soundHead = h(doc, 'span', { class: 'part-page-card-title' });
+    var soundChange = h(doc, 'button', {
+      class: 'button part-page-change', type: 'button', 'data-help': 'partpage.sound', text: t('partpage.sound.change'),
+      on: { click: function () { store.set({ view: 'simple', stage: 'sounds', start: false }); } }
+    });
+    var soundDot = h(doc, 'span', { class: 'spal-dot', 'aria-hidden': 'true' });
+    var ppSound = h(doc, 'strong', { class: 'part-page-sound' });
+    var soundPlays = h(doc, 'span', { class: 'part-page-plays' });
+    var soundUsedList = h(doc, 'div', { class: 'part-page-used' });
+    var soundSummary = h(doc, 'span', { class: 'part-page-summary' });
+    var soundCard = h(doc, 'section', { class: 'part-page-card part-page-sound-card', 'data-help': 'partpage.sound' }, [
+      h(doc, 'div', { class: 'part-page-card-head' }, [soundHead, soundChange]),
+      h(doc, 'p', { class: 'part-page-line' }, [soundDot, ppSound, soundPlays, soundSummary]),
+      h(doc, 'p', { class: 'part-page-used-title', text: t('partpage.sound.used') }),
+      soundUsedList
+    ]);
+    var movesHead = h(doc, 'span', { class: 'part-page-card-title' });
+    var movesAdd = h(doc, 'button', {
+      class: 'button part-page-add', type: 'button', 'data-help': 'partpage.moves',
+      on: { click: function () { store.set({ view: 'simple', stage: 'sounds', start: false }); } }
+    }, [ui.icon(doc, 'plus', 12), h(doc, 'span', { class: 'long', text: t('partpage.moves.add') }), h(doc, 'span', { class: 'short', text: t('partpage.moves.add.short') })]);
+    var moveButtons2 = PP.MOVES.map(function (mv) {
+      var label = h(doc, 'span', { class: 'part-page-move-label' });
+      var b = h(doc, 'button', {
+        class: 'pill part-page-move', type: 'button', 'aria-pressed': 'false', 'data-move': mv.key, 'data-help': 'partpage.moves',
+        on: { click: function () { applyMove(mv.key); } }
+      }, [label]);
+      return { key: mv.key, id: mv.id, el: b, label: label };
+    });
+    var movesCard = h(doc, 'section', { class: 'part-page-card part-page-moves-card', 'data-help': 'partpage.moves' }, [
+      h(doc, 'div', { class: 'part-page-card-head' }, [movesHead, movesAdd]),
+      h(doc, 'p', { class: 'part-page-hint', text: t('partpage.moves.hint') }),
+      h(doc, 'div', { class: 'part-page-moves' }, moveButtons2.map(function (m) { return m.el; }))
+    ]);
+    // The beat on the Drums page: its name, another beat from the grid's own menu, and the grid cleared.
+    var beatName = h(doc, 'strong', { class: 'part-page-beat-name' });
+    var beatTempo = h(doc, 'span', { class: 'part-page-beat-tempo' });
+    var beatPick = h(doc, 'button', {
+      class: 'button part-page-beat-pick', type: 'button', 'data-help': 'partpage.beat',
+      on: { click: function () { var b = drums.element.querySelector('.drum-beats'); if (b) b.click(); } }
+    }, [h(doc, 'span', { class: 'long', text: t('partpage.beat.pick') }), h(doc, 'span', { class: 'short', text: t('partpage.beat.pick.short') })]);
+    var beatClear = h(doc, 'button', {
+      class: 'button part-page-beat-clear', type: 'button', 'data-help': 'partpage.beat', text: t('partpage.beat.clear'),
+      on: { click: function () {
+        var n = 0;
+        editBlock(function (parts) { n = (parts.drums || []).length; if (!n) return false; parts.drums = []; });
+      } }
+    });
+    var beatCard = h(doc, 'section', { class: 'part-page-card part-page-beat-card', 'data-help': 'partpage.beat' }, [
+      h(doc, 'div', { class: 'part-page-card-head' }, [
+        h(doc, 'span', { class: 'part-page-card-title', text: t('partpage.beat.title') }), beatName, beatTempo, h(doc, 'span', { class: 'grow' }), beatPick, beatClear
+      ]),
+      h(doc, 'p', { class: 'part-page-hint part-page-beat-words', text: t('partpage.beat.words') })
+    ]);
+    var pageCards = h(doc, 'div', { class: 'part-page-cards' }, [soundCard, movesCard, beatCard]);
+
+    // The notes a movement applies to: those chosen in the part, else all of the part's notes in the block.
+    function chosenInPart() {
+      var part = pagePart();
+      return chosenPicks().filter(function (c) { return c.part === part; }).map(function (c) { return c.index; });
+    }
+    function applyMove(key) {
+      var part = pagePart();
+      if (!part || part === 'drums') return;
+      var sel = chosenInPart();
+      editBlock(function (parts) {
+        var notes = parts[part] || [];
+        var r = PP.toggleMove(notes, PP.targets(notes, sel), key);
+        if (!r.changed) return false;
+        notes.forEach(function (n) { delete n.fill; });
+      });
+      sound(part, (partsNow()[part] || [])[0]);
+    }
+
+    function drawPage(state) {
+      var part = state.partPage;
+      var on = !!part && !cells();
+      element.classList.toggle('part-page', on);
+      if (on) element.setAttribute('data-page', part); else element.removeAttribute('data-page');
+      pageNote.hidden = !on;
+      pageCards.hidden = !on;
+      pageBack.hidden = !on;
+      pageTitle.hidden = !on;
+      pageBreak.hidden = !on;
+      if (!on) {
+        // The mute button waits in the note line while no page shows.
+        if (pageMute.parentNode !== pageNote) pageNote.appendChild(pageMute);
+        return;
+      }
+      var s = state.song;
+      var name = partName(part);
+      var phone = state.layoutClass === 'phone';
+      pageName.textContent = name;
+      var chan = ui.channelModel.forBlock(s, pi());
+      pageChannel.textContent = ui.channelModel.text(s, chan.part(part));
+      pageTitle.style.setProperty('--part', COLOUR[part]);
+      pageTitle.setAttribute('aria-label', t('partpage.label', { part: name }));
+      var muted = !!state.otherMuted;
+      pageMute.setAttribute('aria-pressed', String(muted));
+      pageMute.classList.toggle('on', muted);
+      pageMute.textContent = t(phone ? (muted ? 'partpage.muted.short' : 'partpage.mute.short') : (muted ? 'partpage.muted' : 'partpage.mute'));
+      pageMute.setAttribute('title', t('partpage.mute.help'));
+      // On a phone the mute button shares the chips row; elsewhere it ends the note line under it.
+      var home = phone ? bar : pageNote;
+      if (pageMute.parentNode !== home) { if (home === bar) bar.appendChild(pageMute); else pageNote.appendChild(pageMute); }
+      pageAlone.textContent = t('partpage.alone.' + part);
+      var drum = part === 'drums';
+      soundCard.hidden = drum;
+      movesCard.hidden = drum;
+      beatCard.hidden = !drum;
+      if (drum) {
+        var beats = App.presets && App.presets.beats;
+        var id = beats ? ui.drumModel.beatOf(s, pi(), beats) : null;
+        var b = id ? ui.drumModel.findBeat(beats, id) : null;
+        beatName.textContent = b ? b.name : t('partpage.beat.none');
+        beatTempo.textContent = t('partpage.beat.tempo', { bpm: s.bpm });
+        return;
+      }
+      var usual = core.partSoundOf(s, part);
+      soundHead.textContent = phone ? t('partpage.sound.short') : t('partpage.sound.title', { part: name });
+      soundDot.style.setProperty('--sound', ui.soundPalette.colourOf(core.paletteEntry(s, usual.id) || { colour: 0 }));
+      ppSound.textContent = usual.name;
+      soundPlays.textContent = t('partpage.sound.plays', { part: name });
+      var used = PP.soundsUsed(s, pattern(), part);
+      ui.clear(soundUsedList);
+      used.forEach(function (u) {
+        var e = u.own ? core.paletteEntry(s, u.id) : null;
+        var dot = h(doc, 'span', { class: 'spal-dot', 'aria-hidden': 'true' });
+        if (e) dot.style.setProperty('--sound', ui.soundPalette.colourOf(e));
+        soundUsedList.appendChild(h(doc, 'span', { class: 'part-page-used-chip', 'data-own': String(u.own) }, [dot, h(doc, 'span', { text: t(u.count === 1 ? 'partpage.sound.count.one' : 'partpage.sound.count', { name: u.name, n: u.count }) })]));
+      });
+      var extra = used.filter(function (u) { return u.own; })[0];
+      soundSummary.textContent = extra ? t(extra.count === 1 ? 'partpage.sound.summary.one' : 'partpage.sound.summary', { other: extra.name, n: extra.count }): '';
+      movesHead.textContent = phone ? t('partpage.moves.short') : t('partpage.moves.title', { part: name });
+      var notes = (partsNow()[part] || []);
+      moveButtons2.forEach(function (m) {
+        var n = PP.countOn(notes, m.key);
+        var base = t(phone && m.key === 'slideIn' ? 'partpage.move.slide.short' : m.id);
+        m.el.setAttribute('aria-pressed', String(n > 0));
+        m.label.textContent = n && !phone ? t(n === 1 ? 'partpage.move.on.one' : 'partpage.move.on', { name: base, n: n }) : base;
+        m.el.setAttribute('aria-label', n ? m.label.textContent : base);
+        m.el.disabled = !notes.length;
+      });
+    }
+    // Escape goes back when nothing else is open: a dialog, a menu, a drag, a field being typed in or a sheet.
+    doc.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || e.defaultPrevented || !pagePart() || store.state.stage !== 'write' || element.getClientRects().length === 0) return;
+      if (ui.soundPalette.dragging() || panelOpen || drawerOpen) return;
+      if (doc.querySelector('[role="dialog"]:not([hidden]), [role="menu"], [role="alertdialog"], .key-chooser, .drum-menu')) return;
+      var a = doc.activeElement;
+      if (a && /^(input|textarea|select)$/i.test(a.tagName)) return;
+      e.preventDefault();
+      goBack();
+    }, true);   // before the others, so a dialog or menu that closes on this same press is still seen open
+    // A page for each part belongs to Simple's Write stage: leaving it (another stage or view) ends the page and its muting.
+    store.subscribe(function (state) {
+      if (state.partPage && (state.view !== 'simple' || state.stage !== 'write')) store.set(PP.leave(state));
+    });
+    bar.insertBefore(pageBack, bar.firstChild);
+    bar.insertBefore(pageTitle, titleBox);
+    bar.insertBefore(pageBreak, newBlock);
+
+    var main = h(doc, 'div', { class: 'write-main' }, [bar, pageNote, legend, flags.row, backing.line, backing.head, chords.row, loopLine, loopRuler, ruler, rollBar.element, scroller, cornerChoose, drums.element, drumLine, phoneNote, backing.report, chords.sheet.element, pageCards]);
 
     // ---- the Selected note panel
     var noteName = h(doc, 'span', { class: 'note-name' });
@@ -2669,7 +2848,7 @@
       legend.hidden = !!cells();
     }
 
-    var DRAWN = ['layoutClass', 'orientation', 'touch', 'song', 'position', 'part', 'hiddenParts', 'note', 'noteLength', 'snap', 'view', 'stage', 'chordBar', 'chordHalf', 'backingOpen', 'tool', 'selection', 'keepTiming', 'loopSetting', 'timeFirst', 'timeDefault'];
+    var DRAWN = ['layoutClass', 'orientation', 'touch', 'song', 'position', 'part', 'hiddenParts', 'note', 'noteLength', 'snap', 'view', 'stage', 'chordBar', 'chordHalf', 'backingOpen', 'tool', 'selection', 'keepTiming', 'loopSetting', 'timeFirst', 'timeDefault', 'partPage', 'otherMuted', 'backgroundLevel'];
     function update(state, changed) {
       rollBar.update(state, changed);
       drumBar.update(state, changed);
@@ -2686,7 +2865,10 @@
       var ci = cells();
       var want = ci ? (melodic().indexOf(state.part) === -1 ? melodic()[0] : null) : (CP.isChannelPart(state.part) ? 'tune' : null);
       if (want) { store.set({ part: want, note: null, selection: [] }); return; }
+      // A page for each part belongs to Simple's Write stage: leaving it ends the page and its muting.
+      if (state.partPage && (state.view !== 'simple' || state.stage !== 'write' || ci)) { store.set(ui.partPageModel.leave(state)); return; }
       drawBar(state);
+      drawPage(state);
       var heavy = !changed || changed.some(function (c) { return ['layoutClass', 'touch', 'song', 'position', 'part', 'noteLength', 'view', 'stage'].indexOf(c) !== -1; });
       if (heavy) drawRoll(); else drawNotes();
       drawPanel();

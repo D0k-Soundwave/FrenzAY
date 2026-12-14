@@ -32,6 +32,8 @@
     'settings.background': 'Background items',
     'settings.background.help': 'How strongly guides and the parts behind the one on screen are drawn: faint at the low end, as strong as the rest at 100.',
     'settings.background.value': '{n} percent',
+    'settings.background.this': 'This part',
+    'settings.background.other': 'Other parts',   // stand-in
 
     // The time bar.
     'timebar.label': 'Time bar',

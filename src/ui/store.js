@@ -136,6 +136,11 @@
       // roll while the Drums are written goes back to it (UIX-023).
       lastPart: 'tune',
       hiddenParts: {},
+      // A page for each part (UIX-031): the part whose own page shows, or null for the whole song; whether the
+      // other parts are muted for this visit, and what was muted before it (part-page-model.js). Never kept.
+      partPage: null,
+      otherMuted: false,
+      mutedBefore: null,
       snap: 'step',
       drumLevel: null,      // the loudness Alt+click took for the drum hits to come (interaction.md 1.10), or normal
       // Hearing what you do (interaction.md 1.9): an item placed or changed is heard at once (Settings).
@@ -302,6 +307,7 @@
         if (key === 'timeDefault' && !(value && ['seconds', 'bars'].indexOf(value.simple) !== -1 && ['seconds', 'bars'].indexOf(value.pro) !== -1)) throw new RangeError('no such time default');
         if (key === 'backgroundLevel' && !(typeof value === 'number' && value >= 10 && value <= 100)) throw new RangeError('no such level: ' + value);
         if (key === 'virtualListening' && ['none', 'mute', 'solo'].indexOf(value) === -1) throw new RangeError('no such listening: ' + value);
+        if (key === 'partPage' && value !== null && ['tune', 'chords', 'bass', 'drums'].indexOf(value) === -1) throw new RangeError('no such part page: ' + value);
         if (key === 'gridOrder' && ['chip', 'heard'].indexOf(value) === -1) throw new RangeError('no such order: ' + value);
         if (key === 'panels' || key === 'columns') {
           var merged = {}, k, differs = false;

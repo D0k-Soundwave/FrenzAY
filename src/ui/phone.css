@@ -759,3 +759,36 @@
 #app[data-layout="phone"] .part-chip .chip-channel > span { white-space: nowrap; }
 #app[data-layout="phone"] .roll-note-channel { height: 20px; font-size: 11px; line-height: 20px; border-radius: 10px; right: 12px; }
 #app[data-layout="phone"] .drum-channel { display: none; }
+
+/* A page for each part on a phone held sideways (UIX-031, boards phone-138 and 139): Back, the part, the chips and
+   Mute others in one row; the sound and the movements as one strip at the foot. */
+#app[data-layout="phone"] .write.part-page .part-page-note,
+#app[data-layout="phone"] .write.part-page .part-page-channel,
+#app[data-layout="phone"] .write.part-page .write-bar .block-head,
+#app[data-layout="phone"] .write.part-page .part-page-break { display: none; }
+#app[data-layout="phone"] .write.part-page .write-bar { flex-wrap: nowrap; }
+#app[data-layout="phone"] .write.part-page .part-page-back { height: 44px; padding: 0 10px; order: 0; }
+#app[data-layout="phone"] .write.part-page .part-page-title { order: 0; }
+#app[data-layout="phone"] .write.part-page .part-page-mute { order: 8; height: 44px; padding: 0 8px; }
+#app[data-layout="phone"] .write.part-page .part-page-cards { display: flex; gap: 8px; padding: 4px 8px; }
+#app[data-layout="phone"] .write.part-page .part-page-card { display: flex; flex: 1 1 0; align-items: center; gap: 8px; padding: 4px 8px; }
+#app[data-layout="phone"] .write.part-page .part-page-card-head { margin: 0; }
+#app[data-layout="phone"] .write.part-page .part-page-card-head .part-page-card-title { margin: 0; text-transform: none; letter-spacing: 0; font-size: var(--fs-sm); }
+#app[data-layout="phone"] .write.part-page .part-page-plays,
+#app[data-layout="phone"] .write.part-page .part-page-used-title,
+#app[data-layout="phone"] .write.part-page .part-page-used,
+#app[data-layout="phone"] .write.part-page .part-page-hint { display: none; }
+#app[data-layout="phone"] .write.part-page .part-page-summary { display: inline; }
+#app[data-layout="phone"] .write.part-page .part-page-line { margin: 0; flex-wrap: nowrap; white-space: nowrap; }
+#app[data-layout="phone"] .write.part-page .part-page-moves { flex-wrap: nowrap; gap: 6px; }
+#app[data-layout="phone"] .write.part-page .part-page-card button { min-height: 44px; }
+#app[data-layout="phone"] .write.part-page .part-page-add .long, #app[data-layout="phone"] .write.part-page .part-page-beat-pick .long { display: none; }
+#app[data-layout="phone"] .write.part-page .part-page-add .short, #app[data-layout="phone"] .write.part-page .part-page-beat-pick .short { display: inline; }
+#app[data-layout="phone"] .write.part-page .part-page-beat-words, #app[data-layout="phone"] .write.part-page .part-page-beat-clear { display: none; }
+#app[data-layout="phone"] .write.part-page .part-page-card[hidden], #app[data-layout="phone"] .write.part-page .part-page-cards[hidden] { display: none; }
+#app[data-layout="phone"] .write.part-page .write-bar .chord-control, #app[data-layout="phone"] .write.part-page .write-bar .chords-sheet-button,
+#app[data-layout="phone"] .write.part-page .write-bar .bar-nav { display: none; }
+#app[data-layout="phone"] .write.part-page .part-page-name { font-size: var(--fs-md); }
+#app[data-layout="phone"] .write.part-page .part-page-name::before { margin-right: 4px; }
+#app[data-layout="phone"] .write.part-page .write-bar .part-chips { order: 5; margin-left: 0; }
+#app[data-layout="phone"] .write.part-page .write-bar .spal-tab { order: 7; }

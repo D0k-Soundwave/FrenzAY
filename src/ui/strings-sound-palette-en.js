@@ -151,7 +151,6 @@
     'beats.notice.out': '{beat} is out of your palette.',   // stand-in
     'beats.notice.used': '{beat} is in the Drums box.',   // stand-in
     'beats.notice.used.version': '{beat}, {version}, is in the Drums box.',   // stand-in
-    'beats.notice.cleared': 'The Drums box is empty. Undo puts the hits back.',   // stand-in
 
     // ---- the options (board desktop-163)
     'beats.options.title': 'Palette options',
@@ -178,20 +177,6 @@
     'beats.drop.body.new': 'It plays at the tempo of your song, {bpm} bpm, and fills this block. Undo puts it back.',   // stand-in
     'beats.drop.body.mine': 'It plays at the tempo of your song, {bpm} bpm, and replaces the hits in this block. Undo puts it back.',   // stand-in
 
-    // ---- the beat card on the Drums page (board desktop-165)
-    'beats.card.label': 'Beat',
-    'beats.card.mine': 'Your own hits',   // stand-in
-    'beats.card.none': 'No beat yet',   // stand-in
-    'beats.card.in': 'in your palette',
-    'beats.card.out': 'not in your palette',   // stand-in
-    'beats.card.plays': 'plays at {bpm} bpm',
-    'beats.card.pick': 'Pick another beat',
-    'beats.card.clear': 'Clear the grid',
-    'beats.card.text': 'Drag a beat from the palette\'s Beats tab onto this grid, or choose Pick another beat. A beat fills the grid; you can change any box afterwards, and those changes stay. Suit the beat to the tempo is {state} (it is in the palette\'s Options).',
-    'beats.card.state.off': 'off',
-    'beats.card.state.on': 'on',   // stand-in
-    'beats.card.own': 'A hit with a dot has its own sound. Drag a sound from the palette onto a hit, or onto a chosen group of hits.',   // stand-in
-
     // ---- hover help
     'beats.help.panel': 'Beats',
     'beats.help.panel.help': 'Ready-made drum patterns by style. Drag one onto the Drums box, or choose it and press Use. A beat fills the grid; the boxes can be changed afterwards.',
@@ -207,7 +192,5 @@
     'beats.help.add.help': 'Puts the beat in the song\'s palette, or takes it out.',
     'beats.help.group': 'Style',
     'beats.help.group.help': 'Opens or closes this style\'s beats.',
-    'beats.help.card': 'The beat in this block',
-    'beats.help.card.help': 'The ready-made beat the Drums box holds, and the way to pick another or clear the grid.'
   });
 })();

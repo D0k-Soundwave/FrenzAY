@@ -2179,7 +2179,12 @@
     var beatTempo = h(doc, 'span', { class: 'part-page-beat-tempo' });
     var beatPick = h(doc, 'button', {
       class: 'button part-page-beat-pick', type: 'button', 'data-help': 'partpage.beat',
-      on: { click: function () { var b = drums.element.querySelector('.drum-beats'); if (b) b.click(); } }
+      on: { click: function () {
+        // With the palette in view (a desktop; a tablet's drawer) the beat is picked from its Beats tab (SND-034);
+        // a phone keeps the grid's own list.
+        if (store.state.layoutClass !== 'phone') { doc.dispatchEvent(new doc.defaultView.CustomEvent('palette-beats-open')); return; }
+        var b = drums.element.querySelector('.drum-beats'); if (b) b.click();
+      } }
     }, [h(doc, 'span', { class: 'long', text: t('partpage.beat.pick') }), h(doc, 'span', { class: 'short', text: t('partpage.beat.pick.short') })]);
     var beatClear = h(doc, 'button', {
       class: 'button part-page-beat-clear', type: 'button', 'data-help': 'partpage.beat', text: t('partpage.beat.clear'),
@@ -2214,6 +2219,7 @@
       sound(part, (partsNow()[part] || [])[0]);
     }
 
+    var beatAsked = false;
     function drawPage(state) {
       var part = state.partPage;
       var on = !!part && !cells();
@@ -2257,7 +2263,16 @@
         var beats = App.presets && App.presets.beats;
         var id = beats ? ui.drumModel.beatOf(s, pi(), beats) : null;
         var b = id ? ui.drumModel.findBeat(beats, id) : null;
-        beatName.textContent = b ? b.name : t('partpage.beat.none');
+        var label = b ? b.name : '';
+        // A ready-made beat of the palette's library, or its version for the tempo (SND-034).
+        if (!b && ui.beatModel) {
+          var found = ui.beatModel.identify((partsNow().drums || []), pattern().rows);
+          if (found) label = found.version === 'written' ? found.beat.name : t('beats.label.version', { beat: found.beat.name, version: t('beats.version.' + found.version) });
+        } else if (!b && !beatAsked && ((partsNow().drums || []).length || core.paletteBeats(s).length)) {
+          beatAsked = true;
+          App.load('beatLibrary').then(function () { drawPage(store.state); }, function () { /* the name stays plain */ });
+        }
+        beatName.textContent = label || t('partpage.beat.none');
         beatTempo.textContent = t('partpage.beat.tempo', { bpm: s.bpm });
         return;
       }

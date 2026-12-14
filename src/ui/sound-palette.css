@@ -105,10 +105,10 @@
 #app .spal-head .spal-count { margin-right: auto; }
 #app .spal-tabbed .spal-count { display: none; }
 #app .spal-tabbed .spal-title { margin-right: auto; }
-#app .spal-options-button { min-height: 28px; padding: 0 12px; font-size: var(--fs-sm); }
+#app .spal-options-button { min-height: 24px; line-height: 1; padding: 0 12px; font-size: var(--fs-sm); }
 #app .spal-options-button[hidden], #app .spal-tabs[hidden], #app .spal-beats[hidden] { display: none; }
 #app .spal-tabs { display: flex; gap: 3px; padding: 2px; border: 1px solid var(--line-soft); border-radius: var(--r-sm); background: var(--bg-control); }
-#app .spal-switch { flex: 1; display: inline-flex; align-items: baseline; justify-content: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text-muted); font: 600 var(--fs-md) var(--font-ui); cursor: pointer; }
+#app .spal-switch { flex: 1; display: inline-flex; align-items: baseline; justify-content: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text-muted); font: 600 var(--fs-md) var(--font-ui); cursor: pointer; }
 #app .spal-switch[aria-selected="true"] { background: var(--bg-card); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-control); }
 #app .spal-switch-n { color: var(--text-dim); font-size: var(--fs-sm); font-weight: 400; }
 #app .spal.beats-tab > :not(.spal-head):not(.spal-tabs):not(.spal-beats) { display: none; }
@@ -122,4 +122,9 @@
 #app .spal-empty-button:hover { text-decoration: underline; }
 @media (max-width: 700px) {
   #app .spal-switch, #app .spal-options-button { min-height: 44px; }
+}
+/* On a short screen the card spends no room on its help line or its gaps, so the tools panel above it still fits. */
+@media (max-height: 800px) {
+  #app .spal-tabbed { gap: 6px; padding-top: 8px; padding-bottom: 8px; }
+  #app .spal-tabbed > .spal-hint { display: none; }
 }

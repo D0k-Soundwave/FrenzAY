@@ -83,9 +83,9 @@ test('Pick another beat on the Drums page opens the drawer on the Beats tab with
     window.App.ui.app.store.edit((s) => { s.patterns[0].parts.drums = hits; return true; });
   });
   await page.locator('.part-chip', { hasText: 'Drums' }).first().click();
-  const bc = page.locator('.drum-beat-card');
-  await expect(bc.locator('.drum-beat-name')).toHaveText('Rock 2');
-  await bc.locator('.drum-beat-pick').click();
+  const bc = page.locator('.part-page-beat-card');
+  await expect(bc.locator('.part-page-beat-name')).toHaveText('Rock 2');
+  await bc.locator('.part-page-beat-pick').click();
   await expect(page.locator('.write-host .spal-drawer')).toBeVisible();
   await expect(page.locator('.write-host .spal-drawer .beats-panel')).toBeVisible();
   await expect(page.locator('.write-host .spal-drawer .beats-find')).toBeFocused();

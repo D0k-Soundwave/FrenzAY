@@ -35,7 +35,6 @@
     'mysounds.choose', 'mysounds.save.chosen', 'mysounds.example.use', 'mysounds.more', 'settings.my-sounds-store',
     'backing.line', 'backing.change', 'backing.channel', 'backing.fill', 'backing.done', 'backing.open-label', 'backing.report.see', 'backing.report.undo', 'backing.pick.title', 'backing.pick.every', 'backing.pick.play', 'backing.pick.cancel', 'backing.pick.use',
     'chips.pick', 'chips.show',
-    'partpage.back', 'partpage.mute', 'partpage.alone', 'partpage.sound', 'partpage.moves', 'partpage.beat',
     'loop.menu', 'loop.ends-after', 'export.wav.length',
     'timebar', 'time.setting',
     'grid.column.head', 'grid.column.add', 'grid.column.remove', 'grid.column.mute', 'grid.column.solo',
@@ -60,8 +59,10 @@
     var row = Object.prototype.hasOwnProperty.call(help.ENTRIES, id) ? help.ENTRIES[id] : null;
     if (row) return { id: id, title: row.title, what: row.what, units: row.units, terms: row.terms, placeholder: false, listed: true };
     var helpId = ui.hasString(id + '-help') ? id + '-help' : (ui.hasString(id + '.help') ? id + '.help' : '');
-    if (ui.hasString(id) && helpId) {
-      return { id: id, title: ui.t(id), what: ui.t(helpId), units: '', terms: [], placeholder: false, listed: true };
+    if (helpId) {
+      // An item whose words are only a help sentence (no label of its own)
+      // has a card with no title.
+      return { id: id, title: ui.hasString(id) ? ui.t(id) : '', what: ui.t(helpId), units: '', terms: [], placeholder: false, listed: true };
     }
     var own = Object.prototype.hasOwnProperty.call(STAND_INS, id) ? STAND_INS[id] : null;
     return {

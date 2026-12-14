@@ -2270,7 +2270,7 @@
         soundUsedList.appendChild(h(doc, 'span', { class: 'part-page-used-chip', 'data-own': String(u.own) }, [dot, h(doc, 'span', { text: t(u.count === 1 ? 'partpage.sound.count.one' : 'partpage.sound.count', { name: u.name, n: u.count }) })]));
       });
       var extra = used.filter(function (u) { return u.own; })[0];
-      soundSummary.textContent = extra ? t(extra.count === 1 ? 'partpage.sound.summary.one' : 'partpage.sound.summary', { other: extra.name, n: extra.count }): '';
+      soundSummary.textContent = extra ? t(extra.count === 1 ? 'partpage.sound.summary.one' : 'partpage.sound.summary', { sound: extra.name, n: extra.count }): '';
       movesHead.textContent = phone ? t('partpage.moves.short') : t('partpage.moves.title', { part: name });
       var notes = (partsNow()[part] || []);
       moveButtons2.forEach(function (m) {

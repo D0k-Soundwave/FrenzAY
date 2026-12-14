@@ -460,27 +460,31 @@
     // A page for each part (UIX-031). The words are the boards' (desktop-164 and 165, tablet-136 and 137,
     // phone-138 and 139); ids marked "stand-in" hold wording the boards do not show.
     'partpage.back': 'Back to the whole song',
-    'partpage.label': '{part} on its own page',
+    'partpage.back.help': 'Back to the whole song: every part again, at the same place.',
+    'partpage.label': 'Part page: {part}',
     'partpage.alone.tune': 'Tune on its own',
     'partpage.alone.drums': 'Drums on their own',
-    'partpage.alone.chords': 'Chords on their own',   // stand-in
-    'partpage.alone.bass': 'Bass on its own',         // stand-in
+    'partpage.alone.chords': 'Chords on their own',
+    'partpage.alone.bass': 'Bass on its own',
+    'partpage.alone.help': "Only this part is edited here; the other parts play along faintly.",
     'partpage.company': 'The other parts keep playing and show faintly, for company.',
     'partpage.mute': 'Mute the other parts',
     'partpage.muted': 'Other parts muted',
     'partpage.mute.short': 'Mute others',
     'partpage.muted.short': 'Others muted',
-    'partpage.mute.help': 'Hear only this part while this page is open. The song is not changed, and the other parts play again when you go back.',   // stand-in
+    'partpage.mute.help': 'Quiet the other parts while you work on this one. The song itself does not change.',
     'partpage.sound.title': 'Sound for {part}',
+    'partpage.sound.help': 'The sound this part plays. A note with a dot has a sound of its own.',
     'partpage.sound.short': 'Sound',
     'partpage.sound.change': 'Change sound',
     'partpage.sound.plays': 'plays every {part} note that has no sound of its own',
     'partpage.sound.used': 'Used in this part',
     'partpage.sound.count': '{name} · {n} notes',
     'partpage.sound.count.one': '{name} · 1 note',
-    'partpage.sound.summary': '+ {other} on {n} notes',
-    'partpage.sound.summary.one': '+ {other} on 1 note',
+    'partpage.sound.summary': '+ {sound} on {n} notes',
+    'partpage.sound.summary.one': '+ {sound} on {n} note',
     'partpage.moves.title': 'Movements for {part}',
+    'partpage.moves.help': "Movements change how this part's notes move: slides, wobbles, echoes and the like.",
     'partpage.moves.short': 'Movements',
     'partpage.moves.hint': 'Apply to the notes you choose, or to the whole part.',
     'partpage.moves.add': 'Add movement',
@@ -493,12 +497,13 @@
     'partpage.move.on': '{name} · on {n} notes',
     'partpage.move.on.one': '{name} · on 1 note',
     'partpage.beat.title': 'Beat',
+    'partpage.beat.help': 'The ready-made beat on this Drums part. Pick another, or clear the grid to start again.',
     'partpage.beat.short': 'Beat',
-    'partpage.beat.none': 'No beat chosen',   // stand-in
+    'partpage.beat.none': 'No beat chosen',
     'partpage.beat.pick': 'Pick another beat',
     'partpage.beat.pick.short': 'Pick a beat',
     'partpage.beat.clear': 'Clear the grid',
-    'partpage.beat.tempo': 'plays at {bpm} bpm',   // stand-in for the board's "in your palette, plays at 125 bpm"
+    'partpage.beat.tempo': 'plays at {bpm} bpm',
     'partpage.beat.words': "Drag a beat from the palette's Beats tab onto this grid, or choose Pick another beat. A beat fills the grid; you can change any box afterwards, and those changes stay."
   });
 })();

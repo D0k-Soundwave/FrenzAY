@@ -78,12 +78,6 @@
       // the grid's channel order (UIX-025): 'chip' (A B C) or 'heard'
       // (left to right as the song's spread plays them). Both remembered.
       proLayout: 'standard',
-      // Time shown as (UIX-030, View menu): 'seconds' or 'bars' leads on every screen once chosen there; null until
-      // then, when the user's default for the view (timeDefault, Settings) leads. backgroundLevel: how strong, 10 to
-      // 100 percent, background items are drawn (Settings).
-      timeFirst: null,
-      timeDefault: { simple: 'seconds', pro: 'bars' },
-      backgroundLevel: 40,
       gridOrder: 'chip',
       noteNames: 'tracker',  // 'tracker' (C-4) or 'music' (C4) (View menu)
       envPeriod: 'note',     // the Pro grid's envelope period as a 'note' where it is one, or always 'hex' (Settings)
@@ -296,9 +290,6 @@
         var value = patch[key];
         if (key === 'theme' && THEMES.indexOf(value) === -1) throw new RangeError('no such theme: ' + value);
         if (key === 'proLayout' && ['standard', 'classic', 'timeline'].indexOf(value) === -1) throw new RangeError('no such layout: ' + value);
-        if (key === 'timeFirst' && value !== null && ['seconds', 'bars'].indexOf(value) === -1) throw new RangeError('no such time order: ' + value);
-        if (key === 'timeDefault' && !(value && ['seconds', 'bars'].indexOf(value.simple) !== -1 && ['seconds', 'bars'].indexOf(value.pro) !== -1)) throw new RangeError('no such time default');
-        if (key === 'backgroundLevel' && !(typeof value === 'number' && value >= 10 && value <= 100)) throw new RangeError('no such level: ' + value);
         if (key === 'virtualListening' && ['none', 'mute', 'solo'].indexOf(value) === -1) throw new RangeError('no such listening: ' + value);
         if (key === 'gridOrder' && ['chip', 'heard'].indexOf(value) === -1) throw new RangeError('no such order: ' + value);
         if (key === 'panels' || key === 'columns') {

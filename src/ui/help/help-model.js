@@ -35,7 +35,6 @@
     'mysounds.choose', 'mysounds.save.chosen', 'mysounds.example.use', 'mysounds.more', 'settings.my-sounds-store',
     'chips.pick', 'chips.show',
     'loop.menu', 'loop.ends-after', 'export.wav.length',
-    'timebar', 'time.setting',
     'grid.column.head', 'grid.column.add', 'grid.column.remove', 'grid.column.mute', 'grid.column.solo',
     'inspector.cut.title', 'inspector.cut.hear', 'inspector.cut.hear-alone',
     'layout.timeline', 'layout.classic', 'layout.standard', 'order.chip', 'order.heard', 'spread', 'inspector.room.title',

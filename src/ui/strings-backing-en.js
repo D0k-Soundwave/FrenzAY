@@ -16,6 +16,7 @@
     'backing.mood': '{mood}, {key}',
     'backing.history.channel': 'Move the chords to another channel',
     'backing.change': 'Change the backing',
+    'backing.change.short': 'Change',
     // The open row's header (board desktop-148)
     'backing.open-label': 'Backing chords',
     'backing.open-note': 'Mood {mood} - each chord plays for the time shown',

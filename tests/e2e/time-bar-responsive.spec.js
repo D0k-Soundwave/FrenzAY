@@ -228,7 +228,8 @@ test('Song page: a click on the strip moves to the block and row that second fal
 
 // ---------------------------------------------------------------- Pro
 
-// The Pro strip is folded to one slim line in the toolbar; a click opens its lanes (D0k, 14 December 2026).
+// The Pro strip is folded to one slim line of its own above the channel headings; a click opens its lanes
+// (D0k, 14 December 2026).
 async function openLanes(page) {
   const slim = page.locator('.timebar-slim:visible').first();
   await expect(slim).toBeVisible();
@@ -242,20 +243,22 @@ async function pro(page, layout) {
   await expect(page.locator('.timebar-pro:visible').first()).toBeVisible();
 }
 
-test('Pro: the strip is one slim line in the toolbar, the tracker keeps its rows; a click opens the lanes, another closes them', async ({ page }) => {
+test('Pro: the strip is one slim 28 px line the full width, straight above the channel headings; a click opens the lanes, another closes them', async ({ page }) => {
   if ((await layoutOf(page)) === 'phone') test.skip(true, 'covered at the desktop and tablet sizes');
   await setState(page, { view: 'pro', stage: 'write', proLayout: 'standard', position: 1, row: 8 });
   const slim = page.locator('.timebar-slim:visible').first();
   await expect(slim).toBeVisible();
   await expect(slim).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('.timebar-pro')).toBeHidden();
-  // in the toolbar: the channel headings sit straight under it
+  // its own line under the toolbar, the toolbar's width, 28 px tall (44 under a finger, as every touch
+  // control); the channel headings sit straight under it
   const tool = await box(page.locator('.toolbar:visible').first());
   const s = await box(slim);
-  expect(s.y).toBeGreaterThanOrEqual(tool.y);
-  expect(s.y + s.h).toBeLessThanOrEqual(tool.y + tool.h);
-  expect(Math.min(s.w, s.h)).toBeGreaterThanOrEqual(28);
-  expect(Math.round((await box(page.locator('.tracker-head:visible').first())).y)).toBe(Math.round(tool.y + tool.h));
+  expect(Math.round(s.y)).toBe(Math.round(tool.y + tool.h));
+  expect(Math.round(s.h)).toBe((await layoutOf(page)) === 'desktop' ? 28 : 44);
+  expect(Math.abs(s.x - tool.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(s.w - tool.w)).toBeLessThanOrEqual(1);
+  expect(Math.round((await box(page.locator('.tracker-head:visible').first())).y)).toBe(Math.round(s.y + s.h));
   // the block on screen lit across the whole song, and the cursor inside it (5 blocks of 32 rows: block 2, row 8)
   const track = await box(slim.locator('.timebar-slim-track'));
   const lit = await box(slim.locator('.timebar-slim-lit'));

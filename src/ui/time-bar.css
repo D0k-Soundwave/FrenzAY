@@ -138,16 +138,20 @@
 #app .song-length-second { color: var(--text-muted); font-size: var(--fs-sm); }
 #app .song-length-both[data-leads="bars"] { flex-direction: row; }
 
-/* The Pro strip folded to one slim line in the toolbar (D0k, 14 December 2026): the whole song, the block
-   on screen lit, where the cursor is and the playing position; a click opens the full lanes under the
-   toolbar and another closes them. Every control on the strip is at least 28 px. */
+/* The Pro strip folded to one slim 28 px line of its own, the full width, straight above the channel
+   headings and always in sight (D0k, 14 December 2026): the whole song, the block on screen lit, where the
+   cursor is and the playing position; a click opens the full lanes under it and another closes them.
+   Every control on the strip is at least 28 px (44 px under a finger, as every touch control). */
 #app .timebar.timebar-folded { display: none; }
+#app .timebar-slim-line { flex: none; display: flex; min-height: 28px; box-sizing: border-box; background: var(--bg-panel); }
+#app .timebar-slim-line[hidden] { display: none; }
+#app .timebar-slim-line .timebar-slim { flex: 1 1 auto; width: 100%; min-width: 0; max-width: none; padding: 0 8px; display: flex; border-radius: 0; border-width: 0; }
 #app .timebar-slim { flex: 1 1 0; min-width: 40px; max-width: 420px; height: 28px; min-height: 28px; padding: 0 6px; display: inline-flex; align-items: center; }
 #app .timebar-slim-track { position: relative; display: block; width: 100%; height: 10px; border-radius: 2px; background: var(--bg-app); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
 #app .timebar-slim-lit { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 35%, transparent); box-shadow: inset 0 0 0 1px var(--accent); }
 #app .timebar-slim-cursor { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); }
 #app .timebar-slim-play { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); box-shadow: var(--glow-playhead); }
-#app .timebar-slim[aria-expanded="true"] { border-color: var(--accent); }
+#app .timebar-slim[aria-expanded="true"] { box-shadow: inset 0 0 0 1px var(--accent); }
 #app .timebar-pro .timebar-blocks { top: 30px; height: 28px; }
 #app .timebar-pro .timebar-block { height: 28px; line-height: 26px; }
 #app .timebar-pro.timebar[data-blocks="yes"] .timebar-names { padding-top: 60px; }

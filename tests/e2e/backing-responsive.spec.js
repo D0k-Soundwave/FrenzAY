@@ -85,6 +85,41 @@ test('Simple hides the chord row and shows the Backing line (board desktop-147)'
   expect(layout).toBeTruthy();
 });
 
+test('on a tablet the Backing button sits whole in the part-chips row and Change is never cut; short of room the chord list goes first', async ({ page }) => {
+  const layout = await layoutOf(page);
+  test.skip(layout !== 'tablet', 'the Backing button is in the part-chips row on a tablet only');
+  const line = page.locator('.backing-line');
+  await expect(line).toBeVisible();
+  const m = await page.evaluate(() => {
+    const box = (el) => el.getBoundingClientRect();
+    const lineEl = document.querySelector('.backing-line');
+    const row = box(lineEl.parentNode), b = box(lineEl), change = lineEl.querySelector('.backing-change');
+    const c = box(change), text = lineEl.querySelector('.backing-text');
+    return {
+      row: [row.left, row.right], line: [b.left, b.right], change: [c.left, c.right], lineRight: b.right,
+      changeCut: change.scrollWidth > change.clientWidth + 1, changeText: change.textContent,
+      textShown: text.getBoundingClientRect().width > 0, textWhole: text.scrollWidth <= text.clientWidth + 1
+    };
+  });
+  expect(m.line[0]).toBeGreaterThanOrEqual(m.row[0] - 1);
+  expect(m.line[1]).toBeLessThanOrEqual(m.row[1] + 1);
+  expect(m.change[0]).toBeGreaterThanOrEqual(m.line[0]);
+  expect(m.change[1]).toBeLessThanOrEqual(m.lineRight + 1);
+  expect(m.changeCut).toBe(false);
+  expect(m.changeText).toBe('Change');
+  await expect(line.getByRole('button', { name: 'Change the backing' })).toBeVisible();
+  await expect(line.locator('.backing-label')).toBeVisible();
+  // the chord list shows only where its chord names fit; otherwise it is dropped, never cut to a letter or two
+  if (m.textShown) {
+    const names = await line.locator('.backing-text').evaluate((el) => {
+      const r = document.createRange();
+      r.setStart(el.firstChild, 0); r.setEnd(el.firstChild, 'Am, F, G'.length);
+      return r.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1;
+    });
+    expect(names).toBe(true);
+  }
+});
+
 test('Change the backing opens the row in seconds, and Done puts it away (board desktop-148)', async ({ page }) => {
   const layout = await layoutOf(page);
   if (layout === 'phone') {

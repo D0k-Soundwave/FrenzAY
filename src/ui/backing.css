@@ -64,6 +64,12 @@
 /* A tablet in Simple: the Backing line is one 44 px button in the part-chips row, Backing, the chords and
    mood, and Change (D0k, 14 December 2026, board tablet-height); it takes the room the row leaves. */
 #app .backing-line.backing-in-bar { flex: none; width: 300px; height: 44px; min-height: 44px; gap: 10px; padding: 0 0 0 16px; border: 0; border-radius: var(--r-pill); box-shadow: inset 0 0 0 1px var(--line-control); background: var(--bg-control); cursor: pointer; }
+/* Never wider than the part of the row in view, so Change is never cut (D0k, 14 December 2026): the chord list goes
+   first when not even its chord names fit, then Backing shortens. */
+#app .backing-line.backing-in-bar { max-width: 100%; }
+#app .backing-line.backing-in-bar .backing-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#app .backing-line.backing-in-bar.backing-text-dropped .backing-text { display: none; }
+#app .backing-line.backing-in-bar.backing-text-dropped .backing-change { margin-left: auto; }
 #app .backing-line.backing-in-bar .backing-change { min-height: 44px; height: 44px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text); font-weight: 600; }
 
 #app[data-layout="phone"] .backing-report { flex-wrap: wrap; }

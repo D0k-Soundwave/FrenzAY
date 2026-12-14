@@ -36,7 +36,41 @@
       (pattern().chords || []).forEach(function (c) { var n = cm.nameOf(c, s.key); if (names.indexOf(n) === -1) names.push(n); });
       var mood = bm.moodText(s);
       lineText.textContent = names.length ? t('backing.line', { chords: names.join(', '), mood: mood }) : t('backing.line-none', { mood: mood });
+      lineChords = names.join(', ');
+      fitInBar();
     }
+    var lineChords = '';
+
+    // In the tablet's part-chips row (D0k, 14 December 2026) the button is never wider than the part of the row in
+    // view, so Change is never cut; short of room it drops the chord list first (when not even the chord
+    // names fit), then shortens Backing.
+    function setInBar(inBar) {
+      line.classList.toggle('backing-in-bar', inBar);
+      changeButton.textContent = t(inBar ? 'backing.change.short' : 'backing.change');
+      if (inBar) changeButton.setAttribute('aria-label', t('backing.change')); else changeButton.removeAttribute('aria-label');
+      fitInBar();
+    }
+    function chordsWidth() {
+      var win = doc.defaultView;
+      var c = chordsWidth.canvas || (chordsWidth.canvas = doc.createElement('canvas'));
+      var g = c.getContext && c.getContext('2d');
+      if (!g || !win) return 0;
+      var cs = win.getComputedStyle(lineText);
+      g.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+      return Math.ceil(g.measureText(lineChords || lineText.textContent).width);
+    }
+    function fitInBar() {
+      var was = line.classList.contains('backing-text-dropped');
+      if (!line.classList.contains('backing-in-bar') || !line.isConnected) { if (was) line.classList.remove('backing-text-dropped'); return; }
+      if (was) line.classList.remove('backing-text-dropped');
+      var room = lineText.clientWidth;
+      if (room > 0 && room < chordsWidth()) line.classList.add('backing-text-dropped');
+      else if (room === 0 && was) line.classList.add('backing-text-dropped');
+    }
+    (function () {
+      var RO = doc.defaultView && doc.defaultView.ResizeObserver;
+      if (typeof RO === 'function') new RO(function () { fitInBar(); }).observe(line);
+    })();
 
     // On a phone the chords are in the chords sheet; the button opens that.
     function openRow() {
@@ -163,7 +197,7 @@
       return { rowOpen: rowOpen, phone: phone };
     }
 
-    return { line: line, head: head, report: report, update: update, openSelector: openSelector, openRow: openRow, closeRow: closeRow, isOpen: function () { return !!open; } };
+    return { line: line, head: head, report: report, update: update, setInBar: setInBar, openSelector: openSelector, openRow: openRow, closeRow: closeRow, isOpen: function () { return !!open; } };
   }
 
   ui.createBacking = createBacking;

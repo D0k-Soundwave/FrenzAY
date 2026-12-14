@@ -57,7 +57,8 @@ test('each band is as high as the design says, with its dividing line beside it'
   expect(await box('.transport')).toEqual([35, 57]);         // 56 and its line
   expect(await box('.stages')).toEqual([92, 39]);            // 38 and its line
   expect(await box('.toolbar')).toEqual([131, 59]);          // 46, 6 above and below, and its line
-  expect((await box('.tracker-head'))[0]).toBe(190);         // where the board's channel headings start
+  expect(await box('.timebar-slim-line')).toEqual([190, 28]); // the Pro strip's slim line, its own line (D0k, 14 December 2026)
+  expect((await box('.tracker-head'))[0]).toBe(218);         // where the channel headings start: was 190, moved down by the slim line
   expect((await box('.status'))[1]).toBe(29);                // 28 and its line
   expect((await box('.readout.position'))[1]).toBe(42);      // 40 and its outline
   // bar.beat beside position, pattern and row in every layout (UIX-026, pro-grid.md 9.5), the

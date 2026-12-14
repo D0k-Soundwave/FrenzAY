@@ -1345,12 +1345,24 @@
         updates.push(function (state, changed) { if (state.view === 'pro') modes.update(state, changed); });
         // The time bar across the top of every Pro layout and roll: the whole song, one lane a channel, then
         // noise and buzz; the playing line, the block on screen lit, a click moves there (UIX-030).
-        // Folded to one slim line in the toolbar, so the tracker keeps its rows (D0k, 14 December 2026): the
-        // whole song, the block lit, where the cursor is and the playing position; a click opens the lanes.
+        // Folded to one slim 28 px line of its own, the full width, straight above the channel headings and
+        // always in sight (D0k, 14 December 2026): the whole song, the block lit, where the cursor is and the
+        // playing position; a click opens the lanes under it.
         var proBar = ui.createTimeBar(doc, store, { scope: 'song', kind: 'channels', label: 'timebar.label.song', head: 'timebar.time', blocks: true, fold: true });
         proBar.element.classList.add('timebar-pro');
-        pro.insertBefore(proBar.element, toolbar.nextSibling);
-        toolbar.insertBefore(proBar.slim, toolbar.querySelector('.grow'));
+        var slimLine = h(doc, 'div', { class: 'timebar-slim-line' }, [proBar.slim]);
+        pro.insertBefore(slimLine, toolbar.nextSibling);
+        pro.insertBefore(proBar.element, slimLine.nextSibling);
+        // The line stands above the tracker's channel headings. The Pro roll, notation and Tab views have no
+        // headings and a phone's toolbar scrolls sideways: there it stays in the toolbar, as before.
+        function placeSlim(state) {
+          var inToolbar = state.layoutClass === 'phone' || state.displayMode !== 'tracker';
+          if (inToolbar && proBar.slim.parentNode !== toolbar) toolbar.insertBefore(proBar.slim, toolbar.querySelector('.grow'));
+          else if (!inToolbar && proBar.slim.parentNode !== slimLine) slimLine.appendChild(proBar.slim);
+          slimLine.hidden = inToolbar;
+        }
+        placeSlim(store.state);
+        updates.push(function (state, changed) { if (!changed || changed.indexOf('layoutClass') !== -1 || changed.indexOf('displayMode') !== -1) placeSlim(state); });
         updates.push(function (state, changed) { if (state.view === 'pro') proBar.update(state, changed); });
         proBar.redraw();
         [modes.element, touch.show, touch.dock].forEach(function (el) { pro.appendChild(el); });

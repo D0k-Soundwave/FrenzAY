@@ -815,7 +815,13 @@ getSettingRecord(key)           // -> { value, at } or null: the setting with th
 // changed meanwhile), set(key, value) the database copy. App.platform.keptSettings() makes it from the
 // real browser; start.js passes it as `settings` to the View choice, the panel choices, the theme, the
 // Pro layout, the grid order, Follow, hearing, the number base, note names and envelope period, and puts
-// the copy that stands in place unless the user changed it meanwhile. Chromium, from the folder, can
+// the copy that stands in place unless the user changed it meanwhile. Settings' Made for (`madeFor`) is
+// kept the same way: new songs read the quick copy, and start reads the copy that stands before
+// App.ui.app.ready, which puts it back in the quick copy where the browser lost it [M, 14 December 2026,
+// CI runner: a new song after a reload was made for the 128K while the database's copy said Pentagon].
+// Every database write is one request whose transaction is committed at once (IDBTransaction.commit,
+// where the browser has it), so a write made as the page goes is not cut off waiting for a round trip
+// back to the page [M, 14 December 2026, local Chromium from the folder: without it 13 of 20 lost]. Chromium, from the folder, can
 // start a page without a quick-storage value written before a reload [M, 13 December 2026, CI runner];
 // the database copy then wins. Ruled 13 December 2026: the first picture is drawn from the quick copy before
 // the database answers (as it must be when only the database is there); where Chromium has lost the quick

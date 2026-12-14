@@ -58,7 +58,16 @@
 
   // A write is done when its transaction commits, not when its request
   // succeeds: a full disk shows up as the transaction aborting afterwards.
+  // Each write is one request, so its transaction is committed at once
+  // (commit, where the browser has it): the commit goes to the browser with
+  // the write, instead of after a round trip back to the page that a page
+  // reloaded or closed at that moment never makes. Without it, a write made
+  // as the page went was lost 13 of 20 times [M, 14 December 2026, local
+  // Chromium from the folder, under load].
   function settleWrite(transaction, request, resolve, reject) {
+    if (typeof transaction.commit === 'function') {
+      try { transaction.commit(); } catch { /* it commits by itself when the request ends */ }
+    }
     request.onerror = function () { reject(request.error); };
     transaction.oncomplete = function () { resolve(); };
     transaction.onabort = function () {

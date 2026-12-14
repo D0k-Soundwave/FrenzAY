@@ -11,6 +11,7 @@ const { startInPro } = require('../helpers/start-in-pro.js');
 startInPro(test);
 const identity = require('../helpers/identity.js');
 const { holdToolCancel } = require('../helpers/file-chooser.js');
+const { loseQuickWrites } = require('../helpers/quick-storage-loss.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];
@@ -147,6 +148,28 @@ test('a note typed and the page reloaded at once, with no wait, is offered back'
     await page.evaluate(() => window.App.ui.app.store.set({ row: 0, channel: 0, field: 'note' }));
     await grid(page).focus();
     // A different note each round (C, D, E), so an older copy cannot pass.
+    await page.keyboard.press(['z', 'x', 'c'][round]);
+    const typed = await firstNote(page);
+    await page.reload();
+    await page.evaluate(() => window.App.ui.app.ready);
+    const offer = dialog(page, 'Restore your work');
+    await expect(offer).toBeVisible();
+    await offer.getByRole('button', { name: /^Restore / }).first().click();
+    await expect(offer).toBeHidden();
+    await expect.poll(() => firstNote(page)).toEqual(typed);
+  }
+});
+
+// The same, where the browser loses the quick storage's hand-over: the
+// database's copy, written as the note was typed, brings it back. Before its
+// write was committed at once, this lost the note 13 of 20 times [M,
+// 14 December 2026, local Chromium from the folder, under load].
+test('a note typed and the page reloaded at once is offered back when the browser loses the quick storage’s copy', PLATFORM, async ({ page }) => {
+  await loseQuickWrites(page, { keys: /leaving$/ });
+  await open(page);
+  for (let round = 0; round < 3; round++) {
+    await page.evaluate(() => window.App.ui.app.store.set({ row: 0, channel: 0, field: 'note' }));
+    await grid(page).focus();
     await page.keyboard.press(['z', 'x', 'c'][round]);
     const typed = await firstNote(page);
     await page.reload();

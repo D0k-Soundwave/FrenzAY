@@ -10,6 +10,7 @@
 const { test, expect } = require('@playwright/test');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
+const { loseQuickWrites } = require('../helpers/quick-storage-loss.js');
 
 startInPro(test);
 
@@ -84,6 +85,23 @@ test('each change is kept at once and is there at the next visit; the Export dia
   await expect(ex.locator('.export-asm').getByRole('radiogroup', { name: 'Form' }).locator('[aria-checked="true"]')).toHaveText('Stream');
   const ticked = await page.evaluate(() => [...document.querySelectorAll('.dialog.export .tile.file')].filter((t) => t.querySelector('input').checked).map((t) => t.querySelector('.tile-ext').textContent));
   expect(ticked).toEqual(['Project file', '.asm']);
+});
+
+// Where the browser loses the quick copy of Made for at the reload, the
+// database's copy stands, and new songs are made for it all the same. With
+// Made for in the quick copy only, this failed 20 of 20 times [M,
+// 14 December 2026, local Chromium from the folder].
+test('new songs are made for the machine chosen when the browser loses the quick copy at the reload', PLATFORM, async ({ page }) => {
+  await loseQuickWrites(page, { keys: /madeFor$/, beforeReloadOnly: true });
+  await open(page);
+  await openSettings(page);
+  await dialog(page).getByRole('radio', { name: 'Pentagon' }).click();
+  await expect(on(dialog(page), 'Made for')).toHaveText('Pentagon');
+  await dialog(page).getByRole('button', { name: 'Close' }).click();
+  await page.reload();
+  await page.evaluate(() => window.App.ui.app.ready);
+  await page.evaluate(() => window.App.ui.app.store.set({ song: window.App.ui.newSong('pro') }));
+  expect(await page.evaluate(() => window.App.ui.app.store.state.song.target.machine)).toBe('PENTAGON');
 });
 
 test('the other sections are there, with nothing to set yet', async ({ page }) => {

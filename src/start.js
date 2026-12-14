@@ -75,6 +75,10 @@
   // settings as the changed ones only. Handed to the key layer, which is
   // put on the window the first time there is anything to change.
   var KEYS_SETTING = 'keyBindings';
+  // Settings' Made for (board desktop-32), kept in both places: the quick
+  // copy, read at once for new songs, and the database's, the copy that
+  // stands at start (App.platform.keptSettings).
+  var MADE_FOR = 'madeFor';
   function useKeys(store, root, win, map) {
     var kb = App.ui.keyBindings;
     if (!kb) return;
@@ -294,9 +298,10 @@
           workWay: { value: App.ui.workWays.wayOf(store.state), change: function (way) { App.ui.useWay(store, way); } },
           change: function (next) {
             var quick = App.platform.quick ? App.platform.quick() : null;
-            if (quick) quick.set('madeFor', next.madeFor);
+            if (quick) quick.set(MADE_FOR, next.madeFor);
             App.platform.ready().then(function (adapter) {
               adapter.setSetting(FILES_SETTING, next);
+              adapter.setSetting(MADE_FOR, next.madeFor);
               // The Export dialog follows the new Files to export until the
               // user ticks their own again.
               return adapter.getSetting(EXPORT_SETTING).then(function (c) {
@@ -727,7 +732,7 @@
       // machine, from the copy kept in the quick settings (ENG-012).
       var baseNewSong = App.ui.newSong;
       App.ui.newSong = function (v, o) {
-        var made = quick && quick.get ? quick.get('madeFor') : null;
+        var made = quick && quick.get ? quick.get(MADE_FOR) : null;
         var m = made && App.core.machines && App.core.machines.machine(made);
         if (!m || !m.live || m.as || m === App.core.machines.listed()[0] || (o && o.target)) return baseNewSong(v, o);
         return baseNewSong(v, Object.assign({}, o || {}, { target: { machine: made, clock: m.chipClock } }));
@@ -758,6 +763,13 @@
         }, function () { return null; });
       };
       var later = [];
+      // Made for: the copy that stands is read at start, and put back in the
+      // quick copy where the browser lost it (kept.get makes the copies
+      // agree), so every new song after start is made for it. Chromium from
+      // the folder sometimes starts the reloaded page without the quick
+      // copy: a new song after a reload was made for the 128K while the
+      // database's copy said Pentagon [M, 14 December 2026, CI runner].
+      if (settings) later.push(settings.get(MADE_FOR));
       // The theme chosen (UIX-009): the quick copy is read at once so the
       // first picture has it; the settings proper follow a moment later.
       var THEME = 'theme';

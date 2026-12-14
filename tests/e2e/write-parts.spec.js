@@ -114,9 +114,13 @@ test('after a click on a drum box, a click on the roll writes a note in the last
   expect(after.tune).toBe(before.tune + 1);
   expect(await state(page, 'part')).toBe('tune');
   await expect(chip(page, 'Tune')).toHaveClass(/editing/);
-  // The same from the Drums chip, after the Bass was the part written: the note goes in the Bass.
+  // The same from the drum grid on the Write page, after the Bass was the part written: the note goes in the
+  // Bass. A part chip opens that part's own page (UIX-031), so the Bass is chosen there and Back returns to the
+  // Write page, and the drums are reached by a box of the grid, not by their chip (design ruling, 14 December 2026).
   await chip(page, 'Bass').click();
-  await chip(page, 'Drums').click();
+  await page.getByRole('button', { name: 'Back to the whole song' }).click();
+  expect(await state(page, 'part')).toBe('bass');
+  await (await openBox(page)).click();
   expect(await state(page, 'part')).toBe('drums');
   const mid = await counts(page);
   await rollClick(page, 2, 0);

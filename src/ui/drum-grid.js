@@ -260,8 +260,9 @@
       var held = doc.activeElement && boxOf(doc.activeElement) && rowsBox.contains(doc.activeElement) ? { drum: doc.activeElement.getAttribute('data-drum'), step: doc.activeElement.getAttribute('data-step') } : null;
       var s = song();
       var hidden = !!store.state.hiddenParts.drums;
-      var shown = model.rowsFor(s, pi(), false, touchLayout() ? TOUCH_MAIN : 0);
       var all = model.rowsFor(s, pi(), true);
+      // The Drums page is the grid alone: every row of the kit, no Show more (board desktop-165).
+      var shown = store.state.partPage === 'drums' ? all : model.rowsFor(s, pi(), false, touchLayout() ? TOUCH_MAIN : 0);
       var extra = all.filter(function (r) { return !shown.some(function (x) { return x.id === r.id; }); });
       showMore.element.hidden = hidden || !extra.length;
       var n = steps();

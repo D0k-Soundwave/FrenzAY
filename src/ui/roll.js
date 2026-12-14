@@ -2128,6 +2128,8 @@
     var pageName = h(doc, 'span', { class: 'part-page-name' });
     var pageChannel = h(doc, 'span', { class: 'part-page-channel' });
     var pageTitle = h(doc, 'div', { class: 'part-page-title', role: 'heading', 'aria-level': '2' }, [pageName, pageChannel]);
+    // The part's name and channel, the block's name, time and bars under them (boards desktop-165, tablet-137).
+    var pageHead = h(doc, 'div', { class: 'part-page-head' }, [pageTitle]);
     var pageBreak = h(doc, 'span', { class: 'part-page-break', 'aria-hidden': 'true' });
     var pageMute = h(doc, 'button', {
       class: 'button part-page-mute', type: 'button', 'aria-pressed': 'false', 'data-help': 'partpage.mute',
@@ -2221,7 +2223,10 @@
       pageCards.hidden = !on;
       pageBack.hidden = !on;
       pageTitle.hidden = !on;
+      pageHead.hidden = !on;
       pageBreak.hidden = !on;
+      if (on && titleBox.parentNode !== pageHead) pageHead.appendChild(titleBox);
+      else if (!on && titleBox.parentNode !== bar) bar.insertBefore(titleBox, pageHead.nextSibling);
       if (!on) {
         // The mute button waits in the note line while no page shows.
         if (pageMute.parentNode !== pageNote) pageNote.appendChild(pageMute);
@@ -2297,7 +2302,7 @@
       if (state.partPage && (state.view !== 'simple' || state.stage !== 'write')) store.set(PP.leave(state));
     });
     bar.insertBefore(pageBack, bar.firstChild);
-    bar.insertBefore(pageTitle, titleBox);
+    bar.insertBefore(pageHead, titleBox);
     bar.insertBefore(pageBreak, newBlock);
 
     var main = h(doc, 'div', { class: 'write-main' }, [bar, pageNote, legend, flags.row, backing.line, backing.head, chords.row, loopLine, loopRuler, ruler, rollBar.element, scroller, cornerChoose, drums.element, drumLine, phoneNote, backing.report, chords.sheet.element, pageCards]);
@@ -2829,7 +2834,7 @@
           bar.insertBefore(nextBar, newBlock);
         } else {
           if (chipsSheetButton.parentNode === bar) bar.removeChild(chipsSheetButton);
-          bar.insertBefore(prevBar, titleBox.nextSibling);
+          bar.insertBefore(prevBar, (titleBox.parentNode === bar ? titleBox : pageHead).nextSibling);
           bar.insertBefore(nextBar, prevBar.nextSibling);
           chords.row.appendChild(chordControl);
         }
@@ -2874,7 +2879,7 @@
       drawPanel();
       drawSound();
       drawPlayhead(state);
-      if (!changed || changed.some(function (c) { return ['song', 'position', 'hiddenParts', 'view', 'stage', 'part', 'layoutClass'].indexOf(c) !== -1; })) drums.update(state, changed);
+      if (!changed || changed.some(function (c) { return ['song', 'position', 'hiddenParts', 'view', 'stage', 'part', 'layoutClass', 'partPage'].indexOf(c) !== -1; })) drums.update(state, changed);
       if (!changed || changed.some(function (c) { return ['song', 'position', 'chordBar', 'chordHalf', 'view', 'stage'].indexOf(c) !== -1; })) chords.update(state, changed);
       var shownNow = backing.update(state);
       // On a tablet in Simple the Backing line has no line of its own: it is one 44 px button in the
@@ -2884,7 +2889,7 @@
         // first in the row, as the board; the row scrolls sideways inside the bar, as the chips did
         if (inBar) partChipsEl.insertBefore(backing.line, partChipsEl.firstChild);
         else main.insertBefore(backing.line, backing.head);
-        backing.line.classList.toggle('backing-in-bar', inBar);
+        backing.setInBar(inBar);
       }
       chords.row.classList.toggle('backing-hidden', !shownNow.rowOpen && !shownNow.phone);
       showBar();

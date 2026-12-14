@@ -768,7 +768,7 @@
 #app[data-layout="phone"] .write.part-page .part-page-break { display: none; }
 #app[data-layout="phone"] .write.part-page .write-bar { flex-wrap: nowrap; }
 #app[data-layout="phone"] .write.part-page .part-page-back { height: 44px; padding: 0 10px; order: 0; }
-#app[data-layout="phone"] .write.part-page .part-page-title { order: 0; }
+#app[data-layout="phone"] .write.part-page .part-page-head, #app[data-layout="phone"] .write.part-page .part-page-title { order: 0; }
 #app[data-layout="phone"] .write.part-page .part-page-mute { order: 8; height: 44px; padding: 0 8px; }
 #app[data-layout="phone"] .write.part-page .part-page-cards { display: flex; gap: 8px; padding: 4px 8px; }
 #app[data-layout="phone"] .write.part-page .part-page-card { display: flex; flex: 1 1 0; align-items: center; gap: 8px; padding: 4px 8px; }

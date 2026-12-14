@@ -218,8 +218,9 @@ test('while Drums is edited: the panel says so, the room key reads only "Drums a
   expect(await page.evaluate(() => window.App.ui.app.store.history().undo)).toBe(undoBefore + 1);
   expect(await page.evaluate(() => { const s = window.App.ui.app.store; return s.state.song.patterns[s.patternIndex()].parts.tune.map((n) => n.note); })).toEqual([72]);
   await expect(page.locator('.part-chip.editing')).toHaveText(/Tune/);
-  // A click on a note makes its part the one edited.
-  await page.locator('.part-chip', { hasText: 'Drums' }).click();
+  // A click on a note makes its part the one edited. The drums are reached by a box of the grid on the Write
+  // page, as a part chip opens that part's own page (UIX-031; design ruling, 14 December 2026).
+  await box(page, 'Kick', 2).click();
   await expect(page.locator('.part-chip.editing')).toHaveText(/Drums/);
   const note = page.locator('.roll-note[data-part="bass"]');
   await note.scrollIntoViewIfNeeded();

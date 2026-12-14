@@ -553,6 +553,7 @@
     }
     var spal = ui.createSoundPalette(doc, store, {
       variant: 'sounds', hear: hearPalette, chosen: function () { return null; },
+      hearBeat: function (hits, rows) { soundDrums(hits, rows, song()); },
       openSounds: function () { /* already here */ }
     });
     function inPalette(id) { return SP.inPalette(song(), id); }

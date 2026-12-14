@@ -58,10 +58,49 @@
   }
   function hasOwnSounds(song) {
     if (!isObject(song)) return false;
-    if (listOf(song).length) return true;
+    if (listOf(song).length || beatsOf(song).length) return true;
     var any = false;
     eachOwn(song, function () { any = true; });
     return any;
+  }
+
+  // ---- the ready-made beats the palette holds (SND-034): ids of the beat library, in the order chosen
+  var BEAT_MAX = 500;
+  function beatsOf(song) {
+    return song && isObject(song.palette) && Array.isArray(song.palette.beats) ? song.palette.beats.filter(function (x) { return typeof x === 'string'; }) : [];
+  }
+  // Changes `song`. -> true when the beat was not in the palette
+  function beatAdd(song, id) {
+    var pal = ensure(song);
+    var have = beatsOf(song);
+    if (have.indexOf(id) !== -1 || have.length >= BEAT_MAX) return false;
+    pal.beats = have.concat([id]);
+    return true;
+  }
+  function beatRemove(song, id) {
+    var have = beatsOf(song);
+    if (have.indexOf(id) === -1) return false;
+    var pal = ensure(song);
+    pal.beats = have.filter(function (x) { return x !== id; });
+    if (!pal.beats.length) delete pal.beats;
+    return true;
+  }
+  // The palette's options: suit (the beat that fits the tempo; off unless chosen) and keep (beats go in
+  // set-ups; on unless turned off).
+  function optionOf(song, name) {
+    var pal = song && isObject(song.palette) ? song.palette : {};
+    return name === 'suit' ? pal.suit === true : pal.keep !== false;
+  }
+  function setOption(song, name, on) {
+    var pal = ensure(song);
+    if (name === 'suit') { if (on) pal.suit = true; else delete pal.suit; }
+    else if (on) delete pal.keep; else pal.keep = false;
+  }
+  // Empties the palette: its sounds go the way a taken-out sound does (a sound a note plays stays in the
+  // song, out of the palette) and its beats go. Changes `song`.
+  function paletteEmpty(song) {
+    paletteOf(song).forEach(function (e) { paletteRemove(song, e.id); });
+    if (isObject(song.palette)) delete song.palette.beats;
   }
 
   function freeColour(song) {
@@ -133,6 +172,9 @@
       if (!isObject(song.palette) || !Array.isArray(song.palette.sounds)) bad('palette', 'must hold a list of sounds');
       else {
         if (song.palette.name !== undefined && typeof song.palette.name !== 'string') bad('palette.name', 'must be text');
+        beatErrors(song.palette.beats, 'palette.beats').forEach(function (m) { out.push(m); });
+        if (song.palette.suit !== undefined && song.palette.suit !== true) bad('palette.suit', 'must be true when present');
+        if (song.palette.keep !== undefined && song.palette.keep !== false) bad('palette.keep', 'must be false when present');
         var seen = {};
         song.palette.sounds.forEach(function (e, i) {
           entryErrors(e, 'palette.sounds[' + i + ']').forEach(function (m) { out.push(m); });
@@ -159,6 +201,18 @@
           });
         });
       });
+    });
+    return out;
+  }
+  function beatErrors(list, at) {
+    if (list === undefined) return [];
+    if (!Array.isArray(list) || list.length > BEAT_MAX) return [at + ': must be a list of at most ' + BEAT_MAX + ' beats'];
+    var seen = {};
+    var out = [];
+    list.forEach(function (id, i) {
+      if (typeof id !== 'string' || !id || id.length > 64) out.push(at + '[' + i + ']: must name a beat');
+      else if (seen[id]) out.push(at + '[' + i + ']: is used more than once: ' + id);
+      else seen[id] = true;
     });
     return out;
   }
@@ -193,7 +247,10 @@
     // The song's palette as a file's text. -> { ok, text, bytes }
     write: function (song, name) {
       var sounds = paletteOf(song).map(function (e) { var c = copyOf(e); delete c.out; return c; });
-      var text = JSON.stringify({ mark: MARK, version: 1, name: String(name || ''), sounds: sounds });
+      var data = { mark: MARK, version: 1, name: String(name || ''), sounds: sounds };
+      // The chosen beats go in the set-up unless the palette's option "Keep beats in set-ups" is off.
+      if (optionOf(song, 'keep') && beatsOf(song).length) data.beats = beatsOf(song);
+      var text = JSON.stringify(data);
       return { ok: true, text: text, bytes: new TextEncoder().encode(text) };
     },
     // -> { ok, name, sounds } or { ok: false, error }
@@ -207,17 +264,23 @@
       var errors = [];
       data.sounds.forEach(function (e, i) { entryErrors(e, 'sounds[' + i + ']').forEach(function (m) { errors.push(m); }); });
       if (errors.length) return { ok: false, error: 'This set-up cannot be read: ' + errors[0] };
-      return { ok: true, name: typeof data.name === 'string' ? data.name : '', sounds: data.sounds };
+      var beatBad = beatErrors(data.beats, 'beats');
+      if (beatBad.length) return { ok: false, error: 'This set-up cannot be read: ' + beatBad[0] };
+      var made = { ok: true, name: typeof data.name === 'string' ? data.name : '', sounds: data.sounds };
+      if (data.beats !== undefined) made.beats = data.beats;
+      return made;
     }
   };
   // Makes the palette of `song` the sounds of a set-up (what the palette held and the
   // set-up lacks goes the way a taken-out sound does). Changes `song`. -> the count loaded
-  function paletteLoad(song, sounds, name) {
+  // `beats`, where the set-up holds them, become the palette's beats; a set-up without them leaves the beats as they are.
+  function paletteLoad(song, sounds, name, beats) {
     var keep = {};
     sounds.forEach(function (e) { keep[e.id] = true; });
     paletteOf(song).forEach(function (e) { if (!keep[e.id]) paletteRemove(song, e.id); });
     sounds.forEach(function (e) { paletteAdd(song, e); });
     if (name !== undefined) ensure(song).name = name;
+    if (Array.isArray(beats)) { var pal = ensure(song); if (beats.length) pal.beats = beats.slice(); else delete pal.beats; }
     return sounds.length;
   }
 
@@ -229,6 +292,12 @@
   core.paletteLoad = paletteLoad;
   core.paletteFile = paletteFile;
   core.paletteUsed = used;
+  core.paletteBeats = beatsOf;
+  core.paletteBeatAdd = beatAdd;
+  core.paletteBeatRemove = beatRemove;
+  core.paletteOption = optionOf;
+  core.setPaletteOption = setOption;
+  core.paletteEmpty = paletteEmpty;
   core.hasOwnSounds = hasOwnSounds;
   core.setNoteSound = setNoteSound;
   core.ownSoundOf = ownSoundOf;

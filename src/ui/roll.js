@@ -2439,6 +2439,8 @@
     }
     var palette = ui.createSoundPalette(doc, store, {
       variant: 'write', words: 'notes', hear: hearEntry, openSounds: openSoundsStage,
+      useBeat: function (b) { drums.applyBeat(b); },
+      hearBeat: function (hits, rows) { if (o.soundDrums) o.soundDrums(hits, rows); },
       chosen: function () {
         var picks = chosenPicks();
         if (!picks.length && store.state.part === 'drums') picks = drums.chosenPicks();
@@ -2517,6 +2519,10 @@
     }
     doc.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !e.defaultPrevented && drawerOpen && !ui.soundPalette.dragging()) { e.preventDefault(); setDrawer(false); }
+    });
+    // Pick another beat (the Drums page) on a tablet or phone: the drawer opens on the Beats tab.
+    doc.addEventListener('palette-beats-open', function () {
+      if (store.state.layoutClass !== 'desktop' && !dock.hidden) { setDrawer(true); palette.showTab('beats').then(function () { palette.focusSearch(); }); }
     });
     function placePalette() {
       var touch = store.state.layoutClass !== 'desktop';

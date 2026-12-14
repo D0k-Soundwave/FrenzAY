@@ -115,7 +115,21 @@
     var rowsBox = h(doc, 'div', { class: 'drum-rows', role: 'group', 'data-help': 'simple.drum-box' });
     // On a phone the beats are a list under the rows (board phone-09), not a menu.
     var inline = h(doc, 'div', { class: 'beat-inline', 'data-help': 'simple.beats' });
-    var element = h(doc, 'section', { class: 'drum-grid', 'aria-label': t('part.drums'), 'data-help': 'simple.drums' }, [head, rowsBox, inline]);
+    // The beat card under the grid on the Drums page (board desktop-165): which ready-made beat the grid holds,
+    // Pick another beat and Clear the grid. Its words are drawn once the beat library has loaded.
+    var cardName = h(doc, 'strong', { class: 'drum-beat-name' });
+    var cardMini = h(doc, 'span', { class: 'drum-beat-mini' });
+    var cardNote = h(doc, 'span', { class: 'drum-beat-note' });
+    var cardPick = h(doc, 'button', { class: 'button drum-beat-pick', type: 'button', 'data-help': 'beats.help.card',
+      on: { click: function () { doc.dispatchEvent(new doc.defaultView.CustomEvent('palette-beats-open')); } } });
+    var cardClear = h(doc, 'button', { class: 'button drum-beat-clear', type: 'button', 'data-help': 'beats.help.card',
+      on: { click: function () { startEditing(); o.editBlock(function (parts) { parts.drums = []; }); store.set({ notice: t('beats.notice.cleared') }); } } });
+    var cardLabel = h(doc, 'span', { class: 'drum-beat-label' });
+    var cardText = h(doc, 'p', { class: 'drum-beat-text' });
+    var cardOwn = h(doc, 'p', { class: 'drum-beat-text' });
+    var beatCard = h(doc, 'section', { class: 'drum-beat-card', hidden: '', 'data-help': 'beats.help.card' }, [
+      h(doc, 'div', { class: 'drum-beat-head' }, [cardLabel, cardName, cardMini, cardNote, h(doc, 'span', { class: 'grow' }), cardPick, cardClear]), cardText, cardOwn]);
+    var element = h(doc, 'section', { class: 'drum-grid', 'aria-label': t('part.drums'), 'data-help': 'simple.drums' }, [head, rowsBox, inline, beatCard]);
 
     function levelWord(level) { return t('drums.level.' + level); }
 
@@ -322,7 +336,68 @@
       var beats = App.presets.beats;
       var id = beats ? model.beatOf(song(), pi(), beats) : null;
       var b = id ? model.findBeat(beats, id) : null;
-      beatsLabel.textContent = b ? t('simple.beats', { name: b.name }) : t('drums.beats');
+      var why = '';
+      var beatName = b ? b.name : '';
+      // A ready-made beat of the palette's library, or one of its versions for the tempo (SND-034).
+      if (!b && haveBeatLibrary()) {
+        var found = ui.beatModel.identify(hitsNow(), steps());
+        if (found) {
+          beatName = found.version === 'written' ? found.beat.name : t('beats.label.version', { beat: found.beat.name, version: t('beats.version.' + found.version) });
+          if (found.version !== 'written') why = t('beats.why.' + found.version, { beat: found.beat.name, bpm: bpmNow() });
+        }
+      }
+      beatsLabel.textContent = beatName ? t('simple.beats', { name: beatName }) : t('drums.beats');
+      if (why) beatsButton.setAttribute('title', why); else beatsButton.removeAttribute('title');
+    }
+
+    // ---- ready-made beats of the palette (SND-034): used by Use, by a drop on the grid, by the Drums page
+    function hitsNow() { return (song().patterns[pi()].parts || {}).drums || []; }
+    function bpmNow() { return Math.round(core.paceBpm(song(), core.songPace(song())) || 0); }
+    var libraryAsked = false;
+    // Whether the beat library is loaded; asks for it once where the song or the Drums page needs it.
+    function haveBeatLibrary() {
+      if (ui.beatModel) return true;
+      var needs = core.paletteBeats(song()).length > 0 || store.state.partPage === 'drums';
+      if (needs && !libraryAsked) {
+        libraryAsked = true;
+        App.load('beatLibrary').then(function () { drawHead(); drawBeatCard(); }, function () { /* the beat card stays empty */ });
+      }
+      return false;
+    }
+    function applyBeat(b) {
+      if (!ui.beatModel) { App.load('beatLibrary').then(function () { applyBeat(b); }, function (e) { store.set({ notice: e && e.message ? e.message : String(e) }); }); return; }
+      var c = ui.beatModel.choose(b, bpmNow(), core.paletteOption(song(), 'suit'));
+      var n = steps();
+      closeMenu();
+      startEditing();
+      o.editBlock(function (parts) { parts.drums = ui.beatModel.hits(c.beat, n); });
+      store.set({ notice: c.version === 'written' ? t('beats.notice.used', { beat: b.name }) : t('beats.notice.used.version', { beat: b.name, version: t('beats.version.' + c.version) }) });
+    }
+    function drawBeatCard() {
+      var shown = store.state.partPage === 'drums' && store.state.layoutClass !== 'phone';
+      beatCard.hidden = !shown;
+      if (!shown || !haveBeatLibrary()) return;
+      var bm = ui.beatModel;
+      var hits = hitsNow();
+      var found = bm.identify(hits, steps());
+      cardLabel.textContent = t('beats.card.label');
+      ui.clear(cardMini);
+      var bpm = bpmNow();
+      if (found) {
+        cardName.textContent = found.version === 'written' ? found.beat.name : t('beats.label.version', { beat: found.beat.name, version: t('beats.version.' + found.version) });
+        bm.picture(found.beat).forEach(function (l) { cardMini.appendChild(h(doc, 'span', { class: 'beat-cell', 'data-l': String(l) })); });
+        cardMini.style.setProperty('--cells', String(found.beat.steps));
+        var inside = core.paletteBeats(song()).indexOf(found.beat.id) !== -1;
+        cardNote.textContent = t(inside ? 'beats.card.in' : 'beats.card.out') + ' \u00b7 ' + t('beats.card.plays', { bpm: bpm });
+      } else {
+        cardName.textContent = t(hits.length ? 'beats.card.mine' : 'beats.card.none');
+        cardNote.textContent = t('beats.card.plays', { bpm: bpm });
+      }
+      cardPick.textContent = t('beats.card.pick');
+      cardClear.textContent = t('beats.card.clear');
+      cardClear.disabled = !hits.length;
+      cardText.textContent = t('beats.card.text', { state: t(core.paletteOption(song(), 'suit') ? 'beats.card.state.on' : 'beats.card.state.off') });
+      cardOwn.textContent = t('beats.card.own');
     }
 
     // ---- a press on a box: with the pencil a click toggles and a drag up or down sets the
@@ -930,6 +1005,7 @@
       // Notes chosen on the roll: the hits chosen are let go.
       if (changed && chosen.length && (state.note || (state.selection && state.selection.length)) && (changed.indexOf('note') !== -1 || changed.indexOf('selection') !== -1)) { chosen = []; anchorId = null; }
       drawHead();
+      drawBeatCard();
       drawRows();
       drawInline();
       playAt(playing);
@@ -988,9 +1064,38 @@
       }
     });
 
+    // A ready-made beat dragged from the palette's Beats tab onto the Drums box (board desktop-162).
+    ui.soundPalette.addTarget({
+      beats: true,
+      at: function (x, y) {
+        if (!element.getClientRects().length || store.state.stage !== 'write') return null;
+        var r = element.getBoundingClientRect();
+        return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom ? { grid: true } : null;
+      },
+      keyOf: function () { return 'grid'; },
+      mark: function (hit) { rowsBox.classList.toggle('beat-drop', !!hit); },
+      tip: function (hit, entry) {
+        var now = ui.beatModel.identify(hitsNow(), steps());
+        var bpm = bpmNow();
+        var body = now ? t('beats.drop.body', { bpm: bpm, old: now.beat.name }) : t(hitsNow().length ? 'beats.drop.body.mine' : 'beats.drop.body.new', { bpm: bpm });
+        return { title: t('beats.drop.title', { beat: entry.name }), body: body };
+      },
+      preview: function (hit, entry) {
+        var b = ui.beatModel.find(entry.id);
+        if (!b) return;
+        var c = ui.beatModel.choose(b, bpmNow(), core.paletteOption(song(), 'suit')).beat;
+        sound(ui.beatModel.hits(c, c.steps * c.bars), c.steps * c.bars);
+      },
+      drop: function (hit, entry) {
+        var b = ui.beatModel.find(entry.id);
+        if (b) applyBeat(b);
+      }
+    });
+
     return {
       element: element,
       update: update,
+      applyBeat: applyBeat,
       playAt: playAt,
       chosenPicks: function () { return picksOf(chosen); },
       // The roll's grid width and sideways scroll, so the boxes line up.

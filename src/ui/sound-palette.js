@@ -26,8 +26,12 @@
     targets.push(target);
     return function () { targets = targets.filter(function (x) { return x !== target; }); };
   }
-  function hitAt(x, y) {
+  // A beat (entry.kind 'beat', from the Beats tab) is dropped on targets that take beats (`beats: true`:
+  // the Drums box); a sound on the others.
+  function hitAt(x, y, entry) {
+    var beat = !!entry && entry.kind === 'beat';
     for (var i = 0; i < targets.length; i++) {
+      if (!!targets[i].beats !== beat) continue;
       var hit = targets[i].at(x, y);
       if (hit) return { target: targets[i], hit: hit };
     }
@@ -103,7 +107,7 @@
     place(e);
     s.move = function (ev) {
       place(ev);
-      var found = hitAt(ev.clientX, ev.clientY);
+      var found = hitAt(ev.clientX, ev.clientY, entry);
       var key = found ? found.target.keyOf(found.hit) : '';
       if (s.over && (!found || found.target !== s.over.target || key !== s.shownKey)) s.over.target.mark(null);
       s.over = found;
@@ -112,13 +116,18 @@
       var first = key !== s.shownKey;
       s.shownKey = key;
       found.target.mark(found.hit, entry);
-      var w = found.target.words(found.hit, entry);
       var t = ui.t;
-      var many = w.n !== 1;
-      showTip(doc, ev.clientX, ev.clientY,
-        t(many ? 'spal.drop.many' : 'spal.drop.one', { n: w.n, what: w.what, sound: entry.name }),
-        t(many ? 'spal.preview.many' : 'spal.preview.one', { n: w.n, what: w.what, sound: entry.name }),
-        t('spal.hearing', { sound: entry.name }));
+      if (found.target.tip) {
+        var words = found.target.tip(found.hit, entry);
+        showTip(doc, ev.clientX, ev.clientY, words.title, words.body, '');
+      } else {
+        var w = found.target.words(found.hit, entry);
+        var many = w.n !== 1;
+        showTip(doc, ev.clientX, ev.clientY,
+          t(many ? 'spal.drop.many' : 'spal.drop.one', { n: w.n, what: w.what, sound: entry.name }),
+          t(many ? 'spal.preview.many' : 'spal.preview.one', { n: w.n, what: w.what, sound: entry.name }),
+          t('spal.hearing', { sound: entry.name }));
+      }
       if (first) found.target.preview(found.hit, entry);
     };
     s.up = function (ev) { s.move(ev); endDrag(doc, true); };
@@ -131,6 +140,26 @@
     session = s;
     s.move(e);
     return s;
+  }
+
+  // A press on an item that may be dragged (a beat in the Beats tab): once the pointer has moved it is a
+  // drag, and `flag.suppress` is set so that the click that follows is not taken for a choice.
+  function dragPress(doc, store, entry, e, flag) {
+    if (e.button !== undefined && e.button !== 0) return;
+    var x0 = e.clientX, y0 = e.clientY;
+    var onMove = function (ev) {
+      if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < DRAG_FROM) return;
+      doc.removeEventListener('pointermove', onMove, true);
+      doc.removeEventListener('pointerup', onUp, true);
+      flag.suppress = true;
+      startDrag(doc, store, entry, ev);
+    };
+    var onUp = function () {
+      doc.removeEventListener('pointermove', onMove, true);
+      doc.removeEventListener('pointerup', onUp, true);
+    };
+    doc.addEventListener('pointermove', onMove, true);
+    doc.addEventListener('pointerup', onUp, true);
   }
 
   // ---- the card
@@ -159,8 +188,20 @@
     var saveButton = button('save', 'spal.save', 'spal.help.save', function () { saveSetup(); });
     var loadButton = button('load', 'spal.load', 'spal.help.load', function () { loadSetup(); });
     var buttons = h(doc, 'div', { class: 'spal-buttons' }, [addButton, removeButton, saveButton, loadButton]);
-    var element = h(doc, 'section', { class: 'sound-palette spal spal-' + variant, 'aria-label': t('spal.title'), 'data-help': 'spal.help.palette' }, [
-      h(doc, 'div', { class: 'spal-head' }, [title, count]), hint, list, empty, setup, buttons, proNote, buzzNote]);
+    // The Beats tab (SND-034): beside Sounds on the Write and Sounds views, with the palette's options. Its
+    // list is built, and the beat library loaded, the first time the tab is opened.
+    var tabbed = variant === 'write' || variant === 'sounds';
+    var beatsPanel = null;
+    var tabSounds = h(doc, 'button', { class: 'spal-switch', type: 'button', role: 'tab', 'data-tab': 'sounds', 'aria-selected': 'true', 'data-help': 'beats.help.tab', on: { click: function () { showTab('sounds'); } } },
+      [h(doc, 'span', { text: t('spal.tab.sounds') }), h(doc, 'span', { class: 'spal-switch-n' })]);
+    var tabBeats = h(doc, 'button', { class: 'spal-switch', type: 'button', role: 'tab', 'data-tab': 'beats', 'aria-selected': 'false', 'data-help': 'beats.help.tab', on: { click: function () { showTab('beats'); } } },
+      [h(doc, 'span', { text: t('spal.tab.beats') }), h(doc, 'span', { class: 'spal-switch-n' })]);
+    var tabs = h(doc, 'div', { class: 'spal-tabs', role: 'tablist', hidden: tabbed ? null : '' }, [tabSounds, tabBeats]);
+    var optionsButton = h(doc, 'button', { class: 'button spal-options-button', type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'data-help': 'beats.help.options', text: t('spal.options'),
+      hidden: tabbed ? null : '', on: { click: function () { openOptions(); } } });
+    var beatsHost = h(doc, 'div', { class: 'spal-beats', role: 'tabpanel', hidden: '' });
+    var element = h(doc, 'section', { class: 'sound-palette spal spal-' + variant + (tabbed ? ' spal-tabbed' : ''), 'aria-label': t('spal.title'), 'data-help': 'spal.help.palette' }, [
+      h(doc, 'div', { class: 'spal-head' }, [title, count, optionsButton]), tabs, hint, list, empty, setup, buttons, proNote, buzzNote, beatsHost]);
 
     function say(text) { if (text) store.set({ notice: text }); }
 
@@ -249,6 +290,65 @@
       proNote.hidden = variant !== 'pro';
       buzzNote.hidden = variant !== 'sounds';
       element.setAttribute('data-count', String(all.length));
+      tabSounds.querySelector('.spal-switch-n').textContent = String(all.length);
+      tabBeats.querySelector('.spal-switch-n').textContent = String(core.paletteBeats(s).length);
+      if (beatsPanel) beatsPanel.update();
+    }
+
+    // ---- the tabs, and the options
+    function showTab(name) {
+      if (!tabbed) return Promise.resolve();
+      tabSounds.setAttribute('aria-selected', String(name === 'sounds'));
+      tabBeats.setAttribute('aria-selected', String(name === 'beats'));
+      element.classList.toggle('beats-tab', name === 'beats');
+      beatsHost.hidden = name !== 'beats';
+      if (name !== 'beats' || beatsPanel) return Promise.resolve();
+      return App.load('beatLibrary').then(function () {
+        if (beatsPanel) return;
+        beatsPanel = ui.createBeatsPanel(doc, store, { variant: variant, useBeat: o.useBeat || null, hear: o.hearBeat || null });
+        beatsHost.appendChild(beatsPanel.element);
+      }, function (e) { say(e && e.message ? e.message : String(e)); });
+    }
+    // Pick another beat (the Drums page): the card shows its Beats tab with the search ready.
+    doc.addEventListener('palette-beats-open', function () {
+      if (!tabbed) return;
+      showTab('beats').then(function () { if (beatsPanel && element.getClientRects().length) beatsPanel.focusSearch(); });
+    });
+    function optionRow(name, key, textKey) {
+      var box = h(doc, 'input', { type: 'checkbox', 'data-option': name, id: 'spal-opt-' + name + '-' + variant });
+      box.checked = core.paletteOption(song(), name);
+      box.addEventListener('change', function () {
+        store.edit(function (x) { core.setPaletteOption(x, name, box.checked); return true; }, null, 'history.step.palette');
+      });
+      return h(doc, 'div', { class: 'spal-option' }, [
+        h(doc, 'label', { class: 'spal-option-label', for: box.id }, [box, h(doc, 'span', { class: 'spal-option-name', text: t(key) })]),
+        h(doc, 'p', { class: 'spal-option-text', text: t(textKey) })]);
+    }
+    var optionsMenu = null;
+    function openOptions() {
+      if (optionsMenu && optionsMenu.isOpen()) { optionsMenu.close(true); return; }
+      App.load('beatLibrary').then(function () {
+        optionsMenu = ui.popover(optionsButton, {
+          role: 'dialog', label: t('beats.options.title'), align: 'right', cls: 'spal-options-menu',
+          build: function (close) {
+            return [
+              h(doc, 'div', { class: 'spal-options-title', text: t('beats.options.title') }),
+              optionRow('suit', 'beats.options.suit', 'beats.options.suit.text'),
+              optionRow('keep', 'beats.options.keep', 'beats.options.keep.text'),
+              h(doc, 'button', { class: 'spal-empty-button', type: 'button', text: t('beats.options.empty'), on: { click: function () {
+                close(false);
+                ui.askEmptyPalette(doc).then(function (yes) {
+                  if (!yes) return;
+                  store.edit(function (x) { core.paletteEmpty(x); return true; }, null, 'history.step.palette');
+                  picked = null;
+                });
+              } } })
+            ];
+          }
+        });
+        var first = optionsMenu.el.querySelector('input');
+        if (first) first.focus();
+      }, function (e) { say(e && e.message ? e.message : String(e)); });
     }
 
     // ---- Add, Remove, Save, Load
@@ -297,7 +397,7 @@
         if (!f) return;
         var r = core.paletteFile.read(f.bytes);
         if (!r.ok) { say(t('spal.notice.bad')); return; }
-        store.edit(function (x) { core.paletteLoad(x, r.sounds, r.name); return true; }, null, 'history.step.palette');
+        store.edit(function (x) { core.paletteLoad(x, r.sounds, r.name, core.paletteOption(x, 'keep') ? r.beats : undefined); return true; }, null, 'history.step.palette');
         say(t('spal.notice.loaded', { name: r.name || '' }));
       }, function (e) { say(e && e.message ? e.message : String(e)); });
     }
@@ -316,6 +416,8 @@
       element: element,
       update: function () { draw(); },
       pick: function (id) { picked = id; draw(); },
+      showTab: showTab,
+      focusSearch: function () { if (beatsPanel) beatsPanel.focusSearch(); },
       picked: function () { return picked; }
     };
   }
@@ -344,6 +446,7 @@
   ui.createSoundPalette = createSoundPalette;
   ui.soundPalette = {
     colourOf: colourOf,
+    dragPress: dragPress,
     addTarget: addTarget,
     itemAt: itemAt,
     hot: hot,

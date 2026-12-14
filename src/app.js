@@ -193,6 +193,9 @@
       soundTools: Object.freeze(['src/ui/dialogs.js', 'src/ui/strings-sound-tools-en.js', 'src/ui/from-notes-model.js', 'src/formats/index.js', 'src/engine/threads.js', 'src/formats/wav.js', 'src/ui/sound-wav-model.js', 'src/ui/from-notes.js', 'src/ui/sound-wav.js', 'src/ui/sound-tools.css']),
       // The drum grid's Beats menu (Simple slice 4, simple-build-plan.md 4).
       beats: Object.freeze(['src/presets/beats.js']),
+      // The sound palette's ready-made beats (SND-034): the library, its wording, workings and the Beats tab,
+      // loaded the first time the tab or the palette's options are opened (or a song holding beats is drawn).
+      beatLibrary: Object.freeze(['src/ui/dialogs.js', 'src/presets/beat-library.js', 'src/ui/beat-model.js', 'src/ui/beats-panel.js', 'src/ui/beats-panel.css']),
       // The chord sets and what Fill for me writes (Simple slice 4b).
       chordSets: Object.freeze(['src/presets/chord-sets.js']),
       // The Sounds stage (Simple slice 5): the sound library, its wording,

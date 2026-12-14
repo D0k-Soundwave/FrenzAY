@@ -576,3 +576,19 @@
 #app[data-layout] .write.part-page[data-page="drums"] .write-main > .roll-corner-choose.ia-choose { display: none; }
 /* On a tablet the palette's edge tab stands over the grid's right edge: the head's buttons end before it. */
 #app[data-layout="tablet"] .write.part-page[data-page="drums"] .drum-head { padding-right: 56px; }
+
+/* The beat card under the grid on the Drums page (SND-034, board desktop-165). */
+#app .drum-beat-card { margin: 12px 0 0; padding: 12px 16px; border: 1px solid var(--line-soft); border-radius: var(--r-md); background: var(--bg-card); display: flex; flex-direction: column; gap: 8px; }
+#app .drum-beat-card[hidden] { display: none; }
+#app .drum-beat-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#app .drum-beat-label { color: var(--text-muted); font: 600 var(--fs-sm) var(--font-ui); text-transform: uppercase; letter-spacing: 0.06em; }
+#app .drum-beat-name { font-size: var(--fs-lg); }
+#app .drum-beat-mini { display: inline-grid; grid-template-columns: repeat(var(--cells, 16), 3px); gap: 1px; align-items: end; height: 12px; }
+#app .drum-beat-mini .beat-cell { height: 2px; background: var(--line-control); }
+#app .drum-beat-mini .beat-cell[data-l="1"] { height: 5px; background: var(--text-dim); }
+#app .drum-beat-mini .beat-cell[data-l="2"] { height: 8px; background: var(--text-muted); }
+#app .drum-beat-mini .beat-cell[data-l="3"] { height: 12px; background: var(--text); }
+#app .drum-beat-note { color: var(--text-muted); font-size: var(--fs-sm); }
+#app .drum-beat-text { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.45; }
+#app .drum-beat-card .button { min-height: 32px; }
+#app .drum-beat-card .button:disabled { opacity: 0.5; }

@@ -99,3 +99,27 @@
 #app .note-multi-value { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
 /* On a phone the Sounds page keeps the + Add buttons and the double-tap; the palette itself is the sheet on Write. */
 #app[data-layout="phone"] .sounds .sound-panel .sound-palette { display: none; }
+
+/* The Beats tab beside Sounds, and the palette's options (boards desktop-162, 163, tablet-134, 135). */
+#app .spal-head { gap: 8px; align-items: center; }
+#app .spal-head .spal-count { margin-right: auto; }
+#app .spal-tabbed .spal-count { display: none; }
+#app .spal-tabbed .spal-title { margin-right: auto; }
+#app .spal-options-button { min-height: 28px; padding: 0 12px; font-size: var(--fs-sm); }
+#app .spal-options-button[hidden], #app .spal-tabs[hidden], #app .spal-beats[hidden] { display: none; }
+#app .spal-tabs { display: flex; gap: 3px; padding: 2px; border: 1px solid var(--line-soft); border-radius: var(--r-sm); background: var(--bg-control); }
+#app .spal-switch { flex: 1; display: inline-flex; align-items: baseline; justify-content: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text-muted); font: 600 var(--fs-md) var(--font-ui); cursor: pointer; }
+#app .spal-switch[aria-selected="true"] { background: var(--bg-card); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-control); }
+#app .spal-switch-n { color: var(--text-dim); font-size: var(--fs-sm); font-weight: 400; }
+#app .spal.beats-tab > :not(.spal-head):not(.spal-tabs):not(.spal-beats) { display: none; }
+#app .spal-options-menu { width: 280px; max-width: calc(100vw - 16px); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+#app .spal-options-title { color: var(--text-muted); font: 600 var(--fs-sm) var(--font-ui); text-transform: uppercase; letter-spacing: 0.06em; }
+#app .spal-option { padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
+#app .spal-option-label { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+#app .spal-option-label input { width: 16px; height: 16px; flex: none; }
+#app .spal-option-text { margin: 4px 0 0 24px; color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.4; }
+#app .spal-empty-button { align-self: flex-start; min-height: 32px; padding: 0 2px; border: 0; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+#app .spal-empty-button:hover { text-decoration: underline; }
+@media (max-width: 700px) {
+  #app .spal-switch, #app .spal-options-button { min-height: 44px; }
+}

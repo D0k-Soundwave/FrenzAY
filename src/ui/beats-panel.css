@@ -1,0 +1,35 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The Beats tab of the sound palette (SND-034; boards desktop-162, tablet-134). */
+#app .beats-panel { display: flex; flex-direction: column; gap: 10px; }
+#app .beats-find { width: 100%; box-sizing: border-box; min-height: 32px; padding: 0 10px; border: 1px solid var(--line-control); border-radius: var(--r-sm); background: var(--bg-control); color: var(--text); font: var(--fs-md) var(--font-ui); }
+#app .beats-section { color: var(--text-muted); font: 600 var(--fs-sm) var(--font-ui); text-transform: uppercase; letter-spacing: 0.06em; }
+#app .beats-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+#app .beats-list[hidden], #app .beats-empty[hidden], #app .beats-none[hidden] { display: none; }
+#app .beat-item { display: flex; align-items: center; gap: 6px; padding: 0 4px 0 0; border: 1px solid var(--line-soft); border-radius: var(--r-sm); background: var(--bg-control); }
+#app .beat-item.picked { border-color: var(--accent); background: var(--accent-tint); }
+#app .beat-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 8px; border: 0; background: transparent; color: var(--text); font: var(--fs-md) var(--font-ui); text-align: left; cursor: grab; }
+#app .beat-name { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .beat-mini { flex: none; display: grid; grid-template-columns: repeat(var(--cells, 16), 3px); gap: 1px; align-items: end; height: 12px; }
+#app .beat-cell { height: 2px; background: var(--line-control); }
+#app .beat-cell[data-l="1"] { height: 5px; background: var(--text-dim); }
+#app .beat-cell[data-l="2"] { height: 8px; background: var(--text-muted); }
+#app .beat-cell[data-l="3"] { height: 12px; background: var(--text); }
+#app .beat-play, #app .beat-use, #app .beat-toggle { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 8px; border: 1px solid var(--line-control); border-radius: var(--r-sm); background: var(--bg-card); color: var(--text); font: var(--fs-sm) var(--font-ui); cursor: pointer; }
+#app .beat-use { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+#app .beat-use[hidden] { display: none; }
+#app .beat-toggle.in { border-color: transparent; background: transparent; color: var(--playing); padding: 0 4px; }
+#app .beats-group { display: flex; flex-direction: column; gap: 4px; }
+#app .beats-groups { display: flex; flex-direction: column; gap: 6px; }
+#app .beats-group-head { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 8px; border: 1px solid var(--line-soft); border-radius: var(--r-sm); background: var(--bg-control); color: var(--text); font: 600 var(--fs-md) var(--font-ui); cursor: pointer; }
+#app .beats-group-name { flex: 1; text-align: left; }
+#app .beats-group-count { color: var(--text-dim); font-weight: 400; font-size: var(--fs-sm); }
+#app .beats-more { align-self: flex-start; min-height: 28px; padding: 0 4px; border: 0; background: transparent; color: var(--text-muted); font: var(--fs-sm) var(--font-ui); cursor: pointer; }
+#app .beats-more:hover { text-decoration: underline; }
+#app .beats-panel .spal-empty { color: var(--text-muted); }
+/* The Drums box where a beat is held over it. */
+#app .drum-rows.beat-drop { outline: 2px dashed var(--accent); outline-offset: 2px; }
+@media (max-width: 700px) {
+  #app .beat-pick { min-height: 44px; }
+  #app .beat-play, #app .beat-use, #app .beat-toggle { min-height: 36px; }
+  #app .beats-group-head { min-height: 44px; }
+}

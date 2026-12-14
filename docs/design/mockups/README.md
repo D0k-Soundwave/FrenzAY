@@ -239,3 +239,10 @@ Three sets, approved together: the sound boards (Draw a wave with the tone by Pi
 
 
 Board sources for these are in docs/design/canvas under the same names as drawn (for example DrawToneBlocksSimple, TabletEffectsDrawSimple, PhoneLandSongsSimpleChosen). Every sound board shows the whole-sound picture and one Play control.
+
+## Approved 14 December 2026 (D0k)
+
+- Part pages, palette and chords, round 3 (board set palette-2): desktop-155 to 165, tablet-128 to 137, phone-131 to 140. Includes Keep beats in set-ups (on) in the palette's Options.
+- Share as a link, starters by purpose, snapshots (shown as Versions), the fits-in-my-game meter (board set elevate): desktop-166 to 173, tablet-138 to 145, phone-141 to 148. The example link shows the app's real address (https://d0k-soundwave.github.io/FrenzAY/) when built.
+- Tablet height (board set tablet-height): the time strip always shown, Backing as one 44 px button in the part-chips row.
+

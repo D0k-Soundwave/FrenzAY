@@ -91,9 +91,11 @@
   }
   // Layout 12: a song holds a sound palette, and its notes, chords and hits may play in sounds of their
   // own (EDT-027, SND-034, 13 December 2026), which an app from before would not play; a song holding
-  // either is written in layout 12.
+  // either is written in layout 12. So is a song whose planner says which channel each of A, B and C
+  // is played on (song.planner.channels, EDT-028, 13 December 2026), which an app from before would
+  // refuse as an unknown field.
   function layoutOf(song) {
-    if (core.hasOwnSounds && core.hasOwnSounds(song)) return 12;
+    if ((core.hasOwnSounds && core.hasOwnSounds(song)) || (song.planner && song.planner.channels !== undefined)) return 12;
     if (core.hasBuzzWays && core.hasBuzzWays(song)) return 11;
     if ((song.patterns || []).some(function (p) { return !!(p && p.parts && p.parts.counter); })) return 10;
     if (song.partSounds && song.partSounds[core.COUNTER_PART] !== undefined) return 10;

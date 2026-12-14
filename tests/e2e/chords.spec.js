@@ -20,6 +20,8 @@ test.beforeEach(async ({ page }, testInfo) => {
     song.key = { fifths: 0, mode: 'minor' };
     song.scaleLock = true;
     window.App.ui.app.store.setSong(song);
+    // the chord row is hidden in Simple until the backing is changed (EDT-027)
+    window.App.ui.app.store.set({ backingOpen: true });
   });
 });
 test.afterEach(async ({}, testInfo) => { expect(testInfo.errors_).toEqual([]); });

@@ -137,7 +137,7 @@
       // chord sets load on first use) and the Write tools with the Key and
       // Tempo boxes. A new user begins at Start, so these load once Start is
       // drawn, or when Write is opened; the models they use stay at start-up.
-      write: Object.freeze(['src/ui/dialogs.js', 'src/ui/strings-backing-en.js', 'src/ui/backing-model.js', 'src/ui/strings-sound-palette-en.js', 'src/ui/sound-palette-model.js', 'src/ui/sound-palette.js', 'src/ui/sound-palette.css', 'src/ui/drum-grid.js', 'src/ui/chord-track.js', 'src/ui/backing.js', 'src/ui/backing.css', 'src/ui/write-tools.js', 'src/ui/roll.js', 'src/ui/roll.css']),
+      write: Object.freeze(['src/ui/strings-backing-en.js', 'src/ui/backing-model.js', 'src/ui/strings-sound-palette-en.js', 'src/ui/sound-palette-model.js', 'src/ui/sound-palette.js', 'src/ui/sound-palette.css', 'src/ui/drum-grid.js', 'src/ui/chord-track.js', 'src/ui/backing.js', 'src/ui/backing.css', 'src/ui/write-tools.js', 'src/ui/roll.js', 'src/ui/roll.css']),
       formats: Object.freeze(['src/formats/index.js', 'src/formats/bars.js', 'src/formats/pt3-tables.js', 'src/formats/pt3.js', 'src/formats/pt3-fit.js', 'src/formats/psg.js', 'src/formats/lha.js', 'src/formats/ym.js', 'src/formats/vgm.js', 'src/engine/threads.js', 'src/formats/wav.js', 'src/formats/stems.js', 'src/formats/stc.js', 'src/formats/zx-import.js', 'src/formats/zxtune/sqt.js', 'src/formats/sqt.js', 'src/formats/zxtune/stp.js', 'src/formats/stp.js']),
       // MOD import (FMT-011): the reader and renderer of Amiga modules, Copy
       // a sound to fit each sample, the four-part song as MIDI import makes
@@ -236,6 +236,8 @@
       // group whose files open one lists this file first; the start-up files
       // load it before they ask.
       dialogs: Object.freeze(['src/ui/dialogs.js']),
+      // The backing chords' selector and See what moved, on their first use (Write starts without the dialogs).
+      backingPick: Object.freeze(['src/ui/dialogs.js', 'src/ui/backing-pick.js']),
       // Installing as an app, the offline copy and files the desktop opens
       // (PLT-003, PLT-006, PLT-007): only on a web address; a folder needs none of it.
       install: Object.freeze(['src/platform/install.js']),

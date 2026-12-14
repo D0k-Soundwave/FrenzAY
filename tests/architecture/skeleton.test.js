@@ -76,7 +76,7 @@ describe('start-up list', () => {
     const views = ['src/ui/roll.js', 'src/ui/drum-grid.js', 'src/ui/chord-track.js', 'src/ui/write-tools.js'];
     const models = ['src/ui/roll-model.js', 'src/ui/drum-model.js', 'src/ui/chord-model.js', 'src/ui/write-tools-model.js'];
     expect(views.filter((f) => App.files.start.includes(f))).toEqual([]);
-    expect(App.files.onDemand.write).toEqual(['src/ui/dialogs.js', 'src/ui/strings-backing-en.js', 'src/ui/backing-model.js', 'src/ui/strings-sound-palette-en.js', 'src/ui/sound-palette-model.js', 'src/ui/sound-palette.js', 'src/ui/sound-palette.css', 'src/ui/drum-grid.js', 'src/ui/chord-track.js', 'src/ui/backing.js', 'src/ui/backing.css', 'src/ui/write-tools.js', 'src/ui/roll.js', 'src/ui/roll.css']);
+    expect(App.files.onDemand.write).toEqual(['src/ui/strings-backing-en.js', 'src/ui/backing-model.js', 'src/ui/strings-sound-palette-en.js', 'src/ui/sound-palette-model.js', 'src/ui/sound-palette.js', 'src/ui/sound-palette.css', 'src/ui/drum-grid.js', 'src/ui/chord-track.js', 'src/ui/backing.js', 'src/ui/backing.css', 'src/ui/write-tools.js', 'src/ui/roll.js', 'src/ui/roll.css']);
     expect(models.filter((f) => !App.files.start.includes(f))).toEqual([]);
   });
 

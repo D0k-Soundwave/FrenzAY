@@ -104,6 +104,50 @@ test('new songs are made for the machine chosen when the browser loses the quick
   expect(await page.evaluate(() => window.App.ui.app.store.state.song.target.machine)).toBe('PENTAGON');
 });
 
+// The first song of a visit is made before the database answers. Still empty and untouched when it answers,
+// it is made again for the machine chosen, without a message; a touched song is left alone (D0k, 14 December 2026).
+test('the first song of a visit, still untouched, is made again for the machine chosen when the quick copy was lost', PLATFORM, async ({ page }) => {
+  await loseQuickWrites(page, { keys: /madeFor$/, beforeReloadOnly: true });
+  await open(page);
+  await openSettings(page);
+  await dialog(page).getByRole('radio', { name: 'Pentagon' }).click();
+  await dialog(page).getByRole('button', { name: 'Close' }).click();
+  await page.reload();
+  await page.evaluate(() => window.App.ui.app.ready);
+  const s = await page.evaluate(() => { const st = window.App.ui.app.store; return { machine: st.state.song.target && st.state.song.target.machine, undo: st.canUndo(), notice: st.state.notice || null }; });
+  expect(s).toEqual({ machine: 'PENTAGON', undo: false, notice: null });
+});
+
+test('a first song touched before the database answers is left as it is', PLATFORM, async ({ page }) => {
+  await loseQuickWrites(page, { keys: /madeFor$/, beforeReloadOnly: true });
+  await open(page);
+  await openSettings(page);
+  await dialog(page).getByRole('radio', { name: 'Pentagon' }).click();
+  await dialog(page).getByRole('button', { name: 'Close' }).click();
+  // On the reload the song is renamed as soon as the store is made, before the database can answer.
+  await page.addInitScript(() => {
+    if (performance.getEntriesByType('navigation')[0].type !== 'reload') return;
+    const App = window.App = window.App || {};
+    const ui = App.ui = App.ui || {};
+    let made;
+    Object.defineProperty(ui, 'createStore', {
+      configurable: true,
+      get() { return made; },
+      set(f) {
+        made = function () {
+          const store = f.apply(this, arguments);
+          queueMicrotask(() => store.edit((song) => { song.title = 'Touched'; return true; }));
+          return store;
+        };
+      },
+    });
+  });
+  await page.reload();
+  await page.evaluate(() => window.App.ui.app.ready);
+  const s = await page.evaluate(() => { const st = window.App.ui.app.store; return { machine: st.state.song.target ? st.state.song.target.machine : 'ZX128', title: st.state.song.title }; });
+  expect(s).toEqual({ machine: 'ZX128', title: 'Touched' });
+});
+
 test('the other sections are there, with nothing to set yet', async ({ page }) => {
   await open(page);
   await openSettings(page);

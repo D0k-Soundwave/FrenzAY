@@ -772,7 +772,21 @@
       // the folder sometimes starts the reloaded page without the quick
       // copy: a new song after a reload was made for the 128K while the
       // database's copy said Pentagon [M, 14 December 2026, CI runner].
-      if (settings) later.push(settings.get(MADE_FOR));
+      // The first song of the visit was made before the database answered: if it is still the same empty song,
+      // untouched, it is made again for the machine the database says, without a message; a song the user
+      // has touched, or one opened or brought back, is left alone (D0k, 14 December 2026).
+      var firstSong = store.state.song, firstView = view.current();
+      if (settings) {
+        later.push(settings.get(MADE_FOR).then(function (made) {
+          var now = store.state.song;
+          if (now !== firstSong || store.revision() !== 0 || store.canUndo()) return;
+          if (made && quick && quick.get && quick.set && quick.get(MADE_FOR) !== made) quick.set(MADE_FOR, made);
+          var again = App.ui.newSong(firstView);
+          if (JSON.stringify(again.target || null) === JSON.stringify(now.target || null)) return;
+          placing = true;
+          try { store.set({ song: again }); } finally { placing = false; }
+        }, function () { return null; }));
+      }
       // The theme chosen (UIX-009): the quick copy is read at once so the
       // first picture has it; the settings proper follow a moment later.
       var THEME = 'theme';

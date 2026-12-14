@@ -93,6 +93,7 @@
       'src/ui/drum-model.js',
       'src/ui/chord-model.js',
       'src/ui/time-model.js',
+      'src/ui/part-page-model.js',
       'src/ui/time-bar.js',
       'src/ui/time-setting.js',
       'src/ui/transport-model.js',

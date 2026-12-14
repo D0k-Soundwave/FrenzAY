@@ -5,8 +5,9 @@
 // "Always reachable"); the display modes, zoom and How it fits are in More; the chips row is the four
 // parts, the chord, the chords sheet's button and the bars; Choose is a switch in the roll's top-left
 // corner; the room key is not a row; the ruler is 16 px or less; a tip is one small line over the
-// roll's bottom-right corner. The roll shows 6 whole note rows of 44 px with the chords sheet closed
-// and 3 with it open. Review pictures go to capture-out/review/design/phone-write/.
+// roll's bottom-right corner. The time strip with its lanes always shows over the roll, so the roll
+// shows 4 whole note rows of 44 px with the chords sheet closed and 2 with it open, and scrolls to every
+// row (D0k, 13 December 2026). Review pictures go to capture-out/review/design/phone-write/.
 'use strict';
 const path = require('node:path');
 const fs = require('node:fs');
@@ -50,12 +51,30 @@ const wholeRows = (page) => page.evaluate(() => {
   return [...document.querySelectorAll('.roll-keys .roll-key')].filter((k) => { const q = k.getBoundingClientRect(); return q.height >= 43.5 && q.top >= r.top - 1 && q.bottom <= bottom + 1; }).length;
 });
 
-test('the roll shows 6 whole note rows of 44 px at 844 x 390 with the chords sheet closed', async ({ page }) => {
+// The roll scrolls to every row: scrolled to the top the first row is whole in view, scrolled to the
+// bottom the last row is.
+const reachesEveryRow = (page) => page.evaluate(() => {
+  const roll = document.querySelector('.roll');
+  const keys = [...document.querySelectorAll('.roll-keys .roll-key')];
+  const whole = (k) => { const r = roll.getBoundingClientRect(); const q = k.getBoundingClientRect(); return q.top >= r.top - 1 && q.bottom <= r.bottom + 1; };
+  roll.scrollTop = 0;
+  const first = whole(keys[0]);
+  roll.scrollTop = roll.scrollHeight;
+  const last = whole(keys[keys.length - 1]);
+  return { rows: keys.length, first, last };
+});
+
+test('the roll shows 4 whole note rows of 44 px at 844 x 390 with the chords sheet closed, under the time strip, and scrolls to every row', async ({ page }) => {
   const v = page.viewportSize();
   test.skip(v.width !== 844 || v.height !== 390, 'the board size');
-  expect(await wholeRows(page)).toBeGreaterThanOrEqual(6);
+  await expect(page.locator('.timebar').first()).toBeVisible();
+  expect(await wholeRows(page)).toBeGreaterThanOrEqual(4);
   const h = await page.locator('.roll-key').first().evaluate((e) => e.getBoundingClientRect().height);
   expect(h).toBe(44);
+  const reach = await reachesEveryRow(page);
+  expect(reach.rows).toBeGreaterThan(4);
+  expect(reach.first).toBe(true);
+  expect(reach.last).toBe(true);
 });
 
 test('the top bar: logo, the song with where under it, Undo, Stop, Play, Record and More, the Menu button at the far left; no display-mode chips', async ({ page }) => {
@@ -201,9 +220,9 @@ async function chordMenu(page, bar) {
   return menu;
 }
 
-test('with the chords sheet open 3 whole note rows stay uncovered', async ({ page }) => {
+test('with the chords sheet open 2 whole note rows stay uncovered', async ({ page }) => {
   await openSheet(page);
-  expect(await wholeRows(page)).toBeGreaterThanOrEqual(3);
+  expect(await wholeRows(page)).toBeGreaterThanOrEqual(2);
 });
 
 test('the sheet\'s slots have no Split or Join buttons; Split this bar and Join are rows of the chord menu', async ({ page }) => {

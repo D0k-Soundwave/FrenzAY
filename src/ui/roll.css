@@ -321,6 +321,14 @@
 #app .note-panel.multi > .note-multi-sound .note-line { min-height: 22px; }
 #app .note-panel.multi > .note-multi-sound .note-field { height: 24px; min-height: 24px; box-sizing: border-box; }
 #app .note-panel.multi .note-multi-words { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .note-multi-time { display: contents; }
+#app .note-multi-time[hidden] { display: none; }
+/* A short screen: the heading names the part, and Starts and Length share a row. */
+@media (max-height: 800px) {
+  #app .note-panel.multi > .note-multi-sound .note-line[data-help="roll.selected.part"] { display: none; }
+  #app .note-multi-time { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #app .note-multi-time .note-field { min-width: 0; }
+}
 #app .tidy-go { display: contents; }
 #app .write-tools.multi { gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); }
 #app .write-tools.multi > .tool-card.note-card { padding: 0; border: 0; background: none; gap: 8px; }

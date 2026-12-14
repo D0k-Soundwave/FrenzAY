@@ -94,14 +94,43 @@
       var way = options.workWay && ui.workWays ? row('settings.work-way', 'settings.work-way.help',
         choices('settings.work-way', ui.workWays.WAYS.map(function (id) { return { id: id, name: t('start-choice.' + id + '.sub') }; }), options.workWay.value,
           function (v) { options.workWay.value = v; options.workWay.change(v); draw(); })) : null;
+      // Which time leads in each view, seconds or bars (UIX-030): the View menu starts from these.
+      var timeNow = options.time ? ui.timeModel.cleanDefaults(options.time.value) : null;
+      var timeRows = [];
+      if (timeNow) {
+        var pair = function (view) {
+          return choices('settings.time.' + view, [{ id: 'seconds', name: t('settings.time.seconds') }, { id: 'bars', name: t('settings.time.bars') }], timeNow[view], function (v) {
+            var next = { simple: timeNow.simple, pro: timeNow.pro };
+            next[view] = v;
+            options.time.value = next;
+            options.time.change(next);
+            draw();
+          });
+        };
+        timeRows = [row('settings.time.simple', 'settings.time.help', pair('simple')), row('settings.time.pro', null, pair('pro'))];
+      }
+      // How strongly background items are drawn (UIX-030).
+      var level = null;
+      if (options.background) {
+        var now = ui.timeModel.cleanLevel(options.background.value);
+        var out = h(doc, 'span', { class: 'settings-level-value', text: t('settings.background.value', { n: now }) });
+        var slider = h(doc, 'input', { class: 'settings-level', type: 'range', min: String(ui.timeModel.LEVEL_MIN), max: String(ui.timeModel.LEVEL_MAX), step: '5', value: String(now),
+          'aria-label': t('settings.background'), on: { input: function () {
+            var v = ui.timeModel.cleanLevel(Number(slider.value));
+            options.background.value = v;
+            options.background.change(v);
+            out.textContent = t('settings.background.value', { n: v });
+          } } });
+        level = row('settings.background', 'settings.background.help', h(doc, 'span', { class: 'settings-level-box' }, [slider, out]));
+      }
       // Hear things as I place and change them (interaction.md 1.9).
       var hearOn = options.hear ? !!options.hear.value : false;
       var hear = options.hear ? row('hear.setting', null, h(doc, 'button', {
         class: 'switch settings-switch', type: 'button', role: 'switch', 'aria-checked': String(hearOn), 'aria-label': t('hear.setting'),
         on: { click: function () { options.hear.value = !hearOn; options.hear.change(!hearOn); draw(); } }
       }, [h(doc, 'span', { class: 'switch-knob', 'aria-hidden': 'true' })])) : null;
-      return [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.look') }), way, hear, colours, buzz,
-        h(doc, 'p', { class: 'settings-kept', text: t('settings.kept') })];
+      return [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.look') }), way, hear, colours].concat(timeRows, [level], [buzz,
+        h(doc, 'p', { class: 'settings-kept', text: t('settings.kept') })]);
     }
 
     // Saving: My sounds kept in this browser, or only for this visit.

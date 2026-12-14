@@ -40,8 +40,7 @@ describe('the chord kinds in the song model', () => {
     expect(core.CHORD_QUALITIES).toEqual(['major', 'minor', 'seventh', 'majorSeventh', 'minorSeventh']);
     expect(Object.isFrozen(core.CHORD_QUALITIES)).toBe(true);
     expect(core.CHORD_QUALITIES.map((q) => core.chordShape(q))).toEqual([[0, 4, 7], [0, 3, 7], [0, 4, 7, 10], [0, 4, 7, 11], [0, 3, 7, 10]]);
-    // The ten kinds that came after (EDT-028) are core.CHORD_KINDS; a name that is none of them has no shape.
-    expect(core.chordShape('wobbly')).toBe(null);
+    expect(core.chordShape('diminished')).toBe(null);
     // A copy each time: a caller cannot change the table.
     core.chordShape('seventh').push(14);
     expect(core.chordShape('seventh')).toEqual([0, 4, 7, 10]);
@@ -52,7 +51,7 @@ describe('the chord kinds in the song model', () => {
       const s = songWith({ chords: [chord(0, 7, q), { bar: 0, half: 1, root: 0, quality: q }, chord(1, 9, 'minor')] });
       expect(core.validateSong(s).errors).toEqual([]);
     }
-    for (const q of ['wobbly', '7', 'maj7', 'm7', 'Seventh', '', null]) {
+    for (const q of ['diminished', '7', 'maj7', 'm7', 'Seventh', '', null]) {
       const r = core.validateSong(songWith({ chords: [{ bar: 0, root: 0, quality: q }] }));
       expect(r.ok, String(q)).toBe(false);
       expect(r.errors[0]).toContain('quality');

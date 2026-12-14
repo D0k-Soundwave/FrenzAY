@@ -730,7 +730,6 @@ describe('the text table (NFR-007)', () => {
     load('src/ui/strings-convert-en.js');
     load('src/ui/strings-lessons-en.js');
     load('src/ui/strings-sound-tools-en.js');
-    load('src/ui/strings-backing-en.js');
     const missing = [];
     for (const file of readdirSync('src/ui').filter((n) => n.endsWith('.js'))) {
       const source = readFileSync('src/ui/' + file, 'utf8');

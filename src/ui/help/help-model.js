@@ -33,7 +33,6 @@
     'convert.report.in', 'convert.report.changed', 'convert.report.left-out', 'convert.chip.hear', 'convert.chip.clock',
     'convert.chip.changes', 'convert.chip.switch',
     'mysounds.choose', 'mysounds.save.chosen', 'mysounds.example.use', 'mysounds.more', 'settings.my-sounds-store',
-    'backing.line', 'backing.change', 'backing.channel', 'backing.fill', 'backing.done', 'backing.open-label', 'backing.report.see', 'backing.report.undo', 'backing.pick.title', 'backing.pick.every', 'backing.pick.play', 'backing.pick.cancel', 'backing.pick.use',
     'chips.pick', 'chips.show',
     'loop.menu', 'loop.ends-after', 'export.wav.length',
     'grid.column.head', 'grid.column.add', 'grid.column.remove', 'grid.column.mute', 'grid.column.solo',

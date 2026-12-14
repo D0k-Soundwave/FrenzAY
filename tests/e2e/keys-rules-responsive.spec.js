@@ -102,7 +102,7 @@ async function openSection(page, section) {
 const OPEN = {
   'simple-roll': (page) => simple(page, { parts: { tune: [{ row: 0, length: 2, note: 72 }, { row: 4, length: 2, note: 71 }] } }, { view: 'simple', stage: 'write', part: 'tune' }),
   'drum-grid': (page) => simple(page, { parts: { drums: [{ row: 0, drum: 'kick' }, { row: 4, drum: 'kick' }] } }, { view: 'simple', stage: 'write', part: 'drums', tool: 'select' }),
-  'chord-row': (page) => simple(page, { chords: [{ bar: 0, root: 0, quality: 'major' }, { bar: 2, root: 9, quality: 'minor' }] }, { view: 'simple', stage: 'write', chordBar: 0, chordHalf: 0, backingOpen: true }),
+  'chord-row': (page) => simple(page, { chords: [{ bar: 0, root: 0, quality: 'major' }, { bar: 2, root: 9, quality: 'minor' }] }, { view: 'simple', stage: 'write', chordBar: 0, chordHalf: 0 }),
   'song-blocks': (page) => pro(page, 's.set({ view: "simple", stage: "song" });'),
   'sounds': async (page) => { await ready(page); await page.evaluate(() => window.App.ui.app.store.set({ view: 'simple', stage: 'sounds', part: 'tune' })); },
   'tracker': (page) => pro(page, 's.set({ editMode: true });'),

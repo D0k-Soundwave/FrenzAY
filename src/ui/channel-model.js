@@ -97,7 +97,7 @@
   }
 
   ui.channelModel = {
-    forBlock: forBlock, lanesOf: lanesOf, sideOf: sideOf, letter: letterOf, text: text, hover: hover,
+    forBlock: forBlock, sideOf: sideOf, letter: letterOf, text: text, hover: hover,
     noteText: noteText, noteHover: noteHover, spreadText: spreadText, DEFAULT: DEFAULT
   };
 })();

@@ -73,8 +73,6 @@ test('the Loop button sits after the bar arrows; on, the chord row gives way to 
   expect(lb.x).toBeGreaterThan(next.x + next.width - 1);
   expect(lb.height).toBeGreaterThanOrEqual(44);
   expect(lb.width).toBeGreaterThanOrEqual(44);
-  // the chord row is shown once the backing is changed (EDT-027)
-  await page.evaluate(() => window.App.ui.app.store.set({ backingOpen: true }));
   await expect(page.locator('.chord-row')).toBeVisible();
   await expect(ruler(page)).toBeHidden();
 

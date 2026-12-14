@@ -179,7 +179,7 @@ describe('the chord track lives in the block (docs/02-architecture.md)', () => {
     expect(broken((s) => { s.patterns[0].chords[1].bar = 2; })).toBe(true);
     expect(broken((s) => { s.patterns[0].chords[1].bar = 0; })).toBe(true);
     expect(broken((s) => { s.patterns[0].chords[0].root = 12; })).toBe(true);
-    expect(broken((s) => { s.patterns[0].chords[0].quality = 'wobbly'; })).toBe(true);
+    expect(broken((s) => { s.patterns[0].chords[0].quality = 'diminished'; })).toBe(true);
     expect(broken((s) => { s.patterns[0].chords[0].name = 'C'; })).toBe(true);
     expect(broken((s) => { s.patterns[0].chords = {}; })).toBe(true);
     expect(broken((s) => { s.patterns[0].parts.bass[0].fill = false; })).toBe(true);

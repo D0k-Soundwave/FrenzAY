@@ -59,7 +59,7 @@ describe('help text X: the stand-ins are gone', () => {
     const table = App.ui.stringIds('en');
     expect(table.filter((id) => /^placeholder\.(chord|fill)\./.test(id))).toEqual([]);
     const words = {
-      'chord.panel': 'Chord for this bar',
+      'chord.panel': 'Chord here',
       'chord.empty': 'No chord',
       'chord.pads': 'Chords that fit the key',
       'chord.sets': 'Chord sets',

@@ -920,7 +920,7 @@
 
   // ---- the plan ---------------------------------------------------------------
 
-  function plan(input) {
+  function planAsLaid(input) {
     // A part's move needs the moves code, loaded on first use (ruled 9 December 2026).
     if (!core.featureCodeLoaded()) core.needFeatureCode(core.planUsesFeatureCode(input), 'the plan');
     if (!input || typeof input !== 'object') fail('needs an input');
@@ -2182,6 +2182,59 @@
       });
     });
     return out;
+  }
+
+  // Which channel each of the planner's channels is played on (EDT-028,
+  // 13 December 2026): input.channels, [a, b, c], is a way of putting A, B and
+  // C in order (a whole turn of the three: [0, 1, 2] is as planned). The
+  // planner lays the parts out as above, then every register that belongs to a
+  // channel (its tone, its volume and its mixer bits) and every lane, voice
+  // and decision moves to the channel it is given, so the music is the same
+  // notes on a different side of the stereo picture. Without it, nothing here
+  // runs and a song is planned as before.
+  function placeOnChannels(r, to) {
+    var back = [0, 0, 0];
+    to.forEach(function (p, c) { back[p] = c; });
+    var at = function (list) { return [list[back[0]], list[back[1]], list[back[2]]]; };
+    r.frames = r.frames.map(function (f) {
+      var o = f.slice();
+      for (var p = 0; p < 3; p++) {
+        var c = back[p];
+        o[2 * p] = f[2 * c];
+        o[2 * p + 1] = f[2 * c + 1];
+        o[8 + p] = f[8 + c];
+      }
+      var mix = f[7];
+      var m = mix & 0xC0;
+      for (var q = 0; q < 3; q++) {
+        var w = back[q];
+        m |= ((mix >> w) & 1) << q;
+        m |= ((mix >> (3 + w)) & 1) << (3 + q);
+      }
+      o[7] = m;
+      return o;
+    });
+    r.lanes = r.lanes.map(at);
+    if (r.voices) r.voices = r.voices.map(function (v) { return v ? at(v) : v; });
+    var mapped = function (c) { return typeof c === 'number' && to[c] !== undefined ? to[c] : c; };
+    r.report.decisions = r.report.decisions.map(function (d) {
+      if (d.channel === undefined && !d.hop) return d;
+      var o = {};
+      Object.keys(d).forEach(function (k) { o[k] = d[k]; });
+      if (o.channel !== undefined) o.channel = mapped(o.channel);
+      if (o.hop) o.hop = { at: o.hop.at, channel: mapped(o.hop.channel) };
+      return o;
+    });
+    return r;
+  }
+
+  function plan(input) {
+    var r = planAsLaid(input);
+    var to = input && input.channels;
+    if (to === undefined) return r;
+    if (!Array.isArray(to) || to.length !== 3 || [0, 1, 2].some(function (c) { return to.indexOf(c) === -1; })) fail('channels must be A, B and C in some order, as 0, 1 and 2');
+    if (to[0] === 0 && to[1] === 1 && to[2] === 2) return r;
+    return placeOnChannels(r, to);
   }
 
   allocator.plan = plan;

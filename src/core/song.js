@@ -106,9 +106,11 @@
   // part order is the song's).
   function validatePlanner(pl, at, withOrder, bad) {
     if (!isObject(pl)) { bad(at, 'must be an object'); return; }
-    var fields = withOrder ? ['ways', 'order', 'partWays'] : ['ways', 'partWays'];
+    var fields = withOrder ? ['ways', 'order', 'partWays', 'channels'] : ['ways', 'partWays'];
     Object.keys(pl).forEach(function (key) { if (fields.indexOf(key) === -1) bad(at, 'unknown field ' + key); });
     if (withOrder && pl.order !== undefined && orderError(pl.order)) bad(at + '.order', orderError(pl.order));
+    // Which channel each of the planner's A, B and C is played on (EDT-028): the three channels in some order.
+    if (withOrder && pl.channels !== undefined && !(Array.isArray(pl.channels) && pl.channels.length === 3 && [0, 1, 2].every(function (c) { return pl.channels.indexOf(c) !== -1; }))) bad(at + '.channels', 'must be 0, 1 and 2 in some order');
     var pwe = pl.partWays === undefined ? null : partWaysError(pl.partWays);
     if (pwe) bad(at + '.partWays' + pwe.at, pwe.why);
     if (pl.ways !== undefined) {
@@ -954,6 +956,17 @@
     major: [0, 4, 7], minor: [0, 3, 7],
     seventh: [0, 4, 7, 10], majorSeventh: [0, 4, 7, 11], minorSeventh: [0, 3, 7, 10]
   };
+  // Every kind a chord may be (EDT-028, 13 December 2026): the five above and
+  // ten more, none of more than four notes so the one channel the Chords play
+  // on can turn through them quickly (planner.js chordPart). A ninth chord
+  // leaves out its fifth, the usual voicing; a power chord is root and fifth.
+  var MORE_SHAPES = {
+    suspendedSecond: [0, 2, 7], suspendedFourth: [0, 5, 7], diminished: [0, 3, 6], augmented: [0, 4, 8],
+    sixth: [0, 4, 7, 9], minorSixth: [0, 3, 7, 9], ninth: [0, 4, 10, 14], addNinth: [0, 4, 7, 14],
+    power: [0, 7], minorNinth: [0, 3, 10, 14]
+  };
+  Object.keys(MORE_SHAPES).forEach(function (k) { CHORD_SHAPES[k] = MORE_SHAPES[k]; });
+  var CHORD_KINDS = Object.freeze(CHORD_QUALITIES.concat(Object.keys(MORE_SHAPES)));
   function chordShape(quality) { return has(CHORD_SHAPES, quality) ? CHORD_SHAPES[quality].slice() : null; }
   function validateChords(list, w, rows, song, bad) {
     if (!Array.isArray(list)) { bad(w, 'must be a list'); return; }
@@ -970,7 +983,7 @@
       else if (has(seen, slotKey)) bad(cw + '.bar', 'has a chord already');
       else seen[slotKey] = true;
       if (!isInt(c.root, 0, 11)) bad(cw + '.root', 'must be 0 to 11');
-      if (CHORD_QUALITIES.indexOf(c.quality) === -1) bad(cw + '.quality', 'must be ' + CHORD_QUALITIES.slice(0, -1).join(', ') + ' or ' + CHORD_QUALITIES[CHORD_QUALITIES.length - 1]);
+      if (CHORD_KINDS.indexOf(c.quality) === -1) bad(cw + '.quality', 'must be ' + CHORD_KINDS.slice(0, -1).join(', ') + ' or ' + CHORD_KINDS[CHORD_KINDS.length - 1]);
     });
     list.forEach(function (c, i) {
       if (isObject(c) && c.half === 1 && !has(seen, c.bar + ':0')) bad(w + '[' + i + '].half', 'the first half of a split bar needs its own chord');
@@ -1213,6 +1226,7 @@
   core.COUNTER_PART = COUNTER;
   core.NOISE_ORDERS = NOISE_ORDERS;
   core.CHORD_QUALITIES = CHORD_QUALITIES;
+  core.CHORD_KINDS = CHORD_KINDS;
   core.chordShape = chordShape;
   core.MELODIC_PARTS = MELODIC_PARTS;
   core.PART_MOVES = MOVES;

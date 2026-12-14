@@ -151,6 +151,8 @@
       // Which half of a split chord bar the panel shows: 0 the first (or a
       // whole bar), 1 the second.
       chordHalf: 0,
+      // Simple Write's backing: the chord row is shown (Change the backing pressed) and not hidden (EDT-027).
+      backingOpen: false,
       // The Write tools (slice 7): the tool in hand ('draw' or 'select'),
       // the notes chosen with it ([{ part, index }] in the current block;
       // empty means just the one in `note`), recording ('asking' Replace or

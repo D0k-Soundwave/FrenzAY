@@ -20,6 +20,8 @@ test.beforeEach(async ({ page }, testInfo) => {
     song.key = { fifths: 0, mode: 'minor' };
     song.scaleLock = true;
     window.App.ui.app.store.setSong(song);
+    // the chord row is hidden in Simple until the backing is changed (EDT-027)
+    window.App.ui.app.store.set({ backingOpen: true });
   });
 });
 test.afterEach(async ({}, testInfo) => { expect(testInfo.errors_).toEqual([]); });
@@ -60,8 +62,8 @@ test('the chord row sits over the roll: "Chords", one slot a bar, lined up with 
   await expect(slot(page, 0)).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the Chord for this bar panel: the six pads that fit the key, with their feel words', async ({ page }) => {
-  await expect(card(page).locator('.note-card-title')).toHaveText('Chord for this bar');
+test('the Chord here panel: the six pads that fit the key, with their feel words', async ({ page }) => {
+  await expect(card(page).locator('.note-card-title')).toHaveText('Chord here');
   await expect(card(page).locator('.chord-pad .chord-name')).toHaveText(['Am', 'C', 'Dm', 'E', 'F', 'G']);
   await expect(card(page).locator('.chord-pad .chord-feel')).toHaveText(['home', 'bright', 'sad', 'pull', 'lift', 'tension']);
   await expect(card(page).getByRole('button', { name: 'Fill for me: bass and chords' })).toBeVisible();
@@ -342,7 +344,7 @@ test('Split: a chord bar splits into two half-bar chords, the second half chosen
   await act(page, 'Join', 0).click();
   expect((await block(page)).chords).toEqual([{ bar: 0, root: 9, quality: 'minor' }]);
   await expect(row(page).locator('.chord-slot')).toHaveCount(2);
-  await expect(card(page).locator('.note-card-title')).toHaveText('Chord for this bar');
+  await expect(card(page).locator('.note-card-title')).toHaveText('Chord here');
   await page.getByRole('button', { name: 'Undo (Ctrl+Z)' }).click();
   expect((await block(page)).chords).toHaveLength(2);
 });

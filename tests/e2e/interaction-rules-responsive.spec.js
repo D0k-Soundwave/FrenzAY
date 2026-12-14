@@ -441,7 +441,7 @@ const VIEWS = {
         song.rowsPerBeat = 2;
         song.patterns[0].chords = [{ bar: 0, root: 0, quality: 'major' }, { bar: 2, root: 9, quality: 'minor' }, { bar: 4, root: 7, quality: 'major' }];
         s.setSong(song);
-        s.set({ view: 'simple', stage: 'write', chordBar: 0, chordHalf: 0 });
+        s.set({ view: 'simple', stage: 'write', chordBar: 0, chordHalf: 0, backingOpen: true });
       });
       await expect.poll(async () => (await ids(page, 'chord-row')).length).toBe(3);
     },
@@ -1186,7 +1186,8 @@ test.describe('chord row', () => {
     expect(rows).toEqual(['chord.change', 'chord.kind.major', 'chord.kind.minor', 'chord.longer', 'chord.shorter', 'chord.remove', 'chord.fill-from', 'play.choice', 'play.from-here', 'cut', 'copy', 'paste', 'duplicate', 'remove', 'what']);
     await page.keyboard.press('Escape');
     await item(page, 'chord-row', 'bar2').dblclick();
-    await expect(page.locator('.chord-pad.current')).toBeFocused();
+    // a chord opens the full chord selector (EDT-028), the chord chosen under it
+    await expect(page.locator('.backing-selector')).toBeVisible();
     expect(await page.evaluate(() => window.App.ui.app.store.state.chordBar)).toBe(2);
   });
 });

@@ -374,15 +374,17 @@ const VIEWS = {
         song.rowsPerBeat = 2;
         song.patterns[0].chords = [{ bar: 0, root: 0, quality: 'major' }, { bar: 2, root: 9, quality: 'minor' }];
         s.setSong(song);
-        s.set({ view: 'simple', stage: 'write', chordBar: 0, chordHalf: 0 });
+        s.set({ view: 'simple', stage: 'write', chordBar: 0, chordHalf: 0, backingOpen: true });
       });
       await expect.poll(() => page.evaluate(() => window.App.ui.interact.probe('chord-row').items.length)).toBe(2);
     },
     item: (page) => page.locator('[data-ia-view="chord-row"] [data-ia-item="bar0"]'),
-    // Opens the chord picker: the bar's card, its chord's pad ready for the keyboard.
+    // Opens the chord picker: the bar's card, its chord's pad ready for the keyboard; where the card is
+    // beside the row, the full chord selector (EDT-028) opens over it, and is put away again.
     async double(page) {
       await VIEWS['chord-row'].item(page).dblclick();
-      await expect(page.locator('.chord-pad.current')).toBeFocused();
+      await expect(page.locator('.backing-selector, .chord-pad.current:focus').first()).toBeVisible();
+      if (await page.locator('.backing-selector').count()) { await page.keyboard.press('Escape'); await expect(page.locator('.backing-selector')).toHaveCount(0); }
     },
     edits: true,
   },

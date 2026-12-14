@@ -1,0 +1,62 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The backing chords in Write: the Backing line, the open row's header, the chords' channel chooser, the report and the full chord selector (EDT-027, EDT-028; boards desktop-147, 148, 159, 160). */
+#app .backing-hidden { display: none !important; }
+#app .backing-line[hidden], #app .backing-head[hidden], #app .backing-report[hidden] { display: none; }
+#app .write.imported .backing-line, #app .write.imported .backing-head { display: none; }
+#app .backing-line, #app .backing-head { flex: none; display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 4px 12px; box-sizing: border-box; border-bottom: 1px solid var(--line); background: var(--bg-panel); color: var(--text-2); font-size: var(--fs-sm); }
+#app .backing-label { color: var(--text); font-weight: 700; white-space: nowrap; }
+#app .backing-text, #app .backing-note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#app .backing-buttons { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; flex: none; }
+#app .backing-line .backing-change { margin-left: auto; flex: none; min-height: 32px; }
+#app .backing-head .button, #app .backing-report .button { min-height: 32px; }
+#app .backing-menu-host { position: relative; display: inline-block; }
+#app .backing-channel::after { content: ""; display: inline-block; margin-left: 8px; width: 6px; height: 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+#app .backing-menu { position: absolute; z-index: 30; top: calc(100% + 4px); right: 0; width: 340px; max-width: calc(100vw - 24px); display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-pop); text-align: left; white-space: normal; }
+#app .backing-menu-title { padding: 2px 6px 6px; color: var(--text-muted); font: 600 var(--fs-xs) var(--font-ui); text-transform: uppercase; letter-spacing: 0.06em; }
+#app .backing-choice { display: flex; align-items: flex-start; gap: 10px; padding: 8px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text); font: var(--fs-sm) var(--font-ui); text-align: left; cursor: pointer; min-height: 44px; }
+#app .backing-choice:hover, #app .backing-choice:focus-visible { background: var(--bg-control); }
+#app .backing-choice.here { background: var(--accent-tint); }
+#app .backing-choice-letter { flex: none; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line-control); border-radius: var(--r-sm); font-weight: 700; }
+#app .backing-choice-words { color: var(--text-muted); }
+#app .backing-menu-foot { margin: 4px 6px 0; padding-top: 6px; border-top: 1px solid var(--line-soft); color: var(--text-muted); font-size: var(--fs-xs); }
+#app .backing-report { position: absolute; left: 12px; right: 12px; bottom: 8px; z-index: 25; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); font-size: var(--fs-sm); box-shadow: var(--shadow-pop); }
+#app .backing-report-text { flex: 1; min-width: 0; }
+#app .write-main { position: relative; }
+#app .chord-time { display: block; color: var(--text-muted); font-size: var(--fs-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app .chord-every { margin-bottom: 6px; }
+#app .backing-moved-list { margin: 0 0 8px; padding-left: 18px; }
+/* The full chord selector */
+#app .dialog.backing-selector { width: min(760px, calc(100vw - 24px)); max-width: none; }
+#app .backing-pick { display: flex; flex-direction: column; gap: 8px; }
+#app .backing-pick-hint, #app .backing-pick-for { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .backing-pick-sub { color: var(--text-muted); font: 600 var(--fs-xs) var(--font-ui); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 4px; }
+#app .backing-pick-sub b { color: var(--text-2); }
+#app .backing-mood { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+#app .backing-roots { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+#app .backing-kinds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+#app .backing-chord, #app .backing-root { position: relative; min-height: 44px; padding: 6px 8px; border: 1px solid var(--line-control); border-radius: var(--r-sm); background: var(--bg-control); color: var(--text); font: var(--fs-sm) var(--font-ui); text-align: left; cursor: pointer; }
+#app .backing-root { text-align: center; font-weight: 700; padding: 6px 0; }
+#app .backing-root.in-key { box-shadow: inset 0 -3px 0 var(--accent); }
+#app .backing-chord.chosen, #app .backing-root.chosen { border-color: var(--accent); background: var(--accent-tint); }
+#app .backing-chord.mood { text-align: center; }
+#app .backing-chord-name { display: block; font-weight: 700; }
+#app .backing-chord-words { display: block; color: var(--text-muted); font-size: var(--fs-xs); line-height: 1.25; }
+#app .backing-chord-play { position: absolute; top: 6px; right: 6px; color: var(--text-muted); }
+#app .backing-fit { color: var(--accent); font-style: normal; margin-left: 4px; }
+#app .backing-key-mark { color: var(--accent); }
+#app .backing-pick-legend { margin: 0; color: var(--text-muted); font-size: var(--fs-xs); }
+#app .backing-pick-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+#app .backing-pick-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .backing-pick-buttons { display: flex; gap: 8px; margin: 0; }
+#app .backing-pick-foot + .backing-pick-buttons { margin-left: auto; }
+/* Anchored under the chord row, the page left in sight (boards desktop-159, tablet-129, phone-132); every size has the board's six moods, twelve roots and five kinds a line */
+#app .dialog-backdrop.backing-anchored { display: block; padding: 0; background: transparent; overflow: hidden; }
+#app .backing-anchored .dialog.backing-selector { position: absolute; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; padding: 14px 16px 12px; border-color: var(--accent); box-shadow: var(--shadow-pop); }
+#app .backing-anchored .dialog.backing-selector .dialog-head { margin-bottom: 4px; }
+#app[data-layout="tablet"] .backing-anchored .dialog.backing-selector { width: calc(100vw - 84px); }
+#app[data-layout="phone"] .backing-anchored .dialog.backing-selector { width: auto; max-width: none; }
+#app .backing-pick-play { display: inline-flex; align-items: center; gap: 6px; }
+/* A phone keeps its chord control and sheet; the line and the header would cost the roll its rows. */
+#app[data-layout="phone"] .backing-line, #app[data-layout="phone"] .backing-head { display: none; }
+#app[data-layout="tablet"][data-view="simple"] .write-main.loop-setting .backing-line, #app[data-layout="tablet"][data-view="simple"] .write-main.loop-setting .backing-head { display: none; }
+#app[data-layout="phone"] .backing-report { flex-wrap: wrap; }

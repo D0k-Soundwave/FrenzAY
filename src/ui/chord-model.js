@@ -57,7 +57,11 @@
   // Whether the chord's third is minor: minor and m7.
   function minorThird(chord) { return shapeOf(chord)[1] === 3; }
   // The name's ending for each kind, as the score names chords (tab.js).
-  var SUFFIX = { major: '', minor: 'm', seventh: '7', majorSeventh: 'maj7', minorSeventh: 'm7' };
+  var SUFFIX = {
+    major: '', minor: 'm', seventh: '7', majorSeventh: 'maj7', minorSeventh: 'm7',
+    suspendedSecond: 'sus2', suspendedFourth: 'sus4', diminished: 'dim', augmented: 'aug', sixth: '6',
+    minorSixth: 'm6', ninth: '9', addNinth: 'add9', power: '5', minorNinth: 'm9'
+  };
 
   // A seventh chord feels as its own three-note chord does: 7 and maj7 as
   // major, m7 as minor [A: the seventh colours the chord, its place in the
@@ -511,6 +515,8 @@
     FEELS: FEELS,
     padsFor: padsFor,
     feelOf: feelOf,
+    shapeOf: shapeOf,
+    suffixOf: function (quality) { return SUFFIX[quality] || ''; },
     nameOf: nameOf,
     same: same,
     notesOf: notesOf,

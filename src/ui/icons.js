@@ -69,6 +69,16 @@
     choose: '<rect x="2" y="2.5" width="5" height="5" rx="1"/><rect x="9" y="2.5" width="5" height="5" rx="1"/><path d="M3.2 12 L4.6 13.4 L7 11"/><rect x="9" y="9.5" width="5" height="5" rx="1"/>',
     copy: '<rect x="5" y="5" width="8.5" height="8.5" rx="1.2"/><path d="M3 10.5 V3.5 a1 1 0 0 1 1 -1 H10.5"/>',
     paste: '<rect x="3" y="3.5" width="10" height="10" rx="1.2"/><path d="M6 3.5 V2.5 H10 V3.5 M5.5 8 H10.5 M5.5 10.5 H9"/>',
+    // The phone's pages (boards phone-204, phone-302).
+    swap: '<path d="M2.5 5.5 H12.5 M10 3 L12.5 5.5 L10 8 M13.5 10.5 H3.5 M6 8 L3.5 10.5 L6 13"/>',
+    clock: '<circle cx="8" cy="8" r="5.5"/><path d="M8 4.5 V8 L10.5 9.5"/>',
+    file: '<path d="M4 2.5 H9 L12 5.5 V13.5 H4 Z M9 2.5 V5.5 H12"/>',
+    link: '<path d="M6.5 9.5 a2.5 2.5 0 0 0 3.5 0 l2 -2 a2.5 2.5 0 0 0 -3.5 -3.5 l-0.8 0.8 M9.5 6.5 a2.5 2.5 0 0 0 -3.5 0 l-2 2 a2.5 2.5 0 0 0 3.5 3.5 l0.8 -0.8"/>',
+    star: '<path d="M8 2.5 L9.7 6.2 L13.7 6.6 L10.7 9.2 L11.6 13.2 L8 11.1 L4.4 13.2 L5.3 9.2 L2.3 6.6 L6.3 6.2 Z"/>',
+    grid: '<rect x="3" y="3" width="4" height="4" rx="0.8"/><rect x="9" y="3" width="4" height="4" rx="0.8"/><rect x="3" y="9" width="4" height="4" rx="0.8"/><rect x="9" y="9" width="4" height="4" rx="0.8"/>',
+    sliders: '<path d="M2.5 4.5 H13.5 M2.5 8 H13.5 M2.5 11.5 H13.5"/><circle cx="10" cy="4.5" r="1.4"/><circle cx="5.5" cy="8" r="1.4"/><circle cx="9" cy="11.5" r="1.4"/>',
+    help: '<circle cx="8" cy="8" r="5.5"/><path d="M6.3 6.4 a1.8 1.8 0 1 1 2.6 1.6 c-0.6 0.4 -0.9 0.8 -0.9 1.5 M8 11.3 V11.4"/>',
+    trash: '<path d="M3 4.5 H13 M6 4.5 V3 H10 V4.5 M4.5 4.5 L5.2 13.5 H10.8 L11.5 4.5 M7 7 V11 M9 7 V11"/>',
     wave: '<path d="M1.5 8 C3 4 4.5 4 6 8 C7.5 12 9 12 10.5 8 C12 4 13.5 4 14.5 8"/>'
   };
 

@@ -492,7 +492,8 @@
         press = Object.assign(base, { kind: 'box', add: selecting, before: chosen.slice(), isHit: isHit });
         return;
       }
-      if (isHit && (selecting || mode === 'toggle' || chosen.indexOf(id) !== -1)) {
+      // On a phone a tap on a hit chooses it, for the quick bar (boards phone-209); a tap on an empty box adds a hit.
+      if (isHit && (selecting || mode === 'toggle' || chosen.indexOf(id) !== -1 || store.state.layoutClass === 'phone')) {
         var was = chosen.indexOf(id) !== -1;
         if (!was) { var r = ia.pick(orderIds(), chosen, anchorId, id, mode); setChosen(r.chosen); anchorId = r.anchor; }
         press = Object.assign(base, { kind: 'held', was: was });
@@ -585,6 +586,8 @@
         if (!p.was) return;
         if (p.mode === 'toggle') { var t2 = ia.pick(orderIds(), chosen, anchorId, p.id, 'toggle'); setChosen(t2.chosen); anchorId = t2.anchor; return; }
         if (store.state.tool === 'select') { setChosen([p.id]); return; }
+        // On a phone a tap on a chosen hit lets it go; Delete in the quick bar takes it away.
+        if (store.state.layoutClass === 'phone') { setChosen([]); return; }
         // The pencil: a click on a chosen hit takes it away, as on any hit.
         setChosen([]);
         startEditing();

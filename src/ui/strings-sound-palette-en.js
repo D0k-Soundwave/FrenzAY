@@ -128,29 +128,29 @@
     'history.step.note-sound': 'Change sound of notes',
     'history.step.palette': 'Change sound palette',
 
-    // ---- ready-made beats (SND-034; boards desktop-162, 163, 165, tablet-134, 135). Ids marked stand-in have no board wording yet.
+    // ---- ready-made beats (SND-034; boards desktop-162, 163, 165, tablet-134, 135).
     // ---- the Beats tab
     'beats.hint': 'Ready-made drum beats. They play at your song\'s tempo, {bpm} bpm. Drag one onto the Drums box, or choose Use.',
-    'beats.hint.sounds': 'Ready-made drum beats. They play at your song\'s tempo, {bpm} bpm. Add the ones you want to your palette.',   // stand-in
+    'beats.hint.sounds': 'Ready-made drum beats. They play at your song\'s tempo, {bpm} bpm. Add the ones you want to your palette.',
     'beats.find': 'Find a beat, a style or a feel',
     'beats.in': 'In your palette',
     'beats.all': 'All beats by style',
     'beats.count': '{n} beats',
     'beats.count.one': '1 beat',
     'beats.more': 'and {n} more in {style}',
-    'beats.in-empty': 'No beats in your palette yet. Add one from the styles below.',   // stand-in
-    'beats.none': 'No beat matches that. Try a style such as Rock, or a feel such as fast.',   // stand-in
+    'beats.in-empty': 'No beats in your palette yet. Add one from the styles below.',
+    'beats.none': 'No beat matches that. Try a style such as Rock, or a feel such as fast.',
     'beats.play': 'Play',
     'beats.play.label': 'Play {beat}',
     'beats.use': 'Use',
-    'beats.use.label': 'Use {beat} in the Drums box',   // stand-in
+    'beats.use.label': 'Use {beat} in the Drums box',
     'beats.add': '+ Add',
     'beats.add.label': 'Add {beat} to the palette',
     'beats.in.label': '{beat} is in the palette; take it out',
-    'beats.notice.in': '{beat} is in your palette.',   // stand-in
-    'beats.notice.out': '{beat} is out of your palette.',   // stand-in
-    'beats.notice.used': '{beat} is in the Drums box.',   // stand-in
-    'beats.notice.used.version': '{beat}, {version}, is in the Drums box.',   // stand-in
+    'beats.notice.in': '{beat} is in your palette.',
+    'beats.notice.out': '{beat} is out of your palette.',
+    'beats.notice.used': '{beat} is in the Drums box.',
+    'beats.notice.used.version': '{beat}, {version}, is in the Drums box.',
 
     // ---- the options (board desktop-163)
     'beats.options.title': 'Palette options',
@@ -159,23 +159,23 @@
     'beats.options.keep': 'Keep beats in set-ups',
     'beats.options.keep.text': 'Save set-up and Load set-up include the chosen beats along with the sounds.',
     'beats.options.empty': 'Empty the palette...',
-    'beats.empty.title': 'Empty the palette?',   // stand-in
-    'beats.empty.body': 'This takes every sound and every beat out of the palette. Sounds that notes play stay in the song. Undo puts it back.',   // stand-in
-    'beats.empty.yes': 'Empty it',   // stand-in
-    'beats.empty.no': 'Keep it',   // stand-in
+    'beats.empty.title': 'Empty the palette?',
+    'beats.empty.body': 'This takes every sound and every beat out of the palette. Sounds that notes play stay in the song. Undo puts it back.',
+    'beats.empty.yes': 'Empty it',
+    'beats.empty.no': 'Keep it',
 
     // ---- the version a beat plays at the song's tempo
     'beats.version.half': 'half-time',
     'beats.version.busy': 'busier',
     'beats.label.version': '{beat}, {version}',
-    'beats.why.half': '{beat}, half-time: the tempo is very fast ({bpm} bpm), so the beat plays at half the speed. Your own edits are never changed. Switch Suit the beat to the tempo off and the beat plays as written.',   // stand-in
-    'beats.why.busy': '{beat}, busier: the tempo is very slow ({bpm} bpm), so the beat fills in more. Your own edits are never changed. Switch Suit the beat to the tempo off and the beat plays as written.',   // stand-in
+    'beats.why.half': '{beat}, half-time: the tempo is very fast ({bpm} bpm), so the beat plays at half the speed. Your own edits are never changed. Switch Suit the beat to the tempo off and the beat plays as written.',
+    'beats.why.busy': '{beat}, busier: the tempo is very slow ({bpm} bpm), so the beat fills in more. Your own edits are never changed. Switch Suit the beat to the tempo off and the beat plays as written.',
 
     // ---- dragging a beat onto the Drums box (board desktop-162)
     'beats.drop.title': 'Drop to use {beat} in the Drums box',
     'beats.drop.body': 'It plays at the tempo of your song, {bpm} bpm, and replaces {old} in this block. Undo puts it back.',
-    'beats.drop.body.new': 'It plays at the tempo of your song, {bpm} bpm, and fills this block. Undo puts it back.',   // stand-in
-    'beats.drop.body.mine': 'It plays at the tempo of your song, {bpm} bpm, and replaces the hits in this block. Undo puts it back.',   // stand-in
+    'beats.drop.body.new': 'It plays at the tempo of your song, {bpm} bpm, and fills this block. Undo puts it back.',
+    'beats.drop.body.mine': 'It plays at the tempo of your song, {bpm} bpm, and replaces the hits in this block. Undo puts it back.',
 
     // ---- hover help
     'beats.help.panel': 'Beats',

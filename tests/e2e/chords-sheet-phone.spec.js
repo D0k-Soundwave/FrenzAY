@@ -33,7 +33,7 @@ test.beforeEach(async ({ page }, testInfo) => {
 });
 test.afterEach(async ({}, testInfo) => { expect(testInfo.errors_).toEqual([]); });
 
-const opener = (page) => page.locator('.write-bar .chords-sheet-button');
+const { openChordsSheet } = require('../helpers/phone-nav.js');
 const sheet = (page) => page.getByRole('group', { name: 'Chords of this block' });
 const slot = (page, bar) => sheet(page).locator(`.chord-slot[data-bar="${bar}"]`);
 const chords = (page) => page.evaluate(() => {
@@ -42,7 +42,7 @@ const chords = (page) => page.evaluate(() => {
 });
 const chosenBars = (page) => sheet(page).locator('.chord-slot.ia-chosen').evaluateAll((els) => els.map((e) => Number(e.dataset.bar)));
 async function open(page) {
-  await opener(page).click();
+  await openChordsSheet(page);
   await expect(sheet(page)).toBeVisible();
 }
 // A touch long press: a finger held 700 ms (the long press is 500 ms), through the browser's own touch
@@ -56,13 +56,9 @@ async function longPress(page, locator, then) {
   try { await then(); } finally { await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await cdp.detach(); }
 }
 
-test('the chips row keeps the chord control and gains the sheet button, 44 px; the roll keeps 6 note rows with the sheet closed', async ({ page }) => {
-  await expect(page.locator('.chord-control')).toBeVisible();
-  const b = await opener(page).boundingBox();
-  expect(b.width).toBeGreaterThanOrEqual(43.5);
-  expect(b.height).toBeGreaterThanOrEqual(43.5);
-  expect(b.x + b.width).toBeLessThanOrEqual(page.viewportSize().width);
-  await expect(opener(page)).toHaveAttribute('aria-label', 'Chords of this block');
+test('the chips row holds the bar chip and no chord control; the sheet opens from Backing chords on the Chords page; the roll keeps its note rows with the sheet closed', async ({ page }) => {
+  await expect(page.locator('.chord-control')).toBeHidden();
+  await expect(page.locator('.pp-bar-chip')).toBeVisible();
   await expect(sheet(page)).toBeHidden();
   const rows = await page.evaluate(() => {
     const r = document.querySelector('.roll').getBoundingClientRect();
@@ -245,19 +241,11 @@ test('Close and Escape shut the sheet and the row goes back; the button gets foc
   await open(page);
   await sheet(page).getByRole('button', { name: 'Close', exact: true }).tap();
   await expect(sheet(page)).toBeHidden();
-  await expect(opener(page)).toBeFocused();
   expect(await page.evaluate(() => !!document.querySelector('.write-main > .chord-row'))).toBe(true);
   await open(page);
   await page.keyboard.press('Escape');
   await expect(sheet(page)).toBeHidden();
   await page.locator('.part-chip[data-part="drums"]').tap();
-  const kit = await page.locator('.drum-kitinfo').boundingBox();
-  const button = page.locator('.drum-head .chords-sheet-button');
-  await expect(button).toBeVisible();
-  const b = await button.boundingBox();
-  expect(b.height).toBeGreaterThanOrEqual(43.5);
-  expect(Math.abs((b.y + b.height / 2) - (kit.y + kit.height / 2))).toBeLessThan(30);
-  await button.tap();
-  await expect(sheet(page)).toBeVisible();
+  await open(page);
   await expect(sheet(page).locator('.chord-slot')).toHaveCount(4);
 });

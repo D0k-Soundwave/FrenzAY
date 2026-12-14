@@ -47,7 +47,11 @@ const shot = async (page, name) => {
   const board = { desktop: { tune: 'desktop-164-tune-page', drums: 'desktop-165-drums-page' }, tablet: { tune: 'tablet-136-tune-page', drums: 'tablet-137-drums-page' }, phone: { tune: 'phone-138-tune-page', drums: 'phone-139-drums-page' } };
   await page.screenshot({ path: path.join(REVIEW, board[await layoutOf(page)][name] + '.png') });
 };
-const open = async (page, part) => { await chip(page, part).click(); await expect(page.locator('.write.part-page')).toHaveAttribute('data-page', part); };
+const open = async (page, part) => {
+  await chip(page, part).click();
+  if ((await layoutOf(page)) === 'phone' && !(await state(page, 'partPage'))) await page.locator('.pp-page-button').click();
+  await expect(page.locator('.write.part-page')).toHaveAttribute('data-page', part);
+};
 
 test('a part chip opens that part\'s own page, as the boards: Back, name and channel, mute, strip, editor and cards', async ({ page }) => {
   const layout = await layoutOf(page);

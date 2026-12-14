@@ -48,7 +48,8 @@ test.beforeEach(async ({ page }, testInfo) => {
 test.afterEach(async ({}, testInfo) => { expect(testInfo.errors_).toEqual([]); });
 
 const state = (page, key) => page.evaluate((k) => window.App.ui.app.store.state[k], key);
-const phoneTabs = (page) => page.locator('.pro-phone-tabs .stage-tab:visible');
+const { goStage: goPage, backToSong } = require('../helpers/phone-nav.js');
+const phoneTabs = (page) => page.locator('.edge-button');
 const rect = (page, sel) => page.locator(sel).first().evaluate((e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, bottom: b.bottom, right: b.right }; });
 
 // What a finger cannot hit: every control on screen under 44 px either way.
@@ -60,13 +61,10 @@ const smallControls = (page) => page.evaluate(() => [...document.querySelectorAl
     && !el.closest('.tracker') && !el.closest('.piano') && !el.closest('.arp-piano') && !el.closest('.studio-touch-keys') && Math.min(b.width, b.height) < 43.5)
   .map(([el, b]) => (el.getAttribute('aria-label') || el.textContent.trim().slice(0, 24) || el.className) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)));
 
+// The stage reached by its edge button and big button (boards phone-204 and phone-302); Pro's Share reads Export.
 async function goStage(page, name) {
-  const direct = { write: 'Write', sound: 'Sound', arrange: 'Song', convert: 'Convert' }[name];
-  if (direct) await phoneTabs(page).filter({ hasText: direct }).click();
-  else {
-    await phoneTabs(page).filter({ hasText: 'More' }).click();
-    await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: { chords: 'Chords', polish: 'Polish', export: 'Export' }[name], exact: true }).click();
-  }
+  const word = { write: 'Write', sound: 'Sound', arrange: 'Song', convert: 'Convert', chords: 'Chords', polish: 'Polish', export: 'Export' }[name];
+  await goPage(page, word);
   await expect.poll(() => state(page, 'stage')).toBe(name);
   await page.waitForTimeout(500);
 }
@@ -92,25 +90,25 @@ async function pen(page, points) {
 }
 const line = (a, b, n) => { const pts = []; for (let i = 0; i <= n; i++) pts.push({ x: a.x + (b.x - a.x) * i / n, y: a.y + (b.y - a.y) * i / n }); return pts; };
 
-test('the stage bar: Write, Sound, Song, Convert and More down a rail on the left', async ({ page }) => {
-  expect(await phoneTabs(page).allTextContents()).toEqual(['Write', 'Sound', 'Song', 'Convert', 'More']);
-  // The seven desktop tabs are not shown on a phone.
+test('the eight edge buttons down the right, Share reading Export (board phone-204); the seven stage tabs are not shown', async ({ page }) => {
+  expect(await phoneTabs(page).allTextContents()).toEqual(['Sounds', 'Chords', 'Beats', 'Movements', 'Song', 'Versions', 'Export', 'Settings']);
   await expect(page.locator('.stage-tabs.pro-only:not(.pro-phone-tabs)')).toBeHidden();
+  await expect(page.locator('.pro-phone-tabs')).toBeHidden();
   const v = page.viewportSize();
   const tabs = await phoneTabs(page).evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }));
   for (const b of tabs) { expect(b.w).toBeGreaterThanOrEqual(44); expect(b.h).toBeGreaterThanOrEqual(44); expect(b.x + b.w).toBeLessThanOrEqual(v.width + 1); expect(b.y + b.h).toBeLessThanOrEqual(v.height + 1); }
-  for (const b of tabs) expect(b.x).toBeLessThan(90);
-  expect(tabs[0].y).toBeLessThan(tabs[4].y);
-  await expect(phoneTabs(page).filter({ hasText: 'Write' })).toHaveAttribute('aria-current', 'page');
+  for (const b of tabs) expect(b.x).toBeGreaterThan(v.width - 100);
+  expect(tabs[0].y).toBeLessThan(tabs[7].y);
 });
 
-test('More holds Chords, Polish and Export; each opens its stage and More shows as the current place', async ({ page }) => {
-  for (const name of ['chords', 'polish', 'export']) {
+test('every Pro stage is reached from a list page, under Back to the song and the mini-player', async ({ page }) => {
+  for (const name of ['chords', 'polish', 'export', 'sound', 'convert', 'arrange']) {
     await goStage(page, name);
-    await expect(phoneTabs(page).filter({ hasText: 'More' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('.pp-header')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Back to the song' })).toBeVisible();
   }
-  await goStage(page, 'sound');
-  await expect(phoneTabs(page).filter({ hasText: 'Sound' })).toHaveAttribute('aria-current', 'page');
+  await backToSong(page);
+  await expect.poll(() => state(page, 'stage')).toBe('write');
 });
 
 test('the tracker: rows 38 px tall at 16 px type', async ({ page }) => {
@@ -228,26 +226,22 @@ const topMore = (page) => page.locator('.topbar .pro-more');
 const moreMenu = (page) => page.getByRole('menu', { name: 'More' });
 const shown = (page, sel) => page.locator(sel).evaluateAll((els) => els.filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }).length);
 
-test('the top bar is one row as board phone-02: the Menu button at the left (menus.md, Always reachable), the song with its pattern and row under it, undo, Play and More', async ({ page }) => {
+test('the top bar is one row as board phone-203: Menu, the song with where under it, the display-mode chips, undo, Stop, Play, Record and More', async ({ page }) => {
   const bar = await rect(page, '#app > .topbar');
   expect(bar.h).toBeLessThanOrEqual(64);
-  for (const sel of ['.topbar .menu-button', '.topbar .song-title', '.topbar .song-where', '.topbar [data-help="top.undo"]', '.topbar [data-help="transport.play"]', '.topbar .pro-more']) {
+  for (const sel of ['.topbar .menu-button', '.topbar .song-title', '.topbar .pp-where', '.topbar .mode-chips', '.topbar [data-help="top.undo"]', '.topbar [data-help="transport.stop"]', '.topbar [data-help="transport.play"]', '.topbar [data-help="transport.edit-mode"]', '.topbar .pro-more']) {
     const b = await rect(page, sel);
     expect(b.w, sel).toBeGreaterThan(0);
     expect(b.y, sel).toBeGreaterThanOrEqual(bar.y - 1);
     expect(b.bottom, sel).toBeLessThanOrEqual(bar.bottom + 1);
   }
-  expect((await page.locator('.topbar .song-where').textContent()).replace(/\s+/g, ' ')).toMatch(/Pattern 00 · row 00/);
-  await page.evaluate(() => window.App.ui.app.store.set({ row: 12 }));
-  await expect(page.locator('.topbar .song-where')).toContainText('row 0C');
-  // The song's name, undo, Play and More in that order across.
+  await expect(page.locator('.topbar .pp-where')).toContainText(/of \d+:\d\d/);
   const xs = [];
-  for (const sel of ['.topbar .menu-button', '.topbar .song-title', '.topbar [data-help="top.undo"]', '.topbar [data-help="transport.play"]', '.topbar .pro-more']) xs.push((await rect(page, sel)).x);
+  for (const sel of ['.topbar .menu-button', '.topbar .song-title', '.topbar .mode-chips', '.topbar [data-help="top.undo"]', '.topbar [data-help="transport.stop"]', '.topbar [data-help="transport.play"]', '.topbar .pro-more']) xs.push((await rect(page, sel)).x);
   expect([...xs].sort((a, b) => a - b)).toEqual(xs);
   const play = await rect(page, '.topbar [data-help="transport.play"]');
   expect(play.w).toBeGreaterThanOrEqual(48);
-  // The rest of the transport and the menus are not in the bar.
-  for (const sel of ['[data-help="transport.stop"]', '[data-help="transport.edit-mode"]', '[data-help="transport.loop"]', '[data-help="transport.follow"]', '[data-help="transport.position"]', '[data-help="top.redo"]', '.project-toggle', '.view-switch']) {
+  for (const sel of ['[data-help="transport.loop"]', '[data-help="transport.follow"]', '[data-help="transport.position"]', '[data-help="top.redo"]', '.project-toggle', '.view-switch']) {
     expect(await shown(page, '#app > .topbar ' + sel), sel).toBe(0);
   }
   expect(await page.evaluate(() => { const t = document.querySelector('#app > .topbar'); return t.scrollWidth - t.clientWidth; })).toBeLessThanOrEqual(1);

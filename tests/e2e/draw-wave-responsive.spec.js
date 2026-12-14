@@ -7,6 +7,7 @@
 'use strict';
 const path = require('path');
 const { test, expect } = require('@playwright/test');
+const { goStage } = require('../helpers/phone-nav.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 const { ready } = require('../helpers/edit-views.js');
 
@@ -37,7 +38,7 @@ async function openSimple(page, chip) {
     s.set({ view: 'simple' });
     s.setSong(window.App.core.createSong({ rows: 32, target: c === 'YM' ? { chipType: 'YM' } : undefined }));
   }, chip || 'AY');
-  await page.locator('.stage-tab', { hasText: 'Sounds' }).first().click();
+  await goStage(page, 'Sounds');
   if (await layout(page) !== 'desktop') await page.locator('.make-open').first().click();
   await page.locator('.make-way', { hasText: 'Draw a wave' }).click();
   await expect(panel(page)).toBeVisible();
@@ -53,7 +54,7 @@ async function openPro(page, chip) {
     window.App.ui.app.store.set({ view: 'pro', instrument: 0, stage: 'write' });
   }, chip || 'AY');
   const tab = (await layout(page)) === 'desktop' ? page.locator('.stage-tab[data-stage="sound"]') : page.getByRole('navigation', { name: 'Workspace' }).getByRole('button', { name: 'Sound', exact: true });
-  await tab.click();
+  if ((await layout(page)) === 'phone') await goStage(page, 'Sound'); else await tab.click();
   // The held-sideways Pro Sound screen has no Draw button on the stage (board phone-03); its way in is More, in the
   // top bar, which lists Draw a wave (a way in that is on screen: board phone-03 keeps the stage's own head free).
   if ((await layout(page)) === 'phone') {
@@ -493,7 +494,7 @@ test('no raw string id shows on any Draw a wave state, in either view', async ({
 test('the Sounds stage never shows a string the menus bundle would have loaded', async ({ page }) => {
   await ready(page);
   await page.evaluate(() => window.App.ui.app.store.set({ view: 'simple' }));
-  await page.locator('.stage-tab', { hasText: 'Sounds' }).first().click();
+  await goStage(page, 'Sounds');
   await expect(page.locator('.sounds')).toBeVisible();
   await noRawIds(page, 'the library');
   await expect(page.locator('.sounds-effects')).toHaveCount(0);

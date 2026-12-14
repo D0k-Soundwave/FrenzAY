@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The phone's music page and its pages (UIX-021, UIX-034; boards phone-201 to phone-214, phone-266,
+// phone-302, phone-305): the eight edge buttons down the right, the list page each one opens, the
+// quick bar that takes the place of the part chips while something is chosen, the length steps, and
+// the Flip between the last two versions heard. Plain words come from the string table; this file
+// gives the facts.
+//
+// Pure: no page.
+'use strict';
+(function () {
+  var App = window.App = window.App || {};
+  var ui = App.ui = App.ui || {};
+
+  // The eight edge buttons, top to bottom (board phone-204). Share reads Export in Pro.
+  var EDGES = Object.freeze(['sounds', 'chords', 'beats', 'movements', 'song', 'versions', 'share', 'settings']);
+
+  // What each edge button's list page holds (boards phone-225, 244, 238, 251, 254, 264, 269, 280). An item
+  // names where it goes for now: a stage, or an action the page's code knows. Until the full pages
+  // arrive, an item opens the sheet or page the app already has for it.
+  //   to: { stage }          the stage of that name (Pro's own stage in Pro)
+  //   to: { act }            an action of the page's code
+  //   toPro: the same, where Pro goes somewhere else
+  var LISTS = Object.freeze({
+    sounds: Object.freeze([
+      { id: 'palette', icon: 'sound', to: { act: 'palette' } },
+      { id: 'choose', icon: 'write', to: { stage: 'sounds' } },
+      { id: 'make', icon: 'wave', to: { act: 'make' } },
+      { id: 'mine', icon: 'star', to: { stage: 'sounds' } },
+      { id: 'effects', icon: 'mixer', to: { act: 'effects' } },
+      { id: 'draw', icon: 'wave', to: { act: 'make' } },
+      { id: 'shape', icon: 'sliders', to: { stage: 'sounds' } },
+      { id: 'more', icon: 'plus', to: { stage: 'sounds' } }
+    ]),
+    chords: Object.freeze([
+      { id: 'backing', icon: 'mixer', to: { act: 'backing' } },
+      { id: 'pick', icon: 'grid', to: { act: 'backing' } },
+      { id: 'channel', icon: 'swap', to: { act: 'backing' } },
+      { id: 'mood', icon: 'write', to: { act: 'backing' } },
+      { id: 'fill', icon: 'star', to: { act: 'fill' } },
+      { id: 'menu', icon: 'more', to: { act: 'backing' } }
+    ]),
+    beats: Object.freeze([
+      { id: 'palette', icon: 'drum', to: { act: 'beats' } },
+      { id: 'styles', icon: 'grid', to: { act: 'beats' } },
+      { id: 'block', icon: 'sound', to: { act: 'drums' } },
+      { id: 'kit', icon: 'mixer', to: { act: 'drums' } },
+      { id: 'options', icon: 'sliders', to: { act: 'beats' } },
+      { id: 'setups', icon: 'download', to: { act: 'beats' } }
+    ]),
+    movements: Object.freeze([
+      { id: 'part', icon: 'wave', to: { act: 'part-page' } },
+      { id: 'note', icon: 'wave', to: { act: 'part-page' } },
+      { id: 'more', icon: 'plus', to: { stage: 'sounds' }, toPro: { stage: 'chords' } }
+    ]),
+    song: Object.freeze([
+      { id: 'blocks', icon: 'arrange', to: { stage: 'song' } },
+      { id: 'songs', icon: 'folder', to: { act: 'songs' } },
+      { id: 'check', icon: 'tick', to: { stage: 'song' }, toPro: { stage: 'polish' } },
+      { id: 'parts', icon: 'write', to: { act: 'part-page' } },
+      { id: 'fits', icon: 'chip', to: { act: 'fits' } },
+      { id: 'convert', icon: 'swap', to: { stage: 'convert' }, pro: true },
+      { id: 'madefor', icon: 'chip', to: { stage: 'song' } }
+    ]),
+    versions: Object.freeze([]),
+    share: Object.freeze([
+      { id: 'tap', icon: 'chip', to: { stage: 'share' } },
+      { id: 'wav', icon: 'mixer', to: { stage: 'share' } },
+      { id: 'link', icon: 'link', to: { stage: 'share' }, isNew: true },
+      { id: 'open-link', icon: 'download', to: { stage: 'share' } },
+      { id: 'spectrum', icon: 'help', to: { stage: 'share' } },
+      { id: 'formats', icon: 'file', to: { stage: 'share' } },
+      { id: 'save-as', icon: 'folder', to: { act: 'save-as' } },
+      { id: 'earlier', icon: 'copy', to: { act: 'earlier' } },
+      { id: 'export', icon: 'export', to: { stage: 'export' }, pro: true }
+    ]),
+    settings: Object.freeze([
+      { id: 'look', icon: 'eye', to: { act: 'settings' } },
+      { id: 'time', icon: 'clock', to: { act: 'settings' } },
+      { id: 'background', icon: 'eye', to: { act: 'settings' } },
+      { id: 'game', icon: 'chip', to: { act: 'settings' } },
+      { id: 'files', icon: 'file', to: { act: 'settings' } },
+      { id: 'sound', icon: 'mixer', to: { act: 'settings' } },
+      { id: 'keys', icon: 'keyboard', to: { act: 'settings' } },
+      { id: 'saving', icon: 'download', to: { act: 'settings' } },
+      { id: 'about', icon: 'help', to: { act: 'about' } }
+    ])
+  });
+
+  function edges() { return EDGES.slice(); }
+
+  // The edge button's own word: Share reads Export in Pro (board phone-204).
+  function edgeWord(id, view) { return id === 'share' && view === 'pro' ? 'export' : id; }
+
+  // The items of a list page. Simple lists the Simple items; Pro adds the ones marked pro (Convert, Export).
+  function listItems(id, view) {
+    return (LISTS[id] || []).filter(function (item) { return !item.pro || view === 'pro'; });
+  }
+
+  // ---- the quick bar (boards phone-205 to phone-212)
+  //   the five of each kind, in order; More is always last and opens the note's page.
+  var QUICK = Object.freeze({
+    note: Object.freeze(['sound', 'length', 'delete', 'copy', 'more']),
+    several: Object.freeze(['sound', 'move', 'copy', 'delete', 'more']),
+    drum: Object.freeze(['sound', 'louder', 'copy', 'delete', 'more']),
+    chord: Object.freeze(['change-chord', 'longer', 'copy', 'delete', 'more']),
+    pro: Object.freeze(['sound', 'effect', 'copy', 'delete', 'more']),
+    room: Object.freeze(['later', 'trick', 'why'])
+  });
+
+  // Which quick bar a choice asks for. c: { view, part, notes (how many notes are chosen), hits (how many
+  // drum hits), cell (Pro: the tracker has a cell), room (a hatched place was tapped) }. null: none, the
+  // part chips stay.
+  function quickKind(c) {
+    if (!c) return null;
+    if (c.room) return 'room';
+    if (c.view === 'pro') return c.cell ? 'pro' : null;
+    if (c.hits > 0) return 'drum';
+    if (c.notes > 1) return 'several';
+    if (c.notes === 1) return c.part === 'chords' ? 'chord' : 'note';
+    return null;
+  }
+
+  function quickActions(kind) { return QUICK[kind] ? QUICK[kind].slice() : []; }
+
+  // The length line of the length steps (board phone-206): "0.4 s" and "3 steps".
+  function lengthWords(steps, stepSeconds) {
+    var sec = Math.round(steps * stepSeconds * 10) / 10;
+    return { seconds: sec.toFixed(1) + ' s', steps: steps, stepsWord: steps === 1 ? '1 step' : steps + ' steps' };
+  }
+
+  // ---- Flip (UIX-034, boards phone-266 and phone-302): one tap swaps between the last two versions heard.
+  // A version is named by a key: a number for a kept version, 'now' for the song as it stands.
+  // heard: the keys last heard, newest last. Hearing a key puts it last (and takes it out of the middle).
+  function heardAfter(heard, key) {
+    var rest = (heard || []).filter(function (k) { return k !== key; });
+    rest.push(key);
+    return rest.slice(-2);
+  }
+  // The key a Flip goes to, or null when there is not another yet.
+  function flipTarget(heard) {
+    var list = heard || [];
+    return list.length >= 2 ? list[list.length - 2] : null;
+  }
+  // Flip shows when the song has two or more versions (ruling of 14 December 2026): kept versions, or one
+  // kept version and the song as it stands.
+  function flipShows(kept) { return kept >= 2; }
+
+  ui.phonePagesModel = {
+    EDGES: EDGES, QUICK: QUICK, edges: edges, edgeWord: edgeWord, listItems: listItems,
+    quickKind: quickKind, quickActions: quickActions, lengthWords: lengthWords,
+    heardAfter: heardAfter, flipTarget: flipTarget, flipShows: flipShows
+  };
+})();

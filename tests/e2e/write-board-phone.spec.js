@@ -13,6 +13,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { test, expect } = require('@playwright/test');
 const { reviewDir } = require('../helpers/review-dir.js');
+const { openChordsSheet } = require('../helpers/phone-nav.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];
@@ -77,27 +78,22 @@ test('the roll shows 4 whole note rows of 44 px at 844 x 390 with the chords she
   expect(reach.last).toBe(true);
 });
 
-test('the top bar: logo, the song with where under it, Undo, Stop, Play, Record and More, the Menu button at the far left; no display-mode chips', async ({ page }) => {
+test('the top bar (board phone-201): Menu, the song with where under it, tempo, Fits in my game, Undo, Stop, Play, Record and More; no logo, no display-mode chips', async ({ page }) => {
   const shown = await page.evaluate(() => [...document.querySelectorAll('#app > .topbar button, #app > .topbar [role=radiogroup]')]
     .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden')
     .map((e) => ({ x: e.getBoundingClientRect().x, name: (e.getAttribute('aria-label') || e.textContent.trim()).replace(/ \(.*\)$/, '') }))
     .sort((a, b) => a.x - b.x).map((e) => e.name));
-  expect(shown).toEqual(['Menu', 'Undo', 'Stop', 'Play', 'Record', 'More']);
-  await expect(page.locator('#app .topbar .logo')).toBeVisible();
+  expect(shown).toEqual(['Menu', expect.stringMatching(/^Tempo, \d+ bpm$/), expect.stringMatching(/^Fits in my game/), 'Undo', 'Stop', 'Play', 'Record', 'More']);
   await expect(page.locator('#app .topbar .song-title')).toBeVisible();
-  await expect(page.locator('#app .topbar .simple-where')).toBeVisible();
+  await expect(page.locator('#app .topbar .pp-where')).toBeVisible();
   const title = await page.locator('#app .topbar .song-title').boundingBox();
-  const where = await page.locator('#app .topbar .simple-where').boundingBox();
+  const where = await page.locator('#app .topbar .pp-where').boundingBox();
   expect(where.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
-  // The Menu button: icon and the word (the word goes only below 400 px), before the logo, at the far left.
   const menu = page.locator('#app .menubar .menu-button');
   await expect(menu).toBeVisible();
   await expect(menu).toContainText('Menu');
   await expect(menu.locator('svg')).toHaveCount(1);
   const mb = await menu.boundingBox();
-  const logo = await page.locator('#app .topbar .logo').boundingBox();
-  expect(mb.x).toBeLessThan(logo.x);
-  // The top bar starts right of the rail of stages: the button is at its far left.
   expect(mb.x - (await page.locator('#app > .topbar').boundingBox()).x).toBeLessThanOrEqual(12);
   await expect(page.locator('#app .topbar .mode-chips')).toBeHidden();
   for (const b of await page.locator('#app > .topbar button:visible').all()) {
@@ -151,15 +147,14 @@ test('every moved control is reachable from More in Simple: Piano roll, Notation
   expect(await page.evaluate(() => window.App.ui.app.store.state.displayMode)).toBe('roll');
 });
 
-test('the chips row: the four part chips, the chord control, the chords sheet\'s button, Previous and Next bar, the Palette button; nothing else, nothing clipped', async ({ page }) => {
+test('the chips row (board phone-201): the four part chips, the page button, the bar chip, Previous and Next bar; nothing else, nothing clipped', async ({ page }) => {
   const row = page.locator('.write-bar');
-  const shown = await row.evaluate((bar) => [...bar.querySelectorAll('button')]
+  const shown = await row.evaluate((bar) => [...bar.querySelectorAll('button, .pp-bar-chip')]
     .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden')
     .map((e) => { const r = e.getBoundingClientRect(); return { cls: e.className, name: e.getAttribute('aria-label') || (e.querySelector('.chip-name') || e).textContent.trim(), x: r.x, w: r.width, h: r.height, cut: e.scrollWidth - e.clientWidth }; }));
-  const kinds = shown.map((b) => (/part-chip/.test(b.cls) ? 'part' : /chord-control/.test(b.cls) ? 'chord' : /chords-sheet-button/.test(b.cls) ? 'sheet' : b.name));
-  // The palette's button sits at the end of the bar (phone boards 126 and 128).
-  expect(kinds).toEqual(['part', 'part', 'part', 'part', 'chord', 'sheet', 'Previous bar', 'Next bar', 'Palette']);
-  expect(shown.slice(0, 4).map((b) => b.name)).toEqual(['Tune', 'Chords', 'Bass', 'Drums']);
+  const kinds = shown.map((b) => (/part-chip/.test(b.cls) ? 'part' : /pp-page-button/.test(b.cls) ? 'page' : /pp-bar-chip/.test(b.cls) ? 'bar' : b.name));
+  expect(kinds).toEqual(['part', 'page', 'part', 'part', 'part', 'bar', 'Previous bar', 'Next bar']);
+  expect(shown.filter((b) => /part-chip/.test(b.cls)).map((b) => b.name)).toEqual(['Tune', 'Chords', 'Bass', 'Drums']);
   const xs = shown.map((b) => b.x);
   expect([...xs].sort((a, b) => a - b)).toEqual(xs);
   const v = page.viewportSize();
@@ -178,12 +173,13 @@ test('Choose is a 44 px switch in the roll\'s top-left corner, over the note nam
   const c = await choose.boundingBox();
   const keys = await page.locator('.roll-keys').boundingBox();
   const roll = await page.locator('.roll').boundingBox();
-  const ruler = await page.locator('.roll-ruler').boundingBox();
+  const strip = await page.locator('.write-main > .timebar').first().boundingBox();
   expect(c.width).toBeGreaterThanOrEqual(43.5);
   expect(c.height).toBeGreaterThanOrEqual(43.5);
   expect(Math.abs(c.x - keys.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(c.x - roll.x)).toBeLessThanOrEqual(1);
-  expect(Math.abs(c.y - ruler.y)).toBeLessThanOrEqual(1);
+  expect(c.y).toBeGreaterThanOrEqual(strip.y + strip.height - 1);
+  expect(c.y).toBeLessThanOrEqual(roll.y + 48);
   expect(c.x + c.width).toBeLessThanOrEqual(keys.x + keys.width + 1);
   await expect(choose).toHaveAttribute('aria-pressed', 'false');
   await choose.click();
@@ -196,20 +192,19 @@ test('Choose is a 44 px switch in the roll\'s top-left corner, over the note nam
   await expect(page.locator('.write-bar .ia-zoom-tools')).toBeHidden();
 });
 
-test('the room key is not shown as rows; the ruler is 16 px or less', async ({ page }) => {
+test('the room key is not shown as rows; the time strip stands in the place of the ruler (board phone-201)', async ({ page }) => {
   await expect(page.locator('.write .room-legend')).toBeHidden();
   for (const part of ['tune', 'chords']) {
     await page.evaluate((p) => window.App.ui.app.store.set({ part: p }), part);
     await expect(page.locator('.write .room-legend')).toBeHidden();
   }
-  const r = await page.locator('.roll-ruler').boundingBox();
-  expect(r.height).toBeLessThanOrEqual(16);
-  expect(r.height).toBeGreaterThan(0);
+  await expect(page.locator('.roll-ruler')).toBeHidden();
+  await expect(page.locator('.write-main > .timebar').first()).toBeVisible();
 });
 
 const sheet = (page) => page.getByRole('group', { name: 'Chords of this block' });
 async function openSheet(page) {
-  await page.locator('.write-bar .chords-sheet-button').click();
+  await openChordsSheet(page);
   await expect(sheet(page)).toBeVisible();
 }
 async function chordMenu(page, bar) {

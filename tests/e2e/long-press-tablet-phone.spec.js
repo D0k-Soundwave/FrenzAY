@@ -21,6 +21,7 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
 const { startInPro } = require('../helpers/start-in-pro.js');
+const { goStage } = require('../helpers/phone-nav.js');
 
 async function setup(page) {
   await page.goto('index.html');
@@ -70,7 +71,8 @@ test.describe('Simple view, tablet and phone', () => {
   test.beforeEach(async ({ page }) => {
     await setup(page);
     await page.evaluate(() => window.App.ui.app.store.set({ view: 'simple' }));
-    await page.getByRole('navigation', { name: 'Workspace' }).getByRole('button').filter({ hasText: 'Song' }).click();
+    if ((await page.evaluate(() => document.getElementById('app').dataset.layout)) === 'phone') await goStage(page, 'Song');
+    else await page.getByRole('navigation', { name: 'Workspace' }).getByRole('button').filter({ hasText: 'Song' }).click();
     await expect(page.locator('section.song-stage .song-block').first()).toBeVisible();
   });
 

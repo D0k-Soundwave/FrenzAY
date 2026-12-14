@@ -1,0 +1,705 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The phone's music page and its pages (UIX-021, UIX-034; boards phone-201 to phone-214, phone-266,
+// phone-302, phone-305). Built on the phone held sideways only. It adds to the frame's own page:
+//   - the top bar's tempo button, Fits in my game chip and Flip, and the line under the song's name;
+//   - the eight edge buttons down the right, each opening a list page (big buttons) under a header with
+//     "Back to the song" and the mini-player (Flip, play or stop, the time, the part);
+//   - the quick bar over the notes, in place of the part chips, while something is chosen;
+//   - a note's own page (More), and the page button beside the chosen part chip.
+// The items of a list page open the sheets and stages the app already has until their own pages arrive.
+'use strict';
+(function () {
+  var App = window.App = window.App || {};
+  var ui = App.ui = App.ui || {};
+
+  function createPhonePages(doc, store, o) {
+    var h = ui.h, t = ui.t, m = ui.phonePagesModel, core = App.core;
+    var root = o.root;
+    var win = o.win || window;
+    var page = null;                 // null: the music page; else { kind: 'list' | 'stage' | 'note' | 'fits' | 'tidy', edge, stage }
+    var quick = { mode: 'actions' }; // the quick bar's own state: 'actions', 'length' or 'sound'
+    var heard = [];                  // the versions heard, newest last: kept indexes and 'now'
+    var fitsNow = { state: 'checking', kb: 0, share: 0 };
+    var NOW_NAME = '\u0000now';
+
+    function $(sel, within) { return (within || root).querySelector(sel); }
+    function click(sel) { var el = $(sel); if (el && !el.disabled) { el.click(); return true; } return false; }
+    function view() { return store.state.view === 'pro' ? 'pro' : 'simple'; }
+    function whenFound(sel, run) {
+      var tries = 0;
+      (function look() {
+        var el = $(sel);
+        if (el) { run(el); return; }
+        if (++tries < 40) win.setTimeout(look, 100);
+      })();
+    }
+
+    // ---- the song's facts: where, how long, the part
+    function times() { return core.songTimes(store.state.song); }
+    function here(state) {
+      var playing = state.playRow !== null && state.playPosition !== null;
+      return { position: playing ? state.playPosition : state.position, row: playing ? state.playRow : state.row, playing: playing };
+    }
+    function secondsHere(state) {
+      var w = times();
+      var p = here(state);
+      return w.blocks[p.position] ? core.timeOfRow(w, p.position, p.row || 0) : 0;
+    }
+    function timeText(sec) { return core.formatTime(sec, 1); }
+    function partWord(part) { return t('part.' + (part || 'tune')); }
+    function blockWord(state) {
+      var p = here(state);
+      var w = ui.simpleModel.where(state.song, p.position, p.row || 0);
+      return w.name || t('simple.block-default', { n: w.number });
+    }
+    function patternIndex(state) { return state.song.positions[state.position]; }
+    function pattern(state) { return state.song.patterns[patternIndex(state)]; }
+    function stepSeconds(state) {
+      var w = times();
+      var b = w.blocks[state.position];
+      var p = pattern(state);
+      return b && p && p.rows ? b.length / p.rows : 0.12;
+    }
+    function barsOf(state) {
+      var p = pattern(state);
+      var beats = state.song.timeSignature ? state.song.timeSignature.beats : 4;
+      var perBar = (state.song.rowsPerBeat || 4) * beats;
+      return { per: perBar, count: Math.max(1, Math.ceil((p ? p.rows : perBar) / perBar)) };
+    }
+
+    // ---- the versions kept (UIX-034): the store's snapshots, apart from the song as it stood when left
+    function versions() {
+      var list = [];
+      (store.snapshots ? store.snapshots() : []).forEach(function (s, i) { if (s.name !== NOW_NAME) list.push({ index: i, name: s.name, time: s.time }); });
+      return list;
+    }
+    function nowIndex() {
+      var found = -1;
+      (store.snapshots ? store.snapshots() : []).forEach(function (s, i) { if (s.name === NOW_NAME) found = i; });
+      return found;
+    }
+    // What each version looked like when it was last kept or heard, so an edit after it makes the song "Now".
+    var stamps = {};
+    function stampNow() { return JSON.stringify(store.state.song); }
+    function currentKey() {
+      var key = heard.length ? heard[heard.length - 1] : 'now';
+      if (key !== 'now' && stamps[key] !== undefined && stamps[key] !== stampNow()) { heard = m.heardAfter(heard, 'now'); key = 'now'; }
+      return key;
+    }
+    function keepNow() {
+      var n = versions().length + 1;
+      if (store.saveSnapshot) store.saveSnapshot(t('phone.versions.kept', { n: n }));
+      var kept = versions().length - 1;
+      stamps[versions()[kept].index] = stampNow();
+      heard = m.heardAfter(heard, versions()[kept].index);
+      drawAll();
+    }
+    function nameOfKey(key) {
+      if (key === 'now') return t('phone.versions.now');
+      var v = versions().filter(function (x) { return x.index === key; })[0];
+      return v ? v.name : String(key);
+    }
+    // Hear a version at the same place, still playing: the song as kept replaces the one on screen.
+    function goTo(key) {
+      var state = store.state;
+      var at = secondsHere(state);
+      var current = currentKey();
+      if (key === current) return;
+      if (current === 'now') {
+        // Leaving the song as it stands: keep it aside, so it can come back (as "Now").
+        if (nowIndex() !== -1) { /* an older copy of it is replaced below */ }
+        store.saveSnapshot(NOW_NAME);
+      }
+      var target = key === 'now' ? nowIndex() : key;
+      if (target === -1 || !store.restoreSnapshot) return;
+      store.restoreSnapshot(target);
+      heard = m.heardAfter(heard.length ? heard : [current], key);
+      stamps[key] = stampNow();
+      store.set({ notice: t('phone.versions.switched', { version: nameOfKey(key), at: timeText(at) }) });
+      drawAll();
+    }
+    function flip() {
+      if (!heard.length) heard = ['now'];
+      currentKey();
+      var to = m.flipTarget(heard);
+      if (to === null) {
+        var list = versions();
+        if (!list.length) return;
+        to = list[list.length - 1].index;
+      }
+      goTo(to);
+    }
+
+    // ---- the top bar's additions (board phone-201)
+    var tempoButton = h(doc, 'button', { class: 'top-button pp-tempo', type: 'button', 'data-help': 'simple.tempo', on: { click: function () { click('.simple-tempo'); } } });
+    var fitsDot = h(doc, 'span', { class: 'pp-fits-dot', 'aria-hidden': 'true' });
+    var fitsLabel = h(doc, 'span', { class: 'pp-fits-label', text: t('phone.fits.label') });
+    var fitsValue = h(doc, 'span', { class: 'pp-fits-value' });
+    var fitsChip = h(doc, 'button', { class: 'top-button pp-fits', type: 'button', 'data-help': 'phone.fits', on: { click: function () { openFits(); } } },
+      [fitsDot, h(doc, 'span', { class: 'pp-fits-words' }, [fitsLabel, fitsValue])]);
+    var flipButton = h(doc, 'button', { class: 'top-button pp-flip', type: 'button', 'data-help': 'phone.flip', hidden: true, on: { click: flip } },
+      [ui.icon(doc, 'swap', 16), h(doc, 'span', { text: t('phone.top.flip') })]);
+    var whereLine = h(doc, 'span', { class: 'pp-where', 'data-help': 'simple.where' });
+    var topbar = $('.topbar');
+    topbar.appendChild(tempoButton);
+    topbar.appendChild(fitsChip);
+    topbar.appendChild(flipButton);
+    topbar.appendChild(whereLine);
+
+    function drawTop(state) {
+      tempoButton.textContent = t('phone.top.tempo', { bpm: ui.writeTools.tempoAt(state.song, state.position, state.row) });
+      tempoButton.setAttribute('aria-label', t('phone.top.tempo.label', { bpm: ui.writeTools.tempoAt(state.song, state.position, state.row) }));
+      var total = times().seconds || 0;
+      whereLine.textContent = t('phone.top.where', { block: blockWord(state), at: timeText(secondsHere(state)), total: timeText(total) });
+      var key = fitsNow.state;
+      fitsChip.setAttribute('data-fits', key);
+      fitsValue.textContent = key === 'checking' ? t('phone.fits.checking')
+        : view() === 'pro' && key !== 'checking' ? t('phone.fits.pro', { n: fitsNow.share }) : t('phone.fits.' + key);
+      var shows = m.flipShows(versions().length);
+      flipButton.hidden = !shows;
+      root.setAttribute('data-flip', shows ? 'true' : 'false');
+      var to = m.flipTarget(heard);
+      flipButton.setAttribute('aria-label', t('phone.top.flip.label', { version: to === null ? '' : nameOfKey(to) }).replace(/\s+$/, ''));
+    }
+
+    // How it fits, worked out a few seconds after the song stops changing (the figures the status bar's
+    // Song size takes): 'game' (small and quick enough to sit in a game), 'alone' or 'big'.
+    var fitsTimer = null;
+    function measureFits() {
+      var state = store.state;
+      if (state.playing) { fitsTimer = win.setTimeout(measureFits, 1500); return; }
+      var song = state.song;
+      var any = song.patterns.some(function (p) { return p.channels.some(function (c) { return c.some(function (x) { return x && x.note !== undefined; }); }); });
+      if (!any) { fitsNow = { state: 'game', kb: 0, share: 0 }; drawTop(state); return; }
+      App.load('figures').then(function () {
+        if (store.state.song !== song) return;
+        var r = App.formats.buildGame(song, { target: song.target.machine, address: 32768 });
+        if (!r || !r.ok) return;
+        var kb = r.data.length / 1024;
+        var share = Math.max(1, Math.round(r.slowest * 100));
+        var limit = Number(store.state.gameKb) > 0 ? Number(store.state.gameKb) : 6;
+        fitsNow = { state: kb > 64 ? 'big' : (kb <= limit && share <= 15 ? 'game' : 'alone'), kb: kb, share: share };
+        drawTop(store.state);
+        if (page && page.kind === 'fits') drawFits();
+      }, function () { /* the chip stays as it was */ });
+    }
+    function scheduleFits() {
+      if (fitsTimer) win.clearTimeout(fitsTimer);
+      fitsTimer = win.setTimeout(measureFits, 3000);
+    }
+
+    // ---- the page header with the mini-player (boards phone-266 and phone-302)
+    var backButton = h(doc, 'button', { class: 'pp-back', type: 'button', 'data-help': 'phone.back', on: { click: function () { back(); } } },
+      [ui.icon(doc, 'left', 16), h(doc, 'span', { text: t('phone.back') })]);
+    var upButton = h(doc, 'button', { class: 'pp-up', type: 'button', hidden: true, 'data-help': 'phone.back', on: { click: function () { up(); } } },
+      [ui.icon(doc, 'left', 14), h(doc, 'span', { class: 'pp-up-text' })]);
+    var headTitle = h(doc, 'span', { class: 'pp-title' });
+    var headSub = h(doc, 'span', { class: 'pp-sub' });
+    var headFlip = h(doc, 'button', { class: 'pp-mini-flip', type: 'button', hidden: true, 'data-help': 'phone.flip', on: { click: flip } },
+      [ui.icon(doc, 'swap', 16), h(doc, 'span', { text: t('phone.top.flip') })]);
+    var headPlay = h(doc, 'button', { class: 'pp-mini-play', type: 'button', 'data-help': 'transport.play', on: { click: function () {
+      var stop = $('.transport [data-help="transport.stop"]');
+      var play = $('.transport [data-help="transport.play"]');
+      if (store.state.playing && stop) stop.click(); else if (play) play.click();
+    } } });
+    var headTime = h(doc, 'span', { class: 'pp-time', 'data-help': 'simple.where' }, [h(doc, 'b', { class: 'pp-time-now' }), h(doc, 'span', { class: 'pp-time-of' })]);
+    var headPart = h(doc, 'span', { class: 'pp-part' }, [h(doc, 'span', { class: 'pp-part-dot', 'aria-hidden': 'true' }), h(doc, 'span', { class: 'pp-part-name' })]);
+    var header = h(doc, 'header', { class: 'pp-header', hidden: true }, [backButton, upButton, h(doc, 'span', { class: 'pp-heading' }, [headTitle, headSub]), headFlip, headPlay, headTime, headPart]);
+    var PART_COLOUR = { tune: 'var(--part-tune, #4a9eff)', chords: 'var(--part-chords, #7fd4bd)', bass: 'var(--part-bass, #f5a742)', drums: 'var(--part-drums, #c58af9)' };
+
+    function drawHeader(state) {
+      headPlay.replaceChildren(ui.icon(doc, state.playing ? 'stop' : 'play', 16));
+      headPlay.classList.toggle('playing', !!state.playing);
+      headPlay.setAttribute('aria-label', t(state.playing ? 'phone.stop' : 'phone.play'));
+      headTime.querySelector('.pp-time-now').textContent = timeText(secondsHere(state));
+      headTime.querySelector('.pp-time-of').textContent = t('phone.time.of', { total: timeText(times().seconds || 0) });
+      headPart.querySelector('.pp-part-name').textContent = partWord(state.part);
+      headPart.querySelector('.pp-part-dot').style.background = PART_COLOUR[state.part] || PART_COLOUR.tune;
+      headFlip.hidden = !m.flipShows(versions().length);
+    }
+
+    // ---- the edge buttons (board phone-204)
+    var edgeNav = h(doc, 'nav', { class: 'edge-buttons', 'aria-label': t('phone.edges') });
+    var edgeButtons = {};
+    m.edges().forEach(function (id) {
+      var b = h(doc, 'button', { class: 'edge-button', type: 'button', 'data-edge': id, 'data-help': 'phone.edge', on: { click: function () { openEdge(id); } } },
+        [h(doc, 'span', { class: 'edge-icon', 'aria-hidden': 'true' }), h(doc, 'span', { class: 'edge-text' })]);
+      edgeButtons[id] = b;
+      edgeNav.appendChild(b);
+    });
+    var EDGE_ICON = { sounds: 'sound', chords: 'chords', beats: 'drum', movements: 'wave', song: 'arrange', versions: 'copy', share: 'export', settings: 'sliders' };
+    function drawEdges(state) {
+      var v = state.view === 'pro' ? 'pro' : 'simple';
+      m.edges().forEach(function (id) {
+        var b = edgeButtons[id];
+        var word = m.edgeWord(id, v);
+        b.querySelector('.edge-text').textContent = t('phone.edge.' + word);
+        b.setAttribute('aria-label', t('phone.edge.' + word));
+        var icon = b.querySelector('.edge-icon');
+        if (icon.getAttribute('data-for') !== word) {
+          icon.setAttribute('data-for', word);
+          icon.replaceChildren(ui.icon(doc, word === 'export' ? 'export' : EDGE_ICON[id], 18));
+        }
+      });
+    }
+
+    // ---- list pages
+    var listEl = h(doc, 'section', { class: 'pp-list', hidden: true });
+    var textEl = h(doc, 'section', { class: 'pp-text', hidden: true });
+
+    function itemSub(edge, item, state) {
+      var key = 'phone.item.' + edge + '.' + item.id;
+      var song = state.song;
+      var pi = patternIndex(state);
+      if (edge === 'sounds' && item.id === 'palette') return t(key + '.sub', { n: core.paletteOf ? core.paletteOf(song).length : 0 });
+      if (edge === 'sounds' && item.id === 'choose') return t(key + '.sub', { part: partWord(state.part), sound: ui.soundPaletteModel && ui.soundPaletteModel.partSoundName ? ui.soundPaletteModel.partSoundName(song, state.part) : '' });
+      if (edge === 'beats' && item.id === 'palette') return t(key + '.sub', { n: core.paletteBeats ? core.paletteBeats(song).length : 0 });
+      if (edge === 'chords' && item.id === 'backing') {
+        var chords = (song.patterns[pi] && song.patterns[pi].chords) || [];
+        var names = chords.map(function (c) { return c.name || c.chord || ''; }).filter(Boolean).slice(0, 4);
+        return names.length ? t(key + '.sub', { chords: names.join(', ') }) : t(key + '.none');
+      }
+      if (edge === 'chords' && item.id === 'pick') return t(key + '.sub', { n: state.chordBar + 1 });
+      if (edge === 'chords' && item.id === 'channel') { var cp = ui.channelModel && ui.channelModel.channelOf ? null : null; return t(key + '.sub', { channel: cp || t('part.chords') }); }
+      if (edge === 'chords' && item.id === 'mood') { var k = ui.simpleModel.keyName(song.key); return t(key + '.sub', { mood: t(k.mode === 'minor' ? 'simple.key.sad' : 'simple.key.happy'), key: t('simple.key.' + k.mode, { note: k.note }) }); }
+      if (edge === 'movements' && item.id === 'part') return t(key + '.sub', { part: partWord(state.part) });
+      if (edge === 'song' && item.id === 'fits') return t('phone.fits.' + (fitsNow.state === 'checking' ? 'checking' : fitsNow.state));
+      if (edge === 'song' && item.id === 'madefor') return t(key + '.sub', { machine: ui.hasString('simple.machine.' + song.target.machine) ? t('simple.machine.' + song.target.machine) : t('machine.' + song.target.machine) });
+      return t(key + '.sub');
+    }
+    function listSub(edge, state) {
+      var word = m.edgeWord(edge, view());
+      var song = state.song;
+      var name = (state.song.title || state.song.name || '').toString() || ($('.song-title') ? $('.song-title').textContent : '');
+      var total = timeText(times().seconds || 0);
+      if (edge === 'song') return t('phone.list.song.sub', { name: name, n: song.positions.length, time: total });
+      if (edge === 'share') return t('phone.list.' + word + '.sub', { name: name, time: total });
+      return t('phone.list.' + edge + '.sub');
+    }
+    function drawList(state) {
+      var edge = page.edge;
+      var word = m.edgeWord(edge, view());
+      headTitle.textContent = t('phone.edge.' + word);
+      headSub.textContent = listSub(edge, state);
+      ui.clear(listEl);
+      if (edge === 'versions') { drawVersions(); return; }
+      m.listItems(edge, view()).forEach(function (item) {
+        var key = 'phone.item.' + (edge === 'share' ? 'share' : edge) + '.' + item.id;
+        var badge = item.isNew ? t('phone.badge.new') : (item.pro && view() === 'pro' ? '' : '');
+        listEl.appendChild(h(doc, 'button', { class: 'pp-item', type: 'button', 'data-item': item.id, 'data-help': 'phone.item', on: { click: function () { run(item, edge); } } }, [
+          h(doc, 'span', { class: 'pp-item-icon', 'aria-hidden': 'true' }, [ui.icon(doc, item.icon, 18)]),
+          h(doc, 'span', { class: 'pp-item-words' }, [h(doc, 'span', { class: 'pp-item-title', text: t(key) }), h(doc, 'span', { class: 'pp-item-sub', text: itemSub(edge, item, state) })]),
+          badge ? h(doc, 'span', { class: 'pp-badge', text: badge }) : null,
+          h(doc, 'span', { class: 'pp-item-go', 'aria-hidden': 'true' }, [ui.icon(doc, 'right', 14)])
+        ]));
+      });
+    }
+    function drawVersions() {
+      var list = versions();
+      if (!list.length) listEl.appendChild(h(doc, 'p', { class: 'pp-empty', text: t('phone.versions.empty') }));
+      list.forEach(function (v, n) {
+        listEl.appendChild(h(doc, 'div', { class: 'pp-version', 'data-version': String(v.index) }, [
+          h(doc, 'span', { class: 'pp-version-key', text: String.fromCharCode(65 + n) }),
+          h(doc, 'span', { class: 'pp-item-words' }, [h(doc, 'span', { class: 'pp-item-title', text: v.name }), h(doc, 'span', { class: 'pp-item-sub', text: ageWords(v.time) })]),
+          h(doc, 'button', { class: 'pp-version-hear', type: 'button', on: { click: function () { goTo(v.index); if (!store.state.playing) click('.transport [data-help="transport.play"]'); } } }, [ui.icon(doc, 'play', 14), h(doc, 'span', { text: t('phone.versions.hear') })]),
+          h(doc, 'button', { class: 'pp-version-back', type: 'button', on: { click: function () { goTo(v.index); } }, text: t('phone.versions.back') })
+        ]));
+      });
+      listEl.appendChild(h(doc, 'div', { class: 'pp-version now' }, [
+        h(doc, 'span', { class: 'pp-version-key', text: t('phone.versions.now') }),
+        h(doc, 'span', { class: 'pp-item-words' }, [h(doc, 'span', { class: 'pp-item-title', text: nameOfKey(currentKey()) }), h(doc, 'span', { class: 'pp-item-sub', text: t('phone.versions.now.sub') })])
+      ]));
+      listEl.appendChild(h(doc, 'button', { class: 'pp-keep', type: 'button', on: { click: keepNow } }, [ui.icon(doc, 'plus', 16), h(doc, 'span', { text: t('phone.versions.keep') })]));
+      listEl.appendChild(h(doc, 'p', { class: 'pp-note', text: t('phone.versions.note') }));
+    }
+    function ageWords(time) {
+      var mins = Math.max(0, Math.round((Date.now() - (time || Date.now())) / 60000));
+      return mins < 1 ? 'just now' : mins === 1 ? '1 minute ago' : mins + ' minutes ago';
+    }
+
+    // Fits in my game: the answer in plain words, and the figures behind it (board phone-267; its page follows).
+    function drawFits() {
+      var state = store.state;
+      headTitle.textContent = t('phone.fits.label');
+      headSub.textContent = t('phone.list.fits.sub');
+      textEl.replaceChildren(
+        h(doc, 'h2', { class: 'pp-answer', 'data-fits': fitsNow.state, text: fitsNow.state === 'checking' ? t('phone.fits.checking') : t('phone.fits.' + fitsNow.state) }),
+        h(doc, 'p', { class: 'pp-figures', text: fitsNow.state === 'checking' ? '' : t('phone.fits.figures', { kb: fitsNow.kb.toFixed(1), n: fitsNow.share }) })
+      );
+      return state;
+    }
+    function openFits() {
+      page = { kind: 'fits', edge: 'song' };
+      drawAll();
+    }
+
+    // ---- moving between the music page and the pages
+    function goWrite() {
+      var patch = { stage: 'write', start: false, songsScreen: false, sfxScreen: false };
+      store.set(patch);
+    }
+    function close() { page = null; drawAll(); }
+    function back() {
+      var kind = page && page.kind;
+      if (kind === 'stage' && store.state.songsScreen === true) store.set({ songsScreen: false });
+      page = null;
+      goWrite();
+      drawAll();
+    }
+    // The header's second button: from a note's tidy page back to its page, and from a stage to the list.
+    function up() {
+      if (!page) return;
+      if (page.kind === 'tidy') { page = { kind: 'note' }; drawAll(); return; }
+      if (page.kind === 'stage' || page.kind === 'fits') { var edge = page.edge; if (store.state.songsScreen) store.set({ songsScreen: false }); goWrite(); page = { kind: 'list', edge: edge }; drawAll(); }
+    }
+    function openEdge(id) { page = { kind: 'list', edge: id }; drawAll(); }
+    var PRO_STAGE = { sounds: 'sound', song: 'arrange', share: 'export', export: 'export', convert: 'convert', chords: 'chords', polish: 'polish' };
+    function openStage(stage, edge) {
+      var name = view() === 'pro' ? (PRO_STAGE[stage] || stage) : (stage === 'export' ? 'share' : stage);
+      page = { kind: 'stage', edge: edge, stage: name };
+      store.set(ui.simpleModel.stagePress(store.state, name));
+      drawAll();
+    }
+    function openMenu(id) { if (o.commands && o.commands() && o.commands().menuBar) o.commands().menuBar().then(function (menus) { menus.run(id); }); }
+    function toWrite(then) { page = null; goWrite(); drawAll(); if (then) win.setTimeout(then, 60); }
+    var ACTS = {
+      palette: function () { toWrite(function () { whenFound('.spal-tab', function (b) { if (b.getAttribute('aria-expanded') !== 'true') b.click(); }); }); },
+      beats: function () {
+        toWrite(function () { whenFound('.spal-tab', function (b) { if (b.getAttribute('aria-expanded') !== 'true') b.click(); win.setTimeout(function () { click('.spal-switch[data-tab="beats"]'); }, 120); }); });
+      },
+      make: function () { openStage('sounds', page.edge); whenFound('.make-open', function (b) { b.click(); }); },
+      effects: function () { page = { kind: 'stage', edge: 'sounds', stage: 'sounds' }; store.set({ stage: 'sounds', sfxScreen: true, start: false }); drawAll(); },
+      backing: function () { toWrite(function () { whenFound('.chords-sheet-button', function (b) { if (b.getAttribute('aria-pressed') !== 'true') b.click(); }); }); },
+      fill: function () { toWrite(function () { whenFound('.chords-sheet-button', function (b) { if (b.getAttribute('aria-pressed') !== 'true') b.click(); win.setTimeout(function () { click('.fill-button'); }, 150); }); }); },
+      drums: function () { toWrite(function () { store.set({ part: 'drums', note: null, selection: [] }); }); },
+      'part-page': function () { toWrite(function () { var patch = ui.partPageModel.open(store.state, store.state.part); if (patch) store.set(patch); }); },
+      songs: function () { page = { kind: 'stage', edge: 'song', stage: view() === 'pro' ? 'arrange' : 'song' }; store.set({ songsScreen: true, stage: page.stage, start: false }); drawAll(); },
+      fits: function () { openFits(); },
+      'save-as': function () { toWrite(function () { openMenu('file.save-as'); }); },
+      earlier: function () { toWrite(function () { openMenu('file.earlier'); }); },
+      settings: function () { toWrite(function () { openMenu('file.settings'); }); },
+      about: function () { toWrite(function () { openMenu('help.about'); }); }
+    };
+    function run(item, edge) {
+      var to = view() === 'pro' && item.toPro ? item.toPro : item.to;
+      if (to.stage) { openStage(to.stage, edge); return; }
+      if (ACTS[to.act]) ACTS[to.act]();
+    }
+
+    // ---- the quick bar (boards phone-205 to phone-212)
+    var qTitle = h(doc, 'span', { class: 'qb-title' });
+    var qSub = h(doc, 'span', { class: 'qb-sub' });
+    var qWho = h(doc, 'span', { class: 'qb-who' }, [qTitle, qSub]);
+    var qActions = h(doc, 'span', { class: 'qb-actions' });
+    var qClose = h(doc, 'button', { class: 'qb-close', type: 'button', 'aria-label': t('phone.quick.close'), title: t('phone.quick.close'), 'data-help': 'phone.quick',
+      on: { click: function () { quick.mode = 'actions'; store.set({ note: null, selection: [] }); clearHits(); drawAll(); } } }, [ui.icon(doc, 'close', 16)]);
+    var quickBar = h(doc, 'div', { class: 'quick-bar', role: 'group', 'aria-label': t('phone.quick.label'), hidden: true }, [qWho, qActions, qClose]);
+    var QICON = { sound: 'sound', length: 'line', delete: 'trash', copy: 'copy', more: 'more', move: 'up', louder: 'up', 'change-chord': 'chords', longer: 'plus', effect: 'wave' };
+
+    function chosenHits() {
+      var out = [];
+      root.querySelectorAll('.drum-box.ia-chosen').forEach(function (b) { out.push({ drum: b.getAttribute('data-drum'), step: Number(b.getAttribute('data-step')) }); });
+      return out;
+    }
+    function clearHits() { var v = ui.interact && ui.interact.view ? ui.interact.view('drum-grid') : null; if (v && v.clear) v.clear(); }
+    function chosenNotes(state) {
+      var p = pattern(state);
+      var parts = (p && p.parts) || {};
+      return ui.writeTools.chosen(state).map(function (c) { var x = (parts[c.part] || [])[c.index]; return x ? { part: c.part, index: c.index, x: x } : null; }).filter(Boolean);
+    }
+    function currentKind(state) {
+      if (state.layoutClass !== 'phone' || state.stage !== 'write' || page) return null;
+      if (view() === 'pro') return null;
+      return m.quickKind({ view: view(), part: state.part, notes: chosenNotes(state).length, hits: state.part === 'drums' ? chosenHits().length : 0, cell: false, room: false });
+    }
+    function qButton(id, run, text) {
+      return h(doc, 'button', { class: 'qb-button', type: 'button', 'data-quick': id, 'data-help': 'phone.quick', on: { click: run } },
+        [ui.icon(doc, QICON[id] || 'more', 16), h(doc, 'span', { text: text || t('phone.quick.' + id) })]);
+    }
+    function act(rule, name, by) {
+      var vw = ui.interact && ui.interact.view ? ui.interact.view(name) : null;
+      if (rule === 'pitch' && vw && vw.pitch) { vw.pitch(by, 'step'); return; }
+      ui.interact.command(rule, name);
+    }
+    function nameFor(kind) { return kind === 'drum' ? 'drum-grid' : 'simple-roll'; }
+    function lengthBy(by) { click(by > 0 ? '.strip-longer' : '.strip-shorter'); }
+
+    function drawQuick(state) {
+      var kind = currentKind(state);
+      root.setAttribute('data-quick', kind ? 'true' : 'false');
+      quickBar.hidden = !kind;
+      if (!kind) { quick.mode = 'actions'; return; }
+      quickBar.setAttribute('data-kind', kind);
+      var notes = chosenNotes(state);
+      var hits = kind === 'drum' ? chosenHits() : [];
+      var first = notes[0];
+      var w = times();
+      var at = function (row) { var b = w.blocks[state.position]; return b ? core.timeOfRow(w, state.position, row) : 0; };
+      var step = stepSeconds(state);
+      if (kind === 'note' || kind === 'chord') {
+        var nm = ui.rollModel.noteName(first.x.note, state.song.key);
+        qTitle.textContent = kind === 'chord' ? nm : nm;
+        qSub.textContent = t('phone.quick.note.sub', { at: timeText(at(first.x.row)), len: (Math.round(first.x.length * step * 10) / 10).toFixed(1) });
+        if (kind === 'chord') qSub.textContent = t('phone.quick.chord.sub', { n: Math.floor(first.x.row / barsOf(state).per) + 1, at: timeText(at(first.x.row)) });
+      } else if (kind === 'several') {
+        var rows = notes.map(function (n) { return n.x.row; });
+        var ends = notes.map(function (n) { return n.x.row + n.x.length; });
+        qTitle.textContent = t('phone.quick.title.notes', { n: notes.length });
+        qSub.textContent = t('phone.quick.span', { from: timeText(at(Math.min.apply(null, rows))), to: timeText(at(Math.max.apply(null, ends))) });
+      } else if (kind === 'drum') {
+        var hit = hits[0];
+        qTitle.textContent = hits.length > 1 ? t('phone.quick.title.notes', { n: hits.length }) : drumName(hit.drum);
+        qSub.textContent = t('phone.quick.hit.sub', { n: hit.step + 1, at: timeText(at(hit.step)) });
+      }
+      var key = kind + '|' + quick.mode + '|' + (notes[0] ? notes[0].x.length : '') + '|' + (state.song.palette ? 1 : 0);
+      var length = notes[0] ? notes[0].x.length : 1;
+      ui.clear(qActions);
+      if (quick.mode === 'length') {
+        var words = m.lengthWords(length, step);
+        qActions.appendChild(h(doc, 'span', { class: 'qb-length', role: 'group' }, [
+          h(doc, 'button', { class: 'qb-button qb-shorter', type: 'button', 'data-quick': 'shorter', on: { click: function () { lengthBy(-1); } } }, [ui.icon(doc, 'minus', 16), h(doc, 'span', { text: t('phone.quick.shorter') })]),
+          h(doc, 'span', { class: 'qb-length-value' }, [h(doc, 'b', { text: words.seconds }), h(doc, 'span', { text: t(length === 1 ? 'phone.quick.length.step' : 'phone.quick.length.steps', { n: length }) })]),
+          h(doc, 'button', { class: 'qb-button qb-longer', type: 'button', 'data-quick': 'longer', on: { click: function () { lengthBy(1); } } }, [ui.icon(doc, 'plus', 16), h(doc, 'span', { text: t('phone.quick.longer') })])
+        ]));
+        qActions.appendChild(h(doc, 'button', { class: 'qb-button qb-done', type: 'button', 'data-quick': 'done', on: { click: function () { quick.mode = 'actions'; drawAll(); } }, text: t('phone.quick.done') }));
+        return key;
+      }
+      if (quick.mode === 'sound') {
+        var palette = core.paletteOf ? core.paletteOf(state.song) : [];
+        var picks = ui.writeTools.chosen(state);
+        if (kind === 'drum') picks = chosenHits().map(function (x) { return { part: 'drums', drum: x.drum, step: x.step }; });
+        palette.forEach(function (e) {
+          qActions.appendChild(h(doc, 'button', { class: 'qb-sound', type: 'button', 'data-sound': e.id, 'data-help': 'spal.help.sound', on: { click: function () {
+            var r = ui.soundPaletteModel.give(store, patternIndex(store.state), picks, e.id);
+            if (r && r.notice) store.set({ notice: r.notice });
+          } } }, [h(doc, 'span', { class: 'qb-sound-dot', 'aria-hidden': 'true', style: 'background: ' + (ui.soundPalette ? ui.soundPalette.colourOf(e) : 'var(--accent)') }), h(doc, 'span', { text: e.name })]));
+        });
+        qActions.appendChild(h(doc, 'button', { class: 'qb-sound qb-palette', type: 'button', on: { click: function () { quick.mode = 'actions'; drawAll(); ACTS.palette(); } }, text: t('phone.quick.palette') }));
+        qWho.querySelector('.qb-sub').textContent = t('phone.quick.sound.for', { what: qTitle.textContent });
+        qTitle.textContent = t('phone.quick.sound');
+        return key;
+      }
+      m.quickActions(kind).forEach(function (id) {
+        var run = {
+          sound: function () { quick.mode = 'sound'; drawAll(); },
+          length: function () { quick.mode = 'length'; drawAll(); },
+          delete: function () { act('remove', nameFor(kind)); },
+          copy: function () { act('copy', nameFor(kind)); },
+          move: function () { act('pitch', 'simple-roll', 1); },
+          louder: function () { act('pitch', 'drum-grid', 1); },
+          'change-chord': function () { toWrite(function () { whenFound('.chords-sheet-button', function (b) { b.click(); }); }); },
+          longer: function () { lengthBy(1); },
+          more: function () { openNotePage(kind); }
+        }[id];
+        qActions.appendChild(qButton(id, run));
+      });
+      return key;
+    }
+    function drumName(id) { var el = root.querySelector('.drum-row[data-drum="' + id + '"] .drum-name'); var name = el ? el.textContent : id; return name.charAt(0).toUpperCase() + name.slice(1); }
+
+    // ---- a note's own page (boards phone-213 and phone-214): everything a note can do, as big buttons
+    var NOTE_ITEMS = [
+      ['play-sel', 'sound', function () { click('.tool-play .play-selection, .tool-play button'); }],
+      ['play-here', 'sound', function () { var b = root.querySelectorAll('.tool-play button')[1]; if (b) b.click(); }],
+      ['up', 'up', function () { act('pitch', 'simple-roll', 1); }],
+      ['down', 'down', function () { act('pitch', 'simple-roll', -1); }],
+      ['start', 'clock', function () { /* shown, changed by dragging */ }],
+      ['length', 'line', function () { quick.mode = 'length'; close(); }],
+      ['sound', 'sound', function () { quick.mode = 'sound'; close(); }],
+      ['movement', 'wave', function () { close(); }],
+      ['tidy', 'grid', function () { page = { kind: 'tidy' }; drawAll(); }],
+      ['make', 'wave', function () { ACTS.make(); }],
+      ['loop', 'swap', function () { close(); }],
+      ['channel', 'chords', function () { close(); }],
+      ['copy', 'copy', function () { act('copy', 'simple-roll'); close(); }],
+      ['cut', 'copy', function () { act('cut', 'simple-roll'); close(); }],
+      ['paste', 'paste', function () { act('paste', 'simple-roll'); close(); }],
+      ['duplicate', 'copy', function () { act('duplicate', 'simple-roll'); close(); }],
+      ['delete', 'trash', function () { act('remove', 'simple-roll'); close(); }],
+      ['what', 'help', function () { close(); }]
+    ];
+    function openNotePage() { page = { kind: 'note' }; drawAll(); }
+    function drawNotePage(state) {
+      var notes = chosenNotes(state);
+      var first = notes[0];
+      var step = stepSeconds(state);
+      var w = times();
+      headTitle.textContent = t('phone.note.title');
+      if (first) {
+        headSub.textContent = t('phone.note.sub', {
+          note: ui.rollModel.noteName(first.x.note, state.song.key), sound: ui.soundPaletteModel.partSoundName(state.song, first.part), at: timeText(core.timeOfRow(w, state.position, first.x.row)),
+          len: (Math.round(first.x.length * step * 10) / 10).toFixed(1), part: partWord(first.part), channel: ''
+        }).replace(/,\s*$/, '');
+      } else headSub.textContent = '';
+      ui.clear(listEl);
+      NOTE_ITEMS.forEach(function (it) {
+        var id = it[0];
+        listEl.appendChild(h(doc, 'button', { class: 'pp-item pp-note-item', type: 'button', 'data-item': id, 'data-help': 'phone.item', on: { click: it[2] } }, [
+          h(doc, 'span', { class: 'pp-item-icon', 'aria-hidden': 'true' }, [ui.icon(doc, it[1], 18)]),
+          h(doc, 'span', { class: 'pp-item-words' }, [h(doc, 'span', { class: 'pp-item-title', text: t('phone.note.' + id) }), ui.hasString('phone.note.' + id + '.sub') ? h(doc, 'span', { class: 'pp-item-sub', text: noteSub(id, first, state) }) : null]),
+          h(doc, 'span', { class: 'pp-item-go', 'aria-hidden': 'true' }, [ui.icon(doc, 'right', 14)])
+        ]));
+      });
+    }
+    function noteSub(id, first, state) {
+      var key = 'phone.note.' + id + '.sub';
+      if (!first) return t(key, { at: '', n: '', len: '', steps: '', sound: '', channel: '' });
+      var step = stepSeconds(state);
+      var w = times();
+      return t(key, {
+        at: timeText(core.timeOfRow(w, state.position, first.x.row)), n: Math.floor(first.x.row / barsOf(state).per) + 1,
+        len: (Math.round(first.x.length * step * 10) / 10).toFixed(1), steps: t(first.x.length === 1 ? 'phone.quick.length.step' : 'phone.quick.length.steps', { n: first.x.length }),
+        sound: ui.soundPaletteModel.partSoundName(state.song, first.part), channel: ''
+      });
+    }
+    function drawTidy(state) {
+      headTitle.textContent = t('phone.note.tidy');
+      headSub.textContent = t('phone.note.tidy.sub');
+      ui.clear(listEl);
+      listEl.appendChild(h(doc, 'button', { class: 'pp-item', type: 'button', on: { click: function () { click('.tool-tidy .button, .tool-tidy button'); } } }, [h(doc, 'span', { class: 'pp-item-words' }, [h(doc, 'span', { class: 'pp-item-title', text: t('phone.note.tidy') })])]));
+      return state;
+    }
+
+    // ---- the page button beside the chosen part chip (board phone-201)
+    var pageButton = h(doc, 'button', { class: 'pp-page-button', type: 'button', 'data-help': 'chips.pick', 'aria-label': t('phone.part.page'), title: t('phone.part.page'),
+      on: { click: function () { var patch = ui.partPageModel.open(store.state, store.state.part); if (patch) store.set(patch); } } }, [ui.icon(doc, 'grid', 16)]);
+    var barChip = h(doc, 'span', { class: 'pp-bar-chip', role: 'status', 'data-help': 'chips.pick' }, [h(doc, 'b', { class: 'pp-bar-main' }), h(doc, 'span', { class: 'pp-bar-from' })]);
+    // The Drums page's two cards beside the chips (board phone-202): the beat now playing and the kit.
+    function card(cls, label, run, help) {
+      return h(doc, 'button', { class: 'pp-card ' + cls, type: 'button', 'data-help': help, on: { click: run } }, [h(doc, 'span', { class: 'pp-card-label', text: label }), h(doc, 'span', { class: 'pp-card-value' })]);
+    }
+    var beatCard = card('pp-beat-card', t('phone.card.beat'), function () { ACTS.beats(); }, 'partpage.beat');
+    var kitCard = card('pp-kit-card', t('phone.card.kit'), function () { click('.drum-head .drum-kit'); }, 'simple.change-kit');
+    function beatLabel(state) {
+      var s = state.song;
+      var p = pattern(state);
+      var beats = App.presets && App.presets.beats;
+      var id = beats && ui.drumModel ? ui.drumModel.beatOf(s, patternIndex(state), beats) : null;
+      var b = id ? ui.drumModel.findBeat(beats, id) : null;
+      if (b) return b.name;
+      if (ui.beatModel && p) {
+        var found = ui.beatModel.identify((p.parts && p.parts.drums) || [], p.rows);
+        if (found) return found.version === 'written' ? found.beat.name : t('beats.label.version', { beat: found.beat.name, version: t('beats.version.' + found.version) });
+      }
+      return t('partpage.beat.none');
+    }
+    function drawBar(state) {
+      var bar = $('.write-bar');
+      if (!bar) return;
+      if (quickBar.parentNode !== bar) bar.appendChild(quickBar);
+      watchChips(bar);
+      var chips = bar.querySelector('.part-chips:not(.cell-chips)');
+      if (chips) {
+        var chosen = chips.querySelector('.part-chip[data-part="' + state.part + '"]');
+        var holder = chosen ? (chosen.closest('.part-chip-group') || chosen) : null;
+        if (holder && pageButton.previousSibling !== holder) holder.parentNode.insertBefore(pageButton, holder.nextSibling);
+        if (barChip.parentNode !== chips.parentNode) chips.parentNode.insertBefore(barChip, chips.nextSibling);
+      }
+      if (beatCard.parentNode !== bar) { bar.appendChild(beatCard); bar.appendChild(kitCard); }
+      if (state.part === 'drums') {
+        beatCard.querySelector('.pp-card-value').textContent = beatLabel(state);
+        var kn = bar.parentNode && bar.parentNode.querySelector('.drum-kitname');
+        kitCard.querySelector('.pp-card-value').textContent = kn ? kn.textContent : '';
+      }
+      var bars = barsOf(state);
+      var viewBar = Math.max(0, Math.min(bars.count - 1, state.chordBar || 0));
+      barChip.querySelector('.pp-bar-main').textContent = t('phone.bar.of', { n: viewBar + 1, total: bars.count });
+      barChip.querySelector('.pp-bar-from').textContent = t('phone.bar.from', { at: timeText(core.timeOfRow(times(), state.position, viewBar * bars.per)) });
+      bar.setAttribute('data-part-shown', state.part);
+    }
+
+    // A part chip chooses the part; the page button beside it opens the part's own page (board phone-201).
+    var chipsWatched = null;
+    function watchChips(bar) {
+      if (chipsWatched === bar) return;
+      chipsWatched = bar;
+      bar.addEventListener('click', function (e) {
+        var chip = e.target.closest ? e.target.closest('.part-chip:not(.cell-chip)') : null;
+        if (!chip || store.state.layoutClass !== 'phone' || store.state.partPage) return;
+        e.stopPropagation();
+        var part = chip.getAttribute('data-part');
+        var shown = {};
+        Object.keys(store.state.hiddenParts || {}).forEach(function (k) { if (k !== part) shown[k] = store.state.hiddenParts[k]; });
+        var patch = { part: part, hiddenParts: shown };
+        if (store.state.part !== part) { patch.note = null; patch.selection = []; }
+        store.set(patch);
+      }, true);
+    }
+
+    // ---- put it all on the page
+    function drawAll() {
+      var state = store.state;
+      if (state.layoutClass !== 'phone') return;
+      drawTop(state);
+      drawEdges(state);
+      drawBar(state);
+      // A page left open for a stage the user has left by some other road closes.
+      if (page && (page.kind === 'stage') && state.stage !== page.stage) page = null;
+      if (page && (page.kind === 'note' || page.kind === 'tidy') && !chosenNotes(state).length) page = null;
+      if (state.stage !== 'write' && !page) { /* a stage opened some other way keeps its own page, without the header */ }
+      var kind = page ? page.kind : '';
+      root.setAttribute('data-pp', kind);
+      root.setAttribute('data-pp-edge', page && page.edge ? page.edge : '');
+      header.hidden = !page;
+      upButton.hidden = !(page && (page.kind === 'tidy' || ((page.kind === 'stage' || page.kind === 'fits') && page.edge)));
+      backButton.hidden = false;
+      listEl.hidden = !(page && (page.kind === 'list' || page.kind === 'note' || page.kind === 'tidy'));
+      textEl.hidden = !(page && page.kind === 'fits');
+      if (page) {
+        drawHeader(state);
+        if (page.kind === 'list') drawList(state);
+        else if (page.kind === 'note') drawNotePage(state);
+        else if (page.kind === 'tidy') drawTidy(state);
+        else if (page.kind === 'fits') drawFits();
+        else if (page.kind === 'stage') {
+          var edge = page.edge;
+          headTitle.textContent = t('phone.edge.' + m.edgeWord(edge, view()));
+          headSub.textContent = listSub(edge, state);
+        }
+        var up = upButton.querySelector('.pp-up-text');
+        up.textContent = page.kind === 'tidy' ? t('phone.note.back') : (page.edge ? t('phone.edge.' + m.edgeWord(page.edge, view())) : '');
+      }
+      [listEl, textEl].forEach(fade);
+      drawQuick(state);
+    }
+
+    // The edge fade shows while a page has more below the screen (UIX-021).
+    function fade(el) { el.setAttribute('data-more', el.scrollHeight - el.scrollTop - el.clientHeight > 2 ? 'true' : 'false'); }
+    [listEl, textEl].forEach(function (el) { el.addEventListener('scroll', function () { fade(el); }); });
+
+    // ---- where the pieces go in the page
+    var stages = $('.stages');
+    if (stages) stages.appendChild(edgeNav);
+    root.appendChild(header);
+    root.appendChild(listEl);
+    root.appendChild(textEl);
+
+    // A drum hit chosen on the grid asks for the quick bar: the grid keeps its choice in the page, so watch for it.
+    var watch = null;
+    function watchHits() {
+      var grid = $('.drum-rows');
+      if (!grid || watch || !win.MutationObserver) return;
+      watch = new win.MutationObserver(function () { drawQuick(store.state); });
+      watch.observe(grid, { attributes: true, attributeFilter: ['class'], subtree: true });
+    }
+
+    store.subscribe(function (state, changed) {
+      if (state.layoutClass !== 'phone') return;
+      var wanted = ['song', 'position', 'row', 'part', 'note', 'selection', 'stage', 'view', 'playing', 'playRow', 'playPosition', 'chordBar', 'layoutClass', 'start', 'songsScreen', 'sfxScreen', 'noteLength'];
+      if (changed && !changed.some(function (c) { return wanted.indexOf(c) !== -1; })) return;
+      if (changed && changed.indexOf('song') !== -1) scheduleFits();
+      watchHits();
+      drawAll();
+    });
+    watchHits();
+    drawAll();
+    scheduleFits();
+
+    return {
+      open: openEdge, close: close, update: drawAll, flip: flip,
+      state: function () { return page ? { kind: page.kind, edge: page.edge || null } : null; }
+    };
+  }
+
+  ui.createPhonePages = createPhonePages;
+})();

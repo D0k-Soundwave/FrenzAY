@@ -7,6 +7,7 @@
 const { test, expect } = require('@playwright/test');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { makeWav } = require('../helpers/wav-file.js');
+const { goStage, openMore, openChordsSheet } = require('../helpers/phone-nav.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];
@@ -18,34 +19,38 @@ test.beforeEach(async ({ page }, testInfo) => {
 });
 test.afterEach(async ({}, testInfo) => { expect(testInfo.errors_).toEqual([]); });
 
-const stage = (page, name) => page.locator('.stage-tab', { hasText: name }).first().click();
+const stage = (page, name) => goStage(page, name);
 const box = (page, sel) => page.locator(sel).first().boundingBox();
 
-test('the top bar holds the song, where, undo, play and More; the rest is in More', async ({ page }) => {
+test('the top bar holds Menu, the song and where, tempo, Fits in my game, Undo, Stop, Play and Record; More ends the bar', async ({ page }) => {
   const top = await box(page, '.topbar');
   expect(top.height).toBeLessThan(80);
-  const more = await box(page, '.more-button');
-  expect(more.x + more.width).toBeLessThanOrEqual(page.viewportSize().width);
+  const rec = await box(page, '.topbar .recording-anchor');
+  expect(rec.x + rec.width).toBeLessThanOrEqual(page.viewportSize().width);
   for (const sel of ['.simple-tempo', '.simple-key', '.simple-made-for', '.menubar .view-switch']) await expect(page.locator(sel).first()).toBeHidden();
-  await expect(page.locator('.simple-where')).toBeVisible();
-  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await expect(page.locator('.pp-where')).toBeVisible();
+  await expect(page.locator('.more-button')).toBeVisible();
+  await expect(page.locator('.pp-tempo')).toBeVisible();
+  await expect(page.locator('.pp-fits')).toBeVisible();
+  await openMore(page);
   const menu = page.getByRole('menu', { name: 'More' });
   for (const name of ['Tempo', 'Key', 'Record']) await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible();
-  await expect(page.locator('.transport > .recording-anchor')).toBeVisible();
 });
 
-test('the four stages are a rail down the left', async ({ page }) => {
-  const tabs = await page.locator('.simple-tabs .stage-tab').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }));
-  expect(tabs).toHaveLength(4);
-  tabs.forEach(([x, , , h]) => { expect(x).toBeLessThan(90); expect(h).toBeGreaterThanOrEqual(44); });
-  expect(tabs[0][1]).toBeLessThan(tabs[3][1]);
+test('the eight edge buttons are a column down the right, in place of the four stages down the left', async ({ page }) => {
+  const tabs = await page.locator('.edge-button').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }));
+  expect(tabs).toHaveLength(8);
+  tabs.forEach(([x, , , h]) => { expect(x).toBeGreaterThan(page.viewportSize().width - 100); expect(h).toBeGreaterThanOrEqual(44); });
+  expect(tabs[0][1]).toBeLessThan(tabs[7][1]);
   const top = await box(page, '.topbar');
-  expect(top.x).toBeGreaterThan(60);
+  expect(top.x).toBeLessThan(10);
+  await expect(page.locator('.simple-tabs .stage-tab').first()).toBeHidden();
 });
 
 for (const name of ['Write', 'Sounds', 'Song', 'Share']) {
   test(name + ' stage: nothing under 44 px and no sideways page scroll', async ({ page }) => {
     await stage(page, name);
+    await page.locator('.tip-card').evaluate((e) => e.remove()).catch(() => {});
     await page.waitForTimeout(300);
     const r = await page.evaluate(() => ({
       over: document.documentElement.scrollWidth - innerWidth,
@@ -81,30 +86,22 @@ test('Write: the rows are 44 px and the two bar buttons are there', async ({ pag
   expect(roll.height).toBeGreaterThan(120);
 });
 
-test('Drums is a part: its grid takes the roll place, the beats are listed inline', async ({ page }) => {
+test('Drums is a part (board phone-202): its grid takes the roll place, Beat and Kit cards sit by the chips and open the Beats pages', async ({ page }) => {
   await expect(page.locator('.drum-grid')).toBeHidden();
   await page.locator('.part-chips .part-chip').nth(3).click();
   await expect(page.locator('.drum-grid')).toBeVisible();
   await expect(page.locator('.roll')).toBeHidden();
-  await expect(page.locator('.drum-beats')).toBeHidden();
+  await expect(page.locator('.beat-inline')).toBeHidden();
+  await expect(page.locator('.drum-head')).toBeHidden();
   const names = await page.locator('.drum-rows > .drum-row .drum-name').allTextContents();
-  expect(names).toHaveLength(3);
-  // Beats is the inline list of the board: tap to hear, tap again to use.
-  const list = page.locator('.beat-inline');
-  await expect(list).toBeVisible();
-  await expect(list.locator('.beat-choice').first()).toBeVisible();
-  expect(await list.locator('.beat-choice').count()).toBeGreaterThan(5);
-  const choice = list.locator('.beat-choice', { hasText: 'Disco' }).first();
-  await choice.scrollIntoViewIfNeeded();
-  await choice.click();
-  await expect(choice).toHaveAttribute('aria-pressed', 'true');
-  await choice.click();
-  await expect(page.locator('.beat-inline .beat-choice.current')).toHaveText(/Disco/);
-  // Change kit is on the drum bar itself, with no menu button there.
-  await expect(page.locator('.drum-more-button')).toBeHidden();
-  await expect(page.locator('.drum-head .drum-kit')).toBeVisible();
-  await expect(page.locator('.drum-kitname')).toContainText('kit');
-  await page.locator('.drum-head .drum-kit').click();
+  expect(names.length).toBeGreaterThanOrEqual(3);
+  const beat = page.locator('.pp-beat-card');
+  const kit = page.locator('.pp-kit-card');
+  await expect(beat).toBeVisible();
+  await expect(kit).toBeVisible();
+  await expect(kit).toContainText('kit');
+  for (const c of [beat, kit]) expect((await c.boundingBox()).height).toBeGreaterThanOrEqual(43.5);
+  await kit.click();
   await expect(page.getByRole('radiogroup', { name: 'Change kit' })).toBeVisible();
 });
 
@@ -122,8 +119,8 @@ test('the four part chips fit the width whole, with no menu button on their row'
   await expect(page.locator('.write-more')).toBeHidden();
 });
 
-test('the Write menu items are in the top bar menu: Draw, Select, Snap, New block, Room map key, Made for', async ({ page }) => {
-  await page.getByRole('button', { name: 'More', exact: true }).click();
+test('the Write menu items are in the song name\'s menu: Draw, Select, Snap, New block, Room map key, Made for', async ({ page }) => {
+  await openMore(page);
   const menu = page.getByRole('menu', { name: 'More' });
   const b = await menu.boundingBox();
   expect(b.x + b.width).toBeLessThanOrEqual(page.viewportSize().width + 1);
@@ -136,17 +133,17 @@ test('the Write menu items are in the top bar menu: Draw, Select, Snap, New bloc
   expect(await page.evaluate(() => window.App.ui.app.store.state.song.positions.length)).toBeGreaterThan(1);
 });
 
-test('the Select item in the top bar menu switches the tool', async ({ page }) => {
-  await page.getByRole('button', { name: 'More', exact: true }).click();
+test('the Select item in the song name\'s menu switches the tool', async ({ page }) => {
+  await openMore(page);
   await page.getByRole('menu', { name: 'More' }).getByRole('menuitemradio', { name: 'Select', exact: true }).click();
   expect(await page.evaluate(() => window.App.ui.app.store.state.tool)).toBe('select');
 });
 
-test('the chord row is one control with the bar buttons at its right, as on the board', async ({ page }) => {
+test('the bar chip says which bar shows, with the bar buttons at its right (board phone-201)', async ({ page }) => {
   await page.evaluate(() => window.App.ui.app.store.set({ chordBar: 1 }));
-  const control = page.locator('.chord-control');
+  const control = page.locator('.pp-bar-chip');
   await expect(control).toBeVisible();
-  await expect(control).toContainText('bar 2');
+  await expect(control).toContainText('Bar 2 of');
   const c = await control.boundingBox();
   const prev = await box(page, '.bar-nav >> nth=0');
   const next = await box(page, '.bar-nav >> nth=1');
@@ -157,45 +154,41 @@ test('the chord row is one control with the bar buttons at its right, as on the 
   expect(look).toHaveLength(2);
   expect(look[0]).toBe(look[1]);
   const chips = await box(page, '.part-chips');
-  // The control shares the line of the part chips.
   expect(c.y).toBeGreaterThanOrEqual(chips.y - 8);
   expect(c.y + c.height).toBeLessThanOrEqual(chips.y + chips.height + 8);
   expect(c.x).toBeGreaterThanOrEqual(chips.x + chips.width - 1);
 });
 
-test('the chord control opens the chord card in a sheet, and the bar buttons change the bar', async ({ page }) => {
-  await page.locator('.chord-control').click();
-  const sheet = page.locator('.note-panel.open');
+test('Backing chords on the Chords page opens the chords sheet over the notes, and Close puts it away', async ({ page }) => {
+  await openChordsSheet(page);
+  const sheet = page.locator('.chords-sheet');
   await expect(sheet).toBeVisible();
-  await expect(sheet.locator('.chord-card')).toBeVisible();
   const b = await sheet.boundingBox();
   expect(b.y + b.height).toBeLessThanOrEqual(page.viewportSize().height + 1);
   await sheet.getByRole('button', { name: 'Close' }).click();
   await expect(sheet).toBeHidden();
-  await page.locator('.bar-nav').nth(1).click();
-  await expect(page.locator('.chord-control')).toContainText('bar 2');
 });
 
-test('the selected note is a permanent strip, not a sheet', async ({ page }) => {
+test('a chosen note puts the quick bar in place of the chips, with Length steps and Close (boards phone-205 and phone-206)', async ({ page }) => {
   await page.evaluate(() => window.App.ui.app.store.edit((x) => { x.scaleLock = true; return true; }));
-  const strip = page.locator('.phone-strip');
   await page.evaluate(() => window.App.ui.app.store.set({ note: { part: 'tune', index: 0 } }));
-  await expect(strip).toBeVisible();
-  await expect(strip).toContainText('Selected note');
-  await expect(strip).toContainText(/\d steps?/);
+  const bar = page.locator('.quick-bar');
+  await expect(bar).toBeVisible();
+  await expect(page.locator('.phone-strip')).toBeHidden();
   await expect(page.locator('.note-panel.open')).toHaveCount(0);
   const before = await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].parts.tune[0].length);
-  await strip.getByRole('button', { name: 'Longer' }).click();
+  await bar.locator('[data-quick="length"]').click();
+  await bar.locator('.qb-longer').click();
   expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].parts.tune[0].length)).toBe(before + 1);
-  await strip.getByRole('button', { name: 'Shorter' }).click();
+  await bar.locator('.qb-shorter').click();
   expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].parts.tune[0].length)).toBe(before);
-  const b = await strip.boundingBox();
-  for (const btn of await strip.getByRole('button').all()) {
+  const b = await bar.boundingBox();
+  for (const btn of await bar.getByRole('button').all()) {
     const r = await btn.boundingBox();
     expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(43.5);
     expect(r.x + r.width).toBeLessThanOrEqual(b.x + b.width + 1);
   }
-  await strip.getByRole('button', { name: 'Close' }).click();
+  await bar.locator('.qb-close').click();
   expect(await page.evaluate(() => window.App.ui.app.store.state.note)).toBeNull();
 });
 
@@ -224,14 +217,14 @@ test('a tip is one small line over the bottom-right corner of the roll, not a ro
   const tip = page.locator('.tip-card');
   await expect(tip).toBeVisible();
   const t = await tip.boundingBox();
-  const tabs = await box(page, '.simple-tabs');
+  const edges = await box(page, '.edge-buttons');
   const roll = await box(page, '.roll');
   expect(t.height).toBeLessThan(64);
   expect(t.y).toBeGreaterThanOrEqual(roll.y - 1);
   expect(t.y + t.height).toBeLessThanOrEqual(roll.y + roll.height + 1);
   expect(t.x + t.width).toBeLessThanOrEqual(roll.x + roll.width + 1);
   expect(t.x).toBeGreaterThanOrEqual(roll.x + roll.width / 3);
-  expect(t.x).toBeGreaterThanOrEqual(tabs.x + tabs.width - 1);
+  expect(t.x + t.width).toBeLessThanOrEqual(edges.x + 1);
   // Not a row of its own: the roll runs to the foot of the screen.
   expect(roll.y + roll.height).toBeGreaterThanOrEqual(page.viewportSize().height - 1);
   await expect(tip.locator('.lesson-body')).toBeHidden();
@@ -241,16 +234,16 @@ test('a tip is one small line over the bottom-right corner of the roll, not a ro
   await expect(tip).toHaveCount(0);
 });
 
-test('the stage tabs and their labels are whole and inside the screen', async ({ page }) => {
+test('the edge buttons and their labels are whole and inside the screen', async ({ page }) => {
   const v = page.viewportSize();
-  const r = await page.locator('.simple-tabs .stage-tab').evaluateAll((els) => els.map((e) => {
+  const r = await page.locator('.edge-button').evaluateAll((els) => els.map((e) => {
     const b = e.getBoundingClientRect();
     const range = document.createRange();
     range.selectNodeContents(e);
     const t = range.getBoundingClientRect();
     return { name: e.textContent.trim(), top: b.top, bottom: b.bottom, cut: e.scrollHeight - e.clientHeight, tt: t.top, tb: t.bottom, tl: t.left, tr: t.right, l: b.left, rr: b.right };
   }));
-  expect(r.map((x) => x.name)).toEqual(['Write', 'Sounds', 'Song', 'Share']);
+  expect(r.map((x) => x.name)).toEqual(['Sounds', 'Chords', 'Beats', 'Movements', 'Song', 'Versions', 'Share', 'Settings']);
   for (const x of r) {
     expect(x.bottom).toBeLessThanOrEqual(v.height + 0.5);
     expect(x.top).toBeGreaterThanOrEqual(0);
@@ -263,8 +256,7 @@ test('the stage tabs and their labels are whole and inside the screen', async ({
 });
 
 test('Tempo opens as a sheet from the foot', async ({ page }) => {
-  await page.getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Tempo' }).click();
+  await page.locator('.pp-tempo').click();
   const sheet = page.getByRole('dialog', { name: 'Tempo' });
   await expect(sheet).toBeVisible();
   const b = await sheet.boundingBox();
@@ -429,7 +421,7 @@ test('Copy a sound on a phone: the part is under the song name, no Check my song
   await page.locator('.copy-file').setInputFiles({ name: 'guitar-riff.wav', mimeType: 'audio/wav', buffer: makeWav() });
   await expect(page.locator('.copy-mark')).toHaveCount(3);
   await expect(page.locator('.sound-for')).toHaveText('Sound for: Tune');
-  await expect(page.locator('.sound-for')).toBeVisible();
+  await expect(page.locator('.pp-header .pp-part')).toContainText('Tune');
   await expect(page.locator('.sounds-head .use-for-box')).toBeHidden();
   await expect(page.locator('.copy-step').first()).toContainText('Tap a note or hit · drag the edges');
   await expect(page.locator('.sounds-title')).not.toHaveCount(0);

@@ -3323,6 +3323,8 @@
     // next visit (UIX-010): `choices` is from createPanelChoices().
     var cls = null;
     var sheetsFor = null;      // the layout whose style sheets have been asked for
+    var phonePages = null;     // the phone's music page and its pages, once built
+    var phonePagesLoading = false;
     var placing = false;      // the layout is setting the panels, not the user
     var shown = null;         // the panels as last seen, to tell which one changed
     function panelsNow() { var p = store.state.panels; return { left: p.left, right: p.right, bottom: p.bottom }; }
@@ -3340,6 +3342,13 @@
       if (layout.cls !== 'desktop' && App.load && layout.cls !== sheetsFor) {
         sheetsFor = layout.cls;
         App.load(layout.cls).catch(function () { sheetsFor = null; });
+        // The phone's music page, edge buttons and pages (UIX-021): built once, after the phone's own sheets.
+        if (layout.cls === 'phone' && !phonePages && !phonePagesLoading) {
+          phonePagesLoading = true;
+          App.load('phone').then(function () { return App.load('phonePages'); }).then(function () {
+            if (!phonePages && ui.createPhonePages) phonePages = ui.createPhonePages(doc, store, { root: root, win: win, commands: function () { return commands; } });
+          }, function () { phonePagesLoading = false; });
+        }
       }
       root.setAttribute('data-orientation', layout.orientation);
       root.setAttribute('data-upright', layout.upright ? 'true' : 'false');

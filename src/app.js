@@ -118,6 +118,8 @@
       // to one of those layouts. A desktop screen never reads them (NFR-008).
       tablet: Object.freeze(['src/ui/tablet.css']),
       phone: Object.freeze(['src/ui/tablet.css', 'src/ui/phone.css']),
+      // The phone's music page and its pages (UIX-021): the edge buttons, the list pages with the mini-player, the quick bar.
+      phonePages: Object.freeze(['src/ui/phone-pages-model.js', 'src/ui/strings-phone-en.js', 'src/ui/phone-pages.js']),
       // The state in force at a row (EDT-025): a note typed or clicked mid-song asks for it, and so does the Pro
       // readout "What is playing here".
       stateHere: Object.freeze(['src/core/state-here.js']),

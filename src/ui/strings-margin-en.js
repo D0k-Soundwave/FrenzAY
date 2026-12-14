@@ -41,7 +41,7 @@
     'example.cold-city.2': 'The [Cathedral organ](sound:cathedralOrgan) flickers between octave and fifth to sound like pipes.',
 
     'example.deep-space.1': 'The [Space drone](sound:spaceDrone) is the buzz moving slowly: one long sound under everything.',
-    'example.deep-space.2': 'The chord set leans on a strange chord a step above home ([Chord for this bar](chord-for-bar)).',
+    'example.deep-space.2': 'The chord set leans on a strange chord a step above home ([Chord here](chord-for-bar)).',
 
     'example.red-alert.1': 'The bass pulses on every half beat ([Fill for me](fill): Eighth pulse).',
     'example.red-alert.2': '[Tap tempo](tap-tempo) and try it faster.',

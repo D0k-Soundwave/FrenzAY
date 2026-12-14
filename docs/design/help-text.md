@@ -1583,7 +1583,7 @@ The implementer's stand-in wording is kept. Each `placeholder.` id becomes the s
 
 | Id | Wording |
 |---|---|
-| `chord.panel` | Chord for this bar |
+| `chord.panel` | Chord here |
 | `chord.empty` · `chord.empty-label` | No chord · Bar {n} · no chord yet |
 | `chord.pads` | Chords that fit the key |
 | `chord.sets` · `chord.sets-hint` | Chord sets · Click a set to hear it · click it again to use it |
@@ -1673,7 +1673,7 @@ Plural forms (`.one`) follow section T: "1 note", "1 step".
 |---|---|---|
 | `chord.split` | Split | Split this bar: two chords, half a bar each. |
 | `chord.join` | Join | Join: one chord for the whole bar. Keeps the first half's chord. |
-| `chord.panel-half` | Chord for this half bar | |
+| `chord.panel-half` | Chord for this half | |
 
 ## AF. XAY 1.5 ready-check lines (26 November 2026; the implementer's stand-ins, finalised)
 

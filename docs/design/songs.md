@@ -314,7 +314,7 @@ Each example song opens with its notes in a margin strip beside the stage (Write
 | Envelope dance | 1. The bass is the chip's buzz, its **envelope**, used as a sound: one buzz a song, so the tune is a plain tone (**Sounds**). 2. **Describe it** "More buzz" on the bass to hear it grow. |
 | Neon drive | 1. The **Octave bass** jumps between a note and the same note higher, the synthwave pulse. 2. The snare is cut off sharply: the "gated" sound of 1980s records (**Synthwave kit**). |
 | Cold city | 1. A minor key and a ride cymbal on every half beat give darkwave its cold drive (**Beats**). 2. The **Cathedral organ** flickers between octave and fifth to sound like pipes. |
-| Deep space | 1. The **Space drone** is the buzz moving slowly: one long sound under everything. 2. The chord set leans on a strange chord a step above home (**Chord for this bar**). |
+| Deep space | 1. The **Space drone** is the buzz moving slowly: one long sound under everything. 2. The chord set leans on a strange chord a step above home (**Chord here**). |
 | Red alert | 1. The bass pulses on every half beat (**Fill for me**: Eighth pulse). 2. **Tap tempo** and try it faster. |
 | Press start | 1. A title tune: bright, major, ending on a fanfare that leads back to the start (**Repeats from**). 2. The **Walking** bass moves through each chord's notes. |
 | Level 1 | 1. Eight bars that loop without a join: game music has to play for minutes. 2. Try **Change kit**: every kit plays the same beat. |

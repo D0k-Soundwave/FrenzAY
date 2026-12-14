@@ -326,7 +326,7 @@ test('Split: a chord bar splits into two half-bar chords, the second half chosen
   expect(Math.abs(a.x - roll.x)).toBeLessThan(4);
   expect(Math.abs(b.x - (roll.x + roll.width / 4))).toBeLessThan(4);
   await expect(row(page).locator('.chord-slot[data-half="1"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(card(page).locator('.note-card-title')).toHaveText('Chord for this half bar');
+  await expect(card(page).locator('.note-card-title')).toHaveText('Chord for this half');
   // A pad sets the chosen half only.
   await pad(page, 'G').click();
   await pad(page, 'G').click();

@@ -264,7 +264,7 @@
     'fill.bass.boogie': 'Boogie',
     'chord.panel': 'Chord here',
     // Help text AE (board desktop-31).
-    'chord.panel-half': 'Chord for this half bar',
+    'chord.panel-half': 'Chord for this half',
     'chord.split': 'Split',
     'chord.join': 'Join',
     // A chord's own menu (interaction.md section 2; help text BM). Kind, its two choices and

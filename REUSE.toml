@@ -134,6 +134,7 @@ path = [
   "tests/golden/fixtures/*.psg",
   "tests/golden/fixtures/*.json",
   "tests/golden/foundation/*.json",
+  "tests/golden/every-view/*.json",
 ]
 SPDX-FileCopyrightText = "2026 D0k and contributors"
 SPDX-License-Identifier = "CC0-1.0"

@@ -251,6 +251,21 @@
     beforeFromOrder(song, patternIndex, speed, input);
     return input;
   }
+  // The same input, with the map from the planner's lists back to what is
+  // written in the block (every display edits every song,
+  // docs/design/every-view.md 1.2 point 1), kept apart from the input so
+  // the input, and so every plan and every block's mark, is as before.
+  // -> { input, written } where written, by the input's list and place:
+  //   tune, bass, counter: [index in pattern.parts[part]]
+  //   chords: [{ row, indexes }] (the notes of pattern.parts.chords starting on that step)
+  //   echo: [the written thing it echoes: { part, index } or { part: 'chords', row, indexes }]
+  //   drums: [{ index, roll }] (index in pattern.parts.drums; roll true for a roll's quick hit)
+  function blockPlanWritten(song, patternIndex, speed) {
+    var written = {};
+    var input = blockPlanAlone(song, patternIndex, speed, written);
+    beforeFromOrder(song, patternIndex, speed, input);
+    return { input: input, written: written };
+  }
   // A plan made block by block (the room maps, the clash list) gives a
   // Tune or Bass part whose first note glides the part's last note in the
   // block before it in the song's order as its `before` (SND-028, ruled 9
@@ -285,7 +300,7 @@
     }
   }
 
-  function blockPlanAlone(song, patternIndex, speed) {
+  function blockPlanAlone(song, patternIndex, speed, written) {
     var pattern = song.patterns[patternIndex];
     var parts = pattern.parts || {};
     var starts = rowStarts(song, patternIndex, speed);
@@ -318,6 +333,7 @@
       if (partLoudnessOf(song, name) !== 15) input.parts[name].loudness = partLoudnessOf(song, name);
       var thick = thickenOf(song, name);
       if (thick) input.parts[name].thicken = thick;
+      if (written) written[name] = parts[name].map(function (n, i) { return i; });
     });
 
     // Notes of the Chords that start on the same step are one chord; it
@@ -326,11 +342,14 @@
     if (parts.chords && parts.chords.length) {
       var byRow = {};
       var rows = [];
-      parts.chords.forEach(function (n) {
-        if (!byRow[n.row]) { byRow[n.row] = []; rows.push(n.row); }
+      var indexesAt = {};
+      parts.chords.forEach(function (n, i) {
+        if (!byRow[n.row]) { byRow[n.row] = []; indexesAt[n.row] = []; rows.push(n.row); }
         byRow[n.row].push(n);
+        indexesAt[n.row].push(i);
       });
       rows.sort(function (a, b) { return a - b; });
+      if (written) written.chords = rows.map(function (row) { return { row: row, indexes: indexesAt[row] }; });
       input.parts.chords = {
         sound: partSoundOf(song, 'chords').sound,
         chords: rows.map(function (row) {
@@ -382,23 +401,24 @@
     // part's own channel volume where the note has none.
     var late = song.echo && song.echo.steps !== undefined ? song.echo.steps : core.ECHO_STEPS;
     var down = song.echo ? song.echo.down : undefined;
-    var asEcho = function (name, note, row, length, loudness, move, toneSlide) {
+    var asEcho = function (name, note, row, length, loudness, move, toneSlide, from) {
       if (row + late >= pattern.rows) return;
       var end = Math.min(pattern.rows, row + late + length);
       var loud = loudness === undefined ? partLoudnessOf(song, name) : loudness;
       var level = down === undefined ? Math.round(loud / 2) : loud - down;
       if (down !== undefined && level <= 0) return;
-      var e = { on: at(row + late), off: at(end), note: note, loudness: level, part: name };
+      var e = { on: at(row + late), off: at(end), note: note, loudness: level, part: name, from: from };
       if (move) e.move = move;
       if (toneSlide) e.toneSlide = toneSlide;
       echoNotes.push(e);
     };
     ['tune', 'bass'].forEach(function (name) {
-      (parts[name] || []).forEach(function (n) { if (n.moves && n.moves.echo) asEcho(name, n.note, n.row, n.length, n.loudness, n.move, n.toneSlide); });
+      (parts[name] || []).forEach(function (n, i) { if (n.moves && n.moves.echo) asEcho(name, n.note, n.row, n.length, n.loudness, n.move, n.toneSlide, { part: name, index: i }); });
     });
     (function () {
       var byRow = {};
-      (parts.chords || []).forEach(function (n) { (byRow[n.row] = byRow[n.row] || []).push(n); });
+      var indexesAt = {};
+      (parts.chords || []).forEach(function (n, i) { (byRow[n.row] = byRow[n.row] || []).push(n); (indexesAt[n.row] = indexesAt[n.row] || []).push(i); });
       Object.keys(byRow).forEach(function (r) {
         var list = byRow[r];
         if (!list.some(function (n) { return n.moves && n.moves.echo; })) return;
@@ -407,11 +427,12 @@
         var loud = list.reduce(function (a, n) { return Math.max(a, n.loudness === undefined ? chordsLoud : n.loudness); }, 0);
         var withMove = list.filter(function (n) { return !!n.move; })[0];
         var withSlide = list.filter(function (n) { return !!n.toneSlide; })[0];
-        asEcho('chords', top, Number(r), length, loud, withMove ? withMove.move : undefined, withSlide ? withSlide.toneSlide : undefined);
+        asEcho('chords', top, Number(r), length, loud, withMove ? withMove.move : undefined, withSlide ? withSlide.toneSlide : undefined, { part: 'chords', row: Number(r), indexes: indexesAt[r] });
       });
     })();
     if (echoNotes.length) {
       echoNotes.sort(function (a, b) { return a.on - b.on; });
+      if (written) written.echo = echoNotes.map(function (n) { return n.from; });
       input.parts.echo = {
         sound: partSoundOf(song, echoNotes[0].part).sound,
         notes: echoNotes.map(function (n) {
@@ -429,6 +450,7 @@
     // planner places them only where a channel is free for a note's whole
     // length (way counterInGaps).
     if (parts.counter && parts.counter.length) {
+      if (written) written.counter = parts.counter.map(function (n, i) { return i; }).sort(function (a, b) { return parts.counter[a].row - parts.counter[b].row; });
       input.parts.counter = {
         sound: partSoundOf(song, core.COUNTER_PART).sound,
         notes: parts.counter.slice().sort(function (a, b) { return a.row - b.row; }).map(function (n) {
@@ -473,8 +495,46 @@
         });
       });
       input.parts.drums = { kit: named, hits: hits };
+      if (written) written.drums = hits.map(function (h, i) { return h.rollOf === undefined ? { index: i, roll: false } : { index: h.rollOf, roll: true }; });
     }
     return input;
+  }
+
+  // ---- the kind of a block and of a song (every-view.md 1.1, 1.2 points 2 and 3)
+
+  var isCellNote = function (c) { return !!c && typeof c.note === 'number'; };
+  var listHasNote = function (list) { return Array.isArray(list) && list.some(isCellNote); };
+  // True if any cell of the block holds a note: its channels, their extra
+  // columns (EDT-022) or the virtual channel.
+  function hasCellNotes(pattern) {
+    if (!pattern) return false;
+    if ((pattern.channels || []).some(listHasNote)) return true;
+    if (Array.isArray(pattern.extra) && pattern.extra.some(function (lists) { return Array.isArray(lists) && lists.some(listHasNote); })) return true;
+    return listHasNote(pattern.virtual);
+  }
+  // What plays a block: 'parts' (any part note or hit: the planner),
+  // 'cells' (no part note, a cell note: the sequencer, cell by cell) or
+  // 'empty'. Every display chooses how to show a block by this, block by
+  // block, never song by song.
+  function blockKind(song, patternIndex) {
+    var pattern = song && Array.isArray(song.patterns) ? song.patterns[patternIndex] : null;
+    if (!pattern) return 'empty';
+    if (hasPartNotes(pattern)) return 'parts';
+    return hasCellNotes(pattern) ? 'cells' : 'empty';
+  }
+  // The kind an empty block takes: 'parts' where any block is a parts
+  // block, else 'cells' where any block has a cell note; a song with no
+  // notes at all is of the kind it was started as (song.kind, internal and
+  // never a limit: D0k, 15 December 2026), 'parts' where it says none.
+  function songKind(song) {
+    var patterns = song && Array.isArray(song.patterns) ? song.patterns : [];
+    var cells = false;
+    for (var i = 0; i < patterns.length; i++) {
+      if (hasPartNotes(patterns[i])) return 'parts';
+      if (!cells && hasCellNotes(patterns[i])) cells = true;
+    }
+    if (cells) return 'cells';
+    return song && song.kind === 'cells' ? 'cells' : 'parts';
   }
 
   // A block's mark: a string that is the same for two songs exactly when
@@ -673,6 +733,9 @@
 
   core.hasPartNotes = hasPartNotes;
   core.blockPlan = blockPlan;
+  core.blockPlanWritten = blockPlanWritten;
+  core.blockKind = blockKind;
+  core.songKind = songKind;
   core.blockKey = blockKey;
   core.blockCopy = blockCopy;
   core.rowSpeeds = rowSpeeds;

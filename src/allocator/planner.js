@@ -9,7 +9,7 @@
 //
 // Pure: no page, no sound output. Loaded on first use (the allocator group).
 //
-//   App.allocator.plan(input) -> { frames, lanes, voices, report }
+//   App.allocator.plan(input) -> { frames, lanes, voices, report, ends, extras, sources }
 //   App.allocator.share()       -> work kept between plans of one block (input.share)
 //   App.allocator.waysFor(song) -> { id: true or false } for every way
 //   App.allocator.WAYS          -> the ways, in order (App.core.PLANNER_WAYS)
@@ -1090,6 +1090,7 @@
       var frames = new Array(len);
       var lanes = new Array(len);
       var voices = new Array(len);
+      var sources = new Array(len);
       var lost = [];
       var lite = [];
       var hissLost = [];
@@ -1146,6 +1147,7 @@
         frames[h] = made.r;
         lanes[h] = made.lanes;
         voices[h] = made.voices;
+        sources[h] = made.sources;
         lastEnv = made.env;
         made.lost.forEach(function (l) { lost.push({ frame: h, channel: l.channel, part: l.part, to: l.to }); });
         made.lite.forEach(function (l) {
@@ -1156,7 +1158,7 @@
         made.hissLost.forEach(function (l) { hissLost.push(l); });
         made.hissHeard.forEach(function (key) { hissHeard[key] = (hissHeard[key] || 0) + 1; });
       }
-      return { frames: frames, lanes: lanes, voices: voices, hitsHeard: hitsHeard, lost: lost, lite: lite, hissLost: hissLost, hissHeard: hissHeard, slidesEnded: slidesEnded };
+      return { frames: frames, lanes: lanes, voices: voices, sources: sources, hitsHeard: hitsHeard, lost: lost, lite: lite, hissLost: hissLost, hissHeard: hissHeard, slidesEnded: slidesEnded };
     }
     lostNoise(ctx, pass.lost);
     pass.slidesEnded.forEach(function (d) { ctx.decisions.push(d); });
@@ -1174,7 +1176,7 @@
     };
     if (counter) report.counter = counter;
     // extras: none (core/frame.js); the planner makes no writes inside a frame.
-    return { frames: frames, lanes: lanes, voices: voices, report: report, ends: endsOf(ctx), extras: core.frame.NONE };
+    return { frames: frames, lanes: lanes, voices: voices, report: report, ends: endsOf(ctx), extras: core.frame.NONE, sources: pass.sources };
   }
 
   function fill(len, fn) { var out = new Array(len); for (var f = 0; f < len; f++) out[f] = fn(f); return out; }
@@ -1377,6 +1379,7 @@
       made.r[8 + c] = 0;
       made.lanes[c] = null;
       made.voices[c] = null;
+      made.sources[c] = null;
     });
   }
 
@@ -1440,7 +1443,9 @@
       }
       return {
         tone: a ? under : null, noise: null, level: 15, env: { period: period, shape: SAW, restart: f === n.on || w.buzzRestart },
-        pri: NOISE_RANK.bass, part: (a ? a.part + '+' : '') + 'bass', role: 'bass', note: n.note
+        pri: NOISE_RANK.bass, part: (a ? a.part + '+' : '') + 'bass', role: 'bass', note: n.note,
+        // Where it came from (the plan's sources): the chord under the buzz, if heard, and the Bass's note.
+        src: (a && a.key !== undefined ? a.key + '+' : '') + 'bass:' + n.index
       };
     });
     Object.keys(alone).map(function (k) { return alone[k]; }).sort(function (x, y) { return x.first - y.first; }).forEach(function (r) {
@@ -1810,7 +1815,7 @@
         if (!x || x.tone === null || x.level - THICKEN_QUIETER <= 0) return null;
         var tone = Math.round(x.tone / Math.pow(2, cents / 1200));
         if (tone >= x.tone) tone = x.tone - 1;
-        return { tone: Math.max(1, tone), noise: null, level: x.level - THICKEN_QUIETER, env: null, pri: -1, part: role, role: role, layer: true, held: m.held, note: m.note, age: m.age };
+        return { tone: Math.max(1, tone), noise: null, level: x.level - THICKEN_QUIETER, env: null, pri: -1, part: role, role: role, layer: true, held: m.held, note: m.note, age: m.age, layerOf: m.key };
       };
       list.forEach(function (n, k) {
         var end = Math.min(k + 1 < list.length ? list[k + 1].on : len, len);
@@ -1904,6 +1909,7 @@
     var env = null;
     var lanes = [null, null, null];
     var voices = [null, null, null];
+    var sources = [null, null, null];
     asks.forEach(function (a, c) {
       var tone = a ? a.tone : null;
       var hasNoise = !!a && a.noise !== null && a.noise === noise;
@@ -1916,6 +1922,7 @@
       // takes turns starts again), its pitch, and whether it is Thicken's
       // second layer.
       voices[c] = a ? { age: a.age === undefined ? null : a.age, note: a.note === undefined ? null : a.note, layer: !!a.layer } : null;
+      sources[c] = a ? sourceOf(a) : null;
     });
     r[6] = noise === null ? (last ? last[6] : 0) : noise;
     r[7] = mixer;
@@ -1930,7 +1937,22 @@
     } else {
       r[11] = last ? last[11] : 0; r[12] = last ? last[12] : 0; r[13] = 0xFF;
     }
-    return { r: r, lanes: lanes, voices: voices, lost: lost, lite: lite, hissLost: hissLost, hissHeard: hissHeard, env: kept };
+    return { r: r, lanes: lanes, voices: voices, sources: sources, lost: lost, lite: lite, hissLost: hissLost, hissHeard: hissHeard, env: kept };
+  }
+  // Where the sound an ask plays came from (the plan's sources; every
+  // display edits every song, docs/design/every-view.md 1.2): the input's
+  // key of the written thing heard, 'tune:3' (the fourth note of the
+  // input's Tune), 'chords:2', 'bass:0', 'echo:4', 'counter:1', 'drums:7'
+  // (the eighth hit of the input, a roll's quick hit included),
+  // 'thicken:tune:3' (Thicken's layer of that note); two joined by '+'
+  // where one channel carries two (hiss on top, the buzz voice). Read only
+  // for the sources: nothing heard depends on it.
+  function sourceOf(a) {
+    if (a.src !== undefined) return a.src;
+    if (a.layerOf !== undefined) return 'thicken:' + a.layerOf;
+    var hit = a.hit !== undefined ? 'drums:' + a.hit : null;
+    if (a.key !== undefined) return hit ? a.key + '+' + hit : a.key;
+    return hit;
   }
 
   // ---- a buzz that ends at the low point of its wave (buzz.endLow) ---------
@@ -2216,6 +2238,7 @@
     });
     r.lanes = r.lanes.map(at);
     if (r.voices) r.voices = r.voices.map(function (v) { return v ? at(v) : v; });
+    if (r.sources) r.sources = r.sources.map(at);
     var mapped = function (c) { return typeof c === 'number' && to[c] !== undefined ? to[c] : c; };
     r.report.decisions = r.report.decisions.map(function (d) {
       if (d.channel === undefined && !d.hop) return d;

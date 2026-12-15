@@ -289,6 +289,8 @@
     if (song.formatVersion !== FORMAT_VERSION) bad('formatVersion', 'must be ' + FORMAT_VERSION);
     if (typeof song.title !== 'string') bad('title', 'must be text');
     if (typeof song.author !== 'string') bad('author', 'must be text');
+    // The kind a song with no notes yet was started as (docs/design/every-view.md 1.2 point 3): optional.
+    if (song.kind !== undefined && song.kind !== 'parts' && song.kind !== 'cells') bad('kind', 'must be parts or cells');
 
     // ---- target
     var t = isObject(song.target) ? song.target : {};

@@ -259,14 +259,21 @@ test('the edge buttons and their labels are whole and inside the screen', async 
   }
 });
 
-test('Tempo opens as a sheet from the foot', async ({ page }) => {
+// Board phone-223 (D0k, 14 December 2026): Tempo is a page under the header with Back to the song and the mini-player.
+test('Tempo opens as a page with Back to the song and the mini-player (board phone-223)', async ({ page }) => {
   await page.locator('.pp-tempo').click();
-  const sheet = page.getByRole('dialog', { name: 'Tempo' });
-  await expect(sheet).toBeVisible();
-  const b = await sheet.boundingBox();
-  expect(Math.abs(b.x)).toBeLessThan(2);
-  expect(Math.abs(b.x + b.width - page.viewportSize().width)).toBeLessThan(2);
-  expect(b.y + b.height).toBeLessThanOrEqual(page.viewportSize().height + 1);
+  const head = page.locator('.pp-header');
+  await expect(head.locator('.pp-title')).toHaveText('Tempo');
+  await expect(head.getByRole('button', { name: 'Back to the song' })).toBeVisible();
+  await expect(head.locator('.pp-mini-play')).toBeVisible();
+  const tap = page.locator('.pp-body .tap-button');
+  await expect(tap).toBeVisible();
+  const b = await tap.boundingBox();
+  expect(b.height).toBeGreaterThanOrEqual(44);
+  expect(b.x + b.width).toBeLessThanOrEqual(page.viewportSize().width + 1);
+  await expect(page.getByRole('dialog', { name: 'Tempo' })).toHaveCount(0);
+  await head.getByRole('button', { name: 'Back to the song' }).click();
+  await expect(head).toBeHidden();
 });
 
 test('the status bar shows only while it has a notice', async ({ page }) => {

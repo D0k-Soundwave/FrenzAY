@@ -36,6 +36,8 @@
     'link.open.go': 'Open as a new song',
     'link.open.this': 'Open this song',
     'link.open.cancel': 'Cancel',
+    'link.open.hear': 'Hear it first',
+    'link.open.hear.stop': 'Stop',
     'link.open.read': 'Link read: {name}',
     'link.open.facts': '{time} - made for the {machine} - {n} parts',
     'link.open.next': 'What happens next',

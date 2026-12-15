@@ -20,7 +20,7 @@ describe('the edge buttons', () => {
     m.edges().forEach((id) => m.listItems(id, 'pro').forEach((item) => {
       expect(typeof item.id).toBe('string');
       expect(typeof item.icon).toBe('string');
-      expect(!!(item.to && (item.to.stage || item.to.act))).toBe(true);
+      expect(!!(item.to && (item.to.stage || item.to.act || item.to.page))).toBe(true);
     }));
   });
   it('hold the items of the boards', () => {

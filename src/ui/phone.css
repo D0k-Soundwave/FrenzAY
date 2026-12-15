@@ -1252,3 +1252,45 @@
 #app[data-layout="phone"] .pp-export-host .export-side { display: contents; }
 #app[data-layout="phone"] .pp-export-host .export-foot { position: sticky; bottom: 0; z-index: 2; margin: 8px 0 0; padding: 8px 0; background: var(--bg); }
 #app[data-layout="phone"] .pp-export-host .export-go { width: 100%; min-height: 52px; }
+
+/* ---- the Menu pages, the Settings pages and the extra pages (boards phone-215 to phone-224, phone-280 to phone-301):
+   big buttons in three columns, steppers and segments at 44 px or more, under the same header (UIX-021). */
+#app[data-layout="phone"] .more-button { display: none; }
+#app[data-layout="phone"] .pp-menu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#app[data-layout="phone"] .pp-menu-grid > .pp-note { grid-column: 1 / -1; }
+#app[data-layout="phone"] .pp-menu-item { min-height: 52px; }
+#app[data-layout="phone"] .pp-menu-item[disabled] { opacity: .55; }
+#app[data-layout="phone"] .pp-menu-item.on { border-color: var(--accent); background: var(--accent-tint); }
+#app[data-layout="phone"] .pp-menu-item.on .pp-item-go { color: var(--accent); }
+#app[data-layout="phone"] .pp-find-field { min-height: 48px; font-size: var(--fs-md, 1rem); width: 100%; box-sizing: border-box; }
+#app[data-layout="phone"] .pp-find-row { grid-column: span 1; }
+#app[data-layout="phone"] .pp-find-results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#app[data-layout="phone"] .pp-name-field { min-height: 48px; width: 100%; box-sizing: border-box; }
+#app[data-layout="phone"] .pp-label { margin: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--text-2); }
+#app[data-layout="phone"] .pp-stepper { display: flex; flex-direction: column; gap: 4px; }
+#app[data-layout="phone"] .pp-stepper-label { font-size: var(--fs-sm); color: var(--text-muted); }
+#app[data-layout="phone"] .pp-stepper-row { display: flex; align-items: center; gap: 8px; }
+#app[data-layout="phone"] .pp-stepper-value { flex: 1 1 auto; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); font-size: var(--fs-lg, 1.2rem); font-weight: 700; }
+#app[data-layout="phone"] .pp-step { flex: 0 0 auto; min-width: 48px; padding: 0 12px; }
+#app[data-layout="phone"] .pp-loop-strip { display: flex; border: 1px solid var(--line-control); border-radius: var(--r-md); overflow: hidden; min-height: 56px; }
+#app[data-layout="phone"] .pp-loop-bar { flex: 1 1 0; display: flex; align-items: center; justify-content: center; border-left: 1px dashed var(--line-control); font-size: var(--fs-sm); color: var(--text-muted); }
+#app[data-layout="phone"] .pp-loop-bar:first-child { border-left: 0; }
+#app[data-layout="phone"] .pp-loop-bar.in { background: var(--accent-tint); color: var(--accent); font-weight: 700; }
+#app[data-layout="phone"] .pp-loop-on[data-on="true"] { color: var(--accent); }
+#app[data-layout="phone"] .pp-history { display: flex; flex-direction: column; gap: 8px; }
+#app[data-layout="phone"] .pp-history .history-button { min-height: 48px; width: 100%; }
+#app[data-layout="phone"] .pp-history .history-snapshot { min-height: 48px; }
+#app[data-layout="phone"] .pp-term .pp-note { color: var(--text-2); }
+#app[data-layout="phone"] .pp-settings .settings-row { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line-control); }
+#app[data-layout="phone"] .pp-settings .settings-row:last-of-type { border-bottom: 0; }
+#app[data-layout="phone"] .pp-settings :is(.segment, .button, .field, input[type="number"], select) { min-height: 44px; }
+#app[data-layout="phone"] .pp-settings input[type="range"] { min-height: 44px; width: 100%; }
+#app[data-layout="phone"] .pp-settings .switch { min-width: 52px; min-height: 32px; }
+#app[data-layout="phone"] .pp-settings .settings-file { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+#app[data-layout="phone"] .pp-settings .settings-check { width: 24px; height: 24px; }
+#app[data-layout="phone"] .pp-settings .settings-title { margin: 0; }
+#app[data-layout="phone"] .about-text { max-height: none; white-space: pre-wrap; font-size: var(--fs-sm); }
+#app[data-layout="phone"] .made-for .segment { min-height: 48px; }
+#app[data-layout="phone"] .tempo-box.tempo-page { position: static; width: auto; max-width: none; box-shadow: none; }
+#app[data-layout="phone"] .tempo-box.tempo-page :is(.tap-button, .button) { min-height: 56px; }
+#app[data-layout="phone"] .tempo-box.tempo-page input[type="range"] { min-height: 44px; }

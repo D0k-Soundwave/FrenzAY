@@ -269,9 +269,10 @@ test('More in the top bar holds the project panel, Stop, Edit mode, Loop, Follow
   await expect(moreMenu(page).getByRole('menuitemradio', { name: 'Classic', exact: true })).toHaveAttribute('aria-checked', 'true');
   await moreMenu(page).getByRole('menuitem', { name: 'Project', exact: true }).click();
   await expect(page.locator('.project:not(.collapsed)')).toBeVisible();
-  // The menus are one tap away: the Menu button opens the sheet.
+  // The menus are one tap away: the Menu button opens the hub page (board phone-215), not a sheet.
   await page.locator('.topbar .menu-button').click();
-  await expect(page.locator('.menu-panel')).toBeVisible();
+  await expect(page.locator('.pp-header .pp-title')).toHaveText('Menu');
+  await expect(page.locator('.menu-panel')).toHaveCount(0);
 });
 
 test('the Layout and Order switches are not on the phone toolbar', async ({ page }) => {

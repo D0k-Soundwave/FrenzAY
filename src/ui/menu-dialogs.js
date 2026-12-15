@@ -63,71 +63,73 @@
   }
 
   // The machine and chip the song is made for. Each choice is one undoable edit.
+  function madeForBox(doc, store) {
+    var h = ui.h, t = ui.t;
+    var box = h(doc, 'div', { class: 'made-for' });
+    function group(name, label, choices, current, pick) {
+      var id = 'made-for-' + name;
+      return h(doc, 'div', { class: 'made-for-row', 'data-help': 'top.chip' }, [
+        h(doc, 'span', { class: 'made-for-label', id: id, text: label }),
+        h(doc, 'div', { class: 'segments made-for-group', 'data-group': name, role: 'radiogroup', 'aria-labelledby': id }, choices.map(function (c) {
+          return h(doc, 'button', {
+            class: 'segment', type: 'button', role: 'radio', 'aria-checked': String(c.id === current), 'data-value': c.id,
+            text: c.name, on: { click: function () { if (c.id !== current) pick(c.id); } }
+          });
+        }))
+      ]);
+    }
+    // Drawing again takes the focus with the old buttons; it goes back to the group just used.
+    var retune = true; // keep each note's pitch when the chip clock changes (CNV-001)
+    var told = null;   // what the last switch moved, told under the choices
+    // One undoable edit through the chip switch: its result takes the
+    // song's place (the same song object, as undo does).
+    function apply(used, options, machine) {
+      App.load('conversion').then(function () {
+        var result = App.conversion.switchChip(store.state.song, options);
+        var clock = result.report.changed.filter(function (c) { return c.what === 'clock'; })[0];
+        var moved = 0, held = result.report.approximated.filter(function (a) { return a.what === 'held'; }).length;
+        result.report.changed.forEach(function (c) { if (c.what === 'retuned') moved += c.count; });
+        store.edit(function (s) {
+          Object.keys(result.song).forEach(function (key) { s[key] = result.song[key]; });
+          // The song keeps its tempo on the machine it is made for (EDT-020).
+          if (machine) { var from = s.target.machine; s.target.machine = machine; App.core.keepTempo(s, from); }
+          return true;
+        });
+        told = clock ? { from: mhz(clock.from), to: mhz(clock.to), moved: moved, held: held } : null;
+        draw(used);
+      }, function (e) { store.set({ notice: e && e.message ? e.message : String(e) }); });
+    }
+    // The speeds are written as the Chip button writes them; with nothing held the last clause goes.
+    function mhz(hz) { return (hz / 1e6).toFixed(4) + ' MHz'; }
+    function report(r) {
+      var text = t('madefor.report', r);
+      return r.held ? text : text.replace(/;[^;]*$/, '.');
+    }
+    function draw(used) {
+      var target = store.state.song.target;
+      ui.clear(box);
+      box.appendChild(group('machine', t('menu.machine'), App.core.machines.listed().map(function (m) { return { id: m.id, name: t('machine.' + m.id) }; }), target.machine,
+        function (id) { apply('machine', { clock: App.core.machines.chipClock(id), retune: retune }, id); }));
+      box.appendChild(group('chip', t('menu.chip'), App.core.chips.live().map(function (c) { return { id: c.id, name: t(c.strings.name) }; }), target.chipType[0],
+        function (id) { apply('chip', { chipType: id }); }));
+      var keep = h(doc, 'input', { type: 'checkbox', id: 'made-for-retune', class: 'made-for-retune', checked: retune ? 'checked' : undefined,
+        on: { change: function () { retune = keep.checked; } } });
+      if (retune) keep.checked = true;
+      box.appendChild(h(doc, 'div', { class: 'made-for-row made-for-retune-row', 'data-help': 'top.chip' }, [
+        keep, h(doc, 'label', { for: 'made-for-retune', text: t('madefor.retune') })
+      ]));
+      if (told) box.appendChild(h(doc, 'p', { class: 'dialog-text made-for-report', role: 'status', text: report(told) }));
+      var now = used && box.querySelector('[data-group="' + used + '"] [aria-checked="true"]');
+      if (now) now.focus();
+    }
+    draw();
+    return box;
+  }
   function madeFor(root, store) {
-    var doc = root.ownerDocument, h = ui.h, t = ui.t;
+    var doc = root.ownerDocument, t = ui.t;
     return ui.openDialog(root, {
       name: t('song.machine'), cls: 'menu-dialog menu-made-for', escape: leave,
-      build: function (close) {
-        var box = h(doc, 'div', { class: 'made-for' });
-        function group(name, label, choices, current, pick) {
-          var id = 'made-for-' + name;
-          return h(doc, 'div', { class: 'made-for-row', 'data-help': 'top.chip' }, [
-            h(doc, 'span', { class: 'made-for-label', id: id, text: label }),
-            h(doc, 'div', { class: 'segments made-for-group', 'data-group': name, role: 'radiogroup', 'aria-labelledby': id }, choices.map(function (c) {
-              return h(doc, 'button', {
-                class: 'segment', type: 'button', role: 'radio', 'aria-checked': String(c.id === current), 'data-value': c.id,
-                text: c.name, on: { click: function () { if (c.id !== current) pick(c.id); } }
-              });
-            }))
-          ]);
-        }
-        // Drawing again takes the focus with the old buttons; it goes back to the group just used.
-        var retune = true; // keep each note's pitch when the chip clock changes (CNV-001)
-        var told = null;   // what the last switch moved, told under the choices
-        // One undoable edit through the chip switch: its result takes the
-        // song's place (the same song object, as undo does).
-        function apply(used, options, machine) {
-          App.load('conversion').then(function () {
-            var result = App.conversion.switchChip(store.state.song, options);
-            var clock = result.report.changed.filter(function (c) { return c.what === 'clock'; })[0];
-            var moved = 0, held = result.report.approximated.filter(function (a) { return a.what === 'held'; }).length;
-            result.report.changed.forEach(function (c) { if (c.what === 'retuned') moved += c.count; });
-            store.edit(function (s) {
-              Object.keys(result.song).forEach(function (key) { s[key] = result.song[key]; });
-              // The song keeps its tempo on the machine it is made for (EDT-020).
-              if (machine) { var from = s.target.machine; s.target.machine = machine; App.core.keepTempo(s, from); }
-              return true;
-            });
-            told = clock ? { from: mhz(clock.from), to: mhz(clock.to), moved: moved, held: held } : null;
-            draw(used);
-          }, function (e) { store.set({ notice: e && e.message ? e.message : String(e) }); });
-        }
-        // The speeds are written as the Chip button writes them; with nothing held the last clause goes.
-        function mhz(hz) { return (hz / 1e6).toFixed(4) + ' MHz'; }
-        function report(r) {
-          var text = t('madefor.report', r);
-          return r.held ? text : text.replace(/;[^;]*$/, '.');
-        }
-        function draw(used) {
-          var target = store.state.song.target;
-          ui.clear(box);
-          box.appendChild(group('machine', t('menu.machine'), App.core.machines.listed().map(function (m) { return { id: m.id, name: t('machine.' + m.id) }; }), target.machine,
-            function (id) { apply('machine', { clock: App.core.machines.chipClock(id), retune: retune }, id); }));
-          box.appendChild(group('chip', t('menu.chip'), App.core.chips.live().map(function (c) { return { id: c.id, name: t(c.strings.name) }; }), target.chipType[0],
-            function (id) { apply('chip', { chipType: id }); }));
-          var keep = h(doc, 'input', { type: 'checkbox', id: 'made-for-retune', class: 'made-for-retune', checked: retune ? 'checked' : undefined,
-            on: { change: function () { retune = keep.checked; } } });
-          if (retune) keep.checked = true;
-          box.appendChild(h(doc, 'div', { class: 'made-for-row made-for-retune-row', 'data-help': 'top.chip' }, [
-            keep, h(doc, 'label', { for: 'made-for-retune', text: t('madefor.retune') })
-          ]));
-          if (told) box.appendChild(h(doc, 'p', { class: 'dialog-text made-for-report', role: 'status', text: report(told) }));
-          var now = used && box.querySelector('[data-group="' + used + '"] [aria-checked="true"]');
-          if (now) now.focus();
-        }
-        draw();
-        return [box, closeButton(doc, close, true)];
-      }
+      build: function (close) { return [madeForBox(doc, store), closeButton(doc, close, true)]; }
     });
   }
 
@@ -225,5 +227,5 @@
     });
   }
 
-  ui.menuDialogs = { keys: keys, glossary: glossary, madeFor: madeFor, rename: rename, length: length, halve: halve, tidy: tidy };
+  ui.menuDialogs = { madeForBox: madeForBox, keys: keys, glossary: glossary, madeFor: madeFor, rename: rename, length: length, halve: halve, tidy: tidy };
 })();

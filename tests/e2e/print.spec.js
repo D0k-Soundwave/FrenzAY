@@ -120,6 +120,14 @@ test('File, Print score... prints, and the menu says Ctrl+P', async ({ page }) =
   const bar = page.getByRole('navigation', { name: 'Main menu' });
   if (await bar.count()) {
     await bar.getByRole('button', { name: 'File', exact: true }).click();
+  } else if (await page.evaluate(() => document.getElementById('app').dataset.layout === 'phone')) {
+    // A phone: the Menu button's hub, its File page, the Print score row and its page (boards phone-215, 216 and 290).
+    await page.locator('#app .menubar .menu-button').click();
+    await page.locator('#app .pp-body .pp-menu-item', { hasText: 'File' }).first().click();
+    await page.locator('#app .pp-body .pp-menu-item', { hasText: 'Print score' }).click();
+    await page.locator('#app .pp-print-go').click();
+    await expect.poll(() => page.evaluate(() => window.__prints)).toBe(1);
+    return;
   } else {
     // One Menu button, then its File page.
     await page.locator('#app .menubar .menu-button').click();

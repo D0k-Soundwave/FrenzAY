@@ -32,6 +32,7 @@
     'start.tab.title': 'Write in guitar tab',
     'start.tab.body': 'Guitar and bass tab with a drum kit, ready for you to type frets. Tab, notes and tracker are the same song.',
     'start.tab.go': 'Start a tab song',
+    'start.link.go': 'Open a shared link...',
     'start.hint': 'Pick a style, or press Play',
     'start.sample': 'Hear a sample of {style}',
     'start.sample.stop': 'Stop the sample of {style}',

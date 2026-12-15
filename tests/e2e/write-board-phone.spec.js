@@ -103,18 +103,19 @@ test('the top bar (board phone-201): Menu, the song with where under it, tempo, 
   }
 });
 
-test('the menus are one tap away: the Menu button opens the menu sheet, and Escape gives the focus back to it', async ({ page }) => {
+// Board phone-215 (D0k, 14 December 2026): the Menu button opens the hub page; its menus are pages under it.
+test('the menus are one tap away: the Menu button opens the hub page, and Back to the song gives the focus back to it', async ({ page }) => {
   const row = page.locator('#app .menubar .menu-button');
   await expect(row).toBeVisible();
   expect((await row.boundingBox()).height).toBeGreaterThanOrEqual(43.5);
   await row.click();
-  const names = page.getByRole('menu', { name: 'Menu', exact: true });
-  await expect(names).toBeVisible();
-  for (const name of ['File', 'Edit', 'View', 'Song', 'Blocks', 'Sounds', 'Tools', 'Help']) await expect(names.getByRole('menuitem', { name, exact: true })).toBeVisible();
-  await names.getByRole('menuitem', { name: 'File', exact: true }).click();
-  await expect(page.getByRole('menu', { name: 'File', exact: true }).locator('[role^=menuitem]').first()).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(names).toBeHidden();
+  await expect(page.locator('#app .pp-header .pp-title')).toHaveText('Menu');
+  const names = page.locator('#app .pp-body .pp-menu-item .pp-item-title');
+  for (const name of ['File', 'Edit', 'View', 'Song', 'Blocks', 'Tools', 'Help', 'Find anything', 'Settings']) await expect(names.filter({ hasText: new RegExp('^' + name + '$') })).toBeVisible();
+  await page.locator('#app .pp-body .pp-menu-item', { hasText: 'File' }).first().click();
+  await expect(page.locator('#app .pp-body .pp-menu-item').first()).toBeVisible();
+  await page.locator('#app .pp-header').getByRole('button', { name: 'Back to the song' }).click();
+  await expect(page.locator('#app .pp-header')).toBeHidden();
   await expect(row).toBeFocused();
 });
 

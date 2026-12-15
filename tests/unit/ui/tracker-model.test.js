@@ -708,6 +708,7 @@ describe('the text table (NFR-007)', () => {
     load('src/ui/strings-export-en.js');
     load('src/ui/strings-share-en.js');
     load('src/ui/strings-phone-en.js');
+    load('src/ui/strings-phone-menu-en.js');
     load('src/ui/strings-sounds-en.js');
     load('src/ui/strings-draw-en.js');
     load('src/ui/strings-mysounds-en.js');

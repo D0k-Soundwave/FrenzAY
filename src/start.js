@@ -263,7 +263,8 @@
     // kept at once, and Made for is kept in the quick settings too, so the
     // first new song of the next visit is made for it.
     var MY_SOUNDS = { choice: 'my-sounds-store', list: 'my-sounds' };
-    var settingsOpen = function () {
+    // The options the Settings pages are made from (the dialog, and the phone's pages): what is kept and how a change is kept.
+    var settingsOptions = function () {
       var keepChoice = null, keysNow = {};
       return App.load('settings').then(function () {
         return App.platform.ready().then(function (adapter) {
@@ -275,7 +276,7 @@
           return v[0] || null;
         }, function () { return null; });
       }).then(function (value) {
-        App.ui.showSettings(root, {
+        return {
           value: value,
           // Saving: My sounds kept in this browser or only for this visit
           // (my-sounds.md 2). The Sounds stage, once open, keeps or clears
@@ -316,10 +317,14 @@
             }).then(null, function () { /* nothing kept: the change lasts for this visit */ });
             if (App.ui.exportModel) App.ui.exportModel.useFilesSetting(next);
           }
-        });
+        };
       }, function (e) {
         store.set({ notice: App.ui.t('export.load-failed', { reason: e.message }, store.state.view) });
+        return null;
       });
+    };
+    var settingsOpen = function () {
+      return settingsOptions().then(function (options) { if (options) App.ui.showSettings(root, options); });
     };
     // Command search (UIX-006): Ctrl+K, the top bar's search and Find
     // anything. Pro opens the box of the board; Simple the plainer Find.
@@ -341,12 +346,25 @@
         store.set({ notice: App.ui.t('export.load-failed', { reason: e.message }, store.state.view) });
       });
     };
+    // The phone's Find anything page: the same commands and the same recent list as the box, without the box.
+    var findData = function () {
+      var bar = commands.menuBar ? commands.menuBar() : Promise.resolve(null);
+      return Promise.all([App.load('palette'), bar]).then(function (loaded) {
+        var quick = App.platform && App.platform.quick ? App.platform.quick() : null;
+        var model = App.ui.paletteModel;
+        var recent = model.cleanRecent(quick ? quick.get(App.ui.PALETTE_RECENT) : null);
+        var list = App.ui.paletteEntries(store, commands, root, loaded[1]);
+        return { entries: list, recent: recent, remember: function (id) { recent = model.remember(recent, id); if (quick) quick.set(App.ui.PALETTE_RECENT, recent); } };
+      });
+    };
     var importReported = function (result) {
       if (!result || !result.ok || !result.report || !result.report.length) return result;
       return dialogs().then(function () { App.ui.showImportReport(root, result.title, result.report); return result; }, function () { return result; });
     };
     var commands = {
       settings: function () { return settingsOpen(); },
+      settingsOptions: settingsOptions,
+      findData: findData,
       // About (LIC-004): the licence texts and notices load the first time.
       about: function () {
         return App.load('about').then(function () { App.ui.showAbout(root); }, function (e) {

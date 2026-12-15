@@ -186,8 +186,18 @@
 
     readout.setAttribute('tabindex', '0');
     readout.classList.add('opens');
+    // On a phone the box is drawn into a page (spec.into) instead of hanging from a button; closing it clears the page's
+    // place and tells the page (spec.onDone).
+    var into = null, onDone = null;
     function close() {
       if (!box) return;
+      if (into) {
+        var done = onDone;
+        ui.clear(into);
+        into = null; onDone = null; box = null; taps = [];
+        if (done) done();
+        return;
+      }
       var heldFocus = box.contains(doc.activeElement);
       if (box.parentNode) box.parentNode.removeChild(box);
       box = null;
@@ -306,9 +316,14 @@
     // (offer the whole song or from here on) }.
     function openAt(spec) {
       var s = store.state.song;
-      close();
+      if (!(spec.into && spec.into === into)) close();
       var exists = tools.changesIn(s, s.positions[spec.position]).some(function (c) { return c.row === spec.row; });
       target = { position: spec.position, row: spec.row, choose: !!spec.choose, exists: exists, scope: firstStep(spec) ? 'song' : 'here' };
+      if (spec.into) {
+        into = spec.into; onDone = spec.onDone || null; anchor = into; box = into; fitBox = null;
+        draw();
+        return;
+      }
       anchor = spec.anchor;
       box = h(doc, 'div', { class: 'tempo-box', role: 'dialog', 'aria-label': t('tempo.title'), 'data-help': 'tempo.tap' });
       root.appendChild(box);
@@ -335,7 +350,7 @@
     readout.addEventListener('click', open);
     readout.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); open(); } });
     doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box) close(); });
-    doc.addEventListener('pointerdown', function (e) { if (box && !box.contains(e.target) && !readout.contains(e.target) && !(anchor && anchor.contains(e.target))) close(); });
+    doc.addEventListener('pointerdown', function (e) { if (box && !into && !box.contains(e.target) && !readout.contains(e.target) && !(anchor && anchor.contains(e.target))) close(); });
     store.subscribe(function (state, changed) {
       if (box && changed.indexOf('view') !== -1 && state.view !== 'simple') close();
     });

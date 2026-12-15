@@ -28,6 +28,10 @@
     var theme = options.theme || null;
     var section = options.section || 'files';
     var pane, navButtons = {};
+    // On a phone the sections are drawn inside a page of the app (options.into, options.parts: [section, pieces] pairs);
+    // `only` then names the pieces of the section drawn now, and an empty list is the whole section.
+    var only = null;
+    function want(name) { return !only || only.indexOf(name) !== -1; }
 
     function keep(next) {
       value = next;
@@ -59,7 +63,7 @@
     }
 
     function filesSection() {
-      var form = row('settings.song-form', 'settings.song-form-help',
+      var form = !want('form') ? null : row('settings.song-form', 'settings.song-form-help',
         choices('settings.song-form', named('settings.song-form', model.FORMS), value.songForm, function (v) { keep(model.set(value, { songForm: v })); }),
         [h(doc, 'p', { class: 'settings-note', text: t('settings.form-help') })]);
       var grid = h(doc, 'div', { class: 'settings-files' }, model.fileRows().map(function (r) {
@@ -73,14 +77,14 @@
           return h(doc, 'label', { class: 'settings-file', for: id }, [box, h(doc, 'span', { text: model.fileLabel(f) })]);
         })));
       }));
-      var files = row('settings.default-files', 'settings.default-files-help', grid);
-      var made = row('settings.made-for', 'settings.made-for-help',
+      var files = !want('files') ? null : row('settings.default-files', 'settings.default-files-help', grid);
+      var made = !want('made') ? null : row('settings.made-for', 'settings.made-for-help',
         choices('settings.made-for', model.madeForChoices(), value.madeFor, function (v) { keep(model.set(value, { madeFor: v })); }));
-      var ask = row('settings.ask-where', 'settings.ask-where-help',
+      var ask = !want('ask') ? null : row('settings.ask-where', 'settings.ask-where-help',
         choices('settings.ask-where', named('settings.ask-where', model.ASK), value.askWhere, function (v) { keep(model.set(value, { askWhere: v })); }));
       // The biggest tune for a game (UIX-035): the Fits in my game meter's guide; the meter never blocks anything.
       var game = null;
-      if (options.game) {
+      if (options.game && want('game')) {
         var field = h(doc, 'input', { class: 'field settings-game-kb', type: 'number', min: '1', max: '48', step: '1', inputmode: 'numeric', 'aria-label': t('settings.game'),
           on: { change: function () {
             var n = Math.round(Number(field.value));
@@ -92,24 +96,24 @@
         field.value = String(options.game.value);
         game = row('settings.game', 'settings.game.help', h(doc, 'span', { class: 'settings-game-box' }, [field, h(doc, 'span', { text: t('settings.game.unit') })]));
       }
-      return [h(doc, 'h3', { class: 'settings-title', text: t('settings.files') }), form, files, made, ask, game,
+      return only ? [form, files, made, ask, game] : [h(doc, 'h3', { class: 'settings-title', text: t('settings.files') }), form, files, made, ask, game,
         h(doc, 'p', { class: 'settings-kept', text: t('settings.kept') })];
     }
 
     // Look: the colours, in force at once and kept for the next visit.
     function lookSection() {
       var current = model.cleanTheme(theme.value);
-      var colours = row('look.theme', 'look.theme-help',
+      var colours = !want('theme') ? null : row('look.theme', 'look.theme-help',
         choices('look.theme', model.themeChoices(), current, function (v) { theme.value = v; theme.change(v); draw(); }));
-      var buzz = options.envPeriod ? row('settings.env-period', 'settings.env-period.help',
+      var buzz = options.envPeriod && want('buzz') ? row('settings.env-period', 'settings.env-period.help',
         choices('settings.env-period', named('settings.env-period', ['note', 'hex']), options.envPeriod.value,
           function (v) { options.envPeriod.value = v; options.envPeriod.change(v); draw(); })) : null;
       // How you like to work (UIX-026): the first-start choice again, in force at once.
-      var way = options.workWay && ui.workWays ? row('settings.work-way', 'settings.work-way.help',
+      var way = options.workWay && ui.workWays && want('way') ? row('settings.work-way', 'settings.work-way.help',
         choices('settings.work-way', ui.workWays.WAYS.map(function (id) { return { id: id, name: t('start-choice.' + id + '.sub') }; }), options.workWay.value,
           function (v) { options.workWay.value = v; options.workWay.change(v); draw(); })) : null;
       // Which time leads in each view, seconds or bars (UIX-030): the View menu starts from these.
-      var timeNow = options.time ? ui.timeModel.cleanDefaults(options.time.value) : null;
+      var timeNow = options.time && want('time') ? ui.timeModel.cleanDefaults(options.time.value) : null;
       var timeRows = [];
       if (timeNow) {
         var pair = function (view) {
@@ -125,7 +129,7 @@
       }
       // How strongly background items are drawn (UIX-030).
       var level = null;
-      if (options.background) {
+      if (options.background && want('background')) {
         var now = ui.timeModel.cleanLevel(options.background.value);
         var v0 = function () { return now; };
         var out = h(doc, 'span', { class: 'settings-level-value', text: t('settings.background.value', { n: now }) });
@@ -148,11 +152,11 @@
       }
       // Hear things as I place and change them (interaction.md 1.9).
       var hearOn = options.hear ? !!options.hear.value : false;
-      var hear = options.hear ? row('hear.setting', null, h(doc, 'button', {
+      var hear = options.hear && want('hear') ? row('hear.setting', null, h(doc, 'button', {
         class: 'switch settings-switch', type: 'button', role: 'switch', 'aria-checked': String(hearOn), 'aria-label': t('hear.setting'),
         on: { click: function () { options.hear.value = !hearOn; options.hear.change(!hearOn); draw(); } }
       }, [h(doc, 'span', { class: 'switch-knob', 'aria-hidden': 'true' })])) : null;
-      return [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.look') }), way, hear, colours].concat(timeRows, [level], [buzz,
+      return only ? [way, hear, colours].concat(timeRows, [level], [buzz]) : [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.look') }), way, hear, colours].concat(timeRows, [level], [buzz,
         h(doc, 'p', { class: 'settings-kept', text: t('settings.kept') })]);
     }
 
@@ -236,14 +240,28 @@
         h(doc, 'p', { class: 'settings-kept', text: t('settings.kept') })];
     }
 
+    // The parts of the section chosen, as elements.
+    function sectionParts() {
+      return section === 'files' ? filesSection() : section === 'look' && theme ? lookSection() : section === 'saving' && options.mySounds ? savingSection() : section === 'keys' && options.keys && ui.keyBindings ? keysSection()
+        : [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.' + section) }), h(doc, 'p', { class: 'settings-help', text: t('settings.empty') })];
+    }
+    function drawInto() {
+      ui.clear(pane);
+      (options.parts || []).forEach(function (p) {
+        section = p[0];
+        only = p[1] && p[1].length ? p[1] : null;
+        sectionParts().forEach(function (el) { if (el) pane.appendChild(el); });
+      });
+      only = null;
+    }
     function draw() {
+      if (options.into) { drawInto(); return; }
       // Focus is kept on the control that was used, by its place in the pane.
       var active = doc.activeElement;
       var all = pane ? Array.prototype.slice.call(pane.querySelectorAll('button, input')) : [];
       var at = all.indexOf(active);
       ui.clear(pane);
-      var parts = section === 'files' ? filesSection() : section === 'look' && theme ? lookSection() : section === 'saving' && options.mySounds ? savingSection() : section === 'keys' && options.keys && ui.keyBindings ? keysSection()
-        : [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.' + section) }), h(doc, 'p', { class: 'settings-help', text: t('settings.empty') })];
+      var parts = sectionParts();
       parts.forEach(function (p) { if (p) pane.appendChild(p); });
       Object.keys(navButtons).forEach(function (k) { navButtons[k].setAttribute('aria-current', String(k === section)); });
       if (at !== -1) {
@@ -252,6 +270,7 @@
       }
     }
 
+    if (options.into) { pane = options.into; drawInto(); return { draw: drawInto, stop: stopRecording }; }
     return ui.openDialog(root, {
       name: t('settings.title'), cls: 'settings',
       closeLabel: t('common.close'), closeText: true, closeHelp: 'settings.title',

@@ -126,19 +126,20 @@ test('the Song block menu opens whole on screen for every block, by long press a
   }
 });
 
-test('resizing the screen sideways: the Tempo box (tablet) and the Menu sheet (phone) stay inside the screen and the page does not scroll sideways', async ({ page }, testInfo) => {
+test('resizing the screen sideways: the Tempo box (tablet) and the Menu hub page (phone) stay inside the screen and the page does not scroll sideways', async ({ page }, testInfo) => {
   const view = page.viewportSize();
   if (testInfo.layout_ === 'tablet') {
     await page.locator('.simple-tempo').first().tap(T);
     await page.getByRole('dialog', { name: 'Tempo' }).waitFor(T);
   } else {
+    // A phone: the Menu hub page (board phone-215) is the open page; it stays inside the screen.
     await page.getByRole('button', { name: 'Menu', exact: true }).first().tap(T);
-    await page.locator('#app .menu-panel').waitFor(T);
+    await page.locator('#app .pp-body').waitFor(T);
   }
   for (const size of [{ width: Math.round(view.width * 0.8), height: Math.round(view.height * 0.8) }, { width: view.width, height: view.height }]) {
     await page.setViewportSize(size);
     await page.waitForTimeout(500);
-    const sel = testInfo.layout_ === 'tablet' ? '[role=dialog][aria-label="Tempo"]' : '#app .menu-panel';
+    const sel = testInfo.layout_ === 'tablet' ? '[role=dialog][aria-label="Tempo"]' : '#app .pp-body';
     const b = await rectOf(page, sel);
     expect(b, 'still open after the resize').not.toBeNull();
     expect(inside(b, size), JSON.stringify(b) + ' in ' + size.width + 'x' + size.height).toBe(true);
@@ -395,7 +396,7 @@ test('the Pro mixer sheet closes with Escape on a tablet or phone', async ({ pag
   expect(await page.evaluate(() => window.App.ui.app.store.state.panels.bottom)).not.toBe('dock');
 });
 
-test('focus goes back to the page after closing About, Settings and the phone Tempo sheet', async ({ page }, testInfo) => {
+test('focus goes back to the page after closing About, Settings and the phone Tempo page', async ({ page }, testInfo) => {
   const where = () => page.evaluate(() => { const a = document.activeElement; return !a || a === document.body ? 'body' : (a.getAttribute('aria-label') || a.textContent || a.className).trim().slice(0, 30); });
   await page.keyboard.press('Control+Comma');
   await page.getByRole('dialog').first().waitFor(T);
@@ -404,7 +405,16 @@ test('focus goes back to the page after closing About, Settings and the phone Te
   expect(await where(), 'after Settings').not.toBe('body');
   const menuButton = page.getByRole('button', { name: 'Menu', exact: true }).first();
   const hasMenu = (await menuButton.count()) > 0 && await menuButton.isVisible();
-  if (hasMenu) {
+  if (hasMenu && testInfo.layout_ === 'phone') {
+    // A phone (boards phone-215, 221 and 285): Menu, Help, About are pages; Back to the song gives the focus back.
+    await menuButton.tap(T);
+    await page.locator('#app .pp-body .pp-menu-item', { hasText: 'Help' }).first().tap(T);
+    await page.locator('#app .pp-body .pp-menu-item', { hasText: /About/ }).first().tap(T);
+    await expect(page.locator('#app .pp-header .pp-title')).toContainText('About');
+    await page.locator('#app .pp-header').getByRole('button', { name: 'Back to the song' }).tap(T);
+    await expect(page.locator('#app .pp-header')).toBeHidden();
+    expect(await where(), 'after About').not.toBe('body');
+  } else if (hasMenu) {
     await menuButton.tap(T);
     await page.locator('#app .menu-panel').waitFor(T);
     await page.locator('#app .menu-panel').getByText('Help', { exact: true }).first().tap(T);
@@ -416,12 +426,11 @@ test('focus goes back to the page after closing About, Settings and the phone Te
   }
   if (await page.locator('#app .menu-panel').count()) { await page.keyboard.press('Escape'); await expect(page.locator('#app .menu-panel')).toHaveCount(0); }
   if (testInfo.layout_ === 'phone') {
-    await page.getByRole('button', { name: 'More', exact: true }).tap(T);
-    await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Tempo' }).tap(T);
-    await page.getByRole('dialog', { name: 'Tempo' }).waitFor(T);
-    await page.getByRole('dialog', { name: 'Tempo' }).locator('input, button').first().focus();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog', { name: 'Tempo' })).toHaveCount(0);
-    expect(await where(), 'after the Tempo sheet').not.toBe('body');
+    // The Tempo page (board phone-223): Back to the song gives the focus back to the tempo button.
+    await page.locator('.topbar .pp-tempo').tap(T);
+    await expect(page.locator('#app .pp-header .pp-title')).toHaveText('Tempo');
+    await page.locator('#app .pp-header').getByRole('button', { name: 'Back to the song' }).tap(T);
+    await expect(page.locator('#app .pp-header')).toBeHidden();
+    expect(await where(), 'after the Tempo page').not.toBe('body');
   }
 });

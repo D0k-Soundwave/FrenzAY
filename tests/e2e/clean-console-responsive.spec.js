@@ -133,9 +133,10 @@ async function openMenu(page, name) {
   } else {
     const button = page.locator('#app .menubar .menu-button');
     if (!(await button.isVisible())) return null;
+    // A phone's Menu button opens pages, not a list of menus (boards phone-215 to phone-222): those pages are crawled, with
+    // their console, in menu-settings-pages-phone.spec.js.
+    if (await page.locator('#app[data-layout="phone"]').count()) return null;
     const panel = page.getByRole('menu', { name: 'Menu', exact: true });
-    // The phone's menu sheet may still be open from the last press: closed first.
-    for (let i = 0; i < 3 && await page.locator('#app .menu-panel.sheet').isVisible(); i += 1) { await page.keyboard.press('Escape'); await page.waitForTimeout(150); }
     // The press can open the sheet before the click has finished, and the
     // sheet then covers the button; the menu is open, which is what counts.
     await button.click({ timeout: 3000 }).catch(async (e) => { if (await panel.isVisible()) return; throw new Error('Menu button: ' + e.message.split('\n').slice(0, 20).join(' ').replace(/\s+/g, ' ')); });

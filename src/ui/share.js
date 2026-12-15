@@ -214,7 +214,7 @@
     } } }, [ui.icon(doc, 'link', 16), h(doc, 'span', { class: 'label', text: t('share.link.copy') })]);
     var linkOpen = h(doc, 'button', { class: 'button share-link-open', type: 'button', 'data-help': 'link.open', text: t('share.link.open'), on: { click: function () {
       var root = doc.querySelector('[role="application"]') || doc.body;
-      if (a.openShared) ui.shareLinkUi.showOpenLink(root, { open: a.openShared });
+      if (a.openShared) ui.shareLinkUi.showOpenLink(root, { open: a.openShared, hear: a.hearShared, stop: a.stopHearing });
     } } });
     var linkLong = h(doc, 'p', { class: 'share-link-long', hidden: true, text: t('share.link.long') });
     var linkCard = h(doc, 'div', { class: 'share-card share-link', role: 'group', 'aria-labelledby': id('link'), 'data-help': 'share.link' }, [

@@ -358,6 +358,9 @@
       skip: next,
       // Help > Lessons and the Start page's Lessons: the list.
       list: showList,
+      // The lessons as rows with their kept progress, and a lesson's name: the phone's Lessons page draws them itself.
+      rows: function () { return ready.then(function () { return M.rows(store.state.view, record); }); },
+      nameOf: nameOf,
       // The kept record of every lesson's progress.
       record: function () { return record; },
       hint: function (state) {

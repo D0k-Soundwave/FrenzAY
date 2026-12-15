@@ -172,7 +172,9 @@
           cardIcon('folder'),
           h(doc, 'h3', { text: t('start.carry') }),
           h(doc, 'div', { class: 'carry-list', 'aria-label': t('start.recent') }, list),
-          h(doc, 'button', { class: 'button wide start-open', type: 'button', 'data-help': 'start.open', text: t('start.open'), on: { click: function () { o.open(); } } })
+          h(doc, 'button', { class: 'button wide start-open', type: 'button', 'data-help': 'start.open', text: t('start.open'), on: { click: function () { o.open(); } } }),
+          // Open a shared link (UIX-032): the paste box, with Hear it first, on every size.
+          h(doc, 'button', { class: 'button wide start-open-link', type: 'button', 'data-help': 'link.open', text: t('start.link.go'), on: { click: function () { if (o.openLink) o.openLink(); } } })
         ]),
         h(doc, 'div', { class: 'start-card' }, [
           cardIcon('export'),

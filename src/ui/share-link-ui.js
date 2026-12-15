@@ -53,25 +53,40 @@
   }
 
   // "Open a shared link" (boards desktop-168, tablet-140): paste, read, then open as a new song.
-  // options: { open(song): promise, root }
+  // options: { open(song): promise, hear(song): promise, stop(), root }
+  // Hear it first plays the song read from the link, without opening it; Stop (or leaving the box) ends it.
   function showOpenLink(root, options) {
     var doc = root.ownerDocument;
     var h = ui.h, t = ui.t;
+    var hearing = false;
+    var hearBtn = null;
+    function silence() { if (hearing && options.stop) options.stop(); hearing = false; if (hearBtn) { hearBtn.textContent = t('link.open.hear'); hearBtn.setAttribute('aria-pressed', 'false'); } }
     return ui.openDialog(root, {
       name: t('link.open.title'), cls: 'open-link', closeLabel: t('common.close'),
-      escape: function (close) { close(); },
+      escape: function (close) { silence(); close(); },
       build: function (close) {
         var found = null;
         var field = h(doc, 'input', { class: 'field open-link-field', type: 'text', spellcheck: 'false', autocomplete: 'off', placeholder: t('link.open.placeholder'), 'aria-label': t('link.open.paste-here'),
           'data-help': 'link.open', on: { input: function () { read(); } } });
         var said = h(doc, 'div', { class: 'open-link-said', role: 'status', 'aria-live': 'polite' });
         var go = h(doc, 'button', { class: 'button primary big open-link-go', type: 'button', disabled: true, 'data-help': 'link.open', text: t('link.open.go'),
-          on: { click: function () { if (!found) return; var song = found; close(); options.open(song); } } });
+          on: { click: function () { if (!found) return; var song = found; silence(); close(); options.open(song); } } });
+        hearBtn = h(doc, 'button', { class: 'button open-link-hear', type: 'button', disabled: true, 'aria-pressed': 'false', 'data-help': 'link.open', text: t('link.open.hear'),
+          on: { click: function () {
+            if (!found || !options.hear) return;
+            if (hearing) { silence(); return; }
+            hearing = true;
+            hearBtn.textContent = t('link.open.hear.stop');
+            hearBtn.setAttribute('aria-pressed', 'true');
+            Promise.resolve(options.hear(found)).then(null, function () { silence(); });
+          } } });
         var stamp = 0;
         function read() {
           var mine = ++stamp;
           found = null;
+          silence();
           go.disabled = true;
+          if (hearBtn) hearBtn.disabled = true;
           ui.clear(said);
           if (!field.value.trim()) return;
           App.platform.shareLink.read(field.value).then(function (r) {
@@ -79,6 +94,7 @@
             if (!r.ok) { said.className = 'open-link-said bad'; said.textContent = r.none ? t('link.open.none') : r.error; return; }
             found = r.song;
             go.disabled = false;
+            hearBtn.disabled = !options.hear;
             var f = facts(r.song);
             said.className = 'open-link-said good';
             said.appendChild(h(doc, 'b', { text: t('link.open.read', { name: f.name }) }));
@@ -99,7 +115,7 @@
           h(doc, 'ol', { class: 'open-link-next' }, [1, 2, 3].map(function (n) { return h(doc, 'li', { text: t('link.open.next.' + n) }); })),
           h(doc, 'p', { class: 'dialog-note', text: t('link.open.cut') }),
           h(doc, 'div', { class: 'dialog-buttons end' }, [
-            h(doc, 'button', { class: 'button', type: 'button', text: t('link.open.cancel'), on: { click: close } }), go
+            h(doc, 'button', { class: 'button', type: 'button', text: t('link.open.cancel'), on: { click: function () { silence(); close(); } } }), hearBtn, go
           ])
         ];
       }

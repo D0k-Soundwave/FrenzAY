@@ -44,8 +44,10 @@ test('upright it shows the turn screen with the words for the device; turning ba
     st.set({ part: 'bass', position: 0, row: 5 });
     document.querySelector('.topbar').__kept = 'same element';
   });
+  // On a phone the open sheet is the Menu hub page (board phone-215), under its header.
+  const sheet = kind === 'phone' ? '#app .pp-header' : '#app .menu-panel';
   await page.getByRole('button', { name: 'Menu', exact: true }).first().click();
-  await expect(page.locator('#app .menu-panel')).toBeVisible();
+  await expect(page.locator(sheet)).toBeVisible();
   const before = await state(page);
 
   // Sideways there is no turn screen.
@@ -64,7 +66,7 @@ test('upright it shows the turn screen with the words for the device; turning ba
   // No controls on it, and nothing of the app shows or can be reached.
   expect(await turn(page).locator('button, a, input, [tabindex]').count()).toBe(0);
   await expect(page.locator('#app .topbar')).toBeHidden();
-  await expect(page.locator('#app .menu-panel')).toBeHidden();
+  await expect(page.locator(sheet)).toBeHidden();
   const dir = path.join(reviewDir(), 'turn');
   require('node:fs').mkdirSync(dir, { recursive: true });
   await page.screenshot({ path: path.join(dir, { phone: 'phone-41-turn', tablet: 'tablet-47-turn', window: 'desktop-65-window-turn' }[kind] + '-' + testInfo.project.name + '.png') });
@@ -73,8 +75,9 @@ test('upright it shows the turn screen with the words for the device; turning ba
   await page.setViewportSize(side);
   await expect(app(page)).toHaveAttribute('data-upright', 'false');
   await expect(turn(page)).toBeHidden();
-  await expect(page.locator('#app .topbar')).toBeVisible();
-  await expect(page.locator('#app .menu-panel')).toBeVisible();
+  // A phone's open page has its header where the top bar is (board phone-215).
+  if (kind !== 'phone') await expect(page.locator('#app .topbar')).toBeVisible();
+  await expect(page.locator(sheet)).toBeVisible();
   expect(await state(page)).toEqual(before);
   expect(await page.evaluate(() => document.querySelector('.topbar').__kept)).toBe('same element');
 });

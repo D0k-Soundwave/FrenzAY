@@ -32,11 +32,14 @@ const menuButton = (page) => page.locator('#app .menubar .menu-button');
 const items = (page, name) => page.getByRole('menu', { name, exact: true });
 const phone = (page) => page.evaluate(() => document.getElementById('app').dataset.layout === 'phone');
 
-// Opens the Menu button's panel; the names column.
+// Opens the Menu button's panel; the names column. On a phone the button opens the hub page (board phone-215).
 async function openPanel(page) {
   await menuButton(page).click();
+  if (await phone(page)) { await expect(page.locator('#app .pp-header .pp-title')).toHaveText('Menu'); return; }
   await expect(page.getByRole('menu', { name: 'Menu', exact: true })).toBeVisible();
 }
+// The hub's big button of that name (board phone-215).
+const hubItem = (page, name) => page.locator('#app .pp-body .pp-menu-item').filter({ has: page.locator('.pp-item-title', { hasText: new RegExp('^' + name + '$') }) });
 
 // Every menu opens, by the bar or by the Menu button: returns how.
 async function everyMenuOpens(page, names) {
@@ -54,6 +57,19 @@ async function everyMenuOpens(page, names) {
     return 'bar';
   }
   await openPanel(page);
+  if (await phone(page)) {
+    // The phone's menus are pages under the hub (boards phone-216 to phone-222); the Sounds items live under the Sounds edge button.
+    for (const name of names.filter((n) => n !== 'Instrument' && n !== 'Sounds')) {
+      await hubItem(page, name).click();
+      await expect(page.locator('#app .pp-header .pp-title')).toHaveText(name);
+      await expect(page.locator('#app .pp-body .pp-menu-item').first()).toBeVisible();
+      await page.locator('#app .pp-header .pp-up').click();
+      await expect(page.locator('#app .pp-header .pp-title')).toHaveText('Menu');
+    }
+    await page.locator('#app .pp-header').getByRole('button', { name: 'Back to the song' }).click();
+    await expect(page.locator('#app .pp-header')).toBeHidden();
+    return 'button';
+  }
   for (const name of names) {
     await page.getByRole('menu', { name: 'Menu', exact: true }).getByRole('menuitem', { name, exact: true }).click();
     await expect(items(page, name)).toBeVisible();
@@ -152,6 +168,7 @@ test('the menu bar and the Menu button are reachable in every display mode and s
   }
 });
 
+// A phone's first page (Start) has the Menu button too; it opens the hub over it (board phone-215).
 test('the first page shown, with the Start card, has the Menu button too', async ({ page }, testInfo) => {
   page.on('pageerror', (e) => testInfo.errors_.push(e.message));
   await page.goto('index.html');
@@ -194,26 +211,21 @@ test('an item chosen from the panel runs and closes the panel; the Pro menu item
   expect(await items(page, 'File').locator('.menu-label').allTextContents()).toEqual(file);
 });
 
-test('on a phone the Menu button opens a full-height sheet from the left with the menu names as sections that open in place', async ({ page }, testInfo) => {
+// Board phone-215 (the old sheet from the left is gone): the Menu button opens the hub page under the header.
+test('on a phone the Menu button opens the hub page: Back to the song, the mini-player, nine big buttons, and no sheet', async ({ page }, testInfo) => {
   await start(page, testInfo, { width: 640, height: 360 }, 'simple');
   expect(await phone(page)).toBe(true);
   await openPanel(page);
-  const sheet = page.locator('#app .menu-panel');
-  const box = await sheet.boundingBox();
-  expect(box.x).toBeLessThanOrEqual(1);
-  expect(box.y).toBeLessThanOrEqual(1);
-  expect(box.height).toBeGreaterThanOrEqual(360 - 2);
-  expect(box.width).toBeLessThan(640);
-  const names = page.getByRole('menu', { name: 'Menu', exact: true });
-  await names.getByRole('menuitem', { name: 'File', exact: true }).click();
-  await expect(items(page, 'File')).toBeVisible();
-  const file = await names.getByRole('menuitem', { name: 'File', exact: true }).boundingBox();
-  const first = await items(page, 'File').locator('[role^=menuitem]').first().boundingBox();
-  expect(first.y).toBeGreaterThan(file.y);
-  expect(first.x + first.width).toBeLessThanOrEqual(box.x + box.width + 1);
-  // Rows are 44 px high.
-  for (const h of await items(page, 'File').locator('[role^=menuitem]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(43.5);
-  expect(file.height).toBeGreaterThanOrEqual(43.5);
+  await expect(page.locator('#app .menu-panel')).toHaveCount(0);
+  const head = page.locator('#app .pp-header');
+  await expect(head.getByRole('button', { name: 'Back to the song' })).toBeVisible();
+  await expect(head.locator('.pp-mini-play')).toBeVisible();
+  const rows = page.locator('#app .pp-body .pp-menu-item');
+  expect(await rows.count()).toBe(9);
+  for (const h of await rows.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(43.5);
+  await hubItem(page, 'File').click();
+  await expect(head.locator('.pp-title')).toHaveText('File');
+  expect(await page.locator('#app .pp-body .pp-menu-item').count()).toBeGreaterThan(5);
 });
 
 test('F10 and Alt on its own focus the first menu or the Menu button; the arrows, Enter and Escape work', async ({ page }, testInfo) => {
@@ -384,34 +396,17 @@ test('a card goes when the pointer moves from its item to a menu name whose item
   await expect(page.getByRole('tooltip')).toBeHidden();
 });
 
-test('the phone sheet has a head row, Menu at the left and a 44 px Close at the right, and a scrim over the app', async ({ page }, testInfo) => {
+// Board phone-215: Back to the song is the way out (there is no sheet to close and no scrim); the Menu button is back after.
+test('on a phone Back to the song leaves the hub, at least 44 px, and the Menu button is back', async ({ page }, testInfo) => {
   await start(page, testInfo, { width: 640, height: 360 }, 'simple');
   await openPanel(page);
-  const sheet = page.locator('#app .menu-panel.sheet');
-  const head = sheet.locator('.menu-sheet-head');
-  await expect(head).toBeVisible();
-  await expect(head.locator('.menu-sheet-title')).toHaveText('Menu');
-  const close = head.getByRole('button', { name: 'Close', exact: true });
-  const cb = await close.boundingBox();
-  const sb = await sheet.boundingBox();
-  expect(cb.width).toBeGreaterThanOrEqual(43.5);
-  expect(cb.height).toBeGreaterThanOrEqual(43.5);
-  expect(cb.x + cb.width, 'Close at the right of the sheet').toBeGreaterThan(sb.x + sb.width - 20);
-  const file = await sheet.getByRole('menuitem', { name: 'File', exact: true }).boundingBox();
-  expect(file.y, 'the sections start under the head').toBeGreaterThanOrEqual(cb.y + cb.height - 1);
-  // The scrim covers the app to the right of the sheet; pressing it closes the sheet.
-  const scrim = page.locator('#app .menu-scrim');
-  await expect(scrim).toBeVisible();
-  const sc = await scrim.boundingBox();
-  expect(sc.x + sc.width).toBeGreaterThanOrEqual(389);
-  await page.mouse.click(sc.x + sc.width - 10, 200);
-  await expect(sheet).toHaveCount(0);
-  await expect(scrim).toHaveCount(0);
-  // The Close button closes it too and gives the focus back.
-  await openPanel(page);
-  await page.locator('#app .menu-sheet-head').getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(sheet).toHaveCount(0);
-  await expect(menuButton(page)).toBeFocused();
+  await expect(page.locator('#app .menu-scrim')).toHaveCount(0);
+  const back = page.locator('#app .pp-header').getByRole('button', { name: 'Back to the song' });
+  const bb = await back.boundingBox();
+  expect(bb.height).toBeGreaterThanOrEqual(43.5);
+  await back.click();
+  await expect(page.locator('#app .pp-header')).toBeHidden();
+  await expect(menuButton(page)).toBeVisible();
 });
 
 test('the desktop panel has no head row and no scrim', async ({ page }, testInfo) => {
@@ -431,7 +426,7 @@ test('review pictures: Simple with the Menu open, Pro in a narrow window, a phon
     await page.screenshot({ path: require('node:path').join(out, file) });
   }
   await start(page, testInfo, SIZES[0], 'simple');
-  await openPanel(page);
+  await menuButton(page).click();
   const names = page.getByRole('menu', { name: 'Menu', exact: true });
   await names.getByRole('menuitem', { name: 'File', exact: true }).click();
   await expect(items(page, 'File')).toBeVisible();
@@ -440,7 +435,7 @@ test('review pictures: Simple with the Menu open, Pro in a narrow window, a phon
   // The bar needs about 916 px; a window of 900 is the first that gives the button (see the report).
   await page.evaluate(() => window.App.ui.app.store.set({ view: 'pro' }));
   await page.setViewportSize({ width: 900, height: 768 });
-  await openPanel(page);
+  await menuButton(page).click();
   await names.getByRole('menuitem', { name: 'File', exact: true }).click();
   await expect(items(page, 'File')).toBeVisible();
   await shoot('desktop-38-menu-narrow.png', names.getByRole('menuitem', { name: 'File', exact: true }));
@@ -455,7 +450,7 @@ test('review pictures: Simple with the Menu open, Pro in a narrow window, a phon
   await page.evaluate(() => window.App.ui.app.ready);
   await page.evaluate(() => window.App.ui.app.store.set({ start: false }));
   await openPanel(page);
-  await names.getByRole('menuitem', { name: 'File', exact: true }).click();
-  await expect(items(page, 'File')).toBeVisible();
-  await shoot('phone-menu-sideways.png', items(page, 'File').getByRole('menuitem').first());
+  await hubItem(page, 'File').click();
+  await expect(page.locator('#app .pp-header .pp-title')).toHaveText('File');
+  await shoot('phone-216-menu-file-sideways.png', page.locator('#app .pp-body .pp-menu-item').first());
 });

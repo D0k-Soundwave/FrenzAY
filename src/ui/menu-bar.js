@@ -492,14 +492,14 @@
       return Array.prototype.filter.call(host.querySelectorAll('[role^=menuitem]'), function (b) { return !b.disabled; });
     }
     // Opens the panel under the Menu button: the menu names, and the items of the one chosen
-    // beside them (on a phone a sheet from the left, the items opening in place under the name).
+    // beside them. On a phone the Menu button opens its own pages instead (phone-menu-pages.js).
     // startIndex: a menu to open at once (Alt plus its letter).
     function openPanel(startIndex) {
       var mb = ctx.menuButton;
       if (!mb) return null;
+      if (ctx.root.getAttribute('data-layout') === 'phone') { mb.click(); return null; }
       closeCurrent(false);
       closePanel(false);
-      var sheet = ctx.root.getAttribute('data-layout') === 'phone';
       var names = h(doc, 'div', { class: 'menu-col menu-names', role: 'menu', 'aria-label': t('menu.button') });
       var column = null;     // the items of the chosen menu
       var chosen = -1;
@@ -508,8 +508,7 @@
       function chooseMenu(index, focusFirst) {
         if (column && column.parentNode) column.parentNode.removeChild(column);
         column = null;
-        heads.forEach(function (r, i) { r.setAttribute('aria-expanded', String(i === index && !(sheet && chosen === index))); });
-        if (sheet && chosen === index) { chosen = -1; return; }
+        heads.forEach(function (r, i) { r.setAttribute('aria-expanded', String(i === index)); });
         chosen = index;
         lastIndex = index;
         var menu = model.MENUS[index];
@@ -517,41 +516,25 @@
           popup.close(back);
           panel = null;
         }));
-        if (sheet) heads[index].parentNode.insertBefore(column, heads[index].nextSibling);
-        else popup.el.appendChild(column);
+        popup.el.appendChild(column);
         if (focusFirst) { var first = enabledIn(column)[0]; if (first) first.focus(); }
       }
-      // On a phone the sheet has a head row (the name and a Close button) and a scrim over the app.
-      var scrim = null;
-      if (sheet) {
-        scrim = h(doc, 'div', { class: 'menu-scrim', 'aria-hidden': 'true' });
-        scrim.addEventListener('mousedown', function (e) { e.preventDefault(); });
-        scrim.addEventListener('click', function () { if (popup) popup.close(true); });
-        ctx.root.appendChild(scrim);
-      }
       popup = ui.popover(mb, {
-        role: 'group', label: t('menu.button'), cls: 'menu-panel' + (sheet ? ' sheet' : ''), fill: !!sheet,
-        onClose: function () { if (scrim && scrim.parentNode) scrim.parentNode.removeChild(scrim); },
-        build: function (closeSheet) {
-          var top = sheet ? h(doc, 'div', { class: 'menu-sheet-head' }, [
-            h(doc, 'span', { class: 'menu-sheet-title', text: t('menu.button') }),
-            h(doc, 'button', { class: 'menu-sheet-close', type: 'button', 'aria-label': t('common.close'), 'data-help': 'common.close',
-              on: { click: function () { closeSheet(true); } } }, [ui.icon(doc, 'close', 16)])
-          ]) : null;
+        role: 'group', label: t('menu.button'), cls: 'menu-panel',
+        build: function () {
           model.MENUS.forEach(function (menu, index) {
             var head = h(doc, 'button', { class: 'menu-item menu-name', type: 'button', role: 'menuitem', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'data-help': 'menu.' + menu.id }, [
               h(doc, 'span', { class: 'menu-label', text: nameOf(menu) }),
-              h(doc, 'span', { class: 'menu-arrow', 'aria-hidden': 'true' }, [ui.icon(doc, sheet ? 'down' : 'right', 12)])
+              h(doc, 'span', { class: 'menu-arrow', 'aria-hidden': 'true' }, [ui.icon(doc, 'right', 12)])
             ]);
             head.addEventListener('click', function (event) { chooseMenu(index, event.detail === 0); });
-            if (!sheet) head.addEventListener('mouseenter', function () { if (chosen !== index) chooseMenu(index, false); });
+            head.addEventListener('mouseenter', function () { if (chosen !== index) chooseMenu(index, false); });
             heads.push(head);
             names.appendChild(head);
           });
-          return top ? [top, names] : [names];
+          return [names];
         }
       });
-      if (sheet) { popup.el.style.top = '0px'; popup.el.style.bottom = '0px'; popup.el.style.left = '0px'; }
       panel = { popup: popup };
       popup.el.addEventListener('keydown', function (event) {
         var key = event.key;
@@ -559,7 +542,7 @@
         var inItems = !!(column && column.contains(at));
         if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Home' || key === 'End') {
           event.preventDefault();
-          var list = enabledIn(sheet || !inItems ? names : column);
+          var list = enabledIn(!inItems ? names : column);
           if (!list.length) return;
           var i = list.indexOf(at);
           var next = key === 'Home' ? 0 : key === 'End' ? list.length - 1
@@ -567,8 +550,7 @@
           list[next].focus();
         } else if (key === 'ArrowRight' && heads.indexOf(at) !== -1) {
           event.preventDefault();
-          if (!(sheet && chosen === heads.indexOf(at))) chooseMenu(heads.indexOf(at), true);
-          else enabledIn(column)[0].focus();
+          chooseMenu(heads.indexOf(at), true);
         } else if (key === 'ArrowLeft' && inItems && chosen !== -1) {
           event.preventDefault();
           heads[chosen].focus();

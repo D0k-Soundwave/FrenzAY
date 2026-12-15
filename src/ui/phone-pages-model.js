@@ -19,6 +19,7 @@
   // arrive, an item opens the sheet or page the app already has for it.
   //   to: { stage }          the stage of that name (Pro's own stage in Pro)
   //   to: { act }            an action of the page's code
+  //   to: { page }           a page of its own (the Settings pages)
   //   toPro: the same, where Pro goes somewhere else
   var LISTS = Object.freeze({
     sounds: Object.freeze([
@@ -74,15 +75,15 @@
       { id: 'export', icon: 'export', to: { act: 'share-export' }, pro: true }
     ]),
     settings: Object.freeze([
-      { id: 'look', icon: 'eye', to: { act: 'settings' } },
-      { id: 'time', icon: 'clock', to: { act: 'settings' } },
-      { id: 'background', icon: 'eye', to: { act: 'settings' } },
-      { id: 'game', icon: 'chip', to: { act: 'settings' } },
-      { id: 'files', icon: 'file', to: { act: 'settings' } },
-      { id: 'sound', icon: 'mixer', to: { act: 'settings' } },
-      { id: 'keys', icon: 'keyboard', to: { act: 'settings' } },
-      { id: 'saving', icon: 'download', to: { act: 'settings' } },
-      { id: 'about', icon: 'help', to: { act: 'about' } }
+      { id: 'look', icon: 'eye', to: { page: 'set-look' } },
+      { id: 'time', icon: 'clock', to: { page: 'set-look' } },
+      { id: 'background', icon: 'eye', to: { page: 'set-background' } },
+      { id: 'game', icon: 'chip', to: { page: 'set-background' } },
+      { id: 'files', icon: 'file', to: { page: 'set-files' } },
+      { id: 'sound', icon: 'mixer', to: { page: 'set-sound' } },
+      { id: 'keys', icon: 'keyboard', to: { page: 'set-sound' } },
+      { id: 'saving', icon: 'download', to: { page: 'set-sound' } },
+      { id: 'about', icon: 'help', to: { page: 'set-about' } }
     ])
   });
 

@@ -168,13 +168,24 @@
         var go = big(doc, 'pp-open-go', t('link.open.this'), 'link.open', function () {
           if (!pasted.song) return;
           var song = pasted.song;
+          if (ctx.commands().stopHearing) ctx.commands().stopHearing();
           ctx.commands().openShared(song).then(function () { ctx.toWrite(); });
         }, !pasted.song, true);
+        // Hear it first: the song from the link plays as a trial, nothing is opened; a second press stops it.
+        var hearing = false;
+        var hear = big(doc, 'pp-open-hear', t('link.open.hear'), 'link.open', function () {
+          var c = ctx.commands();
+          if (!pasted.song || !c || !c.hearShared) return;
+          if (hearing) { hearing = false; c.stopHearing(); hear.querySelector('span').textContent = t('link.open.hear'); return; }
+          hearing = true;
+          hear.querySelector('span').textContent = t('link.open.hear.stop');
+          c.hearShared(pasted.song);
+        }, !pasted.song, false, 'play');
         var field = h(doc, 'input', { class: 'field pp-link-field', type: 'text', spellcheck: 'false', autocomplete: 'off', placeholder: t('link.open.placeholder'), 'aria-label': t('link.open.paste-here'), 'data-help': 'link.open', value: pasted.text });
         function read() {
           pasted.text = field.value;
           pasted.song = null;
-          if (!field.value.trim()) { pasted.said = ''; said.textContent = ''; go.disabled = true; return; }
+          if (!field.value.trim()) { pasted.said = ''; said.textContent = ''; go.disabled = true; hear.disabled = true; return; }
           var mine = field.value;
           App.platform.shareLink.read(mine).then(function (r) {
             if (field.value !== mine) return;
@@ -182,6 +193,7 @@
             pasted.said = r.ok ? t('link.open.read', { name: r.song.title || untitled() }) : (r.none ? t('link.open.none') : r.error);
             said.textContent = pasted.said;
             go.disabled = !r.ok;
+            hear.disabled = !r.ok;
           });
         }
         field.addEventListener('input', read);
@@ -191,7 +203,7 @@
           nav.clipboard.readText().then(function (text) { field.value = text; read(); }, function () { said.textContent = t('link.open.paste-failed'); field.focus(); });
         } } }, [ui.icon(doc, 'paste', 16), h(doc, 'span', { text: t('link.open.paste') })]);
         host.appendChild(h(doc, 'div', { class: 'pp-row pp-open-row' }, [field, paste]));
-        host.appendChild(go);
+        host.appendChild(h(doc, 'div', { class: 'pp-big-row' }, [hear, go]));
         host.appendChild(said);
         host.appendChild(h(doc, 'div', { class: 'pp-card-box' }, [words(doc, t('phone.share.open.what'), t('link.open.offline'))]));
       }

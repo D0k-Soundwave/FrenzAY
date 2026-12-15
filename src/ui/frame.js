@@ -1855,6 +1855,8 @@
         share.stage = ui.createShareStage(doc, store, {
           save: c.share ? function (id) { c.share(id); } : null,
           openShared: c.openShared ? function (song) { return c.openShared(song); } : null,
+          hearShared: c.hearShared ? function (song) { return c.hearShared(song); } : null,
+          stopHearing: c.stopHearing ? function () { c.stopHearing(); } : null,
           more: c.saveAs ? function () { c.saveAs({ target: ui.shareModel.machineOf(store.state.song) }); } : null,
           // A second press stops it (UIX-023).
           hear: function () { if (store.state.playing) transport.stop(); else transport.playSong(); }
@@ -1930,7 +1932,13 @@
           open: function () { if (c0.open) c0.open(); },
           bringIn: function () { if (c0.open) c0.open(); },
           recent: function () { return c0.recent ? c0.recent().then(function (list) { return list.map(function (r) { return { songId: r.songId, title: r.title, when: ui.timeAgo ? ui.timeAgo(r.time, Date.now()) : '' }; }); }) : []; },
-          openRecent: function (id) { if (c0.openRecent) c0.openRecent(id); }
+          openRecent: function (id) { if (c0.openRecent) c0.openRecent(id); },
+          // Open a shared link (UIX-032): the box, from the Start screen on every size.
+          openLink: function () {
+            App.load('share').then(function () {
+              ui.shareLinkUi.showOpenLink(root, { open: c0.openShared, hear: c0.hearShared, stop: c0.stopHearing });
+            }, function (e) { store.set({ notice: t('export.load-failed', { reason: e.message }, store.state.view) }); });
+          }
         });
         startHost.appendChild(start.stage.element);
         update(store.state, null);
@@ -2911,6 +2919,17 @@
     }
     // Command search takes its commands from the menus' own table (UIX-006).
     if (commands) commands.menuBar = function () { return withMenus().then(function () { return menus; }); };
+    // The phone's Lessons page draws the list itself and starts a lesson by its id.
+    if (commands) commands.lessonApi = function () { return openLesson(); };
+    // Hear it first (the Open a shared link box): a song read from a link plays as a trial, so the song the user has open
+    // is not touched and nothing is opened.
+    if (commands) {
+      commands.hearShared = function (song) {
+        if (store.state.playing) transport.stop();
+        return App.core.loadFeatureCode(song).then(function () { return transport.playTrial(song); });
+      };
+      commands.stopHearing = function () { transport.stop(); };
+    }
     var chipButton = root.querySelector('.chip-button');
     // In Pro the Chip button opens the Convert stage's Chip view; Simple view has no Chip button.
     if (chipButton) chipButton.addEventListener('click', function () { store.set({ view: 'pro', stage: 'convert', convertTab: 'chip', start: false }); });

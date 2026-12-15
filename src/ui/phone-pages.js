@@ -131,7 +131,7 @@
     }
 
     // ---- the top bar's additions (board phone-201)
-    var tempoButton = h(doc, 'button', { class: 'top-button pp-tempo', type: 'button', 'data-help': 'simple.tempo', on: { click: function () { click('.simple-tempo'); } } });
+    var tempoButton = h(doc, 'button', { class: 'top-button pp-tempo', type: 'button', 'data-help': 'simple.tempo', on: { click: function () { openPage('tempo', 'menu'); } } });
     var fitsDot = h(doc, 'span', { class: 'pp-fits-dot', 'aria-hidden': 'true' });
     var fitsLabel = h(doc, 'span', { class: 'pp-fits-label', text: t('phone.fits.label') });
     var fitsValue = h(doc, 'span', { class: 'pp-fits-value' });
@@ -376,7 +376,7 @@
       var pro = view() === 'pro';
       var checking = f.state === 'checking';
       var answer = checking ? t('phone.fits.checking') : t('phone.fits.' + f.state);
-      var change = h(doc, 'button', { class: 'pp-big pp-fits-change', type: 'button', 'data-help': 'phone.fits', text: t('phone.fits.change'), on: { click: function () { ACTS.settings(); } } });
+      var change = h(doc, 'button', { class: 'pp-big pp-fits-change', type: 'button', 'data-help': 'phone.fits', text: t('phone.fits.change'), on: { click: function () { openPage('set-background', 'settings'); } } });
       var head = h(doc, 'h2', { class: 'pp-answer', 'data-fits': f.state }, [h(doc, 'span', { class: 'pp-answer-dot', 'aria-hidden': 'true' }), h(doc, 'span', { text: answer }),
         pro ? h(doc, 'span', { class: 'pp-pro-badge', text: t('phone.badge.pro') }) : null]);
       var kids;
@@ -443,13 +443,14 @@
       if (kind === 'stage' && store.state.songsScreen === true) store.set({ songsScreen: false });
       page = null;
       goWrite();
+      if (startBefore) { startBefore = false; store.set({ start: true }); }
       drawAll();
     }
     // The header's second button: from a note's tidy page back to its page, and from a stage to the list.
     function up() {
       if (!page) return;
       if (page.kind === 'tidy') { page = { kind: 'note' }; drawAll(); return; }
-      if (page.kind === 'body') { var parent = parentOfBody(); page = parent; var pm = parent.kind === 'body' ? bodyOf(parent.body) : null; if (pm && pm.enter) pm.enter(); drawAll(); return; }
+      if (page.kind === 'body') { var parent = parentOfBody(); if (!parent) { close(); return; } page = parent; var pm = parent.kind === 'body' ? bodyOf(parent.body) : null; if (pm && pm.enter) pm.enter(); drawAll(); return; }
       if (page.kind === 'stage' || page.kind === 'fits') { var edge = page.edge; if (store.state.songsScreen) store.set({ songsScreen: false }); goWrite(); page = { kind: 'list', edge: edge }; drawAll(); }
     }
     function openEdge(id) { banner = null; page = { kind: 'list', edge: id }; drawAll(); }
@@ -471,6 +472,8 @@
       // Beat options and Set-ups opened from the Beats pages go back to the page they came from.
       if (mod && page.edge === 'beats' && page.from && mod.up !== 'beats-styles') return { kind: 'body', body: page.from, edge: 'beats' };
       if (mod && mod.up === 'palette' && page.edge === 'beats') return { kind: 'list', edge: 'beats' };
+      if (mod && mod.up === 'music') return null;
+      if (mod && mod.up === 'from') return page.from ? { kind: 'body', body: page.from, edge: page.edge } : (page.edge === 'menu' ? null : { kind: 'list', edge: page.edge });
       if (!mod || mod.up === 'edge' || !mod.up) return { kind: 'list', edge: page.edge };
       return { kind: 'body', body: mod.up, edge: page.edge };
     }
@@ -480,7 +483,7 @@
     }
     var bodyCtx = {
       doc: doc, store: store,
-      open: function (name) { openBody(name); },
+      open: function (name) { openBody(name, edgeOf(name)); },
       stage: function (name) { openStage(name, page ? page.edge : 'song'); },
       view: view,
       toWrite: function (then) { toWrite(then); },
@@ -494,10 +497,33 @@
       togglePlay: function () { headPlay.click(); },
       keep: function (name) { keepNow(name); },
       keptCount: function () { return versions().length; },
-      share: { choice: null }
+      share: { choice: null },
+      // The Menu pages (boards phone-215 to phone-224) and the pages they open.
+      root: function () { return root; },
+      openEdge: function (id) { openEdge(id); },
+      page: function (name) { openPage(name, edgeOf(name)); },
+      act: function (name) { if (ACTS[name]) ACTS[name](); },
+      menus: function () { return menusNow; },
+      loadMenus: function () { loadMenus(); }
     };
+    // Which button's pages a page belongs to: the Menu's own, the Settings', the Share's or the Song's.
+    var MENU_PAGES = ['find', 'tempo', 'loop-block', 'key-time', 'made-for', 'print-score', 'file-open', 'file-backup', 'undo-history', 'help-lessons', 'help-glossary', 'help-keys', 'note-names', 'pattern-rename', 'pattern-length'];
+    function edgeOf(name) {
+      if (/^set-/.test(name)) return 'settings';
+      if (/^share-/.test(name)) return 'share';
+      if (/^song-/.test(name)) return 'song';
+      if (/^menu-/.test(name) || MENU_PAGES.indexOf(name) !== -1) return 'menu';
+      return null;
+    }
+    var menusNow = null;
+    function loadMenus() {
+      var c = o.commands ? o.commands() : null;
+      if (menusNow || !c || !c.menuBar) return;
+      c.menuBar().then(function (menus) { menusNow = menus; drawAll(); }, function () { /* the pages stay as they are */ });
+    }
     function upWord() {
       var parent = parentOfBody();
+      if (!parent) return '';
       if (parent.kind === 'list') return t('phone.edge.' + m.edgeWord(parent.edge, view()));
       var mod = bodyOf(parent.body);
       return mod ? mod.title() : '';
@@ -510,7 +536,7 @@
       drawAll();
     }
     function openMenu(id) { if (o.commands && o.commands() && o.commands().menuBar) o.commands().menuBar().then(function (menus) { menus.run(id); }); }
-    function toWrite(then) { page = null; goWrite(); drawAll(); if (then) win.setTimeout(then, 60); }
+    function toWrite(then) { startBefore = false; page = null; goWrite(); drawAll(); if (then) win.setTimeout(then, 60); }
     var ACTS = {
       palette: function () { goWrite(); whenReady(function () { openBody('palette', 'sounds'); }); },
       mine: function () { openStage('sounds', page.edge); whenFound('.sound-family[data-family="mine"]', function (b) { b.click(); }); },
@@ -561,8 +587,13 @@
       fits: function () { openFits(); },
       'save-as': function () { toWrite(function () { openMenu('file.save-as'); }); },
       earlier: function () { toWrite(function () { openMenu('file.earlier'); }); },
-      settings: function () { toWrite(function () { openMenu('file.settings'); }); },
-      about: function () { toWrite(function () { openMenu('help.about'); }); }
+      tidy: function () {
+        // Notes chosen: their own Tidy page (board phone-214); else the menu's own answer (nothing is chosen).
+        if (chosenNotes(store.state).length) { page = { kind: 'tidy' }; drawAll(); return; }
+        toWrite(function () { openMenu('edit.tidy'); });
+      },
+      'pitch-up': function () { act('pitch', 'simple-roll', 1); },
+      'pitch-down': function () { act('pitch', 'simple-roll', -1); }
     };
     // The chord track is made with the Write page; a page that needs it waits for it.
     function whenReady(run) {
@@ -582,6 +613,7 @@
     }
     function run(item, edge) {
       var to = view() === 'pro' && item.toPro ? item.toPro : item.to;
+      if (to.page) { openPage(to.page, edge); return; }
       if (to.stage) { openStage(to.stage, edge); return; }
       if (ACTS[to.act]) ACTS[to.act]();
     }
@@ -858,7 +890,7 @@
       if (kind !== 'body') root.removeAttribute('data-pp-body');
       header.hidden = !page && !partPage;
       if (partPage) drawPartHeader(state);
-      upButton.hidden = !(page && (page.kind === 'tidy' || page.kind === 'body' || ((page.kind === 'stage' || page.kind === 'fits') && page.edge)));
+      upButton.hidden = !(page && (page.kind === 'tidy' || (page.kind === 'body' && !!parentOfBody()) || ((page.kind === 'stage' || page.kind === 'fits') && page.edge)));
       backButton.hidden = false;
       listEl.hidden = !(page && (page.kind === 'list' || page.kind === 'note' || page.kind === 'tidy'));
       textEl.hidden = !(page && page.kind === 'fits');
@@ -881,7 +913,14 @@
       }
       [listEl, textEl, bodyEl].forEach(fade);
       drawQuick(state);
+      // A page opened from a button gives the focus back to it when the page closes (the header holding it has gone).
+      var open = !!page || partPage;
+      if (open && !wasOpen) opener = doc.activeElement && doc.activeElement !== doc.body && root.contains(doc.activeElement) ? doc.activeElement : null;
+      if (!open && wasOpen && opener && opener.isConnected && (!doc.activeElement || doc.activeElement === doc.body || header.contains(doc.activeElement) || [listEl, textEl, bodyEl].some(function (el) { return el.contains(doc.activeElement); }))) { try { opener.focus({ preventScroll: true }); } catch { /* the button is gone */ } }
+      if (!open) opener = null;
+      wasOpen = open;
     }
+    var opener = null, wasOpen = false;
 
     // The edge fade shows while a page has more below the screen (UIX-021).
     function fade(el) { el.setAttribute('data-more', el.scrollHeight - el.scrollTop - el.clientHeight > 2 ? 'true' : 'false'); }
@@ -897,6 +936,24 @@
       ui.clear(bodyEl);
       mod.draw(bodyEl);
       bodyEl.scrollTop = keep;
+    }
+
+    // The Menu button opens the hub page (board phone-215); a second press goes back to the song. It takes the press before
+    // the menu bar's own panel (a list for the larger sizes).
+    var startBefore = false;
+    var menuButton = $('.menu-button');
+    if (menuButton) {
+      menuButton.addEventListener('click', function (e) {
+        if (store.state.layoutClass !== 'phone') return;
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        if (page && page.kind === 'body' && page.body === 'menu-hub') { back(); return; }
+        // From the Start screen the hub opens over it, and Back to the song goes back to Start.
+        startBefore = store.state.start === true;
+        goWrite();
+        page = null;
+        openBody('menu-hub', 'menu');
+      }, true);
     }
 
     // ---- where the pieces go in the page

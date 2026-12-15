@@ -1,0 +1,209 @@
+{
+ "about": "The planner guard baseline (tests/helpers/plan-guard.js). Re-record only for a deliberate change, in a commit of its own.",
+ "songs": {
+  "demo": {
+   "blocks": 8,
+   "sha": "516ee7ee8a0cdc691511578028371fd619b35e243a6da445926a932c0431dc52"
+  },
+  "ode-to-joy": {
+   "blocks": 3,
+   "sha": "9e41cd85835b8831792c1428402f1dffb4c18f4f67255b754ce80e15804f8f87"
+  },
+  "irish-washerwoman": {
+   "blocks": 2,
+   "sha": "f38e815b4b9a3982910ddc03dfdf7b37fb8c60a469bfdec2c0b623d8ac8ff4fc"
+  },
+  "wiegenlied": {
+   "blocks": 1,
+   "sha": "4a95064e7e3016dd17231b07de3234c4834a9006082231388ea69d620750c81b"
+  },
+  "toccata": {
+   "blocks": 4,
+   "sha": "3e1081edcc962d42e4e2e90a4fbc74a4322da80b36d12f785d1588db38e16da5"
+  },
+  "infernal-galop": {
+   "blocks": 2,
+   "sha": "829fe9eb0b9a32434c1fdc0149a28bcafc2199040f1ef3a428ad7ccbe414f6ac"
+  },
+  "envelope-dance": {
+   "blocks": 4,
+   "sha": "fcb1f6c2226b1f2b4ebf79ff7248e7d69c6d9dfc51864ad5dde2d86550acefe6"
+  },
+  "neon-drive": {
+   "blocks": 4,
+   "sha": "9c4aa70937f5871e23c661efe7a55c3ebb01573641ffae84b9f63d5f76e7c47b"
+  },
+  "cold-city": {
+   "blocks": 4,
+   "sha": "7b218c083c147ce703b9aa32c66a027a4c7b020aa84d5b630e5c50b2e3fed05c"
+  },
+  "deep-space": {
+   "blocks": 4,
+   "sha": "89a5cd82803a9e3933766192fe022a124a6d89fb92f6918cfea15f92f19fdc18"
+  },
+  "red-alert": {
+   "blocks": 4,
+   "sha": "8b8df4bf3a786f846634cd422ec9e898b42d7a835e86688bf9c12cc69fb1dfaf"
+  },
+  "press-start": {
+   "blocks": 2,
+   "sha": "e745989eba339d8539fef210a24a7fcf0b4caa1cf53c4eecf007bdc3a53b4010"
+  },
+  "level-1": {
+   "blocks": 2,
+   "sha": "04ff1e69211c0468fdabbb54601c11448c75048da9e6e48bb4ce9bb90b68fcaf"
+  },
+  "boss-fight": {
+   "blocks": 3,
+   "sha": "b0c32fc5cc6bcedae3f50cf21f9a0f4c563a8506295e1f4d1cdfed68217c6705"
+  },
+  "starter reggaeSka": {
+   "blocks": 2,
+   "sha": "5e3902442a6bc3dc13a3d42cd6b0954be921e0f6d91d1c6c673b7659557bda80"
+  },
+  "starter metal": {
+   "blocks": 6,
+   "sha": "6b7366ef30d06a6364b60226d315ad144af636d9f4e0289f1c8a30d1570038d6"
+  },
+  "starter gameLoop": {
+   "blocks": 2,
+   "sha": "506af2dfc635c6c9009800204f5e2d245f31abba950a327fd0f2aca300690ceb"
+  },
+  "starter fourChordPop": {
+   "blocks": 2,
+   "sha": "9b7519f3bd6a6b1e6434b5890ee7c6e35a3fa3b8564155a5c6eca749ebfcb748"
+  },
+  "starter demoTune": {
+   "blocks": 2,
+   "sha": "a1ef906706adcd9c7561aba9ffdae4062daf7076c62c56158f28d4a88efe442c"
+  },
+  "starter sciFi": {
+   "blocks": 2,
+   "sha": "0617b86945156a454c9e5167501508617a98581f2b56d843013348ae0b109f7b"
+  },
+  "starter drumAndBass": {
+   "blocks": 4,
+   "sha": "dc59f5babaf98602eb84f745f6ba0814f596a332a3197caed47b499ed394f7d0"
+  },
+  "starter italoDisco": {
+   "blocks": 2,
+   "sha": "c58a24ba452790d8c7359c3f854856cdde8b18f3721b2092dedbd3d78d59fc47"
+  },
+  "starter blues": {
+   "blocks": 2,
+   "sha": "47d16497b4c383923bc91fa388539c42de9ff627c6480fa16d820acc20d241b7"
+  },
+  "starter lofiBeats": {
+   "blocks": 2,
+   "sha": "c3f1ddeff57bc15b0ff3a6f354c69760dfab1178b79b971eb597b76959a4d602"
+  },
+  "Start gameLoop": {
+   "blocks": 2,
+   "sha": "506af2dfc635c6c9009800204f5e2d245f31abba950a327fd0f2aca300690ceb"
+  },
+  "Start demoTune": {
+   "blocks": 2,
+   "sha": "a1ef906706adcd9c7561aba9ffdae4062daf7076c62c56158f28d4a88efe442c"
+  },
+  "Start sciFi": {
+   "blocks": 2,
+   "sha": "0617b86945156a454c9e5167501508617a98581f2b56d843013348ae0b109f7b"
+  },
+  "Start drumAndBass": {
+   "blocks": 4,
+   "sha": "dc59f5babaf98602eb84f745f6ba0814f596a332a3197caed47b499ed394f7d0"
+  },
+  "Start italoDisco": {
+   "blocks": 2,
+   "sha": "c58a24ba452790d8c7359c3f854856cdde8b18f3721b2092dedbd3d78d59fc47"
+  },
+  "Start blues": {
+   "blocks": 2,
+   "sha": "47d16497b4c383923bc91fa388539c42de9ff627c6480fa16d820acc20d241b7"
+  },
+  "Start reggaeSka": {
+   "blocks": 2,
+   "sha": "5e3902442a6bc3dc13a3d42cd6b0954be921e0f6d91d1c6c673b7659557bda80"
+  },
+  "Start metal": {
+   "blocks": 6,
+   "sha": "6b7366ef30d06a6364b60226d315ad144af636d9f4e0289f1c8a30d1570038d6"
+  },
+  "Start lofiBeats": {
+   "blocks": 2,
+   "sha": "c3f1ddeff57bc15b0ff3a6f354c69760dfab1178b79b971eb597b76959a4d602"
+  },
+  "Start empty": {
+   "blocks": 0,
+   "sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "Start empty gameLoop": {
+   "blocks": 2,
+   "sha": "b358c893154635db999114908ca25421bf872c974d47ab610904658e80e55612"
+  },
+  "Start empty demoTune": {
+   "blocks": 2,
+   "sha": "f87460df4ff1fe81167dfb6ec0a12d9870853604c21873cef751d9cf556dbec7"
+  },
+  "Start empty sciFi": {
+   "blocks": 2,
+   "sha": "99c51dc712bf8999e535c68fdd2a8f49e495097e07042412a5af2e4e7c3e2ede"
+  },
+  "Start empty drumAndBass": {
+   "blocks": 4,
+   "sha": "2a120a4463f6c29e762340ffb18c8bf627d0b18d950f9647d1d583b28ab72221"
+  },
+  "Start empty italoDisco": {
+   "blocks": 2,
+   "sha": "3862159642d1603b6653bed3e1127c90387c0cd754cb8ca28b1115acfffd4a67"
+  },
+  "Start empty blues": {
+   "blocks": 2,
+   "sha": "98275efea399527de9d674f857070422a29d3172ac7f1cf021a10c0643917d2c"
+  },
+  "Start empty reggaeSka": {
+   "blocks": 2,
+   "sha": "404c2ce19a88eff7a4f4a5a0ac697710e3d34fd74b3358e5a31fddb234613995"
+  },
+  "Start empty metal": {
+   "blocks": 6,
+   "sha": "b74a87c1e546e412172dc3935b0f44137c53a76dc28389f9583dbc1fe85d9220"
+  },
+  "Start empty lofiBeats": {
+   "blocks": 2,
+   "sha": "41bb1b590c8828561c40613ade5f4d7cc82d85832cbaf2f550af7ef1a5da3e8a"
+  },
+  "Start empty empty": {
+   "blocks": 0,
+   "sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "the Pro lesson song": {
+   "blocks": 0,
+   "sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "pt3 enchanted_woods.pt3": {
+   "blocks": 0,
+   "sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "pt3 moonlight.pt3": {
+   "blocks": 0,
+   "sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "pt3 proper_summer.pt3": {
+   "blocks": 0,
+   "sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "pt3 summer.pt3": {
+   "blocks": 0,
+   "sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "pt3 timeup.pt3": {
+   "blocks": 0,
+   "sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "pt3 under_the_sun.pt3": {
+   "blocks": 0,
+   "sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+ }
+}

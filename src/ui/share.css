@@ -83,18 +83,18 @@
 
 /* Share as a link (UIX-032; boards desktop-166 to 168, tablet-138 to 140) */
 .open-link-row { display: flex; gap: 8px; }
-.open-link-field { flex: 1; min-width: 0; font-family: var(--mono, monospace); }
-.open-link-said.good { border: 1px solid var(--go, #3ddc97); border-radius: 8px; padding: 10px; margin-top: 8px; display: flex; flex-direction: column; }
-.open-link-said.bad { color: var(--bad, #ff6b6b); margin-top: 8px; }
+.open-link-field { flex: 1; min-width: 0; font-family: var(--font-mono, monospace); }
+.open-link-said.good { border: 1px solid var(--playing); border-radius: 8px; padding: 10px; margin-top: 8px; display: flex; flex-direction: column; }
+.open-link-said.bad { color: var(--danger); margin-top: 8px; }
 .open-link-next { margin: 4px 0 8px 18px; padding: 0; }
-.share-link-shown { display: block; overflow-wrap: anywhere; font-family: var(--mono, monospace); padding: 8px; border: 1px solid var(--line, #2a2f3a); border-radius: 8px; margin: 6px 0; }
+.share-link-shown { display: block; overflow-wrap: anywhere; font-family: var(--font-mono, monospace); padding: 8px; border: 1px solid var(--line); border-radius: 8px; margin: 6px 0; }
 .share-link-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
 .share-link-private { display: flex; gap: 6px; align-items: center; }
-.share-link-long { font-size: 0.8rem; color: var(--text-dim, #9aa3b2); margin: 4px 0 0; }
+.share-link-long { font-size: 0.8rem; color: var(--text-dim); margin: 4px 0 0; }
 .share-lower { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); gap: 12px; align-items: start; }
 #app .share-lower > .share-onto { grid-column: 1; }
 #app .share-lower > .share-link { grid-column: 2; }
-#app .share-card.share-link { display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; border-color: var(--go, #3ddc97); margin: 0; }
+#app .share-card.share-link { display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; border-color: var(--playing); margin: 0; }
 .share-link .share-card-title { font-size: var(--fs-xl); }
 .share-link .share-card-body, .share-link .share-link-private { margin: 0; font-size: var(--fs-md); line-height: 1.3; }
 /* The stage holds still at 1440 x 900: the privacy line says the same thing as the body, so the body stays in the help card. */

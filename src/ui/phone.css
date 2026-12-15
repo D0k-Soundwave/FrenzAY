@@ -1182,14 +1182,14 @@
 #app[data-layout="phone"] .pp-version { flex-wrap: wrap; }
 #app[data-layout="phone"] .pp-version-main { flex: 1 1 140px; display: flex; align-items: center; gap: 10px; min-width: 0; }
 #app[data-layout="phone"] .pp-version.current { border-color: var(--accent); background: var(--accent-tint); }
-#app[data-layout="phone"] .pp-banner { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--ok, var(--accent)); border-radius: var(--r-md); background: var(--bg-card); }
+#app[data-layout="phone"] .pp-banner { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--playing); border-radius: var(--r-md); background: var(--bg-card); }
 #app[data-layout="phone"] .pp-banner-text { flex: 1 1 auto; font-weight: 600; }
 #app[data-layout="phone"] .pp-banner-undo { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--accent-tint); color: var(--text); font-weight: 600; }
 #app[data-layout="phone"] .pp-lock { padding-top: 4px; }
 #app[data-layout="phone"] .pp-keep-row { display: flex; align-items: center; gap: 8px; }
 #app[data-layout="phone"] .pp-keep-key { flex: none; font-weight: 700; color: var(--accent); }
 #app[data-layout="phone"] .pp-keep-field, #app[data-layout="phone"] .pp-link-field { flex: 1 1 auto; min-width: 0; min-height: 44px; }
-#app[data-layout="phone"] .pp-link-field { width: 100%; font-family: var(--mono, monospace); text-overflow: ellipsis; }
+#app[data-layout="phone"] .pp-link-field { width: 100%; font-family: var(--font-mono, monospace); text-overflow: ellipsis; }
 #app[data-layout="phone"] .pp-label { margin: 0; font-size: var(--fs-sm); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
 #app[data-layout="phone"] .pp-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 #app[data-layout="phone"] .pp-row .pp-big { flex: 1 1 0; }
@@ -1198,9 +1198,9 @@
 #app[data-layout="phone"] .pp-info { display: flex; flex-direction: column; gap: 4px; }
 #app[data-layout="phone"] .pp-info span, #app[data-layout="phone"] .pp-link-said, #app[data-layout="phone"] .pp-size-sub { color: var(--text-2); font-size: var(--fs-sm); }
 #app[data-layout="phone"] .pp-size-row { display: flex; justify-content: space-between; align-items: baseline; }
-#app[data-layout="phone"] .pp-size-bytes { font-family: var(--mono, monospace); font-size: var(--fs-lg, 1.1rem); }
+#app[data-layout="phone"] .pp-size-bytes { font-family: var(--font-mono, monospace); font-size: var(--fs-lg, 1.1rem); }
 #app[data-layout="phone"] .pp-meter { position: relative; height: 12px; border-radius: 6px; background: var(--bg-control); overflow: visible; }
-#app[data-layout="phone"] .pp-meter-fill { display: block; height: 100%; border-radius: 6px; background: var(--ok, #3ddc97); }
+#app[data-layout="phone"] .pp-meter-fill { display: block; height: 100%; border-radius: 6px; background: var(--playing); }
 #app[data-layout="phone"] .pp-meter-mark { position: absolute; right: 0; top: -4px; width: 2px; height: 20px; background: var(--text); }
 #app[data-layout="phone"] .pp-tabs { display: flex; gap: 0; border: 1px solid var(--line-control); border-radius: var(--r-md); overflow: hidden; max-width: 420px; }
 #app[data-layout="phone"] .pp-tab { flex: 1 1 0; min-height: 44px; border: 0; background: var(--bg-card); color: var(--text); font-weight: 600; }
@@ -1214,7 +1214,7 @@
 #app[data-layout="phone"] .pp-format { position: relative; min-height: 54px; }
 #app[data-layout="phone"] .pp-format[aria-checked="true"] { border-color: var(--accent); }
 #app[data-layout="phone"] .pp-format.later { opacity: .7; }
-#app[data-layout="phone"] .pp-tick { margin-left: auto; color: var(--ok, #3ddc97); }
+#app[data-layout="phone"] .pp-tick { margin-left: auto; color: var(--playing); }
 #app[data-layout="phone"] .pp-yours { display: flex; gap: 8px; align-items: center; margin: 0; color: var(--text-2); }
 #app[data-layout="phone"] .pp-copy { display: flex; align-items: center; gap: 8px; }
 #app[data-layout="phone"] .pp-copy-words { flex: 1 1 auto; display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 4px 10px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); min-width: 0; }
@@ -1225,27 +1225,27 @@
 #app[data-layout="phone"] .pp-fits-page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
 #app[data-layout="phone"] .pp-answer { display: flex; align-items: center; gap: 10px; }
 #app[data-layout="phone"] .pp-answer-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--text-muted); display: inline-block; }
-#app[data-layout="phone"] [data-fits="game"] .pp-answer-dot, #app[data-layout="phone"] .pp-answer[data-fits="game"] .pp-answer-dot { background: var(--ok, #3ddc97); }
-#app[data-layout="phone"] [data-fits="alone"] .pp-answer-dot { background: var(--warn, #f6b93b); }
-#app[data-layout="phone"] [data-fits="big"] .pp-answer-dot { background: var(--danger, #ff6b6b); }
+#app[data-layout="phone"] [data-fits="game"] .pp-answer-dot, #app[data-layout="phone"] .pp-answer[data-fits="game"] .pp-answer-dot { background: var(--playing); }
+#app[data-layout="phone"] [data-fits="alone"] .pp-answer-dot { background: var(--accent); }
+#app[data-layout="phone"] [data-fits="big"] .pp-answer-dot { background: var(--danger); }
 #app[data-layout="phone"] .pp-fits-line { display: flex; justify-content: space-between; gap: 8px; }
 #app[data-layout="phone"] .pp-fits-lead, #app[data-layout="phone"] .pp-fits-small { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
 #app[data-layout="phone"] .pp-fits-banks { display: flex; gap: 8px; align-items: center; margin: 0; }
 #app[data-layout="phone"] .pp-answer-card { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--line-control); border-radius: var(--r-md); font-size: var(--fs-sm); }
 #app[data-layout="phone"] .pp-answer-card b { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md, 1rem); }
-#app[data-layout="phone"] .pp-answer-card b em { margin-left: auto; font-style: normal; color: var(--ok, #3ddc97); font-size: var(--fs-sm); }
-#app[data-layout="phone"] .pp-answer-card.now { border-color: var(--ok, #3ddc97); }
+#app[data-layout="phone"] .pp-answer-card b em { margin-left: auto; font-style: normal; color: var(--playing); font-size: var(--fs-sm); }
+#app[data-layout="phone"] .pp-answer-card.now { border-color: var(--playing); }
 #app[data-layout="phone"] .pp-fits-headline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 #app[data-layout="phone"] .pp-fits-tag, #app[data-layout="phone"] .pp-pro-badge { color: var(--text-muted); font-size: var(--fs-sm); }
 #app[data-layout="phone"] .pp-pro-badge { border: 1px solid var(--accent); border-radius: var(--r-sm); padding: 0 6px; color: var(--accent); }
 #app[data-layout="phone"] .pp-figures-list { margin: 0; display: flex; flex-direction: column; gap: 6px; }
 #app[data-layout="phone"] .pp-figures-list > div { display: flex; justify-content: space-between; gap: 8px; }
 #app[data-layout="phone"] .pp-figures-list dt, #app[data-layout="phone"] .pp-figures-list dd { margin: 0; }
-#app[data-layout="phone"] .pp-figures-list dd { font-family: var(--mono, monospace); }
+#app[data-layout="phone"] .pp-figures-list dd { font-family: var(--font-mono, monospace); }
 #app[data-layout="phone"] .pp-figures-list .strong { font-weight: 700; }
 #app[data-layout="phone"] .pp-check { display: flex; gap: 8px; align-items: center; }
-#app[data-layout="phone"] .pp-check b { margin-left: auto; font-family: var(--mono, monospace); }
-#app[data-layout="phone"] .pp-check.bad { color: var(--danger, #ff6b6b); }
+#app[data-layout="phone"] .pp-check b { margin-left: auto; font-family: var(--font-mono, monospace); }
+#app[data-layout="phone"] .pp-check.bad { color: var(--danger); }
 #app[data-layout="phone"] .pp-fits-change { align-self: flex-start; flex: 0 0 auto; padding: 0 18px; }
 /* Export and Save as in their page (boards phone-277, phone-279): the contents in one column, the Save button pinned at the foot. */
 #app[data-layout="phone"] .pp-export-host .export-body { display: block; }

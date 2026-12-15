@@ -73,6 +73,7 @@
       'src/platform/files.js',
       'src/platform/web.js',
       'src/platform/project-io.js',
+      'src/platform/share-link.js',
       'src/ui/index.js',
       'src/ui/layout.js',
       'src/ui/strings.js',
@@ -119,7 +120,7 @@
       tablet: Object.freeze(['src/ui/tablet.css']),
       phone: Object.freeze(['src/ui/tablet.css', 'src/ui/phone.css']),
       // The phone's music page and its pages (UIX-021): the edge buttons, the list pages with the mini-player, the quick bar.
-      phonePages: Object.freeze(['src/ui/phone-pages-model.js', 'src/ui/strings-phone-en.js', 'src/ui/phone-sound-pages.js', 'src/ui/phone-chord-pages.js', 'src/ui/phone-beat-pages.js', 'src/ui/phone-song-pages.js', 'src/ui/phone-pages.js']),
+      phonePages: Object.freeze(['src/ui/phone-pages-model.js', 'src/ui/strings-phone-en.js', 'src/ui/phone-sound-pages.js', 'src/ui/phone-chord-pages.js', 'src/ui/phone-beat-pages.js', 'src/ui/phone-song-pages.js', 'src/ui/phone-share-pages.js', 'src/ui/phone-pages.js']),
       // The state in force at a row (EDT-025): a note typed or clicked mid-song asks for it, and so does the Pro
       // readout "What is playing here".
       stateHere: Object.freeze(['src/core/state-here.js']),
@@ -175,7 +176,9 @@
         'src/formats/stream.js', 'src/formats/compact.js', 'src/formats/compact-fit.js', 'src/players/index.js', 'src/players/stream-bin.js', 'src/players/compact-bin.js', 'src/players/compact-lite-bin.js', 'src/players/banks-bin.js',
         'src/formats/z80asm.js', 'src/players/sources.js', 'src/formats/player-build.js', 'src/formats/pack.js', 'src/formats/spectrum.js', 'src/formats/tap.js', 'src/formats/tape.js', 'src/formats/frame-time.js',
         'src/ui/strings-export-en.js', 'src/ui/export-model.js', 'src/ui/export-dialog.js',
-        'src/ui/strings-share-en.js', 'src/ui/share-model.js', 'src/ui/share.js', 'src/ui/export.css', 'src/ui/share.css']),
+        'src/ui/strings-share-en.js', 'src/ui/share-model.js', 'src/ui/share-link-ui.js', 'src/ui/share.js', 'src/ui/export.css', 'src/ui/share.css']),
+      // A page opened from a shared link (UIX-032, boards desktop-167, tablet-139, phone-274).
+      sharedPage: Object.freeze(['src/ui/shared-page.js', 'src/ui/shared-page.css']),
       // The Pro Sound stage, the Instrument Studio (M4.2, board desktop-04):
       // its six starting sounds, wording, workings and the stage, style sheet last.
       instrument: Object.freeze(['src/ui/dialogs.js', 'src/presets/instrument-chips.js', 'src/ui/strings-instrument-en.js', 'src/ui/instrument-model.js', 'src/ui/strings-draw-en.js', 'src/ui/draw-wave-model.js', 'src/ui/draw-wave.js', 'src/ui/draw-wave.css', 'src/ui/strings-sound-lanes-en.js', 'src/ui/sound-lanes-model.js', 'src/ui/sound-lanes.js', 'src/ui/instrument-studio.js', 'src/ui/instrument.css', 'src/ui/sound-lanes.css']),

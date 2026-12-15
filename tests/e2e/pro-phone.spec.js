@@ -65,6 +65,8 @@ const smallControls = (page) => page.evaluate(() => [...document.querySelectorAl
 async function goStage(page, name) {
   const word = { write: 'Write', sound: 'Sound', arrange: 'Song', convert: 'Convert', chords: 'Chords', polish: 'Polish', export: 'Export' }[name];
   await goPage(page, word);
+  // Export is a page of the Share edge button (board phone-279): the stage stays on Write.
+  if (name === 'export') return;
   await expect.poll(() => state(page, 'stage')).toBe(name);
   await page.waitForTimeout(500);
 }
@@ -431,11 +433,14 @@ test('Convert as board phone-05: the main button is pinned at the foot, before a
   await pinnedAtFoot(page, '.convert-side .convert-use', '.convert-side');
 });
 
-test('Export as board phone-06: the Export button is pinned at the foot, before and after a scroll', async ({ page }) => {
+// Rewritten to board phone-279 (14 December 2026 decision): Export is a page of the Share edge button; its Export button
+// stays at the foot of the page, before and after a scroll.
+test('Export as board phone-279: the Export button is pinned at the foot, before and after a scroll', async ({ page }) => {
   await goStage(page, 'export');
-  await pinnedAtFoot(page, '.export-stage-panel .export-go', '.export-host');
-  await page.locator('.export-host').evaluate((e) => { e.scrollTop = e.scrollHeight; });
-  await pinnedAtFoot(page, '.export-stage-panel .export-go', '.export-host');
+  await page.locator('.pp-export-host .export-go').waitFor({ state: 'visible', timeout: 30000 });
+  await pinnedAtFoot(page, '.pp-export-host .export-go', '.pp-body');
+  await page.locator('.pp-body').evaluate((e) => { e.scrollTop = e.scrollHeight; });
+  await pinnedAtFoot(page, '.pp-export-host .export-go', '.pp-body');
 });
 
 test('Notation as board phone-07: the duration row over one octave of keys, the note pad of the tracker put away', async ({ page }) => {

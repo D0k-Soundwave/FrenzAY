@@ -84,6 +84,8 @@
       timeFirst: null,
       timeDefault: { simple: 'seconds', pro: 'bars' },
       backgroundLevel: 40,
+      // The biggest tune, in KB, that counts as fitting a game (UIX-035, Settings): only a guide, 6 by default.
+      gameKb: 6,
       gridOrder: 'chip',
       noteNames: 'tracker',  // 'tracker' (C-4) or 'music' (C4) (View menu)
       envPeriod: 'note',     // the Pro grid's envelope period as a 'note' where it is one, or always 'hex' (Settings)
@@ -235,11 +237,19 @@
     function isCell(what) {
       return !!what && typeof what.pattern === 'number' && typeof what.channel === 'number' && typeof what.row === 'number';
     }
+    // The versions kept inside the song (UIX-034) are not part of an edit: a step puts back the song and
+    // leaves the versions as they are, so Undo takes a Go back away and never a kept version.
+    function withoutVersions(song) {
+      if (!song.versions) return song;
+      var out = {};
+      Object.keys(song).forEach(function (k) { if (k !== 'versions') out[k] = song[k]; });
+      return out;
+    }
     function capture(what) {
       var song = state.song;
       if (isCell(what)) return copy(song.patterns[what.pattern].channels[what.channel][what.row]);
       if (what && Array.isArray(what.patterns)) return what.patterns.map(function (i) { return copy(song.patterns[i]); });
-      return copy(song);
+      return copy(withoutVersions(song));
     }
     function restore(what, kept) {
       var song = state.song;
@@ -248,8 +258,10 @@
       else {
         // The same song object, made to hold what it held then.
         var fresh = copy(kept);
+        var versions = song.versions;
         Object.keys(song).forEach(function (key) { delete song[key]; });
         Object.keys(fresh).forEach(function (key) { song[key] = fresh[key]; });
+        if (versions) song.versions = versions;
       }
     }
     function place() {
@@ -305,6 +317,7 @@
         if (key === 'proLayout' && ['standard', 'classic', 'timeline'].indexOf(value) === -1) throw new RangeError('no such layout: ' + value);
         if (key === 'timeFirst' && value !== null && ['seconds', 'bars'].indexOf(value) === -1) throw new RangeError('no such time order: ' + value);
         if (key === 'timeDefault' && !(value && ['seconds', 'bars'].indexOf(value.simple) !== -1 && ['seconds', 'bars'].indexOf(value.pro) !== -1)) throw new RangeError('no such time default');
+        if (key === 'gameKb' && !(typeof value === 'number' && value >= 1 && value <= 48 && Math.floor(value) === value)) throw new RangeError('no such game size: ' + value);
         if (key === 'backgroundLevel' && !(typeof value === 'number' && value >= 10 && value <= 100)) throw new RangeError('no such level: ' + value);
         if (key === 'virtualListening' && ['none', 'mute', 'solo'].indexOf(value) === -1) throw new RangeError('no such listening: ' + value);
         if (key === 'partPage' && value !== null && ['tune', 'chords', 'bass', 'drums'].indexOf(value) === -1) throw new RangeError('no such part page: ' + value);
@@ -415,18 +428,20 @@
       done = []; undone = []; doneSize = 0;
       tell(['history']);
     }
-    // Snapshots: named copies of the whole song, kept for this visit.
-    var snaps = [];
+    // Snapshots (UIX-034): named copies of the whole song, kept inside the song (song.versions) so that they
+    // are saved with the project and come back when it is opened. They never leave it unless asked.
     function saveSnapshot(name) {
-      snaps.push({ name: String(name), time: Date.now(), song: copy(state.song) });
+      if (!state.song.versions) state.song.versions = [];
+      state.song.versions.push({ name: String(name), time: Date.now(), song: copy(withoutVersions(state.song)) });
       tell(['history']);
-      return snaps.length - 1;
+      return state.song.versions.length - 1;
+    }
+    function restoreCopy(kept) {
+      return edit(function () { restore(null, kept); return true; }, null, 'history.step.snapshot');
     }
     function restoreSnapshot(index) {
-      var snap = snaps[index];
-      if (!snap) return false;
-      var kept = snap.song;
-      return edit(function () { restore(null, kept); return true; }, null, 'history.step.snapshot');
+      var snap = (state.song.versions || [])[index];
+      return snap ? restoreCopy(snap.song) : false;
     }
 
     function pattern() { return state.song.patterns[state.song.positions[state.position]]; }
@@ -450,7 +465,10 @@
       steps: steps,
       goTo: goTo,
       clearHistory: clearHistory,
-      snapshots: function () { return snaps.map(function (x) { return { name: x.name, time: x.time }; }); },
+      snapshots: function () { return (state.song.versions || []).map(function (x) { return { name: x.name, time: x.time }; }); },
+      // The song as it stands, without its versions, to be put back later (the phone's Flip keeps the song aside).
+      copyOfSong: function () { return copy(withoutVersions(state.song)); },
+      restoreCopy: restoreCopy,
       saveSnapshot: saveSnapshot,
       restoreSnapshot: restoreSnapshot,
       history: function () { return { undo: done.length, redo: undone.length }; },
@@ -470,7 +488,6 @@
         done = [];
         undone = [];
         doneSize = 0;
-        snaps = [];
         state.position = 0; state.row = 0; state.channel = 0; state.field = 'note'; state.anchor = null;
         // A song put in the store is the one to work on: Start gives way.
         var wasStart = state.start;

@@ -346,23 +346,20 @@ test('Draw a wave on a phone: the fourth way, one column, the box takes the widt
   expect(await page.evaluate(() => window.App.ui.app.store.state.song.partSounds.tune.name)).toBeTruthy();
 });
 
-test('Share: Get it onto your Spectrum is a button that opens a sheet with the steps, both ways side by side', async ({ page }) => {
-  await stage(page, 'Share');
-  const open = page.locator('.share-onto-open');
-  await expect(open).toBeVisible();
-  await expect(page.locator('.share-onto')).toBeHidden();
-  expect((await open.boundingBox()).height).toBeGreaterThanOrEqual(44);
-  await open.click();
-  const sheet = page.locator('.share-onto');
-  await expect(sheet).toBeVisible();
-  const b = await sheet.boundingBox();
-  const v = page.viewportSize();
-  expect(b.y + b.height).toBeGreaterThan(v.height - 2);
-  expect(b.x).toBeLessThan(2);
-  await expect(page.locator('.share-onto-close')).toBeVisible();
-  await expect(page.locator('.share-onto .share-way:visible')).toHaveCount(2);
-  await page.locator('.share-onto-close').click();
-  await expect(sheet).toBeHidden();
+// Rewritten to board phone-275 (14 December 2026 decision): the steps are a page under Share, both ways side by side;
+// the old sheet from the foot is gone from the phone.
+test('Share: Get it onto your Spectrum is a page of steps, both ways side by side, one level up to Share', async ({ page }) => {
+  await page.locator('.edge-button[data-edge="share"]').click();
+  await page.locator('.pp-list .pp-item', { hasText: 'Get it onto your Spectrum' }).click();
+  await expect(page.locator('.pp-header .pp-title')).toHaveText('Get it onto your Spectrum');
+  await expect(page.locator('.pp-body .pp-way')).toHaveCount(2);
+  const [a, b] = await page.locator('.pp-body .pp-way').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+  expect(Math.abs(a.y - b.y)).toBeLessThan(2);
+  expect(b.x).toBeGreaterThan(a.x + a.width - 2);
+  await expect(page.locator('.share-onto')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await page.locator('.pp-header .pp-up').click();
+  await expect(page.locator('.pp-header .pp-title')).toHaveText('Share');
 });
 
 test('a long press on a control shows its help as a sheet from the foot, and does not press it', async ({ page }) => {

@@ -386,6 +386,8 @@ describe('the history list (UIX-007)', () => {
 
   it('a snapshot keeps the song as it is; restoring it is one step that can be undone', () => {
     const store = createStore({ song: song() });
+    // The song as an edit sees it: the versions kept inside it (UIX-034) are not part of an edit.
+    const text = (st) => JSON.stringify(Object.assign({}, st.state.song, { versions: undefined }));
     edit(store, 3);
     const kept = text(store);
     expect(store.saveSnapshot('Before the chorus')).toBe(0);
@@ -399,10 +401,39 @@ describe('the history list (UIX-007)', () => {
     expect(store.restoreSnapshot(4)).toBe(false);
   });
 
-  it('another song clears the snapshots', () => {
+  it('another song has its own snapshots: those of the song left do not follow', () => {
     const store = createStore({ song: song() });
     store.saveSnapshot('a');
     store.setSong(song());
     expect(store.snapshots()).toEqual([]);
+  });
+
+  it('versions are kept inside the song, so they are saved with it, and undo never takes one away (UIX-034)', () => {
+    const store = createStore({ song: song() });
+    store.saveSnapshot('A');
+    edit(store, 3);
+    store.saveSnapshot('B');
+    expect(store.state.song.versions.map((v) => v.name)).toEqual(['A', 'B']);
+    // a kept version holds the song as it was, without versions of its own
+    expect(store.state.song.versions[1].song.versions).toBe(undefined);
+    store.restoreSnapshot(0);
+    expect(store.state.song.versions.length).toBe(2);
+    store.undo();
+    expect(store.state.song.versions.length).toBe(2);
+    store.undo();
+    expect(store.state.song.versions.length).toBe(2);
+    expect(store.snapshots().length).toBe(2);
+  });
+
+  it('the song set aside and put back (Flip keeps it as Now) is one step and keeps the versions', () => {
+    const store = createStore({ song: song() });
+    store.saveSnapshot('A');
+    edit(store, 3);
+    const aside = store.copyOfSong();
+    expect(aside.versions).toBe(undefined);
+    store.restoreSnapshot(0);
+    store.restoreCopy(aside);
+    expect(JSON.stringify(Object.assign({}, store.state.song, { versions: undefined }))).toBe(JSON.stringify(Object.assign({}, aside, { versions: undefined })));
+    expect(store.snapshots().length).toBe(1);
   });
 });

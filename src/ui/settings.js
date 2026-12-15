@@ -78,7 +78,21 @@
         choices('settings.made-for', model.madeForChoices(), value.madeFor, function (v) { keep(model.set(value, { madeFor: v })); }));
       var ask = row('settings.ask-where', 'settings.ask-where-help',
         choices('settings.ask-where', named('settings.ask-where', model.ASK), value.askWhere, function (v) { keep(model.set(value, { askWhere: v })); }));
-      return [h(doc, 'h3', { class: 'settings-title', text: t('settings.files') }), form, files, made, ask,
+      // The biggest tune for a game (UIX-035): the Fits in my game meter's guide; the meter never blocks anything.
+      var game = null;
+      if (options.game) {
+        var field = h(doc, 'input', { class: 'field settings-game-kb', type: 'number', min: '1', max: '48', step: '1', inputmode: 'numeric', 'aria-label': t('settings.game'),
+          on: { change: function () {
+            var n = Math.round(Number(field.value));
+            if (!(n >= 1 && n <= 48)) { field.value = String(options.game.value); return; }
+            options.game.value = n;
+            options.game.change(n);
+            field.value = String(n);
+          } } });
+        field.value = String(options.game.value);
+        game = row('settings.game', 'settings.game.help', h(doc, 'span', { class: 'settings-game-box' }, [field, h(doc, 'span', { text: t('settings.game.unit') })]));
+      }
+      return [h(doc, 'h3', { class: 'settings-title', text: t('settings.files') }), form, files, made, ask, game,
         h(doc, 'p', { class: 'settings-kept', text: t('settings.kept') })];
     }
 

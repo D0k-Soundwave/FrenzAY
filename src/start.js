@@ -295,6 +295,8 @@
           // Look: the time each view shows first, and how strong background items are (UIX-030).
           time: { value: store.state.timeDefault, change: function (v) { store.set({ timeDefault: v }); } },
           background: { value: store.state.backgroundLevel, change: function (v) { store.set({ backgroundLevel: v }); } },
+          // Files: the biggest tune that fits a game, a guide for the Fits in my game meter (UIX-035).
+          game: { value: store.state.gameKb, change: function (v) { store.set({ gameKb: v }); } },
           // Look: Hear things as I place and change them (interaction.md 1.9).
           hear: { value: store.state.hearAsYouGo !== false, change: function (on) { store.set({ hearAsYouGo: on }); } },
           // Look: How you like to work, the first-start choice again (UIX-026).
@@ -469,11 +471,12 @@
       fileExport: function (options) { return commands.saveAs(options); },
       // The Pro Export stage: the dialog's contents drawn into the stage's
       // own panel, with the same choice and the same export.
-      exportInto: function (host) {
+      // options.choice: a choice to start from (the phone's More formats ticks files, then Save as takes them).
+      exportInto: function (host, options) {
         return Promise.all([loadExport(), savedExport(), savedWavLoop()]).then(function (got) {
           if (!got[0]) return null;
           var model = App.ui.exportModel;
-          var choice = got[1];
+          var choice = options && options.choice ? options.choice : got[1];
           if (choice) {
             choice = model.setForm(model.cleanChoice(choice), undefined);
             if (choice.own === false) choice = model.forTarget(choice, choice.target);
@@ -530,6 +533,16 @@
           return dialogs().then(function () { App.ui.showEarlier(root, store.state.song.title, copies, { choose: choose(null) }, Date.now()); });
         });
       },
+      // The earlier copies of the open song, newest first, and the choice of one (the phone's Earlier copies page).
+      earlierCopies: function () { return files.earlier(); },
+      chooseCopy: function (songId, seq) { return choose(null)(songId, seq); },
+      // A song read from a shared link (UIX-032) takes the open song's place, which stays under Carry on.
+      openShared: function (song) {
+        return App.core.loadFeatureCode(song).then(function () { return files.startSong(song, { unsaved: true }); }).then(function (r) {
+          if (r !== null) store.set({ start: false, stage: 'write' });
+          return r;
+        });
+      },
       recent: function () { return files.recent(); },
       openRecent: function (songId) { return files.openRecent(songId).then(done); },
       // Open recent's files (import-export.md 12.1 point 4), opened as File,
@@ -540,8 +553,28 @@
       file: function () { return keeper.info().file; }
     };
     // Once the frame is drawn: offer back any song left with changes.
+    // The address carries a song after the # (UIX-032): the page a shared link opens. The song is read on this
+    // computer; the song the user had open stays kept under Carry on. Resolves true when the page is shown.
+    var fromAddress = function () {
+      var link = String(window.location.href);
+      var loc = window.location;
+      var cleared = function () { try { window.history.replaceState(null, '', App.platform.shareLink.baseAddress(loc)); } catch { /* the address stays */ } };
+      return Promise.all([App.platform.shareLink.read(loc.hash), App.load('share')]).then(function (got) {
+        var read = got[0];
+        if (!read.ok) { store.set({ notice: App.ui.t('link.shared.failed', { reason: read.error }) }); cleared(); return false; }
+        return Promise.all([App.load('sharedPage'), commands.openShared(read.song)]).then(function () {
+          var page = App.ui.showSharedPage(root, store, {
+            link: link,
+            save: function () { commands.saveAs({ project: true }); },
+            close: function () { page.close(); cleared(); }
+          });
+          return true;
+        });
+      }).then(null, function () { return false; });
+    };
     var offerAtStart = function (appRoot) {
       root = appRoot;
+      if (App.platform.shareLink && App.platform.shareLink.packedIn(window.location.hash)) return fromAddress();
       return files.startOffer().then(function (offer) {
         if (!offer) return false;
         store.set({ notice: App.ui.t('status.hint.restore') });
@@ -813,7 +846,8 @@
       // Time shown as and the background level (UIX-030): kept as the user set them.
       [['timeFirst', function (v) { return v === 'seconds' || v === 'bars'; }],
         ['timeDefault', function (v) { return !!v && (v.simple === 'seconds' || v.simple === 'bars') && (v.pro === 'seconds' || v.pro === 'bars'); }],
-        ['backgroundLevel', function (v) { return typeof v === 'number' && v >= 10 && v <= 100; }]].forEach(function (k) {
+        ['backgroundLevel', function (v) { return typeof v === 'number' && v >= 10 && v <= 100; }],
+        ['gameKb', function (v) { return typeof v === 'number' && v >= 1 && v <= 48 && Math.floor(v) === v; }]].forEach(function (k) {
         var saved = quick && quick.get ? quick.get(k[0]) : null;
         if (k[1](saved)) { var patch = {}; patch[k[0]] = saved; store.set(patch); }
         later.push(placeLater(k[0], k[1]));

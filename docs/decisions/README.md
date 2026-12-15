@@ -37,3 +37,4 @@ Format: `ADR-NNNN-title.md` with Status, Context, Decision, Consequences. Each r
 | 0033 | The PT3 fitter writes the scene's PT3 features where they give the same frames | Accepted |
 | 0034 | PT3 keeps the closest sound, then the most scene features, then size | Accepted |
 | 0035 | PT3 judges the scene's way per note, and writes the nearest where it cannot hold a frame | Accepted |
+| 0036 | Versions live inside the song; a shared link packs the song after the # | Accepted |

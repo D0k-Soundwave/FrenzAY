@@ -1854,6 +1854,7 @@
         var c = commands || {};
         share.stage = ui.createShareStage(doc, store, {
           save: c.share ? function (id) { c.share(id); } : null,
+          openShared: c.openShared ? function (song) { return c.openShared(song); } : null,
           more: c.saveAs ? function () { c.saveAs({ target: ui.shareModel.machineOf(store.state.song) }); } : null,
           // A second press stops it (UIX-023).
           hear: function () { if (store.state.playing) transport.stop(); else transport.playSong(); }

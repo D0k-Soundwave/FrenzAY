@@ -21,9 +21,8 @@
     var skipBody = false;            // a redraw for the clock only leaves the page body as it is
     var quick = { mode: 'actions' }; // the quick bar's own state: 'actions', 'length' or 'sound'
     var heard = [];                  // the versions heard, newest last: kept indexes and 'now'
-    var fitsNow = { state: 'checking', kb: 0, share: 0 };
-    var NOW_NAME = '\u0000now';
-
+    var fitsNow = { state: 'checking', kb: 0, share: 0, bytes: 0, work: 0, mem: 0, slowestT: 0, frameT: 70908 };
+    
     function $(sel, within) { return (within || root).querySelector(sel); }
     function click(sel) { var el = $(sel); if (el && !el.disabled) { el.click(); return true; } return false; }
     function view() { return store.state.view === 'pro' ? 'pro' : 'simple'; }
@@ -69,31 +68,29 @@
       return { per: perBar, count: Math.max(1, Math.ceil((p ? p.rows : perBar) / perBar)) };
     }
 
-    // ---- the versions kept (UIX-034): the store's snapshots, apart from the song as it stood when left
+    // ---- the versions kept (UIX-034): inside the song, so they are saved with the project
     function versions() {
-      var list = [];
-      (store.snapshots ? store.snapshots() : []).forEach(function (s, i) { if (s.name !== NOW_NAME) list.push({ index: i, name: s.name, time: s.time }); });
-      return list;
+      return (store.snapshots ? store.snapshots() : []).map(function (s, i) { return { index: i, name: s.name, time: s.time }; });
     }
-    function nowIndex() {
-      var found = -1;
-      (store.snapshots ? store.snapshots() : []).forEach(function (s, i) { if (s.name === NOW_NAME) found = i; });
-      return found;
-    }
+    var aside = null;                // the song as it stood when it was left for a version: "Now"
+    var banner = null;               // after a switch: { text, back } (board phone-266)
     // What each version looked like when it was last kept or heard, so an edit after it makes the song "Now".
     var stamps = {};
-    function stampNow() { return JSON.stringify(store.state.song); }
+    function stampNow() { return JSON.stringify(store.copyOfSong()); }
     function currentKey() {
       var key = heard.length ? heard[heard.length - 1] : 'now';
       if (key !== 'now' && stamps[key] !== undefined && stamps[key] !== stampNow()) { heard = m.heardAfter(heard, 'now'); key = 'now'; }
       return key;
     }
-    function keepNow() {
+    function keepNow(name) {
       var n = versions().length + 1;
-      if (store.saveSnapshot) store.saveSnapshot(t('phone.versions.kept', { n: n }));
-      var kept = versions().length - 1;
-      stamps[versions()[kept].index] = stampNow();
-      heard = m.heardAfter(heard, versions()[kept].index);
+      if (store.saveSnapshot) store.saveSnapshot(name || t('phone.versions.kept', { n: n }));
+      var list = versions();
+      var kept = list[list.length - 1].index;
+      stamps[kept] = stampNow();
+      heard = m.heardAfter(heard, kept);
+      banner = null;
+      if (page && page.kind === 'body') { page = { kind: 'list', edge: 'versions' }; }
       drawAll();
     }
     function nameOfKey(key) {
@@ -101,23 +98,24 @@
       var v = versions().filter(function (x) { return x.index === key; })[0];
       return v ? v.name : String(key);
     }
+    function letterOf(key) {
+      if (key === 'now') return t('phone.versions.now');
+      var at = versions().map(function (x) { return x.index; }).indexOf(key);
+      return at === -1 ? '' : String.fromCharCode(65 + at);
+    }
     // Hear a version at the same place, still playing: the song as kept replaces the one on screen.
     function goTo(key) {
       var state = store.state;
       var at = secondsHere(state);
       var current = currentKey();
       if (key === current) return;
-      if (current === 'now') {
-        // Leaving the song as it stands: keep it aside, so it can come back (as "Now").
-        if (nowIndex() !== -1) { /* an older copy of it is replaced below */ }
-        store.saveSnapshot(NOW_NAME);
-      }
-      var target = key === 'now' ? nowIndex() : key;
-      if (target === -1 || !store.restoreSnapshot) return;
-      store.restoreSnapshot(target);
+      if (current === 'now') aside = store.copyOfSong();
+      if (key === 'now') { if (!aside) return; store.restoreCopy(aside); } else if (!store.restoreSnapshot(key)) return;
       heard = m.heardAfter(heard.length ? heard : [current], key);
       stamps[key] = stampNow();
-      store.set({ notice: t('phone.versions.switched', { version: nameOfKey(key), at: timeText(at) }) });
+      var words = t('phone.versions.switched', { version: letterOf(key) ? letterOf(key) + ', ' + nameOfKey(key) : nameOfKey(key), at: timeText(at) });
+      banner = { text: words, back: current };
+      store.set({ notice: words });
       drawAll();
     }
     function flip() {
@@ -171,16 +169,22 @@
       var state = store.state;
       if (state.playing) { fitsTimer = win.setTimeout(measureFits, 1500); return; }
       var song = state.song;
-      var any = song.patterns.some(function (p) { return p.channels.some(function (c) { return c.some(function (x) { return x && x.note !== undefined; }); }); });
-      if (!any) { fitsNow = { state: 'game', kb: 0, share: 0 }; drawTop(state); return; }
+      var any = song.patterns.some(function (p) {
+        return p.channels.some(function (c) { return c.some(function (x) { return x && x.note !== undefined; }); }) ||
+          Object.keys(p.parts || {}).some(function (k) { return (p.parts[k] || []).length > 0; }) || (p.chords || []).some(Boolean);
+      });
+      if (!any) { fitsNow = { state: 'game', kb: 0, share: 0, bytes: 0, work: 0, mem: 0, slowestT: 0, frameT: 70908 }; drawTop(state); return; }
       App.load('figures').then(function () {
         if (store.state.song !== song) return;
         var r = App.formats.buildGame(song, { target: song.target.machine, address: 32768 });
         if (!r || !r.ok) return;
-        var kb = r.data.length / 1024;
+        var work = r.workSize || 0;
+        var mem = (r.bytes || r.data.length) + work;
+        var kb = mem / 1024;
         var share = Math.max(1, Math.round(r.slowest * 100));
         var limit = Number(store.state.gameKb) > 0 ? Number(store.state.gameKb) : 6;
-        fitsNow = { state: kb > 64 ? 'big' : (kb <= limit && share <= 15 ? 'game' : 'alone'), kb: kb, share: share };
+        fitsNow = { state: kb > 64 ? 'big' : (kb <= limit && share <= 15 ? 'game' : 'alone'), kb: kb, share: share,
+          bytes: r.bytes || r.data.length, work: work, mem: mem, slowestT: r.slowestT || 0, frameT: r.frameT || 70908 };
         drawTop(store.state);
         if (page && page.kind === 'fits') drawFits();
       }, function () { /* the chip stays as it was */ });
@@ -314,40 +318,111 @@
     }
     function drawVersions() {
       var list = versions();
+      var current = currentKey();
+      if (banner) {
+        listEl.appendChild(h(doc, 'div', { class: 'pp-banner', role: 'status' }, [
+          ui.icon(doc, 'tick', 16), h(doc, 'span', { class: 'pp-banner-text', text: banner.text }),
+          h(doc, 'button', { class: 'pp-banner-undo', type: 'button', on: { click: function () { var back = banner.back; goTo(back); } },
+            text: t('phone.versions.undo', { version: letterOf(banner.back) || nameOfKey(banner.back) }) })
+        ]));
+      }
       if (!list.length) listEl.appendChild(h(doc, 'p', { class: 'pp-empty', text: t('phone.versions.empty') }));
       list.forEach(function (v, n) {
-        listEl.appendChild(h(doc, 'div', { class: 'pp-version', 'data-version': String(v.index) }, [
-          h(doc, 'span', { class: 'pp-version-key', text: String.fromCharCode(65 + n) }),
-          h(doc, 'span', { class: 'pp-item-words' }, [h(doc, 'span', { class: 'pp-item-title', text: v.name }), h(doc, 'span', { class: 'pp-item-sub', text: ageWords(v.time) })]),
+        listEl.appendChild(h(doc, 'div', { class: 'pp-version' + (current === v.index ? ' current' : ''), 'data-version': String(v.index) }, [
+          h(doc, 'span', { class: 'pp-version-main' }, [
+            h(doc, 'span', { class: 'pp-version-key', text: String.fromCharCode(65 + n) }),
+            h(doc, 'span', { class: 'pp-item-words' }, [h(doc, 'span', { class: 'pp-item-title', text: v.name }), h(doc, 'span', { class: 'pp-item-sub', text: ageWords(v.time) })])
+          ]),
           h(doc, 'button', { class: 'pp-version-hear', type: 'button', on: { click: function () { goTo(v.index); if (!store.state.playing) click('.transport [data-help="transport.play"]'); } } }, [ui.icon(doc, 'play', 14), h(doc, 'span', { text: t('phone.versions.hear') })]),
           h(doc, 'button', { class: 'pp-version-back', type: 'button', on: { click: function () { goTo(v.index); } }, text: t('phone.versions.back') })
         ]));
       });
-      listEl.appendChild(h(doc, 'div', { class: 'pp-version now' }, [
-        h(doc, 'span', { class: 'pp-version-key', text: t('phone.versions.now') }),
-        h(doc, 'span', { class: 'pp-item-words' }, [h(doc, 'span', { class: 'pp-item-title', text: nameOfKey(currentKey()) }), h(doc, 'span', { class: 'pp-item-sub', text: t('phone.versions.now.sub') })])
+      listEl.appendChild(h(doc, 'div', { class: 'pp-version now' + (current === 'now' ? ' current' : ''), 'data-version': 'now' }, [
+        h(doc, 'span', { class: 'pp-version-main' }, [
+          h(doc, 'span', { class: 'pp-version-key', text: t('phone.versions.now') }),
+          h(doc, 'span', { class: 'pp-item-words' }, [h(doc, 'span', { class: 'pp-item-title', text: current === 'now' ? t('phone.versions.now.title', { name: list.length ? nameOfKey(list[list.length - 1].index) : '' }).replace(/^, /, '') : nameOfKey(current) }), h(doc, 'span', { class: 'pp-item-sub', text: t('phone.versions.now.sub') })])
+        ]),
+        aside && current !== 'now' ? h(doc, 'button', { class: 'pp-version-back', type: 'button', on: { click: function () { goTo('now'); } }, text: t('phone.versions.back') }) : null
       ]));
-      listEl.appendChild(h(doc, 'button', { class: 'pp-keep', type: 'button', on: { click: keepNow } }, [ui.icon(doc, 'plus', 16), h(doc, 'span', { text: t('phone.versions.keep') })]));
-      listEl.appendChild(h(doc, 'p', { class: 'pp-note', text: t('phone.versions.note') }));
+      listEl.appendChild(h(doc, 'button', { class: 'pp-keep', type: 'button', on: { click: function () { openPage('versions-keep', 'versions'); } } }, [ui.icon(doc, 'plus', 16), h(doc, 'span', { text: t('phone.versions.keep') })]));
+      listEl.appendChild(h(doc, 'p', { class: 'pp-note pp-lock', text: t('phone.versions.note') }));
     }
     function ageWords(time) {
       var mins = Math.max(0, Math.round((Date.now() - (time || Date.now())) / 60000));
-      return mins < 1 ? 'just now' : mins === 1 ? '1 minute ago' : mins + ' minutes ago';
+      return mins < 1 ? t('phone.versions.age.now') : mins === 1 ? t('phone.versions.age.one') : mins < 60 ? t('phone.versions.age.mins', { n: mins }) : mins < 120 ? t('phone.versions.age.hour') : mins < 1440 ? t('phone.versions.age.hours', { n: Math.floor(mins / 60) }) : t('phone.versions.age.days', { n: Math.floor(mins / 1440) });
     }
 
-    // Fits in my game: the answer in plain words, and the figures behind it (board phone-267; its page follows).
+    // Fits in my game (boards phone-267 and phone-268): the answer in plain words and the figures behind it.
+    // Simple: the answer, the room and the time it takes against the game size (a guide), and the three answers.
+    // Pro: every figure. The game size is Settings' own; nothing here blocks anything.
+    function num(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+    function meter(fill, label) {
+      return h(doc, 'div', { class: 'pp-meter', role: 'meter', 'aria-label': label, 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(Math.min(100, fill))) },
+        [h(doc, 'span', { class: 'pp-meter-fill', style: 'width:' + Math.max(2, Math.min(100, fill)) + '%' }), h(doc, 'span', { class: 'pp-meter-mark', 'aria-hidden': 'true' })]);
+    }
     function drawFits() {
       var state = store.state;
+      var f = fitsNow;
+      var limit = Number(state.gameKb) > 0 ? Number(state.gameKb) : 6;
+      var machine = state.song.target.machine;
+      var machineName = ui.hasString('simple.machine.' + machine) ? t('simple.machine.' + machine) : t('machine.' + machine);
       headTitle.textContent = t('phone.fits.label');
-      headSub.textContent = t('phone.list.fits.sub');
-      textEl.replaceChildren(
-        h(doc, 'h2', { class: 'pp-answer', 'data-fits': fitsNow.state, text: fitsNow.state === 'checking' ? t('phone.fits.checking') : t('phone.fits.' + fitsNow.state) }),
-        h(doc, 'p', { class: 'pp-figures', text: fitsNow.state === 'checking' ? '' : t('phone.fits.figures', { kb: fitsNow.kb.toFixed(1), n: fitsNow.share }) })
-      );
+      headSub.textContent = t('phone.fits.page.sub', { machine: machineName });
+      var pro = view() === 'pro';
+      var checking = f.state === 'checking';
+      var answer = checking ? t('phone.fits.checking') : t('phone.fits.' + f.state);
+      var change = h(doc, 'button', { class: 'pp-big pp-fits-change', type: 'button', 'data-help': 'phone.fits', text: t('phone.fits.change'), on: { click: function () { ACTS.settings(); } } });
+      var head = h(doc, 'h2', { class: 'pp-answer', 'data-fits': f.state }, [h(doc, 'span', { class: 'pp-answer-dot', 'aria-hidden': 'true' }), h(doc, 'span', { text: answer }),
+        pro ? h(doc, 'span', { class: 'pp-pro-badge', text: t('phone.badge.pro') }) : null]);
+      var kids;
+      if (checking) {
+        kids = [h(doc, 'div', { class: 'pp-card-box' }, [head]), h(doc, 'div', { class: 'pp-card-box' }, [])];
+      } else if (!pro) {
+        var room = f.mem / (limit * 1024) * 100;
+        var timeFill = f.share / 15 * 100;
+        kids = [h(doc, 'div', { class: 'pp-card-box pp-fits-left' }, [
+          head,
+          h(doc, 'p', { class: 'pp-fits-lead', text: t('phone.fits.lead.' + f.state) }),
+          h(doc, 'div', { class: 'pp-fits-line' }, [h(doc, 'b', { text: t('phone.fits.room') }), h(doc, 'span', { text: t('phone.fits.room.' + (f.mem < 2048 ? 'tiny' : f.mem <= limit * 1024 * 0.6 ? 'small' : f.mem <= limit * 1024 ? 'medium' : 'large'), { kb: (f.mem / 1024).toFixed(1) }) })]),
+          meter(room, t('phone.fits.room')),
+          h(doc, 'p', { class: 'pp-fits-small', text: t('phone.fits.guide', { kb: limit }) }),
+          h(doc, 'div', { class: 'pp-fits-line' }, [h(doc, 'b', { text: t('phone.fits.time') }), h(doc, 'span', { text: t(f.share <= 7 ? 'phone.fits.time.light' : f.share <= 15 ? 'phone.fits.time.medium' : 'phone.fits.time.heavy', { n: f.share }) })]),
+          meter(timeFill, t('phone.fits.time')),
+          h(doc, 'p', { class: 'pp-fits-small', text: t('phone.fits.time.guide') }),
+          h(doc, 'p', { class: 'pp-fits-banks' }, [ui.icon(doc, 'tick', 14), h(doc, 'span', { text: t('phone.fits.nobanks') })]),
+          change
+        ]), h(doc, 'div', { class: 'pp-card-box pp-fits-answers' }, [
+          h(doc, 'h3', { class: 'pp-label', text: t('phone.fits.three') })
+        ].concat(['game', 'alone', 'big'].map(function (k) {
+          return h(doc, 'div', { class: 'pp-answer-card' + (f.state === k ? ' now' : ''), 'data-fits': k }, [
+            h(doc, 'b', {}, [h(doc, 'span', { class: 'pp-answer-dot', 'aria-hidden': 'true' }), h(doc, 'span', { text: t('phone.fits.' + k) }), f.state === k ? h(doc, 'em', { text: t('phone.fits.yours') }) : null]),
+            h(doc, 'span', { text: t('phone.fits.about.' + k) })
+          ]);
+        })))];
+      } else {
+        var rows = function (list) { return h(doc, 'dl', { class: 'pp-figures-list' }, list.map(function (r) { return h(doc, 'div', { class: r[2] ? 'strong' : '' }, [h(doc, 'dt', { text: r[0] }), h(doc, 'dd', { text: r[1] })]); })); };
+        var tick = function (ok, label, value) { return h(doc, 'div', { class: 'pp-check' + (ok ? '' : ' bad'), 'data-ok': ok ? 'true' : 'false' }, [ui.icon(doc, ok ? 'tick' : 'close', 14), h(doc, 'span', { text: label }), h(doc, 'b', { text: value })]); };
+        kids = [h(doc, 'div', { class: 'pp-card-box pp-fits-left' }, [
+          h(doc, 'div', { class: 'pp-fits-headline' }, [head, h(doc, 'span', { class: 'pp-fits-tag', text: t('phone.fits.tag', { machine: machine === 'ZX128' ? '128K' : machineName }) })]),
+          h(doc, 'h3', { class: 'pp-label', text: t('phone.fits.memory') }),
+          rows([[t('phone.fits.m.file'), num(f.bytes)], [t('phone.fits.m.work'), num(f.work)], [t('phone.fits.m.in'), num(f.mem), true],
+            [t('phone.fits.m.share'), (f.mem / 49152 * 100).toFixed(1) + '%'], [t('phone.fits.m.banks'), '0']]),
+          meter(f.mem / (limit * 1024) * 100, t('phone.fits.memory')),
+          h(doc, 'p', { class: 'pp-fits-small', text: t('phone.fits.marker', { n: num(limit * 1024) }) })
+        ]), h(doc, 'div', { class: 'pp-card-box pp-fits-right' }, [
+          h(doc, 'h3', { class: 'pp-label', text: t('phone.fits.frame', { t: num(f.frameT) }) }),
+          rows([[t('phone.fits.t.slowest'), num(f.slowestT) + ' T - ' + f.share + '%'], [t('phone.fits.t.warn'), num(f.frameT * 0.15) + ' T']]),
+          h(doc, 'h3', { class: 'pp-label', text: t('phone.fits.limits') }),
+          tick(true, t('phone.fits.l.banks'), '0'), tick(f.share <= 15, t('phone.fits.l.frame'), f.share + '%'), tick(f.mem <= limit * 1024, t('phone.fits.l.memory', { n: num(limit * 1024) }), num(f.mem)),
+          change
+        ])];
+      }
+      textEl.replaceChildren(h(doc, 'div', { class: 'pp-fits-page' + (pro ? ' pro' : '') }, kids));
       return state;
     }
     function openFits() {
       page = { kind: 'fits', edge: 'song' };
+      if (fitsNow.state === 'checking') measureFits();
       drawAll();
     }
 
@@ -372,7 +447,7 @@
       if (page.kind === 'body') { var parent = parentOfBody(); page = parent; var pm = parent.kind === 'body' ? bodyOf(parent.body) : null; if (pm && pm.enter) pm.enter(); drawAll(); return; }
       if (page.kind === 'stage' || page.kind === 'fits') { var edge = page.edge; if (store.state.songsScreen) store.set({ songsScreen: false }); goWrite(); page = { kind: 'list', edge: edge }; drawAll(); }
     }
-    function openEdge(id) { page = { kind: 'list', edge: id }; drawAll(); }
+    function openEdge(id) { banner = null; page = { kind: 'list', edge: id }; drawAll(); }
     // ---- the full pages (boards phone-227 to phone-230, phone-245 to phone-250)
     function bodyOf(name) {
       if (!bodyModules[name] && ui.phoneBodies && ui.phoneBodies[name]) bodyModules[name] = ui.phoneBodies[name](bodyCtx);
@@ -409,7 +484,12 @@
       isOpen: function (name) { return !!page && page.kind === 'body' && page.body === name; },
       up: function () { up(); },
       redraw: function () { drawAll(); },
-      playFrom: playFrom
+      playFrom: playFrom,
+      commands: function () { return o.commands ? o.commands() : null; },
+      togglePlay: function () { headPlay.click(); },
+      keep: function (name) { keepNow(name); },
+      keptCount: function () { return versions().length; },
+      share: { choice: null }
     };
     function upWord() {
       var parent = parentOfBody();
@@ -453,6 +533,15 @@
       'song-songs': function () { openPage('song-songs', 'song'); },
       'song-check': function () { openPage('song-check', 'song'); },
       'song-parts': function () { openPage('song-parts', 'song'); },
+      'share-spectrum': function () { openPage('share-spectrum', 'share'); },
+      'share-wav': function () { openPage('share-wav', 'share'); },
+      'share-link': function () { openPage('share-link', 'share'); },
+      'share-open': function () { openPage('share-open', 'share'); },
+      'share-steps': function () { openPage('share-steps', 'share'); },
+      'share-formats': function () { openPage('share-formats', 'share'); },
+      'share-save': function () { openPage('share-save', 'share'); },
+      'share-earlier': function () { openPage('share-earlier', 'share'); },
+      'share-export': function () { openPage('share-export', 'share'); },
       make: function () { openStage('sounds', page.edge); whenFound(view() === 'pro' ? 'section.studio .draw-open' : '.make-open', function (b) { b.click(); }); },
       effects: function () { page = { kind: 'stage', edge: 'sounds', stage: 'sounds' }; store.set({ stage: 'sounds', sfxScreen: true, start: false }); drawAll(); },
       fill: function () {
@@ -480,7 +569,7 @@
     }
     function openChordsPage(name) { goWrite(); whenReady(function () { openBody(name, 'chords'); }); }
     // The groups a page's models come in are loaded the first time it is opened.
-    var NEEDS = { 'song-blocks': ['song'], 'song-songs': ['songs'], 'song-parts': ['beatLibrary'], 'beats-palette': ['beatLibrary'], 'beats-styles': ['beatLibrary'], 'beats-style': ['beatLibrary'], 'beats-pick': ['beatLibrary'] };
+    var NEEDS = { 'share-spectrum': ['share'], 'share-wav': ['share'], 'share-link': ['share'], 'share-open': ['share'], 'share-steps': ['share'], 'share-formats': ['share'], 'share-save': ['share'], 'share-earlier': ['share'], 'share-export': ['share'], 'song-blocks': ['song'], 'song-songs': ['songs'], 'song-parts': ['beatLibrary'], 'beats-palette': ['beatLibrary'], 'beats-styles': ['beatLibrary'], 'beats-style': ['beatLibrary'], 'beats-pick': ['beatLibrary'] };
     function openPage(name, edge) {
       goWrite();
       var groups = (NEEDS[name] || []).map(function (g) { return App.load(g); });
@@ -832,9 +921,10 @@
 
     store.subscribe(function (state, changed) {
       if (state.layoutClass !== 'phone') return;
-      var wanted = ['chordHalf', 'chooseAdds', 'song', 'position', 'row', 'part', 'note', 'selection', 'stage', 'view', 'playing', 'playRow', 'playPosition', 'chordBar', 'layoutClass', 'start', 'songsScreen', 'sfxScreen', 'noteLength', 'partPage'];
+      var wanted = ['chordHalf', 'chooseAdds', 'song', 'position', 'row', 'part', 'note', 'selection', 'stage', 'view', 'playing', 'playRow', 'playPosition', 'chordBar', 'layoutClass', 'start', 'songsScreen', 'sfxScreen', 'noteLength', 'partPage', 'gameKb'];
       if (changed && !changed.some(function (c) { return wanted.indexOf(c) !== -1; })) return;
       if (changed && changed.indexOf('song') !== -1) scheduleFits();
+      if (changed && changed.indexOf('gameKb') !== -1) measureFits();
       watchHits();
       // The clock moving alone leaves the open page as it is, so a press on it is not lost.
       skipBody = !!changed && changed.every(function (c) { return ['playRow', 'playPosition', 'row', 'playing', 'position'].indexOf(c) !== -1; });

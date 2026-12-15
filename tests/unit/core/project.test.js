@@ -367,3 +367,18 @@ describe('layout 3 (lane sounds)', () => {
     expect(back.song).toEqual(song);
   });
 });
+
+describe('versions kept inside the project (UIX-034)', () => {
+  it('are saved in the project file and come back when it is opened', () => {
+    const song = createSong({ title: 'With versions' });
+    const old = createSong({ title: 'First draft' });
+    song.versions = [{ name: 'A', time: 1700000000000, song: old }];
+    const file = writeProject(song);
+    expect(file.ok).toBe(true);
+    const back = readProject(file.text);
+    expect(back.ok).toBe(true);
+    expect(back.song.versions.length).toBe(1);
+    expect(back.song.versions[0].name).toBe('A');
+    expect(back.song.versions[0].song.title).toBe('First draft');
+  });
+});

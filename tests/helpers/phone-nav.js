@@ -8,6 +8,7 @@
 // Where each stage's name is reached: [edge button, big button]. Pro words differ from Simple's.
 const WAYS = {
   // The Song stage (block menus, rename, plays) is reached by Made for; Blocks and parts is its own page (board phone-255).
+  // Share and Export are pages of the Share edge button now (boards phone-270 and phone-279), not stages.
   simple: { Sounds: ['sounds', 'Choose a sound'], Song: ['song', 'Made for'], Share: ['share', 'Play on a Spectrum'] },
   pro: {
     Sound: ['sounds', 'Choose a sound'], Song: ['song', 'Blocks and parts'], Convert: ['song', 'Convert'], Export: ['share', 'Export...'],

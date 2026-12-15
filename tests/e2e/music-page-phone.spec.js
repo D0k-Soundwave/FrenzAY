@@ -313,9 +313,12 @@ test('More opens the note\'s own page, with Back to the song and the mini-player
 test('Versions: Keep what you have now twice, and Flip appears in the top bar and swaps between the last two heard', async ({ page }) => {
   await expect(page.locator('.pp-flip')).toBeHidden();
   await edge(page, 'versions').click();
-  await page.locator('.pp-keep').click();
+  // Keep what you have now opens its own page (board phone-265): name it, then Keep version.
+  await page.locator('button.pp-keep').click();
+  await page.getByRole('button', { name: 'Keep version' }).click();
   await expect(page.locator('.pp-flip')).toBeHidden();
-  await page.locator('.pp-keep').click();
+  await page.locator('button.pp-keep').click();
+  await page.getByRole('button', { name: 'Keep version' }).click();
   await expect(page.locator('.pp-mini-flip')).toBeVisible();
   await shot(page, 'phone-266-versions-flip');
   await page.locator('.pp-header').getByRole('button', { name: 'Back to the song' }).click();

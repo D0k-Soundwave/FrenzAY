@@ -63,15 +63,15 @@
     ]),
     versions: Object.freeze([]),
     share: Object.freeze([
-      { id: 'tap', icon: 'chip', to: { stage: 'share' } },
-      { id: 'wav', icon: 'mixer', to: { stage: 'share' } },
-      { id: 'link', icon: 'link', to: { stage: 'share' }, isNew: true },
-      { id: 'open-link', icon: 'download', to: { stage: 'share' } },
-      { id: 'spectrum', icon: 'help', to: { stage: 'share' } },
-      { id: 'formats', icon: 'file', to: { stage: 'share' } },
-      { id: 'save-as', icon: 'folder', to: { act: 'save-as' } },
-      { id: 'earlier', icon: 'copy', to: { act: 'earlier' } },
-      { id: 'export', icon: 'export', to: { stage: 'export' }, pro: true }
+      { id: 'tap', icon: 'chip', to: { act: 'share-spectrum' } },
+      { id: 'wav', icon: 'mixer', to: { act: 'share-wav' } },
+      { id: 'link', icon: 'link', to: { act: 'share-link' }, isNew: true },
+      { id: 'open-link', icon: 'download', to: { act: 'share-open' } },
+      { id: 'spectrum', icon: 'help', to: { act: 'share-steps' } },
+      { id: 'formats', icon: 'file', to: { act: 'share-formats' } },
+      { id: 'save-as', icon: 'folder', to: { act: 'share-save' } },
+      { id: 'earlier', icon: 'copy', to: { act: 'share-earlier' } },
+      { id: 'export', icon: 'export', to: { act: 'share-export' }, pro: true }
     ]),
     settings: Object.freeze([
       { id: 'look', icon: 'eye', to: { act: 'settings' } },

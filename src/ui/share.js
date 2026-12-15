@@ -197,6 +197,36 @@
       formatsOff
     ]);
 
+    // ---- Send it as a link (UIX-032, boards desktop-166, tablet-138): the song packed into the address,
+    // never sent to a server. The link is made when the button is pressed.
+    var linkSaid = h(doc, 'p', { class: 'share-link-said', role: 'status', 'aria-live': 'polite' });
+    var linkShown = h(doc, 'code', { class: 'share-link-shown', 'data-help': 'share.link', hidden: true });
+    var linkCopy = h(doc, 'button', { class: 'button primary big share-link-copy', type: 'button', 'data-help': 'share.link', on: { click: function () {
+      linkSaid.textContent = t('share.link.making');
+      ui.shareLinkUi.copyLink(doc, store.state.song).then(function (r) {
+        if (!r.ok) { linkSaid.textContent = t('share.link.failed', { reason: r.error }); return; }
+        linkShown.hidden = false;
+        linkLong.hidden = false;
+        linkShown.textContent = r.link.length > 70 ? r.link.slice(0, 70) + '...' : r.link;
+        linkShown.setAttribute('title', t('share.link.size', { n: r.link.length }));
+        linkSaid.textContent = r.copied ? t('share.link.copied') : t('share.link.select');
+      });
+    } } }, [ui.icon(doc, 'link', 16), h(doc, 'span', { class: 'label', text: t('share.link.copy') })]);
+    var linkOpen = h(doc, 'button', { class: 'button share-link-open', type: 'button', 'data-help': 'link.open', text: t('share.link.open'), on: { click: function () {
+      var root = doc.querySelector('[role="application"]') || doc.body;
+      if (a.openShared) ui.shareLinkUi.showOpenLink(root, { open: a.openShared });
+    } } });
+    var linkLong = h(doc, 'p', { class: 'share-link-long', hidden: true, text: t('share.link.long') });
+    var linkCard = h(doc, 'div', { class: 'share-card share-link', role: 'group', 'aria-labelledby': id('link'), 'data-help': 'share.link' }, [
+      cardHead('link', t('share.link.title'), id('link')),
+      h(doc, 'p', { class: 'share-card-body', text: t('share.link.body') }),
+      h(doc, 'p', { class: 'share-link-private' }, [ui.icon(doc, 'tick', 14), h(doc, 'span', { text: t('share.link.private') })]),
+      linkShown,
+      h(doc, 'div', { class: 'share-link-actions' }, [linkCopy, linkOpen]),
+      linkSaid,
+      linkLong
+    ]);
+
     // ---- Your music is yours
     var yours = h(doc, 'p', { class: 'share-yours', 'data-help': 'export.yours' }, [
       ui.icon(doc, 'tick', 16),
@@ -208,7 +238,9 @@
       h(doc, 'div', { class: 'share-inner', role: 'document' }, [
         title, length,
         h(doc, 'div', { class: 'share-cards' }, [keepCard, spectrum, audio]),
-        openOnto, onto, more, yours
+        openOnto,
+        h(doc, 'div', { class: 'share-lower' }, [onto, a.openShared ? linkCard : null]),
+        more, yours
       ])
     ]);
 

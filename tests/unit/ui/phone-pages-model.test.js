@@ -45,6 +45,11 @@ describe('the edge buttons', () => {
     expect(ids('share', 'simple').indexOf('export')).toBe(-1);
     expect(ids('share', 'pro').indexOf('export') !== -1).toBe(true);
   });
+  it('open a page of their own for every Share item (boards phone-270 to phone-279)', () => {
+    const acts = m.listItems('share', 'pro').map((i) => i.to.act);
+    expect(acts).toEqual(['share-spectrum', 'share-wav', 'share-link', 'share-open', 'share-steps', 'share-formats', 'share-save', 'share-earlier', 'share-export']);
+    expect(m.listItems('share', 'simple').length).toBe(8);
+  });
 });
 
 describe('the quick bar', () => {

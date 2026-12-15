@@ -16,7 +16,9 @@
     var h = ui.h, t = ui.t, m = ui.phonePagesModel, core = App.core;
     var root = o.root;
     var win = o.win || window;
-    var page = null;                 // null: the music page; else { kind: 'list' | 'stage' | 'note' | 'fits' | 'tidy', edge, stage }
+    var page = null;                 // null: the music page; else { kind: 'list' | 'stage' | 'note' | 'fits' | 'tidy' | 'body', edge, stage, body, more }
+    var bodyModules = {};            // the full pages built by phone-sound-pages.js and phone-chord-pages.js, by name
+    var skipBody = false;            // a redraw for the clock only leaves the page body as it is
     var quick = { mode: 'actions' }; // the quick bar's own state: 'actions', 'length' or 'sound'
     var heard = [];                  // the versions heard, newest last: kept indexes and 'now'
     var fitsNow = { state: 'checking', kb: 0, share: 0 };
@@ -246,6 +248,7 @@
     // ---- list pages
     var listEl = h(doc, 'section', { class: 'pp-list', hidden: true });
     var textEl = h(doc, 'section', { class: 'pp-text', hidden: true });
+    var bodyEl = h(doc, 'section', { class: 'pp-body', hidden: true });
 
     function itemSub(edge, item, state) {
       var key = 'phone.item.' + edge + '.' + item.id;
@@ -256,12 +259,13 @@
       if (edge === 'beats' && item.id === 'palette') return t(key + '.sub', { n: core.paletteBeats ? core.paletteBeats(song).length : 0 });
       if (edge === 'chords' && item.id === 'backing') {
         var chords = (song.patterns[pi] && song.patterns[pi].chords) || [];
-        var names = chords.map(function (c) { return c.name || c.chord || ''; }).filter(Boolean).slice(0, 4);
+        var names = chords.map(function (c) { return ui.chordModel.nameOf(c, song.key); }).filter(Boolean).slice(0, 4);
         return names.length ? t(key + '.sub', { chords: names.join(', ') }) : t(key + '.none');
       }
       if (edge === 'chords' && item.id === 'pick') return t(key + '.sub', { n: state.chordBar + 1 });
-      if (edge === 'chords' && item.id === 'channel') { var cp = ui.channelModel && ui.channelModel.channelOf ? null : null; return t(key + '.sub', { channel: cp || t('part.chords') }); }
+      if (edge === 'chords' && item.id === 'channel') { return t(key + '.sub', { channel: ui.backingModel.where(song, ui.channelModel.forBlock(song, pi).part('chords')) }); }
       if (edge === 'chords' && item.id === 'mood') { var k = ui.simpleModel.keyName(song.key); return t(key + '.sub', { mood: t(k.mode === 'minor' ? 'simple.key.sad' : 'simple.key.happy'), key: t('simple.key.' + k.mode, { note: k.note }) }); }
+      if (edge === 'sounds' && item.id === 'more' && page && page.more) return t('phone.item.sounds.less.sub');
       if (edge === 'movements' && item.id === 'part') return t(key + '.sub', { part: partWord(state.part) });
       if (edge === 'song' && item.id === 'fits') return t('phone.fits.' + (fitsNow.state === 'checking' ? 'checking' : fitsNow.state));
       if (edge === 'song' && item.id === 'madefor') return t(key + '.sub', { machine: ui.hasString('simple.machine.' + song.target.machine) ? t('simple.machine.' + song.target.machine) : t('machine.' + song.target.machine) });
@@ -283,8 +287,9 @@
       headSub.textContent = listSub(edge, state);
       ui.clear(listEl);
       if (edge === 'versions') { drawVersions(); return; }
-      m.listItems(edge, view()).forEach(function (item) {
+      m.listItems(edge, view(), !!page.more).forEach(function (item) {
         var key = 'phone.item.' + (edge === 'share' ? 'share' : edge) + '.' + item.id;
+        if (edge === 'sounds' && item.id === 'more' && page.more) key = 'phone.item.sounds.less';
         var badge = item.isNew ? t('phone.badge.new') : (item.pro && view() === 'pro' ? '' : '');
         listEl.appendChild(h(doc, 'button', { class: 'pp-item', type: 'button', 'data-item': item.id, 'data-help': 'phone.item', on: { click: function () { run(item, edge); } } }, [
           h(doc, 'span', { class: 'pp-item-icon', 'aria-hidden': 'true' }, [ui.icon(doc, item.icon, 18)]),
@@ -350,9 +355,44 @@
     function up() {
       if (!page) return;
       if (page.kind === 'tidy') { page = { kind: 'note' }; drawAll(); return; }
+      if (page.kind === 'body') { var parent = parentOfBody(); page = parent; var pm = parent.kind === 'body' ? bodyOf(parent.body) : null; if (pm && pm.enter) pm.enter(); drawAll(); return; }
       if (page.kind === 'stage' || page.kind === 'fits') { var edge = page.edge; if (store.state.songsScreen) store.set({ songsScreen: false }); goWrite(); page = { kind: 'list', edge: edge }; drawAll(); }
     }
     function openEdge(id) { page = { kind: 'list', edge: id }; drawAll(); }
+    // ---- the full pages (boards phone-227 to phone-230, phone-245 to phone-250)
+    function bodyOf(name) {
+      if (!bodyModules[name] && ui.phoneBodies && ui.phoneBodies[name]) bodyModules[name] = ui.phoneBodies[name](bodyCtx);
+      return bodyModules[name] || null;
+    }
+    function openBody(name, edge) {
+      var mod = bodyOf(name);
+      if (!mod) return;
+      page = { kind: 'body', body: name, edge: edge || (page && page.edge) || 'sounds' };
+      if (mod.enter) mod.enter();
+      drawAll();
+    }
+    function parentOfBody() {
+      var mod = bodyOf(page.body);
+      if (!mod || mod.up === 'edge' || !mod.up) return { kind: 'list', edge: page.edge };
+      return { kind: 'body', body: mod.up, edge: page.edge };
+    }
+    function playFrom(row) {
+      store.set({ row: row });
+      if (!store.state.playing) click('.transport [data-help="transport.play"]');
+    }
+    var bodyCtx = {
+      doc: doc, store: store,
+      open: function (name) { openBody(name); },
+      up: function () { up(); },
+      redraw: function () { drawAll(); },
+      playFrom: playFrom
+    };
+    function upWord() {
+      var parent = parentOfBody();
+      if (parent.kind === 'list') return t('phone.edge.' + m.edgeWord(parent.edge, view()));
+      var mod = bodyOf(parent.body);
+      return mod ? mod.title() : '';
+    }
     var PRO_STAGE = { sounds: 'sound', song: 'arrange', share: 'export', export: 'export', convert: 'convert', chords: 'chords', polish: 'polish' };
     function openStage(stage, edge) {
       var name = view() === 'pro' ? (PRO_STAGE[stage] || stage) : (stage === 'export' ? 'share' : stage);
@@ -363,14 +403,31 @@
     function openMenu(id) { if (o.commands && o.commands() && o.commands().menuBar) o.commands().menuBar().then(function (menus) { menus.run(id); }); }
     function toWrite(then) { page = null; goWrite(); drawAll(); if (then) win.setTimeout(then, 60); }
     var ACTS = {
-      palette: function () { toWrite(function () { whenFound('.spal-tab', function (b) { if (b.getAttribute('aria-expanded') !== 'true') b.click(); }); }); },
+      palette: function () { goWrite(); whenReady(function () { openBody('palette', 'sounds'); }); },
+      mine: function () { openStage('sounds', page.edge); whenFound('.sound-family[data-family="mine"]', function (b) { b.click(); }); },
+      draw: function () { if (view() === 'pro') { ACTS.make(); return; } openStage('sounds', page.edge); whenFound('.make-way[data-mode="draw"]', function (b) { b.click(); }); },
+      more: function () { page.more = !page.more; drawAll(); },
+      'chords-backing': function () { openChordsPage('chords-backing'); },
+      'chords-select': function () { openChordsPage('chords-select'); },
+      'chords-channel': function () { openChordsPage('chords-channel'); },
+      'chords-mood': function () { openChordsPage('chords-mood'); },
+      'chords-menu': function () {
+        var tr = ui.writeParts && ui.writeParts.chords && ui.writeParts.chords.phone;
+        if (tr && !tr.chosen().length) tr.choose([store.state.chordBar || 0]);
+        openChordsPage('chords-menu');
+      },
       beats: function () {
         toWrite(function () { whenFound('.spal-tab', function (b) { if (b.getAttribute('aria-expanded') !== 'true') b.click(); win.setTimeout(function () { click('.spal-switch[data-tab="beats"]'); }, 120); }); });
       },
       make: function () { openStage('sounds', page.edge); whenFound(view() === 'pro' ? 'section.studio .draw-open' : '.make-open', function (b) { b.click(); }); },
       effects: function () { page = { kind: 'stage', edge: 'sounds', stage: 'sounds' }; store.set({ stage: 'sounds', sfxScreen: true, start: false }); drawAll(); },
-      backing: function () { toWrite(function () { whenFound('.chords-sheet-button', function (b) { if (b.getAttribute('aria-pressed') !== 'true') b.click(); }); }); },
-      fill: function () { toWrite(function () { whenFound('.chords-sheet-button', function (b) { if (b.getAttribute('aria-pressed') !== 'true') b.click(); win.setTimeout(function () { click('.fill-button'); }, 150); }); }); },
+      fill: function () {
+        var tr = ui.writeParts && ui.writeParts.chords && ui.writeParts.chords.phone;
+        if (tr) { tr.fill(); drawAll(); return; }
+        // The Write page is built first; then Fill for me runs from the chord track.
+        goWrite();
+        whenReady(function () { ui.writeParts.chords.phone.fill(); drawAll(); });
+      },
       drums: function () { toWrite(function () { store.set({ part: 'drums', note: null, selection: [] }); }); },
       'part-page': function () { toWrite(function () { var patch = ui.partPageModel.open(store.state, store.state.part); if (patch) store.set(patch); }); },
       songs: function () { page = { kind: 'stage', edge: 'song', stage: view() === 'pro' ? 'arrange' : 'song' }; store.set({ songsScreen: true, stage: page.stage, start: false }); drawAll(); },
@@ -380,6 +437,15 @@
       settings: function () { toWrite(function () { openMenu('file.settings'); }); },
       about: function () { toWrite(function () { openMenu('help.about'); }); }
     };
+    // The chord track is made with the Write page; a page that needs it waits for it.
+    function whenReady(run) {
+      var tries = 0;
+      (function look() {
+        if (ui.writeParts && ui.writeParts.chords) { run(); return; }
+        if (++tries < 40) win.setTimeout(look, 100);
+      })();
+    }
+    function openChordsPage(name) { goWrite(); whenReady(function () { openBody(name, 'chords'); }); }
     function run(item, edge) {
       var to = view() === 'pro' && item.toPro ? item.toPro : item.to;
       if (to.stage) { openStage(to.stage, edge); return; }
@@ -487,7 +553,7 @@
           copy: function () { act('copy', nameFor(kind)); },
           move: function () { act('pitch', 'simple-roll', 1); },
           louder: function () { act('pitch', 'drum-grid', 1); },
-          'change-chord': function () { toWrite(function () { whenFound('.chords-sheet-button', function (b) { b.click(); }); }); },
+          'change-chord': function () { openChordsPage('chords-select'); },
           longer: function () { lengthBy(1); },
           more: function () { openNotePage(kind); }
         }[id];
@@ -640,32 +706,47 @@
       var kind = page ? page.kind : '';
       root.setAttribute('data-pp', kind);
       root.setAttribute('data-pp-edge', page && page.edge ? page.edge : '');
+      if (kind !== 'body') root.removeAttribute('data-pp-body');
       header.hidden = !page;
-      upButton.hidden = !(page && (page.kind === 'tidy' || ((page.kind === 'stage' || page.kind === 'fits') && page.edge)));
+      upButton.hidden = !(page && (page.kind === 'tidy' || page.kind === 'body' || ((page.kind === 'stage' || page.kind === 'fits') && page.edge)));
       backButton.hidden = false;
       listEl.hidden = !(page && (page.kind === 'list' || page.kind === 'note' || page.kind === 'tidy'));
       textEl.hidden = !(page && page.kind === 'fits');
+      bodyEl.hidden = !(page && page.kind === 'body');
       if (page) {
         drawHeader(state);
         if (page.kind === 'list') drawList(state);
         else if (page.kind === 'note') drawNotePage(state);
         else if (page.kind === 'tidy') drawTidy(state);
         else if (page.kind === 'fits') drawFits();
+        else if (page.kind === 'body') drawBody();
         else if (page.kind === 'stage') {
           var edge = page.edge;
           headTitle.textContent = t('phone.edge.' + m.edgeWord(edge, view()));
           headSub.textContent = listSub(edge, state);
         }
         var up = upButton.querySelector('.pp-up-text');
-        up.textContent = page.kind === 'tidy' ? t('phone.note.back') : (page.edge ? t('phone.edge.' + m.edgeWord(page.edge, view())) : '');
+        up.textContent = page.kind === 'tidy' ? t('phone.note.back') : page.kind === 'body' ? upWord() : (page.edge ? t('phone.edge.' + m.edgeWord(page.edge, view())) : '');
       }
-      [listEl, textEl].forEach(fade);
+      [listEl, textEl, bodyEl].forEach(fade);
       drawQuick(state);
     }
 
     // The edge fade shows while a page has more below the screen (UIX-021).
     function fade(el) { el.setAttribute('data-more', el.scrollHeight - el.scrollTop - el.clientHeight > 2 ? 'true' : 'false'); }
-    [listEl, textEl].forEach(function (el) { el.addEventListener('scroll', function () { fade(el); }); });
+    [listEl, textEl, bodyEl].forEach(function (el) { el.addEventListener('scroll', function () { fade(el); }); });
+    function drawBody() {
+      var mod = bodyOf(page.body);
+      if (!mod) return;
+      headTitle.textContent = mod.title();
+      headSub.textContent = mod.sub();
+      root.setAttribute('data-pp-body', page.body);
+      if (skipBody) return;
+      var keep = bodyEl.scrollTop;
+      ui.clear(bodyEl);
+      mod.draw(bodyEl);
+      bodyEl.scrollTop = keep;
+    }
 
     // ---- where the pieces go in the page
     var stages = $('.stages');
@@ -673,6 +754,15 @@
     root.appendChild(header);
     root.appendChild(listEl);
     root.appendChild(textEl);
+    root.appendChild(bodyEl);
+
+    // Escape on a full page goes up one level (a dialog or a menu has had it first).
+    doc.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || e.defaultPrevented || !page || page.kind !== 'body') return;
+      if (doc.querySelector('.dialog-backdrop, .popover')) return;
+      e.preventDefault();
+      up();
+    });
 
     // A drum hit chosen on the grid asks for the quick bar: the grid keeps its choice in the page, so watch for it.
     var watch = null;
@@ -685,16 +775,20 @@
 
     store.subscribe(function (state, changed) {
       if (state.layoutClass !== 'phone') return;
-      var wanted = ['song', 'position', 'row', 'part', 'note', 'selection', 'stage', 'view', 'playing', 'playRow', 'playPosition', 'chordBar', 'layoutClass', 'start', 'songsScreen', 'sfxScreen', 'noteLength'];
+      var wanted = ['chordHalf', 'chooseAdds', 'song', 'position', 'row', 'part', 'note', 'selection', 'stage', 'view', 'playing', 'playRow', 'playPosition', 'chordBar', 'layoutClass', 'start', 'songsScreen', 'sfxScreen', 'noteLength'];
       if (changed && !changed.some(function (c) { return wanted.indexOf(c) !== -1; })) return;
       if (changed && changed.indexOf('song') !== -1) scheduleFits();
       watchHits();
+      // The clock moving alone leaves the open page as it is, so a press on it is not lost.
+      skipBody = !!changed && changed.every(function (c) { return ['playRow', 'playPosition', 'row', 'playing', 'position'].indexOf(c) !== -1; });
       drawAll();
+      skipBody = false;
     });
     watchHits();
     drawAll();
     scheduleFits();
 
+    ui.phoneNav = { open: function (name) { openBody(name, name.indexOf('chords') === 0 ? 'chords' : 'sounds'); } };
     return {
       open: openEdge, close: close, update: drawAll, flip: flip,
       state: function () { return page ? { kind: page.kind, edge: page.edge || null } : null; }

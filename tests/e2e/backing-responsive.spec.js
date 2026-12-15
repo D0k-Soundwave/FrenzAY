@@ -8,7 +8,7 @@
 const path = require('node:path');
 const { test, expect } = require('@playwright/test');
 const { reviewDir } = require('../helpers/review-dir.js');
-const { openChordsSheet } = require('../helpers/phone-nav.js');
+const { openChordsSheet, openEdge, backToSong } = require('../helpers/phone-nav.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];
@@ -43,6 +43,14 @@ const block = (page) => page.evaluate(() => {
 async function shot(page, name) {
   const layout = await layoutOf(page);
   await page.screenshot({ path: path.join(reviewDir(), `${name.replace('@', layout)}.png`) });
+}
+// The phone's pages (boards phone-245 to phone-249): a Chords page item, opened from the song.
+async function phonePage(page, item) {
+  await page.evaluate(() => window.App.ui.app.store.set({ chordBar: 1, chordHalf: 0 }));
+  await backToSong(page);
+  await openEdge(page, 'chords');
+  await page.locator('.pp-list .pp-item', { hasText: item }).click();
+  await expect(page.locator('.pp-body')).toBeVisible();
 }
 // A chord's card: on a phone it is in the Selected note sheet, so the chord is chosen first.
 async function openSelector(page) {
@@ -126,8 +134,8 @@ test('Change the backing opens the row in seconds, and Done puts it away (board 
   const layout = await layoutOf(page);
   if (layout === 'phone') {
     await openChordsSheet(page);
-    await expect(page.locator('.chords-sheet')).toBeVisible();
-    await expect(page.locator('.chords-sheet .chord-slot').first()).toBeVisible();
+    await expect(page.locator('.pp-body .pp-tile').first()).toBeVisible();
+    await expect(page.locator('.pp-body .pp-tile').first().locator('.pp-tile-time')).toHaveText(/^0:00\.0 to 0:0\d\.\d$/);
     await shot(page, 'backing-open-@');
     return;
   }
@@ -169,6 +177,24 @@ test('Fill for me from the backing writes the chords from the mood where there a
 });
 
 test('the full chord selector: mood chords first, every root and kind, each playable (board desktop-159)', async ({ page }) => {
+  if ((await layoutOf(page)) === 'phone') {
+    // board phone-248: Choose a chord, a page of its own
+    await phonePage(page, 'Choose a chord');
+    const body = page.locator('.pp-body');
+    await expect(page.locator('.pp-header .pp-title')).toHaveText('Choose a chord');
+    await expect(body.locator('.pp-mood-row .pp-chordbtn')).toHaveCount(6);
+    await expect(body.locator('.pp-mood-row')).toContainText('home');
+    await expect(body.locator('.pp-root')).toHaveCount(12);
+    await expect(body.locator('.pp-kinds .pp-chordbtn')).toHaveCount(15);
+    await expect(body.locator('.pp-kinds')).toContainText('Suspended 2nd, open, hanging');
+    await expect(body.locator('.pp-kinds')).toContainText('Power (no third), hard, plain');
+    await expect(body).toContainText('F notes F, A, C');
+    await body.locator('.pp-kinds .pp-chordbtn', { hasText: 'Fsus2' }).click();
+    await expect(body).toContainText('Fsus2 notes F, G, C');
+    await body.getByRole('button', { name: 'Use it' }).click();
+    expect((await block(page)).chords[1]).toEqual({ bar: 1, root: 5, quality: 'suspendedSecond' });
+    return;
+  }
   await openSelector(page);
   const sel = page.locator('.backing-selector');
   await expect(sel).toContainText('Choose a chord');
@@ -192,6 +218,15 @@ test('the full chord selector: mood chords first, every root and kind, each play
 });
 
 test('Cancel in the selector changes nothing', async ({ page }) => {
+  if ((await layoutOf(page)) === 'phone') {
+    await phonePage(page, 'Choose a chord');
+    const before = await block(page);
+    await page.locator('.pp-body .pp-root', { hasText: /^D$/ }).click();
+    await page.locator('.pp-body').getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.locator('.pp-list .pp-item').first()).toBeVisible();
+    expect(await block(page)).toEqual(before);
+    return;
+  }
   await openSelector(page);
   const before = await block(page);
   await page.locator('.backing-selector .backing-root', { hasText: /^D$/ }).click();
@@ -202,6 +237,19 @@ test('Cancel in the selector changes nothing', async ({ page }) => {
 
 test('the selector opens under the chord row with the chosen chord in sight, home chord first, kinds in the key dotted, Play with its icon (boards desktop-159, tablet-129, phone-132)', async ({ page }, testInfo) => {
   const layout = await layoutOf(page);
+  if (layout === 'phone') {
+    // board phone-248: the mood row has home first; Play carries its icon; the legend of dots is the page's own words
+    await phonePage(page, 'Choose a chord');
+    const body = page.locator('.pp-body');
+    await expect(body.locator('.pp-mood-row .pp-chordbtn b')).toHaveText(['Am', 'Dm', 'F', 'G', 'C', 'E']);
+    const play = body.getByRole('button', { name: 'Play', exact: true });
+    await expect(play.locator('svg')).toHaveCount(1);
+    const box = await body.boundingBox();
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width + 0.5);
+    expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize().height + 0.5);
+    await page.screenshot({ path: path.join(__dirname, '..', '..', 'capture-out', 'review', 'c549', 'phone-248-chord-selector.png') });
+    return;
+  }
   await openSelector(page);
   const sel = page.locator('.dialog.backing-selector');
   const box = await sel.boundingBox();
@@ -251,9 +299,26 @@ test('the chords\' channel: the chooser says what would move, the part there swa
   const layout = await layoutOf(page);
   const before = await block(page);
   if (layout === 'phone') {
-    await openSelector(page);
-    await page.locator('.backing-selector').getByRole('button', { name: 'Change channel' }).click();
-  } else {
+    // board phone-249: Chords play on, a page of its own
+    await phonePage(page, 'Chords play on');
+    const rows = page.locator('.pp-body .pp-channel');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0)).toContainText('Tune is here. It would move to B, Right.');
+    await expect(rows.nth(1)).toContainText('chords are here now');
+    await expect(page.locator('.pp-body')).toContainText('nothing is lost');
+    await rows.nth(0).click();
+    const said = page.locator('.pp-body .pp-report');
+    await expect(said).toContainText('Chords now play on A, Left. Tune moved to B, Right to make room. Nothing was lost, and no note changed.');
+    const after = await block(page);
+    expect(after.planner).toEqual({ channels: [1, 0, 2] });
+    expect(after.parts).toEqual(before.parts);
+    expect(after.chords).toEqual(before.chords);
+    await said.getByRole('button', { name: 'Undo' }).click();
+    await expect(said).toBeHidden();
+    expect(await block(page)).toEqual(before);
+    return;
+  }
+  {
     await page.getByRole('button', { name: 'Change the backing' }).click();
     await page.locator('.backing-channel').click();
   }

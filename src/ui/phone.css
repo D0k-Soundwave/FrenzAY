@@ -169,7 +169,6 @@
 #app[data-layout="phone"][data-view="simple"] .write-bar .ia-zoom-tools { display: none; }
 #app[data-layout="phone"][data-view="simple"] .write-bar .part-chips { order: 1; }
 #app[data-layout="phone"][data-view="simple"] .write-bar .chord-control { order: 2; height: 44px; }
-#app[data-layout="phone"][data-view="simple"] .write-bar .chords-sheet-button { order: 3; }
 #app[data-layout="phone"][data-view="simple"] .write-bar .bar-prev { order: 4; }
 #app[data-layout="phone"][data-view="simple"] .write-bar .bar-next { order: 5; }
 /* The palette's button ends the bar (phone boards 126 and 128). */
@@ -183,38 +182,7 @@
 #app[data-layout="phone"][data-view="simple"] .roll-ruler { height: 16px; box-sizing: border-box; }
 #app[data-layout="phone"][data-view="simple"] .roll-ruler .roll-ruler-step.roll-ruler-step { min-height: 0; height: 16px; line-height: 16px; font-size: var(--fs-xs); }
 
-/* ---- Write: the chords sheet (boards phone-42 to 44; mockups README "Phone chords: way B"). The
-   chord row is not shown on a phone; its button in the chips row (and on Drums, beside the kit's
-   name) opens a sheet from the foot that takes the row itself in: the block's bars as slots of 44 px,
-   four across, a longer block scrolling sideways, over a top line of title, count, Choose, Copy,
-   Paste, Menu and Close. */
 #app[data-layout="phone"] .write-main { position: relative; }
-#app[data-layout="phone"] .chords-sheet-button {
-  display: inline-flex; flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; align-items: center; justify-content: center; border-radius: var(--r-md);
-}
-#app[data-layout="phone"] .chords-sheet-button[aria-pressed="true"], #app[data-layout="phone"] .sheet-act[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); }
-#app[data-layout="phone"] .write.imported .chords-sheet-button { display: none; }
-#app[data-layout="phone"] .chords-sheet {
-  display: block; position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; box-sizing: border-box; padding: 0 10px 8px;
-  background: var(--bg-panel); border-top: 1px solid var(--line-control); border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: var(--shadow-pop);
-}
-#app[data-layout="phone"] .chords-sheet[hidden] { display: none; }
-#app[data-layout="phone"] .chords-sheet .sheet-top { display: flex; align-items: center; gap: 8px; height: 52px; }
-#app[data-layout="phone"] .chords-sheet .sheet-title { min-width: 0; font-size: var(--fs-md); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#app[data-layout="phone"] .chords-sheet .sheet-count { flex: none; color: var(--text-2); font-size: var(--fs-sm); white-space: nowrap; }
-#app[data-layout="phone"] .chords-sheet .sheet-act { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--r-md); }
-#app[data-layout="phone"] .chords-sheet .sheet-act:disabled { color: var(--text-dim); }
-#app[data-layout="phone"] .write .chords-sheet .chord-row.in-sheet { display: block; height: auto; padding: 0; border: 0; background: none; }
-#app[data-layout="phone"] .chords-sheet .chord-row.in-sheet .chord-label { display: none; }
-#app[data-layout="phone"] .chords-sheet .chord-row.in-sheet .chord-view { display: block; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; scrollbar-width: thin; }
-#app[data-layout="phone"] .chords-sheet .chord-row.in-sheet .chord-strip { height: auto; padding-top: 16px; gap: 8px; width: var(--sheet-strip-w, 100%); transform: none; }
-#app[data-layout="phone"] .chords-sheet .chord-bar-no { display: block; position: absolute; top: -16px; left: 2px; height: 16px; line-height: 16px; color: var(--text-2); font-size: var(--fs-xs); white-space: nowrap; }
-#app[data-layout="phone"] .chords-sheet .chord-cell { align-items: stretch; }
-#app[data-layout="phone"] .chords-sheet .chord-slot { height: 44px; margin: 0; align-items: center; line-height: normal; border-radius: var(--r-md); font-size: var(--fs-md); touch-action: pan-x; }
-#app[data-layout="phone"] .chords-sheet .chord-slot.ia-chosen { background: var(--accent-tint); touch-action: none; }
-#app[data-layout="phone"] .chords-sheet .chord-slot[data-half] .chord-feel { display: none; }
-/* No Split or Join button in the slots (board phone-43): they are rows of the chord menu on a phone. */
-#app[data-layout="phone"] .chords-sheet .chord-act { display: none; }
 /* The chord menu in two columns, every row 44 px (board phone-44). */
 #app[data-layout="phone"] .popover.ia-menu-two {
   display: flex; flex-direction: row; gap: 4px; min-width: 0; width: min(400px, calc(100vw - 16px)); max-height: calc(100vh - 8px); overflow-y: auto; box-sizing: border-box; padding: 4px;
@@ -363,7 +331,6 @@
   border-width: 1px; border-radius: var(--r-md); box-shadow: var(--shadow-pop); pointer-events: auto;
 }
 #app[data-layout="phone"][data-view="simple"]:not([data-start="true"]) > .tip-card .lesson-step { font-size: var(--fs-sm); }
-#app[data-layout="phone"][data-view="simple"]:has(.chords-sheet:not([hidden])) > .tip-card { display: none; }
 /* It gives way to a score too: Notation and Tab put their entry pad where the tip would lie. */
 #app[data-layout="phone"][data-view="simple"]:has(.write:is([data-score="notation"], [data-score="tab"])) > .tip-card { display: none; }
 /* With a note chosen the roll ends at the note's strip (53 px held sideways, measured 8 December 2026): the tip stays over the roll. */
@@ -786,7 +753,7 @@
 #app[data-layout="phone"] .write.part-page .part-page-add .short, #app[data-layout="phone"] .write.part-page .part-page-beat-pick .short { display: inline; }
 #app[data-layout="phone"] .write.part-page .part-page-beat-words, #app[data-layout="phone"] .write.part-page .part-page-beat-clear { display: none; }
 #app[data-layout="phone"] .write.part-page .part-page-card[hidden], #app[data-layout="phone"] .write.part-page .part-page-cards[hidden] { display: none; }
-#app[data-layout="phone"] .write.part-page .write-bar .chord-control, #app[data-layout="phone"] .write.part-page .write-bar .chords-sheet-button,
+#app[data-layout="phone"] .write.part-page .write-bar .chord-control,
 #app[data-layout="phone"] .write.part-page .write-bar .bar-nav { display: none; }
 #app[data-layout="phone"] .write.part-page .part-page-name { font-size: var(--fs-md); }
 #app[data-layout="phone"] .write.part-page .part-page-name::before { margin-right: 4px; }
@@ -877,7 +844,6 @@
 #app[data-layout="phone"][data-view="simple"] .write-bar { padding: 3px 6px; gap: 6px; min-height: 50px; box-sizing: border-box; }
 #app[data-layout="phone"][data-view="simple"] .write-bar .part-chips { flex: 0 1 auto; }
 #app[data-layout="phone"][data-view="simple"] .write-bar .chord-control,
-#app[data-layout="phone"][data-view="simple"] .write-bar .chords-sheet-button,
 #app[data-layout="phone"][data-view="simple"] .write-bar .spal-tab,
 #app[data-layout="phone"][data-view="simple"] .write-bar .how-it-fits-button { display: none; }
 #app[data-layout="phone"][data-view="simple"] .pp-page-button {
@@ -1018,3 +984,114 @@
 
 /* The mixer sheet from the foot stands left of the edge buttons, which stay in reach (board phone-204). */
 #app[data-layout="phone"][data-orientation="landscape"]:is([data-view="simple"], [data-view="pro"]):not([data-start="true"]) .dock:not(.collapsed) { right: 80px; }
+
+/* ---- the full pages of the Sounds and Chords edge buttons (boards phone-227 to phone-230, phone-245 to phone-250):
+   under the header with the mini-player, scrolling up and down with the header fixed and an edge fade (UIX-021). */
+#app[data-layout="phone"] .pp-body { display: none; }
+#app[data-layout="phone"][data-orientation="landscape"][data-pp="body"]:not([data-start="true"]) > .pp-body:not([hidden]) {
+  display: flex; flex-direction: column; gap: 10px; grid-column: 1 / -1; grid-row: 2 / span 3; padding: 10px 8px; overflow-y: auto; min-height: 0; box-sizing: border-box;
+}
+#app[data-layout="phone"][data-orientation="landscape"][data-pp="body"]:not([data-start="true"]) .work-row,
+#app[data-layout="phone"][data-orientation="landscape"][data-pp="body"]:not([data-start="true"]) .dock { display: none; }
+#app[data-layout="phone"] .pp-body[data-more="true"], #app[data-layout="phone"] .pp-text[data-more="true"] { mask-image: linear-gradient(to bottom, var(--bg) calc(100% - 22px), transparent 100%); }
+#app[data-layout="phone"] .pp-body > * { flex: none; }
+#app[data-layout="phone"] .pp-note { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+#app[data-layout="phone"] .pp-wrap { white-space: normal; }
+#app[data-layout="phone"] .pp-big-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#app[data-layout="phone"] .pp-big-row .grow { flex: 1 1 0; }
+#app[data-layout="phone"] .pp-big {
+  flex: 1 1 0; min-width: 0; min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px;
+  border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-control); color: var(--text); font-weight: 700; text-align: center;
+}
+#app[data-layout="phone"] .pp-big[disabled] { color: var(--text-muted); opacity: .7; }
+#app[data-layout="phone"] .pp-big.primary { border-color: transparent; background: var(--accent); color: var(--on-accent, var(--bg)); }
+#app[data-layout="phone"] .pp-big.danger { border-color: var(--danger); background: var(--bg-card); color: var(--danger); }
+#app[data-layout="phone"] .pp-big[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); }
+#app[data-layout="phone"] .pp-big-row-left .pp-big { flex: 0 1 auto; padding: 0 18px; }
+#app[data-layout="phone"] .pp-callout { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid var(--playing); border-radius: var(--r-md); background: var(--bg-card); }
+#app[data-layout="phone"] .pp-callout b { color: var(--playing); }
+#app[data-layout="phone"] .pp-callout .pp-big { flex: 0 0 auto; padding: 0 16px; min-height: 44px; }
+
+/* the palette (board phone-227) */
+#app[data-layout="phone"] .pp-pal-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#app[data-layout="phone"] .pp-pal-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+#app[data-layout="phone"] .pp-pal-pick { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 10px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); text-align: left; }
+#app[data-layout="phone"] .pp-pal-item.picked .pp-pal-pick { border-color: var(--accent); background: var(--accent-tint); }
+#app[data-layout="phone"] .pp-pal-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--sound, var(--accent)); }
+#app[data-layout="phone"] .pp-pal-play { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 88px; min-height: 52px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-control); color: var(--text); font-weight: 600; }
+
+/* Add sounds (board phone-228) */
+#app[data-layout="phone"] .pp-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+#app[data-layout="phone"] .pp-chip { flex: none; min-height: 48px; padding: 0 20px; border: 1px solid var(--line-control); border-radius: var(--r-pill); background: var(--bg-control); color: var(--text); font-weight: 700; }
+#app[data-layout="phone"] .pp-chip[aria-selected="true"] { border-color: var(--accent); background: var(--accent-tint); }
+#app[data-layout="phone"] .pp-add-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#app[data-layout="phone"] .pp-add-item { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; }
+#app[data-layout="phone"] .pp-add-play { min-height: 52px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-control); color: var(--text); display: inline-flex; align-items: center; justify-content: center; }
+#app[data-layout="phone"] .pp-add-pick { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 12px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); text-align: left; }
+#app[data-layout="phone"] .pp-add-item.in .pp-add-pick { border-color: var(--playing); }
+#app[data-layout="phone"] .pp-add-state { margin-left: auto; font-size: var(--fs-sm); font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+#app[data-layout="phone"] .pp-add-item.in .pp-add-state { color: var(--playing); }
+#app[data-layout="phone"] .pp-yours { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+#app[data-layout="phone"] .pp-your { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border: 1px solid var(--line-control); border-radius: var(--r-pill); font-size: var(--fs-sm); }
+
+/* Set-ups and Palette options (boards phone-229, phone-230) */
+#app[data-layout="phone"] .pp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+#app[data-layout="phone"] .pp-card-box { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); }
+#app[data-layout="phone"] .pp-box-title { margin: 0; font-size: var(--fs-md); }
+#app[data-layout="phone"] .pp-field { min-height: 48px; padding: 0 12px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg); color: var(--text); font-size: var(--fs-md); }
+#app[data-layout="phone"] .pp-option { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+#app[data-layout="phone"] .pp-option-card { justify-content: space-between; padding: 12px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); }
+#app[data-layout="phone"] .pp-switch { appearance: none; flex: none; width: 46px; height: 26px; margin: 0; border-radius: 13px; background: var(--bg-control); border: 1px solid var(--line-control); position: relative; }
+#app[data-layout="phone"] .pp-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--text-2); }
+#app[data-layout="phone"] .pp-switch:checked { background: var(--playing); }
+#app[data-layout="phone"] .pp-switch:checked::after { left: 22px; background: var(--bg); }
+#app[data-layout="phone"] .pp-empty-row { display: flex; align-items: center; gap: 12px; }
+#app[data-layout="phone"] .pp-empty-row .pp-big { flex: 0 0 240px; }
+
+/* Backing chords (boards phone-245, phone-246) */
+#app[data-layout="phone"] .pp-tiles-wrap { display: flex; flex-direction: column; gap: 4px; }
+#app[data-layout="phone"] .pp-block-ends { align-self: flex-end; font-size: var(--fs-sm); color: var(--accent); }
+#app[data-layout="phone"] .pp-tiles { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+#app[data-layout="phone"] .pp-tile { flex: 1 0 128px; min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); }
+#app[data-layout="phone"] .pp-tile.chosen { border-color: var(--accent); background: var(--accent-tint); }
+#app[data-layout="phone"] .pp-tile-chord b { font-size: var(--fs-xl); }
+#app[data-layout="phone"] .pp-tile-time, #app[data-layout="phone"] .pp-tile-bar { font-size: var(--fs-sm); color: var(--text-muted); }
+
+/* A chord's menu (board phone-247) */
+#app[data-layout="phone"] .pp-menu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#app[data-layout="phone"] .pp-menu-item.chosen { border-color: var(--accent); background: var(--accent-tint); }
+#app[data-layout="phone"] .pp-menu-item[disabled] { opacity: .55; }
+
+/* Choose a chord (board phone-248) */
+#app[data-layout="phone"] .pp-section { margin: 0; font-size: var(--fs-sm); letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+#app[data-layout="phone"] .pp-mood-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+#app[data-layout="phone"] .pp-roots { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+#app[data-layout="phone"] .pp-root { min-height: 48px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); font-weight: 700; }
+#app[data-layout="phone"] .pp-kinds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+#app[data-layout="phone"] .pp-chordbtn { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 48px; padding: 4px 8px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); text-align: left; }
+#app[data-layout="phone"] .pp-chordbtn.kind { flex-direction: column; align-items: flex-start; justify-content: center; }
+#app[data-layout="phone"] .pp-chordbtn.chosen, #app[data-layout="phone"] .pp-root.chosen { border-color: var(--accent); background: var(--accent-tint); }
+#app[data-layout="phone"] .pp-select-foot { margin-top: 2px; }
+#app[data-layout="phone"] .pp-select-foot .pp-big { flex: 0 0 auto; padding: 0 20px; }
+
+/* Chords play on (board phone-249) */
+#app[data-layout="phone"] .pp-channels { display: flex; flex-direction: column; gap: 8px; }
+#app[data-layout="phone"] .pp-channel { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 12px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); text-align: left; }
+#app[data-layout="phone"] .pp-channel.here { border-color: var(--accent); background: var(--accent-tint); }
+#app[data-layout="phone"] .pp-channel-letter { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 1px solid var(--line-control); border-radius: var(--r-sm); font-weight: 700; }
+#app[data-layout="phone"] .pp-report { justify-content: space-between; }
+
+/* The mood (board phone-250) */
+#app[data-layout="phone"] .pp-mood { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+#app[data-layout="phone"] .pp-mood-main { display: flex; flex-direction: column; gap: 10px; }
+#app[data-layout="phone"] .pp-mood-head { display: flex; align-items: center; gap: 12px; }
+#app[data-layout="phone"] .pp-segs { display: inline-flex; flex: 0 0 auto; border: 1px solid var(--line-control); border-radius: var(--r-md); overflow: hidden; }
+#app[data-layout="phone"] .pp-seg { min-height: 48px; min-width: 96px; padding: 0 16px; border: 0; background: var(--bg-control); color: var(--text); font-weight: 700; }
+#app[data-layout="phone"] .pp-seg.chosen { background: var(--accent-tint); color: var(--accent); }
+#app[data-layout="phone"] .pp-keys { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+#app[data-layout="phone"] .pp-key { min-height: 48px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); font-weight: 600; }
+#app[data-layout="phone"] .pp-key.chosen { border-color: var(--accent); background: var(--accent-tint); }
+#app[data-layout="phone"] .pp-lock { flex: 0 0 auto; align-self: flex-start; padding: 0 24px; }
+#app[data-layout="phone"] .pp-mood-fillrow { display: flex; align-items: center; gap: 12px; }
+#app[data-layout="phone"] .pp-mood-fillrow .pp-big { flex: 0 0 200px; }
+#app[data-layout="phone"] .pp-fit { margin: 0; }

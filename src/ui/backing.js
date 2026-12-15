@@ -72,9 +72,9 @@
       if (typeof RO === 'function') new RO(function () { fitInBar(); }).observe(line);
     })();
 
-    // On a phone the chords are in the chords sheet; the button opens that.
+    // On a phone the chords are on the Backing chords page (phone-pages.js); the button opens that.
     function openRow() {
-      if (isPhone()) { if (chords.sheet && chords.sheet.open) chords.sheet.open(); return; }
+      if (isPhone()) { if (ui.phoneNav) ui.phoneNav.open('chords-backing'); return; }
       store.set({ backingOpen: true });
     }
     function closeRow() { store.set({ backingOpen: false }); closeMenu(); }
@@ -183,7 +183,7 @@
       var phone = state.layoutClass === 'phone';
       // Simple: the row is hidden until the backing is changed. Pro always shows it.
       var rowOpen = !simple || !!state.backingOpen;
-      // A phone keeps its chords sheet: the line is there, the row is not drawn on the page.
+      // A phone has the Backing chords page: the line is there, the row is not drawn on the page.
       line.hidden = !(simple && (phone || !rowOpen));
       head.hidden = phone || !rowOpen;
       doneButton.hidden = !simple;
@@ -197,7 +197,10 @@
       return { rowOpen: rowOpen, phone: phone };
     }
 
-    return { line: line, head: head, report: report, update: update, setInBar: setInBar, openSelector: openSelector, openRow: openRow, closeRow: closeRow, isOpen: function () { return !!open; } };
+    // What the phone's chord pages call (boards phone-249): the channel chosen, and the report with Undo.
+    function reportNow() { return shown && shown.rev === store.revision() ? reportText.textContent : ''; }
+    return { line: line, head: head, report: report, update: update, setInBar: setInBar, openSelector: openSelector, openRow: openRow, closeRow: closeRow, isOpen: function () { return !!open; },
+      chooseChannel: choose, reportNow: reportNow, undoMove: undoMove };
   }
 
   ui.createBacking = createBacking;

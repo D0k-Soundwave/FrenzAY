@@ -55,6 +55,8 @@ async function openPalette(page) {
     // The Sounds edge button's page lists the palette (board phone-204); the tab is not on the music page.
     await openEdge(page, 'sounds');
     await page.locator('.pp-list .pp-item', { hasText: 'The sound palette' }).click();
+    await expect(page.locator('.pp-body .pp-pal-item').first()).toBeVisible();
+    return;
   } else {
     const tab = page.locator('.write-host .spal-tab');
     await expect(tab).toBeVisible();
@@ -69,6 +71,18 @@ test('the palette shows where this size keeps it, with its sounds and buttons', 
     await expect(page.locator('.write-host .note-panel .sound-palette')).toBeVisible();
     await expect(page.locator('.write-host .spal-tab')).toBeHidden();
     await shot(page, '@-147-simple-write-palette', layout);
+    return;
+  }
+  if (layout === 'phone') {
+    // board phone-227: the palette is a page of its own under the header with the mini-player
+    await expect(page.locator('.write-host .spal-tab')).toBeHidden();
+    await openPalette(page);
+    const body = page.locator('.pp-body');
+    await expect(body.locator('.pp-pal-item')).toHaveCount(4);
+    for (const name of ['Add a sound', 'Remove', 'Save set-up', 'Load set-up', 'Options']) await expect(body.getByRole('button', { name })).toBeVisible();
+    await expect(page.locator('.pp-header .pp-sub')).toContainText('4 sounds, saved inside your song');
+    for (const b of await body.locator('.pp-pal-pick, .pp-big').all()) expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(43.5);
+    await shot(page, '@-227-palette-page', layout);
     return;
   }
   // a tab (tablet) or a button (phone) with a dot for each sound, the card hidden until it is opened
@@ -101,10 +115,11 @@ test('tap a note, then a sound: the note has it, and the strip or the panel says
     await page.locator('.roll-note[data-part="tune"][data-index="1"]').tap();
     await openPalette(page);
   }
-  await page.locator('.sound-palette .spal-item', { hasText: 'Tubular bell' }).locator('.spal-pick').click();
+  if (layout === 'phone') await page.locator('.pp-body .pp-pal-item', { hasText: 'Tubular bell' }).locator('.pp-pal-pick').click();
+  else await page.locator('.sound-palette .spal-item', { hasText: 'Tubular bell' }).locator('.spal-pick').click();
   expect(await tuneNotes(page)).toEqual([null, 'tubularBell', null, null, null, null]);
   if (layout === 'phone') {
-    await page.locator('.write-host .spal-drawer-close').click();
+    await page.locator('.pp-header').getByRole('button', { name: 'Back to the song' }).click();
     // The chosen note's quick bar is back over the chips (board phone-205).
     await expect(page.locator('.quick-bar')).toBeVisible();
     await shot(page, '@-126-simple-write-palette', layout);
@@ -116,6 +131,7 @@ test('tap a note, then a sound: the note has it, and the strip or the panel says
 
 test('a sound dragged from the palette onto a chosen group previews and gives it', async ({ page }) => {
   const layout = await layoutOf(page);
+  test.skip(layout === 'phone', 'on a phone the palette is a page of its own (board phone-227): a sound is given by tapping a chosen note first, then the sound');
   await choose(page, [0, 1, 2]);
   if (layout !== 'desktop') await openPalette(page);
   const from = await page.locator('.sound-palette .spal-item', { hasText: 'Violin' }).locator('.spal-pick').boundingBox();

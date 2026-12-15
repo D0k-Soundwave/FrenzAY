@@ -238,7 +238,6 @@
       var was = panelOpen;
       if (on && !was) { var a = doc.activeElement; sheetOpener = a && a !== doc.body && !(typeof panel !== 'undefined' && panel && panel.contains(a)) ? a : null; }
       panelOpen = on;
-      if (on && typeof chords !== 'undefined' && chords) chords.sheet.close(false);
       sheetToggle.setAttribute('aria-expanded', String(on));
       if (typeof panel !== 'undefined' && panel) panel.classList.toggle('open', on);
       // Closed, focus goes back to what opened it (the chord control, the Write menu's button).
@@ -1981,14 +1980,10 @@
     // ---- the chord row over the roll (slice 4b), its bars lined up with the roll's
     var backing = null;
     var chords = ui.createChordTrack(doc, store, {
-      soundParts: o.soundParts || function () {}, openCard: function () { setSheet(true); },
+      soundParts: o.soundParts || function () {},
       openSelector: function (bar, half) { if (backing) backing.openSelector(bar, half); }
     });
     backing = ui.createBacking(doc, store, { chords: chords, root: function () { return doc.getElementById('app') || doc.body; } });
-    // On a phone the chords sheet's button sits in the chips row, and on Drums beside the kit's name (UIX-021, boards phone-42 to 44).
-    var chipsSheetButton = chords.sheet.button();
-    var drumHead = drums.element.querySelector('.drum-head');
-    if (drumHead) drumHead.insertBefore(chords.sheet.button(), drumHead.querySelector('.grow'));
     // ---- the tempo changes of the block, flags above the roll (simple-mode.md 2.3)
     var flags = ui.createTempoFlags(doc, store);
     var leftNow = 0, viewNow = 0, gridNow = 0;   // the roll's scroll and sizes, kept for following
@@ -2320,7 +2315,7 @@
     bar.insertBefore(pageHead, titleBox);
     bar.insertBefore(pageBreak, newBlock);
 
-    var main = h(doc, 'div', { class: 'write-main' }, [bar, pageNote, legend, flags.row, backing.line, backing.head, chords.row, loopLine, loopRuler, ruler, rollBar.element, scroller, cornerChoose, drums.element, drumLine, phoneNote, backing.report, chords.sheet.element, pageCards]);
+    var main = h(doc, 'div', { class: 'write-main' }, [bar, pageNote, legend, flags.row, backing.line, backing.head, chords.row, loopLine, loopRuler, ruler, rollBar.element, scroller, cornerChoose, drums.element, drumLine, phoneNote, backing.report, pageCards]);
 
     // ---- the Selected note panel
     var noteName = h(doc, 'span', { class: 'note-name' });
@@ -2462,6 +2457,8 @@
         return picks.length ? { pi: pi(), picks: picks } : null;
       }
     });
+    // The pieces the phone's pages (phone-pages.js) call: the chord track, the backing, the palette.
+    ui.writeParts = { chords: chords, backing: backing, palette: palette, hear: hearEntry };
     var soundWords = h(doc, 'span', { class: 'note-sound-words' });
     var soundUse = h(doc, 'button', { class: 'note-sound-use', type: 'button', 'data-help': 'spal.help.own-note', on: { click: function () {
       var picks = chosenPicks();
@@ -2850,18 +2847,15 @@
         barButtonsAt = where;
         if (where === 'chips') {
           bar.insertBefore(chordControl, newBlock);
-          bar.insertBefore(chipsSheetButton, newBlock);
           bar.insertBefore(prevBar, newBlock);
           bar.insertBefore(nextBar, newBlock);
         } else {
-          if (chipsSheetButton.parentNode === bar) bar.removeChild(chipsSheetButton);
           bar.insertBefore(prevBar, (titleBox.parentNode === bar ? titleBox : pageHead).nextSibling);
           bar.insertBefore(nextBar, prevBar.nextSibling);
           chords.row.appendChild(chordControl);
         }
       }
       drawChordControl(state);
-      chords.sheet.sync(state);
       element.setAttribute('data-part-mode', drumsNow ? 'drums' : 'notes');
       if (drumsNow !== (legend.firstChild === roomAlways)) {
         ui.clear(legend);

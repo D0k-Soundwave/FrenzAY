@@ -17,8 +17,8 @@
   var HEAR_STEPS = 8;   // steps a pad or a set's chord sounds [A: two beats, about a second at the usual tempo]
 
   // doc: the page. store: the app's store.
-  // options: { soundParts(parts, rows): plays parts' notes on their own, openCard(): shows the chord card (a phone) }
-  // -> { row, card, sheet, update(state, changed), setWidth(px), scrollTo(x) }
+  // options: { soundParts(parts, rows): plays parts' notes on their own, openSelector(bar, half) }
+  // -> { row, card, phone, update(state, changed), setWidth(px), scrollTo(x) }
   function createChordTrack(doc, store, options) {
     var h = ui.h, t = ui.t, model = ui.chordModel, rolls = ui.rollModel;
     var sound = (options && options.soundParts) || function () {};
@@ -101,9 +101,7 @@
         if (time) inside.push(h(doc, 'span', { class: 'chord-time', text: time.text }));
         return h(doc, 'button', attrs, inside);
       }
-      // The "Bar n" label above a slot shows on the phone's chords sheet only.
-      function cell(bar, steps, children, noLabel) {
-        if (!noLabel) children = [h(doc, 'span', { class: 'chord-bar-no', 'aria-hidden': 'true', text: t('chords.sheet.bar', { n: bar + 1 }) })].concat(children);
+      function cell(bar, steps, children) {
         return h(doc, 'div', { class: 'chord-cell' + (bar === chosen ? ' sel' : ''), style: 'flex-grow: ' + steps }, children);
       }
       function action(kind, bar, click) {
@@ -116,13 +114,12 @@
         if (second) {
           var mid = Math.min(model.halfSteps(s), steps);
           strip.appendChild(cell(bar, mid, [slotButton(bar, 0, c, true), action('join', bar, joinClick(bar))]));
-          strip.appendChild(cell(bar, steps - mid, [slotButton(bar, 1, second, true)], true));
+          strip.appendChild(cell(bar, steps - mid, [slotButton(bar, 1, second, true)]));
         } else {
           strip.appendChild(cell(bar, steps, c ? [slotButton(bar, 0, c, false), action('split', bar, splitClick(bar))] : [slotButton(bar, 0, c, false)]));
         }
       }
       markChosen();
-      fitSheet();
     }
     function slotClick(bar, half) {
       return function (e) {
@@ -192,7 +189,6 @@
         else if (el.getAttribute('data-half') === '0') el.setAttribute('data-ia-item', 'bar' + b);
         else el.removeAttribute('data-ia-item');
       });
-      drawSheet();
     }
     function setChosen(list, keepAnchor) {
       chosen = sortNum(list.filter(function (b, i) { return list.indexOf(b) === i; }));
@@ -316,122 +312,10 @@
     });
     doc.addEventListener('pointercancel', function () { press = null; dropBox(); endMoving(); });
 
-    // ---- the chords sheet on a phone held sideways (boards phone-42 to 44; docs/design/mockups
-    // README "Phone chords: way B"). The chord row is not shown on a phone; this sheet from the foot
-    // takes the row itself in (so every rule of interaction.md 1.1 to 1.14 is the row's own: tap,
-    // Choose, long press menu, long press drag box, drag to move, double tap picker) and puts it back
-    // when it closes. Title, count chosen, Choose, Copy, Paste, Menu and Close are on its top line.
-    var sheetIsOpen = false;
-    var home = null;                 // where the row was: { parent, next }
-    var opener = null;               // the button that opened the sheet
-    var openers = [];                // every button that opens it (the chips row's, the drum row's)
-    var SLOTS_SHOWN = 4;             // [P: board phone-42 to 44 show four bars across]
-    var SLOT_GAP = 8;                // [P: the board's gap between slots]
-    function sbtn(cls, key, icon, run) {
-      var label = t(key);
-      return h(doc, 'button', { class: 'button sheet-act ' + cls, type: 'button', 'aria-label': label, title: label, 'data-help': 'simple.chord', on: { click: run } }, [ui.icon(doc, icon, 20)]);
-    }
-    var sheetTitle = h(doc, 'span', { class: 'sheet-title' });
-    var sheetCount = h(doc, 'span', { class: 'sheet-count' });
-    var chooseBtn = sbtn('sheet-choose', 'choose', 'choose', function () { store.set({ chooseAdds: !store.state.chooseAdds }); });
-    var copyBtn = sbtn('sheet-copy', 'menu.item.edit.copy', 'copy', function () { ia.command('copy', 'chord-row'); });
-    var pasteBtn = sbtn('sheet-paste', 'menu.item.edit.paste', 'paste', function () { ia.command('paste', 'chord-row'); });
-    var menuBtn = sbtn('sheet-menu', 'menu.button', 'more', function () { openSheetMenu(); });
-    var closeBtn = sbtn('sheet-close', 'chords.sheet.close', 'close', function () { closeSheet(true); });
-    var sheetBody = h(doc, 'div', { class: 'chords-sheet-body' });
-    var sheet = h(doc, 'section', { class: 'chords-sheet', role: 'group', 'aria-label': t('chords.sheet'), hidden: true, 'data-help': 'simple.chord' }, [
-      h(doc, 'div', { class: 'sheet-top' }, [sheetTitle, sheetCount, h(doc, 'span', { class: 'grow' }), chooseBtn, copyBtn, pasteBtn, menuBtn, closeBtn]),
-      sheetBody
-    ]);
-    store.subscribe(function (state, changed) { if (changed && changed.indexOf('chooseAdds') !== -1) drawSheet(); });
-    // The button that opens the sheet: one in the chips row, one beside the kit's name on Drums.
-    function sheetButton() {
-      var label = t('chords.sheet');
-      var b = h(doc, 'button', {
-        class: 'button chords-sheet-button', type: 'button', 'aria-label': label, title: label, 'aria-haspopup': 'dialog', 'aria-expanded': String(sheetIsOpen),
-        'aria-pressed': String(sheetIsOpen), 'data-help': 'simple.chord', on: { click: function () { if (sheetIsOpen) closeSheet(true); else openSheet(b); } }
-      }, [ui.icon(doc, 'chord-sheet', 20)]);
-      openers.push(b);
-      return b;
-    }
-    function drawSheet() {
-      if (!sheetIsOpen) return;
-      var w = ui.simpleModel.where(song(), store.state.position, 0);
-      sheetTitle.textContent = t('chords.sheet.title', { block: w.name || t('simple.block-default', { n: w.number }) });
-      sheetCount.textContent = chosen.length ? (chosen.length === 1 ? t('chords.sheet.count.one') : t('chords.sheet.count', { n: chosen.length })) : '';
-      chooseBtn.setAttribute('aria-pressed', String(!!store.state.chooseAdds));
-      copyBtn.disabled = !chosen.length;
-    }
-    // The slots are as wide as four fit across the sheet; a longer block scrolls sideways.
-    function fitSheet() {
-      if (!sheetIsOpen) return;
-      var view = row.querySelector('.chord-view');
-      var avail = view ? view.clientWidth : 0;
-      if (!avail) return;
-      var slot = Math.max(44, Math.floor((avail - (SLOTS_SHOWN - 1) * SLOT_GAP) / SLOTS_SHOWN));
-      var n = Math.max(1, bars());
-      row.style.setProperty('--sheet-strip-w', (n * slot + (n - 1) * SLOT_GAP) + 'px');
-    }
-    function openSheet(by) {
-      if (sheetIsOpen || store.state.layoutClass !== 'phone') return;
-      sheetIsOpen = true;
-      opener = by || openers[0] || null;
-      home = { parent: row.parentNode, next: row.nextSibling };
-      sheet.hidden = false;
-      row.classList.add('in-sheet');
-      sheetBody.appendChild(row);
-      openers.forEach(function (b) { b.setAttribute('aria-expanded', 'true'); b.setAttribute('aria-pressed', 'true'); });
-      drawSheet();
-      fitSheet();
-      place();
-      // The bar showing is in view.
-      var view = row.querySelector('.chord-view');
-      var at = strip.querySelector('.chord-slot[data-bar="' + barNow() + '"]');
-      if (view && at) {
-        var v = view.getBoundingClientRect(), a = at.getBoundingClientRect();
-        if (a.right > v.right) view.scrollLeft += a.right - v.right;
-        if (a.left < v.left) view.scrollLeft -= v.left - a.left;
-      }
-      var first = strip.querySelector('.chord-slot.ia-chosen') || strip.querySelector('.chord-slot[aria-pressed="true"]') || strip.querySelector('.chord-slot');
-      if (first) first.focus({ preventScroll: true });
-    }
-    function closeSheet(giveBack) {
-      if (!sheetIsOpen) return;
-      sheetIsOpen = false;
-      ia.closeMenu();
-      row.classList.remove('in-sheet');
-      row.style.removeProperty('--sheet-strip-w');
-      if (home && home.parent) home.parent.insertBefore(row, home.next && home.next.parentNode === home.parent ? home.next : null);
-      home = null;
-      sheet.hidden = true;
-      openers.forEach(function (b) { b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-pressed', 'false'); });
-      place();
-      if (giveBack && opener && opener.isConnected && opener.offsetParent !== null) opener.focus();
-      opener = null;
-    }
-    // The Menu button: the menu of the first chord chosen, else of the bar showing.
-    function openSheetMenu() {
-      var bar = chosen.length ? chosen[0] : barNow();
-      var el = strip.querySelector('.chord-slot[data-bar="' + bar + '"]') || strip.querySelector('.chord-slot');
-      var ctx = el ? slotCtx(el) : null;
-      if (ctx) ia.openItemMenu(menuBtn, chordMenu(ctx, null));
-    }
-    // Escape closes the sheet (a menu or the choice has had it first).
-    doc.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && !e.defaultPrevented && sheetIsOpen && !ia.menuOpen()) { e.preventDefault(); closeSheet(true); }
-    });
-    // A tablet or desktop layout: no sheet.
-    function syncSheet(state) { if (sheetIsOpen && state.layoutClass !== 'phone') closeSheet(false); }
-    if (typeof (doc.defaultView || {}).ResizeObserver === 'function') {
-      new (doc.defaultView).ResizeObserver(function () { fitSheet(); }).observe(sheetBody);
-    }
-
     // The chord picker: the bar's card, its pads ready for the keyboard.
     function openPicker(bar, half) {
       heard = null;
       store.set({ chordBar: bar, chordHalf: half });
-      // On a phone the card is in the Selected note sheet: this sheet gives way to it.
-      if (sheetIsOpen) { closeSheet(false); if (options && options.openCard) options.openCard(); }
       var w = doc.defaultView || window;
       w.setTimeout(function () { var pad = pads.querySelector('.chord-pad.current') || pads.querySelector('.chord-pad'); if (pad) pad.focus(); }, 0);
     }
@@ -794,8 +678,23 @@
     return {
       row: row,
       card: card,
-      sheet: { element: sheet, button: sheetButton, open: openSheet, close: closeSheet, isOpen: function () { return sheetIsOpen; }, sync: syncSheet },
       update: update,
+      // What the phone's chord pages call (boards phone-245 to phone-248): the choice, a chord's menu rows, Fill for me.
+      phone: {
+        chosen: function () { return chosen.slice(); },
+        choose: function (list) { setChosen(list); },
+        slotEl: function (bar) { return strip.querySelector('.chord-slot[data-bar="' + bar + '"]'); },
+        menuRows: function (bar, half) {
+          var el = strip.querySelector('.chord-slot[data-bar="' + bar + '"][data-half="' + half + '"]') || strip.querySelector('.chord-slot[data-bar="' + bar + '"]');
+          if (!el) return [];
+          return chordMenu({ el: el, bar: bar, half: half, chord: model.chordOf(pattern(), bar, half) }, null).own;
+        },
+        fillFrom: fillFrom,
+        fill: fillBacking,
+        asking: function () { return asking !== null && !ask.hidden; },
+        answer: answer,
+        hear: function (c) { hear([c]); }
+      },
       useChord: useChord,
       hearChord: function (c) { hear([c]); },
       fillBacking: fillBacking,

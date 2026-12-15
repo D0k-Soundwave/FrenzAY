@@ -364,12 +364,14 @@ test('Pro Arrange: a section name that does not fit is cut with dots', async ({ 
   expect(r.display).toBe('block');
 });
 
-test('phone: Escape closes the chord sheet and the Change the sound sheet, and focus goes back', async ({ page }, testInfo) => {
+test('phone: Escape leaves the Backing chords page for the Chords list, and closes the Change the sound sheet, and focus goes back', async ({ page }, testInfo) => {
   test.skip(testInfo.layout_ !== 'phone', 'phones only');
   await openChordsSheet(page);
-  await expect(page.locator('.chords-sheet')).toBeVisible();
+  await expect(page.locator('.pp-body')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.chords-sheet')).toBeHidden();
+  await expect(page.locator('.pp-body')).toBeHidden();
+  await expect(page.locator('.pp-list .pp-item', { hasText: 'Backing chords' })).toBeVisible();
+  await page.locator('.pp-header').getByRole('button', { name: 'Back to the song' }).click();
   await set(page, { stage: 'sounds' });
   await page.waitForTimeout(500);
   const m = page.locator('.make-open').first();

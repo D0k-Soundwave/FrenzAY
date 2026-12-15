@@ -377,9 +377,9 @@
       if (e && result === 'kept') say(t('spal.notice.kept', { sound: e.name }));
     }
     function platform() { return App.platform && App.platform.ready ? App.platform.ready() : Promise.reject(new Error('no files')); }
-    function saveSetup() {
+    function saveSetup(given) {
       var s = song();
-      var name = (s.palette && s.palette.name) || (s.title ? s.title + ' palette' : 'Palette');
+      var name = (typeof given === 'string' && given.trim()) || (s.palette && s.palette.name) || (s.title ? s.title + ' palette' : 'Palette');
       var file = core.paletteFile.write(s, name);
       platform().then(function (a) {
         return a.saveFile(name + App.identity.soundFileExtension, file.bytes, { accept: [App.identity.soundFileExtension], description: t('spal.title'), kind: 'sounds' });
@@ -418,7 +418,13 @@
       pick: function (id) { picked = id; draw(); },
       showTab: showTab,
       focusSearch: function () { if (beatsPanel) beatsPanel.focusSearch(); },
-      picked: function () { return picked; }
+      picked: function () { return picked; },
+      // What the phone's palette pages call (boards phone-227 to phone-230): the card's own actions.
+      put: put,
+      removeId: function (id) { picked = id; removePicked(); },
+      save: saveSetup,
+      load: loadSetup,
+      openAddMenu: function (anchor) { openAdd(anchor); }
     };
   }
 

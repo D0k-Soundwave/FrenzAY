@@ -44,7 +44,7 @@ async function openMore(page) {
   await page.locator('.topbar .more-button:visible, .topbar .pro-more:visible').first().click();
 }
 
-// The backing chords' sheet, from the Chords page.
+// The Backing chords page, from the Chords page (board phone-245).
 async function openChordsSheet(page) {
   await backToSong(page);
   await openEdge(page, 'chords');

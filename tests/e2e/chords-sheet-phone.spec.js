@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// REQ: UIX-021, UIX-002, BGN-007. Phone chords, way B (boards phone-42 to phone-44; docs/design/
-// mockups README "Phone chords: way B"): a phone held sideways does everything the chord row does
-// elsewhere. The chips row keeps the chord control and gains a "Chords of this block" button; it opens
-// a sheet from the foot with the block's bars as chord slots, the count chosen, Choose, Copy, Paste,
-// the chord menu and Close. Every rule of docs/design/interaction.md 1.1 to 1.14 is done on the sheet
-// by touch as on the tablet's chord row. Review pictures go to capture-out/review/design/phone-chords/.
+// REQ: UIX-021, UIX-002, BGN-007, EDT-027. Phone chords (boards phone-244 to phone-247, rewritten 15 December 2026 from
+// the old sheet from the foot, which the Chords pages replaced): a phone held sideways does everything the chord row
+// does elsewhere, on the Backing chords page (the block's bars as big tiles, the choice's buttons) and the chord's menu
+// page. The chips row keeps the bar chip and no chord control. Review pictures go to capture-out/review/c549.
 'use strict';
 const path = require('node:path');
 const fs = require('node:fs');
 const { test, expect } = require('@playwright/test');
-const { reviewDir } = require('../helpers/review-dir.js');
+const { openEdge, backToSong } = require('../helpers/phone-nav.js');
+
+const SHOTS = path.join(__dirname, '..', '..', 'capture-out', 'review', 'c549');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];
@@ -33,219 +33,149 @@ test.beforeEach(async ({ page }, testInfo) => {
 });
 test.afterEach(async ({}, testInfo) => { expect(testInfo.errors_).toEqual([]); });
 
-const { openChordsSheet } = require('../helpers/phone-nav.js');
-const sheet = (page) => page.getByRole('group', { name: 'Chords of this block' });
-const slot = (page, bar) => sheet(page).locator(`.chord-slot[data-bar="${bar}"]`);
+const body = (page) => page.locator('.pp-body');
+const tile = (page, bar) => body(page).locator(`.pp-tile[data-bar="${bar}"]`);
 const chords = (page) => page.evaluate(() => {
   const s = window.App.ui.app.store;
   return (s.state.song.patterns[s.patternIndex()].chords || []).map((c) => c.bar + ':' + c.root + ':' + c.quality).sort();
 });
-const chosenBars = (page) => sheet(page).locator('.chord-slot.ia-chosen').evaluateAll((els) => els.map((e) => Number(e.dataset.bar)));
+const chosenBars = (page) => body(page).locator('.pp-tile.chosen').evaluateAll((els) => els.map((e) => Number(e.dataset.bar)));
 async function open(page) {
-  await openChordsSheet(page);
-  await expect(sheet(page)).toBeVisible();
+  await backToSong(page);
+  await openEdge(page, 'chords');
+  await page.locator('.pp-list .pp-item', { hasText: 'Backing chords' }).click();
+  await expect(body(page)).toBeVisible();
 }
-// A touch long press: a finger held 700 ms (the long press is 500 ms), through the browser's own touch
-// input; `then` runs with the finger still down (as long-press-tablet-phone.spec.js does).
-async function longPress(page, locator, then) {
-  const b = await locator.boundingBox();
-  const x = b.x + b.width / 2, y = b.y + b.height / 2;
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-  await page.waitForTimeout(700);
-  try { await then(); } finally { await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await cdp.detach(); }
+async function shot(page, name) {
+  fs.mkdirSync(SHOTS, { recursive: true });
+  await page.screenshot({ path: path.join(SHOTS, name + '.png') });
 }
 
-test('the chips row holds the bar chip and no chord control; the sheet opens from Backing chords on the Chords page; the roll keeps its note rows with the sheet closed', async ({ page }) => {
+test('phone-201: the chips row holds the bar chip and no chord control; the roll keeps its note rows', async ({ page }) => {
   await expect(page.locator('.chord-control')).toBeHidden();
   await expect(page.locator('.pp-bar-chip')).toBeVisible();
-  await expect(sheet(page)).toBeHidden();
+  await expect(page.locator('.chords-sheet')).toHaveCount(0);
   const rows = await page.evaluate(() => {
     const r = document.querySelector('.roll').getBoundingClientRect();
     return [...document.querySelectorAll('.roll-keys .roll-key')].filter((k) => { const q = k.getBoundingClientRect(); return q.top >= r.top - 1 && q.bottom <= r.bottom + 1; }).length;
   });
-  // The board shows 6 rows; at 844 x 390 the built roll shows 6 whole rows of 44 px [M, 8 December 2026: 264 px of
-  // roll; it was 3 rows, 145 px, before the Write screen was matched to board phone-22]. The button takes no height.
-  const v = page.viewportSize();
   // Phone held sideways: the time strip always shows and the roll shows 4 whole rows, scrolling to the rest (D0k,
-  // 13 December 2026; measured 14 December 2026: 218 px). Before: 6 asked at 844 x 390.
+  // 13 December 2026; measured 14 December 2026: 218 px).
+  const v = page.viewportSize();
   expect(rows).toBeGreaterThanOrEqual(v.width === 844 && v.height === 390 ? 4 : 3);
-  fs.mkdirSync(path.join(reviewDir(), 'phone-chords'), { recursive: true });
-  await page.screenshot({ path: path.join(reviewDir(), 'phone-chords', 'phone-42-chords-sheet-closed.png') });
 });
 
-test('the sheet from the foot: title, no count, five 44 px buttons, the block\'s four bars as 44 px slots under "Bar n", nothing off screen', async ({ page }) => {
+test('phone-245: the page shows the block\'s four bars as big tiles, each with its seconds and bar, five finger-sized buttons, nothing off screen', async ({ page }) => {
   await open(page);
   const vp = page.viewportSize();
-  const s = await sheet(page).boundingBox();
-  expect(s.x).toBeGreaterThanOrEqual(0);
-  expect(s.x + s.width).toBeLessThanOrEqual(vp.width + 1);
-  const main = await page.locator('.write-main').boundingBox();
-  expect(Math.abs(s.y + s.height - (main.y + main.height))).toBeLessThanOrEqual(2);
-  expect(s.y + s.height).toBeLessThanOrEqual(vp.height);
-  const chipsRow = await page.locator('.write-bar').boundingBox();
-  expect(s.y).toBeGreaterThanOrEqual(chipsRow.y + chipsRow.height - 1);
-  await expect(sheet(page).locator('.sheet-title')).toHaveText('Block 1 · chords');
-  await expect(sheet(page).locator('.sheet-count')).toHaveText('');
-  for (const name of ['Choose', 'Copy', 'Paste', 'Menu', 'Close']) {
-    const b = await sheet(page).getByRole('button', { name, exact: true }).boundingBox();
-    expect(b.width, name).toBeGreaterThanOrEqual(43.5);
+  await expect(body(page).locator('.pp-tile')).toHaveCount(4);
+  const tiles = await body(page).locator('.pp-tile').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }));
+  tiles.forEach(([x, y, w, h]) => { expect(h).toBeGreaterThanOrEqual(43.5); expect(w).toBeGreaterThanOrEqual(43.5); expect(x + w).toBeLessThanOrEqual(vp.width + 1); expect(y + h).toBeLessThanOrEqual(vp.height); });
+  await expect(tile(page, 0)).toContainText('Bar 1');
+  await expect(tile(page, 1)).toContainText('F');
+  for (const name of ['Choose several', 'Copy', 'Paste', 'Chord menu', 'Fill for me']) {
+    const b = await body(page).getByRole('button', { name, exact: true }).boundingBox();
     expect(b.height, name).toBeGreaterThanOrEqual(43.5);
     expect(b.x + b.width, name).toBeLessThanOrEqual(vp.width);
   }
-  await expect(sheet(page).locator('.chord-slot')).toHaveCount(4);
-  const slots = await sheet(page).locator('.chord-slot').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height, e.scrollWidth - e.clientWidth]; }));
-  slots.forEach(([x, y, w, h, clip]) => { expect(h).toBeGreaterThanOrEqual(43.5); expect(w).toBeGreaterThanOrEqual(43.5); expect(x + w).toBeLessThanOrEqual(vp.width); expect(y + h).toBeLessThanOrEqual(vp.height); expect(clip).toBeLessThanOrEqual(0); });
-  await expect(sheet(page).locator('.chord-bar-no').first()).toHaveText('Bar 1');
-  await expect(sheet(page).locator('.chord-bar-no').first()).toBeVisible();
-  // The row is the chord row itself, moved in.
-  await expect(sheet(page).locator('.chord-row')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await shot(page, 'phone-245-chords-backing-tiles');
 });
 
-test('tap chooses one; the Choose switch adds; Shift chooses a run; the count says how many (1.1)', async ({ page }) => {
+test('phone-246: a tap chooses one; Choose several adds and takes out; the header says how many (1.1)', async ({ page }) => {
   await open(page);
-  await slot(page, 1).tap();
+  await tile(page, 1).tap();
   expect(await chosenBars(page)).toEqual([1]);
-  await expect(sheet(page).locator('.sheet-count')).toHaveText('1 bar chosen');
-  await slot(page, 2).tap();
+  await tile(page, 2).tap();
   expect(await chosenBars(page)).toEqual([2]);
-  const choose = sheet(page).getByRole('button', { name: 'Choose', exact: true });
-  await choose.tap();
-  await expect(choose).toHaveAttribute('aria-pressed', 'true');
-  await slot(page, 0).tap();
+  const several = body(page).getByRole('button', { name: 'Choose several', exact: true });
+  await several.tap();
+  await expect(several).toHaveAttribute('aria-pressed', 'true');
+  await tile(page, 0).tap();
   expect(await chosenBars(page)).toEqual([0, 2]);
-  await expect(sheet(page).locator('.sheet-count')).toHaveText('2 bars chosen');
-  await slot(page, 2).tap();
+  await expect(page.locator('.pp-header .pp-sub')).toHaveText('2 bars chosen');
+  await tile(page, 2).tap();
   expect(await chosenBars(page)).toEqual([0]);
-  await choose.tap();
-  await expect(choose).toHaveAttribute('aria-pressed', 'false');
-  await slot(page, 1).click();
-  await slot(page, 3).click({ modifiers: ['Shift'] });
-  expect(await chosenBars(page)).toEqual([1, 2, 3]);
-  fs.mkdirSync(path.join(reviewDir(), 'phone-chords'), { recursive: true });
-  await slot(page, 2).click({ modifiers: ['Control'] });
-  await slot(page, 2).click({ modifiers: ['Control'] });
-  await page.screenshot({ path: path.join(reviewDir(), 'phone-chords', 'phone-43-chords-sheet-open.png') });
+  await body(page).getByRole('button', { name: 'Choose several', exact: true }).tap();
+  await expect(body(page).getByRole('button', { name: 'Choose several', exact: true })).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('Copy and Paste on the sheet; a drag moves the chosen chords by whole bars; Escape cancels nothing it should keep (1.2, 1.3)', async ({ page }) => {
+test('phone-246: Copy and Paste on the page; Paste goes on after the chosen bar and shows in the tiles (1.2)', async ({ page }) => {
   await open(page);
-  await slot(page, 0).click();
-  await expect(sheet(page).getByRole('button', { name: 'Paste', exact: true })).toBeEnabled();
-  await sheet(page).getByRole('button', { name: 'Copy', exact: true }).tap();
-  // Paste goes after the last chosen bar: bar 1 is overwritten by the copy of bar 0.
-  await sheet(page).getByRole('button', { name: 'Paste', exact: true }).tap();
-  expect(await chords(page)).toEqual(['0:9:minor', '1:9:minor', '2:0:major', '3:7:major']);
-  // Drag the chosen chord of bar 1 one bar on: it lands on bar 2.
-  await slot(page, 1).click();
-  await page.waitForTimeout(600);   // a second press at once would be a double tap
-  const from = await slot(page, 1).boundingBox();
-  const to = await slot(page, 2).boundingBox();
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(from.x + from.width / 2 + 20, from.y + from.height / 2, { steps: 4 });
-  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 6 });
-  await page.mouse.up();
-  expect(await chords(page)).toEqual(['0:9:minor', '2:9:minor', '3:7:major']);
-  // Undo is one step.
+  await tile(page, 0).click();
+  await body(page).getByRole('button', { name: 'Copy', exact: true }).click();
+  await tile(page, 2).click();
+  await body(page).getByRole('button', { name: 'Paste', exact: true }).click();
+  expect(await chords(page)).toEqual(['0:9:minor', '1:5:major', '2:0:major', '3:9:minor']);
+  await expect(tile(page, 3)).toContainText('Am');
+});
+
+test('phone-246: with several chosen, Duplicate copies them after the choice and Remove takes them out (1.3)', async ({ page }) => {
+  await open(page);
+  await body(page).getByRole('button', { name: 'Choose several', exact: true }).click();
+  await tile(page, 0).click();
+  await tile(page, 1).click();
+  await body(page).getByRole('button', { name: 'Remove', exact: true }).click();
+  expect(await chords(page)).toEqual(['2:0:major', '3:7:major']);
   await page.evaluate(() => window.App.ui.app.store.undo());
-  expect(await chords(page)).toEqual(['0:9:minor', '1:9:minor', '2:0:major', '3:7:major']);
+  await tile(page, 0).click();
+  await tile(page, 1).click();
+  await body(page).getByRole('button', { name: 'Duplicate', exact: true }).click();
+  expect(await chords(page)).toEqual(['0:9:minor', '1:5:major', '2:9:minor', '3:5:major']);
 });
 
-test('the Menu button opens the chord menu in two columns: every row 44 px, all on screen; its rows work (1.5)', async ({ page }) => {
+test('phone-247: a second tap on the chosen chord opens its menu; the rows are 44 px and all on screen; its rows work (1.5)', async ({ page }) => {
   await open(page);
-  await slot(page, 1).click();
-  await sheet(page).getByRole('button', { name: 'Menu', exact: true }).tap();
-  const menu = page.getByRole('menu', { name: /F/ });
-  await expect(menu).toBeVisible();
-  expect(await menu.locator('.menu-col').count()).toBe(2);
+  await tile(page, 1).click();
+  await tile(page, 1).click();
+  await expect(page.locator('.pp-header .pp-title')).toContainText('bar 2');
   const vp = page.viewportSize();
-  const m = await menu.boundingBox();
-  expect(m.x).toBeGreaterThanOrEqual(0);
-  expect(m.y).toBeGreaterThanOrEqual(0);
-  expect(m.x + m.width).toBeLessThanOrEqual(vp.width);
-  expect(m.y + m.height).toBeLessThanOrEqual(vp.height);
-  const rows = await menu.locator('.menu-item').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [e.textContent.trim(), r.height, r.top, r.bottom, r.left, r.right]; }));
-  expect(rows.length).toBeGreaterThanOrEqual(12);
-  rows.forEach(([name, h, top, bottom, left, right]) => {
-    expect(h, name).toBeGreaterThanOrEqual(43.5);
-    expect(top, name).toBeGreaterThanOrEqual(0);
-    expect(bottom, name).toBeLessThanOrEqual(vp.height);
-    expect(left, name).toBeGreaterThanOrEqual(0);
-    expect(right, name).toBeLessThanOrEqual(vp.width);
-  });
-  for (const w of ['Change chord', 'Major', 'Minor', 'Longer', 'Shorter', 'Remove', 'Fill for me from here', 'Play from here', 'Cut', 'Copy', 'Paste', 'Duplicate', 'Delete', 'What is this?']) {
-    expect(rows.some(([name]) => name.startsWith(w)), w).toBe(true);
-  }
-  fs.mkdirSync(path.join(reviewDir(), 'phone-chords'), { recursive: true });
-  await page.screenshot({ path: path.join(reviewDir(), 'phone-chords', 'phone-44-chords-menu.png') });
-  await menu.getByRole('menuitemradio', { name: 'Minor', exact: true }).tap();
+  const rows = await body(page).locator('.pp-menu-item').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.x + r.width, r.height]; }));
+  rows.forEach(([right, h]) => { expect(h).toBeGreaterThanOrEqual(43.5); expect(right).toBeLessThanOrEqual(vp.width); });
+  await body(page).locator('.pp-m-kind-minor').click();
   expect(await chords(page)).toContain('1:5:minor');
+  await body(page).locator('.pp-m-split').click();
+  await page.locator('.pp-header .pp-up').click();
+  await page.locator('.pp-list .pp-item', { hasText: 'Backing chords' }).click();
+  await expect(body(page).locator('.pp-tile')).toHaveCount(5);
+  await shot(page, 'phone-247-chords-menu-split');
 });
 
-test('a long press on a chord opens its menu; Remove takes the chord out; Duplicate copies the choice after it (1.5, 1.3)', async ({ page }) => {
+test('phone-248: Change chord... in the menu opens the full selector for that bar, and Use it puts the chord in', async ({ page }) => {
   await open(page);
-  await longPress(page, slot(page, 3), async () => {
-    await expect(page.getByRole('menu', { name: /G/ })).toBeVisible();
-    expect(await page.locator('.popover.ia-menu-two .menu-col').count()).toBe(2);
-  });
-  await sheet(page).getByRole('button', { name: 'Menu', exact: true }).tap();
-  const menu = page.getByRole('menu', { name: /G/ });
-  await expect(menu).toBeVisible();
-  await menu.getByRole('menuitem', { name: 'Remove', exact: true }).tap();
-  expect(await chords(page)).toEqual(['0:9:minor', '1:5:major', '2:0:major']);
-  await slot(page, 0).click();
-  await page.keyboard.press('Control+Shift+D');
-  expect(await chords(page)).toEqual(['0:9:minor', '1:9:minor', '2:0:major']);
+  await tile(page, 1).click();
+  await tile(page, 1).click();
+  await body(page).locator('.pp-m-change').click();
+  await expect(page.locator('.pp-header .pp-title')).toHaveText('Choose a chord');
+  await body(page).locator('.pp-root[data-root="4"]').click();
+  await body(page).locator('.pp-select-use').click();
+  expect((await chords(page)).filter((c) => c.startsWith('1:'))).toEqual(['1:4:major']);
 });
 
-test('a double tap on a chord opens the chord picker: the sheet gives way to the chord card', async ({ page }) => {
-  await open(page);
-  await slot(page, 2).dblclick();
-  await expect(sheet(page)).toBeHidden();
-  await expect(page.locator('.note-panel.open .chord-card')).toBeVisible();
-});
-
-test('a block of more than four bars scrolls its slots sideways; a long press then drag draws a box (1.1)', async ({ page }) => {
+test('phone-245: a block of more than four bars scrolls its tiles sideways, the page itself does not', async ({ page }) => {
   await page.evaluate(() => {
+    const store = window.App.ui.app.store;
     const song = window.App.core.createSong({ rows: 128 });
-    const p = song.patterns[0];
-    for (let b = 0; b < 8; b++) window.App.ui.chordModel.setChord(p, b, { root: [9, 5, 0, 7][b % 4], quality: b % 4 === 0 ? 'minor' : 'major' }, 0);
-    window.App.ui.app.store.setSong(song);
+    song.key = { fifths: 0, mode: 'minor' };
+    const m = window.App.ui.chordModel;
+    for (let b = 0; b < 8; b++) m.setChord(song.patterns[0], b, { root: [9, 5, 0, 7][b % 4], quality: b % 4 === 0 ? 'minor' : 'major' }, 0);
+    store.setSong(song);
+    store.set({ chordBar: 0, chordHalf: 0 });
   });
   await open(page);
-  await expect(sheet(page).locator('.chord-slot')).toHaveCount(8);
-  const view = sheet(page).locator('.chord-view');
-  const dims = await view.evaluate((e) => [e.scrollWidth, e.clientWidth]);
-  expect(dims[0]).toBeGreaterThan(dims[1] + 100);
-  await view.evaluate((e) => { e.scrollLeft = e.scrollWidth; });
-  const last = await slot(page, 7).boundingBox();
-  expect(last.x + last.width).toBeLessThanOrEqual(page.viewportSize().width);
-  expect(last.x).toBeGreaterThanOrEqual(0);
-  await view.evaluate((e) => { e.scrollLeft = 0; });
-  // The finger held, then moved across two slots: the box chooses both.
-  const a = await slot(page, 0).boundingBox();
-  const b = await slot(page, 1).boundingBox();
-  const cdp = await page.context().newCDPSession(page);
-  const y = a.y + a.height / 2;
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: a.x + 6, y }] });
-  await page.waitForTimeout(700);
-  for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a.x + 6 + ((b.x + b.width - 6 - a.x) * i) / 8, y }] });
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await cdp.detach();
-  expect(await chosenBars(page)).toEqual([0, 1]);
+  await expect(body(page).locator('.pp-tile')).toHaveCount(8);
+  const m = await page.evaluate(() => { const t = document.querySelector('.pp-tiles'); return { across: t.scrollWidth - t.clientWidth, page: document.documentElement.scrollWidth - innerWidth }; });
+  expect(m.across).toBeGreaterThan(0);
+  expect(m.page).toBeLessThanOrEqual(0);
 });
 
-test('Close and Escape shut the sheet and the row goes back; the button gets focus; on Drums the button sits beside the kit name', async ({ page }) => {
+test('Back to the song leaves the page, and the Chords button above it returns to the Chords list; the Drums page reaches Chords too', async ({ page }) => {
   await open(page);
-  await sheet(page).getByRole('button', { name: 'Close', exact: true }).tap();
-  await expect(sheet(page)).toBeHidden();
-  expect(await page.evaluate(() => !!document.querySelector('.write-main > .chord-row'))).toBe(true);
-  await open(page);
-  await page.keyboard.press('Escape');
-  await expect(sheet(page)).toBeHidden();
+  await page.locator('.pp-header .pp-up').click();
+  await expect(page.locator('.pp-list .pp-item')).toHaveCount(6);
+  await backToSong(page);
+  await expect(page.locator('.pp-header')).toBeHidden();
   await page.locator('.part-chip[data-part="drums"]').tap();
   await open(page);
-  await expect(sheet(page).locator('.chord-slot')).toHaveCount(4);
+  await expect(body(page).locator('.pp-tile')).toHaveCount(4);
 });

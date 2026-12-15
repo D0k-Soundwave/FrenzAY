@@ -159,14 +159,14 @@ test('the bar chip says which bar shows, with the bar buttons at its right (boar
   expect(c.x).toBeGreaterThanOrEqual(chips.x + chips.width - 1);
 });
 
-test('Backing chords on the Chords page opens the chords sheet over the notes, and Close puts it away', async ({ page }) => {
+test('phone-245: Backing chords on the Chords page opens its own page under the header, and Back to the song puts it away', async ({ page }) => {
   await openChordsSheet(page);
-  const sheet = page.locator('.chords-sheet');
-  await expect(sheet).toBeVisible();
-  const b = await sheet.boundingBox();
+  const body = page.locator('.pp-body');
+  await expect(body).toBeVisible();
+  const b = await body.boundingBox();
   expect(b.y + b.height).toBeLessThanOrEqual(page.viewportSize().height + 1);
-  await sheet.getByRole('button', { name: 'Close' }).click();
-  await expect(sheet).toBeHidden();
+  await page.locator('.pp-header').getByRole('button', { name: 'Back to the song' }).click();
+  await expect(body).toBeHidden();
 });
 
 test('a chosen note puts the quick bar in place of the chips, with Length steps and Close (boards phone-205 and phone-206)', async ({ page }) => {

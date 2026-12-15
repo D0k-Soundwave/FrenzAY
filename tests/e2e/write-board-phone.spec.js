@@ -202,88 +202,74 @@ test('the room key is not shown as rows; the time strip stands in the place of t
   await expect(page.locator('.write-main > .timebar').first()).toBeVisible();
 });
 
-const sheet = (page) => page.getByRole('group', { name: 'Chords of this block' });
+// Chords: the Backing chords page and a chord's menu page (boards phone-245, phone-247), which took the place of
+// the old chords sheet from the foot (rewritten 15 December 2026).
+const pageBody = (page) => page.locator('.pp-body');
 async function openSheet(page) {
   await openChordsSheet(page);
-  await expect(sheet(page)).toBeVisible();
+  await expect(pageBody(page)).toBeVisible();
 }
 async function chordMenu(page, bar) {
-  await sheet(page).locator(`.chord-slot[data-bar="${bar}"]`).first().click();
-  await sheet(page).getByRole('button', { name: 'Menu', exact: true }).click();
-  const menu = page.locator('.popover.ia-menu-two');
+  const tile = pageBody(page).locator(`.pp-tile[data-bar="${bar}"]`).first();
+  await tile.click();
+  await pageBody(page).getByRole('button', { name: 'Chord menu', exact: true }).click();
+  const menu = pageBody(page).locator('.pp-menu-grid');
   await expect(menu).toBeVisible();
   return menu;
 }
 
-test('with the chords sheet open 2 whole note rows stay uncovered', async ({ page }) => {
+test('phone-245: the song is as it was after the Backing chords page and Back to the song; 2 whole note rows are uncovered', async ({ page }) => {
   await openSheet(page);
+  await page.locator('.pp-header').getByRole('button', { name: 'Back to the song' }).click();
+  await expect(page.locator('.pp-header')).toBeHidden();
   expect(await wholeRows(page)).toBeGreaterThanOrEqual(2);
 });
 
-test('the sheet\'s slots have no Split or Join buttons; Split this bar and Join are rows of the chord menu', async ({ page }) => {
+test('phone-247: the slots have no Split or Join buttons; Split and Join are rows of the chord menu page', async ({ page }) => {
   await openSheet(page);
-  for (const bar of [0, 1, 2, 3]) {
-    await sheet(page).locator(`.chord-slot[data-bar="${bar}"]`).click();
-    await expect(sheet(page).locator('.chord-act:visible')).toHaveCount(0);
-  }
+  await expect(pageBody(page).locator('.chord-act:visible')).toHaveCount(0);
   let menu = await chordMenu(page, 1);
-  const split = menu.getByRole('menuitem', { name: 'Split', exact: true });
-  await expect(split).toBeVisible();
+  const split = menu.locator('.pp-m-split');
+  await expect(split).toContainText('Split');
   expect((await split.boundingBox()).height).toBeGreaterThanOrEqual(43.5);
   await split.click();
   expect(await page.evaluate(() => window.App.ui.chordModel.isSplit(window.App.ui.app.store.pattern(), 1))).toBe(true);
-  await expect(sheet(page).locator('.chord-act:visible')).toHaveCount(0);
-  menu = await chordMenu(page, 1);
-  await expect(menu.getByRole('menuitem', { name: 'Split', exact: true })).toHaveCount(0);
-  await menu.getByRole('menuitem', { name: 'Join', exact: true }).click();
+  await expect(menu.locator('.pp-m-split')).toContainText('Join');
+  await menu.locator('.pp-m-split').click();
   expect(await page.evaluate(() => window.App.ui.chordModel.isSplit(window.App.ui.app.store.pattern(), 1))).toBe(false);
   // One undo step each.
   await page.evaluate(() => window.App.ui.app.store.undo());
   expect(await page.evaluate(() => window.App.ui.chordModel.isSplit(window.App.ui.app.store.pattern(), 1))).toBe(true);
 });
 
-test('the chord menu: the Kind heading lines up with the rows; the kind in force has a tick and looks enabled; every row inside the screen', async ({ page }) => {
+test('phone-247: the kind in force is marked and enabled; every row is 44 px and inside the screen; choosing it again changes nothing', async ({ page }) => {
   await openSheet(page);
   const menu = await chordMenu(page, 1);
-  const heading = menu.locator('.menu-heading');
-  await expect(heading).toHaveText(/kind/i);
-  const label = async (loc) => loc.locator('.menu-label').evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().left; });
-  const headLeft = await heading.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().left; });
-  expect(Math.abs(headLeft - (await label(menu.getByRole('menuitem', { name: /^Change chord/ }))))).toBeLessThanOrEqual(1);
-  expect(Math.abs(headLeft - (await label(menu.getByRole('menuitem', { name: 'Longer', exact: true }))))).toBeLessThanOrEqual(1);
-  const major = menu.getByRole('menuitemradio', { name: 'Major', exact: true });
-  const minor = menu.getByRole('menuitemradio', { name: 'Minor', exact: true });
-  await expect(major).toHaveAttribute('aria-checked', 'true');
-  await expect(minor).toHaveAttribute('aria-checked', 'false');
+  const major = menu.locator('.pp-m-kind-major');
+  const minor = menu.locator('.pp-m-kind-minor');
+  await expect(major).toHaveAttribute('aria-pressed', 'true');
+  await expect(minor).not.toHaveAttribute('aria-pressed', 'true');
   await expect(major).toBeEnabled();
-  const look = (loc) => loc.evaluate((e) => getComputedStyle(e).color);
-  expect(await look(major)).toBe(await look(minor));
-  const tick = (loc) => loc.locator('.menu-tick').evaluate((e) => { const b = getComputedStyle(e, '::before'); return b.content !== 'none' && b.content !== '' && parseFloat(b.width) > 0; });
-  expect(await tick(major)).toBe(true);
-  expect(await tick(minor)).toBe(false);
-  // The two kinds' words line up with each other.
-  expect(Math.abs((await label(major)) - (await label(minor)))).toBeLessThanOrEqual(1);
+  await expect(menu.locator('.pp-m-change')).toContainText('Change chord');
   const vp = page.viewportSize();
-  for (const r of await menu.locator('.menu-item').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) {
+  for (const r of await menu.locator('.pp-menu-item').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) {
     expect(r.height).toBeGreaterThanOrEqual(43.5);
-    expect(r.top).toBeGreaterThanOrEqual(0);
-    expect(r.bottom).toBeLessThanOrEqual(vp.height);
+    expect(r.left).toBeGreaterThanOrEqual(0);
+    expect(r.right).toBeLessThanOrEqual(vp.width);
   }
-  // The kind in force chosen again changes nothing.
   const before = await page.evaluate(() => JSON.stringify(window.App.ui.app.store.pattern().chords));
   await major.click();
   expect(await page.evaluate(() => JSON.stringify(window.App.ui.app.store.pattern().chords))).toBe(before);
 });
 
-test('review pictures: the chords sheet closed and open, and the chord menu (boards phone-42 to phone-44)', async ({ page }, testInfo) => {
+test('review pictures: Backing chords and the chord menu (boards phone-245 and phone-247)', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name.startsWith('web-'), 'pictures from one project');
-  const dir = path.join(reviewDir(), 'phone-chords');
+  const dir = path.join(__dirname, '..', '..', 'capture-out', 'review', 'c549');
   fs.mkdirSync(dir, { recursive: true });
-  await page.screenshot({ path: path.join(dir, 'phone-42-chords-sheet-closed.png') });
   await openSheet(page);
-  await page.screenshot({ path: path.join(dir, 'phone-43-chords-sheet-open.png') });
+  await page.screenshot({ path: path.join(dir, 'phone-245-backing-chords.png') });
   await chordMenu(page, 1);
-  await page.screenshot({ path: path.join(dir, 'phone-44-chords-menu.png') });
+  await page.screenshot({ path: path.join(dir, 'phone-247-chord-menu.png') });
 });
 
 test('review picture: the Write screen as board phone-22', async ({ page }, testInfo) => {

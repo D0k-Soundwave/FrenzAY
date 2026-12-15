@@ -194,11 +194,12 @@ test('a list item opens the stage the app has for it, under the same header, and
   await expect(page.locator('.pp-header')).toBeHidden();
 });
 
-test('the palette item opens the palette over the music page', async ({ page }) => {
+test('phone-227: the palette item opens the palette page under the header, with the mini-player', async ({ page }) => {
   await edge(page, 'sounds').click();
   await page.locator('.pp-item', { hasText: 'The sound palette' }).click();
-  await expect(page.locator('.pp-header')).toBeHidden();
-  await expect(page.locator('.spal-tab')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.pp-header')).toBeVisible();
+  await expect(page.locator('.pp-header .pp-title')).toHaveText('Sound palette');
+  await expect(page.locator('.pp-body .pp-pal-item').first()).toBeVisible();
 });
 
 test('a tapped note puts the quick bar in the place of the part chips: Sound, Length, Delete, Copy, More', async ({ page }) => {

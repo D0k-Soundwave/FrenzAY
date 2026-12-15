@@ -69,8 +69,6 @@
 /* A cell holds a slot (a bar, or a half of a split bar) and its Split or Join
    button, which shows on hover, on focus and on the chosen bar (board desktop-31). */
 #app .chord-cell { flex: 1 1 0; min-width: 0; position: relative; display: flex; }
-/* The phone's chords sheet: its button and the "Bar n" labels show on a phone only (phone.css). */
-#app .chords-sheet-button, #app .chord-bar-no, #app .chords-sheet { display: none; }
 #app .chord-act {
   display: none; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); z-index: 1; padding: 0 8px; line-height: 20px;
   border: 1px solid var(--line-control); border-radius: var(--r-sm); background: var(--bg-panel); color: var(--text); font-size: var(--fs-xs); cursor: pointer;

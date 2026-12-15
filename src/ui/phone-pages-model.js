@@ -25,19 +25,19 @@
       { id: 'palette', icon: 'sound', to: { act: 'palette' } },
       { id: 'choose', icon: 'write', to: { stage: 'sounds' } },
       { id: 'make', icon: 'wave', to: { act: 'make' } },
-      { id: 'mine', icon: 'star', to: { stage: 'sounds' } },
+      { id: 'mine', icon: 'star', to: { act: 'mine' } },
       { id: 'effects', icon: 'mixer', to: { act: 'effects' } },
-      { id: 'draw', icon: 'wave', to: { act: 'make' } },
+      { id: 'draw', icon: 'wave', to: { act: 'draw' } },
       { id: 'shape', icon: 'sliders', to: { stage: 'sounds' } },
-      { id: 'more', icon: 'plus', to: { stage: 'sounds' } }
+      { id: 'more', icon: 'plus', to: { act: 'more' }, simple: true }
     ]),
     chords: Object.freeze([
-      { id: 'backing', icon: 'mixer', to: { act: 'backing' } },
-      { id: 'pick', icon: 'grid', to: { act: 'backing' } },
-      { id: 'channel', icon: 'swap', to: { act: 'backing' } },
-      { id: 'mood', icon: 'write', to: { act: 'backing' } },
+      { id: 'backing', icon: 'mixer', to: { act: 'chords-backing' } },
+      { id: 'pick', icon: 'grid', to: { act: 'chords-select' } },
+      { id: 'channel', icon: 'swap', to: { act: 'chords-channel' } },
+      { id: 'mood', icon: 'write', to: { act: 'chords-mood' } },
       { id: 'fill', icon: 'star', to: { act: 'fill' } },
-      { id: 'menu', icon: 'more', to: { act: 'backing' } }
+      { id: 'menu', icon: 'more', to: { act: 'chords-menu' } }
     ]),
     beats: Object.freeze([
       { id: 'palette', icon: 'drum', to: { act: 'beats' } },
@@ -86,14 +86,26 @@
     ])
   });
 
+  // The Pro sound tools (board phone-226): in Pro they are on the Sounds page; in Simple "Show more" opens them.
+  var SOUNDS_PRO = Object.freeze([
+    { id: 'studio', icon: 'grid', to: { stage: 'sounds' } },
+    { id: 'ornaments', icon: 'file', to: { stage: 'sounds' } },
+    { id: 'lanes', icon: 'wave', to: { stage: 'sounds' } },
+    { id: 'playing', icon: 'eye', to: { stage: 'sounds' } },
+    { id: 'arpeggio', icon: 'line', to: { stage: 'sounds' } }
+  ]);
+
   function edges() { return EDGES.slice(); }
 
   // The edge button's own word: Share reads Export in Pro (board phone-204).
   function edgeWord(id, view) { return id === 'share' && view === 'pro' ? 'export' : id; }
 
   // The items of a list page. Simple lists the Simple items; Pro adds the ones marked pro (Convert, Export).
-  function listItems(id, view) {
-    return (LISTS[id] || []).filter(function (item) { return !item.pro || view === 'pro'; });
+  // more: Simple's Show more is open, so the Pro sound tools are listed too.
+  function listItems(id, view, more) {
+    var out = (LISTS[id] || []).filter(function (item) { return (!item.pro || view === 'pro') && (!item.simple || view !== 'pro'); });
+    if (id === 'sounds' && (view === 'pro' || more)) out = out.concat(SOUNDS_PRO);
+    return out;
   }
 
   // ---- the quick bar (boards phone-205 to phone-212)

@@ -381,7 +381,8 @@ test('a long press on a control shows its help as a sheet from the foot, and doe
   expect(Math.round(sheet.y + sheet.height)).toBe(view.height);
   expect(sheet.width).toBe(view.width);
   expect(await page.evaluate(() => window.App.ui.app.store.state.playRow)).toBe(before);
-  await card.getByRole('button', { name: 'Close' }).click();
+  // A finger closes it: a mouse left resting where the sheet was would open a hover card there.
+  await card.getByRole('button', { name: 'Close' }).tap();
   await expect(card).toBeHidden();
 });
 

@@ -194,6 +194,8 @@
     }, true);
 
     doc.addEventListener('focusout', function (e) {
+      // Focus passing into the card itself (a press on its Close) is not the item losing the card.
+      if (view && view.isOpen() && e.relatedTarget && view.element.contains(e.relatedTarget)) return;
       if (view && view.isOpen() && view.target() === itemOf(e.target)) close();
     }, true);
 

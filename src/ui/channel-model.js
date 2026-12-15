@@ -14,10 +14,6 @@
 //   App.ui.channelModel.sideOf(song, channel) -> 'left' | 'centre' | 'right'
 //   App.ui.channelModel.text(song, channel) -> "A · Left";  .letter(song, channel) -> "A"
 //   App.ui.channelModel.spreadText(song) -> "Spread ACB · A left, C centre, B right"
-//   App.ui.channelModel.shownPattern(song, patternIndex) -> the block as Pro's tracker, roll and Timeline draw
-//     it: a block written in Simple's parts gets each Tune, Bass and Chords note as a cell on the channel the
-//     planner plays it on (a chord by its lowest note), with a note off where the note ends before the
-//     channel's next; the block's own cells are kept over them. Any other block is given back as it is.
 'use strict';
 (function () {
   var App = window.App = window.App || {};
@@ -100,71 +96,7 @@
     };
   }
 
-  // ---- a block written in parts, as cells (Pro's displays; the demo song is one)
-  // Only for drawing: the cells are copies, never written into the song. Kept per block until its parts,
-  // its sounds or the planner's switches change, so a display asks for it on every draw at no cost.
-  var CELL_PARTS = ['tune', 'bass', 'chords'];   // the drums are hits, not notes: the room bar shows them
-  var shownKept = typeof WeakMap === 'function' ? new WeakMap() : null;
-  function partCells(song, patternIndex, pattern) {
-    var chan = forBlock(song, patternIndex);
-    var rows = pattern.rows;
-    var lists = [0, 1, 2].map(function () { var l = []; for (var r = 0; r < rows; r++) l.push(null); return l; });
-    var ends = [[], [], []];
-    var order = song.planner && Array.isArray(song.planner.order) ? song.planner.order : core.PART_ORDER || ['tune', 'bass', 'drums', 'chords'];
-    order.filter(function (k) { return CELL_PARTS.indexOf(k) !== -1; }).forEach(function (part) {
-      var list = Array.isArray(pattern.parts[part]) ? pattern.parts[part].slice() : [];
-      list.sort(function (a, b) { return a.row - b.row || a.note - b.note; });
-      list.forEach(function (n) {
-        if (typeof n.note !== 'number' || !(n.row >= 0 && n.row < rows)) return;
-        var c = chan.note(part, n.row, n.length || 1);
-        if (c < 0) c = chan.part(part);
-        if (!(c >= 0 && c < 3) || lists[c][n.row]) return;
-        lists[c][n.row] = { note: n.note, part: part };
-        ends[c].push(Math.min(rows, n.row + Math.max(1, n.length || 1)));
-      });
-    });
-    lists.forEach(function (list, c) {
-      ends[c].forEach(function (end) {
-        if (end >= rows || list[end]) return;
-        for (var r = end - 1; r >= 0; r--) {
-          if (!list[r]) continue;
-          if (list[r].note === 'off') return;
-          break;
-        }
-        list[end] = { note: 'off', part: 'off' };
-      });
-    });
-    return lists;
-  }
-  function shownPattern(song, patternIndex) {
-    var pattern = song && song.patterns && song.patterns[patternIndex];
-    if (!pattern || !core.hasPartNotes || !core.hasPartNotes(pattern)) return pattern;
-    var mark;
-    try { mark = JSON.stringify([pattern.parts, pattern.rows, song.partSounds || null, song.planner || null, song.target || null, song.speed]); } catch { return pattern; }
-    var made = shownKept && shownKept.get(pattern);
-    if (!made || made.mark !== mark || made.song !== song) {
-      var cells;
-      try { cells = partCells(song, patternIndex, pattern); } catch { return pattern; }
-      made = { mark: mark, song: song, cells: cells };
-      if (shownKept) shownKept.set(pattern, made);
-    }
-    var view = {};
-    Object.keys(pattern).forEach(function (k) { view[k] = pattern[k]; });
-    view.channels = (pattern.channels || []).map(function (own, c) {
-      var from = made.cells[c];
-      if (!from) return own;
-      return own.map(function (cell, r) {
-        // a cell of its own wins; one with no note (a tempo change) keeps its fields over the part's note
-        if (!from[r]) return cell;
-        if (!cell) return from[r];
-        return cell.note !== undefined ? cell : Object.assign({}, from[r], cell);
-      });
-    });
-    return view;
-  }
-
   ui.channelModel = {
-    shownPattern: shownPattern,
     forBlock: forBlock, lanesOf: lanesOf, sideOf: sideOf, letter: letterOf, text: text, hover: hover,
     noteText: noteText, noteHover: noteHover, spreadText: spreadText, DEFAULT: DEFAULT
   };

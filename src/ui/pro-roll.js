@@ -198,8 +198,7 @@
       var px = stepPx();
       if (made.pattern === p0 && made.revision === rev && made.song === state.song && made.px === px && made.position === state.position) return;
       made = { pattern: p0, revision: rev, song: state.song, px: px, position: state.position };
-      // A block written in Simple's parts shows its notes on the channels the planner plays them on.
-      var p = ui.channelModel.shownPattern ? ui.channelModel.shownPattern(state.song, pi()) : store.pattern();
+      var p = store.pattern();
       var shown = ed.read(state.song, p, p0 + '|' + state.position);
       var room = App.core.virtualRoom && App.core.virtualList && App.core.virtualList(p) ? App.core.virtualRoom(state.song, pi()) : null;
       drawStrip(state.song, p);
@@ -248,10 +247,8 @@
           grid.appendChild(el);
           if (lands) taken = fitMark(el, w, state.song, at);
         } else {
-          var fromPart = (p.channels[x.col] || [])[x.n.row];
-          fromPart = fromPart && fromPart.part && !(store.pattern().channels[x.col] || [])[x.n.row] ? fromPart.part : null;
           el = h(doc, 'div', {
-            class: 'proroll-note' + (fromPart ? ' from-part' : ''), 'data-part': fromPart || undefined, 'data-channel': String(x.col), 'data-row': String(x.n.row), 'data-note': String(x.n.note), 'data-help': 'write.mode.roll',
+            class: 'proroll-note', 'data-channel': String(x.col), 'data-row': String(x.n.row), 'data-note': String(x.n.note), 'data-help': 'write.mode.roll',
             style: 'left:' + x.n.row * px + 'px;top:' + top(x.n.note) + 'px;width:' + w + 'px;height:' + NOTE_H + 'px;--part:var(--part-' + PART_OF_CHANNEL[x.col] + ')'
           });
           grid.appendChild(el);

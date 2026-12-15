@@ -702,6 +702,11 @@ test('review pictures: Tab at 1440 x 900 and on a tablet at 1024 x 768', async (
   await page.mouse.move(2, 2);
   await page.screenshot({ path: path.join(REVIEW, 'desktop-16-tab.png') });
   await page.setViewportSize({ width: 1024, height: 768 });
+  // The display is remembered for each screen size (NOT-001): this song has none kept for a tablet, so it opens
+  // on the Tracker there, and Tab is chosen again for the tablet picture.
+  await expect.poll(() => page.evaluate(() => window.App.ui.app.store.state.layoutClass)).toBe('tablet');
+  expect(await page.evaluate(() => window.App.ui.app.store.state.displayMode)).toBe('tracker');
+  await page.evaluate(() => window.App.ui.app.store.set({ displayMode: 'tab' }));
   await expect(page.locator('.fretboard')).toBeVisible();
   await page.waitForTimeout(300);
   await page.mouse.move(2, 2);

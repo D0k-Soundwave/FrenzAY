@@ -52,11 +52,6 @@
   var MARGIN = 2;
 
   function core() { return App.core; }
-  // A block as the Timeline draws it: one written in Simple's parts shows its notes on the channels the
-  // planner plays them on (channel-model.js).
-  function shown(song, patternIndex) {
-    return ui.channelModel && ui.channelModel.shownPattern ? ui.channelModel.shownPattern(song, patternIndex) : song.patterns[patternIndex];
-  }
   function channelCount(song) { return core().songChips.channelCount(song); }
 
   // The shared readings of the song's beat and bar (core/small.js).
@@ -115,7 +110,7 @@
   function clips(song) {
     var blocks = ui.songModel.blocks(song);
     return blocks.map(function (b, i) {
-      var p = shown(song, b.pattern);
+      var p = song.patterns[b.pattern];
       var notes = [];
       for (var c = 0; c < channelCount(song); c++) {
         var extra = (p.extra && p.extra[c]) || [];
@@ -176,7 +171,7 @@
     return out;
   }
   function rollNotes(song, patternIndex, channel, room) {
-    var p = shown(song, patternIndex);
+    var p = song.patterns[patternIndex];
     var own = channel >= 0 ? heldNotes(p.channels[channel], p.rows, { virtual: false }) : [];
     var list = core().virtualList ? core().virtualList(p) : p.virtual;
     var virt = heldNotes(list, p.rows, {
@@ -241,6 +236,6 @@
     barBeat: barBeat, barText: App.core.small.barText, tracks: tracks, trackOfGrid: trackOfGrid,
     clips: clips, clipAtRow: clipAtRow, moveClip: moveClip, repeatClip: repeatClip,
     loopSpan: loopSpan, snapToBar: snapToBar, setLoopFrom: setLoopFrom, setLoopTo: setLoopTo,
-    rollNotes: rollNotes, shown: shown, roomStrip: roomStrip, pitchRange: pitchRange, rollView: rollView, outOfView: outOfView
+    rollNotes: rollNotes, roomStrip: roomStrip, pitchRange: pitchRange, rollView: rollView, outOfView: outOfView
   });
 })();

@@ -165,9 +165,14 @@
     // How it fits, worked out a few seconds after the song stops changing (the figures the status bar's
     // Song size takes): 'game' (small and quick enough to sit in a game), 'alone' or 'big'.
     var fitsTimer = null;
+    // The build that answers takes a moment of the page's time: it waits for a finger to lift (a long press is timed
+    // by the page) and for the song to stop playing.
+    var fingers = 0;
+    doc.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch') fingers += 1; }, true);
+    ['pointerup', 'pointercancel'].forEach(function (name) { doc.addEventListener(name, function (e) { if (e.pointerType === 'touch') fingers = Math.max(0, fingers - 1); }, true); });
     function measureFits() {
       var state = store.state;
-      if (state.playing) { fitsTimer = win.setTimeout(measureFits, 1500); return; }
+      if (state.playing || fingers > 0) { fitsTimer = win.setTimeout(measureFits, fingers > 0 ? 400 : 1500); return; }
       var song = state.song;
       var any = song.patterns.some(function (p) {
         return p.channels.some(function (c) { return c.some(function (x) { return x && x.note !== undefined; }); }) ||

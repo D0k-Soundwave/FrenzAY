@@ -117,6 +117,25 @@
             grid.appendChild(row(doc, { id: it.id, value: it.value, icon: it.icon, title: title.replace(/…$/, '...'), sub: itemSub(it, store), check: it.check, on: it.check && isOn(it, store),
               off: !usable, help: 'menu.' + id, run: function () { run(it); } }));
           });
+          // The tools of the music page, which the phone has no bar for: Draw and Select on Edit, Snap and the
+          // two zooms on View, as rows like the others.
+          if (id === 'edit') {
+            var tool = store.state.tool;
+            [['draw', tool !== 'select' && tool !== 'rubber'], ['select', tool === 'select']].forEach(function (x) {
+              grid.appendChild(row(doc, { id: 'tool-' + x[0], icon: x[0] === 'draw' ? 'write' : 'select', title: t(x[0] === 'draw' ? 'roll.draw' : 'roll.select'), sub: t('phone.menu.sub.edit.' + x[0]),
+                check: true, on: x[1], help: 'menu.edit', run: function () { store.set({ tool: x[0] }); ctx.redraw(); } }));
+            });
+          }
+          if (id === 'view') {
+            var snaps = ui.interact && ui.interact.SNAPS ? ui.interact.SNAPS : ['step', 'beat', 'bar', 'off'];
+            var snap = snaps.indexOf(store.state.snap) === -1 ? 'step' : store.state.snap;
+            grid.appendChild(row(doc, { id: 'snap', icon: 'grid', title: t('snap.label'), sub: t('snap.' + snap), help: 'menu.view',
+              run: function () { store.set({ snap: snaps[(snaps.indexOf(snap) + 1) % snaps.length] }); ctx.redraw(); } }));
+            [['in', 'plus', 1.25], ['out', 'minus', 1 / 1.25]].forEach(function (z) {
+              grid.appendChild(row(doc, { id: 'zoom-' + z[0], icon: z[1], title: t('view.zoom-' + z[0]), sub: t('phone.menu.sub.view.zoom-' + z[0]), help: 'menu.view',
+                run: function () { ctx.toWrite(function () { var ia = ui.interact, n = ia && ia.viewInUse(doc); if (n) { ia.zoomBy(n, z[2], null); ia.refreshZoomTools(); } }); } }));
+            });
+          }
           // Which time leads, seconds or bars (UIX-030): one row that swaps them, as the old More list's two did.
           if (id === 'view' && ui.timeModel) {
             var leads = ui.timeModel.leads(store.state);

@@ -402,6 +402,14 @@
           return App.core.loadFeatureCode(song).then(function () { return files.startSong(song); });
         }).then(function () { store.set({ start: false, stage: 'write' }); });
       },
+      // Start from what it is for (UIX-033): a starter by purpose, with its length, loop, tempo and profile.
+      startPurpose: function (id) {
+        return loadStart().then(function (ok) {
+          if (!ok) return null;
+          var song = App.ui.startModel.buildPurposeSong(id);
+          return App.core.loadFeatureCode(song).then(function () { return files.startSong(song); });
+        }).then(function () { store.set({ start: false, stage: 'write' }); });
+      },
       // Write in guitar tab: a tab song, opened in Pro on Write, in Tab.
       startTab: function () {
         return loadStart().then(function (ok) {

@@ -25,6 +25,7 @@
   // -> { element, update(state, changed), stale(), hint(state) }
   function createStartStage(doc, store, o) {
     var h = ui.h, t = ui.t;
+    var purposePicked = 'gameLevel'; // the starter by purpose chosen (UIX-033); the first is chosen when the screen opens
     var picked = null;          // the style chosen (it has played its tune), waiting for Start empty or Start with
     var EMPTY = 'empty';        // the one card with no tune: Start empty only
     var examples = false;       // the example songs are shown instead
@@ -99,6 +100,11 @@
     // drawing the cards again.
     function choose(id) {
       picked = id;
+      if (purposePicked) {
+        purposePicked = null;
+        Array.prototype.forEach.call(element.querySelectorAll('.purpose-card'), function (c) { c.classList.remove('selected'); c.setAttribute('aria-pressed', 'false'); });
+        drawPurposeBar();
+      }
       Array.prototype.forEach.call(element.querySelectorAll('.style-card'), function (c) {
         var on = c.getAttribute('data-style') === id;
         c.classList.toggle('selected', on);
@@ -148,10 +154,85 @@
       b.appendChild(ui.icon(doc, on ? 'stop' : 'play', 18));
     }
 
+    // ---- starters by purpose (UIX-033; boards desktop-169, tablet-141, phone-286)
+    function purposes() { return (App.presets.purposeStarters && App.presets.purposeStarters.list) || []; }
+    function purposeName(id) { return t('start.purpose.' + id); }
+    function purposeWords(id, on) { return t(on ? 'start.purpose.hear.stop' : 'start.purpose.hear', { name: purposeName(id) }); }
+
+    function purposeCard(def) {
+      var id = def.id;
+      return h(doc, 'button', {
+        class: 'purpose-card' + (purposePicked === id ? ' selected' : ''), type: 'button', 'data-purpose': id, 'data-loops': String(def.loops), 'data-profile': def.profile,
+        'aria-pressed': String(purposePicked === id), 'aria-label': purposeWords(id, store.state.sampling === id), 'data-help': 'simple.start.style',
+        on: { click: function () { touchPurpose(id); } }
+      }, [
+        h(doc, 'span', { class: 'purpose-top' }, [
+          h(doc, 'span', { class: 'purpose-name', text: purposeName(id) }),
+          h(doc, 'span', { class: 'purpose-length', text: t('start.purpose.length', { n: def.seconds }) })
+        ]),
+        h(doc, 'span', { class: 'purpose-about', text: t('start.purpose.' + id + '.about') }),
+        h(doc, 'span', { class: 'purpose-tags' }, [
+          h(doc, 'span', { class: 'purpose-tag ' + (def.loops ? 'tag-loops' : 'tag-once'), text: t(def.loops ? 'start.purpose.loops' : 'start.purpose.once') }),
+          h(doc, 'span', { class: 'purpose-tag ' + (def.profile === 'game' ? 'tag-game' : 'tag-alone'), text: t(def.profile === 'game' ? 'start.purpose.game' : 'start.purpose.alone') })
+        ])
+      ]);
+    }
+
+    // A purpose card touched or clicked: its tune plays, it is chosen, and any style card is let go.
+    function touchPurpose(id) {
+      o.sample(id);
+      purposePicked = id;
+      picked = null;
+      Array.prototype.forEach.call(element.querySelectorAll('.purpose-card'), function (c) {
+        var on = c.getAttribute('data-purpose') === id;
+        c.classList.toggle('selected', on);
+        c.setAttribute('aria-pressed', String(on));
+      });
+      Array.prototype.forEach.call(element.querySelectorAll('.style-card'), function (c) { c.classList.remove('selected'); c.setAttribute('aria-pressed', 'false'); });
+      drawPurposeBar();
+      drawBar();
+    }
+
+    // The bar under the purpose cards: what the chosen one sets, and Start this song.
+    function drawPurposeBar() {
+      var bar = element.querySelector('.start-purpose-bar');
+      if (!bar) return;
+      ui.clear(bar);
+      var def = purposes().filter(function (d) { return d.id === purposePicked; })[0];
+      bar.hidden = !def;
+      if (!def) return;
+      var id = def.id;
+      bar.appendChild(h(doc, 'span', { class: 'start-purpose-says' }, [
+        h(doc, 'b', { text: t('start.purpose.sets', { name: purposeName(id) }) }),
+        h(doc, 'span', { text: ' ' }),
+        h(doc, 'b', { class: 'says-about', text: t('start.purpose.about', { n: def.seconds }) }),
+        h(doc, 'span', { text: ', ' }),
+        h(doc, 'b', { class: 'says-loops', text: t(def.loops ? 'start.purpose.loops.say' : 'start.purpose.once.say') }),
+        h(doc, 'span', { text: ', ' + t('start.purpose.' + id + '.pace') + ', ' + t('start.purpose.tail.' + def.profile) })
+      ]));
+      bar.appendChild(h(doc, 'button', { class: 'button primary start-purpose-go', type: 'button', 'data-help': 'simple.start.style', text: t('start.purpose.go'), on: { click: function () { o.startPurpose(id); } } }));
+    }
+
+    function purposesBlock() {
+      var list = purposes();
+      if (!list.length) return null;
+      return h(doc, 'div', { class: 'start-purposes' }, [
+        h(doc, 'div', { class: 'start-purpose-head' }, [
+          h(doc, 'h3', { text: t('start.purpose.title') }),
+          h(doc, 'span', { class: 'start-purpose-sub', text: t('start.purpose.sub') }),
+          h(doc, 'span', { class: 'start-purpose-swipe', text: t('start.purpose.swipe', { n: list.length }) }),
+          h(doc, 'span', { class: 'start-purpose-new', text: t('start.purpose.new') })
+        ]),
+        h(doc, 'div', { class: 'purpose-grid', role: 'group', 'aria-label': t('start.purpose.group') }, list.map(purposeCard)),
+        h(doc, 'div', { class: 'start-purpose-bar' })
+      ]);
+    }
+
     function stylesBlock() {
       var cards = styles().map(styleCard);
       return h(doc, 'div', { class: 'start-styles' }, [
-        h(doc, 'h3', { text: t('start.pick') }),
+        purposesBlock(),
+        h(doc, 'div', { class: 'start-style-head' }, [h(doc, 'h3', { text: t('start.pick.style') }), h(doc, 'span', { class: 'start-style-sub', text: t('start.pick.style.sub') })]),
         h(doc, 'div', { class: 'style-grid', role: 'group', 'aria-label': t('start.styles') }, cards),
         h(doc, 'div', { class: 'start-with' })
       ]);
@@ -232,6 +313,7 @@
         demoCard(),
         h(doc, 'div', { class: 'start-columns' }, [stylesBlock(), side()])
       ]));
+      drawPurposeBar();
       drawBar();
     }
 
@@ -248,7 +330,7 @@
     return {
       element: element,
       // Called each time the screen is shown, so the songs listed are current.
-      shown: function () { examples = false; picked = null; draw(); loadRecents(); },
+      shown: function () { examples = false; picked = null; purposePicked = 'gameLevel'; draw(); loadRecents(); },
       update: function (state) {
         if (state.playing !== lastPlaying) {
           lastPlaying = state.playing;
@@ -269,6 +351,10 @@
             showSample(m, on);
             var card = m.parentNode;
             if (card && card.setAttribute) card.setAttribute('aria-label', cardWords(id, on));
+          });
+          Array.prototype.forEach.call(element.querySelectorAll('.purpose-card'), function (c) {
+            var id = c.getAttribute('data-purpose');
+            c.setAttribute('aria-label', purposeWords(id, id === state.sampling));
           });
           showStop();
         }

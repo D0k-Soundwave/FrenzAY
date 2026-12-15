@@ -182,3 +182,68 @@ body:has([role="dialog"], [role="menu"]:not(.tip-menu)) #app .tip-card { display
 #app .lessons-marks { flex: none; display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text-2); }
 #app .lessons-first { color: var(--accent); font-weight: 600; }
 #app .lessons-done { display: inline-flex; align-items: center; gap: 4px; color: var(--playing); }
+
+/* ---- Starters by purpose (UIX-033; boards desktop-169, tablet-141, phone-286): six cards in a green-edged group above
+   the styles, each with its length, what it does with the loop and where it fits; under them what the chosen one sets. */
+#app .start-purposes { display: flex; flex-direction: column; gap: 10px; }
+#app .start-purpose-head, #app .start-style-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; position: relative; }
+#app .start-purpose-sub, #app .start-style-sub { color: var(--text-2); font-size: var(--fs-sm); }
+#app .start-purpose-swipe { display: none; }
+#app .start-purpose-new {
+  position: absolute; right: 0; bottom: -9px; z-index: 1; padding: 1px 8px; border-radius: 3px; background: var(--playing); color: var(--text-on-accent); font-size: 11px; line-height: 15px; font-weight: 700;
+}
+#app .purpose-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border: 2px solid var(--playing); border-radius: 6px; }
+#app .purpose-card {
+  position: relative; box-sizing: border-box; min-height: 100px; padding: 10px 12px 10px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; text-align: left;
+  border: 1px solid var(--line-control); border-top: 4px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); font: var(--fs-md) var(--font-ui); cursor: pointer;
+}
+@media (hover: hover) { #app .purpose-card:hover { border-color: var(--text-muted); } }
+#app .purpose-card.selected { border-color: var(--accent); background: var(--accent-tint); box-shadow: 0 0 0 1px var(--accent); }
+#app .purpose-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+#app .purpose-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+#app .purpose-name { font-weight: 700; font-size: 15px; line-height: 21px; }
+#app .purpose-length { color: var(--accent); font-weight: 700; font-size: 14px; white-space: nowrap; }
+#app .purpose-about { font-size: 13px; line-height: 17px; color: var(--text-2); flex: 1 1 auto; }
+#app .purpose-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+#app .purpose-tag { padding: 1px 8px; border: 1px solid currentColor; border-radius: 4px; font-size: 12px; line-height: 16px; }
+#app .purpose-tag.tag-loops { color: var(--part-1); }
+#app .purpose-tag.tag-once { color: var(--text-2); }
+#app .purpose-tag.tag-game { color: var(--playing); }
+#app .purpose-tag.tag-alone { color: var(--part-2); }
+#app .start-purpose-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--accent-tint); font-size: var(--fs-sm); }
+#app .start-purpose-bar[hidden] { display: none; }
+#app .start-purpose-says { color: var(--text); }
+#app .start-purpose-says b.says-about, #app .start-purpose-says b.says-loops { font-weight: 700; }
+#app .start-purpose-go { flex: none; min-height: 44px; padding: 0 20px; white-space: nowrap; }
+#app .start-style-head { margin-top: 4px; }
+
+
+/* Phone (board 286): the cards in one row that swipes, three showing; tags as plain coloured words. */
+#app[data-layout="phone"] .start-purposes { gap: 6px; }
+#app[data-layout="phone"] .start-purpose-head { justify-content: space-between; }
+#app[data-layout="phone"] .start-purposes h3, #app[data-layout="phone"] .start-style-head h3 { font-size: 11px; line-height: 14px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+#app[data-layout="phone"] .start-purpose-sub, #app[data-layout="phone"] .start-purpose-new, #app[data-layout="phone"] .start-style-sub { display: none; }
+#app[data-layout="phone"] .start-purpose-swipe { display: inline; color: var(--text-muted); font-size: 11px; }
+#app[data-layout="phone"] .purpose-grid { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; padding: 0; border: 0; border-radius: 0; }
+#app[data-layout="phone"] .purpose-card { flex: 0 0 calc((100% - 16px) / 3); min-height: 72px; padding: 6px 10px; gap: 2px; border-top-width: 1px; border-radius: 8px; scroll-snap-align: start; }
+#app[data-layout="phone"] .purpose-card .purpose-name { font-size: 14px; line-height: 17px; }
+#app[data-layout="phone"] .purpose-card .purpose-about { font-size: 12px; line-height: 14px; }
+#app[data-layout="phone"] .purpose-tags { gap: 0; }
+#app[data-layout="phone"] .purpose-tag { padding: 0; border: 0; font-size: 12px; line-height: 15px; }
+#app[data-layout="phone"] .purpose-tag + .purpose-tag::before { content: "\00A0\00B7\00A0"; color: var(--text-muted); }
+#app[data-layout="phone"] .start-purpose-bar { padding: 6px 10px; gap: 12px; font-size: 12px; line-height: 15px; }
+#app[data-layout="phone"] .start-purpose-go { min-height: 44px; border-radius: 8px; }
+
+/* The boards (desktop-169, tablet-141) fit the whole screen: a slimmer demo strip, one-line style cards with the chosen
+   style's feel in the bar under them, and a closer bar under the purpose cards. */
+#app:not([data-layout="phone"]) .start-inner { padding-top: 20px; gap: 12px; }
+#app:not([data-layout="phone"]) .start-demo { padding: 8px var(--sp-5); gap: 14px; }
+#app:not([data-layout="phone"]) .start-play { width: 40px; height: 40px; }
+#app:not([data-layout="phone"]) .start-demo-text { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+#app:not([data-layout="phone"]) .start-demo-text h2 { margin: 0; font-size: 17px; }
+#app:not([data-layout="phone"]) .start-styles { gap: 10px; }
+#app:not([data-layout="phone"]) .start-styles .style-card { min-height: 64px; padding: 8px 30px 8px 12px; }
+#app:not([data-layout="phone"]) .start-styles .style-feel { display: none; }
+#app:not([data-layout="phone"]) .start-purpose-bar { padding: 6px 12px; }
+#app:not([data-layout="phone"]) .purpose-card { min-height: 92px; padding: 8px 12px; }
+#app[data-layout="desktop"] .start-styles .style-card { min-height: 76px; }

@@ -1926,6 +1926,7 @@
           },
           startStyle: function (id) { if (store.state.sampling) transport.hush(); if (c0.startStyle) c0.startStyle(id); },
           startEmpty: function (id) { if (store.state.sampling) transport.hush(); if (c0.startEmpty) c0.startEmpty(id); },
+          startPurpose: function (id) { if (store.state.sampling) transport.hush(); if (c0.startPurpose) c0.startPurpose(id); },
           startTab: function () { if (c0.startTab) c0.startTab(); },
           openExample: function (id) { if (c0.openExample) c0.openExample(id); },
           lessons: function () { listLessons(); },

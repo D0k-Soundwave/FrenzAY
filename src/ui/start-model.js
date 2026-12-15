@@ -841,9 +841,32 @@
     return song;
   }
 
+  // ---- starters by purpose (UIX-033; boards desktop-169, tablet-141, phone-286; presets/purpose-starters.js)
+  //
+  // A purpose starter is a tune of its own that also sets the song's length, whether it loops (song.loops: false for a
+  // tune that plays once), a fitting tempo and the profile: 'game' is the game-safe export, 'alone' the showcase one.
+  function purposeOf(id) {
+    var p = App.presets.purposeStarters;
+    var list = (p && p.list) || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  function buildPurposeSong(id) {
+    var def = purposeOf(id);
+    if (!def) throw new Error('there is no starter ' + id);
+    var song = buildStarterTune(def);
+    song.loops = def.loops;
+    song.meta.profile = def.profile === 'game' ? 'game-safe' : 'showcase';
+    return song;
+  }
+
   // What a card plays when it is chosen: the first block of the starter with its tune, once through.
   // -> { parts: { part: [notes] }, rows, song } or null when there is nothing to hear (Empty).
   function sampleOf(id) {
+    if (purposeOf(id)) {
+      var made = buildPurposeSong(id);
+      return { parts: made.patterns[0].parts || {}, rows: made.patterns[0].rows, song: made };
+    }
     if (!starterTuneOf(id)) return null;
     var song = buildStarterSong(id);
     var p = song.patterns[0];
@@ -854,7 +877,7 @@
     parseKey: parseKey, parseChord: parseChord, parseNote: parseNote, parseBar: parseBar,
     resolve: resolve, problems: problems, styleProblems: styleProblems,
     buildSong: buildSong, buildStarter: buildStarter, buildTabSong: buildTabSong, outOfRange: outOfRange,
-    expandTokens: expandTokens, parseTuneBar: parseTuneBar, resolveTune: resolveTune, tuneProblems: tuneProblems, buildStarterTune: buildStarterTune, starterTuneOf: starterTuneOf, buildStarterSong: buildStarterSong, sampleOf: sampleOf,
+    expandTokens: expandTokens, parseTuneBar: parseTuneBar, resolveTune: resolveTune, tuneProblems: tuneProblems, buildStarterTune: buildStarterTune, starterTuneOf: starterTuneOf, buildStarterSong: buildStarterSong, sampleOf: sampleOf, purposeOf: purposeOf, buildPurposeSong: buildPurposeSong,
     styleOf: styleOf, findBeat: findBeat
   };
 })();

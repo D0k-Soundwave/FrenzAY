@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The wording of the phone's Menu pages, Settings pages and extra pages, in English (UIX-021; boards phone-215 to
-// phone-224 and phone-280 to phone-301). The words are the boards'; the second lines under each item are stand-ins until
-// the design side words them.
+// phone-224 and phone-280 to phone-301). The words are the boards'.
 'use strict';
 (function () {
   var App = window.App = window.App || {};
@@ -54,6 +53,10 @@
     'phone.menu.sub.edit.select-all': 'press twice: whole song',
     'phone.menu.sub.edit.clear': 'empty the chosen',
     'phone.menu.sub.edit.tidy': 'to the beat',
+    'phone.menu.sub.edit.draw': 'tap the music to write notes',
+    'phone.menu.sub.edit.select': 'tap or drag to choose notes',
+    'phone.menu.sub.view.zoom-in': 'closer, fewer steps in view',
+    'phone.menu.sub.view.zoom-out': 'further, more steps in view',
     'phone.menu.sub.find.open': 'search',
     'phone.menu.sub.view.simple': 'plain words',
     'phone.menu.sub.view.pro': 'tracker and codes',

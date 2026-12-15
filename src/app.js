@@ -210,7 +210,7 @@
       // slice 8), with the style starters, the demo and example songs and
       // what they are made of.
       start: Object.freeze(['src/presets/chip-library.js', 'src/presets/sound-library.js', 'src/presets/beats.js', 'src/presets/chord-sets.js', 'src/presets/styles.js', 'src/presets/songs.js',
-        'src/ui/strings-sounds-en.js', 'src/ui/sounds-model.js', 'src/ui/start-model.js', 'src/ui/strings-start-en.js', 'src/presets/starter-tunes.js', 'src/ui/strings-margin-en.js', 'src/ui/margin-model.js', 'src/ui/margin-notes.js', 'src/ui/start.js', 'src/ui/start.css']),
+        'src/ui/strings-sounds-en.js', 'src/ui/sounds-model.js', 'src/ui/start-model.js', 'src/ui/strings-start-en.js', 'src/presets/starter-tunes.js', 'src/presets/purpose-starters.js', 'src/ui/strings-margin-en.js', 'src/ui/margin-model.js', 'src/ui/margin-notes.js', 'src/ui/start.js', 'src/ui/start.css']),
       // The Pro Chords stage, the Arpeggio Builder: wording, workings, stage, style sheet last.
       chords: Object.freeze(['src/ui/strings-arp-en.js', 'src/ui/arp-model.js', 'src/ui/chords-stage.js', 'src/ui/chords-stage.css']),
       // The pure files of the notation group that the sound check's tab rule needs (a file shared by two groups is added once).

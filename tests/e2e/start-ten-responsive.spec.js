@@ -31,8 +31,9 @@ const NAMES = ['Game loop', 'Demo tune', 'Sci-fi', 'Drum and bass', 'Italo disco
 // What the boards give each layout: the columns of cards, where the right column starts, a card's least height.
 // Sizes are the boards' own (canvas sources DesktopStartTen, TabletStartTen, PhoneLandStart), [A] to within 2 px.
 const BOARD = {
-  desktop: { cols: 4, cardMinHeight: 92, sideWidth: 280, viewport: { width: 1440, height: 900 } },
-  tablet: { cols: 4, cardMinHeight: 92, sideWidth: 280 },
+  // With the starters by purpose above them the style cards are the boards' desktop-169 and tablet-141 height (76 and 64 px).
+  desktop: { cols: 4, cardMinHeight: 76, sideWidth: 280, viewport: { width: 1440, height: 900 } },
+  tablet: { cols: 4, cardMinHeight: 64, sideWidth: 280 },
   phone: { cols: 5, cardMinHeight: 56, sideWidth: 206, viewport: { width: 844, height: 390 } }
 };
 
@@ -81,12 +82,11 @@ test('the sideways phone fits Start in its 844 x 390 screen with the chosen bar 
   const view = page.viewportSize();
   await card(page, 'blues').click();
   await expect(page.locator('.start-chosen-name')).toHaveText('Blues');
+  // Desktop (board desktop-169) fits the six starters by purpose, the ten styles and the bar in 900 px. Tablet and phone
+  // carry the six starters by purpose above them (UIX-033): the screen scrolls, and the chosen bar is reached by scrolling.
+  if ((await layout(page)) !== 'desktop') await bar(page).scrollIntoViewIfNeeded();
   const b = await bar(page).boundingBox();
   expect(b.y + b.height, 'the bar ends inside the screen').toBeLessThanOrEqual(view.height);
-  if ((await layout(page)) === 'phone') {
-    // Phone: the whole screen without scrolling: the title, the demo strip, the cards and the bar.
-    expect(await page.evaluate(() => { const h = document.querySelector('.start-host'); return h.scrollHeight <= h.clientHeight + 1; })).toBe(true);
-  }
   await expect(page.locator('.start-stop')).toBeVisible();
 });
 

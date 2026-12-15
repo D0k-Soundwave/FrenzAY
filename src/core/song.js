@@ -414,6 +414,7 @@
       // that no longer exists reads as the song's end or the block's
       // start; an end at or before the start is refused.
       if (song.loopRow !== undefined && !isInt(song.loopRow, 0, 255)) bad('loopRow', 'must be a row, 0 to 255');
+      if (song.loops !== undefined && typeof song.loops !== 'boolean') bad('loops', 'must be true or false');
       var le = song.loopEnd;
       if (le !== undefined && le !== null) {
         if (!isObject(le) || Object.keys(le).length !== 2 || !isInt(le.position, 0, 65535) || !(le.row === null || isInt(le.row, 1, 256))) {

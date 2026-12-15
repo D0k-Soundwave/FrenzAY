@@ -40,23 +40,23 @@
       { id: 'menu', icon: 'more', to: { act: 'chords-menu' } }
     ]),
     beats: Object.freeze([
-      { id: 'palette', icon: 'drum', to: { act: 'beats' } },
-      { id: 'styles', icon: 'grid', to: { act: 'beats' } },
-      { id: 'block', icon: 'sound', to: { act: 'drums' } },
-      { id: 'kit', icon: 'mixer', to: { act: 'drums' } },
-      { id: 'options', icon: 'sliders', to: { act: 'beats' } },
-      { id: 'setups', icon: 'download', to: { act: 'beats' } }
+      { id: 'palette', icon: 'drum', to: { act: 'beats-palette' } },
+      { id: 'styles', icon: 'grid', to: { act: 'beats-styles' } },
+      { id: 'block', icon: 'sound', to: { act: 'beats-pick' } },
+      { id: 'kit', icon: 'mixer', to: { act: 'beats-kit' } },
+      { id: 'options', icon: 'sliders', to: { act: 'beats-options' } },
+      { id: 'setups', icon: 'download', to: { act: 'beats-setups' } }
     ]),
     movements: Object.freeze([
-      { id: 'part', icon: 'wave', to: { act: 'part-page' } },
-      { id: 'note', icon: 'wave', to: { act: 'part-page' } },
-      { id: 'more', icon: 'plus', to: { stage: 'sounds' }, toPro: { stage: 'chords' } }
+      { id: 'part', icon: 'wave', to: { act: 'moves-part' } },
+      { id: 'note', icon: 'wave', to: { act: 'moves-note' } },
+      { id: 'more', icon: 'plus', to: { act: 'moves-more' } }
     ]),
     song: Object.freeze([
-      { id: 'blocks', icon: 'arrange', to: { stage: 'song' } },
-      { id: 'songs', icon: 'folder', to: { act: 'songs' } },
-      { id: 'check', icon: 'tick', to: { stage: 'song' }, toPro: { stage: 'polish' } },
-      { id: 'parts', icon: 'write', to: { act: 'part-page' } },
+      { id: 'blocks', icon: 'arrange', to: { act: 'song-blocks' }, toPro: { stage: 'song' } },
+      { id: 'songs', icon: 'folder', to: { act: 'song-songs' } },
+      { id: 'check', icon: 'tick', to: { act: 'song-check' }, toPro: { stage: 'polish' } },
+      { id: 'parts', icon: 'write', to: { act: 'song-parts' } },
       { id: 'fits', icon: 'chip', to: { act: 'fits' } },
       { id: 'convert', icon: 'swap', to: { stage: 'convert' }, pro: true },
       { id: 'madefor', icon: 'chip', to: { stage: 'song' } }

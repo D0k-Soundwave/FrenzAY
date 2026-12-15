@@ -1095,3 +1095,85 @@
 #app[data-layout="phone"] .pp-mood-fillrow { display: flex; align-items: center; gap: 12px; }
 #app[data-layout="phone"] .pp-mood-fillrow .pp-big { flex: 0 0 200px; }
 #app[data-layout="phone"] .pp-fit { margin: 0; }
+
+/* the Beats pages (boards phone-239 to phone-243) */
+#app[data-layout="phone"] .pp-beat-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.55fr); gap: 10px; align-items: start; }
+#app[data-layout="phone"] .pp-beat-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+#app[data-layout="phone"] .pp-beat-item { display: grid; grid-template-columns: minmax(0, 1fr) 100px; gap: 8px; }
+#app[data-layout="phone"] .pp-beat-pick { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; padding: 4px 12px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); text-align: left; }
+#app[data-layout="phone"] .pp-beat-item.now .pp-beat-pick { border-color: var(--accent); background: var(--accent-tint); }
+#app[data-layout="phone"] .pp-beat-item.picked .pp-beat-pick { border-color: var(--text); }
+#app[data-layout="phone"] .pp-beat-hear { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; min-width: 88px; padding: 0 10px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-control); color: var(--text); font-weight: 600; }
+#app[data-layout="phone"] .pp-beat-side { display: flex; flex-direction: column; gap: 8px; }
+#app[data-layout="phone"] .pp-beat-side .pp-big { flex: none; }
+#app[data-layout="phone"] .pp-beat-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#app[data-layout="phone"] .pp-beat-cell-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; }
+#app[data-layout="phone"] .pp-beat-name { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 52px; padding: 4px 10px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); }
+#app[data-layout="phone"] .pp-beat-cell-item.now .pp-beat-name { border-color: var(--accent); background: var(--accent-tint); }
+#app[data-layout="phone"] .pp-beat-cell-item .pp-beat-hear { min-width: 72px; }
+#app[data-layout="phone"] .pp-beat-toggle { min-width: 72px; min-height: 52px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-control); color: var(--text); font-weight: 700; }
+#app[data-layout="phone"] .pp-beat-toggle.in { border-color: var(--playing); color: var(--playing); }
+#app[data-layout="phone"] .pp-style-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#app[data-layout="phone"] .pp-style.now { border-color: var(--accent); background: var(--accent-tint); }
+#app[data-layout="phone"] .pp-caption { margin: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--text-muted); letter-spacing: .04em; }
+#app[data-layout="phone"] .pp-beat-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+#app[data-layout="phone"] .pp-beat-chip { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 52px; padding: 0 12px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); font-weight: 600; text-align: left; }
+#app[data-layout="phone"] .pp-beat-chip.now { border-color: var(--accent); background: var(--accent-tint); }
+#app[data-layout="phone"] .pp-beat-chip.heard { border-color: var(--playing); }
+#app[data-layout="phone"] .pp-beat-info { flex-direction: column; align-items: flex-start; gap: 4px; border-color: var(--line-control); }
+#app[data-layout="phone"] .pp-beat-info b { color: var(--text); }
+#app[data-layout="phone"] .pp-beat-info span { color: var(--text-muted); font-size: var(--fs-sm); }
+#app[data-layout="phone"] .pp-kit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#app[data-layout="phone"] .pp-kit { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+#app[data-layout="phone"] .pp-kit-pick { display: flex; align-items: center; min-height: 56px; padding: 4px 12px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); text-align: left; }
+#app[data-layout="phone"] .pp-kit.picked .pp-kit-pick { border-color: var(--accent); background: var(--accent-tint); }
+#app[data-layout="phone"] .pp-kit.now .pp-kit-pick { border-color: var(--playing); }
+
+/* Movements (boards phone-252, phone-253) */
+#app[data-layout="phone"] .pp-scope { display: inline-flex; align-self: flex-start; padding: 3px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); }
+#app[data-layout="phone"] .pp-scope-tab { min-height: 48px; padding: 0 22px; border: 1px solid transparent; border-radius: var(--r-md); background: transparent; color: var(--text-2); font-weight: 700; }
+#app[data-layout="phone"] .pp-scope-tab[aria-selected="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--text); }
+#app[data-layout="phone"] .pp-scope-tab[aria-disabled="true"] { opacity: .6; }
+#app[data-layout="phone"] .pp-moves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#app[data-layout="phone"] .pp-move { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: stretch; padding: 0; }
+#app[data-layout="phone"] .pp-move > .pp-item-words { justify-content: center; padding: 4px 10px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); }
+#app[data-layout="phone"] .pp-move.on > .pp-item-words { border-color: var(--accent); background: var(--accent-tint); }
+#app[data-layout="phone"] .pp-move-switch { min-width: 64px; min-height: 52px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-control); color: var(--text-2); font-weight: 700; }
+#app[data-layout="phone"] .pp-move-switch[aria-pressed="true"] { border-color: var(--playing); color: var(--playing); }
+
+/* Blocks and parts (board phone-255) */
+#app[data-layout="phone"] .pp-blocks-scroll { overflow-x: auto; scrollbar-width: none; }
+#app[data-layout="phone"] .pp-blocks { display: grid; grid-template-columns: 64px repeat(var(--blocks, 6), minmax(104px, 1fr)); gap: 8px; align-items: stretch; }
+#app[data-layout="phone"] .pp-blocks-label { align-self: center; font-size: var(--fs-sm); font-weight: 700; color: var(--text-muted); }
+#app[data-layout="phone"] .pp-block-head { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 52px; padding: 4px 10px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); text-align: left; font-size: var(--fs-sm); }
+#app[data-layout="phone"] .pp-block-head span { color: var(--text-muted); }
+#app[data-layout="phone"] .pp-block-head.chosen { border-color: var(--accent); background: var(--accent-tint); }
+#app[data-layout="phone"] .pp-block-cell { min-height: 40px; border: 1px dashed var(--line-control); border-radius: var(--r-md); }
+#app[data-layout="phone"] .pp-block-cell.on { border-style: solid; border-color: transparent; background: var(--part); }
+
+/* Songs in this project (board phone-256) */
+#app[data-layout="phone"] .pp-songs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+#app[data-layout="phone"] .pp-song { display: grid; grid-template-columns: minmax(0, 1fr) 80px 80px; gap: 8px; }
+#app[data-layout="phone"] .pp-song-open { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 4px 12px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); text-align: left; }
+#app[data-layout="phone"] .pp-song.open .pp-song-open, #app[data-layout="phone"] .pp-song.picked .pp-song-open { border-color: var(--accent); background: var(--accent-tint); }
+#app[data-layout="phone"] .pp-song-number { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--r-sm, 6px); background: var(--bg); font-weight: 700; }
+#app[data-layout="phone"] .pp-open-now { margin-left: auto; padding: 2px 10px; border: 1px solid var(--playing); border-radius: var(--r-pill); color: var(--playing); font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; }
+#app[data-layout="phone"] .pp-song-play, #app[data-layout="phone"] .pp-song-more { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-control); color: var(--text); font-weight: 700; }
+#app[data-layout="phone"] .pp-song-menu { display: flex; gap: 8px; }
+#app[data-layout="phone"] .pp-songs-foot .pp-big { flex: 0 1 auto; padding: 0 18px; }
+#app[data-layout="phone"] .pp-songs-foot .pp-songs-share { flex: 0 1 auto; }
+
+/* Check my song (board phone-257) and A page for each part (board phone-258) */
+#app[data-layout="phone"] .pp-check-result { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--playing); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); }
+#app[data-layout="phone"] .pp-check-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+#app[data-layout="phone"] .pp-check-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); }
+#app[data-layout="phone"] .pp-check-row .pp-item-words { flex: 1 1 auto; }
+#app[data-layout="phone"] .pp-check-row .pp-big { flex: 0 0 auto; min-width: 96px; }
+#app[data-layout="phone"] .pp-part-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--r-md); color: var(--bg); }
+
+/* A part's own page (boards phone-259 to phone-262): the page header stands in for the part page's own back button and name */
+#app[data-layout="phone"][data-pp="partpage"] .write.part-page :is(.part-page-back, .part-page-head, .part-page-title, .part-page-break) { display: none; }
+#app[data-layout="phone"][data-pp="partpage"] .write.part-page .write-bar :is(.pp-page-button, .pp-card) { display: none !important; }
+#app[data-layout="phone"] .part-page-kit { display: none; }
+#app[data-layout="phone"] .write.part-page .part-page-kit { display: inline-flex; align-items: center; gap: 8px; }
+#app[data-layout="phone"] .part-page-kit-label { color: var(--text-muted); }

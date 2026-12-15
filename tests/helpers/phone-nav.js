@@ -7,10 +7,11 @@
 
 // Where each stage's name is reached: [edge button, big button]. Pro words differ from Simple's.
 const WAYS = {
-  simple: { Sounds: ['sounds', 'Choose a sound'], Song: ['song', 'Blocks and parts'], Share: ['share', 'Play on a Spectrum'] },
+  // The Song stage (block menus, rename, plays) is reached by Made for; Blocks and parts is its own page (board phone-255).
+  simple: { Sounds: ['sounds', 'Choose a sound'], Song: ['song', 'Made for'], Share: ['share', 'Play on a Spectrum'] },
   pro: {
     Sound: ['sounds', 'Choose a sound'], Song: ['song', 'Blocks and parts'], Convert: ['song', 'Convert'], Export: ['share', 'Export...'],
-    Polish: ['song', 'Check my song'], Chords: ['movements', 'Show more']
+    Polish: ['song', 'Check my song'], Chords: ['movements', 'Show more', 'Arpeggio builder']
   }
 };
 
@@ -32,6 +33,8 @@ async function goStage(page, name) {
   if (!way) throw new Error('no way to ' + name + ' from the edge buttons');
   await openEdge(page, way[0]);
   await page.locator('.pp-list .pp-item', { hasText: way[1] }).first().click();
+  // A second page (Pro's Show more lists the tools): its button opens the stage.
+  if (way[2]) await page.locator('.pp-body .pp-item', { hasText: way[2] }).first().click();
 }
 
 async function backToSong(page) {

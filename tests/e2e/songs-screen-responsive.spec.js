@@ -7,7 +7,7 @@
 'use strict';
 const path = require('node:path');
 const { test, expect } = require('@playwright/test');
-const { goStage } = require('../helpers/phone-nav.js');
+const { openEdge } = require('../helpers/phone-nav.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 const { KEY: VIEW_KEY } = require('../helpers/start-in-pro.js');
 
@@ -66,8 +66,20 @@ for (const view of ['simple', 'pro']) {
         await page.getByRole('navigation', { name: 'Main menu' }).getByRole('button', { name: 'Song', exact: true }).click();
         await page.getByRole('menuitem', { name: /Songs in this project/ }).click();
       } else {
-        if (await layout(page) === 'phone') await goStage(page, 'Song');
-        else await page.evaluate(() => window.App.ui.app.store.set({ stage: 'song' }));
+        if (await layout(page) === 'phone') {
+          // Board phone-256 (D0k decision, 14 December 2026): the Songs page under the Song edge button.
+          await openEdge(page, 'song');
+          await page.locator('.pp-list .pp-item', { hasText: 'Songs in this project' }).click();
+          await expect(page.locator('.pp-header .pp-title')).toHaveText('Songs in this project');
+          await expect(page.locator('.pp-song')).toHaveCount(4);
+          await expect(page.locator('.pp-open-now')).toHaveCount(1);
+          await expect(page.locator('.pp-song-number').first()).toHaveText('1');
+          await shot(page, testInfo, view);
+          await page.locator('.pp-header').getByRole('button', { name: 'Back to the song' }).click();
+          await expect(page.locator('.pp-header')).toBeHidden();
+          return;
+        }
+        await page.evaluate(() => window.App.ui.app.store.set({ stage: 'song' }));
         await page.locator('.song-songs').click();
       }
       await expect(page.locator('.songs-title')).toHaveText('Songs in this project');

@@ -185,7 +185,7 @@ test('the mini-player plays and stops the song and shows the time and the part',
 
 test('a list item opens the stage the app has for it, under the same header, and Back to the song returns', async ({ page }) => {
   await edge(page, 'song').click();
-  await page.locator('.pp-item', { hasText: 'Blocks and parts' }).click();
+  await page.locator('.pp-item', { hasText: 'Made for' }).click();
   expect((await state(page)).stage).toBe('song');
   await expect(page.locator('.pp-header')).toBeVisible();
   await expect(page.locator('.song-stage, .song-host').first()).toBeVisible();

@@ -184,8 +184,11 @@
     }
     // Where the keyboard was when the list was asked for, so that closing it gives it back (NFR-003).
     var opener = null;
-    function runCheck() {
-      opener = doc.activeElement;
+    // The phone's Check my song page shows the result itself: embedded(), set by the page, is called where the
+    // list would be drawn, and runCheck(true) shows nothing of its own.
+    var embedded = null;
+    function runCheck(quiet) {
+      if (quiet !== true) opener = doc.activeElement;
       // The tab rule needs the pure notation files; they load with the check.
       return App.load('optimise').then(function () { return App.load('tabcheck').then(null, function () { return null; }); }).then(function () {
         var song = store.state.song;
@@ -194,6 +197,7 @@
         try { r = App.optimise.applySafeFixes(song); } catch { r = { song: song, applied: [], findings: [] }; }
         if (r.applied.length) replaceSong(r.song);
         checked = { before: before, after: JSON.stringify(store.state.song), applied: r.applied, findings: findingsOf(store.state.song) };
+        if (quiet === true) { checking = true; if (embedded) embedded(); return; }
         open(true);
       });
     }
@@ -397,7 +401,7 @@
     }
 
     function drawPanel() {
-      if (!panel) return;
+      if (!panel) { if (embedded && checked) embedded(); return; }
       var list = ordered();
       var choices = list.filter(function (f) { return f.kind === 'choice'; });
       var rest = list.filter(function (f) { return f.kind !== 'choice'; });
@@ -474,6 +478,37 @@
       isOpen: isOpen,
       checking: function () { return checking; },
       runCheck: runCheck,
+      embed: function (fn) { embedded = fn; },
+      // What the phone's Check my song page lists: the result in words and one row for each change and finding.
+      pageRows: function () {
+        if (!checked) return null;
+        var song = store.state.song;
+        var left = checked.findings.length + result.choices;
+        var item = function (f, done) {
+          var place = where(song, { pattern: f.pattern, bar: checkBar(song, f) });
+          return {
+            done: done,
+            title: done ? t('check.done.' + f.fix, { part: f.part ? partWord(f.part) : '' }) : checkSentence(f),
+            sub: done ? checkSentence(f) + ' ' + place : place,
+            show: function () { showFinding(f); },
+            hear: done ? function () { hearChange(f); } : null,
+            fix: !done && f.fix ? { label: t(FIX_WORDS[f.fix]), run: function () { makeFix(f); } } : null
+          };
+        };
+        return {
+          good: left === 0, fixed: checked.applied.length, left: left,
+          said: left ? counted('simple.check.result', left) : t('simple.check.result.good'),
+          rows: checked.applied.map(function (f) { return item(f, true); }).concat(checked.findings.map(function (f) { return item(f, false); })),
+          canUndo: checked.applied.length > 0 && untouched(),
+          undoAll: function () {
+            replaceSong(JSON.parse(checked.before));
+            checked.applied = [];
+            checked.after = JSON.stringify(store.state.song);
+            checked.findings = findingsOf(store.state.song);
+            if (embedded) embedded();
+          }
+        };
+      },
       checked: function () { return checked; },
       result: function () { return result; }
     };

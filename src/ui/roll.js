@@ -2178,6 +2178,7 @@
         // With the palette in view (a desktop; a tablet's drawer) the beat is picked from its Beats tab (SND-034);
         // a phone keeps the grid's own list.
         if (store.state.layoutClass !== 'phone') { doc.dispatchEvent(new doc.defaultView.CustomEvent('palette-beats-open')); return; }
+        if (ui.phoneNav) { ui.phoneNav.open('beats-pick'); return; }   // the phone's Pick a beat page (board phone-262)
         var b = drums.element.querySelector('.drum-beats'); if (b) b.click();
       } }
     }, [h(doc, 'span', { class: 'long', text: t('partpage.beat.pick') }), h(doc, 'span', { class: 'short', text: t('partpage.beat.pick.short') })]);
@@ -2188,9 +2189,17 @@
         editBlock(function (parts) { n = (parts.drums || []).length; if (!n) return false; parts.drums = []; });
       } }
     });
+    // The phone's Drums page also holds the kit: its name and Change kit (board phone-262); hidden on the other sizes.
+    var kitWord = h(doc, 'span', { class: 'part-page-kit-label', text: t('phone.card.kit') });
+    var kitNow = h(doc, 'strong', { class: 'part-page-kit-name' });
+    var kitChange = h(doc, 'button', {
+      class: 'button part-page-kit-change', type: 'button', 'data-help': 'simple.change-kit', text: t('simple.change-kit'),
+      on: { click: function () { if (ui.phoneNav) ui.phoneNav.open('beats-kit'); } }
+    });
+    var kitBox = h(doc, 'span', { class: 'part-page-kit' }, [kitWord, kitNow, kitChange]);
     var beatCard = h(doc, 'section', { class: 'part-page-card part-page-beat-card', 'data-help': 'partpage.beat' }, [
       h(doc, 'div', { class: 'part-page-card-head' }, [
-        h(doc, 'span', { class: 'part-page-card-title', text: t('partpage.beat.title') }), beatName, beatTempo, h(doc, 'span', { class: 'grow' }), beatPick, beatClear
+        h(doc, 'span', { class: 'part-page-card-title', text: t('partpage.beat.title') }), beatName, beatTempo, h(doc, 'span', { class: 'grow' }), beatPick, kitBox, beatClear
       ]),
       h(doc, 'p', { class: 'part-page-hint part-page-beat-words', text: t('partpage.beat.words') })
     ]);
@@ -2268,7 +2277,10 @@
           App.load('beatLibrary').then(function () { drawPage(store.state); }, function () { /* the name stays plain */ });
         }
         beatName.textContent = label || t('partpage.beat.none');
-        beatTempo.textContent = t('partpage.beat.tempo', { bpm: s.bpm });
+        var paceNow = core.songPace ? core.songPace(s) : null;
+        beatTempo.textContent = t('partpage.beat.tempo', { bpm: s.bpm || Math.round(paceNow && core.paceBpm ? core.paceBpm(s, paceNow) : 0) });
+        var kitHere = core.kitOf(s);
+        kitNow.textContent = kitHere ? kitHere.name : '';
         return;
       }
       var usual = core.partSoundOf(s, part);
@@ -2450,7 +2462,7 @@
     var palette = ui.createSoundPalette(doc, store, {
       variant: 'write', words: 'notes', hear: hearEntry, openSounds: openSoundsStage,
       useBeat: function (b) { drums.applyBeat(b); },
-      hearBeat: function (hits, rows) { if (o.soundDrums) o.soundDrums(hits, rows); },
+      hearBeat: function (hits, rows, as) { if (o.soundDrums) o.soundDrums(hits, rows, as); },
       chosen: function () {
         var picks = chosenPicks();
         if (!picks.length && store.state.part === 'drums') picks = drums.chosenPicks();
@@ -2458,7 +2470,35 @@
       }
     });
     // The pieces the phone's pages (phone-pages.js) call: the chord track, the backing, the palette.
-    ui.writeParts = { chords: chords, backing: backing, palette: palette, hear: hearEntry };
+    ui.writeParts = {
+      chords: chords, backing: backing, palette: palette, hear: hearEntry,
+      useBeat: function (b) { drums.applyBeat(b); },
+      hearBeat: function (hits, rows, as) { if (o.soundDrums) o.soundDrums(hits, rows, as); },
+      // The movements of a part, for the phone's Movements pages: whole = every note of the part in the block,
+      // else the notes chosen in it.
+      moves: {
+        notesOf: function (part, whole) {
+          var all = partsNow()[part] || [];
+          var sel = chosenPicks().filter(function (c) { return c.part === part; }).map(function (c) { return c.index; });
+          return whole || !sel.length ? all : sel.map(function (i) { return all[i]; }).filter(Boolean);
+        },
+        chosen: function (part) { return chosenPicks().filter(function (c) { return c.part === part; }).length; },
+        toggle: function (part, key, whole) {
+          if (!part || part === 'drums') return false;
+          var sel = whole ? [] : chosenPicks().filter(function (c) { return c.part === part; }).map(function (c) { return c.index; });
+          var changed = false;
+          editBlock(function (parts) {
+            var notes = parts[part] || [];
+            var r = PP.toggleMove(notes, PP.targets(notes, sel), key);
+            if (!r.changed) return false;
+            changed = true;
+            notes.forEach(function (n) { delete n.fill; });
+          });
+          return changed;
+        },
+        hear: function (part) { sound(part, (partsNow()[part] || [])[0]); }
+      }
+    };
     var soundWords = h(doc, 'span', { class: 'note-sound-words' });
     var soundUse = h(doc, 'button', { class: 'note-sound-use', type: 'button', 'data-help': 'spal.help.own-note', on: { click: function () {
       var picks = chosenPicks();

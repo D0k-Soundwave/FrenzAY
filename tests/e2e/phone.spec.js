@@ -101,8 +101,12 @@ test('Drums is a part (board phone-202): its grid takes the roll place, Beat and
   await expect(kit).toBeVisible();
   await expect(kit).toContainText('kit');
   for (const c of [beat, kit]) expect((await c.boundingBox()).height).toBeGreaterThanOrEqual(43.5);
+  // Board phone-262: Pick a beat and Change kit open the Beats pages (boards phone-242 and phone-243).
   await kit.click();
-  await expect(page.getByRole('radiogroup', { name: 'Change kit' })).toBeVisible();
+  await expect(page.locator('.pp-header .pp-title')).toHaveText('The drum kit');
+  await page.locator('.pp-header').getByRole('button', { name: 'Back to the song' }).click();
+  await page.locator('.pp-beat-card').click();
+  await expect(page.locator('.pp-header .pp-title')).toHaveText('Pick a beat');
 });
 
 test('the four part chips fit the width whole, with no menu button on their row', async ({ page }) => {

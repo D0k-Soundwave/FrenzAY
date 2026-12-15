@@ -1382,7 +1382,7 @@
         writeStage = ui.createWriteStage(doc, store, {
           transport: transport, click: click, recorder: recorderReal,
           sound: function (part, n) { transport.soundPart(part, n, { position: store.state.position }); },
-          soundDrums: function (hits, rows) { transport.soundDrums(hits, rows); },
+          soundDrums: function (hits, rows, song) { transport.soundDrums(hits, rows, song); },
           soundParts: function (parts, rows) { transport.soundParts(parts, rows); }
         });
         writeHost.appendChild(writeStage.element);
@@ -3346,7 +3346,7 @@
         if (layout.cls === 'phone' && !phonePages && !phonePagesLoading) {
           phonePagesLoading = true;
           App.load('phone').then(function () { return App.load('phonePages'); }).then(function () {
-            if (!phonePages && ui.createPhonePages) phonePages = ui.createPhonePages(doc, store, { root: root, win: win, commands: function () { return commands; } });
+            if (!phonePages && ui.createPhonePages) phonePages = ui.createPhonePages(doc, store, { root: root, win: win, transport: transport, commands: function () { return commands; } });
           }, function () { phonePagesLoading = false; });
         }
       }

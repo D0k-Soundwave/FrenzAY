@@ -31,6 +31,13 @@ describe('the edge buttons', () => {
     expect(ids('movements')).toEqual(['part', 'note', 'more']);
     expect(ids('settings').length).toBe(9);
   });
+  it('open their own pages from the Beats, Movements and Song lists (boards phone-238, 251, 254)', () => {
+    const act = (e, id) => m.listItems(e, 'simple').filter((i) => i.id === id)[0].to.act;
+    expect(['palette', 'styles', 'block', 'kit', 'options', 'setups'].map((id) => act('beats', id))).toEqual(
+      ['beats-palette', 'beats-styles', 'beats-pick', 'beats-kit', 'beats-options', 'beats-setups']);
+    expect(['part', 'note', 'more'].map((id) => act('movements', id))).toEqual(['moves-part', 'moves-note', 'moves-more']);
+    expect(['blocks', 'songs', 'check', 'parts'].map((id) => act('song', id))).toEqual(['song-blocks', 'song-songs', 'song-check', 'song-parts']);
+  });
   it('keep Convert and Export for Pro', () => {
     const ids = (e, v) => m.listItems(e, v).map((i) => i.id);
     expect(ids('song', 'simple').indexOf('convert')).toBe(-1);

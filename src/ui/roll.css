@@ -498,7 +498,7 @@
 /* Background items (the other parts) are drawn at the Settings level, on the Write page and on a part page. */
 #app .roll-note.other { opacity: var(--bg-items); }
 
-#app .part-page-back, #app .part-page-head, #app .part-page-title, #app .part-page-break, #app .part-page-note, #app .part-page-cards { display: none; }
+#app .part-page-back, #app .part-page-head, #app .part-page-title, #app .part-page-break, #app .part-page-note, #app .part-page-cards, #app .part-page-kit { display: none; }
 #app .write.part-page .write-bar { flex-wrap: wrap; row-gap: 6px; }
 #app .write.part-page .part-page-back {
   display: inline-flex; align-items: center; gap: 8px; order: 1; height: 40px; padding: 0 16px; white-space: nowrap;

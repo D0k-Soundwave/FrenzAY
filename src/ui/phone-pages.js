@@ -266,7 +266,19 @@
       if (edge === 'chords' && item.id === 'channel') { return t(key + '.sub', { channel: ui.backingModel.where(song, ui.channelModel.forBlock(song, pi).part('chords')) }); }
       if (edge === 'chords' && item.id === 'mood') { var k = ui.simpleModel.keyName(song.key); return t(key + '.sub', { mood: t(k.mode === 'minor' ? 'simple.key.sad' : 'simple.key.happy'), key: t('simple.key.' + k.mode, { note: k.note }) }); }
       if (edge === 'sounds' && item.id === 'more' && page && page.more) return t('phone.item.sounds.less.sub');
-      if (edge === 'movements' && item.id === 'part') return t(key + '.sub', { part: partWord(state.part) });
+      if (edge === 'movements' && item.id === 'part') return ui.phoneMoves ? ui.phoneMoves.partLine(store) : t(key + '.sub', { part: partWord(state.part), moves: '' });
+      if (edge === 'movements' && item.id === 'note') return ui.phoneMoves ? ui.phoneMoves.noteLine(store) : t(key + '.sub');
+      if (edge === 'beats') {
+        var bm = ui.beatModel;
+        if (item.id === 'styles') return bm ? t(key + '.sub', { n: bm.count(), styles: bm.groups().length }) : '';
+        if (item.id === 'block') {
+          var pp = store.pattern ? store.pattern() : null;
+          var found = bm && pp ? bm.identify((pp.parts && pp.parts.drums) || [], pp.rows) : null;
+          return t(key + '.sub', { beat: found ? found.beat.name : t('partpage.beat.none') });
+        }
+        if (item.id === 'kit') { var kit = core.kitOf(song); return t(key + '.sub', { kit: kit ? kit.name : '' }); }
+        if (item.id === 'options') return t(key + '.sub', { state: t(core.paletteOption(song, 'suit') ? 'phone.moves.on' : 'phone.moves.off').toLowerCase() });
+      }
       if (edge === 'song' && item.id === 'fits') return t('phone.fits.' + (fitsNow.state === 'checking' ? 'checking' : fitsNow.state));
       if (edge === 'song' && item.id === 'madefor') return t(key + '.sub', { machine: ui.hasString('simple.machine.' + song.target.machine) ? t('simple.machine.' + song.target.machine) : t('machine.' + song.target.machine) });
       return t(key + '.sub');
@@ -287,6 +299,7 @@
       headSub.textContent = listSub(edge, state);
       ui.clear(listEl);
       if (edge === 'versions') { drawVersions(); return; }
+      if (edge === 'beats' && !ui.beatModel) App.load('beatLibrary').then(function () { if (page && page.kind === 'list' && page.edge === 'beats') drawAll(); }, function () {});
       m.listItems(edge, view(), !!page.more).forEach(function (item) {
         var key = 'phone.item.' + (edge === 'share' ? 'share' : edge) + '.' + item.id;
         if (edge === 'sounds' && item.id === 'more' && page.more) key = 'phone.item.sounds.less';
@@ -345,6 +358,7 @@
     }
     function close() { page = null; drawAll(); }
     function back() {
+      if (!page && store.state.partPage) { store.set(ui.partPageModel.leave(store.state)); return; }
       var kind = page && page.kind;
       if (kind === 'stage' && store.state.songsScreen === true) store.set({ songsScreen: false });
       page = null;
@@ -367,12 +381,16 @@
     function openBody(name, edge) {
       var mod = bodyOf(name);
       if (!mod) return;
-      page = { kind: 'body', body: name, edge: edge || (page && page.edge) || 'sounds' };
+      var from = page && page.kind === 'body' && page.edge === (edge || page.edge) ? page.body : null;
+      page = { kind: 'body', body: name, edge: edge || (page && page.edge) || 'sounds', from: from };
       if (mod.enter) mod.enter();
       drawAll();
     }
     function parentOfBody() {
       var mod = bodyOf(page.body);
+      // Beat options and Set-ups opened from the Beats pages go back to the page they came from.
+      if (mod && page.edge === 'beats' && page.from && mod.up !== 'beats-styles') return { kind: 'body', body: page.from, edge: 'beats' };
+      if (mod && mod.up === 'palette' && page.edge === 'beats') return { kind: 'list', edge: 'beats' };
       if (!mod || mod.up === 'edge' || !mod.up) return { kind: 'list', edge: page.edge };
       return { kind: 'body', body: mod.up, edge: page.edge };
     }
@@ -383,6 +401,12 @@
     var bodyCtx = {
       doc: doc, store: store,
       open: function (name) { openBody(name); },
+      stage: function (name) { openStage(name, page ? page.edge : 'song'); },
+      view: view,
+      toWrite: function (then) { toWrite(then); },
+      partPage: function (part) { toWrite(function () { var patch = ui.partPageModel.open(store.state, part); if (patch) store.set(patch); }); },
+      transport: o.transport || null,
+      isOpen: function (name) { return !!page && page.kind === 'body' && page.body === name; },
       up: function () { up(); },
       redraw: function () { drawAll(); },
       playFrom: playFrom
@@ -416,9 +440,19 @@
         if (tr && !tr.chosen().length) tr.choose([store.state.chordBar || 0]);
         openChordsPage('chords-menu');
       },
-      beats: function () {
-        toWrite(function () { whenFound('.spal-tab', function (b) { if (b.getAttribute('aria-expanded') !== 'true') b.click(); win.setTimeout(function () { click('.spal-switch[data-tab="beats"]'); }, 120); }); });
-      },
+      'beats-palette': function () { openPage('beats-palette', 'beats'); },
+      'beats-styles': function () { openPage('beats-styles', 'beats'); },
+      'beats-pick': function () { openPage('beats-pick', 'beats'); },
+      'beats-kit': function () { openPage('beats-kit', 'beats'); },
+      'beats-options': function () { openPage('options', 'beats'); },
+      'beats-setups': function () { openPage('setups', 'beats'); },
+      'moves-part': function () { ui.phoneMoves.next = 'part'; openPage('moves-add', 'movements'); },
+      'moves-note': function () { ui.phoneMoves.next = 'note'; openPage('moves-add', 'movements'); },
+      'moves-more': function () { openPage('moves-more', 'movements'); },
+      'song-blocks': function () { openPage('song-blocks', 'song'); },
+      'song-songs': function () { openPage('song-songs', 'song'); },
+      'song-check': function () { openPage('song-check', 'song'); },
+      'song-parts': function () { openPage('song-parts', 'song'); },
       make: function () { openStage('sounds', page.edge); whenFound(view() === 'pro' ? 'section.studio .draw-open' : '.make-open', function (b) { b.click(); }); },
       effects: function () { page = { kind: 'stage', edge: 'sounds', stage: 'sounds' }; store.set({ stage: 'sounds', sfxScreen: true, start: false }); drawAll(); },
       fill: function () {
@@ -430,7 +464,6 @@
       },
       drums: function () { toWrite(function () { store.set({ part: 'drums', note: null, selection: [] }); }); },
       'part-page': function () { toWrite(function () { var patch = ui.partPageModel.open(store.state, store.state.part); if (patch) store.set(patch); }); },
-      songs: function () { page = { kind: 'stage', edge: 'song', stage: view() === 'pro' ? 'arrange' : 'song' }; store.set({ songsScreen: true, stage: page.stage, start: false }); drawAll(); },
       fits: function () { openFits(); },
       'save-as': function () { toWrite(function () { openMenu('file.save-as'); }); },
       earlier: function () { toWrite(function () { openMenu('file.earlier'); }); },
@@ -446,6 +479,13 @@
       })();
     }
     function openChordsPage(name) { goWrite(); whenReady(function () { openBody(name, 'chords'); }); }
+    // The groups a page's models come in are loaded the first time it is opened.
+    var NEEDS = { 'song-blocks': ['song'], 'song-songs': ['songs'], 'song-parts': ['beatLibrary'], 'beats-palette': ['beatLibrary'], 'beats-styles': ['beatLibrary'], 'beats-style': ['beatLibrary'], 'beats-pick': ['beatLibrary'] };
+    function openPage(name, edge) {
+      goWrite();
+      var groups = (NEEDS[name] || []).map(function (g) { return App.load(g); });
+      Promise.all(groups).then(function () { whenReady(function () { openBody(name, edge); }); }, function () { /* the page stays as it was */ });
+    }
     function run(item, edge) {
       var to = view() === 'pro' && item.toPro ? item.toPro : item.to;
       if (to.stage) { openStage(to.stage, edge); return; }
@@ -572,7 +612,7 @@
       ['start', 'clock', function () { /* shown, changed by dragging */ }],
       ['length', 'line', function () { quick.mode = 'length'; close(); }],
       ['sound', 'sound', function () { quick.mode = 'sound'; close(); }],
-      ['movement', 'wave', function () { close(); }],
+      ['movement', 'wave', function () { ACTS['moves-note'](); }],
       ['tidy', 'grid', function () { page = { kind: 'tidy' }; drawAll(); }],
       ['make', 'wave', function () { ACTS.make(); }],
       ['loop', 'swap', function () { close(); }],
@@ -634,8 +674,8 @@
     function card(cls, label, run, help) {
       return h(doc, 'button', { class: 'pp-card ' + cls, type: 'button', 'data-help': help, on: { click: run } }, [h(doc, 'span', { class: 'pp-card-label', text: label }), h(doc, 'span', { class: 'pp-card-value' })]);
     }
-    var beatCard = card('pp-beat-card', t('phone.card.beat'), function () { ACTS.beats(); }, 'partpage.beat');
-    var kitCard = card('pp-kit-card', t('phone.card.kit'), function () { click('.drum-head .drum-kit'); }, 'simple.change-kit');
+    var beatCard = card('pp-beat-card', t('phone.card.beat'), function () { ACTS['beats-pick'](); }, 'partpage.beat');
+    var kitCard = card('pp-kit-card', t('phone.card.kit'), function () { ACTS['beats-kit'](); }, 'simple.change-kit');
     function beatLabel(state) {
       var s = state.song;
       var p = pattern(state);
@@ -692,6 +732,19 @@
       }, true);
     }
 
+    function drawPartHeader(state) {
+      var song = state.song;
+      var pi = patternIndex(state);
+      var where = '';
+      try { where = ui.backingModel.where(song, ui.channelModel.forBlock(song, pi).part(state.part)); } catch (e) { where = ''; }
+      var w = times().blocks[state.position];
+      drawHeader(state);
+      backButton.querySelector('span').textContent = t('partpage.back');
+      upButton.hidden = true;
+      headTitle.textContent = partWord(state.part);
+      headSub.textContent = t('phone.part.where', { where: where, time: timeText(w ? w.length : 0) });
+    }
+
     // ---- put it all on the page
     function drawAll() {
       var state = store.state;
@@ -703,17 +756,22 @@
       if (page && (page.kind === 'stage') && state.stage !== page.stage) page = null;
       if (page && (page.kind === 'note' || page.kind === 'tidy') && !chosenNotes(state).length) page = null;
       if (state.stage !== 'write' && !page) { /* a stage opened some other way keeps its own page, without the header */ }
-      var kind = page ? page.kind : '';
+      // A part's own page (boards phone-259 to phone-262) has the same header: Back to the whole song, the part,
+      // Flip and the mini-player.
+      var partPage = !page && !!state.partPage && state.stage === 'write';
+      var kind = page ? page.kind : (partPage ? 'partpage' : '');
       root.setAttribute('data-pp', kind);
       root.setAttribute('data-pp-edge', page && page.edge ? page.edge : '');
       if (kind !== 'body') root.removeAttribute('data-pp-body');
-      header.hidden = !page;
+      header.hidden = !page && !partPage;
+      if (partPage) drawPartHeader(state);
       upButton.hidden = !(page && (page.kind === 'tidy' || page.kind === 'body' || ((page.kind === 'stage' || page.kind === 'fits') && page.edge)));
       backButton.hidden = false;
       listEl.hidden = !(page && (page.kind === 'list' || page.kind === 'note' || page.kind === 'tidy'));
       textEl.hidden = !(page && page.kind === 'fits');
       bodyEl.hidden = !(page && page.kind === 'body');
       if (page) {
+        backButton.querySelector('span').textContent = t('phone.back');
         drawHeader(state);
         if (page.kind === 'list') drawList(state);
         else if (page.kind === 'note') drawNotePage(state);
@@ -775,7 +833,7 @@
 
     store.subscribe(function (state, changed) {
       if (state.layoutClass !== 'phone') return;
-      var wanted = ['chordHalf', 'chooseAdds', 'song', 'position', 'row', 'part', 'note', 'selection', 'stage', 'view', 'playing', 'playRow', 'playPosition', 'chordBar', 'layoutClass', 'start', 'songsScreen', 'sfxScreen', 'noteLength'];
+      var wanted = ['chordHalf', 'chooseAdds', 'song', 'position', 'row', 'part', 'note', 'selection', 'stage', 'view', 'playing', 'playRow', 'playPosition', 'chordBar', 'layoutClass', 'start', 'songsScreen', 'sfxScreen', 'noteLength', 'partPage'];
       if (changed && !changed.some(function (c) { return wanted.indexOf(c) !== -1; })) return;
       if (changed && changed.indexOf('song') !== -1) scheduleFits();
       watchHits();
@@ -788,10 +846,10 @@
     drawAll();
     scheduleFits();
 
-    ui.phoneNav = { open: function (name) { openBody(name, name.indexOf('chords') === 0 ? 'chords' : 'sounds'); } };
+    ui.phoneNav = { open: function (name) { var edge = name.indexOf('chords') === 0 ? 'chords' : name.indexOf('beats') === 0 ? 'beats' : 'sounds'; openPage(name, edge); } };
     return {
       open: openEdge, close: close, update: drawAll, flip: flip,
-      state: function () { return page ? { kind: page.kind, edge: page.edge || null } : null; }
+      state: function () { return page ? { kind: page.kind, edge: page.edge || null, body: page.body || null } : null; }
     };
   }
 

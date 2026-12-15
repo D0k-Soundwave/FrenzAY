@@ -64,6 +64,8 @@ async function holdDrifting(page, locator, dy, then) {
   try { await then(); } finally { await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
 }
 
+// On a phone the song page shows the mini-player's Play (board 204); the top bar is on the music page only.
+const playButton = (page) => page.locator('[data-help="transport.play"]:visible').first();
 const noSheet = (page) => expect(page.getByRole('tooltip')).toHaveCount(0);
 const menuShown = (page) => expect(page.getByRole('menu')).toBeVisible();
 
@@ -109,7 +111,7 @@ test.describe('Simple view, tablet and phone', () => {
 
   test('a long press on the Play button, which has no long-press action, shows its help sheet and does not press it', async ({ page }) => {
     const before = await page.evaluate(() => window.App.ui.app.store.state.playing);
-    await hold(page, page.locator('.transport [data-help="transport.play"]').first(), async () => {
+    await hold(page, playButton(page), async () => {
       await expect(page.getByRole('tooltip')).toBeVisible();
     });
     expect(await page.evaluate(() => window.App.ui.app.store.state.playing)).toBe(before);
@@ -124,11 +126,11 @@ test.describe('Simple view, tablet and phone', () => {
   });
 
   test('a help long press allows the same 8 px: 7 px still shows the sheet', async ({ page }) => {
-    await holdDrifting(page, page.locator('.transport [data-help="transport.play"]').first(), 7, async () => { await expect(page.getByRole('tooltip')).toBeVisible(); });
+    await holdDrifting(page, playButton(page), 7, async () => { await expect(page.getByRole('tooltip')).toBeVisible(); });
   });
 
   test('a help long press with 10 px of drift is a scroll: no sheet', async ({ page }) => {
-    await holdDrifting(page, page.locator('.transport [data-help="transport.play"]').first(), 10, async () => { await noSheet(page); });
+    await holdDrifting(page, playButton(page), 10, async () => { await noSheet(page); });
   });
 });
 

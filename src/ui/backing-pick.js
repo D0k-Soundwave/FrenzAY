@@ -165,8 +165,11 @@
         var head = root.querySelector('.topbar');
         var rail = root.querySelector('.stages');
         top = head && head.getClientRects().length ? head.getBoundingClientRect().bottom : 8;
-        left = rail && rail.getClientRects().length ? rail.getBoundingClientRect().right + 4 : 8;
-        right = 6;
+        var rr = rail && rail.getClientRects().length ? rail.getBoundingClientRect() : null;
+        // The stage rail is down the left on a tablet; on a phone held sideways the edge buttons are down the right (board phone-204).
+        var railRight = rr && rr.left > vw / 2;
+        left = rr && !railRight ? rr.right + 4 : 8;
+        right = railRight ? Math.round(vw - rr.left) + 6 : 6;
         box.style.left = left + 'px';
         box.style.right = right + 'px';
       }

@@ -220,7 +220,9 @@ test('Back to the whole song keeps the place, the chosen note and the playing', 
   expect((await state(page, 'selection')).length).toBe(1);
   expect(await state(page, 'position')).toBeGreaterThanOrEqual(0);
   expect(position).toBeGreaterThanOrEqual(0);
-  await expect(chip(page, 'tune')).toBeVisible();
+  // The chosen note's quick bar takes the chips' place on a phone (board phone-205).
+  if ((await layoutOf(page)) === 'phone') await expect(page.locator('.quick-bar')).toBeVisible();
+  else await expect(chip(page, 'tune')).toBeVisible();
 });
 
 test('Escape goes back when no dialog is open, and does not while one is', async ({ page }) => {

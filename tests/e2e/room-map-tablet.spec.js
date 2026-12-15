@@ -83,7 +83,8 @@ test('a tap on a hatched place shows why and the fixes, and rings the place', as
   if (await layoutOf(page) === 'phone') {
     // A sheet at the foot, as wide as the room beside the stage bar, with Close (its place against the bar is
     // tested below).
-    expect(w.x + w.width).toBeGreaterThan(vp.width - 4);
+    // (the room is what the edge buttons, 80 px down the right, leave: board phone-204)
+    expect(w.x + w.width).toBeGreaterThan(vp.width - 84);
     expect(w.width).toBeGreaterThan(vp.width / 2);
     expect((await close.boundingBox()).height).toBeGreaterThanOrEqual(44);
     await close.click();
@@ -138,8 +139,10 @@ test('phone: the sheet stands above the stage bar and the fixes sit side by side
   const bar = await page.locator('.stages').boundingBox();
   const vp = page.viewportSize();
   if (bar.width > bar.height) expect(sheet.y + sheet.height).toBeLessThanOrEqual(bar.y + 1);
+  // The edge buttons are down the right of a phone held sideways (board phone-204): the sheet stands left of them.
+  else if (bar.x > vp.width / 2) expect(sheet.x + sheet.width).toBeLessThanOrEqual(bar.x + 1);
   else expect(sheet.x).toBeGreaterThanOrEqual(bar.x + bar.width - 1);
-  await expect(page.locator('.stages .stage-tab').first()).toBeVisible();
+  await expect(page.locator('.stages .edge-button').first()).toBeVisible();
   const fixes = await why.locator('.room-fix').evaluateAll((els) => els.map((e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width }; }));
   expect(fixes.length).toBeGreaterThanOrEqual(1);
   if (fixes.length > 1) {

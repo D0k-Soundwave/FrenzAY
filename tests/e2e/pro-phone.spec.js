@@ -392,9 +392,10 @@ test('Sound as board phone-03: the name and Test, the starting sounds, one lane 
   expect(shape.h).toBeGreaterThanOrEqual(52);
   expect((await rect(page, 'section.studio [data-help="sound.length"]')).y).toBeGreaterThan(shape.y);
   expect((await rect(page, 'section.studio .shape-grid')).y).toBeGreaterThan((await rect(page, 'section.studio .lane-switch')).y);
-  // More holds Draw a wave here.
-  await topMore(page).click();
-  await moreMenu(page).getByRole('menuitem', { name: 'Draw a wave' }).click();
+  // Draw a wave is a big button on the Sounds page (board phone-204 and its list), not on the stage.
+  await page.locator('.pp-header').getByRole('button', { name: 'Back to the song' }).click();
+  await page.locator('.edge-button[data-edge="sounds"]').click();
+  await page.locator('.pp-list .pp-item', { hasText: 'Draw a wave' }).first().click();
   await expect(page.locator('.draw-dialog')).toBeVisible();
 });
 

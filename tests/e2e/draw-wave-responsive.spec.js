@@ -58,8 +58,9 @@ async function openPro(page, chip) {
   // The held-sideways Pro Sound screen has no Draw button on the stage (board phone-03); its way in is More, in the
   // top bar, which lists Draw a wave (a way in that is on screen: board phone-03 keeps the stage's own head free).
   if ((await layout(page)) === 'phone') {
-    await page.locator('.pro-more').click();
-    await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: 'Draw a wave' }).click();
+    await page.locator('.pp-header').getByRole('button', { name: 'Back to the song' }).click();
+    await page.locator('.edge-button[data-edge="sounds"]').click();
+    await page.locator('.pp-list .pp-item', { hasText: 'Draw a wave' }).first().click();
   } else await page.locator('section.studio .draw-open').click();
   await expect(page.getByRole('dialog', { name: 'Draw a wave' })).toBeVisible();
   await settled(page);

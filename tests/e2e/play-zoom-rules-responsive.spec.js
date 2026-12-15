@@ -665,6 +665,15 @@ for (const [name, row] of Object.entries(TABLE)) {
           // A tap is a click: the ruler sets the place.
           const r = v.ruler(page);
           if (r.atPosition !== undefined) test.skip(true, 'the Timeline ruler is tested with the mouse');
+          // The phone's music page has the time strip where the bar ruler was (board phone-201): a tap on it sets the place.
+          if (name === 'simple-roll' && await page.evaluate(() => window.App.ui.app.store.state.layoutClass) === 'phone') {
+            const strip = page.locator('.write-host .timebar-in:visible').first();
+            await expect(strip).toBeVisible();
+            const sb = await strip.boundingBox();
+            await page.touchscreen.tap(sb.x + sb.width * 0.4, sb.y + sb.height / 2);
+            await expect.poll(() => state(page, 'row')).toBeGreaterThan(0);
+            return;
+          }
           // Held sideways the ruler follows the desktop's rule (7 December 2026): a tap sets the place.
           await expect(r.at).toBeVisible();
           const b = await r.at.boundingBox();

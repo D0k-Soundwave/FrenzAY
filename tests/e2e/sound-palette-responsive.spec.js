@@ -6,6 +6,7 @@
 'use strict';
 const path = require('node:path');
 const { test, expect } = require('@playwright/test');
+const { openEdge } = require('../helpers/phone-nav.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
@@ -50,9 +51,15 @@ async function choose(page, indexes) {
   }, indexes);
 }
 async function openPalette(page) {
-  const tab = page.locator('.write-host .spal-tab');
-  await expect(tab).toBeVisible();
-  await tab.click();
+  if ((await layoutOf(page)) === 'phone') {
+    // The Sounds edge button's page lists the palette (board phone-204); the tab is not on the music page.
+    await openEdge(page, 'sounds');
+    await page.locator('.pp-list .pp-item', { hasText: 'The sound palette' }).click();
+  } else {
+    const tab = page.locator('.write-host .spal-tab');
+    await expect(tab).toBeVisible();
+    await tab.click();
+  }
   await expect(page.locator('.write-host .spal-drawer')).toBeVisible();
 }
 
@@ -66,9 +73,12 @@ test('the palette shows where this size keeps it, with its sounds and buttons', 
   }
   // a tab (tablet) or a button (phone) with a dot for each sound, the card hidden until it is opened
   const tab = page.locator('.write-host .spal-tab');
-  await expect(tab).toBeVisible();
-  await expect(tab.locator('.spal-dot')).toHaveCount(4);
-  await expect(tab).toContainText('Palette');
+  if (layout === 'phone') await expect(tab).toBeHidden();
+  else {
+    await expect(tab).toBeVisible();
+    await expect(tab.locator('.spal-dot')).toHaveCount(4);
+    await expect(tab).toContainText('Palette');
+  }
   await expect(page.locator('.write-host .spal-drawer')).toBeHidden();
   await shot(page, '@-123-simple-write-palette', layout);
   await openPalette(page);
@@ -95,7 +105,8 @@ test('tap a note, then a sound: the note has it, and the strip or the panel says
   expect(await tuneNotes(page)).toEqual([null, 'tubularBell', null, null, null, null]);
   if (layout === 'phone') {
     await page.locator('.write-host .spal-drawer-close').click();
-    await expect(page.locator('.phone-strip .strip-value')).toContainText('on Tubular bell (Tune plays Flute)');
+    // The chosen note's quick bar is back over the chips (board phone-205).
+    await expect(page.locator('.quick-bar')).toBeVisible();
     await shot(page, '@-126-simple-write-palette', layout);
   } else if (layout === 'tablet') {
     await page.locator('.write-host .spal-drawer-close').click();

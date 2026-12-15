@@ -34,6 +34,14 @@ async function topBar(page) {
 }
 
 const tabs = 'button.stage-tab:visible';
+const edges = 'button.edge-button:visible';
+
+// Back to the music page: the first stage tab, or on a phone held sideways (board phone-204) Back to the song.
+async function home(page) {
+  const head = page.locator('.pp-header');
+  if (await head.isVisible()) await head.getByRole('button', { name: 'Back to the song' }).click();
+  else if (await page.locator(tabs).count()) await page.locator(tabs).nth(0).click();
+}
 
 // The view switch where the top bar shows it; on a phone it is not in the
 // bar, so the view is set as the phone's own menu does.
@@ -65,6 +73,18 @@ test('the top bar is whole after every stage switch and back', PLATFORM, async (
   await page.waitForTimeout(500);
   await check('Simple Write');
   const round = async (label) => {
+    if (await page.locator(edges).count()) {
+      const m = await page.locator(edges).count();
+      for (let i = 0; i < m; i++) {
+        const name = ((await page.locator(edges).nth(i).getAttribute('data-edge')) || '').trim();
+        await page.locator(edges).nth(i).click();
+        await page.waitForTimeout(300);
+        await home(page);
+        await page.waitForTimeout(300);
+        await check(label + ': back from ' + name);
+      }
+      return;
+    }
     const n = await page.locator(tabs).count();
     for (let i = 1; i < n; i++) {
       const name = ((await page.locator(tabs).nth(i).textContent()) || '').trim();
@@ -94,7 +114,7 @@ test('the top bar is whole after every stage switch and back', PLATFORM, async (
     await page.locator('body').click({ position: { x: 5, y: page.viewportSize().height - 5 } }).catch(() => {});
     await page.keyboard.press(key);
     await page.waitForTimeout(300);
-    await page.locator(tabs).nth(0).click();
+    await home(page);
     await page.waitForTimeout(300);
     await check('Pro: back from key ' + key);
   }

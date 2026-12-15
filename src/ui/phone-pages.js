@@ -367,7 +367,7 @@
       beats: function () {
         toWrite(function () { whenFound('.spal-tab', function (b) { if (b.getAttribute('aria-expanded') !== 'true') b.click(); win.setTimeout(function () { click('.spal-switch[data-tab="beats"]'); }, 120); }); });
       },
-      make: function () { openStage('sounds', page.edge); whenFound('.make-open', function (b) { b.click(); }); },
+      make: function () { openStage('sounds', page.edge); whenFound(view() === 'pro' ? 'section.studio .draw-open' : '.make-open', function (b) { b.click(); }); },
       effects: function () { page = { kind: 'stage', edge: 'sounds', stage: 'sounds' }; store.set({ stage: 'sounds', sfxScreen: true, start: false }); drawAll(); },
       backing: function () { toWrite(function () { whenFound('.chords-sheet-button', function (b) { if (b.getAttribute('aria-pressed') !== 'true') b.click(); }); }); },
       fill: function () { toWrite(function () { whenFound('.chords-sheet-button', function (b) { if (b.getAttribute('aria-pressed') !== 'true') b.click(); win.setTimeout(function () { click('.fill-button'); }, 150); }); }); },

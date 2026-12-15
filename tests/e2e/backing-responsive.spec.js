@@ -8,6 +8,7 @@
 const path = require('node:path');
 const { test, expect } = require('@playwright/test');
 const { reviewDir } = require('../helpers/review-dir.js');
+const { openChordsSheet } = require('../helpers/phone-nav.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];
@@ -47,7 +48,7 @@ async function shot(page, name) {
 async function openSelector(page) {
   const layout = await layoutOf(page);
   if (layout === 'phone') {
-    await page.locator('button.chords-sheet-button').first().click();
+    await openChordsSheet(page);
   } else {
     await page.evaluate(() => window.App.ui.app.store.set({ backingOpen: true }));
     await page.locator('.chord-slot[data-bar="1"]').click();
@@ -67,8 +68,9 @@ async function openSelector(page) {
 test('Simple hides the chord row and shows the Backing line (board desktop-147)', async ({ page }) => {
   const layout = await layoutOf(page);
   if (layout === 'phone') {
-    // a phone keeps its chord control and sheet: the line would cost the roll its rows
-    await expect(page.locator('.chord-control')).toBeVisible();
+    // a phone keeps its chords in their sheet, reached from the Chords edge button (board phone-204): the line would cost the roll its rows
+    await expect(page.locator('.edge-button[data-edge="chords"]')).toBeVisible();
+    await expect(page.locator('.chord-control')).toBeHidden();
     await expect(page.locator('.backing-line')).toBeHidden();
     await expect(page.locator('.chord-row')).toBeHidden();
     await shot(page, `backing-hidden-@`);
@@ -123,7 +125,7 @@ test('on a tablet the Backing button sits whole in the part-chips row and Change
 test('Change the backing opens the row in seconds, and Done puts it away (board desktop-148)', async ({ page }) => {
   const layout = await layoutOf(page);
   if (layout === 'phone') {
-    await page.locator('button.chords-sheet-button').first().click();
+    await openChordsSheet(page);
     await expect(page.locator('.chords-sheet')).toBeVisible();
     await expect(page.locator('.chords-sheet .chord-slot').first()).toBeVisible();
     await shot(page, 'backing-open-@');

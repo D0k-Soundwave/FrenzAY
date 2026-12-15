@@ -7,6 +7,7 @@
 'use strict';
 const path = require('node:path');
 const { test, expect } = require('@playwright/test');
+const { goStage } = require('../helpers/phone-nav.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 const { KEY: VIEW_KEY } = require('../helpers/start-in-pro.js');
 
@@ -65,7 +66,8 @@ for (const view of ['simple', 'pro']) {
         await page.getByRole('navigation', { name: 'Main menu' }).getByRole('button', { name: 'Song', exact: true }).click();
         await page.getByRole('menuitem', { name: /Songs in this project/ }).click();
       } else {
-        await page.evaluate(() => window.App.ui.app.store.set({ stage: 'song' }));
+        if (await layout(page) === 'phone') await goStage(page, 'Song');
+        else await page.evaluate(() => window.App.ui.app.store.set({ stage: 'song' }));
         await page.locator('.song-songs').click();
       }
       await expect(page.locator('.songs-title')).toHaveText('Songs in this project');
@@ -78,7 +80,8 @@ for (const view of ['simple', 'pro']) {
       if ((await layout(page)) === 'phone') {
         // Boards phone-46 and 47: the heading has no Back; the Song place in the stage rail goes back to the stage.
         await expect(page.locator('.songs-back')).toBeHidden();
-        await page.locator(view === 'pro' ? '.stage-tab[data-phone-stage="arrange"]' : '.stage-tab[data-help="simple.stage.song"]').click();
+        // The edge column and the page header (board phone-204): Back to the song leaves the screen.
+        await page.locator('.pp-header').getByRole('button', { name: 'Back to the song' }).click();
       } else await page.locator('.songs-back').click();
       await expect(page.locator('.songs-stage')).toBeHidden();
     });

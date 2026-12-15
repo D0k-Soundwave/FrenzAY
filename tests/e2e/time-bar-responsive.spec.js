@@ -137,7 +137,13 @@ test('Simple Write: the part on screen is lit and the others are background item
 
 test('Simple Write: the drum boxes carry the time over their steps', async ({ page }) => {
   // On a short screen (800 px or less) too, thinner: the boards show the time bar in every view.
-  if ((await layoutOf(page)) === 'phone') await setState(page, { part: 'drums' });
+  if ((await layoutOf(page)) === 'phone') {
+    // Board phone-202: the Drums page has one time strip for its grid, no second strip of its own.
+    await setState(page, { part: 'drums' });
+    await expect(page.locator('.timebar-drums:visible')).toHaveCount(0);
+    await expect(page.locator('.timebar:visible').first()).toBeVisible();
+    return;
+  }
   const d = page.locator('.timebar-drums:visible').first();
   await expect(d).toBeVisible();
   await expect(d.locator('.timebar-title')).toHaveText('Time');

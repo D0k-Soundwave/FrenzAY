@@ -428,9 +428,10 @@ test('Copy a sound on a phone: the part is under the song name, no Check my song
   await expect(page.getByRole('button', { name: 'Open a recording' })).not.toHaveCount(0);
   await expect(page.locator('section.sounds').getByRole('button', { name: 'Record', exact: true })).not.toHaveCount(0);
   await expect(page.locator('.stages .check-song')).toBeHidden();
-  await expect(page.locator('.simple-tabs .stage-tab')).toHaveCount(4);
-  // It is in the More menu instead.
-  await page.locator('.more-button').click();
+  // The stage tabs are the eight edge buttons now (board phone-204); Check my song is in the More menu.
+  await expect(page.locator('.edge-button')).toHaveCount(8);
+  await page.locator('.pp-header').getByRole('button', { name: 'Back to the song' }).click();
+  await page.locator('.topbar .more-button:visible').first().click();
   await expect(page.getByRole('menuitem', { name: 'Check my song' })).toBeVisible();
 });
 
@@ -438,7 +439,8 @@ test('Copy a sound by touch: a tap picks a mark and opens no help card; the stat
   // The stage is chosen by a tap too: a mouse click would leave the pointer
   // hovering over the tab, and its hover card (500 ms, then the help files
   // load) would open late, over the very check made below.
-  await page.locator('.stage-tab', { hasText: 'Sounds' }).first().tap();
+  await page.locator('.edge-button[data-edge="sounds"]').tap();
+  await page.locator('.pp-list .pp-item', { hasText: 'Choose a sound' }).first().tap();
   await page.locator('.make-open').tap();
   await page.locator('.make-way', { hasText: 'Copy a sound' }).tap();
   await expect(page.locator('footer.status .status-hint')).toHaveText('Tap a note in the recording to copy it · Describe it and Shape it change the copy');

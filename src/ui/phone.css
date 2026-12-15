@@ -415,14 +415,14 @@
 #app[data-layout="phone"] .room-legend .grow, #app[data-layout="phone"] .room-always { display: none; }
 #app[data-layout="phone"] .room-legend .room-for { grid-column: 1; grid-row: 1; }
 #app[data-layout="phone"] .room-legend .how-it-fits-button { grid-column: 3; grid-row: 1 / span 2; justify-self: end; margin-left: 0; }
-/* No room, on a phone: why and the fixes in a sheet at the foot, above the stage bar (the rail sideways),
+/* No room, on a phone: why and the fixes in a sheet at the foot, above the stage bar (the edge buttons, 80 px, down the right sideways),
    the fixes side by side with Close full width under them (boards phone-29, phone-30). */
 #app[data-layout="phone"] .room-why {
   position: fixed; left: 0; right: 0; bottom: var(--h-stages); top: auto; width: auto; max-height: 60vh; overflow-y: auto;
   flex-direction: row; flex-wrap: wrap; align-items: stretch;
   border-radius: var(--r-lg) var(--r-lg) 0 0; padding: var(--sp-4); gap: var(--sp-3); z-index: calc(var(--z-pop) + 1);
 }
-#app[data-layout="phone"][data-orientation="landscape"][data-view="simple"]:not([data-start="true"]) .room-why { bottom: 0; left: 76px; }
+#app[data-layout="phone"][data-orientation="landscape"][data-view="simple"]:not([data-start="true"]) .room-why { bottom: 0; left: 0; right: 80px; }
 #app[data-layout="phone"] .room-why > .room-why-title, #app[data-layout="phone"] .room-why > p, #app[data-layout="phone"] .room-why > .room-why-close { flex: 0 0 100%; }
 #app[data-layout="phone"] .room-why .room-fix { flex: 1 1 40%; align-self: stretch; min-height: 44px; justify-content: center; }
 #app[data-layout="phone"] .room-why-handle { flex: 0 0 44px; margin: 0 calc(50% - 22px); height: 4px; border-radius: 2px; background: var(--line-control); }
@@ -881,7 +881,7 @@
 #app[data-layout="phone"][data-view="simple"] .write-bar .spal-tab,
 #app[data-layout="phone"][data-view="simple"] .write-bar .how-it-fits-button { display: none; }
 #app[data-layout="phone"][data-view="simple"] .pp-page-button {
-  flex: none; display: inline-flex; width: 44px; height: 44px; padding: 0; align-items: center; justify-content: center; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--bg-control); color: var(--text); order: 1;
+  flex: none; display: inline-flex; width: 44px; height: 44px; padding: 0; align-items: center; justify-content: center; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--bg-control); color: var(--text);
 }
 #app[data-layout="phone"][data-view="simple"] .pp-bar-chip {
   flex: none; order: 2; display: inline-flex; flex-direction: column; justify-content: center; min-width: 104px; height: 44px; padding: 0 10px; box-sizing: border-box; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--accent-tint); line-height: 1.15;
@@ -896,7 +896,7 @@
 
 /* ---- the quick bar takes the place of the part chips while something is chosen (boards phone-205 to phone-212) */
 #app[data-layout="phone"] .quick-bar { display: none; }
-#app[data-layout="phone"][data-quick="true"] .write-bar > :not(.quick-bar) { display: none !important; }
+#app[data-layout="phone"][data-quick="true"] .write-bar > :not(.quick-bar):not(.part-page-back) { display: none !important; }
 #app[data-layout="phone"][data-quick="true"] .write-bar { padding: 0 6px; }
 #app[data-layout="phone"][data-quick="true"] .quick-bar:not([hidden]) {
   display: flex; flex: 1 1 auto; align-items: center; gap: 6px; min-width: 0; min-height: 50px; box-sizing: border-box; border: 1px solid var(--accent); border-radius: var(--r-md); padding: 0 4px 0 10px; background: var(--accent-tint);
@@ -1015,3 +1015,6 @@
 /* Pro: the display-mode chips keep their place in the bar, where the tempo and the fits chip would stand (they are in More and on the Song page). */
 #app[data-layout="phone"][data-orientation="landscape"]:is([data-view="pro"]):not([data-start="true"]) .pp-tempo,
 #app[data-layout="phone"][data-orientation="landscape"][data-view="pro"]:not([data-start="true"]) .pp-fits { display: none; }
+
+/* The mixer sheet from the foot stands left of the edge buttons, which stay in reach (board phone-204). */
+#app[data-layout="phone"][data-orientation="landscape"]:is([data-view="simple"], [data-view="pro"]):not([data-start="true"]) .dock:not(.collapsed) { right: 80px; }

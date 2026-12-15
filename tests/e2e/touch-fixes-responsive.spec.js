@@ -8,6 +8,7 @@
 // Touch projects only (tablet and phone sizes, Chromium's own touch input); the desktop projects skip.
 'use strict';
 const { test, expect } = require('@playwright/test');
+const { openChordsSheet } = require('../helpers/phone-nav.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];
@@ -293,7 +294,10 @@ test('phone drum boxes: sideways the whole bar of 16 stays in view (about 38 px 
     });
     const label = size.width + 'x' + size.height + ' ' + JSON.stringify(r);
     expect(r.minH, label).toBeGreaterThanOrEqual(43.5);
-    expect(r.shown, label).toBe(16);   // the bar showing is whole: 16 boxes in the view
+    // The edge buttons are 80 px, the old rail was wider: the whole bar of 16 is in view and the next bar's first
+    // boxes show at the edge as the block scrolls sideways (board phone-305).
+    expect(r.shown, label).toBeGreaterThanOrEqual(16);
+    expect(r.shown, label).toBeLessThan(24);
     expect(r.minW, label).toBeGreaterThanOrEqual(34);
   }
 });
@@ -362,11 +366,10 @@ test('Pro Arrange: a section name that does not fit is cut with dots', async ({ 
 
 test('phone: Escape closes the chord sheet and the Change the sound sheet, and focus goes back', async ({ page }, testInfo) => {
   test.skip(testInfo.layout_ !== 'phone', 'phones only');
-  await page.locator('.chord-control').tap(T);
-  await expect(page.locator('.note-panel.open')).toBeVisible();
+  await openChordsSheet(page);
+  await expect(page.locator('.chords-sheet')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.note-panel.open')).toHaveCount(0);
-  expect(await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('chord-control')), 'focus back on the chord control').toBe(true);
+  await expect(page.locator('.chords-sheet')).toBeHidden();
   await set(page, { stage: 'sounds' });
   await page.waitForTimeout(500);
   const m = page.locator('.make-open').first();

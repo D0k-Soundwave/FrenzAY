@@ -69,9 +69,20 @@
     }
     return cutsKept.cuts;
   }
+  // A block written in Simple's parts (the demo song is one) keeps its notes in its parts, not its cells: the
+  // grid draws each note on the channel the planner plays it on (channelModel.shownPattern), under the cells
+  // of its own. Only what is drawn and read: commit() writes back the block's own lists.
   function gridPattern(store) {
     virtualOn = store.state.view === 'pro' && showsVirtual(store.state);
-    return App.core.gridView(store.state.song, store.patternIndex(), { virtual: virtualOn });
+    var song = store.state.song, pi = store.patternIndex();
+    var view = App.core.gridView(song, pi, { virtual: virtualOn });
+    var shown = ui.channelModel && ui.channelModel.shownPattern ? ui.channelModel.shownPattern(song, pi) : null;
+    if (!shown || shown === song.patterns[pi]) return view;
+    var own = view.channels.slice();
+    view.columns.forEach(function (col, i) { if (!col.virtual && col.column === 0 && shown.channels[col.channel]) view.channels[i] = shown.channels[col.channel]; });
+    var commit = view.commit;
+    view.commit = function () { view.channels = own; commit(); };
+    return view;
   }
   // The room of the pattern on screen (core.virtualRoom plays the whole
   // song): which channel sounds on each row, where the virtual channel is
@@ -298,6 +309,8 @@
 
     function fillCell(parts, cell) {
       var text = model.cellText(cell);
+      // a note of a part (a block written in Simple's parts), drawn where the planner plays it
+      parts.el.classList.toggle('from-part', !!(cell && cell.part));
       model.FIELDS.forEach(function (field) {
         var span = parts.fields[field];
         span.textContent = text[field] || model.EMPTY[field];

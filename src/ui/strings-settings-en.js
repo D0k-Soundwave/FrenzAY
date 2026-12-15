@@ -37,6 +37,24 @@
     'settings.env-period': 'Show buzz periods as · Notes / Numbers',
     'settings.env-period.help': 'In the Pro grid, a buzz period that matches a note shows as that note. Numbers shows every period as a number.',
     'settings.empty': 'Nothing to set here yet.',
-    'settings.my-sounds-store': 'Keep My sounds in this browser'
+    'settings.my-sounds-store': 'Keep My sounds in this browser',
+    // Start completely fresh (D0k, 15 December 2026): stand-in wording until the help text has it
+    'settings.fresh': 'Start completely fresh',
+    'settings.fresh.help': 'Clears everything {app} keeps in this browser and starts again as on a first visit.',
+    'settings.fresh.button': 'Start fresh',
+    'fresh.cancel': 'Cancel',
+    'fresh.save': 'Save your project first?',
+    'fresh.save.body': 'Starting fresh clears every song kept in this browser. Save the project to a file first to keep it.',
+    'fresh.save.save': 'Save the project',
+    'fresh.save.dont': 'Go on without saving',
+    'fresh.confirm': 'Wipe everything and start fresh?',
+    'fresh.confirm.body': 'This clears everything {app} keeps in this browser:',
+    'fresh.confirm.songs': 'every song kept here, with its earlier copies and anything waiting to be restored',
+    'fresh.confirm.sounds': 'My sounds',
+    'fresh.confirm.settings': 'all your settings, your keys and how you like to work',
+    'fresh.confirm.folders': 'the files and folders it remembers',
+    'fresh.confirm.offline': 'its offline copy',
+    'fresh.confirm.kept': 'Files you have saved on this device are not touched. This cannot be undone. {app} then starts again as on your first visit.',
+    'fresh.confirm.go': 'Wipe and start fresh'
   });
 })();

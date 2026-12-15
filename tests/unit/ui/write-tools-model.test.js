@@ -233,3 +233,28 @@ describe('recording (BGN-010, BGN-019)', () => {
     expect(tools.noteForKey('1', 4, false)).toBe(null);
   });
 });
+
+// The tempo box is live (D0k, 15 December 2026): while the song plays the top bar shows the tempo at the place
+// playing, changing where the song changes tempo; stopped, the tempo at the cursor.
+describe('the place the tempo box shows (the tempo box is live)', () => {
+  const song = core.createSong({ rows: 16 });
+  song.speed = 8;
+  song.patterns.push(JSON.parse(JSON.stringify(song.patterns[0])));
+  song.positions = [0, 1];
+  tools.setTempo(song, 1, 0, 5);
+  it('is the cursor when stopped', () => {
+    const state = { song, position: 0, row: 4, playPosition: null, playRow: null };
+    expect(tools.tempoPlace(state)).toEqual({ position: 0, row: 4 });
+    expect(tools.tempoHere(state)).toBe(tools.tempoAt(song, 0, 4));
+  });
+  it('is the place playing while the song plays, wherever the cursor is', () => {
+    const state = { song, position: 0, row: 0, playPosition: 1, playRow: 3 };
+    expect(tools.tempoPlace(state)).toEqual({ position: 1, row: 3 });
+    expect(tools.tempoHere(state)).toBe(tools.tempoAt(song, 1, 3));
+    expect(tools.tempoHere(state)).not.toBe(tools.tempoHere({ song, position: 0, row: 0, playPosition: null, playRow: null }));
+    expect(tools.paceHere(state)).toEqual(tools.paceAt(song, 1, 3));
+  });
+  it('falls back to the cursor where the place playing is not in the song', () => {
+    expect(tools.tempoPlace({ song, position: 1, row: 2, playPosition: 7, playRow: 0 })).toEqual({ position: 1, row: 2 });
+  });
+});

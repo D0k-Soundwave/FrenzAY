@@ -76,4 +76,49 @@ describe('the channel model (UIX-027)', () => {
     expect([m.part('tune'), m.part('chords'), m.part('bass')]).toEqual([0, 1, 2]);
     expect(m.note('tune', 0, 4)).toBe(-1);
   });
+
+  // A tester saw no notes in Pro's Tracker, Piano roll or Timeline on the demo song: they read only a block's
+  // cells, and a song written in Simple's parts keeps its notes in its parts.
+  it('gives a block written in parts as cells: each note on the channel the planner plays it on, the song unchanged', () => {
+    const song = App.ui.startModel.buildSong(App.presets.songs.demo);
+    const before = JSON.stringify(song);
+    song.positions.forEach((pi) => {
+      const p = song.patterns[pi];
+      const shown = model.shownPattern(song, pi);
+      expect(shown).not.toBe(p);
+      expect(shown.rows).toBe(p.rows);
+      const m = model.forBlock(song, pi);
+      ['tune', 'bass'].forEach((part) => (p.parts[part] || []).forEach((n) => {
+        const at = m.note(part, n.row, n.length);
+        const c = at >= 0 ? at : m.part(part);
+        const cell = shown.channels[c][n.row];
+        expect(cell && typeof cell.note).toBe('number');
+        if (cell.part === part) expect(cell.note).toBe(n.note);
+      }));
+      // a block's own cell is kept over a part's note (a tempo change keeps its effect)
+      p.channels.forEach((list, c) => list.forEach((own, r) => {
+        if (!own) return;
+        for (const k of Object.keys(own)) expect(JSON.stringify(shown.channels[c][r][k])).toBe(JSON.stringify(own[k]));
+      }));
+    });
+    expect(JSON.stringify(song)).toBe(before);
+  });
+
+  it("ends a note with a note off where the channel's next note starts later, and gives a block of cells back as it is", () => {
+    const song = App.ui.startModel.buildSong(App.presets.songs.demo);
+    const pi = song.positions[0];
+    const tune = song.patterns[pi].parts.tune.slice().sort((x, y) => x.row - y.row);
+    const first = tune[0];
+    expect(tune[1].row - first.row).toBeGreaterThan(1);
+    first.length = 1;
+    const c = model.forBlock(song, pi).part('tune');
+    const list = model.shownPattern(song, pi).channels[c];
+    expect(list[first.row].note).toBe(first.note);
+    expect(list[first.row + 1]).toEqual({ note: 'off', part: 'off' });
+    // a note that runs into the next one gets no off
+    expect(list[tune[1].row + tune[1].length] && list[tune[1].row + tune[1].length].note).not.toBe('off');
+    const cells = App.core.createSong({ rows: 16 });
+    cells.patterns[0].channels[0][0] = { note: 60, sample: 1 };
+    expect(model.shownPattern(cells, 0)).toBe(cells.patterns[0]);
+  });
 });

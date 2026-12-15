@@ -147,8 +147,10 @@
     topbar.appendChild(whereLine);
 
     function drawTop(state) {
-      tempoButton.textContent = t('phone.top.tempo', { bpm: ui.writeTools.tempoAt(state.song, state.position, state.row) });
-      tempoButton.setAttribute('aria-label', t('phone.top.tempo.label', { bpm: ui.writeTools.tempoAt(state.song, state.position, state.row) }));
+      // live while the song plays (write-tools-model.js, tempoPlace)
+      var bpmHere = ui.writeTools.tempoHere(state);
+      tempoButton.textContent = t('phone.top.tempo', { bpm: bpmHere });
+      tempoButton.setAttribute('aria-label', t('phone.top.tempo.label', { bpm: bpmHere }));
       var total = times().seconds || 0;
       whereLine.textContent = t('phone.top.where', { block: blockWord(state), at: timeText(secondsHere(state)), total: timeText(total) });
       var key = fitsNow.state;

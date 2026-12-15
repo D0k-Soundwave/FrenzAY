@@ -22,6 +22,12 @@
   var DB_VERSION = 1;
   var KEY_PREFIX = 'ay-song-tool/';
   var STORES = Object.freeze({ SETTINGS: 'settings', RECOVERY: 'recovery' });
+  // The offline copy's caches are named this and the version (sw.js).
+  var CACHE_PREFIX = 'app-';
+
+  // Start completely fresh has begun (wipe, below): nothing more is read or written, so a save on the way
+  // out (the page going, an autosave's timer) cannot put back what was wiped.
+  function stopped() { return platform.wiping === true; }
 
   function openDatabase(indexedDB) {
     return new Promise(function (resolve, reject) {
@@ -260,13 +266,16 @@
         level: backend.level,
         // False when nothing will outlive this tab.
         persistent: backend.level !== 'none',
-        get: function (store, key) { return backend.record(store, key).then(function (r) { return r ? r.value : null; }); },
+        get: function (store, key) {
+          if (stopped()) return Promise.resolve(null);
+          return backend.record(store, key).then(function (r) { return r ? r.value : null; });
+        },
         // The value with the time it was saved: { value, at } (at null if
         // it was kept before times were), or null if none is kept.
-        record: backend.record,
-        set: backend.set,
-        remove: backend.remove,
-        keys: backend.keys
+        record: function (store, key) { return stopped() ? Promise.resolve(null) : backend.record(store, key); },
+        set: function (store, key, value) { return stopped() ? Promise.resolve() : backend.set(store, key, value); },
+        remove: function (store, key) { return stopped() ? Promise.resolve() : backend.remove(store, key); },
+        keys: function (store) { return stopped() ? Promise.resolve([]) : backend.keys(store); }
       };
     });
   }
@@ -291,6 +300,7 @@
       get: function (key) { var r = record(key); return r ? r.value : null; },
       record: record,
       set: function (key, value) {
+        if (stopped()) return false;
         try { localStorage.setItem(name(key), JSON.stringify({ value: value, at: clock() })); return true; }
         catch { return false; }
       }
@@ -361,7 +371,73 @@
     };
   }
 
+  // ---- Start completely fresh (D0k, 15 December 2026): everything the app keeps in this browser wiped, so
+  // the next start is a first visit. The database (songs and their copies, settings, My sounds, the files and
+  // folders it remembers), the quick storage under the app's own names (a page opened from a folder shares
+  // its storage with every other page opened from a folder, so only the app's names go), the offline copy's
+  // caches and the service worker that keeps it. From the moment it is asked, nothing more is written.
+  // env: { indexedDB, localStorage, sessionStorage, caches, serviceWorker, location, setTimeout }, any of
+  // them missing or throwing when touched; waitMs: how long to wait for each (the database waits while
+  // another tab holds it open: it is deleted when that tab lets go). Resolves { database, quick, caches,
+  // workers }; never rejects.
+  function wipe(env, waitMs) {
+    platform.wiping = true;
+    var e = env || {};
+    var get = function (name) { try { return e[name] || null; } catch { return null; } };
+    var wait = typeof waitMs === 'number' ? waitMs : 4000;
+    var timed = function (promise, fallback) {
+      var later = get('setTimeout');
+      if (!later) return promise;
+      return Promise.race([promise, new Promise(function (resolve) { later(function () { resolve(fallback); }, wait); })]);
+    };
+    var database = Promise.resolve(false);
+    var idb = get('indexedDB');
+    if (idb) {
+      database = timed(new Promise(function (resolve) {
+        var request;
+        try { request = idb.deleteDatabase(DB_NAME); } catch { resolve(false); return; }
+        request.onsuccess = function () { resolve(true); };
+        request.onerror = function () { resolve(false); };
+      }), false);
+    }
+    var quick = 0;
+    ['localStorage', 'sessionStorage'].forEach(function (kind) {
+      var store = get(kind);
+      if (!store) return;
+      try {
+        var names = [];
+        for (var i = 0; i < store.length; i++) {
+          var k = store.key(i);
+          if (typeof k === 'string' && k.indexOf(KEY_PREFIX) === 0) names.push(k);
+        }
+        names.forEach(function (k) { store.removeItem(k); quick++; });
+      } catch { /* refused: nothing kept there */ }
+    });
+    var caches = Promise.resolve(0);
+    var cs = get('caches');
+    if (cs && typeof cs.keys === 'function') {
+      caches = timed(Promise.resolve().then(function () { return cs.keys(); }).then(function (names) {
+        var ours = names.filter(function (n) { return n.indexOf(CACHE_PREFIX) === 0; });
+        return Promise.all(ours.map(function (n) { return cs.delete(n); })).then(function () { return ours.length; });
+      }).then(null, function () { return 0; }), 0);
+    }
+    var workers = Promise.resolve(0);
+    var sw = get('serviceWorker');
+    var loc = get('location');
+    if (sw && typeof sw.getRegistrations === 'function' && loc) {
+      var folder = String(loc.href).split('#')[0].split('?')[0].replace(/[^/]*$/, '');
+      workers = timed(Promise.resolve().then(function () { return sw.getRegistrations(); }).then(function (list) {
+        var ours = list.filter(function (r) { return r && r.scope === folder; });
+        return Promise.all(ours.map(function (r) { return r.unregister(); })).then(function () { return ours.length; });
+      }).then(null, function () { return 0; }), 0);
+    }
+    return Promise.all([database, caches, workers]).then(function (got) {
+      return { database: got[0], quick: quick, caches: got[1], workers: got[2] };
+    }, function () { return { database: false, quick: quick, caches: 0, workers: 0 }; });
+  }
+
   platform.createStorage = createStorage;
+  platform.wipe = wipe;
   platform.createQuickSettings = createQuickSettings;
   platform.newerCopy = newerCopy;
   platform.createKeptSettings = createKeptSettings;

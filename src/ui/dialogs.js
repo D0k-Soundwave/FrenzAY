@@ -284,6 +284,66 @@
     });
   }
 
+  // Start completely fresh (D0k, 15 December 2026), Settings' Saving: first the offer to save the project.
+  // Resolves 'save', 'dont' or 'cancel'; Escape is Cancel.
+  function askFreshSave(root, view) {
+    var doc = root.ownerDocument;
+    var h = ui.h, t = ui.t;
+    return new Promise(function (resolve) {
+      openDialog(root, {
+        name: t('fresh.save', null, view), cls: 'question fresh-save',
+        escape: function (close) { close(); resolve('cancel'); },
+        build: function (close) {
+          var answer = function (key, choice, primary) {
+            return h(doc, 'button', {
+              class: 'button' + (primary ? ' primary' : ''), type: 'button', 'data-help': 'fresh.save', 'data-answer': choice, text: t(key, null, view),
+              on: { click: function () { close(); resolve(choice); } }
+            });
+          };
+          return [
+            h(doc, 'p', { class: 'dialog-text', text: t('fresh.save.body', null, view) }),
+            h(doc, 'div', { class: 'dialog-buttons' }, [
+              answer('fresh.save.save', 'save', true),
+              answer('fresh.save.dont', 'dont'),
+              answer('fresh.cancel', 'cancel')
+            ])
+          ];
+        }
+      });
+    });
+  }
+  // Then the confirmation, saying in plain words what goes and what stays. Resolves true to wipe, false to
+  // stay; Escape stays.
+  function askFreshConfirm(root, view) {
+    var doc = root.ownerDocument;
+    var h = ui.h, t = ui.t;
+    return new Promise(function (resolve) {
+      openDialog(root, {
+        name: t('fresh.confirm', null, view), cls: 'question fresh-confirm',
+        escape: function (close) { close(); resolve(false); },
+        build: function (close) {
+          var answer = function (key, choice, cls) {
+            return h(doc, 'button', {
+              class: 'button' + (cls ? ' ' + cls : ''), type: 'button', 'data-help': 'fresh.confirm', 'data-answer': choice ? 'wipe' : 'stay', text: t(key, null, view),
+              on: { click: function () { close(); resolve(choice); } }
+            });
+          };
+          return [
+            h(doc, 'p', { class: 'dialog-text', text: t('fresh.confirm.body', null, view) }),
+            h(doc, 'ul', { class: 'dialog-text fresh-list' }, ['songs', 'sounds', 'settings', 'folders', 'offline'].map(function (k) {
+              return h(doc, 'li', { text: t('fresh.confirm.' + k, null, view) });
+            })),
+            h(doc, 'p', { class: 'dialog-note', text: t('fresh.confirm.kept', null, view) }),
+            h(doc, 'div', { class: 'dialog-buttons' }, [
+              answer('fresh.confirm.go', true, null),
+              answer('fresh.cancel', false, 'primary')
+            ])
+          ];
+        }
+      });
+    });
+  }
+
   // The question before items that notes use are removed from a list (help text BM): o: { title, body, cls }.
   // Resolves 'remove' or 'keep'; Escape is Keep it.
   function askRemove(root, o) {
@@ -331,6 +391,8 @@
   ui.showImportReport = showImportReport;
   ui.askLeaveUnkept = askLeaveUnkept;
   ui.askNewProject = askNewProject;
+  ui.askFreshSave = askFreshSave;
+  ui.askFreshConfirm = askFreshConfirm;
   ui.askRemove = askRemove;
   ui.showRestore = showRestore;
   ui.showEarlier = showEarlier;

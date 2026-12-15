@@ -54,14 +54,15 @@
       }
     });
     App.platform.ready().then(function (adapter) { keeper.setPersistent(adapter.appInfo().storagePersistent); });
-    var going = function () { keeper.leaving(); keeper.flush(); };
+    // Start completely fresh wipes everything and starts the page again: nothing is kept on the way out.
+    var going = function () { if (App.platform.wiping === true) return; keeper.leaving(); keeper.flush(); };
     doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'hidden') going(); });
     win.addEventListener('pagehide', going);
     // The browser's own "Leave site?" only when work could be lost: a copy
     // still to be written, or a song kept nowhere (saving.md 8). Browsers
     // show their own words, never ours.
     win.addEventListener('beforeunload', function (event) {
-      if (!keeper.atRisk()) return;
+      if (App.platform.wiping === true || !keeper.atRisk()) return;
       event.preventDefault();
       // For browsers that still look for it.
       event.returnValue = true;
@@ -300,6 +301,8 @@
           game: { value: store.state.gameKb, change: function (v) { store.set({ gameKb: v }); } },
           // Look: Hear things as I place and change them (interaction.md 1.9).
           hear: { value: store.state.hearAsYouGo !== false, change: function (on) { store.set({ hearAsYouGo: on }); } },
+          // Saving: Start completely fresh.
+          fresh: startFresh,
           // Look: How you like to work, the first-start choice again (UIX-026).
           workWay: { value: App.ui.workWays.wayOf(store.state), change: function (way) { App.ui.useWay(store, way); } },
           change: function (next) {
@@ -321,6 +324,34 @@
       }, function (e) {
         store.set({ notice: App.ui.t('export.load-failed', { reason: e.message }, store.state.view) });
         return null;
+      });
+    };
+    // Start completely fresh (D0k, 15 December 2026; Settings, Saving): first the offer to save the project
+    // (Save the project opens Save as with the project file ticked, and the wipe is asked once it is saved),
+    // then the confirmation in plain words, then everything the app keeps in this browser is wiped
+    // (App.platform.wipe) and the app starts again, at its own address, as on a first visit.
+    var wipeAndStart = function () {
+      App.platform.wiping = true;
+      var transport = App.ui.app && App.ui.app.transport;
+      try { if (transport) transport.stop(); } catch { /* the page is going */ }
+      var env = { setTimeout: function (fn, ms) { return win.setTimeout(fn, ms); }, location: win.location };
+      ['indexedDB', 'localStorage', 'sessionStorage', 'caches'].forEach(function (k) { try { env[k] = win[k]; } catch { /* refused: nothing kept there */ } });
+      try { env.serviceWorker = win.navigator.serviceWorker; } catch { /* none */ }
+      return App.platform.wipe(env).then(function () {
+        var loc = win.location;
+        var home = App.platform.shareLink && App.platform.shareLink.baseAddress ? App.platform.shareLink.baseAddress(loc) : String(loc.href).split('#')[0];
+        loc.replace(home);
+        return true;
+      });
+    };
+    var confirmFresh = function () {
+      return App.ui.askFreshConfirm(root, store.state.view).then(function (yes) { return yes ? wipeAndStart() : false; });
+    };
+    var startFresh = function () {
+      return dialogs().then(function () { return App.ui.askFreshSave(root, store.state.view); }).then(function (choice) {
+        if (choice === 'dont') return confirmFresh();
+        if (choice === 'save') commands.saveAs({ project: true, then: function (r) { if (r && r.ok) confirmFresh(); } });
+        return false;
       });
     };
     var settingsOpen = function () {
@@ -487,7 +518,12 @@
           if (root.ownerDocument.querySelector('.dialog.export')) return;
           App.ui.showExport(root, {
             song: store.state.song, view: store.state.view, untitled: App.ui.t('song'), choice: choice, wavLoop: keepWavLoop,
-            go: function (song, picked) { return saveChosen(song, picked, 'as'); },
+            go: function (song, picked) {
+              return saveChosen(song, picked, 'as').then(function (r) {
+                if (options && typeof options.then === 'function') options.then(r);
+                return r;
+              });
+            },
             hear: hearFile
           });
         });

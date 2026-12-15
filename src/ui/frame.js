@@ -221,9 +221,9 @@
     // "speed:6" (help-model.js).
     // The hover's figures for a tempo: the beat, and the speeds it takes in
     // turn on the song's machine (help text transport.tempo, simple.tempo).
-    function tempoSpec(song, bpm, pro) {
+    function tempoSpec(song, bpm, pro, pace) {
       var core = App.core;
-      var speeds = !(bpm > 0) ? [] : pro ? core.songPace(song).speeds : core.tempoSpeeds(song, bpm);
+      var speeds = !(bpm > 0) ? [] : pro ? (pace || core.songPace(song)).speeds : core.tempoSpeeds(song, bpm);
       if (!speeds.length) return 'tempo:' + bpm;
       if (!pro) return 'tempo-pro:' + [bpm].concat(speeds).join(',');
       var rate = Math.round(core.rateOf(song) * 100) / 100;
@@ -249,6 +249,12 @@
       });
       return box;
     }
+    // The tempo box is live (D0k, 15 December 2026): while the song plays it shows the tempo in force at the
+    // place playing, changing where the song changes tempo, as the position does; stopped, the tempo at the
+    // cursor. Simple's box and Pro's.
+    function paceHere(state) { return ui.writeTools.paceHere(state); }
+    function tempoHere(state) { return ui.writeTools.tempoHere(state); }
+
     function readout(labelKey, help, value, cls, extra, spec) {
       var v = h(doc, 'span', { class: 'readout-value' });
       var box = h(doc, 'div', { class: 'readout ' + (cls || help.split('.')[1]), 'data-help': help }, [h(doc, 'span', { class: 'readout-label', text: t(labelKey) }), v]);
@@ -423,15 +429,15 @@
           // The machine's real frame rate, as the status bar shows it (ENG-011).
           return t('transport.speed.value', { speed: state.song.speed, rate: model.rateText(state.song) });
         }, 'speed pro-only', null, function (state) { return 'speed:' + state.song.speed; }),
-        tempoAboutHelp(readout('transport.tempo', 'transport.tempo', function (state) { return model.tempoText(state.song, App.core.songPace(state.song), model.tempo(state.song)); }, 'tempo pro-only', null, function (state) { return tempoSpec(state.song, model.tempo(state.song), true); }),
-          function (state) { return App.core.songPace(state.song); }),
+        tempoAboutHelp(readout('transport.tempo', 'transport.tempo', function (state) { return model.tempoText(state.song, paceHere(state), tempoHere(state)); }, 'tempo pro-only', null, function (state) { return tempoSpec(state.song, tempoHere(state), true, paceHere(state)); }),
+          paceHere),
         readout('transport.octave', 'transport.octave', function (state) { return String(state.octave); }, 'octave pro-only', null, function (state) { return 'octave:' + state.octave; }),
         readout('transport.step', 'transport.step', function (state) { return String(state.step); }, 'step pro-only', null, function (state) { return 'step:' + state.step; }),
         compactReadout(),
         readout('simple.where', 'simple.where', simpleWhere, 'simple-where simple-only'),
-        tempoAboutHelp(readout('simple.tempo', 'simple.tempo', function (state) { return model.tempoText(state.song, ui.writeTools.paceAt(state.song, state.position, state.row), ui.writeTools.tempoAt(state.song, state.position, state.row)); }, 'simple-tempo simple-only', null,
-          function (state) { return tempoSpec(state.song, ui.writeTools.tempoAt(state.song, state.position, state.row), false); }),
-          function (state) { return ui.writeTools.paceAt(state.song, state.position, state.row); }),
+        tempoAboutHelp(readout('simple.tempo', 'simple.tempo', function (state) { return model.tempoText(state.song, paceHere(state), tempoHere(state)); }, 'simple-tempo simple-only', null,
+          function (state) { return tempoSpec(state.song, tempoHere(state), false); }),
+          paceHere),
         readout('simple.key', 'simple.key', simpleKey, 'simple-key simple-only', lockIcon()),
         metronome,
         countIn,

@@ -112,6 +112,17 @@
   // run of speeds plays, to the nearest beat.
   function tempoAt(song, position, row) { return Math.round(core.paceBpm(song, paceAt(song, position, row))); }
 
+  // The tempo box is live (D0k, 15 December 2026): the place whose tempo the top bar shows, from the store's
+  // state: while the song plays the place playing, so the box changes where the song changes tempo, as the
+  // position does; stopped, the cursor. -> { position, row }
+  function tempoPlace(state) {
+    var at = state.playPosition, row = state.playRow;
+    var playing = row !== null && row !== undefined && at !== null && at !== undefined && !!state.song.positions && state.song.positions[at] !== undefined;
+    return playing ? { position: at, row: row } : { position: state.position, row: state.row };
+  }
+  function paceHere(state) { var p = tempoPlace(state); return paceAt(state.song, p.position, p.row); }
+  function tempoHere(state) { var p = tempoPlace(state); return tempoAt(state.song, p.position, p.row); }
+
   // The tempo changes of a block: [{ row, frames }], by step.
   function changesIn(song, patternIndex) {
     var pattern = song.patterns[patternIndex];
@@ -360,6 +371,9 @@
     trueTempo: trueTempo,
     paceBefore: paceBefore,
     paceAt: paceAt,
+    tempoPlace: tempoPlace,
+    paceHere: paceHere,
+    tempoHere: tempoHere,
     setTrueTempo: setTrueTempo,
     setSongTempo: setSongTempo,
     speedBefore: speedBefore,

@@ -168,7 +168,12 @@
         on: { click: function () { options.mySounds.value = on ? 'no' : 'yes'; options.mySounds.change(options.mySounds.value); draw(); } }
       }, [h(doc, 'span', { class: 'switch-knob', 'aria-hidden': 'true' })]);
       var keepRow = row('settings.my-sounds-store', null, sw);
-      return [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.saving') }), keepRow,
+      // Start completely fresh (D0k, 15 December 2026): it offers to save, asks to confirm, then wipes (start.js).
+      var freshRow = options.fresh ? row('settings.fresh', 'settings.fresh.help', h(doc, 'button', {
+        class: 'button settings-fresh', type: 'button', text: t('settings.fresh.button'),
+        on: { click: function () { options.fresh(); } }
+      })) : null;
+      return [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.saving') }), keepRow, freshRow,
         h(doc, 'p', { class: 'settings-kept', text: t('settings.kept') })];
     }
 

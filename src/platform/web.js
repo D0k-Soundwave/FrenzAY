@@ -71,7 +71,8 @@
   function leavingKey() { return platform.STORAGE_NAMES.keyPrefix + LEAVING; }
   function keepLeaving(localStorage, record) {
     try {
-      if (!localStorage) return false;
+      // nothing is handed over once Start completely fresh has begun (storage.js, wipe)
+      if (!localStorage || platform.wiping === true) return false;
       localStorage.setItem(leavingKey(), JSON.stringify(record));
       return true;
     } catch {

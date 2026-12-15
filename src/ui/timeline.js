@@ -281,7 +281,7 @@
     });
 
     function clipEl(song, tr, clip, rowPx) {
-      var p = song.patterns[clip.pattern];
+      var p = ui.timelineModel.shown(song, clip.pattern);
       var list = tr.virtual ? (App.core.virtualList ? App.core.virtualList(p) : p.virtual) : p.channels[tr.channel];
       var marks = h(doc, 'span', { class: 'timeline-clip-marks' });
       var notes = [];
@@ -370,7 +370,7 @@
       var tr = null;
       view.tracks.forEach(function (x) { if (real < 0 ? x.virtual : x.channel === real) tr = x; });
       view.room = App.core.virtualRoom ? App.core.virtualRoom(song, pi) : null;
-      var shownNotes = ed.read(song, p, pi + '|' + state.position + '|' + real);
+      var shownNotes = ed.read(song, m.shown(song, pi), pi + '|' + state.position + '|' + real);
       view.notes = shownNotes.all.map(function (x) {
         var lands = null;
         if (x.col === 'virtual') { var rr0 = view.room && view.room.rows[x.n.row]; lands = rr0 && rr0.lands !== null && rr0.lands !== undefined ? 'ABCDEFGHI'.charAt(rr0.lands) : null; }

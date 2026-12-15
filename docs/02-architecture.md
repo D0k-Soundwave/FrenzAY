@@ -263,6 +263,8 @@ Both throw `RangeError` for a song that `validateSong` rejects. They do not chan
 
 Live playback (`player.play(frames, { loopFrom: loopFrame })`) and every export use `frames` and `loopFrame` as given, so they all loop the same way. A capture of a reference player for comparison should run for `frames.length` frames, through the loop.
 
+A song set to play once (`song.loops` false, EXP-014) is sequenced from its first frame to its last with no loop pass and no outro, and the result carries `playsOnce: true`. Live playback then gives no `loopFrom`, the WAV ignores the times-through-the-loop count, the stream form is packed without the loop flag, and the compact form writes `#FF` as its loop position, which both Spectrum players already read as the end (silence, then the finished flag). A song without the flag has no `playsOnce` and is sequenced and exported exactly as before.
+
 **Readings taken where the specification allows two.** Each is marked `CHOICE` in `src/core/sequencer.js` and has a test. They are the first things to check against captures of a reference player.
 
 | # | Where | Reading taken | The other reading |

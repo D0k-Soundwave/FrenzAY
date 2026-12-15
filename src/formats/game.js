@@ -141,7 +141,7 @@
     var room = TOP - address - sp.size - 6;
     if (room > 0 && !h.effects) {
       try {
-        var packed = formats.packStream(played.frames, { loopFrame: played.loopFrame, segmentLimit: room, events: played.events });
+        var packed = formats.packStream(played.frames, { loopFrame: played.loopFrame, loops: !played.playsOnce, segmentLimit: room, events: played.events });
         var data = formats.streamBytes(packed);
         var sw = h.any ? ['SONG_ADDR'] : formats.streamSwitches({ repeats: packed.repeats, banked: false, game: true });
         if (h.apart && sw.indexOf('SONG_ADDR') === -1) sw.push('SONG_ADDR');
@@ -151,7 +151,7 @@
         if (packed.repeats && !h.any) {
           var packed0 = null;
           try {
-            packed0 = formats.packStream(played.frames, { loopFrame: played.loopFrame, segmentLimit: room, events: played.events, repeats: false });
+            packed0 = formats.packStream(played.frames, { loopFrame: played.loopFrame, loops: !played.playsOnce, segmentLimit: room, events: played.events, repeats: false });
           } catch (e0) {
             if (!(e0 instanceof RangeError)) throw e0;  // without them it does not fit here
           }

@@ -241,6 +241,9 @@
     // The four ways in at the right. On a phone each is one row of the board: its icon, its label and its action.
     function cardIcon(name) { return h(doc, 'span', { class: 'start-card-icon', 'aria-hidden': 'true' }, [ui.icon(doc, name, 18)]); }
 
+    // On a phone the two Carry on buttons are cells of the row of ways in, each with its icon (board phone-286).
+    function btnIcon(name) { return h(doc, 'span', { class: 'start-btn-icon', 'aria-hidden': 'true' }, [ui.icon(doc, name, 18)]); }
+
     function side() {
       var list = recents.slice(0, 3).map(function (r) {
         return h(doc, 'button', { class: 'carry-item', type: 'button', 'data-song': r.songId, on: { click: function () { o.openRecent(r.songId); } } }, [
@@ -253,9 +256,9 @@
           cardIcon('folder'),
           h(doc, 'h3', { text: t('start.carry') }),
           h(doc, 'div', { class: 'carry-list', 'aria-label': t('start.recent') }, list),
-          h(doc, 'button', { class: 'button wide start-open', type: 'button', 'data-help': 'start.open', text: t('start.open'), on: { click: function () { o.open(); } } }),
+          h(doc, 'button', { class: 'button wide start-open', type: 'button', 'data-help': 'start.open', on: { click: function () { o.open(); } } }, [btnIcon('folder'), doc.createTextNode(t('start.open'))]),
           // Open a shared link (UIX-032): the paste box, with Hear it first, on every size.
-          h(doc, 'button', { class: 'button wide start-open-link', type: 'button', 'data-help': 'link.open', text: t('start.link.go'), on: { click: function () { if (o.openLink) o.openLink(); } } })
+          h(doc, 'button', { class: 'button wide start-open-link', type: 'button', 'data-help': 'link.open', on: { click: function () { if (o.openLink) o.openLink(); } } }, [btnIcon('link'), doc.createTextNode(t('start.link.go'))])
         ]),
         h(doc, 'div', { class: 'start-card' }, [
           cardIcon('export'),

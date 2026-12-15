@@ -384,6 +384,7 @@
     'loop.start-position': 'Loop starts here',
     'loop.end-position': 'Loop ends after this',
     'loop.ends-after': 'Loop ends after',
+    'loop.song-loops': 'The song loops',
     'loop.end-before-start': 'The loop has to end after it starts. Choose a later place for the end, or an earlier one for the start.',
     'loop.no-such-place': 'There is no such place in the song.',
     'transport.follow': 'Follow playback',

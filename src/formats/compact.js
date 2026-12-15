@@ -1467,6 +1467,7 @@
       var fit = formats.fitCompactSong(s);
       if (!fit.ok) return refused(why(fit.reasonId, fit.reasonValues, fit.reason));
       s = fit.song;
+      if (unfitted.loops === false) s.loops = false;  // a song set to play once stays so
       // The song of cells may hold other blocks: it keeps the tempo runs
       // fitted to the song's own blocks (EDT-020, section 17.2.1).
       if (!(s.tempoBlocks > 0)) s.tempoBlocks = App.core.blockLength(unfitted);
@@ -1515,7 +1516,8 @@
       if (split) { s = split; bars = o.bars; played = App.core.sequenceSong(s); }
     }
     var positions = s.positions.slice();
-    var loop = s.loopPosition;
+    // A song set to play once ends: the header's loop position is #FF, which the player reads as the end (section 4).
+    var loop = played.playsOnce ? 0xff : s.loopPosition;
     if (played.loop.carried) {
       // The loop played a second time sounds different from the first: the
       // loop's positions are written twice and the loop goes to the second
@@ -1653,7 +1655,7 @@
     // the loop does not settle, as far as the sequencer's frames go).
     var want = played.frames.slice();
     var loopFrame = played.loopFrame;
-    if (played.loop.settles) {
+    if (played.loop.settles && !played.playsOnce) {
       var again = played.frames.slice(loopFrame);
       want = want.concat(again, again);
     }
@@ -1708,7 +1710,7 @@
     }
     // The events must fire as the sequencer gives them, over the same frames.
     var wantEvents = played.events.slice();
-    if (played.loop.settles) {
+    if (played.loop.settles && !played.playsOnce) {
       var loopEvents = played.events.filter(function (e) { return e.frame >= loopFrame; });
       var loopLength = played.frames.length - loopFrame;
       [1, 2].forEach(function (k) {

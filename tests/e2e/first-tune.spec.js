@@ -72,11 +72,34 @@ async function picture(page, name) {
   await page.screenshot({ path: path.join(reviewDir(), 'lessons', name + '-' + test.info().project.name + '.png') });
 }
 
+// Chooses Four-chord pop in the lessons list from the Start page. The tablet and the phone boards (tablet-141, phone-286) have no
+// demo strip and so no lesson button on Start: there the list is reached by the top bar's More menu (tablet) and the Menu's Help page
+// (phone), as the other sizes' Help menu does.
+async function chooseFourChordPop(page) {
+  if (await page.locator('.start-lessons').isVisible()) {
+    await page.locator('.start-lessons').click();
+    await page.locator('.lessons-row[data-lesson="fourChordPop"]').click();
+    return;
+  }
+  if (/phone/.test(test.info().project.name)) {
+    const body = page.locator('.pp-body');
+    // The phone's Start page has no Menu button of its own (phone-286): Back to the song, then Menu.
+    await page.locator('#app > .pp-header .pp-back').click();
+    await page.locator('.menu-button').click();
+    await body.locator('.pp-menu-item', { hasText: 'Help' }).first().click();
+    await body.locator('.pp-menu-item', { hasText: 'Lessons' }).first().click();
+    await body.locator('.pp-lessons .pp-menu-item').first().click();
+    return;
+  }
+  await page.locator('.more-button').click();
+  await page.locator('.menu-item.more-lessons').click();
+  await page.locator('.lessons-row[data-lesson="fourChordPop"]').click();
+}
+
 // Opens the first-run lesson from the Start screen's lesson button.
 async function openLesson(page) {
   // The Start page's one lesson button opens the list; Four-chord pop is its first row (D0k, 8 December 2026).
-  await page.locator('.start-lessons').click();
-  await page.locator('.lessons-row[data-lesson="fourChordPop"]').click();
+  await chooseFourChordPop(page);
   await expect(card(page)).toBeVisible();
 }
 
@@ -92,15 +115,14 @@ const edits = {
 };
 
 test('Start is laid out inside the screen with its Play, lesson, starters and side cards reachable', async ({ page }, testInfo) => {
-  test.skip(isPhone(testInfo), 'the phone Start screen waits for its board');
+  test.skip(isPhone(testInfo), 'the phone Start page has its own test (phone-286)');
   await expect(page.locator('section.start-stage')).toBeVisible();
   await expectNoSidewaysScroll(page);
-  for (const [sel, what] of [['h1.start-title', 'the title'], ['.start-demo', 'the demo card'], ['.start-play', 'Play'], ['.start-lessons', 'the lessons button'], ['.style-grid', 'the style grid'], ['.start-with-button', 'Start with']]) {
+  for (const [sel, what] of [['h1.start-title', 'the title'], ...(isTablet(testInfo) ? [] : [['.start-demo', 'the demo card'], ['.start-play', 'Play'], ['.start-lessons', 'the lessons button']]), ['.style-grid', 'the style grid'], ['.start-with-button', 'Start with']]) {
     await expectInside(page, page.locator(sel).first(), what);
   }
   if (isTablet(testInfo)) {
-    await expectTouchSize(page.locator('.start-play'), 'Play');
-    await expectTouchSize(page.locator('.start-lessons'), 'the lessons button');
+    // (no demo strip on the tablet board, tablet-141)
     await expectTouchSize(page.locator('.style-card').first(), 'a style card');
     // (There is no More styles button any more: all ten starters show at once, D0k, 11 December 2026.)
   }
@@ -299,8 +321,7 @@ test('the song open before the lesson stays in Recent, unchanged', PLATFORM, asy
   const before = await page.evaluate(() => JSON.stringify(window.App.ui.app.store.state.song.patterns));
   await page.evaluate(() => window.App.ui.app.store.set({ start: true }));
   // The Start page's one lesson button opens the list; Four-chord pop is its first row (D0k, 8 December 2026).
-  await page.locator('.start-lessons').click();
-  await page.locator('.lessons-row[data-lesson="fourChordPop"]').click();
+  await chooseFourChordPop(page);
   // The song has a step to lose, so a new project asks first (UIX-029).
   await page.getByRole('dialog', { name: 'Start a new project? The changes made to this one can no longer be undone.' }).getByRole('button', { name: 'Start new' }).click();
   await expect(card(page)).toContainText('Four-chord pop · step 1 of 8');
@@ -359,8 +380,7 @@ test('the card stays in Pro, and Leave closes it', async ({ page }) => {
 test('on a phone held sideways the card stands below the top bar and the chips row, Play and Stop uncovered', async ({ page }, testInfo) => {
   test.skip(!isPhone(testInfo), 'the phone card held sideways');
   // The Start page's one lesson button opens the list; Four-chord pop is its first row (D0k, 8 December 2026).
-  await page.locator('.start-lessons').click();
-  await page.locator('.lessons-row[data-lesson="fourChordPop"]').click();
+  await chooseFourChordPop(page);
   const c = card(page);
   await expect(c).toContainText('step 1 of 8');
   const covered = (sel) => page.evaluate((s) => {

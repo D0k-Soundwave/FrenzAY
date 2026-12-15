@@ -40,6 +40,7 @@ const BOARD = {
 test('layout: all ten starters at once in the board\'s columns, no More styles, the four other ways in at the right, nothing scrolls sideways', async ({ page }) => {
   await open(page);
   const kind = await layout(page);
+  test.skip(kind === 'phone', 'the phone Start page follows board phone-286: see start-boards-responsive.spec.js');
   const board = BOARD[kind];
   expect(board, 'a known layout: ' + kind).toBeTruthy();
   await expect(page.locator('section.start-stage')).toBeVisible();
@@ -185,6 +186,8 @@ test('touch targets: on a tablet and a phone every card, the bar\'s buttons and 
     const list = page.locator(sel);
     const n = await list.count();
     for (let i = 0; i < n; i++) {
+      // (The demo strip and its buttons are not on the tablet and phone boards, tablet-141 and phone-286.)
+      if (!(await list.nth(i).isVisible())) continue;
       // The phone's four ways in are rows: the whole row (the card) is the target, so measure it.
       const el = list.nth(i);
       const box = await el.evaluate((e) => {

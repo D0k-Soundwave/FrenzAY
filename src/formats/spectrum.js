@@ -163,10 +163,10 @@
     var packed;
     var banked = false;
     try {
-      packed = formats.packStream(played.frames, { loopFrame: played.loopFrame, segmentLimit: room - 5 - 1 });
+      packed = formats.packStream(played.frames, { loopFrame: played.loopFrame, loops: !played.playsOnce, segmentLimit: room - 5 - 1 });
     } catch {             // too big for one block below #C000
       try {
-        packed = formats.packStream(played.frames, { loopFrame: played.loopFrame, banked: true });
+        packed = formats.packStream(played.frames, { loopFrame: played.loopFrame, loops: !played.playsOnce, banked: true });
         banked = true;
       } catch {           // too long even for the banks
         packed = null;
@@ -182,7 +182,7 @@
     if (packed && !banked && packed.repeats) {
       var packed0;
       try {
-        packed0 = formats.packStream(played.frames, { loopFrame: played.loopFrame, segmentLimit: room - 5 - 1, repeats: false });
+        packed0 = formats.packStream(played.frames, { loopFrame: played.loopFrame, loops: !played.playsOnce, segmentLimit: room - 5 - 1, repeats: false });
       } catch {             // without them it does not fit below #C000
         packed0 = null;
       }
@@ -211,7 +211,7 @@
     if (apartAsked) why = 'asked';
     if (!useCompact && !packed) {
       var most = formats.STREAM.BANKS.length * formats.STREAM.SEGMENT_BYTES;
-      var needs = formats.packStream(played.frames, { loopFrame: played.loopFrame, banked: true, measure: true }).bytes;
+      var needs = formats.packStream(played.frames, { loopFrame: played.loopFrame, loops: !played.playsOnce, banked: true, measure: true }).bytes;
       return {
         ok: false, id: 'export.too-long', values: { n: needs, max: most },
         error: 'The song is too long for a 128K: it needs ' + needs + ' bytes and ' + most + ' are free.'

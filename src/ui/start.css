@@ -247,3 +247,10 @@ body:has([role="dialog"], [role="menu"]:not(.tip-menu)) #app .tip-card { display
 #app:not([data-layout="phone"]) .start-purpose-bar { padding: 6px 12px; }
 #app:not([data-layout="phone"]) .purpose-card { min-height: 92px; padding: 8px 12px; }
 #app[data-layout="desktop"] .start-styles .style-card { min-height: 76px; }
+
+/* The icons inside the two Carry on buttons are for the phone's row of ways in (phone style sheet). */
+#app .start-btn-icon { display: none; }
+
+/* Tablet (board tablet-141): no demo strip and no line under the title; the starters by purpose come first. */
+#app[data-layout="tablet"] .start-demo, #app[data-layout="tablet"] .start-sub { display: none; }
+#app[data-layout="tablet"] .start-inner { padding-top: 10px; }

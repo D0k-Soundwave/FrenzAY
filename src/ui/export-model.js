@@ -792,6 +792,8 @@
   function carried(heard) { return !!(heard.loop && heard.loop.carried); }
   // -> { once, loop, outro }: the frame counts of each stretch.
   function wavStretches(heard) {
+    // A song set to play once is its frames once through: no loop to repeat and no outro.
+    if (heard.playsOnce) return { once: heard.frames.length, loop: 0, outro: 0 };
     var hasLoop = typeof heard.loopFrame === 'number' && heard.loopFrame >= 0 && heard.loopFrame < heard.frames.length;
     var held = hasLoop && carried(heard);
     return {
@@ -954,7 +956,7 @@
         // the nearest is written (50 for a 128K's 50.02, 49 for a
         // Pentagon's 48.83).
         return heldWords(f.exportYM(heard, {
-          clock: sound.clock, rate: Math.round(sound.rate), loopFrame: heard.loopFrame,
+          clock: sound.clock, rate: Math.round(sound.rate), loopFrame: heard.playsOnce ? undefined : heard.loopFrame,
           title: texts.title, author: texts.author, filename: name
         }));
       case 'vgm':

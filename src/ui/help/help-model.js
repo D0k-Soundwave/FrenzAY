@@ -36,7 +36,7 @@
     'backing.line', 'backing.change', 'backing.channel', 'backing.fill', 'backing.done', 'backing.open-label', 'backing.report.see', 'backing.report.undo', 'backing.pick.title', 'backing.pick.every', 'backing.pick.play', 'backing.pick.cancel', 'backing.pick.use',
     'chips.pick', 'chips.show',
     'phone.fits', 'phone.flip', 'phone.back', 'phone.edge', 'phone.item', 'phone.quick', 'phone.versions.keep', 'share.link', 'link.open', 'settings.game', 'phone.menu',
-    'loop.menu', 'loop.ends-after', 'export.wav.length',
+    'loop.menu', 'loop.ends-after', 'loop.song-loops', 'export.wav.length',
     'timebar', 'time.setting',
     'grid.column.head', 'grid.column.add', 'grid.column.remove', 'grid.column.mute', 'grid.column.solo',
     'inspector.cut.title', 'inspector.cut.hear', 'inspector.cut.hear-alone',

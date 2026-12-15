@@ -438,7 +438,7 @@
     }
     function close() { page = null; drawAll(); }
     function back() {
-      if (!page && store.state.partPage) { store.set(ui.partPageModel.leave(store.state)); return; }
+      if (!page && store.state.partPage && !store.state.start) { store.set(ui.partPageModel.leave(store.state)); return; }
       var kind = page && page.kind;
       if (kind === 'stage' && store.state.songsScreen === true) store.set({ songsScreen: false });
       page = null;
@@ -888,13 +888,21 @@
       root.setAttribute('data-pp', kind);
       root.setAttribute('data-pp-edge', page && page.edge ? page.edge : '');
       if (kind !== 'body') root.removeAttribute('data-pp-body');
-      header.hidden = !page && !partPage;
+      // The Start page has the same header (board phone-286): Back to the song, its name, Flip and the mini-player.
+      var startPage = !page && !partPage && state.start === true && state.view === 'simple';
+      header.hidden = !page && !partPage && !startPage;
       if (partPage) drawPartHeader(state);
       upButton.hidden = !(page && (page.kind === 'tidy' || (page.kind === 'body' && !!parentOfBody()) || ((page.kind === 'stage' || page.kind === 'fits') && page.edge)));
       backButton.hidden = false;
       listEl.hidden = !(page && (page.kind === 'list' || page.kind === 'note' || page.kind === 'tidy'));
       textEl.hidden = !(page && page.kind === 'fits');
       bodyEl.hidden = !(page && page.kind === 'body');
+      if (startPage) {
+        backButton.querySelector('span').textContent = t('phone.back');
+        headTitle.textContent = t('phone.start.title');
+        headSub.textContent = t('phone.start.sub');
+        drawHeader(state);
+      }
       if (page) {
         backButton.querySelector('span').textContent = t('phone.back');
         drawHeader(state);

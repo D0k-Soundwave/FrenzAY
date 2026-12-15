@@ -130,6 +130,12 @@
     fromSelect.addEventListener('change', function () { setLoop('start', +fromSelect.value); });
     var endSelect = h(doc, 'select', { class: 'song-loop-end note-field', 'aria-label': t('loop.ends-after'), 'data-help': 'loop.ends-after' });
     endSelect.addEventListener('change', function () { setLoop('end', +endSelect.value); });
+    // The loop tick (EXP-014): ticked, the song loops; unticked, it plays once and stops. One step either way.
+    var loopTick = h(doc, 'input', { type: 'checkbox', class: 'song-loops-tick', 'aria-label': t('loop.song-loops'), 'data-help': 'loop.song-loops' });
+    loopTick.addEventListener('change', function () {
+      var on = loopTick.checked;
+      edit(function (s) { if (on) delete s.loops; else s.loops = false; });
+    });
     var panel = h(doc, 'aside', { class: 'song-panel', 'aria-label': t('song.this-song') }, [
       h(doc, 'div', { class: 'song-card' }, [
         h(doc, 'div', { class: 'song-panel-title', text: t('song.this-song') }),
@@ -137,7 +143,8 @@
         fact(t('simple.tempo'), tempoOut, 'simple.tempo'),
         fact(t('simple.key'), keyOut, 'simple.key'),
         fact(t('simple.repeats-from'), fromSelect, 'simple.repeats-from'),
-        fact(t('loop.ends-after'), endSelect, 'loop.ends-after')
+        fact(t('loop.ends-after'), endSelect, 'loop.ends-after'),
+        fact(t('loop.song-loops'), loopTick, 'loop.song-loops')
       ])
     ]);
 
@@ -708,6 +715,7 @@
       ui.clear(endSelect);
       list.forEach(function (b, i) { endSelect.appendChild(h(doc, 'option', { value: String(i), text: model.blockName(s, b) })); });
       endSelect.value = String(model.loopEndsAfter(s));
+      loopTick.checked = s.loops !== false;
       // The loop's edges marked on the blocks: where it starts and where it ends.
       var loopFrom = model.repeatsFrom(s), loopTo = model.loopEndsAfter(s);
       Array.prototype.forEach.call(blockTrack.children, function (tile, i) {

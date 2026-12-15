@@ -263,49 +263,50 @@
 #app[data-layout="phone"] .song-stage { flex-direction: column; overflow-y: auto; }
 #app[data-layout="phone"] .song-main { flex: none; }
 #app[data-layout="phone"] .song-panel { flex: none; width: auto; border-left: 0; border-top: 1px solid var(--line); overflow-y: visible; }
-/* The Start screen on a phone held sideways (boards phone-55 and phone-56, 844 x 390): the title and its line on one row,
-   the demo strip, the ten starters five across with their names only, the bar of the chosen one under them, and the
-   four ways in as one row each at the right. Every button is 44 px or more. */
+/* The Start page on a phone held sideways (board phone-286, 844 x 390): the page header at the top (Back to the song, Flip and
+   the mini-player, from the page header of the other phone pages), the starters by purpose three across, the ten styles in one
+   row that scrolls, and the ways in as one row of buttons. No demo strip and no title line here: the header carries the title.
+   Every button is 44 px or more. */
+#app[data-layout="phone"][data-start="true"][data-view="simple"] > .topbar { display: none; }
+#app[data-layout="phone"][data-start="true"][data-view="simple"] > .pp-header:not([hidden]) {
+  display: flex; order: -1; align-items: center; gap: 8px; height: 53px; flex: none; box-sizing: border-box; padding: 0 8px; background: var(--bg-chrome); border-bottom: 1px solid var(--line-control);
+}
 #app[data-layout="phone"] .start-inner { max-width: none; padding: 8px 12px 10px; gap: 8px; }
-#app[data-layout="phone"] .start-head { display: flex; align-items: baseline; gap: 12px; }
-#app[data-layout="phone"] .start-title { font-size: 20px; line-height: 26px; white-space: nowrap; }
-#app[data-layout="phone"] .start-sub { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#app[data-layout="phone"] .start-demo { flex-wrap: nowrap; gap: 12px; padding: 7px 12px; border-radius: 10px; }
-#app[data-layout="phone"] .start-play { width: 52px; height: 52px; }
-#app[data-layout="phone"] .start-demo-text h2 { margin: 0; font-size: 16px; line-height: 20px; }
-#app[data-layout="phone"] .start-demo-text p { font-size: 12px; line-height: 15px; }
-#app[data-layout="phone"] .start-lessons { padding: 0 14px; font-size: 14px; }
-#app[data-layout="phone"] .start-columns { flex-direction: row; align-items: stretch; gap: 12px; }
+#app[data-layout="phone"] .start-head, #app[data-layout="phone"] .start-demo { display: none; }
+#app[data-layout="phone"] .start-columns { flex-direction: column; align-items: stretch; gap: 8px; }
 #app[data-layout="phone"] .start-styles { gap: 6px; }
 #app[data-layout="phone"] .start-styles h3 { font-size: 14px; line-height: 18px; }
-#app[data-layout="phone"] .style-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+#app[data-layout="phone"] .style-grid { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; }
 /* .start-styles .style-grid raises it over the 44 px rule for every control in Simple (above). */
-#app[data-layout="phone"] .start-styles .style-grid .style-card { min-height: 56px; padding: 7px 30px 7px 10px; flex-direction: row; align-items: flex-start; border-radius: 8px; }
-#app[data-layout="phone"] .style-name { margin: 0; font-size: 14px; line-height: 17px; }
-#app[data-layout="phone"] .style-sounds, #app[data-layout="phone"] .style-feel { display: none; }
-#app[data-layout="phone"] .style-sample { top: 11px; right: 10px; }
-#app[data-layout="phone"] .style-sample.playing-on { top: 9px; right: 8px; }
+#app[data-layout="phone"] .start-styles .style-grid .style-card {
+  flex: 1 0 auto; min-width: 104px; min-height: 44px; padding: 0 14px; justify-content: center; align-items: center; border-top-width: 1px; border-radius: 8px; scroll-snap-align: start;
+}
+#app[data-layout="phone"] .style-name { margin: 0; font-size: 14px; line-height: 17px; text-align: center; }
+#app[data-layout="phone"] .style-sounds, #app[data-layout="phone"] .style-feel, #app[data-layout="phone"] .style-sample:not(.playing-on) { display: none; }
+#app[data-layout="phone"] .style-sample.playing-on { top: 4px; right: 4px; }
 #app[data-layout="phone"] .start-with { min-height: 48px; gap: 8px; padding-left: 2px; }
 #app[data-layout="phone"] .start-chosen-name { font-size: 14px; }
 #app[data-layout="phone"] .start-chosen-lines { font-size: 12px; line-height: 15px; }
 #app[data-layout="phone"] .start-with-button, #app[data-layout="phone"] .start-empty-button { padding: 0 14px; border-radius: 8px; }
 #app[data-layout="phone"] .start-stop { border-radius: 8px; }
-#app[data-layout="phone"] .start-side { width: 206px; gap: 6px; }
-#app[data-layout="phone"] .start-card {
-  position: relative; box-sizing: border-box; min-height: 46px; padding: 4px 12px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "icon label" "icon action";
-  align-items: center; column-gap: 10px; row-gap: 1px; border-radius: 8px;
+/* The ways in: one row of buttons, each with its icon and its action. */
+#app[data-layout="phone"] .start-side { width: auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+#app[data-layout="phone"] .start-card, #app[data-layout="phone"] .start-card.carry .button.wide {
+  position: relative; box-sizing: border-box; min-height: 48px; padding: 0 10px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--line-control); border-radius: 8px; background: var(--bg-card);
 }
-#app[data-layout="phone"] .start-card-icon { grid-area: icon; display: flex; color: var(--text-2); }
-#app[data-layout="phone"] .start-card h3 { grid-area: label; font-size: 11px; line-height: 14px; white-space: nowrap; }
-#app[data-layout="phone"] .start-card p, #app[data-layout="phone"] .start-card .carry-list { display: none; }
+#app[data-layout="phone"] .start-card.carry { display: contents; }
+#app[data-layout="phone"] .start-card-icon, #app[data-layout="phone"] .start-btn-icon { flex: none; display: flex; color: var(--text-2); }
+#app[data-layout="phone"] .start-card.carry > .start-card-icon, #app[data-layout="phone"] .start-card h3, #app[data-layout="phone"] .start-card p, #app[data-layout="phone"] .start-card .carry-list { display: none; }
 #app[data-layout="phone"] .start-card .button.wide {
-  grid-area: action; width: auto; min-height: 0; padding: 0; justify-content: flex-start; border: 0; background: none; color: var(--text);
-  font-size: 13px; font-weight: 600; line-height: 16px; text-align: left; white-space: nowrap;
+  flex: 1 1 auto; min-width: 0; width: auto; min-height: 0; padding: 0; justify-content: flex-start; border: 0; background: none; color: var(--text);
+  font-size: 13px; font-weight: 600; line-height: 16px; text-align: left; white-space: normal;
 }
-/* The whole row is the button: its action stretches over the row, so a touch anywhere on it counts. */
-#app[data-layout="phone"] .start-card .button.wide::after { content: ''; position: absolute; inset: 0; border-radius: 8px; }
+#app[data-layout="phone"] .start-card.carry .button.wide { flex: none; color: var(--text); font-size: 13px; font-weight: 600; line-height: 16px; text-align: left; justify-content: flex-start; min-height: 48px; padding: 0 10px; white-space: normal; }
+/* The whole cell is the button: its action stretches over it, so a touch anywhere on it counts. */
+#app[data-layout="phone"] .start-card:not(.carry) .button.wide::after { content: ''; position: absolute; inset: 0; border-radius: 8px; }
 #app[data-layout="phone"] .start-card .button.wide:focus-visible { outline: none; }
-#app[data-layout="phone"] .start-card .button.wide:focus-visible::after { outline: 2px solid var(--focus); outline-offset: -2px; }
+#app[data-layout="phone"] .start-card:not(.carry) .button.wide:focus-visible::after { outline: 2px solid var(--focus); outline-offset: -2px; }
+#app[data-layout="phone"] .start-card.carry .button.wide:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
 /* While Start is shown the transport gives way to it, as on the desktop. */
 #app[data-start="true"][data-layout="phone"][data-view="simple"] .transport { display: none; }
@@ -1294,3 +1295,7 @@
 #app[data-layout="phone"] .tempo-box.tempo-page { position: static; width: auto; max-width: none; box-shadow: none; }
 #app[data-layout="phone"] .tempo-box.tempo-page :is(.tap-button, .button) { min-height: 56px; }
 #app[data-layout="phone"] .tempo-box.tempo-page input[type="range"] { min-height: 44px; }
+/* Board phone-286 has no waiting "Start with" row: it shows once a style is chosen. */
+#app[data-layout="phone"] .start-with:not(.chosen) { display: none; }
+#app[data-layout="phone"] .start-side .start-card:not(.carry) { flex-direction: row; }
+#app[data-layout="phone"] .start-inner { padding-bottom: 8px; }

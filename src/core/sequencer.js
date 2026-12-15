@@ -951,7 +951,10 @@
       return { chips: out, rows: rows, events: events, lanes: lanes, voices: voices, wants: wants, heard: heard, length: frame, shared: shared, loopAt: loopAt };
     }
 
-    var first = playFrom(0, undefined, true);
+    // A song set to play once (song.loops false, EXP-014) is played from its first frame to its last, with no loop
+    // back: the frames are the song once through and playsOnce says so.
+    var once = song.loops === false;
+    var first = playFrom(0, once ? song.positions.length : undefined, true);
     var loopFrame = first.loopAt === null ? 0 : first.loopAt;
     // The song's loop back to its loop position stops every move
     // (compact-player-spec.md 19.3 point 4); everything else carries over.
@@ -963,7 +966,7 @@
     stopMoves();
     var third = playFrom(song.loopPosition);
     // The outro: from the loop end to the song's end, after the loop.
-    var outro = playFrom(loopEndAt, song.positions.length);
+    var outro = playFrom(once ? song.positions.length : loopEndAt, song.positions.length);
 
     var out = first.chips;
     var rows = first.rows;
@@ -972,7 +975,7 @@
     var voices = first.voices;
     var wants = first.wants;
     var heard = first.heard;
-    var carried = !sameFrames(second.chips, 0, first.chips, loopFrame);
+    var carried = !once && !sameFrames(second.chips, 0, first.chips, loopFrame);
     var settles = sameFrames(third.chips, 0, second.chips, 0);
 
     if (carried) {
@@ -990,7 +993,7 @@
       loopFrame = offset;
     }
 
-    return {
+    var result = {
       chips: out,
       frames: out[partsChip],
       loopFrame: loopFrame,
@@ -1015,6 +1018,8 @@
       // none for every song; nothing makes or plays them yet (ENG-014)
       extras: core.frame.NONE
     };
+    if (once) result.playsOnce = true;
+    return result;
   }
 
   // True if stretch a (from frame aFrom to its end) holds exactly the frames

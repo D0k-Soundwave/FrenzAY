@@ -96,6 +96,10 @@
     }
     start = frameOf(sequence, request.position, request.row);
     if (start < 0) return null;
+    // A song set to play once plays to its last frame and stops (EXP-014).
+    if (sequence.playsOnce) {
+      return { chips: slice(sequence, start, total), loopFrom: null, source: function (i) { return start + i; } };
+    }
     var loop = sequence.loopFrame;
     if (loop >= start) {
       return {

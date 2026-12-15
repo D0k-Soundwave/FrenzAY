@@ -14,6 +14,9 @@
     'phone.top.tempo.label': 'Tempo, {bpm} bpm',
     'phone.top.where': '{block}' + DOT + '{at} of {total}',
     'phone.top.flip': 'Flip',
+    // The Start page's header (board phone-286): its name and the line under it.
+    'phone.start.title': 'Start',
+    'phone.start.sub': 'Make music for the ZX Spectrum',
     'phone.top.flip.label': 'Flip to {version}',
     'phone.fits.label': 'Fits in my game',
     'phone.fits.checking': 'Checking',

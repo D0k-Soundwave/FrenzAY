@@ -735,8 +735,7 @@
     function drawPartHeader(state) {
       var song = state.song;
       var pi = patternIndex(state);
-      var where = '';
-      try { where = ui.backingModel.where(song, ui.channelModel.forBlock(song, pi).part(state.part)); } catch (e) { where = ''; }
+      var where = ui.backingModel.where(song, ui.channelModel.forBlock(song, pi).part(state.part));
       var w = times().blocks[state.position];
       drawHeader(state);
       backButton.querySelector('span').textContent = t('partpage.back');

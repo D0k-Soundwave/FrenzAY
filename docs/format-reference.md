@@ -1,6 +1,6 @@
 # Music formats for the AY-3-8912 and YM2149: a reference
 
-Version 1.1 · 7 December 2026
+Version 1.2 · 15 December 2026
 
 This document describes how music for the AY-3-8912 sound chip (and the Yamaha YM2149, which is compatible with it) is stored and played on the ZX Spectrum 128K and the Pentagon 128. It covers six file formats:
 
@@ -692,6 +692,8 @@ A song with sound effects (8.16) also has the effect offsets (2 or 8 bytes) betw
 
 The position list starts straight after the header.
 
+**What the plain layout does not store.** No count of patterns, sounds, ornaments or volume rows is written; a reader works them out. Patterns: the highest number in the position list, plus 1. Sounds: (ornament table offset - sound table offset) / 2. Ornaments: (note table offset - ornament table offset) / 2. Notes: the count in byte 4 (bits 0 to 6). Volume rows: a reader needs no count, because every row it reads is named by a channel volume item (8.5, 8.9). A track needs no length either: it ends at its own `#FF`.
+
 **The layout mark.** When bit 7 of byte 4 is set, a **layout byte** follows at offset 5 and the rest of the header comes one byte later. Its bits:
 
 | Bit | Meaning |
@@ -756,7 +758,7 @@ A track is a list of items. Each row is any number of **setting items**, then on
 | `#B0` to `#BF` | | Channel volume row 0 to 15 (8.9). When the rows are worked out by rule, the low 4 bits are the channel volume itself |
 | `#C0` to `#CF` | | Spacing 0 to 15 |
 | `#D0` | | Envelope off for this channel; ornament back to step 0 |
-| `#D1` to `#DE` | 2: envelope period | Envelope on with shape (byte − `#D0`), 1 to 14. The shape is written to R13 on this row; the ornament goes back to step 0 and the envelope slide is cleared |
+| `#D1` to `#DE` | 2: envelope period | Envelope on with shape (byte − `#D0`), 1 to 14. The shape is written to R13 on this row; the ornament goes back to step 0 and the envelope slide is cleared. The item holds shapes 1 to 14 only: shape 0 and shape 15 have no code, and a buzz that needs another shape is written with the shape that sounds the same on the chip (8.21) |
 | `#E0` | 1: delay; 2: step | Tone slide |
 | `#E1` | 1: delay; 2: step | Glide to the note on this row |
 | `#E2` | 1: line | Start the sound at this line |
@@ -796,7 +798,9 @@ As PT3 (section 6.6), with one difference: XAY has no effect markers. Setting it
 | A speed change | Takes effect on the row that carries it |
 | R13 | Written on a row that sets the envelope, and by a lane sound's shape or restart step (8.10); otherwise never |
 | Starting state | Every channel silent, sound 0, no ornament, volume row 0 (channel volume 15) or volume 15 when the rows are by rule, spacing 0. A channel's note and previous note start as A-0 (−3), which matters only to a glide on its first note |
-| The loop | Nothing is reset: sounds, slides, settings and the frame count within a row carry over |
+| The base noise period | **Back to 0 whenever a position starts**: the first position, every later one, and the loop position when the song goes back to it. A `#E7` item then sets it again. A reader that never resets it plays the wrong noise from the second pattern on [M: 15 December 2026, 17 files; with the reset all 17 played every frame as the app, without it 2 of the 17 differed] |
+| The end of a song that plays once | Loop position `#FF` (8.3). The end is found on the frame on which the next row would have started, after the last frame of the last row: from that frame on, R7 = `#3F` and R8 to R10 = 0, and nothing is read. Before it, every frame is as in any other song |
+| The loop | Nothing else is reset: sounds, slides, settings and the frame count within a row carry over |
 
 ### 8.7 Sounds
 
@@ -965,6 +969,26 @@ Each reserved code or bit below is written only by a song that uses what it is k
 | The machine byte | File layout byte, bit 3 (8.1): one byte follows the file head, before the song data | Which machine of the Spectrum family the song data was made for (its clock and frame rate), as the machine table numbers them. Not written in this version |
 | Sync events | The event item `#E8` (8.14) | Values the player hands to the program playing the music. No new code is needed |
 | Effect slots | None in the song data | Fixed-size places for the program's own code between sample writes: they belong to the player that plays the sampled drum track and its entry block, not to the song data |
+
+### 8.21 What our exporter writes today (15 December 2026)
+
+This section is for anyone writing .xay files by hand or by program. Every row says what our program writes now, so a file made another way can be compared with it. The format itself is unchanged since version 1.10: nothing below needs a reader newer than 1.10.
+
+| Question | What the exporter writes |
+|---|---|
+| Version byte | `#15`; `#18` only when a lane sound or a move is stored (8.10, 8.12); `#1A` only when the song names a noise order (8.3). Lane sounds are stored as lanes only where that saves more bytes than the player's lane code costs; otherwise the same sound is a list of lines and the version stays `#15` |
+| File layout byte | 0 unless a saving applies: numbered tracks and the header with counts are used only where they make the song smaller. All 17 example songs (the 10 styles, the 6 purpose starters and the demo song, exported for the 128K) are plain: version `#15`, layout 0, the 15-byte header [M: 15 December 2026, our exporter] |
+| A song set to play once | Loop position `#FF` (8.3, 8.6). Nothing else is added to the song data. The two purpose starters that play once (Jingle and Level complete) are written this way [M: 15 December 2026] |
+| A song that loops | The loop position is the number of the first position of the loop. When the loop's second pass would sound different from its first, the loop's positions are written a second time and the loop position points at the second copy |
+| The base noise at a loop | The noise offset (not the base period) is kept across the loop, so where the end of the song would leave a different offset from the one the loop first started with, a `#E7` item is written on a row near the end of the song (compact player spec, section 11) |
+| A sound given to a note | There is no per-note sound layout. A note plays the sound last chosen on its channel (8.5), so a song that wants a different sound on each note writes a sound item (`#80` to `#9F`, or `#E9` from sound 32) before each of those notes. The exporter drops a sound item that repeats the current sound, merges sounds with the same bytes, and gives the one-byte numbers 0 to 31 to the sounds used most |
+| Sound lines | The smallest line size that holds the sound (8.7); lines after the point where the sound can no longer be heard are cut |
+| Buzz that plays once | Nothing new in the file. A buzz is an envelope item on a row (shapes 1 to 14), or a lane sound's shape step. The four one-shot shapes are written with one code each: 9 for "falls once" (chip codes 0 to 3 and 9 sound the same), 4 for "rises once, then silent" (4 to 7 and 15), 11 for "falls once, then loud" and 13 for "rises once, then holds" [P: AY-3-8910 and YM2149 data sheets; our one-shot buzz spec, 13 December 2026]. A writer that uses another code of the same group makes a valid file but not the smallest |
+| Level only, a buzz at a free ratio, a buzz started again partway, tone switched under the buzz | Nothing new in the file. They are sound lines or lanes: the tone, noise and envelope bits of a line, the envelope shape written by a row's item or by a lane. A restart that falls inside a row is a row of its own, so it costs a few more bytes in the track (3 bytes on a row's first frame, 10 inside a row [M: one example, one-shot buzz spec, 13 December 2026]) |
+| Tempo | Speed `#E6` where a row takes a whole number of frames; a speed pattern `#ED` where it does not (8.13). The header's speed is the first row's |
+| Events | `#E8` and a value, in the first track that has a row on that row |
+| Notes stored | Only the notes the song reaches: from the lowest to the highest that any note, ornament step or glide gives |
+| Frames to compare | An answer key is the register values the app plays: 14 values a frame, R0 to R13, with R13 as `#FF` on frames where nothing writes it. A song that loops is compared through one pass to the loop end; a song that plays once, to its end |
 
 ## 9. Worked example
 
@@ -1164,3 +1188,4 @@ If you find a rule here that a real file or player contradicts, please tell us, 
 |---|---|---|
 | 1.0 | 5 December 2026 | First published version |
 | 1.1 | 7 December 2026 | Section 8.18: our .tap as a .tzx file |
+| 1.2 | 15 December 2026 | Section 8 brought up to XAY 1.10 as the app writes it today. Added: the base noise period returns to 0 whenever a position starts (8.6); the end of a song that plays once (8.6); what the plain layout leaves for a reader to work out (8.3); the shapes the envelope item holds (8.5); section 8.21, what our exporter writes (version and layout choices, play once, the buzz that plays once and the other ways a sound holds, a sound given to a note, the answer-key frames). The second layout byte and the longer item (8.20, 13 December) were in the text but not in this table. The XAY version stays 1.10: no byte a reader reads changed |

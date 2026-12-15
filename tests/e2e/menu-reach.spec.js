@@ -168,11 +168,13 @@ test('the menu bar and the Menu button are reachable in every display mode and s
   }
 });
 
-// A phone's first page (Start) has the Menu button too; it opens the hub over it (board phone-215).
+// A phone's first page (Start) is the page of board phone-286: its header has Back to the song and no Menu button; the Menu
+// button (board phone-215) is one touch away, after Back to the song. Other sizes keep the Menu button on Start.
 test('the first page shown, with the Start card, has the Menu button too', async ({ page }, testInfo) => {
   page.on('pageerror', (e) => testInfo.errors_.push(e.message));
   await page.goto('index.html');
   await page.evaluate(() => window.App.ui.app.ready);
+  if (await page.locator('#app > .pp-header .pp-back').isVisible()) await page.locator('#app > .pp-header .pp-back').click();
   await expect(menuButton(page)).toBeVisible();
   await openPanel(page);
 });

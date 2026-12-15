@@ -107,7 +107,7 @@ test('the board: heading and summary, Add a block and Copy block, the blocks, th
   // This song: Length, Tempo, Key, Repeats from.
   await expect(panel(page).locator('.song-panel-title')).toHaveText(/this song/i);
   // and where the loop ends (EXP-014, import-export.md section 11).
-  await expect(panel(page).locator('.song-fact-label')).toHaveText(['Length', 'Tempo', 'Key', 'Repeats from', 'Loop ends after']);
+  await expect(panel(page).locator('.song-fact-label')).toHaveText(['Length', 'Tempo', 'Key', 'Repeats from', 'Loop ends after', 'The song loops']);
   await expect(panel(page).locator('.song-length')).toHaveText(/^\d+:\d\d$/);
   await expect(panel(page).locator('.song-tempo')).toHaveText(/^\d+ bpm$/);
   await expect(panel(page).locator('.song-key')).toHaveText('A minor');

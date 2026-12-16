@@ -786,6 +786,7 @@
       tight.forEach(function (el) { el.classList.remove('named'); });
     }
 
+    var drawnRowH = 0;
     function drawRoll() {
       var s = song();
       var n = stepsNow();
@@ -794,8 +795,10 @@
       // The place is kept when the song changes (D0k, 7 December 2026): the note at the top of the view stays at the top.
       var keptNote = null;
       var keptIdx = 0;
-      if (scrolledFor !== null && rows.length && rowH() > 0) {
-        keptIdx = Math.max(0, Math.min(rows.length - 1, Math.floor(scroller.scrollTop / rowH())));
+      // The row height the place was scrolled at (it changes when the layout settles on a phone or tablet).
+      var wasH = drawnRowH || rowH();
+      if (scrolledFor !== null && rows.length && wasH > 0) {
+        keptIdx = Math.max(0, Math.min(rows.length - 1, Math.floor(scroller.scrollTop / wasH)));
         keptNote = rows[keptIdx].note;
       }
       rows = model.rowsFor(s, pi());
@@ -860,12 +863,14 @@
         scrolledFor = String(pi());
         fitNotes();
       } else {
-        if (keptNote !== null && rowOf[keptNote] !== undefined && rowOf[keptNote] !== keptIdx) {
-          scroller.scrollTop += (rowOf[keptNote] - keptIdx) * rowH();
+        if (keptNote !== null && rowOf[keptNote] !== undefined && (rowOf[keptNote] !== keptIdx || wasH !== rowH())) {
+          scroller.scrollTop = rowOf[keptNote] * rowH() + (scroller.scrollTop - keptIdx * wasH) * rowH() / wasH;
         }
-        // Another song put in (opened, new, imported) whose notes the kept place would hide: its notes into view.
-        if (anotherSong && !notesInView()) fitNotes();
+        // Another song put in (opened, new, imported), or the rows' height changed (the layout settled), and
+        // the kept place would hide the block's notes: its notes into view.
+        if ((anotherSong || wasH !== rowH()) && !notesInView()) fitNotes();
       }
+      drawnRowH = rowH();
       pinDrums();
     }
     // The block's notes into view: the highest four rows down, or higher where
@@ -875,9 +880,8 @@
     function notesInView() {
       var low = lowestNote();
       if (low === null) return true;
-      var p = partsNow();
       var high = low;
-      melodic().forEach(function (name) { (p[name] || []).forEach(function (x) { if (x.note !== DRUM_ROW && x.note > high) high = x.note; }); });
+      fitPool().forEach(function (x) { if (x.note > high) high = x.note; });
       var view = scroller.getBoundingClientRect();
       return [high, low].every(function (note) {
         var key = scroller.querySelector('.roll-key[data-note="' + note + '"]');
@@ -887,6 +891,12 @@
       });
     }
     function fitNotes() {
+      // An empty block: the octave in use centred, where its row is on the roll (whole rows at the top).
+      var mid = 12 * ((typeof store.state.octave === 'number' ? store.state.octave : 4) + 1) + 6;
+      if (lowestNote() === null && rowOf[mid] !== undefined && scroller.clientHeight > 0) {
+        scroller.scrollTop = Math.max(0, Math.round(rowOf[mid] + 0.5 - scroller.clientHeight / 2 / rowH()) * rowH());
+        return;
+      }
       var first = firstNote();
       if (rowOf[first] === undefined) { scroller.scrollTop = 0; return; }
       var top = Math.max(0, rowOf[first] * rowH() - 4 * rowH());
@@ -898,17 +908,27 @@
       }
       scroller.scrollTop = top;
     }
+    // The notes the roll opens on: the block's notes; on a paged roll (tablet, phone) those of the bar on
+    // screen where it has any, so a note the bar plays is in view across and down (every-view.md, job 5).
+    function fitPool() {
+      var p = partsNow();
+      var all = [];
+      melodic().forEach(function (name) { (p[name] || []).forEach(function (x) { if (x.note !== DRUM_ROW) all.push(x); }); });
+      if (!paged() || zoom !== 1) return all;
+      var perBar = model.stepsPerBar(song());
+      var from = viewBar * perBar, to = from + perBar;
+      var inBar = all.filter(function (x) { return x.row < to && x.row + Math.max(1, x.length || 1) > from; });
+      return inBar.length ? inBar : all;
+    }
     function lowestNote() {
       var low = null;
-      var p = partsNow();
-      melodic().forEach(function (name) { (p[name] || []).forEach(function (x) { if (x.note !== DRUM_ROW && (low === null || x.note < low)) low = x.note; }); });
+      fitPool().forEach(function (x) { if (low === null || x.note < low) low = x.note; });
       return low;
     }
-    // The note to show near the top: the highest note in the block, or G5.
+    // The note to show near the top: the highest note in the block (the bar on screen when paged), or G5.
     function firstNote() {
       var high = -1;
-      var p = partsNow();
-      melodic().forEach(function (name) { (p[name] || []).forEach(function (x) { if (x.note !== DRUM_ROW && x.note > high) high = x.note; }); });
+      fitPool().forEach(function (x) { if (x.note > high) high = x.note; });
       if (high < 0) high = 79;
       var best = rows[0] ? rows[0].note : 79;
       rows.forEach(function (r) { if (r.note >= high) best = r.note; });

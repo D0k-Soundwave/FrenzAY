@@ -67,6 +67,8 @@ test('a note added and one taken out in the Pro roll change the parts, one undo 
     return { row: 1, note: 79 };
   });
   const step = await page.locator(`[data-ia-view="pro-roll"] .proroll-step[data-row="${spot.row}"]`).boundingBox();
+  // The roll opens on the block's notes (job 5): the empty pitch's row is brought into view first.
+  await page.locator(`[data-ia-view="pro-roll"] .proroll-key[data-note="${spot.note}"]`).evaluate((k) => k.scrollIntoView({ block: 'center', inline: 'nearest' }));
   const key = await page.locator(`[data-ia-view="pro-roll"] .proroll-key[data-note="${spot.note}"]`).boundingBox();
   await page.mouse.click(step.x + step.width / 2, key.y + key.height / 2);
   const added = await page.evaluate((sp) => {
@@ -127,6 +129,8 @@ test('Pro roll edits on a block of parts show in the Simple roll and in notation
     return { row: 1, note: 79 };
   });
   const step = await page.locator(`[data-ia-view="pro-roll"] .proroll-step[data-row="${spot.row}"]`).boundingBox();
+  // The roll opens on the block's notes (job 5): the empty pitch's row is brought into view first.
+  await page.locator(`[data-ia-view="pro-roll"] .proroll-key[data-note="${spot.note}"]`).evaluate((k) => k.scrollIntoView({ block: 'center', inline: 'nearest' }));
   const key = await page.locator(`[data-ia-view="pro-roll"] .proroll-key[data-note="${spot.note}"]`).boundingBox();
   await page.mouse.click(step.x + step.width / 2, key.y + key.height / 2);
   await expect(page.locator(`[data-ia-view="pro-roll"] .proroll-piece[data-row="${spot.row}"][data-note="${spot.note}"]`).first()).toBeVisible();

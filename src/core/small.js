@@ -10,6 +10,8 @@
 //   core.small.toBytes(input)    a Uint8Array from bytes or an array-like, else null
 //   core.small.reportGroup(id)   which of the import report's three groups a note belongs to:
 //                                'in' (what came in), 'changed' (what was changed) or 'left-out'
+//   core.small.rollView(notes, range, lanes, centre) -> { top }: the highest pitch in view when a
+//                                piano roll `lanes` rows tall opens on a block (every roll, Pro, Timeline)
 'use strict';
 (function () {
   var App = window.App = window.App || {};
@@ -41,7 +43,25 @@
   };
   function reportGroup(id) { return REPORT_IN[id] ? 'in' : REPORT_LEFT_OUT[id] ? 'left-out' : 'changed'; }
 
+  // The pitch rows a roll opens on, `lanes` rows tall: the whole range when it fits; else the block's
+  // sounding notes lowest to highest, centred, when they fit; else the first notes (the earliest,
+  // centred); a block with no notes centres `centre` (the octave in use; C4 when not given). -> { top }:
+  // the highest pitch in view, held inside the range drawn.
+  function rollView(notes, range, lanes, centre) {
+    var span = range.high - range.low + 1;
+    if (span <= lanes) return { top: range.high };
+    var held = function (top) { return { top: Math.max(range.low + lanes - 1, Math.min(range.high, top)) }; };
+    if (!notes.length) return held((typeof centre === 'number' ? centre : 60) + Math.floor(lanes / 2));
+    var low = 127, high = 0;
+    notes.forEach(function (n) { low = Math.min(low, n.note); high = Math.max(high, n.note); });
+    if (high - low + 1 <= lanes) return held(high + Math.floor((lanes - (high - low + 1)) / 2));
+    var first = notes[0];
+    notes.forEach(function (n) { if (n.row < first.row || (n.row === first.row && n.note < first.note)) first = n; });
+    return held(first.note + Math.floor(lanes / 2));
+  }
+
   core.small = Object.freeze({
+    rollView: rollView,
     isInt: isInt, isObject: isObject, rowsPerBeat: rowsPerBeat, stepsPerBar: stepsPerBar, barText: barText, hex2: hex2, toBytes: toBytes, reportGroup: reportGroup
   });
 })();

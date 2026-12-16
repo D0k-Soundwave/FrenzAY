@@ -388,9 +388,36 @@
     });
     ed.rulerMenus(ruler, '.proroll-step');
 
+    // The roll opens on the block's sounding notes, centred (core.small.rollView), or on the octave in use
+    // in an empty block: when the block changes, when another song comes in whose notes the kept place
+    // would hide, and the first time it is seen. The strip and the ruler stay over the pitches.
+    var openedFor = null, openedSong = null;
+    function notesInView() {
+      var shown = ed.bars();
+      if (!shown.length) return true;
+      var lanes = pitchLanes();
+      var topNote = range.high - Math.floor(element.scrollTop / NOTE_PX);
+      return shown.some(function (b) { return b.x.n.note <= topNote && b.x.n.note > topNote - lanes; });
+    }
+    function pitchLanes() { return Math.max(1, Math.floor((element.clientHeight - field.offsetTop) / NOTE_PX)); }
+    function openOnNotes(state) {
+      if (!element.clientHeight) return;
+      var key = String(pi());
+      var another = openedSong !== null && openedSong !== state.song;
+      if (openedFor === key && !(another && !notesInView())) { openedSong = state.song; return; }
+      openedFor = key;
+      openedSong = state.song;
+      var heard = ed.bars().filter(function (b) { var r = b.x.n.piece && b.x.n.piece.role; return r !== 'unheard' && r !== 'shared'; });
+      var notes = heard.map(function (b) { return { row: b.x.n.row, note: b.x.n.note }; });
+      var oct = typeof state.octave === 'number' ? state.octave : 4;
+      var top = App.core.small.rollView(notes, range, pitchLanes(), 12 * (oct + 1) + 6).top;
+      element.scrollTop = (range.high - top) * NOTE_PX;
+    }
+
     function update(state) {
       if (!element.isConnected || element.closest('[hidden]')) return;
       draw(state);
+      openOnNotes(state);
       place(state);
     }
     // The pane's width decides the steps' width: drawn again when it changes.
@@ -399,6 +426,7 @@
       var seenW = 0;
       new Observer(function () {
         var w = element.clientWidth;
+        if (w && openedFor === null) update(store.state);
         if (!w || Math.abs(w - seenW) < 1) return;
         seenW = w;
         update(store.state);

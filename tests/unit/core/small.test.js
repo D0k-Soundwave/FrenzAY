@@ -70,3 +70,22 @@ describe('shared small helpers', () => {
     expect(found).toEqual([]);
   });
 });
+
+// Every display edits every song, job 5 part A: every roll opens on the block's sounding notes, centred, or
+// on the octave in use when the block is empty (one rule for the Pro roll and the Timeline roll).
+describe('the rows a roll opens on (rollView)', () => {
+  const n = (row, note) => ({ row, note });
+  it('centres the block\'s notes when they fit: the demo\'s D4 to B4 are in view, not C6', () => {
+    const v = small.rollView([n(0, 62), n(2, 71), n(4, 66)], { low: 36, high: 84 }, 10).top;
+    expect(v >= 71 && v - 9 <= 62).toBe(true);
+    expect(v < 84).toBe(true);
+  });
+  it('an empty block centres the octave in use, C4 when none is given', () => {
+    expect(small.rollView([], { low: 36, high: 84 }, 20).top).toBe(70);
+    expect(small.rollView([], { low: 36, high: 84 }, 20, 54).top).toBe(64);
+  });
+  it('stays inside the range drawn', () => {
+    expect(small.rollView([n(0, 84)], { low: 36, high: 86 }, 10).top).toBe(86);
+    expect(small.rollView([], { low: 36, high: 84 }, 10, 30).top).toBe(45);
+  });
+});

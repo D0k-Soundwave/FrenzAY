@@ -37,8 +37,8 @@
 //   roomStrip(song, room)         -> [{ used, full }] a row: how many of the
 //       chip's channels sound, full where every one does
 //   pitchRange(notes)             -> { low, high } drawn: C2 to C6, two past any note beyond
-//   rollView(notes, range, lanes) -> { top }: the highest pitch in view when
-//       the roll opens, `lanes` rows tall, on the block's notes
+//   rollView(notes, range, lanes, centre) -> { top }: the highest pitch in view when
+//       the roll opens, `lanes` rows tall, on the block's notes (core.small.rollView)
 //   outOfView(notes, { top, bottom }, fromRow, rows) -> { above, below }
 'use strict';
 (function () {
@@ -198,26 +198,8 @@
     return { low: Math.max(0, low), high: Math.min(127, high) };
   }
 
-  // The pitch rows the roll opens on, `lanes` rows tall: the whole range
-  // when it fits; else the block's notes lowest to highest, centred, when
-  // they fit; else the first notes (the earliest, centred). -> { top }: the
-  // highest pitch in view, held inside the range drawn.
-  function rollView(notes, range, lanes) {
-    var span = range.high - range.low + 1;
-    if (span <= lanes) return { top: range.high };
-    // No notes: the middle of the range, C4 centred, where a first note is likeliest.
-    if (!notes.length) return { top: Math.max(range.low + lanes - 1, Math.min(range.high, 60 + Math.floor(lanes / 2))) };
-    var low = 127, high = 0;
-    notes.forEach(function (n) { low = Math.min(low, n.note); high = Math.max(high, n.note); });
-    var top;
-    if (high - low + 1 <= lanes) top = high + Math.floor((lanes - (high - low + 1)) / 2);
-    else {
-      var first = notes[0];
-      notes.forEach(function (n) { if (n.row < first.row || (n.row === first.row && n.note < first.note)) first = n; });
-      top = first.note + Math.floor(lanes / 2);
-    }
-    return { top: Math.max(range.low + lanes - 1, Math.min(range.high, top)) };
-  }
+  // The pitch rows the roll opens on: the rule every roll shares (core.small.rollView).
+  function rollView(notes, range, lanes, centre) { return App.core.small.rollView(notes, range, lanes, centre); }
   // The notes sounding in the steps shown [fromRow, fromRow + rows) whose
   // pitch is past the rows in view { top, bottom } (both shown): how many
   // above and how many below, for the marks at those edges.

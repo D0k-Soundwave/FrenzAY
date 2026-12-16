@@ -459,10 +459,12 @@
     function openOnNotes() {
       if (!view.range) return;
       var lanes = Math.max(1, Math.floor(rollBody.clientHeight / view.lanePx));
-      var top = m.rollView(inSteps(), view.range, lanes).top;
+      var top = m.rollView(inSteps(), view.range, lanes, octaveMid()).top;
       rollBody.scrollTop = Math.round((view.range.high - top) * view.lanePx);
       markHidden();
     }
+    // A block with no notes opens on the octave in use (the middle of its twelve rows).
+    function octaveMid() { var o = store.state.octave; return 12 * ((typeof o === 'number' ? o : 4) + 1) + 6; }
     function inSteps() {
       return view.notes.filter(function (x) { return x.row + x.length > view.rollFrom && x.row < view.rollFrom + view.rollRows; });
     }

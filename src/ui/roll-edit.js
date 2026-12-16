@@ -81,6 +81,13 @@
         out.push(n);
       });
     });
+    // Cells typed in the main channels of a block of parts are stored but never heard (every-view.md 4.9):
+    // drawn as outlines, so nothing stored is hidden; they are not edited here.
+    CP().columnNotes(song, song.patterns[at], col).forEach(function (c) {
+      var n = { row: c.row, length: c.length, note: c.note, id: colKey(col) + ':' + c.row, piece: { role: 'unheard', part: null, key: null, chord: false }, edits: false };
+      n.orig = { row: n.row, length: n.length, note: n.note };
+      out.push(n);
+    });
     return out;
   }
   // Every column's notes: { cols: { col: [note] }, all: [{ id, col, n }] in time order }.

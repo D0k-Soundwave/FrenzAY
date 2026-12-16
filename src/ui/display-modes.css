@@ -235,3 +235,5 @@
 #app .proroll-drums { position: relative; height: 12px; margin-top: 2px; border-top: 1px solid var(--line, currentColor); }
 #app .proroll-drums[hidden] { display: none; }
 #app .proroll-drum { position: absolute; top: 2px; height: 8px; box-sizing: border-box; border-radius: 2px; background: var(--part-4); }
+/* A cell typed in a main channel of a block of parts is stored but not heard: an outline. */
+#app .proroll-piece.proroll-unheard { background: transparent; outline: 1px dashed var(--text); opacity: 0.7; }

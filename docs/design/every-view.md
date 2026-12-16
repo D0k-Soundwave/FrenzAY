@@ -253,6 +253,13 @@ Each edit changes one block, which is planned again once; the plan is cached by 
 
 The clash fixes stay as they are: that ruling is with D0k.
 
+**Build job 3 as built (16 December 2026).** `core.partCells` (`src/core/part-cells.js`) and `core.partColumns.write`: every row of the table in 3.3 as a function of the song, changing the stored thing the block plays and nothing else, each returning what changed and where the note landed (interfaces: `docs/02-architecture.md`). Readings taken, unattended:
+
+- **A part note that takes a cell field it has no field of its own for** (an ornament, a buzz shape, an effect other than the six with note fields, two effects, a song instrument, a field on a later step) **is played as cells from then on** (section 3.4, job 2): it plays the column's instrument (its cells' own, else the one carried from the part's note before it in cells, else instrument 1), not the part's sound, because a part sound is not an instrument. Its one-effect fields (tone slide, portamento, on/off, buzz slide, sound from, pattern from, base noise) move into its own step's cell as the same effects; a palette tone, its own move and the movements other than Echo have no cell form and are taken off; the answer names them (`dropped`) so the status line can say so. Where the note's own field exists (the six effects one at a time, the base noise on its own step, the loudness, a palette sound), that field is written instead, so the note keeps its part's sound.
+- **A note typed over a drum hit's head** replaces the hit with a note of the channel's home part, as a tracker cell takes the typed note; the instrument column naming a drum still makes a hit (3.2).
+- **Paste from a block of cells into a block of parts** takes each note's pitch, step and length into the home part of the channel it lands on; the cells' instrument and effects stay behind (the cells form is kept in the clipboard for a block of cells).
+- **Insert or delete a row on one channel** moves the notes of every part whose home is that channel (the drums too where it is theirs); a note sounding across the row is lengthened or shortened by one step.
+
 ## 10. Build order
 
 Ten jobs in order, each about 100 turns [A: the usual job size; jobs 5 and 6 carry the most risk of running over]. Each job: tests first, lint and SPDX, the browser specs it touches plus the smoke test. No job changes what a song sounds like or exports unless it says so: **the guard** runs in every job: for every test song, starter, style and fixture, with no edit, the frames, the project file and every export (.tap, .asm, binary, .xay, PT3 where offered, WAV, YM) are byte for byte as before the job (the foundation guard, and the planner guard of job 1).

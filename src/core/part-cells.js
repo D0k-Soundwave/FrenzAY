@@ -1,0 +1,841 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Every display edits every song, build job 3 (UIX-026; docs/design/
+// every-view.md 3.1 to 3.4, section 10): the parts lens writes back. An
+// edit made in a display that shows columns of cells (Pro's tracker, piano
+// roll, Timeline) changes the stored thing the block plays, and only that:
+// in a block of parts a part note or hit, in a block of cells a cell. A
+// display never writes a main-channel cell into a block of parts (it would
+// not be heard) and never a part note into a block of cells. Nothing is
+// refused for being the wrong kind of note: where a part note has no field
+// of its own for what a cell holds, it takes it in its cells (3.4).
+//
+// Each call changes `song` (the caller wraps it in one store.edit, so it
+// is one undo step) and returns what changed and where it landed:
+//   { kind: 'parts' | 'cells', changed: [stored things], landed, notice, ... }
+// A stored thing: { part, index } (a part note or hit, its index after the
+// edit), { part, removed: true }, { part: 'chords', row }, { cell: [channel,
+// row] }, { planner: 'channels' }. `landed` (a note added or changed in a
+// block of parts): { part, key, row, channel (where it is heard, or null),
+// typed (the channel it was typed on) }. `notice`: an id of what the
+// status line says (`placeholder.every-view.<notice>`), or null.
+//
+//   App.core.partCells.homes(song, patternIndex) -> { tune, chords, bass, drums, counter }: each part's channel
+//   App.core.partCells.homePart(song, patternIndex, channel, lastPart) -> the part a new note on the channel goes to
+//   App.core.partCells.at(song, patternIndex, channel, row) -> what is written or heard there
+//   App.core.partCells.edit(song, patternIndex, { channel, row }, edit, opts) -> result
+//     edit: { kind: 'note', note } | { kind: 'off' } | { kind: 'delete', note (Shift: one chord note) }
+//         | { kind: 'length', rows } | { kind: 'move', row, channel, note }
+//         | { kind: 'sound', sound (palette id) | drum (kit drum) | sample (instrument number) }
+//         | { kind: 'volume', volume } | { kind: 'effect', effects } | { kind: 'noise', noise }
+//         | { kind: 'envelope', envelope } | { kind: 'ornament', ornament }
+//     opts: { lastPart, drum (the instrument column names a kit drum), sample (carried instrument), volume }
+//   App.core.partColumns.write(song, patternIndex, edit, opts): the rolls' edits, the same machine
+//     edit: { kind: 'add', channel, row, length, note } | { kind: 'move', channel, row, to: { channel, row, note } }
+//         | { kind: 'length', channel, row, length } | { kind: 'delete', channel, row }
+//   Block operations (sel: { rows: [first, last], channels: [first, last] }):
+//     copy(song, patternIndex, sel) -> { kind, cells, notes }
+//     paste(song, patternIndex, { channel, row }, clip, { magic }) -> result
+//     insertRow / deleteRow(song, patternIndex, row, channel (null: the whole row)) -> result
+//     transpose(song, patternIndex, sel, semitones) -> result
+//     fade(song, patternIndex, sel, from, to) -> result (loudness stepped over the notes chosen)
+//     swapChannels(song, a, b, patternIndex) -> result (a song of parts: every block, `everyBlock: true`)
+//
+// Pure: no page.
+'use strict';
+(function () {
+  var App = window.App = window.App || {};
+  var core = App.core = App.core || {};
+
+  var MELODIC = ['tune', 'bass', 'chords'];
+  var DEFAULT_HOME = { tune: 0, chords: 1, bass: 2, drums: 1, counter: 0 };
+  // The drum grid's levels from a cell's volume (drum-model.js hitsOfCells).
+  function levelOf(v) { return v === undefined ? 2 : v <= 10 ? 1 : v <= 13 ? 2 : 3; }
+  function copyOf(x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
+  function patternOf(song, pi) { return song.patterns[pi]; }
+  function partsOf(song, pi) {
+    var p = patternOf(song, pi);
+    if (!p.parts) p.parts = {};
+    return p.parts;
+  }
+  function listOf(song, pi, part) {
+    var parts = partsOf(song, pi);
+    if (!Array.isArray(parts[part])) parts[part] = [];
+    return parts[part];
+  }
+  function result(kind) { return { kind: kind, changed: [], landed: null, notice: null }; }
+
+  // ---- where things are ----------------------------------------------------
+
+  // Each part's channel in the block: where the planner plays most of it,
+  // else the usual one (Tune A, Chords B, Bass C, drums B).
+  function homes(song, pi) {
+    var out = {};
+    Object.keys(DEFAULT_HOME).forEach(function (k) { out[k] = DEFAULT_HOME[k]; });
+    if (core.blockKind(song, pi) !== 'parts') return out;
+    var h = core.partColumns.heard(song, pi);
+    var count = {};
+    h.pieces.forEach(function (p) {
+      if (!p.heard || !p.source) return;
+      var part = p.source.part;
+      if (!count[part]) count[part] = [0, 0, 0];
+      count[part][p.channel] += p.to - p.from;
+    });
+    Object.keys(count).forEach(function (part) {
+      var n = count[part];
+      var best = n[0] >= n[1] && n[0] >= n[2] ? 0 : n[1] >= n[2] ? 1 : 2;
+      if (n[best] > 0 && out[part] !== undefined) out[part] = best;
+    });
+    return out;
+  }
+  // The part a note added on `channel` goes to (3.2): the part whose home it
+  // is (the Tune, then the Bass, then the Chords), else the part chosen last.
+  function homePart(song, pi, channel, lastPart) {
+    var h = homes(song, pi);
+    for (var i = 0; i < MELODIC.length; i++) if (h[MELODIC[i]] === channel) return MELODIC[i];
+    return MELODIC.indexOf(lastPart) !== -1 ? lastPart : 'tune';
+  }
+
+  // What is written or heard on a channel at a step of a block of parts:
+  // { head (a piece starting there that edits a note: head, counter or drum),
+  //   heard (the piece heard there: any role), ended (where nothing starts
+  //   there, a note heard on the channel whose written end is the step: the
+  //   tracker's R--; its sound's fade may still ring past it) }
+  function at(song, pi, channel, row) {
+    var out = { head: null, heard: null, ended: null };
+    if (core.blockKind(song, pi) !== 'parts') return out;
+    var h = core.partColumns.heard(song, pi);
+    h.pieces.forEach(function (p) {
+      if (p.channel !== channel || !p.source) return;
+      if (p.heard && p.row === row && !out.head && (p.role === 'head' || p.role === 'counter' || p.role === 'drum')) out.head = p;
+      if (p.heard && p.row <= row && row < p.rowEnd && !out.heard) out.heard = p;
+    });
+    if (!out.head) {
+      h.pieces.forEach(function (p) {
+        if (p.channel !== channel || !p.heard || !p.source || out.ended) return;
+        if (p.role !== 'head' && p.role !== 'rest' && p.role !== 'counter') return;
+        var n = noteOfSource(song, pi, p.source);
+        if (n && n.row + n.length === row) out.ended = p;
+      });
+    }
+    return out;
+  }
+
+  // The written note of a source ({ part, index }; a chord's first note).
+  function noteOfSource(song, pi, s) {
+    var parts = partsOf(song, pi);
+    if (s.part === 'chords') return parts.chords ? parts.chords[s.indexes[0]] : null;
+    if (s.part === 'tune' || s.part === 'bass' || s.part === 'counter' || s.part === 'drums') return parts[s.part] ? parts[s.part][s.index] : null;
+    return null;
+  }
+  // The notes a source names: a chord's every note.
+  function notesOfSource(song, pi, s) {
+    var parts = partsOf(song, pi);
+    if (s.part === 'chords') return s.indexes.map(function (i) { return parts.chords[i]; });
+    var n = noteOfSource(song, pi, s);
+    return n ? [n] : [];
+  }
+  function keyOf(part, n, song, pi) {
+    if (part === 'chords') return 'chords:' + n.row;
+    return part + ':' + listOf(song, pi, part).indexOf(n);
+  }
+  // Where a note now plays: the channel of its head piece, or null.
+  function landed(song, pi, part, n, typed) {
+    var key = keyOf(part, n, song, pi);
+    var ch = null;
+    if (core.blockKind(song, pi) === 'parts') {
+      var h = core.partColumns.heard(song, pi);
+      for (var i = 0; i < h.pieces.length; i++) {
+        var p = h.pieces[i];
+        if (p.key === key && p.heard && (p.role === 'head' || p.role === 'counter' || p.role === 'drum')) { ch = p.channel; break; }
+      }
+    }
+    return { part: part, key: key, row: n.row, channel: ch, typed: typed };
+  }
+  function changedNote(song, pi, part, n) {
+    return part === 'chords' ? { part: 'chords', row: n.row } : { part: part, index: listOf(song, pi, part).indexOf(n) };
+  }
+
+  // ---- the part note takes it (3.4) -------------------------------------------
+
+  // A cell's effect as the one-effect field a part note has for it (3.3,
+  // the effect column), or null where it has none.
+  function sceneFieldOf(fx, part) {
+    if (fx.type === 'slide') return { field: 'toneSlide', value: { delay: fx.delay, step: fx.step } };
+    if (fx.type === 'portamento' && part !== 'chords' && fx.step > 0) return { field: 'portamento', value: { delay: fx.delay, step: fx.step } };
+    if (fx.type === 'onOff') return { field: 'onOff', value: { on: fx.on, off: fx.off } };
+    if (fx.type === 'envelopeSlide' && fx.step !== 0) return { field: 'buzzSlide', value: { delay: fx.delay, step: fx.step } };
+    if (fx.type === 'samplePosition' && fx.line >= 1) return { field: 'soundFrom', value: fx.line };
+    if (fx.type === 'ornamentPosition' && part === 'chords' && fx.step >= 1) return { field: 'patternFrom', value: fx.step };
+    return null;
+  }
+  // A note's one-effect fields as its own step's cell (when it takes cells).
+  var TO_CELL = {
+    toneSlide: function (v) { return { effect: { type: 'slide', delay: v.delay, step: v.step } }; },
+    portamento: function (v) { return { effect: { type: 'portamento', delay: v.delay, step: v.step } }; },
+    onOff: function (v) { return { effect: { type: 'onOff', on: v.on, off: v.off } }; },
+    buzzSlide: function (v) { return { effect: { type: 'envelopeSlide', delay: v.delay, step: v.step } }; },
+    soundFrom: function (v) { return { effect: { type: 'samplePosition', line: v } }; },
+    patternFrom: function (v) { return { effect: { type: 'ornamentPosition', step: v } }; },
+    baseNoise: function (v) { return { noise: v }; }
+  };
+  // The note's cell at step `step` (made where it has none), its one-effect
+  // fields moved into its own step's cell first (a note with cells holds its
+  // effects there: the song checks). -> { cell, dropped: [fields with no
+  // cell form, taken off] }
+  function cellOf(song, n, step) {
+    var dropped = [];
+    if (!Array.isArray(n.cells)) {
+      var own = { at: 0 };
+      Object.keys(TO_CELL).forEach(function (k) {
+        if (n[k] === undefined) return;
+        var x = TO_CELL[k](n[k]);
+        if (x.effect) (own.effects = own.effects || []).push(x.effect);
+        if (x.noise !== undefined) own.noise = x.noise;
+        delete n[k];
+      });
+      // A palette instrument stays (it is the instrument of the note's own
+      // step); a palette tone, an own move and a movement have no cell form.
+      var e = n.sound !== undefined && core.paletteEntry ? core.paletteEntry(song, n.sound) : null;
+      if (n.sound !== undefined && !(e && e.kind === 'instrument')) { delete n.sound; dropped.push('sound'); }
+      if (n.move !== undefined) { delete n.move; dropped.push('move'); }
+      if (n.moves) Object.keys(n.moves).forEach(function (k) { if (k !== 'echo' && n.moves[k]) { delete n.moves[k]; dropped.push('moves.' + k); } });
+      n.cells = Object.keys(own).length > 1 ? [own] : [];
+    }
+    var c = n.cells.filter(function (x) { return x.at === step; })[0];
+    if (!c) {
+      c = { at: step };
+      n.cells.push(c);
+      n.cells.sort(function (a, b) { return a.at - b.at; });
+    }
+    return { cell: c, dropped: dropped };
+  }
+  // Takes empty cells out of a note's cells (and the list where none is left).
+  function tidyCells(n) {
+    if (!Array.isArray(n.cells)) return;
+    n.cells = n.cells.filter(function (c) { return Object.keys(c).length > 1; });
+    if (!n.cells.length) delete n.cells;
+  }
+  function setCellField(song, n, step, field, value) {
+    var c = cellOf(song, n, step);
+    if (value === undefined || value === null) delete c.cell[field]; else c.cell[field] = copyOf(value);
+    tidyCells(n);
+    return c.dropped;
+  }
+
+  // ---- the edits on a block of parts -------------------------------------------
+
+  // The step a part's next note (a chord: next chord) starts after `row`, else the block's end.
+  function nextStart(song, pi, part, row) {
+    var rows = patternOf(song, pi).rows;
+    var next = rows;
+    listOf(song, pi, part).forEach(function (n) { if (n.row > row && n.row < next) next = n.row; });
+    return next;
+  }
+  // The part's note before `row` (the last starting before it), or null.
+  function noteBefore(song, pi, part, row) {
+    var best = null;
+    listOf(song, pi, part).forEach(function (n) { if (n.row < row && (!best || n.row > best.row)) best = n; });
+    return best;
+  }
+  // Cut the part's notes sounding at `row` (started before it) to end there.
+  function cutAt(song, pi, part, row, out) {
+    listOf(song, pi, part).forEach(function (n) {
+      if (n.row < row && n.row + n.length > row) {
+        n.length = row - n.row;
+        if (Array.isArray(n.cells)) { n.cells = n.cells.filter(function (c) { return c.at < n.length; }); tidyCells(n); }
+        out.changed.push(changedNote(song, pi, part, n));
+      }
+    });
+  }
+
+  // Type a note on a step of a block of parts (3.3 rows 1 to 3).
+  function typeNote(song, pi, channel, row, note, opts, out) {
+    var here = at(song, pi, channel, row);
+    var head = here.head;
+    // A kit drum named by the instrument column: a hit of that drum.
+    if (opts.drum) {
+      var drums = listOf(song, pi, 'drums');
+      if (head && head.source.part === 'drums') drums.splice(head.source.index, 1);
+      var had = drums.filter(function (x) { return x.row === row && x.drum === opts.drum; })[0];
+      var hit = had || { row: row, drum: opts.drum };
+      if (opts.volume !== undefined) hit.level = levelOf(opts.volume);
+      if (!had) drums.push(hit);
+      out.changed.push(changedNote(song, pi, 'drums', hit));
+      out.landed = landed(song, pi, 'drums', hit, channel);
+      return;
+    }
+    if (head && head.role === 'head' && head.source.part !== 'drums') {
+      // Over a head: the note takes the new pitch; a chord moves whole, its lowest the typed note.
+      var notes = notesOfSource(song, pi, head.source);
+      var low = Math.min.apply(null, notes.map(function (n) { return n.note; }));
+      notes.forEach(function (n) { n.note = clampNote(n.note + note - low); });
+      out.changed.push(changedNote(song, pi, head.source.part, notes[0]));
+      out.landed = landed(song, pi, head.source.part, notes[0], channel);
+      return;
+    }
+    if (head && head.role === 'counter') {
+      var c = noteOfSource(song, pi, head.source);
+      c.note = note;
+      out.changed.push(changedNote(song, pi, 'counter', c));
+      out.landed = landed(song, pi, 'counter', c, channel);
+      return;
+    }
+    // A drum hit typed over: the tracker's cell takes the note (the hit goes).
+    if (head && head.role === 'drum') {
+      listOf(song, pi, 'drums').splice(head.source.index, 1);
+      out.changed.push({ part: 'drums', removed: true });
+    }
+    var part = homePart(song, pi, channel, opts.lastPart);
+    if (MELODIC.indexOf(opts.lastPart) !== -1 && homes(song, pi)[part] !== channel) out.notice = 'no-home';
+    var list = listOf(song, pi, part);
+    // A second Tune or Bass note on one step replaces the first (the tracker's rule).
+    var same = part !== 'chords' ? list.filter(function (n) { return n.row === row; })[0] : null;
+    if (same) {
+      same.note = note;
+      out.changed.push(changedNote(song, pi, part, same));
+      out.replaced = true;
+      out.landed = landed(song, pi, part, same, channel);
+      return;
+    }
+    cutAt(song, pi, part, row, out);
+    var before = noteBefore(song, pi, part, row);
+    var made = { row: row, length: Math.max(1, nextStart(song, pi, part, row) - row), note: note };
+    if (part === 'chords') {
+      // A chord on that step already: the typed note joins it as its new lowest.
+      var chord = list.filter(function (n) { return n.row === row; });
+      if (chord.length) made.length = chord[0].length;
+    }
+    if (before && before.loudness !== undefined) made.loudness = before.loudness;
+    if (before && before.sound !== undefined) {
+      var e = core.paletteEntry ? core.paletteEntry(song, before.sound) : null;
+      if (e && e.kind !== 'drum') made.sound = before.sound;
+    }
+    if (opts.sample !== undefined && opts.sample !== null) made.cells = [{ at: 0, sample: opts.sample }];
+    if (opts.volume !== undefined) made.loudness = opts.volume;
+    list.push(made);
+    out.changed.push(changedNote(song, pi, part, made));
+    out.landed = landed(song, pi, part, made, channel);
+    if (out.landed.channel !== null && out.landed.channel !== channel && !out.notice) out.notice = 'landed';
+    if (out.landed.channel === null) out.notice = 'not-heard';
+  }
+  function clampNote(n) { return Math.max(core.NOTE_MIN || 21, Math.min(core.NOTE_MAX || 119, n)); }
+
+  // The written note(s) an edit on a step acts on: the head starting there,
+  // else (for the fields of a sounding note) the note heard there.
+  function target(song, pi, channel, row, sounding) {
+    var here = at(song, pi, channel, row);
+    var p = here.head || (sounding ? here.heard : null);
+    if (!p || !p.source) return { piece: here.heard, notes: [], part: null };
+    var s = p.source;
+    if (s.part === 'echo' || s.part === 'thicken') return { piece: p, notes: [], part: s.part };
+    return { piece: p, notes: notesOfSource(song, pi, s), part: s.part, step: row - noteOfSource(song, pi, s).row };
+  }
+
+  function editParts(song, pi, channel, row, e, opts, out) {
+    var t;
+    var rows = patternOf(song, pi).rows;
+    switch (e.kind) {
+      case 'note':
+        typeNote(song, pi, channel, row, e.note, opts, out);
+        return;
+      case 'off': {
+        var here = at(song, pi, channel, row);
+        var p = here.heard;
+        var n = p && p.source && p.source.part !== 'drums' && p.source.part !== 'echo' && p.source.part !== 'thicken' ? notesOfSource(song, pi, p.source) : [];
+        n = n.filter(function (x) { return x.row < row && x.row + x.length > row; });
+        if (!n.length) { out.notice = 'nothing-sounding'; return; }
+        n.forEach(function (x) {
+          x.length = row - x.row;
+          if (Array.isArray(x.cells)) { x.cells = x.cells.filter(function (c) { return c.at < x.length; }); tidyCells(x); }
+        });
+        out.changed.push(changedNote(song, pi, p.source.part, n[0]));
+        return;
+      }
+      case 'delete': {
+        var h = at(song, pi, channel, row);
+        if (h.head) {
+          var s = h.head.source;
+          if (s.part === 'chords') {
+            var list = listOf(song, pi, 'chords');
+            var gone = s.indexes.map(function (i) { return list[i]; }).filter(function (x) { return e.note === undefined || x.note === e.note; });
+            partsOf(song, pi).chords = list.filter(function (x) { return gone.indexOf(x) === -1; });
+          } else listOf(song, pi, s.part).splice(s.index, 1);
+          out.changed.push({ part: s.part, removed: true });
+          return;
+        }
+        if (h.ended) {
+          // A removed note off lets the note ring on to its part's next note or the block's end.
+          var ns = notesOfSource(song, pi, h.ended.source).filter(function (x) { return x.row + x.length === row; });
+          var part = h.ended.source.part;
+          ns.forEach(function (x) { x.length = nextStart(song, pi, part, x.row) - x.row; });
+          out.changed.push(changedNote(song, pi, part, ns[0]));
+          return;
+        }
+        // A piece that is not where its note is edited: say what it is.
+        out.notice = h.heard ? (h.heard.role === 'rest' ? 'delete-rest' : 'delete-' + h.heard.role) : null;
+        return;
+      }
+      case 'length': {
+        t = target(song, pi, channel, row, false);
+        if (!t.notes.length || t.part === 'drums') { out.notice = t.part === 'drums' ? 'hit-length' : null; return; }
+        t.notes.forEach(function (x) {
+          x.length = Math.max(1, Math.min(e.rows, rows - x.row));
+          if (Array.isArray(x.cells)) { x.cells = x.cells.filter(function (c) { return c.at < x.length; }); tidyCells(x); }
+        });
+        out.changed.push(changedNote(song, pi, t.part, t.notes[0]));
+        out.landed = landed(song, pi, t.part, t.notes[0], channel);
+        return;
+      }
+      case 'move': {
+        t = target(song, pi, channel, row, false);
+        if (!t.notes.length) { out.notice = at(song, pi, channel, row).heard ? 'move-not-head' : null; return; }
+        var to = { row: e.row === undefined ? row : e.row, channel: e.channel === undefined ? channel : e.channel };
+        var low = Math.min.apply(null, t.notes.map(function (x) { return x.note === undefined ? 0 : x.note; }));
+        var shift = e.note === undefined || t.part === 'drums' ? 0 : e.note - low;
+        var dest = t.part;
+        if (to.channel !== channel && t.part !== 'drums' && t.part !== 'counter') dest = homePart(song, pi, to.channel, opts.lastPart);
+        var src = listOf(song, pi, t.part);
+        t.notes.forEach(function (x) {
+          x.row = Math.max(0, Math.min(rows - 1, to.row));
+          if (x.length !== undefined) x.length = Math.max(1, Math.min(x.length, rows - x.row));
+          if (Array.isArray(x.cells)) { x.cells = x.cells.filter(function (c) { return x.length === undefined || c.at < x.length; }); tidyCells(x); }
+          if (shift) x.note = clampNote(x.note + shift);
+          if (dest !== t.part) {
+            src.splice(src.indexOf(x), 1);
+            listOf(song, pi, dest).push(x);
+          }
+        });
+        out.becomes = dest !== t.part ? dest : null;
+        out.changed.push(changedNote(song, pi, dest, t.notes[0]));
+        out.landed = landed(song, pi, dest, t.notes[0], to.channel);
+        return;
+      }
+      case 'sound': {
+        t = target(song, pi, channel, row, false);
+        if (!t.notes.length) { out.notice = 'sound-not-head'; return; }
+        var entry = e.sound !== undefined && core.paletteEntry ? core.paletteEntry(song, e.sound) : null;
+        var drum = e.drum || (entry && entry.kind === 'drum' ? entry.drum.role : null);
+        if (drum && t.part !== 'drums') {
+          // A drum turns the note into a hit of that drum (a chord: its whole chord, one hit).
+          var first = t.notes[0];
+          var gone2 = t.notes;
+          var part2 = t.part;
+          partsOf(song, pi)[part2] = listOf(song, pi, part2).filter(function (x) { return gone2.indexOf(x) === -1; });
+          var hit = { row: first.row, drum: kitDrum(song, drum) };
+          if (entry && entry.kind === 'drum') hit.sound = entry.id;
+          listOf(song, pi, 'drums').push(hit);
+          out.changed.push({ part: part2, removed: true }, changedNote(song, pi, 'drums', hit));
+          out.landed = landed(song, pi, 'drums', hit, channel);
+          return;
+        }
+        if (t.part === 'drums') {
+          var x = t.notes[0];
+          if (drum) { x.drum = kitDrum(song, drum); if (entry && entry.kind === 'drum') x.sound = entry.id; else delete x.sound; }
+          else if (e.sample !== undefined) setCellField(song, x, 0, 'sample', e.sample);
+          else out.notice = 'hit-sound';
+          out.changed.push(changedNote(song, pi, 'drums', x));
+          return;
+        }
+        out.dropped = [];
+        t.notes.forEach(function (n) {
+          if (e.sample !== undefined) {
+            // A song instrument: the note takes it in its own step's cell and plays it as a cell would.
+            out.dropped = out.dropped.concat(setCellField(song, n, 0, 'sample', e.sample));
+          } else if (entry && entry.kind === 'tone' && Array.isArray(n.cells)) {
+            // A palette tone plays the part's way: the note's cells give way to it.
+            delete n.cells;
+            n.sound = entry.id;
+            out.dropped.push('cells');
+          } else if (entry) n.sound = entry.id;
+          else delete n.sound;
+        });
+        out.changed.push(changedNote(song, pi, t.part, t.notes[0]));
+        return;
+      }
+      case 'volume': {
+        t = target(song, pi, channel, row, true);
+        if (!t.notes.length) { out.notice = t.piece ? 'volume-' + t.piece.role : 'nothing-sounding'; return; }
+        if (t.part === 'drums') {
+          if (t.step === 0) t.notes[0].level = levelOf(e.volume);
+          else setCellField(song, t.notes[0], t.step, 'volume', e.volume);
+        } else t.notes.forEach(function (n) {
+          if (t.step === 0) { if (e.volume === undefined || e.volume === null) delete n.loudness; else n.loudness = e.volume; } else setCellField(song, n, t.step, 'volume', e.volume);
+        });
+        out.changed.push(changedNote(song, pi, t.part, t.notes[0]));
+        return;
+      }
+      case 'effect': {
+        var fx = (e.effects || []).filter(function (f) { return f && f.type !== 'speed'; });
+        var speed = (e.effects || []).filter(function (f) { return f && f.type === 'speed'; });
+        // The row's tempo (B) is the block's tempo cell, written as today.
+        if (speed.length) {
+          var chs = patternOf(song, pi).channels;
+          var cell = chs[channel][row] = chs[channel][row] || {};
+          cell.effects = (cell.effects || []).filter(function (f) { return f.type !== 'speed'; }).concat(copyOf(speed));
+          out.changed.push({ cell: [channel, row] });
+        }
+        if (!fx.length && speed.length) return;
+        t = target(song, pi, channel, row, true);
+        if (!t.notes.length) { out.notice = t.piece ? 'effect-' + t.piece.role : 'nothing-sounding'; return; }
+        out.dropped = [];
+        t.notes.forEach(function (n) {
+          var one = fx.length === 1 && t.step === 0 && !Array.isArray(n.cells) ? sceneFieldOf(fx[0], t.part) : null;
+          var others = core.NOTE_EFFECTS.filter(function (k) { return n[k] !== undefined && (!one || k !== one.field); });
+          if (one && !others.length && t.part !== 'drums') { n[one.field] = one.value; return; }
+          if (!fx.length) {
+            // Effects cleared: the note's one-effect fields and its cell's effects.
+            core.NOTE_EFFECTS.forEach(function (k) { delete n[k]; });
+            if (Array.isArray(n.cells)) setCellField(song, n, t.step, 'effects', null);
+            return;
+          }
+          out.dropped = out.dropped.concat(setCellField(song, n, t.step, 'effects', fx));
+        });
+        out.changed.push(changedNote(song, pi, t.part, t.notes[0]));
+        return;
+      }
+      case 'noise':
+      case 'envelope':
+      case 'ornament': {
+        t = target(song, pi, channel, row, true);
+        if (!t.notes.length) { out.notice = t.piece ? e.kind + '-' + t.piece.role : 'nothing-sounding'; return; }
+        if (e.kind === 'ornament' && t.part === 'chords' && t.step === 0) { out.open = 'chord-selector'; return; }
+        var value = e[e.kind];
+        out.dropped = [];
+        t.notes.forEach(function (n) {
+          // The base noise of a note starting on the step is its own field.
+          if (e.kind === 'noise' && t.step === 0 && !Array.isArray(n.cells) && t.part !== 'drums') {
+            if (value === undefined || value === null) delete n.baseNoise; else n.baseNoise = value;
+            return;
+          }
+          out.dropped = out.dropped.concat(setCellField(song, n, t.step, e.kind === 'noise' ? 'noise' : e.kind, value));
+        });
+        out.changed.push(changedNote(song, pi, t.part, t.notes[0]));
+        return;
+      }
+    }
+    throw new Error('no such edit: ' + e.kind);
+  }
+  // A drum named by what it is, as the kit holds it.
+  function kitDrum(song, drum) {
+    return core.PART_DRUMS && core.PART_DRUMS.indexOf(drum) !== -1 ? drum : 'snare';
+  }
+
+  // ---- the same edits on a block of cells (as today) ----------------------------------
+
+  function editCells(song, pi, channel, row, e, opts, out) {
+    var p = patternOf(song, pi);
+    var list = p.channels[channel];
+    var cell = list[row] ? list[row] : null;
+    var put = function (r, c) { list[r] = c && Object.keys(c).length ? c : null; out.changed.push({ cell: [channel, r] }); };
+    var withField = function (k, v) {
+      var c = Object.assign({}, cell || {});
+      if (v === undefined || v === null) delete c[k]; else c[k] = copyOf(v);
+      put(row, c);
+    };
+    switch (e.kind) {
+      case 'note': {
+        var c = Object.assign({}, cell || {}, { note: e.note });
+        if (opts.sample !== undefined && c.sample === undefined) c.sample = opts.sample;
+        if (opts.volume !== undefined && c.volume === undefined) c.volume = opts.volume;
+        put(row, c);
+        return;
+      }
+      case 'off': put(row, { note: 'off' }); return;
+      case 'delete': put(row, null); return;
+      case 'length': {
+        var end = row + e.rows;
+        for (var r = row + 1; r < Math.min(end, p.rows); r++) if (list[r] && list[r].note === 'off') put(r, Object.assign({}, list[r], { note: undefined }));
+        if (end < p.rows) put(end, Object.assign({}, list[end] || {}, { note: 'off' }));
+        return;
+      }
+      case 'move': {
+        if (!cell) return;
+        var to = p.channels[e.channel === undefined ? channel : e.channel];
+        var moved = Object.assign({}, cell);
+        if (e.note !== undefined && typeof moved.note === 'number') moved.note = e.note;
+        list[row] = null;
+        out.changed.push({ cell: [channel, row] });
+        to[e.row === undefined ? row : e.row] = moved;
+        out.changed.push({ cell: [e.channel === undefined ? channel : e.channel, e.row === undefined ? row : e.row] });
+        return;
+      }
+      case 'sound': withField('sample', e.sample); return;
+      case 'volume': withField('volume', e.volume); return;
+      case 'effect': withField('effects', e.effects && e.effects.length ? e.effects : null); return;
+      case 'noise': withField('noise', e.noise); return;
+      case 'envelope': withField('envelope', e.envelope); return;
+      case 'ornament': withField('ornament', e.ornament); return;
+    }
+    throw new Error('no such edit: ' + e.kind);
+  }
+
+  // Strips undefined fields left by Object.assign over `undefined`.
+  function clean(song, pi) {
+    patternOf(song, pi).channels.forEach(function (list) {
+      list.forEach(function (c, r) {
+        if (!c) return;
+        Object.keys(c).forEach(function (k) { if (c[k] === undefined) delete c[k]; });
+        if (!Object.keys(c).length) list[r] = null;
+      });
+    });
+  }
+
+  function edit(song, pi, where, e, opts) {
+    opts = opts || {};
+    var kind = core.blockKind(song, pi);
+    if (kind === 'empty') kind = core.songKind(song);
+    var out = result(kind);
+    if (kind === 'parts') editParts(song, pi, where.channel, where.row, e, opts, out);
+    else { editCells(song, pi, where.channel, where.row, e, opts, out); clean(song, pi); }
+    return out;
+  }
+
+  // ---- the rolls' edits (Pro piano roll, Timeline roll) ------------------------------------
+
+  function write(song, pi, e, opts) {
+    opts = opts || {};
+    var where = { channel: e.channel, row: e.row };
+    if (e.kind === 'add') {
+      var out = edit(song, pi, where, { kind: 'note', note: e.note }, opts);
+      // A drawn note keeps its drawn length (every-view.md 8).
+      if (out.kind === 'parts' && out.landed && e.length) {
+        var n = findNote(song, pi, out.landed);
+        if (n && n.length !== undefined) {
+          n.length = Math.max(1, Math.min(e.length, patternOf(song, pi).rows - n.row));
+          if (Array.isArray(n.cells)) { n.cells = n.cells.filter(function (c) { return c.at < n.length; }); tidyCells(n); }
+        }
+      } else if (out.kind === 'cells' && e.length) edit(song, pi, where, { kind: 'length', rows: e.length }, opts);
+      return out;
+    }
+    if (e.kind === 'move') return edit(song, pi, where, { kind: 'move', row: e.to.row, channel: e.to.channel, note: e.to.note }, opts);
+    if (e.kind === 'length') return edit(song, pi, where, { kind: 'length', rows: e.length }, opts);
+    if (e.kind === 'delete') return edit(song, pi, where, { kind: 'delete', note: e.note }, opts);
+    throw new Error('no such roll edit: ' + e.kind);
+  }
+  function findNote(song, pi, l) {
+    var list = listOf(song, pi, l.part);
+    if (l.part === 'chords') return list.filter(function (n) { return n.row === l.row; })[0] || null;
+    return list[Number(l.key.split(':')[1])] || null;
+  }
+
+  // ---- block operations (3.3, the rows after the eleventh) ---------------------------------
+
+  function inSel(sel, channel, row) {
+    return row >= sel.rows[0] && row <= sel.rows[1] && channel >= sel.channels[0] && channel <= sel.channels[1];
+  }
+  // The written notes whose head (where they start) is heard inside the selection.
+  function chosenNotes(song, pi, sel) {
+    var out = [];
+    var seen = {};
+    core.partColumns.heard(song, pi).pieces.forEach(function (p) {
+      if (!p.heard || !p.source || !inSel(sel, p.channel, p.row)) return;
+      if (p.role !== 'head' && p.role !== 'counter' && p.role !== 'drum') return;
+      if (seen[p.key]) return;
+      seen[p.key] = true;
+      notesOfSource(song, pi, p.source).forEach(function (n) { out.push({ part: p.source.part, note: n, channel: p.channel }); });
+    });
+    return out;
+  }
+
+  function copy(song, pi, sel) {
+    var kind = core.blockKind(song, pi);
+    var p = patternOf(song, pi);
+    var cells = [];
+    for (var c = sel.channels[0]; c <= sel.channels[1]; c++) {
+      var col = [];
+      for (var r = sel.rows[0]; r <= sel.rows[1]; r++) col.push(copyOf(p.channels[c][r]) || null);
+      cells.push(col);
+    }
+    var notes;
+    if (kind === 'parts') {
+      notes = chosenNotes(song, pi, sel).map(function (x) {
+        var n = copyOf(x.note);
+        n.row -= sel.rows[0];
+        return { part: x.part, channel: x.channel - sel.channels[0], note: n };
+      });
+    } else {
+      notes = [];
+      for (var ch = sel.channels[0]; ch <= sel.channels[1]; ch++) {
+        core.channelParts.columnNotes(song, p, ch).forEach(function (n) {
+          if (n.row < sel.rows[0] || n.row > sel.rows[1]) return;
+          notes.push({ part: null, channel: ch - sel.channels[0], note: { row: n.row - sel.rows[0], length: n.length, note: n.note } });
+        });
+      }
+    }
+    return { kind: kind, from: kind === 'parts' ? 'parts' : 'cells', cells: cells, notes: notes };
+  }
+
+  function paste(song, pi, where, clip, opts) {
+    opts = opts || {};
+    var kind = core.blockKind(song, pi);
+    if (kind === 'empty') kind = core.songKind(song);
+    var out = result(kind);
+    var p = patternOf(song, pi);
+    if (kind !== 'parts') {
+      // The cells form, as today.
+      clip.cells.forEach(function (col, i) {
+        var c = where.channel + i;
+        if (c > 2) return;
+        col.forEach(function (cell, j) {
+          var r = where.row + j;
+          if (r >= p.rows || (opts.magic && p.channels[c][r])) return;
+          p.channels[c][r] = copyOf(cell) || null;
+          out.changed.push({ cell: [c, r] });
+        });
+      });
+      return out;
+    }
+    var h = homes(song, pi);
+    clip.notes.forEach(function (x) {
+      var row = where.row + x.note.row;
+      if (row >= p.rows) return;
+      var ch = Math.min(2, where.channel + x.channel);
+      var part = clip.from === 'parts' && x.part ? x.part : homePart(song, pi, ch, opts.lastPart);
+      var list = listOf(song, pi, part);
+      var n = copyOf(x.note);
+      n.row = row;
+      if (n.length !== undefined) n.length = Math.max(1, Math.min(n.length, p.rows - row));
+      if (Array.isArray(n.cells)) { n.cells = n.cells.filter(function (c) { return n.length === undefined || c.at < n.length; }); tidyCells(n); }
+      if (part === 'tune' || part === 'bass' || part === 'counter') {
+        var same = list.filter(function (m) { return m.row === row; })[0];
+        if (same) {
+          if (opts.magic) return;
+          list.splice(list.indexOf(same), 1);
+        }
+      } else if (opts.magic && list.some(function (m) { return m.row === row && (part !== 'drums' || m.drum === n.drum); })) return;
+      list.push(n);
+      out.changed.push(changedNote(song, pi, part, n));
+    });
+    out.homes = h;
+    return out;
+  }
+
+  // Insert (by = 1) or delete (by = -1) a row: on one channel, the notes of
+  // the parts whose home it is, from the row on; on the whole row, every
+  // part, the tempo cells and the event markers; the chord track only by
+  // whole bars.
+  function shiftRows(song, pi, row, channel, by) {
+    var kind = core.blockKind(song, pi);
+    if (kind === 'empty') kind = core.songKind(song);
+    var out = result(kind);
+    var p = patternOf(song, pi);
+    var shiftList = function (list) {
+      var r;
+      if (by > 0) { for (r = p.rows - 1; r > row; r--) list[r] = list[r - 1] || null; list[row] = null; }
+      else { for (r = row; r < p.rows - 1; r++) list[r] = list[r + 1] || null; list[p.rows - 1] = null; }
+    };
+    if (kind !== 'parts') {
+      (channel === null ? [0, 1, 2] : [channel]).forEach(function (c) { shiftList(p.channels[c]); out.changed.push({ cell: [c, row] }); });
+      return out;
+    }
+    var h = homes(song, pi);
+    var parts = channel === null ? Object.keys(p.parts || {}) : Object.keys(h).filter(function (k) { return h[k] === channel && p.parts && p.parts[k]; });
+    parts.forEach(function (part) {
+      var list = listOf(song, pi, part);
+      var keep = [];
+      list.forEach(function (n) {
+        var len = n.length === undefined ? 1 : n.length;
+        if (n.row >= row) {
+          if (by < 0 && n.row === row) { out.changed.push({ part: part, removed: true }); return; }
+          n.row += by;
+          if (n.row >= p.rows) { out.changed.push({ part: part, removed: true }); return; }
+        } else if (n.row + len > row && n.length !== undefined) n.length = Math.max(1, n.length + by);
+        if (n.length !== undefined) n.length = Math.max(1, Math.min(n.length, p.rows - n.row));
+        if (Array.isArray(n.cells)) { n.cells = n.cells.filter(function (c) { return n.length === undefined || c.at < n.length; }); tidyCells(n); }
+        keep.push(n);
+      });
+      partsOf(song, pi)[part] = keep;
+      out.changed.push({ part: part, from: row });
+    });
+    if (channel === null) {
+      [0, 1, 2].forEach(function (c) { shiftList(p.channels[c]); });
+      out.changed.push({ cells: 'tempo', from: row });
+      if (Array.isArray(p.chords) && p.chords.length) out.notice = 'chords-stay';
+    }
+    return out;
+  }
+  function insertRow(song, pi, row, channel) { return shiftRows(song, pi, row, channel === undefined ? null : channel, 1); }
+  function deleteRow(song, pi, row, channel) { return shiftRows(song, pi, row, channel === undefined ? null : channel, -1); }
+
+  function transpose(song, pi, sel, semitones) {
+    var kind = core.blockKind(song, pi);
+    var out = result(kind);
+    if (kind === 'parts') {
+      chosenNotes(song, pi, sel).forEach(function (x) {
+        if (x.part === 'drums') return;
+        x.note.note = clampNote(x.note.note + semitones);
+        out.changed.push(changedNote(song, pi, x.part, x.note));
+      });
+      return out;
+    }
+    var p = patternOf(song, pi);
+    for (var c = sel.channels[0]; c <= sel.channels[1]; c++) {
+      for (var r = sel.rows[0]; r <= sel.rows[1]; r++) {
+        var cell = p.channels[c][r];
+        if (cell && typeof cell.note === 'number') { cell.note = clampNote(cell.note + semitones); out.changed.push({ cell: [c, r] }); }
+      }
+    }
+    return out;
+  }
+
+  // Fade (EDT-023) and Interpolate on volume: the loudness stepped from
+  // `from` to `to` over the notes chosen, in order of start.
+  function fade(song, pi, sel, from, to) {
+    var kind = core.blockKind(song, pi);
+    var out = result(kind);
+    var step = function (i, n) { return n < 2 ? to : Math.round(from + (to - from) * i / (n - 1)); };
+    if (kind === 'parts') {
+      var chosen = chosenNotes(song, pi, sel).filter(function (x) { return x.part !== 'drums'; });
+      var heads = [];
+      chosen.forEach(function (x) { if (heads.indexOf(x.note.row) === -1) heads.push(x.note.row); });
+      heads.sort(function (a, b) { return a - b; });
+      chosen.forEach(function (x) {
+        x.note.loudness = step(heads.indexOf(x.note.row), heads.length);
+        out.changed.push(changedNote(song, pi, x.part, x.note));
+      });
+      return out;
+    }
+    var p = patternOf(song, pi);
+    for (var c = sel.channels[0]; c <= sel.channels[1]; c++) {
+      var rowsWith = [];
+      for (var r = sel.rows[0]; r <= sel.rows[1]; r++) if (p.channels[c][r] && typeof p.channels[c][r].note === 'number') rowsWith.push(r);
+      rowsWith.forEach(function (r2, i) { p.channels[c][r2].volume = step(i, rowsWith.length); out.changed.push({ cell: [c, r2] }); });
+    }
+    return out;
+  }
+
+  // Swap channels (EDT-023): in a song of parts, the song's channel order for
+  // the planner (EDT-028), song wide: every block (the confirmation says so
+  // first: `everyBlock`); in a song of cells, the cells of the block, as today.
+  function swapChannels(song, a, b, pi) {
+    var parts = core.songKind(song) === 'parts' && (pi === undefined || core.blockKind(song, pi) !== 'cells');
+    var out = result(parts ? 'parts' : 'cells');
+    if (parts) {
+      song.planner = song.planner || {};
+      // The order says which channel each of the planner's channels plays on: the two swap places.
+      var order = Array.isArray(song.planner.channels) ? song.planner.channels.slice() : [0, 1, 2];
+      var ia = order.indexOf(a);
+      var ib = order.indexOf(b);
+      order[ia] = b;
+      order[ib] = a;
+      song.planner.channels = order;
+      out.everyBlock = true;
+      out.changed.push({ planner: 'channels' });
+      return out;
+    }
+    var p = patternOf(song, pi);
+    var t = p.channels[a];
+    p.channels[a] = p.channels[b];
+    p.channels[b] = t;
+    out.changed.push({ cell: [a, 0] }, { cell: [b, 0] });
+    return out;
+  }
+
+  core.partCells = Object.freeze({
+    homes: homes, homePart: homePart, at: at, edit: edit,
+    copy: copy, paste: paste, insertRow: insertRow, deleteRow: deleteRow,
+    transpose: transpose, fade: fade, swapChannels: swapChannels
+  });
+  // The rolls' edits beside the heard pieces (part-columns.js).
+  core.partColumns = Object.freeze(Object.assign({}, core.partColumns, { write: write }));
+})();

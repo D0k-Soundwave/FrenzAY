@@ -46,6 +46,7 @@
       'src/core/parts.js',
       'src/core/channel-parts.js',
       'src/core/part-columns.js',
+      'src/core/part-cells.js',
       'src/core/note-sounds.js',
       'src/core/transpose.js',
       'src/core/loop.js',

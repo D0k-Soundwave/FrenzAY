@@ -103,6 +103,30 @@
     };
   }
 
+  // A cell the grid draws for a block of parts (core.partCells.drawn,
+  // every-view.md 2.3) as the six texts of the grid: a head's pitch (a
+  // chord's lowest heard note, '*' in the ornament), R-- where a written end
+  // leaves the channel silent, a drum hit as its short name (`drumText`, from
+  // the word table), a rest piece's pitch (the '~' is the grid's mark beside
+  // it), the sound's tag ('T1', 'P3' ...) or a song instrument's number, the
+  // loudness (absent: F) and the note's effect with '+' where it has more.
+  function drawnText(d, drumText) {
+    if (!d) return cellText(null);
+    if (d.role === 'tempo') return cellText({ effects: d.effects });
+    if (d.role === 'off') return cellText({ note: 'off' });
+    var cell = { effects: d.effects || [] };
+    if (typeof d.note === 'number') cell.note = d.note;
+    if (typeof d.sample === 'number') cell.sample = d.sample;
+    if (d.envelope !== undefined) cell.envelope = d.envelope;
+    if (d.ornament !== undefined) cell.ornament = d.ornament;
+    if (typeof d.volume === 'number') cell.volume = d.volume;
+    var text = cellText(cell);
+    if (d.role === 'drum') text.note = drumText || '';
+    if (d.tag) text.instrument = d.tag;
+    if (d.chord) text.ornament = '*';
+    return text;
+  }
+
   // What is shown where a part is empty.
   var EMPTY = Object.freeze({ note: '···', instrument: '··', envelope: '·', ornament: '·', volume: '·', effect: '····', period: '····', noise: '··', event: '··' });
 
@@ -1281,6 +1305,7 @@
     NOTE_MAX: NOTE_MAX,
     noteName: noteName,
     cellText: cellText,
+    drawnText: drawnText,
     rowKind: rowKind,
     OCTAVE_MIN: OCTAVE_MIN,
     OCTAVE_MAX: OCTAVE_MAX,

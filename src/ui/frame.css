@@ -491,6 +491,14 @@
 /* Where Shift+Insert's paste is caught: there for the keyboard, never seen. */
 #app .f-note { color: var(--text); }
 #app .f-volume { color: var(--text-2); }
+/* Pro's grid on a block of parts (every-view.md 2.3): a rest piece (the note again after a drum's turn or a
+   hop) dimmed with its ~ mark before the note; an echo, a counter note and a Thicken layer paler. */
+#app .tracker-cell.drawn[data-role="rest"] .f-note { position: relative; color: var(--text-muted); }
+#app .tracker-cell.drawn .f-note[data-mark]::before { content: attr(data-mark); position: absolute; right: 100%; color: var(--text-muted); }
+#app .tracker-cell.drawn[data-role="echo"] .f,
+#app .tracker-cell.drawn[data-role="counter"] .f,
+#app .tracker-cell.drawn[data-role="thicken"] .f { opacity: 0.7; }
+
 #app .f-envelope { color: var(--accent); }
 #app .f-ornament { color: var(--text-2); }
 #app .f-effect { color: var(--text-muted); }

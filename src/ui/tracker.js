@@ -296,7 +296,37 @@
 
     function cellId(row, channel) { return 'cell-' + row + '-' + channel; }
 
-    function fillCell(parts, cell) {
+    // A block of parts (every-view.md 2.3): the grid's main channels draw the cells the block would hold
+    // if it were written as a tracker song of what is heard (core.partCells.drawn); worked out again with
+    // every drawing, never stored.
+    var drawnView = null;
+    function drawnFor(song, pi) {
+      var P = App.core.partCells;
+      drawnView = P && P.drawn && App.core.blockKind(song, pi) === 'parts' ? P.drawn(song, pi) : null;
+      return drawnView;
+    }
+    function drawnCell(place, r) {
+      if (!drawnView || !place || place.virtual || place.column) return undefined;
+      var col = drawnView.channels[place.channel];
+      return col ? col[r] || null : undefined;
+    }
+    function drumShort(drum) { return drum ? t('every-view.drum-short.' + drum) : ''; }
+    // The inspector's list of what starts on a drawn cell, in the cell's hover.
+    function drawnHover(d) {
+      var one = function (x) {
+        var what = x.role === 'drum' ? drumShort(x.drum) : (typeof x.note === 'number' ? model.noteName(x.note) : '');
+        return t('every-view.cell.' + x.role, { part: x.part ? t('every-view.part.' + x.part) : '', note: what, frames: x.frames || 0 });
+      };
+      var list = [one(d)].concat((d.also || []).map(one));
+      return list.length > 1 ? t('every-view.cell.then', { first: list[0], then: list.slice(1).join(t('every-view.cell.and')) }) : list[0];
+    }
+    function fillCell(parts, cell, d) {
+      if (d !== undefined) { fillDrawn(parts, d); return; }
+      parts.el.classList.remove('drawn');
+      parts.el.removeAttribute('data-role');
+      parts.el.removeAttribute('data-part');
+      parts.el.removeAttribute('title');
+      parts.fields.note.removeAttribute('data-mark');
       var text = model.cellText(cell);
       model.FIELDS.forEach(function (field) {
         var span = parts.fields[field];
@@ -311,10 +341,41 @@
       parts.fields.effect.classList.toggle('move', !!cell && Array.isArray(cell.effects) && cell.effects.some(function (e) { return !!e && App.core.MOVE_EFFECTS[e.type] !== undefined; }));
     }
 
+    // A drawn cell of a block of parts: read from the heard notes; the stored main-channel cells such a
+    // block never plays are not drawn (every-view.md 4.9).
+    function fillDrawn(parts, d) {
+      var text = model.drawnText(d, d ? drumShort(d.drum) : '');
+      model.FIELDS.forEach(function (field) {
+        var span = parts.fields[field];
+        span.textContent = text[field] || model.EMPTY[field];
+        span.classList.toggle('empty', !text[field]);
+      });
+      parts.fields.instrument.classList.remove('cell-own-sound');
+      parts.fields.instrument.style.setProperty('--sound', '');
+      parts.fields.effect.classList.toggle('move', !!d && (d.effects || []).some(function (e) { return !!e && App.core.MOVE_EFFECTS[e.type] !== undefined; }));
+      parts.el.classList.add('drawn');
+      if (d) {
+        parts.el.setAttribute('data-role', d.role);
+        if (d.part) parts.el.setAttribute('data-part', d.part); else parts.el.removeAttribute('data-part');
+        parts.el.setAttribute('title', drawnHover(d));
+      } else {
+        parts.el.removeAttribute('data-role');
+        parts.el.removeAttribute('data-part');
+        parts.el.removeAttribute('title');
+      }
+      if (d && d.role === 'rest') parts.fields.note.setAttribute('data-mark', '~'); else parts.fields.note.removeAttribute('data-mark');
+    }
+
     // The row's own columns: the envelope period, the noise and the event
     // marker.
     function fillWide(wide, pattern, r) {
       var text = model.rowText(pattern, r, { song: store.state.song, mode: store.state.envPeriod });
+      // A block of parts: the base noise of a note starting on the row (2.3), the main channels' stored
+      // cells being unheard there.
+      if (drawnView) {
+        var nz = drawnView.noise[r];
+        text.noise = nz === null || nz === undefined ? '' : model.hex(nz, 2);
+      }
       model.WIDE.forEach(function (name) {
         wide[name].textContent = text[name] || model.EMPTY[name];
         wide[name].classList.toggle('empty', !text[name]);
@@ -655,6 +716,7 @@
       // the frames lost, in the cutting column's colour; a row lost whole
       // in dim text.
       var cuts = gridCuts(store);
+      drawnFor(song, store.patternIndex());
       order = visualOrder(state, pattern.columns || pattern.channels.map(function (l, i) { return { channel: i, column: 0 }; }));
       grid.classList.toggle('has-virtual', !!(pattern.columns && pattern.columns.some(function (c) { return c.virtual; })));
       grid.classList.toggle('classic', state.proLayout === 'classic');
@@ -732,7 +794,7 @@
             parts.el.style.setProperty('--cut-colour', 'var(--part-' + PART_OF_CHANNEL[columnColour(place.channel, cut.by)] + ')');
             parts.el.setAttribute('data-cut-by', App.core.columnName(place.channel, cut.by));
           }
-          fillCell(parts, pattern.channels[c][r]);
+          fillCell(parts, pattern.channels[c][r], drawnCell(place, r));
           rowEl.appendChild(parts.el);
           cells.push(parts);
         }
@@ -1516,6 +1578,8 @@
       var oneCell = song && !!what && typeof what.row === 'number' && typeof what.channel === 'number';
       if (changed.indexOf('proLayout') !== -1 || changed.indexOf('gridOrder') !== -1) { render(); return; }
       if (changed.indexOf('position') !== -1 || (song && !oneCell) || changed.indexOf('radix') !== -1 || changed.indexOf('noteNames') !== -1 || changed.indexOf('envPeriod') !== -1) { render(); return; }
+      // A block of parts is drawn from its plan: any change there draws it again.
+      if (oneCell && drawnView && what.pattern === store.patternIndex()) { render(); return; }
       if (oneCell && what.pattern === store.patternIndex() && rows[what.row]) {
         fillCell(rows[what.row].cells[what.channel], gridPattern(store).channels[what.channel][what.row]);
         fillWide(rows[what.row].wide, gridPattern(store), what.row);

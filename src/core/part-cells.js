@@ -33,6 +33,7 @@
 //   App.core.partColumns.write(song, patternIndex, edit, opts): the rolls' edits, the same machine
 //     edit: { kind: 'add', channel, row, length, note } | { kind: 'move', channel, row, to: { channel, row, note } }
 //         | { kind: 'length', channel, row, length } | { kind: 'delete', channel, row }
+//   App.core.partCells.drawn(song, patternIndex) -> the cells the grid draws for a block of parts (2.3)
 //   Block operations (sel: { rows: [first, last], channels: [first, last] }):
 //     copy(song, patternIndex, sel) -> { kind, cells, notes }
 //     paste(song, patternIndex, { channel, row }, clip, { magic }) -> result
@@ -906,10 +907,161 @@
     return out;
   }
 
+  // ---- the grid's view of a block of parts (every-view.md 2.3, build job 5) ----
+
+  // The tag of a note's sound in the instrument column: the part's sound
+  // (T1 Tune, C1 Chords, B1 Bass, L1 counter line, D1 the kit), a palette
+  // sound P1 to P9, PA ... (its place in the song's palette); a note playing
+  // a song instrument shows that instrument's number, as a cell does.
+  var PART_TAG = { tune: 'T1', chords: 'C1', bass: 'B1', counter: 'L1', drums: 'D1' };
+  function soundTag(song, part, n) {
+    var own = n && Array.isArray(n.cells) && n.cells[0] && n.cells[0].at === 0 ? n.cells[0] : null;
+    if (own && typeof own.sample === 'number') return { sample: own.sample };
+    if (n && n.sound !== undefined && typeof n.sound !== 'object') {
+      var e = core.paletteEntry ? core.paletteEntry(song, n.sound) : null;
+      if (e && e.kind === 'instrument' && typeof e.sample === 'number') return { sample: e.sample };
+      var at = (song.palette || []).indexOf(e);
+      if (at >= 0) return { tag: 'P' + (at + 1).toString(36).toUpperCase() };
+    }
+    return { tag: PART_TAG[part] || 'T1' };
+  }
+  // A note's effects in the effect column's form (cell effects): its
+  // one-effect fields, its own move, then its own step's cell effects.
+  function effectsOfNote(n) {
+    var out = [];
+    if (!n) return out;
+    var as = core.noteFieldsAsCell || {};
+    ['toneSlide', 'portamento', 'soundFrom', 'patternFrom', 'onOff', 'buzzSlide'].forEach(function (k) {
+      if (n[k] !== undefined && as[k]) { var x = as[k](n[k]); if (x.effect) out.push(x.effect); }
+    });
+    if (n.move !== undefined && n.move !== null) {
+      if (typeof n.move === 'object' && n.move.type && core.MOVE_EFFECTS && core.MOVE_EFFECTS[n.move.type] !== undefined) out.push(copyOf(n.move));
+      else if (typeof n.move === 'number') out.push({ type: 'move', frames: 1, move: n.move });
+    }
+    var own = Array.isArray(n.cells) && n.cells[0] && n.cells[0].at === 0 ? n.cells[0] : null;
+    if (own && Array.isArray(own.effects)) own.effects.forEach(function (e) { out.push(copyOf(e)); });
+    return out;
+  }
+  // The drum grid's levels as a cell's volume (the top of each band of hitsOfCells).
+  var LEVEL_VOLUME = { 1: 10, 2: 13, 3: 15 };
+
+  // The cells a block of parts would hold if it were written as a tracker
+  // song of what is heard, built from the heard pieces; drawn, never stored.
+  //   drawn(song, patternIndex) -> { kind, channels: [channel][row] -> null | drawn cell, noise: [row] -> n | null }
+  // A drawn cell: { role: 'head' | 'rest' | 'echo' | 'counter' | 'thicken' | 'drum' | 'off', part, key,
+  //   note (the pitch: a chord's lowest heard note; null for a drum and an off), drum (a hit's drum),
+  //   chord (true on a chord), tag ('T1' ...) or sample (a song instrument), envelope (its own step's), ornament
+  //   (its own step's), volume (absent: 15), effects (cell form; the row's tempo cells after them), also
+  //   (what else starts on that row of that channel: [{ role, part, key, note, drum, frames }]), frames }.
+  // `R--` (role 'off') where a written end leaves the channel silent before anything else starts there.
+  function drawn(song, pi) {
+    var p = patternOf(song, pi);
+    var rows = p.rows;
+    var kind = core.blockKind(song, pi);
+    var out = { kind: kind, channels: p.channels.map(function () { var a = []; for (var r = 0; r < rows; r++) a.push(null); return a; }), noise: [] };
+    for (var rn = 0; rn < rows; rn++) out.noise.push(null);
+    if (kind !== 'parts') return out;
+    var h = core.partColumns.heard(song, pi);
+    var parts = p.parts || {};
+    // The chord notes left out (shared or merged): a chord shows its lowest heard note.
+    var leftOut = {};
+    h.pieces.forEach(function (q) { if (q.role === 'shared' && q.key) (leftOut[q.key] = leftOut[q.key] || []).push(q.note); });
+    function describe(q) {
+      var src = q.source || {};
+      var of = src.part === 'echo' || src.part === 'thicken' ? src.of : src;
+      var part = of && of.part ? of.part : null;
+      var n = of ? noteOfSource(song, pi, of) : null;
+      var d = { role: q.role, part: q.role === 'echo' || q.role === 'thicken' ? q.role : part, of: q.role === 'echo' || q.role === 'thicken' ? part : undefined,
+        key: q.key, note: q.note, frames: q.to - q.from };
+      if (q.role === 'drum') {
+        var hit = parts.drums ? parts.drums[src.index] : null;
+        d.note = null;
+        d.drum = hit ? hit.drum : null;
+        d.tag = 'D1';
+        d.volume = hit && hit.cells && hit.cells[0] && hit.cells[0].at === 0 && hit.cells[0].volume !== undefined ? hit.cells[0].volume : LEVEL_VOLUME[hit && hit.level ? hit.level : 2];
+        d.effects = [];
+        return d;
+      }
+      if (part === 'chords' && of.indexes) {
+        var gone = (leftOut[q.key] || []).slice();
+        var heardNotes = of.indexes.map(function (i) { return parts.chords[i] ? parts.chords[i].note : null; }).filter(function (x) {
+          if (x === null) return false;
+          var at = gone.indexOf(x);
+          if (at !== -1) { gone.splice(at, 1); return false; }
+          return true;
+        });
+        if (heardNotes.length && q.role === 'head') d.note = Math.min.apply(null, heardNotes);
+        d.chord = true;
+      }
+      var t = soundTag(song, part, n);
+      if (t.sample !== undefined) d.sample = t.sample; else d.tag = t.tag;
+      var own = n && Array.isArray(n.cells) && n.cells[0] && n.cells[0].at === 0 ? n.cells[0] : null;
+      if (own && own.envelope !== undefined) d.envelope = copyOf(own.envelope);
+      if (own && own.ornament !== undefined) d.ornament = own.ornament;
+      d.volume = own && own.volume !== undefined ? own.volume : (n && n.loudness !== undefined ? n.loudness : 15);
+      d.effects = effectsOfNote(n);
+      if (q.role === 'head' || q.role === 'counter') {
+        var noise = own && own.noise !== undefined ? own.noise : (n && n.baseNoise !== undefined ? n.baseNoise : null);
+        if (noise !== null && out.noise[q.row] === null) out.noise[q.row] = noise;
+      }
+      return d;
+    }
+    // A rest piece is drawn after a turn (something else heard on its channel since the note's last
+    // piece) or a hop (its last piece on another channel); a gap of the note's own (its on and off, its
+    // sound's silence) is a held note, drawn as nothing, as a tracker shows it.
+    var lastPiece = {};
+    function ownGap(q) {
+      var prev = lastPiece[q.key];
+      if (!prev || prev.channel !== q.channel) return false;
+      return !h.pieces.some(function (o) { return o !== q && o.channel === q.channel && o.key !== q.key && o.heard !== false && o.role !== 'shared' && o.from < q.from && o.to > prev.to; });
+    }
+    h.pieces.forEach(function (q) {
+      if (q.heard === false || q.role === 'shared' || q.row >= rows || !out.channels[q.channel]) return;
+      // A drum roll's quick hits are its written hit's.
+      if (q.role === 'drum' && q.source && q.source.roll) return;
+      var skip = q.role === 'rest' && ownGap(q);
+      if (q.key) lastPiece[q.key] = q;
+      if (skip) return;
+      var d = describe(q);
+      var col = out.channels[q.channel];
+      if (!col[q.row]) { d.also = []; col[q.row] = d; } else col[q.row].also.push({ role: d.role, part: d.part, key: d.key, note: d.note, drum: d.drum, frames: d.frames });
+    });
+    // R--: a written end that leaves the channel silent before anything else starts there.
+    var last = {};
+    h.pieces.forEach(function (q) {
+      if (q.heard === false || !q.key || (q.role !== 'head' && q.role !== 'rest' && q.role !== 'counter')) return;
+      if (!last[q.key] || q.to > last[q.key].to) last[q.key] = q;
+    });
+    Object.keys(last).forEach(function (key) {
+      var q = last[key];
+      var n = noteOfSource(song, pi, q.source);
+      if (!n) return;
+      var end = n.row + (n.length === undefined ? 1 : n.length);
+      if (end <= q.row || end >= rows) return;
+      var col = out.channels[q.channel];
+      if (!col || col[end]) return;
+      var at = h.starts[end];
+      var busy = h.pieces.some(function (o) { return o.channel === q.channel && o.heard !== false && o.role !== 'shared' && o.key !== key && o.from <= at && at < o.to; });
+      if (busy) return;
+      col[end] = { role: 'off', part: q.source.part, key: key, note: null, also: [] };
+    });
+    // The row's tempo cells, from the real cells (a parts block reads them).
+    p.channels.forEach(function (list, c) {
+      for (var r = 0; r < rows; r++) {
+        var cell = list[r];
+        var speed = cell && Array.isArray(cell.effects) ? cell.effects.filter(isSpeed) : [];
+        if (!speed.length) continue;
+        var d = out.channels[c][r] || (out.channels[c][r] = { role: 'tempo', part: null, key: null, note: null, also: [], effects: [] });
+        d.effects = (d.effects || []).concat(copyOf(speed));
+      }
+    });
+    return out;
+  }
+
   core.partCells = Object.freeze({
     homes: homes, homePart: homePart, at: at, edit: edit,
     copy: copy, paste: paste, insertRow: insertRow, deleteRow: deleteRow,
-    transpose: transpose, fade: fade, swapChannels: swapChannels
+    transpose: transpose, fade: fade, swapChannels: swapChannels, drawn: drawn
   });
   // The rolls' edits beside the heard pieces (part-columns.js).
   core.partColumns = Object.freeze(Object.assign({}, core.partColumns, { write: write }));

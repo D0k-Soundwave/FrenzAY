@@ -134,10 +134,11 @@ test('Pro: the project panel lists and the pattern grid show a removal at once',
   await page.keyboard.press('Control+z');
   now = await lists();
   expect(now.instruments).toBe(now.samples);
-  // The pattern grid: Delete on a note empties its cell at once.
+  // The pattern grid: Delete on a note empties its cell at once. On a block of cells: a block of parts
+  // shows what is heard and never draws a main-channel cell it does not play (every-view.md 2.3, 4.9).
   await page.evaluate(() => {
     const s = window.App.ui.app.store;
-    s.edit((song) => { const p = song.patterns[song.positions[s.state.position]]; p.channels[0][0] = { note: 60, sample: 0, volume: 15 }; return true; }, { pattern: s.patternIndex(), channel: 0, row: 0 });
+    s.edit((song) => { const p = song.patterns[song.positions[s.state.position]]; p.parts = {}; p.channels[0][0] = { note: 60, sample: 0, volume: 15 }; return true; }, { pattern: s.patternIndex(), channel: 0, row: 0 });
     s.set({ row: 0, channel: 0, field: 'note' });
   });
   await page.getByRole('grid', { name: /pattern/i }).focus();

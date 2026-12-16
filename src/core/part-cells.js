@@ -17,7 +17,8 @@
 // row] }, { planner: 'channels' }. `landed` (a note added or changed in a
 // block of parts): { part, key, row, channel (where it is heard, or null),
 // typed (the channel it was typed on) }. `notice`: an id of what the
-// status line says (`placeholder.every-view.<notice>`), or null.
+// status line says (a short name; its words come with the screens, every-view.md
+// section 10, job 10), or null.
 //
 //   App.core.partCells.homes(song, patternIndex) -> { tune, chords, bass, drums, counter }: each part's channel
 //   App.core.partCells.homePart(song, patternIndex, channel, lastPart) -> the part a new note on the channel goes to

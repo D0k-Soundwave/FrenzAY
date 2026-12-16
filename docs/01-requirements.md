@@ -1,4 +1,4 @@
-﻿# 01 Requirements
+# 01 Requirements
 
 Priority: **M** = must (first release), **S** = should (second release), **L** = later.
 

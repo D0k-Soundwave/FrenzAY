@@ -14,6 +14,21 @@
   var ui = App.ui = App.ui || {};
 
   ui.addStrings('en', {
+    // Rolls on a block of parts (every-view.md 2.2 and 5). Stand-in wording, marked, until the help text gives it.
+    'every-view.piece': '{part}, {note}, {steps} steps (wording to come)',
+    'every-view.drum': 'Drum {drum} on channel {channel} (wording to come)',
+    'every-view.landed': 'Heard on {channel}, part {part} (wording to come: landed)',
+    'every-view.not-heard': 'Heard on {channel}, part {part} (wording to come: not-heard)',
+    'every-view.no-home': 'Heard on {channel}, part {part} (wording to come: no-home)',
+    'every-view.nothing-sounding': 'Heard on {channel}, part {part} (wording to come: nothing-sounding)',
+    'every-view.chords-stay': 'Heard on {channel}, part {part} (wording to come: chords-stay)',
+    'every-view.hit-length': 'Heard on {channel}, part {part} (wording to come: hit-length)',
+    'every-view.hit-sound': 'Heard on {channel}, part {part} (wording to come: hit-sound)',
+    'every-view.move-not-head': 'Heard on {channel}, part {part} (wording to come: move-not-head)',
+    'every-view.sound-not-head': 'Heard on {channel}, part {part} (wording to come: sound-not-head)',
+    'every-view.delete-rest': 'Heard on {channel}, part {part} (wording to come: delete-rest)',
+    'every-view.delete-echo': 'Heard on {channel}, part {part} (wording to come: delete-echo)',
+    'every-view.delete-thicken': 'Heard on {channel}, part {part} (wording to come: delete-thicken)',
     // Channels shown in every roll (UIX-027; help text BR). The mono spread line is proposed in the report.
     'channel.side.left': 'Left',
     'channel.side.centre': 'Centre',

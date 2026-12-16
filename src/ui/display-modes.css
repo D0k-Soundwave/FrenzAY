@@ -218,3 +218,20 @@
 #app .proroll-virtual { position: absolute; box-sizing: border-box; border-radius: 2px; border: 1px dashed var(--part-4); background: color-mix(in srgb, var(--part-4) 30%, transparent); }
 #app .proroll-virtual.no-room { opacity: 0.5; }
 #app .proroll-channel { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); height: 14px; padding: 0 5px; border-radius: 7px; background: var(--bg-app); color: var(--text); font: 600 9px/14px var(--font-ui); white-space: nowrap; box-sizing: border-box; pointer-events: none; max-width: calc(100% - 4px); overflow: hidden; }
+
+/* A block of parts in Pro's rolls (every-view.md 2.2, 5): a chord's notes hatched (played in
+   turn), a rest piece, an echo, a counter note and a Thicken layer paler, and an outline where a
+   note was drawn that is heard on another channel. */
+.proroll-piece.proroll-chord { background-image: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--text) 28%, transparent) 4px 6px); }
+.proroll-piece.proroll-rest, .proroll-piece.proroll-echo, .proroll-piece.proroll-counter, .proroll-piece.proroll-thicken { opacity: 0.55; }
+.roll-landed-ghost { opacity: 0.6; background: transparent !important; outline: 2px dashed currentColor; pointer-events: none; }
+/* A piece the roll only draws (a Thicken layer, an echo, a rest) lies under the notes a person edits, so a
+   click on a note reaches the note and not the layer drawn on the same step and pitch. */
+.proroll-piece { z-index: 0; }
+#app .proroll-piece.proroll-head, #app .proroll-piece.proroll-counter { z-index: 2; }
+#app .proroll-piece.proroll-head.chosen, #app .proroll-piece.proroll-counter.chosen { z-index: 2; }
+/* The tie line of a rest piece and the drum strip of a block of parts (every-view.md 2.2). */
+#app .proroll-tie { position: absolute; height: 0; border-top: 1px solid var(--text); opacity: 0.5; transform-origin: 0 0; pointer-events: none; z-index: 0; }
+#app .proroll-drums { position: relative; height: 12px; margin-top: 2px; border-top: 1px solid var(--line, currentColor); }
+#app .proroll-drums[hidden] { display: none; }
+#app .proroll-drum { position: absolute; top: 2px; height: 8px; box-sizing: border-box; border-radius: 2px; background: var(--part-4); }

@@ -47,12 +47,49 @@
   function colKey(col) { return col === 'virtual' ? 'v' : String(col); }
   function idOf(col, row) { return colKey(col) + ':' + row; }
   function rank(c) { return c === 'virtual' ? 99 : c; }
+  // The block's index where it is a block of parts (every-view.md 2.2), else -1.
+  function partsBlock(song, pattern) {
+    var at = song.patterns.indexOf(pattern);
+    return at >= 0 && App.core.blockKind && App.core.partColumns && App.core.blockKind(song, at) === 'parts' ? at : -1;
+  }
+  var MAIN = function (col) { return typeof col === 'number' && col >= 0 && col < 3; };
+  // A main channel of a block of parts, as notes: its heard pieces with a
+  // pitch (core.partColumns.heard; a drum has none), each from its step to
+  // the first step at or after its end; a chord's head drawn as every note
+  // of the chord at its own pitch. Each carries `piece` (its role, its part
+  // and written key) and where it was (`orig`), so an edit is written back
+  // to the part note it came from (core.partColumns.write); only heads (and
+  // the counter line's notes) are edited, the rest are drawn.
+  function heardNotes(song, at, col) {
+    var parts = song.patterns[at].parts || {};
+    var out = [];
+    App.core.partColumns.heard(song, at).pieces.forEach(function (p) {
+      if (p.channel !== col || p.note === null || p.note === undefined) return;
+      var notes = [p.note];
+      var chord = p.role === 'head' && p.source && p.source.part === 'chords' && Array.isArray(p.source.indexes);
+      if (chord) {
+        notes = [];
+        p.source.indexes.forEach(function (i) { var n = (parts.chords || [])[i]; if (n && notes.indexOf(n.note) === -1) notes.push(n.note); });
+        notes.sort(function (a, b) { return a - b; });
+      }
+      var length = Math.max(1, p.rowEnd - p.row);
+      var part = p.source ? p.source.part : null;
+      notes.forEach(function (note, k) {
+        var n = { row: p.row, length: length, note: note, id: colKey(col) + ':' + p.row + ':' + p.key + ':' + note,
+          piece: { role: p.role, part: part, key: p.key, chord: chord, lowest: k === 0 }, edits: p.role === 'head' || p.role === 'counter' };
+        n.orig = { row: n.row, length: n.length, note: n.note };
+        out.push(n);
+      });
+    });
+    return out;
+  }
   // Every column's notes: { cols: { col: [note] }, all: [{ id, col, n }] in time order }.
   function readNotes(song, pattern, order) {
     var cols = {}, all = [];
+    var at = partsBlock(song, pattern);
     order.forEach(function (col) {
-      cols[col] = CP().columnNotes(song, pattern, col);
-      cols[col].forEach(function (n) { all.push({ id: idOf(col, n.row), col: col, n: n }); });
+      cols[col] = at >= 0 && MAIN(col) ? heardNotes(song, at, col) : CP().columnNotes(song, pattern, col);
+      cols[col].forEach(function (n) { all.push({ id: n.id || idOf(col, n.row), col: col, n: n }); });
     });
     all.sort(function (x, y) { return x.n.row - y.n.row || rank(x.col) - rank(y.col); });
     return { cols: cols, all: all };
@@ -131,6 +168,7 @@
     // ---- writing: one undo step for each change. change(cols) changes the columns' notes (the song's
     // own copy) and returns the ids to choose after, or false to change nothing.
     function editNotes(change) {
+      if (partsBlock(song(), store.pattern()) >= 0) return editParts(change);
       var index = pi();
       var after = null;
       var done = store.edit(function (s) {
@@ -158,9 +196,100 @@
       setChosen(after || []);
       return true;
     }
+    // The same change on a block of parts (every-view.md 3.3, 5): the main
+    // channels' notes as read (heardNotes) are changed as in a block of
+    // cells, and each change is written back to the part note it names, in
+    // one undo step: a note taken out, moved (a chord once, by its lowest
+    // note), lengthened, or added (into the channel's home part). The extra
+    // columns and the virtual channel are cells, written as cells. Where a
+    // note lands on another channel, or is not heard, the status line says
+    // so and an outline stays where it was drawn.
+    function editParts(change) {
+      var index = pi();
+      var after = null;
+      var said = [];
+      var done = store.edit(function (s) {
+        var p = s.patterns[index];
+        var cols = readNotes(s, p, a.columns(p)).cols;
+        if (!cols.virtual) cols.virtual = [];
+        var before = {};
+        Object.keys(cols).forEach(function (k) { before[k] = cols[k].slice(); });
+        var ids = change(cols, p);
+        if (ids === false) return false;
+        var rows = p.rows;
+        var outs = [], moves = [], adds = [];
+        var cellCols = Object.keys(cols).filter(function (k) { return !MAIN(k === 'virtual' ? k : Number(k)); });
+        if (!cellCols.every(function (k) { return clashFree(cols[k]); })) return false;
+        Object.keys(cols).forEach(function (k) {
+          var ch = Number(k);
+          if (!MAIN(ch)) return;
+          var seen = {};
+          before[k].forEach(function (n) {
+            if (cols[k].indexOf(n) !== -1 || !n.edits) return;
+            outs.push({ kind: 'delete', channel: ch, row: n.orig.row, note: n.piece.chord ? n.orig.note : undefined });
+          });
+          cols[k].forEach(function (n) {
+            if (before[k].indexOf(n) === -1) {
+              if (n.row >= 0 && n.row < rows) adds.push({ kind: 'add', channel: ch, row: n.row, length: Math.max(1, Math.min(n.length, rows - n.row)), note: n.note });
+              return;
+            }
+            if (!n.edits || seen[n.piece.key]) return;
+            var moved = n.row !== n.orig.row || n.note !== n.orig.note;
+            var longer = n.length !== n.orig.length;
+            if (!moved && !longer) return;
+            seen[n.piece.key] = true;
+            if (moved) moves.push({ kind: 'move', channel: ch, row: n.orig.row, to: { channel: ch, row: Math.max(0, Math.min(rows - 1, n.row)), note: n.note }, length: longer ? n.length : null });
+            else moves.push({ kind: 'length', channel: ch, row: n.row, length: Math.max(1, Math.min(n.length, rows - n.row)) });
+          });
+        });
+        var wrote = false;
+        outs.concat(moves, adds).forEach(function (op) {
+          var r = App.core.partColumns.write(s, index, op, { lastPart: store.state.lastPart });
+          wrote = true;
+          if (op.kind === 'move' && op.length) App.core.partColumns.write(s, index, { kind: 'length', channel: r.landed && r.landed.channel !== null ? r.landed.channel : op.to.channel, row: op.to.row, length: op.length });
+          if (r.notice) said.push({ op: op, r: r });
+          else if (r.landed && r.landed.channel !== op.channel && op.kind !== 'delete') said.push({ op: op, r: r, landed: true });
+        });
+        cellCols.forEach(function (k) {
+          var same = JSON.stringify(before[k]) === JSON.stringify(cols[k]);
+          if (same) return;
+          cols[k].forEach(function (n) { n.length = Math.min(n.length, rows - n.row); });
+          CP().writeColumn(s, p, k === 'virtual' ? 'virtual' : Number(k), cols[k]);
+          wrote = true;
+        });
+        if (!wrote) return false;
+        after = ids;
+        return true;
+      }, { patterns: [index] });
+      if (!done) return false;
+      a.redraw();
+      setChosen(after || []);
+      landedSay(said);
+      return true;
+    }
+    // Where an edit landed elsewhere (every-view.md 5): the status line (a
+    // stand-in until help text words it) and an outline where it was drawn.
+    function landedSay(said) {
+      if (!said.length) return;
+      var x = said[said.length - 1];
+      var id = x.landed ? 'landed' : x.r.notice;
+      var heardOn = x.r.landed && x.r.landed.channel !== null && x.r.landed.channel !== undefined ? ui.channelModel.letter(x.r.landed.channel) : '';
+      store.set({ notice: ui.t(ui.hasString('every-view.' + id) ? 'every-view.' + id : 'every-view.landed', { channel: heardOn, part: x.r.landed ? x.r.landed.part : '' }) });
+      said.forEach(function (y) {
+        var op = y.op;
+        if (op.kind !== 'add' && op.kind !== 'move') return;
+        var row = op.kind === 'add' ? op.row : op.to.row;
+        var note = op.kind === 'add' ? op.note : op.to.note;
+        var g = a.ghost(op.channel, row, note, op.length || 1);
+        g.classList.add('roll-landed-ghost');
+        if (heardOn) g.setAttribute('data-lands', heardOn);
+        g.setAttribute('aria-hidden', 'true');
+        grid.appendChild(g);
+      });
+    }
     function find(cols, x) {
       var list = cols[x.col] || [];
-      for (var i = 0; i < list.length; i++) if (list[i].row === x.n.row) return list[i];
+      for (var i = 0; i < list.length; i++) if (x.n.id !== undefined ? list[i].id === x.n.id : list[i].row === x.n.row) return list[i];
       return null;
     }
     // Moves (or copies) the chosen notes by rows and semitones, and changes their lengths.

@@ -132,7 +132,9 @@
     var field = h(doc, 'div', { class: 'proroll-field' }, [grid, playhead]);
     var keys = h(doc, 'div', { class: 'proroll-keys', 'aria-hidden': 'true' });
     var keysCol = h(doc, 'div', { class: 'proroll-keys-col' }, [h(doc, 'div', { class: 'proroll-corner' }), keys]);
-    var main = h(doc, 'div', { class: 'proroll-main' }, [ruler, field]);
+    // The drum strip of a block of parts (every-view.md 2.2): one mark per hit, under the roll.
+    var drumsEl = h(doc, 'div', { class: 'proroll-drums', hidden: '', 'data-help': 'write.mode.roll' });
+    var main = h(doc, 'div', { class: 'proroll-main' }, [ruler, field, drumsEl]);
     var inner = h(doc, 'div', { class: 'proroll-inner' }, [keysCol, main]);
     // The Channels strip (UIX-027, board desktop-67): each channel's letter and side with its sound, the virtual
     // channel always (D0k, 8 December 2026: a first virtual note can be written there), and the song's spread.
@@ -247,14 +249,58 @@
           grid.appendChild(el);
           if (lands) taken = fitMark(el, w, state.song, at);
         } else {
+          // A block of parts (every-view.md 2.2): each heard piece, named by its part and role; a rest
+          // piece, an echo, a counter note, a Thicken layer and a chord's notes drawn as such.
+          var pc = x.n.piece;
           el = h(doc, 'div', {
-            class: 'proroll-note', 'data-channel': String(x.col), 'data-row': String(x.n.row), 'data-note': String(x.n.note), 'data-help': 'write.mode.roll',
+            class: 'proroll-note' + (pc ? ' proroll-piece proroll-' + pc.role + (pc.chord ? ' proroll-chord' : '') : ''), 'data-channel': String(x.col), 'data-row': String(x.n.row), 'data-note': String(x.n.note), 'data-help': 'write.mode.roll',
+            'data-part': pc && pc.part ? pc.part : undefined, 'data-role': pc ? pc.role : undefined,
+            title: pc ? t('every-view.piece', { part: pc.part, note: proRollName(x.n.note), steps: x.n.length }) : undefined,
             style: 'left:' + x.n.row * px + 'px;top:' + top(x.n.note) + 'px;width:' + w + 'px;height:' + NOTE_H + 'px;--part:var(--part-' + PART_OF_CHANNEL[x.col] + ')'
           });
           grid.appendChild(el);
         }
         fitName(el, w, x.n.note, taken);
         ed.drawn(x, el, w);
+      });
+      drawTies(shown, px);
+      drawDrums(state.song, p, px);
+    }
+
+    // A block of parts (every-view.md 2.2): a thin tie line from each rest piece back to the piece of the same
+    // written note it continues, across channels where the note hopped.
+    function drawTies(shown, px) {
+      var list = shown.all.filter(function (x) { return x.n.piece && x.n.piece.key; });
+      list.forEach(function (x) {
+        if (x.n.piece.role !== 'rest') return;
+        var from = null;
+        list.forEach(function (y) {
+          if (y === x || y.n.piece.key !== x.n.piece.key || y.n.note !== x.n.note || y.n.row + y.n.length > x.n.row) return;
+          if (!from || y.n.row + y.n.length > from.n.row + from.n.length) from = y;
+        });
+        if (!from) return;
+        var x1 = (from.n.row + from.n.length) * px - 2, y1 = top(from.n.note) + NOTE_H / 2;
+        var x2 = x.n.row * px, y2 = top(x.n.note) + NOTE_H / 2;
+        var len = Math.max(1, Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)));
+        grid.appendChild(h(doc, 'div', { class: 'proroll-tie', 'aria-hidden': 'true', 'data-row': String(x.n.row), 'data-from': String(from.col), 'data-to': String(x.col),
+          style: 'left:' + x1 + 'px;top:' + y1 + 'px;width:' + len + 'px;transform:rotate(' + Math.atan2(y2 - y1, x2 - x1) + 'rad)' }));
+      });
+    }
+    // The drum strip: a mark for each drum hit the plan hears, on the step it starts, each drum named on hover.
+    function drawDrums(sg, pattern, px) {
+      drumsEl.textContent = '';
+      var at = sg.patterns.indexOf(pattern);
+      var parts = App.core.blockKind && App.core.partColumns && at >= 0 && App.core.blockKind(sg, at) === 'parts' ? App.core.partColumns.heard(sg, at).pieces : null;
+      drumsEl.hidden = !parts;
+      if (!parts) return;
+      drumsEl.style.width = pattern.rows * px + 'px';
+      var hits = pattern.parts && pattern.parts.drums || [];
+      parts.forEach(function (q) {
+        if (q.role !== 'drum') return;
+        var hit = q.source && typeof q.source.index === 'number' ? hits[q.source.index] : null;
+        var name = hit && hit.drum ? hit.drum : '';
+        drumsEl.appendChild(h(doc, 'div', { class: 'proroll-drum', 'data-row': String(q.row), 'data-drum': name, 'data-channel': String(q.channel), title: t('every-view.drum', { drum: name, channel: ui.channelModel.letter(q.channel) }),
+          style: 'left:' + q.row * px + 'px;width:' + Math.max(3, (q.rowEnd - q.row) * px - 2) + 'px' }));
       });
     }
 

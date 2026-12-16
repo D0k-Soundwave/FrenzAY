@@ -903,22 +903,14 @@
   // later step a cell with no note under the sounding note: an instrument,
   // ornament, volume, envelope, noise or effects from that step on. A note
   // holding cells plays as a tracker column plays them (the sequencer's own
-  // cell machine, core.cellColumn); it holds its effects there, so the
-  // scene's one-effect fields, its own moves and a palette tone are not
-  // held with them (an Echo copy is still made).
-  var CELLS_NOT_WITH = ['toneSlide', 'portamento', 'baseNoise', 'buzzSlide', 'onOff', 'soundFrom', 'patternFrom', 'move'];
+  // cell machine, core.cellColumn), over its own sound where it names no
+  // instrument; it keeps its own sound (a palette tone too), its one-effect
+  // fields, its own move and its movements beside them, and both are played
+  // (D0k, 16 December 2026: adding a cell field changes nothing else about
+  // the note).
   function validatePartCells(n, nw, name, rows, cx, bad) {
     var list = n.cells;
     if (!Array.isArray(list) || !list.length) { bad(nw + '.cells', 'must be a list with at least one cell'); return; }
-    CELLS_NOT_WITH.forEach(function (k) { if (n[k] !== undefined) bad(nw + '.' + k, "is held in the note's cells (an effect) when it has cells"); });
-    if (isObject(n.moves)) Object.keys(n.moves).forEach(function (k) { if (k !== 'echo' && n.moves[k] === true) bad(nw + '.moves.' + k, "is held in the note's cells (an effect) when it has cells"); });
-    // A palette instrument plays as the cells' instrument (D0k, 16 December
-    // 2026); a palette tone does not go with cells. (A hit's own drum is its
-    // cells' instrument.)
-    if (n.sound !== undefined && name !== 'drums') {
-      var e = cx.entry ? cx.entry(n.sound) : null;
-      if (!e || e.kind !== 'instrument') bad(nw + '.sound', 'a note with cells plays a song instrument: name it in its cells or as a palette instrument');
-    }
     var hit = name === 'drums';
     var length = hit ? (isInt(n.row, 0, rows - 1) ? rows - n.row : rows) : isInt(n.length, 1, rows) ? n.length : rows;
     var last = -1;

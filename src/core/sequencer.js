@@ -1135,8 +1135,13 @@
   // glides from it) }]. A note starts with its cell, ends with a note off
   // where no note starts on its end frame, and the column carries the
   // instrument, ornament, base noise and slide from note to note, as a
-  // column of cells does. -> for each note with `played`, its frames from
-  // `on` to `off`: [tone period, volume register, mixer bits (1 tone off,
+  // column of cells does. `under` (optional, with `played`): { sample, env }
+  // the note's own sound as an instrument (core.blockPlan), played under its
+  // cells: its instrument where its cell names none, from no ornament and
+  // no move, its buzz as `env` ({ period, shape } or null) without a shape
+  // written but the sound's own; `off` is then where the part's next note
+  // starts, so the sound's fade plays. -> for each note with `played`, its
+  // frames from `on` to `off`: [tone period, volume register, mixer bits (1 tone off,
   // 2 noise off), noise period, buzz period, shape written (or NO_WRITE),
   // the shape in force]. `base` (optional): the block's base noise on each
   // frame, shared by every part as the chip's one noise register is
@@ -1161,12 +1166,30 @@
       (starts[f] || []).forEach(function (i) {
         var n = notes[i];
         var cell = { note: n.note };
+        var under = n.played ? n.under : null;
         if (n.played) {
           var own = (n.cells || []).filter(function (c) { return c.frame === n.on; })[0];
           if (own) Object.keys(own.cell).forEach(function (k) { cell[k] = own.cell[k]; });
           cell.volume = Math.max(1, n.volume);
         }
+        // A note playing its own sound under its cells starts as that
+        // sound alone: its instrument, no ornament and no move but its
+        // cells' own, the buzz the sound starts with (its shape written
+        // where the sound writes it).
+        if (under) {
+          if (cell.sample === undefined) cell.sample = under.sample;
+          if (cell.ornament === undefined) cell.ornament = 0;
+          ch.moveNote = null;
+          ch.moveBuzz = null;
+        }
         applyCell(cell, ch, chip, state, song, period);
+        if (under && cell.envelope === undefined) {
+          ch.envelopeOn = !!under.env;
+          if (under.env) {
+            ch.envelopeAsk = { period: under.env.period, shape: under.env.shape };
+            chip.envelopePeriod = under.env.period;
+          }
+        }
         now = i;
       });
       (later[f] || []).forEach(function (x) { if (x.i === now) applyCell(x.cell, ch, chip, state, song, period); });

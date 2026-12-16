@@ -325,7 +325,7 @@
         baseNoise: n.baseNoise === undefined ? null : n.baseNoise, buzzSlide: n.buzzSlide || null, onOff: n.onOff || null,
         soundFrom: n.soundFrom || 0, patternFrom: n.patternFrom || 0,
         // A note holding cells (UIX-026): its frames as the cells play them.
-        played: n.played === undefined ? null : playedOf(n.played, n.off - n.on, what + '[' + i + ']'),
+        played: n.played === undefined ? null : playedOf(n.played, Math.max(0, length - n.on), what + '[' + i + ']'),
         // A note's own sound (EDT-027): played in place of its part's sound.
         sound: n.sound === undefined || n.sound === null ? null : sound(n.sound, what + '[' + i + '].sound') };
     });
@@ -334,7 +334,9 @@
   }
 
   // A note's frames as cells play them (core.cellColumn): one entry a frame
-  // from its first, at most its length (a note cut by the next stops sooner):
+  // from its first, at most to the block's end (a note playing its own sound
+  // under its cells plays that sound's fade after its length, until the
+  // part's next note):
   // [tone period, volume register, mixer bits, noise, buzz period, shape
   // written, shape in force].
   function playedOf(x, most, what) {

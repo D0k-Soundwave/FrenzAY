@@ -169,46 +169,19 @@
     if (fx.type === 'ornamentPosition' && part === 'chords' && fx.step >= 1) return { field: 'patternFrom', value: fx.step };
     return null;
   }
-  // A note's one-effect fields as its own step's cell (when it takes cells).
-  var TO_CELL = {
-    toneSlide: function (v) { return { effect: { type: 'slide', delay: v.delay, step: v.step } }; },
-    portamento: function (v) { return { effect: { type: 'portamento', delay: v.delay, step: v.step } }; },
-    onOff: function (v) { return { effect: { type: 'onOff', on: v.on, off: v.off } }; },
-    buzzSlide: function (v) { return { effect: { type: 'envelopeSlide', delay: v.delay, step: v.step } }; },
-    soundFrom: function (v) { return { effect: { type: 'samplePosition', line: v } }; },
-    patternFrom: function (v) { return { effect: { type: 'ornamentPosition', step: v } }; },
-    baseNoise: function (v) { return { noise: v }; }
-  };
-  // The note's cell at step `step` (made where it has none), its one-effect
-  // fields moved into its own step's cell first (a note with cells holds its
-  // effects there: the song checks). -> { cell, dropped: [fields with no
-  // cell form, taken off] }
-  function cellOf(song, n, step) {
-    var dropped = [];
-    if (!Array.isArray(n.cells)) {
-      var own = { at: 0 };
-      Object.keys(TO_CELL).forEach(function (k) {
-        if (n[k] === undefined) return;
-        var x = TO_CELL[k](n[k]);
-        if (x.effect) (own.effects = own.effects || []).push(x.effect);
-        if (x.noise !== undefined) own.noise = x.noise;
-        delete n[k];
-      });
-      // A palette instrument stays (it is the instrument of the note's own
-      // step); a palette tone, an own move and a movement have no cell form.
-      var e = n.sound !== undefined && core.paletteEntry ? core.paletteEntry(song, n.sound) : null;
-      if (n.sound !== undefined && !(e && e.kind === 'instrument')) { delete n.sound; dropped.push('sound'); }
-      if (n.move !== undefined) { delete n.move; dropped.push('move'); }
-      if (n.moves) Object.keys(n.moves).forEach(function (k) { if (k !== 'echo' && n.moves[k]) { delete n.moves[k]; dropped.push('moves.' + k); } });
-      n.cells = Object.keys(own).length > 1 ? [own] : [];
-    }
+  // The note's cell at step `step` (made where it has none). The note keeps
+  // everything else it holds: its sound, its one-effect fields, its own move
+  // and its movements stay beside its cells and are played with them (D0k,
+  // 16 December 2026).
+  function cellOf(n, step) {
+    if (!Array.isArray(n.cells)) n.cells = [];
     var c = n.cells.filter(function (x) { return x.at === step; })[0];
     if (!c) {
       c = { at: step };
       n.cells.push(c);
       n.cells.sort(function (a, b) { return a.at - b.at; });
     }
-    return { cell: c, dropped: dropped };
+    return c;
   }
   // Takes empty cells out of a note's cells (and the list where none is left).
   function tidyCells(n) {
@@ -217,10 +190,9 @@
     if (!n.cells.length) delete n.cells;
   }
   function setCellField(song, n, step, field, value) {
-    var c = cellOf(song, n, step);
-    if (value === undefined || value === null) delete c.cell[field]; else c.cell[field] = copyOf(value);
+    var c = cellOf(n, step);
+    if (value === undefined || value === null) delete c[field]; else c[field] = copyOf(value);
     tidyCells(n);
-    return c.dropped;
   }
 
   // ---- the edits on a block of parts -------------------------------------------
@@ -437,17 +409,11 @@
           out.changed.push(changedNote(song, pi, 'drums', x));
           return;
         }
-        out.dropped = [];
         t.notes.forEach(function (n) {
-          if (e.sample !== undefined) {
-            // A song instrument: the note takes it in its own step's cell and plays it as a cell would.
-            out.dropped = out.dropped.concat(setCellField(song, n, 0, 'sample', e.sample));
-          } else if (entry && entry.kind === 'tone' && Array.isArray(n.cells)) {
-            // A palette tone plays the part's way: the note's cells give way to it.
-            delete n.cells;
-            n.sound = entry.id;
-            out.dropped.push('cells');
-          } else if (entry) n.sound = entry.id;
+          // A song instrument: the note takes it in its own step's cell and plays it as a cell would.
+          if (e.sample !== undefined) setCellField(song, n, 0, 'sample', e.sample);
+          // A palette sound is the note's own; its cells stay and play over it.
+          else if (entry) n.sound = entry.id;
           else delete n.sound;
         });
         out.changed.push(changedNote(song, pi, t.part, t.notes[0]));
@@ -478,7 +444,6 @@
         if (!fx.length && speed.length) return;
         t = target(song, pi, channel, row, true);
         if (!t.notes.length) { out.notice = t.piece ? 'effect-' + t.piece.role : 'nothing-sounding'; return; }
-        out.dropped = [];
         t.notes.forEach(function (n) {
           var one = fx.length === 1 && t.step === 0 && !Array.isArray(n.cells) ? sceneFieldOf(fx[0], t.part) : null;
           var others = core.NOTE_EFFECTS.filter(function (k) { return n[k] !== undefined && (!one || k !== one.field); });
@@ -489,7 +454,7 @@
             if (Array.isArray(n.cells)) setCellField(song, n, t.step, 'effects', null);
             return;
           }
-          out.dropped = out.dropped.concat(setCellField(song, n, t.step, 'effects', fx));
+          setCellField(song, n, t.step, 'effects', fx);
         });
         out.changed.push(changedNote(song, pi, t.part, t.notes[0]));
         return;
@@ -501,14 +466,13 @@
         if (!t.notes.length) { out.notice = t.piece ? e.kind + '-' + t.piece.role : 'nothing-sounding'; return; }
         if (e.kind === 'ornament' && t.part === 'chords' && t.step === 0) { out.open = 'chord-selector'; return; }
         var value = e[e.kind];
-        out.dropped = [];
         t.notes.forEach(function (n) {
           // The base noise of a note starting on the step is its own field.
           if (e.kind === 'noise' && t.step === 0 && !Array.isArray(n.cells) && t.part !== 'drums') {
             if (value === undefined || value === null) delete n.baseNoise; else n.baseNoise = value;
             return;
           }
-          out.dropped = out.dropped.concat(setCellField(song, n, t.step, e.kind === 'noise' ? 'noise' : e.kind, value));
+          setCellField(song, n, t.step, e.kind === 'noise' ? 'noise' : e.kind, value);
         });
         out.changed.push(changedNote(song, pi, t.part, t.notes[0]));
         return;
@@ -638,9 +602,72 @@
     return out;
   }
 
+  var isSpeed = function (f) { return !!f && f.type === 'speed'; };
+  // A cell without its speed effects (a part note's cells never hold one:
+  // the speed is the block's tempo cell), or null where nothing is left.
+  function withoutSpeed(cell) {
+    var c = copyOf(cell);
+    if (Array.isArray(c.effects)) {
+      c.effects = c.effects.filter(function (f) { return !isSpeed(f); });
+      if (!c.effects.length) delete c.effects;
+    }
+    return Object.keys(c).length ? c : null;
+  }
+  // A column's note of a block of cells as a part note holding everything
+  // the cells give it (D0k, 16 December 2026): its step, length and pitch,
+  // its own cell's fields with the instrument, ornament and volume the
+  // column carries to it (so it plays as it did), its volume as its
+  // loudness, and the cells under it as its later steps.
+  function noteOfColumn(list, n) {
+    var own = withoutSpeed(Object.assign({}, list[n.row] || {})) || {};
+    delete own.note;
+    var out = { row: n.row, length: n.length, note: n.note };
+    var volume = own.volume !== undefined ? own.volume : n.volume;
+    delete own.volume;
+    if (volume !== undefined) out.loudness = volume;
+    var first = { at: 0 };
+    first.sample = own.sample !== undefined ? own.sample : n.sample !== undefined ? n.sample : 0;
+    if (own.ornament === undefined && n.ornament !== undefined && n.ornament !== 0) first.ornament = n.ornament;
+    Object.keys(own).forEach(function (k) { first[k] = own[k]; });
+    var cells = [first];
+    for (var r = n.row + 1; r < n.row + n.length; r++) {
+      var c = list[r] ? withoutSpeed(list[r]) : null;
+      if (!c || c.note !== undefined) continue;
+      cells.push(Object.assign({ at: r - n.row }, c));
+    }
+    out.cells = cells;
+    return out;
+  }
+  // The cells a column of part notes is drawn as (the pasted cells form of
+  // a block of parts): each note's own cell (its pitch, its own step's
+  // fields, its loudness as the volume), its later cells, and a note off
+  // where it ends before anything else starts; the lowest note of a chord.
+  function cellsOfNotes(notes, height) {
+    var col = [];
+    for (var r = 0; r < height; r++) col.push(null);
+    var starts = {};
+    notes.forEach(function (n) { if (n.row >= 0 && n.row < height) starts[n.row] = true; });
+    notes.slice().sort(function (a, b) { return a.row - b.row || a.note - b.note; }).forEach(function (n) {
+      if (n.note === undefined || n.row < 0 || n.row >= height || (col[n.row] && col[n.row].note !== undefined)) return;
+      var own = { note: n.note };
+      (n.cells || []).forEach(function (c) {
+        var cell = Object.assign({}, c);
+        delete cell.at;
+        if (c.at === 0) Object.keys(cell).forEach(function (k) { own[k] = cell[k]; });
+        else if (n.row + c.at < height) col[n.row + c.at] = Object.assign(col[n.row + c.at] || {}, copyOf(cell));
+      });
+      if (n.loudness !== undefined) own.volume = n.loudness;
+      col[n.row] = Object.assign(col[n.row] || {}, copyOf(own));
+      var end = n.row + (n.length === undefined ? 1 : n.length);
+      if (end < height && !starts[end]) col[end] = Object.assign(col[end] || {}, { note: 'off' });
+    });
+    return col;
+  }
+
   function copy(song, pi, sel) {
     var kind = core.blockKind(song, pi);
     var p = patternOf(song, pi);
+    var height = sel.rows[1] - sel.rows[0] + 1;
     var cells = [];
     for (var c = sel.channels[0]; c <= sel.channels[1]; c++) {
       var col = [];
@@ -648,22 +675,53 @@
       cells.push(col);
     }
     var notes;
+    var tempo = [];
     if (kind === 'parts') {
       notes = chosenNotes(song, pi, sel).map(function (x) {
         var n = copyOf(x.note);
         n.row -= sel.rows[0];
         return { part: x.part, channel: x.channel - sel.channels[0], note: n };
       });
+      // The cells form: the notes drawn as cells, over the block's tempo cells.
+      cells = cells.map(function (col, i) {
+        var drawn = cellsOfNotes(notes.filter(function (x) { return x.channel === i && x.part !== 'drums'; }).map(function (x) { return x.note; }), height);
+        return col.map(function (cell, j) {
+          var speed = cell && Array.isArray(cell.effects) ? cell.effects.filter(isSpeed) : [];
+          var d = drawn[j];
+          if (!speed.length) return d;
+          d = d || {};
+          d.effects = (d.effects || []).concat(speed);
+          return d;
+        });
+      });
     } else {
       notes = [];
       for (var ch = sel.channels[0]; ch <= sel.channels[1]; ch++) {
+        var list = p.channels[ch];
         core.channelParts.columnNotes(song, p, ch).forEach(function (n) {
           if (n.row < sel.rows[0] || n.row > sel.rows[1]) return;
-          notes.push({ part: null, channel: ch - sel.channels[0], note: { row: n.row - sel.rows[0], length: n.length, note: n.note } });
+          var x = noteOfColumn(list, n);
+          x.row -= sel.rows[0];
+          notes.push({ part: null, channel: ch - sel.channels[0], note: x });
         });
+        for (var rr = sel.rows[0]; rr <= sel.rows[1]; rr++) {
+          var sp = list[rr] && Array.isArray(list[rr].effects) ? list[rr].effects.filter(isSpeed) : [];
+          if (sp.length) tempo.push({ channel: ch - sel.channels[0], row: rr - sel.rows[0], effects: copyOf(sp) });
+        }
       }
     }
-    return { kind: kind, from: kind === 'parts' ? 'parts' : 'cells', cells: cells, notes: notes };
+    return { kind: kind, from: kind === 'parts' ? 'parts' : 'cells', cells: cells, notes: notes, tempo: tempo };
+  }
+  // The instrument, ornament and volume a column of cells carries to row
+  // `row` (from the block's start: instrument 0, no ornament, volume 15).
+  function inForce(list, row) {
+    var st = { sample: 0, ornament: 0, volume: 15 };
+    for (var r = 0; r < row; r++) {
+      var c = list[r];
+      if (!c) continue;
+      ['sample', 'ornament', 'volume'].forEach(function (k) { if (c[k] !== undefined) st[k] = c[k]; });
+    }
+    return st;
   }
 
   function paste(song, pi, where, clip, opts) {
@@ -673,19 +731,35 @@
     var out = result(kind);
     var p = patternOf(song, pi);
     if (kind !== 'parts') {
-      // The cells form, as today.
+      // The cells form, as today. Drawn from a block of parts, a note's
+      // instrument, ornament and volume are written only where the column
+      // does not already carry them to it, as a tracker writes them.
       clip.cells.forEach(function (col, i) {
         var c = where.channel + i;
         if (c > 2) return;
         col.forEach(function (cell, j) {
           var r = where.row + j;
           if (r >= p.rows || (opts.magic && p.channels[c][r])) return;
-          p.channels[c][r] = copyOf(cell) || null;
+          var put = copyOf(cell) || null;
+          if (put && clip.from === 'parts' && typeof put.note === 'number') {
+            var st = inForce(p.channels[c], r);
+            ['sample', 'ornament', 'volume'].forEach(function (k) { if (put[k] === st[k]) delete put[k]; });
+          }
+          p.channels[c][r] = put;
           out.changed.push({ cell: [c, r] });
         });
       });
       return out;
     }
+    // The tempo the cells held: the block's tempo cells, on the channel each lands on.
+    (clip.tempo || []).forEach(function (x) {
+      var r = where.row + x.row;
+      var ch = Math.min(2, where.channel + x.channel);
+      if (r >= p.rows) return;
+      var cell = p.channels[ch][r] = p.channels[ch][r] || {};
+      cell.effects = (cell.effects || []).filter(function (f) { return !isSpeed(f); }).concat(copyOf(x.effects));
+      out.changed.push({ cell: [ch, r] });
+    });
     var h = homes(song, pi);
     clip.notes.forEach(function (x) {
       var row = where.row + x.note.row;

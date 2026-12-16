@@ -116,16 +116,19 @@ describe('a part note holding a cell field plays it as the cell does', () => {
   it('a portamento from the note before, on the Tune and the Bass', () => {
     for (const part of ['tune', 'bass']) {
       samePlay(part, [{ row: 0, length: 4, note: 48, cells: [{ at: 0, sample: 1 }] },
-        { row: 4, length: 10, note: 55, cells: [{ at: 0, effects: [{ type: 'portamento', delay: 1, step: 40 }] }] }]);
+        { row: 4, length: 10, note: 55, cells: [{ at: 0, sample: 1, effects: [{ type: 'portamento', delay: 1, step: 40 }] }] }]);
     }
   });
   it('the keep-slide mark', () => {
     samePlay('tune', [{ row: 0, length: 4, note: 60, cells: [{ at: 0, sample: 1, effects: [{ type: 'slide', delay: 1, step: 5 }] }] },
-      { row: 4, length: 6, note: 62, cells: [{ at: 0, keepSlide: true }] }]);
+      { row: 4, length: 6, note: 62, cells: [{ at: 0, sample: 1, keepSlide: true }] }]);
   });
-  it('the instrument and ornament carried to the next note, as a column carries them', () => {
+  // (D0k, 16 December 2026) A note naming no instrument plays its own sound
+  // under its cells, not the instrument of the note before it:
+  // tests/unit/core/part-note-keeps.test.js.
+  it('the ornament carried to the next note that names the instrument, as a column carries it', () => {
     samePlay('tune', [{ row: 0, length: 4, note: 60, cells: [{ at: 0, sample: 1, ornament: 1 }] },
-      { row: 6, length: 6, note: 64, cells: [{ at: 0, noise: 3 }] }]);
+      { row: 6, length: 6, note: 64, cells: [{ at: 0, sample: 1, noise: 3 }] }]);
   });
 });
 
@@ -209,8 +212,9 @@ describe('the song checks', () => {
     expect(e({ cells: [{ at: 0, sample: 9 }] })).toContain('no sample 9');
     expect(e({ cells: [{ at: 2, keepSlide: true }] })).toContain('own step');
     expect(e({ cells: [{ at: 0 }] })).toContain('holds nothing');
-    expect(e({ cells: [{ at: 0, sample: 1 }], toneSlide: { delay: 1, step: 2 } })).toContain('toneSlide');
-    expect(e({ cells: [{ at: 0, sample: 1 }], moves: { vibrato: true } })).toContain('moves.vibrato');
+    // A note keeps its one-effect fields and movements beside its cells (D0k, 16 December 2026).
+    expect(e({ cells: [{ at: 0, sample: 1 }], toneSlide: { delay: 1, step: 2 } })).toBe('');
+    expect(e({ cells: [{ at: 0, ornament: 1 }], moves: { vibrato: true }, move: { note: { frames: 2, depth: 8 } } })).toBe('');
     // A drum hit holds cells too (D0k, 16 December 2026; tests/unit/core/part-note-rulings.test.js).
     expect(errorsOf({ drums: [{ row: 0, drum: 'kick', cells: [{ at: 0, sample: 1 }] }] })).toEqual([]);
   });

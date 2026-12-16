@@ -109,11 +109,11 @@ describe('ruling 2: one instrument numbering; a palette instrument on a note pla
       });
     });
   }
-  it('a palette tone still does not go with cells', () => {
+  it('a palette tone goes with cells: the note keeps its own sound beside them (D0k, 16 December 2026)', () => {
     const s = base();
     s.palette = { name: '', sounds: [{ id: 'tone', name: 'tone', kind: 'tone', sound: core.partSoundOf(s, 'tune').sound }] };
     s.patterns[0].parts = { tune: [{ row: 0, length: 4, note: 60, sound: 'tone', cells: [{ at: 0, ornament: 1 }] }] };
-    expect(core.validateSong(s).errors.join(' ')).toContain('.sound');
+    expect(core.validateSong(s).errors).toEqual([]);
   });
 });
 

@@ -215,12 +215,13 @@ describe('the edits, one by one (3.3), on a block of parts and on a block of cel
     expect(a.paths).toEqual(['.patterns.0.parts.tune.1.toneSlide']);
     const b = run(partsSong(), (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'effect', effects: [{ type: 'vibrato', frames: 1, depth: 20 }] }));
     expect(tune(b.song)[1].cells).toEqual([{ at: 0, effects: [{ type: 'vibrato', frames: 1, depth: 20 }] }]);
-    // A second effect on a note with a slide: both go into its cells, the slide moved there.
+    // A second effect on a note with a slide: it goes into its cells; the slide stays the note's own (D0k, 16 December 2026).
     const s1 = partsSong();
     s1.patterns[0].parts.tune[1].toneSlide = { delay: 1, step: 4 };
     const c = run(s1, (s) => P.edit(s, 0, { channel: 0, row: 6 }, { kind: 'effect', effects: [{ type: 'vibrato', frames: 1, depth: 20 }] }));
-    expect(tune(c.song)[1].cells).toEqual([{ at: 0, effects: [{ type: 'slide', delay: 1, step: 4 }] }, { at: 2, effects: [{ type: 'vibrato', frames: 1, depth: 20 }] }]);
-    expect(tune(c.song)[1].toneSlide).toBe(undefined);
+    expect(tune(c.song)[1].cells).toEqual([{ at: 2, effects: [{ type: 'vibrato', frames: 1, depth: 20 }] }]);
+    expect(tune(c.song)[1].toneSlide).toEqual({ delay: 1, step: 4 });
+    expect(c.paths).toEqual(['.patterns.0.parts.tune.1.cells']);
     const d = run(partsSong(), (s) => P.edit(s, 0, { channel: 1, row: 4 }, { kind: 'effect', effects: [{ type: 'speed', frames: 4 }] }));
     expect(d.paths).toEqual(['.patterns.0.channels.1.4']);
     const e = run(cellsSong(), (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'effect', effects: [{ type: 'vibrato', frames: 1, depth: 20 }] }));
@@ -265,10 +266,12 @@ describe('the block operations (3.3)', () => {
     expect(only(a.paths, ['.patterns.0.parts.tune'])).toBe(true);
     const b = run(s0, (s) => P.paste(s, 0, { channel: 0, row: 8 }, clip, { magic: true }));
     expect(b.paths).toEqual([]);
-    // From a block of cells: each note to the home part of the channel it lands on.
+    // From a block of cells: each note to the home part of the channel it
+    // lands on, with everything its cells give it (D0k, 16 December 2026:
+    // tests/unit/core/part-note-keeps.test.js).
     const fromCells = P.copy(cellsSong(), 0, sel(0, 3, 2, 2));
     const c = run(s0, (s) => P.paste(s, 0, { channel: 2, row: 4 }, fromCells));
-    expect(holds(c.song.patterns[0].parts.bass, { row: 4, length: 4, note: 36 })).toBe(true);
+    expect(holds(c.song.patterns[0].parts.bass, { row: 4, length: 4, note: 36, cells: [{ at: 0, sample: 0 }] })).toBe(true);
     // Into a block of cells: the cells form, as today.
     const d = run(cellsSong(), (s) => P.paste(s, 0, { channel: 0, row: 8 }, P.copy(cellsSong(), 0, sel(0, 0, 0, 0))));
     expect(d.song.patterns[0].channels[0][8]).toEqual({ note: 72, sample: 0, volume: 15 });
@@ -324,10 +327,11 @@ describe('nothing is refused for being the wrong kind of note (3.4)', () => {
       }
     }
   });
-  it('a note taking cells moves its one-effect fields into them, so it is one note the checks accept', () => {
+  it('a note taking cells keeps everything else it holds and gains only the field added (D0k, 16 December 2026)', () => {
     const s0 = partsSong();
-    Object.assign(s0.patterns[0].parts.tune[1], { baseNoise: 4, onOff: { on: 2, off: 1 } });
-    const { song } = run(s0, (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'ornament', ornament: 1 }));
-    expect(tune(song)[1]).toEqual({ row: 4, length: 4, note: 74, cells: [{ at: 0, effects: [{ type: 'onOff', on: 2, off: 1 }], noise: 4, ornament: 1 }] });
+    Object.assign(s0.patterns[0].parts.tune[1], { baseNoise: 4, onOff: { on: 2, off: 1 }, moves: { vibrato: true } });
+    const { song, paths } = run(s0, (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'ornament', ornament: 1 }));
+    expect(tune(song)[1]).toEqual({ row: 4, length: 4, note: 74, baseNoise: 4, onOff: { on: 2, off: 1 }, moves: { vibrato: true }, cells: [{ at: 0, ornament: 1 }] });
+    expect(paths).toEqual(['.patterns.0.parts.tune.1.cells']);
   });
 });

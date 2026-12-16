@@ -146,10 +146,6 @@ describe('ruling 1: a part note taking a cell field keeps everything else and ga
       const c = channelOf(s0, part);
       const wrong = [];
       for (const [field, cells] of Object.entries(FIELDS)) {
-        // The counter line plays tone only and only where it is heard whole
-        // (the planner's rule for it, with or without cells): a field that
-        // leaves its note silent or without tone on a frame leaves it out.
-        if (part === 'counter' && COUNTER_LEFT_OUT.includes(field)) continue;
         const s = clone(s0);
         s.patterns[0].parts[part][0].cells = clone(cells);
         expect(core.validateSong(s).errors, field).toEqual([]);
@@ -161,12 +157,13 @@ describe('ruling 1: a part note taking a cell field keeps everything else and ga
       expect(wrong).toEqual([]);
     });
   }
-  it('the counter line leaves out a note silent or without tone on a frame, as it always has', () => {
+  it('a counter note holding cells is never left out: it plays as written, not tone only (ruling of 16 December 2026)', () => {
     for (const field of COUNTER_LEFT_OUT) {
       const s = songOf('counter');
       s.patterns[0].parts.counter[0].cells = clone(FIELDS[field]);
       const plan = App.allocator.plan(core.blockPlan(s, 0, core.songPace(s)));
-      expect(plan.report.decisions.some((d) => d.part === 'counter' && d.what === 'left-out'), field).toBe(true);
+      expect(plan.report.decisions.some((d) => d.part === 'counter' && d.what === 'left-out'), field).toBe(false);
+      expect(plan.report.decisions.some((d) => d.part === 'counter' && d.what === 'placed'), field).toBe(true);
     }
   });
   it('every edit of the table that adds a cell field keeps the note\'s sound, fields, move and movements, and takes nothing off', () => {

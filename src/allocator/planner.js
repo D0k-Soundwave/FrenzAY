@@ -1793,7 +1793,7 @@
         [A, B, C].forEach(function (c) { if (c !== last) tries.push(c); });
         for (var i = 0; i < tries.length && channel < 0; i++) {
           var whole = true;
-          for (var f = n.on; f < off && whole; f++) whole = free(tries[i], f) && !!counterAsk(ctx, p, f, f - n.on);
+          for (var f = n.on; f < off && whole; f++) whole = n.played ? (!counterAsk(ctx, p, f, f - n.on) || free(tries[i], f)) : free(tries[i], f) && !!counterAsk(ctx, p, f, f - n.on);
           if (whole) channel = tries[i];
         }
         if (channel < 0) why = 'no-room';
@@ -1819,8 +1819,13 @@
   }
   // The counter line's note at frame f: its sound's tone and level alone (a
   // buzz sound's Lite version), or null where it has no tone or is silent.
+  // A note holding cells (or typed by the person) plays as written, never
+  // dropped (UIX-026, ruling of 16 December 2026): only the notes the app
+  // writes itself keep the tone-only rule.
   function counterAsk(ctx, p, f, age) {
     var m = melodicAsk(ctx, p, f, age);
+    var i = p.at[f];
+    if (m && i >= 0 && p.notes[i].played) return dressed(m, { pri: -1, role: 'counter', part: 'counter' });
     var x = m && m.env ? m.lite : m;
     if (!x || x.tone === null || x.tone === undefined || !(x.level > 0)) return null;
     return { tone: x.tone, noise: null, level: x.level, env: null, pri: -1, part: 'counter', role: 'counter', held: m.held, note: m.note, age: m.age, key: m.key };
@@ -1920,7 +1925,7 @@
       return a.lite || null;
     });
     var noise = null;
-    var best = -1;
+    var best = -2;
     var winner = null;
     asks.forEach(function (a) {
       if (!a || a.noise === null) return;

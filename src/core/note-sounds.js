@@ -224,7 +224,8 @@
     if (typeof e.name !== 'string' || !e.name) bad(at + '.name', 'must be text');
     if (e.colour !== undefined && !isInt(e.colour, 0, 1000)) bad(at + '.colour', 'must be a number');
     if (e.out !== undefined && e.out !== true) bad(at + '.out', 'must be true when present');
-    if (e.sample !== undefined && !isInt(e.sample, 1, 255)) bad(at + '.sample', 'must be an instrument number');
+    // An instrument's number counted from 0, as cells and Pro's palette list count (D0k, 16 December 2026).
+    if (e.sample !== undefined && !isInt(e.sample, 0, 254)) bad(at + '.sample', 'must be an instrument number, 0 to 254');
     if (e.kind === 'instrument') { if (e.sample === undefined) bad(at + '.sample', 'must name the instrument'); }
     else if (e.kind === 'tone') core.soundErrors(e.sound).forEach(function (m) { bad(at + '.sound', m); });
     else if (e.kind === 'drum') {

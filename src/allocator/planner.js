@@ -464,6 +464,8 @@
       if (h.rollOf !== undefined && !isInt(h.rollOf, 0, p.hits.length - 1)) fail('drums.hits[' + i + '].rollOf must name a hit');
       var x = { index: i, on: h.on, drum: h.drum, role: kit[h.drum].role, loudness: h.loudness === undefined ? 15 : h.loudness };
       if (h.rollOf !== undefined) x.rollOf = h.rollOf;
+      // A hit holding cells (D0k, 16 December 2026): its frames as cells play them.
+      if (h.played !== undefined && h.played !== null) x.played = playedOf(h.played, Math.max(0, ctx.length - h.on), 'drums.hits[' + i + ']');
       return x;
     });
     hits.sort(function (x, y) { return x.on - y.on || turnRank(x.role) - turnRank(y.role); });
@@ -870,6 +872,8 @@
       if (i < 0) return null;
       var h = hits[i];
       var age = f - h.on;
+      // A hit holding cells plays its cells' frames on the channel it lands on.
+      if (h.played) return dressed(cellAsk(h, f), { pri: noiseRank(h.role), part: 'drums', hit: h.index, drum: h.drum, age: age, on: h.on, of: h.played.length });
       var frames = d.kit[h.drum].frames;
       if (age >= frames.length) return null;
       var x = frames[age];

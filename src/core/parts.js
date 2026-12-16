@@ -307,14 +307,15 @@
   // first frame, `loud` the part's own volume. -> for each note of the list,
   // its frames as cells (core.cellColumn), or null for a note without
   // cells; null when no note of the list holds any.
-  function playedAsCells(song, list, at, loud, length) {
-    if (!core.cellColumn || !list.some(function (n) { return Array.isArray(n.cells); })) return null;
+  function playedAsCells(song, list, at, loud, length, base) {
+    if (!core.cellColumn || !list.some(function (n) { return !!cellsOf(song, n); })) return null;
     var order = list.map(function (n, i) { return i; }).sort(function (a, b) { return list[a].row - list[b].row || a - b; });
     var notes = order.map(function (i) {
       var n = list[i];
-      var x = { on: at(n.row), off: at(n.row + n.length), note: n.note, volume: n.loudness === undefined ? loud : n.loudness, played: Array.isArray(n.cells) };
+      var held = cellsOf(song, n);
+      var x = { on: at(n.row), off: at(n.row + n.length), note: n.note, volume: n.loudness === undefined ? loud : n.loudness, played: !!held };
       if (x.played) {
-        x.cells = n.cells.map(function (c) {
+        x.cells = held.map(function (c) {
           var cell = {};
           Object.keys(c).forEach(function (k) { if (k !== 'at') cell[k] = c[k]; });
           return { frame: at(n.row + c.at), cell: cell };
@@ -323,11 +324,108 @@
       }
       return x;
     });
-    var made = core.cellColumn(song, notes, length);
+    var made = core.cellColumn(song, notes, length, base);
     var out = list.map(function () { return null; });
     order.forEach(function (i, k) { out[i] = made[k]; });
     return out;
   }
+
+  // How many steps a drum hit holding cells plays for: to the next step a
+  // hit starts on, else the block's end.
+  function hitLength(hits, h, rows) {
+    var next = rows;
+    hits.forEach(function (x) { if (x.row > h.row && x.row < next) next = x.row; });
+    return next - h.row;
+  }
+
+  // The song instrument a note's own sound names: a palette `instrument`
+  // sound, its number counted from 0 as cells and Pro's palette list count
+  // (D0k, 16 December 2026), or null.
+  function instrumentOf(song, n) {
+    var e = n && n.sound !== undefined && core.paletteEntry ? core.paletteEntry(song, n.sound) : null;
+    return e && e.kind === 'instrument' && typeof e.sample === 'number' ? e.sample : null;
+  }
+  // The cells a part note plays as (UIX-026): its own, with the instrument
+  // its sound names on its own step (a cell's own instrument there wins),
+  // so a palette instrument on a note plays exactly as the same instrument
+  // in a cell; null for a note with neither. `sample`: an instrument the
+  // note's own step plays where nothing names one (a drum hit's drum).
+  function cellsOf(song, n, sample) {
+    var inst = sample !== undefined ? sample : instrumentOf(song, n);
+    var list = Array.isArray(n.cells) ? n.cells : null;
+    if (inst === null) return list;
+    if (!list && sample !== undefined) return null;
+    list = list ? list.slice() : [];
+    if (list.length && list[0].at === 0) {
+      if (list[0].sample === undefined) list[0] = Object.assign({ sample: inst }, list[0]);
+    } else list.unshift({ at: 0, sample: inst });
+    return list;
+  }
+
+  // The base noise of a block of parts (D0k, 16 December 2026): one noise
+  // register for the chip, as in cells. A note's cells set it on the frame
+  // they are read (its own step always; a later step while the note still
+  // sounds in its column), for every part at once; the block starts at 0,
+  // as cells do at each position. Parts read on one frame in the order of
+  // their usual channels, A to C (the Tune and its counter line, the Chords
+  // and the drums, the Bass), the last setting it, as channel C's cell does
+  // after A's. `spans`: [{ rank, on, off, cells (frames) }]. -> for each
+  // frame its base noise, or null where no cell sets one.
+  function noiseBase(spans, length) {
+    var sets = [];
+    spans.forEach(function (x, seq) {
+      x.cells.forEach(function (c) {
+        if (c.cell.noise === undefined) return;
+        if (c.frame !== x.on && !(c.frame > x.on && c.frame < x.off)) return;
+        sets.push({ frame: c.frame, rank: x.rank, seq: seq, value: c.cell.noise });
+      });
+    });
+    if (!sets.length) return null;
+    sets.sort(function (a, b) { return a.frame - b.frame || a.rank - b.rank || a.seq - b.seq; });
+    var base = new Array(length);
+    var v = 0;
+    var k = 0;
+    for (var f = 0; f < length; f++) {
+      while (k < sets.length && sets[k].frame <= f) v = sets[k++].value;
+      base[f] = v;
+    }
+    return base;
+  }
+  var NOISE_RANK = { tune: 0, counter: 0, chords: 1, drums: 1, bass: 2 };
+  // A list of a part's notes (each { row, length, cells }, sorted or not) as
+  // the spans noiseBase reads: a note's column ends where its next starts.
+  function noiseSpans(song, name, list, at, into) {
+    var sorted = list.slice().sort(function (a, b) { return a.row - b.row; });
+    sorted.forEach(function (n, i) {
+      var held = n.held !== undefined ? n.held : cellsOf(song, n);
+      if (!held) return;
+      var next = sorted.slice(i + 1).filter(function (m) { return m.row > n.row; })[0];
+      var off = at(n.row + n.length);
+      if (next) off = Math.min(off, at(next.row));
+      into.push({ rank: NOISE_RANK[name], on: at(n.row), off: off, cells: held.map(function (c) { return { frame: at(n.row + c.at), cell: c }; }) });
+    });
+  }
+
+  // A kit drum as an instrument (D0k, 16 December 2026: a drum hit's cells
+  // play on its channel like any other cell there): its frames as an
+  // instrument's lines played at DRUM_NOTE, each line's tone the drum's own
+  // pitch (the pitch offset from that note's period), its noise the drum's
+  // noise period over the base noise, its volume the drum's level; then
+  // silence. -> an instrument (not stored in the song)
+  var DRUM_NOTE = 48;
+  function drumAsSample(song, frames) {
+    var period = core.songPeriodLookup(song);
+    var from = period(DRUM_NOTE);
+    var lines = frames.map(function (x) {
+      var tone = x.hz === null || x.hz === undefined ? null : core.periodForFrequency(x.hz, song.target.clock);
+      var noise = x.noise === null || x.noise === undefined ? null : x.noise;
+      return { tone: tone !== null, noise: noise !== null, env: false, volume: x.level, pitch: tone === null ? 0 : tone - from, noiseOffset: noise === null ? 0 : noise, volumeSlide: 0 };
+    });
+    lines.push({ tone: false, noise: false, env: false, volume: 0, pitch: 0, noiseOffset: 0, volumeSlide: 0 });
+    return { name: '', loop: lines.length - 1, frames: lines };
+  }
+  core.drumAsSample = drumAsSample;
+  core.DRUM_NOTE = DRUM_NOTE;
 
   function blockPlanAlone(song, patternIndex, speed, written) {
     var pattern = song.patterns[patternIndex];
@@ -339,6 +437,20 @@
       length: starts[starts.length - 1],
       parts: {}
     };
+    // The base noise every part's cells share (noiseBase), worked out first.
+    var spans = [];
+    ['tune', 'bass', 'counter'].forEach(function (name) { if (parts[name] && parts[name].length) noiseSpans(song, name, parts[name], at, spans); });
+    if (parts.chords && parts.chords.length) {
+      var chordSpans = {};
+      parts.chords.forEach(function (n) {
+        var c = chordSpans[n.row] = chordSpans[n.row] || { row: n.row, length: 0, held: null };
+        c.length = Math.max(c.length, n.length);
+        if (!c.held) c.held = cellsOf(song, n);
+      });
+      noiseSpans(song, 'chords', Object.keys(chordSpans).map(function (r) { return chordSpans[r]; }), at, spans);
+    }
+    if (parts.drums && parts.drums.length) noiseSpans(song, 'drums', parts.drums.filter(function (h) { return Array.isArray(h.cells); }).map(function (h) { return { row: h.row, length: hitLength(parts.drums, h, pattern.rows), held: h.cells }; }), at, spans);
+    var base = noiseBase(spans, input.length);
     if (song.planner && song.planner.ways) input.ways = song.planner.ways;
     // The part order and each part's own switches (four-parts.md 4), where the song has them.
     if (song.planner && song.planner.order) input.order = song.planner.order;
@@ -356,7 +468,7 @@
     ['tune', 'bass'].forEach(function (name) {
       if (!parts[name] || !parts[name].length) return;
       // Notes holding cells are played as cells (UIX-026): their frames go with them.
-      var asCells = playedAsCells(song, parts[name], at, partLoudnessOf(song, name), input.length);
+      var asCells = playedAsCells(song, parts[name], at, partLoudnessOf(song, name), input.length, base);
       input.parts[name] = {
         sound: partSoundOf(song, name).sound,
         notes: parts[name].map(function (n, i) {
@@ -390,12 +502,12 @@
       // from the lowest, `speed` frames a note as the chord pattern turns
       // (the part's sound's, else a note a frame), each strike from its first.
       var chordCells = null;
-      if (parts.chords.some(function (n) { return Array.isArray(n.cells); })) {
+      if (parts.chords.some(function (n) { return !!cellsOf(song, n); })) {
         var cs = partSoundOf(song, 'chords').sound;
         var turn = cs && cs.arp && cs.arp.speed > 0 ? cs.arp.speed : 1;
         chordCells = playedAsCells(song, rows.map(function (row) {
           var list = byRow[row];
-          var held = list.filter(function (n) { return Array.isArray(n.cells); })[0];
+          var held = list.filter(function (n) { return !!cellsOf(song, n); })[0];
           var pitches = [];
           list.forEach(function (n) { if (pitches.indexOf(n.note) === -1) pitches.push(n.note); });
           pitches.sort(function (a, b) { return a - b; });
@@ -403,13 +515,13 @@
           var loud = list.reduce(function (a, n) { return Math.max(a, n.loudness === undefined ? chordsLoud : n.loudness); }, 0);
           var c = { row: row, length: length, note: pitches[0], loudness: loud };
           if (held) {
-            c.cells = held.cells;
+            c.cells = cellsOf(song, held);
             var frames = at(row + length) - at(row);
             c.steps = [];
             for (var a = 0; a < frames; a++) c.steps.push(pitches[Math.floor(a / turn) % pitches.length] - pitches[0]);
           }
           return c;
-        }), at, chordsLoud, input.length);
+        }), at, chordsLoud, input.length, base);
       }
       input.parts.chords = {
         sound: partSoundOf(song, 'chords').sound,
@@ -517,7 +629,7 @@
         sound: partSoundOf(song, core.COUNTER_PART).sound,
         notes: (function () {
           var sorted = parts.counter.slice().sort(function (a, b) { return a.row - b.row; });
-          var asCells = playedAsCells(song, sorted, at, partLoudnessOf(song, 'tune'), input.length);
+          var asCells = playedAsCells(song, sorted, at, partLoudnessOf(song, 'tune'), input.length, base);
           return sorted.map(function (n, i) {
             var c = { note: n.note, on: at(n.row), off: at(n.row + n.length) };
             if (n.loudness !== undefined) c.loudness = n.loudness;
@@ -545,6 +657,16 @@
         }
         var loud = core.HIT_LOUDNESS[h.level === undefined ? 2 : h.level];
         if (loud !== 15) hit.loudness = loud;
+        // A hit holding cells (D0k, 16 December 2026) plays them as cells on
+        // the channel it lands on: its drum as the instrument of its own
+        // step (drumAsSample) at its level as the cell's volume, until the
+        // next hit's step, the shared base noise under its noise.
+        if (Array.isArray(h.cells)) {
+          var frames = named[hit.drum].frames;
+          var withDrum = Object.assign({}, song, { samples: song.samples.concat([drumAsSample(song, frames)]) });
+          var asHit = { row: h.row, length: hitLength(parts.drums, h, pattern.rows), note: DRUM_NOTE, loudness: loud, cells: cellsOf(song, h, song.samples.length) };
+          hit.played = playedAsCells(withDrum, [asHit], at, 15, input.length, base)[0];
+        }
         return hit;
       });
       // A roll (7 December 2026): the hit's other quick hits, at its loudness, on

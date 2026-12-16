@@ -211,7 +211,8 @@ describe('the song checks', () => {
     expect(e({ cells: [{ at: 0 }] })).toContain('holds nothing');
     expect(e({ cells: [{ at: 0, sample: 1 }], toneSlide: { delay: 1, step: 2 } })).toContain('toneSlide');
     expect(e({ cells: [{ at: 0, sample: 1 }], moves: { vibrato: true } })).toContain('moves.vibrato');
-    expect(errorsOf({ drums: [{ row: 0, drum: 'kick', cells: [{ at: 0, sample: 1 }] }] }).join(' ')).toContain('unknown field cells');
+    // A drum hit holds cells too (D0k, 16 December 2026; tests/unit/core/part-note-rulings.test.js).
+    expect(errorsOf({ drums: [{ row: 0, drum: 'kick', cells: [{ at: 0, sample: 1 }] }] })).toEqual([]);
   });
 });
 

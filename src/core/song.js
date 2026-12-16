@@ -528,7 +528,7 @@
       // The block's own planner switches, over the song's (10 December 2026).
       if (p.planner !== undefined) validatePlanner(p.planner, w + '.planner', false, bad);
       // The notes of the four parts, in steps (Simple view; docs/02-architecture.md, "Parts in a block").
-      if (p.parts !== undefined) validateParts(p.parts, w + '.parts', p.rows, bad, { samples: samples.length, ornaments: ornaments.length, moves: moveCount });
+      if (p.parts !== undefined) validateParts(p.parts, w + '.parts', p.rows, bad, { samples: samples.length, ornaments: ornaments.length, moves: moveCount, entry: function (id) { return core.paletteEntry ? core.paletteEntry(song, id) : null; } });
       // The block's chord track: one chord a bar (Simple slice 4b; "Parts in a block").
       if (p.chords !== undefined) validateChords(p.chords, w + '.chords', p.rows, song, bad);
       if (!Array.isArray(p.channels) || (chips && p.channels.length !== core.songChips.channelsFor(chips))) {
@@ -912,23 +912,32 @@
     if (!Array.isArray(list) || !list.length) { bad(nw + '.cells', 'must be a list with at least one cell'); return; }
     CELLS_NOT_WITH.forEach(function (k) { if (n[k] !== undefined) bad(nw + '.' + k, "is held in the note's cells (an effect) when it has cells"); });
     if (isObject(n.moves)) Object.keys(n.moves).forEach(function (k) { if (k !== 'echo' && n.moves[k] === true) bad(nw + '.moves.' + k, "is held in the note's cells (an effect) when it has cells"); });
-    if (n.sound !== undefined) bad(nw + '.sound', 'a note with cells plays a song instrument: name it in its cells');
-    var length = isInt(n.length, 1, rows) ? n.length : rows;
+    // A palette instrument plays as the cells' instrument (D0k, 16 December
+    // 2026); a palette tone does not go with cells. (A hit's own drum is its
+    // cells' instrument.)
+    if (n.sound !== undefined && name !== 'drums') {
+      var e = cx.entry ? cx.entry(n.sound) : null;
+      if (!e || e.kind !== 'instrument') bad(nw + '.sound', 'a note with cells plays a song instrument: name it in its cells or as a palette instrument');
+    }
+    var hit = name === 'drums';
+    var length = hit ? (isInt(n.row, 0, rows - 1) ? rows - n.row : rows) : isInt(n.length, 1, rows) ? n.length : rows;
     var last = -1;
     list.forEach(function (c, i) {
       var cw = nw + '.cells[' + i + ']';
       if (!isObject(c)) { bad(cw, 'must be a cell with its step'); return; }
-      if (!isInt(c.at, 0, length - 1)) bad(cw + '.at', 'must be a step of the note, 0 to its length less one');
+      if (!isInt(c.at, 0, length - 1)) bad(cw + '.at', hit ? 'must be a step of the block from the hit on' : 'must be a step of the note, 0 to its length less one');
       else if (c.at <= last) bad(cw + '.at', 'must come after the cell before');
       else last = c.at;
       var cell = {};
       Object.keys(c).forEach(function (k) { if (k !== 'at') cell[k] = c[k]; });
       if (cell.note !== undefined) bad(cw + '.note', "is the part note's own");
-      if (c.at === 0 && cell.volume !== undefined) bad(cw + '.volume', "is the note's loudness on its own step");
+      if (c.at === 0 && cell.volume !== undefined) bad(cw + '.volume', hit ? "is the hit's level on its own step" : "is the note's loudness on its own step");
       if (c.at !== 0 && (cell.keepSlide !== undefined || cell.placedAt !== undefined)) bad(cw, "the keep-slide and placement marks go on the note's own step");
       if (Array.isArray(cell.effects)) cell.effects.forEach(function (fx, j) { if (isObject(fx) && fx.type === 'speed') bad(cw + '.effects[' + j + ']', "a speed is the block's tempo cell, not a note's"); });
-      if (c.at === 0 && typeof n.note === 'number') cell.note = n.note;
-      if (!Object.keys(cell).length || (c.at === 0 && Object.keys(cell).length === 1)) { bad(cw, 'holds nothing'); return; }
+      if (c.at === 0 && typeof n.note === 'number' && !hit) cell.note = n.note;
+      if (!Object.keys(cell).length || (c.at === 0 && !hit && Object.keys(cell).length === 1)) { bad(cw, 'holds nothing'); return; }
+      // A hit's own step is read as a note's (its drum is the note).
+      if (c.at === 0 && hit) cell.note = 48;
       validateCell(cell, cw, rows, cx.samples, cx.ornaments, bad, cx.moves);
     });
   }
@@ -955,7 +964,9 @@
           return;
         }
         if (name === 'drums') {
-          Object.keys(n).forEach(function (key) { if (key !== 'row' && key !== 'drum' && key !== 'level' && key !== 'roll' && key !== 'sound') bad(nw, 'unknown field ' + key); });
+          Object.keys(n).forEach(function (key) { if (key !== 'row' && key !== 'drum' && key !== 'level' && key !== 'roll' && key !== 'sound' && key !== 'cells') bad(nw, 'unknown field ' + key); });
+          // A hit may hold cells, as any note (D0k, 16 December 2026).
+          if (n.cells !== undefined) validatePartCells(n, nw, name, rows, cx, bad);
           if (DRUMS.indexOf(n.drum) === -1) bad(nw + '.drum', 'there is no such drum');
           if (n.level !== undefined && !isInt(n.level, 1, 3)) bad(nw + '.level', 'must be 1 to 3');
           if (n.roll !== undefined && ROLL_HITS.indexOf(n.roll) === -1) bad(nw + '.roll', 'must be ' + ROLL_HITS.join(', ') + ' hits');

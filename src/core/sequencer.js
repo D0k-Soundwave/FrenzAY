@@ -1138,8 +1138,10 @@
   // column of cells does. -> for each note with `played`, its frames from
   // `on` to `off`: [tone period, volume register, mixer bits (1 tone off,
   // 2 noise off), noise period, buzz period, shape written (or NO_WRITE),
-  // the shape in force].
-  function cellColumn(song, notes, length) {
+  // the shape in force]. `base` (optional): the block's base noise on each
+  // frame, shared by every part as the chip's one noise register is
+  // (D0k, 16 December 2026), in place of the column's own.
+  function cellColumn(song, notes, length, base) {
     var period = periodLookup(song);
     var chip = newChip();
     var ch = chip.channels[0];
@@ -1170,6 +1172,7 @@
       (later[f] || []).forEach(function (x) { if (x.i === now) applyCell(x.cell, ch, chip, state, song, period); });
       var n = now >= 0 ? notes[now] : null;
       ch.arp = n && n.steps ? n.steps[f - n.on] || 0 : 0;
+      if (base) chip.baseNoise = base[f];
       var r = playFrame(chip, song, period);
       if (n && out[now] && f < n.off) {
         out[now].push([r[0] | (r[1] << 8), n.volume > 0 ? r[8] : 0, (r[7] & 1) | ((r[7] >> 2) & 2), r[6], r[11] | (r[12] << 8), r[13], chip.lastShape]);

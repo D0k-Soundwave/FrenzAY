@@ -528,7 +528,7 @@
       // The block's own planner switches, over the song's (10 December 2026).
       if (p.planner !== undefined) validatePlanner(p.planner, w + '.planner', false, bad);
       // The notes of the four parts, in steps (Simple view; docs/02-architecture.md, "Parts in a block").
-      if (p.parts !== undefined) validateParts(p.parts, w + '.parts', p.rows, bad);
+      if (p.parts !== undefined) validateParts(p.parts, w + '.parts', p.rows, bad, { samples: samples.length, ornaments: ornaments.length, moves: moveCount });
       // The block's chord track: one chord a bar (Simple slice 4b; "Parts in a block").
       if (p.chords !== undefined) validateChords(p.chords, w + '.chords', p.rows, song, bad);
       if (!Array.isArray(p.channels) || (chips && p.channels.length !== core.songChips.channelsFor(chips))) {
@@ -831,7 +831,7 @@
   // partSounds.counter where it holds one, kept as a part's sound is, else
   // the Tune's (core.partSoundOf).
   var COUNTER = 'counter';
-  var COUNTER_FIELDS = ['row', 'length', 'note', 'loudness'];
+  var COUNTER_FIELDS = ['row', 'length', 'note', 'loudness', 'cells'];
   // The song's noise order, when it has one (validateSong).
   var NOISE_ORDERS = Object.freeze(['ABC', 'ACB', 'BAC', 'BCA', 'CAB', 'CBA']);
   var MELODIC_PARTS = Object.freeze(['tune', 'chords', 'bass']);
@@ -849,7 +849,7 @@
   // the note sounding and silenced in turn), `soundFrom` (1 to 255, the
   // sound starting at that frame of its volume line) and `patternFrom` (1
   // to 255, the chord pattern starting at that frame) (sceneNoteErrors).
-  var PART_NOTE_FIELDS = ['row', 'length', 'note', 'loudness', 'moves', 'move', 'fill', 'toneSlide', 'portamento', 'baseNoise', 'buzzSlide', 'onOff', 'soundFrom', 'patternFrom', 'sound'];
+  var PART_NOTE_FIELDS = ['row', 'length', 'note', 'loudness', 'moves', 'move', 'fill', 'toneSlide', 'portamento', 'baseNoise', 'buzzSlide', 'onOff', 'soundFrom', 'patternFrom', 'sound', 'cells'];
   // The scene's features a note may hold one of, as a tracker's one effect
   // column (scene-features spec 2): base noise is a command, not an effect,
   // and may go with any of them.
@@ -891,7 +891,50 @@
     return out;
   }
 
-  function validateParts(parts, w, rows, bad) {
+  // A part note holds everything a tracker cell can (UIX-026, D0k 15
+  // December 2026; docs/design/every-view.md 3.4): `cells` (optional), the
+  // cells of the note's own column, [{ at, ...a cell's fields but the note }]:
+  // `at` the step counted from the note's own (0, its first step, to its
+  // length less one), in order, one entry a step. At 0 the note's own cell:
+  // its instrument (`sample`), ornament, envelope (buzz shape and period,
+  // or "off"), noise, effects (every effect a cell can carry but the speed,
+  // which stays the block's tempo cell, as many as a cell holds), the
+  // keep-slide and placement marks; its volume is the note's loudness. At a
+  // later step a cell with no note under the sounding note: an instrument,
+  // ornament, volume, envelope, noise or effects from that step on. A note
+  // holding cells plays as a tracker column plays them (the sequencer's own
+  // cell machine, core.cellColumn); it holds its effects there, so the
+  // scene's one-effect fields, its own moves and a palette tone are not
+  // held with them (an Echo copy is still made).
+  var CELLS_NOT_WITH = ['toneSlide', 'portamento', 'baseNoise', 'buzzSlide', 'onOff', 'soundFrom', 'patternFrom', 'move'];
+  function validatePartCells(n, nw, name, rows, cx, bad) {
+    var list = n.cells;
+    if (!Array.isArray(list) || !list.length) { bad(nw + '.cells', 'must be a list with at least one cell'); return; }
+    CELLS_NOT_WITH.forEach(function (k) { if (n[k] !== undefined) bad(nw + '.' + k, "is held in the note's cells (an effect) when it has cells"); });
+    if (isObject(n.moves)) Object.keys(n.moves).forEach(function (k) { if (k !== 'echo' && n.moves[k] === true) bad(nw + '.moves.' + k, "is held in the note's cells (an effect) when it has cells"); });
+    if (n.sound !== undefined) bad(nw + '.sound', 'a note with cells plays a song instrument: name it in its cells');
+    var length = isInt(n.length, 1, rows) ? n.length : rows;
+    var last = -1;
+    list.forEach(function (c, i) {
+      var cw = nw + '.cells[' + i + ']';
+      if (!isObject(c)) { bad(cw, 'must be a cell with its step'); return; }
+      if (!isInt(c.at, 0, length - 1)) bad(cw + '.at', 'must be a step of the note, 0 to its length less one');
+      else if (c.at <= last) bad(cw + '.at', 'must come after the cell before');
+      else last = c.at;
+      var cell = {};
+      Object.keys(c).forEach(function (k) { if (k !== 'at') cell[k] = c[k]; });
+      if (cell.note !== undefined) bad(cw + '.note', "is the part note's own");
+      if (c.at === 0 && cell.volume !== undefined) bad(cw + '.volume', "is the note's loudness on its own step");
+      if (c.at !== 0 && (cell.keepSlide !== undefined || cell.placedAt !== undefined)) bad(cw, "the keep-slide and placement marks go on the note's own step");
+      if (Array.isArray(cell.effects)) cell.effects.forEach(function (fx, j) { if (isObject(fx) && fx.type === 'speed') bad(cw + '.effects[' + j + ']', "a speed is the block's tempo cell, not a note's"); });
+      if (c.at === 0 && typeof n.note === 'number') cell.note = n.note;
+      if (!Object.keys(cell).length || (c.at === 0 && Object.keys(cell).length === 1)) { bad(cw, 'holds nothing'); return; }
+      validateCell(cell, cw, rows, cx.samples, cx.ornaments, bad, cx.moves);
+    });
+  }
+
+  function validateParts(parts, w, rows, bad, cx) {
+    cx = cx || { samples: 0, ornaments: 0, moves: 0 };
     if (!isObject(parts)) { bad(w, 'must be an object'); return; }
     Object.keys(parts).forEach(function (name) {
       var pw = w + '.' + name;
@@ -908,6 +951,7 @@
           if (!isInt(n.length, 1, rows) || (isInt(n.row, 0, rows - 1) && n.row + n.length > rows)) bad(nw + '.length', 'must end inside the block');
           if (n.loudness !== undefined && !isInt(n.loudness, 0, 15)) bad(nw + '.loudness', 'must be 0 to 15');
           if (isInt(n.row, 0, rows - 1) && list.some(function (m, j) { return j < i && isObject(m) && isInt(m.row, 0, rows - 1) && m.row === n.row; })) bad(nw + '.row', 'another counter note starts on this step');
+          if (n.cells !== undefined) validatePartCells(n, nw, name, rows, cx, bad);
           return;
         }
         if (name === 'drums') {
@@ -934,6 +978,7 @@
           if (!(e.field === 'portamento' && n.toneSlide !== undefined && n.portamento !== undefined && NOTE_EFFECTS.filter(function (k) { return n[k] !== undefined; }).length === 2)) bad(nw + '.' + e.field, e.why);
         });
         if (n.move !== undefined) core.ownMoveErrors(n.move).forEach(function (e) { bad(nw + '.move' + e.at, e.why); });
+        if (n.cells !== undefined) validatePartCells(n, nw, name, rows, cx, bad);
         if (n.moves !== undefined) {
           if (!isObject(n.moves)) bad(nw + '.moves', 'must be an object');
           else {

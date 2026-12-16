@@ -552,7 +552,9 @@
       // as holding at the largest period.
       // A move on the note is added after the sound, the ornament and the
       // slides (19.3 point 2).
-      ch.tonePeriod = (period(ch.note + ornament.steps[ch.ornamentPos]) + toneSum + ch.slideAmount + core.moveStep(ch.moveNote)) & 0xfff;
+      // (ch.arp: a chord's note in turn, above its lowest, for a chord of
+      // part notes played as cells, core.cellColumn; never set on a cell.)
+      ch.tonePeriod = (period(ch.note + ornament.steps[ch.ornamentPos] + (ch.arp || 0)) + toneSum + ch.slideAmount + core.moveStep(ch.moveNote)) & 0xfff;
 
       // 2. tone slide (takes effect from the next frame)
       if (ch.slideCounter > 0) {
@@ -1120,6 +1122,62 @@
     return result.chips[chipIndex];
   }
 
+  // A part's notes played as a tracker column plays its cells (UIX-026: a
+  // part note holds everything a cell can, docs/design/every-view.md 3.4),
+  // by the same channel machine as a block of cells (applyCell,
+  // playChannel, playFrame), on a chip of their own. `notes`, in the order
+  // they start: [{ on, off (frames), note, volume (1 to 15, the note's
+  // loudness; 0: heard silent), cells ([{ frame, cell }]: the note's own
+  // cell, without its note and volume, on its first frame, and the later
+  // cells under it), steps (optional, a chord's: each frame's semitones
+  // above `note`), played (true: the note is played as cells; a note
+  // without it gives the column only its pitch, so a portamento after it
+  // glides from it) }]. A note starts with its cell, ends with a note off
+  // where no note starts on its end frame, and the column carries the
+  // instrument, ornament, base noise and slide from note to note, as a
+  // column of cells does. -> for each note with `played`, its frames from
+  // `on` to `off`: [tone period, volume register, mixer bits (1 tone off,
+  // 2 noise off), noise period, buzz period, shape written (or NO_WRITE),
+  // the shape in force].
+  function cellColumn(song, notes, length) {
+    var period = periodLookup(song);
+    var chip = newChip();
+    var ch = chip.channels[0];
+    var state = { pace: core.songPace ? core.songPace(song) : song.speed };
+    var out = notes.map(function (n) { return n.played ? [] : null; });
+    var starts = {};
+    var ends = {};
+    var later = {};
+    notes.forEach(function (n, i) {
+      (starts[n.on] = starts[n.on] || []).push(i);
+      (ends[n.off] = ends[n.off] || []).push(i);
+      (n.cells || []).forEach(function (c) { if (c.frame > n.on && c.frame < n.off) (later[c.frame] = later[c.frame] || []).push({ i: i, cell: c.cell }); });
+    });
+    var now = -1;
+    for (var f = 0; f < length; f++) {
+      if (now >= 0 && ends[f] && ends[f].indexOf(now) !== -1 && !starts[f]) { applyCell({ note: 'off' }, ch, chip, state, song, period); now = -1; }
+      (starts[f] || []).forEach(function (i) {
+        var n = notes[i];
+        var cell = { note: n.note };
+        if (n.played) {
+          var own = (n.cells || []).filter(function (c) { return c.frame === n.on; })[0];
+          if (own) Object.keys(own.cell).forEach(function (k) { cell[k] = own.cell[k]; });
+          cell.volume = Math.max(1, n.volume);
+        }
+        applyCell(cell, ch, chip, state, song, period);
+        now = i;
+      });
+      (later[f] || []).forEach(function (x) { if (x.i === now) applyCell(x.cell, ch, chip, state, song, period); });
+      var n = now >= 0 ? notes[now] : null;
+      ch.arp = n && n.steps ? n.steps[f - n.on] || 0 : 0;
+      var r = playFrame(chip, song, period);
+      if (n && out[now] && f < n.off) {
+        out[now].push([r[0] | (r[1] << 8), n.volume > 0 ? r[8] : 0, (r[7] & 1) | ((r[7] >> 2) & 2), r[6], r[11] | (r[12] << 8), r[13], chip.lastShape]);
+      }
+    }
+    return out;
+  }
+
   // How long the song plays, in seconds: its frames played once (not the
   // loop's second time through), at the target machine's real frame rate
   // (ENG-011).
@@ -1148,6 +1206,7 @@
   core.scaleVolume = scaleVolume;
   core.sequenceSong = sequenceSong;
   core.renderRegisterFrames = renderRegisterFrames;
+  core.cellColumn = cellColumn;
   core.INSTRUMENT_ENVELOPE_PERIOD = INSTRUMENT_ENVELOPE_PERIOD;
   core.instrumentEnvelopeOf = instrumentEnvelopeOf;
   core.withInstrumentEnvelopes = withInstrumentEnvelopes;

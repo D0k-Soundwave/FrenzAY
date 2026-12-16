@@ -300,6 +300,35 @@
     }
   }
 
+  // A part's notes that hold cells (UIX-026; core.validateSong, `cells`),
+  // played as a tracker column plays them (core.cellColumn), for the
+  // planner to place: `list` the part's notes (each { row, length, note,
+  // loudness, cells }, a chord's lowest note with `steps`), `at` a step's
+  // first frame, `loud` the part's own volume. -> for each note of the list,
+  // its frames as cells (core.cellColumn), or null for a note without
+  // cells; null when no note of the list holds any.
+  function playedAsCells(song, list, at, loud, length) {
+    if (!core.cellColumn || !list.some(function (n) { return Array.isArray(n.cells); })) return null;
+    var order = list.map(function (n, i) { return i; }).sort(function (a, b) { return list[a].row - list[b].row || a - b; });
+    var notes = order.map(function (i) {
+      var n = list[i];
+      var x = { on: at(n.row), off: at(n.row + n.length), note: n.note, volume: n.loudness === undefined ? loud : n.loudness, played: Array.isArray(n.cells) };
+      if (x.played) {
+        x.cells = n.cells.map(function (c) {
+          var cell = {};
+          Object.keys(c).forEach(function (k) { if (k !== 'at') cell[k] = c[k]; });
+          return { frame: at(n.row + c.at), cell: cell };
+        });
+        if (n.steps) x.steps = n.steps;
+      }
+      return x;
+    });
+    var made = core.cellColumn(song, notes, length);
+    var out = list.map(function () { return null; });
+    order.forEach(function (i, k) { out[i] = made[k]; });
+    return out;
+  }
+
   function blockPlanAlone(song, patternIndex, speed, written) {
     var pattern = song.patterns[patternIndex];
     var parts = pattern.parts || {};
@@ -326,9 +355,15 @@
 
     ['tune', 'bass'].forEach(function (name) {
       if (!parts[name] || !parts[name].length) return;
+      // Notes holding cells are played as cells (UIX-026): their frames go with them.
+      var asCells = playedAsCells(song, parts[name], at, partLoudnessOf(song, name), input.length);
       input.parts[name] = {
         sound: partSoundOf(song, name).sound,
-        notes: parts[name].map(function (n) { return ownTone(song, n, extras(n, { note: n.note, on: at(n.row), off: at(n.row + n.length) })); })
+        notes: parts[name].map(function (n, i) {
+          var x = ownTone(song, n, extras(n, { note: n.note, on: at(n.row), off: at(n.row + n.length) }));
+          if (asCells && asCells[i]) x.played = asCells[i];
+          return x;
+        })
       };
       if (partLoudnessOf(song, name) !== 15) input.parts[name].loudness = partLoudnessOf(song, name);
       var thick = thickenOf(song, name);
@@ -350,6 +385,32 @@
       });
       rows.sort(function (a, b) { return a - b; });
       if (written) written.chords = rows.map(function (row) { return { row: row, indexes: indexesAt[row] }; });
+      // A chord whose notes hold cells (UIX-026) is played as one column of
+      // cells: the cells of its first note that has them, its notes in turn
+      // from the lowest, `speed` frames a note as the chord pattern turns
+      // (the part's sound's, else a note a frame), each strike from its first.
+      var chordCells = null;
+      if (parts.chords.some(function (n) { return Array.isArray(n.cells); })) {
+        var cs = partSoundOf(song, 'chords').sound;
+        var turn = cs && cs.arp && cs.arp.speed > 0 ? cs.arp.speed : 1;
+        chordCells = playedAsCells(song, rows.map(function (row) {
+          var list = byRow[row];
+          var held = list.filter(function (n) { return Array.isArray(n.cells); })[0];
+          var pitches = [];
+          list.forEach(function (n) { if (pitches.indexOf(n.note) === -1) pitches.push(n.note); });
+          pitches.sort(function (a, b) { return a - b; });
+          var length = list.reduce(function (a, n) { return Math.max(a, n.length); }, 0);
+          var loud = list.reduce(function (a, n) { return Math.max(a, n.loudness === undefined ? chordsLoud : n.loudness); }, 0);
+          var c = { row: row, length: length, note: pitches[0], loudness: loud };
+          if (held) {
+            c.cells = held.cells;
+            var frames = at(row + length) - at(row);
+            c.steps = [];
+            for (var a = 0; a < frames; a++) c.steps.push(pitches[Math.floor(a / turn) % pitches.length] - pitches[0]);
+          }
+          return c;
+        }), at, chordsLoud, input.length);
+      }
       input.parts.chords = {
         sound: partSoundOf(song, 'chords').sound,
         chords: rows.map(function (row) {
@@ -381,6 +442,7 @@
           var made = extras({ loudness: loud === chordsLoud ? undefined : loud, moves: moves, move: move, toneSlide: toneSlide }, chord);
           // A chord plays the first of its notes' job 3 fields (SND-028).
           Object.keys(scene).forEach(function (k) { made[k] = scene[k]; });
+          if (chordCells && chordCells[rows.indexOf(row)]) made.played = chordCells[rows.indexOf(row)];
           return own ? ownTone(song, own, made) : made;
         })
       };
@@ -453,11 +515,16 @@
       if (written) written.counter = parts.counter.map(function (n, i) { return i; }).sort(function (a, b) { return parts.counter[a].row - parts.counter[b].row; });
       input.parts.counter = {
         sound: partSoundOf(song, core.COUNTER_PART).sound,
-        notes: parts.counter.slice().sort(function (a, b) { return a.row - b.row; }).map(function (n) {
-          var c = { note: n.note, on: at(n.row), off: at(n.row + n.length) };
-          if (n.loudness !== undefined) c.loudness = n.loudness;
-          return c;
-        })
+        notes: (function () {
+          var sorted = parts.counter.slice().sort(function (a, b) { return a.row - b.row; });
+          var asCells = playedAsCells(song, sorted, at, partLoudnessOf(song, 'tune'), input.length);
+          return sorted.map(function (n, i) {
+            var c = { note: n.note, on: at(n.row), off: at(n.row + n.length) };
+            if (n.loudness !== undefined) c.loudness = n.loudness;
+            if (asCells && asCells[i]) c.played = asCells[i];
+            return c;
+          });
+        })()
       };
       if (partLoudnessOf(song, 'tune') !== 15) input.parts.counter.loudness = partLoudnessOf(song, 'tune');
     }

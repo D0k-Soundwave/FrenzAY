@@ -52,12 +52,13 @@
     else if (state.loop >= 0) state.pos = state.loop;
   }
   function usesMoves(song) {
+    var moving = function (c) { return !!c && Array.isArray(c.effects) && c.effects.some(function (e) { return !!e && MOVE_EFFECTS[e.type] !== undefined; }); };
     return (song.patterns || []).some(function (p) {
-      return !!p && (p.channels || []).some(function (list) {
-        return Array.isArray(list) && list.some(function (c) {
-          return !!c && Array.isArray(c.effects) && c.effects.some(function (e) { return !!e && MOVE_EFFECTS[e.type] !== undefined; });
-        });
-      });
+      if (!p) return false;
+      // A part note's own cells (UIX-026) carry effects as a cell does.
+      var parts = isObject(p.parts) ? p.parts : {};
+      if (Object.keys(parts).some(function (k) { return Array.isArray(parts[k]) && parts[k].some(function (n) { return isObject(n) && Array.isArray(n.cells) && n.cells.some(moving); }); })) return true;
+      return (p.channels || []).some(function (list) { return Array.isArray(list) && list.some(moving); });
     });
   }
   // A move kept on a part's sound (its Lite version and ranges included) or

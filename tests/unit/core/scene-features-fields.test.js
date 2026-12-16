@@ -74,7 +74,8 @@ describe('a project file keeps them', () => {
     // 8 until the Echo settings and a block's own planner switches made 9 (10 December 2026).
     // 10 since the counter line (10 December 2026); it was 9.
     // 11 since the ways a song sound holds (one-shot-buzz spec 8.2, 13 December 2026); it was 10.
-    expect(core.PROJECT_VERSION).toBe(12);
+    // 13 since a part note holds cells (UIX-026, 16 December 2026); it was 12.
+    expect(core.PROJECT_VERSION).toBe(13);
     const plain = tune({ loudness: 8 });
     expect(core.projectLayoutOf(plain)).toBeLessThan(8);
     const s = tune({ toneSlide: { delay: 2, step: -5 }, loudness: 9 });

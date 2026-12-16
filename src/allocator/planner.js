@@ -324,11 +324,37 @@
         toneSlide: n.toneSlide || null, portamento: n.portamento || null,
         baseNoise: n.baseNoise === undefined ? null : n.baseNoise, buzzSlide: n.buzzSlide || null, onOff: n.onOff || null,
         soundFrom: n.soundFrom || 0, patternFrom: n.patternFrom || 0,
+        // A note holding cells (UIX-026): its frames as the cells play them.
+        played: n.played === undefined ? null : playedOf(n.played, n.off - n.on, what + '[' + i + ']'),
         // A note's own sound (EDT-027): played in place of its part's sound.
         sound: n.sound === undefined || n.sound === null ? null : sound(n.sound, what + '[' + i + '].sound') };
     });
     out.sort(function (x, y) { return x.on - y.on; });
     return { list: out, at: currentAt(out, length) };
+  }
+
+  // A note's frames as cells play them (core.cellColumn): one entry a frame
+  // from its first, at most its length (a note cut by the next stops sooner):
+  // [tone period, volume register, mixer bits, noise, buzz period, shape
+  // written, shape in force].
+  function playedOf(x, most, what) {
+    if (!Array.isArray(x) || x.length > most || !x.every(function (e) {
+      return Array.isArray(e) && e.length === 7 && isInt(e[0], 0, 4095) && isInt(e[1], 0, 31) && isInt(e[2], 0, 3) &&
+        isInt(e[3], 0, 31) && isInt(e[4], 0, 65535) && isInt(e[5], 0, 255) && isInt(e[6], 0, 255);
+    })) fail(what + '.played must be its frames as cells play them');
+    return x;
+  }
+  // The ask of a note holding cells at frame f (UIX-026): the registers the
+  // cells give, played as they are; silent (null) where its volume is 0 and
+  // no buzz sounds. Its tone period is written even with the tone off, and
+  // its volume register as the cells give it.
+  function cellAsk(n, f) {
+    var x = n.played[f - n.on];
+    if (!x || (x[1] & 0x1f) === 0) return null;
+    var ask = { tone: x[2] & 1 ? null : x[0], period: x[0], noise: x[2] & 2 ? null : x[3], level: x[1] & 15, vol: x[1], env: null };
+    if (x[1] & 0x10) ask.env = { period: x[4], shape: x[6], restart: x[5] !== 0xFF, writes: x[5] };
+    if (ask.tone === null && ask.noise === null && !ask.env) ask.levelOnly = true;
+    return ask;
   }
 
   // For each frame, which entry of a list sorted by start is the newest
@@ -717,6 +743,10 @@
     var a = age === undefined ? f - n.on : age;
     var start = f - a;
     if (start >= n.off) return null;
+    // A note holding cells plays its cells' frames (UIX-026), where it is.
+    if (n.played) {
+      return dressed(cellAsk(n, f), { pri: NOISE_RANK[p.role], part: p.role, role: p.role, held: f < n.off, note: n.note, age: f - n.on, key: p.role + ':' + n.index });
+    }
     var prev = i > 0 ? p.notes[i - 1].note : null;
     // The portamento (SND-028) plays from the note's written start only: a
     // note started again after taking turns plays its own note.
@@ -812,6 +842,10 @@
     var a = age === undefined ? f - n.on : age;
     var start = f - a;
     if (start >= n.off) return null;
+    // A chord holding cells plays its cells' frames (UIX-026), all its notes.
+    if (n.played) {
+      return dressed(cellAsk(n, f), { pri: NOISE_RANK.chords, part: 'chords', role: 'chords', held: f < n.off, note: n.notes[0], age: f - n.on, key: 'chords:' + n.index });
+    }
     var list = ctx.chordNotes(i, f);
     if (!list.length) return null;
     if (silentAt(n.onOff, a)) return null;
@@ -1395,6 +1429,8 @@
     out.noise = h.noise;
     out.pri = h.pri;
     out.level = Math.max(a.level, h.level);
+    // A note holding cells (cellAsk): its volume register at that level, its buzz bit kept.
+    if (a.vol !== undefined) out.vol = (a.vol & 0x10) | out.level;
     out.part = a.part + '+' + h.part;
     out.noisePart = h.part;
     out.hit = h.hit;
@@ -1914,9 +1950,13 @@
       var tone = a ? a.tone : null;
       var hasNoise = !!a && a.noise !== null && a.noise === noise;
       if (a && tone === null && !hasNoise && !a.env && !a.levelOnly) a = null;
-      if (tone !== null) { r[2 * c] = tone & 0xFF; r[2 * c + 1] = tone >> 8; } else mixer |= 1 << c;
+      // A note holding cells writes its tone period with its tone off, and
+      // its volume register as its cells give it (cellAsk).
+      var written = a && a.period !== undefined ? a.period : tone;
+      if (written !== null) { r[2 * c] = written & 0xFF; r[2 * c + 1] = written >> 8; }
+      if (tone === null) mixer |= 1 << c;
       if (!hasNoise) mixer |= 8 << c;
-      if (a && a.env) { r[8 + c] = 0x10; env = a.env; } else r[8 + c] = a ? a.level : 0;
+      if (a && a.env) { r[8 + c] = a.vol !== undefined ? a.vol : 0x10; env = a.env; } else r[8 + c] = a ? (a.vol !== undefined ? a.vol : a.level) : 0;
       lanes[c] = a ? a.part : null;
       // The note heard: frames since it started (a note restarted when it
       // takes turns starts again), its pitch, and whether it is Thicken's
@@ -1932,8 +1972,13 @@
       if (env.last) kept.last = true;
       // A buzz that changes hands, or comes back after a frame without it, starts again.
       var again = !lastEnv || lastEnv.role !== kept.role || lastEnv.shape !== kept.shape;
+      // A note holding cells restarts its buzz only where its cells write the
+      // shape, as on the chip, or where it takes the buzz from another part.
+      if (env.writes !== undefined) again = !!lastEnv && lastEnv.role !== kept.role;
       var period = buzzBy ? (env.period + buzzBy) & 0xffff : env.period;
-      r[11] = period & 0xFF; r[12] = period >> 8; r[13] = env.restart || again ? core.buzzWrittenShape(env.shape) : 0xFF;
+      // A note holding cells writes the shape as its cells write it.
+      var shape = env.writes !== undefined && env.writes !== 0xFF ? env.writes : core.buzzWrittenShape(env.shape);
+      r[11] = period & 0xFF; r[12] = period >> 8; r[13] = env.restart || again ? shape : 0xFF;
     } else {
       r[11] = last ? last[11] : 0; r[12] = last ? last[12] : 0; r[13] = 0xFF;
     }

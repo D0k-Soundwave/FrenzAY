@@ -237,6 +237,14 @@ Each edit changes one block, which is planned again once; the plan is cached by 
 - **Q5, notes typed in Pro into a Simple block before this change and never heard:** listed in Check my song with "Add them to the parts" and "Remove them" (one Undo each); never added, removed or changed automatically (section 4.9).
 - **Q6, typing a note over a chord in Pro's grid:** the whole chord moves so its lowest note is the typed one; Shift+Delete takes out one note of a chord (sections 3.3, 4.2).
 
+**D0k's rulings of 16 December 2026** (on the readings of build job 1):
+
+- **Saving the kind of an empty song:** agreed; build job 8 sets `song.kind` from the way in and saves it.
+- **Clash fixes:** a song must sound identical in every display (UIX-026). Where Simple's clash fixes change what is heard against Pro playing the same song, that is a fault against UIX-026, reported, not fixed in build job 2; where they do not, the heard pieces stay as they are (the plan as Pro plays it).
+- **Two sounds on one channel** (hiss on top, the buzz voice): one heard piece each: agreed.
+
+**Build job 2 as built (16 December 2026).** A part note's cells are one field, `cells: [{ at, ...a cell's fields }]`, the cells of the note's own column (its own step and the later ones), played by the sequencer's own cell machine where the planner places the note, so a note copied from a cell into a part and back sounds the same by construction. Its volume on its own step is its loudness. A note with cells holds its effects there, not in the one-effect scene fields, its own moves or a palette tone sound beside them (the write-back, job 3, moves them in). A chord with cells turns its notes as its sound's chord pattern does. A drum hit holds no cells (a hit is its kit drum; a cell on the drums' channel that names an instrument is a Chords note, 3.2). A palette `instrument` sound named by a note's `sound` still plays the part's sound: its number is read 1 to 255 by the checks and from 0 by Pro's palette list, so job 3 gives a note the instrument through its cells instead. Interfaces: `docs/02-architecture.md`, "Every display edits every song".
+
 ## 10. Build order
 
 Ten jobs in order, each about 100 turns [A: the usual job size; jobs 5 and 6 carry the most risk of running over]. Each job: tests first, lint and SPDX, the browser specs it touches plus the smoke test. No job changes what a song sounds like or exports unless it says so: **the guard** runs in every job: for every test song, starter, style and fixture, with no edit, the frames, the project file and every export (.tap, .asm, binary, .xay, PT3 where offered, WAV, YM) are byte for byte as before the job (the foundation guard, and the planner guard of job 1).

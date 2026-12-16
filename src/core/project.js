@@ -21,7 +21,7 @@
   // The layout version: raised only when the layout changes in a way an
   // older app could not read. Each older version has an entry in MIGRATIONS
   // that brings a file up by one version.
-  var VERSION = 12;
+  var VERSION = 13;
   var MIGRATIONS = {
     // Layout 2: an instrument's envelope is its own setting,
     // envelope: { shape, followsNote }, played and exported with its notes.
@@ -94,7 +94,20 @@
   // either is written in layout 12. So is a song whose planner says which channel each of A, B and C
   // is played on (song.planner.channels, EDT-028, 13 December 2026), which an app from before would
   // refuse as an unknown field.
+  // Layout 13: a part note may hold cells, everything a tracker cell can (UIX-026, 16 December 2026),
+  // which an app from before would refuse as an unknown field; a song holding one is written in layout 13.
+  function holdsNoteCells(song) {
+    var lists = [song.patterns || []];
+    (Array.isArray(song.subsongs) ? song.subsongs : []).forEach(function (x) { if (x && Array.isArray(x.patterns)) lists.push(x.patterns); });
+    return lists.some(function (patterns) {
+      return patterns.some(function (p) {
+        var parts = p && isObject(p.parts) ? p.parts : {};
+        return Object.keys(parts).some(function (k) { return Array.isArray(parts[k]) && parts[k].some(function (n) { return isObject(n) && n.cells !== undefined; }); });
+      });
+    });
+  }
   function layoutOf(song) {
+    if (holdsNoteCells(song)) return 13;
     if ((core.hasOwnSounds && core.hasOwnSounds(song)) || (song.planner && song.planner.channels !== undefined)) return 12;
     if (core.hasBuzzWays && core.hasBuzzWays(song)) return 11;
     if ((song.patterns || []).some(function (p) { return !!(p && p.parts && p.parts.counter); })) return 10;

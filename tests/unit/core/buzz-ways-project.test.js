@@ -45,14 +45,15 @@ describe('layout 11: a song holding one of the new ways', () => {
     [8, 10, 12, 13, 14].forEach((shape) => expect(layout(songWith({ volume: 'F', buzz: { shape }, lite: LITE })), 'shape ' + shape).toBe(3));
     expect(layout(songWith({ volume: 'F', buzz: { shape: 8, restartEvery: true }, lite: LITE }))).toBe(3);
     expect(layout(songWith({ volume: 'F', buzz: { shape: 13, seconds: 2 }, lite: LITE }))).toBe(3);
-    expect(core.PROJECT_VERSION).toBe(12);
+    // 13 since a part note holds cells (UIX-026, 16 December 2026); it was 12.
+    expect(core.PROJECT_VERSION).toBe(13);
   });
-  it('a layout 11 file is refused by an app that reads up to layout 10 (the version check), and newer than 12 here', () => {
+  it('a layout 11 file is refused by an app that reads up to layout 10 (the version check), and newer than 13 here (14; 13 until layout 13)', () => {
     const file = JSON.parse(core.writeProject(songWith({ volume: 'F', buzz: { shape: 9, seconds: 0.3 }, lite: LITE })).text);
-    file.version = 13;
+    file.version = 14;
     const r = core.readProject(JSON.stringify(file));
     expect(r.ok).toBe(false);
-    expect(r.version).toBe(13);
+    expect(r.version).toBe(14);
   });
   it('restartEvery other than true or false: read as false from a layout 10 file, refused from layout 11', () => {
     const s = songWith({ volume: 'F', buzz: { shape: 8 }, lite: LITE });

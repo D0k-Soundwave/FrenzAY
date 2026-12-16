@@ -1,0 +1,566 @@
+{
+ "about": "The frames and project files guard (tests/helpers/plan-guard.js played). Re-record only for a deliberate change, in a commit of its own.",
+ "songs": {
+  "demo": {
+   "frames": {
+    "count": 3712,
+    "loop": 1984,
+    "sha": "58e939f3aa7bb2d7ec1ca4ac8f7bfb08276a736ad4d3197513e9ba9d23cde490"
+   },
+   "project": {
+    "length": 69855,
+    "sha": "8a12352b11f559954a1a398f640e8adabd0fa9df073ae427547742cd86ef8ddb"
+   }
+  },
+  "ode-to-joy": {
+   "frames": {
+    "count": 1780,
+    "loop": 0,
+    "sha": "aed8c6706061d5bcec8df8d29b0de5304e6322d07f57106f160ee263d6800885"
+   },
+   "project": {
+    "length": 15866,
+    "sha": "444a7f97603f43e39d910df845b9b79865fe5f344d87ce5c28e8a4469dee174c"
+   }
+  },
+  "irish-washerwoman": {
+   "frames": {
+    "count": 4968,
+    "loop": 0,
+    "sha": "2fe13ceb8ebc2762248b1959d8340c0556ae95de24faa11ce46731257f263a1d"
+   },
+   "project": {
+    "length": 19238,
+    "sha": "ce5af7975cc8ad02cd450ed4492e9b217fc8779d647ef92e799ed24daa42bea8"
+   }
+  },
+  "wiegenlied": {
+   "frames": {
+    "count": 2125,
+    "loop": 0,
+    "sha": "d4536bc2f3e003058026fe424834df90c4742b54e7d16a9a9e87f0947a7bb5c0"
+   },
+   "project": {
+    "length": 14108,
+    "sha": "103fcfe3cd7a2d9a01ab48e9e7d7202668c81604614e1b2a89b2c378e875b9a1"
+   }
+  },
+  "toccata": {
+   "frames": {
+    "count": 2300,
+    "loop": 600,
+    "sha": "0de35d946932c1ed5ed85f34f42cf38cd3e4193a1b22c173937285cc7dd98d54"
+   },
+   "project": {
+    "length": 19249,
+    "sha": "ce735486cb11f9e2d6478e0586102ed1794e114e525513157998ff2ac970890a"
+   }
+  },
+  "infernal-galop": {
+   "frames": {
+    "count": 1800,
+    "loop": 0,
+    "sha": "c6bad1b2d873e9466623cba1432ccc767e623da5ae675c5409ab8b0d4eafd8a8"
+   },
+   "project": {
+    "length": 14670,
+    "sha": "68743cf565c81d407ddb05f259c5339e72126beb1d91c6e9b8e654cb24349baf"
+   }
+  },
+  "envelope-dance": {
+   "frames": {
+    "count": 2400,
+    "loop": 384,
+    "sha": "0bcb0902c5a59bf5c9835c30b1144d6883f02bf00c547381fdf740a6e1385fbd"
+   },
+   "project": {
+    "length": 35405,
+    "sha": "b7e0b333f31fe3bda5fe8f25d4232ae22aa7099372d7d4369ebb1d5254d3ed65"
+   }
+  },
+  "neon-drive": {
+   "frames": {
+    "count": 2775,
+    "loop": 444,
+    "sha": "cc81af20b8cde5941f007bc932fb2b2474b3cca644ce9ae00891ec6e7226926f"
+   },
+   "project": {
+    "length": 22184,
+    "sha": "785d15efc9433eaa38811f41fc9a52d76f3718c07becf0ab95db755e81b0a2e7"
+   }
+  },
+  "cold-city": {
+   "frames": {
+    "count": 2500,
+    "loop": 400,
+    "sha": "b2a4fdbb9871c2eb9854969468de5df11fc0a46e09c2d83315ec3469da77fc4f"
+   },
+   "project": {
+    "length": 17712,
+    "sha": "d3ebf176bf15932199b4379053d80c27d2a0404ba7f9adafa7b92910570e64da"
+   }
+  },
+  "deep-space": {
+   "frames": {
+    "count": 2403,
+    "loop": 0,
+    "sha": "e56a1b4552365b618ceab1ec754383a8dfe4c046afa22decc902d0f035b9b9e7"
+   },
+   "project": {
+    "length": 15669,
+    "sha": "1910e891ef5aaa86bcbc62c7a12e5fe3177caeebfcd42b8746560b6ee989eb10"
+   }
+  },
+  "red-alert": {
+   "frames": {
+    "count": 1634,
+    "loop": 172,
+    "sha": "0db820385a35487eeb68b7eec4ae2b22115ea070e7934631ee5a59fba7d70197"
+   },
+   "project": {
+    "length": 25491,
+    "sha": "5dce8d73edd1e258d8287302e3fe2a0e12c600c422a0ac0fd276b744d0c956c3"
+   }
+  },
+  "press-start": {
+   "frames": {
+    "count": 1029,
+    "loop": 0,
+    "sha": "0104e427d74fed1b19836fb3c3052fe4c734377f5275ebd96cd567db3c2710f3"
+   },
+   "project": {
+    "length": 14181,
+    "sha": "a6593ccf22e286077c9de6dfb277283c979b77521d340e59fd7ddea296a7c3cd"
+   }
+  },
+  "level-1": {
+   "frames": {
+    "count": 1600,
+    "loop": 0,
+    "sha": "1f17d58e249260a292afb88c8c246300f811f1ea46b55686debb276203ed5f2f"
+   },
+   "project": {
+    "length": 14235,
+    "sha": "b5470d4e714cbfa96a212eef5457e1115dfd20506398033637360ae181da40df"
+   }
+  },
+  "boss-fight": {
+   "frames": {
+    "count": 1314,
+    "loop": 146,
+    "sha": "bc1f152ec046c0adde695c05b6e7fb0689243fe27c2057ee77785c8a01bf6e61"
+   },
+   "project": {
+    "length": 24316,
+    "sha": "f2563f8839648f7c3ba30a5753cac21a2af006785d995802bf596aa62ebdc7b3"
+   }
+  },
+  "starter reggaeSka": {
+   "frames": {
+    "count": 2304,
+    "loop": 0,
+    "sha": "a33a6a3bc759da46d177989b0f3b55680368d7092f5c504e57cef2b2c2415cfa"
+   },
+   "project": {
+    "length": 32892,
+    "sha": "95861a65c0eaa0016df536abdf54e123d07fa86dcd500ed0c5d988a38c532ce7"
+   }
+  },
+  "starter metal": {
+   "frames": {
+    "count": 3900,
+    "loop": 300,
+    "sha": "93a865e978113559b1188091adf360532014ce20f8531eb9fa38c9f9e37cc19c"
+   },
+   "project": {
+    "length": 72873,
+    "sha": "163b8bce6ee6b3a0461fd6d0bd86778fed05f7ff1cf4ed928839cbad70c08fec"
+   }
+  },
+  "starter gameLoop": {
+   "frames": {
+    "count": 1280,
+    "loop": 0,
+    "sha": "343bcef1e383ca5e78c3cbbc2e2fd359e53f4b8a65ed58bdd9f59c91a1a93d18"
+   },
+   "project": {
+    "length": 32206,
+    "sha": "f6f2d257f92bac21a30ba5f6f030587786465ee70a9befd710227dc21d7c6465"
+   }
+  },
+  "starter fourChordPop": {
+   "frames": {
+    "count": 1600,
+    "loop": 0,
+    "sha": "5266b12b46ee3174c542f0734c645627a3cb5777c696f047e70a7a7e135acffc"
+   },
+   "project": {
+    "length": 26723,
+    "sha": "f75b3196918dcfdc6a9c5d7b1a513b1ffaa619fe371ef78b679ca81e7bdc3763"
+   }
+  },
+  "starter demoTune": {
+   "frames": {
+    "count": 3072,
+    "loop": 1536,
+    "sha": "4cb6157757c044820ef053788e7d908b947a2a127da352e5491d9e64055dabf4"
+   },
+   "project": {
+    "length": 29132,
+    "sha": "339833d8daad6755bf1723510c86acd1f0c3b2c407d75f46d72220c318849d80"
+   }
+  },
+  "starter sciFi": {
+   "frames": {
+    "count": 2048,
+    "loop": 0,
+    "sha": "8ae6e2523e61a081451229116156a25690f322b74b35261de055ff58f99523df"
+   },
+   "project": {
+    "length": 18279,
+    "sha": "e886307dccf963a25b8116842f7fa2d20d6e4f7de81fca35ceae830e632f4bab"
+   }
+  },
+  "starter drumAndBass": {
+   "frames": {
+    "count": 3864,
+    "loop": 552,
+    "sha": "e79a1e78bd4ef39e671e469168b0167da75e9a5ccddf5d8ef7c88365787a213a"
+   },
+   "project": {
+    "length": 42581,
+    "sha": "2109222acf770fac8fcf96e4fd2652e1f6fc424421d5156ea7d6a32ed7e5b4df"
+   }
+  },
+  "starter italoDisco": {
+   "frames": {
+    "count": 1536,
+    "loop": 0,
+    "sha": "6a50292691cc7318042ee9fc9cf6ef20bb80532e3c2c3c50e25912a9c6b08962"
+   },
+   "project": {
+    "length": 30427,
+    "sha": "d3bd206f0d220c2954f24326d6dd6530f28ef9a3ccd45364649d7ee42d1624c8"
+   }
+  },
+  "starter blues": {
+   "frames": {
+    "count": 2112,
+    "loop": 0,
+    "sha": "e326b05235e36002f8d45c0d2f0de12bd1d54b77b61f20f7273058205be2028e"
+   },
+   "project": {
+    "length": 29113,
+    "sha": "4aec48371e6a2c31ac4a0a3f73e2371ec1c5cc15e7868dd6408f4f67410f4cc7"
+   }
+  },
+  "starter lofiBeats": {
+   "frames": {
+    "count": 2496,
+    "loop": 0,
+    "sha": "7a78841025d20b56cef9d10539a07eda506b7e0933ff3f20241fefc8e2d55727"
+   },
+   "project": {
+    "length": 19293,
+    "sha": "7895430e1a072d2d3688d40bfd1ff117cf4d56c34c97574e342a5c49c0343597"
+   }
+  },
+  "Start gameLoop": {
+   "frames": {
+    "count": 1280,
+    "loop": 0,
+    "sha": "343bcef1e383ca5e78c3cbbc2e2fd359e53f4b8a65ed58bdd9f59c91a1a93d18"
+   },
+   "project": {
+    "length": 32206,
+    "sha": "f6f2d257f92bac21a30ba5f6f030587786465ee70a9befd710227dc21d7c6465"
+   }
+  },
+  "Start demoTune": {
+   "frames": {
+    "count": 3072,
+    "loop": 1536,
+    "sha": "4cb6157757c044820ef053788e7d908b947a2a127da352e5491d9e64055dabf4"
+   },
+   "project": {
+    "length": 29132,
+    "sha": "339833d8daad6755bf1723510c86acd1f0c3b2c407d75f46d72220c318849d80"
+   }
+  },
+  "Start sciFi": {
+   "frames": {
+    "count": 2048,
+    "loop": 0,
+    "sha": "8ae6e2523e61a081451229116156a25690f322b74b35261de055ff58f99523df"
+   },
+   "project": {
+    "length": 18279,
+    "sha": "e886307dccf963a25b8116842f7fa2d20d6e4f7de81fca35ceae830e632f4bab"
+   }
+  },
+  "Start drumAndBass": {
+   "frames": {
+    "count": 3864,
+    "loop": 552,
+    "sha": "e79a1e78bd4ef39e671e469168b0167da75e9a5ccddf5d8ef7c88365787a213a"
+   },
+   "project": {
+    "length": 42581,
+    "sha": "2109222acf770fac8fcf96e4fd2652e1f6fc424421d5156ea7d6a32ed7e5b4df"
+   }
+  },
+  "Start italoDisco": {
+   "frames": {
+    "count": 1536,
+    "loop": 0,
+    "sha": "6a50292691cc7318042ee9fc9cf6ef20bb80532e3c2c3c50e25912a9c6b08962"
+   },
+   "project": {
+    "length": 30427,
+    "sha": "d3bd206f0d220c2954f24326d6dd6530f28ef9a3ccd45364649d7ee42d1624c8"
+   }
+  },
+  "Start blues": {
+   "frames": {
+    "count": 2112,
+    "loop": 0,
+    "sha": "e326b05235e36002f8d45c0d2f0de12bd1d54b77b61f20f7273058205be2028e"
+   },
+   "project": {
+    "length": 29113,
+    "sha": "4aec48371e6a2c31ac4a0a3f73e2371ec1c5cc15e7868dd6408f4f67410f4cc7"
+   }
+  },
+  "Start reggaeSka": {
+   "frames": {
+    "count": 2304,
+    "loop": 0,
+    "sha": "a33a6a3bc759da46d177989b0f3b55680368d7092f5c504e57cef2b2c2415cfa"
+   },
+   "project": {
+    "length": 32892,
+    "sha": "95861a65c0eaa0016df536abdf54e123d07fa86dcd500ed0c5d988a38c532ce7"
+   }
+  },
+  "Start metal": {
+   "frames": {
+    "count": 3900,
+    "loop": 300,
+    "sha": "93a865e978113559b1188091adf360532014ce20f8531eb9fa38c9f9e37cc19c"
+   },
+   "project": {
+    "length": 72873,
+    "sha": "163b8bce6ee6b3a0461fd6d0bd86778fed05f7ff1cf4ed928839cbad70c08fec"
+   }
+  },
+  "Start lofiBeats": {
+   "frames": {
+    "count": 2496,
+    "loop": 0,
+    "sha": "7a78841025d20b56cef9d10539a07eda506b7e0933ff3f20241fefc8e2d55727"
+   },
+   "project": {
+    "length": 19293,
+    "sha": "7895430e1a072d2d3688d40bfd1ff117cf4d56c34c97574e342a5c49c0343597"
+   }
+  },
+  "Start empty": {
+   "frames": {
+    "count": 1536,
+    "loop": 0,
+    "sha": "bb44d2c998d17e12c757bc34f77ce98d287b32d82ecd8e6e4a79191b2604be7b"
+   },
+   "project": {
+    "length": 7741,
+    "sha": "6aeca375068e7830984c45abdaa11b049b40c2cc6d67cfc675dab8ebfc3503ff"
+   }
+  },
+  "Start empty gameLoop": {
+   "frames": {
+    "count": 1280,
+    "loop": 0,
+    "sha": "0abd210241525972edeac4af2a0f85e1084be458b4f2bd5f10c10f7a06c7d99a"
+   },
+   "project": {
+    "length": 28943,
+    "sha": "d883bdee1b177c51909b3a00a0aa19b18422e9795868740cff0c0d3e8b474ca9"
+   }
+  },
+  "Start empty demoTune": {
+   "frames": {
+    "count": 1536,
+    "loop": 0,
+    "sha": "19c6506d223ed3624aab7a37d42b5fcd749941809b5908298af41acb40139fc6"
+   },
+   "project": {
+    "length": 26586,
+    "sha": "d459977d9ab61af7a710cf7ef9fa2132f980927c86f2f7945904e5e0f9737b16"
+   }
+  },
+  "Start empty sciFi": {
+   "frames": {
+    "count": 2048,
+    "loop": 0,
+    "sha": "dbcb6a9fdeb41f95b48843a562a37eb7fa1161fee97cbcbf9157a0d0d9e62928"
+   },
+   "project": {
+    "length": 17514,
+    "sha": "c2978a6458d1848dbdd01141d17e7e2b4a031c0fa7a546fa896a48c70fe849de"
+   }
+  },
+  "Start empty drumAndBass": {
+   "frames": {
+    "count": 3864,
+    "loop": 552,
+    "sha": "c38dafb24ae9c5c230c9e2ad1ce3157a36d4f598e353268a05ec8ae587bb7c62"
+   },
+   "project": {
+    "length": 41350,
+    "sha": "c6985403ccc4c503026ecbf367ac21819a70627be2735ea5765b439f9fe303e2"
+   }
+  },
+  "Start empty italoDisco": {
+   "frames": {
+    "count": 1536,
+    "loop": 0,
+    "sha": "733fb699ae9267229435980d3a6bea68c9a13b2fffd0ba96ac8de07f10843cf9"
+   },
+   "project": {
+    "length": 27614,
+    "sha": "06813677517c37a5351266c7c88beda459a521fe928260f1c08aa1784ac745ad"
+   }
+  },
+  "Start empty blues": {
+   "frames": {
+    "count": 2112,
+    "loop": 0,
+    "sha": "2ce066c5e6e2b83ca0cc5845b3387b190c47be1ee9e9001c0371c6b26fc1d05c"
+   },
+   "project": {
+    "length": 26612,
+    "sha": "22f58104d9187cd90f2d89ca89cad193ff3f255de3c555619e5fcc5c54f3601e"
+   }
+  },
+  "Start empty reggaeSka": {
+   "frames": {
+    "count": 2304,
+    "loop": 0,
+    "sha": "822eb50f00d4e1b4dc08cf5da14a0f67102fc82009bc10efc8d4e3a03c0ea9cb"
+   },
+   "project": {
+    "length": 29731,
+    "sha": "bb9ec99a38abed30d86aa0344574ed261a827d2e94ab166721bad1145e0e0636"
+   }
+  },
+  "Start empty metal": {
+   "frames": {
+    "count": 3900,
+    "loop": 300,
+    "sha": "5252996c2bfff81bd3b42cd26ee8657be153d9dbdb900382d25ebebdcea72689"
+   },
+   "project": {
+    "length": 66951,
+    "sha": "dc551a8ace8979c0fffc8ce63f76d5d9e15912835a25ca221244965b25e921e7"
+   }
+  },
+  "Start empty lofiBeats": {
+   "frames": {
+    "count": 2496,
+    "loop": 0,
+    "sha": "0c3ad080f547845b1bdba91ebf19f843302e8a0c1156e4adc586cab16367cbc8"
+   },
+   "project": {
+    "length": 18063,
+    "sha": "f2d81e861d8fc48747b7b2c6fae7549ed83af877c9babdaa3a4976bec8bc8285"
+   }
+  },
+  "Start empty empty": {
+   "frames": {
+    "count": 1536,
+    "loop": 0,
+    "sha": "bb44d2c998d17e12c757bc34f77ce98d287b32d82ecd8e6e4a79191b2604be7b"
+   },
+   "project": {
+    "length": 7741,
+    "sha": "6aeca375068e7830984c45abdaa11b049b40c2cc6d67cfc675dab8ebfc3503ff"
+   }
+  },
+  "the Pro lesson song": {
+   "frames": {
+    "count": 1600,
+    "loop": 0,
+    "sha": "47ac916ce88c85dd541fddc96b9fc8c0c2f75cdd24dd99bfc218c61925c6007f"
+   },
+   "project": {
+    "length": 10475,
+    "sha": "d69ffe7df94f878585bd83f44b6e382b79448ab6d80fdb73c2adec9161128dec"
+   }
+  },
+  "pt3 enchanted_woods.pt3": {
+   "frames": {
+    "count": 7680,
+    "loop": 0,
+    "sha": "2cf7e8d0f6dba8d09fd90e97a38c9077dc956903c83143c5cde20214d6f85a41"
+   },
+   "project": {
+    "length": 96689,
+    "sha": "e78805a059732f561b2818eb238fae26ee15bdace0263bfbc69f8e476e5011df"
+   }
+  },
+  "pt3 moonlight.pt3": {
+   "frames": {
+    "count": 7680,
+    "loop": 4480,
+    "sha": "4041bc94ccc91ded6717cc280544903790986610250e4b43f643df6da6066efc"
+   },
+   "project": {
+    "length": 63861,
+    "sha": "f43b19368d1848b8b0778bef7f977922a26d4739cc5b0029e008fd3537447085"
+   }
+  },
+  "pt3 proper_summer.pt3": {
+   "frames": {
+    "count": 7020,
+    "loop": 7017,
+    "sha": "e89391f5afc44b077c366657da2c99224ea0d7381b5310a09be083b8b7e5d345"
+   },
+   "project": {
+    "length": 104188,
+    "sha": "52300b4451855a52afc306af8b7dae576bb0b46472d9aa29f4a7b55a04f843b8"
+   }
+  },
+  "pt3 summer.pt3": {
+   "frames": {
+    "count": 8448,
+    "loop": 4224,
+    "sha": "c32b7c59b92c8211092727d680ad65cee526dd67d5341daf9bec82297004b0b0"
+   },
+   "project": {
+    "length": 77967,
+    "sha": "b98ce6e2cbc814e24454c240c94cadb453888e576ff64ee39d37290ef0004cf7"
+   }
+  },
+  "pt3 timeup.pt3": {
+   "frames": {
+    "count": 9216,
+    "loop": 4608,
+    "sha": "559bad74a6e0e3a6cfcdfabea91e79ecb067fe339e454ca7ddfe243d6a6f71ca"
+   },
+   "project": {
+    "length": 89906,
+    "sha": "a2354070411e1197449509681ed1b716effa00a21ff9caf06a701f6703c4a6d8"
+   }
+  },
+  "pt3 under_the_sun.pt3": {
+   "frames": {
+    "count": 6912,
+    "loop": 0,
+    "sha": "ae7cd61c196e854a2d844ff03e31ac217574cbc0303e7038c834debcd1cdb1d6"
+   },
+   "project": {
+    "length": 49746,
+    "sha": "ba6a9068af878095cb504ef79da5d30926bfe95d3a16e97bd067f82754641706"
+   }
+  }
+ }
+}

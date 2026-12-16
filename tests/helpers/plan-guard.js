@@ -13,6 +13,7 @@
 // commit of its own with the reason in its message):
 //
 //   node tests/helpers/plan-guard.js record
+//   node tests/helpers/plan-guard.js played    (the frames and project files)
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -20,6 +21,9 @@ const crypto = require('node:crypto');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const BASELINE = path.join(ROOT, 'tests', 'golden', 'every-view', 'plans.json');
+// Build job 2: the frames each song plays and its project file, recorded
+// before part notes learned to hold every field a cell can.
+const PLAYED = path.join(ROOT, 'tests', 'golden', 'every-view', 'played.json');
 
 let App = null;
 function app() {
@@ -76,6 +80,34 @@ function measure(song) {
   return { blocks: blocks, sha: h.digest('hex') };
 }
 
+// One song as it plays and saves: { frames (count, loop and a hash of every
+// chip's register frames and the outro), project (length and hash of the
+// project file, the app's name and version read as placeholders) }. Every
+// export of a block with parts is made from these frames (YM, PSG, VGM, WAV,
+// the compact and stream forms, PT3 by fitting), so a song whose frames and
+// project file hold still exports as before.
+function played(song) {
+  const A = app();
+  const heard = A.core.sequenceSong(song);
+  const h = crypto.createHash('sha256');
+  const add = (chips) => chips.forEach((frames, c) => {
+    h.update('chip ' + c + ' ' + frames.length + '\n');
+    frames.forEach((r) => h.update(Uint8Array.from(r)));
+  });
+  h.update('loop ' + heard.loopFrame + '\n');
+  add(heard.chips);
+  h.update('outro\n');
+  add(heard.outro && heard.outro.chips ? heard.outro.chips : []);
+  const text = A.core.writeProject(song).text.split(A.identity.name + ' ' + A.version).join('{app} {version}');
+  return {
+    frames: { count: heard.frames.length, loop: heard.loopFrame, sha: h.digest('hex') },
+    project: { length: text.length, sha: crypto.createHash('sha256').update(text).digest('hex') }
+  };
+}
+function readPlayed() {
+  return fs.existsSync(PLAYED) ? JSON.parse(fs.readFileSync(PLAYED, 'utf8')) : null;
+}
+
 function readBaseline() {
   return fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, 'utf8')) : null;
 }
@@ -88,12 +120,20 @@ function record() {
   console.log('recorded ' + Object.keys(out.songs).length + ' songs');
 }
 
-module.exports = { app, songs, measure, readBaseline };
+function recordPlayed() {
+  const out = { about: 'The frames and project files guard (tests/helpers/plan-guard.js played). Re-record only for a deliberate change, in a commit of its own.', songs: {} };
+  songs().forEach(([id, song]) => { out.songs[id] = played(song); });
+  fs.writeFileSync(PLAYED, JSON.stringify(out, null, 1) + '\n');
+  console.log('recorded ' + Object.keys(out.songs).length + ' songs played');
+}
+
+module.exports = { app, songs, measure, readBaseline, played, readPlayed };
 
 if (require.main === module) {
-  if (process.argv[2] !== 'record') {
-    console.log('usage: node tests/helpers/plan-guard.js record');
+  if (process.argv[2] === 'record') record();
+  else if (process.argv[2] === 'played') recordPlayed();
+  else {
+    console.log('usage: node tests/helpers/plan-guard.js record | played');
     process.exit(1);
   }
-  record();
 }

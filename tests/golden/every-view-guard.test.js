@@ -8,7 +8,8 @@
 // the report, the ends) at the song's pace and at its plain speed is the one
 // recorded before `sources` was added (tests/helpers/plan-guard.js). The
 // frames played, the project files and every export are held by the
-// foundation guard (foundation-guard.test.js and foundation-guard-full.test.js).
+// foundation guard (foundation-guard.test.js and foundation-guard-full.test.js);
+// for these songs too, job 2 adds their frames and project files (below).
 'use strict';
 const { describe, it, expect } = require('../helpers/harness.js');
 const G = require('../helpers/plan-guard.js');
@@ -34,4 +35,21 @@ describe('every view, job 1: the planner plays exactly as before it named its so
     expect(r.sources.length).toBe(r.frames.length);
     r.sources.forEach((s) => expect(s.length).toBe(3));
   });
+});
+
+// Build job 2: part notes learn every field a cell holds. A song holding
+// none of them plays the same frames and saves the same project file as
+// recorded before (tests/golden/every-view/played.json); every export of
+// its blocks with parts is made from those frames.
+const played = G.readPlayed();
+if (!played) throw new Error('no baseline: run node tests/helpers/plan-guard.js played');
+describe('every view, job 2: songs holding no new field play and save exactly as before', () => {
+  it('the same songs as the baseline', () => {
+    expect(songs.map((s) => s[0])).toEqual(Object.keys(played.songs));
+  });
+  for (const [id, song] of songs) {
+    it(id + ': the same frames and the same project file', () => {
+      expect(G.played(song)).toEqual(played.songs[id]);
+    });
+  }
 });

@@ -322,11 +322,13 @@
     }
     function fillCell(parts, cell, d) {
       if (d !== undefined) { fillDrawn(parts, d); return; }
-      parts.el.classList.remove('drawn');
-      parts.el.removeAttribute('data-role');
-      parts.el.removeAttribute('data-part');
-      parts.el.removeAttribute('title');
-      parts.fields.note.removeAttribute('data-mark');
+      if (parts.el.classList.contains('drawn')) {
+        parts.el.classList.remove('drawn');
+        parts.el.removeAttribute('data-role');
+        parts.el.removeAttribute('data-part');
+        parts.el.removeAttribute('title');
+        parts.fields.note.removeAttribute('data-mark');
+      }
       var text = model.cellText(cell);
       model.FIELDS.forEach(function (field) {
         var span = parts.fields[field];
@@ -794,7 +796,14 @@
             parts.el.style.setProperty('--cut-colour', 'var(--part-' + PART_OF_CHANNEL[columnColour(place.channel, cut.by)] + ')');
             parts.el.setAttribute('data-cut-by', App.core.columnName(place.channel, cut.by));
           }
-          fillCell(parts, pattern.channels[c][r], drawnCell(place, r));
+          // A note stored in a main channel of a block of parts is not heard (every-view.md 4.9). Until the
+          // grid writes to the parts (build job 6) a note typed there is still shown where it was typed,
+          // marked unheard, as the rolls outline it, so typing never looks lost.
+          var dc = drawnCell(place, r);
+          var stored = pattern.channels[c][r];
+          var unheard = dc !== undefined && !!stored && stored.note !== undefined;
+          fillCell(parts, stored, unheard ? undefined : dc);
+          parts.el.classList.toggle('unheard', unheard);
           rowEl.appendChild(parts.el);
           cells.push(parts);
         }

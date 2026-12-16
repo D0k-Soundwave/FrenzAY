@@ -492,9 +492,11 @@
 #app .f-note { color: var(--text); }
 #app .f-volume { color: var(--text-2); }
 /* Pro's grid on a block of parts (every-view.md 2.3): a rest piece (the note again after a drum's turn or a
-   hop) dimmed with its ~ mark before the note; an echo, a counter note and a Thicken layer paler. */
+   hop) dimmed with its ~ mark before the note; an echo, a counter note and a Thicken layer paler; a note
+   stored in a main channel, which the block does not play, struck through. */
 #app .tracker-cell.drawn[data-role="rest"] .f-note { position: relative; color: var(--text-muted); }
 #app .tracker-cell.drawn .f-note[data-mark]::before { content: attr(data-mark); position: absolute; right: 100%; color: var(--text-muted); }
+#app .tracker-cell.unheard .f { text-decoration: line-through; opacity: 0.7; }
 #app .tracker-cell.drawn[data-role="echo"] .f,
 #app .tracker-cell.drawn[data-role="counter"] .f,
 #app .tracker-cell.drawn[data-role="thicken"] .f { opacity: 0.7; }

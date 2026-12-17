@@ -1,5 +1,7 @@
 # 04 File formats
 
+> **Superseded in part (17 December 2026):** in "One project file, a format for each machine", XAY (and each later family member, one letter before AY) is a format the app also loads back as the same song in every view; an optional labels section carries Simple's part names, chord track and drum grid, and machine exports leave it out. The project file is the save of record (foundation.md 2).
+
 Implement from these descriptions and the cited public documentation. Never copy code from implementations without a compatible licence (see docs/10). Where a detail is uncertain, write a spec note in `docs/specs/` and verify against real files and reference players (black-box).
 
 ## Project file (FMT-016)

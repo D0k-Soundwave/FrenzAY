@@ -2,6 +2,8 @@
 
 **Status:** Accepted (26 November 2026). Built with roadmap M5.11, after its six steps.
 
+**Superseded in part (17 December 2026) by foundation.md:** songs no longer keep notes in a block's parts, so the fitting step for a second kind of song goes away with one song, one format.
+
 **Requirements:** EXP-008, EXP-012, FMT-003, VCH-010. `docs/specs/compact-player-spec.md` sections 11 and 15; `docs/design/game-export.md` section 2; help text AF.
 
 ## Context

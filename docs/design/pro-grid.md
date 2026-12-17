@@ -1,5 +1,7 @@
 # The Pro pattern grid: columns, effects and keys
 
+> **Superseded in part (17 December 2026):** Pro's grid and every other display edit every song; nothing here is limited to songs written in one view (foundation.md 1.3). See `docs/design/foundation.md`, which overrides this file where they disagree.
+
 Status: **approved by D0k, 15 November 2026: columns, effects and keys, and the redrawn Pro write board** (`docs/design/mockups/desktop-02-write-pro.png` and `desktop-12-laptop-1366.png`). Ready to build.
 
 D0k decided on 15 November 2026 that the Pro grid follows Pro Tracker 3 and Vortex Tracker II conventions for its columns, effect numbers and keys, because that is what Spectrum musicians already know. Simple view is not affected: it never shows this grid.

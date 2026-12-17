@@ -1,5 +1,7 @@
 # Simple mode: FrenzAY for beginners
 
+> **Superseded in part (17 December 2026):** Simple is a simple, DAW-style way to work the tracker, not a second kind of song; there is one song structure and one save method, and every display edits every song (foundation.md 1.1 to 1.3). Parts, the chord track and the drum grid are labels on tracker data (1.5). See `docs/design/foundation.md`, which overrides this file where they disagree.
+
 D0k's decision (12 November 2026): FrenzAY must be usable by a complete beginner, intuitively, while keeping the full feature set. Nothing is removed; everything stays reachable in Pro and through "Show more".
 
 Requirements: BGN-001 to BGN-018 (`docs/01-requirements.md`). This file is the detailed spec. Boards for the new Simple screens follow in `docs/design/mockups/`.

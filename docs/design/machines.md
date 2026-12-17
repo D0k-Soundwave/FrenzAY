@@ -1,5 +1,7 @@
 # Machines: the one table every list comes from (ENG-010, ENG-011, ENG-012)
 
+> **Superseded in part (17 December 2026):** The engine supports every chip variation and combination intended for other computers now (AY or YM, clocks, frame rates, stereo layouts, more than one chip, the chip with the beeper), each proved by a test that plays it; only the machines, their settings and their screens are v2 (foundation.md 3.2, ENG-016). See `docs/design/foundation.md`, which overrides this file where they disagree.
+
 Status: **design-side specification, 26 November 2026, from D0k's request that "the music will always transpose and play correctly on each format".** Figures are marked [M] measured, [P] published, [C] computed, [A] assumed.
 
 ## 1. The rule

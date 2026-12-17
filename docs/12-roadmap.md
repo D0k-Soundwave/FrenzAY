@@ -126,6 +126,15 @@ Work top to bottom. Each task: requirement IDs, tests that must pass, done = che
 - [x] M6.4a Pro Convert stage (UIX-022): import report in three groups kept in the project file, Chip view (AY or YM, the 128K and Pentagon clocks, retune, hear each chip, one undo step), Samples view for MOD imports with Swap; the top bar's Chip button opens the Chip view (3 December 2026). Tests: `tests/unit/ui/convert-model.test.js`, `tests/e2e/convert.spec.js`, `tests/e2e/convert-tablet.spec.js`.
 - [x] M6.4 AY <-> YM chip switch with retune. (CNV-001) `src/conversion/chip-switch.js`: `conversion.switchChip(song, { chipType, clock, retune })` with its report; the planner plays a song's own chip clock. The Made for box (Song menu; the top bar's Chip box opens the Convert stage's Chip view instead) switches the machine and the chip through it, with a box to keep each note's pitch and a line telling what was retuned (3 December 2026, `tests/e2e/menu-tools.spec.js`). Tests: `tests/unit/conversion/chip-switch.test.js`, `tests/unit/allocator/planner.test.js`.
 
+## Foundation rework [D0k decided, 16 and 17 December 2026; `docs/design/foundation.md`]
+
+Comes before the remaining release-1 items below. One song, one format; our formats; the engine as the basis for every machine; no page errors. In order:
+
+- [ ] Study (read-only): design foundation.md sections 1 to 4 against the code and give a measured job plan; D0k approves it.
+- [ ] Build, in the jobs the plan sets: one song structure and one save method for every view; the planner writing real cells while editing; clash fixes as written changes with Undo; labels on tracker data; .FrenzAY and the extended AY family loading back everything saved; every existing song, starter, lesson, example and the beats library converted with every frame unchanged; every chip variation and combination in the engine, each proved by a test that plays it (ENG-016, ARC-001).
+- [ ] Chromium page-issues gate (QAL-001): a full audit first (every item with counts), each fixed at its cause, then a check on every push that fails the build on any console error, warning or DevTools issue on any page, view or mode.
+- Cancelled (17 December 2026): the every-view jobs 6 to 10 (`docs/design/every-view.md`); jobs 1 to 5 as built carry over as the way Simple shows tracker data.
+
 ## M7: Release 1 (web)
 - [x] M7.1 PWA manifest + service worker; offline test. (PLT-003, NFR-004)
 - [x] M7.2 In-app update notice ("Update ready: reload"), save-a-copy reminder, and a check of file opening from the desktop in installed web apps. (PLT-006, PLT-007, PLT-008)

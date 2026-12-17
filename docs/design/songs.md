@@ -1,5 +1,7 @@
 # Demo song and example songs: the notes
 
+> **Superseded in part (17 December 2026):** Every starter, lesson, example and beats-library song converts to the one format with every frame unchanged (foundation.md 1.6). See `docs/design/foundation.md`, which overrides this file where they disagree.
+
 The demo song and the thirteen example songs D0k chose on 26 November 2026 (`demo-and-examples.md` sections 2 and 2.1), written as note data for the four Simple parts. {app}'s own arrangements, CC0 1.0. Classical and traditional melodies are written down by ear from the melody alone (`demo-and-examples.md` section 1); every other melody here is new. **Status: version 1, on paper, 26 November 2026; each song is heard and approved by D0k before release** (`demo-and-examples.md` section 3, step 3).
 
 Figures: every tempo, key and length here is [A], chosen to suit the style starter's range (`presets/more-styles.md` section 1, `simple-mode.md` section 5); song lengths are [C] from bars, steps and tempo.

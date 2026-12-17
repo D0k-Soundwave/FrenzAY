@@ -1,5 +1,7 @@
 # 11 Testing strategy
 
+> **Superseded in part (17 December 2026):** two guards are added by the foundation rework: every test song and starter frame for frame and every export byte for byte, and a page check that fails the build when any page in a Chromium-based browser shows a console error, warning or DevTools issue (QAL-001; foundation.md 4 and 5). Each engine feature and chip variation is proved by a test that plays it (foundation.md 3).
+
 Tests are the executable specification. Most fail until the matching roadmap task is done.
 
 ## Layers

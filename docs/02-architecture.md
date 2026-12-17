@@ -1,7 +1,19 @@
  - **sources:** per frame `[A, B, C]`, where the sound heard on each channel came from: the input's key of the written thing, `'tune:3'` (the fourth note of the input's Tune), `'bass:0'`, `'chords:2'` (the input's third chord), `'echo:4'`, `'counter:1'`, `'drums:7'` (the input's eighth hit, a roll's quick hit included), `'thicken:tune:3'` (Thicken's second layer of that note), two joined by `+` where one channel carries two (hiss on top `'bass:0+drums:5'`, the buzz voice `'chords:2+bass:1'`), or `null` exactly where `lanes` is `null`. Moved with the lanes by `channels`. Read only by the displays (every display edits every song, below); nothing heard depends on it, and the frames, lanes, voices, report and ends are as they were before it (the planner guard, `tests/golden/every-view-guard.test.js`, 15 December 2026).
+
+> **Superseded in part (17 December 2026):** the "parts in a block" model (`pattern.parts`, `blockPlan`, the parts lens) in the Data model and the every-view notes below describes the two-kind song the foundation replaces; the planner writing into cells at edit time and one song format replace it. See `docs/design/foundation.md`, which overrides this file where they disagree.
 # 02 Architecture
 
 > **Read first (13 November 2026).** FrenzAY is built the PixULA way (PLT-013, PLT-014, ADR-0012): classic script files loaded in order by `index.html`, each attaching its public functions to one neutral `App` object on `window` (the product name never appears in code: NFR-009). There are no ES modules, no `import`, no bundler and no desktop shell. The code samples below use `export` only to show what each file makes public; read `export function x` as "`App.<area>.x`". Release 1 directly addresses the 128K and the Pentagon; the Next's three chips and other AY and YM machines arrive in v2, so the chip count is a setting from the start. The machines and chips are data, not fixed lists: the engine, the song model, the project file and the export pipeline are built as a foundation for any machine with an AY or YM family chip (ENG-016). The project file is universal and never goes to a machine; each machine gets its own export format and player (XAY for the Spectrum and Pentagon), holding only what one song needs there (EXP-008).
+
+## Foundation
+
+D0k's decisions of 16 and 17 December 2026 are in `docs/design/foundation.md`; it overrides anything in this file that disagrees. In short:
+
+- One song, one format: the tracker song. Simple is a way to work it, not a second kind of song; `pattern.parts` as stored notes is replaced, and part names, the chord track and the drum grid are labels on tracker data (ARC-001, UIX-026).
+- The planner runs while the user edits and writes real tracker cells; clash fixes are written changes with Undo; what is stored is what plays in every view and export.
+- .FrenzAY is the save of record; the extended AY family (XAY for the ZX Spectrum, later MAY, CAY, SAY) shares one framework and loads back; everything the app saves it loads. Labels travel in an optional section that machine exports leave out (EXP-008).
+- The one engine supports every chip variation and combination for the other machines now, each proved by a test; machines, settings and screens are v2 (ENG-016). Timer-effect tricks (ENG-014) stay v2, with the engine laid out for them.
+- No console errors, warnings or DevTools Issues on any page in Chromium browsers, checked on every push (QAL-001).
 
 ## Overview
 

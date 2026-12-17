@@ -2,6 +2,8 @@
 
 **Status:** Accepted (25 November 2026), with D0k's ruling of the same day on what "exactly" means (below: "Exact apart from PT3's own tuning").
 
+**Superseded in part (17 December 2026) by foundation.md:** songs are one kind (tracker cells); whether PT3 fits is read from the cells, and "Simple parts" are labels, not a second kind.
+
 **Requirements:** EXP-012 (as narrowed by D0k on 25 November 2026), FMT-001, VCH-008. Roadmap M5.10. Wording: help text section AC.
 
 ## Context

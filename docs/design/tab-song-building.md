@@ -1,5 +1,7 @@
 # Building a song in guitar tab
 
+> **Superseded in part (17 December 2026):** Notation and Tab edit every song, whichever view wrote it; one song structure underneath (foundation.md 1.3). See `docs/design/foundation.md`, which overrides this file where they disagree.
+
 Status: **option A chosen by D0k, 16 November 2026: the first part is in release 1** (section 9). Requirements NOT-006, 007, 009 and NOT-013 to NOT-016 are release 1; NOT-017 and NOT-018 are release 2. **The boards of section 10 were approved by D0k on 30 November 2026** (`docs/design/mockups/README.md`, Guitar tab).
 
 D0k asked on 16 November 2026 for guitar tab as a way to build a song. This document says what that needs beyond what is already planned, and how to split it.

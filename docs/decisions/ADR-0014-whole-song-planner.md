@@ -2,6 +2,8 @@
 
 **Status:** Accepted (D0k, 24 November 2026). Proposed the same day.
 
+**Superseded in part (17 December 2026) by foundation.md:** the planner's rules stand, but it runs while editing and writes real tracker cells instead of deciding channels only at play time.
+
 **Requirements:** VCH-001, VCH-002, VCH-003, VCH-007, VCH-010. Roadmap M4.23. Rules: `docs/design/planner-rules.md` sections 1 to 4 (approved by D0k on 24 November 2026).
 
 ## Context

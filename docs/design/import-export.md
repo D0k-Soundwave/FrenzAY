@@ -1,5 +1,7 @@
 # Import and export, first part
 
+> **Superseded in part (17 December 2026):** A .xay is not export-only: it loads back as the same song in every view, with the Simple labels in an optional section that the machine exports (.tap, .asm, binary) leave out (foundation.md 2.3). The Pro-only and Simple-only wording of any export below does not limit a song to one view. See `docs/design/foundation.md`, which overrides this file where they disagree.
+
 Status: **approved by D0k, 21 November 2026.** Ready to build after M4.1, in the order of section 7. D0k agreed the order on 21 November 2026: import and export through the File menu first, then the Spectrum players and .tap (M5), then the Simple view.
 
 Requirements: FMT-001, FMT-002, FMT-007, EDT-005, EXP-004, EXP-008, ENG-011. Board: `desktop-09-export.png` (approved 12 November 2026 as an interim design). Wording: help text C (export section) and section S.

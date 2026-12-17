@@ -1,5 +1,7 @@
 # 00 Overview
 
+> **Superseded in part (17 December 2026):** XAY is not only an export format: it belongs to our extended AY family, which the app saves and loads back; .FrenzAY is the save of record; the engine supports every chip variation now (foundation.md 2 and 3).
+
 ## Vision
 
 Make writing music for the AY-3-8912 / YM2149 chip as approachable as using a modern synth or DAW, while producing files that play natively on real ZX Spectrum hardware and open in the established trackers.

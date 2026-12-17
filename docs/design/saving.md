@@ -1,5 +1,7 @@
 # Saving, opening and keeping songs
 
+> **Superseded in part (17 December 2026):** The project file (.FrenzAY) is the save of record, the whole song and project irrespective of machine; the extended AY family (.xay for the ZX Spectrum, later MAY, CAY, SAY) also loads back as the same song in every view, labels included when present; everything the app saves it can load (foundation.md 2). See `docs/design/foundation.md`, which overrides this file where they disagree.
+
 Status: **approved by D0k, 20 November 2026.** Ready to build, in the order of section 14.
 
 Requirements: PLT-008 (autosave), PLT-016 (everything works from a folder), PLT-018 ("Restore your work"), FMT-016 (the project file). Approved boards that show parts of this: `desktop-78-start-ten.png` and `desktop-24-simple-restore.png` (the "Carry on" list and the restore offer), and their tablet and phone versions listed in `docs/design/mockups/README.md`. The pieces with no board (the save panel and the File menu) are small and standard; they are described here in words and checked from review pictures once built.

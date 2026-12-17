@@ -1,5 +1,7 @@
 # Simple view: build plan for release 1
 
+> **Superseded in part (17 December 2026):** This plan built Simple around notes stored in a block's parts. That two-kind model is replaced by one song and one format (foundation.md 1.7); what was built is converted by the foundation rework, every frame unchanged. See `docs/design/foundation.md`, which overrides this file where they disagree.
+
 Status: **design-side plan, 23 November 2026.** Order agreed by D0k on 21 November 2026: import and export, then the Spectrum players and .tap, then the Simple view. The first two are done (M4.22, M5). This file turns M4.12 to M4.16 into slices that can each be built, reviewed and pushed on their own. The behaviour is in `docs/design/simple-mode.md`; the words are in `docs/design/help-text.md` sections N and O; the pictures are the approved boards listed in `docs/design/mockups/README.md`.
 
 Figures are marked [M] measured, [P] published, [C] computed, [A] assumed.

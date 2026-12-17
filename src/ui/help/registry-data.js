@@ -2592,7 +2592,7 @@
    },
    "export.profile.game": {
     "title": "Game-safe",
-    "what": "Small, quick player that keeps a channel free for sound effects. (Release 2. In release 1 the .asm file is always game-safe, and this choice is not shown.)",
+    "what": "Small, quick player that keeps a channel free for sound effects. (v2. In release 1 the .asm file is always game-safe, and this choice is not shown.)",
     "units": "`playerTime`",
     "terms": [
      "Game-safe"
@@ -2600,7 +2600,7 @@
    },
    "export.profile.showcase": {
     "title": "Showcase",
-    "what": "Every trick on, for music-only releases. Game sound effects will interrupt it. (Release 2. In release 1 a .tap is always showcase, and this choice is not shown.)",
+    "what": "Every trick on, for music-only releases. Game sound effects will interrupt it. (v2. In release 1 a .tap is always showcase, and this choice is not shown.)",
     "units": "`playerTime`",
     "terms": [
      "Showcase"

@@ -16,7 +16,7 @@ A sound on the AY is a short table played one row per frame (50 a second on a 12
 | **2. Shape it** | Moves up to six sliders named by what you hear: Punch, Fade, Hold, Tail, Brightness, Wobble | Turns them into the table; the waveform stays on screen | 1 (simple-mode 2.2) |
 | **3. Describe it** (new) | Presses plain buttons: "Brighter", "Softer", "Shorter", "Longer", "More breath", "More buzz", "Wobblier" | Each press nudges the sliders and the hiss and buzz settings one step, and plays the result | Proposed for 1 |
 | **4. Blend two** (new) | Picks two sounds and slides between them ("70% Flute, 30% Organ") | Mixes their tables frame by frame | Proposed for 1 |
-| **5. Copy a sound** | Drops in a recording (WAV or MP3) of one note, or of a drum hit | Measures the recording frame by frame (loudness, pitch, how noisy, how bright) and builds the nearest table; plays "the recording" and "ours" side by side with a closeness score; the result opens in Shape it for tweaking | Now release 2 (SND-010); proposed for 1 |
+| **5. Copy a sound** | Drops in a recording (WAV or MP3) of one note, or of a drum hit | Measures the recording frame by frame (loudness, pitch, how noisy, how bright) and builds the nearest table; plays "the recording" and "ours" side by side with a closeness score; the result opens in Shape it for tweaking | Now v2 (SND-010); proposed for 1 |
 
 Pro view keeps the full Instrument Studio (SND-001) with the table drawn lane by lane.
 

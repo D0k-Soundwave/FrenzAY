@@ -1,6 +1,6 @@
 # Import and export, first part
 
-> **Superseded in part (17 December 2026):** A .xay is not export-only: it loads back as the same song in every view, with the Simple labels in an optional section that the machine exports (.tap, .asm, binary) leave out (foundation.md 2.3). The Pro-only and Simple-only wording of any export below does not limit a song to one view. See `docs/design/foundation.md`, which overrides this file where they disagree.
+> **Current rule (D0k, 17 December 2026; foundation.md overrides this file where they differ):** A .xay is not export-only: it loads back as the same song in every view, with the Simple labels in an optional section that the machine exports (.tap, .asm, binary) leave out (foundation.md 2.3). The Pro-only and Simple-only wording of any export below does not limit a song to one view. See `docs/design/foundation.md`, which overrides this file where they disagree.
 
 Status: **approved by D0k, 21 November 2026.** Ready to build after M4.1, in the order of section 7. D0k agreed the order on 21 November 2026: import and export through the File menu first, then the Spectrum players and .tap (M5), then the Simple view.
 
@@ -12,7 +12,7 @@ Figures are marked [M] measured, [P] published, [C] computed, [A] assumed.
 
 - **Import a PT3 file** and edit it as a song.
 - **Export** the song as PT3, PSG, YM, VGM or WAV, for 128K or Pentagon timing.
-- Nothing yet for the Spectrum itself: .tap and .asm come with the players (M5), .nex in v2, MP3 and MIDI in release 2.
+- Nothing yet for the Spectrum itself: .tap and .asm come with the players (M5), .nex in v2, MP3 and MIDI in v2.
 
 ## 2. Import
 
@@ -21,7 +21,7 @@ Figures are marked [M] measured, [P] published, [C] computed, [A] assumed.
 - **What the import changed** is shown once, if there is anything to say: a dialog titled `import.report.title` listing the sentences from help text Q.1, Q.3 and the like, each on its own line, with **OK**. If there is nothing to say, the status bar says `import.done` and no dialog opens.
 - A file that is not PT3 or is damaged: the status bar says `import.failed` with the reason. Nothing else changes.
 
-**PSG, YM and VGM are not imported as songs.** They are recordings of the chip's registers, frame by frame, with no notes, patterns or instruments to edit. Turning one into an editable song is the "YM import" conversion of release 2 (M8.5, FMT-008). Their readers stay in the app for the tests and for that later work. Choosing one in Import says `import.recording`.
+**PSG, YM and VGM are not imported as songs.** They are recordings of the chip's registers, frame by frame, with no notes, patterns or instruments to edit. Turning one into an editable song is the "YM import" conversion of v2 (M8.5, FMT-008). Their readers stay in the app for the tests and for that later work. Choosing one in Import says `import.recording`.
 
 ## 3. Export
 
@@ -34,7 +34,7 @@ The dialog follows `desktop-09-export.png`, with these differences:
 | ".tap", ".asm" tiles | **Shown switched off, with `export.coming`** | Need the players (M5) |
 | "Spectrum Next" target and ".nex" tile | **Not shown** | v2; the Next stays out of the target picker until then |
 | "2 · How will it be used?" (Game-safe, Showcase) | **Not shown** | Only means something for the Spectrum players (M5, EXP-002) |
-| MP3, MIDI tiles | **Shown switched off, with `export.coming`** | Release 2 |
+| MP3, MIDI tiles | **Shown switched off, with `export.coming`** | v2 |
 | "Fits: 6.2 KB song + 1.9 KB player" | **Not shown** | Spectrum files only (M5) |
 | "Plays at 50 Hz on 128K timing" | "Plays at 50.02 Hz on 128K timing" | ENG-011 |
 
@@ -81,7 +81,7 @@ Simple view's Share stage (`desktop-26`) has "Play on a Spectrum" and "Share". "
 
 ## 5. Not in this step
 
-.tap, .asm and their player choice (M5); Game-safe and Showcase (M5); .nex (v2); MP3, MIDI, Vortex text, .aks, .fur (release 2); importing recordings (release 2); the unwrapped YM option.
+.tap, .asm and their player choice (M5); Game-safe and Showcase (M5); .nex (v2); MP3, MIDI, Vortex text, .aks, .fur (v2); importing recordings (v2); the unwrapped YM option.
 
 ## 6. Tests to write with it
 

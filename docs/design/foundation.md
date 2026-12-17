@@ -1,6 +1,6 @@
 # The foundation: one song, one engine, our formats
 
-Status: **D0k's decisions of 16 and 17 December 2026** (requirements UIX-026, ARC-001, QAL-001, ENG-016; CONVERSATION-HISTORY 633 to 639). This file overrides any other design file that disagrees with it. Every design, spec and build job is checked against it. A design choice that changes what is stored (not only what is shown) goes to D0k as a decision.
+Status: **D0k's decisions of 16 and 17 December 2026** (requirements UIX-026, ARC-001, QAL-001, ENG-016). This file overrides any other design file that disagrees with it. Every design, spec and build job is checked against it. A design choice that changes what is stored (not only what is shown) goes to D0k as a decision.
 
 ## 1. One song, one format
 
@@ -16,7 +16,8 @@ Status: **D0k's decisions of 16 and 17 December 2026** (requirements UIX-026, AR
 
 1. **.FrenzAY** is the tool's own project format: the whole song and project, irrespective of machine. It is the save of record.
 2. **Our extended AY format family** carries a song for a machine. Each machine has its own suffix in one shared framework, one letter before AY: **XAY** is the ZX Spectrum version; others follow the same pattern (MAY for MSX, CAY for CPC, SAY for the ST, and so on; CH 526). They share one framework and stay compatible with each other.
-3. **Everything the app saves, it can load.** A .xay (and every later member of the family) loads back as the same song in every view, the labels included when present. Labels travel in an optional section that the machine exports (.tap, .asm, binary) leave out, so player data stays as small as now (EXP-008).
+3. **Everything the app saves, it can load.** A .xay (and every later member of the family) holds the whole song: all the data a play routine needs to play it exactly, written from the song's cells, and nothing else. It holds no player code. It always keeps the song's identity: its title, author and comment, and the name of every instrument (sound) it uses. It loads back as that same song into Simple or Pro with zero difference: one format, one player, one file; Simple and Pro are only two ways of looking at and working the same song, Simple made so beginners can use the format easily (D0k, 17 December 2026). Anything beyond the song itself (part names, the chord track, the drum grid, palettes, settings) is kept in the .FrenzAY project file, not in the .xay (D0k, 17 December 2026).
+4. **The player is its own piece of code.** It is saved on its own, and put together with the song where a file must play by itself: .tap, .tzx and the other emulator and load files start playing the song on their own. Every machine export stays as small as it can be (EXP-008).
 
 ## 3. Our engine is the basis
 
@@ -34,5 +35,6 @@ Status: **D0k's decisions of 16 and 17 December 2026** (requirements UIX-026, AR
 ## 5. How it is enforced
 
 - Every job keeps the guard: every test song and starter, frame for frame, every export byte for byte, and (once built) the page check.
+- **Every view displays every song correctly** (D0k, 17 December 2026): a song loaded from any file the app saves (.FrenzAY, .xay and the rest) shows the same song correctly in every view: the Simple roll, part pages, chord row and drum boxes, the Pro tracker in each layout, the rolls, the Timeline, notation and tab, in both view modes. A test holds every test song and starter to it in every view, checking what each view draws against the song's cells (not by picture alone), and the review screenshots are compared with the boards. **The view reflects the sound on every machine** (D0k, 17 December 2026): what the views show matches exactly what is heard on the machine the song is set for, for every machine the tool supports (the 128K and the Pentagon now; each later machine, chip, clock and channel count as it comes); changing the machine changes the view with the sound, and the test runs for every supported machine.
 - Every new feature and every v2 machine or trick is held to sections 1 to 4.
 - Order of work: a study (read-only) designs sections 1 to 4 against the code and gives a measured job plan; D0k approves it; then the build.

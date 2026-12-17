@@ -1,6 +1,6 @@
 # Sample playback on the AY: published facts (design side, 2 December 2026)
 
-Input to the sample-based mode's spec (release 2, ENG-013 item 2, SND-014, VCH-008) beside the implementer's own experiments (`capture-out/sample-research/`). Published descriptions only; no code was read. Figures tagged [P] (published) with their source.
+Input to the sample-based mode's spec (v2, ENG-013 item 2, SND-014, VCH-008) beside the implementer's own experiments (`capture-out/sample-research/`). Published descriptions only; no code was read. Figures tagged [P] (published) with their source.
 
 ## What is established
 

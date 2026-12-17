@@ -18,6 +18,7 @@ Words used: an **item** is whatever the view edits (a note, a drum hit, a chord,
 | Drag on empty space | Draws a box; everything it touches is chosen. Shift+drag adds to the choice. In the tracker a drag over cells chooses that block of cells |
 | Ctrl+A | Chooses every item in this view (this block or pattern; pressed again, the whole song where the view shows it) |
 | Esc | Clears the choice (when nothing is being dragged) |
+| Drag to the view's edge | While drawing a box, or dragging or lengthening chosen items, the view scrolls that way, faster nearer the edge (D0k, 17 December 2026); every roll, the tracker, the Timeline, the drum boxes and the Song stage; mouse and touch |
 | Touch | Tap chooses; long press then drag draws the box; a "Choose" switch on the tool row makes every tap add to the choice |
 
 A view that draws with a click on empty space (the Simple roll, the drum grid) keeps that: there the box is drawn with the Select tool or with Shift held, as now.
@@ -142,6 +143,8 @@ Every drag has a keyboard way (1.3 and 1.4 give them); every menu opens from the
 - **Pro: one Follow switch for every view** (D0k, 11 December 2026). Follow is one switch, shared by every view, display mode and layout of Pro, Notation and Tab included: turned off or on in one, it is off or on in all. It is on when the app first starts, and the choice is kept in Settings.
 - **Simple always follows** (D0k, 11 December 2026). In Simple view the song is always followed while it plays, whatever the Pro switch is set to. Simple has no Follow switch.
 - **A hand move pauses it.** Moving the view by hand while the song plays (the wheel, a finger, the scroll bar, a block chosen by hand in the Timeline) pauses following, so the user can look elsewhere. Follow pressed again resumes it, and so does the next Play. In Simple, where there is no switch, the next Play resumes it. The pause does not change the Pro switch.
+- **Scroll: Centred or Pages** (D0k, 17 December 2026). One setting for every view, Simple and Pro, kept in Settings and switched by an on-screen two-way button (Pro: beside Follow; Simple: in the play bar). Centred, the default: the playing position stays in the middle and the music scrolls smoothly past it; near the start and end of the song the playhead moves off centre rather than showing empty space. Pages: the view stays still and turns a page when the playing position reaches the edge, the position a quarter of the way in.
+- **Back to the music** (D0k, 17 December 2026). When a hand move pauses following, a "Back to the music" button appears at the edge of the view, on the side where the music is playing, with an arrow that way. One tap scrolls back and resumes following. In Pro a hand pause leaves the Follow switch on; Follow means only whether following is on at all.
 - **Editing does not pause it** (D0k, 11 December 2026). Editing, or moving the cursor, while the song plays does not pause following, and the view does not jump away from the playing line.
 
 ## 2. Each item's main action and menu

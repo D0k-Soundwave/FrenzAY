@@ -68,7 +68,7 @@ Phones are for sketching, tweaking sounds, listening, converting and exporting. 
 |---|---|
 | Browser on desktop (Chrome, Edge, Firefox, Safari) | Release 1 |
 | Browser on tablets (iPadOS Safari, Android Chrome), installable PWA | Release 1 |
-| Browser on phones (iOS Safari, Android Chrome), installable PWA | Release 2 |
+| Browser on phones (iOS Safari, Android Chrome), installable PWA | Release 1 |
 | Installed web app (PWA) on computers, tablets and phones | Same release as the browser version for that device |
 
 ## 6. Acceptance

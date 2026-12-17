@@ -1,6 +1,6 @@
 # Draw a wave (SND-025)
 
-Status: **approved by D0k, 30 November 2026,** from the working prototype (Freehand, Line, Blocks). D0k asked for it on 30 November 2026 ("can these be done graphically so the user can draw the sound and the tool works out the best way to get it from the chip?"). **Revised by D0k, 11 December 2026** (sections 6 to 9): Draw a wave also draws how the sound changes over its length; drawing is by blocks, never freehand (there is no Freehand tool); the tone's one cycle has three modes, Pick, Blocks and Line; one picture of the sound with handles on every sound screen; every native way the chip makes sound on these screens. The sound picture boards were approved the same evening. Sections 1 to 5 stand where these do not change them.
+Status: **approved by D0k, 30 November 2026,** from the working prototype; the tools are Pick, Blocks and Line (no freehand, D0k, 11 December 2026). D0k asked for it on 30 November 2026 ("can these be done graphically so the user can draw the sound and the tool works out the best way to get it from the chip?"). **Revised by D0k, 11 December 2026** (sections 6 to 9): Draw a wave also draws how the sound changes over its length; drawing is by blocks, never freehand (there is no Freehand tool); the tone's one cycle has three modes, Pick, Blocks and Line; one picture of the sound with handles on every sound screen; every native way the chip makes sound on these screens. The sound picture boards were approved the same evening. Sections 1 to 5 stand where these do not change them.
 
 Figures are marked [M] measured, [P] published, [C] computed, [A] assumed.
 
@@ -38,7 +38,7 @@ The drawing is compared with each way at the note chosen, by how its overtones l
 
 - A drawing can only be matched, never played exactly: the chip makes a square and eight buzz shapes, nothing else. How close tells the user how near it got.
 - High notes in buzz sounds go a little out of tune (the buzz's pitch steps are coarse), so the score is worked out at the note chosen, and the line warns above the range where the error passes 15 cents [A: the tuning warning of the figures register].
-- Playing a drawn wave exactly, as a sample, is the release 2 digital part (M8.1, Showcase files only). It is not offered here. Free-drawn cycles that the chip plays as drawn need timers inside a frame and are v2 (ENG-014; D0k, 11 December 2026).
+- Playing a drawn wave exactly, as a sample, is the v2 digital part (M8.1, Showcase files only). It is not offered here. Free-drawn cycles that the chip plays as drawn need timers inside a frame and are v2 (ENG-014; D0k, 11 December 2026).
 
 ## 4. Engine work
 

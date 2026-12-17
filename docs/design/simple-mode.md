@@ -1,6 +1,6 @@
 # Simple mode: FrenzAY for beginners
 
-> **Superseded in part (17 December 2026):** Simple is a simple, DAW-style way to work the tracker, not a second kind of song; there is one song structure and one save method, and every display edits every song (foundation.md 1.1 to 1.3). Parts, the chord track and the drum grid are labels on tracker data (1.5). See `docs/design/foundation.md`, which overrides this file where they disagree.
+> **Current rule (D0k, 17 December 2026; foundation.md overrides this file where they differ):** Simple is a simple, DAW-style way to work the tracker, not a second kind of song; there is one song structure and one save method, and every display edits every song (foundation.md 1.1 to 1.3). Parts, the chord track and the drum grid are labels on tracker data (1.5). See `docs/design/foundation.md`, which overrides this file where they disagree.
 
 D0k's decision (12 November 2026): FrenzAY must be usable by a complete beginner, intuitively, while keeping the full feature set. Nothing is removed; everything stays reachable in Pro and through "Show more".
 
@@ -58,7 +58,7 @@ Pro keeps seven stages. Simple shows four; the other three appear when needed.
 - Two large buttons:
   - **Play on a Spectrum** saves a .tap that loads and plays on a 128K or an emulator. A "Hear the file" button plays the song through the normal sound engine; there is no built-in Spectrum.
   - **Share** saves an MP3 (WAV until MP3 export ships).
-- **Get it onto your Spectrum**: under the first button, plain numbered steps for the chosen machine: copy the file to an SD card (DivMMC or similar), or open it in an emulator on this computer (BGN-020). Steps for the Next's SD card arrive with release 1.1.
+- **Get it onto your Spectrum**: under the first button, plain numbered steps for the chosen machine: copy the file to an SD card (DivMMC or similar), or open it in an emulator on this computer (BGN-020). Steps for the Next's SD card arrive with v2.
 - **More formats** opens the full Export screen.
 - "Your music is yours" stays on screen.
 

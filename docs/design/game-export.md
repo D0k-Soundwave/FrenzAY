@@ -6,7 +6,7 @@ Figures are marked [M] measured, [P] published, [C] computed, [A] assumed.
 
 ## 1. Profiles in release 1
 
-D0k, 22 November 2026: **the file decides.** The Export dialog's "How will it be used?" step is not shown in release 1. It returns in release 2, when Showcase can mean a virtual fourth channel and faster player rates, and Game-safe can mean a channel kept free for sound effects.
+D0k, 22 November 2026: **the file decides.** The Export dialog's "How will it be used?" step is not shown in release 1. It returns in v2, when Showcase can mean a virtual fourth channel and faster player rates, and Game-safe can mean a channel kept free for sound effects.
 
 | File | Profile it implies | Rules |
 |---|---|---|

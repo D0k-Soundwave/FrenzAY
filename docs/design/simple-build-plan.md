@@ -1,6 +1,6 @@
 # Simple view: build plan for release 1
 
-> **Superseded in part (17 December 2026):** This plan built Simple around notes stored in a block's parts. That two-kind model is replaced by one song and one format (foundation.md 1.7); what was built is converted by the foundation rework, every frame unchanged. See `docs/design/foundation.md`, which overrides this file where they disagree.
+> **Current rule (D0k, 17 December 2026; foundation.md overrides this file where they differ):** This plan built Simple around notes stored in a block's parts. That two-kind model is replaced by one song and one format (foundation.md 1.7); what was built is converted by the foundation rework, every frame unchanged. See `docs/design/foundation.md`, which overrides this file where they disagree.
 
 Status: **design-side plan, 23 November 2026.** Order agreed by D0k on 21 November 2026: import and export, then the Spectrum players and .tap, then the Simple view. The first two are done (M4.22, M5). This file turns M4.12 to M4.16 into slices that can each be built, reviewed and pushed on their own. The behaviour is in `docs/design/simple-mode.md`; the words are in `docs/design/help-text.md` sections N and O; the pictures are the approved boards listed in `docs/design/mockups/README.md`.
 
@@ -12,7 +12,7 @@ D0k, 23 November 2026: the chord track, "Chord for this bar" and "Fill for me" a
 
 | On the boards | Release 1 |
 |---|---|
-| "Add a part" and the extra part row (desktop-21) | Hidden: release 1 has the four parts of the boards; a fifth part comes with release 2 |
+| "Add a part" and the extra part row (desktop-21) | Hidden: release 1 has the four parts of the boards; a fifth part comes with v2 |
 
 "Check my song" is release 1 but needs the sound check (M6.3). Its button is hidden until M6.3 is built. The room map board (desktop-27) was drawn without the chord row; the built screen has both, the chord row from desktop-19.
 
@@ -84,7 +84,7 @@ All of it is CC0 1.0, our own work only (`docs/09-licensing.md`).
 - **The Part field** in the Selected note panel is styled as the panel's other fields, not as the browser's own list box.
 - **"Use {note} · rides on the bass"** waits until a way that carries a note on the bass's buzz exists.
 - **Movement amounts** (Vibrato 25 cents at 5.5 Hz from frame 4; Slide in from 100 cents below over 6 frames) are [A], to be set by D0k's ear with the sound sets.
-- **PT3 for every song that fits it cleanly** (D0k, 25 November 2026, EXP-012, roadmap M5.10, narrowed the same day). A song PT3 can play exactly gets the .pt3 tile; one that needs our own player (XAY) shows the .pt3 tile off, with the reason in plain words and the Spectrum file offered instead. No approximated PT3 is written.
+- **PT3 whenever the song fits** (D0k, 17 December 2026, EXP-012): Save as PT3 is offered for every song whose cells PT3 can hold exactly, whichever view wrote it; a song beyond PT3 in features or capacity gets XAY as the default, with the reason in plain words; an imported PT3 saved as PT3 is not altered.
 - **Wording:** help text section X.
 
 ## 8. Settled at the slice 4 review (25 November 2026)

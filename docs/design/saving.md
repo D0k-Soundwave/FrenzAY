@@ -1,6 +1,6 @@
 # Saving, opening and keeping songs
 
-> **Superseded in part (17 December 2026):** The project file (.FrenzAY) is the save of record, the whole song and project irrespective of machine; the extended AY family (.xay for the ZX Spectrum, later MAY, CAY, SAY) also loads back as the same song in every view, labels included when present; everything the app saves it can load (foundation.md 2). See `docs/design/foundation.md`, which overrides this file where they disagree.
+> **Current rule (D0k, 17 December 2026; foundation.md overrides this file where they differ):** The project file (.FrenzAY) is the save of record, the whole song and project irrespective of machine; the extended AY family (.xay for the ZX Spectrum, later MAY, CAY, SAY) also loads back as the same song in every view, labels included when present; everything the app saves it can load (foundation.md 2). See `docs/design/foundation.md`, which overrides this file where they disagree.
 
 Status: **approved by D0k, 20 November 2026.** Ready to build, in the order of section 14.
 

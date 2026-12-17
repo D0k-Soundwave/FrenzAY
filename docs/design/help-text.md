@@ -667,8 +667,8 @@ Quick chords are not an effect here: they are made with an ornament (the Ornamen
 | `export.target.next` | Spectrum Next · Up to 3 AY chips | Uses the Next's 9 channels. | | Next |
 | `export.target.pc` | PC · Audio and music files | Files for other music programs, or to listen to. | | |
 | `export.use` | {n} · How will it be used? | Choose a player for a game or for the best sound. | | player |
-| `export.profile.game` | Game-safe | Small, quick player that keeps a channel free for sound effects. (Release 2. In release 1 the .asm file is always game-safe, and this choice is not shown.) | `playerTime` | Game-safe |
-| `export.profile.showcase` | Showcase | Every trick on, for music-only releases. Game sound effects will interrupt it. (Release 2. In release 1 a .tap is always showcase, and this choice is not shown.) | `playerTime` | Showcase |
+| `export.profile.game` | Game-safe | Small, quick player that keeps a channel free for sound effects. (v2. In release 1 the .asm file is always game-safe, and this choice is not shown.) | `playerTime` | Game-safe |
+| `export.profile.showcase` | Showcase | Every trick on, for music-only releases. Game sound effects will interrupt it. (v2. In release 1 a .tap is always showcase, and this choice is not shown.) | `playerTime` | Showcase |
 | `export.files` | {n} · Files | Tick every file you want. | | |
 | `export.fmt.tap` | .tap · Load and play | Loads on a Spectrum and plays by itself. | `size` | .tap |
 | `export.fmt.nex` | .nex · For the Next | Runs on the Next from its memory card. | `size` | .nex |

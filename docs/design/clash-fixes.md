@@ -1,6 +1,6 @@
 # Clash fixes (Simple slice 9)
 
-> **Superseded in part (17 December 2026):** Clash fixes are written into the song as real, reported changes with Undo, never applied only at play time (foundation.md 1.4). Check my song changes the cells, and what is stored is exactly what plays. See `docs/design/foundation.md`, which overrides this file where they disagree.
+> **Current rule (D0k, 17 December 2026; foundation.md overrides this file where they differ):** Clash fixes are written into the song as real, reported changes with Undo, never applied only at play time (foundation.md 1.4). Check my song changes the cells, and what is stored is exactly what plays. See `docs/design/foundation.md`, which overrides this file where they disagree.
 
 Status: **approved by D0k on 26 November 2026** (written overnight under his standing practice 6, approved on review) (it follows rules he has already approved: `simple-mode.md` section 7, `four-parts.md` section 3 and `planner-rules.md`). Requirements: BGN-011, SND-008, SND-015, VCH-010. Roadmap M4.14 (slice 9 of `simple-build-plan.md`). Figures are marked [M] measured, [C] computed, [A] assumed.
 

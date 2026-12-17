@@ -42,7 +42,7 @@ Digital parts on the AY are proven on the Spectrum: SampleTracker plays three di
 
 ### 2.3 Extra hardware (not one chip)
 
-TurboSound (two chips, six channels), Covox and Soundrive digital ports on Pentagon-type machines [P: zx-pk.ru, Soundrive entry on Spectrum Computing], and the ZX Spectrum Next's three chips (release 1.1). Out of scope for "one chip", listed for completeness.
+TurboSound (two chips, six channels), Covox and Soundrive digital ports on Pentagon-type machines [P: zx-pk.ru, Soundrive entry on Spectrum Computing], and the ZX Spectrum Next's three chips (v2). Out of scope for "one chip", listed for completeness.
 
 ### 2.4 The "resonant" acid sound (researched 23 November 2026)
 

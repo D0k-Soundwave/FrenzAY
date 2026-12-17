@@ -1,6 +1,6 @@
 # Four parts: the planner's rules
 
-> **Superseded in part (17 December 2026):** The planner still decides which part goes to which channel, but it runs while the user edits and writes its result into real tracker cells; it does not decide channels only at play time, and nothing is stored in a second form (foundation.md 1.4). Where this file says the planner "plays" or plans "frames", read it as the result written into the cells. See `docs/design/foundation.md`, which overrides this file where they disagree.
+> **Current rule (D0k, 17 December 2026; foundation.md overrides this file where they differ):** The planner still decides which part goes to which channel, but it runs while the user edits and writes its result into real tracker cells; it does not decide channels only at play time, and nothing is stored in a second form (foundation.md 1.4). Where this file says the planner "plays" or plans "frames", read it as the result written into the cells. See `docs/design/foundation.md`, which overrides this file where they disagree.
 
 Status: **approved by D0k on 24 November 2026; written from his listening marks** (`four-parts-listening.md` sections 6 to 10). For the whole-song planner of VCH-010 (roadmap M4.23). Figures are marked [M] measured, [C] computed, [A] assumed.
 

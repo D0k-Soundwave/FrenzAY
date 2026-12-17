@@ -1,6 +1,6 @@
 # Four parts: where the extra part can go
 
-> **Superseded in part (17 December 2026):** The room map and the planner stay, but the planner writes its result into real tracker cells as the user edits (foundation.md 1.4); parts (Tune, Chords, Bass, Drums, Echo) are labels on those cells, not a separate store of notes (foundation.md 1.5). See `docs/design/foundation.md`, which overrides this file where they disagree.
+> **Current rule (D0k, 17 December 2026; foundation.md overrides this file where they differ):** The room map and the planner stay, but the planner writes its result into real tracker cells as the user edits (foundation.md 1.4); parts (Tune, Chords, Bass, Drums, Echo) are labels on those cells, not a separate store of notes (foundation.md 1.5). See `docs/design/foundation.md`, which overrides this file where they disagree.
 
 Status: **design-side specification, 23 November 2026, from D0k's direction the same day:** the editor blocks out every place where a fourth sound cannot possibly fit, and allows an extra sound wherever it can, using every free way (`docs/research/fourth-channel.md` sections 2.1 and 2.4). Requirements VCH-007, VCH-009. Board `desktop-27-simple-room-map.png`, approved by D0k on 23 November 2026.
 

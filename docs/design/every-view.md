@@ -1,4 +1,4 @@
-> **Superseded in part (17 December 2026):** the two kinds of song this file designs around are replaced by one song, one format (docs/design/foundation.md). Jobs 1 to 5 as built carry over; jobs 6 to 10 are cancelled.
+> **Current rule (D0k, 17 December 2026; foundation.md overrides this file where they differ):** the two kinds of song this file designs around are replaced by one song, one format (docs/design/foundation.md). Jobs 1 to 5 as built carry over; jobs 6 to 10 are cancelled.
 
 # Every display edits every song: design
 

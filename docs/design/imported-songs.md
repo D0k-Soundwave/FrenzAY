@@ -1,6 +1,6 @@
 # Imported songs in Simple view: channels as parts
 
-> **Superseded in part (17 December 2026):** An imported song is already a tracker song, and stays one: it is shown in Simple through labels on its cells, not converted to a second kind of block (foundation.md 1.1, 1.5, 1.7). See `docs/design/foundation.md`, which overrides this file where they disagree.
+> **Current rule (D0k, 17 December 2026; foundation.md overrides this file where they differ):** An imported song is already a tracker song, and stays one: it is shown in Simple through labels on its cells, not converted to a second kind of block (foundation.md 1.1, 1.5, 1.7). See `docs/design/foundation.md`, which overrides this file where they disagree.
 
 Status: **approach approved by D0k, 6 December 2026** (each channel becomes a part; all data kept). Boards to be approved by him before it is built.
 

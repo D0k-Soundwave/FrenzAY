@@ -5,10 +5,10 @@ Format: `ADR-NNNN-title.md` with Status, Context, Decision, Consequences. Each r
 | ADR | Title | Status |
 |---|---|---|
 | 0002 | GPL-3.0-or-later app, 0BSD players, user owns music | Accepted |
-| 0003 | AY + YM only; no beeper | Accepted |
+| 0003 | The chip engine is AY and YM; the beeper is a source beside the chip | Accepted |
 | 0004 | Register stream as the common currency | Accepted |
 | 0005 | Clean-room players | Accepted |
-| 0006 | ZX Spectrum Next from the start; Russian clone hardware later | Superseded in part (17 December 2026, foundation.md) |
+| 0006 | Targets: 128K and Pentagon in v1; the engine ready for every machine | Accepted |
 | 0007 | Load-and-play exports with Game-safe and Showcase profiles | Accepted |
 | 0009 | One responsive UI for desktop, tablet and phone | Accepted |
 | 0010 | Notation and tab views using VexFlow | Accepted |
@@ -36,5 +36,5 @@ Format: `ADR-NNNN-title.md` with Status, Context, Decision, Consequences. Each r
 | 0032 | One shared interaction layer for every view | Accepted |
 | 0033 | The PT3 fitter writes the scene's PT3 features where they give the same frames | Accepted |
 | 0034 | PT3 keeps the closest sound, then the most scene features, then size | Accepted |
-| 0035 | PT3 judges the scene's way per note, and writes the nearest where it cannot hold a frame | Accepted |
+| 0035 | PT3 judges the scene's way per note; what saves as PT3 and what does not | Accepted |
 | 0036 | Versions live inside the song; a shared link packs the song after the # | Accepted |

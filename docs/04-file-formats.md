@@ -320,8 +320,8 @@ TR-DOS disk images for Pentagon users.
 | Vortex Tracker text | Import | FMT-019 | Pairs with the export. |
 | .vtx | Import; export later | FMT-020 | Vortex Project register stream, LH5-compressed body (our LHA reader already handles -lh5-). |
 | .afx / .afb | Import, export | FMT-021 | AYFX single effect and effect bank. Data only; exports use our own SFX player. |
-| PT1, ST1, ST3, STP, AS0, PSC, PSM, FTC, GTR | Import | FMT-022 | Ported decoders, as for PT2/STC/ASC/SQT. |
+| PT1, ST1, ST3, STP, AS0, PSC, PSM, FTC, GTR | Import | FMT-022 | Readers written clean room from our specs, as for PT2/STC/ASC. |
 | FLS, FXM | Import | FMT-023 | Later. |
 | .aks, .wyz, .fur | Import | FMT-024 | Later. |
-| .tzx, Hobeta | Export | FMT-025 | Later, with .trd/.scl. |
+| Hobeta | Export | FMT-025 | Later, with .trd/.scl. |
 | 128 BASIC PLAY strings | Import, export | FMT-026 | Later. |

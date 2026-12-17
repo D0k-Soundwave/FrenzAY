@@ -1,11 +1,7 @@
-# ADR-0006: ZX Spectrum Next from the start; Russian clone hardware later
+# ADR-0006: Targets: 128K and Pentagon in v1; the engine ready for every machine
 
-**Status:** Accepted (8 Nov 2026)
+**Status:** Accepted (8 Nov 2026); rule restated 17 December 2026 (D0k, foundation.md)
 
-**Superseded in part (17 December 2026) by foundation.md:** the engine now supports every chip variation intended for other machines, not only the chip count as a setting; machine screens stay v2.
+**Decision:** v1 targets the ZX Spectrum 128K/+2/+3 and the Pentagon. The ZX Spectrum Next is v2, and so are the Russian clone machines and other hardware (Covox/Specdrum, SounDrive, General Sound, TurboSound FM, SAA1099). Atari ST as a full target (SNDH) is not planned. The engine supports every chip variation and combination intended for those machines now (chip type, clocks and frame rates, stereo layouts, more than one chip, the chip with the beeper and other sound sources), each proved by a test that plays it (`docs/design/foundation.md` section 3.2); the machines themselves, their settings and their screens are added in v2.
 
-**Release plan (D0k, 13 November 2026):** the ZX Spectrum Next moves to release 1.1 (roadmap M7N). Release 1 targets the 128K/+2/+3 and Pentagon. The engine still takes the chip count as a setting from the start, so the Next needs no rewrite.
-
-**Decision:** First release targets 128K/+2/+3, Pentagon and ZX Spectrum Next (3 chips, AY/YM mode, DMA-driven DAC samples, .nex export). Covox/Specdrum, SounDrive, General Sound, TurboSound FM and SAA1099 come later. Atari ST as a full target (SNDH) is not planned.
-
-**Consequences:** The engine and song model support up to 3 chips from day one; the Next player is part of M5.
+**Consequences:** The engine and song model support more than one chip from the start, so the Next needs no rewrite. Each later machine gets its own export format and player (ENG-016). A 128K or Pentagon song never grows or slows because of it.

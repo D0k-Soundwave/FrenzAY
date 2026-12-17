@@ -112,11 +112,11 @@ leaves your computer. There's no packaged release yet.
 
 FrenzAY is **in development**, heading for its first release. The first release
 covers the ZX Spectrum 128K and the Pentagon. Not built yet: a guide to music and
-song making under Help (the lessons are built), lessons for Pro view, sampled
+song making under Help (the lessons are built), sampled
 drums on a switchable fourth track, a buzz that plays once, and a picture of the
 whole sound on every screen where you shape one.
 
-After that, the ZX Spectrum Next, and other machines with these chips.
+After that (v2), the ZX Spectrum Next, and other machines with these chips.
 
 ## Why I made it
 

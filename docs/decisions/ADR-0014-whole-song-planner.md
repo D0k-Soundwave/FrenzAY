@@ -36,7 +36,7 @@ The planner is pure JavaScript in `src/allocator/planner.js`, loaded on first us
 ## Alternatives considered
 
 - **Note by note in start order** (`docs/07`). Rejected by D0k's decision of 23 November 2026 (VCH-010): an early choice can take room a later, more important note needed. Under the approved rules that harm cannot arise for the four parts, which do not compete, but the docs/07 order would also let a lower part take a main part's channel, which section 1 forbids.
-- **A general search** (for example a best-first search or a solver over every part's placements, scored by a damage figure). Not needed: with the approved rules the only free choices are the Echo's, and those are independent (above). A search would add code and time and find the same answer. It becomes the right tool if a later rule lets parts compete for the same room, for example sound effects placed by the planner (VCH-011) or a fifth part that is not soft (release 2).
+- **A general search** (for example a best-first search or a solver over every part's placements, scored by a damage figure). Not needed: with the approved rules the only free choices are the Echo's, and those are independent (above). A search would add code and time and find the same answer. It becomes the right tool if a later rule lets parts compete for the same room, for example sound effects placed by the planner (VCH-011) or a fifth part that is not soft (v2).
 
 ## Consequences
 

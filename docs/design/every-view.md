@@ -1,3 +1,5 @@
+> **Superseded in part (17 December 2026):** the two kinds of song this file designs around are replaced by one song, one format (docs/design/foundation.md). Jobs 1 to 5 as built carry over; jobs 6 to 10 are cancelled.
+
 # Every display edits every song: design
 
 15 December 2026 - UIX-026 "Every display edits every song" and "Simple is a simpler interface, not a lesser song" (D0k, 15 December 2026), with UIX-024, UIX-027, VCH-007 to VCH-010, EDT-021 to EDT-023, EDT-027, EDT-028. D0k's rulings of 15 December 2026 are in force throughout (section 9); the build order is section 10; the model's interfaces as built are in `docs/02-architecture.md` ("Every display edits every song").

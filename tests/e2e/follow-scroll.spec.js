@@ -10,7 +10,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 const { holdToolCancel } = require('../helpers/file-chooser.js');

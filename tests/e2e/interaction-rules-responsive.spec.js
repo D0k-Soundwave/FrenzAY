@@ -13,7 +13,7 @@
 // touch rows of 1.1 (a tap chooses; the Choose switch makes every tap add;
 // a long press then drag draws a box, by the browser's own touch route).
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { openArpSteps, openSfx, openSongsList } = require('../helpers/edit-views.js');
 
 const notYet = (why) => ({ notYet: why });

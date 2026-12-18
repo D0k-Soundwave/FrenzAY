@@ -3,7 +3,7 @@
 // leaves the page the page turns with the row a quarter of the way down, not row by row at the bottom edge with
 // nothing ahead of it to read. Walked row by row at every size by setting the playing row as the transport does.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }) => {
   await page.goto('index.html');

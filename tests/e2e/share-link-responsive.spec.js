@@ -3,7 +3,7 @@
 // Share stage's Send it as a link card, and the Open a shared link box that reads a pasted link offline. The phone's
 // pages are tested with the phone's own (versions-share-pages-phone.spec.js).
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];

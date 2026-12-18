@@ -7,7 +7,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { test, expect } = require('@playwright/test');
+const { test, expect, expectMessage } = require('../helpers/clean-page.js');
 
 const score = fs.readFileSync(path.join(__dirname, '..', 'golden', 'musicxml', 'voice-piano-drums.musicxml'), 'utf8');
 
@@ -18,6 +18,7 @@ test.beforeEach(async ({ page }, testInfo) => {
 test.afterEach(async ({}, testInfo) => { expect(testInfo.errors_).toEqual([]); });
 
 test('MusicXML loads on first use and reads, writes and refuses with the browser\'s own XML reader', async ({ page }) => {
+  expectMessage({ browser: 'firefox', kind: 'console error', pattern: /XML Parsing Error: mismatched tag/, why: 'the test hands the reader damaged XML to see it refused, and Firefox writes its own parse error' });
   await page.goto('index.html');
   await page.evaluate(() => window.App.ui.app.ready);
   expect(await page.evaluate(() => !!(window.App.formats && window.App.formats.importMusicXML))).toBe(false);

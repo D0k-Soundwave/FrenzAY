@@ -11,7 +11,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { KEY: VIEW_KEY } = require('../helpers/start-in-pro.js');

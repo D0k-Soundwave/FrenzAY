@@ -7,7 +7,7 @@
 // licence text; Read the licence shows the GPL from a string; Escape and
 // Close close it; nothing is fetched.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { startInPro } = require('../helpers/start-in-pro.js');

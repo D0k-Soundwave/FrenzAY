@@ -4,7 +4,7 @@
 // and direction edit the song's ornament, each change one step of undo; play to capture; Attach to an
 // instrument; Insert in pattern; the project panel lists the arpeggios and the plus makes one.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 
 startInPro(test);

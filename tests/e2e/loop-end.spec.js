@@ -7,7 +7,7 @@
 // would put the end before the start is refused and the status line says
 // why. The WAV's length is shown beside its times field.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];

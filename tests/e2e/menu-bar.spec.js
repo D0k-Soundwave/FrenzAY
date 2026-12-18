@@ -5,7 +5,7 @@
 // command of its button or key, and the code loads the first time a menu is
 // used. Folder and web address both.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const identity = require('../helpers/identity.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 

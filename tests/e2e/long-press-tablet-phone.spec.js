@@ -19,7 +19,7 @@
 // bar's More, not the row numbers; docs/14-responsive-ui.md section 2). A drum box and a note keep their help (the lift
 // does nothing) until interaction.md 1.5: now they open their own menus (touch-fixes-responsive.spec.js).
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 const { goStage } = require('../helpers/phone-nav.js');
 

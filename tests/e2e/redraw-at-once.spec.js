@@ -8,7 +8,7 @@
 // until the next change. Places with no room on the roll and the drum boxes
 // are blocked, as the planner answers, not clickable-then-refused.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];

@@ -4,7 +4,7 @@
 // them has run when the page opens, each group loads by script tags when asked
 // for, and nothing is asked of any other address.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 

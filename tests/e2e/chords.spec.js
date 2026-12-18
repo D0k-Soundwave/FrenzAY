@@ -6,7 +6,7 @@
 // that fit the key, chord sets, Fill for me writing a bass line and a chord
 // part as ordinary notes, and the offer to update them when a chord changes.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const proWords = require('../helpers/pro-words.js');
 const { loudest } = require('../helpers/loudest.js');
 

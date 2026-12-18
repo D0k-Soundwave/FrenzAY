@@ -9,7 +9,7 @@
 // file, the Sounds found sheet, duplicates left out; Save this sound. Review
 // pictures of the boards go to the review folder (tests/helpers/review-dir.js).
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect, expectMessage, KNOWN } = require('../helpers/clean-page.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const path = require('node:path');
@@ -141,6 +141,7 @@ test('Move to sets the kind by hand; Rename; Remove asks, and can be undone', PL
 });
 
 test('Hear it in a tune loops until Stop; Play it yourself plays from the keys; the song is never changed', PLATFORM, async ({ page }) => {
+  expectMessage(KNOWN.midiAsk);
   await withSounds(page, SOUNDS);
   await mineMain(page).locator('.mine-card', { hasText: 'Glass lead' }).locator('.mine-pick').click();
   const before = await songJson(page);

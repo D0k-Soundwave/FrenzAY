@@ -5,7 +5,7 @@
 // places the cursor and never a note, every button 44 px; on a tablet the
 // duration bar's buttons are 44 px.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];

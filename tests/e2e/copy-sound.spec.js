@@ -8,7 +8,7 @@
 // and a refusal is reported by its reason. No screen is built yet: the test
 // calls the engine the screens will call.
 'use strict';
-const { test, expect, chromium, firefox } = require('@playwright/test');
+const { test, expect, chromium, firefox } = require('../helpers/clean-page.js');
 
 // A WAV file made in the page: two plucked notes (A3, E4) and a burst of
 // noise, 16 bits, one channel, 44,100 Hz. Our own sounds, made each time.

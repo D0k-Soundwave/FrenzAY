@@ -3,7 +3,7 @@
 // Paste, Duplicate and Delete on it (interaction.md 1.1 and 1.3), by keys and the right-click menu on the desktop and
 // by the long press's menu on touch. A plain click still sets a note; each change is one undo step.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 
 startInPro(test);

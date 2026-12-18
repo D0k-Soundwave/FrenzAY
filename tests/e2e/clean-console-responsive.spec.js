@@ -11,19 +11,14 @@
 // a name, ids are unique, and every label is tied to a field. Runs at every
 // size the browser projects use: desktop, tablet and phone, held sideways.
 //
-// With CONSOLE_AUDIT_DIR set, it writes what it found there as JSON instead
-// of failing (the audit's own record).
+// The listening is the shared page watcher's (tests/helpers/clean-page.js): this
+// spec only walks the screens, naming each step, and checks the form rules in
+// the page after each. The wider walk (songs, lessons, Help, links, drops) is
+// clean-console-wide-responsive.spec.js.
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { test, expect } = require('@playwright/test');
-
-// Messages that come from the browser itself, which the app cannot change.
-// One line each: [browser, what, why].
-const ALLOWED = [
-  ['firefox', /scroll-linked positioning effect/, 'Firefox advice, not an error: the roll\'s ruler and loop strip follow its scrolling by design (roll.js); written once per page'],
-  ['firefox', /Script terminated by timeout at:[\s\S]*process@blob:/, 'Firefox stops the sound worklet\'s process() for one block when the machine is too busy to keep time (seen only with 8 browsers running at once); the sound tests own sound timing'],
-];
+const { test, expect, markStep, checkPage, idle } = require('../helpers/clean-page.js');
 
 const MENU_NAMES = ['File', 'Edit', 'View', 'Song', 'Pattern', 'Blocks', 'Sounds', 'Instrument', 'Tools', 'Help'];
 // Items left out of the crawl, with why: Open, Print and Record hand over to
@@ -34,66 +29,11 @@ const MENU_NAMES = ['File', 'Edit', 'View', 'Song', 'Pattern', 'Blocks', 'Sounds
 // by timeout", 13 December 2026), and opens no screen.
 const SKIP_ITEMS = /^(Open|Print|Record|Play)/;
 
-function allowed(browserName, text) {
-  return ALLOWED.some(([b, what]) => (b === '*' || b === browserName) && what.test(text));
-}
-
-// In the page: form fields without an id or name, ids used twice, and labels
-// tied to no field.
-function domIssues() {
-  const out = [];
-  const show = (el) => el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : '') +
-    (el.getAttribute('data-help') ? '[data-help=' + el.getAttribute('data-help') + ']' : '');
-  const fields = document.querySelectorAll('input, select, textarea');
-  for (const el of fields) {
-    if (!el.id && !el.name) out.push('form field without id or name: ' + show(el));
-  }
-  const ids = {};
-  for (const el of document.querySelectorAll('[id]')) ids[el.id] = (ids[el.id] || 0) + 1;
-  for (const id of Object.keys(ids)) if (ids[id] > 1) out.push('id used ' + ids[id] + ' times: ' + id);
-  for (const label of document.querySelectorAll('label')) {
-    const f = label.getAttribute('for');
-    if (f) { if (!document.getElementById(f)) out.push('label for a missing id: ' + f); continue; }
-    if (!label.querySelector('input, select, textarea, button, meter, output, progress')) out.push('label tied to no field: ' + show(label) + ' "' + (label.textContent || '').trim().slice(0, 30) + '"');
-  }
-  return out;
-}
-
-async function watch(page, browserName, found) {
-  const where = { now: 'loading' };
-  const add = (kind, text) => {
-    if (allowed(browserName, text)) return;
-    const key = kind + ' | ' + text;
-    if (!found[key]) found[key] = { kind, text, where: [], count: 0 };
-    found[key].count += 1;
-    if (found[key].where.indexOf(where.now) === -1 && found[key].where.length < 12) found[key].where.push(where.now);
-  };
-  page.on('console', (m) => {
-    if (m.type() === 'error' || m.type() === 'warning') add('console ' + m.type(), m.text().slice(0, 300) + (m.location() && m.location().url ? ' @ ' + m.location().url.replace(/^.*?\/(src|vendor|shells)\//, '$1/') : ''));
-  });
-  page.on('pageerror', (e) => add('page error', e.message + ' @ ' + (String(e.stack).match(/src\/[^\s)]+/g) || ['?']).slice(0, process.env.CONSOLE_AUDIT_DIR ? 12 : 1).join(' < ')));
-  page.on('requestfailed', (r) => {
-    const why = (r.failure() && r.failure().errorText) || '';
-    // A download the test does not take, or a request the app itself stopped.
-    if (/ERR_ABORTED|NS_BINDING_ABORTED/.test(why) && !/\.(js|css|png|svg|ico|woff2|webmanifest)$/.test(r.url())) return;
-    add('failed request', r.url().replace(/^.*?\/\/[^/]+\//, '/') + ' ' + why);
-  });
-  page.on('response', (r) => { if (r.status() >= 400) add('HTTP ' + r.status(), r.url().replace(/^.*?\/\/[^/]+\//, '/')); });
-  if (browserName === 'chromium') {
-    const cdp = await page.context().newCDPSession(page);
-    cdp.on('Audits.issueAdded', ({ issue }) => {
-      const d = issue.details || {};
-      const sub = d.genericIssueDetails ? d.genericIssueDetails.errorType : d.deprecationIssueDetails ? d.deprecationIssueDetails.type : '';
-      const node = d.genericIssueDetails && d.genericIssueDetails.violatingNodeAttribute ? ' ' + d.genericIssueDetails.violatingNodeAttribute : '';
-      add('DevTools issue', issue.code + (sub ? ' ' + sub : '') + node);
-    });
-    await cdp.send('Audits.enable');
-  }
-  return { where, add, check: async () => { for (const x of await page.evaluate(domIssues)) add('page rule', x); } };
-}
-
+// A short rest, then until the app's loader is idle: a lazy load is never cut
+// short by the next step.
 async function settle(page) {
   await page.waitForTimeout(300);
+  await idle(page);
 }
 
 // Closes whatever is open (menus, dialogs, sheets) as a person would, with
@@ -162,20 +102,18 @@ async function itemsOf(page, name, view) {
   return labels;
 }
 
-async function crawl(page, browserName, view, notReached) {
-  const found = {};
+async function crawl(page, watch, view, notReached) {
   // A step that cannot be taken fails in seconds, not at the test's end.
   page.setDefaultTimeout(8000);
-  const w = await watch(page, browserName, found);
-  const at = async (where) => { w.where.now = view + ': ' + where; await settle(page); await w.check(); };
+  const at = async (where) => { markStep(page, view + ': ' + where); await settle(page); await checkPage(watch, page); };
 
   await start(page, view);
   await at('loaded');
   // The page names its icon, so the browser never asks for a favicon.ico
   // that is not there (a headless browser does not ask, so it is checked here).
   const icons = await page.evaluate(() => Array.from(document.querySelectorAll('link[rel~=icon]')).map((l) => l.getAttribute('href')));
-  if (!icons.length) w.add('page rule', 'the page names no icon (link rel=icon)');
-  for (const href of icons) if (/^[a-z]+:|^\//i.test(href) || !fs.existsSync(path.join(__dirname, '..', '..', href))) w.add('page rule', 'icon not in the folder, or not a relative link: ' + href);
+  if (!icons.length) watch.add('page rule', 'the page names no icon (link rel=icon)', { step: view + ': loaded' });
+  for (const href of icons) if (/^[a-z]+:|^\//i.test(href) || !fs.existsSync(path.join(__dirname, '..', '..', href))) watch.add('page rule', 'icon not in the folder, or not a relative link: ' + href, { step: view + ': loaded' });
 
   // The Start screen.
   await page.evaluate(() => window.App.ui.app.store.set({ start: true }));
@@ -238,22 +176,14 @@ async function crawl(page, browserName, view, notReached) {
       }
     }
   }
-  return found;
 }
 
 for (const view of ['simple', 'pro']) {
-  test(`${view} view: no console errors, warnings, failed requests or DevTools issues on any screen`, async ({ page, browserName }, testInfo) => {
+  test(`${view} view: no console errors, warnings, failed requests or DevTools issues on any screen`, async ({ page, cleanPage }, testInfo) => {
     test.setTimeout(600000);
     const notReached = [];
-    const found = await crawl(page, browserName, view, notReached);
-    const list = Object.values(found);
+    await crawl(page, cleanPage, view, notReached);
     for (const x of notReached) testInfo.annotations.push({ type: 'not reached', description: x });
-    if (process.env.CONSOLE_AUDIT_DIR) {
-      fs.mkdirSync(process.env.CONSOLE_AUDIT_DIR, { recursive: true });
-      fs.writeFileSync(path.join(process.env.CONSOLE_AUDIT_DIR, testInfo.project.name + '-' + view + '.json'), JSON.stringify({ list, notReached }, null, 1));
-      return;
-    }
-    expect(list.map((x) => x.kind + ': ' + x.text + ' (' + x.where.join('; ') + ')')).toEqual([]);
     // Every step was taken: a screen the crawl could not open is not proved clean.
     expect(notReached).toEqual([]);
   });

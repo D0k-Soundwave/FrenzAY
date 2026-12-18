@@ -8,7 +8,7 @@
 // takes the same route: the page's own gain before the destination.
 /* global AudioContext, OfflineAudioContext */
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 const AMPLITUDE = 0.5;
 // RMS of a sine of that amplitude: A / sqrt(2) [C: 0.5 / 1.41421 = 0.35355].

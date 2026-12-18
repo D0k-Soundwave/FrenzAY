@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM, PACED_PLATFORM } = require('../helpers/e2e-sets.js');
 const { holdToolCancel } = require('../helpers/file-chooser.js');
 

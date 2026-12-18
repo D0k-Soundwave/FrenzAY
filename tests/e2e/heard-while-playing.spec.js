@@ -8,7 +8,7 @@
 // the count of frames heard never goes back. The same rules, frame by frame,
 // are in tests/unit/ui/heard-while-playing.test.js.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PACED } = require('../helpers/e2e-sets.js');
 
 // Within one frame, counted by the player's own reports of each frame it

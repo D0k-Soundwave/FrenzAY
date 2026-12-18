@@ -10,7 +10,7 @@
 // never stops playback. Review pictures at the boards' sizes go to capture-out/review/classic/.
 'use strict';
 const path = require('path');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 

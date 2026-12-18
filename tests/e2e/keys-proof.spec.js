@@ -9,7 +9,7 @@
 // exercised. The proof page (tests/folder-run/keys-proof.html) is also for
 // a person at a real keyboard, which is the only full measurement.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const fs = require('node:fs');
 const path = require('node:path');
 

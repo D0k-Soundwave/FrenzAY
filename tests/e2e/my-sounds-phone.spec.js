@@ -5,7 +5,7 @@
 // sheet's Keep button can be pressed. Review pictures go to
 // the review folder (tests/helpers/review-dir.js).
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const path = require('node:path');

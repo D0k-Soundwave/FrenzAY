@@ -7,7 +7,7 @@
 // to save, each kept at once and still there at the next visit, and used
 // by the Export dialog and by new songs.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 const { loseQuickWrites } = require('../helpers/quick-storage-loss.js');

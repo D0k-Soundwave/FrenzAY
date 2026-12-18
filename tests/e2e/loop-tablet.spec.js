@@ -17,7 +17,7 @@
 // numbers are not loop targets on touch); the Timeline loop bar's ends are
 // 44 px wide and 44 px tall to touch, and drag to bar lines.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 const REFUSED = 'The loop has to end after it starts. Choose a later place for the end, or an earlier one for the start.';
 

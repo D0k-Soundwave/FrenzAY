@@ -9,7 +9,7 @@
 // first use. "Add a part" (release 2) and "Check my song" (M6.3) are not
 // shown (simple-build-plan.md 1).
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];

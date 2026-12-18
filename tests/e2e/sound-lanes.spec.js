@@ -8,7 +8,7 @@
 'use strict';
 const path = require('node:path');
 const fs = require('node:fs');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 
 startInPro(test);

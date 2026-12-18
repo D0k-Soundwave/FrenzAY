@@ -6,7 +6,7 @@
 // help id. Looks at each Simple stage, the Start screen, Pro view and the
 // dialogs opened from the top bar.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];

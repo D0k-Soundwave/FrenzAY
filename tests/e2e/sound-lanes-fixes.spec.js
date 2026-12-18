@@ -7,7 +7,7 @@
 // and Enter for an effect cell that holds a move, the project panel docked at the side on a tablet, and the
 // Table / Lanes switch at 44 px on a tablet.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 
 startInPro(test);

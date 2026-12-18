@@ -16,7 +16,7 @@
 // Every other item has no menu in the design and none is made; but the browser's own menu never shows
 // over an editing view (a text box keeps it, for its own copy and paste).
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 
 startInPro(test);

@@ -7,7 +7,7 @@
 // 5 December 2026), so each test ticks the files it is about.
 'use strict';
 const fs = require('node:fs');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 

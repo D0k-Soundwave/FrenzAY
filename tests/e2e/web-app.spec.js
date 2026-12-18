@@ -4,7 +4,7 @@
 // starts and every part of it loads with the network off; a new version is
 // offered and waits for the user's Reload; from a folder none of it is done.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 
 test.beforeEach(async ({ page }, testInfo) => {

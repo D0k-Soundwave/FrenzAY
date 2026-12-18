@@ -20,7 +20,7 @@
 // New tests run in the desktop and sideways projects only (sideways only, 6
 // December 2026). Mouse and key tests on desktop.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 const none = (why) => ({ none: why });
 const TESTS = ['numbers', 'hear', 'pickup', 'rubout', 'rubber', 'snap'];

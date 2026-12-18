@@ -4,7 +4,7 @@
 // a touch drag on the note names, two fingers on the roll, the wheel and the keys. The top and the bottom rows can be
 // written, and the place (the note at the top of the view and the bar) is kept when the song changes.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];

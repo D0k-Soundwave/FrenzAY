@@ -3,7 +3,7 @@
 // centre (the side column never lies over the choices); Start's sample buttons and the phone's drum
 // boxes are at least 44 px; no pressed control is smaller than the boards' size.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];

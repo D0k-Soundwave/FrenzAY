@@ -5,7 +5,7 @@
 // the interaction rules; the day set runs it at desktop, tablet and the sideways phone, each checking its own size.
 'use strict';
 const path = require('node:path');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 const { KEY: VIEW_KEY } = require('../helpers/start-in-pro.js');
 

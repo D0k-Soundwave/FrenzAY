@@ -12,7 +12,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 const SUMMER = fs.readFileSync(path.join(__dirname, '..', 'golden', 'pt3', 'summer.pt3'));
 // Review pictures go where REVIEW_DIR says, else into the git-ignored capture-out folder.

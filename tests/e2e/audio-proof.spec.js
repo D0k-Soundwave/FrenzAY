@@ -4,13 +4,14 @@
 // browser. The proof page measures each route's real output (level and pitch);
 // this test records the measurements and holds the guarantee.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect, expectMessage } = require('../helpers/clean-page.js');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const OUT = path.join(__dirname, '..', '..', 'test-results', 'audio-proof');
 
 test('sound still works when the audio thread is refused', async ({ page }) => {
+  expectMessage({ browser: 'chromium', kind: 'console warning', pattern: /ScriptProcessorNode is deprecated/, why: 'the test page forces the script node route to prove it still makes sound' });
   await page.goto('tests/folder-run/audio-proof.html?force=fallback');
   await page.getByRole('button', { name: 'Run the sound test' }).click();
   await expect(page.locator('body')).toHaveAttribute('data-done', 'true', { timeout: 60000 });
@@ -20,6 +21,7 @@ test('sound still works when the audio thread is refused', async ({ page }) => {
 });
 
 test('sound and background work start from here', async ({ page, browser }, testInfo) => {
+  expectMessage({ browser: 'chromium', kind: 'console warning', pattern: /ScriptProcessorNode is deprecated/, why: 'the test page forces the script node route to prove it still makes sound' });
 
   const pageErrors = [];
   page.on('pageerror', (e) => pageErrors.push(e.message));

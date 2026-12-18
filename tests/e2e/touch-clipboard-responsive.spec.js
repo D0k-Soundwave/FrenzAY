@@ -4,7 +4,7 @@
 // is held. (The mouse and keys are tested in edit-menu-views and interaction-rules-responsive; this is the finger's
 // route, the only one a tablet or a phone has.)
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { ready } = require('../helpers/edit-views.js');
 
 const menu = (page) => page.locator('.ia-menu[role="menu"]');

@@ -6,7 +6,7 @@
 // Split; no Tracker in Simple; every chip and row at least 44 px; the hint when
 // the key is locked.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];

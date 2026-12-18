@@ -11,7 +11,7 @@
 // - Play selection after a note click raises no page error;
 // - Ctrl+Z takes back a roll click in Simple view.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];

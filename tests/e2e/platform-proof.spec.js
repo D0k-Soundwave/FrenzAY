@@ -3,7 +3,7 @@
 // storage code in a real browser, from a folder and from a web address:
 // what the browser will keep, recovery after a restart, saving and opening.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const fs = require('node:fs');
 const path = require('node:path');

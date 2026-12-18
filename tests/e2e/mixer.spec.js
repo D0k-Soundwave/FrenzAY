@@ -7,7 +7,7 @@
 // heard, never the song. The cost of drawing is measured, and must not make
 // playback stutter.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PACED } = require('../helpers/e2e-sets.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 

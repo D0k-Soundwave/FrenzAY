@@ -7,7 +7,7 @@
 // page and starts none (it falls back to them only where the frames cannot
 // be worked out, held by the unit tests).
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];

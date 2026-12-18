@@ -6,7 +6,7 @@
 // songs, the first lesson, the first-run tips; and the tempo changes of
 // the tempo changes (Change tempo here, flags on the step row).
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 const { PACED } = require('../helpers/e2e-sets.js');
 const identity = require('../helpers/identity.js');

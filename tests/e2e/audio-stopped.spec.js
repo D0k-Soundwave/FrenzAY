@@ -3,7 +3,7 @@
 // message place says so and offers the button that turns sound back on; the
 // line goes when sound runs again.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test('a suspended sound output shows the line and its button; resuming removes it', async ({ page }) => {
   await page.goto('index.html');

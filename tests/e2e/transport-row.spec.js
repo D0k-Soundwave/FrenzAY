@@ -3,7 +3,7 @@
 // reachable" 7: nothing in the top bar overlaps): where the room is short, Speed, Octave and Step
 // collapse into one compact box, Position and Tempo stay whole, a click opens all three.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({}, testInfo) => { testInfo.errors_ = []; });
 test.afterEach(async ({}, testInfo) => { expect(testInfo.errors_).toEqual([]); });

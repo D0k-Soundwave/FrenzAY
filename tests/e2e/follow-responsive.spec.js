@@ -5,7 +5,7 @@
 // the playing step in sight: turning to the bar playing on a tablet or phone, scrolling a page at a time
 // when zoomed in. Editing (a note drawn with one finger) does not pause following.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];

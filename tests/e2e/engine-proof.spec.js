@@ -4,7 +4,7 @@
 // starts, plays the right pitch, stops, and gives exactly the samples that
 // offline rendering gives. The fallback route is exercised in every browser.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const fs = require('node:fs');
 const path = require('node:path');

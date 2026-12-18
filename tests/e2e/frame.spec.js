@@ -2,7 +2,7 @@
 // REQ: EDT-002, UIX-001, UIX-009, UIX-010, NFR-009. The app frame and the
 // pattern grid (M4.1), from a folder and from a web address.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 
 // These are Pro view's screens; Simple is the default for a new user.

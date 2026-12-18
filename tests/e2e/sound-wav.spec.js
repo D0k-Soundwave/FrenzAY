@@ -5,7 +5,7 @@
 // that loops), the one file's name and size, Hear, and Save, which writes a stereo 16-bit WAV at
 // 44,100 Hz. Written to run in the browser projects; not run when it was written.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const fs = require('node:fs');
 
 test.beforeEach(async ({ page }, testInfo) => {

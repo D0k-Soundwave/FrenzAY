@@ -6,7 +6,7 @@
 // words; Guess chord names in the Score card turns the guesses off (on
 // when the app starts); print keeps the same marking, grey on the paper.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 
 startInPro(test);

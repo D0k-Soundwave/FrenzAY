@@ -5,7 +5,7 @@
 // parts of a cell, the columns switch, and the grid fitting its space.
 // Every part of a cell is typed in, and the row's own two columns.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 
 // These are Pro view's screens; Simple is the default for a new user.

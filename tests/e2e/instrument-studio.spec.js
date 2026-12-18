@@ -7,7 +7,7 @@
 // the review folder (tests/helpers/review-dir.js).
 'use strict';
 const path = require('node:path');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 

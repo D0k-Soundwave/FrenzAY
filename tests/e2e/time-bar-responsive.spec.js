@@ -9,7 +9,7 @@
 // after the boards are saved to the review folder (never committed).
 'use strict';
 const path = require('node:path');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 const { buildSong } = require('../helpers/time-song.js');
 
@@ -121,7 +121,7 @@ test('Simple Write: the part on screen is lit and the others are background item
   const canvas = b.locator('.timebar-canvas');
   // Tune is being written (the default part): its lane is drawn at full strength, the others at the background level
   const alpha = await canvas.evaluate((c) => {
-    const ctx = c.getContext('2d');
+    const copy = document.createElement('canvas'); copy.width = c.width; copy.height = c.height; const ctx = copy.getContext('2d', { willReadFrequently: true }); ctx.drawImage(c, 0, 0);
     const r = c.getBoundingClientRect();
     const lh = parseFloat(c.parentElement.closest('.timebar').style.getPropertyValue('--timebar-lane')) || 11;
     const read = (lane) => { const y = Math.round((lane * lh + lh / 2) * (c.height / r.height)); let best = 0; const d = ctx.getImageData(0, y, c.width, 1).data; for (let i = 3; i < d.length; i += 4) best = Math.max(best, d[i]); return best; };
@@ -131,7 +131,7 @@ test('Simple Write: the part on screen is lit and the others are background item
   expect(alpha[1]).toBeLessThan(200);
   expect(alpha[1]).toBeGreaterThan(40);
   await setState(page, { part: 'bass', backgroundLevel: 100 });
-  const full = await canvas.evaluate((c) => { const ctx = c.getContext('2d'); const r = c.getBoundingClientRect(); const lh = parseFloat(c.closest('.timebar').style.getPropertyValue('--timebar-lane')) || 11; const y = Math.round((lh / 2) * (c.height / r.height)); const d = ctx.getImageData(0, y, c.width, 1).data; let best = 0; for (let i = 3; i < d.length; i += 4) best = Math.max(best, d[i]); return best; });
+  const full = await canvas.evaluate((c) => { const copy = document.createElement('canvas'); copy.width = c.width; copy.height = c.height; const ctx = copy.getContext('2d', { willReadFrequently: true }); ctx.drawImage(c, 0, 0); const r = c.getBoundingClientRect(); const lh = parseFloat(c.closest('.timebar').style.getPropertyValue('--timebar-lane')) || 11; const y = Math.round((lh / 2) * (c.height / r.height)); const d = ctx.getImageData(0, y, c.width, 1).data; let best = 0; for (let i = 3; i < d.length; i += 4) best = Math.max(best, d[i]); return best; });
   expect(full).toBeGreaterThan(240);
 });
 

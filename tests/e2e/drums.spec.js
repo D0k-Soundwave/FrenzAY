@@ -5,7 +5,7 @@
 // loudness levels, the Beats menu with the 25 beats of presets/beats.md
 // (loaded on first use), and Change kit keeping the rhythm.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const proWords = require('../helpers/pro-words.js');
 const { loudest, listenFrom } = require('../helpers/loudest.js');
 

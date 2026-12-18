@@ -4,7 +4,7 @@
 // A plain click still uses the sound; Cut takes the sounds away at once and Delete asks first, as Remove does; one
 // press of the list's Undo brings back what one Cut or Delete took. A sound copied in the library pastes here too.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }, info) => {
   info.errors_ = [];

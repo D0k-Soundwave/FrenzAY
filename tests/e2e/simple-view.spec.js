@@ -3,7 +3,7 @@
 // docs/design/simple-build-plan.md: the View switch, remembered, from a
 // folder and from a web address.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const identity = require('../helpers/identity.js');
 const proWords = require('../helpers/pro-words.js');

@@ -4,7 +4,7 @@
 // and tablet-23): one top bar, large stage tabs, nothing under 44 px, the
 // piano roll one bar at a time, the Selected note sheet, the More menu.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { makeWav } = require('../helpers/wav-file.js');
 

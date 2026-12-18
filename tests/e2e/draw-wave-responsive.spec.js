@@ -6,7 +6,7 @@
 // committed) for the design side to lay beside the board. There is no Freehand tool.
 'use strict';
 const path = require('path');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { goStage } = require('../helpers/phone-nav.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 const { ready } = require('../helpers/edit-views.js');

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // REQ: UIX-016, UIX-018, UIX-019. Spec: docs/17-hover-help.md.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 const { waitingFor } = require('../helpers/waiting.js');
 

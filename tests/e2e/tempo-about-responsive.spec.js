@@ -3,7 +3,7 @@
 // Tempo boxes, Simple and Pro, say "About {n} bpm" and the hover help names the tempo played; both follow the song
 // live (its tempo, its machine); a tempo that plays exactly says "{n} bpm" and keeps its own help.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];

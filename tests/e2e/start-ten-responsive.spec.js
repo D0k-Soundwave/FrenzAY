@@ -7,7 +7,7 @@
 // phone; the first-open choice and the four other ways in. Written, not run in the job that wrote it (the merge job
 // runs it). The file name carries "responsive" so the tablet and phone projects run it too.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { MARK } = require('../helpers/start-choice-answered.js');
 
 test.beforeEach(async ({ page }, testInfo) => {

@@ -4,7 +4,7 @@
 // reading regions inside the application root, and the four number boxes of the Sound stage show
 // the focus ring when they hold the keyboard.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 
 startInPro(test);

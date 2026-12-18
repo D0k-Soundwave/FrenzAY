@@ -10,7 +10,7 @@
 // the long press's menu. The song's notes use every item, on A, B, C and an
 // extra column, with note moves and buzz moves.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 const isTouch = (info) => !!info.project.use.hasTouch;
 const LISTS = {

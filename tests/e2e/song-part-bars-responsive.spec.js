@@ -4,7 +4,7 @@
 // long press's menu on a tablet and a phone held sideways. A paste goes into the part chosen; each change is one
 // undo step; a plain click still opens the part in Write.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }, info) => {
   info.errors_ = [];

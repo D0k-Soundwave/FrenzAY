@@ -4,7 +4,7 @@
 // browser will keep nothing, the app works the same and simply starts
 // from the layout's own panels next time.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 

@@ -13,7 +13,7 @@
 // capture-out/review/design/lessons/.
 'use strict';
 const path = require('node:path');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 

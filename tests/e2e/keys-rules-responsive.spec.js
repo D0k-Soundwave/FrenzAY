@@ -17,7 +17,7 @@
 // New tests run in the desktop and sideways projects only (sideways only, 6 December 2026). The
 // mouse and keyboard tests run on desktop.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { openArpSteps, openSfx, openSongsList } = require('../helpers/edit-views.js');
 
 const none = (why) => ({ none: why });

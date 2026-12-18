@@ -3,7 +3,7 @@
 // 2026 draw them: on a tablet the families are one row of chips (4 px between chips, 12 px inside) and Choose is in
 // the My sounds heading before Bring in sounds; on a phone Choose is at the right end of the families row.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 const SOUNDS = [
   { id: 'mine-1', name: 'Glass lead', category: 'lead', added: 2, heart: true, from: { how: 'made' }, range: [60, 84], sound: { volume: 'F|C' } },

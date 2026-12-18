@@ -4,7 +4,7 @@
 // play from the cursor, one row, a pattern round and round, a block of
 // rows, and the sound of a note as it is typed.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 const { loudest } = require('../helpers/loudest.js');
 

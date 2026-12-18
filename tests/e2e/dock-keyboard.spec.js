@@ -4,7 +4,7 @@
 // note, writes it at the cursor and moves on by Step, as one step of undo.
 // On the Sound stage it plays and sets the Test note, as before.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 
 startInPro(test);

@@ -6,7 +6,7 @@
 // block title, rename and New block, and the room map fed by the planner.
 // Simple is the default view for a new user from this slice on.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const identity = require('../helpers/identity.js');
 const proWords = require('../helpers/pro-words.js');

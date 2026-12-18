@@ -4,7 +4,7 @@
 // (docs/design/menus.md, Edit); and the tracker cell menu's Paste reads the same clipboard and has a
 // Magic paste row.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 
 startInPro(test);

@@ -4,7 +4,7 @@
 // on a hatched place shows why and the fixes (beside the place on a tablet, in a sheet at the foot
 // with Close on a phone), with a dashed ring round the place tapped.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];

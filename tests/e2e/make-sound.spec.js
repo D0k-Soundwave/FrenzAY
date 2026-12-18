@@ -5,7 +5,7 @@
 // two, Thicken when there is room, Keep in My sounds and Use it for the
 // part; Copy a sound shows its two buttons (its screens are tested in copy-screens).
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const proWords = require('../helpers/pro-words.js');
 const { loudest } = require('../helpers/loudest.js');

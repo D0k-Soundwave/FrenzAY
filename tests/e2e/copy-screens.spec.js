@@ -7,7 +7,7 @@
 // is marked, both sounds can be heard, How close is shown, and the copy is
 // used for the part or kept in My sounds.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { makeWav } = require('../helpers/wav-file.js');
 

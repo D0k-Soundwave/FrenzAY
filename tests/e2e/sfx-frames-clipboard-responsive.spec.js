@@ -4,7 +4,7 @@
 // desktop and by the long press's menu on a tablet and a phone held sideways. Every change is one undo step, and a
 // run copied from one effect pastes into another. The day set runs it at desktop, tablet and the sideways phone.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { KEY: VIEW_KEY } = require('../helpers/start-in-pro.js');
 
 async function prepare(page, view) {

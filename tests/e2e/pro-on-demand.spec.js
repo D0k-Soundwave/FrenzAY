@@ -3,7 +3,7 @@
 // opened or a Pro song is restored, and never for a user who stays in
 // Simple view; from a folder as from a web address.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 
 test.beforeEach(async ({ page }, testInfo) => {

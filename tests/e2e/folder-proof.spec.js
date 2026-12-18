@@ -9,7 +9,7 @@
 // folder, which has the same calls and needs no dialog). The whole thing,
 // dialog included, is for a person on tests/folder-run/folder-proof.html.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const fs = require('node:fs');
 const path = require('node:path');
 

@@ -11,7 +11,7 @@
 'use strict';
 const path = require('node:path');
 const fs = require('node:fs');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 const { openChordsSheet } = require('../helpers/phone-nav.js');
 

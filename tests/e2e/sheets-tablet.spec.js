@@ -3,7 +3,7 @@
 // in place before the first picture where the screen is a tablet or a phone, never fetched on a desktop screen,
 // and fetched when a desktop window is made narrow.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const identity = require('../helpers/identity.js');
 
 const TABLET = /src\/ui\/tablet\.css/;

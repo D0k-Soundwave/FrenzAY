@@ -2,7 +2,7 @@
 // REQ: UIX-001..UIX-008, PLT-010, PLT-011. Spec: docs/14-responsive-ui.md section 6.
 // Runs in every Playwright project (desktop, tablet, phone); checks branch on the layout class.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 const { waitingFor } = require('../helpers/waiting.js');
 

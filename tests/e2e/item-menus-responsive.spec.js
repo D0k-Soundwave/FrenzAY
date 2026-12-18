@@ -17,7 +17,7 @@
 //
 // Desktop projects run menu, double and key; touch projects run long.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { openArpSteps, openSfx, openSongsList } = require('../helpers/edit-views.js');
 
 const notYet = (why) => ({ notYet: why });

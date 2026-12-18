@@ -6,7 +6,7 @@
 // number or length says why; Tidy timing asks; the Key and time box holds the time; a renamed pattern
 // shows its name; the status bar shows Player time and Song size; focus returns after Check my song.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 
 startInPro(test);

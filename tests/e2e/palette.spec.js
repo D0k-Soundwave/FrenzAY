@@ -6,7 +6,7 @@
 // and History load the first time they are used; the theme chosen in
 // Settings is in force at once and still there at the next visit.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 

@@ -6,7 +6,7 @@
 // sound and a second press stops them; Start's Play says it is playing; a
 // Shape it slider moved by a key is heard.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];

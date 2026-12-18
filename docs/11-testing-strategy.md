@@ -53,6 +53,15 @@ A job runs the spec files it touched plus the smoke test in the day-to-day set a
 
 The browser tests play at a quarter of their volume out of the speakers (about -12 dB): `tests/helpers/quiet-speakers.js`, loaded by `playwright.config.js`, runs a script in every page that puts a gain of 0.25 just before the destination of each live audio context. It is test set-up only: the app, the exports, offline renders and every level a test reads before the destination are unchanged. Every browser takes this route (Chromium has no switch for its sound output; a page gain is the one thing a test can read back); `tests/e2e/quiet-speakers.spec.js` proves a known tone reads the same in the page and a quarter at the speakers.
 
+## The page check (QAL-001)
+
+Every browser spec takes its `test` and `expect` from `tests/helpers/clean-page.js`, never from the browser test tool (an architecture test fails a spec that does). While a test runs, the shared watcher listens on every page the test opens and fails the test at its end, with the kind and the step named, on any console error or warning, uncaught page error, failed request, HTTP response of 400 or above and, in Chromium-based browsers, every entry the DevTools Issues panel would list. A request the browser aborts while the test itself navigates (`goto`, `reload`) is not a fault; any other abort of an app file is.
+
+- **The allow-list** (`tests/helpers/clean-page-allowed.js`) holds only messages the browser itself makes and the app cannot change: browser, pattern and reason on each line. A unit test fails an entry with no reason or one that matches the address of an app file.
+- **A test that provokes a message** (a damaged file's warning, a refused import) names it on itself, with `test.use({ expect: [...] })` or `expectMessage(...)` in the test; it fails if the message does not appear.
+- **The widened crawl** (`clean-console-responsive.spec.js` and the wide crawl beside it) opens every screen, every shipped song and starter, every lesson step, the guide and Help pages, the phone Menu pages, a share-link page and a dropped file, waiting for the app's loader to be idle before leaving each screen. The wide crawl runs in the release set and in folder Chromium of the day set.
+- **The watcher proves itself** (`clean-page-self.spec.js`): a planted `console.warn`, an uncaught error, a missing file, a failed request, a field without an id or name and a non-navigation abort each fail with kind and step named, on a test-only page, never the app. Playwright's own Chromium build does not raise the form-field issue; the installed Chrome does, so that one entry is proved there, and the page's own form rules (id or name on every field, unique ids, labels tied) cover every browser.
+
 ## Folder rule (PLT-016)
 Every browser test runs twice: from a folder (`file://`) and from a web address. A feature that passes only from a web address is a failed test, not a known limit. Tests also check that the app makes no network request after loading (NFR-006), including from copied-in third-party files (PLT-019).
 

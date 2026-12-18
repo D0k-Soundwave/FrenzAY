@@ -4,7 +4,7 @@
 // added and deleted by keys; the drum grid is one Tab stop with arrows inside; focus is kept
 // after a redraw and Space plays when the page itself has focus.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const identity = require('../helpers/identity.js');
 

@@ -9,7 +9,7 @@
 // Settings switch for keeping sounds in this browser; a MIDI keyboard on
 // Play it. Review pictures of the board go to the review folder (tests/helpers/review-dir.js).
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const path = require('node:path');

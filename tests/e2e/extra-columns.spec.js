@@ -8,7 +8,7 @@
 // picture (desktop-54) goes to capture-out/review/columns/; the tablet one is in extra-columns-tablet.spec.js.
 'use strict';
 const path = require('path');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 
 startInPro(test);

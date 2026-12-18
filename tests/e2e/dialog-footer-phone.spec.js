@@ -6,7 +6,7 @@
 // scroll position. Also: no button changes its fill on hover on a touch screen.
 'use strict';
 const path = require('node:path');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 const { holdToolCancel } = require('../helpers/file-chooser.js');
 

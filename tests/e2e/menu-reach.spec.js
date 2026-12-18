@@ -6,7 +6,7 @@
 // sit under Show more, and nothing in the top bar overlaps. Run in every
 // desktop browser project, the sizes set by the test itself.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 
 test.beforeEach(async ({}, testInfo) => { testInfo.errors_ = []; });

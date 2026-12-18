@@ -7,7 +7,7 @@
 // drum kits as one choice each; the badges; Shape it with its six sliders
 // and the live picture; Make it a chord; Find a sound; and the one buzz.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect, expectMessage, KNOWN } = require('../helpers/clean-page.js');
 const proWords = require('../helpers/pro-words.js');
 const { loudest } = require('../helpers/loudest.js');
 
@@ -200,6 +200,7 @@ test('Make it a chord: Off, Major, Minor and High and low; the choice is kept on
 });
 
 test('the chip library: each family in its groups by type; a click copies that one sound into the song; its keyboard plays', async ({ page }) => {
+  expectMessage(KNOWN.midiAsk);
   await openSounds(page);
   await family(page, 'Lead').click();
   await expect(family(page, 'Lead')).toHaveAttribute('aria-pressed', 'true');
@@ -316,6 +317,7 @@ test('at 1366 x 768 the library, the panel and the status bar fit, and Make it a
 });
 
 test('every library sound can be heard in a tune and played yourself from the panel; nothing is written to the song', async ({ page }) => {
+  expectMessage(KNOWN.midiAsk);
   await openSounds(page);
   // The Orchestra family, where the earlier Violin is (the Tune's default is now in Lead).
   await family(page, 'Orchestra').click();

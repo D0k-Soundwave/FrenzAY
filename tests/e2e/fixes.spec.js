@@ -9,7 +9,7 @@
 'use strict';
 // The songs built here were written with the earlier part defaults and Rock kit: a part with no
 // sound named keeps them (core.keepEarlierSounds), as a song saved before the re-voice does.
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const identity = require('../helpers/identity.js');
 
 test.beforeEach(async ({ page }, testInfo) => {

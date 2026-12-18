@@ -5,7 +5,7 @@
 // the service worker. Every top-bar control keeps its size, its place and
 // nothing drawn over it, the same as on the first Write screen.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 
 test.beforeEach(async ({ page }, testInfo) => {

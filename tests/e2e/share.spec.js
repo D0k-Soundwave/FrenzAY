@@ -6,7 +6,7 @@
 // sound file, the steps for getting the file onto the machine chosen, More
 // formats and "Your music is yours", from a folder and from a web address.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 
 test.beforeEach(async ({ page }, testInfo) => {

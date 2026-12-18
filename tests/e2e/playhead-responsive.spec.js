@@ -6,7 +6,7 @@
 // layout does not have is skipped there, with the reason.
 'use strict';
 const path = require('node:path');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 const { makeWav } = require('../helpers/wav-file.js');
 const { demoMod } = require('../helpers/mod-bytes.js');

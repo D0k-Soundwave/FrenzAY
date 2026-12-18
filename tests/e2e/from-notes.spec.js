@@ -6,7 +6,7 @@
 // and Pro (the piano roll and the tracker's block), on a desktop, a tablet and a phone on its side.
 // Written to run in the browser projects; not run when it was written.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];

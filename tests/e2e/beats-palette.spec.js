@@ -6,7 +6,7 @@
 // and the beat card on the Drums page. Review pictures go to capture-out/review/c545.
 'use strict';
 const path = require('node:path');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const fs = require('node:fs');
 const shots = path.join(__dirname, '..', '..', 'capture-out', 'review', 'c545');
 

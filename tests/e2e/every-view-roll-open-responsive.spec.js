@@ -6,7 +6,7 @@
 // roll's visible area (below the sticky strip and ruler) without any scroll
 // by hand. An empty block opens on the octave in use.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 
 startInPro(test);

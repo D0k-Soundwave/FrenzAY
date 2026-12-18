@@ -7,7 +7,7 @@
 // Escape on the sheets and focus after closing.
 // Touch projects only (tablet and phone sizes, Chromium's own touch input); the desktop projects skip.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { openChordsSheet } = require('../helpers/phone-nav.js');
 
 test.beforeEach(async ({ page }, testInfo) => {

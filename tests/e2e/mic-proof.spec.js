@@ -7,7 +7,7 @@
 // so the whole route runs without a person: the permission, the samples, the
 // level meter and the play-back. A real microphone is tried by hand.
 'use strict';
-const { test, expect, chromium, firefox } = require('@playwright/test');
+const { test, expect, chromium, firefox } = require('../helpers/clean-page.js');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -97,7 +97,10 @@ test('the microphone records and plays back (fake device), from here', async ({ 
   });
 });
 
-test('if the audio worklet is refused, the microphone is still recorded by the script node', async ({ browserName }, testInfo) => {
+test.describe('the script node route', () => {
+  // The test page forces the old route on purpose, and Chromium says it is deprecated.
+  test.use({ expect: [{ browser: 'chromium', kind: 'console warning', pattern: /ScriptProcessorNode is deprecated/, why: 'the test page forces the script node route to prove it still records' }] });
+  test('if the audio worklet is refused, the microphone is still recorded by the script node', async ({ browserName }, testInfo) => {
   await withFakeMic(testInfo, browserName, async (page) => {
     await page.goto(PAGE + '?force=worklet-off');
     await page.getByRole('button', { name: 'Allow the microphone and record 3 seconds' }).click();
@@ -107,6 +110,7 @@ test('if the audio worklet is refused, the microphone is still recorded by the s
     expect(rec.recording.route).toBe('script node');
     expect(rec.recording.samples).toBeGreaterThan(rec.recording.rate * 2.5);
   });
+});
 });
 
 // The report starts with the browser's plain name and main version, then

@@ -11,7 +11,7 @@
 // (never committed).
 'use strict';
 const path = require('node:path');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { buildSong } = require('../helpers/time-song.js');
 
 const REVIEW = path.join(__dirname, '..', '..', 'capture-out', 'review', 'c542');

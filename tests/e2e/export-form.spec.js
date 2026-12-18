@@ -6,7 +6,7 @@
 // nearest, one click away; the song form of Settings > Files is where the
 // dialog starts, and the dialog's choice is for its export only.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 

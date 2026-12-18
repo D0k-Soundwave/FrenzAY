@@ -5,7 +5,7 @@
 // sound, Tidy timing, the pattern items, Keys, Glossary, and the two View
 // settings Show note names as and Numbers in.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 

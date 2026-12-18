@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { openEdge, backToSong } = require('../helpers/phone-nav.js');
 
 const SHOTS = path.join(__dirname, '..', '..', 'capture-out', 'review', 'c549');

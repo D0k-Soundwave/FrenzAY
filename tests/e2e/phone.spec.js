@@ -4,7 +4,7 @@
 // phone-30): a compact top bar, the stages down the left,
 // one part at a time, nothing under 44 px, sheets from the foot.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { makeWav } = require('../helpers/wav-file.js');
 const { goStage, openMore, openChordsSheet } = require('../helpers/phone-nav.js');

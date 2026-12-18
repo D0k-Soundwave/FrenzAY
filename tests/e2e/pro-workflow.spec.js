@@ -5,7 +5,7 @@
 // Simple's keys unchanged); and the WAV's times through the loop and fade in
 // the Export dialog.
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 

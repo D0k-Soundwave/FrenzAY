@@ -6,7 +6,7 @@
 // own size's layout.
 'use strict';
 const path = require('node:path');
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('../helpers/clean-page.js');
 const { openEdge } = require('../helpers/phone-nav.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 const { KEY: VIEW_KEY } = require('../helpers/start-in-pro.js');

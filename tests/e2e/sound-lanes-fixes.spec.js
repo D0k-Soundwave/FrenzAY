@@ -153,10 +153,12 @@ test('As heard has its frame ruler and a playhead that moves while a test sounds
   await page.waitForTimeout(300);
   const x2 = (await box(head)).x;
   expect(x2).toBeGreaterThan(x1);
-  // The line runs on the audio clock's side: it waits out the output latency (the transport's, a fixed half
-  // second here) before it moves, so it meets the sound it is drawn for (follow gap 8).
+  // The line runs on the audio clock's side: it waits out the output latency (the transport's, a fixed 0.9 s
+  // here, near the longest it takes: under 1 s) before it moves, so it meets the sound it is drawn for (follow
+  // gap 8). The still check below spans 420 ms of timers plus the round trips; a loaded runner took more than
+  // half a second over them (CI, 18 December 2026), so the latency leaves it room.
   expect(await page.evaluate(() => typeof window.App.ui.app.transport.latency)).toBe('function');
-  await page.evaluate(() => window.App.ui.soundLanesPlay(document, 48, () => 0.5));
+  await page.evaluate(() => window.App.ui.soundLanesPlay(document, 48, () => 0.9));
   await expect(head).toBeVisible();
   await page.waitForTimeout(120);
   const w1 = (await box(head)).x;

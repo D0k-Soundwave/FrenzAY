@@ -15,6 +15,10 @@
        "length": 69855,
        "sha": "8a12352b11f559954a1a398f640e8adabd0fa9df073ae427547742cd86ef8ddb"
       },
+      "pt3 .pt3": {
+       "length": 2667,
+       "sha": "7dc6b6c6af7c35216a7b5418603350026582680b717622839e31c3f63e765048"
+      },
       "psg .psg": {
        "length": 14323,
        "sha": "6b44e5c2fcb70a9ad37b24e39bae1ebc2230c9c9ab5da39d2b3c3fe8cf1d1d9d"
@@ -30,9 +34,6 @@
       "musicxml .musicxml": {
        "length": 187992,
        "sha": "66a6284815b7dacab8f0f5a032c4844e9a045bf2ecb5258b269c8a0905de69a9"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -179,6 +180,10 @@
        "length": 69855,
        "sha": "8a12352b11f559954a1a398f640e8adabd0fa9df073ae427547742cd86ef8ddb"
       },
+      "pt3 .pt3": {
+       "length": 3938,
+       "sha": "a44570e87d3ca77ba40e4cc60fc7c0d614a1388e97c1fff7b901ef52b9172b76"
+      },
       "psg .psg": {
        "length": 14115,
        "sha": "d80345427a3728a5a6912dadf43a217234c3d6778056cec6ade8b828b4ad6d82"
@@ -194,9 +199,6 @@
       "musicxml .musicxml": {
        "length": 187992,
        "sha": "66a6284815b7dacab8f0f5a032c4844e9a045bf2ecb5258b269c8a0905de69a9"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -345,6 +347,10 @@
        "length": 15866,
        "sha": "444a7f97603f43e39d910df845b9b79865fe5f344d87ce5c28e8a4469dee174c"
       },
+      "pt3 .pt3": {
+       "length": 3729,
+       "sha": "268617e236fec4e42f4f244fd9ed8c63fba6fda15e1480b7e861fc65107fd212"
+      },
       "psg .psg": {
        "length": 8347,
        "sha": "197ed06bea9a33bdc0dc3ed0dad2cef2de4b7a6f68bf9d74745f35411724c475"
@@ -360,9 +366,6 @@
       "musicxml .musicxml": {
        "length": 61114,
        "sha": "659cbe0ec5dcf5b0d8bcde1fc8593b997a595059f2483a73e5401b77afd7618b"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -509,6 +512,10 @@
        "length": 15866,
        "sha": "444a7f97603f43e39d910df845b9b79865fe5f344d87ce5c28e8a4469dee174c"
       },
+      "pt3 .pt3": {
+       "length": 3252,
+       "sha": "5397c62a9186ff749622431445fc1b5842c6acf0279df5e109753f96df021d79"
+      },
       "psg .psg": {
        "length": 8127,
        "sha": "3cd2fa5c51c1503592ddf76d941699d23686ce93d81b44d4c1985c6fc29975f0"
@@ -524,9 +531,6 @@
       "musicxml .musicxml": {
        "length": 61114,
        "sha": "659cbe0ec5dcf5b0d8bcde1fc8593b997a595059f2483a73e5401b77afd7618b"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -675,6 +679,10 @@
        "length": 19238,
        "sha": "ce5af7975cc8ad02cd450ed4492e9b217fc8779d647ef92e799ed24daa42bea8"
       },
+      "pt3 .pt3": {
+       "length": 2850,
+       "sha": "70b0dd5fca14c12b94b3ec463fb1a7b7f79b7a5b47d9d73f8e0b843fecc88d01"
+      },
       "psg .psg": {
        "length": 20567,
        "sha": "7b0ab9c54f0317921e0d3a8bafd034911859de46ffbdd2299e0ec686e5a6051d"
@@ -690,9 +698,6 @@
       "musicxml .musicxml": {
        "length": 124087,
        "sha": "ddc4c8149f0a85eb58c5cec31ebdc5ea6eac28eab08c928961d22ffe7a110360"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -839,6 +844,10 @@
        "length": 19238,
        "sha": "ce5af7975cc8ad02cd450ed4492e9b217fc8779d647ef92e799ed24daa42bea8"
       },
+      "pt3 .pt3": {
+       "length": 3272,
+       "sha": "b3d36b9bd367afcc23758fdfa7a8d5bfb2db88f5b154f17bfb6194f4b5d17c4b"
+      },
       "psg .psg": {
        "length": 20071,
        "sha": "967eeabdfbca4a9857af28e8fa99d14b31e9e2dc391cb9be4e68e26239a9c249"
@@ -854,9 +863,6 @@
       "musicxml .musicxml": {
        "length": 124087,
        "sha": "ddc4c8149f0a85eb58c5cec31ebdc5ea6eac28eab08c928961d22ffe7a110360"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -1005,6 +1011,10 @@
        "length": 14108,
        "sha": "103fcfe3cd7a2d9a01ab48e9e7d7202668c81604614e1b2a89b2c378e875b9a1"
       },
+      "pt3 .pt3": {
+       "length": 1998,
+       "sha": "f0b490a548af020bb132e3ff07026c4817311d76e76f6a632b4902346e5a219f"
+      },
       "psg .psg": {
        "length": 9352,
        "sha": "cb0826eb5e840b9329a5b08d79ffeb59e367a4b23cf1e3d41557c88e22f857e5"
@@ -1020,9 +1030,6 @@
       "musicxml .musicxml": {
        "length": 23730,
        "sha": "c8aae16d67e1dd70aaa0723c5bbd8dba31fcb5d0e6bff41a0562423f72b53722"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -1169,6 +1176,10 @@
        "length": 14108,
        "sha": "103fcfe3cd7a2d9a01ab48e9e7d7202668c81604614e1b2a89b2c378e875b9a1"
       },
+      "pt3 .pt3": {
+       "length": 1799,
+       "sha": "c03d1ca78f44250d36119dcf3b0dec9f802373f28477d7482512c704b59fcbef"
+      },
       "psg .psg": {
        "length": 9183,
        "sha": "066db47a5c1257ab7884ae42bc9c5c80d7ab85abe7d19a5192be72403d7fc23d"
@@ -1184,9 +1195,6 @@
       "musicxml .musicxml": {
        "length": 23730,
        "sha": "c8aae16d67e1dd70aaa0723c5bbd8dba31fcb5d0e6bff41a0562423f72b53722"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -1335,6 +1343,10 @@
        "length": 19249,
        "sha": "ce735486cb11f9e2d6478e0586102ed1794e114e525513157998ff2ac970890a"
       },
+      "pt3 .pt3": {
+       "length": 2455,
+       "sha": "a7bdb6e1ed330bcaea14b16b10b58c42781368c95cff8cbe0879a6fd9ac82dfd"
+      },
       "psg .psg": {
        "length": 8193,
        "sha": "ce4ebcbfcbb89eea9c655d3e791fe0bfbc50d51f53a5a28c5282a2a8ba00b1ea"
@@ -1350,9 +1362,6 @@
       "musicxml .musicxml": {
        "length": 104508,
        "sha": "a5ffd03144cbfe98788e470132a19a456cd84fbbba1a90260927a6767ee9e111"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -1499,6 +1508,10 @@
        "length": 19249,
        "sha": "ce735486cb11f9e2d6478e0586102ed1794e114e525513157998ff2ac970890a"
       },
+      "pt3 .pt3": {
+       "length": 2269,
+       "sha": "12cd379253a11154633650b42038c2090a2605f69605f736d61e4984a7a12b1d"
+      },
       "psg .psg": {
        "length": 8147,
        "sha": "79c09fe110289d32df5c685c51fdb8098a98a346324990831313bd263de02d76"
@@ -1514,9 +1527,6 @@
       "musicxml .musicxml": {
        "length": 104508,
        "sha": "a5ffd03144cbfe98788e470132a19a456cd84fbbba1a90260927a6767ee9e111"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -1665,6 +1675,10 @@
        "length": 14670,
        "sha": "68743cf565c81d407ddb05f259c5339e72126beb1d91c6e9b8e654cb24349baf"
       },
+      "pt3 .pt3": {
+       "length": 2907,
+       "sha": "6a87866f999551da7eaaf0b7e1fd6a123c8f6e3978081a7e4fc1480c2e06f0d6"
+      },
       "psg .psg": {
        "length": 8543,
        "sha": "0d5a6989f091cb85bd30ec3a11a85e970d4ad1cad0c4559742ef6e9430d1fd84"
@@ -1680,9 +1694,6 @@
       "musicxml .musicxml": {
        "length": 134206,
        "sha": "8806ec6d0083a33b0d771dec604508bf7ad77a91dedc266b1cf7e522fc79c568"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -1829,6 +1840,10 @@
        "length": 14670,
        "sha": "68743cf565c81d407ddb05f259c5339e72126beb1d91c6e9b8e654cb24349baf"
       },
+      "pt3 .pt3": {
+       "length": 2651,
+       "sha": "b2e4d59918eb9b46f90193fdcac45f5f047dceebb7f018038b3603a5ececbf58"
+      },
       "psg .psg": {
        "length": 8673,
        "sha": "9e69074500156b3fa796664f45a56ea979b4d09760118b48065f69963376d1e6"
@@ -1844,9 +1859,6 @@
       "musicxml .musicxml": {
        "length": 134206,
        "sha": "8806ec6d0083a33b0d771dec604508bf7ad77a91dedc266b1cf7e522fc79c568"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -1995,6 +2007,10 @@
        "length": 35405,
        "sha": "b7e0b333f31fe3bda5fe8f25d4232ae22aa7099372d7d4369ebb1d5254d3ed65"
       },
+      "pt3 .pt3": {
+       "length": 2101,
+       "sha": "1bec54b102d8dcf3a5737217a84bd2575c8712f2676651f503b84339ef070da6"
+      },
       "psg .psg": {
        "length": 10469,
        "sha": "91f07ec87593d854e7868fc1eda7805a136cfb4668f18b3b327b9db3f930d867"
@@ -2010,9 +2026,6 @@
       "musicxml .musicxml": {
        "length": 254391,
        "sha": "1a21ea7c122a61543cd906565db9c4df8aeea29ff470b20415e421a11dd68cb2"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -2159,6 +2172,10 @@
        "length": 35405,
        "sha": "b7e0b333f31fe3bda5fe8f25d4232ae22aa7099372d7d4369ebb1d5254d3ed65"
       },
+      "pt3 .pt3": {
+       "length": 2913,
+       "sha": "8a3fa5768aaacb2f9b781a0156201fe2b640cd7d8ff595a6474b50ebe6a6a143"
+      },
       "psg .psg": {
        "length": 10237,
        "sha": "14f662c94f2f88c1fc2279fbf6ea51b8ddf1174e265c7c5740dcc0b08f968012"
@@ -2174,9 +2191,6 @@
       "musicxml .musicxml": {
        "length": 254391,
        "sha": "1a21ea7c122a61543cd906565db9c4df8aeea29ff470b20415e421a11dd68cb2"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -2325,6 +2339,10 @@
        "length": 22184,
        "sha": "785d15efc9433eaa38811f41fc9a52d76f3718c07becf0ab95db755e81b0a2e7"
       },
+      "pt3 .pt3": {
+       "length": 5419,
+       "sha": "f738567b4c514b2bc6a386ab4dd40c9fc0a63c22ab31195433f2fa97696a19d2"
+      },
       "psg .psg": {
        "length": 12296,
        "sha": "2a3453f5098ed214d51c367a23d79a6407109152a8b211d6e17c28f6820b3b83"
@@ -2340,9 +2358,6 @@
       "musicxml .musicxml": {
        "length": 157477,
        "sha": "f451b09cd6e94b792c09547d4cf30f0e352ecc206c711c76bd3b67007f618c07"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -2489,6 +2504,10 @@
        "length": 22184,
        "sha": "785d15efc9433eaa38811f41fc9a52d76f3718c07becf0ab95db755e81b0a2e7"
       },
+      "pt3 .pt3": {
+       "length": 5423,
+       "sha": "5fddc545b3f9cee7b031aa3c66e0a33087405ca315f7ad6cc5ab9a905bcb8b97"
+      },
       "psg .psg": {
        "length": 11970,
        "sha": "982387ea5963287cda34f6e186edccc778ede7988fbc77775bb27a6793ce613d"
@@ -2504,9 +2523,6 @@
       "musicxml .musicxml": {
        "length": 157477,
        "sha": "f451b09cd6e94b792c09547d4cf30f0e352ecc206c711c76bd3b67007f618c07"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -2655,6 +2671,10 @@
        "length": 17712,
        "sha": "d3ebf176bf15932199b4379053d80c27d2a0404ba7f9adafa7b92910570e64da"
       },
+      "pt3 .pt3": {
+       "length": 3115,
+       "sha": "7888648187c6ab834e6d4480b3789ae415a1f60637efa10b501ba5706bc38055"
+      },
       "psg .psg": {
        "length": 15637,
        "sha": "7fca9caafe33f04f58b318fc5c1586dec8b46050bacb94c8d423dc8ff598aa52"
@@ -2670,9 +2690,6 @@
       "musicxml .musicxml": {
        "length": 110051,
        "sha": "4321bc7e6990315fc5555ca281893516731b5a42d92bbf40e222515ba5348a5b"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -2819,6 +2836,10 @@
        "length": 17712,
        "sha": "d3ebf176bf15932199b4379053d80c27d2a0404ba7f9adafa7b92910570e64da"
       },
+      "pt3 .pt3": {
+       "length": 2776,
+       "sha": "76d00540870e570b2e4df554b71d9ed8917518bacd3c3cb3946ba1cb8ca062b4"
+      },
       "psg .psg": {
        "length": 15453,
        "sha": "2aa5ee02b911125c6d9a0ba558da684e9109317d0ec57ffe6a284fe5d1171a39"
@@ -2834,9 +2855,6 @@
       "musicxml .musicxml": {
        "length": 110051,
        "sha": "4321bc7e6990315fc5555ca281893516731b5a42d92bbf40e222515ba5348a5b"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -2985,6 +3003,10 @@
        "length": 15669,
        "sha": "1910e891ef5aaa86bcbc62c7a12e5fe3177caeebfcd42b8746560b6ee989eb10"
       },
+      "pt3 .pt3": {
+       "length": 4038,
+       "sha": "c69383d23a6d0a0bf81b1c3d3b4b148e967679bbb4505ff89b147205b3597c5e"
+      },
       "psg .psg": {
        "length": 9668,
        "sha": "6b0d3ac82831773d35308ef7324738a2352f1583eb06dad8565d3c0672385100"
@@ -3000,9 +3022,6 @@
       "musicxml .musicxml": {
        "length": 77170,
        "sha": "209ea704995d4b00a6daa220529149dc4e17e19d00913a8a275e107212bcfdd7"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -3149,6 +3168,10 @@
        "length": 15669,
        "sha": "1910e891ef5aaa86bcbc62c7a12e5fe3177caeebfcd42b8746560b6ee989eb10"
       },
+      "pt3 .pt3": {
+       "length": 3345,
+       "sha": "c8d2b22c568458ccc6b5a4a2cd9531cd2357f9a3d0bacb5ce387a08c16cf7712"
+      },
       "psg .psg": {
        "length": 9607,
        "sha": "719a6279f6c2eeb84cd65dc25cf2f08c401c3f02c8db21da9e2a127341e38e98"
@@ -3164,9 +3187,6 @@
       "musicxml .musicxml": {
        "length": 77170,
        "sha": "209ea704995d4b00a6daa220529149dc4e17e19d00913a8a275e107212bcfdd7"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -3315,6 +3335,10 @@
        "length": 25491,
        "sha": "5dce8d73edd1e258d8287302e3fe2a0e12c600c422a0ac0fd276b744d0c956c3"
       },
+      "pt3 .pt3": {
+       "length": 2572,
+       "sha": "f3f5b1e91d603f3e0815468e0e0a593ce7dc417f0e7768fb230531a7baa02853"
+      },
       "psg .psg": {
        "length": 8567,
        "sha": "a328e11324b69e1d9769239aa0673ce209f9aa1df2d16e05cae4ad33866b88b6"
@@ -3330,9 +3354,6 @@
       "musicxml .musicxml": {
        "length": 177598,
        "sha": "b744eed93d44702cc4035584ef01f7461fe7e083e6936e5f28902ff0a8931983"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -3479,6 +3500,10 @@
        "length": 25491,
        "sha": "5dce8d73edd1e258d8287302e3fe2a0e12c600c422a0ac0fd276b744d0c956c3"
       },
+      "pt3 .pt3": {
+       "length": 2451,
+       "sha": "3d32fb61efe8d1e6da0a902705562ebf594a660ee100438d345323ee7b981572"
+      },
       "psg .psg": {
        "length": 8453,
        "sha": "cfbdf4582f2eb7571e2ecc09d4d6bde5412e6868f958c20f3bfc925f8646c4d5"
@@ -3494,9 +3519,6 @@
       "musicxml .musicxml": {
        "length": 177598,
        "sha": "b744eed93d44702cc4035584ef01f7461fe7e083e6936e5f28902ff0a8931983"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -3645,6 +3667,10 @@
        "length": 14181,
        "sha": "a6593ccf22e286077c9de6dfb277283c979b77521d340e59fd7ddea296a7c3cd"
       },
+      "pt3 .pt3": {
+       "length": 3003,
+       "sha": "4a3ff4865011c47081469ac46952ee7a6783fe8a77b1c18e67491428b045dbdd"
+      },
       "psg .psg": {
        "length": 4552,
        "sha": "a007ed8b89c8944899ea839d7f0b873fd7639580f101b0140af8e65e6d859b01"
@@ -3660,9 +3686,6 @@
       "musicxml .musicxml": {
        "length": 65894,
        "sha": "de7101c2249d380759dd8788d95bc0546c4f57fce5276ed0c298cca96b131d46"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -3809,6 +3832,10 @@
        "length": 14181,
        "sha": "a6593ccf22e286077c9de6dfb277283c979b77521d340e59fd7ddea296a7c3cd"
       },
+      "pt3 .pt3": {
+       "length": 2939,
+       "sha": "ddf8a7f511d23fa92ada6fd8a1dc6a27158d3483c60811d7169c992cdb26221b"
+      },
       "psg .psg": {
        "length": 4552,
        "sha": "538da56a236741341e92222b6306d68ded6e66d35c150bf23c92bfab93760195"
@@ -3824,9 +3851,6 @@
       "musicxml .musicxml": {
        "length": 65894,
        "sha": "de7101c2249d380759dd8788d95bc0546c4f57fce5276ed0c298cca96b131d46"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -3975,6 +3999,10 @@
        "length": 14235,
        "sha": "b5470d4e714cbfa96a212eef5457e1115dfd20506398033637360ae181da40df"
       },
+      "pt3 .pt3": {
+       "length": 1590,
+       "sha": "22afa232da2d54c99dcd600af3f1d24c89ed775ffb624da0b84cf5e63d8605b7"
+      },
       "psg .psg": {
        "length": 9181,
        "sha": "b632728e465221577fe79f1d394612673b7b0d4b5d013e4ac44f271fba2f94ad"
@@ -3990,9 +4018,6 @@
       "musicxml .musicxml": {
        "length": 113608,
        "sha": "0702c8f86c55533e7db4f065abbef9e43962f3bb75ec81e3c245cd12ba84b1ab"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -4139,6 +4164,10 @@
        "length": 14235,
        "sha": "b5470d4e714cbfa96a212eef5457e1115dfd20506398033637360ae181da40df"
       },
+      "pt3 .pt3": {
+       "length": 1839,
+       "sha": "15ce50528441661e120c6021e067bc59192f0751072248052298aa529a4b17e0"
+      },
       "psg .psg": {
        "length": 9149,
        "sha": "47593f11bcad5e5130a76305fee6991e2ef37ce890e7cbec0da71afc01d1251b"
@@ -4154,9 +4183,6 @@
       "musicxml .musicxml": {
        "length": 113608,
        "sha": "0702c8f86c55533e7db4f065abbef9e43962f3bb75ec81e3c245cd12ba84b1ab"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -4305,6 +4331,10 @@
        "length": 24316,
        "sha": "f2563f8839648f7c3ba30a5753cac21a2af006785d995802bf596aa62ebdc7b3"
       },
+      "pt3 .pt3": {
+       "length": 2184,
+       "sha": "960354f8b15abbb34832098020f15cd7b729ef9b12996add4c5dcbd3f50cbf07"
+      },
       "psg .psg": {
        "length": 6413,
        "sha": "addf1916bb7468dc4c4c100357e19af433999be0c2da73e35cb220a115174a10"
@@ -4320,9 +4350,6 @@
       "musicxml .musicxml": {
        "length": 154681,
        "sha": "b3126164557107329e55445c1203b462838aa2a15c9c484813a26d71383a4c68"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -4469,6 +4496,10 @@
        "length": 24316,
        "sha": "f2563f8839648f7c3ba30a5753cac21a2af006785d995802bf596aa62ebdc7b3"
       },
+      "pt3 .pt3": {
+       "length": 2616,
+       "sha": "66cc3be4b1fcc6aeb414179d1be7d730c05e4b91a0492f033f5cbf86f8e1833a"
+      },
       "psg .psg": {
        "length": 6331,
        "sha": "6f05a2006cc2ce316ecf03d17cc686a2d3fd11af32146bdff7d7d548b7a034a3"
@@ -4484,9 +4515,6 @@
       "musicxml .musicxml": {
        "length": 154681,
        "sha": "b3126164557107329e55445c1203b462838aa2a15c9c484813a26d71383a4c68"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -4635,6 +4663,10 @@
        "length": 32892,
        "sha": "95861a65c0eaa0016df536abdf54e123d07fa86dcd500ed0c5d988a38c532ce7"
       },
+      "pt3 .pt3": {
+       "length": 4558,
+       "sha": "ee6e56cc29909746dff340803f170e1ee49b7dbde85c289cc1ea88e17de5c9fc"
+      },
       "psg .psg": {
        "length": 11475,
        "sha": "95b2f77b30d1657d2e9d6b30e3f2a37659a73d6620f781f1ac0dacc9087ac8b1"
@@ -4650,9 +4682,6 @@
       "musicxml .musicxml": {
        "length": 113404,
        "sha": "cd457ef5418be840b234dcba1f9f032daab3237e4cfaac7aa2154edc5073eed5"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -4799,6 +4828,10 @@
        "length": 32892,
        "sha": "95861a65c0eaa0016df536abdf54e123d07fa86dcd500ed0c5d988a38c532ce7"
       },
+      "pt3 .pt3": {
+       "length": 10968,
+       "sha": "bae72a4fab276e6a03cf186dcdb8043408f2078d19bce3f8aeece99c1d2445a9"
+      },
       "psg .psg": {
        "length": 11513,
        "sha": "32e61fbd2905e99d0e81915577cead2c3fb070edb38adf39ca9b5c2a914f551e"
@@ -4814,9 +4847,6 @@
       "musicxml .musicxml": {
        "length": 113404,
        "sha": "cd457ef5418be840b234dcba1f9f032daab3237e4cfaac7aa2154edc5073eed5"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -4965,6 +4995,10 @@
        "length": 72873,
        "sha": "163b8bce6ee6b3a0461fd6d0bd86778fed05f7ff1cf4ed928839cbad70c08fec"
       },
+      "pt3 .pt3": {
+       "length": 9102,
+       "sha": "060fa20271bca1aab6da9d2d966910dfeaff2f8cab8cbb024175617c3d663593"
+      },
       "psg .psg": {
        "length": 30551,
        "sha": "0d6b23a98fb121b2be40fedf9146e209a37c658e2bd31a7a508a87fdf83502c7"
@@ -4980,9 +5014,6 @@
       "musicxml .musicxml": {
        "length": 387620,
        "sha": "ad89ec41bfc00b95463f43b3d74c596286a3d41c83c19c4d5836b218ffebc5a0"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -5129,6 +5160,10 @@
        "length": 72873,
        "sha": "163b8bce6ee6b3a0461fd6d0bd86778fed05f7ff1cf4ed928839cbad70c08fec"
       },
+      "pt3 .pt3": {
+       "length": 10884,
+       "sha": "9229274bdbe9902cf6c1b7f123d999f94790bd4835716a3914548ee0fff5bfaf"
+      },
       "psg .psg": {
        "length": 29824,
        "sha": "827d43af07adfcc9d4e3005be57f566e5dab65fcb88770067e2d864a602fbe9a"
@@ -5144,9 +5179,6 @@
       "musicxml .musicxml": {
        "length": 387620,
        "sha": "ad89ec41bfc00b95463f43b3d74c596286a3d41c83c19c4d5836b218ffebc5a0"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -5295,6 +5327,10 @@
        "length": 32206,
        "sha": "f6f2d257f92bac21a30ba5f6f030587786465ee70a9befd710227dc21d7c6465"
       },
+      "pt3 .pt3": {
+       "length": 4510,
+       "sha": "15b98c5c9de2f5e50f6977861c0f01fc315b0a41046c82d424ffba8f326dce6b"
+      },
       "psg .psg": {
        "length": 9165,
        "sha": "ccedfc81a5f986c45d390f2d6702cf4135acfa4cc5ef1839b9781f4c21ead12f"
@@ -5310,9 +5346,6 @@
       "musicxml .musicxml": {
        "length": 111073,
        "sha": "c690ab4ded0d8e2bb3ed30d3bc645314125ee5ee27f489b599afcc1238201f80"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -5459,6 +5492,10 @@
        "length": 32206,
        "sha": "f6f2d257f92bac21a30ba5f6f030587786465ee70a9befd710227dc21d7c6465"
       },
+      "pt3 .pt3": {
+       "length": 5854,
+       "sha": "90e5a1366467ecd61d03985d965b90edbd217df136bd2764dff1b98915accc2a"
+      },
       "psg .psg": {
        "length": 9069,
        "sha": "c35c705d64b1a66ca2c752b6a6059ca7d25d857792fd99e383a09dd210da4eb6"
@@ -5474,9 +5511,6 @@
       "musicxml .musicxml": {
        "length": 111073,
        "sha": "c690ab4ded0d8e2bb3ed30d3bc645314125ee5ee27f489b599afcc1238201f80"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -5625,6 +5659,10 @@
        "length": 26723,
        "sha": "f75b3196918dcfdc6a9c5d7b1a513b1ffaa619fe371ef78b679ca81e7bdc3763"
       },
+      "pt3 .pt3": {
+       "length": 2966,
+       "sha": "4a15bfb573a22494b0d38937f54318bc7e0348a1187ff7c243d30f3fcd93d719"
+      },
       "psg .psg": {
        "length": 5853,
        "sha": "eb85e7c827ab4100bd0fcf606214592a15b4663447e0b8ea08d0f6b9d5e13ff5"
@@ -5640,9 +5678,6 @@
       "musicxml .musicxml": {
        "length": 95803,
        "sha": "9dfb045d1ba4f72e820c8eecd1db245826f9913ad6df18b96d400ce42f2a6076"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -5789,6 +5824,10 @@
        "length": 26723,
        "sha": "f75b3196918dcfdc6a9c5d7b1a513b1ffaa619fe371ef78b679ca81e7bdc3763"
       },
+      "pt3 .pt3": {
+       "length": 5295,
+       "sha": "641f063dafb86ba8a6bad2b027c70117485b32225d9c2285f91c976ea41a4579"
+      },
       "psg .psg": {
        "length": 5649,
        "sha": "fff3291903445a879e0778a59955cb7e19a2fde9f74efab84f0b3ebd295c6fac"
@@ -5804,9 +5843,6 @@
       "musicxml .musicxml": {
        "length": 95803,
        "sha": "9dfb045d1ba4f72e820c8eecd1db245826f9913ad6df18b96d400ce42f2a6076"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -5955,6 +5991,10 @@
        "length": 29132,
        "sha": "339833d8daad6755bf1723510c86acd1f0c3b2c407d75f46d72220c318849d80"
       },
+      "pt3 .pt3": {
+       "length": 4172,
+       "sha": "1a8e833235688eb9f7c640f4d17bc1bfeabecaa5aa3d3cbf5bfd0ead236ea157"
+      },
       "psg .psg": {
        "length": 14435,
        "sha": "f8f42f8c8184cde961ed322d508c8a47607c4d165e32c1b059e9fd38f1a3976d"
@@ -5970,9 +6010,6 @@
       "musicxml .musicxml": {
        "length": 108288,
        "sha": "63237be1b657614b28aa3a747fad894c4670c4f680051cc279d25c692d41af1c"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -6119,6 +6156,10 @@
        "length": 29132,
        "sha": "339833d8daad6755bf1723510c86acd1f0c3b2c407d75f46d72220c318849d80"
       },
+      "pt3 .pt3": {
+       "length": 6490,
+       "sha": "708d4e7ff793abad52d6a8e34b0e97184213984fc9d64f77e3a5119520794b2c"
+      },
       "psg .psg": {
        "length": 14115,
        "sha": "5606f5c3dfded83e719806e4013b200c2eb2848af349ebd0fca60b02df86cee1"
@@ -6134,9 +6175,6 @@
       "musicxml .musicxml": {
        "length": 108288,
        "sha": "63237be1b657614b28aa3a747fad894c4670c4f680051cc279d25c692d41af1c"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -6285,6 +6323,10 @@
        "length": 18279,
        "sha": "e886307dccf963a25b8116842f7fa2d20d6e4f7de81fca35ceae830e632f4bab"
       },
+      "pt3 .pt3": {
+       "length": 3481,
+       "sha": "c528b7757e27bca0b028decdf26e5b6da8344e4c5d4979b3aca743b98250e7fc"
+      },
       "psg .psg": {
        "length": 8029,
        "sha": "5b8925bbb8dd5524223bff1aaeb33f776a595831feda5470ad3ab5e0a88c4e0d"
@@ -6300,9 +6342,6 @@
       "musicxml .musicxml": {
        "length": 72442,
        "sha": "cc95246cbf851c5c26dede04091204e41da08496d56c1cd24a3551a6ee01b6d9"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -6449,6 +6488,10 @@
        "length": 18279,
        "sha": "e886307dccf963a25b8116842f7fa2d20d6e4f7de81fca35ceae830e632f4bab"
       },
+      "pt3 .pt3": {
+       "length": 3455,
+       "sha": "657804093efb55f1cbb27fd0bfe436b3f2fa78d56407892d14c64c622eb82a0c"
+      },
       "psg .psg": {
        "length": 7731,
        "sha": "1af7ac6ce3865faaa9ae7d4d1f4c335772e04187b2cdf649ac28fcde791d40d3"
@@ -6464,9 +6507,6 @@
       "musicxml .musicxml": {
        "length": 72442,
        "sha": "cc95246cbf851c5c26dede04091204e41da08496d56c1cd24a3551a6ee01b6d9"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -6615,6 +6655,10 @@
        "length": 42581,
        "sha": "2109222acf770fac8fcf96e4fd2652e1f6fc424421d5156ea7d6a32ed7e5b4df"
       },
+      "pt3 .pt3": {
+       "length": 11536,
+       "sha": "8cc1537aa8e90c17a1ffc05af8058afe981974e5a2d6d3537cad870952f9e59a"
+      },
       "psg .psg": {
        "length": 21697,
        "sha": "c86758871963f98c29317b6b28f48c4cdf4649617add090f70e3e6de8aa00774"
@@ -6630,9 +6674,6 @@
       "musicxml .musicxml": {
        "length": 235744,
        "sha": "331c9f5256af99a743b3a22207b8522d79141699484d47700056be02cc067c2a"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -6779,6 +6820,10 @@
        "length": 42581,
        "sha": "2109222acf770fac8fcf96e4fd2652e1f6fc424421d5156ea7d6a32ed7e5b4df"
       },
+      "pt3 .pt3": {
+       "length": 12494,
+       "sha": "60040130abe12a79cea380be5f7b9b3c51de675ecffa66bc7ce8da52015f694e"
+      },
       "psg .psg": {
        "length": 20677,
        "sha": "403d5f982659548ce73b8209fb0a085810f8f5fa91e78072c8396b985a599a88"
@@ -6794,9 +6839,6 @@
       "musicxml .musicxml": {
        "length": 235744,
        "sha": "331c9f5256af99a743b3a22207b8522d79141699484d47700056be02cc067c2a"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -6945,6 +6987,10 @@
        "length": 30427,
        "sha": "d3bd206f0d220c2954f24326d6dd6530f28ef9a3ccd45364649d7ee42d1624c8"
       },
+      "pt3 .pt3": {
+       "length": 3626,
+       "sha": "bbfab7f4523e598a7dc66fffbd919ec6ff6ffbda34bc730cef33155ff4855e99"
+      },
       "psg .psg": {
        "length": 7093,
        "sha": "50ea983198b11df5eb978424d5140a6d9d24620eb5469723333a8a081e48b1e4"
@@ -6960,9 +7006,6 @@
       "musicxml .musicxml": {
        "length": 130290,
        "sha": "3db05f7866d95db5f7860ab4cfafbd38e1c39b09cdab17e1a8f138a175f94f17"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -7109,6 +7152,10 @@
        "length": 30427,
        "sha": "d3bd206f0d220c2954f24326d6dd6530f28ef9a3ccd45364649d7ee42d1624c8"
       },
+      "pt3 .pt3": {
+       "length": 3654,
+       "sha": "c6f48f1b8f5e35567110f7ebff0652fc98bb671eae583e3c38dfb4046316d0d8"
+      },
       "psg .psg": {
        "length": 6861,
        "sha": "be67668005ab5ee5216e08da4ef1cc1f0b5d0e02a5bd597b6bec1a58a500c1fd"
@@ -7124,9 +7171,6 @@
       "musicxml .musicxml": {
        "length": 130290,
        "sha": "3db05f7866d95db5f7860ab4cfafbd38e1c39b09cdab17e1a8f138a175f94f17"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -7275,6 +7319,10 @@
        "length": 29113,
        "sha": "4aec48371e6a2c31ac4a0a3f73e2371ec1c5cc15e7868dd6408f4f67410f4cc7"
       },
+      "pt3 .pt3": {
+       "length": 3477,
+       "sha": "a5a540e5582d22660dbe1f39ea315300ba4f20855789255d7eea4e2a225ac5c6"
+      },
       "psg .psg": {
        "length": 9979,
        "sha": "9be9141ffbe1724df5dcfcfe326bcc16fe4a70b47659bb3ee7b98485e8227079"
@@ -7290,9 +7338,6 @@
       "musicxml .musicxml": {
        "length": 94139,
        "sha": "82ee0328daff3c39a7af6b8be4398a685e67287b138d39cf55b2558ce2b0aa6e"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -7439,6 +7484,10 @@
        "length": 29113,
        "sha": "4aec48371e6a2c31ac4a0a3f73e2371ec1c5cc15e7868dd6408f4f67410f4cc7"
       },
+      "pt3 .pt3": {
+       "length": 6641,
+       "sha": "f8d6ed64f74a4c64becf7a0d876fe228570d732309e04ca1a0ac19a04c4e9731"
+      },
       "psg .psg": {
        "length": 9799,
        "sha": "adc835f325b86347f2ba282c44b2a8dec29ad2ff78518698dbeee2094c8e0a17"
@@ -7454,9 +7503,6 @@
       "musicxml .musicxml": {
        "length": 94139,
        "sha": "82ee0328daff3c39a7af6b8be4398a685e67287b138d39cf55b2558ce2b0aa6e"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -7605,6 +7651,10 @@
        "length": 19293,
        "sha": "7895430e1a072d2d3688d40bfd1ff117cf4d56c34c97574e342a5c49c0343597"
       },
+      "pt3 .pt3": {
+       "length": 3584,
+       "sha": "290f4692509b7e6d08c27b3154bc514d32a41a77e585e4ba4902a68c21689935"
+      },
       "psg .psg": {
        "length": 11757,
        "sha": "32e692ebc08a8a34d093b27b4f3613999fb9e07f20d1971ba4c95c796d45eae4"
@@ -7620,9 +7670,6 @@
       "musicxml .musicxml": {
        "length": 65235,
        "sha": "84bf2cd7e4b9bbbeaccfdaf2888ec28e504df26e58e2b655091269d47ece3ef3"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },
@@ -7769,6 +7816,10 @@
        "length": 19293,
        "sha": "7895430e1a072d2d3688d40bfd1ff117cf4d56c34c97574e342a5c49c0343597"
       },
+      "pt3 .pt3": {
+       "length": 7467,
+       "sha": "b191e67b32d38cdc7578adb0ca684b62259852233f8d937b9c226062c815a7c7"
+      },
       "psg .psg": {
        "length": 11501,
        "sha": "4a2e6923064c7f904e66e0cd86e7637a94682b67a3673162d4c1470df7633d74"
@@ -7784,9 +7835,6 @@
       "musicxml .musicxml": {
        "length": 65235,
        "sha": "84bf2cd7e4b9bbbeaccfdaf2888ec28e504df26e58e2b655091269d47ece3ef3"
-      },
-      "pt3 not offered": {
-       "refused": "pt3.export.tile-off"
       }
      }
     },

@@ -97,12 +97,12 @@
     var chips = isObject(song.target) && typeof song.target.chips === 'number' ? song.target.chips : 1;
     if (!(chips >= 1 && chips <= 16 && Math.floor(chips) === chips)) return null;   // the song check says why
     var addresses = S.addressesFor(chips);
-    // A pattern's cells: exactly the song's addresses and v1 where allowed, as a list by position.
-    function byAddress(map, at, virtual) {
+    // A pattern's cells: exactly the song's addresses (and v1, the virtual part), as a list by position.
+    function cellsByAddress(map, at) {
       if (!isObject(map)) return { why: at + ' must name each channel by its chip and letter (1A, 1B ...)' };
       var keys = Object.keys(map);
       for (var i = 0; i < keys.length; i++) {
-        if (addresses.indexOf(keys[i]) === -1 && !(virtual && keys[i] === S.VIRTUAL)) return { why: at + ' names ' + keys[i] + ', which is no channel of the song' };
+        if (addresses.indexOf(keys[i]) === -1 && keys[i] !== S.VIRTUAL) return { why: at + ' names ' + keys[i] + ', which is no channel of the song' };
       }
       for (var j = 0; j < addresses.length; j++) {
         if (map[addresses[j]] === undefined) return { why: at + ' has no ' + addresses[j] };
@@ -115,7 +115,7 @@
         var p = list[i];
         if (!isObject(p)) continue;
         var w = at + '[' + i + ']';
-        var ch = byAddress(p.channels, w + '.channels', true);
+        var ch = cellsByAddress(p.channels, w + '.channels');
         if (ch.why) return ch.why;
         var virtual = p.channels[S.VIRTUAL];
         var out = {};

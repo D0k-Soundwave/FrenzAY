@@ -72,11 +72,11 @@ All conversions use the song's **target machine** timing. The maths lives in `sr
 
 ## 4. How it opens
 
-- **Mouse:** hover for 500 ms, or 0 ms if another card was open in the last second. It stays open while the pointer is on the item or the card, so links in it can be clicked. Esc closes it.
+- **Mouse:** hover for 1 second (the Pause setting: 0.5, 1 or 2 seconds), or at once if another card was open in the last second. The card opens below the item, never over it or over an open menu. It stays open while the pointer is on the item or the card, so links in it can be clicked. Esc closes it.
 - **Keyboard:** focusing an item shows a short one-line version. Pressing F1 or ? opens the full card, and Esc closes it.
 - **Touch:** long-press (500 ms) opens the card as a bottom sheet. In Simple view, every control also shows a small ⓘ button.
 - **Screen readers:** the card text is linked with `aria-describedby`. The full card is reachable with F1.
-- **Setting:** "Help detail" can be set to Full (default), Short (title, what it does and real units only) or Off (F1 still works).
+- **Settings (Settings > Help, kept on this device, never in a song):** Hover help: "Show after a pause" (default) or "Only when I press F1", where F1 shows the card for whatever the mouse is over and F1 again or Esc closes it. Card: Short (default; one line, the title and its value in real units, with "Press F1 for the full card") or Full. Text size of the card: 11, 12 (default), 14 or 16 px. Board desktop-204.
 - Cards never cover the item they describe. They flip side to stay on screen and respect `prefers-reduced-motion`.
 
 ## 5. Glossary (single source)

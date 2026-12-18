@@ -8,8 +8,8 @@ Status: design note for UIX-039 (fits every screen) and UIX-040 (app settings li
 2. **It adapts at once.** Resizing the window, changing the browser zoom, dragging the window to another monitor or turning a tablet all re-lay the screen within one frame. The song, the place, the selection, any open sheet and playback are untouched (UIX-024).
 3. **Each area also adapts to its own box.** A toolbar, panel or editor decides how to show itself from the width and height it is given, not from the window. That way a narrow inspector or a split display lays out correctly on any screen.
 4. **The screen types stay** (UIX-001, UIX-021): desktop (mouse, 1280 wide and up), tablet (768 to 1279, or touch), phone (a touch screen under 500 high on its side). The screen type sets how things are used: drawers or docked panels, keyboard or touch note entry, target sizes. The rules below set how big things are within each type.
-5. **Making everything bigger or smaller** is the browser's zoom (Ctrl + and Ctrl -). The layout follows it, as point 1 says. Help and Settings say so in one line. No separate size setting is added.
-6. **Large screens grow gently on their own.** When the window is 2200 CSS px wide and 1200 high or more [A], the whole interface scales up step by step, reaching 115% at 2560 x 1440 [A], so text and controls stay comfortable to read instead of staying small with empty space around them. Browser zoom still applies on top.
+5. **Text size setting** (D0k, 18 December 2026; board desktop-195): Settings > Look > Text size: Automatic (default), Smaller 90%, Normal 100%, Larger 115%, Largest 130% [A]. It scales all text in the app, and the buttons, rows and fields that hold it grow with it; the layout then rearranges by the rules below (rows fold into More, panels give way). It never changes the screen type: a desktop stays a desktop. Choosing a size changes the whole app at once, the Settings window and the screen behind it alike, with no Apply button (D0k, 18 December 2026). Browser zoom (Ctrl + and Ctrl -) still works on top. Kept in the app settings on the device (UIX-040). Hover help text sizes (11, 12, 14, 16 px, board desktop-204) are sizes at Normal and grow with Text size, so 12 at Larger shows as about 14 [C].
+6. **Large screens grow gently on their own** (Text size Automatic only; a chosen size is kept as chosen). When the window is 2200 CSS px wide and 1200 high or more [A], the whole interface scales up step by step, reaching 115% at 2560 x 1440 [A], so text and controls stay comfortable to read instead of staying small with empty space around them. Browser zoom still applies on top.
 
 ## 2. Who gets the space first
 
@@ -40,14 +40,15 @@ On a big screen it works the other way round. Spare height goes to the work area
 1. Every toolbar and header row has a written priority order. When the row is too narrow, items leave from the lowest priority end into a More button ("...") at the end of the row. The More menu lists them in their usual groups, with the same names, shortcuts and hover help. Nothing is ever cut off past the edge or left unreachable.
 2. Before items leave, a row first compacts: segmented choices drop to their short labels, and text labels beside icons drop to icons with hover help, never below the 28 px mouse target or 44 px touch target (UIX-002).
 3. A label never sits on top of another. On rulers and time bars, a label that would collide with another is left out, and the end-of-block marker wins over the time label.
-4. A first-run tip is placed beside its target, never over the work area's middle. On a phone it sits in the bottom bar's space.
+4. **Exact alignment, no tolerance** (D0k, 18 December 2026): every control in a row (buttons, readouts, selectors, fields, boxes) shares one centre line, exactly, in every bar of the app and every view, size and Text size; controls of the same kind have the same size. A labelled group (Keys, Play at) is a box the same height as the readouts beside it, with its label inside on the left, never a label stacked above that pushes its controls off the line.
+5. A first-run tip is placed beside its target, never over the work area's middle. On a phone it sits in the bottom bar's space.
 
 Priority orders (first stays longest):
 
 - **Pro editor toolbar:** pattern name; display (Tracker, Piano roll, Notation, Tab, Split); on a tablet, the Inspector button that opens its drawer; New; Notes, Volumes, Effects; zoom (- + Fit); Snap; Layout (Timeline, Classic, Standard); Order (Chip order, As heard); Spread text; Zoom to the choice.
 - **Simple Write toolbar:** block name and time; part chips (Tune, Chords, Bass, Drums and the rest); New block; draw, select and erase tools; zoom; Snap; Zoom to the choice. The part chips compact first: the word "editing" drops (the tick and outline still mark the part being edited) and the channel tag drops to the letter alone (A instead of A · Left), then to a coloured dot with the part name. They never fold into More, because choosing the part is the heart of Simple.
 - **Simple drum header:** Drums with its channel; Beats; Change kit; Hide drums; Show more; key items (Room by a trick, No room); the help line.
-- **Transport and title bars:** play controls, position and tempo stay; the chip box compacts to its short name; the song title shortens with an ellipsis and shows in full on hover.
+- **Transport and title bars (the play bar):** play controls, Keys (UIX-042) and Play at (UIX-044) stay; then position and tempo. Play at shows all four choices (half, 1x, 2x, 4x) where the window is 1600 CSS px wide or more [A], and one button showing the current choice ("1x") below that, which opens the four. As space runs short, in this order: the level meter hides, Octave and Step share one box, the chip box shows its short name, the channels meter hides (both meters stay in the mixer), the word "Keys" inside its box hides, and the Speed readout drops its rate in Hz (still in its hover help). The song title shortens with an ellipsis and shows in full on hover. Play at sits right of Metronome in Simple and after the play buttons in Pro.
 
 ## 4. Panels you can resize
 
@@ -95,7 +96,7 @@ Both follow the same rules. A size never takes anything out of Simple or Pro: wh
    - 1920 x 1080 at browser zoom 125%, 150% and 200%;
    - phone on its side: 844 x 390, 932 x 430;
    - tablet: 1024 x 768, 1180 x 820, 1366 x 1024.
-2. At each size it fails if any button, field or menu is outside the window and not inside a scrolling area or a More menu; if two text labels overlap; if the work area is under its minimum; or if any page shows a console error, warning or Issues entry (QAL-001).
+2. At each size it fails if any two controls in one row have centres that differ at all (measured in the page, not by eye: section 3.4); if any button, field or menu is outside the window and not inside a scrolling area or a More menu; if two text labels overlap; if the work area is under its minimum; or if any page shows a console error, warning or Issues entry (QAL-001).
 3. It also checks that a dragged panel size survives a reload, that it is kept per screen type, and that no panel size or fold appears in a saved .FrenzAY file.
 4. Review screenshots at each size are saved for comparison with the boards.
 

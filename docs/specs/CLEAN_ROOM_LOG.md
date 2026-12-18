@@ -105,3 +105,6 @@ Section 16.4 brought into line with the requirement on saving as PT3 (offer read
 
 ## 2026-12-18, spec writer session: compact-player-spec.md 1.11
 Section 22, release after the note ends (FMT-036, FMT-032): row items `#F0` and `#F1`, the release table behind bit 5 of the second layout byte, the player's rule and tests. Our own design, written from the app's own fade rule; no player, tracker or format source read.
+
+## 2026-12-18, spec writer session: compact-player-spec.md 1.11, exact fades
+Section 22 gains `#F2` and `#F3`: a release whose whole length is given in frames, silent exactly that many frames later (FMT-036, D0k's choice of an exact stored length for a fade drawn on the note). Our own design from the app's own rule; no player, tracker or format source read.

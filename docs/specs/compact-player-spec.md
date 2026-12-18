@@ -119,7 +119,7 @@ A track is a list of items. Each row of the pattern is written as: any number of
 | `#E6` | 1: speed | New speed (frames per row) |
 | `#E7` | 1: value | Base noise period, 0 to 31 |
 
-Bytes `#E8` to `#EF` are the items of sections 14, 15.2, 17 and 19. `#FE` is kept for longer items (section 21). Bytes `#DF` and `#F2` to `#FD` are not used (`#F0` and `#F1`: section 22).
+Bytes `#E8` to `#EF` are the items of sections 14, 15.2, 17 and 19. `#FE` is kept for longer items (section 21). Bytes `#DF` and `#F4` to `#FD` are not used (`#F0` to `#F3`: section 22).
 
 Rules:
 
@@ -658,6 +658,8 @@ Requirement FMT-036 (D0k, 18 December 2026), with FMT-032. Our own design. Songs
 |---|---|---|
 | `#F0` | none | Row item: **release** the note at its sound's release length |
 | `#F1` | 1: bits 0-3 frames a step, 1 to 15; bits 4-7 0 | Row item: **release** the note at this length, for this note only |
+| `#F2` | 1: whole fade in frames, 1 to 255 | Row item: **release** the note so it is silent exactly this many frames later, for this note only (a fade drawn on the note) |
+| `#F3` | 2: whole fade in frames, 256 to 65,535, low byte first | As `#F2`, for a longer fade |
 
 **Release table.** Bit 5 of the second layout byte (21.2) marks it; the header's added bytes gain its 2-byte offset, after those of bits 0 to 4. One byte a sound, in sound-table order: bits 0-3 frames a step (0 = no release: `#F0` then cuts as a note off does); bits 4-7 0, kept. A song whose releases all carry their own length (`#F1`) has no table.
 
@@ -667,8 +669,10 @@ Requirement FMT-036 (D0k, 18 December 2026), with FMT-032. Our own design. Songs
 2. The sound's lines or lanes move on as before (pitch, switches, noise, buzz); the volume used is the start level less one step every n frames, never below 0.
 3. At 0 the channel is as after a note off. A new note, a note off or another release ends the release.
 4. A release length of 0 (from the table) cuts at once, as a note off.
+5. On `#F2` or `#F3` with D frames: on the k-th frame after the item (k from 1), the volume is the start level L times (D minus k), divided by D, rounded down; on frame D it is 0, so the note is silent exactly D frames after the item whatever L is. The player keeps a per-channel count of frames left and a running remainder (2 bytes a channel), and holds this code only in songs that use `#F2` or `#F3`.
 
 ### 22.3 Tests
 
 - Every library sound with a release, released at each frame of its attack and sustain, with and without `#F1`: the player's chip values equal the app's on every frame (section 10's test), on the 128K and the Pentagon.
 - A song with no release is byte for byte as in 1.10, and its player holds no release code.
+- `#F2` and `#F3`: for every start level 1 to 15 and lengths 1, 2, 14, 15, 16, 37, 255, 256 and 1,000 frames, the player's volume on every frame equals the app's, and the channel is silent on exactly frame D, on the 128K and the Pentagon.

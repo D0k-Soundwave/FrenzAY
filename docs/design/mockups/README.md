@@ -242,3 +242,8 @@ Board sources for these are in docs/design/canvas under the same names as drawn 
 - Share as a link, starters by purpose, snapshots (shown as Versions), the fits-in-my-game meter (board set elevate): desktop-166 to 173, tablet-138 to 145, phone-141 to 148. The example link shows the app's real address (https://d0k-soundwave.github.io/FrenzAY/) when built.
 - Tablet height (board set tablet-height): the time strip always shown, Backing as one 44 px button in the part-chips row.
 
+## Approved 18 December 2026 (D0k)
+
+- Scroll and Back to the music, Pro (board set scroll-back): desktop-174. One Scroll selector in the play bar with three choices, Centred (default), Pages and Off; no separate Follow switch; Back to the music on the edge where the song is playing after a hand scroll. Simple shows the same selector in its play bar (UIX-036).
+- Song progress bar, Pro (board set scroll-back): desktop-175. A full-width strip under the play bar, split into the song's blocks in order; time played on the left, the song's whole time on the right; the played part shaded, the playing point as a handle, the loop start marked; tap or drag to move the playing point (UIX-038).
+- Replace everywhere and Swap, Pro (board set replace-swap): desktop-176. From a sound's menu in the list: pick the new sound, choose where (whole song, the selection, one channel), the note count shown first, Hear the change, one Undo; Swap with uses the same box (SND-034, EDT-026).

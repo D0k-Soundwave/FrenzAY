@@ -4,13 +4,14 @@ Status: **D0k's decisions of 16 and 17 December 2026** (requirements UIX-026, AR
 
 ## 1. One song, one format
 
-1. There is one kind of song: the tracker song. Simple is a simple, DAW-style way to work the tracker, not a second kind of song. Simple and Pro are fully compatible.
+1. There is one kind of song: the tracker song. Simple is a simple, DAW-style way to work the tracker, not a second kind of song. Simple and Pro are fully compatible. **Pro is the tool; Simple is Pro with less on show** (D0k, 18 December 2026; UIX-036): Pro is the view every design and build is made for, with every option visible and adjustable; Simple is Pro with the more complex items not shown on its main screens, every one still reachable through menus and settings. They are one thing, not two.
 2. One song structure and one save method for every view. Every edit in Simple writes the tracker data directly.
 3. Zero difference in the scope of audio Simple and Pro can make. Nothing typed in any view is refused, taken off or lost. Every song sounds identical in every view, and every display (tracker, Pro roll, Timeline, Simple roll, drum boxes, notation, tab) edits every song. **Every view fully edits every song** (D0k, 18 December 2026): there are many views of one tool on one engine and tracker, not two; no view only shows a song, and nothing a cell holds is out of reach in any view.
 4. The planner still shares Simple's parts (Tune, Chords, Bass, Drums, Echo) across the chip's channels, but it runs while the user edits and writes its result into real tracker cells. What is stored is exactly what plays, in every view and every export. Simple's clash fixes are written into the song as real, reported changes with Undo, never applied only at play time.
 5. What only Simple uses (part names, the chord track, the drum grid, which part a note belongs to) is kept with the song as labels on the tracker data, never as a second copy of the notes.
-6. Every existing song, starter, lesson, example and the beats library converts to the one format with every frame unchanged.
+6. Every song the app ships (example and demo songs, starters, lessons, the beats library) is remade with the new engine in the one format so that it meets every current rule, and so is every song added later (D0k, 18 December 2026). Files saved before release 1 are test versions and are not loaded; from release 1 on, every file the app saves loads in every later version (D0k, 18 December 2026; FMT-029).
 7. The two-kind model (blocks of parts beside blocks of cells, `pattern.parts`) is replaced. The every-view work (sources of each sound, notes holding every cell field) carries over as the way Simple shows tracker data.
+8. **Only what can play is shown** (D0k, 18 December 2026; UIX-037): Only what can play is shown: in every view, for every kind of sound (notes, chords, drums, rolls, echoes, tricks), a place or choice is offered only where something put there will genuinely play; places and choices that would not play are not present at all (not greyed). Where a channel is free, a new note or chord is offered there; where the channels are taken, a trick (for example a drum taking turns, a shared buzz) is offered only where it really fits; a roll count is offered only where the step's frames can play it.
 
 ## 2. Our formats
 

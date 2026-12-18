@@ -35,7 +35,7 @@ Each lane has: a **length** (1 to 64 steps), a **loop** (the step it goes back t
 - The Sound stage's sound editor gets a **Lanes** view beside today's table (a switch, Table / Lanes). Six rows, one per lane, each a strip of step cells drawn to scale; each row has its length and loop handles, a Hold switch, Keep where it applies, and a text box.
 - **Text entry:** values separated by spaces; `/` before the step the lane loops back to; no `/` means the lane holds its last step. For example `15 12 / 8 6` plays 15, 12, then 8, 6, 8, 6 and so on. Switches are typed as letters (`t` tone, `n` noise, `b` buzz, `r` restart; `-` for none), shapes as numbers or `-` for none.
 - Every edit is heard at once (UIX-024) and is one undo step.
-- Lanes are Pro only. Simple view is unchanged: its makers (Describe it, Shape it, Blend, Thicken, Copy a sound, Draw a wave) may make lane sounds where that is smaller or truer, and Simple shows them as any other sound.
+- **Every view edits lanes** (D0k, 18 December 2026; foundation.md 1.3): lanes are edited wherever a sound is shaped; Pro has the Lanes view; Simple shows a lane sound on the picture of the sound (SND-031, draw-a-wave.md 7), one strip per lane, with plain controls first and every lane setting (length, loop or hold) under Show more. Simple's makers (Describe it, Shape it, Blend, Thicken, Copy a sound, Draw a wave) may make lane sounds where that is smaller or truer. A lane sound is stored the same whichever view shaped it. Boards first.
 
 ## 5. Storing and exporting
 

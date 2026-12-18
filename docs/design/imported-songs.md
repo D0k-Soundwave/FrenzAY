@@ -28,11 +28,11 @@ This covers every such song, however it arrived: imported tracker files, and son
 2. **Each note keeps everything it had:** its sound (the tracker's sample and ornament together are one sound in Simple), its loudness, and any effect on it. A note with an effect shows the small movement mark Simple already uses; its panel names it in plain words ("Slides down", "Glides to the next note", "Wobbles") and lets it be taken off, not edited. Pro edits it.
 3. **Editing:** move a note (its cell moves; pitch and row change), change its length (its note off moves; a note cannot run past the channel's next note), delete it, add one. A new note takes the sound of the note before it on that part, or the one picked in the panel. One undo step each. Heard at once.
 4. **One note at a time on a part,** as a channel plays one. Where the user tries to put a second note at the same time, the roll says so in the status line and offers the other parts.
-5. **Drum hits inside a part** are notes on the roll with the drum mark and their drum's name ("Kick", "Snare", from the sound's category). There is no separate drum grid for these songs: the drum area shows one line, "This song's drums are inside its parts", and a button to the part that holds most of them.
-6. **The chord row is not shown** (the song has no chord track); "Fill for me" is off with the reason.
+5. **Drum hits inside a part** are notes on the roll with the drum mark and their drum's name ("Kick", "Snare", from the sound's category). The drum boxes show and edit these hits on whichever channels hold them, as for every song (foundation.md 1.3).
+6. **The chord row** starts empty (the song has no chord track yet); chords the user adds are labels on the cells, and Fill for me works where the channel map has room (VCH-001).
 7. **Steps and bars:** one row is one step. Bars are drawn every 16 steps unless the song's Key and time box says otherwise ("Steps in a beat", "Beats in a bar"); a block whose length is not a whole number of bars shows a short last bar.
 8. **Key:** the key is guessed and shown, and the scale lock starts off, so no note that is already there is refused.
-9. **Speed changes** inside the song are kept and shown where Simple shows tempo; Simple does not edit them here.
+9. **Speed changes** inside the song are kept and shown where Simple shows tempo; Simple edits them as tempo changes at that row.
 
 ## 5. Song and Sounds
 
@@ -43,7 +43,7 @@ This covers every such song, however it arrived: imported tracker files, and son
 ## 6. What Simple does not do to these songs
 
 - It never re-fits, moves notes between channels, fixes clashes or "tidies" them.
-- "Add a part" is off (there is no free channel to plan into) with the reason; a fourth sound is a Pro job here.
+- "Add a part" uses the channel map (VCH-001): Auto shares the channels where there is room, as for every song.
 - A deliberate **"Rebuild as Tune, Chords, Bass and Drums"** (the app works out the roles and makes Simple parts, with a report of what changed) is not in release 1.
 
 ## 7. Tests
@@ -52,9 +52,9 @@ This covers every such song, however it arrived: imported tracker files, and son
 - With no edit: the frames, the project file and every export are the same as before the song was shown in Simple.
 - One edit in Simple changes exactly one cell (or one note off); every other frame is the same; Pro shows it; undo restores it.
 - A note added to a block does not silence the block's other notes.
-- Renamed parts, the scale lock off, the chord row hidden, the drum line: as sections 3 and 4.
+- Renamed parts, the scale lock off, the empty chord row, the drum boxes editing the hits: as sections 3 and 4.
 - Desktop, tablet and phone, both ways up.
 
 ## 8. Words (stand-ins until help text gives them)
 
-Part names: Lead, Bass, Chords, Drums, "{a} and {b}". "This song's drums are inside its parts." "Show {part}". "A part plays one note at a time: this step already has one. Try {part}." "This song came from a tracker, so it has no chord track." "Add a part needs a free channel: this song uses all three. Pro view can share a channel by hand." "everywhere in this part". The effect names: "Slides up", "Slides down", "Glides to the next note", "Wobbles", "Cuts on and off", "Buzz slides".
+Part names: Lead, Bass, Chords, Drums, "{a} and {b}". "A part plays one note at a time: this step already has one. Try {part}." "everywhere in this part". The effect names: "Slides up", "Slides down", "Glides to the next note", "Wobbles", "Cuts on and off", "Buzz slides".

@@ -195,7 +195,7 @@ Board: the Pro Write board with A2 added (header menu, a cut cell dimmed) goes t
 Boards (approved 4 December 2026): HowDoYouWork, ClassicChipOrder, ClassicAsHeard, TimelineLayout (to be copied in as desktop-55 to 58; tablet versions to follow).
 
 1. **First start.** A box, "How do you like to work?", with three cards: *I'm new to music tools* (Simple view), *I use a DAW* (Timeline layout), *I use trackers* (Classic layout). It says the choice only sets the starting layout, that everything stays in the app and can be changed in Settings. Skip opens Simple. It shows once; Settings has the same choice later.
-2. **Layouts** (Pro only; Simple is unchanged). On the toolbar, the View menu and command search:
+2. **Layouts** (Pro's three layouts of the same song; Simple is a fourth way of showing it). On the toolbar, the View menu and command search:
    - **Standard:** the grid as built (channels as columns, the dock, the inspector).
    - **Classic:** three channels in chip order, hex, extra columns hidden until added, the virtual channel as a fourth column (section 8). For tracker users.
    - **Timeline:** the song as a left-to-right timeline, the chip's channels as tracks, blocks as clips to drag, a piano roll below for the chosen block, bars and beats, tempo in bpm, the loop as a bar over the ruler. For DAW users.

@@ -133,10 +133,6 @@ A dialog 640 px wide on desktop (a full sheet on tablets and phones) with, top t
 
 In Simple view, and wherever the bar does not fit, a Menu button at the far left of the top bar opens a panel of the menu names with the chosen menu's items beside it, in the bar's styling; phones get a full-height sheet. Rules and wording: `docs/design/menus.md`, "Always reachable".
 
-## Copy a whole song
-
-No length limit (the whole recording chosen at first), and the song made reuses its repeats. Rules: `docs/design/import-export.md` section 10. Tablet and phone forms follow the same column order as Copy a sound's boards.
-
 ## Display modes
 
 On a phone the display modes are rows of the More button (see Phone held sideways above); no Split chip on phones; no Tracker chip in Simple. Words: `write.mode.*`; the hint line is `touch.hint-locked`. Rules: `docs/15-notation-and-tab.md` section 1.

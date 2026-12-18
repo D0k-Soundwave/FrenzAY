@@ -30,7 +30,6 @@ The dialog follows `desktop-09-export.png`, with these differences:
 | On the board | In this step | Why |
 |---|---|---|
 | Title "AY Music Creator" in the top bar | The name from the identity file | The board predates the name |
-| ".ay · Player + song" tile | **Removed** | Withdrawn (FMT-004) |
 | ".tap", ".asm" tiles | **Shown switched off, with `export.coming`** | Need the players (M5) |
 | "Spectrum Next" target and ".nex" tile | **Not shown** | v2; the Next stays out of the target picker until then |
 | "2 · How will it be used?" (Game-safe, Showcase) | **Not shown** | Only means something for the Spectrum players (M5, EXP-002) |
@@ -48,7 +47,7 @@ The dialog follows `desktop-09-export.png`, with these differences:
 |---|---|---|
 | PT3 | none: the version and note table are chosen as `pt3-spec.md` 16.1 says, and the ready check says what was done (`pt3.export.*`) | |
 | YM | none in this step: always a compressed archive (FMT-002). The unwrapped form is a later option | |
-| WAV | **Bits:** 16 or 24. **Times through the loop:** a number field. **Fade out at the end:** a tick box (EXP-014, D0k, 3 December 2026) | 16 bits; 1 time (then the last number typed); fade off |
+| WAV | **Bits:** 16 or 24. **Times through the loop:** a number field, 1 to 99, or Infinite (loop points written in the file, EXP-014). **Fade out at the end:** a tick box (EXP-014, D0k, 3 December 2026) | 16 bits; 1 time (then the last number typed); fade off |
 | PSG, VGM | none | |
 
 WAV is always stereo in the song's own spread (ENG-004), at 44,100 samples a second [A: the common rate for sharing; to be checked against what the WAV writer already defaults to].
@@ -118,23 +117,7 @@ Review pictures after step 3: the Export dialog with PT3 and WAV ticked at 1440 
 - **Export:** a **.musicxml** tile (`export.fmt.musicxml`) beside the WAV tile, for every target, ticked off by default and remembered like the others (3.1). It writes an uncompressed `.musicxml` file. The MIDI tile stays switched off with `export.coming` until MIDI export is built.
 - **Simple:** not on the Share stage; reached through "Show more" in the Export dialog, as the other PC files are.
 
-## 10. Copy a whole song from a recording (approved by D0k, 1 December 2026)
-
-CNV-006, M4.28. The engine is built (`src/conversion/copy-song.js`); this is its screen. It reuses the Copy a sound board's parts (`desktop-28`) so nothing new has to be learnt.
-
-1. **Where it starts.** File, Import… also accepts recordings (`.wav`, `.mp3`, `.ogg`, `.flac`, `.m4a`, what the browser can decode); the Start screen gets a card "Copy a song from a recording" (`start.copysong.*`) in Simple and Pro. Choosing a recording opens the Copy a whole song dialog; it never replaces the open song until **Make the song**.
-2. **The dialog**, top to bottom (desktop 960 px wide; a full sheet on tablet and phone):
-   - The recording as a strip with its waveform, a playhead and two trim handles (as Copy a sound); **Play** and the length chosen ("0:30 of 3:12"). The whole recording is chosen at first; trim it to copy part. A note under it: "Longer recordings take longer to copy." There is no length limit (D0k, 1 December 2026).
-   - **What to listen for:** the four parts as chips, all on: Tune, Chords, Bass, Drums. Turning one off leaves that part empty.
-   - **Made for:** the machine (128K first), as in the Export dialog.
-   - **Make the song** (primary). While it works, a progress line with Stop ("Listening for the tune…", "… the bass…", "… the drums…").
-3. **The result** opens as a new song (the song being left stays under Carry on, saving.md 5) with the **report** on top, the import report of section 2 with its sentences (help text W.4 and W.21) and its buttons: **Listen to both** (the recording's chosen part and our song, one after the other, as Copy a sound), **Add drums anyway** when offered, **Undo** (back to the song before), **OK**.
-4. **Simple and Pro** see the same dialog; Pro's report adds the figures (tempo heard, key heard, notes per part, How close).
-5. Nothing is uploaded; everything happens on the computer (NFR-006).
-
-6. **Repeats are reused** (D0k, 1 December 2026): the song made reuses its patterns wherever the music repeats. Bars and blocks whose notes come out the same are one pattern played again in the order; a repeat that differs only by notes the recording's noise put there (2 notes or fewer in a block [A]) is played as the same pattern too, and the report says so with **Keep every repeat as heard**. Sounds, arpeggios and drum patterns that come out the same are shared the same way. The report says how many patterns the song uses and how many repeats were found.
-
-Boards (approved through the mock-up shown in chat, 1 December 2026; the build's screenshots become them): `desktop-41-copy-song` (the dialog, a recording trimmed to 30 s, all four chips on), `desktop-42-copy-song-report` (the new song with the report open), and their tablet and phone forms after the desktop is approved.
+## 10. (Not used)
 
 ## 11. The song's loop: start and end set by the user (EXP-014, D0k, 3 December 2026)
 

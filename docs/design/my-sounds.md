@@ -99,7 +99,7 @@ A sound from a PT3 or STC song is its sample and the ornament the song plays it 
 - **One sound:** its menu has **Save this sound…** (a file of one sound).
 - **Several:** in Pro, choose them and **Save the chosen sounds…** (one file).
 - **All:** **Save a copy of all my sounds…** (one file). This is also the backup.
-- **Pro only:** **Save as Vortex Tracker text…** for one sound: a sample and its ornament in Vortex Tracker's text form, for use in that tracker.
+- **Pro, and in Simple under Show more:** **Save as Vortex Tracker text…** for one sound: a sample and its ornament in Vortex Tracker's text form, for use in that tracker.
 
 The sound file is the app's own: one file holding one or many sounds with their names, categories and hearts. Its extension and the mark inside it come from the identity file (NFR-009); it is never named after the app in code. Opening a sound file anywhere in the app (drop, File > Open, Import sounds) goes to the import sheet.
 

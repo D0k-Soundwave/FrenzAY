@@ -24,7 +24,7 @@ Everything that ends up in a user's song must be ours and carry no condition: CC
 | Example 3 | Lullaby | "Wiegenlied" (Lullaby), Brahms | Op. 49 No. 4, 1868 | Music box sound, soft bass, echo inside one channel |
 | Example 4 | Rock band | Toccata in D minor (opening), attributed to J. S. Bach | BWV 565, before 1750 | Overdriven guitar, power chords, the room map with a busy drum part |
 | Example 5 (optional) | Game loop | "Infernal Galop" (the can-can), Offenbach | Orpheus in the Underworld, 1858 | A fast loop that repeats cleanly, attack-only drums |
-| Example 6 (optional) | Chip classics | An original tune of our own | | Buzz basses and the envelope sounds (no acid bass: SND-016) |
+| Example 6 (optional) | Chip classics | An original tune of our own | | Buzz basses and the envelope sounds |
 
 Each example is short (about 30 to 60 seconds), loops cleanly, and carries margin notes that link to the controls they explain (`simple-mode.md` section 6).
 

@@ -177,7 +177,7 @@ When two parts need the shared hiss or buzz at the same moment:
 
 - **First-tune test (automated):** an end-to-end test performs the eight steps of the Four-chord pop lesson (`lessons.md`) at desktop, tablet and phone sizes, each moving on by itself with no Skip, and checks that sound was produced and a valid .tap came out.
 - **Label test (automated):** no element visible in Simple contains hex, or any Pro-only word from section 3. Chord names ("Am", "C", "F♯m") are chord symbols, not channel letters, and are allowed inside a chord name only (25 November 2026). Channel letters are allowed, and expected, where they name the channel a part or note plays on (UIX-027).
-- **Beginner sessions (manual):** before each release, five people who have never used a tracker try this task with no help: "Make a short tune you like and save it for a Spectrum." Pass: four of five finish within 15 minutes. Every point where someone stops for more than 30 seconds is logged and fixed or explained.
+- **Beginner sessions (a goal, not a release check; BGN-018):** about five people who have never used a tracker try this task with no help: "Make a short tune you like and save it for a Spectrum." The aim is that most finish in about 15 minutes [A]. Every point where someone stops for more than 30 seconds [A] is logged and fixed or explained. The release check is the automated lesson run-through.
 
 ## 9. What stays the same
 

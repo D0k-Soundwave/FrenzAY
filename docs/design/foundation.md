@@ -1,6 +1,6 @@
 # The foundation: one song, one engine, our formats
 
-Status: **D0k's decisions of 16 and 17 December 2026** (requirements UIX-026, ARC-001, QAL-001, ENG-016). This file overrides any other design file that disagrees with it. Every design, spec and build job is checked against it. A design choice that changes what is stored (not only what is shown) goes to D0k as a decision.
+Status: **D0k's decisions of 16 and 17 December 2026** (requirements UIX-026, ARC-001, QAL-001, ENG-016). This file overrides any other design file that disagrees with it. Every design, spec and build job is checked against it. A design choice that changes what is stored (not only what is shown) goes to D0k as a decision; a storage choice that changes nothing seen or heard, where one option is clearly better on size or simplicity, is made by the design and reported to D0k afterwards (D0k, 18 December 2026).
 
 ## 1. One song, one format
 

@@ -1,6 +1,6 @@
 # Compact player: data format and player behaviour
 
-Version 1.10 (XAY) · 9 December 2026 (section 20: noise order) · section 21, room kept for later items, 13 December 2026 · spec writer · roadmap M5.1 · requirements EXP-001, EXP-004, EXP-005, EXP-008, FMT-003, FMT-006, LIC-005, NFR-005, ENG-010, ENG-011, ENG-016, ENG-017.
+Version 1.11 (XAY) · 18 December 2026 (section 22: release) · 9 December 2026 (section 20: noise order) · section 21, room kept for later items, 13 December 2026 · spec writer · roadmap M5.1 · requirements EXP-001, EXP-004, EXP-005, EXP-008, FMT-003, FMT-006, LIC-005, NFR-005, ENG-010, ENG-011, ENG-016, ENG-017.
 
 **Room kept for later items (13 December 2026):** section 21. It reserves codes and bits only; no song data, player or file changes, and the version stays 1.10.
 
@@ -119,7 +119,7 @@ A track is a list of items. Each row of the pattern is written as: any number of
 | `#E6` | 1: speed | New speed (frames per row) |
 | `#E7` | 1: value | Base noise period, 0 to 31 |
 
-Bytes `#E8` to `#EF` are the items of sections 14, 15.2, 17 and 19. `#FE` is kept for longer items (section 21). Bytes `#DF` and `#F0` to `#FD` are not used.
+Bytes `#E8` to `#EF` are the items of sections 14, 15.2, 17 and 19. `#FE` is kept for longer items (section 21). Bytes `#DF` and `#F2` to `#FD` are not used (`#F0` and `#F1`: section 22).
 
 Rules:
 
@@ -625,7 +625,8 @@ The layout byte's bits 6 and 7 hold the effect channel as 0, 1 or 2 (16.4). The 
 | 2 | Kept for the sampled drum track (21.3) |
 | 3 | Kept for timed voices (21.3) |
 | 4 | Kept for a second chip (21.3) |
-| 5, 6 | 0 |
+| 5 | The release table (section 22) |
+| 6 | 0 |
 | 7 | Kept: a further layout byte follows, by the same rule |
 
 A song that needs none of bits 2 to 7 is written without the second byte. The header's added bytes come in the order of their bits: the effect offsets, the noise order byte, then those of the second byte. In a song set (15.9.3) the second byte follows the same rule.
@@ -646,3 +647,28 @@ A song that needs none of bits 2 to 7 is written without the second byte. The he
 1. Every shipped song and test song: the same song data, .xay, .tap, .tzx and .asm bytes as before, on both machines.
 2. A song using the second layout byte with an effect bank and no lists: the effect channel read from bits 0 and 1 of the second byte gives the same frames as the same song with it in bits 6 and 7 of the first.
 3. A reader of 1.10 given a file with a reserved bit or a later version refuses it with its reason.
+
+## 22. Release after the note ends (version 1.11, 18 December 2026)
+
+Requirement FMT-036 (D0k, 18 December 2026), with FMT-032. Our own design. Songs that use no release are byte for byte as in 1.10, and their player holds no code for it (EXP-011).
+
+### 22.1 Data
+
+| Byte | Extra bytes | Meaning |
+|---|---|---|
+| `#F0` | none | Row item: **release** the note at its sound's release length |
+| `#F1` | 1: bits 0-3 frames a step, 1 to 15; bits 4-7 0 | Row item: **release** the note at this length, for this note only |
+
+**Release table.** Bit 5 of the second layout byte (21.2) marks it; the header's added bytes gain its 2-byte offset, after those of bits 0 to 4. One byte a sound, in sound-table order: bits 0-3 frames a step (0 = no release: `#F0` then cuts as a note off does); bits 4-7 0, kept. A song whose releases all carry their own length (`#F1`) has no table.
+
+### 22.2 What the player does
+
+1. On `#F0` or `#F1` the channel's volume on that frame, after the sound line and the channel volume (section 9), is the release's start level.
+2. The sound's lines or lanes move on as before (pitch, switches, noise, buzz); the volume used is the start level less one step every n frames, never below 0.
+3. At 0 the channel is as after a note off. A new note, a note off or another release ends the release.
+4. A release length of 0 (from the table) cuts at once, as a note off.
+
+### 22.3 Tests
+
+- Every library sound with a release, released at each frame of its attack and sustain, with and without `#F1`: the player's chip values equal the app's on every frame (section 10's test), on the 128K and the Pentagon.
+- A song with no release is byte for byte as in 1.10, and its player holds no release code.

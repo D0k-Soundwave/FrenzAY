@@ -9,6 +9,7 @@ Status: design note for UIX-039 (fits every screen) and UIX-040 (app settings li
 3. **Each area also adapts to its own box.** A toolbar, panel or editor decides how to show itself from the width and height it is given, not from the window. That way a narrow inspector or a split display lays out correctly on any screen.
 4. **The screen types stay** (UIX-001, UIX-021): desktop (mouse, 1280 wide and up), tablet (768 to 1279, or touch), phone (a touch screen under 500 high on its side). The screen type sets how things are used: drawers or docked panels, keyboard or touch note entry, target sizes. The rules below set how big things are within each type.
 5. **Making everything bigger or smaller** is the browser's zoom (Ctrl + and Ctrl -). The layout follows it, as point 1 says. Help and Settings say so in one line. No separate size setting is added.
+6. **Large screens grow gently on their own.** When the window is 2200 CSS px wide and 1200 high or more [A], the whole interface scales up step by step, reaching 115% at 2560 x 1440 [A], so text and controls stay comfortable to read instead of staying small with empty space around them. Browser zoom still applies on top.
 
 ## 2. Who gets the space first
 
@@ -16,7 +17,7 @@ The work area is the roll, the tracker, the Timeline, notation, tab and the drum
 
 | Area | Minimum it is always given |
 |---|---|
-| Pro tracker | 12 rows visible (240 px at 20 px a row) [A] and every channel of the chip visible without sideways scrolling |
+| Pro tracker | 12 rows visible on a desktop (240 px at 20 px a row) [A]; 8 rows on a tablet with the touch keyboard open (28 px touch rows) [A]; every channel of the chip visible without sideways scrolling |
 | Pro and Timeline rolls | 10 note rows [A] |
 | Simple roll | 10 note rows (240 px at 24 px a row) [A] |
 | Simple drum boxes | 3 lanes; more scroll inside the grid [A] |
@@ -32,7 +33,7 @@ When the screen is too small for the minimum, areas give way in this order:
 
 A panel the user has opened on purpose stays open. The work area then scrolls instead, and the panel's edge can be dragged smaller.
 
-On a big screen it works the other way round. Spare height goes to the work area: more rows and more note rows. Spare width goes first to the work area up to its useful width, then to the panels' automatic size, then to opening the left panel and the bottom dock. A tracker channel column grows no wider than its fields need plus room for the room bar (about 360 px [A]). Width left over after that goes to the panels, never to empty column space.
+On a big screen it works the other way round. Spare height goes to the work area: more rows and more note rows. Spare width goes first to the gentle scaling of section 1.6, then to opening the left panel (300 px [A]) and the bottom dock, then to a wider inspector (400 px [A]), then to the tracker's channel columns. Room left inside a channel column is where its extra columns (UIX-025) appear when added.
 
 ## 3. Rows of controls never get cut off
 
@@ -43,8 +44,8 @@ On a big screen it works the other way round. Spare height goes to the work area
 
 Priority orders (first stays longest):
 
-- **Pro editor toolbar:** pattern name; display (Tracker, Piano roll, Notation, Tab, Split); New; Notes, Volumes, Effects; zoom (- + Fit); Snap; Layout (Timeline, Classic, Standard); Order (Chip order, As heard); Spread text; Zoom to the choice.
-- **Simple Write toolbar:** block name and time; part chips (Tune, Chords, Bass, Drums and the rest); New block; draw, select and erase tools; zoom; Snap; Zoom to the choice. The part chips compact first: the channel tag drops to the letter alone (A instead of A · Left), then to a coloured dot with the part name. They never fold into More, because choosing the part is the heart of Simple.
+- **Pro editor toolbar:** pattern name; display (Tracker, Piano roll, Notation, Tab, Split); on a tablet, the Inspector button that opens its drawer; New; Notes, Volumes, Effects; zoom (- + Fit); Snap; Layout (Timeline, Classic, Standard); Order (Chip order, As heard); Spread text; Zoom to the choice.
+- **Simple Write toolbar:** block name and time; part chips (Tune, Chords, Bass, Drums and the rest); New block; draw, select and erase tools; zoom; Snap; Zoom to the choice. The part chips compact first: the word "editing" drops (the tick and outline still mark the part being edited) and the channel tag drops to the letter alone (A instead of A · Left), then to a coloured dot with the part name. They never fold into More, because choosing the part is the heart of Simple.
 - **Simple drum header:** Drums with its channel; Beats; Change kit; Hide drums; Show more; key items (Room by a trick, No room); the help line.
 - **Transport and title bars:** play controls, position and tempo stay; the chip box compacts to its short name; the song title shortens with an ellipsis and shows in full on hover.
 
@@ -53,7 +54,7 @@ Priority orders (first stays longest):
 | Panel | Where | Range | Automatic size |
 |---|---|---|---|
 | Project panel (Pro) | left | 180 to 400 px [A], or the 48 px rail | 236 px (tokens) |
-| Inspector | right | 240 to 480 px [A] | 286 px Pro, 300 px Simple (tokens); on screens 2200 wide and up, 20% of the width up to 420 px [A] |
+| Inspector | right | 240 to 480 px [A] | 286 px Pro, 300 px Simple (tokens); 400 px on large screens (section 1.6) [A] |
 | Bottom dock (mixer, keyboard, registers) | bottom | its bar, or 120 px up to 45% of the window height [A] | as today |
 | Simple roll and drum boxes | between them | each keeps its minimum (section 2) | roll 60%, drums 40% [A] |
 | Split display (tracker beside a roll) | between them | each at least 320 px [A] | half and half |
@@ -79,8 +80,9 @@ How resizing works:
 ## 6. Phones and tablets
 
 1. On a tablet the touch keyboard dock and the mixer are never both open when that would leave the tracker or roll under its minimum. Opening one folds the other, and the folded one shows on its bar.
-2. The keyboard dock's height is resizable like the bottom dock, between 3 and 5 rows of key height [A].
-3. Everything in sections 1 to 5 applies on a phone held sideways too: rows compact, then fold into More.
+2. The keyboard dock's height is resizable like the bottom dock; its automatic height on a 768 high tablet is 136 px [A]. Its side buttons (Rest, Delete, Choose, Hide) sit two by two so all four show at that height.
+3. Tracker channel headers on a tablet keep the letter, side and the mute and solo buttons on one line, with the room bar under them.
+4. Everything in sections 1 to 5 applies on a phone held sideways too: rows compact, then fold into More.
 
 ## 7. Simple and Pro
 
@@ -101,5 +103,12 @@ Both follow the same rules. A size never takes anything out of Simple or Pro: wh
 
 1. Pro Standard at 1366 x 768: toolbar with More menu open, resize edges on the panels.
 2. Simple Write at 1366 x 768: compacted part chips, the edge between the roll and the drum boxes.
-3. Pro Standard at 2560 x 1440: capped channel columns, panels using the space.
-4. Tablet Pro at 1024 x 768: keyboard dock open and the mixer folded.
+3. Pro Standard at 2560 x 1440: the gentle 115% scale, project panel, wider inspector and mixer open, toolbar folding into More.
+4. Tablet Pro at 1024 x 768: keyboard dock open and the mixer folded, 8 tracker rows (4 today [M]).
+
+## 10. The Keys selector (UIX-042, board desktop-194)
+
+1. One labelled selector, "Keys", sits in the play bar right after Play, in Simple and Pro and on every screen size. Its three choices: Try out (keys only sound), Write (keys write notes at the cursor and move it on by Step), Record (play along live after a one-bar count-in). Write is shown amber and Record with a red dot (UIX-012).
+2. It replaces Pro's red Edit mode button and Simple's Record button. The status bar names the choice in words.
+3. In the play bar's priority order it stays with Play and Stop. On a 1366 wide laptop, Octave and Step share one box and the chip box shows its short name to make room. On a phone the selector shows only the current choice as one button, and a tap opens all three.
+4. It covers the computer keys, the touch keyboard and a MIDI keyboard. The choice is app state, never written into a song or project file (UIX-040).

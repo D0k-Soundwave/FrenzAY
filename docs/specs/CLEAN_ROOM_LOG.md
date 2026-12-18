@@ -102,3 +102,6 @@ Spec session by the design side. The XAY reservations: the common base and the m
 
 ## 2026-12-18, spec writer session: pt3-spec.md 1.13
 Section 16.4 brought into line with the requirement on saving as PT3 (offer read from the cells' fit; tuning from the note tables reported; any other difference means no PT3; never a nearest file; imported PT3 unaltered). No outside source opened; rules restated from the requirements only.
+
+## 2026-12-18, spec writer session: compact-player-spec.md 1.11
+Section 22, release after the note ends (FMT-036, FMT-032): row items `#F0` and `#F1`, the release table behind bit 5 of the second layout byte, the player's rule and tests. Our own design, written from the app's own fade rule; no player, tracker or format source read.

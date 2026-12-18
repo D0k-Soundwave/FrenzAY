@@ -47,7 +47,7 @@
         if (!file) return null;
         // The song features' code is loaded first where the song uses them.
         return core.readProjectReady(file.bytes).then(function (read) {
-          if (!read.ok) return { ok: false, error: read.error, errors: read.errors, name: file.name, notProject: !!read.notProject };
+          if (!read.ok) return { ok: false, error: read.error, errors: read.errors, name: file.name, notProject: !!read.notProject, wording: read.wording };
           return { ok: true, song: read.song, name: file.name, handle: file.handle, warnings: read.warnings };
         });
       });
@@ -67,7 +67,7 @@
       return adapter.loadAutosave(songId, seq).then(function (record) {
         if (!record) return { ok: false, error: 'There is no recovery copy of that song.' };
         return core.readProjectReady(record.text).then(function (read) {
-          if (!read.ok) return { ok: false, error: read.error };
+          if (!read.ok) return { ok: false, error: read.error, wording: read.wording };
           return { ok: true, song: read.song, title: record.title, time: record.time, seq: record.seq };
         });
       });

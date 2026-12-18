@@ -8,8 +8,8 @@
 //   A one-chip song has chip 0 and channels 0, 1 and 2, as today.
 //   A two-chip song's channels 3, 4 and 5 are chip 1's.
 //   A channel the song does not have is refused, never guessed.
-//   The project file's layout does not change: a saved two-chip song reads
-//     back with the same chips and channels.
+//   The project file names each channel by its address (FMT-030): a saved
+//     two-chip song reads back with the same chips and channels.
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const App = load('src/core/project.js');

@@ -1434,13 +1434,6 @@
       b.free !== undefined || b.strikeAgain !== undefined);
   };
   core.hasBuzzWays = function (song) { return songSounds(song).some(core.soundHoldsBuzzWays); };
-  // A file of layout 10 or older read as it played (one-shot-buzz spec 5.7):
-  // restartEvery other than true or false is read as false.
-  core.restartEveryAsBefore = function (song) {
-    songSounds(song).forEach(function (s) {
-      if (isObject(s.buzz) && s.buzz.restartEvery !== undefined && typeof s.buzz.restartEvery !== 'boolean') s.buzz.restartEvery = false;
-    });
-  };
   // True when a cell of the song keeps the slide (scene-features spec 0.2).
   core.hasKeptSlides = function (song) {
     return (song.patterns || []).some(function (p) {

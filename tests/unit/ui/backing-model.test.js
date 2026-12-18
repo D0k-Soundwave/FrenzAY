@@ -234,13 +234,15 @@ describe('the chords on any channel (EDT-028, board desktop-160)', () => {
     const s = songWith(Am);
     expect(core.blockPlan(s, 0, s.speed).channels).toBe(undefined);
   });
-  it('a song with a channel order is saved in layout 12 and one without is not', () => {
+  it('a song with a channel order is saved by address and opens with it; one without has none (FMT-030)', () => {
     const s = songWith(Am);
-    const plain = core.projectLayoutOf(s);
-    expect(plain < 12).toBe(true);
+    expect(JSON.parse(core.writeProject(s).text).song.planner).toBe(undefined);
     backing.moveChords(s, 0, 0);
     expect(core.validateSong(s).errors).toEqual([]);
-    expect(core.projectLayoutOf(s)).toBe(12);
+    const file = JSON.parse(core.writeProject(s).text);
+    expect(file.version).toBe(core.PROJECT_VERSION);
+    file.song.planner.channels.forEach((a) => expect(core.songChips.isAddress(a)).toBe(true));
+    expect(core.readProject(JSON.stringify(file)).song.planner.channels).toEqual(s.planner.channels);
   });
   it('a channel order that is not the three channels is refused', () => {
     const s = songWith(Am);

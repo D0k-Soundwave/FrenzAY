@@ -35,7 +35,7 @@ describe('beats in the palette', () => {
     core.setPaletteOption(s, 'suit', true);
     const w = core.writeProject(s);
     expect(w.ok).toBe(true);
-    expect(JSON.parse(w.text).version).toBe(12);
+    expect(JSON.parse(w.text).version).toBe(core.PROJECT_VERSION);
     const r = core.readProject(w.text);
     expect(r.ok).toBe(true);
     expect(core.paletteBeats(r.song)).toEqual(['rock-2']);

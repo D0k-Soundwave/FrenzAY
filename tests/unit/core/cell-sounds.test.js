@@ -224,12 +224,12 @@ describe('the song model checks a cell naming a sound (validateSong)', () => {
 describe('layout 14: the project file holds a cell naming a sound', () => {
   it('is written in layout 14, keeps a copy of the part sound it names, and opens playing the same frames', () => {
     const s = cellsSong('ZX128', { 0: { 2: { note: 60, sound: { palette: 'vibrato' } }, 8: { note: 'off' } }, 2: { 0: { note: 40, sound: { part: 'bass' } } } });
-    expect(core.PROJECT_VERSION).toBe(14);
-    expect(core.projectLayoutOf(s)).toBe(14);
+    expect(core.PROJECT_VERSION).toBe(15);
+    expect(JSON.parse(core.writeProject(s).text).version).toBe(core.PROJECT_VERSION);
     const w = core.writeProject(s);
     expect(w.ok).toBe(true);
     const file = JSON.parse(w.text);
-    expect(file.version).toBe(14);
+    expect(file.version).toBe(core.PROJECT_VERSION);
     expect(file.song.partSounds.bass.sound).toEqual(core.partSoundOf(s, 'bass').sound);
     const back = core.readProject(w.text);
     expect(back.ok).toBe(true);
@@ -238,15 +238,15 @@ describe('layout 14: the project file holds a cell naming a sound', () => {
   });
   it('a song without one is written in its layout as before', () => {
     const s = cellsSong('ZX128', { 0: { 2: { note: 60, sample: 0 } } });
-    expect(core.projectLayoutOf(s)).toBe(12);
-    expect(core.projectLayoutOf(core.createSong({ rows: 4 }))).toBe(3);
+    expect(JSON.parse(core.writeProject(s).text).version).toBe(core.PROJECT_VERSION);
+    expect(JSON.parse(core.writeProject(core.createSong({ rows: 4 })).text).version).toBe(core.PROJECT_VERSION);
   });
   it('an app that reads up to layout 13 refuses it as newer (the version check)', () => {
     const file = JSON.parse(core.writeProject(cellsSong('ZX128', { 0: { 2: { note: 60, sound: { palette: 'plain' } } } })).text);
-    file.version = 15;
+    file.version = core.PROJECT_VERSION + 1;
     const r = core.readProject(JSON.stringify(file));
     expect(r.ok).toBe(false);
-    expect(r.version).toBe(15);
+    expect(r.version).toBe(core.PROJECT_VERSION + 1);
   });
 });
 

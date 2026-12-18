@@ -32,7 +32,7 @@ describe('a drum hit may hold a roll (the song model)', () => {
   it('a project file keeps the roll exactly, and a song with a roll is layout 7', () => {
     const s = songWith({ drums: [{ row: 0, drum: 'kick' }, { row: 4, drum: 'snare', roll: 3, level: 3 }, { row: 7, drum: 'hat', roll: 4 }] });
     const written = core.writeProject(s);
-    expect(JSON.parse(written.text).version).toBe(7);
+    expect(JSON.parse(written.text).version).toBe(core.PROJECT_VERSION);
     const again = core.readProject(written.text);
     expect(again.ok).toBe(true);
     expect(again.song.patterns[0].parts.drums).toEqual(s.patterns[0].parts.drums);
@@ -42,8 +42,8 @@ describe('a drum hit may hold a roll (the song model)', () => {
 
   it('a song with no roll keeps its earlier layout', () => {
     const s = songWith({ drums: [{ row: 0, drum: 'kick' }] });
-    expect(JSON.parse(core.writeProject(s).text).version).toBeLessThan(6);
-    expect(core.projectLayoutOf(s)).toBeLessThan(6);
+    expect(JSON.parse(core.writeProject(s).text).version).toBe(core.PROJECT_VERSION);
+    expect(JSON.parse(core.writeProject(s).text).version).toBe(core.PROJECT_VERSION);
     expect(core.hasRolls(s)).toBe(false);
     s.patterns[0].parts.drums[0].roll = 2;
     expect(core.hasRolls(s)).toBe(true);
@@ -151,13 +151,13 @@ describe('the layout a song is written in: the lowest that holds everything in i
     // 11 since the ways a song sound holds (one-shot-buzz spec 8.2, 13 December 2026); it was 10.
     // 13 since a part note holds cells (UIX-026, 16 December 2026); it was 12.
     // 14 since a tracker cell may name a song sound (18 December 2026); it was 13.
-    expect(core.PROJECT_VERSION).toBe(14);
-    expect(core.projectLayoutOf(sevenths(songWith({ drums: [{ row: 0, drum: 'kick' }] })))).toBe(6);
-    expect(core.projectLayoutOf(songWith({ drums: [{ row: 0, drum: 'kick', roll: 2 }] }))).toBe(7);
+    expect(core.PROJECT_VERSION).toBe(15);
+    expect(JSON.parse(core.writeProject(sevenths(songWith({ drums: [{ row: 0, drum: 'kick' }] }))).text).version).toBe(core.PROJECT_VERSION);
+    expect(JSON.parse(core.writeProject(songWith({ drums: [{ row: 0, drum: 'kick', roll: 2 }] })).text).version).toBe(core.PROJECT_VERSION);
     const both = sevenths(songWith({ drums: [{ row: 0, drum: 'kick', roll: 4 }] }));
-    expect(core.projectLayoutOf(both)).toBe(7);
+    expect(JSON.parse(core.writeProject(both).text).version).toBe(core.PROJECT_VERSION);
     const w = core.writeProject(both);
-    expect(JSON.parse(w.text).version).toBe(7);
+    expect(JSON.parse(w.text).version).toBe(core.PROJECT_VERSION);
     const back = core.readProject(w.text);
     expect(back.ok).toBe(true);
     expect(back.song.patterns[0].chords).toEqual([{ bar: 0, root: 7, quality: 'seventh' }]);
@@ -169,11 +169,11 @@ describe('the layout a song is written in: the lowest that holds everything in i
     // until layout 11, 13 December 2026)
     const w = core.writeProject(sevenths(songWith({ drums: [{ row: 0, drum: 'kick' }] })));
     const file = JSON.parse(w.text);
-    expect(file.version).toBe(6);
+    expect(file.version).toBe(core.PROJECT_VERSION);
     expect(core.readProject(w.text).ok).toBe(true);
-    file.version = 15;
+    file.version = core.PROJECT_VERSION + 1;
     const r = core.readProject(JSON.stringify(file));
     expect(r.ok).toBe(false);
-    expect(r.version).toBe(15);
+    expect(r.version).toBe(core.PROJECT_VERSION + 1);
   });
 });

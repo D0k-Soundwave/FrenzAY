@@ -159,7 +159,7 @@
           var leaving = open !== songId || !newest ? confirmed(adapter) : confirmed(null);
           return leaving.then(function (go) { return go ? io.restoreSong(songId, newest ? copies[0].seq : seq) : null; }).then(function (read) {
             if (!read) return null;
-            if (!read.ok) return read;
+            if (!read.ok) { if (read.wording) tell(read.wording, {}); return read; }
             keeper.adopt(read.song, newest ? { songId: songId, unsaved: true } : { unsaved: true });
             var drop = (others || []).filter(function (id) { return id !== songId; });
             if (!newest) drop.push(songId);
@@ -181,7 +181,7 @@
         return Promise.all([o.adapter(), o.io()]).then(function (got) {
           var adapter = got[0], io = got[1];
           return io.restoreSong(songId).then(function (read) {
-            if (!read.ok) return read;
+            if (!read.ok) { if (read.wording) tell(read.wording, {}); return read; }
             return confirmed(adapter).then(function (go) {
               if (!go) return null;
               var song = read.song;
@@ -272,6 +272,7 @@
           if (!read) return null;
           if (!read.ok) {
             if (read.notProject) tell('open.not-project', { file: read.name });
+            else if (read.wording) tell(read.wording, { file: read.name });
             else tell('open.failed', { file: read.name, reason: reasonFor(read.error, store.state.view) });
             return { ok: false, error: read.error };
           }
@@ -394,6 +395,7 @@
         var ending = ((file.name || '').match(/\.[^.]*$/) || [''])[0].toLowerCase();
         var projectEndings = App.core.projectFileExtensions().map(function (e) { return e.toLowerCase(); });
         if (projectEndings.indexOf(ending) !== -1) {
+          if (project.wording) { tell(project.wording, { file: file.name }); return { ok: false, error: project.error }; }
           tell('import.failed', { file: file.name, reason: reasonFor(project.error, view) });
           return { ok: false, error: project.error };
         }

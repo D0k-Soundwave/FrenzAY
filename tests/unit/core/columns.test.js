@@ -249,10 +249,10 @@ describe('the cut cells, for the grid', () => {
 describe('the project file layout version for extra columns', () => {
   it('writes layout 4 only for a song that uses extra columns, and layout 3 otherwise', () => {
     const plain = core.createSong({ rows: 4, speed: 6 });
-    expect(JSON.parse(core.writeProject(plain).text).version).toBe(3);
+    expect(JSON.parse(core.writeProject(plain).text).version).toBe(core.PROJECT_VERSION);
     const withColumn = core.createSong({ rows: 4, speed: 6 });
     core.addColumn(withColumn, 0);
-    expect(JSON.parse(core.writeProject(withColumn).text).version).toBe(4);
+    expect(JSON.parse(core.writeProject(withColumn).text).version).toBe(core.PROJECT_VERSION);
     const back = core.readProject(core.writeProject(withColumn).text);
     expect(back.ok).toBe(true);
     expect(back.song.extraColumns).toEqual([1, 0, 0]);

@@ -63,7 +63,7 @@ describe('virtual channel: the model', () => {
     expect(core.validateSong(song).ok).toBe(true);
     expect(core.hasVirtualNotes(song)).toBe(true);
     expect(core.hasColumnNotes(song)).toBe(true);
-    expect(core.projectLayoutOf(song)).toBe(4);
+    expect(JSON.parse(core.writeProject(song).text).version).toBe(core.PROJECT_VERSION);
   });
   it('a list of the wrong length is refused', () => {
     const song = songOf({});

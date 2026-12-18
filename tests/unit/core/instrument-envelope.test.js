@@ -217,22 +217,21 @@ describe('a project saved before the instrument envelope', () => {
     file.version = 1;
     return JSON.stringify(file);
   };
-  it('is brought up to date: the Studio\'s shape and Follows note become the instrument envelope', () => {
-    const r = core.readProject(old({ envShape: 12, followsNote: false, step: 2 }));
+  it('is from a test version before release 1: refused with the plain message, never brought up (FMT-029)', () => {
+    [{ envShape: 12, followsNote: false, step: 2 }, { envShape: 10 }, { followsNote: false }, { step: 3 }].forEach((meta) => {
+      const r = core.readProject(old(meta));
+      expect(r.ok).toBe(false);
+      expect(r.beforeRelease).toBe(true);
+      expect(r.wording).toBe('placeholder.open.before-release');
+    });
+  });
+  it('an instrument envelope saved in the current layout opens as it was', () => {
+    const song = make([], { samples: [plain(), Object.assign(buzz(null), { envelope: { shape: 12, followsNote: false }, meta: { step: 2 } })] });
+    const r = core.readProject(core.writeProject(song).text);
     expect(r.ok).toBe(true);
     expect(r.song.samples[1].envelope).toEqual({ shape: 12, followsNote: false });
     expect(r.song.samples[1].meta).toEqual({ step: 2 });
-    expect(r.warnings.length).toBe(1);
-  });
-  it('a shape alone follows the note; Follows note alone takes shape 8', () => {
-    expect(core.readProject(old({ envShape: 10 })).song.samples[1].envelope).toEqual({ shape: 10, followsNote: true });
-    expect(core.readProject(old({ followsNote: false })).song.samples[1].envelope).toEqual({ shape: 8, followsNote: false });
-  });
-  it('an instrument that set neither gets no envelope, and its meta is left as it was', () => {
-    const r = core.readProject(old({ step: 3 }));
-    expect(r.song.samples[1].envelope).toBe(undefined);
-    expect(r.song.samples[1].meta).toEqual({ step: 3 });
-    expect(r.song.samples[0].envelope).toBe(undefined);
+    expect(r.warnings).toEqual([]);
   });
   it('the layout version is now 9 (extra columns, EDT-022, then kit copies, then seventh chords, then drum rolls, then the scene features of SND-028, then the Echo settings and the planner switches of a block); a song with none of them is still written in layout 3 (lane sounds, sound-lanes.md 9.2)', () => {
     // 8 until 10 December 2026.
@@ -240,7 +239,7 @@ describe('a project saved before the instrument envelope', () => {
     // 11 since the ways a song sound holds (one-shot-buzz spec 8.2, 13 December 2026); it was 10.
     // 13 since a part note holds cells (UIX-026, 16 December 2026); it was 12.
     // 14 since a tracker cell may name a song sound (18 December 2026); it was 13.
-    expect(core.PROJECT_VERSION).toBe(14);
-    expect(JSON.parse(core.writeProject(make([])).text).version).toBe(3);
+    expect(core.PROJECT_VERSION).toBe(15);
+    expect(JSON.parse(core.writeProject(make([])).text).version).toBe(core.PROJECT_VERSION);
   });
 });

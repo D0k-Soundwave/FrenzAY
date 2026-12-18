@@ -5,7 +5,9 @@
 // The layout is set out in docs/04-file-formats.md, "Project file". In short
 // it is JSON text:
 //
-//   { "mark": "ay-song-project", "version": 1, "savedWith": "...", "song": { ... } }
+//   { "mark": "ay-song-project", "version": 15, "savedWith": "...", "song": { ... } }
+//
+// with every channel named by its chip and letter (FMT-030; the adapter below).
 //
 // A file is recognised by its mark, never by its name or extension, and the
 // mark does not contain the product name (NFR-009), so files saved under an
@@ -18,113 +20,158 @@
   var core = App.core = App.core || {};
 
   var MARK = 'ay-song-project';
-  // The layout version: raised only when the layout changes in a way an
-  // older app could not read. Each older version has an entry in MIGRATIONS
-  // that brings a file up by one version.
-  var VERSION = 14;
-  var MIGRATIONS = {
-    // Layout 2: an instrument's envelope is its own setting,
-    // envelope: { shape, followsNote }, played and exported with its notes.
-    // Layout 1 kept the Studio's shape and Follows note in the
-    // instrument's meta (meta.envShape, meta.followsNote), heard only by
-    // the Test note. An instrument that set either gets the envelope (shape
-    // 8 and following the note where one was not set, the Studio's
-    // defaults); the two meta fields go.
-    1: function (data) {
-      var song = data.song;
-      if (isObject(song) && Array.isArray(song.samples)) {
-        song.samples.forEach(function (smp) {
-          var meta = isObject(smp) && isObject(smp.meta) ? smp.meta : null;
-          if (!meta || (meta.envShape === undefined && meta.followsNote === undefined)) return;
-          if (smp.envelope === undefined) {
-            smp.envelope = { shape: meta.envShape === undefined ? 8 : meta.envShape, followsNote: meta.followsNote !== false };
-          }
-          delete meta.envShape;
-          delete meta.followsNote;
-        });
-      }
-      data.version = 2;
-      return data;
-    },
-    // Layout 3: a sound may hold lanes (SND-027) in place of lines. Nothing in a layout 2 file changes;
-    // the layout number is raised so an app from before lane sounds refuses a file that holds them.
-    2: function (data) {
-      data.version = 3;
-      return data;
-    }
-  };
-  // Layout 4: a song may give a channel extra columns (EDT-022). Nothing in a layout 3 file changes
-  // and a layout 4 file is read as it is, so files are brought up only as far as layout 3.
-  var BRING_UP_TO = 3;
-  // The layout a song needs: 4 when a channel has extra columns, so an older app says the file is
-  // newer rather than damaged; 3 for every other song, which an app from before extra columns still reads.
-  // Layout 5: a song holds its own copy of its kit (partSounds.drums = { id, name, kit }), which an app
-  // from before kit copies could not read; a song holding one is written in layout 5.
-  // Layout 6: a block's chord track may hold a seventh chord (D0k, 7 December 2026), which an app
-  // from before them refuses as not valid; a song holding one is written in layout 6 so that app
-  // says the file is newer. Every other song is written as before, and earlier files open as before.
-  // Layout 7: a drum hit may hold a roll (roll: quick hits in its step, 7 December 2026), which an app from
-  // before rolls would refuse as a damaged hit; a song holding one is written in layout 7.
-  // Layout 8: a part's note or sound may hold a tone slide in period steps, and a song its parts' own
-  // channel volume (SND-028, 9 December 2026), which an app from before them would refuse as a damaged
-  // song; a song holding one is written in layout 8. So is a song with a noise order (song.noiseOrder,
-  // 9 December 2026), which an app from before it would play with C's noise winning.
-  // So is a song with a cell keeping the slide (keepSlide, scene-features spec 0.2, 9 December 2026),
-  // which an app from before it would refuse as a damaged song.
-  // Layout 9: a song may keep its Echo's settings (song.echo: steps late, levels down) and a block its
-  // own planner switches (pattern.planner), 10 December 2026; an app from before them would play the
-  // song differently, so a song holding either is written in layout 9.
-  // Layout 10: a block may keep a counter line (pattern.parts.counter, 10 December 2026), which an
-  // app from before it would refuse as a damaged song; a song holding one is written in layout 10.
-  // So is a song holding the counter line's own sound (partSounds.counter, 10 December 2026), which
-  // an app from before it would refuse as a sound for no such part.
-  // Layout 11: a song sound may hold the ways of the one-shot-buzz spec (13 December 2026): every buzz
-  // shape, restarts, the tone off under the buzz, the free ratio, the "struck again" switch and level
-  // only, which an app from before them would refuse or play differently; a song holding one is written
-  // in layout 11. From layout 11 a sound's restartEvery other than true or false is refused; in an older
-  // file it is read as false.
-  // A song is written in the lowest layout that holds everything in it.
-  function hasSevenths(song) {
-    return (song.patterns || []).some(function (p) {
-      return (p && p.chords || []).some(function (c) { return !!c && c.quality !== 'major' && c.quality !== 'minor'; });
-    });
-  }
-  // Layout 12: a song holds a sound palette, and its notes, chords and hits may play in sounds of their
-  // own (EDT-027, SND-034, 13 December 2026), which an app from before would not play; a song holding
-  // either is written in layout 12. So is a song whose planner says which channel each of A, B and C
-  // is played on (song.planner.channels, EDT-028, 13 December 2026), which an app from before would
-  // refuse as an unknown field.
-  // Layout 13: a part note may hold cells, everything a tracker cell can (UIX-026, 16 December 2026),
-  // which an app from before would refuse as an unknown field; a song holding one is written in layout 13.
-  function holdsNoteCells(song) {
-    var lists = [song.patterns || []];
-    (Array.isArray(song.subsongs) ? song.subsongs : []).forEach(function (x) { if (x && Array.isArray(x.patterns)) lists.push(x.patterns); });
-    return lists.some(function (patterns) {
-      return patterns.some(function (p) {
-        var parts = p && isObject(p.parts) ? p.parts : {};
-        return Object.keys(parts).some(function (k) { return Array.isArray(parts[k]) && parts[k].some(function (n) { return isObject(n) && n.cells !== undefined; }); });
+  // The layout version (FMT-029, FMT-030): 15 is the address form, the one
+  // layout of release 1, written for every song. Every channel is named by
+  // its chip and letter (1A, 1B ... 2A; v1 the virtual part); see the
+  // adapter below. A file of an earlier layout is from a test version before
+  // release 1: it is turned away with a plain message, never converted.
+  var VERSION = 15;
+  // What the app says when it turns such a file away (a string table id).
+  var BEFORE_RELEASE = 'placeholder.open.before-release';
+
+  // ------------------------------------------------ the address adapter
+  // The one place where the song in memory, which still holds its channels
+  // as lists by position, meets the file, which names them by address
+  // (core.songChips: position 0 is 1A, 3 is 2A). It goes when every reader
+  // of the song takes addresses. Stored by address:
+  //   pattern.channels   { '1A': rows, '1B': rows, ..., 'v1': rows }  (v1:
+  //                      the virtual part, in memory pattern.virtual)
+  //   pattern.extra      { '1A': lists, ... }
+  //   song.extraColumns  { '1A': 0 to 3, ... }
+  //   song.planner.channels  the channel each of the planner's A, B and C
+  //                      plays on: ['1A', '1C', '1B']
+  // A pattern's rows are shared, not copied: the file is text at once.
+  function patternsToFile(patterns) {
+    return patterns.map(function (p) {
+      if (!isObject(p) || !Array.isArray(p.channels)) return p;
+      var out = {};
+      Object.keys(p).forEach(function (k) {
+        if (k === 'virtual') return;
+        if (k === 'channels') {
+          var channels = {};
+          p.channels.forEach(function (rows, n) { channels[core.songChips.addressOf(n)] = rows; });
+          if (p.virtual !== undefined) channels[core.songChips.VIRTUAL] = p.virtual;
+          out.channels = channels;
+        } else if (k === 'extra' && Array.isArray(p.extra)) {
+          var extra = {};
+          p.extra.forEach(function (lists, n) { extra[core.songChips.addressOf(n)] = lists; });
+          out.extra = extra;
+        } else out[k] = p[k];
       });
+      return out;
     });
   }
-  // Layout 14: a tracker cell may name a song sound (`sound`: a palette sound or a part's sound, or its
-  // Lite version, or a kit drum; one song, one format, 18 December 2026), hold a drum's turn (`hit`) or
-  // start late (`delay`), which an app from before would refuse as unknown fields; a song holding one is
-  // written in layout 14.
-  function layoutOf(song) {
-    if (core.hasSoundCells && core.hasSoundCells(song)) return 14;
-    if (holdsNoteCells(song)) return 13;
-    if ((core.hasOwnSounds && core.hasOwnSounds(song)) || (song.planner && song.planner.channels !== undefined)) return 12;
-    if (core.hasBuzzWays && core.hasBuzzWays(song)) return 11;
-    if ((song.patterns || []).some(function (p) { return !!(p && p.parts && p.parts.counter); })) return 10;
-    if (song.partSounds && song.partSounds[core.COUNTER_PART] !== undefined) return 10;
-    if (song.echo !== undefined || (song.patterns || []).some(function (p) { return !!p && p.planner !== undefined; })) return 9;
-    if ((core.hasSceneFeatures && core.hasSceneFeatures(song)) || song.noiseOrder !== undefined || core.hasKeptSlides(song)) return 8;
-    if (core.hasRolls && core.hasRolls(song)) return 7;
-    if (hasSevenths(song)) return 6;
-    var drums = song.partSounds && song.partSounds.drums;
-    if (drums && typeof drums === 'object') return 5;
-    return (core.hasExtraColumns && core.hasExtraColumns(song)) || (core.hasVirtualNotes && core.hasVirtualNotes(song)) ? 4 : 3;
+  function toFile(song) {
+    var out = {};
+    Object.keys(song).forEach(function (k) { out[k] = song[k]; });
+    if (Array.isArray(song.patterns)) out.patterns = patternsToFile(song.patterns);
+    if (Array.isArray(song.extraColumns)) {
+      out.extraColumns = {};
+      song.extraColumns.forEach(function (n, i) { out.extraColumns[core.songChips.addressOf(i)] = n; });
+    }
+    if (isObject(song.planner) && Array.isArray(song.planner.channels)) {
+      out.planner = {};
+      Object.keys(song.planner).forEach(function (k) { out.planner[k] = song.planner[k]; });
+      out.planner.channels = song.planner.channels.map(function (place) {
+        return typeof place === 'number' ? core.songChips.addressOf(core.songChips.indexOf(core.songChips.PARTS_CHIP, place)) : place;
+      });
+    }
+    if (Array.isArray(song.subsongs)) {
+      out.subsongs = song.subsongs.map(function (x) {
+        if (!isObject(x) || !Array.isArray(x.patterns)) return x;
+        var o = {};
+        Object.keys(x).forEach(function (k) { o[k] = x[k]; });
+        o.patterns = patternsToFile(x.patterns);
+        return o;
+      });
+    }
+    if (Array.isArray(song.versions)) {
+      out.versions = song.versions.map(function (v) {
+        if (!isObject(v) || !isObject(v.song)) return v;
+        var o = {};
+        Object.keys(v).forEach(function (k) { o[k] = v[k]; });
+        o.song = toFile(v.song);
+        return o;
+      });
+    }
+    return out;
   }
+
+  // The file's song turned into the song in memory, in place (the file was
+  // just parsed). Returns null, or where the file is damaged and why.
+  function fromFile(song) {
+    var S = core.songChips;
+    var chips = isObject(song.target) && typeof song.target.chips === 'number' ? song.target.chips : 1;
+    if (!(chips >= 1 && chips <= 16 && Math.floor(chips) === chips)) return null;   // the song check says why
+    var addresses = S.addressesFor(chips);
+    // A keyed map with exactly the song's addresses (and v1 where allowed) as a list by position.
+    function byAddress(map, at, virtual) {
+      if (!isObject(map)) return { why: at + ' must name each channel by its chip and letter (1A, 1B ...)' };
+      var keys = Object.keys(map);
+      for (var i = 0; i < keys.length; i++) {
+        if (addresses.indexOf(keys[i]) === -1 && !(virtual && keys[i] === S.VIRTUAL)) return { why: at + ' names ' + keys[i] + ', which is no channel of the song' };
+      }
+      for (var j = 0; j < addresses.length; j++) {
+        if (map[addresses[j]] === undefined) return { why: at + ' has no ' + addresses[j] };
+      }
+      return { list: addresses.map(function (a) { return map[a]; }) };
+    }
+    function patterns(list, at) {
+      if (!Array.isArray(list)) return null;
+      for (var i = 0; i < list.length; i++) {
+        var p = list[i];
+        if (!isObject(p)) continue;
+        var w = at + '[' + i + ']';
+        var ch = byAddress(p.channels, w + '.channels', true);
+        if (ch.why) return ch.why;
+        var virtual = p.channels[S.VIRTUAL];
+        var out = {};
+        Object.keys(p).forEach(function (k) {
+          if (k === 'channels') {
+            out.channels = ch.list;
+            if (virtual !== undefined) out.virtual = virtual;
+          } else out[k] = p[k];
+        });
+        if (p.virtual !== undefined) return w + '.virtual is stored as channels.' + S.VIRTUAL;
+        if (p.extra !== undefined) {
+          var ex = byAddress(p.extra, w + '.extra', false);
+          if (ex.why) return ex.why;
+          out.extra = ex.list;
+        }
+        list[i] = out;
+      }
+      return null;
+    }
+    var why = patterns(song.patterns, 'patterns');
+    if (why) return why;
+    if (song.extraColumns !== undefined) {
+      var ec = byAddress(song.extraColumns, 'extraColumns', false);
+      if (ec.why) return ec.why;
+      song.extraColumns = ec.list;
+    }
+    if (isObject(song.planner) && song.planner.channels !== undefined) {
+      var own = S.addressesFor(1).map(function (a) { return String(S.PARTS_CHIP + 1) + a.slice(1); });
+      var pc = song.planner.channels;
+      if (!Array.isArray(pc) || !pc.every(function (a) { return own.indexOf(a) !== -1; })) return 'planner.channels must name channels of chip ' + (S.PARTS_CHIP + 1) + ' (1A, 1B, 1C)';
+      song.planner.channels = pc.map(function (a) { return S.placeOf(S.indexOfAddress(a)); });
+    }
+    if (Array.isArray(song.subsongs)) {
+      for (var k = 0; k < song.subsongs.length; k++) {
+        var sw = isObject(song.subsongs[k]) ? patterns(song.subsongs[k].patterns, 'subsongs[' + k + '].patterns') : null;
+        if (sw) return sw;
+      }
+    }
+    if (Array.isArray(song.versions)) {
+      for (var v = 0; v < song.versions.length; v++) {
+        var vs = song.versions[v];
+        if (!isObject(vs) || !isObject(vs.song)) continue;
+        var vw = fromFile(vs.song);
+        if (vw) return 'versions[' + v + '].song.' + vw;
+      }
+    }
+    return null;
+  }
+
   // The song as it is saved: with its own copy of every sound and kit its
   // parts use (a song holds what it uses, D0k 5 December 2026), so a later
   // change to a default or a kit never changes it. The song itself is not
@@ -190,10 +237,10 @@
   function writeProject(song) {
     var check = core.validateSong(song);
     if (!check.ok) return fail('The song is not valid: ' + check.errors[0], { errors: check.errors });
-    song = asSaved(song);
+    song = toFile(asSaved(song));
     var file = {
       mark: MARK,
-      version: layoutOf(song),
+      version: VERSION,
       // Which app wrote the file, read from the identity file. For people
       // and for fault reports only: nothing depends on it.
       savedWith: App.identity ? App.identity.name + ' ' + App.version : '',
@@ -221,38 +268,29 @@
       { version: data.version });
     }
 
-    var warnings = [];
-    var version = data.version;
-    var from = data.version;
-    while (version < BRING_UP_TO) {
-      var migrate = MIGRATIONS[version];
-      if (!migrate) return fail('The project uses layout ' + data.version + ', which this app can no longer read.');
-      data = migrate(data);
-      version += 1;
+    // A file from a test version before release 1 (FMT-029): turned away, never converted.
+    if (data.version < VERSION) {
+      return fail('The project was saved by a test version from before release 1 (layout ' + data.version + '), which this app does not open.',
+        { version: data.version, beforeRelease: true, wording: BEFORE_RELEASE });
     }
-    if (from < BRING_UP_TO) warnings.push('The project was saved in an older layout and has been brought up to date. Saving will write the current layout.');
-
     if (!isObject(data.song)) return fail('The project file holds no song.');
+    var damaged = fromFile(data.song);
+    if (damaged) return fail('The song in the project is damaged: ' + damaged, { errors: [damaged] });
     // A song using sound lanes, moves, extra columns or the virtual channel
     // is read once their code has loaded (readProjectReady loads it first).
     if (!core.featureCodeLoaded() && core.usesFeatureCode(data.song)) {
       return fail('The song uses features whose code has not loaded yet.', { needsFeatureCode: true });
     }
-    if (from <= 10 && core.restartEveryAsBefore) core.restartEveryAsBefore(data.song);
     var check = core.validateSong(data.song);
     if (!check.ok) {
       return fail('The song in the project is damaged: ' + check.errors[0], { errors: check.errors });
     }
-    // A file from before songs held their own copies (layout 4 or older):
-    // each part it uses with no copy is given the earlier default sound or
-    // the earlier kit it names, so it sounds as it did.
-    if (from < 5 && core.keepEarlierSounds) core.keepEarlierSounds(data.song);
     return {
       ok: true,
       song: data.song,
       version: data.version,
       savedWith: typeof data.savedWith === 'string' ? data.savedWith : '',
-      warnings: warnings
+      warnings: []
     };
   }
 
@@ -295,9 +333,9 @@
     return list.filter(function (e, i) { return list.indexOf(e) === i; });
   }
 
-  core.projectLayoutOf = layoutOf;
   core.PROJECT_MARK = MARK;
   core.PROJECT_VERSION = VERSION;
+  core.PROJECT_BEFORE_RELEASE = BEFORE_RELEASE;
   core.isProject = isProject;
   core.writeProject = writeProject;
   core.readProject = readProject;

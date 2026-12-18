@@ -76,15 +76,15 @@ describe('a project file keeps them', () => {
     // 11 since the ways a song sound holds (one-shot-buzz spec 8.2, 13 December 2026); it was 10.
     // 13 since a part note holds cells (UIX-026, 16 December 2026); it was 12.
     // 14 since a tracker cell may name a song sound (18 December 2026); it was 13.
-    expect(core.PROJECT_VERSION).toBe(14);
+    expect(core.PROJECT_VERSION).toBe(15);
     const plain = tune({ loudness: 8 });
-    expect(core.projectLayoutOf(plain)).toBeLessThan(8);
+    expect(JSON.parse(core.writeProject(plain).text).version).toBe(core.PROJECT_VERSION);
     const s = tune({ toneSlide: { delay: 2, step: -5 }, loudness: 9 });
     s.partLoudness = { bass: 6 };
     s.partSounds = { tune: { id: 'mine', name: 'Mine', sound: { volume: 'FDB|9', toneSlide: { delay: 3, step: 2 } } } };
-    expect(core.projectLayoutOf(s)).toBe(8);
+    expect(JSON.parse(core.writeProject(s).text).version).toBe(core.PROJECT_VERSION);
     const written = core.writeProject(s);
-    expect(JSON.parse(written.text).version).toBe(8);
+    expect(JSON.parse(written.text).version).toBe(core.PROJECT_VERSION);
     const again = core.readProject(written.text);
     expect(again.ok).toBe(true);
     expect(again.song.patterns[0].parts.tune).toEqual(s.patterns[0].parts.tune);
@@ -97,7 +97,7 @@ describe('a project file keeps them', () => {
     b.partLoudness = { tune: 4 };
     const c = tune({});
     c.partSounds = { tune: { id: 'mine', name: 'Mine', sound: { volume: 'F', buzz: { shape: 8 }, lite: { volume: 'F', toneSlide: { delay: 1, step: 2 } } } } };
-    [a, b, c].forEach((x) => expect(core.projectLayoutOf(x)).toBe(8));
+    [a, b, c].forEach((x) => expect(JSON.parse(core.writeProject(x).text).version).toBe(core.PROJECT_VERSION));
   });
 });
 

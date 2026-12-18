@@ -91,12 +91,12 @@ describe('the counter line in the song model', () => {
   it('saves and opens unchanged, in layout 10; a song without it is written as before', () => {
     const s = testSong();
     const w = core.writeProject(s);
-    expect(JSON.parse(w.text).version).toBe(10);
+    expect(JSON.parse(w.text).version).toBe(core.PROJECT_VERSION);
     const back = core.readProject(w.text);
     expect(back.ok).toBe(true);
     expect(back.song.patterns[0].parts.counter).toEqual(s.patterns[0].parts.counter);
     // Without it the song is written as before: layout 5, for its copy of the kit.
-    expect(JSON.parse(core.writeProject(testSong({ counter: false })).text).version).toBe(5);
+    expect(JSON.parse(core.writeProject(testSong({ counter: false })).text).version).toBe(core.PROJECT_VERSION);
   });
 });
 

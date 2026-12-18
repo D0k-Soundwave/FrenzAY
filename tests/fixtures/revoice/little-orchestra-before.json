@@ -1,6 +1,6 @@
 {
  "mark": "ay-song-project",
- "version": 3,
+ "version": 15,
  "savedWith": "",
  "song": {
   "formatVersion": 1,
@@ -41,8 +41,8 @@
   "patterns": [
    {
     "rows": 64,
-    "channels": [
-     [
+    "channels": {
+     "1A": [
       null,
       null,
       null,
@@ -108,7 +108,7 @@
       null,
       null
      ],
-     [
+     "1B": [
       null,
       null,
       null,
@@ -174,7 +174,7 @@
       null,
       null
      ],
-     [
+     "1C": [
       null,
       null,
       null,
@@ -240,7 +240,7 @@
       null,
       null
      ]
-    ],
+    },
     "name": "Verse 1",
     "chords": [
      {
@@ -595,8 +595,8 @@
    },
    {
     "rows": 64,
-    "channels": [
-     [
+    "channels": {
+     "1A": [
       null,
       null,
       null,
@@ -662,7 +662,7 @@
       null,
       null
      ],
-     [
+     "1B": [
       null,
       null,
       null,
@@ -728,7 +728,7 @@
       null,
       null
      ],
-     [
+     "1C": [
       null,
       null,
       null,
@@ -794,7 +794,7 @@
       null,
       null
      ]
-    ],
+    },
     "name": "Verse 2",
     "chords": [
      {
@@ -1149,8 +1149,8 @@
    },
    {
     "rows": 64,
-    "channels": [
-     [
+    "channels": {
+     "1A": [
       null,
       null,
       null,
@@ -1216,7 +1216,7 @@
       null,
       null
      ],
-     [
+     "1B": [
       null,
       null,
       null,
@@ -1282,7 +1282,7 @@
       null,
       null
      ],
-     [
+     "1C": [
       null,
       null,
       null,
@@ -1348,7 +1348,7 @@
       null,
       null
      ]
-    ],
+    },
     "name": "Chorus",
     "chords": [
      {
@@ -1703,8 +1703,8 @@
    },
    {
     "rows": 64,
-    "channels": [
-     [
+    "channels": {
+     "1A": [
       null,
       null,
       null,
@@ -1770,7 +1770,7 @@
       null,
       null
      ],
-     [
+     "1B": [
       null,
       null,
       null,
@@ -1836,7 +1836,7 @@
       null,
       null
      ],
-     [
+     "1C": [
       null,
       null,
       null,
@@ -1902,7 +1902,7 @@
       null,
       null
      ]
-    ],
+    },
     "name": "Ending",
     "chords": [
      {
@@ -2339,7 +2339,677 @@
      }
     }
    },
-   "drums": "orchestra"
+   "drums": {
+    "id": "orchestra",
+    "name": "Orchestra percussion",
+    "kit": {
+     "main": [
+      "kick",
+      "snare",
+      "hat",
+      "crash",
+      "lowTom"
+     ],
+     "drums": [
+      {
+       "id": "kick",
+       "name": "Concert bass drum",
+       "role": "kick",
+       "frames": [
+        {
+         "level": 15,
+         "hz": 70,
+         "noise": 25
+        },
+        {
+         "level": 14,
+         "hz": 66.23878370814518,
+         "noise": null
+        },
+        {
+         "level": 13,
+         "hz": 62.67966381620628,
+         "noise": null
+        },
+        {
+         "level": 12,
+         "hz": 59.31178134887059,
+         "noise": null
+        },
+        {
+         "level": 11,
+         "hz": 56.124860801609124,
+         "noise": null
+        },
+        {
+         "level": 10,
+         "hz": 53.10917878982203,
+         "noise": null
+        },
+        {
+         "level": 8,
+         "hz": 50.25553438251762,
+         "noise": null
+        },
+        {
+         "level": 6,
+         "hz": 47.55522103001198,
+         "noise": null
+        },
+        {
+         "level": 4,
+         "hz": 45,
+         "noise": null
+        },
+        {
+         "level": 2,
+         "hz": 45,
+         "noise": null
+        }
+       ]
+      },
+      {
+       "id": "snare",
+       "name": "Orchestral snare",
+       "role": "snare",
+       "frames": [
+        {
+         "level": 15,
+         "hz": 220,
+         "noise": 5
+        },
+        {
+         "level": 13,
+         "hz": null,
+         "noise": 5
+        },
+        {
+         "level": 11,
+         "hz": null,
+         "noise": 5
+        },
+        {
+         "level": 9,
+         "hz": null,
+         "noise": 5
+        },
+        {
+         "level": 11,
+         "hz": null,
+         "noise": 5
+        },
+        {
+         "level": 9,
+         "hz": null,
+         "noise": 5
+        },
+        {
+         "level": 7,
+         "hz": null,
+         "noise": 5
+        },
+        {
+         "level": 5,
+         "hz": null,
+         "noise": 5
+        },
+        {
+         "level": 3,
+         "hz": null,
+         "noise": 5
+        },
+        {
+         "level": 1,
+         "hz": null,
+         "noise": 5
+        }
+       ]
+      },
+      {
+       "id": "hat",
+       "name": "Tambourine",
+       "role": "hat",
+       "frames": [
+        {
+         "level": 14,
+         "hz": null,
+         "noise": 2
+        },
+        {
+         "level": 5,
+         "hz": null,
+         "noise": 2
+        },
+        {
+         "level": 12,
+         "hz": null,
+         "noise": 2
+        },
+        {
+         "level": 4,
+         "hz": null,
+         "noise": 2
+        }
+       ]
+      },
+      {
+       "id": "ride",
+       "name": "Triangle",
+       "role": "cymbal",
+       "frames": [
+        {
+         "level": 14,
+         "hz": 4400,
+         "noise": null
+        },
+        {
+         "level": 9,
+         "hz": 4400,
+         "noise": null
+        },
+        {
+         "level": 8,
+         "hz": 4400,
+         "noise": null
+        },
+        {
+         "level": 8,
+         "hz": 4400,
+         "noise": null
+        },
+        {
+         "level": 7,
+         "hz": 4400,
+         "noise": null
+        },
+        {
+         "level": 7,
+         "hz": 4400,
+         "noise": null
+        },
+        {
+         "level": 6,
+         "hz": 4400,
+         "noise": null
+        },
+        {
+         "level": 6,
+         "hz": 4400,
+         "noise": null
+        },
+        {
+         "level": 5,
+         "hz": 4400,
+         "noise": null
+        },
+        {
+         "level": 5,
+         "hz": 4400,
+         "noise": null
+        },
+        {
+         "level": 4,
+         "hz": 4400,
+         "noise": null
+        },
+        {
+         "level": 4,
+         "hz": 4400,
+         "noise": null
+        },
+        {
+         "level": 3,
+         "hz": 4400,
+         "noise": null
+        },
+        {
+         "level": 3,
+         "hz": 4400,
+         "noise": null
+        },
+        {
+         "level": 2,
+         "hz": 4400,
+         "noise": null
+        },
+        {
+         "level": 2,
+         "hz": 4400,
+         "noise": null
+        },
+        {
+         "level": 1,
+         "hz": 4400,
+         "noise": null
+        },
+        {
+         "level": 1,
+         "hz": 4400,
+         "noise": null
+        }
+       ]
+      },
+      {
+       "id": "crash",
+       "name": "Cymbal clash",
+       "role": "cymbal",
+       "frames": [
+        {
+         "level": 15,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 15,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 14,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 14,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 13,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 13,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 12,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 12,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 11,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 11,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 10,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 10,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 9,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 9,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 8,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 8,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 7,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 7,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 6,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 6,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 5,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 5,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 4,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 4,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 3,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 3,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 2,
+         "hz": null,
+         "noise": 3
+        },
+        {
+         "level": 2,
+         "hz": null,
+         "noise": 3
+        }
+       ]
+      },
+      {
+       "id": "lowTom",
+       "name": "Timpani",
+       "role": "tom",
+       "frames": [
+        {
+         "level": 15,
+         "hz": 123,
+         "noise": 20
+        },
+        {
+         "level": 15,
+         "hz": 118.50435277500361,
+         "noise": 20
+        },
+        {
+         "level": 14,
+         "hz": 114.17302135465452,
+         "noise": null
+        },
+        {
+         "level": 13,
+         "hz": 110,
+         "noise": null
+        },
+        {
+         "level": 12,
+         "hz": 110,
+         "noise": null
+        },
+        {
+         "level": 11,
+         "hz": 110,
+         "noise": null
+        },
+        {
+         "level": 10,
+         "hz": 110,
+         "noise": null
+        },
+        {
+         "level": 9,
+         "hz": 110,
+         "noise": null
+        },
+        {
+         "level": 8,
+         "hz": 110,
+         "noise": null
+        },
+        {
+         "level": 7,
+         "hz": 110,
+         "noise": null
+        },
+        {
+         "level": 6,
+         "hz": 110,
+         "noise": null
+        },
+        {
+         "level": 5,
+         "hz": 110,
+         "noise": null
+        },
+        {
+         "level": 4,
+         "hz": 110,
+         "noise": null
+        },
+        {
+         "level": 3,
+         "hz": 110,
+         "noise": null
+        },
+        {
+         "level": 2,
+         "hz": 110,
+         "noise": null
+        }
+       ]
+      },
+      {
+       "id": "rim",
+       "name": "Wood block",
+       "role": "snare",
+       "frames": [
+        {
+         "level": 15,
+         "hz": 1200,
+         "noise": null
+        },
+        {
+         "level": 7,
+         "hz": 1200,
+         "noise": null
+        },
+        {
+         "level": 1,
+         "hz": 1200,
+         "noise": null
+        }
+       ]
+      },
+      {
+       "id": "metal",
+       "name": "Gong",
+       "role": "tom",
+       "frames": [
+        {
+         "level": 8,
+         "hz": 91,
+         "noise": 28
+        },
+        {
+         "level": 10,
+         "hz": 90.93717575286203,
+         "noise": 28
+        },
+        {
+         "level": 12,
+         "hz": 90.87439487809799,
+         "noise": 28
+        },
+        {
+         "level": 13,
+         "hz": 90.81165734576464,
+         "noise": 28
+        },
+        {
+         "level": 14,
+         "hz": 90.74896312593937,
+         "noise": 28
+        },
+        {
+         "level": 14,
+         "hz": 90.68631218872025,
+         "noise": 28
+        },
+        {
+         "level": 13,
+         "hz": 90.62370450422601,
+         "noise": 28
+        },
+        {
+         "level": 13,
+         "hz": 90.561140042596,
+         "noise": 28
+        },
+        {
+         "level": 12,
+         "hz": 90.49861877399013,
+         "noise": 28
+        },
+        {
+         "level": 12,
+         "hz": 90.43614066858902,
+         "noise": 28
+        },
+        {
+         "level": 11,
+         "hz": 90.37370569659376,
+         "noise": 28
+        },
+        {
+         "level": 11,
+         "hz": 90.31131382822609,
+         "noise": 28
+        },
+        {
+         "level": 10,
+         "hz": 90.2489650337283,
+         "noise": 28
+        },
+        {
+         "level": 10,
+         "hz": 90.18665928336318,
+         "noise": 28
+        },
+        {
+         "level": 9,
+         "hz": 90.12439654741411,
+         "noise": 28
+        },
+        {
+         "level": 9,
+         "hz": 90.06217679618491,
+         "noise": 28
+        },
+        {
+         "level": 8,
+         "hz": 90,
+         "noise": 28
+        },
+        {
+         "level": 8,
+         "hz": 90,
+         "noise": 28
+        },
+        {
+         "level": 7,
+         "hz": 90,
+         "noise": 28
+        },
+        {
+         "level": 7,
+         "hz": 90,
+         "noise": 28
+        },
+        {
+         "level": 6,
+         "hz": 90,
+         "noise": 28
+        },
+        {
+         "level": 6,
+         "hz": 90,
+         "noise": 28
+        },
+        {
+         "level": 5,
+         "hz": 90,
+         "noise": 28
+        },
+        {
+         "level": 5,
+         "hz": 90,
+         "noise": 28
+        },
+        {
+         "level": 4,
+         "hz": 90,
+         "noise": 28
+        },
+        {
+         "level": 4,
+         "hz": 90,
+         "noise": 28
+        },
+        {
+         "level": 3,
+         "hz": 90,
+         "noise": 28
+        },
+        {
+         "level": 3,
+         "hz": 90,
+         "noise": 28
+        },
+        {
+         "level": 2,
+         "hz": 90,
+         "noise": 28
+        },
+        {
+         "level": 2,
+         "hz": 90,
+         "noise": 28
+        },
+        {
+         "level": 1,
+         "hz": 90,
+         "noise": 28
+        },
+        {
+         "level": 1,
+         "hz": 90,
+         "noise": 28
+        }
+       ]
+      }
+     ]
+    }
+   }
   },
   "fill": {
    "bass": "rootFifth",

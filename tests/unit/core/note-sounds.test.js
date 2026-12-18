@@ -44,7 +44,7 @@ describe('a song that uses none of it', () => {
   it('has no palette, is written in layout 3 and plans as before', () => {
     const s = baseSong();
     expect(core.hasOwnSounds(s)).toBe(false);
-    expect(core.projectLayoutOf(s)).toBe(3);
+    expect(JSON.parse(core.writeProject(s).text).version).toBe(core.PROJECT_VERSION);
     const plan = core.blockPlan(s, 0, 6);
     for (const part of ['tune', 'bass']) plan.parts[part].notes.forEach((n) => expect('sound' in n).toBe(false));
     expect(Object.keys(plan.parts.drums.kit).every((k) => k.indexOf('own:') !== 0)).toBe(true);
@@ -185,10 +185,10 @@ describe('the song checks and the project file', () => {
     const s = baseSong();
     const id = core.paletteAdd(s, toneEntry(A));
     core.setNoteSound(s, 0, [{ part: 'tune', index: 1 }], id);
-    expect(core.projectLayoutOf(s)).toBe(12);
+    expect(JSON.parse(core.writeProject(s).text).version).toBe(core.PROJECT_VERSION);
     const w = core.writeProject(s);
     expect(w.ok).toBe(true);
-    expect(JSON.parse(w.text).version).toBe(12);
+    expect(JSON.parse(w.text).version).toBe(core.PROJECT_VERSION);
     const r = core.readProject(w.text);
     expect(r.ok).toBe(true);
     expect(r.song.patterns[0].parts.tune[1].sound).toBe(id);
@@ -197,8 +197,8 @@ describe('the song checks and the project file', () => {
   it('a palette on its own (no note using it) is also layout 12, and a song without is not', () => {
     const s = baseSong();
     core.paletteAdd(s, toneEntry(A));
-    expect(core.projectLayoutOf(s)).toBe(12);
-    expect(core.projectLayoutOf(baseSong())).toBe(3);
+    expect(JSON.parse(core.writeProject(s).text).version).toBe(core.PROJECT_VERSION);
+    expect(JSON.parse(core.writeProject(baseSong()).text).version).toBe(core.PROJECT_VERSION);
   });
   it('the exports read the plan: the sequencer plays the own sound at its frames', () => {
     const s = baseSong();

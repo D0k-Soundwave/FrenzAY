@@ -34,37 +34,40 @@ describe('layout 11: a song holding one of the new ways', () => {
     ];
     ways.forEach((w, i) => {
       const s = songWith(w);
-      expect(layout(s), 'way ' + i).toBe(11);
+      expect(layout(s), 'way ' + i).toBe(core.PROJECT_VERSION);
       const back = core.readProject(core.writeProject(s).text);
       expect(back.ok, 'way ' + i).toBe(true);
       expect(back.song.partSounds.tune.sound).toEqual(w);
     });
     expect(layout(songWith({ volume: 'F8|0', levelOnly: { all: true } }, 'counter')) >= 11).toBe(true);
   });
-  it('a song with none of them is written as before: shapes 8, 10, 12, 13 and 14, restartEvery, seconds', () => {
-    [8, 10, 12, 13, 14].forEach((shape) => expect(layout(songWith({ volume: 'F', buzz: { shape }, lite: LITE })), 'shape ' + shape).toBe(3));
-    expect(layout(songWith({ volume: 'F', buzz: { shape: 8, restartEvery: true }, lite: LITE }))).toBe(3);
-    expect(layout(songWith({ volume: 'F', buzz: { shape: 13, seconds: 2 }, lite: LITE }))).toBe(3);
+  it('a song with none of them is written in the one layout too (FMT-029): shapes 8, 10, 12, 13 and 14, restartEvery, seconds', () => {
+    [8, 10, 12, 13, 14].forEach((shape) => expect(layout(songWith({ volume: 'F', buzz: { shape }, lite: LITE })), 'shape ' + shape).toBe(core.PROJECT_VERSION));
+    expect(layout(songWith({ volume: 'F', buzz: { shape: 8, restartEvery: true }, lite: LITE }))).toBe(core.PROJECT_VERSION);
+    expect(layout(songWith({ volume: 'F', buzz: { shape: 13, seconds: 2 }, lite: LITE }))).toBe(core.PROJECT_VERSION);
+    // 15 since the address form (FMT-030, 18 December 2026), the one layout every song is written in.
     // 13 since a part note holds cells (UIX-026, 16 December 2026); it was 12.
     // 14 since a tracker cell may name a song sound (18 December 2026); it was 13.
-    expect(core.PROJECT_VERSION).toBe(14);
+    expect(core.PROJECT_VERSION).toBe(15);
   });
   it('a layout 11 file is refused by an app that reads up to layout 10 (the version check), and newer than 14 here (15; 14 until layout 14, 18 December 2026; 13 until layout 13)', () => {
     const file = JSON.parse(core.writeProject(songWith({ volume: 'F', buzz: { shape: 9, seconds: 0.3 }, lite: LITE })).text);
-    file.version = 15;
+    file.version = core.PROJECT_VERSION + 1;
     const r = core.readProject(JSON.stringify(file));
     expect(r.ok).toBe(false);
-    expect(r.version).toBe(15);
+    expect(r.version).toBe(core.PROJECT_VERSION + 1);
   });
-  it('restartEvery other than true or false: read as false from a layout 10 file, refused from layout 11', () => {
+  it('restartEvery other than true or false: refused; a layout 10 file is from a test version before release 1 and is refused too (FMT-029)', () => {
     const s = songWith({ volume: 'F', buzz: { shape: 8 }, lite: LITE });
     const file = JSON.parse(core.writeProject(s).text);
     file.song.partSounds.tune.sound.buzz.restartEvery = 1;
     file.version = 10;
     const old = core.readProject(JSON.stringify(file));
-    expect(old.ok).toBe(true);
-    expect(old.song.partSounds.tune.sound.buzz.restartEvery).toBe(false);
-    file.version = 11;
-    expect(core.readProject(JSON.stringify(file)).ok).toBe(false);
+    expect(old.ok).toBe(false);
+    expect(old.beforeRelease).toBe(true);
+    file.version = core.PROJECT_VERSION;
+    const now = core.readProject(JSON.stringify(file));
+    expect(now.ok).toBe(false);
+    expect(now.error).toContain('restartEvery');
   });
 });

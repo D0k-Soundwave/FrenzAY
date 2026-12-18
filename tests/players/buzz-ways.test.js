@@ -185,7 +185,7 @@ describe('each way in every export, on the 128K and the Pentagon', () => {
         // A song holding a way is saved in layout 11 and opens to the same frames.
         const back = core.readProject(core.writeProject(song).text);
         expect(back.ok).toBe(true);
-        expect(back.version).toBe(11);
+        expect(back.version).toBe(core.PROJECT_VERSION);
         same(appFrames(back.song), want, name + ' saved and opened');
       });
     });

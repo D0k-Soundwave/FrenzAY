@@ -74,11 +74,11 @@ describe('the Echo\'s delay and level as settings on the song', () => {
   it('saves and opens unchanged, in layout 9; a song without them is written as before', () => {
     const s = songWith(lead(), { echo: { steps: 3, down: 4 } });
     const w = core.writeProject(s);
-    expect(JSON.parse(w.text).version).toBe(9);
+    expect(JSON.parse(w.text).version).toBe(core.PROJECT_VERSION);
     const back = core.readProject(w.text);
     expect(back.ok).toBe(true);
     expect(back.song.echo).toEqual({ steps: 3, down: 4 });
-    expect(JSON.parse(core.writeProject(songWith(lead())).text).version).toBe(3);
+    expect(JSON.parse(core.writeProject(songWith(lead())).text).version).toBe(core.PROJECT_VERSION);
   });
 });
 
@@ -105,7 +105,7 @@ describe('a block\'s own planner switches', () => {
   it('a song with none plans as before', () => {
     const s = twoBlocks(null);
     expect(core.blockPlan(s, 1, 6)).toEqual(core.blockPlan(s, 0, 6));
-    expect(JSON.parse(core.writeProject(s).text).version).toBe(3);
+    expect(JSON.parse(core.writeProject(s).text).version).toBe(core.PROJECT_VERSION);
   });
 
   it('refuses a part order (song-wide only), an unknown field, way or part', () => {
@@ -122,7 +122,7 @@ describe('a block\'s own planner switches', () => {
   it('saves and opens unchanged, in layout 9', () => {
     const s = twoBlocks({ partWays: { bass: { buzzVoice: true, cleanBuzzShare: true } } });
     const w = core.writeProject(s);
-    expect(JSON.parse(w.text).version).toBe(9);
+    expect(JSON.parse(w.text).version).toBe(core.PROJECT_VERSION);
     const back = core.readProject(w.text);
     expect(back.ok).toBe(true);
     expect(back.song.patterns[1].planner).toEqual({ partWays: { bass: { buzzVoice: true, cleanBuzzShare: true } } });

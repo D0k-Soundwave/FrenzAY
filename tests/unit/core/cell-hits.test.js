@@ -261,10 +261,10 @@ describe('layout 14: the project file holds `hit` and `delay`', () => {
     const cells = { [A]: { 1: { note: 57, sound: { palette: 'vibrato' }, hit: { drum: 'kick', level: 3, carryOn: true } }, 5: { hit: { palette: 'thud', whole: true }, delay: 2 }, 13: { note: 'off' } },
       1: { 2: { note: 48, sound: { drum: 'snare' }, volume: 12 } }, 2: { 3: { note: 60, sample: 0, delay: 1 } } };
     const s = cellsSong('ZX128', cells);
-    expect(core.projectLayoutOf(s)).toBe(14);
+    expect(JSON.parse(core.writeProject(s).text).version).toBe(core.PROJECT_VERSION);
     const w = core.writeProject(s);
     expect(w.ok).toBe(true);
-    expect(JSON.parse(w.text).version).toBe(14);
+    expect(JSON.parse(w.text).version).toBe(core.PROJECT_VERSION);
     const back = core.readProject(w.text);
     expect(back.ok).toBe(true);
     expect(back.song.patterns[0].channels[0][1]).toEqual(cells[A][1]);
@@ -274,9 +274,9 @@ describe('layout 14: the project file holds `hit` and `delay`', () => {
     expect(core.sequenceSong(back.song).frames.map(asHeard)).toEqual(core.sequenceSong(s).frames.map(asHeard));
   });
   it('a song with only a delay, or only a hit, is written in layout 14 too', () => {
-    expect(core.projectLayoutOf(cellsSong('ZX128', { 0: { 2: { note: 60, sample: 0, delay: 1 } } }))).toBe(14);
-    expect(core.projectLayoutOf(cellsSong('ZX128', { 0: { 2: { hit: { drum: 'kick' } } } }))).toBe(14);
-    expect(core.projectLayoutOf(cellsSong('ZX128', { 0: { 2: { note: 60, sample: 0 } } }))).toBe(12);
+    expect(JSON.parse(core.writeProject(cellsSong('ZX128', { 0: { 2: { note: 60, sample: 0, delay: 1 } } })).text).version).toBe(core.PROJECT_VERSION);
+    expect(JSON.parse(core.writeProject(cellsSong('ZX128', { 0: { 2: { hit: { drum: 'kick' } } } })).text).version).toBe(core.PROJECT_VERSION);
+    expect(JSON.parse(core.writeProject(cellsSong('ZX128', { 0: { 2: { note: 60, sample: 0 } } })).text).version).toBe(core.PROJECT_VERSION);
   });
 });
 

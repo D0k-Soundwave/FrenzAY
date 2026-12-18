@@ -623,7 +623,7 @@
       var cleared = function () { try { window.history.replaceState(null, '', App.platform.shareLink.baseAddress(loc)); } catch { /* the address stays */ } };
       return Promise.all([App.platform.shareLink.read(loc.hash), App.load('share')]).then(function (got) {
         var read = got[0];
-        if (!read.ok) { store.set({ notice: App.ui.t('link.shared.failed', { reason: read.error }) }); cleared(); return false; }
+        if (!read.ok) { store.set({ notice: read.wording ? App.ui.t(read.wording) : App.ui.t('link.shared.failed', { reason: read.error }) }); cleared(); return false; }
         return Promise.all([App.load('sharedPage'), commands.openShared(read.song)]).then(function () {
           var page = App.ui.showSharedPage(root, store, {
             link: link,

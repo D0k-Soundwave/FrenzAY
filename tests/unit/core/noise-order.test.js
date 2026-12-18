@@ -80,8 +80,8 @@ describe('the song\'s noise order', () => {
     expect(back.ok).toBe(true);
     expect(back.song.noiseOrder).toBe('CBA');
     expect(noiseOf(back.song)).toEqual(noiseOf(song));
-    expect(JSON.parse(text).version).toBe(8);
-    expect(JSON.parse(core.writeProject(clash()).text).version).toBe(3);
+    expect(JSON.parse(text).version).toBe(core.PROJECT_VERSION);
+    expect(JSON.parse(core.writeProject(clash()).text).version).toBe(core.PROJECT_VERSION);
   });
 });
 

@@ -223,9 +223,9 @@ describe('the song checks', () => {
 describe('the project file and the exports', () => {
   it('a song holding cells is written in layout 13 and opens playing the same frames', () => {
     const { partsSong } = samePlay('tune', one([{ at: 0, sample: 2 }, { at: 4, effects: [{ type: 'vibrato', frames: 1, depth: 30 }] }]));
-    expect(core.projectLayoutOf(partsSong)).toBe(13);
+    expect(JSON.parse(core.writeProject(partsSong).text).version).toBe(core.PROJECT_VERSION);
     const w = core.writeProject(partsSong);
-    expect(JSON.parse(w.text).version).toBe(13);
+    expect(JSON.parse(w.text).version).toBe(core.PROJECT_VERSION);
     const back = core.readProject(w.text);
     expect(back.ok).toBe(true);
     expect(back.song.patterns[0].parts.tune).toEqual(partsSong.patterns[0].parts.tune);
@@ -236,7 +236,7 @@ describe('the project file and the exports', () => {
     s.patterns[0].parts = { tune: [{ row: 0, length: 4, note: 60 }] };
     s.planner = { channels: [0, 1, 2] };
     const w = core.writeProject(s);
-    expect(JSON.parse(w.text).version).toBe(12);
+    expect(JSON.parse(w.text).version).toBe(core.PROJECT_VERSION);
     const back = core.readProject(w.text);
     expect(back.ok).toBe(true);
     expect(back.warnings).toEqual([]);

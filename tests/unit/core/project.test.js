@@ -47,10 +47,14 @@ describe('writing a project', () => {
     const file = JSON.parse(w.text);
     expect(Object.keys(file)).toEqual(['mark', 'version', 'savedWith', 'song']);
     expect(file.mark).toBe(PROJECT_MARK);
-    // a song with no extra columns and no kit copy is written in layout 3, which an older app still reads (EDT-022)
-    expect(file.version).toBe(3);
+    // every song is written in the one layout of release 1, the address form (FMT-029, FMT-030)
+    expect(file.version).toBe(15);
+    expect(PROJECT_VERSION).toBe(15);
     expect(file.savedWith).toBe(`${identity.name} ${App.version}`);
-    expect(file.song).toEqual(song);
+    // the song, with each block's channels named by chip and letter (FMT-030)
+    const addressed = JSON.parse(JSON.stringify(song));
+    addressed.patterns.forEach((p) => { p.channels = { '1A': p.channels[0], '1B': p.channels[1], '1C': p.channels[2] }; });
+    expect(file.song).toEqual(addressed);
     expect(new TextDecoder().decode(w.bytes)).toBe(w.text);
   });
 
@@ -89,7 +93,7 @@ describe('reading a project', () => {
     const r = readProject(writeProject(song).bytes);
     expect(r.ok).toBe(true);
     expect(r.song).toEqual(song);
-    expect(r.version).toBe(3);
+    expect(r.version).toBe(PROJECT_VERSION);
     expect(r.savedWith).toBe(`${identity.name} ${App.version}`);
     expect(r.warnings).toEqual([]);
     expect(validateSong(r.song).ok).toBe(true);
@@ -141,8 +145,10 @@ describe('reading a project', () => {
       [JSON.stringify({ mark: PROJECT_MARK }), 'version'],
       [JSON.stringify({ mark: PROJECT_MARK, version: 1.5, song: {} }), 'version'],
       [JSON.stringify({ mark: PROJECT_MARK, version: 0, song: {} }), 'version'],
-      [JSON.stringify({ mark: PROJECT_MARK, version: 1 }), 'no song'],
-      [JSON.stringify({ mark: PROJECT_MARK, version: 1, song: [1] }), 'no song'],
+      [JSON.stringify({ mark: PROJECT_MARK, version: PROJECT_VERSION }), 'no song'],
+      [JSON.stringify({ mark: PROJECT_MARK, version: PROJECT_VERSION, song: [1] }), 'no song'],
+      [JSON.stringify({ mark: PROJECT_MARK, version: 1, song: {} }), 'before release 1'],
+      [JSON.stringify({ mark: PROJECT_MARK, version: PROJECT_VERSION, song: { patterns: [{ channels: [[]] }] } }), 'damaged'],
     ];
     for (const [input, word] of cases) {
       const r = readProject(input);
@@ -164,7 +170,7 @@ describe('reading a project', () => {
 
   it('refuses a project whose song is damaged, and says where', () => {
     const file = JSON.parse(writeProject(createSong()).text);
-    file.song.patterns[0].channels[0][3] = { note: 60, sample: 9 };
+    file.song.patterns[0].channels['1A'][3] = { note: 60, sample: 9 };
     const r = readProject(JSON.stringify(file));
     expect(r.ok).toBe(false);
     expect(r.error).toContain('damaged');
@@ -350,13 +356,13 @@ describe('open, save, autosave and restore as songs', () => {
 });
 
 describe('layout 3 (lane sounds)', () => {
-  it('opens a layout 2 file as it is, and an older app would refuse a layout 3 one', () => {
+  it('a file of an earlier layout is from a test version before release 1: refused, never brought up (FMT-029)', () => {
     const file = JSON.parse(writeProject(createSong()).text);
-    expect(file.version).toBe(3);
+    expect(file.version).toBe(PROJECT_VERSION);
     file.version = 2;
     const r = readProject(JSON.stringify(file));
-    expect(r.ok).toBe(true);
-    expect(r.version).toBe(3);
+    expect(r.ok).toBe(false);
+    expect(r.beforeRelease).toBe(true);
   });
   it('keeps a lane sound and the Moves list through saving and opening', () => {
     const song = createSong();

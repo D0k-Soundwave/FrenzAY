@@ -9,9 +9,16 @@
 // a later machine with more channels a chip, or a voice that belongs to no
 // chip, changes this file and not the callers.
 //
-// Nothing here is saved: the project file holds what it held before
-// (target.chips, target.chipType, target.clock and the lists by position),
-// and every file ever saved reads through these as it did.
+// The address (FMT-030): every channel is named by its chip, counted from
+// 1, and its letter: 1A, 1B, 1C, 2A ... The project file stores every
+// channel under its address (docs/04-file-formats.md, "Project file"); a
+// source that is no chip channel is a letter and a number (v1 the virtual
+// part; s1, b1 and d1 are kept for the sampled drum track, the beeper and a
+// DAC, not built). addresses(song) lists a song's channel addresses in
+// order; addressOf and indexOfAddress turn a position into its address and
+// back. The song in memory still holds its lists by position until every
+// reader takes addresses; the project file's one adapter (core/project.js)
+// is where the two meet.
 //
 // Every channel today is one of a chip's tone channels (kind 'tone'). A
 // channel the song does not have is refused (RangeError), never guessed.
@@ -49,6 +56,34 @@
   // How many channels `chips` chips have.
   function channelsFor(chips) { return chips * CHANNELS; }
 
+  // ------------------------------------------------------- the address
+  var LETTERS = 'ABC';
+  var ADDRESS = /^([1-9][0-9]*)([A-Z])$/;
+  // The virtual part's address (UIX-025): the one source today that is no chip channel.
+  var VIRTUAL = 'v1';
+  // Channel n's address: '1A' for channel 0, '2C' for channel 5.
+  function addressOf(n) {
+    if (!whole(n)) refuse('channel', n);
+    return String(Math.floor(n / CHANNELS) + 1) + LETTERS.charAt(n % CHANNELS);
+  }
+  // True for a chip channel's address (any chip, any of A, B, C).
+  function isAddress(a) {
+    var m = typeof a === 'string' ? ADDRESS.exec(a) : null;
+    return !!m && LETTERS.indexOf(m[2]) !== -1;
+  }
+  // The position of the channel at address `a`: 0 for '1A', 5 for '2C'.
+  function indexOfAddress(a) {
+    if (!isAddress(a)) refuse('channel address', a);
+    var m = ADDRESS.exec(a);
+    return (Number(m[1]) - 1) * CHANNELS + LETTERS.indexOf(m[2]);
+  }
+  // The addresses of `chips` chips' channels, in order.
+  function addressesFor(chips) {
+    var out = [];
+    for (var n = 0; n < channelsFor(chips); n++) out.push(addressOf(n));
+    return out;
+  }
+
   // ------------------------------------------------------------- a song
   function chipCount(song) { return (song && song.target && song.target.chips) || 1; }
   function channelCount(song) { return channelsFor(chipCount(song)); }
@@ -71,6 +106,8 @@
     for (var n = 0; n < channelCount(song); n++) out.push(describe(n));
     return out;
   }
+  // The song's channel addresses, in order: ['1A', '1B', '1C'] on one chip.
+  function addresses(song) { return addressesFor(chipCount(song)); }
   function has(song, n) { return whole(n) && n < channelCount(song); }
   // Where channel n is: { index, chip, channel, kind }; refused if the song
   // has no channel n.
@@ -101,6 +138,12 @@
     placeOf: placeOf,
     indexOf: indexOf,
     channelsFor: channelsFor,
+    VIRTUAL: VIRTUAL,
+    addressOf: addressOf,
+    isAddress: isAddress,
+    indexOfAddress: indexOfAddress,
+    addressesFor: addressesFor,
+    addresses: addresses,
     chipCount: chipCount,
     channelCount: channelCount,
     chips: chips,

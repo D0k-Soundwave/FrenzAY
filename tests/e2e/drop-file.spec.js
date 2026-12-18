@@ -290,3 +290,26 @@ test('review pictures: Write after a PT3 comes in, in Simple and in Pro', async 
   await page.mouse.move(2, 2);
   await page.screenshot({ path: path.join(out, 'import-pt3-pro-write.png') });
 });
+
+// FMT-029, FMT-030: a project file from a test version before release 1 (an
+// earlier layout, its channels by position) is turned away with the plain
+// message in the status bar; the song open is left as it was, and nothing
+// reaches the console.
+test('a project file from before release 1 is turned away with a plain message, never a console error', PLATFORM, async ({ page }) => {
+  const logged = [];
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') logged.push(m.text()); });
+  await open(page, 'pro');
+  const before = await state(page);
+  const old = await page.evaluate(() => {
+    const song = JSON.parse(JSON.stringify(window.App.ui.app.store.state.song));
+    song.title = 'Old song';
+    const text = JSON.stringify({ mark: window.App.core.PROJECT_MARK, version: 14, savedWith: '', song });
+    return { name: window.App.core.projectFileName(song, 'x'), bytes: Array.from(new TextEncoder().encode(text)),
+      words: window.App.ui.t('placeholder.open.before-release', null, 'pro') };
+  });
+  expect(old.words).not.toContain('[');
+  expect(kept(await dropAt(page, { selector: '#app' }, [file(old.name, Buffer.from(old.bytes))]))).toEqual(KEPT);
+  await expect(status(page)).toHaveText(old.words);
+  expect((await state(page)).title).toBe(before.title);
+  expect(logged).toEqual([]);
+});

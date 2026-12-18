@@ -11,15 +11,15 @@ The app's own file, and the only way to save a song without losing anything. Bui
 **It is JSON text, UTF-8, with four fields:**
 
 ```json
-{ "mark": "ay-song-project", "version": 3, "savedWith": "<app name and version>", "song": { ... } }
+{ "mark": "ay-song-project", "version": 15, "savedWith": "<app name and version>", "song": { ... } }
 ```
 
 | Field | Meaning |
 |---|---|
 | `mark` | Always `ay-song-project`. **A file is a project if and only if it has this mark.** It is recognised by what is inside it, never by its name or extension, and the mark does not contain the product name (NFR-009), so a file saved under an earlier name still opens |
-| `version` | The layout version, a whole number, now 11 (a song is written in the lowest layout that holds everything in it: layout 3 unless a channel has extra columns, which need 4, it holds a kit copy, which needs 5, a chord track holds a seventh chord, which needs 6, a drum hit holds a roll, which needs 7, it holds one of the scene's features, a noise order or a cell keeping the slide, which need 8, or it holds the Echo's settings or a block's own planner switches, which need 9, or a block holds a counter line or the song holds the counter line's own sound, which need 10, or a sound holds one of the ways of the one-shot-buzz spec, which need 11). It is raised only when the layout changes in a way an older app could not read |
+| `version` | The layout version, a whole number: 15, the address form (FMT-029, FMT-030, 18 December 2026), the one layout of release 1, written for every song. From release 1 on it is raised only when the layout changes, and every later version reads every layout a released version wrote. The layouts 1 to 14 below were test versions before release 1 and are not read |
 | `savedWith` | Which app wrote the file. For people and fault reports only; nothing depends on it |
-| `song` | The song model exactly as it is in memory: see `docs/02-architecture.md`, "Data model (Song)" and "Fields in detail" |
+| `song` | The song model: see `docs/02-architecture.md`, "Data model (Song)" and "Fields in detail", with every channel named by its address (below) |
 
 **Rules.**
 
@@ -27,7 +27,7 @@ The app's own file, and the only way to save a song without losing anything. Bui
 - **Empty names stay empty.** A song, sound or block with no name is saved with an empty name. The words the interface shows instead ("Untitled song" and so on) are never written into the file.
 - **Only valid songs are saved.** A song that `validateSong` rejects is not written: a file that would not open again is worse than an error at save time.
 - **A newer layout is refused.** A file whose `version` is higher than this app knows is not opened, and the app says why: opening and saving it here could lose what the newer app added.
-- **An older layout is brought up to date** when opened, one version at a time, and the user is told. Layout 1 to 2 (30 November 2026): an instrument's envelope shape and Follows note, kept by layout 1 in the instrument's `meta` (`envShape`, `followsNote`), become its own `envelope: { shape, followsNote }`, which the song plays and exports.
+- **A file from before release 1 is turned away** (FMT-029, 18 December 2026). A file whose `version` is lower than 15 was saved by a test version before release 1: it is not opened, converted or brought up, and the app says so in one plain message (string id `placeholder.open.before-release`, on File, Open, a dropped or imported file, a shared link and a recovery copy), never a console error. Nothing in it is read.
 - **A damaged song is refused,** with the place of the first fault. The app never opens a song it cannot hold correctly.
 - **Reading never fails by crashing:** whatever it is given, it answers with the song or with a plain sentence saying what is wrong.
 
@@ -42,6 +42,15 @@ The app's own file, and the only way to save a song without losing anything. Bui
 **Lane sounds (SND-027, 3 December 2026).** A sound may hold `lanes` in place of `frames` and `loop` (`docs/02-architecture.md`, "Lane sound"): six optional lanes, each with its steps, its loop step or `hold: true`, and `keep` on pitch, noise and buzz. The layout version is 3 for lane sounds (design ruling, 3 December 2026): an app from before them refuses the file as a newer layout rather than opening it without its lanes. Layout 2 files open unchanged.
 
 **Moves (EDT-021, 3 December 2026).** A song may hold a Moves list, `moves` (`docs/02-architecture.md`, "Moves"): each move its name, 1 to 64 steps and its loop step or `hold: true`; and a cell may hold the effects `vibrato`, `buzzVibrato`, `move` and `buzzMove`. The Moves list rides on layout 3 (the same step as lane sounds); an older app refuses the file as a newer layout.
+
+**Every channel named by its address (layout 15, FMT-030, 18 December 2026).** The file names every channel by its chip, counted from 1, and its letter: `1A`, `1B`, `1C`, `2A` and on (`core.songChips`, the one place that knows a song's chips and channels and lists its addresses in order). A source that is no chip channel is a letter and a number: `v1` the virtual part; `s1` the sampled drum track, `b1` the beeper and `d1` a DAC are kept for later and not written. Stored by address:
+
+- `pattern.channels`: `{ "1A": rows, "1B": rows, "1C": rows, ... }`, exactly the song's channels, and `"v1": rows` where the block has a virtual part (in memory `pattern.virtual`).
+- `pattern.extra`: `{ "1A": lists, ... }`, every channel of the song.
+- `song.extraColumns`: `{ "1A": 0 to 3, ... }`, every channel of the song.
+- `song.planner.channels`: the channel each of the planner's A, B and C plays on, as addresses of the planner's chip (`["1C", "1A", "1B"]`).
+
+The blocks of the other songs (`subsongs`) and of the kept versions (`versions`) are stored the same way. A file naming a channel the song does not have, or missing one it has, is refused as damaged. No flat channel number is stored. Machine exports keep each machine's own layout (EXP-008), and a PT3 import's three channels are `1A` to `1C`. Until every reader of the song takes addresses, the song in memory still holds these lists by position (channel n is `core.songChips.addressOf(n)`), and the project file's one adapter (`src/core/project.js`) turns one form into the other on save and open; the adapter goes when the last reader moves.
 
 **Extra columns (EDT-022, 4 December 2026).** A song may give a channel extra columns: `song.extraColumns` (per channel, 0 to 3) and `pattern.extra` (per channel, a list of rows lists). A song that uses them is written in layout 4 (design ruling, 4 December 2026): an older app says the file is a newer layout rather than damaged. Every other song is still written in layout 3, and layout 4 files are read as they are.
 

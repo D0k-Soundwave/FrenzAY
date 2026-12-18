@@ -56,7 +56,7 @@ describe('job 3\'s fields on a note', () => {
       bass: [{ row: 0, length: 8, note: 36, buzzSlide: { delay: 2, step: -5 } }]
     });
     expect(valid(s)).toBe(true);
-    expect(core.projectLayoutOf(s)).toBe(8);
+    expect(JSON.parse(core.writeProject(s).text).version).toBe(core.PROJECT_VERSION);
     const written = core.writeProject(s);
     const again = core.readProject(written.text);
     expect(again.ok).toBe(true);
@@ -90,7 +90,7 @@ describe('the noise or buzz offset in a sound', () => {
   it('one { by -16 to 15, accumulates } for each frame of the volume, kept in layout 8', () => {
     const good = withSound({ volume: 'F|E', noise: { period: 3, all: true }, noiseBuzzOffsets: [{ by: -16 }, { by: 15, accumulates: true }] });
     expect(valid(good)).toBe(true);
-    expect(core.projectLayoutOf(good)).toBe(8);
+    expect(JSON.parse(core.writeProject(good).text).version).toBe(core.PROJECT_VERSION);
     const again = core.readProject(core.writeProject(good).text);
     expect(again.song.partSounds.tune.sound.noiseBuzzOffsets).toEqual([{ by: -16 }, { by: 15, accumulates: true }]);
     [[{ by: 16 }, { by: 0 }], [{ by: 0 }], [{ by: 0 }, { by: 0, accumulates: 1 }], [{ by: 0 }, { by: 0, x: 1 }], [{ by: 0 }, null]]

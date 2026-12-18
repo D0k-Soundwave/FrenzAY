@@ -74,7 +74,7 @@ describe('the counter line\'s own sound (partSounds.counter)', () => {
     [true, false].forEach((withNotes) => {
       const s = testSong({ counter: withNotes ? undefined : false, sound: kept(PLUCK) });
       const w = core.writeProject(s);
-      expect(JSON.parse(w.text).version).toBe(10);
+      expect(JSON.parse(w.text).version).toBe(core.PROJECT_VERSION);
       const back = core.readProject(w.text);
       expect(back.ok).toBe(true);
       expect(back.song.partSounds.counter).toEqual(s.partSounds.counter);
@@ -88,7 +88,7 @@ describe('the counter line\'s own sound (partSounds.counter)', () => {
     lone.partSounds = { counter: kept(PLUCK) };
     expect(core.withCopies(lone).tune).toBe(undefined);
     // Neither: written as before, layout 5 for its copy of the kit.
-    expect(JSON.parse(core.writeProject(testSong({ counter: false })).text).version).toBe(5);
+    expect(JSON.parse(core.writeProject(testSong({ counter: false })).text).version).toBe(core.PROJECT_VERSION);
   });
 
   ['ZX128', 'PENTAGON'].forEach((machine) => {

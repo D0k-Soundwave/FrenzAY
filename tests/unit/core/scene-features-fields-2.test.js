@@ -44,7 +44,7 @@ describe('the portamento', () => {
 
   it('a project file keeps it exactly, in layout 8', () => {
     const s = tune({ portamento: { delay: 2, step: 30 } });
-    expect(core.projectLayoutOf(s)).toBe(8);
+    expect(JSON.parse(core.writeProject(s).text).version).toBe(core.PROJECT_VERSION);
     const written = core.writeProject(s);
     const again = core.readProject(written.text);
     expect(again.ok).toBe(true);
@@ -87,7 +87,7 @@ describe('the volume slide and the accumulating pitch in a sound', () => {
     const s = tune({});
     s.partSounds = { tune: { id: 'mine', name: 'Mine', sound: { volume: 'FE|D', volumeSlide: [0, -1, -1], toneOffsets: [{ by: 2 }, { by: -1, accumulates: true }, { by: 0 }] } } };
     expect(valid(s)).toBe(true);
-    expect(core.projectLayoutOf(s)).toBe(8);
+    expect(JSON.parse(core.writeProject(s).text).version).toBe(core.PROJECT_VERSION);
     const written = core.writeProject(s);
     const again = core.readProject(written.text);
     expect(again.ok).toBe(true);
@@ -97,11 +97,11 @@ describe('the volume slide and the accumulating pitch in a sound', () => {
     a.partSounds = { tune: { id: 'mine', name: 'Mine', sound: { volume: 'F', volumeSlide: [-1] } } };
     const b = tune({});
     b.partSounds = { bass: { id: 'mine', name: 'Mine', sound: { volume: 'F', buzz: { shape: 8 }, lite: { volume: 'F', toneOffsets: [{ by: 1, accumulates: true }] } } } };
-    [a, b].forEach((x) => expect(core.projectLayoutOf(x)).toBe(8));
+    [a, b].forEach((x) => expect(JSON.parse(core.writeProject(x).text).version).toBe(core.PROJECT_VERSION));
     // A song with a sound holding neither keeps its earlier layout.
     const c = tune({});
     c.partSounds = { tune: { id: 'mine', name: 'Mine', sound: { volume: 'F' } } };
-    expect(core.projectLayoutOf(c)).toBeLessThan(8);
+    expect(JSON.parse(core.writeProject(c).text).version).toBe(core.PROJECT_VERSION);
   });
 
   it('the block\'s plan hands the part\'s sound, with them, to the planner', () => {

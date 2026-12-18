@@ -107,22 +107,25 @@ describe('the song features load on first use (ruled 9 December 2026)', () => {
   it('without the group: a song using a feature is never checked, played or planned; it says so, naming the group', () => {
     const uses = [
       ['moves', withMoves],
-      ['a move effect', (s) => { s.patterns[0].channels[0][0] = { note: 48, sample: 1, ornament: 0, volume: 15, effects: [{ type: 'vibrato', frames: 2, depth: 8 }] }; }],
+      // The song in memory holds its channels by position; the file names them by address (FMT-030).
+      ['a move effect', (s) => { s.patterns[0].channels[0][0] = { note: 48, sample: 1, ornament: 0, volume: 15, effects: [{ type: 'vibrato', frames: 2, depth: 8 }] }; },
+        (s) => { s.patterns[0].channels['1A'][0] = { note: 48, sample: 1, ornament: 0, volume: 15, effects: [{ type: 'vibrato', frames: 2, depth: 8 }] }; }],
       ['a lane sound', (s) => { s.samples[1] = { name: '', lanes: {} }; }],
-      ['extra columns', (s) => { s.extraColumns = [1, 0, 0]; }],
-      ['a virtual note', (s) => { s.patterns[0].virtual = [{ note: 48 }].concat(new Array(15).fill(null)); }],
+      ['extra columns', (s) => { s.extraColumns = [1, 0, 0]; }, (s) => { s.extraColumns = { '1A': 1, '1B': 0, '1C': 0 }; }],
+      ['a virtual note', (s) => { s.patterns[0].virtual = [{ note: 48 }].concat(new Array(15).fill(null)); },
+        (s) => { s.patterns[0].channels.v1 = [{ note: 48 }].concat(new Array(15).fill(null)); }],
       ['a note\'s own move', (s) => { s.patterns[0].parts = { tune: [{ row: 0, length: 4, note: 60, move: { note: { frames: 2, depth: 8 } } }] }; }],
       ['a tone slide in period steps', (s) => { s.patterns[0].parts = { tune: [{ row: 0, length: 4, note: 60, toneSlide: { delay: 1, step: 2 } }] }; }],
       ['a base noise', (s) => { s.patterns[0].parts = { bass: [{ row: 0, length: 4, note: 36, baseNoise: 3 }] }; }],
       ['a sound\'s buzz offsets', (s) => { s.partSounds = { tune: { id: 'mine', name: 'Mine', sound: { volume: 'FF', noiseBuzzOffsets: [{ by: 1 }, { by: 2 }] } } }; }]
     ];
-    for (const [what, change] of uses) {
+    for (const [what, change, inFile] of uses) {
       const s = plain();
       change(s);
       expect(core.usesFeatureCode(s), what).toBe(true);
       expect(() => core.validateSong(s), what).toThrow(/features group/);
       expect(() => core.sequenceSong(s), what).toThrow(/features group/);
-      const read = core.readProject(projectWith(change));
+      const read = core.readProject(projectWith(inFile || change));
       expect(read.ok, what).toBe(false);
       expect(read.needsFeatureCode, what).toBe(true);
     }

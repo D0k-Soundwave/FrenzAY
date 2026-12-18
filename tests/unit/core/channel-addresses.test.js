@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// REQ: FMT-030, FMT-029. Chip and channel is the one native address: the
+// project file names every channel by its chip, counted from 1, and its
+// letter (1A, 1B, 1C, 2A ...): the cells (pattern.channels), the extra
+// columns (pattern.extra, song.extraColumns) and every song setting that
+// names a channel (song.planner.channels). The virtual part is v1. The song
+// accessors (core.songChips) are the one place that knows the addresses and
+// list a song's in order. A project file in the old form (any layout before
+// the address form) is turned away with a plain message, never a throw.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { describe, it, expect, load } = require('../../helpers/harness.js');
+const App = load('src/core/sequencer.js');
+load('src/core/project.js');
+load('src/core/columns.js');
+load('src/core/virtual.js');
+load('src/formats/pt3.js');
+load('src/ui/strings-en.js');
+const core = App.core;
+const S = core.songChips;
+const ROOT = path.join(__dirname, '..', '..', '..');
+
+const songOf = (chips) => core.createSong({ rows: 4, speed: 6, target: { machine: 'ZX128', chips } });
+const fileOf = (song) => JSON.parse(core.writeProject(song).text);
+const roundTrip = (song) => core.readProject(core.writeProject(song).text);
+
+describe('the song accessors know every address', () => {
+  it('a one-chip song has 1A, 1B and 1C, in order', () => {
+    expect(S.addresses(songOf(1))).toEqual(['1A', '1B', '1C']);
+  });
+  it('a two-chip song addresses 2A to 2C after 1A to 1C', () => {
+    expect(S.addresses(songOf(2))).toEqual(['1A', '1B', '1C', '2A', '2B', '2C']);
+  });
+  it('turns a position into its address and back', () => {
+    [[0, '1A'], [1, '1B'], [2, '1C'], [3, '2A'], [5, '2C'], [8, '3C']].forEach(([n, a]) => {
+      expect(S.addressOf(n)).toBe(a);
+      expect(S.indexOfAddress(a)).toBe(n);
+    });
+  });
+  it('the virtual part is v1, which is no chip channel', () => {
+    expect(S.VIRTUAL).toBe('v1');
+    expect(S.isAddress('v1')).toBe(false);
+  });
+  it('refuses what is not an address, never guesses', () => {
+    ['0A', '1D', 'A1', '1a', '', 3, null, 'v1'].forEach((a) => {
+      expect(S.isAddress(a)).toBe(false);
+      expect(() => S.indexOfAddress(a)).toThrow(RangeError);
+    });
+  });
+});
+
+describe('the project file names every channel by its address', () => {
+  it('a one-chip song stores its cells under 1A, 1B and 1C', () => {
+    const song = songOf(1);
+    song.patterns[0].channels[1][2] = { note: 60, sample: 0 };
+    const file = fileOf(song);
+    expect(file.version).toBe(core.PROJECT_VERSION);
+    file.song.patterns.forEach((p) => {
+      expect(Array.isArray(p.channels)).toBe(false);
+      expect(Object.keys(p.channels)).toEqual(['1A', '1B', '1C']);
+    });
+    expect(file.song.patterns[0].channels['1B'][2]).toEqual({ note: 60, sample: 0 });
+  });
+  it('a two-chip song stores 2A to 2C', () => {
+    const song = songOf(2);
+    song.patterns[0].channels[4][0] = { note: 62, sample: 0 };
+    const file = fileOf(song);
+    expect(Object.keys(file.song.patterns[0].channels)).toEqual(['1A', '1B', '1C', '2A', '2B', '2C']);
+    expect(file.song.patterns[0].channels['2B'][0]).toEqual({ note: 62, sample: 0 });
+  });
+  it('extra columns are stored under the channel they belong to', () => {
+    const song = songOf(1);
+    core.addColumn(song, 2);
+    core.ensureColumnList(song, song.patterns[0], 2, 1)[1] = { note: 64, sample: 0 };
+    const file = fileOf(song);
+    expect(file.song.extraColumns).toEqual({ '1A': 0, '1B': 0, '1C': 1 });
+    expect(Object.keys(file.song.patterns[0].extra)).toEqual(['1A', '1B', '1C']);
+    expect(file.song.patterns[0].extra['1C'][0][1]).toEqual({ note: 64, sample: 0 });
+  });
+  it('the virtual part is stored as v1 beside the chip channels', () => {
+    const song = songOf(1);
+    core.ensureVirtualList(song.patterns[0])[0] = { note: 67, sample: 0 };
+    const p = fileOf(song).song.patterns[0];
+    expect(p.virtual).toBe(undefined);
+    expect(Object.keys(p.channels)).toEqual(['1A', '1B', '1C', 'v1']);
+    expect(p.channels.v1[0]).toEqual({ note: 67, sample: 0 });
+  });
+  it('the planner names the channel each of its A, B and C plays on by address', () => {
+    const song = songOf(1);
+    song.planner = { channels: [2, 0, 1] };
+    expect(fileOf(song).song.planner.channels).toEqual(['1C', '1A', '1B']);
+  });
+  it('no flat channel list is stored anywhere in the file', () => {
+    const song = songOf(2);
+    core.addColumn(song, 4);
+    core.ensureVirtualList(song.patterns[0]);
+    song.planner = { channels: [1, 2, 0] };
+    const file = fileOf(song);
+    const walk = (v, at) => {
+      if (Array.isArray(v)) { v.forEach((x, i) => walk(x, at + '[' + i + ']')); return; }
+      if (!v || typeof v !== 'object') return;
+      Object.keys(v).forEach((k) => {
+        if (at === 'song.planner' && k === 'channels') v[k].forEach((a) => expect(S.isAddress(a)).toBe(true));
+        else if (k === 'channels' || k === 'extra' || k === 'extraColumns') expect([at + '.' + k, Array.isArray(v[k])]).toEqual([at + '.' + k, false]);
+        walk(v[k], at + '.' + k);
+      });
+    };
+    walk(file.song, 'song');
+  });
+});
+
+describe('a project file saved and loaded back is unchanged', () => {
+  const cases = {
+    'a one-chip song': () => { const s = songOf(1); s.patterns[0].channels[0][0] = { note: 48, sample: 0, volume: 12 }; return s; },
+    'a two-chip song': () => { const s = songOf(2); s.patterns[0].channels[5][3] = { note: 50, sample: 0 }; return s; },
+    'a song with extra columns': () => {
+      const s = songOf(2);
+      core.addColumn(s, 0); core.addColumn(s, 0); core.addColumn(s, 4);
+      core.ensureColumnList(s, s.patterns[0], 4, 1)[2] = { note: 55, sample: 0 };
+      return s;
+    },
+    'a song with a virtual part': () => { const s = songOf(1); core.ensureVirtualList(s.patterns[0])[1] = { note: 70, sample: 0 }; return s; },
+    'a song whose planner moves its channels': () => { const s = songOf(1); s.planner = { channels: [1, 2, 0] }; return s; }
+  };
+  Object.keys(cases).forEach((name) => {
+    it(name, () => {
+      const song = cases[name]();
+      const before = JSON.parse(JSON.stringify(song));
+      const back = roundTrip(song);
+      expect(back.ok).toBe(true);
+      expect(back.song).toEqual(before);
+      // Saving did not change the song in memory.
+      expect(song).toEqual(before);
+      // And the file written again from what was read is the same file.
+      expect(core.writeProject(back.song).text).toBe(core.writeProject(song).text);
+    });
+  });
+  it('a song with other songs (subsongs) keeps every song\'s blocks', () => {
+    const song = songOf(1);
+    const n = core.addSubsong(song, { title: 'Two', rows: 4 });
+    const other = core.subsongOf(song, n);
+    other.patterns[0].channels[2][1] = { note: 52, sample: 0 };
+    core.setSubsong(song, n, other);
+    const file = fileOf(song);
+    expect(Object.keys(file.song.subsongs[0].patterns[0].channels)).toEqual(['1A', '1B', '1C']);
+    const back = roundTrip(song);
+    expect(back.ok).toBe(true);
+    expect(back.song).toEqual(JSON.parse(JSON.stringify(song)));
+  });
+});
+
+describe('PT3 import reads its channels into 1A to 1C', () => {
+  it('an imported PT3 saves its three channels as 1A, 1B and 1C', () => {
+    const dir = path.join(ROOT, 'tests', 'fixtures', 'pt3');
+    const name = fs.readdirSync(dir).filter((f) => /\.pt3$/i.test(f)).sort()[0];
+    const read = App.formats.importPT3(new Uint8Array(fs.readFileSync(path.join(dir, name))));
+    expect(read.ok).toBe(true);
+    const file = fileOf(read.song);
+    file.song.patterns.forEach((p) => expect(Object.keys(p.channels)).toEqual(['1A', '1B', '1C']));
+    const back = core.readProject(JSON.stringify(file));
+    expect(back.ok).toBe(true);
+    expect(back.song.patterns).toEqual(JSON.parse(JSON.stringify(read.song.patterns)));
+  });
+});
+
+describe('a project file in the old form is turned away with a plain message', () => {
+  const OLD = { mark: core.PROJECT_MARK, version: 14, savedWith: '', song: JSON.parse(JSON.stringify(songOf(1))) };
+  it('a file of an earlier layout, channels by position, is refused without a throw', () => {
+    let r;
+    expect(() => { r = core.readProject(JSON.stringify(OLD)); }).not.toThrow();
+    expect(r.ok).toBe(false);
+    expect(r.beforeRelease).toBe(true);
+    expect(r.wording).toBe('placeholder.open.before-release');
+    expect(r.notProject).toBe(undefined);
+  });
+  it('every earlier layout is refused the same way', () => {
+    for (let version = 1; version < core.PROJECT_VERSION; version++) {
+      const r = core.readProject(JSON.stringify(Object.assign({}, OLD, { version })));
+      expect([version, r.ok, r.wording]).toEqual([version, false, 'placeholder.open.before-release']);
+    }
+  });
+  it('a file that says it is the address form but holds channels by position is damaged, not read', () => {
+    const r = core.readProject(JSON.stringify(Object.assign({}, OLD, { version: core.PROJECT_VERSION })));
+    expect(r.ok).toBe(false);
+    expect(r.error).toContain('damaged');
+  });
+  it('a file naming a channel the song does not have is damaged', () => {
+    const file = fileOf(songOf(1));
+    file.song.patterns[0].channels['2A'] = file.song.patterns[0].channels['1A'];
+    const r = core.readProject(JSON.stringify(file));
+    expect(r.ok).toBe(false);
+    expect(r.error).toContain('damaged');
+  });
+  it('the message is in the string table, in both views', () => {
+    expect(App.ui.hasString('placeholder.open.before-release')).toBe(true);
+    ['pro', 'simple'].forEach((view) => expect(App.ui.t('placeholder.open.before-release', { file: 'x' }, view)).not.toContain('['));
+  });
+});

@@ -51,11 +51,11 @@ describe('keep the slide: the cell field', () => {
   it('a project file keeps it, in layout 8; a song without it is written as before', () => {
     const s = song(true);
     const text = core.writeProject(s).text;
-    expect(JSON.parse(text).version).toBe(8);
+    expect(JSON.parse(text).version).toBe(core.PROJECT_VERSION);
     const back = core.readProject(text);
     expect(back.ok).toBe(true);
     expect(back.song.patterns[0].channels[0][4].keepSlide).toBe(true);
-    expect(JSON.parse(core.writeProject(song(false)).text).version).toBe(3);
+    expect(JSON.parse(core.writeProject(song(false)).text).version).toBe(core.PROJECT_VERSION);
     expect(core.hasKeptSlides(s)).toBe(true);
     expect(core.hasKeptSlides(song(false))).toBe(false);
   });

@@ -316,7 +316,7 @@ describe('the project file (layout 6)', () => {
     const w = core.writeProject(s);
     expect(w.ok).toBe(true);
     const file = JSON.parse(w.text);
-    expect(file.version).toBe(6);
+    expect(file.version).toBe(core.PROJECT_VERSION);
     // The newest layout this app reads is 7 (drum rolls); a song of sevenths with no roll is 6.
     const back = core.readProject(w.text);
     expect(back.ok).toBe(true);
@@ -326,17 +326,18 @@ describe('the project file (layout 6)', () => {
     const s = songWith({ chords: [chord(0, 0)] });
     s.patterns.push(JSON.parse(JSON.stringify(s.patterns[0])));
     s.patterns[1].chords = [chord(0, 0), { bar: 0, half: 1, root: 7, quality: 'seventh' }];
-    expect(core.projectLayoutOf(s)).toBe(6);
+    expect(JSON.parse(core.writeProject(s).text).version).toBe(core.PROJECT_VERSION);
   });
-  it('a song with no seventh is saved in the layout it was before, and earlier files open as before', () => {
+  it('a song with no seventh is saved in the one layout and opens as it was; earlier layouts are refused (FMT-029)', () => {
     const s = songWith({ chords: [chord(0, 0), chord(1, 9, 'minor')] });
     const file = JSON.parse(core.writeProject(s).text);
-    expect(file.version).toBeLessThan(6);
+    expect(file.version).toBe(core.PROJECT_VERSION);
+    const r = core.readProject(JSON.stringify(file));
+    expect(r.ok).toBe(true);
+    expect(r.song.patterns[0].chords).toEqual([chord(0, 0), chord(1, 9, 'minor')]);
     for (const v of [3, 4, 5]) {
       file.version = v;
-      const r = core.readProject(JSON.stringify(file));
-      expect(r.ok, 'layout ' + v).toBe(true);
-      expect(r.song.patterns[0].chords).toEqual([chord(0, 0), chord(1, 9, 'minor')]);
+      expect(core.readProject(JSON.stringify(file)).beforeRelease, 'layout ' + v).toBe(true);
     }
   });
 });

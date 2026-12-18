@@ -142,14 +142,14 @@ describe('a song holds its own copy of every sound and kit it uses', () => {
   });
   it('a file holding a kit copy is layout 5, which an app from before kit copies refuses as newer; a damaged kit copy is named', () => {
     const { file } = roundTrip(plainSong());
-    expect(file.version).toBe(5);
+    expect(file.version).toBe(core.PROJECT_VERSION);
     // This app reads up to layout 8 (seventh chords 6, drum rolls 7, 7 December 2026; the scene features of SND-028 8, 9 December 2026);
     // a song with none of them stays layout 5. (Layout 9: the Echo settings and a block's own planner switches, 10 December 2026; 8 until then.)
     // 10 since the counter line (10 December 2026); it was 9. 11 since the ways a song sound holds
     // (one-shot-buzz spec 8.2, 13 December 2026); it was 10.
     // 13 since a part note holds cells (UIX-026, 16 December 2026); it was 12.
     // 14 since a tracker cell may name a song sound (18 December 2026); it was 13.
-    expect(core.PROJECT_VERSION).toBe(14);
+    expect(core.PROJECT_VERSION).toBe(15);
     const bad = copy(file);
     bad.song.partSounds.drums.kit.drums[0].frames[0].level = 16;
     const r = core.readProject(JSON.stringify(bad));
@@ -183,12 +183,12 @@ describe('a project file saved before keeps its sounds', () => {
     // What it had its own copy of stays as it was.
     expect(b.partSounds.tune).toEqual(BEFORE[1].file.song.partSounds.tune);
   });
-  it('a kit name this version does not know is given the earlier Rock kit, as the build before played it', () => {
+  it('the same file in its earlier layout is from a test version before release 1, and is refused (FMT-029)', () => {
     const file = copy(BEFORE[1].file);
-    file.song.partSounds.drums = 'noSuchKit';
+    file.version = 3;
     const r = core.readProject(JSON.stringify(file));
-    expect(r.ok).toBe(true);
-    expect(r.song.partSounds.drums.id).toBe('rock');
+    expect(r.ok).toBe(false);
+    expect(r.beforeRelease).toBe(true);
   });
 });
 

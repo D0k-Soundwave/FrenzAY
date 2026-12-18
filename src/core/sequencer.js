@@ -90,7 +90,8 @@
           for (var row = 0; row < pattern.rows; row++) {
             for (var c = 0; c < count; c++) {
               var cell = pattern.channels[c][row];
-              if (!cell) continue;
+              // A cell naming a song sound is written from its frames (the fitter), never as cells.
+              if (!cell || cell.sound !== undefined) continue;
               if (cell.sample !== undefined) cur[c] = cell.sample;
               if (cell.envelope !== undefined || typeof cell.note !== 'number') continue;
               var e = instrumentEnvelopeOf(s, cur[c], cell.note, period);
@@ -383,6 +384,33 @@
   // follows the order a PT3 line is read in: the commands, then the note,
   // then the effects.
   function applyCell(cell, ch, chip, state, song, period) {
+    // A note naming a song sound (`sound`, layout 14): a palette instrument
+    // is played as the cell's own instrument; any other sound is played as
+    // the planner plays it (playFrom gives the channel the frames of its
+    // run of such notes, ch.soundRun), from no move of the column's own.
+    var played = false;
+    if (cell.sound !== undefined && typeof cell.note === 'number') {
+      var named = core.cellSoundOf(song, cell.sound, cell.note);
+      if (named.sample !== undefined) {
+        cell = Object.assign({}, cell, { sample: named.sample });
+        delete cell.sound;
+      } else played = true;
+    }
+    if (played) {
+      if (cell.volume !== undefined) ch.volume = cell.volume;
+      ch.previousNote = ch.note;
+      ch.previousSlideAmount = ch.slideAmount;
+      clearNoteState(ch);
+      ch.note = cell.note;
+      ch.sounding = true;
+      ch.moveNote = null;
+      ch.moveBuzz = null;
+      if (cell.effects) cell.effects.forEach(function (fx) { applyEffect(fx, ch, chip, state, song, period); });
+      return true;
+    }
+    // Any other note ends the run (a note-off only ends its note's hold:
+    // its sound's fade plays on, as a part note's does).
+    if (typeof cell.note === 'number') ch.soundRun = null;
     // A note with no envelope setting of its own takes its instrument's
     // envelope, if the instrument has one: read as if the cell named it.
     var envelope = cell.envelope;
@@ -432,6 +460,7 @@
     if (cell.effects) {
       for (var i = 0; i < cell.effects.length; i++) applyEffect(cell.effects[i], ch, chip, state, song, period);
     }
+    return false;
   }
 
   function applyEffect(fx, ch, chip, state, song, period) {
@@ -511,9 +540,53 @@
     }
   }
 
+  // One frame of a run of notes naming song sounds, as the planner made it
+  // (core.soundRunFrames): x = [tone period, volume register, mixer bits
+  // (1 tone off, 2 noise off), noise period, buzz period, shape written,
+  // shape in force]. The channel's tone, level and mixer bits are the
+  // planner's; with the tone off its tone period stays the last one sent
+  // (the planner's frames keep the last too). Its hiss sets the chip's one
+  // noise period, by the song's noise order as any channel's does; its buzz
+  // sets the chip's one buzz period, and its shape where the planner writes
+  // it. Nothing is added to the buzz period from this channel.
+  function playSoundFrame(ch, index, chip, x, r) {
+    var toneOn = !(x[2] & 1);
+    var noiseOn = !(x[2] & 2);
+    if (toneOn) ch.tonePeriod = x[0];
+    var noiseWant = null;
+    var envelopeWant = null;
+    if (noiseOn) {
+      var rank = chip.noiseRanks[index];
+      if (rank >= chip.noiseRank) {
+        chip.frameNoiseOffset = x[3] - chip.baseNoise;
+        chip.noiseRank = rank;
+      }
+      noiseWant = x[3] & 0x1f;
+    }
+    if (x[1] & 0x10) {
+      chip.envelopePeriod = x[4];
+      if (x[5] !== NO_WRITE) chip.shapeToWrite = x[5];
+      envelopeWant = { period: x[4], shape: x[6] };
+    }
+    r[index * 2] = ch.tonePeriod & 0xff;
+    r[index * 2 + 1] = (ch.tonePeriod >> 8) & 0x0f;
+    r[8 + index] = x[1];
+    if (!toneOn) r[7] |= 1 << index;
+    if (!noiseOn) r[7] |= 1 << (index + 3);
+    chip.wants[index] = noiseWant === null && envelopeWant === null ? null : { noise: noiseWant, envelope: envelopeWant };
+    return 0;
+  }
+
   // Works out one channel for one frame and writes its registers into r.
   // Returns the amount to add to this frame's envelope period.
   function playChannel(ch, index, chip, song, period, r) {
+    if (ch.soundRun) {
+      var run = ch.soundRun;
+      if (run.at < run.frames.length) return playSoundFrame(ch, index, chip, run.frames[run.at++], r);
+      // The run has played to its block's end, as a part's notes do.
+      ch.soundRun = null;
+      ch.sounding = false;
+    }
     var envelopeAdd = 0;
     // A channel that is not sounding has volume 0 and both its mixer bits
     // clear, which the chip reads as "enabled": that is what a reference
@@ -666,6 +739,69 @@
     return envelopeAdd;
   }
 
+  // ---- a run of notes naming song sounds (one song, one format; layout 14)
+  // A column's notes naming a song sound (other than a palette instrument,
+  // which a cell plays as its own) play as the planner plays a part's notes
+  // with those sounds: from such a note, the column's following such notes
+  // up to its next other note (or the block's end) are one run, planned as
+  // a Tune part of those notes alone (core.soundRunFrames), and the channel
+  // plays the run's frames. A note is held to the next note or note-off in
+  // its column; its sound's fade plays on after a note-off, to the next
+  // note; the block's end ends the run, as it ends a part's notes. Its
+  // loudness is the cell's volume, else the column's. Cells under it that
+  // hold no note leave it as it is.
+  // The frames each row of a block of cells lasts from `pace`, a speed on
+  // any column read as the sequencer reads it.
+  function cellRowLengths(song, pattern, pace, chips, channelAt) {
+    var out = [];
+    var now = pace;
+    var take = function (c) { if (c && c.effects) c.effects.forEach(function (fx) { if (fx.type === 'speed') now = core.effectPace(song, fx); }); };
+    for (var row = 0; row < pattern.rows; row++) {
+      for (var i = 0; i < chips.length; i++) {
+        for (var k = 0; k < core.songChips.CHANNELS; k++) {
+          take(pattern.channels[channelAt[i][k]][row]);
+          for (var j = 0; j < chips[i].extra[k].length; j++) {
+            var list = core.columnList(pattern, channelAt[i][k], j + 1);
+            if (list) take(list[row]);
+          }
+        }
+      }
+      out.push(core.paceLength(now));
+      now = core.paceNext(now);
+    }
+    return out;
+  }
+  // The frame each row starts on, and one past the last.
+  function startsOf(lengths) {
+    var out = [0];
+    lengths.forEach(function (n) { out.push(out[out.length - 1] + n); });
+    return out;
+  }
+  // The run from `row` of the column `list`: { frames, at, from, end (the
+  // row after its last), pattern, buzz (true where it plays the buzz) }.
+  // `volume`: the column's volume once the first note is read.
+  function soundRunOf(song, list, row, starts, volume, patternIndex) {
+    var at0 = starts[row];
+    var notes = [];
+    var open = null;
+    var end = list.length;
+    var v = volume;
+    for (var r = row; r < list.length; r++) {
+      var c = list[r];
+      if (!c) continue;
+      var named = c.sound !== undefined && typeof c.note === 'number' ? core.cellSoundOf(song, c.sound, c.note) : null;
+      var plays = !!named && named.sound !== undefined;
+      if (r > row && typeof c.note === 'number' && !plays) { end = r; break; }
+      if (r > row && c.volume !== undefined) v = c.volume;
+      if (c.note !== undefined && open) { open.off = starts[r] - at0; open = null; }
+      if (plays) { open = { on: starts[r] - at0, note: c.note, loudness: v, sound: named.sound }; if (named.lite) open.lite = named.lite; notes.push(open); }
+    }
+    var length = starts[end] - at0;
+    if (open) open.off = length;
+    var frames = core.soundRunFrames(song, notes, length);
+    return { frames: frames, at: 0, from: row, end: end, pattern: patternIndex, buzz: frames.some(function (x) { return (x[1] & 0x10) !== 0; }) };
+  }
+
   // Plays the song and returns everything about it:
   //   chips      one list of register frames (Uint8Array(14)) per chip
   //   frames     the first chip's list
@@ -816,6 +952,17 @@
       });
     }
 
+    // After a note naming a song sound is read on a column (st, its state;
+    // list, its cells): the column's run of such notes from this row is
+    // planned (soundRunOf), unless the note is in the run already playing.
+    // A run that plays the buzz stops the buzz slide, as a buzz command does.
+    function startRun(st, chip, list, row, starts, patternIndex) {
+      var run = st.soundRun;
+      if (run && run.pattern === patternIndex && row > run.from && row < run.end && run.at < run.frames.length) return;
+      st.soundRun = soundRunOf(song, list, row, starts, st.volume, patternIndex);
+      if (st.soundRun.buzz) { chip.envelopeSlideAmount = 0; chip.envelopeSlideCounter = 0; }
+    }
+
     // Plays positions `from` to the last, carrying on from the state as it
     // stands, and returns that stretch's frames and rows.
     function playFrom(from, to, watched) {
@@ -873,13 +1020,15 @@
           var over = [];
           var lead = chips[partsChip];
           for (k = 0; k < CHANNELS; k++) if (lead.extra[k].length) over.push(k);
+          // The frame each step starts on, for notes naming song sounds in those columns.
+          var overStarts = over.length && core.patternHasSoundCells(pattern) ? startsOf(speeds) : null;
           for (var step = 0; step < pattern.rows; step++) {
             rows.push(rowOf(frame, position, patternIndex, step));
             if (marks[step] !== undefined) events.push({ frame: frame, value: marks[step] });
             over.forEach(function (ok) {
               lead.extra[ok].forEach(function (st, j) {
                 var list = core.columnList(pattern, channelAt[partsChip][ok], j + 1);
-                if (list && list[step]) applyCell(list[step], st, lead, state, song, period);
+                if (list && list[step] && applyCell(list[step], st, lead, state, song, period)) startRun(st, lead, list, step, overStarts, patternIndex);
               });
             });
             if (watched && watch) { var pr = rows[rows.length - 1]; watch('row', { position: pr.position, pattern: pr.pattern, row: pr.row, pace: state.pace, speed: speeds[step], chips: chips }); }
@@ -907,6 +1056,8 @@
           continue;
         }
         carry = {};
+        // The frame each row starts on, for notes naming song sounds (their runs are planned ahead).
+        var cellStarts = core.patternHasSoundCells(pattern) ? startsOf(cellRowLengths(song, pattern, state.pace, chips, channelAt)) : null;
         for (var row = 0; row < pattern.rows; row++) {
           rows.push(rowOf(frame, position, patternIndex, row));
           // An event marker fires on the frame its row starts (EXP-009).
@@ -916,7 +1067,7 @@
           for (i = 0; i < chipCount; i++) {
             for (var k = 0; k < CHANNELS; k++) {
               var cell = pattern.channels[channelAt[i][k]][row];
-              if (cell) applyCell(cell, chips[i].channels[k], chips[i], state, song, period);
+              if (cell && applyCell(cell, chips[i].channels[k], chips[i], state, song, period)) startRun(chips[i].channels[k], chips[i], pattern.channels[channelAt[i][k]], row, cellStarts, patternIndex);
               // Each note keeping the slide, with the amount it kept and its
               // sound, for core.keptSlidesAsSounds (scene.js).
               if (keptSlides && cell && cell.keepSlide === true) {
@@ -927,7 +1078,7 @@
               if (i === partsChip && cell && cell.note !== undefined) cellVoice[k] = cell.note === 'off' ? null : { age: 0, note: cell.note };
               for (var j = 0; j < chips[i].extra[k].length; j++) {
                 var list = core.columnList(pattern, channelAt[i][k], j + 1);
-                if (list && list[row]) applyCell(list[row], chips[i].extra[k][j], chips[i], state, song, period);
+                if (list && list[row] && applyCell(list[row], chips[i].extra[k][j], chips[i], state, song, period)) startRun(chips[i].extra[k][j], chips[i], list, row, cellStarts, patternIndex);
               }
             }
           }

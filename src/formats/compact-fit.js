@@ -34,7 +34,7 @@
 //                                             or { ok: false, reasonId, reasonValues, reason, report }
 //   formats.fitCompactFrames(frames, options) -> the same, for register frames alone
 //     options { rowFrames, rowsPerPattern, loopFrame, machine, title }
-//   formats.compactNeedsFit(song)          -> true for a song with notes in a block's parts
+//   formats.compactNeedsFit(song)          -> true for a song with notes in a block's parts, extra columns or cells naming a sound
 //
 // Pure: no page, no sound output. Loaded on first use, after pt3-fit.js
 // and compact.js.
@@ -70,6 +70,8 @@
     // Notes in a channel's extra columns (EDT-022) are written as the
     // frames they make, as a planned song's are.
     if (core.hasColumnNotes && core.hasColumnNotes(song)) return true;
+    // So are cells naming a song sound (layout 14): the planner plays the sound.
+    if (core.hasSoundCells && core.hasSoundCells(song)) return true;
     return song.positions.some(function (p) { return core.hasPartNotes(song.patterns[p]); });
   }
 

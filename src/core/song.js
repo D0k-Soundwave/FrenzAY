@@ -170,7 +170,9 @@
   });
   // keepSlide: the note starts without clearing the slide amount built up so
   // far (scene-features spec 0.2, "Keep the slide"; set by SQT import only).
-  var CELL_FIELDS = ['note', 'sample', 'ornament', 'volume', 'envelope', 'noise', 'effects', 'placedAt', 'keepSlide'];
+  var CELL_FIELDS = ['note', 'sample', 'ornament', 'volume', 'envelope', 'noise', 'effects', 'placedAt', 'keepSlide', 'sound'];
+  // What a sound decides, never written beside a cell's `sound` (layout 14).
+  var SOUND_DECIDES = ['sample', 'ornament', 'envelope', 'noise', 'keepSlide'];
   var FRAME_FIELDS = ['tone', 'noise', 'env', 'volume', 'pitch', 'noiseOffset', 'envOffset', 'volumeSlide',
     'pitchAccumulates', 'offsetAccumulates'];
 
@@ -400,6 +402,17 @@
     var ornaments = Array.isArray(song.ornaments) ? song.ornaments : [];
     // The Moves list (EDT-021, moves.js), left out when empty.
     var moveCount = Array.isArray(song.moves) ? song.moves.length : 0;
+    // A cell naming a song sound (layout 14): its form, then the sound it
+    // names in this song (core.cellSoundOf: a palette tone or instrument, a
+    // part's sound, a Lite version the sound has at the cell's note).
+    var soundCheck = function (cell) {
+      var form = cellSoundFormError(cell.sound);
+      if (form || !core.cellSoundOf) return form;
+      var x = core.cellSoundOf(song, cell.sound, cell.note);
+      if (x.error) return x.error;
+      if (x.sample !== undefined && !isInt(x.sample, 0, samples.length - 1)) return 'there is no instrument ' + x.sample;
+      return null;
+    };
     if (song.moves !== undefined) core.moveErrors(song.moves).forEach(function (e) { bad('moves' + e.at, e.why); });
     if (!Array.isArray(song.patterns) || patterns.length === 0) bad('patterns', 'needs at least one pattern');
     if (!Array.isArray(song.samples)) bad('samples', 'must be a list');
@@ -540,13 +553,13 @@
         if (!Array.isArray(ch) || ch.length !== p.rows) { bad(chw, 'must have one entry for each row'); return; }
         ch.forEach(function (cell, ri) {
           if (cell === null) return;
-          validateCell(cell, chw + '[' + ri + ']', p.rows, samples.length, ornaments.length, bad, moveCount);
+          validateCell(cell, chw + '[' + ri + ']', p.rows, samples.length, ornaments.length, bad, moveCount, soundCheck);
         });
       });
       // The virtual channel (UIX-025, core/virtual.js): one cell or null a row.
       if (p.virtual !== undefined) {
         if (!Array.isArray(p.virtual) || p.virtual.length !== p.rows) bad(w + '.virtual', 'must have one entry for each row');
-        else p.virtual.forEach(function (cell, ri) { if (cell !== null) validateCell(cell, w + '.virtual[' + ri + ']', p.rows, samples.length, ornaments.length, bad, moveCount); });
+        else p.virtual.forEach(function (cell, ri) { if (cell !== null) validateCell(cell, w + '.virtual[' + ri + ']', p.rows, samples.length, ornaments.length, bad, moveCount, soundCheck); });
       }
       // Extra columns (EDT-022, core/columns.js): for each channel, up to
       // as many rows lists as the song gives the channel extra columns.
@@ -561,7 +574,7 @@
             if (!Array.isArray(list) || list.length !== p.rows) { bad(lw, 'must have one entry for each row'); return; }
             list.forEach(function (cell, ri) {
               if (cell === null) return;
-              validateCell(cell, lw + '[' + ri + ']', p.rows, samples.length, ornaments.length, bad, moveCount);
+              validateCell(cell, lw + '[' + ri + ']', p.rows, samples.length, ornaments.length, bad, moveCount, soundCheck);
             });
           });
         });
@@ -930,7 +943,7 @@
       if (!Object.keys(cell).length || (c.at === 0 && !hit && Object.keys(cell).length === 1)) { bad(cw, 'holds nothing'); return; }
       // A hit's own step is read as a note's (its drum is the note).
       if (c.at === 0 && hit) cell.note = 48;
-      validateCell(cell, cw, rows, cx.samples, cx.ornaments, bad, cx.moves);
+      validateCell(cell, cw, rows, cx.samples, cx.ornaments, bad, cx.moves, false);
     });
   }
 
@@ -1041,11 +1054,38 @@
     });
   }
 
-  function validateCell(cell, w, rows, sampleCount, ornamentCount, bad, moveCount) {
+  // The form of a cell's `sound`: { palette: id } or { part }, with lite:
+  // true for its Lite version (core.cellSoundOf). -> why not, or null
+  var SOUND_PARTS = ['tune', 'chords', 'bass', 'counter'];
+  function cellSoundFormError(ref) {
+    var form = 'must be { palette } or { part }, with lite: true for its Lite version';
+    if (!isObject(ref)) return form;
+    var keys = Object.keys(ref);
+    if (keys.filter(function (k) { return k === 'palette' || k === 'part'; }).length !== 1 || keys.some(function (k) { return k !== 'palette' && k !== 'part' && k !== 'lite'; })) return form;
+    if (ref.lite !== undefined && ref.lite !== true) return 'lite must be true, or left out';
+    if (ref.palette !== undefined && (typeof ref.palette !== 'string' || !ref.palette)) return 'palette must name a palette sound';
+    if (ref.part !== undefined && SOUND_PARTS.indexOf(ref.part) === -1) return 'part must be one of ' + SOUND_PARTS.join(', ');
+    return null;
+  }
+  // soundCheck: for a cell naming a song sound (`sound`, layout 14), a
+  // function (cell) -> why it cannot, or null (the song's own check); false
+  // where no cell may name one (a part note's own cells); left out, its
+  // form alone is checked.
+  function validateCell(cell, w, rows, sampleCount, ornamentCount, bad, moveCount, soundCheck) {
     if (!isObject(cell)) { bad(w, 'must be null or a cell'); return; }
     var keys = Object.keys(cell);
     if (keys.length === 0) bad(w, 'an empty row is null, not {}');
     keys.forEach(function (key) { if (CELL_FIELDS.indexOf(key) === -1) bad(w, 'unknown field ' + key); });
+    if (cell.sound !== undefined) {
+      if (soundCheck === false) bad(w + '.sound', 'a part note names its sound as the note\'s own');
+      else {
+        if (typeof cell.note !== 'number') bad(w + '.sound', 'goes with a note: the note plays in it');
+        SOUND_DECIDES.forEach(function (k) { if (cell[k] !== undefined) bad(w + '.' + k, 'is the sound\'s own: not written beside a sound'); });
+        if (Array.isArray(cell.effects) && cell.effects.some(function (fx) { return !isObject(fx) || fx.type !== 'speed'; })) bad(w + '.effects', 'only a speed goes beside a sound');
+        var why = typeof soundCheck === 'function' ? soundCheck(cell) : cellSoundFormError(cell.sound);
+        if (why) bad(w + '.sound', why);
+      }
+    }
     if (cell.note !== undefined && cell.note !== 'off' && !isInt(cell.note, NOTE_MIN, NOTE_MAX)) {
       bad(w + '.note', 'must be a note number ' + NOTE_MIN + ' to ' + NOTE_MAX + ', or "off"');
     }
@@ -1096,7 +1136,7 @@
   // row, channel) or 'sound' (sound = the sample's or ornament's index, with
   // what = 'sample' or 'ornament').
   // kind: 'written' is something the app's own ways hold that PT3's cells
-  // do not (Simple parts, extra columns, moves, lane sounds): the song is
+  // do not (Simple parts, extra columns, moves, lane sounds, cells naming a song sound): the song is
   // not written cell for cell, and the fitter decides from its frames
   // whether PT3 holds it (EXP-012, 17 December 2026), so these never stop a
   // song on their own and are not marked; 'limit' is a number or range
@@ -1163,6 +1203,8 @@
       // virtual channel too.
       if (core.hasPartNotes && core.hasPartNotes(p)) add('parts', 'written', 'block', { block: pi }, { parts: Object.keys(p.parts).filter(function (k) { return Array.isArray(p.parts[k]) && p.parts[k].length > 0; }) });
       if ((core.patternHasVirtualNotes && core.patternHasVirtualNotes(p)) || (core.patternHasColumnNotes && core.patternHasColumnNotes(song, p))) add('columns', 'written', 'block', { block: pi }, {});
+      // Cells naming a song sound (layout 14): played as the planner plays the sound.
+      if (core.patternHasSoundCells && core.patternHasSoundCells(p)) add('sounds', 'written', 'block', { block: pi }, {});
       p.channels.forEach(function (ch, ci) {
         ch.forEach(function (cell, row) {
           if (!cell) return;

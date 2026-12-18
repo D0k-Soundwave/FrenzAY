@@ -77,6 +77,11 @@
         Object.keys(used).forEach(function (k) { if (Array.isArray(parts[k]) && parts[k].length) used[k] = true; });
       });
     });
+    // A cell naming a part's sound uses that part's sound (a counter line's
+    // with no sound of its own is the Tune's).
+    var named = partsNamedByCells(song, { tune: false, chords: false, bass: false, counter: false });
+    ['tune', 'chords', 'bass'].forEach(function (k) { if (named[k]) used[k] = true; });
+    if (named.counter && !holdsCopy(song, core.COUNTER_PART)) used.tune = true;
     return used;
   }
   // True if the song has its own copy of the part's sound or kit.
@@ -518,6 +523,128 @@
     return { sample: sample, on: on, end: made.end };
   }
   core.soundUnder = soundUnder;
+
+  // ---- a cell naming a song sound (one song, one format; docs/02-architecture.md,
+  // "A cell naming a song sound")
+  // A cell's `sound`: { palette: id } (a sound of the song's palette) or
+  // { part: 'tune' | 'chords' | 'bass' | 'counter' } (that part's sound,
+  // core.partSoundOf), with `lite: true` for its Lite version.
+  var CELL_SOUND_PARTS = ['tune', 'chords', 'bass', 'counter'];
+  // The way of a sound a note plays (the last range whose note is reached,
+  // else the sound), as the planner's wayOf.
+  function wayFor(s, note) {
+    var w = s;
+    if (Array.isArray(s.ranges)) s.ranges.forEach(function (r) { if (note >= r.from) w = r.sound; });
+    return w;
+  }
+  // What a cell naming a sound plays at `note`: { sample } (a palette
+  // instrument: the cell plays it as its own instrument), { sound, lite? }
+  // (a sound as a part keeps it, for the planner, and with lite: true its
+  // Lite version), or { error } (why it cannot).
+  function cellSoundOf(song, ref, note) {
+    var isObj = core.small.isObject;
+    if (!isObj(ref)) return { error: 'must be { palette } or { part }, with lite: true for its Lite version' };
+    var keys = Object.keys(ref);
+    var named = keys.filter(function (k) { return k === 'palette' || k === 'part'; });
+    if (named.length !== 1 || keys.some(function (k) { return k !== 'palette' && k !== 'part' && k !== 'lite'; })) return { error: 'must be { palette } or { part }, with lite: true for its Lite version' };
+    if (ref.lite !== undefined && ref.lite !== true) return { error: 'lite must be true, or left out' };
+    var base;
+    if (ref.part !== undefined) {
+      if (CELL_SOUND_PARTS.indexOf(ref.part) === -1) return { error: 'part must be one of ' + CELL_SOUND_PARTS.join(', ') };
+      try { base = partSoundOf(song, ref.part).sound; } catch { return { error: 'the part sounds are not loaded' }; }
+    } else {
+      var e = typeof ref.palette === 'string' && core.paletteEntry ? core.paletteEntry(song, ref.palette) : null;
+      if (!e) return { error: 'there is no palette sound ' + ref.palette };
+      if (e.kind === 'instrument') {
+        if (ref.lite) return { error: 'an instrument has no Lite version' };
+        return { sample: e.sample };
+      }
+      if (e.kind !== 'tone') return { error: 'a drum is not a note\'s sound' };
+      base = e.sound;
+    }
+    if (!ref.lite) return { sound: base };
+    // The Lite version of the way the note plays, with the sound's own move
+    // where it has none, as the planner plays it standing in.
+    var lite = wayFor(base, note).lite;
+    if (!isObj(lite)) return { error: 'the sound has no Lite version at that note' };
+    if (lite.move === undefined && base.move !== undefined) lite = Object.assign({}, lite, { move: base.move });
+    return { sound: base, lite: lite };
+  }
+  // The frames a column's run of notes naming sounds plays (the sequencer's
+  // cell machine): the notes planned as a Tune part of them alone, the
+  // song's machine, clock and detune, each note in its own sound (the
+  // planner plays them so in every way), and channel A read frame by frame.
+  // `notes`: [{ on, off (frames from the run's start), note, loudness,
+  // sound, lite (optional: its Lite version, played as the planner plays a
+  // note whose buzz another part holds: on every frame its buzz would
+  // play, and its own sound on the others) }]; `length`: the run's
+  // frames. -> for each frame [tone period, volume register, mixer bits (1
+  // tone off, 2 noise off), noise period, buzz period, shape written (or
+  // 255), the shape in force].
+  function soundRunFrames(song, notes, length) {
+    if (!App.allocator || !App.allocator.plan) throw new Error('the planner is not loaded');
+    var planOf = function (lite) {
+      var input = { machine: plannedAs(song.target.machine), length: length, parts: { tune: { sound: notes[0].sound, notes: notes.map(function (n) {
+        return { on: n.on, off: n.off, note: n.note, loudness: n.loudness, sound: lite && n.lite ? n.lite : n.sound };
+      }) } } };
+      if (lite && notes[0].lite) input.parts.tune.sound = notes[0].lite;
+      if (song.target.clock !== core.machines.chipClock(input.machine)) input.clock = song.target.clock;
+      if (core.detuneOf(song)) input.detune = core.detuneOf(song);
+      return keptPlan(input);
+    };
+    var plan = planOf(false);
+    // The frames of the notes naming a Lite version, where the plan of
+    // their own sounds plays the buzz, come from the plan of their Lite versions.
+    var litePlan = notes.some(function (n) { return !!n.lite; }) ? planOf(true) : null;
+    var liteAt = new Array(length);
+    notes.forEach(function (n, i) {
+      var end = i + 1 < notes.length ? notes[i + 1].on : length;
+      for (var g = n.on; g < end; g++) liteAt[g] = !!n.lite;
+    });
+    var out = new Array(length);
+    var inForce = 0;
+    for (var f = 0; f < length; f++) {
+      var r = plan.frames[f];
+      if (litePlan && liteAt[f] && (r[8] & 0x10)) r = litePlan.frames[f];
+      if (r[13] !== 0xFF) inForce = r[13];
+      out[f] = [r[0] | (r[1] << 8), r[8], (r[7] & 1) | ((r[7] >> 2) & 2), r[6], r[11] | (r[12] << 8), r[13], inForce];
+    }
+    return out;
+  }
+  // Every cell list of a pattern: its channels, its virtual channel and its extra columns.
+  function cellLists(p) {
+    var lists = Array.isArray(p.channels) ? p.channels.slice() : [];
+    if (Array.isArray(p.virtual)) lists.push(p.virtual);
+    if (Array.isArray(p.extra)) p.extra.forEach(function (x) { if (Array.isArray(x)) x.forEach(function (l) { lists.push(l); }); });
+    return lists;
+  }
+  function patternHasSoundCells(p) {
+    return !!p && cellLists(p).some(function (list) { return Array.isArray(list) && list.some(function (c) { return !!c && c.sound !== undefined; }); });
+  }
+  // True where any cell of the song (or the project's other songs) names a sound.
+  function hasSoundCells(song) {
+    var lists = [song && Array.isArray(song.patterns) ? song.patterns : []];
+    (song && Array.isArray(song.subsongs) ? song.subsongs : []).forEach(function (x) { if (x && Array.isArray(x.patterns)) lists.push(x.patterns); });
+    return lists.some(function (patterns) { return patterns.some(patternHasSoundCells); });
+  }
+  // The parts whose sounds a song's cells name: { tune, chords, bass, counter }.
+  function partsNamedByCells(song, into) {
+    var lists = [Array.isArray(song.patterns) ? song.patterns : []];
+    (Array.isArray(song.subsongs) ? song.subsongs : []).forEach(function (x) { if (x && Array.isArray(x.patterns)) lists.push(x.patterns); });
+    lists.forEach(function (patterns) {
+      patterns.forEach(function (p) {
+        if (!p) return;
+        cellLists(p).forEach(function (list) {
+          if (Array.isArray(list)) list.forEach(function (c) { if (c && c.sound && typeof c.sound.part === 'string' && into[c.sound.part] !== undefined) into[c.sound.part] = true; });
+        });
+      });
+    });
+    return into;
+  }
+  core.cellSoundOf = cellSoundOf;
+  core.soundRunFrames = soundRunFrames;
+  core.patternHasSoundCells = patternHasSoundCells;
+  core.hasSoundCells = hasSoundCells;
   // The frame a part's next note starts after note i (sorted or not), else the block's end.
   function nextOn(list, at, length) {
     return function (i) {

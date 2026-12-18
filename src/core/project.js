@@ -21,7 +21,7 @@
   // The layout version: raised only when the layout changes in a way an
   // older app could not read. Each older version has an entry in MIGRATIONS
   // that brings a file up by one version.
-  var VERSION = 13;
+  var VERSION = 14;
   var MIGRATIONS = {
     // Layout 2: an instrument's envelope is its own setting,
     // envelope: { shape, followsNote }, played and exported with its notes.
@@ -106,7 +106,11 @@
       });
     });
   }
+  // Layout 14: a tracker cell may name a song sound (`sound`: a palette sound or a part's sound, or its
+  // Lite version; one song, one format, 18 December 2026), which an app from before would refuse as an
+  // unknown field; a song holding one is written in layout 14.
   function layoutOf(song) {
+    if (core.hasSoundCells && core.hasSoundCells(song)) return 14;
     if (holdsNoteCells(song)) return 13;
     if ((core.hasOwnSounds && core.hasOwnSounds(song)) || (song.planner && song.planner.channels !== undefined)) return 12;
     if (core.hasBuzzWays && core.hasBuzzWays(song)) return 11;

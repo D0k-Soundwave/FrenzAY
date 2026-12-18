@@ -881,6 +881,8 @@
     // A PT3 channel has one column: extra columns go through the fitter,
     // which writes a PT3 only where it plays exactly (EDT-022, EXP-012).
     if (core.hasColumnNotes && core.hasColumnNotes(song)) return null;
+    // So do cells naming a song sound (layout 14), which PT3's cells cannot name.
+    if (core.hasSoundCells && core.hasSoundCells(song)) return null;
     var compat = core.pt3Compatibility(song);
     if (!compat.compatible) return null;
     // A PT3 player sets the noise in the order A, B, C: a song whose own

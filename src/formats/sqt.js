@@ -21,6 +21,9 @@
   var App = window.App = window.App || {};
   var formats = App.formats = App.formats || {};
   var core = App.core;
+  // The file's channels A, B and C are chip 1's, in the chip's order, as the
+  // song accessors give them (an import reads them into 1A, 1B, 1C).
+  var CHIP = core.songChips.addressesFor(1);
   var zx = formats.zxtune;
   var shared = formats.zxImport;
   var CMD = zx.SQT_COMMANDS;
@@ -186,7 +189,9 @@
           for (var e2 = 0; e2 < 3; e2++) if (before[e2] && !chans[e2].sample) ours[e2].sounding = false;
         }
       }
-      return { rows: rows, channels: core.songChips.cellsFrom(channels) };
+      var pattern = { rows: rows, channels: {} };
+      CHIP.forEach(function (a, n) { core.songChips.setCellsAt(pattern, a, channels[n]); });
+      return pattern;
     }
 
     function envelopeOf(src) {
@@ -297,7 +302,7 @@
     var vol = shared.volumes(used, played);
     order.positions.forEach(function (text) {
       var pat = JSON.parse(text);
-      core.positionCells(pat).forEach(function (list) {
+      core.songChips.forEachCells(pat, function (list) {
         list.forEach(function (x) {
           if (!x || x.att === undefined) return;
           x.volume = vol.rowFor(x.att);

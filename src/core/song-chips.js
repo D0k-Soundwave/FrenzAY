@@ -20,8 +20,9 @@
 // file needs no conversion: the cells and the virtual part
 // (pattern.channels), the extra columns (mapFor, mapProblem) and the
 // planner's channel order (song.planner.channels). Every reader of the
-// cells goes through cellsAt (core, by address) or positionCells (outside
-// core).
+// cells goes through the accessors by address (cellsAt, setCellsAt,
+// cellAddresses, forEachCells); the screens alone still read through
+// positionCells.
 //
 // Every channel today is one of a chip's tone channels (kind 'tone'). A
 // channel the song does not have is refused (RangeError), never guessed.
@@ -151,11 +152,12 @@
   // (FMT-030): `channels` is a map with one list of rows (a cell or null a
   // row) for each of the song's channels, { '1A': rows, '1B': rows, ... },
   // and, when it has notes there, the virtual part at 'v1'. Core reads and
-  // replaces them by address through cellsAt and setCellsAt; everything
-  // outside core reads them through positionCells, the one live view by
-  // position (removed when the last reader takes addresses). cellsFrom
-  // makes the held form from lists by position, for code that builds a
-  // pattern (an import, a new block).
+  // replaces them by address through cellsAt and setCellsAt, and so do the
+  // formats, conversion, optimise, the allocator and notation; the screens
+  // still read them through positionCells, the one live view by position
+  // (removed when the last of them takes addresses). cellsFrom makes the
+  // held form from lists by position, for core code that builds a pattern
+  // from lists; an import builds its patterns by address.
   // The rows of `pattern` at address `a` (a chip channel or v1); null when
   // the pattern holds none there (v1 without notes).
   function cellsAt(pattern, a) {

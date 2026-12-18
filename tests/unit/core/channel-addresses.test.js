@@ -476,3 +476,33 @@ describe('the song in memory holds its cells by address, as the file does', () =
     expect(song.patterns[0].channels.v1).toBe(v1);
   });
 });
+
+describe('formats, conversion, optimise, the allocator and notation take cells by address (FMT-030, part 3)', () => {
+  // Code only: comments and quoted text blanked, so prose naming the view does not count.
+  const codeOf = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1').replace(/'(?:\\.|[^'\\\n])*'/g, "''");
+  const filesIn = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
+    const p = path.join(dir, d.name);
+    return d.isDirectory() ? filesIn(p) : (d.name.endsWith('.js') ? [p] : []);
+  });
+  it('none of them reads cells through positionCells or builds them through cellsFrom', () => {
+    const found = [];
+    ['formats', 'conversion', 'optimise', 'allocator', 'notation'].forEach((folder) => {
+      filesIn(path.join(ROOT, 'src', folder)).forEach((file) => {
+        if (/\b(positionCells|cellsFrom)\b/.test(codeOf(fs.readFileSync(file, 'utf8')))) found.push(path.relative(ROOT, file));
+      });
+    });
+    expect(found).toEqual([]);
+  });
+  it('a two-chip song\'s stems keep each chip\'s channels in place: 2B\'s note only in chip 2\'s b stem', () => {
+    load('src/formats/stems.js');
+    const song = songOf(2);
+    song.patterns[0].channels['2B'][0] = { note: 64, sample: 0 };
+    const split = App.formats.stemFrames(core.sequenceSong(song), 'channel');
+    expect(split.ok).toBe(true);
+    expect(split.stems.map((s) => s.id)).toEqual(['chip1-a', 'chip1-b', 'chip1-c', 'chip2-a', 'chip2-b', 'chip2-c']);
+    split.stems.forEach((s) => {
+      const heard = s.chips.map((frames) => [8, 9, 10].filter((r) => sounds(frames, r)));
+      expect([s.id, heard]).toEqual([s.id, s.id === 'chip2-b' ? [[], [9]] : [[], []]]);
+    });
+  });
+});

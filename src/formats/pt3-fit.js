@@ -37,6 +37,9 @@
   var core = App.core;
 
   var LIMIT = core.PT3_LIMITS;
+  // A PT3 file's channels A, B and C are chip 1's, in the chip's order, as
+  // the song accessors give them.
+  var CHIP = core.songChips.addressesFor(1);
   var SAMPLES = LIMIT.samples;               // 31
   var ORNAMENTS = LIMIT.ornaments - 1;       // 15, besides the empty ornament 0
   var LINES = LIMIT.sampleLength;            // 64 lines in a sample
@@ -461,7 +464,7 @@
     song.positions.forEach(function (p) { played[p] = true; });
     song.patterns.forEach(function (pattern, pi) {
       if (!played[pi]) return;
-      core.positionCells(pattern).forEach(function (list) {
+      core.songChips.forEachCells(pattern, function (list) {
         list.forEach(function (cell) {
           if (!cell) return;
           if (cell.volume !== undefined) has.volume = true;
@@ -496,7 +499,7 @@
     song.positions.forEach(function (p) {
       var pattern = song.patterns[p];
       if (!pattern) return;
-      core.positionCells(pattern).forEach(function (list) {
+      core.songChips.forEachCells(pattern, function (list) {
         list.forEach(function (cell) {
           if (!cell) return;
           if (typeof cell.note === 'number' || (cell.effects || []).some(function (fx) { return fx.type !== 'speed'; })) n++;
@@ -1871,7 +1874,8 @@
         }
         if (store.features && store.features.oneEffect) speedAlone(channels, channels[0].length - 1);
       });
-      var pattern = { rows: slot.rows.length, channels: core.songChips.cellsFrom(channels) };
+      var pattern = { rows: slot.rows.length, channels: {} };
+      CHIP.forEach(function (a, c) { core.songChips.setCellsAt(pattern, a, channels[c]); });
       var key = JSON.stringify(pattern);
       if (keys[key] === undefined) { keys[key] = patterns.length; patterns.push(pattern); }
       positions.push(keys[key]);

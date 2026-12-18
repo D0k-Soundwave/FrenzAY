@@ -16,6 +16,9 @@
   var App = window.App = window.App || {};
   var formats = App.formats = App.formats || {};
   var core = App.core;
+  // The file's channels A, B and C are chip 1's, in the chip's order, as the
+  // song accessors give them (an import reads them into 1A, 1B, 1C).
+  var CHIP = core.songChips.addressesFor(1);
 
   var FIRST_NOTE = 24;      // STC note 0 is C-1 (spec section 7), which is note 24 in the app, as for PT3
   var SAMPLE_BYTES = 99;    // spec section 4
@@ -556,7 +559,9 @@
       }
       return cells;
     });
-    return { pattern: { rows: rows, channels: core.songChips.cellsFrom(channels) }, exits: exits, misaligned: misaligned, outOfRange: outOfRange, tooLong: tooLong, noSample: noSample };
+    var pattern = { rows: rows, channels: {} };
+    CHIP.forEach(function (a, n) { core.songChips.setCellsAt(pattern, a, channels[n]); });
+    return { pattern: pattern, exits: exits, misaligned: misaligned, outOfRange: outOfRange, tooLong: tooLong, noSample: noSample };
   }
 
   formats.importSTC = importSTC;

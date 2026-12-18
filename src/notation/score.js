@@ -125,7 +125,7 @@
           else parts[k].push({ row: total + n.row, length: Math.max(1, Math.min(n.length || 1, p.rows - n.row)), note: n.note });
         });
       });
-      (core.positionCells(p) || []).forEach(function (col, c) {
+      core.songChips.forEachCells(p, function (col, a, c) {
         if (c > 3 || (c === 3 && !showD)) return;
         if (!channels[c]) channels[c] = [];
         for (var r = 0; r < p.rows; r++) {

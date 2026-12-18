@@ -52,6 +52,9 @@ describe('SQT: a hand-built song', () => {
     expect(r.ok).toBe(true);
     expect(validateSong(r.song).ok).toBe(true);
   });
+  it('builds every block by address: the file\'s A, B and C at 1A, 1B and 1C (FMT-030)', () => {
+    r.song.patterns.forEach((p) => expect(Object.keys(p.channels)).toEqual(['1A', '1B', '1C']));
+  });
   it('plays the SQ-Tracker note table, note 0 as C-1, and takes the tempo as the speed', () => {
     expect(r.song.tuning.periods).toEqual(Array.from(zx.SQT_TABLE));
     expect(r.song.tuning.firstNote).toBe(24);

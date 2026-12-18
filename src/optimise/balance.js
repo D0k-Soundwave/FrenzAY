@@ -626,7 +626,7 @@
       return bass ? 2 : null;
     }
     eachPattern(song, function (pat) {
-      (core.positionCells(pat) || []).slice(0, 3).forEach(function (rows, c) { rows.forEach(function (cell) { if (cell) add(c, cell.note); }); });
+      core.songChips.addressesFor(1).forEach(function (a, c) { var rows = core.songChips.cellsAt(pat, a); if (rows) rows.forEach(function (cell) { if (cell) add(c, cell.note); }); });
     });
     var best = null;
     for (var c = 0; c < 3; c++) if (count[c] && (best === null || sum[c] / count[c] < sum[best] / count[best])) best = c;

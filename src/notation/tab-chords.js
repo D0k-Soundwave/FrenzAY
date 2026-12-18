@@ -125,7 +125,7 @@
     var heard = 0, step = 0;
     song.positions.forEach(function (pi, position) {
       var p = song.patterns[pi];
-      var col = (p && App.core.positionCells(p) && App.core.positionCells(p)[ch]) || [];
+      var col = (p && App.core.songChips.cellsOfChannel(p, ch)) || [];
       for (var row = 0; row < p.rows; row++) {
         var cell = col[row];
         var before = heard;
@@ -150,14 +150,14 @@
   function prune(song) {
     var used = {};
     song.patterns.forEach(function (p) {
-      (App.core.positionCells(p) || []).forEach(function (col) { (col || []).forEach(function (c) { if (c && c.ornament !== undefined) used[c.ornament] = true; }); });
+      App.core.songChips.forEachCells(p, function (col) { (col || []).forEach(function (c) { if (c && c.ornament !== undefined) used[c.ornament] = true; }); });
     });
     for (var i = song.ornaments.length - 1; i >= 1; i--) {
       var o = song.ornaments[i];
       if (used[i] || !o || !OURS.test(o.name) || !chordShape(o)) continue;
       song.ornaments.splice(i, 1);
       song.patterns.forEach(function (p) {
-        (App.core.positionCells(p) || []).forEach(function (col) { (col || []).forEach(function (c) { if (c && c.ornament > i) c.ornament -= 1; }); });
+        App.core.songChips.forEachCells(p, function (col) { (col || []).forEach(function (c) { if (c && c.ornament > i) c.ornament -= 1; }); });
       });
     }
   }
@@ -178,7 +178,7 @@
 
   function writeTabChord(song, place, ch, notes, way) {
     var p = song.patterns[song.positions[place.position]];
-    var cell = p && App.core.positionCells(p)[ch] ? App.core.positionCells(p)[ch][place.row] : null;
+    var cell = p && App.core.songChips.cellsOfChannel(p, ch) ? App.core.songChips.cellsOfChannel(p, ch)[place.row] : null;
     if (!cell || typeof cell.note !== 'number' || !notes.length) return { done: false, full: false };
     var staffId = LETTERS[ch];
     var list = [];

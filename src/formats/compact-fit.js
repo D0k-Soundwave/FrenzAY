@@ -326,14 +326,14 @@
       var p = JSON.parse(JSON.stringify(s.patterns[s.positions[i]]));
       var marks = [];
       slot.rows.forEach(function (row, r) { if (events[row.frame] !== undefined) marks.push({ row: r, value: events[row.frame] }); });
-      // The buzz slide, on channel C (buzzSlides).
+      // The buzz slide, on chip 1's channel C (buzzSlides: one chip's frames).
       if (slides) {
         slot.rows.forEach(function (row, r) {
           var step = slides.at[row.frame];
           if (step === undefined) return;
-          var cell = core.positionCells(p)[2][r] || {};
+          var cell = core.songChips.cellsAt(p, '1C')[r] || {};
           cell.effects = (cell.effects || []).concat([{ type: 'envelopeSlide', delay: step ? 1 : 0, step: step }]);
-          core.positionCells(p)[2][r] = cell;
+          core.songChips.cellsAt(p, '1C')[r] = cell;
         });
       }
       if (marks.length) p.events = marks;

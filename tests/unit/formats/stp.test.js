@@ -50,6 +50,9 @@ describe('STP: a hand-built song', () => {
     expect(r.ok).toBe(true);
     expect(validateSong(r.song).ok).toBe(true);
   });
+  it('builds every block by address: the file\'s A, B and C at 1A, 1B and 1C (FMT-030)', () => {
+    r.song.patterns.forEach((p) => expect(Object.keys(p.channels)).toEqual(['1A', '1B', '1C']));
+  });
   it('takes the tempo as the speed, the title, and the Sound Tracker Pro note table, note 0 as C-1', () => {
     expect(r.song.speed).toBe(4);
     expect(r.song.title).toBe('HAND MADE');

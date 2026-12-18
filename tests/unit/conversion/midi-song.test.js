@@ -141,6 +141,11 @@ describe('a MIDI file becomes a song of four parts (FMT-010)', () => {
     expect(noteOf(r, 'cut').values).toEqual({ n: 1 });
     expect(r.song.positions).toEqual([0, 1]);
   });
+  it('builds every block by address, at the song\'s own channels in order (FMT-030)', () => {
+    const r = importMIDI(midi(96, [track([tempo(0, 120), meter(0, 3, 4), tempo(12 * S, 60)]), track(notes(0, [[0, 60 * S, 72]]))]));
+    expect(r.song.patterns.length).toBeGreaterThan(1);
+    r.song.patterns.forEach((p) => expect(Object.keys(p.channels)).toEqual(App.core.songChips.addresses(r.song)));
+  });
 
   it('notes between steps are put on the nearest step, and counted', () => {
     const r = importMIDI(midi(96, [track(notes(0, [[0, S, 72], [S + 10, S, 74], [3 * S - 5, S, 76]]))]));

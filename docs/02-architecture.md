@@ -122,11 +122,12 @@ cellAddresses(pattern)    // the chip channels' addresses the pattern holds, in 
 forEachCells(pattern, fn), someCells(pattern, fn) // walk the chip channels by address: fn(rows, address, n)
 cellsOfChannel(pattern, n) // the rows of channel n, read at its address (a walk in the song's channel order)
 cellsFrom(lists)          // the held form, { '1A': lists[0], '1B': lists[1], ... }, from chip channels' row lists given by position
-                          // (code that builds a pattern: imports, new blocks)
+                          // (core code that builds a pattern from lists; imports and the other folders build by address with setCellsAt)
 positionCells(pattern)    // the one live view by position (also App.core.positionCells): a new list of the very row lists the
                           // pattern holds at 1A, 1B ..., chip channels only, v1 left out; a cell changed through it changes the song, a list
-                          // put at a position of it does not. Every reader outside src/core reads cells through it; removed
-                          // when the last of them takes addresses (FMT-030, part 4)
+                          // put at a position of it does not. Only the screens (src/ui) still read cells through it; formats,
+                          // conversion, optimise, the allocator and notation read and write by address, a machine export taking
+                          // its machine's channel order from the accessors. Removed when the screens take addresses (FMT-030, part 4)
 framesOf(result, chip)    // a producer's result (or its `chips` list): that chip's frames; RangeError for a chip it does not hold
 frameCount(result)        // frames in each chip's list (every list is the same length)
 playable(list)            // the frames as the player takes them: one chip's list for one chip, else the list of chips
@@ -1494,8 +1495,9 @@ A song is plain data: it can be saved as JSON exactly as it stands. Fields marke
                                                                             // name optional; held by address (FMT-030), in memory as in the
                                                                             // project file: one rows list for each of the song's channels, and
                                                                             // v1 (the virtual part) only while it holds a note; read only
-                                                                            // through core.songChips (cellsAt by address in src/core,
-                                                                            // positionCells elsewhere; cellsFrom builds it from lists)
+                                                                            // through core.songChips (cellsAt by address everywhere but
+                                                                            // the screens, which use positionCells; cellsFrom builds it
+                                                                            // from lists in core)
                parts: { tune, chords, bass: [{ row, length, note, loudness, moves, move, fill }],   // optional: Simple view's parts
                         drums: [{ row, drum, level, roll }] },                                  // (see "Parts in a block")
                chords: [{ bar, half?, root, quality }] }],            // optional: the block's chord track, one chord a bar (two where a bar is split)

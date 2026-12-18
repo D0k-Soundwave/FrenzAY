@@ -28,6 +28,10 @@ describe('STC: header, tuning and positions', () => {
     expect(r.ok).toBe(true);
     expect(validateSong(r.song).ok).toBe(true);
   });
+  it('builds every block by address: the file\'s A, B and C at 1A, 1B and 1C (FMT-030)', () => {
+    r.song.patterns.forEach((p) => expect(Object.keys(p.channels)).toEqual(['1A', '1B', '1C']));
+    expect(typeof r.song.patterns[0].channels['1A'][0].note).toBe('number');
+  });
 
   it('marks the key unknown: the file holds none (ruling of 6 December 2026)', () => {
     expect(r.song.keyUnknown).toBe(true);

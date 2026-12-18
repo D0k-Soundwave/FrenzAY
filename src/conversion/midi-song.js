@@ -310,9 +310,9 @@
     song.patterns = [];
     song.positions = [];
     for (var b = 0; b < blocks; b++) {
-      var channels = [];
-      for (var c = 0; c < 3; c++) { var col = []; for (var r = 0; r < rows; r++) col.push(null); channels.push(col); }
-      song.patterns.push({ rows: rows, channels: core.songChips.cellsFrom(channels), parts: { tune: [], chords: [], bass: [], drums: [] } });
+      var block = { rows: rows, channels: {}, parts: { tune: [], chords: [], bass: [], drums: [] } };
+      core.songChips.addresses(song).forEach(function (a) { var col = []; for (var r = 0; r < rows; r++) col.push(null); core.songChips.setCellsAt(block, a, col); });
+      song.patterns.push(block);
       song.positions.push(b);
     }
     // The grid stays four steps a quarter note, and the song plays at the
@@ -331,7 +331,7 @@
       var at = stepOf(t.tick);
       var blk = Math.floor(at / rows);
       if (blk >= blocks) return;
-      core.positionCells(song.patterns[blk])[0][at % rows] = { effects: [{ type: 'speed', frames: trueOf(t.usPerBeat)[0], bpm: bpmOf(t.usPerBeat) }] };
+      core.songChips.cellsOfChannel(song.patterns[blk], 0)[at % rows] = { effects: [{ type: 'speed', frames: trueOf(t.usPerBeat)[0], bpm: bpmOf(t.usPerBeat) }] };
       changes++;
     });
     if (changes) say('tempo-changes', { n: changes });

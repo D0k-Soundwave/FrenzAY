@@ -502,7 +502,7 @@
       });
       speed = paced.end;
       var partsHere = p.parts && core.hasPartNotes && core.hasPartNotes(p);
-      if (!partsHere && core.positionCells(p).some(function (c) { return c.some(function (cell) { return cell && typeof cell.note === 'number'; }); })) cells++;
+      if (!partsHere && core.songChips.someCells(p, function (c) { return c.some(function (cell) { return cell && typeof cell.note === 'number'; }); })) cells++;
       if (partsHere) {
         PART_ORDER.forEach(function (k) {
           (p.parts[k] || []).forEach(function (n) {

@@ -115,8 +115,7 @@
   // ---- a channel's cells
 
   function column(p, ch) {
-    if (!App.core.positionCells(p)[ch]) return null;
-    return App.core.positionCells(p)[ch];
+    return App.core.songChips.cellsOfChannel(p, ch);
   }
   function noteOut(col, r) {
     var c = col[r];

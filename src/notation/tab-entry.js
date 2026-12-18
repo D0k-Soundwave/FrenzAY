@@ -62,7 +62,7 @@
     var step = 0;
     song.positions.forEach(function (pi, position) {
       var p = song.patterns[pi];
-      var col = (p && App.core.positionCells(p) && App.core.positionCells(p)[ch]) || [];
+      var col = (p && App.core.songChips.cellsOfChannel(p, ch)) || [];
       for (var row = 0; row < p.rows; row++) {
         var cell = col[row];
         if (cell && typeof cell.note === 'number') out.push({ cell: cell, position: position, row: row, step: step + row, col: col });

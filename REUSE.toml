@@ -130,6 +130,7 @@ path = [
   "tests/fixtures/scene-buzz/*.json",
   "tests/fixtures/revoice/*.json",
   "tests/fixtures/own-sounds/*.json",
+  "tests/fixtures/golden-projects.json",
   "tests/fixtures/midi/*.mid",
   "tests/golden/fixtures/*.psg",
   "tests/golden/fixtures/*.json",

@@ -305,7 +305,7 @@ test('a project file from before release 1 is turned away with a plain message, 
     song.title = 'Old song';
     const text = JSON.stringify({ mark: window.App.core.PROJECT_MARK, version: 14, savedWith: '', song });
     return { name: window.App.core.projectFileName(song, 'x'), bytes: Array.from(new TextEncoder().encode(text)),
-      words: window.App.ui.t('placeholder.open.before-release', null, 'pro') };
+      words: window.App.ui.t('open.before-release', null, 'pro') };
   });
   expect(old.words).not.toContain('[');
   expect(kept(await dropAt(page, { selector: '#app' }, [file(old.name, Buffer.from(old.bytes))]))).toEqual(KEPT);

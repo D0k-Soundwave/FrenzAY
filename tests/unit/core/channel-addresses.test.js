@@ -171,13 +171,13 @@ describe('a project file in the old form is turned away with a plain message', (
     expect(() => { r = core.readProject(JSON.stringify(OLD)); }).not.toThrow();
     expect(r.ok).toBe(false);
     expect(r.beforeRelease).toBe(true);
-    expect(r.wording).toBe('placeholder.open.before-release');
+    expect(r.wording).toBe('open.before-release');
     expect(r.notProject).toBe(undefined);
   });
   it('every earlier layout is refused the same way', () => {
     for (let version = 1; version < core.PROJECT_VERSION; version++) {
       const r = core.readProject(JSON.stringify(Object.assign({}, OLD, { version })));
-      expect([version, r.ok, r.wording]).toEqual([version, false, 'placeholder.open.before-release']);
+      expect([version, r.ok, r.wording]).toEqual([version, false, 'open.before-release']);
     }
   });
   it('a file that says it is the address form but holds channels by position is damaged, not read', () => {
@@ -193,7 +193,7 @@ describe('a project file in the old form is turned away with a plain message', (
     expect(r.error).toContain('damaged');
   });
   it('the message is in the string table, in both views', () => {
-    expect(App.ui.hasString('placeholder.open.before-release')).toBe(true);
-    ['pro', 'simple'].forEach((view) => expect(App.ui.t('placeholder.open.before-release', { file: 'x' }, view)).not.toContain('['));
+    expect(App.ui.hasString('open.before-release')).toBe(true);
+    ['pro', 'simple'].forEach((view) => expect(App.ui.t('open.before-release', { file: 'x' }, view)).not.toContain('['));
   });
 });

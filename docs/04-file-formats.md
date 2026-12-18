@@ -27,7 +27,7 @@ The app's own file, and the only way to save a song without losing anything. Bui
 - **Empty names stay empty.** A song, sound or block with no name is saved with an empty name. The words the interface shows instead ("Untitled song" and so on) are never written into the file.
 - **Only valid songs are saved.** A song that `validateSong` rejects is not written: a file that would not open again is worse than an error at save time.
 - **A newer layout is refused.** A file whose `version` is higher than this app knows is not opened, and the app says why: opening and saving it here could lose what the newer app added.
-- **A file from before release 1 is turned away** (FMT-029, 18 December 2026). A file whose `version` is lower than 15 was saved by a test version before release 1: it is not opened, converted or brought up, and the app says so in one plain message (string id `placeholder.open.before-release`, on File, Open, a dropped or imported file, a shared link and a recovery copy), never a console error. Nothing in it is read.
+- **A file from before release 1 is turned away** (FMT-029, 18 December 2026). A file whose `version` is lower than 15 was saved by a test version before release 1: it is not opened, converted or brought up, and the app says so in one plain message (string id `open.before-release`, on File, Open, a dropped or imported file, a shared link and a recovery copy), never a console error. Nothing in it is read.
 - **A damaged song is refused,** with the place of the first fault. The app never opens a song it cannot hold correctly.
 - **Reading never fails by crashing:** whatever it is given, it answers with the song or with a plain sentence saying what is wrong.
 

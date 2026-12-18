@@ -136,8 +136,8 @@
     'save.downloaded': { pro: 'Saved as a download: {file}. Check your Downloads folder.', simple: 'Your song was downloaded as {file}. Look in your Downloads folder.' },
     'save.failed': { pro: 'Couldn’t save: {reason}. Your changes are still kept on this computer.', simple: 'That didn’t save. Your changes are still kept here; try Save a file again.' },
     'open.failed': { pro: 'Couldn’t open {file}: {reason}.', simple: 'That file couldn’t be opened. {reason}' },
-    // A project file from a test version before release 1 (FMT-029): stand-in words.
-    'placeholder.open.before-release': { pro: 'This song was saved by a test version of {app} from before release 1, which this version does not open.', simple: 'This song was saved by a test version of {app} from before release 1, and cannot be opened.' },
+    // A project file from a test version before release 1 (FMT-029): words proposed, awaiting the help text.
+    'open.before-release': { pro: 'This song was saved by a test version of {app} from before release 1, which this version does not open.', simple: 'This song was saved by a test version of {app} from before release 1, and cannot be opened.' },
     'open.not-project': { pro: '{file} isn’t a {app} song file. To bring in a song from another program, use Import.', simple: 'That isn’t a {app} song file.' },
     'save.not-kept': { pro: 'This browser isn’t keeping automatic copies. Save a file to keep your song.', simple: 'This song isn’t being kept anywhere yet. Save a file to keep it.' },
     'save.reminder': { pro: 'Changes are kept on this computer only. Save a file to have your own copy.', simple: 'Tip: save a file too, so you always have your own copy.' },

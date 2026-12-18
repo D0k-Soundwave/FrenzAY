@@ -222,7 +222,7 @@ describe('a project saved before the instrument envelope', () => {
       const r = core.readProject(old(meta));
       expect(r.ok).toBe(false);
       expect(r.beforeRelease).toBe(true);
-      expect(r.wording).toBe('placeholder.open.before-release');
+      expect(r.wording).toBe('open.before-release');
     });
   });
   it('an instrument envelope saved in the current layout opens as it was', () => {

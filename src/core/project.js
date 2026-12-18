@@ -27,7 +27,7 @@
   // release 1: it is turned away with a plain message, never converted.
   var VERSION = 15;
   // What the app says when it turns such a file away (a string table id).
-  var BEFORE_RELEASE = 'placeholder.open.before-release';
+  var BEFORE_RELEASE = 'open.before-release';
 
   // ------------------------------------------------ the address adapter
   // The one place where the song in memory, which still holds its channels

@@ -253,7 +253,7 @@ describe('the demo song and the example songs (songs.md)', () => {
     expect(core.validateSong(song).ok).toBe(true);
     expect(tools.removeTempo(song, pi, 16)).toBe(true);
     expect(tools.changesIn(song, pi)).toEqual([]);
-    expect(song.patterns[pi].channels[0][16]).toBe(null);
+    expect(song.patterns[pi].channels['1A'][16]).toBe(null);
     expect(tools.removeTempo(song, pi, 16)).toBe(false);
   });
 

@@ -44,13 +44,13 @@ function song4() {
   s.moves = [mv('m1', [0, 5, -5]), mv('m2', [0, 30])];
   const put = { A: { 0: { note: 60, sample: 1, ornament: 2 }, 4: { note: 62 }, 8: { note: 64, sample: 3, ornament: 1, effects: [fx('move', 2)] }, 12: { note: 'off' } },
     B: { 0: { note: 48, sample: 2, effects: [fx('buzzMove', 1)] }, 6: { volume: 10 }, 8: { note: 50, sample: 0, ornament: 3 } } };
-  for (const [ch, rows] of Object.entries(put)) for (const [r, cell] of Object.entries(rows)) s.patterns[0].channels['ABC'.indexOf(ch)][Number(r)] = cell;
+  for (const [ch, rows] of Object.entries(put)) for (const [r, cell] of Object.entries(rows)) s.patterns[0].channels['1' + ch][Number(r)] = cell;
   s.samples[0].name = 'a';
   s.extraColumns = { '1A': 1, '1B': 0, '1C': 0 };
   s.patterns[0].extra = { '1A': [new Array(16).fill(null)], '1B': [], '1C': [] };
   s.patterns[0].extra['1A'][0][2] = { note: 72, sample: 3, ornament: 3, effects: [fx('move', 1)] };
-  s.patterns[0].virtual = new Array(16).fill(null);
-  s.patterns[0].virtual[3] = { note: 67, sample: 2, ornament: 1 };
+  s.patterns[0].channels.v1 = new Array(16).fill(null);
+  s.patterns[0].channels.v1[3] = { note: 67, sample: 2, ornament: 1 };
   valid(s);
   return s;
 }
@@ -107,10 +107,10 @@ describe('Paste and Duplicate put copies in at a place; the items after are renu
     expect(r.count).toBe(1);
     expect(r.map).toEqual([0, 2, 3, 4]);
     expect(s.samples.map((x) => x.name)).toEqual(['a', 'new', 'b', 'c', 'd']);
-    expect(s.patterns[0].channels[0][0].sample).toBe(2);
-    expect(s.patterns[0].channels[1][8].sample).toBe(0);
+    expect(s.patterns[0].channels['1A'][0].sample).toBe(2);
+    expect(s.patterns[0].channels['1B'][8].sample).toBe(0);
     expect(s.patterns[0].extra['1A'][0][2].sample).toBe(4);
-    expect(s.patterns[0].virtual[3].sample).toBe(3);
+    expect(s.patterns[0].channels.v1[3].sample).toBe(3);
     expect(valid(s)).toBe(true);
     sameFrames(core.sequenceSong(s).frames, before, 'pasted instrument');
   });
@@ -129,11 +129,11 @@ describe('Paste and Duplicate put copies in at a place; the items after are renu
     const before = core.sequenceSong(s).frames;
     expect(core.insertItems(s, 'arpeggios', 0, [arp('w', [0, 7])]).at).toBe(1);
     expect(s.ornaments.map((o) => o.name)).toEqual([s.ornaments[0].name, 'w', 'x', 'y', 'z']);
-    expect(s.patterns[0].channels[0][0].ornament).toBe(3);
+    expect(s.patterns[0].channels['1A'][0].ornament).toBe(3);
     core.insertItems(s, 'moves', 1, [mv('n', [0, 1])]);
     expect(s.moves.map((m) => m.name)).toEqual(['m1', 'n', 'm2']);
-    expect(s.patterns[0].channels[0][8].effects[0].move).toBe(3);
-    expect(s.patterns[0].channels[1][0].effects[0].move).toBe(1);
+    expect(s.patterns[0].channels['1A'][8].effects[0].move).toBe(3);
+    expect(s.patterns[0].channels['1B'][0].effects[0].move).toBe(1);
     expect(valid(s)).toBe(true);
     sameFrames(core.sequenceSong(s).frames, before, 'pasted arpeggio and move');
     const e = songWith(core, {}, { rows: 4 });

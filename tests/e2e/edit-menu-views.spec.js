@@ -34,7 +34,7 @@ async function openRoll(page) {
   await page.evaluate(async () => {
     const App = window.App, s = App.ui.app.store;
     const song = App.core.createSong({ rows: 32, speed: 6 });
-    [0, 4, 8].forEach((r, i) => { song.patterns[0].channels[0][r] = { note: [72, 71, 69][i], sample: 0 }; song.patterns[0].channels[0][r + 1] = { note: 'off' }; });
+    [0, 4, 8].forEach((r, i) => { song.patterns[0].channels['1A'][r] = { note: [72, 71, 69][i], sample: 0 }; song.patterns[0].channels['1A'][r + 1] = { note: 'off' }; });
     s.setSong(song);
     await App.load('pro');
     s.set({ view: 'pro', proLayout: 'standard', displayMode: 'roll', position: 0, row: 0, channel: 0, snap: 'step' });
@@ -90,7 +90,7 @@ test.describe('the tracker cell menu', () => {
     await page.evaluate(async () => {
       const App = window.App, s = App.ui.app.store;
       const song = App.core.createSong({ rows: 32, speed: 6 });
-      song.patterns[0].channels[1][4] = { note: 50, sample: 0 };
+      song.patterns[0].channels['1B'][4] = { note: 50, sample: 0 };
       s.setSong(song);
       await App.load('pro');
       s.set({ view: 'pro', proLayout: 'standard', displayMode: 'tracker', editMode: true, position: 0, row: 0, channel: 0, anchor: null });
@@ -104,7 +104,7 @@ test.describe('the tracker cell menu', () => {
     const menu = page.getByRole('menu').last();
     await expect(menu.getByRole('menuitem', { name: 'Magic paste', exact: true })).toBeEnabled();
     await menu.getByRole('menuitem', { name: 'Paste', exact: true }).click();
-    const col = () => page.evaluate(() => window.App.ui.app.store.pattern().channels[1].map((c, i) => [i, c && c.note]).filter((x) => typeof x[1] === 'number'));
+    const col = () => page.evaluate(() => window.App.ui.app.store.pattern().channels['1B'].map((c, i) => [i, c && c.note]).filter((x) => typeof x[1] === 'number'));
     // The plain paste wrote both notes (the one already at row 4 is replaced).
     expect(await col()).toEqual([[0, 60], [4, 62]]);
     // Magic paste: the empty cells of the copied block leave what is there alone.
@@ -153,7 +153,7 @@ test.describe('where a paste lands (EDT-026)', () => {
     await page.evaluate(() => window.App.ui.app.store.set({ channel: 1 }));
     await page.locator(roll).focus();
     await page.keyboard.press('Control+V');
-    const ch = await page.evaluate(() => window.App.ui.app.store.pattern().channels.map((c) => c.filter((x) => x && typeof x.note === 'number').length));
+    const ch = await page.evaluate(() => window.App.core.positionCells(window.App.ui.app.store.pattern()).map((c) => c.filter((x) => x && typeof x.note === 'number').length));
     expect(ch[1]).toBe(1);
     expect(ch[0]).toBe(3);
   });
@@ -171,14 +171,14 @@ test.describe('between projects (EDT-026)', () => {
       const bright = JSON.parse(JSON.stringify(song.samples[0]));
       bright.name = 'Bright'; bright.frames[0].volume = 9;
       song.samples.push(bright);
-      song.patterns[0].channels[0][0] = { note: 60, sample: 1 };
+      song.patterns[0].channels['1A'][0] = { note: 60, sample: 1 };
       s.setSong(song);
       s.set({ view: 'pro', proLayout: 'standard', displayMode: 'tracker', editMode: true, position: 0, row: 0, channel: 0, anchor: null });
     });
     await expect(page.locator('#cell-0-0')).toBeVisible();
     const state = () => page.evaluate(() => {
       const s = window.App.ui.app.store;
-      return { samples: s.state.song.samples.length, cell: s.pattern().channels[1][2], undo: s.history().undo };
+      return { samples: s.state.song.samples.length, cell: s.pattern().channels['1B'][2], undo: s.history().undo };
     });
     const paste = () => page.evaluate(() => {
       const s = window.App.ui.app.store, g = document.querySelector('.tracker');
@@ -216,7 +216,7 @@ test.describe('between projects (EDT-026)', () => {
       await App.load('pro');
       const song = App.core.createSong({ rows: 16, speed: 6 });
       song.target.clock = 1750000;
-      song.patterns[0].channels[0][0] = { note: 60, sample: 0, envelope: { shape: 8, period: 1000 } };
+      song.patterns[0].channels['1A'][0] = { note: 60, sample: 0, envelope: { shape: 8, period: 1000 } };
       s.setSong(song);
       s.set({ view: 'pro', proLayout: 'standard', displayMode: 'tracker', editMode: true, position: 0, row: 0, channel: 0, anchor: null });
     });
@@ -230,7 +230,7 @@ test.describe('between projects (EDT-026)', () => {
       s.set({ editMode: true, row: 3, channel: 0, anchor: null });
       document.querySelector('.tracker').pasteKept(false);
     });
-    await expect.poll(() => page.evaluate(() => { const c = window.App.ui.app.store.pattern().channels[0][3]; return c && c.envelope && c.envelope.period; })).toBe(Math.round(1000 * 1773400 / 1750000));
+    await expect.poll(() => page.evaluate(() => { const c = window.App.ui.app.store.pattern().channels['1A'][3]; return c && c.envelope && c.envelope.period; })).toBe(Math.round(1000 * 1773400 / 1750000));
     expect(await page.evaluate(() => window.App.ui.app.store.state.notice)).toMatch(/retuned|tuned/);
   });
 });
@@ -250,7 +250,7 @@ test.describe('between kinds (EDT-026)', () => {
     });
     await expect(page.locator('#cell-2-0')).toBeVisible();
     await page.evaluate(() => document.querySelector('.tracker').pasteKept(false));
-    const cells = await page.evaluate(() => { const s = window.App.ui.app.store; return { col: s.pattern().channels[0].map((c, i) => [i, c && c.sample]).filter((x) => x[1] !== null && x[1] !== undefined), samples: s.state.song.samples.length }; });
+    const cells = await page.evaluate(() => { const s = window.App.ui.app.store; return { col: s.pattern().channels['1A'].map((c, i) => [i, c && c.sample]).filter((x) => x[1] !== null && x[1] !== undefined), samples: s.state.song.samples.length }; });
     expect(cells.col.map((x) => x[0])).toEqual([2, 6, 10]);
     expect(cells.col[0][1]).toBe(cells.col[2][1]);
     expect(cells.samples).toBe(3);

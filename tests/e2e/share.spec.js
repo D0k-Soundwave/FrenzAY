@@ -39,8 +39,8 @@ async function open(page, mode, machine) {
   // A song with two notes and a name, made for the machine given.
   await page.evaluate((target) => {
     const song = window.App.core.createSong({ title: 'Neon Harbour', target: { machine: target } });
-    song.patterns[0].channels[0][0] = { note: 60, sample: 0 };
-    song.patterns[0].channels[1][8] = { note: 67, sample: 0 };
+    song.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+    song.patterns[0].channels['1B'][8] = { note: 67, sample: 0 };
     window.App.ui.app.store.setSong(song);
   }, machine || 'ZX128');
   await page.getByRole('radiogroup', { name: 'Interface level' }).getByRole('radio', { name: 'Simple' }).click();
@@ -215,7 +215,7 @@ test('a song in cells that PT3 plays exactly: .pt3 is offered in More formats an
   await open(page, 'none');
   await page.evaluate(() => {
     const s = window.App.ui.app.store;
-    s.edit((song) => { song.patterns.forEach((pat) => { delete pat.parts; }); song.patterns[0].channels[0][0] = { note: 69, sample: 0 }; return true; });
+    s.edit((song) => { song.patterns.forEach((pat) => { delete pat.parts; }); song.patterns[0].channels['1A'][0] = { note: 69, sample: 0 }; return true; });
   });
   await openShare(page);
   const more = stage(page).getByRole('group', { name: 'More formats' });
@@ -236,7 +236,7 @@ test('a song PT3 cannot play exactly: .pt3 is off, with why, in More formats and
   await page.evaluate(() => {
     const s = window.App.ui.app.store;
     // A faster player rate: a Showcase way PT3 players cannot play.
-    s.edit((song) => { song.patterns.forEach((pat) => { delete pat.parts; }); song.patterns[0].channels[0][0] = { note: 69, sample: 0 }; song.target.rate = 100; return true; });
+    s.edit((song) => { song.patterns.forEach((pat) => { delete pat.parts; }); song.patterns[0].channels['1A'][0] = { note: 69, sample: 0 }; song.target.rate = 100; return true; });
   });
   await openShare(page);
   const more = stage(page).getByRole('group', { name: 'More formats' });
@@ -289,7 +289,7 @@ test('the stage follows the song: a new name and more notes change the title and
   const before = (await tapInPage(page)).length;
   await page.evaluate(() => window.App.ui.app.store.edit((s) => {
     s.title = 'Night Drive';
-    for (let r = 0; r < 64; r += 2) s.patterns[0].channels[2][r] = { note: 40 + (r % 12), sample: 0 };
+    for (let r = 0; r < 64; r += 2) s.patterns[0].channels['1C'][r] = { note: 40 + (r % 12), sample: 0 };
     return true;
   }));
   const s = page.getByRole('region', { name: 'Share “Night Drive”' });
@@ -361,7 +361,7 @@ test('at 1440 x 900, nothing scrolls and "Your music is yours" sits under More f
 test('One file per part: a WAV for each part the song has, as downloads where there is no folder dialog', PLATFORM, async ({ page }) => {
   await open(page, 'none');
   await page.evaluate(() => window.App.ui.app.store.edit((song) => {
-    song.patterns[0].channels.forEach((ch) => ch.fill(null));
+    window.App.core.positionCells(song.patterns[0]).forEach((ch) => ch.fill(null));
     song.patterns[0].parts = { tune: [{ row: 0, length: 4, note: 72 }], bass: [{ row: 0, length: 8, note: 40 }] };
     return true;
   }));

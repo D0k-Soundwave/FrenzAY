@@ -75,7 +75,7 @@ test('a note added and one taken out in the Pro roll change the parts, one undo 
     const store = window.App.ui.app.store, p = store.pattern();
     const all = Object.keys(p.parts || {}).flatMap((k) => (p.parts[k] || []).map((n) => Object.assign({ part: k }, n)));
     const n = all.find((x) => x.row === sp.row && x.note === sp.note);
-    return { part: n ? n.part : null, mainCells: p.channels.every((list) => list.every((c) => !c || c.note === undefined)) };
+    return { part: n ? n.part : null, mainCells: window.App.core.positionCells(p).every((list) => list.every((c) => !c || c.note === undefined)) };
   }, spot);
   expect(added.part).not.toBe(null);
   // No main-channel cell is written into a block of parts.

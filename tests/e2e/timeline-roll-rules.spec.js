@@ -32,14 +32,14 @@ test.beforeEach(async ({ page }, testInfo) => {
     const one = song.samples[0];
     song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(one)), { name: 'S' + i }));
     const p = song.patterns[0];
-    p.channels[0][0] = { note: 60, sample: 2, volume: 12 };
-    p.channels[0][4] = { note: 'off' };
-    p.channels[0][8] = { note: 64 };
-    p.channels[0][10] = { note: 'off' };
-    p.channels[1][4] = { note: 67, sample: 1 };
-    p.channels[1][6] = { note: 'off' };
+    p.channels['1A'][0] = { note: 60, sample: 2, volume: 12 };
+    p.channels['1A'][4] = { note: 'off' };
+    p.channels['1A'][8] = { note: 64 };
+    p.channels['1A'][10] = { note: 'off' };
+    p.channels['1B'][4] = { note: 67, sample: 1 };
+    p.channels['1B'][6] = { note: 'off' };
     App.core.ensureVirtualList(p)[16] = { note: 65, sample: 0 };
-    p.virtual[18] = { note: 'off' };
+    p.channels.v1[18] = { note: 'off' };
     s.setSong(song);
     await App.load('pro');
     s.set({ start: false, view: 'pro', stage: 'write', position: 0, row: 0, channel: 0, instrument: 0, snap: 'step' });
@@ -52,7 +52,7 @@ test.afterEach(async ({}, testInfo) => { if (testInfo.errors_) expect(testInfo.e
 const item = (page, id) => page.locator(`[data-ia-view="timeline-roll"] [data-ia-item="${id}"]`);
 const probe = (page) => page.evaluate(() => window.App.ui.interact.probe('timeline-roll'));
 const chosen = async (page) => (await probe(page)).chosen.slice().sort();
-const cells = (page, ch) => page.evaluate((c) => window.App.ui.app.store.pattern().channels[c].map((x) => x && JSON.stringify(x)), ch);
+const cells = (page, ch) => page.evaluate((c) => window.App.core.positionCells(window.App.ui.app.store.pattern())[c].map((x) => x && JSON.stringify(x)), ch);
 const undo = (page) => page.evaluate(() => window.App.ui.app.store.undo());
 // A pitch row's height in the roll.
 const lane = (page) => page.evaluate(() => {
@@ -244,7 +244,7 @@ test('the virtual track takes notes: a click there adds to the virtual channel',
   const step = await page.locator('.timeline-roll-step[data-row="24"]').boundingBox();
   await page.mouse.click(step.x + step.width / 2, ref.y + ref.height / 2);
   await expect(item(page, 'v:24')).toBeVisible();
-  expect(await page.evaluate(() => window.App.ui.app.store.pattern().virtual[24].note)).toBe(65);
+  expect(await page.evaluate(() => window.App.ui.app.store.pattern().channels.v1[24].note)).toBe(65);
 });
 
 async function picture(page, name) {
@@ -254,7 +254,7 @@ async function picture(page, name) {
 test('review pictures of the Timeline roll at the default zoom: empty, with chosen notes', async ({ page }) => {
   await page.evaluate(() => {
     const s = window.App.ui.app.store;
-    s.edit((sg) => { const p = sg.patterns[0]; p.channels[0] = p.channels[0].map(() => null); p.virtual = p.virtual.map(() => null); return true; }, null);
+    s.edit((sg) => { const p = sg.patterns[0]; p.channels['1A'] = p.channels['1A'].map(() => null); p.channels.v1 = p.channels.v1.map(() => null); return true; }, null);
   });
   await expect(page.locator('[data-ia-view="timeline-roll"] [data-ia-item]')).toHaveCount(0);
   await picture(page, 'empty');

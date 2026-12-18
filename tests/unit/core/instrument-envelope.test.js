@@ -27,7 +27,7 @@ const plain = () => ({ name: 'Plain', loop: 0, frames: [line({})] });
 function make(cells, o = {}) {
   const s = createSong({ rows: o.rows || 8, speed: o.speed || 2 });
   s.samples = o.samples || [plain(), buzz({ shape: 10, followsNote: true })];
-  for (const [ch, row, cell] of cells) s.patterns[0].channels[ch][row] = cell;
+  for (const [ch, row, cell] of cells) App.core.positionCells(s.patterns[0])[ch][row] = cell;
   if (o.change) o.change(s);
   const check = validateSong(s);
   if (!check.ok) throw new Error('test song is not valid: ' + check.errors[0]);
@@ -128,7 +128,7 @@ describe('a note played with the instrument', () => {
   });
   it('a note with no instrument of its own takes the channel\'s, across patterns', () => {
     const song = make([[1, 0, { note: 48, sample: 1 }]], {
-      change: (s) => { s.patterns.push(copy(s.patterns[0])); s.patterns[1].channels[1][0] = { note: 52 }; s.positions = [0, 1]; }
+      change: (s) => { s.patterns.push(copy(s.patterns[0])); s.patterns[1].channels['1B'][0] = { note: 52 }; s.positions = [0, 1]; }
     });
     const rows = sequenceSong(song).rows;
     const at = rows.find((r) => r.position === 1 && r.row === 0).frame;
@@ -149,10 +149,10 @@ describe('writing the instrument envelope into the cells', () => {
     const before = copy(song);
     const low = core.withInstrumentEnvelopes(song);
     expect(song).toEqual(before);
-    expect(low.patterns[0].channels[0][0].envelope).toEqual({ shape: 10, period: tuned(song, 48) });
-    expect(low.patterns[0].channels[0][3].envelope).toEqual({ shape: 10, period: tuned(song, 55) });
-    expect(low.patterns[0].channels[1][1].envelope).toBe(undefined);
-    expect(low.patterns[0].channels[2][2].envelope).toBe('off');
+    expect(low.patterns[0].channels['1A'][0].envelope).toEqual({ shape: 10, period: tuned(song, 48) });
+    expect(low.patterns[0].channels['1A'][3].envelope).toEqual({ shape: 10, period: tuned(song, 55) });
+    expect(low.patterns[0].channels['1B'][1].envelope).toBe(undefined);
+    expect(low.patterns[0].channels['1C'][2].envelope).toBe('off');
     expect(validateSong(low).ok).toBe(true);
     expect(framesOf(low)).toEqual(framesOf(song));
     // Done once is done: the cells now have their own.
@@ -161,8 +161,8 @@ describe('writing the instrument envelope into the cells', () => {
   it("writes the instrument's own period into the cells when Follows note is off", () => {
     const song = make([[0, 0, { note: 48, sample: 1 }], [0, 4, { note: 60 }]], { samples: [plain(), buzz({ shape: 12, followsNote: false, period: 777 })] });
     const low = core.withInstrumentEnvelopes(song);
-    expect(low.patterns[0].channels[0][0].envelope).toEqual({ shape: 12, period: 777 });
-    expect(low.patterns[0].channels[0][4].envelope).toEqual({ shape: 12, period: 777 });
+    expect(low.patterns[0].channels['1A'][0].envelope).toEqual({ shape: 12, period: 777 });
+    expect(low.patterns[0].channels['1A'][4].envelope).toEqual({ shape: 12, period: 777 });
     expect(validateSong(low).ok).toBe(true);
     expect(framesOf(low)).toEqual(framesOf(song));
   });
@@ -176,16 +176,16 @@ describe('writing the instrument envelope into the cells', () => {
     const song = make([[0, 0, { note: 48, sample: 1 }]], {
       change: (s) => {
         s.patterns.push(copy(s.patterns[0]), copy(s.patterns[0]));
-        s.patterns[1].channels[0][0] = { note: 50 };
-        s.patterns[2].channels[0][0] = { note: 48, sample: 0 };
+        s.patterns[1].channels['1A'][0] = { note: 50 };
+        s.patterns[2].channels['1A'][0] = { note: 48, sample: 0 };
         s.positions = [0, 1, 2, 1];
       }
     });
     const low = core.withInstrumentEnvelopes(song);
     expect(low.patterns.length).toBe(4);
     expect(low.positions).toEqual([0, 1, 2, 3]);
-    expect(low.patterns[1].channels[0][0].envelope).toEqual({ shape: 10, period: tuned(song, 50) });
-    expect(low.patterns[3].channels[0][0].envelope).toBe(undefined);
+    expect(low.patterns[1].channels['1A'][0].envelope).toEqual({ shape: 10, period: tuned(song, 50) });
+    expect(low.patterns[3].channels['1A'][0].envelope).toBe(undefined);
     expect(framesOf(low)).toEqual(framesOf(song));
   });
   it('a loop whose second time takes another instrument is written twice, as it plays', () => {
@@ -194,8 +194,8 @@ describe('writing the instrument envelope into the cells', () => {
     const song = make([[0, 0, { note: 48, sample: 1 }]], {
       change: (s) => {
         s.patterns.push(copy(s.patterns[0]));
-        s.patterns[1].channels[0][0] = { note: 50 };
-        s.patterns[1].channels[0][4] = { note: 52, sample: 0 };
+        s.patterns[1].channels['1A'][0] = { note: 50 };
+        s.patterns[1].channels['1A'][4] = { note: 52, sample: 0 };
         s.positions = [0, 1];
         s.loopPosition = 1;
       }

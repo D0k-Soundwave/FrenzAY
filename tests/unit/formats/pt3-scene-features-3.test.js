@@ -46,7 +46,7 @@ function pt3File(streamA, lines, loop, speed, orn) {
   return Uint8Array.from([].concat(head, word(patternTable), samplePointers, ornamentPointers, positions, word(a), word(b), word(c), sampleBytes, ornamentBytes, ornament1Bytes, streamA, quiet, quiet));
 }
 const NOTE = (midi) => 0x50 + midi - 24;
-const cellsOf = (song) => song.patterns[0].channels[0].filter((c) => c && c.note !== undefined);
+const cellsOf = (song) => song.patterns[0].channels['1A'].filter((c) => c && c.note !== undefined);
 
 describe("a PT3 file's base noise, buzz slide, on/off, positions and offsets come in as the file writes them", () => {
   const lines = [{ v: 15, noise: true, off: 3 }, { v: 13, noise: true, off: -2, offAcc: true }, { v: 0, env: true, off: 5, offAcc: true }, { v: 11, noise: true, off: 1 }];
@@ -101,7 +101,7 @@ describe("a Simple song's base noise, buzz slide, on/off and offsets go out to P
     const want = core.sequenceSong(s).frames;
     const got = core.sequenceSong(back).frames;
     expect(formats.comparePT3Frames(want, got, r.tuning ? r.tuning.largestCents : 0).exact).toBe(want.length);
-    const cells = back.patterns.flatMap((p) => p.channels.flat()).filter((c) => c && c.note !== undefined && c.note !== 'off');
+    const cells = back.patterns.flatMap((p) => App.core.positionCells(p).flat()).filter((c) => c && c.note !== undefined && c.note !== 'off');
     return { r, back, cells };
   };
   const noisy = { volume: 'F|DCB', noise: { period: 0, all: true }, noiseBuzzOffsets: [{ by: 2 }, { by: -3, accumulates: true }, { by: 1 }, { by: 4, accumulates: true }] };

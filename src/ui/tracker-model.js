@@ -1267,7 +1267,7 @@
   function sampleChannels(song) {
     var first = {};
     song.patterns.forEach(function (pattern) {
-      pattern.channels.forEach(function (list, channel) {
+      App.core.positionCells(pattern).forEach(function (list, channel) {
         list.forEach(function (cell) {
           if (cell && cell.sample !== undefined && first[cell.sample] === undefined) first[cell.sample] = channel;
         });

@@ -161,7 +161,7 @@ describe("each staff's Show and the default for drums and hiss (NOT-006)", () =>
     const hiss = { name: 'Hat', loop: 0, frames: [{ tone: false, noise: true, env: false, volume: 15 }] };
     const drum = { name: 'Snare', loop: 0, frames: [{ tone: true, noise: true, env: false, volume: 15 }] };
     const col = (sample) => [{ note: 60, sample }, null, { note: 62, sample }, null];
-    return { samples: [tone, tone, hiss, drum], positions: [0], patterns: [{ rows: 4, channels: [col(1), col(2), col(3)] }] };
+    return { samples: [tone, tone, hiss, drum], positions: [0], patterns: [{ rows: 4, channels: App.core.songChips.cellsFrom([col(1), col(2), col(3)]) }] };
   }
 
   it('Show is both unless the staff says tab; Chords play as Strum unless it says power', () => {

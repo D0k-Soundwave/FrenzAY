@@ -29,7 +29,7 @@ function partsSong(extra) {
 function cellsSong() {
   const s = core.createSong({ rows: ROWS });
   s.speed = 3;
-  const ch = s.patterns[0].channels;
+  const ch = App.core.positionCells(s.patterns[0]);
   ch[0][0] = { note: 72, sample: 0, volume: 15 };
   ch[0][4] = { note: 74 };
   ch[1][0] = { note: 60, sample: 0 };
@@ -71,7 +71,7 @@ describe('which part a new note goes to (3.2)', () => {
   });
   it('a part moved to another channel (EDT-028) takes the notes typed there', () => {
     const s = partsSong();
-    s.planner = { channels: [2, 1, 0] };
+    s.planner = { channels: ['1C', '1B', '1A'] };
     expect(P.homePart(s, 0, 2)).toBe('tune');
     expect(P.homePart(s, 0, 0)).toBe('bass');
   });
@@ -92,9 +92,9 @@ describe('the edits, one by one (3.3), on a block of parts and on a block of cel
     expect(r.kind).toBe('parts');
     expect(r.landed).toEqual({ part: 'tune', key: 'tune:3', row: 2, channel: 0, typed: 0 });
     const c = run(cellsSong(), (s) => P.edit(s, 0, { channel: 0, row: 2 }, { kind: 'note', note: 79 }));
-    expect(c.song.patterns[0].channels[0][2]).toEqual({ note: 79 });
+    expect(c.song.patterns[0].channels['1A'][2]).toEqual({ note: 79 });
     expect(c.r.kind).toBe('cells');
-    expect(only(c.paths, ['.patterns.0.channels.0.2'])).toBe(true);
+    expect(only(c.paths, ['.patterns.0.channels.1A.2'])).toBe(true);
   });
   it('the sound and loudness carry from the part\'s note before', () => {
     const s0 = partsSong();
@@ -109,7 +109,7 @@ describe('the edits, one by one (3.3), on a block of parts and on a block of cel
     expect(b.song.patterns[0].parts.chords.map((n) => n.note)).toEqual([62, 66, 69]);
     expect(only(b.paths, ['.patterns.0.parts.chords'])).toBe(true);
     const c = run(cellsSong(), (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'note', note: 77 }));
-    expect(c.paths).toEqual(['.patterns.0.channels.0.4.note']);
+    expect(c.paths).toEqual(['.patterns.0.channels.1A.4.note']);
   });
   it('type a note over a rest piece: a new note of that channel\'s home part there', () => {
     const s0 = partsSong({ drums: [{ row: 4, drum: 'snare' }] });
@@ -130,7 +130,7 @@ describe('the edits, one by one (3.3), on a block of parts and on a block of cel
     expect(b.paths).toEqual([]);
     expect(b.r.notice).toBe('nothing-sounding');
     const c = run(cellsSong(), (s) => P.edit(s, 0, { channel: 0, row: 6 }, { kind: 'off' }));
-    expect(c.song.patterns[0].channels[0][6]).toEqual({ note: 'off' });
+    expect(c.song.patterns[0].channels['1A'][6]).toEqual({ note: 'off' });
   });
   it('delete on a head takes the note out; a chord whole, or one note of it; a drum hit', () => {
     const a = run(partsSong(), (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'delete' }));
@@ -146,14 +146,14 @@ describe('the edits, one by one (3.3), on a block of parts and on a block of cel
     expect(d.song.patterns[0].parts.drums).toEqual([]);
     expect(only(d.paths, ['.patterns.0.parts.drums'])).toBe(true);
     const e = run(cellsSong(), (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'delete' }));
-    expect(e.song.patterns[0].channels[0][4]).toBe(null);
+    expect(e.song.patterns[0].channels['1A'][4]).toBe(null);
   });
   it('delete on R-- (a written end leaving the channel silent): the note rings on to its part\'s next note', () => {
     const { song, paths } = run(partsSong(), (s) => P.edit(s, 0, { channel: 2, row: 4 }, { kind: 'delete' }));
     expect(paths).toEqual(['.patterns.0.parts.bass.0.length']);
     expect(song.patterns[0].parts.bass[0].length).toBe(8);
     const c = run(cellsSong(), (s) => P.edit(s, 0, { channel: 2, row: 4 }, { kind: 'delete' }));
-    expect(c.song.patterns[0].channels[2][4]).toBe(null);
+    expect(c.song.patterns[0].channels['1C'][4]).toBe(null);
   });
   it('delete on an echo or a rest piece takes nothing out and says what it is', () => {
     const s0 = partsSong();
@@ -173,7 +173,7 @@ describe('the edits, one by one (3.3), on a block of parts and on a block of cel
     const roll = run(partsSong(), (s) => core.partColumns.write(s, 0, { kind: 'length', channel: 0, row: 8, length: 5 }));
     expect(tune(roll.song)[2].length).toBe(5);
     const c = run(cellsSong(), (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'length', rows: 3 }));
-    expect(c.song.patterns[0].channels[0][7]).toEqual({ note: 'off' });
+    expect(c.song.patterns[0].channels['1A'][7]).toEqual({ note: 'off' });
   });
   it('move: the note\'s step and pitch; onto another channel it becomes that channel\'s part\'s note', () => {
     const a = run(partsSong(), (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'move', row: 5, note: 70 }));
@@ -186,7 +186,7 @@ describe('the edits, one by one (3.3), on a block of parts and on a block of cel
     const roll = run(partsSong(), (s) => core.partColumns.write(s, 0, { kind: 'move', channel: 0, row: 4, to: { channel: 0, row: 6, note: 71 } }));
     expect(tune(roll.song)[1]).toEqual({ row: 6, length: 4, note: 71 });
     const c = run(cellsSong(), (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'move', row: 6, note: 70 }));
-    expect([c.song.patterns[0].channels[0][4], c.song.patterns[0].channels[0][6]]).toEqual([null, { note: 70 }]);
+    expect([c.song.patterns[0].channels['1A'][4], c.song.patterns[0].channels['1A'][6]]).toEqual([null, { note: 70 }]);
   });
   it('sound: a song instrument goes into the note\'s cells; a palette tone is its sound; a kit drum makes it a hit', () => {
     const a = run(partsSong(), (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'sound', sample: 0 }));
@@ -200,7 +200,7 @@ describe('the edits, one by one (3.3), on a block of parts and on a block of cel
     expect(c.song.patterns[0].parts.drums).toEqual([{ row: 4, drum: 'snare' }]);
     expect(tune(c.song).length).toBe(2);
     const d = run(cellsSong(), (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'sound', sample: 0 }));
-    expect(d.song.patterns[0].channels[0][4]).toEqual({ note: 74, sample: 0 });
+    expect(d.song.patterns[0].channels['1A'][4]).toEqual({ note: 74, sample: 0 });
   });
   it('volume: the note\'s loudness on its own step; on a later step its cells\' volume', () => {
     const a = run(partsSong(), (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'volume', volume: 9 }));
@@ -208,7 +208,7 @@ describe('the edits, one by one (3.3), on a block of parts and on a block of cel
     const b = run(partsSong(), (s) => P.edit(s, 0, { channel: 0, row: 10 }, { kind: 'volume', volume: 7 }));
     expect(tune(b.song)[2].cells).toEqual([{ at: 2, volume: 7 }]);
     const c = run(cellsSong(), (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'volume', volume: 9 }));
-    expect(c.song.patterns[0].channels[0][4].volume).toBe(9);
+    expect(c.song.patterns[0].channels['1A'][4].volume).toBe(9);
   });
   it('effect: a tone slide is the note\'s own field; any other effect goes into its cells; B is the tempo cell', () => {
     const a = run(partsSong(), (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'effect', effects: [{ type: 'slide', delay: 1, step: 4 }] }));
@@ -223,9 +223,9 @@ describe('the edits, one by one (3.3), on a block of parts and on a block of cel
     expect(tune(c.song)[1].toneSlide).toEqual({ delay: 1, step: 4 });
     expect(c.paths).toEqual(['.patterns.0.parts.tune.1.cells']);
     const d = run(partsSong(), (s) => P.edit(s, 0, { channel: 1, row: 4 }, { kind: 'effect', effects: [{ type: 'speed', frames: 4 }] }));
-    expect(d.paths).toEqual(['.patterns.0.channels.1.4']);
+    expect(d.paths).toEqual(['.patterns.0.channels.1B.4']);
     const e = run(cellsSong(), (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'effect', effects: [{ type: 'vibrato', frames: 1, depth: 20 }] }));
-    expect(e.song.patterns[0].channels[0][4].effects).toEqual([{ type: 'vibrato', frames: 1, depth: 20 }]);
+    expect(e.song.patterns[0].channels['1A'][4].effects).toEqual([{ type: 'vibrato', frames: 1, depth: 20 }]);
   });
   it('noise: the base noise of a note starting there; on a later step its cells\' noise', () => {
     const a = run(partsSong(), (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'noise', noise: 5 }));
@@ -233,7 +233,7 @@ describe('the edits, one by one (3.3), on a block of parts and on a block of cel
     const b = run(partsSong(), (s) => P.edit(s, 0, { channel: 0, row: 9 }, { kind: 'noise', noise: 6 }));
     expect(tune(b.song)[2].cells).toEqual([{ at: 1, noise: 6 }]);
     const c = run(cellsSong(), (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'noise', noise: 5 }));
-    expect(c.song.patterns[0].channels[0][4].noise).toBe(5);
+    expect(c.song.patterns[0].channels['1A'][4].noise).toBe(5);
   });
   it('envelope and ornament: the note takes them in its cells; an ornament on a chord opens the chord selector', () => {
     const a = run(partsSong(), (s) => P.edit(s, 0, { channel: 2, row: 8 }, { kind: 'envelope', envelope: { shape: 10, period: 300 } }));
@@ -245,13 +245,13 @@ describe('the edits, one by one (3.3), on a block of parts and on a block of cel
     expect(c.r.open).toBe('chord-selector');
     expect(c.paths).toEqual([]);
     const d = run(cellsSong(), (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'envelope', envelope: { shape: 10, period: 300 } }));
-    expect(d.song.patterns[0].channels[0][4].envelope).toEqual({ shape: 10, period: 300 });
+    expect(d.song.patterns[0].channels['1A'][4].envelope).toEqual({ shape: 10, period: 300 });
   });
   it('the rolls add a note with its drawn length', () => {
     const a = run(partsSong(), (s) => core.partColumns.write(s, 0, { kind: 'add', channel: 2, row: 4, length: 2, note: 43 }));
     expect(holds(a.song.patterns[0].parts.bass, { row: 4, length: 2, note: 43 })).toBe(true);
     const c = run(cellsSong(), (s) => core.partColumns.write(s, 0, { kind: 'add', channel: 1, row: 8, length: 2, note: 62 }));
-    expect([c.song.patterns[0].channels[1][8], c.song.patterns[0].channels[1][10]]).toEqual([{ note: 62 }, { note: 'off' }]);
+    expect([c.song.patterns[0].channels['1B'][8], c.song.patterns[0].channels['1B'][10]]).toEqual([{ note: 62 }, { note: 'off' }]);
   });
 });
 
@@ -274,41 +274,41 @@ describe('the block operations (3.3)', () => {
     expect(holds(c.song.patterns[0].parts.bass, { row: 4, length: 4, note: 36, cells: [{ at: 0, sample: 0 }] })).toBe(true);
     // Into a block of cells: the cells form, as today.
     const d = run(cellsSong(), (s) => P.paste(s, 0, { channel: 0, row: 8 }, P.copy(cellsSong(), 0, sel(0, 0, 0, 0))));
-    expect(d.song.patterns[0].channels[0][8]).toEqual({ note: 72, sample: 0, volume: 15 });
+    expect(d.song.patterns[0].channels['1A'][8]).toEqual({ note: 72, sample: 0, volume: 15 });
   });
   it('insert and delete a row: on one channel its home part\'s notes move; on the whole row every part and the tempo cells', () => {
     const a = run(partsSong(), (s) => P.insertRow(s, 0, 4, 0));
     expect(tune(a.song).map((n) => [n.row, n.length])).toEqual([[0, 4], [5, 4], [9, 7]]);
     expect(only(a.paths, ['.patterns.0.parts.tune'])).toBe(true);
     const s0 = partsSong();
-    s0.patterns[0].channels[0][6] = { effects: [{ type: 'speed', frames: 4 }] };
+    s0.patterns[0].channels['1A'][6] = { effects: [{ type: 'speed', frames: 4 }] };
     const b = run(s0, (s) => P.deleteRow(s, 0, 4, null));
     expect(tune(b.song).map((n) => n.row)).toEqual([0, 7]);
-    expect(b.song.patterns[0].channels[0][5]).toEqual({ effects: [{ type: 'speed', frames: 4 }] });
+    expect(b.song.patterns[0].channels['1A'][5]).toEqual({ effects: [{ type: 'speed', frames: 4 }] });
     const c = run(cellsSong(), (s) => P.insertRow(s, 0, 2, 0));
-    expect(c.song.patterns[0].channels[0][5]).toEqual({ note: 74 });
+    expect(c.song.patterns[0].channels['1A'][5]).toEqual({ note: 74 });
   });
   it('transpose moves the part notes chosen (a block of cells: its cells)', () => {
     const a = run(partsSong(), (s) => P.transpose(s, 0, sel(0, 15, 0, 0), 2));
     expect(tune(a.song).map((n) => n.note)).toEqual([74, 76, 78]);
     expect(only(a.paths, ['.patterns.0.parts.tune'])).toBe(true);
     const c = run(cellsSong(), (s) => P.transpose(s, 0, sel(0, 15, 0, 0), 2));
-    expect([c.song.patterns[0].channels[0][0].note, c.song.patterns[0].channels[0][4].note]).toEqual([74, 76]);
+    expect([c.song.patterns[0].channels['1A'][0].note, c.song.patterns[0].channels['1A'][4].note]).toEqual([74, 76]);
   });
   it('fade steps the loudness over the notes chosen', () => {
     const a = run(partsSong(), (s) => P.fade(s, 0, sel(0, 15, 0, 0), 15, 5));
     expect(tune(a.song).map((n) => n.loudness)).toEqual([15, 10, 5]);
     const c = run(cellsSong(), (s) => P.fade(s, 0, sel(0, 15, 0, 0), 15, 5));
-    expect([c.song.patterns[0].channels[0][0].volume, c.song.patterns[0].channels[0][4].volume]).toEqual([15, 5]);
+    expect([c.song.patterns[0].channels['1A'][0].volume, c.song.patterns[0].channels['1A'][4].volume]).toEqual([15, 5]);
   });
   it('swap channels in a song of parts is the song\'s channel order: every block, said first', () => {
     const a = run(partsSong(), (s) => P.swapChannels(s, 0, 2, 0));
-    expect(a.song.planner.channels).toEqual([2, 1, 0]);
+    expect(a.song.planner.channels).toEqual(['1C', '1B', '1A']);
     expect(a.r.everyBlock).toBe(true);
     expect(a.paths).toEqual(['.planner']);
     expect(P.homePart(a.song, 0, 2)).toBe('tune');
     const c = run(cellsSong(), (s) => P.swapChannels(s, 0, 2, 0));
-    expect(c.song.patterns[0].channels[2][0].note).toBe(72);
+    expect(c.song.patterns[0].channels['1C'][0].note).toBe(72);
   });
 });
 

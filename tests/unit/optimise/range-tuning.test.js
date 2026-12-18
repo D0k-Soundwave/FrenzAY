@@ -36,14 +36,14 @@ const cell = (note) => ({ note, sample: 0 });
 function cells(a, b) {
   const s = core.createSong({ title: 'Cells', rows: 8, speed: 3 });
   s.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
-  (a || []).forEach((n, i) => { s.patterns[0].channels[0][i] = cell(n); });
-  (b || []).forEach((n, i) => { s.patterns[0].channels[1][i] = cell(n); });
+  (a || []).forEach((n, i) => { s.patterns[0].channels['1A'][i] = cell(n); });
+  (b || []).forEach((n, i) => { s.patterns[0].channels['1B'][i] = cell(n); });
   return s;
 }
 // A song of parts: the Tune and the Bass, a note a step.
 function parts(tune, bass) {
   const s = core.createSong({ title: 'Parts', rows: 8, speed: 3 });
-  s.patterns[0].channels.forEach((ch) => ch.fill(null));
+  App.core.positionCells(s.patterns[0]).forEach((ch) => ch.fill(null));
   s.patterns[0].parts = {
     tune: (tune || []).map((note, row) => ({ row, length: 1, note })),
     bass: (bass || []).map((note, row) => ({ row, length: 1, note })),
@@ -63,7 +63,7 @@ const rmsOf = (notes, d) => Math.sqrt(notes.reduce((t, n) => t + err(n, d) ** 2,
 describe('the notes of a song, part by part', () => {
   it('a song of cells: each channel is a part, its notes counted each time the order plays them; offs are not notes', () => {
     const s = cells([60, 62], [48]);
-    s.patterns[0].channels[0][5] = { note: 'off' };
+    s.patterns[0].channels['1A'][5] = { note: 'off' };
     s.positions = [0, 0];
     const got = opt.notesOf(s);
     expect(got.map((p) => p.part)).toEqual(['a', 'b']);
@@ -125,7 +125,7 @@ describe('range fitting: an octave shift a part', () => {
     expect(s.patterns[0].parts.tune[1].note).toBe(118);
     const c = cells([118, 119], [60]);
     const cm = opt.applyRange(c, opt.fitRange(c));
-    expect([cm.patterns[0].channels[0][0].note, cm.patterns[0].channels[0][1].note, cm.patterns[0].channels[1][0].note]).toEqual([106, 107, 60]);
+    expect([cm.patterns[0].channels['1A'][0].note, cm.patterns[0].channels['1A'][1].note, cm.patterns[0].channels['1B'][0].note]).toEqual([106, 107, 60]);
   });
 });
 

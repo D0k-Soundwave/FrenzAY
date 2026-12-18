@@ -38,7 +38,7 @@ describe('lines of the score (NOT-005)', () => {
 describe('steps through the song order, the shared place of a note (NOT-002)', () => {
   const song = core.createSong({ target: { machine: 'ZX128' }, rows: 64, speed: 6 });
   song.patterns.push(Object.assign(JSON.parse(JSON.stringify(song.patterns[0])), { rows: 32 }));
-  song.patterns[1].channels = song.patterns[1].channels.map((c) => c.slice(0, 32));
+  song.patterns[1].channels = App.core.songChips.cellsFrom(App.core.positionCells(song.patterns[1]).map((c) => c.slice(0, 32)));
   song.positions = [0, 1, 0];
 
   it('a place in the song order is a step from the start, and back', () => {
@@ -59,9 +59,9 @@ describe('steps through the song order, the shared place of a note (NOT-002)', (
   it('the note under a step: the one sounding there, first voice first; none on a rest', () => {
     load('src/notation/score.js');
     const s = core.createSong({ target: { machine: 'ZX128' }, rows: 16, speed: 6 });
-    s.patterns[0].channels[0][0] = { note: 60, sample: 0 };
-    s.patterns[0].channels[0][4] = { note: 64, sample: 0 };
-    s.patterns[0].channels[0][8] = { note: 'off' };
+    s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+    s.patterns[0].channels['1A'][4] = { note: 64, sample: 0 };
+    s.patterns[0].channels['1A'][8] = { note: 'off' };
     const sc = N.buildScore(s);
     const st = sc.staves.find((x) => x.id === 'A');
     expect(N.eventAt(st, 0, 2).event.notes[0].midi).toBe(60);
@@ -77,11 +77,11 @@ describe('what the score is labelled with (NOT-005)', () => {
     const s = core.createSong({ target: { machine: 'ZX128' }, rows: 16, speed: 6 });
     s.samples[1] = Object.assign({}, s.samples[0], { name: 'Lead square' });
     s.samples[2] = Object.assign({}, s.samples[0], { name: 'Buzz bass' });
-    s.patterns[0].channels[0][0] = { note: 60, sample: 1 };
-    s.patterns[0].channels[0][4] = { note: 62, sample: 2 };
-    s.patterns[0].channels[0][8] = { note: 64, sample: 1 };
-    s.patterns[0].channels[0][9] = { volume: 4 };
-    s.patterns[0].channels[1][0] = { note: 40 };
+    s.patterns[0].channels['1A'][0] = { note: 60, sample: 1 };
+    s.patterns[0].channels['1A'][4] = { note: 62, sample: 2 };
+    s.patterns[0].channels['1A'][8] = { note: 64, sample: 1 };
+    s.patterns[0].channels['1A'][9] = { volume: 4 };
+    s.patterns[0].channels['1B'][0] = { note: 40 };
     expect(N.channelSound(s, 0)).toBe(1);
     expect(N.channelSound(s, 1)).toBe(null);
     expect(N.channelSound(s, 2)).toBe(null);

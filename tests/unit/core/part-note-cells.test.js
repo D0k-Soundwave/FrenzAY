@@ -38,7 +38,7 @@ const CHANNEL = { tune: 0, bass: 2 };
 // cells. notes: [{ row, length, note, loudness, cells: [{ at, ...fields }] }].
 function pair(part, notes) {
   const cellsSong = base();
-  const ch = cellsSong.patterns[0].channels[CHANNEL[part]];
+  const ch = App.core.positionCells(cellsSong.patterns[0])[CHANNEL[part]];
   const put = (row, fields) => { ch[row] = Object.assign(ch[row] || {}, fields); };
   notes.forEach((n) => {
     (n.cells || []).forEach((c) => {
@@ -139,8 +139,8 @@ describe('every part holds cells', () => {
     [0, 4, 7].forEach((s) => { for (let k = 0; k < turn; k++) steps.push(s); });
     const cellsSong = base();
     cellsSong.ornaments.push({ name: '', loop: 0, steps });
-    cellsSong.patterns[0].channels[1][2] = { note: 60, sample: 1, ornament: 3, volume: 15 };
-    cellsSong.patterns[0].channels[1][10] = { note: 'off' };
+    cellsSong.patterns[0].channels['1B'][2] = { note: 60, sample: 1, ornament: 3, volume: 15 };
+    cellsSong.patterns[0].channels['1B'][10] = { note: 'off' };
     const partsSong = base();
     partsSong.ornaments.push({ name: '', loop: 0, steps });
     partsSong.patterns[0].parts = { chords: [{ row: 2, length: 8, note: 60, cells: [{ at: 0, sample: 1 }] }, { row: 2, length: 8, note: 64 }, { row: 2, length: 8, note: 67 }] };
@@ -151,7 +151,7 @@ describe('every part holds cells', () => {
     // The Chords' channel as the planner placed them, against the cells on that channel.
     const moved = base();
     moved.ornaments.push({ name: '', loop: 0, steps });
-    moved.patterns[0].channels[c] = cellsSong.patterns[0].channels[1];
+    moved.patterns[0].channels[App.core.songChips.addressOf(c)] = cellsSong.patterns[0].channels['1B'];
     expect(heard(core.sequenceSong(partsSong).frames, c)).toEqual(heard(core.sequenceSong(moved).frames, c));
   });
   it('a counter note holding cells plays them where the planner places it', () => {
@@ -166,8 +166,8 @@ describe('every part holds cells', () => {
     expect(at >= 0).toBe(true);
     const c = plan.lanes[at].indexOf('counter');
     const cellsSong = base();
-    cellsSong.patterns[0].channels[c][4] = { note: 67, sample: 0, ornament: 1, volume: 15 };
-    cellsSong.patterns[0].channels[c][12] = { note: 'off' };
+    App.core.positionCells(cellsSong.patterns[0])[c][4] = { note: 67, sample: 0, ornament: 1, volume: 15 };
+    App.core.positionCells(cellsSong.patterns[0])[c][12] = { note: 'off' };
     const a = heard(core.sequenceSong(cellsSong).frames, c);
     const b = heard(core.sequenceSong(partsSong).frames, c);
     // From the counter note's first frame on (the Tune's note before it is not in the cells song).
@@ -234,7 +234,7 @@ describe('the project file and the exports', () => {
   it('a layout 12 file still opens as it was (the old layout read as it is)', () => {
     const s = base();
     s.patterns[0].parts = { tune: [{ row: 0, length: 4, note: 60 }] };
-    s.planner = { channels: [0, 1, 2] };
+    s.planner = { channels: ['1A', '1B', '1C'] };
     const w = core.writeProject(s);
     expect(JSON.parse(w.text).version).toBe(core.PROJECT_VERSION);
     const back = core.readProject(w.text);

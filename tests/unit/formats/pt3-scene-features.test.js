@@ -39,7 +39,7 @@ function pt3File(streamA, volumes, loop, speed) {
 }
 const NOTE = (midi) => 0x50 + midi - 24;
 const slideFx = (delay, step) => [delay].concat(word(step & 0xffff));
-const cellsOf = (song) => song.patterns[0].channels[0].filter((c) => c && c.note !== undefined);
+const cellsOf = (song) => song.patterns[0].channels['1A'].filter((c) => c && c.note !== undefined);
 
 describe('a PT3 file\'s channel volume and tone slides come in as fields, not frames', () => {
   const A = [].concat(
@@ -101,7 +101,7 @@ describe('a Simple song\'s channel volume and tone slides go out to PT3 as chann
     const want = core.sequenceSong(s).frames;
     const got = core.sequenceSong(back).frames;
     expect(formats.comparePT3Frames(want, got, r.tuning ? r.tuning.largestCents : 0).exact).toBe(want.length);
-    const cells = back.patterns.flatMap((p) => p.channels[0]).filter((c) => c && c.note !== undefined && c.note !== 'off');
+    const cells = back.patterns.flatMap((p) => p.channels['1A']).filter((c) => c && c.note !== undefined && c.note !== 'off');
     const slides = cells.flatMap((c) => (c.effects || []).filter((fx) => fx.type === 'slide'));
     expect(slides).toEqual([{ type: 'slide', delay: 2, step: 3 }, { type: 'slide', delay: 1, step: -5 }]);
     expect(cells.some((c) => c.volume === 8)).toBe(true);

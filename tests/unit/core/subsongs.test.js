@@ -48,12 +48,12 @@ describe('subsongs in one project (EDT-013)', () => {
     core.addSubsong(song, { title: 'Level 1' });
     const level = core.subsongOf(song, 1);
     level.speed = 4;
-    level.patterns[0].channels[0][0] = { note: 60, sample: 1, volume: 15 };
+    level.patterns[0].channels['1A'][0] = { note: 60, sample: 1, volume: 15 };
     level.samples[0].name = 'Shared';
     core.setSubsong(song, 1, level);
     const again = core.subsongOf(song, 1);
     expect(again.speed).toBe(4);
-    expect(again.patterns[0].channels[0][0]).toEqual({ note: 60, sample: 1, volume: 15 });
+    expect(again.patterns[0].channels['1A'][0]).toEqual({ note: 60, sample: 1, volume: 15 });
     expect(song.samples[0].name).toBe('Shared');
     expect(core.subsongOf(song, 0).samples[0].name).toBe('Shared');
     expect(song.speed).not.toBe(4);
@@ -99,7 +99,7 @@ describe('subsongs in one project (EDT-013)', () => {
     const song = project();
     core.addSubsong(song, { title: 'Level 1' });
     const level = core.subsongOf(song, 1);
-    level.patterns[0].channels[1][2] = { note: 48, sample: 1, volume: 15 };
+    level.patterns[0].channels['1B'][2] = { note: 48, sample: 1, volume: 15 };
     core.setSubsong(song, 1, level);
     const file = core.writeProject(song);
     expect(file.ok).toBe(true);
@@ -115,7 +115,7 @@ describe('the songs exported together, one player (EXP-006)', () => {
     const song = project();
     // A second song from the project's own instruments: the first one's blocks, a fourth higher, faster.
     const level = JSON.parse(JSON.stringify(song));
-    for (const p of level.patterns) for (const ch of p.channels) for (const c of ch) if (c && typeof c.note === 'number') c.note += 5;
+    for (const p of level.patterns) for (const ch of App.core.positionCells(p)) for (const c of ch) if (c && typeof c.note === 'number') c.note += 5;
     const at = core.addSubsong(song, { title: 'Level 1' });
     core.setSubsong(song, at, Object.assign(core.subsongOf(song, at), { patterns: level.patterns, positions: level.positions, loopPosition: level.loopPosition, speed: 3 }));
     // Blocks that ask for an instrument the project does not have are refused by the song check.

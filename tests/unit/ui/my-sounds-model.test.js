@@ -24,7 +24,7 @@ function songWith(samples, plays, ornaments) {
     p.notes.forEach((n) => {
       const cell = { note: n, sample: p.sample };
       if (p.ornament !== undefined) cell.ornament = p.ornament;
-      song.patterns[0].channels[p.channel || 0][row] = cell;
+      App.core.positionCells(song.patterns[0])[p.channel || 0][row] = cell;
       row += p.step || 4;
     });
   });

@@ -113,7 +113,7 @@ describe('part page: the other parts muted for one visit', () => {
 
 function songWith(parts) {
   const s = core.createSong({ rows: 16, speed: 6, target: { machine: 'ZX128' } });
-  s.patterns = [{ name: 'A', rows: 16, channels: [0, 1, 2].map(() => new Array(16).fill(null)), parts }];
+  s.patterns = [{ name: 'A', rows: 16, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => new Array(16).fill(null))), parts }];
   s.positions = [0];
   return s;
 }

@@ -49,13 +49,13 @@ describe('the display-mode switch (NOT-001, NOT-003)', () => {
 describe('the Pro piano roll\'s notes (NOT-001)', () => {
   it('each channel\'s notes held to its next note or note off, or to the pattern\'s end; only the channels asked for', () => {
     const col = () => new Array(16).fill(null);
-    const p = { rows: 16, channels: [col(), col(), col(), col()] };
-    p.channels[0][0] = { note: 60, sample: 0 };
-    p.channels[0][4] = { note: 62, sample: 0, volume: 8 };
-    p.channels[0][6] = { note: 'off' };
-    p.channels[1][2] = { volume: 5 };
-    p.channels[1][8] = { note: 40, sample: 1 };
-    p.channels[3][0] = { note: 70, sample: 0 };
+    const p = { rows: 16, channels: App.core.songChips.cellsFrom([col(), col(), col(), col()]) };
+    p.channels['1A'][0] = { note: 60, sample: 0 };
+    p.channels['1A'][4] = { note: 62, sample: 0, volume: 8 };
+    p.channels['1A'][6] = { note: 'off' };
+    p.channels['1B'][2] = { volume: 5 };
+    p.channels['1B'][8] = { note: 40, sample: 1 };
+    p.channels['2A'][0] = { note: 70, sample: 0 };
     expect(ui.proRollNotes(p, 3)).toEqual([
       { channel: 0, row: 0, length: 4, note: 60 },
       { channel: 0, row: 4, length: 2, note: 62 },

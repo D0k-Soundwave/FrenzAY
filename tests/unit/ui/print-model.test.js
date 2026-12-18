@@ -13,20 +13,20 @@ const m = App.ui.printModel;
 const t = App.ui.t;
 
 function emptySong() {
-  return { title: '', author: '', positions: [0], patterns: [{ rows: 8, channels: [[], [], [], []], parts: {} }] };
+  return { title: '', author: '', positions: [0], patterns: [{ rows: 8, channels: App.core.songChips.cellsFrom([[], [], [], []]), parts: {} }] };
 }
 
 describe('what a song prints', () => {
   it('nothing for a song with no notes, in any pattern of the order', () => {
     expect(m.songHasNotes(emptySong())).toBe(false);
     const s = emptySong();
-    s.patterns[0].channels[0][2] = { note: 'off' };
+    s.patterns[0].channels['1A'][2] = { note: 'off' };
     expect(m.songHasNotes(s)).toBe(false);
     s.patterns[0].parts = { tune: [], drums: [] };
     expect(m.songHasNotes(s)).toBe(false);
   });
   it('a note on a channel, a note of a part, or a drum hit is something to print', () => {
-    const a = emptySong(); a.patterns[0].channels[1][3] = { note: 40 };
+    const a = emptySong(); a.patterns[0].channels['1B'][3] = { note: 40 };
     expect(m.songHasNotes(a)).toBe(true);
     const b = emptySong(); b.patterns[0].parts = { bass: [{ row: 0, length: 2, note: 30 }] };
     expect(m.songHasNotes(b)).toBe(true);
@@ -35,11 +35,11 @@ describe('what a song prints', () => {
   });
   it('a pattern outside the song order does not count', () => {
     const s = emptySong();
-    s.patterns.push({ rows: 8, channels: [[{ note: 40 }], [], [], []], parts: {} });
+    s.patterns.push({ rows: 8, channels: App.core.songChips.cellsFrom([[{ note: 40 }], [], [], []]), parts: {} });
     expect(m.songHasNotes(s)).toBe(false);
   });
   it('the hidden fourth channel does not count by itself', () => {
-    const s = emptySong(); s.patterns[0].channels[3][0] = { note: 40 };
+    const s = emptySong(); s.patterns[0].channels['2A'][0] = { note: 40 };
     expect(m.songHasNotes(s)).toBe(false);
   });
 });

@@ -87,6 +87,9 @@
     });
     q.rows = b - a;
     q.channels = core.songChips.cellsFrom(core.songChips.cellAddresses(p).map(function (at) { return JSON.parse(JSON.stringify(core.songChips.cellsAt(p, at).slice(a, b))); }));
+    // the virtual part (v1) is copied whole, not cut
+    var v1 = core.songChips.cellsAt(p, core.songChips.VIRTUAL);
+    if (v1) core.songChips.setCellsAt(q, core.songChips.VIRTUAL, JSON.parse(JSON.stringify(v1)));
     // a channel's extra columns are cut the same way (EDT-022)
     if (core.songChips.isMap(p.extra)) {
       q.extra = {};

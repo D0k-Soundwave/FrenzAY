@@ -21,7 +21,7 @@ function songOf(cells, moves, o) {
   if (moves) song.moves = moves;
   for (const [ch, rows] of Object.entries(cells)) {
     const k = 'ABC'.indexOf(ch);
-    for (const [r, cell] of Object.entries(rows)) song.patterns[0].channels[k][Number(r)] = cell;
+    for (const [r, cell] of Object.entries(rows)) App.core.positionCells(song.patterns[0])[k][Number(r)] = cell;
   }
   const check = core.validateSong(song);
   if (!check.ok) throw new Error('test song is not valid: ' + check.errors[0]);
@@ -68,7 +68,7 @@ describe('the Moves list and the four effects in the song model (pro-grid.md 6)'
   it('the four effects: frames per step 1 to 16; depth or move 0 to 255, 0 stopping; a move effect names a move of the list', () => {
     const ok = (effect, moves) => {
       const song = songOf({}, moves);
-      song.patterns[0].channels[0][0] = { note: 60, effects: [effect] };
+      song.patterns[0].channels['1A'][0] = { note: 60, effects: [effect] };
       return core.validateSong(song).ok;
     };
     for (const type of ['vibrato', 'buzzVibrato']) {
@@ -93,7 +93,7 @@ describe('the Moves list and the four effects in the song model (pro-grid.md 6)'
     const back = core.readProject(core.writeProject(song).text);
     expect(back.ok).toBe(true);
     expect(back.song.moves).toEqual(song.moves);
-    expect(back.song.patterns[0].channels[0][0]).toEqual(song.patterns[0].channels[0][0]);
+    expect(back.song.patterns[0].channels['1A'][0]).toEqual(song.patterns[0].channels['1A'][0]);
   });
 
   it('PT3 cannot hold any of the four (EXP-012)', () => {
@@ -187,11 +187,11 @@ describe('how a move plays, frame by frame (compact-player-spec.md 19.3)', () =>
   it('a buzz move follows the note\'s buzz: an instrument whose buzz follows the note', () => {
     const song = songOf({}, [move([7, 0], 0)], { rows: 6 });
     song.samples.push({ name: 'bass', loop: 0, frames: [{ tone: true, noise: false, env: true, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }], envelope: { shape: 8, followsNote: true } });
-    song.patterns[0].channels[0][0] = { note: 36, sample: 1, effects: [fx('buzzMove', 1, 1)] };
-    song.patterns[0].channels[0][3] = { note: 40 };
+    song.patterns[0].channels['1A'][0] = { note: 36, sample: 1, effects: [fx('buzzMove', 1, 1)] };
+    song.patterns[0].channels['1A'][3] = { note: 40 };
     const f = frames(song);
     const bare = JSON.parse(JSON.stringify(song));
-    delete bare.patterns[0].channels[0][0].effects;
+    delete bare.patterns[0].channels['1A'][0].effects;
     const b = frames(bare);
     expect(f.map((x, i) => env(x) - env(b[i]))).toEqual([7, 0, 7, 0, 7, 0]);
   });
@@ -211,8 +211,8 @@ describe('how a move plays, frame by frame (compact-player-spec.md 19.3)', () =>
   it('the song\'s loop back to its loop position stops every move (moves reset there)', () => {
     const song = songOf({}, [move([4, 8], 0)], { rows: 4 });
     song.patterns.push(JSON.parse(JSON.stringify(song.patterns[0])));
-    song.patterns[0].channels[0][0] = { note: 60 };
-    song.patterns[1].channels[0][1] = { effects: [fx('move', 1, 1)] };
+    song.patterns[0].channels['1A'][0] = { note: 60 };
+    song.patterns[1].channels['1A'][1] = { effects: [fx('move', 1, 1)] };
     song.positions = [0, 1];
     song.loopPosition = 0;
     expect(core.validateSong(song).ok).toBe(true);

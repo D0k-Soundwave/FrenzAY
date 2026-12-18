@@ -14,7 +14,7 @@ function channelSong(rows) {
   const song = core.createSong({ target: { machine: 'ZX128' }, rows: rows || 16, speed: 6 });
   return song;
 }
-const cells = (song, ch, pi) => song.patterns[pi || 0].channels[ch].map((c) => (c && c.note !== undefined ? c.note : null));
+const cells = (song, ch, pi) => App.core.positionCells(song.patterns[pi || 0])[ch].map((c) => (c && c.note !== undefined ? c.note : null));
 
 describe('lengths for note entry (NOT-003)', () => {
   it('1 to 5 choose whole to sixteenth; other keys none', () => {
@@ -62,20 +62,20 @@ describe('the letter keys (NOT-003)', () => {
 describe('entering into a channel\'s cells (NOT-003)', () => {
   it('a note on the first row of its length, the rows under it emptied, a note off after it, the place after it given back', () => {
     const song = channelSong();
-    song.patterns[0].channels[0][2] = { note: 50, sample: 1, volume: 9 };
+    song.patterns[0].channels['1A'][2] = { note: 50, sample: 1, volume: 9 };
     const next = N.enterNote(song, { position: 0, row: 0, staff: 'A' }, { note: 60, rows: 4, sample: 2 });
     expect(next).toEqual({ position: 0, row: 4 });
     expect(cells(song, 0).slice(0, 6)).toEqual([60, null, null, null, 'off', null]);
-    expect(song.patterns[0].channels[0][0].sample).toBe(2);
+    expect(song.patterns[0].channels['1A'][0].sample).toBe(2);
     // A cell's volume stays; only the note goes.
-    expect(song.patterns[0].channels[0][2]).toEqual({ volume: 9 });
+    expect(song.patterns[0].channels['1A'][2]).toEqual({ volume: 9 });
   });
 
   it('the note off is not written over a note that follows; a note running past the block ends there and the place moves on', () => {
     const song = channelSong();
     song.patterns.push(JSON.parse(JSON.stringify(song.patterns[0])));
     song.positions = [0, 1];
-    song.patterns[0].channels[1][4] = { note: 64, sample: 0 };
+    song.patterns[0].channels['1B'][4] = { note: 64, sample: 0 };
     N.enterNote(song, { position: 0, row: 0, staff: 'B' }, { note: 60, rows: 4 });
     expect(cells(song, 1).slice(0, 5)).toEqual([60, null, null, null, 64]);
     const next = N.enterNote(song, { position: 0, row: 12, staff: 'B' }, { note: 62, rows: 8 });
@@ -85,8 +85,8 @@ describe('entering into a channel\'s cells (NOT-003)', () => {
 
   it('a rest ends the note sounding with a note off and empties its rows; nothing to end writes nothing', () => {
     const song = channelSong();
-    song.patterns[0].channels[0][0] = { note: 60, sample: 0 };
-    song.patterns[0].channels[0][6] = { note: 62, sample: 0 };
+    song.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+    song.patterns[0].channels['1A'][6] = { note: 62, sample: 0 };
     expect(N.enterRest(song, { position: 0, row: 4, staff: 'A' }, 4)).toEqual({ position: 0, row: 8 });
     expect(cells(song, 0).slice(0, 9)).toEqual([60, null, null, null, 'off', null, null, null, null]);
     const quiet = channelSong();

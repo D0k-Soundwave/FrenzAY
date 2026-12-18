@@ -26,7 +26,7 @@ function songOf(cells, o) {
   song.samples.push(short(1));
   const p = song.patterns[0];
   ['A', 'B', 'C'].forEach((name, k) => {
-    for (const [r, cell] of Object.entries(cells[name] || {})) p.channels[k][Number(r)] = cell;
+    for (const [r, cell] of Object.entries(cells[name] || {})) App.core.positionCells(p)[k][Number(r)] = cell;
   });
   if (cells.D) {
     const list = core.ensureVirtualList(p);
@@ -67,7 +67,7 @@ describe('virtual channel: the model', () => {
   });
   it('a list of the wrong length is refused', () => {
     const song = songOf({});
-    song.patterns[0].virtual = [null];
+    song.patterns[0].channels.v1 = [null];
     expect(core.validateSong(song).ok).toBe(false);
   });
   it('an empty list is no notes', () => {
@@ -152,12 +152,12 @@ describe('virtual channel: where each note lands', () => {
   it('places worked out again after a change show what is there now (UIX-024)', () => {
     const song = songOf({ A: { 0: held(48) }, C: { 0: held(55) }, D: { 2: held(60) } });
     expect(core.virtualRoom(song, 0).rows[2].lands).toBe(1);
-    song.patterns[0].channels[1][0] = held(52);
+    song.patterns[0].channels['1B'][0] = held(52);
     expect(core.virtualRoom(song, 0).rows[2].lands).toBe(null);
   });
   it('the room of a block costs well under a frame for a 64-row block', () => {
     const song = core.createSong({ rows: 64, speed: 6 });
-    for (let r = 0; r < 64; r += 4) { song.patterns[0].channels[0][r] = held(48); song.patterns[0].channels[2][r + 2] = held(55); }
+    for (let r = 0; r < 64; r += 4) { song.patterns[0].channels['1A'][r] = held(48); song.patterns[0].channels['1C'][r + 2] = held(55); }
     const list = core.ensureVirtualList(song.patterns[0]);
     for (let r = 1; r < 64; r += 4) list[r] = held(60);
     core.virtualRoom(song, 0);

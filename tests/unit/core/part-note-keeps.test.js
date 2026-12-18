@@ -105,7 +105,7 @@ function cellsTwin(s, part, c, cells) {
   const t = base();
   t.samples.push(under.sample);
   const notes = s.patterns[0].parts[part].filter((n) => n.row === 2);
-  const ch = t.patterns[0].channels[c];
+  const ch = App.core.positionCells(t.patterns[0])[c];
   ch[2] = { note: Math.min(...notes.map((n) => n.note)), sample: t.samples.length - 1, volume: 15, ornament: 0 };
   (cells || []).forEach((x) => {
     const f = Object.assign({}, x);
@@ -199,7 +199,7 @@ describe('ruling 3: paste between a block of cells and a block of parts brings e
   const sel = (r0, r1, c0, c1) => ({ rows: [r0, r1], channels: [c0, c1] });
   function cellsSong() {
     const s = base();
-    const ch = s.patterns[0].channels;
+    const ch = App.core.positionCells(s.patterns[0]);
     ch[0][0] = { note: 72, sample: 1, volume: 12, ornament: 1, effects: [{ type: 'vibrato', frames: 1, depth: 20 }] };
     ch[0][2] = { volume: 9, effects: [{ type: 'slide', delay: 1, step: 3 }] };
     ch[0][4] = { note: 74 };
@@ -237,8 +237,8 @@ describe('ruling 3: paste between a block of cells and a block of parts brings e
     only.patterns[1].parts = { tune: s.patterns[1].parts.tune };
     only.positions = [1];
     const twin = cellsSong();
-    twin.patterns[0].channels = [twin.patterns[0].channels[0], [], []].map((l) => Array.from({ length: ROWS }, (_, i) => l[i] || null));
-    if (c !== 0) { twin.patterns[0].channels[c] = twin.patterns[0].channels[0]; twin.patterns[0].channels[0] = Array.from({ length: ROWS }, () => null); }
+    twin.patterns[0].channels = App.core.songChips.cellsFrom([twin.patterns[0].channels['1A'], [], []].map((l) => Array.from({ length: ROWS }, (_, i) => l[i] || null)));
+    if (c !== 0) { twin.patterns[0].channels[App.core.songChips.addressOf(c)] = twin.patterns[0].channels['1A']; twin.patterns[0].channels['1A'] = Array.from({ length: ROWS }, () => null); }
     expect(heard(core.sequenceSong(only).frames, c)).toEqual(heard(core.sequenceSong(twin).frames, c));
   });
   it('and pasted back the other way gives the original cells identical', () => {
@@ -247,10 +247,10 @@ describe('ruling 3: paste between a block of cells and a block of parts brings e
     P.paste(s, 1, { channel: 0, row: 0 }, P.copy(from, 0, sel(0, 15, 0, 0)));
     const back = P.copy(s, 1, sel(0, 15, 0, 0));
     const t = cellsSong();
-    t.patterns[0].channels[0] = Array.from({ length: ROWS }, () => null);
+    t.patterns[0].channels['1A'] = Array.from({ length: ROWS }, () => null);
     // (A song with no notes left is a song of cells by its kind.)
     t.kind = 'cells';
     P.paste(t, 0, { channel: 0, row: 0 }, back);
-    expect(t.patterns[0].channels[0]).toEqual(from.patterns[0].channels[0].map((x) => x || null));
+    expect(t.patterns[0].channels['1A']).toEqual(from.patterns[0].channels['1A'].map((x) => x || null));
   });
 });

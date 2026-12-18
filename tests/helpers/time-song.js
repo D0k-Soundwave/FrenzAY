@@ -22,7 +22,7 @@ function buildSong(blocks, rows, bpm) {
     for (let r = 2; r < rows; r += 4) drums.push({ row: r, drum: 'hat' });
     song.patterns.push({
       name: names[b % names.length], rows: rows,
-      channels: [0, 1, 2].map(() => new Array(rows).fill(null)),
+      channels: Object.fromEntries(['1A', '1B', '1C'].map((a) => [a, new Array(rows).fill(null)])),
       parts: { tune: tune, chords: chords, bass: bass, drums: drums }
     });
     song.positions.push(b);

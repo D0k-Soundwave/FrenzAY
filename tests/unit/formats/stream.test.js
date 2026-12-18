@@ -157,8 +157,8 @@ describe('looping (section 2 and rules 6 and 7)', () => {
   it('a song whose loop carries sound over (the sequencer gives the loop twice) plays as the app plays it', () => {
     const song = fixture('effects');
     // A slide that runs on over the loop point.
-    song.patterns[song.positions[song.positions.length - 1]].channels[0][0] =
-      Object.assign({}, song.patterns[song.positions[song.positions.length - 1]].channels[0][0] || {}, {
+    song.patterns[song.positions[song.positions.length - 1]].channels['1A'][0] =
+      Object.assign({}, song.patterns[song.positions[song.positions.length - 1]].channels['1A'][0] || {}, {
         note: 48, sample: 0, effects: [{ type: 'slide', delay: 1, step: 3 }],
       });
     const played = sequenceSong(song);

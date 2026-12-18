@@ -249,7 +249,7 @@ function buzzAtTheStart() {
 function slidesOf(song) {
   const out = [];
   song.positions.forEach((pi, position) => {
-    song.patterns[pi].channels.forEach((list) => list.forEach((cell, row) => {
+    App.core.positionCells(song.patterns[pi]).forEach((list) => list.forEach((cell, row) => {
       (cell && cell.effects || []).forEach((e) => { if (e.type === 'envelopeSlide') out.push({ position, row, step: e.step, delay: e.delay }); });
     }));
   });

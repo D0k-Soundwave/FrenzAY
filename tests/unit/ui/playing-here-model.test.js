@@ -12,7 +12,7 @@ load('src/ui/playing-here-model.js');
 const { core, ui } = App;
 const model = ui.playingHereModel;
 
-const empty = (rows) => ({ rows, channels: [new Array(rows).fill(null), new Array(rows).fill(null), new Array(rows).fill(null)] });
+const empty = (rows) => ({ rows, channels: App.core.songChips.cellsFrom([new Array(rows).fill(null), new Array(rows).fill(null), new Array(rows).fill(null)]) });
 
 // Channel A: sound 2 (named "Lead") with ornament 1 and volume 6 at row 0, a
 // portamento on row 4 to a note, a new note on row 10. Channel C: noise 8 and
@@ -30,13 +30,13 @@ function song() {
   });
   s.ornaments.push({ name: 'Arp', loop: 0, steps: [0, 4, 7] });
   const p = empty(16);
-  p.channels[0][0] = { note: 60, sample: 1, ornament: 1, volume: 6 };
-  p.channels[0][4] = { note: 67, effects: [{ type: 'portamento', delay: 1, step: 4 }] };
-  p.channels[0][10] = { note: 64 };
-  p.channels[1][2] = { note: 48, sample: 0, volume: 9 };
-  p.channels[1][3] = { volume: 4 };
-  p.channels[2][6] = { note: 40, sample: 2, noise: 8, effects: [{ type: 'speed', frames: 4 }] };
-  p.channels[2][8] = { note: 40, envelope: { shape: 12, period: 212 } };
+  p.channels['1A'][0] = { note: 60, sample: 1, ornament: 1, volume: 6 };
+  p.channels['1A'][4] = { note: 67, effects: [{ type: 'portamento', delay: 1, step: 4 }] };
+  p.channels['1A'][10] = { note: 64 };
+  p.channels['1B'][2] = { note: 48, sample: 0, volume: 9 };
+  p.channels['1B'][3] = { volume: 4 };
+  p.channels['1C'][6] = { note: 40, sample: 2, noise: 8, effects: [{ type: 'speed', frames: 4 }] };
+  p.channels['1C'][8] = { note: 40, envelope: { shape: 12, period: 212 } };
   s.patterns = [p];
   s.positions = [0];
   s.loopPosition = 0;
@@ -131,7 +131,7 @@ describe('the readout for a row', () => {
   it('says there is nothing in force when no lanes, moves or on/off switches run, and lists an on/off that does', () => {
     expect(read(song(), 5).none).toBe(true);
     const s = song();
-    s.patterns[0].channels[1][5] = { effects: [{ type: 'onOff', on: 2, off: 3 }] };
+    s.patterns[0].channels['1B'][5] = { effects: [{ type: 'onOff', on: 2, off: 3 }] };
     const r = read(s, 6, 1);
     expect(r.none).toBe(false);
     expect(find(r.channels[1], 'onoff').value).toBe('on 2, off 3 frames');

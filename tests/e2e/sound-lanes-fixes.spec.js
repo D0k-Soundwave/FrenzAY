@@ -46,9 +46,9 @@ async function open(page, o = {}) {
       } }
     ];
     song.moves = [{ name: 'Wobble', steps: [0, 1, 2, 1, 0, -1, -2, -1], loop: 0 }, { name: 'Dive', steps: [0, -1, -2, -4], hold: true }];
-    song.patterns[0].channels[1][0] = { note: 60, sample: 0 };
-    song.patterns[0].channels[1][4] = { note: 62, sample: 0, effects: [{ type: 'buzzMove', frames: 3, move: 2 }] };
-    song.patterns[0].channels[0][2] = { note: 64, sample: 0, effects: [{ type: 'move', frames: 2, move: 1 }] };
+    song.patterns[0].channels['1B'][0] = { note: 60, sample: 0 };
+    song.patterns[0].channels['1B'][4] = { note: 62, sample: 0, effects: [{ type: 'buzzMove', frames: 3, move: 2 }] };
+    song.patterns[0].channels['1A'][2] = { note: 64, sample: 0, effects: [{ type: 'move', frames: 2, move: 1 }] };
     App.ui.app.store.setSong(song);
     App.ui.app.store.set({ view: 'pro', instrument: 0, stage: opt.stage || 'write', move: null });
   }, o);
@@ -270,12 +270,12 @@ test('a move can be duplicated and deleted from its settings; each is one step o
   await chooseMove(page, 1);
   await page.locator('[data-move-action="delete"]').click();
   expect((await moves(page)).map((m) => m.name)).toEqual(['Wobble']);
-  const fx = await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[1][4].effects[0]);
+  const fx = await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1B'][4].effects[0]);
   expect(fx).toEqual({ type: 'buzzMove', frames: 3, move: 0 });
   await expect(studio(page).locator('.sl-move')).toHaveCount(0);
   await page.evaluate(() => window.App.ui.app.store.undo());
   expect((await moves(page)).length).toBe(2);
-  expect((await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[1][4].effects[0].move))).toBe(2);
+  expect((await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1B'][4].effects[0].move))).toBe(2);
 });
 
 test('the status line names a move effect under the cursor, and Enter there edits the move', async ({ page }) => {

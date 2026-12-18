@@ -270,7 +270,7 @@ async function openScore(page, mode, last) {
     const App = window.App, s = App.ui.app.store;
     const song = App.core.createSong({ rows: 32, speed: 6 });
     song.key = { fifths: 0, mode: 'major' };
-    [0, 4, 8].forEach((r, i) => { song.patterns[0].channels[0][r] = { note: [72, 71, 69][i], sample: 0 }; song.patterns[0].channels[0][r + 2] = { note: 'off' }; });
+    [0, 4, 8].forEach((r, i) => { song.patterns[0].channels['1A'][r] = { note: [72, 71, 69][i], sample: 0 }; song.patterns[0].channels['1A'][r + 2] = { note: 'off' }; });
     s.setSong(song);
     await App.load('pro');
     await App.load('notation');
@@ -308,7 +308,7 @@ const VIEWS = {
       await page.evaluate(async () => {
         const App = window.App, s = App.ui.app.store;
         const song = App.core.createSong({ rows: 32, speed: 6 });
-        [0, 4, 8].forEach((r, i) => { song.patterns[0].channels[0][r] = { note: [72, 71, 69][i], sample: 0 }; song.patterns[0].channels[0][r + 1] = { note: 'off' }; });
+        [0, 4, 8].forEach((r, i) => { song.patterns[0].channels['1A'][r] = { note: [72, 71, 69][i], sample: 0 }; song.patterns[0].channels['1A'][r + 1] = { note: 'off' }; });
         s.setSong(song);
         await App.load('pro');
         s.set({ view: 'pro', stage: 'write', position: 0, row: 0, channel: 0, snap: 'step' });
@@ -339,7 +339,7 @@ const VIEWS = {
       await page.evaluate(async () => {
         const App = window.App, s = App.ui.app.store;
         const song = App.core.createSong({ rows: 32, speed: 6 });
-        [0, 4, 8].forEach((r, i) => { song.patterns[0].channels[0][r] = { note: [72, 71, 69][i], sample: 0 }; song.patterns[0].channels[0][r + 1] = { note: 'off' }; });
+        [0, 4, 8].forEach((r, i) => { song.patterns[0].channels['1A'][r] = { note: [72, 71, 69][i], sample: 0 }; song.patterns[0].channels['1A'][r + 1] = { note: 'off' }; });
         s.setSong(song);
         await App.load('pro');
         s.set({ view: 'pro', proLayout: 'standard', displayMode: 'roll', position: 0, row: 0, channel: 0, snap: 'step' });
@@ -501,7 +501,7 @@ const VIEWS = {
         const s = window.App.ui.app.store;
         const song = window.App.core.createSong({ rows: 16 });
         const base = song.patterns[0];
-        song.patterns = [0, 1, 2].map((i) => { const p = JSON.parse(JSON.stringify(base)); p.name = 'B' + i; p.channels[0][0] = { note: 60 + i }; return p; });
+        song.patterns = [0, 1, 2].map((i) => { const p = JSON.parse(JSON.stringify(base)); p.name = 'B' + i; p.channels['1A'][0] = { note: 60 + i }; return p; });
         song.positions = [0, 1, 2];
         s.setSong(song);
         s.set({ view: 'simple', stage: 'song' });
@@ -592,7 +592,7 @@ const VIEWS = {
         const App = window.App, s = App.ui.app.store;
         const song = App.core.createSong({ rows: 32, speed: 6 });
         song.key = { fifths: 0, mode: 'major' };
-        [0, 4, 8].forEach((r, i) => { song.patterns[0].channels[0][r] = { note: [72, 71, 69][i], sample: 0 }; song.patterns[0].channels[0][r + 2] = { note: 'off' }; });
+        [0, 4, 8].forEach((r, i) => { song.patterns[0].channels['1A'][r] = { note: [72, 71, 69][i], sample: 0 }; song.patterns[0].channels['1A'][r + 2] = { note: 'off' }; });
         s.setSong(song);
         await App.load('pro');
         s.set({ view: 'pro', stage: 'write', displayMode: 'notation', position: 0, row: 16, channel: 0, editMode: true, entryValue: 'eighth', entryDot: false });
@@ -628,7 +628,7 @@ const VIEWS = {
         s.set({ view: 'pro' });
         const song = App.core.createSong({ rows: 16 });
         const base = song.patterns[0];
-        song.patterns = [0, 1, 2].map((i) => { const p = JSON.parse(JSON.stringify(base)); p.name = 'B' + i; p.channels[0][0] = { note: 60 + i }; p.parts = { tune: [{ row: 0, length: 4, note: 72 + i }] }; return p; });
+        song.patterns = [0, 1, 2].map((i) => { const p = JSON.parse(JSON.stringify(base)); p.name = 'B' + i; p.channels['1A'][0] = { note: 60 + i }; p.parts = { tune: [{ row: 0, length: 4, note: 72 + i }] }; return p; });
         song.positions = [0, 1, 2];
         s.setSong(song);
         await App.load('pro');
@@ -670,7 +670,7 @@ const VIEWS = {
         s.set({ view: 'pro' });
         const song = App.core.createSong({ rows: 16 });
         const base = song.patterns[0];
-        song.patterns = [0, 1, 2].map((i) => { const p = JSON.parse(JSON.stringify(base)); p.name = 'B' + i; p.channels[0][0] = { note: 60 + i }; p.channels[0][8] = { note: 64 + i }; return p; });
+        song.patterns = [0, 1, 2].map((i) => { const p = JSON.parse(JSON.stringify(base)); p.name = 'B' + i; p.channels['1A'][0] = { note: 60 + i }; p.channels['1A'][8] = { note: 64 + i }; return p; });
         song.positions = [0, 1, 2];
         s.setSong(song);
         await App.load('pro');
@@ -791,9 +791,9 @@ async function openGrid(page, layout) {
     const s = App.ui.app.store;
     s.set({ view: 'pro' });
     const song = App.core.createSong({ rows: 16 });
-    song.patterns[0].channels[0][0] = { note: 60 };
-    song.patterns[0].channels[0][4] = { note: 64 };
-    song.patterns[0].channels[0][8] = { note: 67 };
+    song.patterns[0].channels['1A'][0] = { note: 60 };
+    song.patterns[0].channels['1A'][4] = { note: 64 };
+    song.patterns[0].channels['1A'][8] = { note: 67 };
     s.setSong(song);
     await App.load('pro');
     if (layout !== 'standard') App.ui.chooseLayout(s, layout);
@@ -998,8 +998,8 @@ const TRACKER_1_4 = {
     expect(shape(p.items)).toEqual(shape([{ t: 0, p: 49, len: 1 }, { t: 4, p: 53, len: 1 }, { t: 8, p: 67, len: 1 }]));
   },
   'Insert and Backspace add and take out a row in the channel; with Shift in every channel': async (page) => {
-    const cells = () => page.evaluate(() => { const s = window.App.ui.app.store; const p = s.pattern(); return [0, 1].map((c) => p.channels[c].map((x, r) => (x && x.note !== undefined ? r : -1)).filter((r) => r >= 0)); });
-    await page.evaluate(() => { const s = window.App.ui.app.store; s.edit((sg) => { sg.patterns[0].channels[1][4] = { note: 50 }; return true; }); });
+    const cells = () => page.evaluate(() => { const s = window.App.ui.app.store; const p = s.pattern(); return [0, 1].map((c) => window.App.core.positionCells(p)[c].map((x, r) => (x && x.note !== undefined ? r : -1)).filter((r) => r >= 0)); });
+    await page.evaluate(() => { const s = window.App.ui.app.store; s.edit((sg) => { sg.patterns[0].channels['1B'][4] = { note: 50 }; return true; }); });
     await page.locator('#cell-2-0 .f-note').click();
     await page.keyboard.press('Insert');
     expect(await cells(page)).toEqual([[0, 5, 9], [4]]);
@@ -1011,11 +1011,11 @@ const TRACKER_1_4 = {
     expect(await cells(page)).toEqual([[0, 4, 8], [4]]);
   },
   'Ctrl+I fills the chosen volumes evenly': async (page) => {
-    await page.evaluate(() => { const s = window.App.ui.app.store; s.edit((sg) => { const c = sg.patterns[0].channels[0]; c[0].volume = 15; c[8].volume = 7; return true; }); });
+    await page.evaluate(() => { const s = window.App.ui.app.store; s.edit((sg) => { const c = sg.patterns[0].channels['1A']; c[0].volume = 15; c[8].volume = 7; return true; }); });
     await page.locator('#cell-0-0 .f-volume').click();
     await page.locator('#cell-8-0 .f-volume').click({ modifiers: ['Shift'] });
     await page.keyboard.press('Control+I');
-    const vols = await page.evaluate(() => window.App.ui.app.store.pattern().channels[0].slice(0, 9).map((x) => (x && x.volume) || null));
+    const vols = await page.evaluate(() => window.App.ui.app.store.pattern().channels['1A'].slice(0, 9).map((x) => (x && x.volume) || null));
     expect(vols).toEqual([15, 14, 13, 12, 11, 10, 9, 8, 7]);
   },
 };
@@ -1293,7 +1293,7 @@ test.describe('paste between views', () => {
     await expect(page.getByRole('grid', { name: /pattern/i })).toBeVisible();
     await page.getByRole('grid', { name: /pattern/i }).focus();
     await page.keyboard.press('Control+V');
-    const cell = await page.evaluate(() => window.App.ui.app.store.pattern().channels[2][12]);
+    const cell = await page.evaluate(() => window.App.ui.app.store.pattern().channels['1C'][12]);
     expect(cell && cell.note).toBe(first.p);
     // Back: the tracker's cells into the roll.
     await page.locator('#cell-12-2 .f-note').click();

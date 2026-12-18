@@ -41,10 +41,10 @@ async function boardSong(page) {
       sg.samples.push({ name: 'Kit', loop: 3, frames: [15, 12, 8, 0].map((v) => ({ tone: true, noise: true, env: false, volume: v, pitch: 0, noiseOffset: 0, volumeSlide: 0 })) });
       sg.samples.push({ name: 'Echo lead', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 11, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] });
       const p = sg.patterns[sg.positions[0]];
-      for (let r = 0; r < p.rows; r += 8) p.channels[0][r] = held(33, 0);
-      for (let r = 0; r < p.rows; r += 8) { p.channels[1][r] = held(57, 1); p.channels[1][r + 2] = { note: 'off' }; }
-      for (let r = 1; r < p.rows; r += 2) p.channels[2][r] = held(69, 2);
-      for (let r = 4; r < p.rows; r += 8) { p.channels[1][r] = held(64, 1); p.channels[1][r + 1] = { note: 'off' }; p.channels[2][r] = held(62, 2); }
+      for (let r = 0; r < p.rows; r += 8) p.channels['1A'][r] = held(33, 0);
+      for (let r = 0; r < p.rows; r += 8) { p.channels['1B'][r] = held(57, 1); p.channels['1B'][r + 2] = { note: 'off' }; }
+      for (let r = 1; r < p.rows; r += 2) p.channels['1C'][r] = held(69, 2);
+      for (let r = 4; r < p.rows; r += 8) { p.channels['1B'][r] = held(64, 1); p.channels['1B'][r + 1] = { note: 'off' }; p.channels['1C'][r] = held(62, 2); }
       const d = App.core.ensureVirtualList(p);
       for (let r = 3; r < p.rows; r += 4) d[r] = held(57 + (r % 7), 3);
       return true;
@@ -105,7 +105,7 @@ test('a room bar under every head, one mark a row, worked out again on every cha
   // row 03: the virtual channel's note lands on B
   await expect(page.locator('.tracker-room[data-channel="1"] .room-mark').nth(3)).toHaveAttribute('data-kind', 'virtual');
   await expect(page.locator('.tracker-room[data-channel="1"] .room-mark').nth(2)).toHaveAttribute('data-kind', 'free');
-  await page.evaluate(() => window.App.ui.app.store.edit((s) => { s.patterns[s.positions[0]].channels[1][2] = { note: 60, sample: 0, volume: 15 }; return true; }, null));
+  await page.evaluate(() => window.App.ui.app.store.edit((s) => { s.patterns[s.positions[0]].channels['1B'][2] = { note: 60, sample: 0, volume: 15 }; return true; }, null));
   await expect(page.locator('.tracker-room[data-channel="1"] .room-mark').nth(2)).toHaveAttribute('data-kind', 'own');
 });
 
@@ -140,9 +140,9 @@ test('the Layout switch: Timeline offered; Classic shows hex, chip order and the
   await page.evaluate(() => window.App.ui.app.store.set({ editMode: true, row: 4, channel: 3, field: 'note', step: 0 }));
   await page.locator('.tracker').focus();
   await page.keyboard.press('q');
-  expect(await page.evaluate(() => (window.App.ui.app.store.pattern().virtual || [])[4])).toBe(null);
+  expect(await page.evaluate(() => (window.App.ui.app.store.pattern().channels.v1 || [])[4])).toBe(null);
   // after a change, the landing is worked out again: B takes a note on row 03, so D's note moves or blocks
-  await page.evaluate(() => window.App.ui.app.store.edit((s) => { s.patterns[s.positions[0]].channels[1][3] = { note: 60, sample: 0, volume: 15 }; return true; }, null));
+  await page.evaluate(() => window.App.ui.app.store.edit((s) => { s.patterns[s.positions[0]].channels['1B'][3] = { note: 60, sample: 0, volume: 15 }; return true; }, null));
   await expect(page.locator('#cell-3-3')).not.toHaveAttribute('data-lands', 'B');
 });
 

@@ -23,14 +23,14 @@ const frames = (song) => Array.from(core.renderRegisterFrames(song), (f) => Arra
 // The rows of channel `ch` of pattern `p` whose cells differ between two songs.
 function changedRows(a, b, p, ch) {
   const out = [];
-  a.patterns[p].channels[ch].forEach((cell, r) => { if (JSON.stringify(cell) !== JSON.stringify(b.patterns[p].channels[ch][r])) out.push(r); });
+  App.core.positionCells(a.patterns[p])[ch].forEach((cell, r) => { if (JSON.stringify(cell) !== JSON.stringify(App.core.positionCells(b.patterns[p])[ch][r])) out.push(r); });
   return out;
 }
 // A small song of channel cells: speed 1, 16 rows, notes on A and B.
 function small(cellsA, cellsB) {
   const song = core.createSong({ rows: 16, speed: 1 });
-  Object.entries(cellsA || {}).forEach(([r, c]) => { song.patterns[0].channels[0][Number(r)] = c; });
-  Object.entries(cellsB || {}).forEach(([r, c]) => { song.patterns[0].channels[1][Number(r)] = c; });
+  Object.entries(cellsA || {}).forEach(([r, c]) => { song.patterns[0].channels['1A'][Number(r)] = c; });
+  Object.entries(cellsB || {}).forEach(([r, c]) => { song.patterns[0].channels['1B'][Number(r)] = c; });
   return song;
 }
 
@@ -78,7 +78,7 @@ describe('the roll reads every note of the block (section 4.1)', () => {
     const song = pt3('summer.pt3');
     song.patterns.forEach((p, pi) => {
       const parts = cp.notesOf(song, pi);
-      p.channels.forEach((list, ch) => {
+      App.core.positionCells(p).forEach((list, ch) => {
         if (!parts['ch' + ch]) { expect(cellNotes(list)).toBe(0); return; }
         expect(parts['ch' + ch].length).toBe(cellNotes(list));
       });
@@ -119,8 +119,8 @@ describe('Simple edits the cells directly (sections 4.3 and 7)', () => {
     n.row = 5; n.note += 2;
     expect(cp.apply(song, 0, parts).ok).toBe(true);
     expect(changedRows(before, song, 0, 2)).toEqual([4, 5]);
-    expect(song.patterns[0].channels[2][5].note).toBe(before.patterns[0].channels[2][4].note + 2);
-    expect(song.patterns[0].channels[2][4]).toEqual({ note: 'off' });
+    expect(song.patterns[0].channels['1C'][5].note).toBe(before.patterns[0].channels['1C'][4].note + 2);
+    expect(song.patterns[0].channels['1C'][4]).toEqual({ note: 'off' });
     const after = cp.notesOf(song, 0).ch2;
     expect(after[0]).toMatchObject({ row: 0, length: 4 });
     expect(changedRows(before, song, 0, 0)).toEqual([]);
@@ -133,7 +133,7 @@ describe('Simple edits the cells directly (sections 4.3 and 7)', () => {
     parts.ch2.push({ row: 2, length: 1, note: 72 });
     expect(cp.apply(song, 0, parts).ok).toBe(true);
     expect(changedRows(before, song, 0, 2)).toEqual([2, 3]);
-    expect(song.patterns[0].channels[2][2]).toEqual({ note: 72 });
+    expect(song.patterns[0].channels['1C'][2]).toEqual({ note: 72 });
     expect(cp.notesOf(song, 0).ch2.length).toBe(24);
     // Channels A and B play exactly as before, frame by frame.
     const a = frames(before), b = frames(song);
@@ -147,7 +147,7 @@ describe('Simple edits the cells directly (sections 4.3 and 7)', () => {
     const parts = cp.notesOf(song, 0);
     parts.ch0.splice(0, 1);
     expect(cp.apply(song, 0, parts).ok).toBe(true);
-    const ch = song.patterns[0].channels[0];
+    const ch = song.patterns[0].channels['1A'];
     expect(ch[0]).toBe(null);
     expect(ch[4]).toEqual({ note: 62, sample: 1, volume: 12 });
   });
@@ -156,7 +156,7 @@ describe('Simple edits the cells directly (sections 4.3 and 7)', () => {
     const parts = cp.notesOf(song, 0);
     parts.ch0.splice(1, 1);
     cp.apply(song, 0, parts);
-    expect(song.patterns[0].channels[0][4]).toEqual({ note: 'off' });
+    expect(song.patterns[0].channels['1A'][4]).toEqual({ note: 'off' });
     expect(cp.notesOf(song, 0).ch0.map((n) => [n.row, n.length])).toEqual([[0, 4], [8, 8]]);
   });
   it('a shorter note gets a note off; a longer one loses it and never runs past the next note', () => {
@@ -164,11 +164,11 @@ describe('Simple edits the cells directly (sections 4.3 and 7)', () => {
     let parts = cp.notesOf(song, 0);
     parts.ch0[0].length = 3;
     cp.apply(song, 0, parts);
-    expect(song.patterns[0].channels[0][3]).toEqual({ note: 'off' });
+    expect(song.patterns[0].channels['1A'][3]).toEqual({ note: 'off' });
     parts = cp.notesOf(song, 0);
     parts.ch0[0].length = 12;
     cp.apply(song, 0, parts);
-    expect(song.patterns[0].channels[0][3]).toBe(null);
+    expect(song.patterns[0].channels['1A'][3]).toBe(null);
     expect(cp.notesOf(song, 0).ch0.map((n) => [n.row, n.length])).toEqual([[0, 8], [8, 8]]);
   });
   it('a tempo change on a moved note stays on its step', () => {
@@ -176,8 +176,8 @@ describe('Simple edits the cells directly (sections 4.3 and 7)', () => {
     const parts = cp.notesOf(song, 0);
     parts.ch0[0].row = 2;
     cp.apply(song, 0, parts);
-    expect(song.patterns[0].channels[0][0]).toEqual({ effects: [{ type: 'speed', frames: 4 }] });
-    expect(song.patterns[0].channels[0][2]).toEqual({ note: 60 });
+    expect(song.patterns[0].channels['1A'][0]).toEqual({ effects: [{ type: 'speed', frames: 4 }] });
+    expect(song.patterns[0].channels['1A'][2]).toEqual({ note: 60 });
   });
   it('one note at a time on a part: a second note on a taken step is refused and the parts free there are named', () => {
     const song = pt3('summer.pt3');
@@ -205,9 +205,9 @@ describe('effects on notes (section 4.2)', () => {
     const parts = cp.notesOf(song, 0);
     expect(parts.ch0.map((n) => n.effect)).toEqual(['slides-down', 'slides-up', 'glides', 'wobbles']);
     cp.takeOffEffect(song, 0, 'ch0', 0);
-    expect(song.patterns[0].channels[0][0]).toEqual({ note: 60, effects: [{ type: 'speed', frames: 3 }] });
+    expect(song.patterns[0].channels['1A'][0]).toEqual({ note: 60, effects: [{ type: 'speed', frames: 3 }] });
     cp.takeOffEffect(song, 0, 'ch0', 1);
-    expect(song.patterns[0].channels[0][4]).toEqual({ note: 62 });
+    expect(song.patterns[0].channels['1A'][4]).toEqual({ note: 62 });
   });
 });
 
@@ -260,9 +260,9 @@ describe('one column of a block as notes (the Pro roll)', () => {
     const notes = cp.columnNotes(song, p, 0);
     notes[0].row = 8; notes[0].note = 64;
     expect(cp.writeColumn(song, p, 0, notes)).toBe(true);
-    expect(p.channels[0][0]).toBe(null);
-    expect(p.channels[0][8]).toEqual({ note: 64, sample: 1, volume: 12, effects: [{ type: 'vibrato', speed: 2, depth: 3 }] });
-    expect(p.channels[0][10]).toEqual({ note: 'off' });
+    expect(p.channels['1A'][0]).toBe(null);
+    expect(p.channels['1A'][8]).toEqual({ note: 64, sample: 1, volume: 12, effects: [{ type: 'vibrato', speed: 2, depth: 3 }] });
+    expect(p.channels['1A'][10]).toEqual({ note: 'off' });
   });
   it('a copy plays with the sound of the note it copies, even where the channel carried it', () => {
     const song = small({ 0: { note: 60, sample: 2, volume: 9 }, 2: { note: 62 }, 3: { note: 'off' } });
@@ -270,9 +270,9 @@ describe('one column of a block as notes (the Pro roll)', () => {
     const notes = cp.columnNotes(song, p, 0);
     const copyNote = { row: 12, length: 1, note: notes[1].note, own: notes[1].own };
     expect(cp.writeColumn(song, p, 0, notes.concat([copyNote]))).toBe(true);
-    expect(p.channels[0][12].sample).toBe(2);
-    expect(p.channels[0][12].volume).toBe(9);
-    expect(p.channels[0][13]).toEqual({ note: 'off' });
+    expect(p.channels['1A'][12].sample).toBe(2);
+    expect(p.channels['1A'][12].volume).toBe(9);
+    expect(p.channels['1A'][13]).toEqual({ note: 'off' });
   });
   it('two notes on one row of a column are refused and nothing changes', () => {
     const song = small({ 0: { note: 60 }, 4: { note: 62 } });
@@ -288,23 +288,23 @@ describe('one column of a block as notes (the Pro roll)', () => {
     const notes = cp.columnNotes(song, p, 0);
     notes[0].length = 2;
     cp.writeColumn(song, p, 0, notes);
-    expect(p.channels[0][2]).toEqual({ note: 'off' });
-    expect(p.channels[0][4]).toBe(null);
+    expect(p.channels['1A'][2]).toEqual({ note: 'off' });
+    expect(p.channels['1A'][4]).toBe(null);
     const again = cp.columnNotes(song, p, 0);
     again[0].length = 6;
     cp.writeColumn(song, p, 0, again);
-    expect(p.channels[0][2]).toBe(null);
-    expect(p.channels[0][6]).toEqual({ note: 'off' });
+    expect(p.channels['1A'][2]).toBe(null);
+    expect(p.channels['1A'][6]).toEqual({ note: 'off' });
   });
   it('writes the virtual channel, making the column when it has none and dropping it when emptied', () => {
     const song = small({});
     const p = song.patterns[0];
     expect(cp.columnNotes(song, p, 'virtual')).toEqual([]);
     expect(cp.writeColumn(song, p, 'virtual', [{ row: 4, length: 2, note: 67, pick: true, sample: 1 }])).toBe(true);
-    expect(p.virtual.length).toBe(16);
-    expect(p.virtual[4]).toEqual({ note: 67, sample: 1 });
-    expect(p.virtual[6]).toEqual({ note: 'off' });
+    expect(p.channels.v1.length).toBe(16);
+    expect(p.channels.v1[4]).toEqual({ note: 67, sample: 1 });
+    expect(p.channels.v1[6]).toEqual({ note: 'off' });
     expect(cp.writeColumn(song, p, 'virtual', [])).toBe(true);
-    expect(p.virtual).toBe(undefined);
+    expect(p.channels.v1).toBe(undefined);
   });
 });

@@ -25,13 +25,13 @@ async function openNotation(page, view) {
     const song = App.core.createSong({ rows: 32, speed: 6 });
     song.title = 'Touch entry test';
     song.key = { fifths: 0, mode: 'major' };
-    [0, 4, 8, 12].forEach((r, i) => { song.patterns[0].channels[0][r] = { note: [69, 65, 72, 67][i], sample: 0 }; });
+    [0, 4, 8, 12].forEach((r, i) => { song.patterns[0].channels['1A'][r] = { note: [69, 65, 72, 67][i], sample: 0 }; });
     App.ui.app.store.setSong(song);
     App.ui.app.store.set({ start: false, view: v, stage: 'write', displayMode: 'notation', position: 0, row: 16, channel: 0, editMode: true, octave: 4, entryValue: 'quarter', entryDot: false });
   }, view);
   await expect(page.locator('.score-host svg')).toBeVisible();
 }
-const cell = (page, row) => page.evaluate((r) => { const s = window.App.ui.app.store.state.song; const c = s.patterns[s.positions[0]].channels[0][r]; return c && c.note !== undefined ? c.note : null; }, row);
+const cell = (page, row) => page.evaluate((r) => { const s = window.App.ui.app.store.state.song; const c = s.patterns[s.positions[0]].channels['1A'][r]; return c && c.note !== undefined ? c.note : null; }, row);
 const state = (page, key) => page.evaluate((k) => window.App.ui.app.store.state[k], key);
 
 test('phone: the pad has the lengths, a rest and the octave\'s keys, all 44 px or more, and the duration bar gives way', async ({ page }) => {
@@ -78,7 +78,7 @@ test('phone: a tap on the staff places the cursor and writes no note', async ({ 
   test.skip(await page.evaluate(() => document.getElementById('app').dataset.layout) !== 'phone', 'phone only');
   await openNotation(page, 'simple');
   await page.evaluate(() => window.App.ui.app.store.set({ row: 0 }));
-  const before = await page.evaluate(() => JSON.stringify(window.App.ui.app.store.state.song.patterns[0].channels));
+  const before = await page.evaluate(() => JSON.stringify(window.App.core.positionCells(window.App.ui.app.store.state.song.patterns[0])));
   const at = await page.evaluate(() => {
     const view = window.App.ui.mainViews.notation;
     const drawn = view.drawing();
@@ -88,7 +88,7 @@ test('phone: a tap on the staff places the cursor and writes no note', async ({ 
   });
   await page.touchscreen.tap(at.x, at.y);
   await expect.poll(() => state(page, 'row')).toBeGreaterThan(0);
-  const after = await page.evaluate(() => JSON.stringify(window.App.ui.app.store.state.song.patterns[0].channels));
+  const after = await page.evaluate(() => JSON.stringify(window.App.core.positionCells(window.App.ui.app.store.state.song.patterns[0])));
   expect(after).toBe(before);
 });
 

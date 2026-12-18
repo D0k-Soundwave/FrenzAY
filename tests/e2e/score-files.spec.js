@@ -31,7 +31,7 @@ async function open(page) {
   await page.evaluate(() => window.App.ui.app.store.set({ start: false }));
   await page.evaluate(() => window.App.ui.app.store.edit((s) => {
     s.title = 'Neon Harbour';
-    s.patterns[0].channels[0][0] = { note: 60, sample: 0 };
+    s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
     return true;
   }));
 }

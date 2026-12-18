@@ -33,7 +33,7 @@ async function openSong(page) {
     const pattern = (channel, note) => {
       const lists = [0, 1, 2].map(() => new Array(16).fill(null));
       for (let r = 0; r < 16; r += 4) lists[channel][r] = { note, sample: 0, volume: 15 };
-      return { rows: 16, channels: lists };
+      return { rows: 16, channels: window.App.core.songChips.cellsFrom(lists) };
     };
     song.patterns = [pattern(0, 69), pattern(1, 57)];
     song.positions = [0, 1];
@@ -190,7 +190,7 @@ test('a change made to the song is heard the next time Play is pressed', async (
   // Empty the first pattern: silence. Then put one note back: sound.
   await page.evaluate(() => {
     const store = window.App.ui.app.store;
-    store.edit((song) => { song.patterns[0].channels[0] = new Array(16).fill(null); return true; });
+    store.edit((song) => { song.patterns[0].channels['1A'] = new Array(16).fill(null); return true; });
   });
   await page.getByRole('button', { name: 'Loop pattern' }).click();
   await page.getByRole('button', { name: /^Play/ }).click();

@@ -38,9 +38,9 @@ async function openSong(page) {
     song.patterns.forEach((p, pi) => {
       [0, 16].forEach((r, k) => {
         const b = bars[pi * 2 + k];
-        p.channels[0][r] = { note: b[0], sample: 0 };
-        p.channels[1][r] = { note: b[1], sample: 0 };
-        p.channels[2][r] = { note: b[2], sample: 0 };
+        p.channels['1A'][r] = { note: b[0], sample: 0 };
+        p.channels['1B'][r] = { note: b[1], sample: 0 };
+        p.channels['1C'][r] = { note: b[2], sample: 0 };
       });
     });
     App.ui.app.store.setSong(song);
@@ -133,8 +133,8 @@ test('a flat or sharp chord name is spelt with the chord track signs, written or
     const song = JSON.parse(JSON.stringify(store.state.song));
     song.key = { fifths: -1, mode: 'major' };
     song.patterns[0].chords = [{ bar: 0, root: 10, quality: 'major' }];
-    song.patterns[1].channels = song.patterns[1].channels.map((c) => c.map(() => null));
-    [0, 16].forEach((r) => { song.patterns[1].channels[0][r] = { note: 70, sample: 0 }; song.patterns[1].channels[1][r] = { note: 74, sample: 0 }; song.patterns[1].channels[2][r] = { note: 77, sample: 0 }; });
+    song.patterns[1].channels = window.App.core.songChips.cellsFrom(window.App.core.positionCells(song.patterns[1]).map((c) => c.map(() => null)));
+    [0, 16].forEach((r) => { song.patterns[1].channels['1A'][r] = { note: 70, sample: 0 }; song.patterns[1].channels['1B'][r] = { note: 74, sample: 0 }; song.patterns[1].channels['1C'][r] = { note: 77, sample: 0 }; });
     store.setSong(song);
     store.set({ displayMode: 'notation' });
   });

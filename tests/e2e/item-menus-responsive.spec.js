@@ -94,9 +94,9 @@ async function openGrid(page, layout) {
     const App = window.App, s = App.ui.app.store;
     s.set({ view: 'pro' });
     const song = App.core.createSong({ rows: 16 });
-    song.patterns[0].channels[0][0] = { note: 60 };
-    song.patterns[0].channels[0][4] = { note: 64 };
-    song.patterns[0].channels[0][8] = { note: 67 };
+    song.patterns[0].channels['1A'][0] = { note: 60 };
+    song.patterns[0].channels['1A'][4] = { note: 64 };
+    song.patterns[0].channels['1A'][8] = { note: 67 };
     s.setSong(song);
     await App.load('pro');
     if (layout !== 'standard') App.ui.chooseLayout(s, layout);
@@ -110,7 +110,7 @@ const blocksSong = () => {
   const App = window.App;
   const song = App.core.createSong({ rows: 16 });
   const base = song.patterns[0];
-  song.patterns = [0, 1, 2].map((i) => { const p = JSON.parse(JSON.stringify(base)); p.name = 'B' + i; p.channels[0][0] = { note: 60 + i }; p.parts = { tune: [{ row: 0, length: 4, note: 72 + i }] }; return p; });
+  song.patterns = [0, 1, 2].map((i) => { const p = JSON.parse(JSON.stringify(base)); p.name = 'B' + i; p.channels['1A'][0] = { note: 60 + i }; p.parts = { tune: [{ row: 0, length: 4, note: 72 + i }] }; return p; });
   song.positions = [0, 1, 2];
   App.ui.app.store.setSong(song);
 };
@@ -168,7 +168,7 @@ async function openScore(page, mode, last) {
     const App = window.App, s = App.ui.app.store;
     const song = App.core.createSong({ rows: 32, speed: 6 });
     song.key = { fifths: 0, mode: 'major' };
-    [0, 4, 8].forEach((r, i) => { song.patterns[0].channels[0][r] = { note: [72, 71, 69][i], sample: 0 }; song.patterns[0].channels[0][r + 2] = { note: 'off' }; });
+    [0, 4, 8].forEach((r, i) => { song.patterns[0].channels['1A'][r] = { note: [72, 71, 69][i], sample: 0 }; song.patterns[0].channels['1A'][r + 2] = { note: 'off' }; });
     s.setSong(song);
     await App.load('pro');
     await App.load('notation');
@@ -192,7 +192,7 @@ const VIEWS = {
       await page.evaluate(async () => {
         const App = window.App, s = App.ui.app.store;
         const song = App.core.createSong({ rows: 32, speed: 6 });
-        [0, 4, 8].forEach((r, i) => { song.patterns[0].channels[0][r] = { note: [72, 71, 69][i], sample: 0 }; song.patterns[0].channels[0][r + 2] = { note: 'off' }; });
+        [0, 4, 8].forEach((r, i) => { song.patterns[0].channels['1A'][r] = { note: [72, 71, 69][i], sample: 0 }; song.patterns[0].channels['1A'][r + 2] = { note: 'off' }; });
         s.setSong(song);
         await App.load('pro');
         s.set({ view: 'pro', proLayout: 'standard', displayMode: 'roll', position: 0, row: 0, channel: 0, snap: 'step' });
@@ -218,7 +218,7 @@ const VIEWS = {
       await page.evaluate(async () => {
         const App = window.App, s = App.ui.app.store;
         const song = App.core.createSong({ rows: 32, speed: 6 });
-        [0, 4, 8].forEach((r, i) => { song.patterns[0].channels[0][r] = { note: [72, 71, 69][i], sample: 0 }; song.patterns[0].channels[0][r + 2] = { note: 'off' }; });
+        [0, 4, 8].forEach((r, i) => { song.patterns[0].channels['1A'][r] = { note: [72, 71, 69][i], sample: 0 }; song.patterns[0].channels['1A'][r + 2] = { note: 'off' }; });
         s.setSong(song);
         await App.load('pro');
         s.set({ view: 'pro', stage: 'write', position: 0, row: 0, channel: 0, snap: 'step' });
@@ -723,7 +723,7 @@ const WAY_TESTS = {
 // ---- a score's note menu (section 2): Length, Dot, Tie, an octave up or down; Tab's strings
 
 test.describe('score note menu', () => {
-  const cells = (page) => page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0].slice(0, 12).map((c) => (c && c.note !== undefined ? c.note : null)));
+  const cells = (page) => page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'].slice(0, 12).map((c) => (c && c.note !== undefined ? c.note : null)));
   test('notation: the rows in order; Length, Dot, Octave up and Tie change the chosen notes, one undo step each', async ({ page }, info) => {
     test.skip(!!info.project.use.hasTouch, 'mouse: desktop projects');
     await VIEWS.notation.open(page);

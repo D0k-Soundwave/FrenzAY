@@ -182,9 +182,14 @@
   // Swaps the channels `p` and `q` in the song's channel order. -> true if the song changed.
   function swapChannels(song, p, q) {
     if (p === q) return false;
-    var cur = (song.planner && song.planner.channels ? song.planner.channels : [0, 1, 2]).slice();
-    var next = cur.map(function (x) { return x === p ? q : x === q ? p : x; });
-    var plain = next[0] === 0 && next[1] === 1 && next[2] === 2;
+    // Held by address (FMT-030): ['1A', '1C', '1B']; p and q are places on the parts' chip.
+    var S = App.core.songChips;
+    var at = function (place) { return S.addressOf(S.indexOf(S.PARTS_CHIP, place)); };
+    var plainOrder = [0, 1, 2].map(at);
+    var cur = (song.planner && song.planner.channels ? song.planner.channels : plainOrder).slice();
+    var ap = at(p), aq = at(q);
+    var next = cur.map(function (x) { return x === ap ? aq : x === aq ? ap : x; });
+    var plain = next.every(function (x, i) { return x === plainOrder[i]; });
     if (plain) {
       if (song.planner) {
         delete song.planner.channels;

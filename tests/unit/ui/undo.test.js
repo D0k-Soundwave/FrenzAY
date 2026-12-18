@@ -3,7 +3,7 @@
 // with no limit on how far back; and moving notes higher and lower from the
 // pattern grid, which is one undo step however many notes it moves.
 'use strict';
-const { describe, it, expect, load } = require('../../helpers/harness.js');
+const { describe, it, expect, load, gridOf } = require('../../helpers/harness.js');
 const App = load('src/ui/frame.js');
 load('src/ui/tracker.js');
 load('src/ui/strings-palette-en.js');
@@ -13,19 +13,19 @@ const { createSong, validateSong } = App.core;
 // Two patterns of 8 rows, played one after the other.
 function song() {
   const s = createSong({ rows: 8 });
-  const empty = () => ({ rows: 8, channels: [new Array(8).fill(null), new Array(8).fill(null), new Array(8).fill(null)] });
+  const empty = () => ({ rows: 8, channels: App.core.songChips.cellsFrom([new Array(8).fill(null), new Array(8).fill(null), new Array(8).fill(null)]) });
   s.patterns = [empty(), empty()];
-  s.patterns[0].channels[0][0] = { note: 60, sample: 0, volume: 15 };
-  s.patterns[0].channels[0][2] = { note: 64, sample: 0 };
-  s.patterns[0].channels[1][0] = { note: 48, sample: 0 };
-  s.patterns[1].channels[2][7] = { note: 72, sample: 0 };
+  s.patterns[0].channels['1A'][0] = { note: 60, sample: 0, volume: 15 };
+  s.patterns[0].channels['1A'][2] = { note: 64, sample: 0 };
+  s.patterns[0].channels['1B'][0] = { note: 48, sample: 0 };
+  s.patterns[1].channels['1C'][7] = { note: 72, sample: 0 };
   s.positions = [0, 1];
   expect(validateSong(s).errors).toEqual([]);
   return s;
 }
 const type = (store, patch) => {
   const where = { pattern: store.patternIndex(), channel: store.state.channel, row: store.state.row };
-  return store.edit(() => tracker.editCell(store.pattern(), where.channel, where.row, patch), where);
+  return store.edit(() => tracker.editCell(gridOf(store.pattern()), where.channel, where.row, patch), where);
 };
 const text = (store) => JSON.stringify(store.state.song);
 
@@ -49,7 +49,7 @@ describe('undo and redo', () => {
 
     expect(store.undo()).toBe(true);
     expect(text(store)).toBe(before);
-    expect(store.pattern().channels[1][5]).toBe(null);
+    expect(store.pattern().channels['1B'][5]).toBe(null);
     expect(store.history()).toEqual({ undo: 0, redo: 1 });
 
     expect(store.redo()).toBe(true);
@@ -87,7 +87,7 @@ describe('undo and redo', () => {
     type(store, { note: 67, sample: 0 });
     expect(store.canRedo()).toBe(false);
     expect(store.redo()).toBe(false);
-    expect(store.pattern().channels[0][3].note).toBe(67);
+    expect(store.pattern().channels['1A'][3].note).toBe(67);
   });
 
   it('5,000 changes of a note each are all taken back, to the song as it began', () => {
@@ -114,7 +114,7 @@ describe('undo and redo', () => {
     store.set({ position: 0, row: 1 });
     store.redo();
     expect(store.state).toMatchObject({ position: 1, row: 6, channel: 2, field: 'volume' });
-    expect(store.pattern().channels[2][6]).toEqual({ volume: 9 });
+    expect(store.pattern().channels['1C'][6]).toEqual({ volume: 9 });
   });
 
   it('listeners hear an undo as a change to the song, with where it was', () => {
@@ -132,8 +132,8 @@ describe('undo and redo', () => {
   it('a change to whole patterns, and one to the whole song, are undone whole', () => {
     const store = createStore({ song: song() });
     const before = text(store);
-    store.edit((s) => { s.patterns[0].channels[0][0] = null; s.patterns[1].channels[2][7] = { note: 50, sample: 0 }; return true; }, { patterns: [0, 1] });
-    store.edit((s) => { s.title = 'Changed'; s.speed = 3; s.patterns[0].channels[1][1] = { note: 40, sample: 0 }; return true; });
+    store.edit((s) => { s.patterns[0].channels['1A'][0] = null; s.patterns[1].channels['1C'][7] = { note: 50, sample: 0 }; return true; }, { patterns: [0, 1] });
+    store.edit((s) => { s.title = 'Changed'; s.speed = 3; s.patterns[0].channels['1B'][1] = { note: 40, sample: 0 }; return true; });
     const songObject = store.state.song;
     expect(store.state.song.title).toBe('Changed');
     store.undo();
@@ -144,18 +144,18 @@ describe('undo and redo', () => {
     store.redo();
     store.redo();
     expect(store.state.song).toMatchObject({ title: 'Changed', speed: 3 });
-    expect(store.state.song.patterns[1].channels[2][7]).toEqual({ note: 50, sample: 0 });
+    expect(store.state.song.patterns[1].channels['1C'][7]).toEqual({ note: 50, sample: 0 });
   });
 
   it('what was kept for undo cannot be changed by later edits', () => {
     const store = createStore({ song: song() });
     store.set({ row: 2 });
     type(store, { volume: 7 });                         // row 2 now { note: 64, sample: 0, volume: 7 }
-    store.pattern().channels[0][2].volume = 1;          // changed behind the store's back
+    store.pattern().channels['1A'][2].volume = 1;          // changed behind the store's back
     store.undo();
-    expect(store.pattern().channels[0][2]).toEqual({ note: 64, sample: 0 });
+    expect(store.pattern().channels['1A'][2]).toEqual({ note: 64, sample: 0 });
     store.redo();
-    expect(store.pattern().channels[0][2]).toEqual({ note: 64, sample: 0, volume: 7 });
+    expect(store.pattern().channels['1A'][2]).toEqual({ note: 64, sample: 0, volume: 7 });
   });
 
   it('opening another song forgets the steps of the one before', () => {
@@ -195,7 +195,7 @@ describe('how much undo keeps', () => {
     type(store, { note: 62 });
     expect(store.history().undo).toBe(1);
     store.undo();
-    expect(store.pattern().channels[0][0]).toEqual({ note: 61, sample: 0, volume: 15 });
+    expect(store.pattern().channels['1A'][0]).toEqual({ note: 61, sample: 0, volume: 15 });
   });
 
   it('the cap is 20 million characters: about a hundred changes to the whole of the largest real test song', () => {
@@ -223,11 +223,11 @@ describe('moving notes higher and lower from the grid', () => {
   it('with no rows chosen it moves the note under the cursor, one note or one octave', () => {
     const store = createStore({ song: song() });
     expect(transposeChosen(store, 1, 'note').moved).toBe(1);
-    expect(store.pattern().channels[0][0].note).toBe(61);
+    expect(store.pattern().channels['1A'][0].note).toBe(61);
     transposeChosen(store, -1, 'octave');
-    expect(store.pattern().channels[0][0].note).toBe(49);
-    expect(store.pattern().channels[0][2].note).toBe(64);
-    expect(store.pattern().channels[1][0].note).toBe(48);
+    expect(store.pattern().channels['1A'][0].note).toBe(49);
+    expect(store.pattern().channels['1A'][2].note).toBe(64);
+    expect(store.pattern().channels['1B'][0].note).toBe(48);
   });
 
   it('with rows chosen it moves every note in the block, as one undo step', () => {
@@ -235,9 +235,9 @@ describe('moving notes higher and lower from the grid', () => {
     const before = text(store);
     store.set({ anchor: { row: 0, channel: 0 }, row: 3, channel: 1 });
     expect(transposeChosen(store, 2, 'note').moved).toBe(3);
-    expect(store.pattern().channels[0][0].note).toBe(62);
-    expect(store.pattern().channels[0][2].note).toBe(66);
-    expect(store.pattern().channels[1][0].note).toBe(50);
+    expect(store.pattern().channels['1A'][0].note).toBe(62);
+    expect(store.pattern().channels['1A'][2].note).toBe(66);
+    expect(store.pattern().channels['1B'][0].note).toBe(50);
     expect(store.history().undo).toBe(1);
     store.undo();
     expect(text(store)).toBe(before);
@@ -252,21 +252,21 @@ describe('moving notes higher and lower from the grid', () => {
     const store = createStore({ song: s });
     store.set({ anchor: { row: 0, channel: 0 }, row: 7, channel: 0 });
     transposeChosen(store, 1, 'note');
-    expect(store.pattern().channels[0][0].note).toBe(62);       // C to D
-    expect(store.pattern().channels[0][2].note).toBe(65);       // E to F
+    expect(store.pattern().channels['1A'][0].note).toBe(62);       // C to D
+    expect(store.pattern().channels['1A'][2].note).toBe(65);       // E to F
   });
 
   it('notes that would leave the range stay, and the status bar says how many', () => {
     const s = song();
-    s.patterns[0].channels[0][4] = { note: 119, sample: 0 };
-    s.patterns[0].channels[0][5] = { note: 118, sample: 0 };
+    s.patterns[0].channels['1A'][4] = { note: 119, sample: 0 };
+    s.patterns[0].channels['1A'][5] = { note: 118, sample: 0 };
     const store = createStore({ song: s });
     store.set({ anchor: { row: 0, channel: 0 }, row: 7, channel: 0 });
     const r = transposeChosen(store, 1, 'note');
     expect(r.outOfRange.length).toBe(1);
     expect(store.state.notice).toBe('1 note out of range');
-    expect(store.pattern().channels[0][4].note).toBe(119);
-    expect(store.pattern().channels[0][5].note).toBe(119);
+    expect(store.pattern().channels['1A'][4].note).toBe(119);
+    expect(store.pattern().channels['1A'][5].note).toBe(119);
     transposeChosen(store, 1, 'note');
     expect(store.state.notice).toBe(t('edit.transpose.report', { n: 2 }));
     expect(store.state.notice).toBe('2 notes out of range');
@@ -286,14 +286,14 @@ describe('moving notes higher and lower from the grid', () => {
     const store = createStore({ song: song() });
     store.set({ editMode: false });
     expect(transposeChosen(store, 1, 'note')).toBe(null);
-    expect(store.pattern().channels[0][0].note).toBe(60);
+    expect(store.pattern().channels['1A'][0].note).toBe(60);
   });
 });
 
 describe('the history list (UIX-007)', () => {
   const edit = (store, row, label) => {
     const where = { pattern: 0, channel: 0, row };
-    return store.edit(() => tracker.editCell(store.pattern(), 0, row, { note: 60 + row, sample: 0 }), where, label);
+    return store.edit(() => tracker.editCell(gridOf(store.pattern()), 0, row, { note: 60 + row, sample: 0 }), where, label);
   };
 
   it('lists the steps oldest first with a label and a time, the undone ones after the done', () => {
@@ -314,7 +314,7 @@ describe('the history list (UIX-007)', () => {
   it('a step with no label gets one from what it touched', () => {
     const store = createStore({ song: song() });
     store.edit((s) => { s.title = 'x'; return true; });
-    store.edit((s) => { s.patterns[0].channels[0][6] = { note: 50, sample: 0 }; return true; }, { patterns: [0] });
+    store.edit((s) => { s.patterns[0].channels['1A'][6] = { note: 50, sample: 0 }; return true; }, { patterns: [0] });
     expect(store.steps().map((s) => s.label)).toEqual(['history.step.song', 'history.step.pattern']);
   });
 

@@ -11,7 +11,7 @@
 // project file with it is written in layout 8. A song without it plays as
 // before.
 'use strict';
-const { describe, it, expect, load } = require('../../helpers/harness.js');
+const { describe, it, expect, load, gridOf } = require('../../helpers/harness.js');
 const App = load('src/formats/pt3.js');
 for (const f of ['src/formats/pt3-fit.js', 'src/formats/stream.js', 'src/players/index.js', 'src/players/stream-bin.js', 'src/players/compact-bin.js',
   'src/players/compact-lite-bin.js', 'src/formats/compact.js', 'src/formats/spectrum.js']) load(f);
@@ -28,7 +28,7 @@ function song(keep, extra) {
   const s = core.createSong({ rows: 16 });
   s.speed = 2;
   s.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
-  const a = s.patterns[0].channels[0];
+  const a = s.patterns[0].channels['1A'];
   a[0] = { note: 48, sample: 0, effects: [slide] };
   a[4] = Object.assign({ note: 52, effects: [slide] }, keep ? { keepSlide: true } : {});
   a[8] = { note: 55, effects: [slide] };
@@ -40,7 +40,7 @@ function song(keep, extra) {
 describe('keep the slide: the cell field', () => {
   it('is true on a note number, and refused off a note, on a note off, or as anything but true', () => {
     expect(core.validateSong(song(true)).ok).toBe(true);
-    const bad = (cell) => core.validateSong(song(false, (s) => { s.patterns[0].channels[1][0] = cell; })).ok;
+    const bad = (cell) => core.validateSong(song(false, (s) => { s.patterns[0].channels['1B'][0] = cell; })).ok;
     expect(bad({ note: 48, keepSlide: true })).toBe(true);
     expect(bad({ note: 48, keepSlide: false })).toBe(false);
     expect(bad({ note: 48, keepSlide: 1 })).toBe(false);
@@ -54,7 +54,7 @@ describe('keep the slide: the cell field', () => {
     expect(JSON.parse(text).version).toBe(core.PROJECT_VERSION);
     const back = core.readProject(text);
     expect(back.ok).toBe(true);
-    expect(back.song.patterns[0].channels[0][4].keepSlide).toBe(true);
+    expect(back.song.patterns[0].channels['1A'][4].keepSlide).toBe(true);
     expect(JSON.parse(core.writeProject(song(false)).text).version).toBe(core.PROJECT_VERSION);
     expect(core.hasKeptSlides(s)).toBe(true);
     expect(core.hasKeptSlides(song(false))).toBe(false);
@@ -66,16 +66,16 @@ describe('keep the slide: editing a cell that holds it', () => {
     load('src/ui/tracker-model.js');
     const t = App.ui.tracker;
     const s = song(true);
-    t.editCell(s.patterns[0], 0, 4, { note: null });
-    expect(s.patterns[0].channels[0][4].keepSlide).toBe(undefined);
+    t.editCell(gridOf(s.patterns[0]), 0, 4, { note: null });
+    expect(s.patterns[0].channels['1A'][4].keepSlide).toBe(undefined);
     expect(core.validateSong(s).ok).toBe(true);
     const s2 = song(true);
-    t.editCell(s2.patterns[0], 0, 4, { note: 'off' });
-    expect(s2.patterns[0].channels[0][4].keepSlide).toBe(undefined);
+    t.editCell(gridOf(s2.patterns[0]), 0, 4, { note: 'off' });
+    expect(s2.patterns[0].channels['1A'][4].keepSlide).toBe(undefined);
     expect(core.validateSong(s2).ok).toBe(true);
     const s3 = song(true);
-    t.editCell(s3.patterns[0], 0, 4, { note: 53 });
-    expect(s3.patterns[0].channels[0][4].keepSlide).toBe(true);
+    t.editCell(gridOf(s3.patterns[0]), 0, 4, { note: 53 });
+    expect(s3.patterns[0].channels['1A'][4].keepSlide).toBe(true);
   });
 });
 
@@ -97,7 +97,7 @@ describe('keep the slide: the sequencer', () => {
   });
   it('on a song without it, every frame is as before (the cell without the field)', () => {
     const s = song(true);
-    s.patterns[0].channels[0].forEach((c) => { if (c) delete c.keepSlide; });
+    s.patterns[0].channels['1A'].forEach((c) => { if (c) delete c.keepSlide; });
     expect(core.sequenceSong(s).frames).toEqual(plain);
   });
 });
@@ -112,7 +112,7 @@ describe('keep the slide: held as copies of the sound', () => {
     expect(core.hasKeptSlides(held)).toBe(false);
     expect(held.samples.length).toBe(2);
     expect(held.samples[1].frames[0].pitch).toBe(24);
-    const a = held.patterns[held.positions[0]].channels[0];
+    const a = held.patterns[held.positions[0]].channels['1A'];
     expect(a[4].sample).toBe(1);
     expect(a[8].sample).toBe(0);
     expect(a[12].sample).toBe(1);
@@ -126,7 +126,7 @@ describe('keep the slide: held as copies of the sound', () => {
     const s = song(true, (x) => {
       x.patterns.push(JSON.parse(JSON.stringify(x.patterns[0])));
       // The second block slides twice as fast before its kept note.
-      x.patterns[1].channels[0][0].effects = [{ type: 'slide', delay: 1, step: 6 }];
+      x.patterns[1].channels['1A'][0].effects = [{ type: 'slide', delay: 1, step: 6 }];
       x.positions = [0, 1, 0];
     });
     const held = core.keptSlidesAsSounds(s);

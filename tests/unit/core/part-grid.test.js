@@ -119,7 +119,7 @@ describe('Pro tracker reads a block of parts (every-view.md 2.3)', () => {
       expect(JSON.stringify(song)).toBe(before);
     });
     const s = core.createSong({ rows: 8 });
-    s.patterns[0].channels[0][0] = { note: 60, sample: 0 };
+    s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
     const d = P.drawn(s, 0);
     expect(d.kind).toBe('cells');
     expect(d.channels.every((col) => col.every((x) => x === null))).toBe(true);

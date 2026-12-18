@@ -74,7 +74,7 @@ function partsSong(machine, parts, partSounds) {
 function cellsSong(machine, cells, partSounds) {
   const s = withPalette(blank(machine));
   if (partSounds) s.partSounds = clone(partSounds);
-  Object.keys(cells).forEach((c) => Object.keys(cells[c]).forEach((row) => { s.patterns[0].channels[c][row] = clone(cells[c][row]); }));
+  Object.keys(cells).forEach((c) => Object.keys(cells[c]).forEach((row) => { App.core.positionCells(s.patterns[0])[c][row] = clone(cells[c][row]); }));
   return s;
 }
 // Every register of a frame, a silent channel's mixer bits aside: at level
@@ -233,7 +233,7 @@ describe('layout 14: the project file holds a cell naming a sound', () => {
     expect(file.song.partSounds.bass.sound).toEqual(core.partSoundOf(s, 'bass').sound);
     const back = core.readProject(w.text);
     expect(back.ok).toBe(true);
-    expect(back.song.patterns[0].channels[0][2]).toEqual({ note: 60, sound: { palette: 'vibrato' } });
+    expect(back.song.patterns[0].channels['1A'][2]).toEqual({ note: 60, sound: { palette: 'vibrato' } });
     expect(core.sequenceSong(back.song).frames.map(asHeard)).toEqual(core.sequenceSong(s).frames.map(asHeard));
   });
   it('a song without one is written in its layout as before', () => {

@@ -24,8 +24,8 @@ const app = App.identity.name;
 function tune(title) {
   const s = core.createSong({ title: title === undefined ? 'Neon Harbour' : title, rows: 8, speed: 3 });
   s.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
-  s.patterns[0].channels[0][0] = { note: 60, sample: 0 };
-  s.patterns[0].channels[1][4] = { note: 67, sample: 0 };
+  s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+  s.patterns[0].channels['1B'][4] = { note: 67, sample: 0 };
   return s;
 }
 const choice = (files, extra) => model.cleanChoice(Object.assign({ target: 'ZX128', files, own: true }, extra || {}));
@@ -87,7 +87,7 @@ describe('the .xay tile (help text AF): Pro view, with the other formats', () =>
     const lines = texts(model.readyCheck(pt3('moonlight.pt3'), choice(['xay']), 'pro'));
     expect(lines.some((l) => l.startsWith('Made smaller with: '))).toBe(true);
     const s = tune();
-    s.patterns[0].channels[0][0] = { note: 22, sample: 0 };      // below C-1
+    s.patterns[0].channels['1A'][0] = { note: 22, sample: 0 };      // below C-1
     const made = model.makeFiles(s, choice(['xay']), { untitled: 'Untitled song' });
     expect(made.files).toEqual([]);
     expect(made.errors.map((e) => e.error)).toEqual(['a note is outside C-1 to B-8']);
@@ -170,7 +170,7 @@ describe('the .tap tile\'s Address and Song address, in Pro view (game-export.md
     const song = core.createSong({ title: 'Long sound', rows: 8, speed: 3 });
     const line = { tone: true, noise: false, env: false, volume: 12, pitch: 0, noiseOffset: 0, volumeSlide: 0 };
     song.samples = [{ name: '', loop: 64, frames: Array.from({ length: 65 }, () => Object.assign({}, line)) }];
-    song.patterns[0].channels[0][0] = { note: 60, sample: 0 };
+    song.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
     const sp = F.buildSpectrum(song, { target: 'ZX128', songAddress: 40000 });
     expect(sp.form).toBe('stream');
     expect(sp.compactReasonId).toBe('sound-long');

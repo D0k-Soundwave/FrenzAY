@@ -24,7 +24,7 @@ function songOf(o) {
   const song = core.createSong({ rows: o.rows || 16, speed: 1 });
   song.samples.push(short(o.kick || 3));
   for (let j = 0; j < (o.extra || []).length; j++) core.addColumn(song, 0);
-  for (const [r, cell] of Object.entries(o.a || {})) song.patterns[0].channels[0][Number(r)] = cell;
+  for (const [r, cell] of Object.entries(o.a || {})) song.patterns[0].channels['1A'][Number(r)] = cell;
   (o.extra || []).forEach((cells, j) => {
     const list = core.ensureColumnList(song, song.patterns[0], 0, j + 1);
     for (const [r, cell] of Object.entries(cells)) list[Number(r)] = cell;
@@ -117,7 +117,7 @@ describe('extra columns in the song model', () => {
     const keep = view.channels[2]; view.channels[2] = view.channels[3]; view.channels[3] = keep;
     view.commit();
     expect(song.patterns[0].extra['1A'][0][2]).toEqual({ note: KICK });
-    expect(song.patterns[0].channels[0][0]).toEqual({ note: BASS });
+    expect(song.patterns[0].channels['1A'][0]).toEqual({ note: BASS });
     expect(core.validateSong(song).ok).toBe(true);
   });
 
@@ -143,13 +143,13 @@ describe('the leftmost sounding column wins the channel, frame by frame', () => 
     const song = core.createSong({ rows: 16, speed: 1 });
     song.samples.push(short(3));
     core.addColumn(song, 0);
-    song.patterns[0].channels[0][0] = { note: KICK, sample: 1 };
+    song.patterns[0].channels['1A'][0] = { note: KICK, sample: 1 };
     core.ensureColumnList(song, song.patterns[0], 0, 1)[0] = { note: BASS, sample: 0 };
     const kickAlone = core.createSong({ rows: 16, speed: 1 });
     kickAlone.samples.push(short(3));
-    kickAlone.patterns[0].channels[0][0] = { note: KICK, sample: 1 };
+    kickAlone.patterns[0].channels['1A'][0] = { note: KICK, sample: 1 };
     const bassAlone = core.createSong({ rows: 16, speed: 1 });
-    bassAlone.patterns[0].channels[0][0] = { note: BASS, sample: 0 };
+    bassAlone.patterns[0].channels['1A'][0] = { note: BASS, sample: 0 };
     const f = core.sequenceSong(song).frames;
     const k = core.sequenceSong(kickAlone).frames;
     const b = core.sequenceSong(bassAlone).frames;
@@ -171,7 +171,7 @@ describe('the leftmost sounding column wins the channel, frame by frame', () => 
 
   it('a song with no extra columns plays exactly as before and gives no column readings', () => {
     const song = core.createSong({ rows: 8, speed: 2 });
-    song.patterns[0].channels[0][0] = { note: BASS, sample: 0 };
+    song.patterns[0].channels['1A'][0] = { note: BASS, sample: 0 };
     const seq = core.sequenceSong(song);
     expect(seq.columns).toBe(null);
   });
@@ -179,21 +179,21 @@ describe('the leftmost sounding column wins the channel, frame by frame', () => 
   it('mutes a column: the next column comes through', () => {
     const song = core.createSong({ rows: 16, speed: 1 });
     core.addColumn(song, 0);
-    song.patterns[0].channels[0][0] = { note: KICK, sample: 0 };
+    song.patterns[0].channels['1A'][0] = { note: KICK, sample: 0 };
     core.ensureColumnList(song, song.patterns[0], 0, 1)[0] = { note: BASS, sample: 0 };
     const heard = core.sequenceSong(song, { listen: { mute: [], solo: [], columns: { mute: ['0.0'], solo: [] } } }).frames;
     const plain = core.sequenceSong(song).frames;
     expect(tone(plain[0], 0)).not.toBe(tone(heard[0], 0));
     const bassAlone = core.createSong({ rows: 16, speed: 1 });
-    bassAlone.patterns[0].channels[0][0] = { note: BASS, sample: 0 };
+    bassAlone.patterns[0].channels['1A'][0] = { note: BASS, sample: 0 };
     expect(tone(heard[0], 0)).toBe(tone(core.sequenceSong(bassAlone).frames[0], 0));
   });
 
   it('solos a column: the other columns of that channel are silent, other channels untouched', () => {
     const song = core.createSong({ rows: 16, speed: 1 });
     core.addColumn(song, 0);
-    song.patterns[0].channels[0][0] = { note: KICK, sample: 0 };
-    song.patterns[0].channels[1][0] = { note: 50, sample: 0 };
+    song.patterns[0].channels['1A'][0] = { note: KICK, sample: 0 };
+    song.patterns[0].channels['1B'][0] = { note: 50, sample: 0 };
     core.ensureColumnList(song, song.patterns[0], 0, 1)[4] = { note: BASS, sample: 0 };
     const f = core.sequenceSong(song, { listen: { columns: { mute: [], solo: ['0.1'] } } }).frames;
     expect(level(f[0], 0)).toBe(0);
@@ -213,7 +213,7 @@ describe('the cut cells, for the grid', () => {
     const song = core.createSong({ rows: 4, speed: 6 });
     song.samples.push(short(8));
     core.addColumn(song, 0);
-    song.patterns[0].channels[0][0] = { note: BASS, sample: 0 };
+    song.patterns[0].channels['1A'][0] = { note: BASS, sample: 0 };
     core.ensureColumnList(song, song.patterns[0], 0, 1)[0] = { note: KICK, sample: 1 };
     // A2 is to the right of A: the bass in A wins every frame; the kick loses 8 frames
     const cut = core.columnCuts(song, 0);
@@ -227,7 +227,7 @@ describe('the cut cells, for the grid', () => {
     song.samples.push(short(8));
     core.addColumn(song, 0);
     // the kick in A for 8 frames from row 0 (a short sound), the bass in A2 held from row 0
-    song.patterns[0].channels[0][0] = { note: KICK, sample: 1 };
+    song.patterns[0].channels['1A'][0] = { note: KICK, sample: 1 };
     core.ensureColumnList(song, song.patterns[0], 0, 1)[0] = { note: BASS, sample: 0 };
     const strip = core.columnStrip(song, 0, 0, 0);
     expect(strip.rows).toEqual([{ row: 0, frames: 6 }, { row: 1, frames: 6 }]);
@@ -290,16 +290,16 @@ describe('what you hear is what exports (rule 7)', () => {
     song.samples.push(short(4));
     core.addColumn(song, 0);
     const p = song.patterns[0];
-    p.channels[0][0] = { note: BASS, sample: 0 };
-    p.channels[0][8] = { note: BASS + 3, sample: 0 };
+    p.channels['1A'][0] = { note: BASS, sample: 0 };
+    p.channels['1A'][8] = { note: BASS + 3, sample: 0 };
     const a2 = core.ensureColumnList(song, p, 0, 1);
     // the kick to the left would not cut: put the bass in A2 and the kick in A
-    p.channels[0][0] = { note: KICK, sample: 1 };
-    p.channels[0][4] = { note: KICK, sample: 1 };
-    p.channels[0][8] = null;
+    p.channels['1A'][0] = { note: KICK, sample: 1 };
+    p.channels['1A'][4] = { note: KICK, sample: 1 };
+    p.channels['1A'][8] = null;
     a2[0] = { note: BASS, sample: 0 };
     a2[8] = { note: BASS + 3, sample: 0 };
-    p.channels[1][2] = { note: 60, sample: 0 };
+    p.channels['1B'][2] = { note: 60, sample: 0 };
     expect(core.validateSong(song).ok).toBe(true);
     const built = App.formats.buildCompact(song, { target: 'ZX128' });
     expect(built.ok === undefined || built.ok).toBe(true);

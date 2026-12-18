@@ -11,10 +11,10 @@ const { createSong } = App.core;
 
 function song() {
   const s = createSong({ rows: 8, speed: 3 });
-  const empty = () => ({ rows: 8, channels: [new Array(8).fill(null), new Array(8).fill(null), new Array(8).fill(null)] });
+  const empty = () => ({ rows: 8, channels: App.core.songChips.cellsFrom([new Array(8).fill(null), new Array(8).fill(null), new Array(8).fill(null)]) });
   s.patterns = [empty(), empty()];
-  s.patterns[0].channels[0][0] = { note: 60, sample: 0, volume: 15 };
-  s.patterns[1].channels[1][0] = { note: 48, sample: 0, volume: 12 };
+  s.patterns[0].channels['1A'][0] = { note: 60, sample: 0, volume: 15 };
+  s.patterns[1].channels['1B'][0] = { note: 48, sample: 0, volume: 12 };
   s.positions = [0, 1, 0];
   return s;
 }

@@ -15,7 +15,7 @@ function song(opts, blocks) {
   s.patterns = [];
   s.positions = [];
   for (let b = 0; b < n; b++) {
-    s.patterns.push({ rows: s.patterns.length === 0 ? (opts.rows || 16) : (opts.rows || 16), channels: [0, 1, 2].map(() => new Array(opts.rows || 16).fill(null)) });
+    s.patterns.push({ rows: s.patterns.length === 0 ? (opts.rows || 16) : (opts.rows || 16), channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => new Array(opts.rows || 16).fill(null))) });
     s.positions.push(b);
   }
   return s;
@@ -55,7 +55,7 @@ describe('song time: tempo', () => {
   });
   it('a speed change on a step changes the rows after it and carries into the next block', () => {
     const s = song({ rows: 8, speed: 4, target: { machine: 'ZX128' } }, 2);
-    s.patterns[0].channels[0][4] = { effects: [{ type: 'speed', frames: 8 }] };
+    s.patterns[0].channels['1A'][4] = { effects: [{ type: 'speed', frames: 8 }] };
     const t = core.songTimes(s);
     expect(t.blocks[0].rowFrames.slice(0, 6)).toEqual([0, 4, 8, 12, 16, 24]);
     expect(t.blocks[0].endFrame).toBe(16 + 4 * 8);

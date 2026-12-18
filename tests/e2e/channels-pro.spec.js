@@ -33,14 +33,14 @@ async function boardSong(page) {
       sg.samples.push({ name: 'Echo', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 9, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] });
       const base = sg.patterns[sg.positions[0]];
       base.rows = 32;
-      ['channels'].forEach(() => { base.channels = base.channels.map(() => Array.from({ length: 32 }, () => null)); });
+      ['channels'].forEach(() => { base.channels = window.App.core.songChips.cellsFrom(window.App.core.positionCells(base).map(() => Array.from({ length: 32 }, () => null))); });
       const names = ['Intro', 'Verse', 'Chorus', 'Outro'];
       sg.patterns = names.map((name, i) => {
         const p = JSON.parse(JSON.stringify(base));
         p.name = name;
-        for (let r = 0; r < 32; r += 8) p.channels[0][r] = held(33 + i, 0);
-        for (let r = 0; r < 32; r += 4) p.channels[1][r] = held(69 + ((r / 4) % 3) * 2, 1);
-        if (i > 0) for (let r = 2; r < 32; r += 4) { p.channels[2][r] = held(57, 2); p.channels[2][r + 1] = { note: 'off' }; }
+        for (let r = 0; r < 32; r += 8) p.channels['1A'][r] = held(33 + i, 0);
+        for (let r = 0; r < 32; r += 4) p.channels['1B'][r] = held(69 + ((r / 4) % 3) * 2, 1);
+        if (i > 0) for (let r = 2; r < 32; r += 4) { p.channels['1C'][r] = held(57, 2); p.channels['1C'][r + 1] = { note: 'off' }; }
         if (i === 1 || i === 2) {
           const d = App.core.ensureVirtualList(p);
           for (let r = 3; r < 32; r += 8) d[r] = held(64 + i, 3);

@@ -43,14 +43,14 @@ async function boardSong(page) {
       sg.samples.push({ name: 'Echo', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 9, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] });
       const base = sg.patterns[sg.positions[0]];
       base.rows = 32;
-      ['channels'].forEach(() => { base.channels = base.channels.map(() => Array.from({ length: 32 }, () => null)); });
+      ['channels'].forEach(() => { base.channels = window.App.core.songChips.cellsFrom(window.App.core.positionCells(base).map(() => Array.from({ length: 32 }, () => null))); });
       const names = ['Intro', 'Verse', 'Chorus', 'Outro'];
       sg.patterns = names.map((name, i) => {
         const p = JSON.parse(JSON.stringify(base));
         p.name = name;
-        for (let r = 0; r < 32; r += 8) p.channels[0][r] = held(33 + i, 0);
-        for (let r = 0; r < 32; r += 4) p.channels[1][r] = held(69 + ((r / 4) % 3) * 2, 1);
-        if (i > 0) for (let r = 2; r < 32; r += 4) { p.channels[2][r] = held(57, 2); p.channels[2][r + 1] = { note: 'off' }; }
+        for (let r = 0; r < 32; r += 8) p.channels['1A'][r] = held(33 + i, 0);
+        for (let r = 0; r < 32; r += 4) p.channels['1B'][r] = held(69 + ((r / 4) % 3) * 2, 1);
+        if (i > 0) for (let r = 2; r < 32; r += 4) { p.channels['1C'][r] = held(57, 2); p.channels['1C'][r + 1] = { note: 'off' }; }
         if (i === 1 || i === 2) {
           const d = App.core.ensureVirtualList(p);
           for (let r = 3; r < 32; r += 8) d[r] = held(64 + i, 3);
@@ -259,7 +259,7 @@ test('the piano roll of the chosen block in bars and beats: the track\'s notes, 
   await roll.locator('.timeline-roll-note:not(.virtual)').nth(2).click();
   expect(await state(page, 'row')).toBe(8);
   // a click on an empty place writes a note there, one undo step
-  const before = await page.evaluate(() => window.App.ui.app.store.pattern().channels[1][1]);
+  const before = await page.evaluate(() => window.App.ui.app.store.pattern().channels['1B'][1]);
   expect(before).toBe(null);
   await page.evaluate(() => window.App.ui.app.store.set({ instrument: 1 }));
   // The rows run C2 to C6 and the roll opens on the notes: take it to the top, at C6.
@@ -267,10 +267,10 @@ test('the piano roll of the chosen block in bars and beats: the track\'s notes, 
   const box = await roll.locator('.timeline-roll-grid').boundingBox();
   const rowW = box.width / 32;
   await page.mouse.click(box.x + rowW * 1.5, box.y + 4);
-  const after = await page.evaluate(() => window.App.ui.app.store.pattern().channels[1][1]);
+  const after = await page.evaluate(() => window.App.ui.app.store.pattern().channels['1B'][1]);
   expect(typeof after.note).toBe('number');
   await page.evaluate(() => window.App.ui.app.store.undo());
-  expect(await page.evaluate(() => window.App.ui.app.store.pattern().channels[1][1])).toBe(null);
+  expect(await page.evaluate(() => window.App.ui.app.store.pattern().channels['1B'][1])).toBe(null);
 });
 
 test('the "3 at once" room strip: a mark a row of the chosen block, full rows marked', async ({ page }) => {

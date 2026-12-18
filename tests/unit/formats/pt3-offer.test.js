@@ -17,8 +17,8 @@ const { formats: F, core } = App;
 
 const cellSong = () => {
   const s = core.createSong({ title: 'Cells' });
-  s.patterns[0].channels[0][0] = { note: 60, sample: 0, volume: 15 };
-  s.patterns[0].channels[0][4] = { note: 64, sample: 0, volume: 15 };
+  s.patterns[0].channels['1A'][0] = { note: 60, sample: 0, volume: 15 };
+  s.patterns[0].channels['1A'][4] = { note: 64, sample: 0, volume: 15 };
   return s;
 };
 const withParts = () => {
@@ -61,7 +61,7 @@ describe('the offer is the fit\'s answer', () => {
 
   it('a song with a vibrato is fitted like any other (pt3-spec.md 16.4 step 6): offered here, written exactly', () => {
     const moved = cellSong();
-    moved.patterns[0].channels[0][0].effects = [{ type: 'vibrato', frames: 4, depth: 2 }];
+    moved.patterns[0].channels['1A'][0].effects = [{ type: 'vibrato', frames: 4, depth: 2 }];
     expect(core.validateSong(moved).ok).toBe(true);
     const r = F.exportPT3(moved);
     expect(r.offered).toBe(true);
@@ -142,7 +142,7 @@ describe('the live check: the limits PT3\'s cells cannot hold as written, where 
 
   it('a note below C-1 is marked on its cell (block, channel, row)', () => {
     const song = cellSong();
-    song.patterns[0].channels[1][3] = { note: 22, sample: 0, volume: 15 };
+    song.patterns[0].channels['1B'][3] = { note: 22, sample: 0, volume: 15 };
     const m = core.pt3Marks(song);
     expect(Object.keys(m.cells)).toEqual(['0:1:3']);
     expect(m.cells['0:1:3'][0].id).toBe('note-low');
@@ -168,7 +168,7 @@ describe('the live check: the limits PT3\'s cells cannot hold as written, where 
 
   it('agrees with the cells path: the same song is not written cell for cell, in the same words', () => {
     const song = cellSong();
-    song.patterns[0].channels[1][3] = { note: 22, sample: 0, volume: 15 };
+    song.patterns[0].channels['1B'][3] = { note: 22, sample: 0, volume: 15 };
     const compat = core.pt3Compatibility(song);
     expect(compat.compatible).toBe(false);
     expect(compat.issues).toEqual(['1 note(s) are below C-1, the lowest note PT3 holds.']);

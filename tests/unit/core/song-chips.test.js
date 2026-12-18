@@ -33,7 +33,7 @@ describe('the song accessors: a one-chip song, as today', () => {
       { index: 1, chip: 0, channel: 1, kind: 'tone' },
       { index: 2, chip: 0, channel: 2, kind: 'tone' }
     ]);
-    expect(S.channels(song).length).toBe(song.patterns[0].channels.length);
+    expect(S.channels(song).length).toBe(App.core.positionCells(song.patterns[0]).length);
   });
   it('finds channel n on its chip', () => {
     expect(S.channel(song, 2)).toEqual({ index: 2, chip: 0, channel: 2, kind: 'tone' });
@@ -49,7 +49,7 @@ describe('the song accessors: a two-chip song', () => {
     expect(S.channelCount(song)).toBe(6);
     expect(S.channels(song).map((c) => [c.chip, c.channel])).toEqual([[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2]]);
     expect(S.channel(song, 4)).toEqual({ index: 4, chip: 1, channel: 1, kind: 'tone' });
-    expect(song.patterns[0].channels.length).toBe(S.channelCount(song));
+    expect(App.core.positionCells(song.patterns[0]).length).toBe(S.channelCount(song));
   });
   it('the position rule, both ways', () => {
     for (let n = 0; n < 6; n++) {
@@ -62,7 +62,7 @@ describe('the song accessors: a two-chip song', () => {
   });
   it('a note on channel 3 plays on chip 1, channel A', () => {
     const s = songOf(2);
-    s.patterns[0].channels[S.indexOf(1, 0)][0] = { note: 60, sample: 0 };
+    App.core.positionCells(s.patterns[0])[S.indexOf(1, 0)][0] = { note: 60, sample: 0 };
     const heard = core.sequenceSong(s);
     expect(S.framesOf(heard, 1)).toBe(heard.chips[1]);
     expect(S.frameCount(heard)).toBe(heard.chips[0].length);

@@ -195,8 +195,8 @@ describe('moves', () => {
   it('lists where a song uses a move, in the song order of rows and channels', () => {
     const song = core.createSong({ rows: 16 });
     song.moves = [{ name: 'a', steps: [0, 1], loop: 0 }, { name: 'b', steps: [2], hold: true }];
-    song.patterns[0].channels[1][8] = { note: 40, sample: 0, effects: [{ type: 'buzzMove', frames: 2, move: 2 }] };
-    song.patterns[0].channels[0][3] = { effects: [{ type: 'move', frames: 1, move: 2 }, { type: 'vibrato', frames: 1, depth: 4 }] };
+    song.patterns[0].channels['1B'][8] = { note: 40, sample: 0, effects: [{ type: 'buzzMove', frames: 2, move: 2 }] };
+    song.patterns[0].channels['1A'][3] = { effects: [{ type: 'move', frames: 1, move: 2 }, { type: 'vibrato', frames: 1, depth: 4 }] };
     const used = M.moveUsedIn(song, 2);
     expect(used.map((u) => [u.pattern, u.row, u.channel])).toEqual([[0, 3, 0], [0, 8, 1]]);
     expect(M.moveUsedIn(song, 1)).toEqual([]);

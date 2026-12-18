@@ -119,9 +119,9 @@ describe('the song side', () => {
   });
   it('finds every note of an instrument for Attach, and the patterns they are in', () => {
     const song = core.createSong({ rows: 8 });
-    song.patterns[0].channels[0][0] = { note: 60, sample: 0 };
-    song.patterns[0].channels[1][3] = { note: 62, sample: 1 };
-    song.patterns[0].channels[0][5] = { note: 64, sample: 0 };
+    song.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+    song.patterns[0].channels['1B'][3] = { note: 62, sample: 1 };
+    song.patterns[0].channels['1A'][5] = { note: 64, sample: 0 };
     const places = m.notesOfInstrument(song, 0);
     expect(places).toEqual([{ pattern: 0, channel: 0, row: 0 }, { pattern: 0, channel: 0, row: 5 }]);
     expect(m.patternsOf(places)).toEqual([0]);

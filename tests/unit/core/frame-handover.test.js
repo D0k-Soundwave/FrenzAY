@@ -28,8 +28,8 @@ const oneVoice = () => ({ kind: 'voice', chip: 0, frame: 0, register: 8, rate: 1
 
 function songOf(chips) {
   const s = core.createSong({ target: { machine: 'ZX128', chips } });
-  s.patterns[0].channels[0][0] = { note: 60, sample: 0 };
-  if (chips > 1) s.patterns[0].channels[3][0] = { note: 67, sample: 0 };
+  s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+  if (chips > 1) s.patterns[0].channels['2A'][0] = { note: 67, sample: 0 };
   return s;
 }
 // A producer's result with one extra added, as a later sequencer might give.

@@ -149,7 +149,7 @@ describe('each feature is preferred over a smaller plain fit; frames exact', () 
     const back = formats.importPT3(r.bytes).song;
     const starts = [];
     const slides = [];
-    back.positions.forEach((pi) => back.patterns[pi].channels.forEach((list) => list.forEach((cell) => {
+    back.positions.forEach((pi) => App.core.positionCells(back.patterns[pi]).forEach((list) => list.forEach((cell) => {
       if (cell && typeof cell.note === 'number') starts.push(cell.note);
       (cell && cell.effects || []).forEach((fx) => { if (fx.type === 'slide') slides.push(fx); });
     })));

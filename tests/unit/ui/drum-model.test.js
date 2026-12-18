@@ -414,7 +414,7 @@ describe('the drum room map kept between draws, probed from the one block (speed
       (s) => { s.partSounds = { bass: { id: 'made', name: 'Made', sound: JSON.parse(JSON.stringify(core.partSoundOf(s, 'tune').sound)) } }; },
       (s) => { s.speed = 3; },
       (s) => { s.planner = { ways: { hissOnBass: true } }; },
-      (s) => { s.patterns[0].channels[0][16] = { effects: [{ type: 'speed', frames: 2 }] }; },
+      (s) => { s.patterns[0].channels['1A'][16] = { effects: [{ type: 'speed', frames: 2 }] }; },
     ];
     changes.forEach((change, i) => {
       const s = band();

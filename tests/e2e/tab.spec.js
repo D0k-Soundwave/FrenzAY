@@ -44,10 +44,10 @@ async function openSong(page, opts) {
     const tune = [69, 72, 76, 74, 72, 71, 69, 67];
     const bass = [45, 45, 48, 48, 53, 53, 43, 43];
     song.patterns.forEach((p, pi) => {
-      for (let r = 0; r < 32; r += 4) p.channels[0][r] = { note: tune[r / 4], sample: 1 };
-      for (let r = 0; r < 32; r += 4) p.channels[1][r] = { note: bass[r / 4], sample: 2 };
-      for (let r = 0; r < 32; r += 4) p.channels[2][r] = { note: 36 + ((r / 4) % 2 ? 26 : 0), sample: 3 };
-      if (o.high && pi === 1) { p.channels[0][8] = { note: 100, sample: 1 }; p.channels[0][12] = { note: 101, sample: 1 }; }
+      for (let r = 0; r < 32; r += 4) p.channels['1A'][r] = { note: tune[r / 4], sample: 1 };
+      for (let r = 0; r < 32; r += 4) p.channels['1B'][r] = { note: bass[r / 4], sample: 2 };
+      for (let r = 0; r < 32; r += 4) p.channels['1C'][r] = { note: 36 + ((r / 4) % 2 ? 26 : 0), sample: 3 };
+      if (o.high && pi === 1) { p.channels['1A'][8] = { note: 100, sample: 1 }; p.channels['1A'][12] = { note: 101, sample: 1 }; }
     });
     App.ui.app.store.setSong(song);
     App.ui.app.store.set({ position: 0, row: 0, channel: 0 });
@@ -58,7 +58,7 @@ const modeSwitch = (page) => page.getByRole('radiogroup', { name: 'Display mode'
 const tabArea = (page) => page.getByRole('region', { name: 'Tab' }).first();
 const frets = (page, staff) => page.evaluate((id) => Array.from(document.querySelectorAll('.tab-host [data-tab][data-staff="' + id + '"]'),
   (e) => [Number(e.getAttribute('data-string')), e.textContent.trim()]), staff);
-const song = (page) => page.evaluate(() => { const s = window.App.ui.app.store.state.song; return { a: s.patterns[0].channels[0].slice(0, 9).map((c) => c && c.note), tab: s.tab || null }; });
+const song = (page) => page.evaluate(() => { const s = window.App.ui.app.store.state.song; return { a: s.patterns[0].channels['1A'].slice(0, 9).map((c) => c && c.note), tab: s.tab || null }; });
 async function showTab(page) {
   await page.keyboard.press('Alt+5');
   await expect(tabArea(page).locator('svg')).toBeVisible();
@@ -182,7 +182,7 @@ test('typing: a fret on the cursor\'s string sets the note, two digits make one 
   // with the note on string 1 there, makes a chord whose lowest note the
   // channel plays (the chords test has the rest).
   await page.keyboard.press('ArrowDown');
-  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0][0].note)).toBe(69);
+  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'][0].note)).toBe(69);
   expect((await frets(page, 'A'))[0]).toEqual([1, '5']);
   await page.keyboard.press('3');
   await expect.poll(async () => (await song(page)).a[0]).toBe(62);
@@ -205,7 +205,7 @@ test('chords: frets on more strings at one place make a chord, played as a strum
   await tabArea(page).focus();
   const state = () => page.evaluate(() => {
     const s = window.App.ui.app.store.state.song;
-    const c = s.patterns[0].channels[0];
+    const c = s.patterns[0].channels['1A'];
     return { cells: [0, 4, 8].map((r) => c[r] && { note: c[r].note, ornament: c[r].ornament }), ornaments: s.ornaments.map((o) => o.steps), tab: s.tab };
   });
   // A4 on string 1 (fret 5); C4 on string 3 fret 5, E4 on string 2 fret 5: Am.
@@ -281,7 +281,7 @@ test('strum speed is the part\'s, in the Instrument card; power chords keep the 
   await tabArea(page).focus();
   const state = () => page.evaluate(() => {
     const s = window.App.ui.app.store.state.song;
-    const c = s.patterns[0].channels[0][0];
+    const c = s.patterns[0].channels['1A'][0];
     return { ornament: s.ornaments[c.ornament] ? s.ornaments[c.ornament].steps : null, tab: s.tab };
   });
   // Bb major on strings 3, 2 and 1 (frets 3, 3, 1): Bb3 D4 F4 with A4 replaced.
@@ -316,7 +316,7 @@ test('writing in tab: Shift+1 to Shift+5 and the bar set the length; / makes a s
   await showTab(page);
   await page.evaluate(() => window.App.ui.app.store.set({ editMode: true, position: 0, row: 0, channel: 0, entryStaff: 'A' }));
   await tabArea(page).focus();
-  const cells = () => page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0].slice(0, 12).map((c) => c && { note: c.note, effects: c.effects }));
+  const cells = () => page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'].slice(0, 12).map((c) => c && { note: c.note, effects: c.effects }));
   // Lengths: Shift+2 is a half note, pressed in the bar; a fret on row 2 is a note 8 rows long.
   await page.keyboard.press('Shift+Digit2');
   expect(await page.evaluate(() => window.App.ui.app.store.state.entryValue)).toBe('half');
@@ -383,10 +383,10 @@ test('text tab: pasted into the Tab it asks how many columns make a beat, with t
   await expect(report).toBeVisible();
   await expect(report.locator('.report-line').first()).toHaveText('Brought in 8 notes for 6 strings, tuned Standard EADGBE.');
   await expect(report.locator('.report-line').last()).toHaveText("Line 8 couldn't be read: x|--ok--|--------|");
-  const notes = await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0].slice(0, 16).map((c) => c && typeof c.note === 'number' ? c.note : null));
+  const notes = await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'].slice(0, 16).map((c) => c && typeof c.note === 'number' ? c.note : null));
   expect(notes.filter((x) => x !== null)).toEqual([45, 52, 57, 60, 64, 60, 57, 52]);
   // The channel keeps its instrument: every note is on the sound the channel already played, and its name stays.
-  const samples = await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0].slice(0, 32).filter((c) => c && typeof c.note === 'number').map((c) => c.sample));
+  const samples = await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'].slice(0, 32).filter((c) => c && typeof c.note === 'number').map((c) => c.sample));
   expect(samples.every((x) => x === 1)).toBe(true);
   await expect(page.locator('.tab-host .vf-staff-header text').first()).toContainText('Lead square');
   await report.getByRole('button', { name: 'OK' }).click();
@@ -407,7 +407,7 @@ test('text tab: pasted into the Tab it asks how many columns make a beat, with t
   await expect(page.locator('.inspector .tab-copy-text')).toBeVisible();
   // Undo takes the whole paste back.
   await page.evaluate(() => window.App.ui.app.store.undo());
-  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0][0].note)).toBe(69);
+  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'][0].note)).toBe(69);
 });
 
 test('Instrument, tuning and capo for each staff, each an undoable edit; the frets follow', async ({ page }) => {
@@ -442,7 +442,7 @@ test('notes out of reach: shown an octave nearer and marked, counted in the insp
   await expect(card).toContainText('The first is in bar 3.');
   await card.getByRole('button', { name: 'Show me' }).click();
   expect(await page.evaluate(() => { const s = window.App.ui.app.store.state; return [s.position, s.row]; })).toEqual([1, 8]);
-  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[1].channels[0][8].note)).toBe(100);
+  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[1].channels['1A'][8].note)).toBe(100);
 });
 
 test('Tab as a Split pane, beside the grid; the same cursor in both', async ({ page }) => {

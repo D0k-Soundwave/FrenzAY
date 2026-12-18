@@ -21,7 +21,7 @@ const plain = { tone: true, noise: false, env: false, volume: 15, pitch: 0, nois
 function song3() {
   const s = createSong({ rows: 4, speed: 2 });
   s.samples = [{ name: '', loop: 0, frames: [plain] }];
-  s.patterns = [0, 1, 2].map((b) => ({ rows: 4, channels: [0, 1, 2].map((c) => [0, 1, 2, 3].map((r) => (c === 0 ? { note: 48 + 4 * b + r, sample: 0 } : null))) }));
+  s.patterns = [0, 1, 2].map((b) => ({ rows: 4, channels: App.core.songChips.cellsFrom([0, 1, 2].map((c) => [0, 1, 2, 3].map((r) => (c === 0 ? { note: 48 + 4 * b + r, sample: 0 } : null)))) }));
   s.positions = [0, 1, 2];
   s.loopPosition = 0;
   return s;
@@ -91,7 +91,7 @@ describe('the loop in the song (EDT-001)', () => {
     const t = song3();
     t.loopRow = 3;
     t.patterns[0].rows = 2;
-    t.patterns[0].channels = t.patterns[0].channels.map((c) => c.slice(0, 2));
+    t.patterns[0].channels = App.core.songChips.cellsFrom(App.core.positionCells(t.patterns[0]).map((c) => c.slice(0, 2)));
     expect(loopOf(t).start).toEqual({ position: 0, row: 0 });
   });
 });

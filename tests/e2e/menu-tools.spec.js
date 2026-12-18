@@ -164,9 +164,9 @@ test('Pattern: Copy, New, Rename, Length, Double and Halve are each one undoable
   const rows = () => run(page, () => window.App.ui.app.store.pattern().rows);
   await choose(page, 'Pattern', 'Copy pattern');
   expect(await run(page, () => [window.App.ui.app.store.state.song.positions.length, window.App.ui.app.store.state.position])).toEqual([2, 1]);
-  expect(await run(page, () => window.App.ui.app.store.pattern().channels[0][0].note)).toBe(60);
+  expect(await run(page, () => window.App.ui.app.store.pattern().channels['1A'][0].note)).toBe(60);
   await choose(page, 'Pattern', 'New pattern');
-  expect(await run(page, () => [window.App.ui.app.store.state.song.positions.length, window.App.ui.app.store.state.position, window.App.ui.app.store.pattern().channels[0][0]])).toEqual([3, 2, null]);
+  expect(await run(page, () => [window.App.ui.app.store.state.song.positions.length, window.App.ui.app.store.state.position, window.App.ui.app.store.pattern().channels['1A'][0]])).toEqual([3, 2, null]);
   await run(page, () => window.App.ui.app.store.undo());
   expect(await run(page, () => window.App.ui.app.store.state.song.positions.length)).toBe(2);
   await choose(page, 'Pattern', 'Rename…');
@@ -179,7 +179,7 @@ test('Pattern: Copy, New, Rename, Length, Double and Halve are each one undoable
   expect(await rows()).toBe(8);
   await choose(page, 'Pattern', 'Double the pattern');
   expect(await rows()).toBe(16);
-  expect(await run(page, () => window.App.ui.app.store.pattern().channels[0][2].note)).toBe(62);
+  expect(await run(page, () => window.App.ui.app.store.pattern().channels['1A'][2].note)).toBe(62);
   await choose(page, 'Pattern', 'Halve the pattern');
   expect(await rows()).toBe(8);
   await run(page, () => window.App.ui.app.store.undo());
@@ -226,10 +226,10 @@ test('Edit: Tidy timing is off with nothing chosen and moves a chosen note to th
 test('Edit: Tidy timing also moves the notes in the chosen grid rows, as one undo step', async ({ page }) => {
   await run(page, () => {
     const s = window.App.ui.app.store;
-    s.edit((song) => { const c = song.patterns[0].channels[0]; c[1] = { note: 60, sample: 0 }; c[3] = { note: 62, sample: 0 }; return true; }, { patterns: [0] });
+    s.edit((song) => { const c = song.patterns[0].channels['1A']; c[1] = { note: 60, sample: 0 }; c[3] = { note: 62, sample: 0 }; return true; }, { patterns: [0] });
     s.set({ editMode: true, anchor: { row: 0, channel: 0 }, row: 5, channel: 0 });
   });
-  const rowsOf = () => run(page, () => window.App.ui.app.store.pattern().channels[0].map((c, i) => (c ? i : null)).filter((i) => i !== null));
+  const rowsOf = () => run(page, () => window.App.ui.app.store.pattern().channels['1A'].map((c, i) => (c ? i : null)).filter((i) => i !== null));
   expect(await rowsOf()).toEqual([1, 3]);
   await choose(page, 'Edit', 'Tidy timing…');
   await page.getByRole('dialog', { name: 'Tidy timing…' }).getByRole('button', { name: 'Tidy timing', exact: true }).click();

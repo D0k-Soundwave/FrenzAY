@@ -185,7 +185,7 @@ describe('the chords on any channel (EDT-028, board desktop-160)', () => {
     expect(r.from).toBe(1);
     expect(r.to).toBe(0);
     expect(r.moved).toEqual([{ part: 'tune', from: 0, to: 1 }]);
-    expect(s.planner.channels).toEqual([1, 0, 2]);
+    expect(s.planner.channels).toEqual(['1B', '1A', '1C']);
     expect(backing.partsOn(s, 0).map((l) => l.join('+'))).toEqual(['chords', 'tune', 'bass']);
     expect(backing.reportText(s, r)).toBe('Chords now play on A, Left. Tune moved to B, Right to make room. Nothing was lost, and no note changed.');
   });
@@ -246,7 +246,7 @@ describe('the chords on any channel (EDT-028, board desktop-160)', () => {
   });
   it('a channel order that is not the three channels is refused', () => {
     const s = songWith(Am);
-    s.planner = { channels: [0, 0, 2] };
+    s.planner = { channels: ['1A', '1A', '1C'] };
     expect(core.validateSong(s).errors.length).toBeGreaterThan(0);
     expect(() => App.allocator.plan({ machine: 'spectrum128', length: 4, parts: {}, channels: [0, 1] })).toThrow();
   });

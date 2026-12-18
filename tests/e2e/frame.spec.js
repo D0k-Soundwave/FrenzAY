@@ -143,7 +143,7 @@ test('typing notes: Q writes C-5 with the instrument, the cursor steps down, A s
   // The song itself holds what the grid shows, and is still a valid song.
   const held = await page.evaluate(() => {
     const song = window.App.ui.app.store.state.song;
-    return { cells: song.patterns[0].channels[0].slice(0, 3), ok: window.App.core.validateSong(song).ok };
+    return { cells: song.patterns[0].channels['1A'].slice(0, 3), ok: window.App.core.validateSong(song).ok };
   });
   expect(held).toEqual({ cells: [{ note: 72, sample: 0 }, { note: 60, sample: 0 }, null], ok: true });
   // bar.beat before it in every layout (pro-grid.md 9.5).

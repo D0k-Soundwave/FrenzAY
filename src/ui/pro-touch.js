@@ -91,7 +91,7 @@
       var c0 = Math.min(a.channel, s.channel), c1 = Math.max(a.channel, s.channel);
       var out = [];
       for (var ch = c0; ch <= c1; ch++) {
-        var cells = pattern.channels[ch];
+        var cells = App.core.positionCells(pattern)[ch];
         if (!cells) continue;
         // What was in force when the block starts: the instrument and the volume set before it.
         var sample = 0, volume = 15;

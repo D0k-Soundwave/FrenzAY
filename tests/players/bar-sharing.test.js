@@ -25,8 +25,8 @@ function onMachine(song, machine) {
   return s;
 }
 function barX(p) {
-  [60, 64, 67, 72, 71, 67, 64, 62].forEach((n, i) => { p.channels[0][i * 2] = { note: n, sample: 0 }; });
-  [36, 43, 36, 43].forEach((n, i) => { p.channels[1][i * 4] = { note: n, sample: 0 }; });
+  [60, 64, 67, 72, 71, 67, 64, 62].forEach((n, i) => { p.channels['1A'][i * 2] = { note: n, sample: 0 }; });
+  [36, 43, 36, 43].forEach((n, i) => { p.channels['1B'][i * 4] = { note: n, sample: 0 }; });
 }
 // Three blocks of two bars; the first bar of blocks 0 and 1 the same; an
 // event in block 1; the loop on block 1; 120 a minute.
@@ -35,12 +35,12 @@ function theSong(machine) {
   s.patterns.push(copy(s.patterns[0]), copy(s.patterns[0]));
   barX(s.patterns[0]);
   barX(s.patterns[1]);
-  s.patterns[0].channels[0][16] = { note: 65, sample: 0 };
-  s.patterns[0].channels[2][20] = { note: 84, sample: 0 };
-  s.patterns[1].channels[0][16] = { note: 69, sample: 0 };
-  s.patterns[1].channels[1][24] = { note: 41, sample: 0 };
-  s.patterns[2].channels[0][0] = { note: 57, sample: 0 };
-  s.patterns[2].channels[0][18] = { note: 59, sample: 0 };
+  s.patterns[0].channels['1A'][16] = { note: 65, sample: 0 };
+  s.patterns[0].channels['1C'][20] = { note: 84, sample: 0 };
+  s.patterns[1].channels['1A'][16] = { note: 69, sample: 0 };
+  s.patterns[1].channels['1B'][24] = { note: 41, sample: 0 };
+  s.patterns[2].channels['1A'][0] = { note: 57, sample: 0 };
+  s.patterns[2].channels['1A'][18] = { note: 59, sample: 0 };
   s.patterns[1].events = [{ row: 20, value: 7 }];
   s.positions = [0, 1, 2];
   s.loopPosition = 1;

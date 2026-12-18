@@ -39,7 +39,7 @@ describe('the planner names the written thing heard on every channel of every fr
     }
   });
   it('a part moved to another channel (EDT-028) names its source on that channel', () => {
-    const r = App.allocator.plan(core.blockPlan(songWith({ tune: [{ row: 0, length: 4, note: 72 }] }, { planner: { channels: [2, 0, 1] } }), 0, 6));
+    const r = App.allocator.plan(core.blockPlan(songWith({ tune: [{ row: 0, length: 4, note: 72 }] }, { planner: { channels: ['1C', '1A', '1B'] } }), 0, 6));
     expect(r.sources[0]).toEqual([null, null, 'tune:0']);
     expect(r.lanes[0]).toEqual([null, null, 'tune']);
   });
@@ -216,7 +216,7 @@ describe('the heard pieces of a block of parts', () => {
     const s = core.createSong({ rows: 16 });
     expect(PC.heard(s, 0).kind).toBe('empty');
     expect(PC.heard(s, 0).pieces).toEqual([]);
-    s.patterns[0].channels[0][0] = { note: 60, sample: 0, volume: 15 };
+    s.patterns[0].channels['1A'][0] = { note: 60, sample: 0, volume: 15 };
     expect(PC.heard(s, 0).kind).toBe('cells');
     expect(PC.heard(s, 0).pieces).toEqual([]);
   });
@@ -227,7 +227,7 @@ describe('the kind of a block and of a song', () => {
     const s = core.createSong({ rows: 16 });
     s.patterns.push(JSON.parse(JSON.stringify(s.patterns[0])), JSON.parse(JSON.stringify(s.patterns[0])));
     s.patterns[0].parts = { tune: [{ row: 0, length: 4, note: 72 }] };
-    s.patterns[1].channels[1][3] = { note: 60, sample: 0 };
+    s.patterns[1].channels['1B'][3] = { note: 60, sample: 0 };
     return s;
   }
   it('parts, cells, empty, block by block', () => {
@@ -237,14 +237,14 @@ describe('the kind of a block and of a song', () => {
   });
   it('part notes decide over cells; a note off alone is no note; an extra column or the virtual channel holds notes too', () => {
     const s = mixed();
-    s.patterns[0].channels[0][0] = { note: 62, sample: 0 };
+    s.patterns[0].channels['1A'][0] = { note: 62, sample: 0 };
     expect(core.blockKind(s, 0)).toBe('parts');
-    s.patterns[2].channels[0][0] = { note: 'off' };
+    s.patterns[2].channels['1A'][0] = { note: 'off' };
     expect(core.blockKind(s, 2)).toBe('empty');
-    s.patterns[2].virtual = new Array(16).fill(null);
-    s.patterns[2].virtual[5] = { note: 64, sample: 0 };
+    s.patterns[2].channels.v1 = new Array(16).fill(null);
+    s.patterns[2].channels.v1[5] = { note: 64, sample: 0 };
     expect(core.blockKind(s, 2)).toBe('cells');
-    s.patterns[2].virtual = undefined;
+    s.patterns[2].channels.v1 = undefined;
     s.patterns[2].extra = { '1A': [new Array(16).fill(null)], '1B': [], '1C': [] };
     s.patterns[2].extra['1A'][0][1] = { note: 64, sample: 0 };
     expect(core.blockKind(s, 2)).toBe('cells');

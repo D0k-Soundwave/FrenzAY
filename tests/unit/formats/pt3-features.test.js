@@ -71,12 +71,12 @@ function fit(frames, options) {
 }
 const effectsOf = (song, type) => {
   const out = [];
-  song.patterns.forEach((p) => p.channels.forEach((list) => list.forEach((cell) => (cell && cell.effects || []).forEach((fx) => { if (fx.type === type) out.push(fx); }))));
+  song.patterns.forEach((p) => App.core.positionCells(p).forEach((list) => list.forEach((cell) => (cell && cell.effects || []).forEach((fx) => { if (fx.type === type) out.push(fx); }))));
   return out;
 };
 const cellsWith = (song, key) => {
   const out = [];
-  song.patterns.forEach((p) => p.channels.forEach((list, c) => list.forEach((cell) => { if (cell && cell[key] !== undefined) out.push({ c, value: cell[key] }); })));
+  song.patterns.forEach((p) => App.core.positionCells(p).forEach((list, c) => list.forEach((cell) => { if (cell && cell[key] !== undefined) out.push({ c, value: cell[key] }); })));
   return out;
 };
 const linesOf = (song) => [].concat(...song.samples.map((s) => s.frames));
@@ -331,13 +331,13 @@ describe('one effect a line: the speed moves to a channel with no effect', () =>
     const perLine = (r) => {
       const out = [];
       formats.importPT3(r.bytes).song.patterns.forEach((p) => {
-        for (let row = 0; row < p.rows; row++) out.push(p.channels.reduce((n, list) => n + (list[row] && list[row].effects ? list[row].effects.length : 0), 0));
+        for (let row = 0; row < p.rows; row++) out.push(App.core.positionCells(p).reduce((n, list) => n + (list[row] && list[row].effects ? list[row].effects.length : 0), 0));
       });
       return out;
     };
     const cells = (r) => {
       const out = [];
-      formats.importPT3(r.bytes).song.patterns.forEach((p) => p.channels.forEach((list) => list.forEach((cell) => { if (cell && cell.effects) out.push(cell.effects.length); })));
+      formats.importPT3(r.bytes).song.patterns.forEach((p) => App.core.positionCells(p).forEach((list) => list.forEach((cell) => { if (cell && cell.effects) out.push(cell.effects.length); })));
       return out;
     };
     const r = fit(frames, { rowFrames: 6, machine: 'PENTAGON', plain: false });

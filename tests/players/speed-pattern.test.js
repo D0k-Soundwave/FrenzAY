@@ -32,8 +32,8 @@ function theSong(o, machine) {
     { A: { 0: { note: 59 }, 10: { note: 55 } }, B: { 0: { note: 31 } }, C: { 1: { note: 79 } } }
   ], { patterns: 3, positions: [0, 1, 2], loop: 0, speed: 6, samples: [lead] });
   if (o.bpm) { s.bpm = o.bpm; s.speed = core.tempoSpeeds(onMachine(s, machine), o.bpm)[0]; }
-  if (o.change) s.patterns[1].channels[1][8].effects = [{ type: 'speed', frames: 5, bpm: o.change }];
-  if (o.speed) s.patterns[2].channels[2][4] = { effects: [{ type: 'speed', frames: o.speed }] };
+  if (o.change) s.patterns[1].channels['1B'][8].effects = [{ type: 'speed', frames: 5, bpm: o.change }];
+  if (o.speed) s.patterns[2].channels['1C'][4] = { effects: [{ type: 'speed', frames: o.speed }] };
   if (o.loop !== undefined) s.loopPosition = o.loop;
   return onMachine(s, machine);
 }
@@ -146,7 +146,7 @@ describe('the speed pattern item (17.1)', () => {
     expect(Buffer.from(chosen.data).equals(Buffer.from(best.data))).toBe(true);
     // A short song with few speed changes: #E6 is shorter.
     const short = theSong({ bpm: 120 }, 'ZX128');
-    short.patterns.forEach((p) => { p.rows = 4; p.channels.forEach((l) => l.splice(4)); });
+    short.patterns.forEach((p) => { p.rows = 4; App.core.positionCells(p).forEach((l) => l.splice(4)); });
     const k = F.buildCompact(short, { target: 'ZX128' });
     expect(k.ok).toBe(true);
     expect(F.compactUses(k.data).speedPattern).toBe(false);

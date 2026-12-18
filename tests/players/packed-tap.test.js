@@ -189,7 +189,7 @@ describe('the bank blocks of a long stream, packed (15.5)', () => {
     const next = rng(seed);
     for (let p = 1; p < n; p++) song.patterns.push(JSON.parse(JSON.stringify(song.patterns[0])));
     song.positions = Array.from({ length: n }, (_, i) => i);
-    song.patterns.forEach((pat) => pat.channels.forEach((list) => {
+    song.patterns.forEach((pat) => App.core.positionCells(pat).forEach((list) => {
       for (let r = 0; r < 64; r++) list[r] = { note: 24 + Math.floor(next() * 90), volume: 1 + Math.floor(next() * 15), noise: Math.floor(next() * 32) };
     }));
     song.parts = [{ id: 'p1', name: 'x', priority: 0 }];   // so the stream form is used
@@ -211,7 +211,7 @@ describe('the bank blocks of a long stream, packed (15.5)', () => {
     const order = s.positions.slice();
     for (let p = 0; p < count; p++) {
       const c = JSON.parse(JSON.stringify(s.patterns[p]));
-      c.channels.forEach((list) => list.forEach((cell) => { if (cell && typeof cell.note === 'number' && cell.note < 95) cell.note += 1; }));
+      global.App.core.positionCells(c).forEach((list) => list.forEach((cell) => { if (cell && typeof cell.note === 'number' && cell.note < 95) cell.note += 1; }));
       s.patterns.push(c);
     }
     order.forEach((q) => s.positions.push(q + count));

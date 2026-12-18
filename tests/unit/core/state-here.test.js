@@ -10,7 +10,7 @@ load('src/ui/transport-model.js');
 const { core } = App;
 const model = App.ui.transportModel;
 
-const empty = (rows) => ({ rows, channels: [new Array(rows).fill(null), new Array(rows).fill(null), new Array(rows).fill(null)] });
+const empty = (rows) => ({ rows, channels: App.core.songChips.cellsFrom([new Array(rows).fill(null), new Array(rows).fill(null), new Array(rows).fill(null)]) });
 
 // One pattern of 16 rows at speed 3. Channel A: row 0 names sound 1, ornament 1
 // and volume 6; row 4 a new note; row 8 a slide; row 12 another note. Channel B:
@@ -27,14 +27,14 @@ function song() {
   });
   s.ornaments.push({ name: 'Arp', loop: 0, steps: [0, 4, 7] });
   const p = empty(16);
-  p.channels[0][0] = { note: 60, sample: 1, ornament: 1, volume: 6 };
-  p.channels[0][4] = { note: 64 };
-  p.channels[0][8] = { note: 67, effects: [{ type: 'slide', delay: 1, step: 3 }] };
-  p.channels[0][12] = { note: 69 };
-  p.channels[1][2] = { note: 48, sample: 0, volume: 9 };
-  p.channels[1][11] = { volume: 4 };
-  p.channels[2][6] = { noise: 5, effects: [{ type: 'speed', frames: 4 }] };
-  p.channels[2][10] = { note: 40, sample: 0, envelope: { shape: 10, period: 300 } };
+  p.channels['1A'][0] = { note: 60, sample: 1, ornament: 1, volume: 6 };
+  p.channels['1A'][4] = { note: 64 };
+  p.channels['1A'][8] = { note: 67, effects: [{ type: 'slide', delay: 1, step: 3 }] };
+  p.channels['1A'][12] = { note: 69 };
+  p.channels['1B'][2] = { note: 48, sample: 0, volume: 9 };
+  p.channels['1B'][11] = { volume: 4 };
+  p.channels['1C'][6] = { noise: 5, effects: [{ type: 'speed', frames: 4 }] };
+  p.channels['1C'][10] = { note: 40, sample: 0, envelope: { shape: 10, period: 300 } };
   s.patterns = [p];
   s.positions = [0];
   s.loopPosition = 0;
@@ -127,7 +127,7 @@ describe('the state at a row', () => {
     const s = song();
     expect(at(s, 3)).toBe(at(s, 3));
     const t = JSON.parse(JSON.stringify(s));
-    t.patterns[0].channels[0][0].volume = 2;
+    t.patterns[0].channels['1A'][0].volume = 2;
     expect(chan(at(t, 3), 0).volume).toBe(2);
     expect(chan(at(s, 3), 0).volume).toBe(6);
   });
@@ -149,7 +149,7 @@ describe('a note typed at a row sounds with the state in force there', () => {
     const s = song();
     const whole = core.sequenceSong(s);
     const row = whole.rows.find((x) => x.position === 0 && x.row === 4);
-    const cell = s.patterns[0].channels[0][4];
+    const cell = s.patterns[0].channels['1A'][4];
     const typed = model.noteFrames(s, cell, 0, core.sequenceSong, { position: 0, row: 4 })[0];
     expect(typed.length).toBe(25);
     // Row 4 is 3 frames, row 5 and the rows after it have no note on A: the
@@ -167,7 +167,7 @@ describe('a note typed at a row sounds with the state in force there', () => {
     const whole = core.sequenceSong(s);
     [4, 8, 12].forEach((r) => {
       const row = whole.rows.find((x) => x.position === 0 && x.row === r);
-      const cell = s.patterns[0].channels[0][r];
+      const cell = s.patterns[0].channels['1A'][r];
       const typed = model.noteFrames(s, cell, 0, core.sequenceSong, { position: 0, row: r })[0];
       // Up to the next row with a cell on A: 3 frames of this row, plus the quiet rows.
       for (let i = 0; i < 9; i++) {
@@ -192,7 +192,7 @@ describe('a note typed at a row sounds with the state in force there', () => {
 
   it('the other channels are silent', () => {
     const s = song();
-    const typed = model.noteFrames(s, s.patterns[0].channels[0][4], 0, core.sequenceSong, { position: 0, row: 4 })[0];
+    const typed = model.noteFrames(s, s.patterns[0].channels['1A'][4], 0, core.sequenceSong, { position: 0, row: 4 })[0];
     for (let i = 0; i < 6; i++) { expect(typed[i][9]).toBe(0); expect(typed[i][10]).toBe(0); }
   });
 

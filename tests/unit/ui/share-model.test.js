@@ -18,8 +18,8 @@ const proWords = require('../../helpers/pro-words.js');
 function tune(machine) {
   const s = createSong({ title: 'Neon Harbour', rows: 8, speed: 3, target: machine ? { machine } : undefined });
   s.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
-  s.patterns[0].channels[0][0] = { note: 60, sample: 0 };
-  s.patterns[0].channels[1][4] = { note: 67, sample: 0 };
+  s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+  s.patterns[0].channels['1B'][4] = { note: 67, sample: 0 };
   return s;
 }
 
@@ -198,7 +198,7 @@ describe('the song form of Settings cannot play the song: Share offers the neare
   // A note below C-1, which the compact form cannot hold.
   function low() {
     const s = tune();
-    s.patterns[0].channels[0][0] = { note: 21, sample: 0 };
+    s.patterns[0].channels['1A'][0] = { note: 21, sample: 0 };
     return s;
   }
   const withForm = (fn) => {

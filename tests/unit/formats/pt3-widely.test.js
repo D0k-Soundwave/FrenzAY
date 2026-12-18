@@ -66,7 +66,7 @@ function tuneSong(notes, periods) {
   const s = core.createSong({ title: 'Tuning', rows: 64, target: { machine: 'ZX128' } });
   s.speed = 6;
   const parts = { tune: notes.map((note, i) => ({ row: i * 2, length: 2, note })), bass: [], chords: [], drums: [] };
-  s.patterns = [{ rows: 64, channels: [0, 1, 2].map(() => new Array(64).fill(null)), parts }];
+  s.patterns = [{ rows: 64, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => new Array(64).fill(null))), parts }];
   s.positions = [0];
   const was = App.presets.earlierPartSounds;
   s.partSounds = {};
@@ -246,7 +246,7 @@ describe('more than 31 samples, where notes play the tails of one long sound: th
     const s = playsExactly(r, want, r.tuning ? r.tuning.largestCents : 0);
     expect(s.samples.length).toBeLessThanOrEqual(31);
     let from = 0;
-    for (const p of s.patterns) for (const ch of p.channels) for (const cell of ch) if (cell && (cell.effects || []).some((fx) => fx.type === 'samplePosition')) from++;
+    for (const p of s.patterns) for (const ch of App.core.positionCells(p)) for (const cell of ch) if (cell && (cell.effects || []).some((fx) => fx.type === 'samplePosition')) from++;
     expect(from > 0).toBe(true);
     expect(r.report.tails > 0).toBe(true);
   });

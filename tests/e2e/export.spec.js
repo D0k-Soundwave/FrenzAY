@@ -44,8 +44,8 @@ async function open(page, mode) {
   // A song with two notes, so there is something to hear.
   await page.evaluate(() => window.App.ui.app.store.edit((s) => {
     s.title = 'Neon Harbour';
-    s.patterns[0].channels[0][0] = { note: 60, sample: 0 };
-    s.patterns[0].channels[1][8] = { note: 67, sample: 0 };
+    s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+    s.patterns[0].channels['1B'][8] = { note: 67, sample: 0 };
     return true;
   }));
 }

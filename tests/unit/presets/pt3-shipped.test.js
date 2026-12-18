@@ -156,7 +156,7 @@ describe('PT3 import and export: a real PT3 file comes back as the same song, ev
       F.keepPT3(bytes, imported.song);
       const song = JSON.parse(JSON.stringify(imported.song));
       // The first note of the first pattern a semitone up.
-      const cell = song.patterns[0].channels.flatMap((ch) => ch).find((x) => x && typeof x.note === 'number' && x.note < 100);
+      const cell = App.core.positionCells(song.patterns[0]).flatMap((ch) => ch).find((x) => x && typeof x.note === 'number' && x.note < 100);
       cell.note += 1;
       const cut = core.loopCut(model.songFor(song, 'PENTAGON'));
       const r = F.exportPT3(cut);
@@ -207,7 +207,7 @@ describe('a song written in Pro\'s tracker cells with what PT3 holds is written 
   const songsOfCells = {
     'notes, sounds, volumes and an ornament': () => {
       const s = base(16, 3);
-      const a = s.patterns[0].channels;
+      const a = App.core.positionCells(s.patterns[0]);
       a[0][0] = { note: 60, sample: 0, volume: 15 };
       a[0][4] = { note: 64, sample: 0, volume: 11 };
       a[0][8] = { note: 67, sample: 0, ornament: 1, volume: 15 };
@@ -218,7 +218,7 @@ describe('a song written in Pro\'s tracker cells with what PT3 holds is written 
     },
     'slide, portamento, on/off and a speed change': () => {
       const s = base(16, 4);
-      const a = s.patterns[0].channels;
+      const a = App.core.positionCells(s.patterns[0]);
       a[0][0] = { note: 60, sample: 0, effects: [{ type: 'slide', delay: 1, step: 5 }] };
       a[0][8] = { note: 67, sample: 0, effects: [{ type: 'portamento', delay: 1, step: 20 }] };
       a[1][0] = { note: 55, sample: 0, effects: [{ type: 'onOff', on: 2, off: 1 }] };
@@ -229,9 +229,9 @@ describe('a song written in Pro\'s tracker cells with what PT3 holds is written 
       const s = base(8, 3);
       s.patterns.push(core.createSong({ rows: 8 }).patterns[0]);
       s.positions = [0, 1, 0];
-      s.patterns[0].channels[0][0] = { note: 62, sample: 0 };
-      s.patterns[1].channels[1][0] = { note: 50, sample: 1 };
-      s.patterns[1].channels[0][4] = { note: 65, sample: 0, ornament: 1 };
+      s.patterns[0].channels['1A'][0] = { note: 62, sample: 0 };
+      s.patterns[1].channels['1B'][0] = { note: 50, sample: 1 };
+      s.patterns[1].channels['1A'][4] = { note: 65, sample: 0, ornament: 1 };
       return s;
     }
   };

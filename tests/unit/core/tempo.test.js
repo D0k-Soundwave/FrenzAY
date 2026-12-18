@@ -18,7 +18,7 @@ function song(o = {}) {
   const s = createSong({ rows: o.rows || 16, speed: 6, target: o.target });
   for (let i = 1; i < (o.blocks || 1); i++) s.patterns.push(JSON.parse(JSON.stringify(s.patterns[0])));
   s.positions = s.patterns.map((_, i) => i);
-  s.patterns.forEach((p) => { p.channels[0][0] = { note: 60 }; });
+  s.patterns.forEach((p) => { p.channels['1A'][0] = { note: 60 }; });
   if (o.bpm !== undefined) s.bpm = o.bpm;
   if (o.machine) s.target.machine = o.machine;
   return s;
@@ -133,7 +133,7 @@ describe('the speeds fit the blocks of the song (EDT-020, 17.2.1)', () => {
 
   it('core.blockLength is the greatest common divisor of the blocks the song plays', () => {
     const s = song({ rows: 64, blocks: 3 });
-    s.patterns[1].rows = 16; s.patterns[1].channels.forEach((l) => l.splice(16));
+    s.patterns[1].rows = 16; App.core.positionCells(s.patterns[1]).forEach((l) => l.splice(16));
     expect(core.blockLength(s)).toBe(16);
     // A block that is never played does not count.
     s.positions = [0, 2];
@@ -194,7 +194,7 @@ describe('the speeds fit the blocks of the song (EDT-020, 17.2.1)', () => {
 describe('the song model', () => {
   it('a song may carry its tempo, and a speed effect a tempo', () => {
     const s = song({ bpm: 120 });
-    s.patterns[0].channels[0][8] = { effects: [{ type: 'speed', frames: 5, bpm: 140.5 }] };
+    s.patterns[0].channels['1A'][8] = { effects: [{ type: 'speed', frames: 5, bpm: 140.5 }] };
     expect(validateSong(s).ok).toBe(true);
   });
 
@@ -202,7 +202,7 @@ describe('the song model', () => {
     for (const bad of [0, -1, NaN, '120', Infinity]) {
       expect(validateSong(song({ bpm: bad })).ok).toBe(false);
       const s = song();
-      s.patterns[0].channels[0][1] = { effects: [{ type: 'speed', frames: 6, bpm: bad }] };
+      s.patterns[0].channels['1A'][1] = { effects: [{ type: 'speed', frames: 6, bpm: bad }] };
       expect(validateSong(s).ok).toBe(false);
     }
   });
@@ -225,7 +225,7 @@ describe('the sequencer plays the tempo', () => {
     // A tempo set on the fourth row of an 8-row block: 5 rows of the run,
     // so the second block starts on the run's second speed.
     const s = song({ rows: 8, blocks: 2 });
-    s.patterns[0].channels[0][3] = { effects: [{ type: 'speed', frames: 6, bpm: 120 }] };
+    s.patterns[0].channels['1A'][3] = { effects: [{ type: 'speed', frames: 6, bpm: 120 }] };
     const r = sequenceSong(s);
     expect(rowLengths(r).slice(0, 16)).toEqual([6, 6, 6, 6, 6, 6, 7, 6, 6, 6, 7, 6, 6, 6, 7, 6]);
   });
@@ -234,7 +234,7 @@ describe('the sequencer plays the tempo', () => {
     // The song's tempo, set again on the third row: the run ends the block
     // on its third speed and carries that into the loop.
     const s = song({ bpm: 120, rows: 8 });
-    s.patterns[0].channels[0][2] = { effects: [{ type: 'speed', frames: 6, bpm: 120 }] };
+    s.patterns[0].channels['1A'][2] = { effects: [{ type: 'speed', frames: 6, bpm: 120 }] };
     const r = sequenceSong(s);
     expect(r.loop.carried).toBe(true);
     expect(rowLengths(r).slice(0, 16)).toEqual([6, 6, 6, 6, 6, 7, 6, 6, 6, 7, 6, 6, 6, 7, 6, 6]);
@@ -244,7 +244,7 @@ describe('the sequencer plays the tempo', () => {
     // 120 bpm, then 140 from the second block: the loop to the first block
     // plays 120 again, from the speed it first started on.
     const s = song({ bpm: 120, rows: 8, blocks: 2 });
-    s.patterns[1].channels[0][0].effects = [{ type: 'speed', frames: 5, bpm: 140 }];
+    s.patterns[1].channels['1A'][0].effects = [{ type: 'speed', frames: 5, bpm: 140 }];
     const r = sequenceSong(s);
     const lengths = rowLengths(r);
     const p140 = tempoSpeeds(s, 140);
@@ -260,10 +260,10 @@ describe('the sequencer plays the tempo', () => {
     // to block 1, which first starts on the run's second speed; block 2
     // changes to 140.
     const s = song({ rows: 8, blocks: 3 });
-    s.patterns[0].channels[0][3] = { effects: [{ type: 'speed', frames: 6, bpm: 120 }] };
-    s.patterns[1].rows = 4; s.patterns[1].channels.forEach((l) => l.splice(4));
-    s.patterns[2].rows = 4; s.patterns[2].channels.forEach((l) => l.splice(4));
-    s.patterns[2].channels[0][0].effects = [{ type: 'speed', frames: 5, bpm: 140 }];
+    s.patterns[0].channels['1A'][3] = { effects: [{ type: 'speed', frames: 6, bpm: 120 }] };
+    s.patterns[1].rows = 4; App.core.positionCells(s.patterns[1]).forEach((l) => l.splice(4));
+    s.patterns[2].rows = 4; App.core.positionCells(s.patterns[2]).forEach((l) => l.splice(4));
+    s.patterns[2].channels['1A'][0].effects = [{ type: 'speed', frames: 5, bpm: 140 }];
     s.loopPosition = 1;
     const r = sequenceSong(s);
     const lengths = rowLengths(r);
@@ -281,7 +281,7 @@ describe('the sequencer plays the tempo', () => {
 
   it('a song of plain speeds only keeps the speed it ends with across the loop, as PT3 plays it', () => {
     const s = song({ rows: 4, blocks: 2 });
-    s.patterns[1].channels[0][0].effects = [{ type: 'speed', frames: 3 }];
+    s.patterns[1].channels['1A'][0].effects = [{ type: 'speed', frames: 3 }];
     const r = sequenceSong(s);
     // The first block played a second time at 3: the loop carries it.
     expect(r.loop.carried).toBe(true);
@@ -290,8 +290,8 @@ describe('the sequencer plays the tempo', () => {
 
   it('a speed effect after a tempo ends the run (17.4.5); a tempo change starts its own from its first speed', () => {
     const s = song({ bpm: 120, rows: 12 });
-    s.patterns[0].channels[1][5] = { effects: [{ type: 'speed', frames: 3 }] };
-    s.patterns[0].channels[2][8] = { effects: [{ type: 'speed', frames: 6, bpm: 100 }] };
+    s.patterns[0].channels['1B'][5] = { effects: [{ type: 'speed', frames: 3 }] };
+    s.patterns[0].channels['1C'][8] = { effects: [{ type: 'speed', frames: 6, bpm: 100 }] };
     const lengths = rowLengths(sequenceSong(s)).slice(0, 12);
     const p100 = tempoSpeeds(s, 100);
     expect(lengths.slice(0, 5)).toEqual([6, 6, 6, 7, 6]);

@@ -35,10 +35,10 @@ function cellSong(rows) {
   ];
   return s;
 }
-const put = (s, ch, row, cell) => { s.patterns[0].channels[ch][row] = cell; };
+const put = (s, ch, row, cell) => { App.core.positionCells(s.patterns[0])[ch][row] = cell; };
 function partSong(parts, rows) {
   const s = core.createSong({ title: 'Parts', rows: rows || 32, speed: 3 });
-  s.patterns[0].channels.forEach((ch) => ch.fill(null));
+  App.core.positionCells(s.patterns[0]).forEach((ch) => ch.fill(null));
   s.patterns[0].parts = parts;
   return s;
 }
@@ -73,7 +73,7 @@ describe('out of tune: a note more than 15 cents from its pitch (OPT-004)', () =
     put(s, 1, 0, { note: 110, sample: 0 });
     const f = find(opt.checkSong(s), 'out-of-tune');
     expect(f).toMatchObject({ part: 'b', pattern: 0, row: 0, fix: 'octave-down' });
-    expect(opt.applyCheckFix(s, f).patterns[0].channels[1][0].note).toBe(98);
+    expect(opt.applyCheckFix(s, f).patterns[0].channels['1B'][0].note).toBe(98);
   });
 });
 
@@ -89,8 +89,8 @@ describe('two channels need different noise periods in one frame (cells)', () =>
     // Rows 0 and 1 at 3 frames a row [C: 6 frames].
     expect(f.values).toEqual({ frames: 6 });
     const fixed = opt.applyCheckFix(s, f);
-    expect(fixed.patterns[0].channels[1][0]).toBe(null);
-    expect(fixed.patterns[0].channels[1][2]).toEqual({ note: 64, sample: 2 });
+    expect(fixed.patterns[0].channels['1B'][0]).toBe(null);
+    expect(fixed.patterns[0].channels['1B'][2]).toEqual({ note: 64, sample: 2 });
     expect(rules(opt.checkSong(fixed))).not.toContain('noise-clash');
   });
 
@@ -114,7 +114,7 @@ describe('two channels need the envelope differently in one frame (cells)', () =
     const f = find(opt.checkSong(s), 'envelope-clash');
     expect(f).toMatchObject({ part: 'b', channels: ['a', 'b'], severity: 'fix', fix: 'soft-envelope', safe: false });
     const fixed = opt.applyCheckFix(s, f);
-    expect(fixed.patterns[0].channels[1][0].envelope).toBe('off');
+    expect(fixed.patterns[0].channels['1B'][0].envelope).toBe('off');
     expect(rules(opt.checkSong(fixed))).not.toContain('envelope-clash');
   });
 
@@ -133,9 +133,9 @@ describe('levels: too loud, and a part much quieter than the others', () => {
     const f = find(opt.checkSong(s), 'too-loud');
     expect(f).toMatchObject({ pattern: 0, row: 0, severity: 'better', fix: 'balance', safe: true });
     const fixed = opt.applyCheckFix(s, f);
-    expect(fixed.patterns[0].channels[0][0].volume).toBe(undefined);
-    expect(fixed.patterns[0].channels[1][0].volume).toBe(13);
-    expect(fixed.patterns[0].channels[2][0].volume).toBe(13);
+    expect(fixed.patterns[0].channels['1A'][0].volume).toBe(undefined);
+    expect(fixed.patterns[0].channels['1B'][0].volume).toBe(13);
+    expect(fixed.patterns[0].channels['1C'][0].volume).toBe(13);
     expect(rules(opt.checkSong(fixed))).not.toContain('too-loud');
   });
 
@@ -162,7 +162,7 @@ describe('levels: too loud, and a part much quieter than the others', () => {
     expect(f).toMatchObject({ part: 'b', severity: 'better', fix: 'rebalance', safe: true });
     expect(f.values.db).toBe(18);
     const fixed = opt.applyCheckFix(s, f);
-    expect(fixed.patterns[0].channels[1][0].volume).toBe(13);
+    expect(fixed.patterns[0].channels['1B'][0].volume).toBe(13);
     expect(rules(opt.checkSong(fixed))).not.toContain('quiet-part');
   });
 
@@ -180,7 +180,7 @@ describe('levels: too loud, and a part much quieter than the others', () => {
     expect(f.values.db).toBe(Math.round(m.B - m.A));
     console.log('NOTE: a note fading away measured ' + (m.B - m.A).toFixed(1) + ' dB under one held at full level');
     const fixed = opt.applyCheckFix(s, f, { levelsOnly: true });
-    expect(fixed.patterns[0].channels[0][0].volume > 12).toBe(true);
+    expect(fixed.patterns[0].channels['1A'][0].volume > 12).toBe(true);
   });
 
   it('Rebalance, chosen by hand, also puts the Bass in the centre; made by Check my song by itself it changes levels only', () => {
@@ -192,11 +192,11 @@ describe('levels: too loud, and a part much quieter than the others', () => {
     expect(f).toMatchObject({ part: 'b', fix: 'rebalance' });
     const byHand = opt.applyCheckFix(s, f);
     expect(byHand.target.stereo).toBe('ABC');
-    expect(byHand.patterns[0].channels[1][0].volume).toBe(13);
+    expect(byHand.patterns[0].channels['1B'][0].volume).toBe(13);
     const auto = opt.applySafeFixes(s);
     expect(auto.applied.map((x) => x.rule)).toContain('quiet-part');
     expect(auto.song.target.stereo).toBe('ACB');
-    expect(auto.song.patterns[0].channels[1][0].volume).toBe(13);
+    expect(auto.song.patterns[0].channels['1B'][0].volume).toBe(13);
   });
 
   it('a part 4 levels down (8.6 dB) is not much quieter', () => {

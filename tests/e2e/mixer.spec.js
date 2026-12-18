@@ -40,7 +40,7 @@ async function openSong(page) {
     lists[0][0] = { note: 69, sample: 0, volume: 13 };
     lists[1][0] = { note: 57, sample: 1, noise: 5 };
     lists[2][0] = { note: 45, sample: 2, envelope: { shape: 14, period: 0x40 } };
-    song.patterns = [{ rows: 16, channels: lists }];
+    song.patterns = [{ rows: 16, channels: window.App.core.songChips.cellsFrom(lists) }];
     song.positions = [0];
     const check = App.core.validateSong(song);
     if (!check.ok) throw new Error(check.errors[0]);

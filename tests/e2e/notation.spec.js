@@ -44,9 +44,9 @@ async function openSong(page, opts) {
     song.positions = [0, 1];
     const tune = [69, 65, 72, 67, 69, 65, 64, 62];
     if (!o.empty) song.patterns.forEach((p, pi) => {
-      for (let r = 0; r < 32; r += rpb) p.channels[0][r] = { note: tune[(r / rpb + pi) % tune.length] + (pi ? 2 : 0), sample: 1 };
-      for (let r = 0; r < 32; r += rpb) p.channels[1][r] = { note: 45 + ((r / rpb) % 2 ? 7 : 0), sample: 2 };
-      for (let r = 0; r < 32; r += rpb) p.channels[2][r] = { note: 36 + ((r / rpb) % 2 ? 26 : 0), sample: 3 };
+      for (let r = 0; r < 32; r += rpb) p.channels['1A'][r] = { note: tune[(r / rpb + pi) % tune.length] + (pi ? 2 : 0), sample: 1 };
+      for (let r = 0; r < 32; r += rpb) p.channels['1B'][r] = { note: 45 + ((r / rpb) % 2 ? 7 : 0), sample: 2 };
+      for (let r = 0; r < 32; r += rpb) p.channels['1C'][r] = { note: 36 + ((r / rpb) % 2 ? 26 : 0), sample: 3 };
     });
     App.ui.app.store.setSong(song);
     App.ui.app.store.set({ position: 0, row: 0, channel: 0 });
@@ -177,7 +177,7 @@ test('a triplet grid (3 rows a beat) is drawn with tuplets', async ({ page }) =>
   await openSong(page, { rowsPerBeat: 3 });
   await page.evaluate(() => {
     const store = window.App.ui.app.store;
-    store.edit((song) => { const c = song.patterns[0].channels[0]; c[1] = { note: 71, sample: 0 }; c[2] = { note: 72, sample: 0 }; return true; });
+    store.edit((song) => { const c = song.patterns[0].channels['1A']; c[1] = { note: 71, sample: 0 }; c[2] = { note: 72, sample: 0 }; return true; });
     store.set({ displayMode: 'notation' });
   });
   await expect(page.locator('.score-host svg')).toBeVisible();
@@ -326,7 +326,7 @@ test('note entry in Notation: letters, lengths, dot, sharp and flat, octave, res
   await page.evaluate(() => window.App.ui.app.store.set({ displayMode: 'notation', position: 0, row: 0, channel: 0 }));
   await expect(page.locator('.score-host svg')).toBeVisible();
   await score(page).focus();
-  const col = () => page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0].slice(0, 20).map((c) => (c && c.note !== undefined ? c.note : null)));
+  const col = () => page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'].slice(0, 20).map((c) => (c && c.note !== undefined ? c.note : null)));
   await page.keyboard.press('3');
   await page.keyboard.press('c');
   expect((await col()).slice(0, 5)).toEqual([60, null, null, null, 'off']);
@@ -381,13 +381,13 @@ test('note entry with the mouse: a click on a staff places a note of the chosen 
     const staff = host.querySelector('.vf-stave').getBoundingClientRect();
     return { x: third.left + third.width / 2 + 3, y: staff.top };
   });
-  const before = await page.evaluate(() => JSON.stringify(window.App.ui.app.store.state.song.patterns[0].channels[0]));
+  const before = await page.evaluate(() => JSON.stringify(window.App.ui.app.store.state.song.patterns[0].channels['1A']));
   await page.mouse.click(at.x, at.y);
-  const cells = await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0].slice(8, 17).map((c) => (c && c.note !== undefined ? c.note : null)));
+  const cells = await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'].slice(8, 17).map((c) => (c && c.note !== undefined ? c.note : null)));
   expect(cells[0]).toBe(77);
   expect(cells.slice(1, 8)).toEqual([null, null, null, null, null, null, null]);
   await page.keyboard.press('Control+z');
-  expect(await page.evaluate(() => JSON.stringify(window.App.ui.app.store.state.song.patterns[0].channels[0]))).toBe(before);
+  expect(await page.evaluate(() => JSON.stringify(window.App.ui.app.store.state.song.patterns[0].channels['1A']))).toBe(before);
   // Drag the first note of bar 1 up two staff spaces: A4 (69) to E5 (76).
   const head = page.locator('.score-host [data-staff="A"][data-measure="0"][data-row="0"] .vf-notehead').first();
   const hb = await head.boundingBox();
@@ -395,7 +395,7 @@ test('note entry with the mouse: a click on a staff places a note of the chosen 
   await page.mouse.down();
   await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2 - 20, { steps: 4 });
   await page.mouse.up();
-  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0][0].note)).toBe(76);
+  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'][0].note)).toBe(76);
 });
 
 test('a song written in parts: its staves named by part, notes typed into the Tune', async ({ page }) => {

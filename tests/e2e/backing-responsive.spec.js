@@ -310,7 +310,7 @@ test('the chords\' channel: the chooser says what would move, the part there swa
     const said = page.locator('.pp-body .pp-report');
     await expect(said).toContainText('Chords now play on A, Left. Tune moved to B, Right to make room. Nothing was lost, and no note changed.');
     const after = await block(page);
-    expect(after.planner).toEqual({ channels: [1, 0, 2] });
+    expect(after.planner).toEqual({ channels: ['1B', '1A', '1C'] });
     expect(after.parts).toEqual(before.parts);
     expect(after.chords).toEqual(before.chords);
     await said.getByRole('button', { name: 'Undo' }).click();
@@ -334,7 +334,7 @@ test('the chords\' channel: the chooser says what would move, the part there swa
   await expect(report).toBeVisible();
   await expect(report).toContainText('Chords now play on A, Left. Tune moved to B, Right to make room. Nothing was lost, and no note changed.');
   const after = await block(page);
-  expect(after.planner).toEqual({ channels: [1, 0, 2] });
+  expect(after.planner).toEqual({ channels: ['1B', '1A', '1C'] });
   expect(after.parts).toEqual(before.parts);
   expect(after.chords).toEqual(before.chords);
   await shot(page, 'backing-report-@');

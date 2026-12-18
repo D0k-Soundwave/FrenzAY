@@ -61,7 +61,7 @@ function fitted(frames, machine, options) {
   r.exact = [cmp.exact, cmp.total];
   r.used = new Set();
   r.positions = 0;
-  back.song.patterns.forEach((p) => p.channels.forEach((ch) => ch.forEach((cell) => {
+  back.song.patterns.forEach((p) => App.core.positionCells(p).forEach((ch) => ch.forEach((cell) => {
     if (!cell) return;
     if (cell.sample !== undefined) r.used.add(cell.sample);
     if ((cell.effects || []).some((e) => e.type === 'samplePosition')) r.positions++;

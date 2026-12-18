@@ -28,7 +28,7 @@ const written = (s) => {
   const want = core.sequenceSong(s).frames;
   const got = core.sequenceSong(back).frames;
   expect(formats.comparePT3Frames(want, got, r.tuning ? r.tuning.largestCents : 0).exact).toBe(want.length);
-  const cells = back.patterns.flatMap((p) => p.channels.flat()).filter((c) => c && c.note !== undefined && c.note !== 'off');
+  const cells = back.patterns.flatMap((p) => App.core.positionCells(p).flat()).filter((c) => c && c.note !== undefined && c.note !== 'off');
   return { r, back, cells };
 };
 const effects = (cells, type) => cells.flatMap((c) => (c.effects || []).filter((fx) => fx.type === type));

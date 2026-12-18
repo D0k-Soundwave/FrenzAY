@@ -55,7 +55,7 @@ function usage(song) {
   const per = song.rowsPerBeat || 4;
   song.positions.forEach((pi) => {
     const p = song.patterns[pi];
-    p.channels.forEach((cells, c) => {
+    global.App.core.positionCells(p).forEach((cells, c) => {
       const s = state[c];
       for (let r = 0; r < p.rows; r++) {
         const cell = cells[r];
@@ -196,7 +196,7 @@ function wavOf(App, entry, note) {
   const cell = { note: note, sample: 0 };
   if (entry.ornament) { song.ornaments.push(entry.ornament); cell.ornament = 1; }
   if (entry.envelope) cell.envelope = entry.envelope;
-  song.patterns[0].channels[0][0] = cell;
+  song.patterns[0].channels['1A'][0] = cell;
   const played = sequenceSong(song);
   const made = exportWAV(played.frames.slice(0, FRAMES_HELD), Object.assign({}, soundOf(song), { stereo: 'MONO' }));
   if (!made.ok) throw new Error(entry.id + ': ' + made.error);

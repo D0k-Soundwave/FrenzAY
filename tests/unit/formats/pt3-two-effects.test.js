@@ -33,7 +33,7 @@ function probeSong(rowZero, rowSixteen) {
   song.samples = base.samples;
   song.ornaments = base.ornaments;
   song.tuning = base.tuning;                                   // a PT3 note table: the round trip is exact
-  const A = song.patterns[0].channels[0];
+  const A = song.patterns[0].channels['1A'];
   A[0] = { note: 48, sample: 0, volume: 15, effects: rowZero };
   A[16] = { note: 52, sample: 0, volume: 15, effects: rowSixteen };
   expect(validateSong(song).ok).toBe(true);
@@ -45,7 +45,7 @@ describe('two effects on one PT3 line', () => {
     // Row 0: markers slide, on/off; then bytes 1, 7, 0, 3, 2. Row 16:
     // markers on/off, slide; then bytes 4, 1, 2, 251, 255.
     const song = importPT3(readFileSync(dir + 'two-effects-probe.pt3')).song;
-    const A = song.patterns[0].channels[0];
+    const A = song.patterns[0].channels['1A'];
     expect(A[0].effects).toEqual([{ type: 'onOff', on: 1, off: 7 }, { type: 'slide', delay: 0, step: 0x0203 }]);
     expect(A[16].effects).toEqual([{ type: 'slide', delay: 4, step: 0x0201 }, { type: 'onOff', on: 251, off: 255 }]);
   });
@@ -90,8 +90,8 @@ describe('two effects on one PT3 line', () => {
       [{ type: 'slide', delay: 1, step: 7 + 2 * 256 }, { type: 'onOff', on: 3, off: 2 }],
       [{ type: 'onOff', on: 4, off: 1 }, { type: 'slide', delay: 2, step: -5 }]);
     const back = parsePT3(writePT3(song));
-    expect(back.patterns[0].channels[0][0].effects).toEqual(song.patterns[0].channels[0][0].effects);
-    expect(back.patterns[0].channels[0][16].effects).toEqual(song.patterns[0].channels[0][16].effects);
+    expect(back.patterns[0].channels['1A'][0].effects).toEqual(song.patterns[0].channels['1A'][0].effects);
+    expect(back.patterns[0].channels['1A'][16].effects).toEqual(song.patterns[0].channels['1A'][16].effects);
     const mine = sequenceSong(song).frames.map((f) => Array.from(f));
     expect(sequenceSong(back).frames.map((f) => Array.from(f))).toEqual(mine);
   });

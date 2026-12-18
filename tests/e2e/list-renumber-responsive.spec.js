@@ -33,10 +33,10 @@ async function open(page, section) {
     song.ornaments = [song.ornaments[0]].concat([0, 1, 2].map((i) => ({ name: 'A' + i, loop: 0, steps: [0, 3 + i, 7] })));
     song.moves = [0, 1, 2].map((i) => ({ name: 'M' + i, steps: [0, 2 + i, 0], loop: 0 }));
     const p = song.patterns[0];
-    p.channels[0][0] = { note: 60, sample: 0, ornament: 1, effects: [{ type: 'move', frames: 1, move: 1 }] };
-    p.channels[0][8] = { note: 62, sample: 2, ornament: 3, effects: [{ type: 'move', frames: 1, move: 3 }] };
-    p.channels[1][0] = { note: 48, sample: 1, ornament: 2, effects: [{ type: 'move', frames: 1, move: 2 }] };
-    p.channels[2][4] = { note: 55, sample: 2 };
+    p.channels['1A'][0] = { note: 60, sample: 0, ornament: 1, effects: [{ type: 'move', frames: 1, move: 1 }] };
+    p.channels['1A'][8] = { note: 62, sample: 2, ornament: 3, effects: [{ type: 'move', frames: 1, move: 3 }] };
+    p.channels['1B'][0] = { note: 48, sample: 1, ornament: 2, effects: [{ type: 'move', frames: 1, move: 2 }] };
+    p.channels['1C'][4] = { note: 55, sample: 2 };
     song.extraColumns = { '1A': 1, '1B': 0, '1C': 0 };
     p.extra = { '1A': [new Array(16).fill(null)], '1B': [], '1C': [] };
     p.extra['1A'][0][2] = { note: 72, sample: 1, ornament: 3, effects: [{ type: 'move', frames: 1, move: 3 }] };
@@ -178,7 +178,7 @@ test('the last instrument\'s Remove is shown unavailable; an instrument dragged 
   await open(page, 'instruments');
   await page.evaluate(() => {
     const s = window.App.ui.app.store;
-    s.edit((sg) => { sg.samples = sg.samples.slice(0, 1); sg.patterns[0].extra = { '1A': [new Array(16).fill(null)], '1B': [], '1C': [] }; sg.patterns[0].channels.forEach((c) => c.forEach((x) => { if (x) x.sample = 0; })); return true; });
+    s.edit((sg) => { sg.samples = sg.samples.slice(0, 1); sg.patterns[0].extra = { '1A': [new Array(16).fill(null)], '1B': [], '1C': [] }; window.App.core.positionCells(sg.patterns[0]).forEach((c) => c.forEach((x) => { if (x) x.sample = 0; })); return true; });
   });
   await item(page, LISTS.instruments, 0).click({ button: 'right' });
   await expect(menu(page).locator('[data-ia-cmd="remove"]')).toBeDisabled();

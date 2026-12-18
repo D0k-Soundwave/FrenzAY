@@ -80,7 +80,7 @@ function simpleSong() {
   const song = core.createSong({ target: { machine: 'ZX128' }, rows: 64, speed: 6, title: 'Round <trip> & back' });
   song.author = 'A. Writer';
   song.key = { fifths: -1, mode: 'minor' };
-  const block = () => ({ rows: 64, channels: [0, 1, 2].map(() => new Array(64).fill(null)), parts: { tune: [], chords: [], bass: [], drums: [] } });
+  const block = () => ({ rows: 64, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => new Array(64).fill(null))), parts: { tune: [], chords: [], bass: [], drums: [] } });
   song.patterns = [block(), block()];
   song.positions = [0, 1];
   const [a, b] = song.patterns;
@@ -98,7 +98,7 @@ function simpleSong() {
   a.parts.drums.push({ row: 0, drum: 'kick' }, { row: 0, drum: 'crash', level: 3 }, { row: 4, drum: 'hat', level: 1 }, { row: 8, drum: 'snare' }, { row: 12, drum: 'openHat' });
   b.parts.drums.push({ row: 0, drum: 'kick' }, { row: 8, drum: 'clap' }, { row: 10, drum: 'rim' }, { row: 12, drum: 'lowTom' }, { row: 14, drum: 'highTom' }, { row: 15, drum: 'ride' });
   // A tempo change at the second block's step 16: 5 frames a step.
-  b.channels[0][16] = { effects: [{ type: 'speed', frames: 5 }] };
+  b.channels['1A'][16] = { effects: [{ type: 'speed', frames: 5 }] };
   expect(core.validateSong(song).errors).toEqual([]);
   return song;
 }
@@ -359,7 +359,7 @@ describe('MusicXML: writing a song, and the round trips (NOT-010)', () => {
 
   it('a block of cells is written as rests, and said', () => {
     const song = simpleSong();
-    song.patterns.push({ rows: 64, channels: [[{ note: 60, sample: 0 }].concat(new Array(63).fill(null)), new Array(64).fill(null), new Array(64).fill(null)] });
+    song.patterns.push({ rows: 64, channels: App.core.songChips.cellsFrom([[{ note: 60, sample: 0 }].concat(new Array(63).fill(null)), new Array(64).fill(null), new Array(64).fill(null)]) });
     song.positions.push(2);
     const made = F.writeMusicXML(song);
     expect(made.notes).toEqual([{ id: 'cells-as-rests', values: { n: 1 } }]);

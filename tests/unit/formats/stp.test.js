@@ -57,7 +57,7 @@ describe('STP: a hand-built song', () => {
     expect(r.song.tuning.firstNote).toBe(24);
   });
   it('writes the note with its sample; a sample with no loop ends in silence', () => {
-    const cell = r.song.patterns[0].channels[0][0];
+    const cell = r.song.patterns[0].channels['1A'][0];
     expect(cell.note).toBe(48);
     expect(cell.sample).toBe(0);
     expect(r.song.samples[0].frames.length).toBe(17);
@@ -79,7 +79,7 @@ describe('STP: its features, each played as the ported player plays it', () => {
   });
   it('the volume command, kept as the channel volume through the volume table', () => {
     const r = check(song([0x62, 0xf1 + 4, 25].concat(rest(15))));
-    const cell = r.song.patterns[0].channels[0][0];
+    const cell = r.song.patterns[0].channels['1A'][0];
     expect(r.song.volumeTable.levels[cell.volume][13]).toBe(9);
   });
   it('the buzz holds the note pattern; a note pattern command lets it go', () => {
@@ -87,11 +87,11 @@ describe('STP: its features, each played as the ported player plays it', () => {
   });
   it('a glissando, kept as a slide, across notes and stopped by a note pattern command', () => {
     const r = check(song([0x62, 0xf0, 3, 25, 0xe0, 30, 0xe0, 0xf0, 0xfe, 0xe0, 0x71, 0xe0].concat(rest(9))));
-    expect(r.song.patterns[0].channels[0][0].effects).toEqual([{ type: 'slide', delay: 1, step: 3 }]);
+    expect(r.song.patterns[0].channels['1A'][0].effects).toEqual([{ type: 'slide', delay: 1, step: 3 }]);
   });
   it('a rest, and the transposition of each position', () => {
     const r = check(song([0x62, 25, 0xe0, 0xd0, 0xe0, 0x62, 27].concat(rest(10)), [[0, 0], [0, 5], [0, -3]]));
-    expect(r.song.patterns[r.song.positions[1]].channels[0][0].note).toBe(53);
+    expect(r.song.patterns[r.song.positions[1]].channels['1A'][0].note).toBe(53);
   });
   it('the loop goes to the loop position', () => {
     const r = check(song([0x62, 25].concat(rest(15)), [[0, 0], [0, 2]], { loop: 1 }));

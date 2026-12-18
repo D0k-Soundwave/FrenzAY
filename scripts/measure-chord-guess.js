@@ -32,7 +32,7 @@ function measure(keep) {
     song.patterns.forEach((p) => {
       p.chords = [];
       if (keep) Object.keys(p.parts || {}).forEach((k) => { if (keep.indexOf(k) === -1) p.parts[k] = []; });
-      if (keep) p.channels = (p.channels || []).map((col) => col.map(() => null));
+      if (keep) Object.keys(p.channels || {}).forEach((a) => { p.channels[a] = p.channels[a].map(() => null); });
     });
     const score = notation.buildScore(song, {});
     const guessed = notation.chordSymbols(song, score, {});

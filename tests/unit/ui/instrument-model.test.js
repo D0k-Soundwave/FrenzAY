@@ -200,7 +200,7 @@ describe('the simple settings', () => {
 describe('where an instrument is used', () => {
   it('names the patterns and channels with a note that takes it', () => {
     const song = core.createSong({});
-    song.patterns[0].channels[1][3] = { note: 60, sample: 0 };
+    song.patterns[0].channels['1B'][3] = { note: 60, sample: 0 };
     expect(m.usedIn(song, 0)).toEqual({ patterns: [0], channels: [1] });
     expect(m.usedIn(song, 4)).toEqual({ patterns: [], channels: [] });
   });
@@ -236,7 +236,7 @@ describe('the Test note', () => {
     const song = core.createSong({});
     const s = chips.make('buzzBass');
     song.samples = [s];
-    const frames = core.sequenceSong(Object.assign({}, song, { patterns: [{ rows: 1, channels: [[m.testCell(song, s, 0, 48)], [null], [null]] }], positions: [0], speed: 8 })).chips[0];
+    const frames = core.sequenceSong(Object.assign({}, song, { patterns: [{ rows: 1, channels: App.core.songChips.cellsFrom([[m.testCell(song, s, 0, 48)], [null], [null]]) }], positions: [0], speed: 8 })).chips[0];
     expect(frames.length > 0).toBe(true);
   });
 });

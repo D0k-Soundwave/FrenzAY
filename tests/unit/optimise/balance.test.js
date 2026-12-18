@@ -54,7 +54,7 @@ describe('how loud each part is', () => {
 
   it('a song of cells is measured channel by channel', () => {
     const song = core.createSong({ target: { machine: 'ZX128' }, rows: 16 });
-    const ch = song.patterns[0].channels;
+    const ch = App.core.positionCells(song.patterns[0]);
     ch[0][0] = { note: 60, sample: 0, volume: 15 };
     ch[1][0] = { note: 64, sample: 0, volume: 9 };
     const p = byPart(O.partLoudness(song));
@@ -136,7 +136,7 @@ describe('automatic stereo', () => {
   it('a song of parts with no Bass keeps its spread, and its cells (a tempo change on A) never move', () => {
     const song = partsSong({ stereo: 'ABC' });
     delete song.patterns[0].parts.bass;
-    song.patterns[0].channels[0][4] = { effects: [{ type: 'speed', frames: 5 }] };
+    song.patterns[0].channels['1A'][4] = { effects: [{ type: 'speed', frames: 5 }] };
     const fit = O.fitStereo(song);
     expect(fit).toEqual({ stereo: 'ABC', swap: null, bass: null });
     expect(O.applyStereo(song, fit).patterns).toEqual(song.patterns);
@@ -145,7 +145,7 @@ describe('automatic stereo', () => {
   it('a song of cells with the Bass on B is given ABC; on C, ACB; nothing in the song moves', () => {
     for (const [bass, stereo] of [[1, 'ABC'], [2, 'ACB']]) {
       const song = core.createSong({ target: { machine: 'ZX128', stereo: bass === 1 ? 'ACB' : 'ABC' }, rows: 16 });
-      const ch = song.patterns[0].channels;
+      const ch = App.core.positionCells(song.patterns[0]);
       [0, 1, 2].forEach((c) => { ch[c][0] = { note: c === bass ? 33 : 60 + 4 * c, sample: 0 }; ch[c][8] = { note: c === bass ? 36 : 62 + 4 * c, sample: 0 }; });
       const fit = O.fitStereo(song);
       expect(fit).toEqual({ stereo, swap: null, bass });
@@ -159,7 +159,7 @@ describe('automatic stereo', () => {
     const song = core.createSong({ target: { machine: 'ZX128', stereo: 'ACB' }, rows: 16 });
     core.addSubsong(song, { title: 'two', rows: 16 });
     for (const pat of [song.patterns[0], song.subsongs[0].patterns[0]]) {
-      const ch = pat.channels;
+      const ch = App.core.positionCells(pat);
       ch[0][0] = { note: 31, sample: 0, envelope: { shape: 10, period: 40 } };
       ch[1][0] = { note: 67, sample: 0 };
       ch[2][0] = { note: 72, sample: 0, volume: 12 };
@@ -167,9 +167,9 @@ describe('automatic stereo', () => {
     const fit = O.fitStereo(song);
     expect(fit).toEqual({ stereo: 'ACB', swap: [0, 2], bass: 0 });
     const after = O.applyStereo(song, fit);
-    expect(after.patterns[0].channels[2][0]).toEqual(song.patterns[0].channels[0][0]);
-    expect(after.patterns[0].channels[0][0]).toEqual(song.patterns[0].channels[2][0]);
-    expect(after.subsongs[0].patterns[0].channels[2][0]).toEqual(song.subsongs[0].patterns[0].channels[0][0]);
+    expect(after.patterns[0].channels['1C'][0]).toEqual(song.patterns[0].channels['1A'][0]);
+    expect(after.patterns[0].channels['1A'][0]).toEqual(song.patterns[0].channels['1C'][0]);
+    expect(after.subsongs[0].patterns[0].channels['1C'][0]).toEqual(song.subsongs[0].patterns[0].channels['1A'][0]);
     expect(core.validateSong(after).errors).toEqual([]);
     const mono = (s) => { const m = copy(s); m.target.stereo = 'MONO'; return O.render(m).left; };
     const a = mono(song);
@@ -259,7 +259,7 @@ describe('measuring in render threads', () => {
 
   function cellsSong() {
     const song = core.createSong({ target: { machine: 'ZX128' }, rows: 16 });
-    const ch = song.patterns[0].channels;
+    const ch = App.core.positionCells(song.patterns[0]);
     ch[0][0] = { note: 60, sample: 0, volume: 15 };
     ch[1][4] = { note: 64, sample: 0, volume: 9 };
     ch[2][8] = { note: 40, sample: 0, volume: 12 };

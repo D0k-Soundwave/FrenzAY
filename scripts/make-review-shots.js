@@ -1472,7 +1472,7 @@ if (unknown.length) {
       await page.evaluate(() => {
         const store = window.App.ui.app.store;
         store.edit((song) => {
-          song.patterns[1].channels[0][16] = { note: 72, sample: 0, volume: 13, effects: [{ type: 'slide', delay: 1, step: -0x120 }, { type: 'speed', frames: 6 }] };
+          song.patterns[1].channels['1A'][16] = { note: 72, sample: 0, volume: 13, effects: [{ type: 'slide', delay: 1, step: -0x120 }, { type: 'speed', frames: 6 }] };
           return true;
         }, { patterns: [1] });
         store.set({ position: 1, row: 16, channel: 0, field: 'effect', anchor: null });

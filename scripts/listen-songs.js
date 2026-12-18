@@ -135,7 +135,7 @@
     song.samples = [entry.sample];
     song.ornaments = [{ name: '', loop: 0, steps: [0] }];
     if (entry.ornament) song.ornaments.push(entry.ornament);
-    const cells = song.patterns[0].channels[0];
+    const cells = song.patterns[0].channels['1A'];
     notes.forEach((n, i) => {
       const cell = { note: n.note, sample: 0 };
       if (entry.ornament) cell.ornament = 1;

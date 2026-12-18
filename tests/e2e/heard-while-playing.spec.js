@@ -275,7 +275,7 @@ test('a note typed in the Pro grid is heard while the pattern goes round', PACED
     song.samples = [{ name: 'Lead', loop: 0, frames: [line()] }];
     const lists = [0, 1, 2].map(() => new Array(16).fill(null));
     lists[0][0] = { note: 69, sample: 0, volume: 13 };
-    song.patterns = [{ rows: 16, channels: lists }];
+    song.patterns = [{ rows: 16, channels: window.App.core.songChips.cellsFrom(lists) }];
     song.positions = [0];
     App.ui.app.store.setSong(song);
     App.ui.app.store.set({ loop: true, row: 8, channel: 0, editMode: true, follow: false });

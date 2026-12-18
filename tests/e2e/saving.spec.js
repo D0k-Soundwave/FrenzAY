@@ -67,9 +67,9 @@ test('a typed note is kept on this computer a moment later, and the indicator sa
   expect(list.length).toBe(1);
   const song = await page.evaluate((id) => window.App.platform.ready()
     .then((a) => a.loadAutosave(id)).then((r) => window.App.core.readProject(r.text).song), list[0].songId);
-  const typed = await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0][0]);
+  const typed = await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'][0]);
   expect(typed.note).toBeGreaterThan(0);
-  expect(song.patterns[0].channels[0][0]).toEqual(typed);
+  expect(song.patterns[0].channels['1A'][0]).toEqual(typed);
 });
 
 // It measures time (kept within a second), so it is paced: one browser at a time.
@@ -111,7 +111,7 @@ async function hideTab(page) {
   });
   await expect.poll(() => kept(page).then((l) => l.length)).toBeGreaterThan(0);
 }
-const firstNote = (page) => page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0][0]);
+const firstNote = (page) => page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'][0]);
 
 test('reload brings the restore offer, naming the song and the time; Restore brings back exactly the notes', PLATFORM, async ({ page }) => {
   await open(page);
@@ -774,7 +774,7 @@ test('a song open in one tab: another tab does not offer it at start, and Open r
   await other.locator('.status').getByRole('button', { name: 'Open a copy' }).click();
   await expect.poll(() => titleOf(other)).toBe('Neon Harbour (copy)');
   await expect(other.locator('.menubar .song-title')).toHaveText('Neon Harbour (copy)');
-  expect(await other.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0][0]))
+  expect(await other.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'][0]))
     .toEqual(await firstNote(page));
   // The copy has copies of its own; the first tab's song is untouched.
   await expect.poll(() => kept(other).then((l) => l.map((s) => s.title).sort())).toEqual(['Neon Harbour', 'Neon Harbour (copy)']);

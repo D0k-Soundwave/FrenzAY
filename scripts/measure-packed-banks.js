@@ -33,7 +33,7 @@ function twice(song) {
   const order = s.positions.slice();
   for (let p = 0; p < count; p++) {
     const c = JSON.parse(JSON.stringify(s.patterns[p]));
-    c.channels.forEach((list) => list.forEach((cell) => { if (cell && typeof cell.note === 'number' && cell.note < 95) cell.note += 1; }));
+    App.core.positionCells(c).forEach((list) => list.forEach((cell) => { if (cell && typeof cell.note === 'number' && cell.note < 95) cell.note += 1; }));
     s.patterns.push(c);
   }
   order.forEach((q) => s.positions.push(q + count));

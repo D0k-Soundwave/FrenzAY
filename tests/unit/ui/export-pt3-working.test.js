@@ -20,8 +20,8 @@ function tune(title) {
   s.samples = [{ name: '', loop: 0, frames: [f({ noiseOffset: 2 })] }, { name: '', loop: 0, frames: [f({ noiseOffset: 9 })] }];
   s.noiseOrder = 'CBA';
   [84, 86, 88, 89].forEach((note, i) => {
-    s.patterns[0].channels[0][2 * i] = { note, sample: 0 };
-    s.patterns[0].channels[1][2 * i] = { note: note - 5, sample: 1 };
+    s.patterns[0].channels['1A'][2 * i] = { note, sample: 0 };
+    s.patterns[0].channels['1B'][2 * i] = { note: note - 5, sample: 1 };
   });
   return s;
 }

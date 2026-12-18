@@ -76,7 +76,7 @@ function partsSong(machine, parts, planner, rows, speed) {
 // The block of cells: `cells` is { channel: { row: cell } }.
 function cellsSong(machine, cells, rows, speed) {
   const s = blank(machine, rows, speed);
-  Object.keys(cells).forEach((c) => Object.keys(cells[c]).forEach((row) => { s.patterns[0].channels[c][row] = clone(cells[c][row]); }));
+  Object.keys(cells).forEach((c) => Object.keys(cells[c]).forEach((row) => { App.core.positionCells(s.patterns[0])[c][row] = clone(cells[c][row]); }));
   return s;
 }
 // Every register of a frame, a silent channel's mixer bits and tone period

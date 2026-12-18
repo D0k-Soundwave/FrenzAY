@@ -20,7 +20,7 @@ function partSong(blocks, rows, bpm) {
   s.positions = [];
   for (let b = 0; b < blocks; b++) {
     s.patterns.push({
-      name: 'B' + b, rows, channels: [0, 1, 2].map(() => new Array(rows).fill(null)),
+      name: 'B' + b, rows, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => new Array(rows).fill(null))),
       parts: {
         tune: [{ row: 0, length: 4, note: 60 }, { row: 8, length: 2, note: 62 }],
         chords: [{ row: 0, length: rows, note: 57 }],
@@ -138,7 +138,7 @@ describe('time model: Pro lanes from cells', () => {
     ch[0][6] = { note: 'off' };
     ch[1][4] = { note: 50, sample: 1 };
     ch[2][2] = { note: 52, sample: 0, envelope: 9 };
-    s.patterns = [{ rows: 16, channels: ch }];
+    s.patterns = [{ rows: 16, channels: App.core.songChips.cellsFrom(ch) }];
     s.positions = [0];
     return s;
   }

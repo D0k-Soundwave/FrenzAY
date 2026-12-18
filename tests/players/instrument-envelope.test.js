@@ -47,7 +47,7 @@ function theSong(own, machine) {
   const hand = copy(song);
   hand.samples.forEach((s) => { delete s.envelope; });
   const p = core.songPeriodLookup(song);
-  const at = (pat, ch, row, shape, period) => { hand.patterns[pat].channels[ch][row].envelope = { shape, period }; };
+  const at = (pat, ch, row, shape, period) => { App.core.positionCells(hand.patterns[pat])[ch][row].envelope = { shape, period }; };
   // Shape 10, a triangle: half a saw's period, so it sounds at the note.
   const tuned = (n) => core.buzzPeriodForNote(p(n), 10);
   at(0, 0, 0, 10, tuned(36)); at(0, 0, 4, 10, tuned(43)); at(0, 0, 8, 10, tuned(41));
@@ -104,8 +104,8 @@ describe('PT3', () => {
   it('read back, plays every frame as the app does', () => {
     const song = theSong(false);
     const back = importPT3(exportPT3(song).bytes).song;
-    expect(back.patterns[0].channels[0][4].envelope.shape).toBe(10);
-    expect(back.patterns[0].channels[2][2].envelope).toEqual({ shape: 12, period: 256 });
+    expect(back.patterns[0].channels['1A'][4].envelope.shape).toBe(10);
+    expect(back.patterns[0].channels['1C'][2].envelope).toEqual({ shape: 12, period: 256 });
     // The file names the note table nearest the app's own; the envelope
     // periods are the song's, so compare them and the shape writes.
     const a = core.sequenceSong(song).frames, b = core.sequenceSong(back).frames;

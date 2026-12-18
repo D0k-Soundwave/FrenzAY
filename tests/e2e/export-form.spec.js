@@ -25,8 +25,8 @@ async function open(page, lowNote) {
   await page.evaluate((low) => window.App.ui.app.store.edit((s) => {
     s.title = 'Neon Harbour';
     // A note below C-1 (MIDI 21): the compact form cannot hold it.
-    s.patterns[0].channels[0][0] = { note: low ? 21 : 60, sample: 0 };
-    s.patterns[0].channels[1][8] = { note: 67, sample: 0 };
+    s.patterns[0].channels['1A'][0] = { note: low ? 21 : 60, sample: 0 };
+    s.patterns[0].channels['1B'][8] = { note: 67, sample: 0 };
     return true;
   }), !!lowNote);
 }

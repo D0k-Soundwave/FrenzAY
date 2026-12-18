@@ -11,8 +11,8 @@ const { exportPT3, parsePT3 } = App.formats;
 
 function song(o = {}) {
   const s = core.createSong({ rows: o.rows || 16, speed: o.speed || 6 });
-  s.patterns[0].channels[0][0] = { note: 60 };
-  s.patterns[0].channels[1][4] = { note: 64 };
+  s.patterns[0].channels['1A'][0] = { note: 60 };
+  s.patterns[0].channels['1B'][4] = { note: 64 };
   if (o.bpm !== undefined) s.bpm = o.bpm;
   return s;
 }
@@ -43,7 +43,7 @@ describe('PT3 and true tempo', () => {
     expect(want.slice(0, 8)).toEqual([6, 6, 6, 7, 6, 6, 6, 7]);
     // Speed effects only where the speed changes: 7 after 6 and 6 after 7
     // (row 0 too: the loop comes back to it from a 7).
-    const speedRows = back.patterns[back.positions[0]].channels.flatMap((l) => l.map((c, row) => (c && c.effects && c.effects.some((f) => f.type === 'speed') ? row : -1))).filter((x) => x >= 0);
+    const speedRows = App.core.positionCells(back.patterns[back.positions[0]]).flatMap((l) => l.map((c, row) => (c && c.effects && c.effects.some((f) => f.type === 'speed') ? row : -1))).filter((x) => x >= 0);
     expect(speedRows.sort((x, y) => x - y)).toEqual([0, 3, 4, 7, 8, 11, 12, 15]);
   });
 
@@ -51,7 +51,7 @@ describe('PT3 and true tempo', () => {
     const s = song({ bpm: 120, rows: 8 });
     s.patterns.push(JSON.parse(JSON.stringify(s.patterns[0])));
     s.positions = [0, 1];
-    s.patterns[1].channels[2][0] = { effects: [{ type: 'speed', frames: 3 }] };
+    s.patterns[1].channels['1C'][0] = { effects: [{ type: 'speed', frames: 3 }] };
     const r = exportPT3(s);
     expect(r.ok).toBe(true);
     const want = core.sequenceSong(s);
@@ -60,7 +60,7 @@ describe('PT3 and true tempo', () => {
     expect(rowLengths(got)).toEqual(rowLengths(want));
     expect(got.frames.length).toBe(want.frames.length);
     // The loop goes back to 6 from 3: block 0 row 0 carries the speed.
-    const row0 = back.patterns[back.positions[0]].channels.some((l) => l[0] && l[0].effects && l[0].effects.some((f) => f.type === 'speed' && f.frames === 6));
+    const row0 = App.core.positionCells(back.patterns[back.positions[0]]).some((l) => l[0] && l[0].effects && l[0].effects.some((f) => f.type === 'speed' && f.frames === 6));
     expect(row0).toBe(true);
   });
 
@@ -68,7 +68,7 @@ describe('PT3 and true tempo', () => {
     // The song's tempo set again on the third row: the run ends the block
     // on its third speed, so the block takes other speeds on the next pass.
     const s = song({ bpm: 120, rows: 8 });
-    s.patterns[0].channels[0][2] = Object.assign({}, s.patterns[0].channels[0][2], { effects: [{ type: 'speed', frames: 6, bpm: 120 }] });
+    s.patterns[0].channels['1A'][2] = Object.assign({}, s.patterns[0].channels['1A'][2], { effects: [{ type: 'speed', frames: 6, bpm: 120 }] });
     expect(core.explicitSpeeds(s)).toBe(null);
     const r = exportPT3(s);
     if (r.ok) {

@@ -57,7 +57,7 @@ describe('ruling 1: a drum hit holds cells', () => {
     const cellsSong = base();
     const snare = core.kitOf(cellsSong).drums.find((d) => d.id === 'snare');
     cellsSong.samples.push(core.drumAsSample(cellsSong, snare.frames));
-    const ch = cellsSong.patterns[0].channels[c];
+    const ch = App.core.positionCells(cellsSong.patterns[0])[c];
     ch[2] = { note: core.DRUM_NOTE, sample: cellsSong.samples.length - 1, volume: core.HIT_LOUDNESS[2], effects: fx };
     ch[6] = { volume: 9 };
     expect(core.validateSong(cellsSong).errors).toEqual([]);
@@ -101,7 +101,7 @@ describe('ruling 2: one instrument numbering; a palette instrument on a note pla
         const c = plan.lanes[7].findIndex((x) => x && x.indexOf(part) >= 0);
         expect(c >= 0).toBe(true);
         const cellsSong = base();
-        const ch = cellsSong.patterns[0].channels[c];
+        const ch = App.core.positionCells(cellsSong.patterns[0])[c];
         ch[2] = Object.assign({ note: n.note, sample: 1, volume: 15 }, own);
         if (cells) ch[5] = { volume: 10 };
         ch[10] = { note: 'off' };
@@ -124,16 +124,16 @@ describe('ruling 3: base noise follows the chip', () => {
     partsSong.patterns[0].parts = { tune: [{ row: 0, length: 2, note: 72, cells: [{ at: 0, sample: 0, noise: 7 }] }], bass: [{ row: 4, length: 8, note: 36, cells: [{ at: 0, sample: 1 }, { at: 4, noise: 11 }] }] };
     const cellsSong = base();
     const p = cellsSong.patterns[0];
-    p.channels[0][0] = { note: 72, sample: 0, noise: 7, volume: 15 };
-    p.channels[0][2] = { note: 'off' };
-    p.channels[2][4] = { note: 36, sample: 1, volume: 15 };
-    p.channels[2][8] = { noise: 11 };
-    p.channels[2][12] = { note: 'off' };
+    p.channels['1A'][0] = { note: 72, sample: 0, noise: 7, volume: 15 };
+    p.channels['1A'][2] = { note: 'off' };
+    p.channels['1C'][4] = { note: 36, sample: 1, volume: 15 };
+    p.channels['1C'][8] = { noise: 11 };
+    p.channels['1C'][12] = { note: 'off' };
     if (twoBlocks) {
       [partsSong, cellsSong].forEach((s) => { s.patterns.push(core.createSong({ rows: ROWS }).patterns[0]); s.positions = [0, 1]; });
       partsSong.patterns[1].parts = { bass: [{ row: 0, length: 8, note: 38, cells: [{ at: 0, sample: 1 }] }] };
-      cellsSong.patterns[1].channels[2][0] = { note: 38, sample: 1, volume: 15 };
-      cellsSong.patterns[1].channels[2][8] = { note: 'off' };
+      cellsSong.patterns[1].channels['1C'][0] = { note: 38, sample: 1, volume: 15 };
+      cellsSong.patterns[1].channels['1C'][8] = { note: 'off' };
     }
     expect(core.validateSong(partsSong).errors).toEqual([]);
     expect(core.validateSong(cellsSong).errors).toEqual([]);

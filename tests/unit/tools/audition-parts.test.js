@@ -34,9 +34,9 @@ function sceneSong(patterns, on) {
     const pat = JSON.parse(JSON.stringify(App.core.createSong({ rows: 64 }).patterns[0]));
     for (let r = 0; r < 64; r++) {
       const bar = p * 4 + Math.floor(r / 16);
-      if (r % 8 === 0) pat.channels[0][r] = { note: 48 + (r % 16), sample: 2 };
-      if (on.indexOf(bar) !== -1 && r % 4 === 0) pat.channels[1][r] = { note: 60 + bar, sample: 1 };
-      if (bar === 0 && r === 0) pat.channels[2][r] = { note: 40, sample: 3 };
+      if (r % 8 === 0) pat.channels['1A'][r] = { note: 48 + (r % 16), sample: 2 };
+      if (on.indexOf(bar) !== -1 && r % 4 === 0) pat.channels['1B'][r] = { note: 60 + bar, sample: 1 };
+      if (bar === 0 && r === 0) pat.channels['1C'][r] = { note: 40, sample: 3 };
     }
     song.patterns.push(pat);
     song.positions.push(p);
@@ -104,7 +104,7 @@ describe('instrument audition tool: its own part', () => {
 
   it('keeps the noise pitch and the buzz when the solo sound uses them', () => {
     const song = sceneSong(1, []);
-    song.patterns[0].channels[2][0] = { note: 40, sample: 3, envelope: { shape: 10, period: 300 } };
+    song.patterns[0].channels['1C'][0] = { note: 40, sample: 3, envelope: { shape: 10, period: 300 } };
     song.samples[3] = held(11, { noise: true, tone: false, env: true, noiseOffset: 5 });
     const played = App.core.sequenceSong(song);
     const w = P.partWindow(song, 3);
@@ -120,7 +120,7 @@ describe('instrument audition tool: its own part', () => {
 
   it('cuts the solo channel where another sample plays on it', () => {
     const song = sceneSong(1, [0, 1, 2, 3]);
-    song.patterns[0].channels[1][8] = { note: 70, sample: 4 };
+    song.patterns[0].channels['1B'][8] = { note: 70, sample: 4 };
     const played = App.core.sequenceSong(song);
     const w = P.partWindow(song, 1);
     const solo = P.partFrames(song, played, w, true);

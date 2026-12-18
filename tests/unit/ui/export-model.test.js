@@ -16,8 +16,8 @@ const t = App.ui.t;
 function tune(title) {
   const s = createSong({ title: title === undefined ? 'Neon Harbour' : title, rows: 8, speed: 3 });
   s.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
-  s.patterns[0].channels[0][0] = { note: 60, sample: 0 };
-  s.patterns[0].channels[1][4] = { note: 67, sample: 0 };
+  s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+  s.patterns[0].channels['1B'][4] = { note: 67, sample: 0 };
   return s;
 }
 
@@ -82,7 +82,7 @@ describe('what the dialog offers', () => {
     // C6 to C7: there table 1, two up, is still the nearest PT3 tuning (the
     // smallest largest leftover, D0k, 8 December 2026; a lone C4, as before,
     // now finds a table with nothing left over: the older set of table 2).
-    [84, 86, 88, 89].forEach((note, i) => { s.patterns[0].channels[0][2 * i] = { note, sample: 0 }; });
+    [84, 86, 88, 89].forEach((note, i) => { s.patterns[0].channels['1A'][2 * i] = { note, sample: 0 }; });
     const app = App.identity.name;
     const pro = model.readyCheck(s, model.cleanChoice({ target: 'ZX128', files: ['pt3'] }), 'pro');
     expect(pro.slice(1)).toEqual([
@@ -450,8 +450,8 @@ describe('making the files: what is exported is what you hear', () => {
   // 15.4 s against 7.7 s, where what sounds at the loop carries over it.
   it('for a song whose sound carries over the loop: Once is the song once through, and the fade adds the loop once', () => {
     const c = tune();
-    c.patterns[0].channels[0][0] = null;
-    c.patterns[0].channels[0][4] = { note: 60, sample: 0 };
+    c.patterns[0].channels['1A'][0] = null;
+    c.patterns[0].channels['1A'][4] = { note: 60, sample: 0 };
     const h = sequenceSong(c);
     expect(h.loop.carried).toBe(true);
     const seconds = App.core.playingSeconds(c);
@@ -809,7 +809,7 @@ describe('stems: a WAV for each part or each channel', () => {
   // A song of parts (Simple view): the Tune and the Bass.
   function parts() {
     const p = tune();
-    p.patterns[0].channels.forEach((ch) => ch.fill(null));
+    App.core.positionCells(p.patterns[0]).forEach((ch) => ch.fill(null));
     p.patterns[0].parts = { tune: [{ row: 0, length: 4, note: 72 }], bass: [{ row: 0, length: 8, note: 40 }] };
     return p;
   }

@@ -18,7 +18,7 @@ function make(cells, o = {}) {
   const s = createSong({ rows: o.rows || 8, speed: o.speed || 2, target: o.target });
   if (o.samples) s.samples = o.samples;
   if (o.ornaments) s.ornaments = [s.ornaments[0], ...o.ornaments];
-  for (const [ch, row, cell] of cells) s.patterns[0].channels[ch][row] = cell;
+  for (const [ch, row, cell] of cells) App.core.positionCells(s.patterns[0])[ch][row] = cell;
   if (o.change) o.change(s);
   return s;
 }
@@ -55,7 +55,7 @@ describe('timing', () => {
 
   it('plays the positions in order and says where each row and the loop begin', () => {
     const s = make([[0, 0, { note: 69 }]], { rows: 4, speed: 3 });
-    s.patterns.push({ rows: 2, channels: [0, 1, 2].map(() => [null, null]) });
+    s.patterns.push({ rows: 2, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => [null, null])) });
     s.positions = [0, 1, 0];
     s.loopPosition = 1;
     const r = sequenceSong(s);
@@ -125,7 +125,7 @@ describe('looping: sound carries over the loop point (pt3-spec section 15)', () 
 
   it('only the loop is repeated, not what comes before the loop position', () => {
     const s = make([[0, 0, { note: 69 }]], { rows: 2, speed: 2 });
-    s.patterns.push({ rows: 2, channels: [0, 1, 2].map(() => [null, null]) });
+    s.patterns.push({ rows: 2, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => [null, null])) });
     s.positions = [0, 1];
     s.loopPosition = 1;
     // Position 0 starts the note; position 1 (the loop) is empty, so the
@@ -149,7 +149,7 @@ describe('looping: sound carries over the loop point (pt3-spec section 15)', () 
     // A slide started before the loop and never ended: the pitch is
     // different every time round.
     const s = make([[0, 0, { note: 69, effects: [{ type: 'slide', delay: 1, step: 1 }] }]], { rows: 2, speed: 2 });
-    s.patterns.push({ rows: 2, channels: [0, 1, 2].map(() => [null, null]) });
+    s.patterns.push({ rows: 2, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => [null, null])) });
     s.positions = [0, 1];
     s.loopPosition = 1;
     const r = sequenceSong(s);
@@ -241,7 +241,7 @@ describe('volume', () => {
     // A song can carry its own table (a PT3 saved before 3.5 does): then that is used.
     const s = createSong({ rows: 1, speed: 1 });
     s.samples = [{ name: '', loop: 0, frames: [frame({ volume: 4 })] }];
-    s.patterns[0].channels[0][0] = { note: 60, volume: 2 };
+    s.patterns[0].channels['1A'][0] = { note: 60, volume: 2 };
     expect(renderRegisterFrames(s)[0][8]).toBe(1);             // 2 x 4 / 15 = 0.53
     s.volumeTable = { name: 'test', levels: Array.from({ length: 16 }, (_, cv) => Array.from({ length: 16 }, (_, lv) => (cv === 2 && lv === 4 ? 9 : 0))) };
     expect(renderRegisterFrames(s)[0][8]).toBe(9);
@@ -478,7 +478,7 @@ describe('noise', () => {
 
   it('the base noise period goes back to 0 at the start of each pattern', () => {
     const s = make([[0, 0, { note: 60, noise: 8 }]], { samples: [noisy(2)], rows: 2, speed: 1 });
-    s.patterns.push({ rows: 2, channels: [0, 1, 2].map(() => [null, null]) });
+    s.patterns.push({ rows: 2, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => [null, null])) });
     s.positions = [0, 1];
     // The note carries on into the second pattern; only the base is reset.
     expect(renderRegisterFrames(s).map((f) => f[6])).toEqual([10, 10, 2, 2]);
@@ -582,8 +582,8 @@ describe('tuning and chips', () => {
   it('each chip of a three-chip song has its own channels, noise and envelope', () => {
     const s = createSong({ rows: 2, speed: 1, target: { machine: 'NEXT' } });
     s.samples = [{ name: '', loop: 0, frames: [frame({ env: true, noise: true, noiseOffset: 1 })] }];
-    s.patterns[0].channels[0][0] = { note: 69, noise: 3 };                                   // chip 0, channel A
-    s.patterns[0].channels[4][0] = { note: 60, envelope: { shape: 10, period: 77 } };        // chip 1, channel B
+    s.patterns[0].channels['1A'][0] = { note: 69, noise: 3 };                                   // chip 0, channel A
+    s.patterns[0].channels['2B'][0] = { note: 60, envelope: { shape: 10, period: 77 } };        // chip 1, channel B
     const all = sequenceSong(s);
     expect(all.chips.length).toBe(3);
     const [c0, c1, c2] = [0, 1, 2].map((chipIndex) => renderRegisterFrames(s, { chipIndex })[0]);
@@ -595,7 +595,7 @@ describe('tuning and chips', () => {
 
   it('a speed change on any chip applies to the whole song', () => {
     const s = createSong({ rows: 2, speed: 2, target: { machine: 'NEXT' } });
-    s.patterns[0].channels[7][0] = { effects: [{ type: 'speed', frames: 5 }] };
+    s.patterns[0].channels['3B'][0] = { effects: [{ type: 'speed', frames: 5 }] };
     for (const chipIndex of [0, 1, 2]) expect(renderRegisterFrames(s, { chipIndex }).length).toBe(10);
   });
 
@@ -616,8 +616,8 @@ describe('a song with no instruments', () => {
   const bare = () => {
     const s = createSong({ rows: 4, speed: 2 });
     s.samples = [];
-    s.patterns[0].channels[0][0] = { note: 60, volume: 15 };
-    s.patterns[0].channels[1][1] = { note: 64, effects: [{ type: 'samplePosition', line: 3 }] };
+    s.patterns[0].channels['1A'][0] = { note: 60, volume: 15 };
+    s.patterns[0].channels['1B'][1] = { note: 64, effects: [{ type: 'samplePosition', line: 3 }] };
     expect(App.core.validateSong(s).errors).toEqual([]);
     return s;
   };
@@ -653,7 +653,7 @@ describe('a song too long to hold', () => {
   it('a speed effect counts towards the length', () => {
     const s = createSong({ rows: 256, speed: 1 });
     s.positions = new Array(80).fill(0);
-    s.patterns[0].channels[0][0] = { effects: [{ type: 'speed', frames: 255 }] };
+    s.patterns[0].channels['1A'][0] = { effects: [{ type: 'speed', frames: 255 }] };
     expect(() => sequenceSong(s)).toThrow(/too long/);
   });
 
@@ -802,7 +802,7 @@ describe('event markers (EXP-009, docs/design/game-extras.md section 3)', () => 
     const s = make([[0, 0, { note: 60, sample: 0 }]], {
       rows: 4,
       change: (x) => {
-        x.patterns.push({ rows: 4, channels: [[null, null, null, null], [null, null, null, null], [null, null, null, null]], events: [{ row: 2, value: 7 }] });
+        x.patterns.push({ rows: 4, channels: App.core.songChips.cellsFrom([[null, null, null, null], [null, null, null, null], [null, null, null, null]]), events: [{ row: 2, value: 7 }] });
         x.positions = [1, 0, 1];
         x.loopPosition = 1;
       },

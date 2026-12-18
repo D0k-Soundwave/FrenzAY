@@ -81,7 +81,7 @@ describe.skipIf(!hasPlayers)('exported files (active from M5)', () => {
     const rnd = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
     for (let p = 1; p < 40; p++) long.patterns.push(JSON.parse(JSON.stringify(long.patterns[0])));
     long.positions = Array.from({ length: 40 }, (_, i) => i);
-    long.patterns.forEach((pat) => pat.channels.forEach((list) => {
+    long.patterns.forEach((pat) => App.core.positionCells(pat).forEach((list) => {
       for (let r = 0; r < 64; r++) list[r] = { note: 24 + rnd(90), volume: 1 + rnd(15), noise: rnd(32) };
     }));
     long.parts = [{ id: 'p1', name: 'x', priority: 0 }];
@@ -157,7 +157,7 @@ describe.skipIf(!hasPlayers)('exported files (active from M5)', () => {
     const name = App.identity.name;
     const song = createSong({ title: 'x', rows: 8 });
     song.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
-    song.patterns[0].channels[0][0] = { note: 60, sample: 0 };
+    song.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
     for (const target of ['ZX128', 'PENTAGON']) {
       for (const player of ['smallest', 'quickest']) {
         const g = App.formats.exportGame(song, { target, player, title: 'x', t: App.ui.t });

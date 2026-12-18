@@ -39,7 +39,7 @@ async function kickOverBass(page) {
       // the board's rows: 00, 08, 0E, 10 and 18
       for (const r of [0, 8, 14, 16, 24]) {
         a2[r] = { note: 33, sample: 0 };
-        p.channels[0][r] = { note: 48, sample: sg.samples.length - 1 };
+        p.channels['1A'][r] = { note: 48, sample: sg.samples.length - 1 };
       }
       return true;
     }, null);
@@ -71,7 +71,7 @@ test('a note typed in A2 lands in the extra column; the extra column\'s menu mut
   await page.keyboard.press('q');
   const typed = await song(page, () => { const sg = window.App.ui.app.store.state.song; return sg.patterns[sg.positions[0]].extra['1A'][0][0]; });
   expect(typeof typed.note).toBe('number');
-  expect(await song(page, () => { const sg = window.App.ui.app.store.state.song; return sg.patterns[sg.positions[0]].channels[0][0]; })).toBe(null);
+  expect(await song(page, () => { const sg = window.App.ui.app.store.state.song; return sg.patterns[sg.positions[0]].channels['1A'][0]; })).toBe(null);
 
   await heads(page).nth(1).click({ button: 'right' });
   const menu = page.getByRole('menu');

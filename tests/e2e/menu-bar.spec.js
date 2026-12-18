@@ -99,7 +99,7 @@ test('a key is shown at the right of its row, in muted text, and in aria-keyshor
 test('Edit: Undo, Redo, Cut, Copy, Paste, Choose all, Clear and Move up run the grid commands', async ({ page }) => {
   await open(page);
   await typeTwoNotes(page);
-  const notes = () => store(page, () => { const p = window.App.ui.app.store.pattern(); return [p.channels[0][0] ? p.channels[0][0].note : null, p.channels[0][1] ? p.channels[0][1].note : null]; });
+  const notes = () => store(page, () => { const p = window.App.ui.app.store.pattern(); return [p.channels['1A'][0] ? p.channels['1A'][0].note : null, p.channels['1A'][1] ? p.channels['1A'][1].note : null]; });
   expect(await notes()).toEqual([60, 62]);
   await button(page, 'Edit').click();
   await menu(page, 'Edit').getByRole('menuitem', { name: 'Undo', exact: true }).click();
@@ -123,7 +123,7 @@ test('Edit: Undo, Redo, Cut, Copy, Paste, Choose all, Clear and Move up run the 
   await store(page, () => window.App.ui.app.store.set({ anchor: null, row: 4, channel: 1 }));
   await button(page, 'Edit').click();
   await menu(page, 'Edit').getByRole('menuitem', { name: 'Paste', exact: true }).click();
-  expect(await store(page, () => window.App.ui.app.store.pattern().channels[1][4].note)).toBe(61);
+  expect(await store(page, () => window.App.ui.app.store.pattern().channels['1B'][4].note)).toBe(61);
 });
 
 test('Undo and Redo are switched off when there is nothing to take back or put back; Undo history opens the History', async ({ page }) => {
@@ -187,7 +187,7 @@ test('Song, Pattern, Instrument and Tools run the commands of their buttons and 
   await store(page, () => window.App.ui.app.store.set({ editMode: true, row: 0, channel: 0, anchor: null }));
   await button(page, 'Pattern').click();
   await menu(page, 'Pattern').getByRole('menuitem', { name: 'Insert a row' }).click();
-  expect(await store(page, () => window.App.ui.app.store.pattern().channels[0][1].note)).toBe(60);
+  expect(await store(page, () => window.App.ui.app.store.pattern().channels['1A'][1].note)).toBe(60);
 });
 
 test('Play starts the music and Stop stops it', async ({ page }) => {

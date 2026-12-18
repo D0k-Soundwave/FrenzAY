@@ -29,7 +29,7 @@ test.afterEach(async ({}, testInfo) => { expect(testInfo.errors_).toEqual([]); }
 
 const touchProject = (info) => /tablet|phone/.test(info.project.name);
 const set = (page, s) => page.evaluate((x) => window.App.ui.app.store.set(x), s);
-const cellsOf = (page) => page.evaluate(() => JSON.stringify(window.App.ui.app.store.state.song.patterns[0].channels));
+const cellsOf = (page) => page.evaluate(() => JSON.stringify(window.App.core.positionCells(window.App.ui.app.store.state.song.patterns[0])));
 
 // The test song read by the app's own PT3 reader, with `tweak` applied, then shown in Simple Write.
 async function openImported(page, tweak) {
@@ -271,7 +271,7 @@ test('a second note on a taken step is refused and the status line names every p
 });
 
 test('a note with an effect names it in plain words and Take it off removes it from its cell', async ({ page }, info) => {
-  await openImported(page, "song.patterns[0].channels[0][2].effects = [{ type: 'slide', delay: 1, step: 4 }];");
+  await openImported(page, "song.patterns[0].channels['1A'][2].effects = [{ type: 'slide', delay: 1, step: 4 }];");
   await expect(page.locator('.roll-note[data-effect="slides-down"]')).toHaveCount(1);
   await set(page, { note: { part: 'ch0', index: 2 } });
   // On touch the Selected note sheet opens from the Write menu (a phone's More menu).
@@ -291,7 +291,7 @@ test('a note with an effect names it in plain words and Take it off removes it f
     await page.screenshot({ path: path.join(REVIEW, info.project.name + '-note-panel.png') });
   }
   await card.getByRole('button', { name: 'Take it off' }).click();
-  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0][2].effects)).toBeUndefined();
+  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'][2].effects)).toBeUndefined();
   await expect(page.locator('.roll-note[data-effect]')).toHaveCount(0);
 });
 

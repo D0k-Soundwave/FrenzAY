@@ -28,9 +28,9 @@ async function song(page) {
     App.ui.app.store.edit((sg) => {
       const p = sg.patterns[sg.positions[0]];
       p.rows = 32;
-      p.channels = p.channels.map(() => Array.from({ length: 32 }, () => null));
+      p.channels = window.App.core.songChips.cellsFrom(window.App.core.positionCells(p).map(() => Array.from({ length: 32 }, () => null)));
       p.name = 'Chorus';
-      for (let r = 0; r < 32; r += 4) p.channels[1][r] = { note: 60 + (r % 12), sample: 0, volume: 15 };
+      for (let r = 0; r < 32; r += 4) p.channels['1B'][r] = { note: 60 + (r % 12), sample: 0, volume: 15 };
       const d = App.core.ensureVirtualList(p);
       for (let r = 2; r < 32; r += 8) d[r] = { note: 64, sample: 0, volume: 12 };
       sg.positions = [0, 0];

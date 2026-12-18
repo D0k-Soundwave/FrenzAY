@@ -190,7 +190,7 @@ function block(o) {
   if (opts.transpose) for (const k of ['tune', 'bass', 'chords']) parts[k] = parts[k].map((n) => ({ ...n, note: n.note + opts.transpose }));
   for (const k of opts.leave || []) delete parts[k];
   if (opts.parts) Object.assign(parts, opts.parts);
-  return { rows: 64, channels: [0, 1, 2].map(() => new Array(64).fill(null)), parts };
+  return { rows: 64, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => new Array(64).fill(null))), parts };
 }
 function simpleSong(o) {
   const opts = o || {};
@@ -392,7 +392,7 @@ describe('a song of cells PT3 can hold is written byte for byte as before (the p
 function manyPositions() {
   const s = core.createSong({ rows: 2 });
   s.speed = 3;
-  s.patterns[0].channels[0][0] = { note: 60, sample: 0 };
+  s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
   s.positions = new Array(300).fill(0);
   return s;
 }
@@ -401,8 +401,8 @@ function manyPatterns() {
   const s = core.createSong({ rows: 2 });
   s.speed = 3;
   s.patterns = Array.from({ length: 90 }, (_, p) => {
-    const pat = { rows: 2, channels: [[null, null], [null, null], [null, null]] };
-    pat.channels[0][0] = { note: 30 + p, sample: 0 };
+    const pat = { rows: 2, channels: App.core.songChips.cellsFrom([[null, null], [null, null], [null, null]]) };
+    pat.channels['1A'][0] = { note: 30 + p, sample: 0 };
     return pat;
   });
   s.positions = s.patterns.map((_, p) => p);
@@ -505,7 +505,7 @@ describe('a song PT3 cannot play exactly is refused by the exact search, with th
   it('a Showcase way (a faster player rate), and more than one chip', () => {
     const fast = core.createSong({ rows: 4 });
     fast.target.rate = 100;
-    fast.patterns[0].channels[0][0] = { note: 60, sample: 0 };
+    fast.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
     refusedFor(formats.exportPT3Any(fast), [{ id: 'reason.showcase', values: { what: 'rate' } }]);
     const next = core.createSong({ rows: 4, target: { machine: 'NEXT' } });
     refusedFor(formats.exportPT3Any(next), [{ id: 'limit.chips', values: { n: 3 } }]);
@@ -538,7 +538,7 @@ describe('what fits exactly without being a plain song of cells', () => {
 
   it('a note PT3 cannot name (below C-1) plays at its own pitch: the sample holds the difference', () => {
     const s = core.createSong({ rows: 4 });
-    s.patterns[0].channels[0][0] = { note: 21, sample: 0 };
+    s.patterns[0].channels['1A'][0] = { note: 21, sample: 0 };
     const r = formats.exportPT3Any(s);
     expect(r.report.path).toBe('fitted');
     playsExactly(r, appFrames(s));
@@ -594,7 +594,7 @@ describe("the round trip of pt3-spec.md section 10: exact apart from PT3's own t
     expect(r.notes[0]).toEqual({ id: 'tuning', values: { n: 2, way: 'higher', t: 1, c: Math.round(r.tuning.playedCents) } });
     // Written as PT3 notes: each app note moved by the shift.
     const back = formats.parsePT3(r.bytes);
-    const written = back.patterns[0].channels[0].filter((c) => c && typeof c.note === 'number').map((c) => c.note);
+    const written = back.patterns[0].channels['1A'].filter((c) => c && typeof c.note === 'number').map((c) => c.note);
     expect(written.slice(0, 8)).toEqual([86, 88, 90, 91, 93, 95, 97, 98]);
   });
 

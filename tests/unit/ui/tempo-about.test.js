@@ -15,7 +15,7 @@ const tracker = App.ui.tracker;
 
 function song(o) {
   const s = core.createSong({ rows: o.rows, speed: 6 });
-  s.patterns[0].channels[0][0] = { note: 60 };
+  s.patterns[0].channels['1A'][0] = { note: 60 };
   if (o.bpm !== undefined) s.bpm = o.bpm;
   if (o.machine) s.target.machine = o.machine;
   return s;

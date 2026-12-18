@@ -168,7 +168,7 @@ describe('event markers: Event and Event count after each Play equal the app\'s 
 
   it('the count goes from 255 back to 0', () => {
     const s = core.createSong({ rows: 64, speed: 1 });
-    s.patterns[0].channels[0][0] = { note: 60, sample: 0 };
+    s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
     s.patterns[0].events = Array.from({ length: 64 }, (x, row) => ({ row, value: 1 + row }));
     s.positions = [0, 0, 0, 0, 0];
     for (const form of ['compact', 'stream']) {

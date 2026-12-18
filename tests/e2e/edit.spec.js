@@ -21,7 +21,7 @@ async function openSong(page, change) {
   await page.evaluate((extra) => {
     const App = window.App;
     const song = App.core.createSong({ rows: 16 });
-    if (extra === 'top') song.patterns[0].channels[0][2] = { note: 119, sample: 0 };
+    if (extra === 'top') song.patterns[0].channels['1A'][2] = { note: 119, sample: 0 };
     if (extra === 'locked') song.scaleLock = true;
     App.ui.app.store.setSong(song);
   }, change || '');

@@ -12,15 +12,15 @@ const { startInPro } = require('../helpers/start-in-pro.js');
 startInPro(test);
 
 const grid = (page) => page.getByRole('grid', { name: /pattern/i });
-const volumes = (page, channel) => page.evaluate((c) => window.App.ui.app.store.state.song.patterns[0].channels[c].map((x) => (x && x.volume !== undefined ? x.volume : null)), channel);
-const noteList = (page, channel) => page.evaluate((c) => window.App.ui.app.store.state.song.patterns[0].channels[c].map((x) => (x && x.note !== undefined ? x.note : null)), channel);
+const volumes = (page, channel) => page.evaluate((c) => window.App.core.positionCells(window.App.ui.app.store.state.song.patterns[0])[c].map((x) => (x && x.volume !== undefined ? x.volume : null)), channel);
+const noteList = (page, channel) => page.evaluate((c) => window.App.core.positionCells(window.App.ui.app.store.state.song.patterns[0])[c].map((x) => (x && x.note !== undefined ? x.note : null)), channel);
 
 async function openSong(page) {
   await page.goto('index.html');
   await page.evaluate(() => {
     const App = window.App;
     const song = App.core.createSong({ rows: 8, speed: 6 });
-    const ch = song.patterns[0].channels;
+    const ch = window.App.core.positionCells(song.patterns[0]);
     for (let r = 0; r < 8; r++) ch[0][r] = { note: 60 + r, sample: 0 };
     ch[1][2] = { note: 48, sample: 0 };
     App.ui.app.store.setSong(song);

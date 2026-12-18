@@ -33,8 +33,8 @@ test.beforeEach(async ({ page }, testInfo) => {
     for (let i = 1; i < 3; i++) song.patterns.push(JSON.parse(JSON.stringify(song.patterns[0])));
     song.patterns.forEach((p, i) => {
       p.name = ['Intro', 'Verse', 'Outro'][i];
-      p.channels[0][0] = { note: 60 + i };
-      p.channels[0][4] = { note: 64 + i };
+      p.channels['1A'][0] = { note: 60 + i };
+      p.channels['1A'][4] = { note: 64 + i };
       p.parts = { tune: [{ row: 0, length: 4, note: 72 + i }] };
     });
     song.positions = [0, 1, 1, 2];

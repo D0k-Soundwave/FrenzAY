@@ -135,7 +135,7 @@ describe("tab: no note out of the song's range", () => {
     const { s, got } = placed(read);
     expect(got.moved).toBe(2);
     expect(core.validateSong(s).ok).toBe(true);
-    expect(s.patterns[0].channels[0][0].note).toBe(22);
+    expect(s.patterns[0].channels['1A'][0].note).toBe(22);
     expect(App.ui.t('tabtext.moved', { n: 2 })).toContain('2');
   });
 });

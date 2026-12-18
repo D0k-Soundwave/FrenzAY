@@ -14,8 +14,8 @@ const { createStore, createTransport, tracker } = App.ui;
 // The same short tune for any machine: 16 rows at speed 6, 96 frames.
 function tune(machine) {
   const s = createSong({ rows: 16, speed: 6, target: { machine } });
-  s.patterns[0].channels[0][0] = { note: 60, sample: 0, volume: 15 };
-  s.patterns[0].channels[0][8] = { note: 64, sample: 0 };
+  s.patterns[0].channels['1A'][0] = { note: 60, sample: 0, volume: 15 };
+  s.patterns[0].channels['1A'][8] = { note: 64, sample: 0 };
   return s;
 }
 

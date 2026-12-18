@@ -56,8 +56,8 @@ describe('the Pro lesson song: in cells, the Four-chord pop tune and chords', ()
     expect(core.channelParts.isCellSong(song)).toBe(true);
     song.patterns.forEach((p) => {
       expect(p.parts === undefined || Object.keys(p.parts).length === 0, p.name).toBe(true);
-      expect(p.channels.length).toBe(3);
-      p.channels.forEach((ch, c) => expect(ch.some(isNote), p.name + ' channel ' + c).toBe(true));
+      expect(App.core.positionCells(p).length).toBe(3);
+      App.core.positionCells(p).forEach((ch, c) => expect(ch.some(isNote), p.name + ' channel ' + c).toBe(true));
     });
   });
 
@@ -68,7 +68,7 @@ describe('the Pro lesson song: in cells, the Four-chord pop tune and chords', ()
     expect(song.positions).toEqual([0, 1]);
     expect(song.loopPosition).toBe(0);
     song.patterns.forEach((p) => {
-      const used = p.channels.map((ch) => ch.filter(isNote)[0].sample);
+      const used = App.core.positionCells(p).map((ch) => ch.filter(isNote)[0].sample);
       used.forEach((s) => expect(s >= 0 && s < song.samples.length).toBe(true));
       expect(new Set(used).size >= 2).toBe(true);
     });
@@ -91,7 +91,7 @@ describe('the Pro lesson song: in cells, the Four-chord pop tune and chords', ()
     [['tune', 0], ['bass', 1]].forEach(([part, c]) => {
       tuneSong.patterns.forEach((p, pi) => {
         const want = p.parts[part].map((n) => n.row + ':' + n.note);
-        const cells = song.patterns[pi].channels[c];
+        const cells = App.core.positionCells(song.patterns[pi])[c];
         const got = [];
         cells.forEach((cell, row) => { if (isNote(cell)) got.push(row + ':' + cell.note); });
         expect(got, part + ' ' + p.name).toEqual(want);
@@ -108,7 +108,7 @@ describe('the Pro lesson song: in cells, the Four-chord pop tune and chords', ()
     const song = songOf();
     const tuneSong = S.buildStarterTune(starter);
     tuneSong.patterns.forEach((p, pi) => {
-      const cells = song.patterns[pi].channels[2];
+      const cells = song.patterns[pi].channels['1C'];
       p.chords.forEach((ch) => {
         for (let k = 0; k < 4; k++) {
           const row = ch.bar * 16 + k * 4;
@@ -148,7 +148,7 @@ describe('the Pro lesson song plays, and every step has room', () => {
   it('holds no vibrato and no virtual note, and each block plays once (no step already done)', () => {
     const song = songOf();
     song.patterns.forEach((p) => {
-      p.channels.forEach((ch) => ch.forEach((cell) => expect(!cell || !cell.effects).toBe(true)));
+      App.core.positionCells(p).forEach((ch) => ch.forEach((cell) => expect(!cell || !cell.effects).toBe(true)));
       expect(core.patternHasVirtualNotes(p)).toBe(false);
     });
     expect(App.ui.songModel.blocks(song).map((b) => b.count)).toEqual([1, 1]);

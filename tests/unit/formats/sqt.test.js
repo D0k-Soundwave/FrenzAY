@@ -59,7 +59,7 @@ describe('SQT: a hand-built song', () => {
     expect(r.song.keyUnknown).toBe(true);
   });
   it('writes the note as a cell with its sample', () => {
-    const cell = r.song.patterns[r.song.positions[0]].channels[0][0];
+    const cell = r.song.patterns[r.song.positions[0]].channels['1A'][0];
     expect(cell.note).toBe(48);
     expect(cell.sample).toBe(0);
   });
@@ -91,7 +91,7 @@ describe('SQT: its features, each played as the ported player plays it', () => {
   it('the position attenuation, kept as the channel volume through the volume table', () => {
     const bytes = song([[16, 24, 0x82, 0xaf], silent], [pos(4, chan(1, 0, 5), chan(2), chan(2))]);
     const r = importSQT(bytes);
-    const cell = r.song.patterns[0].channels[0][0];
+    const cell = r.song.patterns[0].channels['1A'][0];
     expect(r.song.volumeTable.levels[cell.volume][15]).toBe(10);
     expect(r.report.frames.same).toBe(r.report.frames.frames);
   });
@@ -106,14 +106,14 @@ describe('SQT: its features, each played as the ported player plays it', () => {
   it('a transposition in the position', () => {
     const bytes = song([[16, 24, 0x82, 0xaf], silent], [pos(4, chan(1, 3), chan(2), chan(2)), pos(4, chan(1, -2), chan(2), chan(2))]);
     const r = importSQT(bytes);
-    expect(r.song.patterns[r.song.positions[0]].channels[0][0].note).toBe(51);
-    expect(r.song.patterns[r.song.positions[1]].channels[0][0].note).toBe(46);
+    expect(r.song.patterns[r.song.positions[0]].channels['1A'][0].note).toBe(51);
+    expect(r.song.patterns[r.song.positions[1]].channels['1A'][0].note).toBe(46);
     expect(r.report.frames.same).toBe(r.report.frames.frames);
   });
   it('a note changed without restarting its sample: restarted part-way through it', () => {
     const bytes = song([[16, 24, 0x84, 0xa2, 28, 0x80, 0xa3, 0x83, 0xa6], silent], [pos(3, chan(1), chan(2), chan(2))]);
     const r = importSQT(bytes);
-    const cell = r.song.patterns[0].channels[0][4];
+    const cell = r.song.patterns[0].channels['1A'][4];
     expect(cell.note).toBe(52);
     expect(cell.effects[0]).toEqual({ type: 'samplePosition', line: 12 });
     expect(r.report.legatoNotes).toBeGreaterThan(0);
@@ -122,13 +122,13 @@ describe('SQT: its features, each played as the ported player plays it', () => {
   it('the buzz: an envelope effect, kept as the cell envelope', () => {
     const bytes = song([[16, 12, 0xca, 0x0b, 0x20, 0xaf], silent], [pos(4, chan(1), chan(2), chan(2))]);
     const r = importSQT(bytes);
-    expect(r.song.patterns[0].channels[0][0].envelope).toEqual({ shape: 10, period: 0x20 });
+    expect(r.song.patterns[0].channels['1A'][0].envelope).toEqual({ shape: 10, period: 0x20 });
     expect(r.report.frames.same).toBe(r.report.frames.frames);
   });
   it('a glissando up and down, kept as a slide', () => {
     const bytes = song([[16, 36, 0xc8, 0x08, 3, 0xa3, 40, 0xc8, 0x07, 2, 0xab], silent], [pos(3, chan(1), chan(2), chan(2))]);
     const r = importSQT(bytes);
-    const first = r.song.patterns[0].channels[0][0].effects;
+    const first = r.song.patterns[0].channels['1A'][0].effects;
     expect(first.filter((fx) => fx.type !== 'speed')).toEqual([{ type: 'slide', delay: 1, step: 3 }]);
     // The pattern names its speed on its first row (the loop's second time).
     expect(first.filter((fx) => fx.type === 'speed')).toEqual([{ type: 'speed', frames: 3 }]);
@@ -137,23 +137,23 @@ describe('SQT: its features, each played as the ported player plays it', () => {
   it('a note changed without its sample while a glissando runs keeps the slide built up so far (keepSlide, scene-features spec 0.2), every frame as the ported player', () => {
     const bytes = song([[16, 36, 0xc8, 0x08, 3, 0xa3, 40, 0x80, 0xab], silent], [pos(3, chan(1), chan(2), chan(2))]);
     const r = importSQT(bytes);
-    const cell = r.song.patterns[0].channels[0][5];
-    expect(cell.note).toBe(r.song.patterns[0].channels[0][0].note + 4);
+    const cell = r.song.patterns[0].channels['1A'][5];
+    expect(cell.note).toBe(r.song.patterns[0].channels['1A'][0].note + 4);
     expect(cell.keepSlide).toBe(true);
     expect(cell.effects.filter((fx) => fx.type === 'slide')).toEqual([{ type: 'slide', delay: 1, step: 3 }]);
     expect(r.report.frames.same).toBe(r.report.frames.frames);
     expect(r.report.loopFrames.same).toBe(r.report.loopFrames.frames);
     // A note started with its sample, or with the glissando named again, starts afresh.
-    expect(r.song.patterns[0].channels[0][0].keepSlide).toBe(undefined);
+    expect(r.song.patterns[0].channels['1A'][0].keepSlide).toBe(undefined);
     const again = importSQT(song([[16, 36, 0xc8, 0x08, 3, 0xa3, 40, 0x08, 3, 0xab], silent], [pos(3, chan(1), chan(2), chan(2))]));
-    expect(again.song.patterns[0].channels[0][5].keepSlide).toBe(undefined);
+    expect(again.song.patterns[0].channels['1A'][5].keepSlide).toBe(undefined);
     expect(again.report.frames.same).toBe(again.report.frames.frames);
   });
   it('the downward glissando (effect 8) is the tone slide in period steps with the step adding to the period; PT3 writes it as effect 1 down', () => {
     const bytes = song([[16, 36, 0xc8, 0x08, 3, 0xaf], silent], [pos(3, chan(1), chan(2), chan(2))]);
     const r = importSQT(bytes);
     expect(r.report.frames.same).toBe(r.report.frames.frames);
-    const slide = r.song.patterns[0].channels[0][0].effects.filter((fx) => fx.type === 'slide');
+    const slide = r.song.patterns[0].channels['1A'][0].effects.filter((fx) => fx.type === 'slide');
     expect(slide).toEqual([{ type: 'slide', delay: 1, step: 3 }]);
     // The same { delay, step } a Simple note's toneSlide holds (SND-028).
     expect(App.core.toneSlideErrors({ delay: slide[0].delay, step: slide[0].step })).toEqual([]);
@@ -165,7 +165,7 @@ describe('SQT: its features, each played as the ported player plays it', () => {
     const out = App.formats.exportPT3(r.song);
     expect(out.ok).toBe(true);
     const back = App.formats.importPT3(out.bytes).song;
-    const slides = back.patterns.flatMap((p) => p.channels[0]).filter(Boolean).flatMap((c) => (c.effects || []).filter((fx) => fx.type === 'slide'));
+    const slides = back.patterns.flatMap((p) => p.channels['1A']).filter(Boolean).flatMap((c) => (c.effects || []).filter((fx) => fx.type === 'slide'));
     expect(slides).toEqual([{ type: 'slide', delay: 1, step: 3 }]);
     const again = sequenceSong(back).frames;
     for (let i = 1; i < 16 * 3; i++) expect(tone(again[i]) - tone(again[i - 1]), 'frame ' + i).toBe(tone(frames[i]) - tone(frames[i - 1]));
@@ -191,7 +191,7 @@ describe('SQT: its features, each played as the ported player plays it', () => {
     const bytes = song([[16, 24, 0xc2, 0x05, 3, 0xaf], silent], [pos(6, chan(1), chan(2), chan(2)), pos(6, chan(2), chan(2), chan(2))]);
     const r = importSQT(bytes);
     expect(r.song.speed).toBe(3);
-    expect(r.song.patterns[r.song.positions[1]].channels[0][0].effects).toEqual([{ type: 'speed', frames: 6 }]);
+    expect(r.song.patterns[r.song.positions[1]].channels['1A'][0].effects).toEqual([{ type: 'speed', frames: 6 }]);
     expect(r.report.frames.same).toBe(r.report.frames.frames);
   });
   it('effects switched off in the position: the attenuation and tempo effects are not played', () => {
@@ -225,12 +225,12 @@ function loopExact(bytes) {
 describe('SQT: the loop, the second time through', () => {
   it('the speed the song ends on: each pattern names its speed on its first row', () => {
     const r = loopExact(song([[16, 24, 0x82, 0xaf], [16, 31, 0x82, 0xaf], silent], [pos(4, chan(1), chan(3), chan(3)), pos(6, chan(2), chan(3), chan(3))]));
-    r.song.positions.forEach((p) => expect(r.song.patterns[p].channels[0][0].effects.some((fx) => fx.type === 'speed')).toBe(true));
+    r.song.positions.forEach((p) => expect(r.song.patterns[p].channels['1A'][0].effects.some((fx) => fx.type === 'speed')).toBe(true));
     expect(r.report.loopCopies).toBe(0);
   });
   it('the buzz the song ends with: a first note without it turns it off', () => {
     const r = loopExact(song([[16, 24, 0x82, 0xaf], [16, 12, 0xca, 0x0b, 0x20, 0xaf], silent], [pos(4, chan(1), chan(3), chan(3)), pos(4, chan(2), chan(3), chan(3))]));
-    expect(r.song.patterns[r.song.positions[0]].channels[0][0].envelope).toBe('off');
+    expect(r.song.patterns[r.song.positions[0]].channels['1A'][0].envelope).toBe('off');
     expect(r.report.loopCopies).toBe(0);
   });
   it('a note held over the loop and moved there: the loop positions written again from how the loop is entered', () => {

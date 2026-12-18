@@ -71,7 +71,7 @@ describe('a block keeps its parts\' notes (docs/02, Parts in a block)', () => {
 
   it('a block with no part notes is played from its cells, exactly as before', () => {
     const s = core.createSong({ rows: 8 });
-    s.patterns[0].channels[0][0] = { note: 60, sample: 0 };
+    s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
     const before = core.sequenceSong(s).frames.map((f) => Array.from(f));
     s.patterns[0].parts = { tune: [] };
     expect(core.hasPartNotes(s.patterns[0])).toBe(false);
@@ -131,8 +131,8 @@ describe('the planner\'s input from a block, and the frames heard (rule 6)', () 
 
   it('a parts block and a cells block play one after the other', () => {
     const s = songWith({ tune: [{ row: 0, length: 4, note: 72 }] }, { rows: 8 });
-    s.patterns.push({ rows: 8, channels: [Array(8).fill(null), Array(8).fill(null), Array(8).fill(null)] });
-    s.patterns[1].channels[0][0] = { note: 60, sample: 0 };
+    s.patterns.push({ rows: 8, channels: App.core.songChips.cellsFrom([Array(8).fill(null), Array(8).fill(null), Array(8).fill(null)]) });
+    s.patterns[1].channels['1A'][0] = { note: 60, sample: 0 };
     s.positions = [0, 1];
     const played = core.sequenceSong(s);
     expect(played.frames.length).toBe(16 * 6);
@@ -305,7 +305,7 @@ describe('one plan for each block in a call of sequenceSong (speed review, findi
     // ends seven speeds into it and the blocks after start there. The
     // first block is entered at the song's speed once and inside the run
     // after that; the second always inside the run: three plans.
-    s.patterns[0].channels[0][1] = { effects: [{ type: 'speed', frames: 5, bpm: 140 }] };
+    s.patterns[0].channels['1A'][1] = { effects: [{ type: 'speed', frames: 5, bpm: 140 }] };
     expect(core.tempoSpeeds(s, 140).length).toBe(8);
     let played;
     expect(counted(() => { played = core.sequenceSong(s); })).toBe(3);

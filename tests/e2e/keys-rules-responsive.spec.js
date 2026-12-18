@@ -84,7 +84,7 @@ async function pro(page, fn, arg) {
     s.set({ view: 'pro' });
     const song = App.core.createSong({ rows: 16 });
     const base = song.patterns[0];
-    song.patterns = [0, 1, 2].map((i) => { const p = JSON.parse(JSON.stringify(base)); p.name = 'B' + i; p.channels[0][0] = { note: 60 + i, sample: 0 }; p.channels[0][4] = { note: 64, sample: 0 }; p.channels[0][8] = { note: 67, sample: 0 }; p.parts = { tune: [{ row: 0, length: 4, note: 72 + i }] }; return p; });
+    song.patterns = [0, 1, 2].map((i) => { const p = JSON.parse(JSON.stringify(base)); p.name = 'B' + i; p.channels['1A'][0] = { note: 60 + i, sample: 0 }; p.channels['1A'][4] = { note: 64, sample: 0 }; p.channels['1A'][8] = { note: 67, sample: 0 }; p.parts = { tune: [{ row: 0, length: 4, note: 72 + i }] }; return p; });
     song.positions = [0, 1, 2];
     song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i }));
     song.ornaments = [song.ornaments[0]].concat([0, 1, 2].map((i) => ({ name: 'A' + i, loop: 0, steps: [0, 3 + i, 7] })));

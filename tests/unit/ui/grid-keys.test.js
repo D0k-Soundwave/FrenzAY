@@ -5,7 +5,7 @@
 // taking a row out and putting one in, paste and merge, and playing a
 // pattern from a row.
 'use strict';
-const { describe, it, expect, load } = require('../../helpers/harness.js');
+const { describe, it, expect, load, gridOf } = require('../../helpers/harness.js');
 const App = load('src/ui/frame.js');
 load('src/ui/tracker.js');
 const { tracker, transportModel, createStore, copyChosen, pasteAtCursor } = App.ui;
@@ -14,14 +14,14 @@ const { createSong, sequenceSong, validateSong } = App.core;
 // One pattern of 6 rows with a note on each row of channel A and two on B.
 function song(speed) {
   const s = createSong({ rows: 6, speed: speed || 6 });
-  const ch = s.patterns[0].channels;
+  const ch = App.core.positionCells(s.patterns[0]);
   for (let r = 0; r < 6; r++) ch[0][r] = { note: 60 + r, sample: 0 };
   ch[1][1] = { note: 48, sample: 0 };
   ch[1][5] = { note: 50, sample: 0 };
   expect(validateSong(s).errors).toEqual([]);
   return s;
 }
-const notes = (s, channel) => s.patterns[0].channels[channel].map((c) => (c ? c.note : null));
+const notes = (s, channel) => App.core.positionCells(s.patterns[0])[channel].map((c) => (c ? c.note : null));
 
 describe('the note keys', () => {
   it('each row has thirteen keys: the comma and I are the C above', () => {
@@ -50,10 +50,10 @@ describe('the note keys', () => {
 
   it('K takes the note away and leaves the rest of the cell', () => {
     const s = song();
-    s.patterns[0].channels[0][0] = { note: 60, sample: 0, volume: 12 };
-    const patch = tracker.keyToPatch('note', 'k', { octave: 4, cell: s.patterns[0].channels[0][0], samples: 1 });
-    tracker.editCell(s.patterns[0], 0, 0, patch);
-    expect(s.patterns[0].channels[0][0]).toEqual({ sample: 0, volume: 12 });
+    s.patterns[0].channels['1A'][0] = { note: 60, sample: 0, volume: 12 };
+    const patch = tracker.keyToPatch('note', 'k', { octave: 4, cell: s.patterns[0].channels['1A'][0], samples: 1 });
+    tracker.editCell(gridOf(s.patterns[0]), 0, 0, patch);
+    expect(s.patterns[0].channels['1A'][0]).toEqual({ sample: 0, volume: 12 });
   });
 });
 
@@ -69,34 +69,34 @@ describe('the octave', () => {
 describe('taking a row out and putting one in', () => {
   it('deleteRow in one channel pulls the rest of that channel up and leaves the others', () => {
     const s = song();
-    expect(tracker.deleteRow(s.patterns[0], [0], 1)).toBe(true);
+    expect(tracker.deleteRow(gridOf(s.patterns[0]), [0], 1)).toBe(true);
     expect(notes(s, 0)).toEqual([60, 62, 63, 64, 65, null]);
     expect(notes(s, 1)).toEqual([null, 48, null, null, null, 50]);
   });
 
   it('deleteRow in every channel pulls them all up', () => {
     const s = song();
-    tracker.deleteRow(s.patterns[0], [0, 1, 2], 1);
+    tracker.deleteRow(gridOf(s.patterns[0]), [0, 1, 2], 1);
     expect(notes(s, 0)).toEqual([60, 62, 63, 64, 65, null]);
     expect(notes(s, 1)).toEqual([null, null, null, null, 50, null]);
   });
 
   it('insertRow pushes the rest down; what was on the last row is lost', () => {
     const s = song();
-    expect(tracker.insertRow(s.patterns[0], [0], 2)).toBe(true);
+    expect(tracker.insertRow(gridOf(s.patterns[0]), [0], 2)).toBe(true);
     expect(notes(s, 0)).toEqual([60, 61, null, 62, 63, 64]);
     expect(notes(s, 1)).toEqual([null, 48, null, null, null, 50]);
-    tracker.insertRow(s.patterns[0], [0, 1, 2], 0);
+    tracker.insertRow(gridOf(s.patterns[0]), [0, 1, 2], 0);
     expect(notes(s, 1)).toEqual([null, null, 48, null, null, null]);
   });
 
   it('both say when nothing changed, and the pattern keeps its length and stays a good song', () => {
     const s = song();
-    expect(tracker.deleteRow(s.patterns[0], [2], 0)).toBe(false);
-    expect(tracker.insertRow(s.patterns[0], [2], 0)).toBe(false);
-    tracker.deleteRow(s.patterns[0], [0, 1, 2], 5);
-    tracker.insertRow(s.patterns[0], [0, 1, 2], 5);
-    s.patterns[0].channels.forEach((list) => expect(list.length).toBe(6));
+    expect(tracker.deleteRow(gridOf(s.patterns[0]), [2], 0)).toBe(false);
+    expect(tracker.insertRow(gridOf(s.patterns[0]), [2], 0)).toBe(false);
+    tracker.deleteRow(gridOf(s.patterns[0]), [0, 1, 2], 5);
+    tracker.insertRow(gridOf(s.patterns[0]), [0, 1, 2], 5);
+    App.core.positionCells(s.patterns[0]).forEach((list) => expect(list.length).toBe(6));
     expect(validateSong(s).errors).toEqual([]);
   });
 });
@@ -105,7 +105,7 @@ describe('paste and merge', () => {
   it('an empty copied cell leaves the cell it lands on alone; a full one goes over it', () => {
     const s = song();
     const block = { rows: 3, channels: [[{ note: 72, sample: 0 }, null, { note: 'off' }]] };
-    const result = tracker.pasteBlock(s.patterns[0], block, { row: 1, channel: 0 }, { samples: 1, ornaments: 1 }, true);
+    const result = tracker.pasteBlock(gridOf(s.patterns[0]), block, { row: 1, channel: 0 }, { samples: 1, ornaments: 1 }, true);
     expect(result.changed).toBe(true);
     expect(notes(s, 0)).toEqual([60, 72, 62, 'off', 64, 65]);
   });
@@ -113,7 +113,7 @@ describe('paste and merge', () => {
   it('a plain paste of the same block empties the middle cell', () => {
     const s = song();
     const block = { rows: 3, channels: [[{ note: 72, sample: 0 }, null, { note: 'off' }]] };
-    tracker.pasteBlock(s.patterns[0], block, { row: 1, channel: 0 }, { samples: 1, ornaments: 1 });
+    tracker.pasteBlock(gridOf(s.patterns[0]), block, { row: 1, channel: 0 }, { samples: 1, ornaments: 1 });
     expect(notes(s, 0)).toEqual([60, 72, null, 'off', 64, 65]);
   });
 
@@ -134,8 +134,8 @@ describe('playing a pattern from a row', () => {
   // Channel B is emptied: a note left sounding there at the loop makes the
   // sequencer write the song out a second time, which is not the point here.
   const s = song(3);
-  s.patterns[0].channels[1] = new Array(6).fill(null);
-  s.patterns.push({ rows: 6, channels: [new Array(6).fill(null), new Array(6).fill(null), new Array(6).fill(null)] });
+  s.patterns[0].channels['1B'] = new Array(6).fill(null);
+  s.patterns.push({ rows: 6, channels: App.core.songChips.cellsFrom([new Array(6).fill(null), new Array(6).fill(null), new Array(6).fill(null)]) });
   s.positions = [0, 1];
   const seq = sequenceSong(s);
   const same = (a, b) => expect(a.map((f) => Array.from(f))).toEqual(b.map((f) => Array.from(f)));

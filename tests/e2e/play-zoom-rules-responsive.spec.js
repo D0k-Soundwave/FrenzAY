@@ -120,8 +120,8 @@ const blocksSong = (rows) => {
   const App = window.App;
   const song = App.core.createSong({ rows: rows || 16 });
   const base = song.patterns[0];
-  song.patterns = [0, 1, 2].map((i) => { const p = JSON.parse(JSON.stringify(base)); p.name = 'B' + i; p.channels[0][0] = { note: 60 + i }; p.parts = { tune: [{ row: 0, length: 4, note: 72 + i }] }; return p; });
-  [4, 8].forEach((r) => { song.patterns[0].channels[0][r] = { note: 64 }; });
+  song.patterns = [0, 1, 2].map((i) => { const p = JSON.parse(JSON.stringify(base)); p.name = 'B' + i; p.channels['1A'][0] = { note: 60 + i }; p.parts = { tune: [{ row: 0, length: 4, note: 72 + i }] }; return p; });
+  [4, 8].forEach((r) => { song.patterns[0].channels['1A'][r] = { note: 64 }; });
   song.positions = [0, 1, 2];
   App.ui.app.store.setSong(song);
 };
@@ -152,7 +152,7 @@ async function openScore(page, mode, last) {
     const App = window.App, s = App.ui.app.store;
     const song = App.core.createSong({ rows: 32, speed: 6 });
     song.key = { fifths: 0, mode: 'major' };
-    [0, 4, 8].forEach((r, i) => { song.patterns[0].channels[0][r] = { note: [72, 71, 69][i], sample: 0 }; song.patterns[0].channels[0][r + 2] = { note: 'off' }; });
+    [0, 4, 8].forEach((r, i) => { song.patterns[0].channels['1A'][r] = { note: [72, 71, 69][i], sample: 0 }; song.patterns[0].channels['1A'][r + 2] = { note: 'off' }; });
     s.setSong(song);
     await App.load('pro');
     await App.load('notation');

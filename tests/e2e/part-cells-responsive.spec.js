@@ -47,7 +47,7 @@ test('a note typed on a channel of a block of parts goes into its home part, hea
     const after = store.state.song;
     const typed = (after.patterns[pi].parts[result.landed.part] || []).some((n) => n.row === row && n.note === 84);
     const errors = core.validateSong(after).errors;
-    const mainCells = after.patterns[pi].channels.every((list, c) => list.every((cell, k) => JSON.stringify(cell) === JSON.stringify(JSON.parse(before).channels[c][k])));
+    const mainCells = window.App.core.positionCells(after.patterns[pi]).every((list, c) => list.every((cell, k) => JSON.stringify(cell) === JSON.stringify(window.App.core.positionCells(JSON.parse(before))[c][k])));
     store.undo();
     const undone = JSON.stringify(store.state.song.patterns[pi]) === before;
     return { pi, row, home, kind: result.kind, part: result.landed.part, channel: result.landed.channel, typed, errors, mainCells, undone };
@@ -69,9 +69,9 @@ test('the same edit on a block of cells writes a cell', async ({ page }) => {
   const r = await page.evaluate(() => {
     const core = window.App.core;
     const s = core.createSong({ rows: 16 });
-    s.patterns[0].channels[0][0] = { note: 60, sample: 0, volume: 15 };
+    s.patterns[0].channels['1A'][0] = { note: 60, sample: 0, volume: 15 };
     const out = core.partCells.edit(s, 0, { channel: 0, row: 4 }, { kind: 'note', note: 64 });
-    return { kind: out.kind, cell: s.patterns[0].channels[0][4], parts: s.patterns[0].parts || null, errors: core.validateSong(s).errors };
+    return { kind: out.kind, cell: s.patterns[0].channels['1A'][4], parts: s.patterns[0].parts || null, errors: core.validateSong(s).errors };
   });
   expect(r.kind).toBe('cells');
   expect(r.cell).toEqual({ note: 64 });

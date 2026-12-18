@@ -53,8 +53,8 @@ async function open(page, o = {}) {
     ];
     song.samples[1].name = 'Lead square';
     song.moves = [{ name: 'Wobble', steps: [0, 1, 2, 1, 0, -1, -2, -1], loop: 0 }, { name: 'Dive', steps: [0, -1, -2, -4], hold: true }];
-    song.patterns[0].channels[1][0] = { note: 60, sample: 0 };
-    if (opt.effect) song.patterns[0].channels[1][4] = { note: 62, sample: 0, effects: [{ type: 'buzzMove', frames: 2, move: 1 }] };
+    song.patterns[0].channels['1B'][0] = { note: 60, sample: 0 };
+    if (opt.effect) song.patterns[0].channels['1B'][4] = { note: 62, sample: 0, effects: [{ type: 'buzzMove', frames: 2, move: 1 }] };
     App.ui.app.store.setSong(song);
     App.ui.app.store.set({ view: 'pro', instrument: opt.instrument || 0, stage: 'write', move: null });
   }, o);

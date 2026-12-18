@@ -395,7 +395,7 @@ test.describe('Pro Write touch pieces', () => {
 
   test('a tapped key enters its note at the cursor, Rest and Delete work, octave moves', async ({ page }) => {
     await page.evaluate(() => { window.App.ui.app.store.set({ editMode: true, row: 3, channel: 0, field: 'note', step: 0, octave: 4 }); });
-    const cell = () => page.evaluate(() => { const s = window.App.ui.app.store; return s.pattern().channels[0][3]; });
+    const cell = () => page.evaluate(() => { const s = window.App.ui.app.store; return s.pattern().channels['1A'][3]; });
     await page.locator('.piano-key[data-key="z"]').dispatchEvent('pointerdown', { button: 0 });
     expect((await cell()).note).toBe(60);
     await page.getByRole('button', { name: 'Octave up' }).click();
@@ -409,7 +409,7 @@ test.describe('Pro Write touch pieces', () => {
 
   test('a key held and dragged down makes the note last; a plain tap does not', async ({ page }) => {
     await page.evaluate(() => { window.App.ui.app.store.set({ editMode: true, row: 2, channel: 0, field: 'note', step: 1, octave: 4 }); });
-    const col = () => page.evaluate(() => window.App.ui.app.store.pattern().channels[0].slice(0, 12).map((c) => (c ? (c.note === undefined ? '' : String(c.note)) : '')));
+    const col = () => page.evaluate(() => window.App.ui.app.store.pattern().channels['1A'].slice(0, 12).map((c) => (c ? (c.note === undefined ? '' : String(c.note)) : '')));
     const rowH = (await page.locator('.tracker-row').first().boundingBox()).height;
     const key = page.locator('.piano-key[data-key="z"]');
     const kb = await key.boundingBox();
@@ -621,7 +621,7 @@ test.describe('Pro mixer sheet', () => {
       song.samples = [{ name: 'Lead', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
       const lists = [0, 1, 2].map(() => new Array(16).fill(null));
       lists[0][0] = { note: 69, sample: 0, volume: 13 };
-      song.patterns[0].channels = lists.map((l) => l);
+      song.patterns[0].channels = window.App.core.songChips.cellsFrom(lists.map((l) => l));
       App.ui.app.store.setSong(song);
     });
     await open(page);

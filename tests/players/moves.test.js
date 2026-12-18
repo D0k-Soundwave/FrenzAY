@@ -49,7 +49,7 @@ function theSong(add, o) {
   ], { patterns: 2, positions: opts.positions || [0, 1], loop: opts.loop || 0, speed: opts.speed || 2, samples: [buzz, plain] });
   s.moves = copy(opts.moves || MOVES);
   for (const [p, ch, row, effect] of add) {
-    const list = s.patterns[p].channels['ABC'.indexOf(ch)];
+    const list = s.patterns[p].channels['1' + ch];
     const cell = list[row] || {};
     cell.effects = (cell.effects || []).concat([effect]);
     list[row] = cell;
@@ -258,7 +258,7 @@ describe('the move code, its size and its time (19.4)', () => {
     let slowest = 0;
     const songs = [theSong(worst, { speed: 1 }), theSong([[0, 'A', 0, fx('vibrato', 1, 30)], [0, 'B', 2, fx('buzzMove', 2, 2)], [1, 'C', 1, fx('move', 3, 0)]])];
     for (const song of songs) {
-      for (const p of song.patterns) p.channels[0][0] = Object.assign(p.channels[0][0] || {}, { envelope: env });
+      for (const p of song.patterns) p.channels['1A'][0] = Object.assign(p.channels['1A'][0] || {}, { envelope: env });
       const r = run(song, 'ZX128', { game: true });
       same(r.frames, r.want, 'game build');
       const model = F.gameFrameTimes(r.player, r.built.data, r.times.length);

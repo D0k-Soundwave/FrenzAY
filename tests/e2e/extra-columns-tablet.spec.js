@@ -32,7 +32,7 @@ async function kickOverBass(page) {
       const a2 = App.core.ensureColumnList(sg, p, 0, 1);
       for (const r of [0, 8, 14, 16, 24]) {
         a2[r] = { note: 33, sample: 0 };
-        p.channels[0][r] = { note: 48, sample: sg.samples.length - 1 };
+        p.channels['1A'][r] = { note: 48, sample: sg.samples.length - 1 };
       }
       return true;
     }, null);

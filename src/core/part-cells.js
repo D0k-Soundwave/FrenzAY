@@ -891,11 +891,14 @@
     if (parts) {
       song.planner = song.planner || {};
       // The order says which channel each of the planner's channels plays on: the two swap places.
-      var order = Array.isArray(song.planner.channels) ? song.planner.channels.slice() : [0, 1, 2];
-      var ia = order.indexOf(a);
-      var ib = order.indexOf(b);
-      order[ia] = b;
-      order[ib] = a;
+      // Held by address (FMT-030): ['1A', '1C', '1B']; a and b are places on the parts' chip.
+      var SC = core.songChips;
+      var at = function (place) { return SC.addressOf(SC.indexOf(SC.PARTS_CHIP, place)); };
+      var order = Array.isArray(song.planner.channels) ? song.planner.channels.slice() : [0, 1, 2].map(at);
+      var ia = order.indexOf(at(a));
+      var ib = order.indexOf(at(b));
+      order[ia] = at(b);
+      order[ib] = at(a);
       song.planner.channels = order;
       out.everyBlock = true;
       out.changed.push({ planner: 'channels' });

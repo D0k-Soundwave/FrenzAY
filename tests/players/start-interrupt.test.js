@@ -31,7 +31,7 @@ function randomSong(seed) {
   for (let p = 1; p < patterns; p++) song.patterns.push(JSON.parse(JSON.stringify(song.patterns[0])));
   for (const pat of song.patterns) {
     for (let k = 0; k < 3; k++) {
-      const rows = pat.channels[k];
+      const rows = App.core.positionCells(pat)[k];
       for (let r = 0; r < rows.length; r++) {
         if (rnd(3)) continue;
         const cell = { note: 36 + rnd(48), sample: rnd(song.samples.length), volume: 8 + rnd(8) };

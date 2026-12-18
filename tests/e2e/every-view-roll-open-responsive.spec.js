@@ -69,7 +69,7 @@ test('an empty block opens the Pro roll on the octave in use', async ({ page }) 
     const song = JSON.parse(JSON.stringify(store.state.song));
     const empty = JSON.parse(JSON.stringify(song.patterns[song.positions[0]]));
     empty.parts = {};
-    empty.channels = empty.channels.map((col) => col.map(() => null));
+    empty.channels = window.App.core.songChips.cellsFrom(window.App.core.positionCells(empty).map((col) => col.map(() => null)));
     song.patterns.push(empty);
     song.positions.push(song.patterns.length - 1);
     store.setSong(song);

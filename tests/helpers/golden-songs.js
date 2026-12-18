@@ -35,7 +35,7 @@ function onTarget(song, machine) {
     // A song of plain speeds keeps the speed it ends with at the loop.
     if (!core.usesTempo(s)) s.speedLoop = true;
     if (typeof s.bpm !== 'number') s.bpm = bpmOf(s.speed);
-    for (const p of s.patterns) for (const list of p.channels) for (const cell of list) {
+    for (const p of s.patterns) for (const list of global.App.core.positionCells(p)) for (const cell of list) {
       for (const fx of (cell && cell.effects) || []) if (fx.type === 'speed' && typeof fx.bpm !== 'number') fx.bpm = bpmOf(fx.frames);
     }
   }

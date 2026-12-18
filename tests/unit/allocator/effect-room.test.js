@@ -28,8 +28,8 @@ function cells(spec) {
   const p = song.patterns[0];
   spec.forEach((runs, c) => {
     runs.forEach(([from, to, volume]) => {
-      p.channels[c][from] = { note: 60 + c * 4, sample: 0, volume };
-      if (to < 32) p.channels[c][to] = { note: 'off' };
+      App.core.positionCells(p)[c][from] = { note: 60 + c * 4, sample: 0, volume };
+      if (to < 32) App.core.positionCells(p)[c][to] = { note: 'off' };
     });
   });
   return song;
@@ -70,7 +70,7 @@ describe('the channel an effect may take, frame by frame (VCH-011)', () => {
     // than a full channel.
     const song = cells([[[0, 32, 8]], [[0, 32, 8]], []]);
     song.samples.push({ name: 'buzz', loop: 0, frames: [{ tone: false, noise: false, env: true, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] });
-    song.patterns[0].channels[2][0] = { note: 36, sample: 1, volume: 15, envelope: { shape: 8, period: 40 } };
+    song.patterns[0].channels['1C'][0] = { note: 36, sample: 1, volume: 15, envelope: { shape: 8, period: 40 } };
     const played = core.sequenceSong(song).frames[0];
     expect(played[7] & 0x24).toBe(0x24);
     expect(played[10] & 0x10).toBe(0x10);
@@ -85,7 +85,7 @@ describe('the channel an effect may take, frame by frame (VCH-011)', () => {
     const fade = [];
     for (let v = 15; v >= 2; v--) fade.push({ tone: true, noise: false, env: false, volume: v, pitch: 0, noiseOffset: 0, volumeSlide: 0 });
     song.samples.push({ name: 'fade', loop: fade.length - 1, frames: fade });
-    song.patterns[0].channels[0][0].sample = 1;
+    song.patterns[0].channels['1A'][0].sample = 1;
     expect(core.validateSong(song).errors).toEqual([]);
     const played = core.sequenceSong(song).frames;
     expect(played[60][8] < played[60][9]).toBe(true);
@@ -98,7 +98,7 @@ describe('the channel an effect may take, frame by frame (VCH-011)', () => {
     const fade = [];
     for (let v = 15; v >= 2; v--) fade.push({ tone: true, noise: false, env: false, volume: v, pitch: 0, noiseOffset: 0, volumeSlide: 0 });
     song.samples.push({ name: 'fade', loop: fade.length - 1, frames: fade });
-    song.patterns[0].channels[0][0].sample = 1;
+    song.patterns[0].channels['1A'][0].sample = 1;
     const voices = core.sequenceSong(song).voices;
     expect([voices[0][0].age, voices[47][0].age, voices[48][0].age]).toEqual([0, 47, 0]);
     const s = room(song).songs[0];
@@ -112,7 +112,7 @@ describe('the channel an effect may take, frame by frame (VCH-011)', () => {
     // A and B both play C4 at full; C plays E4 at 12. Taking B leaves C4
     // playing on A.
     const song = cells([[[0, 32, 15]], [[0, 32, 15]], [[0, 32, 12]]]);
-    song.patterns[0].channels[1][0].note = 60;
+    song.patterns[0].channels['1B'][0].note = 60;
     expect(App.allocator.EFFECT_ROOM.DOUBLED).toBe(0.5);
     expect(Array.from(new Set(room(song).songs[0].channels))).toEqual([1]);
   });
@@ -193,7 +193,7 @@ describe('the channel an effect may take, frame by frame (VCH-011)', () => {
     const song = cells([[[0, 32, 15]], [[0, 32, 15]], []]);
     core.addSubsong(song, { title: 'Level 1', rows: 16 });
     const level = core.subsongOf(song, 1);
-    level.patterns[0].channels[2][0] = { note: 50, sample: 0, volume: 15 };
+    level.patterns[0].channels['1C'][0] = { note: 50, sample: 0, volume: 15 };
     core.setSubsong(song, 1, level);
     const r = room(song);
     expect(r.songs.length).toBe(2);

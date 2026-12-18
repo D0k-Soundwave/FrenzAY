@@ -133,6 +133,9 @@
       });
       pat.rows = x.to - x.from;
       pat.channels = App.core.songChips.cellsFrom(App.core.positionCells(first).map(function () { return []; }));
+      // the first block's virtual part (v1) goes with it as it is
+      var v1 = App.core.songChips.cellsAt(first, App.core.songChips.VIRTUAL);
+      if (v1) App.core.songChips.setCellsAt(pat, App.core.songChips.VIRTUAL, v1);
       var ev = [];
       for (var g = x.from; g < x.to; g++) {
         var src = song.patterns[rows[g].p];

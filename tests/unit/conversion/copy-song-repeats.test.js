@@ -42,7 +42,7 @@ function blockOf(o) {
   const drums = [];
   for (let r = 0; r < 64; r += 4) drums.push({ row: r, drum: r % 8 === 0 ? 'kick' : 'snare' });
   const channels = [0, 1, 2].map(() => new Array(64).fill(null));
-  return { rows: 64, channels, parts: { tune, chords, bass, drums } };
+  return { rows: 64, channels: App.core.songChips.cellsFrom(channels), parts: { tune, chords, bass, drums } };
 }
 function songOf(blocks) {
   const song = core.createSong({ target: { machine: 'ZX128' }, rows: 64, speed: 6, title: 't' });

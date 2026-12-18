@@ -207,7 +207,7 @@ test('Tidy timing asks, moves by the answer, and leaves the song alone when noth
   await open(page);
   await typeNotes(page, [1, 5]);
   await page.evaluate(() => window.App.ui.app.store.set({ anchor: { row: 0, channel: 0 }, row: 7, channel: 0, editMode: true }));
-  const rowsOf = () => state(page, () => window.App.ui.app.store.pattern().channels[0].map((c, i) => (c && c.note !== undefined ? i : -1)).filter((i) => i >= 0));
+  const rowsOf = () => state(page, () => window.App.ui.app.store.pattern().channels['1A'].map((c, i) => (c && c.note !== undefined ? i : -1)).filter((i) => i >= 0));
   const menu = async () => {
     await page.getByRole('navigation', { name: 'Main menu' }).getByRole('button', { name: 'Edit', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Tidy timing…' }).click();

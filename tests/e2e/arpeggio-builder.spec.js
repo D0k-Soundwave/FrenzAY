@@ -28,8 +28,8 @@ async function open(page) {
     const song = window.App.core.createSong({ rows: 16 });
     song.samples = [window.App.presets.instrumentChips.make('pluck')];
     song.ornaments.push({ name: 'Minor 7th', loop: 0, steps: [0, 3, 7, 10] });
-    song.patterns[0].channels[0][0] = { note: 60, sample: 0 };
-    song.patterns[0].channels[0][4] = { note: 64, sample: 0 };
+    song.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+    song.patterns[0].channels['1A'][4] = { note: 64, sample: 0 };
     window.App.ui.app.store.setSong(song);
     window.App.ui.app.store.set({ view: 'pro', stage: 'write', instrument: 0, arpeggio: 1 });
   });
@@ -105,11 +105,11 @@ test('Play to capture turns the notes played into steps', async ({ page }) => {
 test('Attach puts the arpeggio on every note of the instrument; Insert puts it on the note chosen', async ({ page }) => {
   await open(page);
   await page.locator('.arp-attach').click();
-  const cells = await page.evaluate(() => [0, 4].map((r) => window.App.ui.app.store.state.song.patterns[0].channels[0][r].ornament));
+  const cells = await page.evaluate(() => [0, 4].map((r) => window.App.ui.app.store.state.song.patterns[0].channels['1A'][r].ornament));
   expect(cells).toEqual([1, 1]);
-  await page.evaluate(() => { const s = window.App.ui.app.store; s.edit((song) => { delete song.patterns[0].channels[1]; song.patterns[0].channels[1] = new Array(16).fill(null); song.patterns[0].channels[1][2] = { note: 62 }; return true; }); s.set({ channel: 1, row: 2 }); });
+  await page.evaluate(() => { const s = window.App.ui.app.store; s.edit((song) => { delete song.patterns[0].channels['1B']; song.patterns[0].channels['1B'] = new Array(16).fill(null); song.patterns[0].channels['1B'][2] = { note: 62 }; return true; }); s.set({ channel: 1, row: 2 }); });
   await page.locator('.arp-insert').click();
-  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[1][2].ornament)).toBe(1);
+  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1B'][2].ornament)).toBe(1);
 });
 
 test('the project panel lists the arpeggios; a click chooses one and the plus makes a new one', async ({ page }) => {

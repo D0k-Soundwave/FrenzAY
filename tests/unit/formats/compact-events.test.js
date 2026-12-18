@@ -71,8 +71,8 @@ describe('event markers in the compact form (#E8)', () => {
 
   it('an event on a row channel A leaves empty, inside a run or a note\'s spacing, still fires', () => {
     const s = createSong({ rows: 16, speed: 3 });
-    s.patterns[0].channels[0][0] = { note: 60, sample: 0 };
-    s.patterns[0].channels[1][8] = { note: 64, sample: 0 };
+    s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+    s.patterns[0].channels['1B'][8] = { note: 64, sample: 0 };
     s.patterns[0].events = [{ row: 2, value: 5 }, { row: 9, value: 6 }, { row: 15, value: 7 }];
     const r = buildCompact(s);
     expect(r.ok, r.reason).toBe(true);
@@ -81,7 +81,7 @@ describe('event markers in the compact form (#E8)', () => {
 
   it('is written first on its row, before every other item, in channel A', () => {
     const s = createSong({ rows: 4, speed: 2 });
-    s.patterns[0].channels[0][1] = { note: 60, sample: 0, volume: 9, noise: 3, effects: [{ type: 'slide', delay: 1, step: 4 }] };
+    s.patterns[0].channels['1A'][1] = { note: 60, sample: 0, volume: 9, noise: 3, effects: [{ type: 'slide', delay: 1, step: 4 }] };
     s.patterns[0].events = [{ row: 1, value: 0x42 }];
     const r = buildCompact(s);
     expect(r.ok, r.reason).toBe(true);
@@ -96,7 +96,7 @@ describe('event markers in the compact form (#E8)', () => {
 
   it('two patterns that differ only in their events keep their own tracks', () => {
     const s = createSong({ rows: 4, speed: 2 });
-    s.patterns[0].channels[0][0] = { note: 60, sample: 0 };
+    s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
     s.patterns.push(JSON.parse(JSON.stringify(s.patterns[0])));
     s.patterns[1].events = [{ row: 2, value: 1 }];
     s.positions = [0, 1, 0];

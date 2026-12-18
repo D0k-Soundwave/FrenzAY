@@ -317,8 +317,24 @@ async function run() {
   process.exitCode = counts.failed ? 1 : 0;
 }
 
+// A song pattern as the grid's own functions take it (src/ui/tracker-model.js,
+// given core.gridView in the app): its chip channels as a list by position.
+// Every change lands in the pattern: a cell through the very row lists, a
+// whole list put at a position at that channel's address.
+function gridOf(pattern) {
+  const S = global.App.core.songChips;
+  const lists = new Proxy(S.positionCells(pattern), {
+    set(list, k, v) {
+      list[k] = v;
+      if (/^[0-9]+$/.test(String(k))) S.setCellsAt(pattern, S.addressOf(Number(k)), v);
+      return true;
+    }
+  });
+  return new Proxy(pattern, { get: (p, k) => (k === 'channels' ? lists : p[k]) });
+}
+
 // Run once the test file has finished declaring its tests. If the file threw
 // while loading, Node exits with an error before this fires.
 setImmediate(run);
 
-module.exports = { describe, it, test: it, expect, load, needsRecorded, equals, REPO_ROOT };
+module.exports = { describe, it, test: it, expect, load, needsRecorded, equals, gridOf, REPO_ROOT };

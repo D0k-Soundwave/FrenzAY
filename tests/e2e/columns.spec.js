@@ -26,7 +26,7 @@ async function openSong(page) {
     const song = App.core.createSong({ rows: 8 });
     song.samples.push(JSON.parse(JSON.stringify(song.samples[0])));
     song.ornaments.push({ name: '', loop: 0, steps: [0, 4, 7] }, { name: '', loop: 0, steps: [0, 12] });
-    const ch = song.patterns[0].channels;
+    const ch = window.App.core.positionCells(song.patterns[0]);
     // The design's example row: C-4 01 E 2 F 1105.
     ch[0][0] = { note: 60, sample: 0, envelope: { shape: 14, period: 0xfc }, ornament: 2, volume: 15, effects: [{ type: 'slide', delay: 1, step: -5 }] };
     ch[1][0] = { note: 45, sample: 1, noise: 2 };
@@ -100,7 +100,7 @@ test('the row\'s own columns follow a change made in a channel', async ({ page }
   await expect(wide(page, 0, 'period')).toHaveText('00FC');
 });
 
-const cellAt = (page, row, channel) => page.evaluate(([r, c]) => window.App.ui.app.store.state.song.patterns[0].channels[c][r], [row, channel]);
+const cellAt = (page, row, channel) => page.evaluate(([r, c]) => window.App.core.positionCells(window.App.ui.app.store.state.song.patterns[0])[c][r], [row, channel]);
 const hint = (page) => page.locator('.status-hint');
 
 // Left from channel A's note first reached the noise. The event marker
@@ -339,7 +339,7 @@ test('every part of a cell is typed where it is clicked', async ({ page }) => {
 });
 
 test('an envelope shape typed in a channel takes the period shown on its row, else the last one above, else 0000; F is off', async ({ page }) => {
-  const at = (row, channel) => page.evaluate(([r, c]) => window.App.ui.app.store.state.song.patterns[0].channels[c][r], [row, channel]);
+  const at = (row, channel) => page.evaluate(([r, c]) => window.App.core.positionCells(window.App.ui.app.store.state.song.patterns[0])[c][r], [row, channel]);
   // Row 0 shows 00FC: a shape typed in channel C there takes it.
   await part(page, 0, 2, 'envelope').click();
   await page.keyboard.press('c');
@@ -376,21 +376,21 @@ test('an ornament is typed as one digit, 0 for none, and only one the song has',
   await part(page, 4, 0, 'ornament').click();
   await page.keyboard.press('2');
   await expect(part(page, 4, 0, 'ornament')).toHaveText('2');
-  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0][4])).toEqual({ ornament: 2 });
+  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'][4])).toEqual({ ornament: 2 });
   await page.keyboard.press('3');                          // the song has ornaments 0 to 2
   await expect(part(page, 4, 0, 'ornament')).toHaveText('2');
   await page.keyboard.press('0');
   await expect(part(page, 4, 0, 'ornament')).toHaveText('0');
   await page.keyboard.press('Delete');
   await expect(part(page, 4, 0, 'ornament')).toHaveText('·');
-  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0][4])).toBe(null);
+  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'][4])).toBe(null);
 });
 
 test('the instrument is typed as it is shown: 02 is the second instrument', async ({ page }) => {
   await part(page, 5, 0, 'instrument').click();
   await page.keyboard.press('2');
   await expect(part(page, 5, 0, 'instrument')).toHaveText('02');
-  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0][5])).toEqual({ sample: 1 });
+  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'][5])).toEqual({ sample: 1 });
   await page.keyboard.press('0');                          // 20: the song has no such instrument, and none numbered 00
   await expect(part(page, 5, 0, 'instrument')).toHaveText('02');
 });
@@ -599,7 +599,7 @@ test('on the row-wide columns the inspector lists each channel that sets the env
   await expect(shared).toHaveCount(0);
   // It follows edits: take C's envelope away and only the noise list stays.
   await page.evaluate(() => {
-    window.App.ui.app.store.edit((song) => { delete song.patterns[0].channels[2][2].envelope; return true; }, { patterns: [0] });
+    window.App.ui.app.store.edit((song) => { delete song.patterns[0].channels['1C'][2].envelope; return true; }, { patterns: [0] });
   });
   await wide(page, 2, 'period').click();
   await expect(shared).toHaveCount(1);
@@ -644,7 +644,7 @@ test('the inspector shows every effect of the cell with its full values, and a s
 test('a value too large for the grid is shown whole in the inspector and edited there; a value out of range is not taken', async ({ page }) => {
   await page.evaluate(() => {
     const store = window.App.ui.app.store;
-    store.edit((song) => { song.patterns[0].channels[2][4] = { note: 60, effects: [{ type: 'slide', delay: 20, step: -300 }] }; return true; }, { patterns: [0] });
+    store.edit((song) => { song.patterns[0].channels['1C'][4] = { note: 60, effects: [{ type: 'slide', delay: 20, step: -300 }] }; return true; }, { patterns: [0] });
   });
   await part(page, 4, 2, 'effect').click();
   await expect(part(page, 4, 2, 'effect')).toHaveText('1+++');
@@ -680,7 +680,7 @@ test('with the period shown as notes, a period that is a note is shown as that n
   const p = await page.evaluate(() => {
     const App = window.App, store = App.ui.app.store, song = store.state.song;
     const period = App.core.buzzPeriodForNote(App.core.songPeriodLookup(song)(48), 8);
-    song.patterns[0].channels[0][4] = { note: 48, sample: 0, envelope: { shape: 8, period } };
+    song.patterns[0].channels['1A'][4] = { note: 48, sample: 0, envelope: { shape: 8, period } };
     store.setSong(song);
     store.set({ envPeriod: 'note' });
     return period;
@@ -710,7 +710,7 @@ test('a note key typed in the period column sets the buzz to that note; = makes 
   await grid(page).focus();
   await page.keyboard.press('x');
   const moved = await page.evaluate(() => {
-    const App = window.App, song = App.ui.app.store.state.song, c = song.patterns[0].channels[0][2];
+    const App = window.App, song = App.ui.app.store.state.song, c = song.patterns[0].channels['1A'][2];
     return { note: c.note, period: c.envelope.period, want: App.core.buzzPeriodForNote(App.core.songPeriodLookup(song)(c.note), 8) };
   });
   expect(moved.note).not.toBe(60);

@@ -85,7 +85,7 @@ describe('timeline: clips', () => {
   });
   it('each clip says which tracks have notes in it, the virtual channel too', () => {
     const s = songOf('AB');
-    s.patterns[0].channels[1][0] = held(60);
+    s.patterns[0].channels['1B'][0] = held(60);
     core.ensureVirtualList(s.patterns[1])[4] = held(64);
     const c = m.clips(s);
     expect(c[0].notes).toEqual([false, true, false]);
@@ -155,9 +155,9 @@ describe('timeline: the piano roll and the room strip', () => {
   function roomSong() {
     const s = songOf('A');
     const p = s.patterns[0];
-    p.channels[0][0] = held(33);
-    p.channels[2][0] = held(45);
-    p.channels[1][8] = held(60); p.channels[1][10] = { note: 'off' };
+    p.channels['1A'][0] = held(33);
+    p.channels['1C'][0] = held(45);
+    p.channels['1B'][8] = held(60); p.channels['1B'][10] = { note: 'off' };
     const d = core.ensureVirtualList(p);
     d[2] = held(64);
     d[4] = { note: 'off' };

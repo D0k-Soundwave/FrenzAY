@@ -183,9 +183,9 @@ test.describe('the Timeline with a long imported song', () => {
     await page.evaluate(() => {
       window.App.ui.app.store.edit((sg) => {
         const p = sg.patterns[sg.positions[0]];
-        p.channels[0] = p.channels[0].map(() => null);
-        for (let r = 0; r < 8; r++) p.channels[0][r * 2] = { note: 24 + r, sample: 0, volume: 15 };
-        for (let r = 0; r < 4; r++) p.channels[0][32 + r * 2] = { note: 96 + r, sample: 0, volume: 15 };
+        p.channels['1A'] = p.channels['1A'].map(() => null);
+        for (let r = 0; r < 8; r++) p.channels['1A'][r * 2] = { note: 24 + r, sample: 0, volume: 15 };
+        for (let r = 0; r < 4; r++) p.channels['1A'][32 + r * 2] = { note: 96 + r, sample: 0, volume: 15 };
         return true;
       }, null);
     });
@@ -203,7 +203,7 @@ test.describe('the Timeline with a long imported song', () => {
 
   test('a block with no notes on the track says so in one line', async ({ page }) => {
     await page.evaluate(() => {
-      window.App.ui.app.store.edit((sg) => { const p = sg.patterns[sg.positions[0]]; p.channels[0] = p.channels[0].map(() => null); return true; }, null);
+      window.App.ui.app.store.edit((sg) => { const p = sg.patterns[sg.positions[0]]; p.channels['1A'] = p.channels['1A'].map(() => null); return true; }, null);
     });
     await set(page, { position: 1 });
     await set(page, { position: 0, channel: 0 });

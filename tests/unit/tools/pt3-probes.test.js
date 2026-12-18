@@ -43,14 +43,14 @@ describe('the note probe', () => {
   const song = formats.parsePT3(bytes);
 
   it('asks for all 96 notes once, lowest first, on channel A, with nothing that could move the pitch', () => {
-    const cells = song.positions.flatMap((p) => song.patterns[p].channels[0]);
+    const cells = song.positions.flatMap((p) => song.patterns[p].channels['1A']);
     expect(cells.map((c) => c.note)).toEqual(Array.from({ length: 96 }, (_, n) => 24 + n));
     expect(cells.every((c) => !c.effects && c.ornament === undefined && c.envelope === undefined)).toBe(true);
     expect(song.samples[0].frames).toEqual([{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }]);
     expect(song.ornaments).toEqual([{ name: '', loop: 0, steps: [0] }]);
     for (const p of song.positions) {
-      expect(song.patterns[p].channels[1].every((c) => c === null)).toBe(true);
-      expect(song.patterns[p].channels[2].every((c) => c === null)).toBe(true);
+      expect(song.patterns[p].channels['1B'].every((c) => c === null)).toBe(true);
+      expect(song.patterns[p].channels['1C'].every((c) => c === null)).toBe(true);
     }
     expect(song.speed).toBe(FRAMES_PER_NOTE);
   });

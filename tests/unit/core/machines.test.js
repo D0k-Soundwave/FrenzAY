@@ -90,7 +90,7 @@ describe('the song, the planner, Share and the .asm header read the table too', 
   const song = (machine) => {
     const s = core.createSong({ rows: 8, speed: 3, target: { machine } });
     s.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
-    s.patterns[0].channels[0][0] = { note: 60, sample: 0 };
+    s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
     return s;
   };
   const header = (s) => App.formats.writeGameAsm(App.formats.buildGame(s, {}), { t }).split('\n').find((l) => /Made for the/.test(l));

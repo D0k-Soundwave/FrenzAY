@@ -108,11 +108,11 @@ describe('the song features load on first use (ruled 9 December 2026)', () => {
     const uses = [
       ['moves', withMoves],
       // The song in memory holds its cells by position; the file names them by address (FMT-030).
-      ['a move effect', (s) => { s.patterns[0].channels[0][0] = { note: 48, sample: 1, ornament: 0, volume: 15, effects: [{ type: 'vibrato', frames: 2, depth: 8 }] }; },
+      ['a move effect', (s) => { s.patterns[0].channels['1A'][0] = { note: 48, sample: 1, ornament: 0, volume: 15, effects: [{ type: 'vibrato', frames: 2, depth: 8 }] }; },
         (s) => { s.patterns[0].channels['1A'][0] = { note: 48, sample: 1, ornament: 0, volume: 15, effects: [{ type: 'vibrato', frames: 2, depth: 8 }] }; }],
       ['a lane sound', (s) => { s.samples[1] = { name: '', lanes: {} }; }],
       ['extra columns', (s) => { s.extraColumns = { '1A': 1, '1B': 0, '1C': 0 }; }],
-      ['a virtual note', (s) => { s.patterns[0].virtual = [{ note: 48 }].concat(new Array(15).fill(null)); },
+      ['a virtual note', (s) => { s.patterns[0].channels.v1 = [{ note: 48 }].concat(new Array(15).fill(null)); },
         (s) => { s.patterns[0].channels.v1 = [{ note: 48 }].concat(new Array(15).fill(null)); }],
       ['a note\'s own move', (s) => { s.patterns[0].parts = { tune: [{ row: 0, length: 4, note: 60, move: { note: { frames: 2, depth: 8 } } }] }; }],
       ['a tone slide in period steps', (s) => { s.patterns[0].parts = { tune: [{ row: 0, length: 4, note: 60, toneSlide: { delay: 1, step: 2 } }] }; }],

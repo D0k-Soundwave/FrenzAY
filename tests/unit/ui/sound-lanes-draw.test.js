@@ -64,7 +64,7 @@ describe('the straight-line tool', () => {
 describe('deleting and duplicating a move', () => {
   const song = () => ({
     moves: [{ name: 'A', steps: [0, 1], loop: 0 }, { name: 'B', steps: [0, 2], loop: 0 }, { name: 'C', steps: [0, 3], hold: true }],
-    patterns: [{ channels: [[{ note: 60, effects: [{ type: 'move', frames: 2, move: 1 }] }, { effects: [{ type: 'buzzMove', frames: 3, move: 2 }] }, { effects: [{ type: 'move', frames: 1, move: 3 }, { type: 'vibrato', frames: 2, depth: 4 }] }]] }]
+    patterns: [{ channels: App.core.songChips.cellsFrom([[{ note: 60, effects: [{ type: 'move', frames: 2, move: 1 }] }, { effects: [{ type: 'buzzMove', frames: 3, move: 2 }] }, { effects: [{ type: 'move', frames: 1, move: 3 }, { type: 'vibrato', frames: 2, depth: 4 }] }]]) }]
   });
   it('duplicates at the end under a new number and leaves the others as they are', () => {
     const s = song();
@@ -73,7 +73,7 @@ describe('deleting and duplicating a move', () => {
     expect(s.moves.length).toBe(4);
     expect(s.moves[3]).toEqual({ name: 'B copy', steps: [0, 2], loop: 0 });
     expect(s.moves[3].steps).not.toBe(s.moves[1].steps);
-    expect(s.patterns[0].channels[0][1].effects[0].move).toBe(2);
+    expect(s.patterns[0].channels['1A'][1].effects[0].move).toBe(2);
   });
   it('refuses a 256th move', () => {
     const s = { moves: [], patterns: [] };
@@ -86,7 +86,7 @@ describe('deleting and duplicating a move', () => {
     const out = M.deleteMove(s, 1);
     expect(s.moves.map((m) => m.name)).toEqual(['A', 'C']);
     expect(out.stopped).toBe(1);
-    const ch = s.patterns[0].channels[0];
+    const ch = s.patterns[0].channels['1A'];
     expect(ch[0].effects[0].move).toBe(1);
     expect(ch[1].effects[0]).toEqual({ type: 'buzzMove', frames: 3, move: 0 });
     expect(ch[2].effects[0].move).toBe(2);

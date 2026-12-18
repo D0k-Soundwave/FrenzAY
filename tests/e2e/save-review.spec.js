@@ -26,8 +26,8 @@ test.beforeEach(async ({ page }, testInfo) => {
   await page.evaluate(() => window.App.ui.app.store.set({ start: false }));
   await page.evaluate(() => {
     const song = window.App.core.createSong({ title: 'Neon Harbour' });
-    song.patterns[0].channels[0][0] = { note: 60, sample: 0 };
-    song.patterns[0].channels[1][8] = { note: 67, sample: 0 };
+    song.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+    song.patterns[0].channels['1B'][8] = { note: 67, sample: 0 };
     window.App.ui.app.store.setSong(song);
   });
 });

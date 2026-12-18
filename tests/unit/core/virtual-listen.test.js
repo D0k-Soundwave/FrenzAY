@@ -16,8 +16,8 @@ const held = (note) => ({ note: note, sample: 0, volume: 15 });
 function songOf() {
   const song = core.createSong({ rows: 16, speed: 1 });
   const p = song.patterns[0];
-  p.channels[0][0] = held(48);
-  p.channels[2][0] = held(55);
+  p.channels['1A'][0] = held(48);
+  p.channels['1C'][0] = held(55);
   core.ensureVirtualList(p)[2] = held(60);
   return song;
 }
@@ -38,7 +38,7 @@ describe('virtual channel: mute and solo', () => {
   });
   it('soloed in a song with no virtual notes: silence', () => {
     const song = songOf();
-    delete song.patterns[0].virtual;
+    delete song.patterns[0].channels.v1;
     const seq = core.sequenceSong(song, { virtual: 'only' });
     expect(seq.frames.every((f) => level(f, 0) === 0 && level(f, 1) === 0 && level(f, 2) === 0)).toBe(true);
   });

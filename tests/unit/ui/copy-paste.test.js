@@ -3,7 +3,7 @@
 // the rules apart from the page, and the three actions through the store,
 // where a cut and a paste are each one undo step.
 'use strict';
-const { describe, it, expect, load } = require('../../helpers/harness.js');
+const { describe, it, expect, load, gridOf } = require('../../helpers/harness.js');
 const App = load('src/ui/frame.js');
 load('src/ui/tracker.js');
 const { createStore, tracker, copyChosen, cutChosen, pasteAtCursor, t } = App.ui;
@@ -14,7 +14,7 @@ function song() {
   const s = createSong({ rows: 8 });
   s.samples.push(JSON.parse(JSON.stringify(s.samples[0])));
   s.ornaments.push({ name: '', loop: 0, steps: [0, 4, 7] });
-  const ch = s.patterns[0].channels;
+  const ch = App.core.positionCells(s.patterns[0]);
   ch[0][0] = { note: 60, sample: 0, volume: 15 };
   ch[0][1] = { note: 62, sample: 1, ornament: 1 };
   ch[0][2] = { note: 'off' };
@@ -24,12 +24,12 @@ function song() {
   return s;
 }
 const at = (row, channel) => ({ row, channel });
-const cells = (s, channel) => s.patterns[0].channels[channel];
+const cells = (s, channel) => App.core.positionCells(s.patterns[0])[channel];
 
 describe('copyBlock', () => {
   it('takes the cells between two corners, whichever way round they are given', () => {
     const s = song();
-    const block = tracker.copyBlock(s.patterns[0], at(2, 1), at(0, 0));
+    const block = tracker.copyBlock(gridOf(s.patterns[0]), at(2, 1), at(0, 0));
     expect(block).toEqual({
       rows: 3,
       channels: [
@@ -41,7 +41,7 @@ describe('copyBlock', () => {
 
   it('is a copy: changing it leaves the song alone, and changing the song leaves it alone', () => {
     const s = song();
-    const block = tracker.copyBlock(s.patterns[0], at(0, 1), at(0, 1));
+    const block = tracker.copyBlock(gridOf(s.patterns[0]), at(0, 1), at(0, 1));
     block.channels[0][0].envelope.period = 1;
     expect(cells(s, 1)[0].envelope.period).toBe(300);
     cells(s, 1)[0].note = 50;
@@ -49,18 +49,18 @@ describe('copyBlock', () => {
   });
 
   it('one cell is a block of one row and one channel', () => {
-    expect(tracker.copyBlock(song().patterns[0], at(3, 2), at(3, 2))).toEqual({ rows: 1, channels: [[null]] });
+    expect(tracker.copyBlock(gridOf(song().patterns[0]), at(3, 2), at(3, 2))).toEqual({ rows: 1, channels: [[null]] });
   });
 });
 
 describe('clearBlock', () => {
   it('empties the cells and says how many held something', () => {
     const s = song();
-    expect(tracker.clearBlock(s.patterns[0], at(0, 0), at(2, 1))).toBe(4);
+    expect(tracker.clearBlock(gridOf(s.patterns[0]), at(0, 0), at(2, 1))).toBe(4);
     expect(cells(s, 0).slice(0, 3)).toEqual([null, null, null]);
     expect(cells(s, 1)[0]).toBe(null);
     expect(cells(s, 2)[7]).toEqual({ note: 72, sample: 0, effects: [{ type: 'slide', delay: 1, step: -4 }] });
-    expect(tracker.clearBlock(s.patterns[0], at(0, 0), at(2, 1))).toBe(0);
+    expect(tracker.clearBlock(gridOf(s.patterns[0]), at(0, 0), at(2, 1))).toBe(0);
   });
 });
 
@@ -69,9 +69,9 @@ describe('pasteBlock', () => {
 
   it('writes the block with its top left corner at the given cell, over what was there', () => {
     const s = song();
-    const block = tracker.copyBlock(s.patterns[0], at(0, 0), at(2, 1));
+    const block = tracker.copyBlock(gridOf(s.patterns[0]), at(0, 0), at(2, 1));
     cells(s, 1)[5] = { note: 40, sample: 0 };
-    const result = tracker.pasteBlock(s.patterns[0], block, at(4, 1), limits(s));
+    const result = tracker.pasteBlock(gridOf(s.patterns[0]), block, at(4, 1), limits(s));
     expect(result).toEqual({ changed: true, rowsLeftOut: 0, channelsLeftOut: 0, dropped: 0, noInstrument: 0, noOrnament: 0 });
     expect(cells(s, 1).slice(4, 7)).toEqual([{ note: 60, sample: 0, volume: 15 }, { note: 62, sample: 1, ornament: 1 }, { note: 'off' }]);
     // An empty cell of the block empties the cell it lands on.
@@ -81,9 +81,9 @@ describe('pasteBlock', () => {
 
   it('pastes copies, so two pastes do not share a cell', () => {
     const s = song();
-    const block = tracker.copyBlock(s.patterns[0], at(0, 1), at(0, 1));
-    tracker.pasteBlock(s.patterns[0], block, at(3, 1), limits(s));
-    tracker.pasteBlock(s.patterns[0], block, at(4, 1), limits(s));
+    const block = tracker.copyBlock(gridOf(s.patterns[0]), at(0, 1), at(0, 1));
+    tracker.pasteBlock(gridOf(s.patterns[0]), block, at(3, 1), limits(s));
+    tracker.pasteBlock(gridOf(s.patterns[0]), block, at(4, 1), limits(s));
     cells(s, 1)[3].envelope.period = 9;
     expect(cells(s, 1)[4].envelope.period).toBe(300);
     expect(block.channels[0][0].envelope.period).toBe(300);
@@ -91,24 +91,24 @@ describe('pasteBlock', () => {
 
   it('stops at the end of the pattern and at the last channel, and says what was left out', () => {
     const s = song();
-    const block = tracker.copyBlock(s.patterns[0], at(0, 0), at(2, 1));
-    const result = tracker.pasteBlock(s.patterns[0], block, at(6, 2), limits(s));
+    const block = tracker.copyBlock(gridOf(s.patterns[0]), at(0, 0), at(2, 1));
+    const result = tracker.pasteBlock(gridOf(s.patterns[0]), block, at(6, 2), limits(s));
     expect(result).toEqual({ changed: true, rowsLeftOut: 1, channelsLeftOut: 1, dropped: 0, noInstrument: 0, noOrnament: 0 });
     expect(cells(s, 2).slice(6)).toEqual([{ note: 60, sample: 0, volume: 15 }, { note: 62, sample: 1, ornament: 1 }]);
-    expect(s.patterns[0].channels.length).toBe(3);
+    expect(App.core.positionCells(s.patterns[0]).length).toBe(3);
     expect(cells(s, 2).length).toBe(8);
   });
 
   it('says nothing changed when the cells already hold the same', () => {
     const s = song();
-    const block = tracker.copyBlock(s.patterns[0], at(0, 0), at(2, 1));
-    expect(tracker.pasteBlock(s.patterns[0], block, at(0, 0), limits(s)).changed).toBe(false);
+    const block = tracker.copyBlock(gridOf(s.patterns[0]), at(0, 0), at(2, 1));
+    expect(tracker.pasteBlock(gridOf(s.patterns[0]), block, at(0, 0), limits(s)).changed).toBe(false);
   });
 
   it('leaves out an instrument or an ornament the song does not have, and counts them', () => {
     const s = song();
     const block = { rows: 2, channels: [[{ note: 60, sample: 7, ornament: 5 }, { sample: 9 }]] };
-    const result = tracker.pasteBlock(s.patterns[0], block, at(4, 0), limits(s));
+    const result = tracker.pasteBlock(gridOf(s.patterns[0]), block, at(4, 0), limits(s));
     expect(result.dropped).toBe(3);
     expect(result.noInstrument).toBe(2);
     expect(result.noOrnament).toBe(1);
@@ -119,14 +119,14 @@ describe('pasteBlock', () => {
   it('does not carry "where the note was before a fix moved it" to the new place', () => {
     const s = song();
     const block = { rows: 1, channels: [[{ note: 60, sample: 0, placedAt: 3 }]] };
-    tracker.pasteBlock(s.patterns[0], block, at(6, 0), limits(s));
+    tracker.pasteBlock(gridOf(s.patterns[0]), block, at(6, 0), limits(s));
     expect(cells(s, 0)[6]).toEqual({ note: 60, sample: 0 });
   });
 });
 
 describe('a block as text, for the clipboard', () => {
   it('goes to text and back unchanged', () => {
-    const block = tracker.copyBlock(song().patterns[0], at(0, 0), at(7, 2));
+    const block = tracker.copyBlock(gridOf(song().patterns[0]), at(0, 0), at(7, 2));
     const text = tracker.blockToText(block);
     expect(typeof text).toBe('string');
     expect(tracker.blockFromText(text)).toEqual(block);
@@ -351,39 +351,39 @@ describe('event markers in copy, cut and paste', () => {
 
   it('a block that covers channel A carries the markers of its rows, counted from its top row', () => {
     const s = marked();
-    expect(tracker.copyBlock(s.patterns[0], at(0, 0), at(2, 1)).events).toEqual([{ row: 1, value: 0x0a }]);
-    expect(tracker.copyBlock(s.patterns[0], at(5, 2), at(7, 0)).events).toEqual([{ row: 1, value: 2 }]);
+    expect(tracker.copyBlock(gridOf(s.patterns[0]), at(0, 0), at(2, 1)).events).toEqual([{ row: 1, value: 0x0a }]);
+    expect(tracker.copyBlock(gridOf(s.patterns[0]), at(5, 2), at(7, 0)).events).toEqual([{ row: 1, value: 2 }]);
     // Not covering channel A, or no marker on its rows: none.
-    expect('events' in tracker.copyBlock(s.patterns[0], at(0, 1), at(7, 2))).toBe(false);
-    expect('events' in tracker.copyBlock(s.patterns[0], at(2, 0), at(4, 2))).toBe(false);
+    expect('events' in tracker.copyBlock(gridOf(s.patterns[0]), at(0, 1), at(7, 2))).toBe(false);
+    expect('events' in tracker.copyBlock(gridOf(s.patterns[0]), at(2, 0), at(4, 2))).toBe(false);
   });
 
   it('clearing a block that covers channel A takes its rows\' markers off; one that does not leaves them', () => {
     const s = marked();
-    tracker.clearBlock(s.patterns[0], at(0, 1), at(7, 2));
+    tracker.clearBlock(gridOf(s.patterns[0]), at(0, 1), at(7, 2));
     expect(s.patterns[0].events).toEqual([{ row: 1, value: 0x0a }, { row: 6, value: 2 }]);
-    expect(tracker.clearBlock(s.patterns[0], at(5, 0), at(7, 0))).toBe(1);   // the marker only: no cell held anything there
+    expect(tracker.clearBlock(gridOf(s.patterns[0]), at(5, 0), at(7, 0))).toBe(1);   // the marker only: no cell held anything there
     expect(s.patterns[0].events).toEqual([{ row: 1, value: 0x0a }]);
-    tracker.clearBlock(s.patterns[0], at(0, 0), at(1, 0));
+    tracker.clearBlock(gridOf(s.patterns[0]), at(0, 0), at(1, 0));
     expect('events' in s.patterns[0]).toBe(false);
   });
 
   it('paste puts the block\'s markers on the rows they land on, over what was there; merge keeps what is there', () => {
     let s = marked();
-    const block = tracker.copyBlock(s.patterns[0], at(0, 0), at(2, 0));     // a marker on its second row
-    tracker.pasteBlock(s.patterns[0], block, at(5, 2), limits(s));
+    const block = tracker.copyBlock(gridOf(s.patterns[0]), at(0, 0), at(2, 0));     // a marker on its second row
+    tracker.pasteBlock(gridOf(s.patterns[0]), block, at(5, 2), limits(s));
     // Rows 5 to 7: 0A lands on row 6 over its 02.
     expect(s.patterns[0].events).toEqual([{ row: 1, value: 0x0a }, { row: 6, value: 0x0a }]);
     // An empty row of the block takes the marker off the row it lands on.
     s = withRow4();
-    tracker.pasteBlock(s.patterns[0], block, at(4, 0), limits(s));
+    tracker.pasteBlock(gridOf(s.patterns[0]), block, at(4, 0), limits(s));
     expect(s.patterns[0].events).toEqual([{ row: 1, value: 0x0a }, { row: 5, value: 0x0a }]);
     s = withRow4();
-    tracker.pasteBlock(s.patterns[0], block, at(4, 0), limits(s), true);
+    tracker.pasteBlock(gridOf(s.patterns[0]), block, at(4, 0), limits(s), true);
     expect(s.patterns[0].events).toEqual([{ row: 1, value: 0x0a }, { row: 4, value: 3 }, { row: 5, value: 0x0a }, { row: 6, value: 2 }]);
     // Past the end of the pattern a marker is left out.
     s = marked();
-    const result = tracker.pasteBlock(s.patterns[0], block, at(7, 0), limits(s));
+    const result = tracker.pasteBlock(gridOf(s.patterns[0]), block, at(7, 0), limits(s));
     expect(result.rowsLeftOut).toBe(2);
     expect(s.patterns[0].events).toEqual([{ row: 1, value: 0x0a }, { row: 6, value: 2 }]);
     expect(validateSong(s).errors).toEqual([]);
@@ -391,14 +391,14 @@ describe('event markers in copy, cut and paste', () => {
 
   it('a block with no markers leaves the markers where it lands alone; a paste of only a marker is a change', () => {
     const s = marked();
-    tracker.pasteBlock(s.patterns[0], { rows: 2, channels: [[null, null]] }, at(5, 0), limits(s));
+    tracker.pasteBlock(gridOf(s.patterns[0]), { rows: 2, channels: [[null, null]] }, at(5, 0), limits(s));
     expect(s.patterns[0].events).toEqual([{ row: 1, value: 0x0a }, { row: 6, value: 2 }]);
-    expect(tracker.pasteBlock(s.patterns[0], { rows: 1, channels: [[null]], events: [{ row: 0, value: 9 }] }, at(3, 0), limits(s)).changed).toBe(true);
+    expect(tracker.pasteBlock(gridOf(s.patterns[0]), { rows: 1, channels: [[null]], events: [{ row: 0, value: 9 }] }, at(3, 0), limits(s)).changed).toBe(true);
     expect(s.patterns[0].events[1]).toEqual({ row: 3, value: 9 });
   });
 
   it('the markers go to text and back; bad markers make the text not a block', () => {
-    const block = tracker.copyBlock(marked().patterns[0], at(0, 0), at(7, 2));
+    const block = tracker.copyBlock(gridOf(marked().patterns[0]), at(0, 0), at(7, 2));
     expect(block.events).toEqual([{ row: 1, value: 0x0a }, { row: 6, value: 2 }]);
     expect(tracker.blockFromText(tracker.blockToText(block))).toEqual(block);
     const good = tracker.blockToText({ rows: 2, channels: [[null, null]], events: [{ row: 1, value: 5 }] });

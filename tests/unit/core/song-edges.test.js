@@ -54,8 +54,8 @@ describe('createSong defaults', () => {
     const s = createSong();
     expect(s.patterns.length).toBe(1);
     expect(s.patterns[0].rows).toBe(64);
-    expect(s.patterns[0].channels.length).toBe(3);
-    for (const ch of s.patterns[0].channels) expect(ch).toEqual(Array(64).fill(null));
+    expect(App.core.positionCells(s.patterns[0]).length).toBe(3);
+    for (const ch of App.core.positionCells(s.patterns[0])) expect(ch).toEqual(Array(64).fill(null));
     expect(s.samples).toEqual([{ name: '', loop: 0, frames: [plainFrame()] }]);
     expect(s.ornaments).toEqual([{ name: '', loop: 0, steps: [0] }]);
   });
@@ -75,7 +75,7 @@ describe('createSong defaults', () => {
     expect(createSong({ target: { machine: 'PENTAGON' } }).target).toMatchObject({ clock: CLOCKS.PENTAGON, chips: 1 });
     const next = createSong({ target: { machine: 'NEXT' } });
     expect(next.target).toMatchObject({ clock: CLOCKS.ZX128, chips: 3, chipType: ['AY', 'AY', 'AY'] });
-    expect(next.patterns[0].channels.length).toBe(9);
+    expect(App.core.positionCells(next.patterns[0]).length).toBe(9);
   });
 
   it('takes the options it is given', () => {
@@ -107,9 +107,9 @@ describe('createSong defaults', () => {
   it('gives a separate song each time', () => {
     const a = createSong();
     const b = createSong();
-    a.patterns[0].channels[0][0] = { note: 60 };
+    a.patterns[0].channels['1A'][0] = { note: 60 };
     a.samples[0].frames[0].volume = 3;
-    expect(b.patterns[0].channels[0][0]).toBe(null);
+    expect(b.patterns[0].channels['1A'][0]).toBe(null);
     expect(b.samples[0].frames[0].volume).toBe(15);
   });
 
@@ -143,7 +143,7 @@ describe('validateSong', () => {
 
   it('says where the fault is', () => {
     const s = createSong();
-    s.patterns[0].channels[1][5] = { note: 60, sample: 4 };
+    s.patterns[0].channels['1B'][5] = { note: 60, sample: 4 };
     expect(validateSong(s).errors).toEqual(['patterns[0].channels.1B[5].sample: there is no sample 4']);
   });
 
@@ -161,7 +161,7 @@ describe('validateSong', () => {
     expect(rejects((s) => { s.loopPosition = 1; })).toBe(true);
     expect(rejects((s) => { s.patterns = []; })).toBe(true);
     expect(rejects((s) => { s.patterns[0].rows = 63; })).toBe(true);      // channels no longer match
-    expect(rejects((s) => { s.patterns[0].channels.pop(); })).toBe(true);
+    expect(rejects((s) => { delete s.patterns[0].channels['1C']; })).toBe(true);
     expect(rejects((s) => { s.patterns[0].name = 7; })).toBe(true);
     expect(rejects((s) => { s.meta.profile = 'loud'; })).toBe(true);
     expect(rejects((s) => { delete s.meta; })).toBe(true);
@@ -173,7 +173,7 @@ describe('validateSong', () => {
   });
 
   it('rejects each kind of fault in a cell', () => {
-    const cell = (c) => (s) => { s.patterns[0].channels[0][0] = c; };
+    const cell = (c) => (s) => { s.patterns[0].channels['1A'][0] = c; };
     expect(rejects(cell({}))).toBe(true);
     expect(rejects(cell(7))).toBe(true);
     expect(rejects(cell({ note: NOTE_MIN - 1 }))).toBe(true);
@@ -201,7 +201,7 @@ describe('validateSong', () => {
 
   it('accepts every kind of good cell, at the edges of each range', () => {
     const s = createSong();
-    const ch = s.patterns[0].channels[0];
+    const ch = s.patterns[0].channels['1A'];
     ch[0] = { note: NOTE_MIN, sample: 0, ornament: 0, volume: 1, noise: 0, envelope: { shape: 1, period: 0 } };
     ch[1] = { note: NOTE_MAX, volume: 15, noise: 31, envelope: { shape: 14, period: 65535 }, placedAt: 63 };
     ch[2] = { note: 'off' };
@@ -283,8 +283,8 @@ describe('validateSong', () => {
   it('agrees with the independent shape check on damaged fixture songs', () => {
     const damage = [
       (s) => { s.speed = 0; }, (s) => { s.positions = [9]; }, (s) => { s.samples[0].loop = 99; },
-      (s) => { s.patterns[0].channels[0][0] = { note: 300 }; }, (s) => { s.ornaments[0].steps = [1]; },
-      (s) => { s.patterns[0].channels[2].push(null); }, (s) => { s.target.stereo = 'WIDE'; }, (s) => { s.target.stereoWidth = 1.5; },
+      (s) => { s.patterns[0].channels['1A'][0] = { note: 300 }; }, (s) => { s.ornaments[0].steps = [1]; },
+      (s) => { s.patterns[0].channels['1C'].push(null); }, (s) => { s.target.stereo = 'WIDE'; }, (s) => { s.target.stereoWidth = 1.5; },
     ];
     for (const name of fixtureNames) {
       for (const change of damage) {
@@ -300,7 +300,7 @@ describe('validateSong', () => {
 describe('effect numbers are held to what each effect can mean', () => {
   const withEffect = (fx) => {
     const s = createSong({ rows: 4 });
-    s.patterns[0].channels[0][0] = { note: 60, sample: 0, effects: [fx] };
+    s.patterns[0].channels['1A'][0] = { note: 60, sample: 0, effects: [fx] };
     return validateSong(s);
   };
 
@@ -345,7 +345,7 @@ describe('effect numbers are held to what each effect can mean', () => {
 
 describe('pt3Compatibility (EDT-005)', () => {
   const issuesFor = (change) => { const s = createSong(); change(s); return pt3Compatibility(s); };
-  const pattern = (rows) => ({ rows, channels: [0, 1, 2].map(() => Array(rows).fill(null)) });
+  const pattern = (rows) => ({ rows, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => Array(rows).fill(null))) });
 
   it.each(fixtureNames)('the fixture song %s can be held by PT3', (name) => {
     expect(pt3Compatibility(fixture(name))).toEqual({ compatible: true, issues: [] });
@@ -365,7 +365,7 @@ describe('pt3Compatibility (EDT-005)', () => {
     one(issuesFor((s) => { s.samples[0].frames = Array.from({ length: PT3_LIMITS.sampleLength + 1 }, plainFrame); }), /Sample 0/);
     one(issuesFor((s) => { s.ornaments.push({ name: '', loop: 0, steps: Array(PT3_LIMITS.ornamentLength + 1).fill(0) }); }), /Ornament 1/);
     one(issuesFor((s) => { s.patterns[0] = pattern(PT3_LIMITS.rows + 1); }), /rows/);
-    one(issuesFor((s) => { s.patterns[0].channels[0][0] = { note: 21 }; }), /lowest note/);
+    one(issuesFor((s) => { s.patterns[0].channels['1A'][0] = { note: 21 }; }), /lowest note/);
     one(issuesFor((s) => { s.parts = [{ id: 'a', name: 'A', priority: 1 }]; }), /parts/);
   });
 
@@ -375,8 +375,8 @@ describe('pt3Compatibility (EDT-005)', () => {
       s.positions = Array(PT3_LIMITS.positions).fill(0);
       s.samples = Array.from({ length: PT3_LIMITS.samples }, () => ({ name: '', loop: 0, frames: Array.from({ length: PT3_LIMITS.sampleLength }, plainFrame) }));
       for (let i = 1; i < PT3_LIMITS.ornaments; i++) s.ornaments.push({ name: '', loop: 0, steps: Array(PT3_LIMITS.ornamentLength).fill(0) });
-      s.patterns[0].channels[0][0] = { note: PT3_LIMITS.noteMin };
-      s.patterns[0].channels[0][1] = { note: PT3_LIMITS.noteMax };
+      s.patterns[0].channels['1A'][0] = { note: PT3_LIMITS.noteMin };
+      s.patterns[0].channels['1A'][1] = { note: PT3_LIMITS.noteMax };
       s.speed = 255;
     });
     expect(r).toEqual({ compatible: true, issues: [] });

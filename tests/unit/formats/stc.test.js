@@ -112,8 +112,8 @@ describe('STC: samples', () => {
     const s = importSTC(build(two)).song;
     expect(s.samples[0].frames.length).toBe(36);
     expect(s.samples[2].frames[0].volume).toBe(15);
-    expect(s.patterns[0].channels[0][0].sample).toBe(2);
-    expect(s.patterns[0].channels[0][1].sample).toBe(0);
+    expect(s.patterns[0].channels['1A'][0].sample).toBe(2);
+    expect(s.patterns[0].channels['1A'][1].sample).toBe(0);
   });
 });
 
@@ -125,7 +125,7 @@ describe('STC: ornaments', () => {
     patterns: [{ number: 1, channels: [[0x72, 0x61, 12, 0x70, 12, 0xff], [0x81, 0x81, 0xff], [0x81, 0x81, 0xff]] }]
   });
   const r = importSTC(build(file));
-  const cells = r.song.patterns[0].channels[0];
+  const cells = r.song.patterns[0].channels['1A'];
 
   it('reads semitone steps as signed bytes', () => {
     const orn = r.song.ornaments[cells[0].ornament];
@@ -155,7 +155,7 @@ describe('STC: channel data', () => {
   });
   const r = importSTC(build(file));
   const p = r.song.patterns[0];
-  const cells = p.channels[0];
+  const cells = p.channels['1A'];
 
   it('a note byte plays the note (0 is C-1) with the sample chosen before it, and ends the row', () => {
     expect(cells[0].note).toBe(24 + 12);
@@ -194,9 +194,9 @@ describe('STC: transposition', () => {
 
   it('each pattern and transposition pair becomes one song pattern, notes moved by it', () => {
     expect(r.song.positions).toEqual([0, 1, 2, 1]);
-    expect(r.song.patterns[0].channels[0][0].note).toBe(36);
-    expect(r.song.patterns[1].channels[0][0].note).toBe(41);
-    expect(r.song.patterns[2].channels[0][0].note).toBe(33);
+    expect(r.song.patterns[0].channels['1A'][0].note).toBe(36);
+    expect(r.song.patterns[1].channels['1A'][0].note).toBe(41);
+    expect(r.song.patterns[2].channels['1A'][0].note).toBe(33);
   });
 });
 

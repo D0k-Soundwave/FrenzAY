@@ -16,10 +16,10 @@ const held = (note) => ({ note: note, sample: 0, volume: 15 });
 function trio() {
   const s = core.createSong({ title: 'Trio', rows: 16, speed: 2 });
   const p = s.patterns[0];
-  p.channels[0][0] = held(48);
-  p.channels[1][0] = held(52);
-  p.channels[1][1] = { note: 'off' };
-  p.channels[2][0] = held(55);
+  p.channels['1A'][0] = held(48);
+  p.channels['1B'][0] = held(52);
+  p.channels['1B'][1] = { note: 'off' };
+  p.channels['1C'][0] = held(55);
   return s;
 }
 function withVirtual() {

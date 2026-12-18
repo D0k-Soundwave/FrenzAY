@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }, testInfo) => {
 test.afterEach(async ({}, testInfo) => { expect(testInfo.errors_).toEqual([]); });
 
 const noteAt = (page, channel, row) => page.evaluate(([c, r]) => {
-  const cell = window.App.ui.app.store.pattern().channels[c][r];
+  const cell = window.App.core.positionCells(window.App.ui.app.store.pattern())[c][r];
   return cell && cell.note !== undefined ? cell.note : null;
 }, [channel, row]);
 

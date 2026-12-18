@@ -41,26 +41,26 @@ describe('a number that names nothing says why', () => {
 describe('Tidy timing on rows, part-way', () => {
   function rowsSong() {
     const s = createSong({ rows: 16 });
-    s.patterns[0].channels[0][1] = { note: 60, sample: 0 };
-    s.patterns[0].channels[0][6] = { note: 62, sample: 0 };
+    s.patterns[0].channels['1A'][1] = { note: 60, sample: 0 };
+    s.patterns[0].channels['1A'][6] = { note: 62, sample: 0 };
     return s;
   }
   it('fully puts a note on the line; half-way goes half the distance', () => {
     const full = rowsSong();
     ops.tidyRows(full, 0, { row: 0, channel: 0 }, { row: 15, channel: 0 }, 4);
-    expect(full.patterns[0].channels[0][0].note).toBe(60);
-    expect(full.patterns[0].channels[0][8].note).toBe(62);
+    expect(full.patterns[0].channels['1A'][0].note).toBe(60);
+    expect(full.patterns[0].channels['1A'][8].note).toBe(62);
     const half = rowsSong();
     const r = ops.tidyRows(half, 0, { row: 0, channel: 0 }, { row: 15, channel: 0 }, 4, 'half');
     // Row 1 is a step from its line and half of that rounds back to row 1; row 6 is two steps from line 8 and goes to 7.
     expect(r.moved).toBe(1);
-    expect(half.patterns[0].channels[0][1].note).toBe(60);
-    expect(half.patterns[0].channels[0][6]).toBe(null);
-    expect(half.patterns[0].channels[0][7].note).toBe(62);
+    expect(half.patterns[0].channels['1A'][1].note).toBe(60);
+    expect(half.patterns[0].channels['1A'][6]).toBe(null);
+    expect(half.patterns[0].channels['1A'][7].note).toBe(62);
   });
   it('a note already on its line, or half-way from it that rounds back, does not move', () => {
     const s = createSong({ rows: 16 });
-    s.patterns[0].channels[0][4] = { note: 60, sample: 0 };
+    s.patterns[0].channels['1A'][4] = { note: 60, sample: 0 };
     expect(ops.tidyRows(s, 0, { row: 0, channel: 0 }, { row: 15, channel: 0 }, 4, 'half')).toEqual({ moved: 0, skipped: 0 });
   });
 });

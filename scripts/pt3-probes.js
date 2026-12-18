@@ -83,7 +83,7 @@ function noteProbe(formats, base, table, version) {
   song.positions = [0, 1];
   song.patterns = [0, 1].map((p) => ({
     rows: NOTE_ROWS,
-    channels: [
+    channels: global.App.core.songChips.cellsFrom([
       Array.from({ length: NOTE_ROWS }, (_, r) => {
         const cell = { note: FIRST_NOTE + p * NOTE_ROWS + r };
         if (p === 0 && r === 0) { cell.sample = 0; cell.volume = 15; }
@@ -91,7 +91,7 @@ function noteProbe(formats, base, table, version) {
       }),
       new Array(NOTE_ROWS).fill(null),
       new Array(NOTE_ROWS).fill(null),
-    ],
+    ]),
   }));
   return stamp(formats.writePT3(song), table, version);
 }
@@ -111,11 +111,11 @@ function volumeProbe(formats, base, version) {
   });
   song.patterns = [{
     rows: CHANNEL_VOLUMES,
-    channels: [
+    channels: global.App.core.songChips.cellsFrom([
       line(FIRST_NOTE + 36, (r) => r + 1),                    // channel volume 1, 2, ... 15
       line(FIRST_NOTE + 48, (r) => CHANNEL_VOLUMES - r),      // 15, 14, ... 1
       new Array(CHANNEL_VOLUMES).fill(null),
-    ],
+    ]),
   }];
   return stamp(formats.writePT3(song), 1, version);
 }

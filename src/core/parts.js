@@ -844,7 +844,8 @@
     if (song.planner && song.planner.order) input.order = song.planner.order;
     if (song.planner && song.planner.partWays) input.partWays = song.planner.partWays;
     // The channels the song puts the planner's A, B and C on (EDT-028), where it has chosen.
-    if (song.planner && song.planner.channels) input.channels = song.planner.channels.slice();
+    // Held by address (1A, 1C, 1B); the planner takes places on its chip (0 to 2).
+    if (song.planner && song.planner.channels) input.channels = song.planner.channels.map(function (a) { return core.songChips.placeOf(core.songChips.indexOfAddress(a)); });
     // The block's own switches over the song's (10 December 2026): a way
     // used in some blocks only.
     if (pattern.planner) blockWays(input, pattern.planner);

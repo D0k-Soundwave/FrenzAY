@@ -143,9 +143,9 @@ function gridView(layout) {
         s.set({ view: 'pro' });
         const song = App.core.createSong({ rows: 16 });
         song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i }));
-        song.patterns[0].channels[0][0] = { note: 60, sample: 0 };
-        song.patterns[0].channels[0][4] = { note: 64, sample: 1, volume: 9 };
-        song.patterns[0].channels[0][8] = { note: 67, sample: 0 };
+        song.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+        song.patterns[0].channels['1A'][4] = { note: 64, sample: 1, volume: 9 };
+        song.patterns[0].channels['1A'][8] = { note: 67, sample: 0 };
         s.setSong(song);
         await App.load('pro');
         if (lay !== 'standard') App.ui.chooseLayout(s, lay);
@@ -157,7 +157,7 @@ function gridView(layout) {
     async hear(page) {
       await page.locator('#cell-12-0 .f-note').click();
       await page.keyboard.press('z');
-      await expect.poll(() => page.evaluate(() => typeof (window.App.ui.app.store.state.song.patterns[0].channels[0][12] || {}).note)).toBe('number');
+      await expect.poll(() => page.evaluate(() => typeof (window.App.ui.app.store.state.song.patterns[0].channels['1A'][12] || {}).note)).toBe('number');
     },
     // Its sound, its volume: the next note typed takes both.
     pickup: {
@@ -167,7 +167,7 @@ function gridView(layout) {
         if (st.instrument !== 1) return false;
         await page.locator('#cell-14-0 .f-note').click();
         await page.keyboard.press('z');
-        const c = await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0][14] || {});
+        const c = await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'][14] || {});
         return c.sample === 1 && c.volume === 9;
       },
     },
@@ -186,7 +186,7 @@ function gridView(layout) {
       await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + row * 3, { steps: 4 });
       await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + row * 6, { steps: 4 });
       await page.mouse.up();
-      return page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0].map((c, r) => (c && typeof c.note === 'number' ? r : -1)).filter((r) => r >= 0));
+      return page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'].map((c, r) => (c && typeof c.note === 'number' ? r : -1)).filter((r) => r >= 0));
     },
   };
 }
@@ -202,7 +202,7 @@ function scoreView(name, mode, region) {
         const song = App.core.createSong({ rows: 32, speed: 6 });
         song.key = { fifths: 0, mode: 'major' };
         song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i }));
-        [0, 4, 8].forEach((r, i) => { song.patterns[0].channels[0][r] = { note: [72, 71, 69][i], sample: i === 1 ? 1 : 0 }; song.patterns[0].channels[0][r + 2] = { note: 'off' }; });
+        [0, 4, 8].forEach((r, i) => { song.patterns[0].channels['1A'][r] = { note: [72, 71, 69][i], sample: i === 1 ? 1 : 0 }; song.patterns[0].channels['1A'][r + 2] = { note: 'off' }; });
         s.setSong(song);
         await App.load('pro');
         await App.load('notation');
@@ -217,7 +217,7 @@ function scoreView(name, mode, region) {
     async hear(page) {
       await page.getByRole('region', { name: region }).first().focus();
       await page.keyboard.press(name === 'tab' ? '3' : 'c');
-      await expect.poll(() => page.evaluate(() => typeof (window.App.ui.app.store.state.song.patterns[0].channels[0][16] || {}).note)).toBe('number');
+      await expect.poll(() => page.evaluate(() => typeof (window.App.ui.app.store.state.song.patterns[0].channels['1A'][16] || {}).note)).toBe('number');
     },
     pickup: {
       item: (page) => page.locator(`[data-ia-view="${name}"] [data-ia-item="A:4"]`).locator(name === 'tab' ? 'text >> nth=0' : '.vf-notehead').first(),
@@ -341,7 +341,7 @@ const VIEWS = {
         const App = window.App, s = App.ui.app.store;
         const song = App.core.createSong({ rows: 32, speed: 6 });
         song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i }));
-        [0, 4, 8].forEach((r, i) => { song.patterns[0].channels[0][r] = { note: [72, 71, 69][i], sample: i === 1 ? 1 : 0 }; song.patterns[0].channels[0][r + 2] = { note: 'off' }; });
+        [0, 4, 8].forEach((r, i) => { song.patterns[0].channels['1A'][r] = { note: [72, 71, 69][i], sample: i === 1 ? 1 : 0 }; song.patterns[0].channels['1A'][r + 2] = { note: 'off' }; });
         s.setSong(song);
         await App.load('pro');
         s.set({ view: 'pro', stage: 'write', position: 0, row: 0, channel: 0, instrument: 0, picked: null, snap: 'step', displayMode: 'roll' });
@@ -377,7 +377,7 @@ const VIEWS = {
       await page.mouse.move(b.x + 4 + step * 3, b.y + b.height / 2, { steps: 4 });
       await page.mouse.move(b.x + 4 + step * 7, b.y + b.height / 2, { steps: 4 });
       await page.mouse.up();
-      return page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0].map((c, r) => (c && typeof c.note === 'number' ? r : -1)).filter((r) => r >= 0));
+      return page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'].map((c, r) => (c && typeof c.note === 'number' ? r : -1)).filter((r) => r >= 0));
     },
   },
   'timeline-roll': {
@@ -387,7 +387,7 @@ const VIEWS = {
         const App = window.App, s = App.ui.app.store;
         const song = App.core.createSong({ rows: 32, speed: 6 });
         song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i }));
-        [0, 4, 8].forEach((r, i) => { song.patterns[0].channels[0][r] = { note: [72, 71, 69][i], sample: i === 1 ? 1 : 0 }; song.patterns[0].channels[0][r + 2] = { note: 'off' }; });
+        [0, 4, 8].forEach((r, i) => { song.patterns[0].channels['1A'][r] = { note: [72, 71, 69][i], sample: i === 1 ? 1 : 0 }; song.patterns[0].channels['1A'][r + 2] = { note: 'off' }; });
         s.setSong(song);
         await App.load('pro');
         s.set({ view: 'pro', stage: 'write', position: 0, row: 0, channel: 0, instrument: 0, picked: null, snap: 'step', displayMode: 'roll' });
@@ -423,7 +423,7 @@ const VIEWS = {
       await page.mouse.move(b.x + 4 + step * 3, b.y + b.height / 2, { steps: 4 });
       await page.mouse.move(b.x + 4 + step * 7, b.y + b.height / 2, { steps: 4 });
       await page.mouse.up();
-      return page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0].map((c, r) => (c && typeof c.note === 'number' ? r : -1)).filter((r) => r >= 0));
+      return page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'].map((c, r) => (c && typeof c.note === 'number' ? r : -1)).filter((r) => r >= 0));
     },
   },
   'classic': gridView('classic'),

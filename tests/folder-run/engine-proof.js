@@ -118,9 +118,9 @@
         f({ tone: false, noise: true, volume: 3 }), f({ tone: false, volume: 0 })] }
     ];
     song.ornaments.push({ name: '', loop: 0, steps: [0, 4, 7] }, { name: '', loop: 0, steps: [0, 3, 7] });
-    var a = song.patterns[0].channels[0];
-    var b = song.patterns[0].channels[1];
-    var c = song.patterns[0].channels[2];
+    var a = song.patterns[0].channels['1A'];
+    var b = song.patterns[0].channels['1B'];
+    var c = song.patterns[0].channels['1C'];
     // bass
     a[0] = { note: 36, sample: 0, volume: 14 }; a[4] = { note: 36 }; a[6] = { note: 43 };
     a[8] = { note: 33 }; a[12] = { note: 33 }; a[14] = { note: 31 };

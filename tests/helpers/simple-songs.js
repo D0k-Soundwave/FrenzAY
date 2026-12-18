@@ -32,7 +32,7 @@ function block(o) {
   if (opts.transpose) for (const k of ['tune', 'bass', 'chords']) parts[k] = parts[k].map((n) => ({ ...n, note: n.note + opts.transpose }));
   for (const k of opts.leave || []) delete parts[k];
   if (opts.parts) Object.assign(parts, opts.parts);
-  return { rows: 64, channels: [0, 1, 2].map(() => new Array(64).fill(null)), parts };
+  return { rows: 64, channels: Object.fromEntries(['1A', '1B', '1C'].map((a) => [a, new Array(64).fill(null)])), parts };
 }
 
 // App: the loaded app (core, and presets.library for chosen sounds).

@@ -44,7 +44,7 @@ function partsSong(o) {
 }
 function cellsSong() {
   const song = core.createSong({ target: { machine: 'ZX128' }, rows: 16 });
-  const ch = song.patterns[0].channels;
+  const ch = App.core.positionCells(song.patterns[0]);
   ch[0][0] = { note: 60, sample: 0, volume: 15 };
   ch[1][4] = { note: 64, sample: 0, volume: 9 };
   ch[2][8] = { note: 40, sample: 0, volume: 12 };

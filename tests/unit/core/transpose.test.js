@@ -10,20 +10,20 @@ const { createSong, validateSong, transpose, noteRange, scaleNotes, NOTE_MIN, NO
 // note stop and a cell with no note on C. Pattern 1: A-4 on A.
 function song(extra) {
   const s = createSong({ rows: 8, ...extra });
-  const empty = () => ({ rows: 8, channels: [new Array(8).fill(null), new Array(8).fill(null), new Array(8).fill(null)] });
+  const empty = () => ({ rows: 8, channels: global.App.core.songChips.cellsFrom([new Array(8).fill(null), new Array(8).fill(null), new Array(8).fill(null)]) });
   s.patterns = [empty(), empty()];
-  s.patterns[0].channels[0][0] = { note: 60, sample: 0, volume: 15 };
-  s.patterns[0].channels[0][2] = { note: 64, sample: 0 };
-  s.patterns[0].channels[0][4] = { note: 67, sample: 0, ornament: 0 };
-  s.patterns[0].channels[1][0] = { note: 48, sample: 0 };
-  s.patterns[0].channels[2][1] = { note: 'off' };
-  s.patterns[0].channels[2][3] = { volume: 9 };
-  s.patterns[1].channels[0][0] = { note: 69, sample: 0 };
+  s.patterns[0].channels['1A'][0] = { note: 60, sample: 0, volume: 15 };
+  s.patterns[0].channels['1A'][2] = { note: 64, sample: 0 };
+  s.patterns[0].channels['1A'][4] = { note: 67, sample: 0, ornament: 0 };
+  s.patterns[0].channels['1B'][0] = { note: 48, sample: 0 };
+  s.patterns[0].channels['1C'][1] = { note: 'off' };
+  s.patterns[0].channels['1C'][3] = { volume: 9 };
+  s.patterns[1].channels['1A'][0] = { note: 69, sample: 0 };
   s.positions = [0, 1];
   expect(validateSong(s).errors).toEqual([]);
   return s;
 }
-const notes = (s, p, c) => s.patterns[p].channels[c].map((cell) => (cell && cell.note !== undefined ? cell.note : null));
+const notes = (s, p, c) => global.App.core.positionCells(s.patterns[p])[c].map((cell) => (cell && cell.note !== undefined ? cell.note : null));
 
 describe('moving notes by semitones', () => {
   it('the whole song up one: every note moves, nothing else changes', () => {
@@ -33,11 +33,11 @@ describe('moving notes by semitones', () => {
     expect(notes(s, 0, 0)).toEqual([61, null, 65, null, 68, null, null, null]);
     expect(notes(s, 0, 1)[0]).toBe(49);
     expect(notes(s, 1, 0)[0]).toBe(70);
-    expect(s.patterns[0].channels[0][0]).toEqual({ note: 61, sample: 0, volume: 15 });
-    expect(s.patterns[0].channels[0][4]).toEqual({ note: 68, sample: 0, ornament: 0 });
+    expect(s.patterns[0].channels['1A'][0]).toEqual({ note: 61, sample: 0, volume: 15 });
+    expect(s.patterns[0].channels['1A'][4]).toEqual({ note: 68, sample: 0, ornament: 0 });
     // A note stop and a cell with no note are left alone.
-    expect(s.patterns[0].channels[2][1]).toEqual({ note: 'off' });
-    expect(s.patterns[0].channels[2][3]).toEqual({ volume: 9 });
+    expect(s.patterns[0].channels['1C'][1]).toEqual({ note: 'off' });
+    expect(s.patterns[0].channels['1C'][3]).toEqual({ volume: 9 });
     expect(validateSong(s).errors).toEqual([]);
   });
 
@@ -116,7 +116,7 @@ describe('the range the song can play', () => {
 
   it('a note that would go too high is left where it was and reported; the rest move', () => {
     const s = song();
-    s.patterns[0].channels[0][6] = { note: 119, sample: 0 };            // B-8, the top
+    s.patterns[0].channels['1A'][6] = { note: 119, sample: 0 };            // B-8, the top
     const r = transpose(s, { pattern: 0 }, { by: 1 });
     expect(r.moved).toBe(4);
     expect(r.outOfRange).toEqual([{ pattern: 0, channel: 0, row: 6, note: 119, wanted: 120 }]);
@@ -125,17 +125,17 @@ describe('the range the song can play', () => {
 
   it('and too low, by an octave', () => {
     const s = song();
-    s.patterns[1].channels[2][7] = { note: 30, sample: 0 };
+    s.patterns[1].channels['1C'][7] = { note: 30, sample: 0 };
     const r = transpose(s, {}, { by: -1, unit: 'octave' });
     expect(r.outOfRange).toEqual([{ pattern: 1, channel: 2, row: 7, note: 30, wanted: 18 }]);
-    expect(s.patterns[1].channels[2][7].note).toBe(30);
+    expect(s.patterns[1].channels['1C'][7].note).toBe(30);
     expect(notes(s, 0, 0)[0]).toBe(48);
   });
 
   it('a song with a PT3 table stops at C-1', () => {
     const s = song();
     s.tuning = { kind: 'table', name: 'PT3 table 1', firstNote: 24, periods: new Array(96).fill(100) };
-    s.patterns[0].channels[1][5] = { note: 24, sample: 0 };
+    s.patterns[0].channels['1B'][5] = { note: 24, sample: 0 };
     const r = transpose(s, { pattern: 0, channels: [1, 1] }, { by: -1 });
     expect(r.outOfRange.map((n) => n.row)).toEqual([5]);
     expect(notes(s, 0, 1)[0]).toBe(47);
@@ -177,10 +177,10 @@ describe('scale lock: notes stay in the key', () => {
   it('a note outside the key lands in it on the first step', () => {
     const s = song();
     s.scaleLock = true;
-    s.patterns[0].channels[0][0] = { note: 61, sample: 0 };             // C sharp
+    s.patterns[0].channels['1A'][0] = { note: 61, sample: 0 };             // C sharp
     transpose(s, { pattern: 0, channels: [0, 0], rows: [0, 0] }, { by: 1 });
     expect(notes(s, 0, 0)[0]).toBe(62);                                 // D
-    s.patterns[0].channels[0][0] = { note: 61, sample: 0 };
+    s.patterns[0].channels['1A'][0] = { note: 61, sample: 0 };
     transpose(s, { pattern: 0, channels: [0, 0], rows: [0, 0] }, { by: -1 });
     expect(notes(s, 0, 0)[0]).toBe(60);                                 // C
   });

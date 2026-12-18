@@ -17,21 +17,21 @@ const copy = (x) => JSON.parse(JSON.stringify(x));
 // Bar X: a busy tune in A and a bass in B, the same in both blocks; the
 // blocks' second bars differ. Block 2 shares no bar with anything.
 function barX(p, at) {
-  [60, 64, 67, 72, 71, 67, 64, 62].forEach((n, i) => { p.channels[0][at + i * 2] = { note: n, sample: 0 }; });
-  [36, 43, 36, 43].forEach((n, i) => { p.channels[1][at + i * 4] = { note: n, sample: 0 }; });
+  [60, 64, 67, 72, 71, 67, 64, 62].forEach((n, i) => { p.channels['1A'][at + i * 2] = { note: n, sample: 0 }; });
+  [36, 43, 36, 43].forEach((n, i) => { p.channels['1B'][at + i * 4] = { note: n, sample: 0 }; });
 }
 function theSong(o = {}) {
   const s = core.createSong({ rows: 32, speed: 3 });
   s.patterns.push(copy(s.patterns[0]), copy(s.patterns[0]));
   barX(s.patterns[0], 0);
   barX(s.patterns[1], 0);
-  s.patterns[0].channels[0][16] = { note: 65, sample: 0 };
-  s.patterns[0].channels[2][20] = { note: 84, sample: 0 };
-  s.patterns[1].channels[0][16] = { note: 69, sample: 0 };
-  s.patterns[1].channels[1][24] = { note: 41, sample: 0 };
-  s.patterns[2].channels[0][0] = { note: 57, sample: 0 };
-  s.patterns[2].channels[0][18] = { note: 59, sample: 0 };
-  s.patterns[2].channels[1][8] = { note: 33, sample: 0 };
+  s.patterns[0].channels['1A'][16] = { note: 65, sample: 0 };
+  s.patterns[0].channels['1C'][20] = { note: 84, sample: 0 };
+  s.patterns[1].channels['1A'][16] = { note: 69, sample: 0 };
+  s.patterns[1].channels['1B'][24] = { note: 41, sample: 0 };
+  s.patterns[2].channels['1A'][0] = { note: 57, sample: 0 };
+  s.patterns[2].channels['1A'][18] = { note: 59, sample: 0 };
+  s.patterns[2].channels['1B'][8] = { note: 33, sample: 0 };
   s.patterns[1].events = [{ row: 20, value: 7 }];
   s.positions = o.positions || [0, 1, 2];
   s.loopPosition = o.loop !== undefined ? o.loop : 1;
@@ -127,8 +127,8 @@ describe('bar sharing in PT3', () => {
 
   it('a song of one bar has nothing to share and writes the same bytes either way', () => {
     const s = core.createSong({ rows: 16, speed: 3 });
-    s.patterns[0].channels[0][0] = { note: 60, sample: 0 };
-    s.patterns[0].channels[1][8] = { note: 48, sample: 0 };
+    s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+    s.patterns[0].channels['1B'][8] = { note: 48, sample: 0 };
     expect(hex(F.exportPT3(s).bytes)).toBe(hex(F.exportPT3(s, { bars: false }).bytes));
     expect(F.exportPT3(s).report.bars).toBe(null);
   });

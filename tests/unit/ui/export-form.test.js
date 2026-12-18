@@ -25,8 +25,8 @@ const app = App.identity.name;
 function lowNote() {
   const s = core.createSong({ title: 'Low', rows: 8, speed: 3 });
   s.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
-  s.patterns[0].channels[0][0] = { note: 21, sample: 0 };
-  s.patterns[0].channels[1][4] = { note: 60, sample: 0 };
+  s.patterns[0].channels['1A'][0] = { note: 21, sample: 0 };
+  s.patterns[0].channels['1B'][4] = { note: 60, sample: 0 };
   return s;
 }
 const choice = (files, extra) => model.cleanChoice(Object.assign({ target: 'ZX128', files, own: true }, extra || {}));

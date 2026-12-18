@@ -38,7 +38,7 @@ function theSong(lanes, o) {
     { A: { 0: { note: 47 }, 8: { note: 45, envelope: env } }, B: { 0: { note: 59 }, 10: { note: 57, noise: 9 } }, C: { 3: { note: 71 }, 11: { sample: 2 } } }
   ], { patterns: 2, positions: [0, 1], loop: 0, speed: opts.speed || 3, samples: [smp, other] });
   // o.steady: no sound changed in the middle of a note.
-  if (opts.steady) s.patterns.forEach((p) => p.channels.forEach((l) => l.forEach((c, r) => { if (c && c.sample !== undefined && c.note === undefined) l[r] = null; })));
+  if (opts.steady) s.patterns.forEach((p) => App.core.positionCells(p).forEach((l) => l.forEach((c, r) => { if (c && c.sample !== undefined && c.note === undefined) l[r] = null; })));
   return onMachine(s, opts.machine || 'ZX128');
 }
 function appFrames(song) {

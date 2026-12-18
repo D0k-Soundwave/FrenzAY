@@ -26,7 +26,7 @@ function fresh() { const song = M.buildProSong(); return { song, start: C.copy(s
 // The rows of channel c of block 0 that hold a note.
 function noteRows(song, c) {
   const out = [];
-  song.patterns[0].channels[c].forEach((cell, r) => { if (isNote(cell)) out.push(r); });
+  App.core.positionCells(song.patterns[0])[c].forEach((cell, r) => { if (isNote(cell)) out.push(r); });
   return out;
 }
 
@@ -37,14 +37,14 @@ describe('the tracker\'s checks (section 8)', () => {
     expect(C.check(spec, at(song, start))).toEqual({ done: false, have: 0, need: 3 });
     const rows = noteRows(song, 0);
     const before = copy(song);
-    song.patterns[0].channels[1][noteRows(song, 1)[0]].note += 2;
+    song.patterns[0].channels['1B'][noteRows(song, 1)[0]].note += 2;
     expect(C.check(spec, at(song, start)).have).toBe(0);
-    song.patterns[0].channels[0][rows[0]].note += 1;
+    song.patterns[0].channels['1A'][rows[0]].note += 1;
     expect(C.check(spec, at(song, start))).toEqual({ done: false, have: 1, need: 3 });
     // A note typed on an empty row counts too.
-    const empty = song.patterns[0].channels[0].indexOf(null);
-    song.patterns[0].channels[0][empty] = { note: 72 };
-    song.patterns[0].channels[0][rows[1]].note -= 1;
+    const empty = song.patterns[0].channels['1A'].indexOf(null);
+    song.patterns[0].channels['1A'][empty] = { note: 72 };
+    song.patterns[0].channels['1A'][rows[1]].note -= 1;
     expect(C.check(spec, at(song, start))).toEqual({ done: true, have: 3, need: 3 });
     expect(C.check(spec, at(before, start)).have).toBe(0);
   });
@@ -53,12 +53,12 @@ describe('the tracker\'s checks (section 8)', () => {
     const { song, start } = fresh();
     const spec = { kind: 'instrument', need: 1 };
     expect(C.check(spec, at(song, start)).done).toBe(false);
-    const first = song.patterns[0].channels[0][noteRows(song, 0)[0]];
+    const first = song.patterns[0].channels['1A'][noteRows(song, 0)[0]];
     expect(first.sample).toBe(0);
     first.sample = 0;
     expect(C.check(spec, at(song, start)).done).toBe(false);
     const was = copy(song);
-    song.patterns[0].channels[0][noteRows(song, 0)[3]].sample = 2;
+    song.patterns[0].channels['1A'][noteRows(song, 0)[3]].sample = 2;
     expect(C.check(spec, at(song, start)).done).toBe(true);
     expect(core.validateSong(song).errors).toEqual([]);
     expect(C.check(spec, at(was, start)).done).toBe(false);
@@ -69,7 +69,7 @@ describe('the tracker\'s checks (section 8)', () => {
     const spec = { kind: 'volume', need: 1 };
     expect(C.check(spec, at(song, start)).done).toBe(false);
     const was = copy(song);
-    song.patterns[1].channels[2][noteRows(song, 2)[4]].volume = 8;
+    song.patterns[1].channels['1C'][noteRows(song, 2)[4]].volume = 8;
     expect(C.check(spec, at(song, start)).done).toBe(true);
     expect(core.validateSong(song).errors).toEqual([]);
     expect(C.check(spec, at(was, start)).done).toBe(false);
@@ -79,7 +79,7 @@ describe('the tracker\'s checks (section 8)', () => {
     const { song, start } = fresh();
     const spec = { kind: 'vibrato', need: 1 };
     expect(C.check(spec, at(song, start)).done).toBe(false);
-    const cell = song.patterns[0].channels[0][noteRows(song, 0)[4]];
+    const cell = song.patterns[0].channels['1A'][noteRows(song, 0)[4]];
     cell.effects = [{ type: 'vibrato', frames: 1, depth: 0 }];
     expect(C.check(spec, at(song, start)).done).toBe(false);
     const was = copy(song);
@@ -244,8 +244,8 @@ describe('the Pro lessons\' steps, from the data (section 8)', () => {
     it(id + ': its song is the Pro lesson song, a fresh copy each time', () => {
       const a = M.buildSong(id);
       expect(a).toEqual(M.buildProSong());
-      a.patterns[0].channels[0][0] = null;
-      expect(M.buildSong(id).patterns[0].channels[0][0] !== null).toBe(true);
+      a.patterns[0].channels['1A'][0] = null;
+      expect(M.buildSong(id).patterns[0].channels['1A'][0] !== null).toBe(true);
     });
     it(id + ': no step is already done on the fresh song with no signals, and every step can be done', () => {
       const song = M.buildSong(id);

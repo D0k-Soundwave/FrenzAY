@@ -57,9 +57,9 @@ async function openSong(page, o) {
     song.positions = [0, 1];
     const tune = [69, 72, 76, 74, 72, 71, 69, 67];
     if (!opts.empty) song.patterns.forEach((p) => {
-      for (let r = 0; r < 32; r += 4) p.channels[0][r] = { note: tune[r / 4], sample: 1 };
-      for (let r = 0; r < 32; r += 4) p.channels[1][r] = { note: 45 + ((r / 4) % 2 ? 7 : 0), sample: 2 };
-      for (let r = 0; r < 32; r += 4) p.channels[2][r] = { note: 36 + ((r / 4) % 2 ? 26 : 0), sample: 3 };
+      for (let r = 0; r < 32; r += 4) p.channels['1A'][r] = { note: tune[r / 4], sample: 1 };
+      for (let r = 0; r < 32; r += 4) p.channels['1B'][r] = { note: 45 + ((r / 4) % 2 ? 7 : 0), sample: 2 };
+      for (let r = 0; r < 32; r += 4) p.channels['1C'][r] = { note: 36 + ((r / 4) % 2 ? 26 : 0), sample: 3 };
     });
     App.ui.app.store.setSong(song);
     App.ui.app.store.set({ position: 0, row: 0, channel: 0, start: false, view: 'pro', displayMode: opts.mode || 'tracker' });

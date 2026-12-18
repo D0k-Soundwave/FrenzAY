@@ -22,7 +22,7 @@ test.beforeEach(async ({ page }, testInfo) => {
     s.samples[0].name = 'Lead square';
     s.samples.push({ name: 'Echo lead', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 9, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] });
     s.samples.push({ name: 'Soft pad', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 6, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] });
-    [0, 4, 8].forEach((r) => { s.patterns[0].channels[0][r] = { note: 60 + r, sample: 0 }; });
+    [0, 4, 8].forEach((r) => { s.patterns[0].channels['1A'][r] = { note: 60 + r, sample: 0 }; });
     core.paletteAdd(s, { id: 'sample:0', name: '01 Lead square', kind: 'instrument', sample: 0 });
     core.paletteAdd(s, { id: 'sample:1', name: '02 Echo lead', kind: 'instrument', sample: 1 });
     core.paletteAdd(s, { id: 'sample:2', name: '03 Soft pad', kind: 'instrument', sample: 2 });
@@ -33,7 +33,7 @@ test.beforeEach(async ({ page }, testInfo) => {
 });
 test.afterEach(async ({}, testInfo) => { expect(testInfo.errors_).toEqual([]); });
 
-const samples = (page) => page.evaluate(() => [0, 4, 8].map((r) => window.App.ui.app.store.state.song.patterns[0].channels[0][r].sample));
+const samples = (page) => page.evaluate(() => [0, 4, 8].map((r) => window.App.ui.app.store.state.song.patterns[0].channels['1A'][r].sample));
 const layoutOf = (page) => page.evaluate(() => document.getElementById('app').getAttribute('data-layout'));
 async function shot(page, name) {
   const layout = await layoutOf(page);

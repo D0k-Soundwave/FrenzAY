@@ -46,7 +46,7 @@ function pt3File(streamA, lines, loop, speed) {
 }
 const NOTE = (midi) => 0x50 + midi - 24;
 const portaFx = (delay, size) => [delay, 0, 0].concat(word(size & 0xffff));
-const cellsOf = (song) => song.patterns[0].channels[0].filter((c) => c && c.note !== undefined);
+const cellsOf = (song) => song.patterns[0].channels['1A'].filter((c) => c && c.note !== undefined);
 
 describe("a PT3 file's portamento, volume slide and accumulating pitch come in as fields, not frames", () => {
   const lines = [{ v: 15, tone: 2 }, { v: 14, slide: -1, tone: -1, acc: true }, { v: 13, slide: 1 }, { v: 12, slide: -1, tone: 1, acc: true }];
@@ -107,7 +107,7 @@ describe("a Simple song's portamento, volume slide and accumulating pitch go out
     const want = core.sequenceSong(s).frames;
     const got = core.sequenceSong(back).frames;
     expect(formats.comparePT3Frames(want, got, r.tuning ? r.tuning.largestCents : 0).exact).toBe(want.length);
-    const cells = back.patterns.flatMap((p) => p.channels[0]).filter((c) => c && c.note !== undefined && c.note !== 'off');
+    const cells = back.patterns.flatMap((p) => p.channels['1A']).filter((c) => c && c.note !== undefined && c.note !== 'off');
     return { r, back, cells };
   };
 

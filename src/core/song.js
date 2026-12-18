@@ -104,13 +104,36 @@
   // The planner's switches as a song keeps them (song.planner: ways, order,
   // partWays) or a block does (pattern.planner: ways and partWays only; the
   // part order is the song's).
+  // Null when a pattern's `channels` names exactly the song's channel
+  // addresses (and v1 at most besides), else what is wrong. `chips` 0: the
+  // song's chips are unknown (already reported), so only the form is checked.
+  function cellsProblem(map, chips) {
+    var S = core.songChips;
+    if (!S.isMap(map)) return 'must name each channel by its chip and letter (1A, 1B ...)';
+    var want = chips ? S.addressesFor(chips) : null;
+    var keys = Object.keys(map);
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i] === S.VIRTUAL) continue;
+      if (want ? want.indexOf(keys[i]) === -1 : !S.isAddress(keys[i])) return 'names ' + keys[i] + ', which is no channel of the song';
+    }
+    if (want) for (var j = 0; j < want.length; j++) if (!has(map, want[j])) return 'has no ' + want[j];
+    return null;
+  }
+
   function validatePlanner(pl, at, withOrder, bad) {
     if (!isObject(pl)) { bad(at, 'must be an object'); return; }
     var fields = withOrder ? ['ways', 'order', 'partWays', 'channels'] : ['ways', 'partWays'];
     Object.keys(pl).forEach(function (key) { if (fields.indexOf(key) === -1) bad(at, 'unknown field ' + key); });
     if (withOrder && pl.order !== undefined && orderError(pl.order)) bad(at + '.order', orderError(pl.order));
-    // Which channel each of the planner's A, B and C is played on (EDT-028): the three channels in some order.
-    if (withOrder && pl.channels !== undefined && !(Array.isArray(pl.channels) && pl.channels.length === 3 && [0, 1, 2].every(function (c) { return pl.channels.indexOf(c) !== -1; }))) bad(at + '.channels', 'must be 0, 1 and 2 in some order');
+    // Which channel each of the planner's A, B and C is played on (EDT-028):
+    // the three channels of the parts' chip, by address, in some order
+    // (FMT-030): ['1A', '1C', '1B'].
+    if (withOrder && pl.channels !== undefined) {
+      var own = core.songChips.addressesFor(core.songChips.PARTS_CHIP + 1).slice(core.songChips.PARTS_CHIP * core.songChips.CHANNELS);
+      if (!(Array.isArray(pl.channels) && pl.channels.length === own.length && own.every(function (a) { return pl.channels.indexOf(a) !== -1; }))) {
+        bad(at + '.channels', 'must name ' + own.join(', ') + ' in some order');
+      }
+    }
     var pwe = pl.partWays === undefined ? null : partWaysError(pl.partWays);
     if (pwe) bad(at + '.partWays' + pwe.at, pwe.why);
     if (pl.ways !== undefined) {
@@ -558,25 +581,22 @@
       if (p.parts !== undefined) validateParts(p.parts, w + '.parts', p.rows, bad, { samples: samples.length, ornaments: ornaments.length, moves: moveCount, entry: function (id) { return core.paletteEntry ? core.paletteEntry(song, id) : null; } });
       // The block's chord track: one chord a bar (Simple slice 4b; "Parts in a block").
       if (p.chords !== undefined) validateChords(p.chords, w + '.chords', p.rows, song, bad);
-      if (!Array.isArray(p.channels) || (chips && p.channels.length !== core.songChips.channelsFor(chips))) {
-        bad(w + '.channels', 'must hold three channels for each chip');
-        return;
-      }
-      // Named by address (FMT-030): patterns[0].channels.2B[1], not by position.
-      p.channels.forEach(function (ch, ci) {
-        var chw = w + '.channels.' + core.songChips.addressOf(ci);
+      // The cells, held by address (FMT-030): one list for each of the
+      // song's channels (1A, 1B ...) and, when it has notes, the virtual
+      // channel (v1; UIX-025, core/virtual.js); one cell or null a row.
+      // Named by address: patterns[0].channels.2B[1].
+      var cellsWhy = cellsProblem(p.channels, chips);
+      if (cellsWhy) { bad(w + '.channels', cellsWhy); return; }
+      if (p.virtual !== undefined) bad(w + '.virtual', 'is held as channels.' + core.songChips.VIRTUAL);
+      Object.keys(p.channels).forEach(function (a) {
+        var ch = p.channels[a];
+        var chw = w + '.channels.' + a;
         if (!Array.isArray(ch) || ch.length !== p.rows) { bad(chw, 'must have one entry for each row'); return; }
         ch.forEach(function (cell, ri) {
           if (cell === null) return;
           validateCell(cell, chw + '[' + ri + ']', p.rows, samples.length, ornaments.length, bad, moveCount, soundCheck);
         });
       });
-      // The virtual channel (UIX-025, core/virtual.js): one cell or null a row.
-      if (p.virtual !== undefined) {
-        var vw = w + '.channels.' + core.songChips.VIRTUAL;
-        if (!Array.isArray(p.virtual) || p.virtual.length !== p.rows) bad(vw, 'must have one entry for each row');
-        else p.virtual.forEach(function (cell, ri) { if (cell !== null) validateCell(cell, vw + '[' + ri + ']', p.rows, samples.length, ornaments.length, bad, moveCount, soundCheck); });
-      }
       // Extra columns (EDT-022, core/columns.js): for each channel by its
       // address, up to as many rows lists as the song gives the channel
       // extra columns.

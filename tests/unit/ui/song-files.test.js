@@ -3,7 +3,7 @@
 // "Restore your work" at start and Earlier copies (docs/design/saving.md
 // section 7). Pure logic over the real platform layer, with a fake browser.
 'use strict';
-const { describe, it, expect, load } = require('../../helpers/harness.js');
+const { describe, it, expect, load, gridOf } = require('../../helpers/harness.js');
 const { fakeLocalStorage, fakeBrowser } = require('../../helpers/fakes.js');
 const App = load('src/ui/song-files.js');
 load('src/notation/text-tab.js');
@@ -54,7 +54,7 @@ let nextNote = 40;
 function typeNote(store, row) {
   nextNote = nextNote >= 90 ? 40 : nextNote + 1;
   const r = row || 0;
-  store.edit(() => tracker.editCell(store.pattern(), 0, r, { note: nextNote }), { pattern: store.patternIndex(), channel: 0, row: r });
+  store.edit(() => tracker.editCell(gridOf(store.pattern()), 0, r, { note: nextNote }), { pattern: store.patternIndex(), channel: 0, row: r });
   return nextNote;
 }
 const named = (store, title) => store.edit((song) => { song.title = title; return true; });
@@ -1068,7 +1068,7 @@ describe('Keep a backup file…', () => {
     await v.keeper.flush();
     expect(asked).toBe(1);
     expect(handle.written.length).toBe(2);
-    expect(App.core.readProject(handle.written[1]).song.patterns[0].channels[0][0].note).toBe(note);
+    expect(App.core.readProject(handle.written[1]).song.patterns[0].channels['1A'][0].note).toBe(note);
   });
 
   it('if the file can no longer be written, the song is "Not saved" again, and no dialog or download appears', async () => {

@@ -19,7 +19,7 @@ const state = (page) => page.evaluate(() => {
   return { row: s.row, channel: s.channel, octave: s.octave, step: s.step, playing: s.playing, playRow: s.playRow, anchor: s.anchor };
 });
 // The notes of one channel of the pattern on screen, as numbers, null where empty.
-const notes = (page, channel) => page.evaluate((c) => window.App.ui.app.store.state.song.patterns[0].channels[c].map((x) => (x ? x.note === undefined ? 'x' : x.note : null)), channel);
+const notes = (page, channel) => page.evaluate((c) => window.App.core.positionCells(window.App.ui.app.store.state.song.patterns[0])[c].map((x) => (x ? x.note === undefined ? 'x' : x.note : null)), channel);
 // A number-pad digit with Num Lock on: the digit itself, from the pad.
 const numpad = (page, digit) => grid(page).dispatchEvent('keydown', { key: String(digit), code: 'Numpad' + digit, location: 3, bubbles: true, cancelable: true });
 
@@ -30,7 +30,7 @@ async function openSong(page) {
   await page.evaluate(() => {
     const App = window.App;
     const song = App.core.createSong({ rows: 8, speed: 6 });
-    const ch = song.patterns[0].channels;
+    const ch = window.App.core.positionCells(song.patterns[0]);
     [60, 62, 64, 65, 67].forEach((n, r) => { ch[0][r] = { note: n, sample: 0, volume: 15 }; });
     ch[1][1] = { note: 48, sample: 0 };
     ch[1][6] = { note: 50, sample: 0 };
@@ -65,7 +65,7 @@ test('the comma and I are the C above; Shift with a note key is an octave higher
 test('K takes the note away and leaves the instrument and volume', async ({ page }) => {
   await page.keyboard.press('k');
   await expect(note(page, 0, 0)).toHaveText('···');
-  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0][0])).toEqual({ sample: 0, volume: 15 });
+  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'][0])).toEqual({ sample: 0, volume: 15 });
 });
 
 test('Delete empties the chosen rows as one step; Ctrl+Delete empties the row in every channel', async ({ page }) => {

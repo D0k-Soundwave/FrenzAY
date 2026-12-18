@@ -102,7 +102,7 @@ describe('reading a file assembled by hand from the specification', () => {
   });
 
   it('reads every pattern command and every effect', () => {
-    const [a, b, c] = r.song.patterns[0].channels;
+    const [a, b, c] = App.core.positionCells(r.song.patterns[0]);
     expect(r.song.patterns[0].rows).toBe(11);
     expect(a).toEqual([
       { envelope: { shape: 10, period: 300 }, sample: 1, noise: 5, ornament: 1, volume: 12, note: 72,
@@ -283,8 +283,8 @@ describe('versions, signatures and note tables', () => {
     const stream = [0x01, 0x50, 0x00, 0x05, 0x00, 0x00];      // slide marker, note 0, params: delay 0, step 5
     const v6 = importPT3(assemble({ version: 6, patterns: [[stream, EMPTY(1), EMPTY(1)]], samples: { 1: PLAIN } }));
     const v7 = importPT3(assemble({ version: 7, patterns: [[stream, EMPTY(1), EMPTY(1)]], samples: { 1: PLAIN } }));
-    expect(v6.song.patterns[0].channels[0][0].effects).toEqual([{ type: 'slide', delay: 0, step: 5 }]);
-    expect(v7.song.patterns[0].channels[0][0].effects).toEqual([{ type: 'slide', delay: 1, step: 5 }]);
+    expect(v6.song.patterns[0].channels['1A'][0].effects).toEqual([{ type: 'slide', delay: 0, step: 5 }]);
+    expect(v7.song.patterns[0].channels['1A'][0].effects).toEqual([{ type: 'slide', delay: 1, step: 5 }]);
   });
 
   it('a bad table number, no positions, or a pattern table outside the file is refused', () => {
@@ -335,7 +335,7 @@ describe('writing a PT3', () => {
     s.ornaments.push({ name: '', loop: 1, steps: [0, -4, 7] });
     s.positions = [0, 0];
     s.loopPosition = 1;
-    const [a, b] = s.patterns[0].channels;
+    const [a, b] = App.core.positionCells(s.patterns[0]);
     a[0] = { note: 60, sample: 0, volume: 15 };
     a[4] = { note: 'off' };
     b[2] = { note: 72, sample: 1, ornament: 1, noise: 5, envelope: { shape: 10, period: 300 },
@@ -394,7 +394,7 @@ describe('writing a PT3', () => {
     const s = song();
     const back = parsePT3(bytes);
     // The same patterns, with every note moved up by the shift the export chose.
-    for (const ch of s.patterns[0].channels) for (const cell of ch) if (cell && typeof cell.note === 'number') cell.note += 2;
+    for (const ch of App.core.positionCells(s.patterns[0])) for (const cell of ch) if (cell && typeof cell.note === 'number') cell.note += 2;
     expect(back.patterns).toEqual(s.patterns);
     expect(back.ornaments).toEqual(s.ornaments);
     expect(back.samples[1].frames[0]).toEqual({ tone: true, noise: true, env: true, volume: 13, pitch: -2, noiseOffset: -3, volumeSlide: 1, pitchAccumulates: true });
@@ -436,7 +436,7 @@ describe('writing a PT3', () => {
     expect(best).toBe(2);
     expect(distance(0)).toBeGreaterThan(190);                      // the old rule: about two semitones low
     const s = createSong({ rows: 2 });
-    s.patterns[0].channels[0][0] = { note: 69 };
+    s.patterns[0].channels['1A'][0] = { note: 69 };
     expect(exportPT3(s).tuning).toMatchObject({ table: 1, shift: 2 });
     expect(exportPT3(s).tuning.largestCents).toBeCloseTo(distance(2), 9);
   });
@@ -475,7 +475,7 @@ describe('writing a PT3', () => {
   };
   const songOf = (notes) => {
     const s = createSong({ rows: notes.length });
-    notes.forEach((note, row) => { s.patterns[0].channels[0][row] = { note }; });
+    notes.forEach((note, row) => { s.patterns[0].channels['1A'][row] = { note }; });
     return s;
   };
 
@@ -491,7 +491,7 @@ describe('writing a PT3', () => {
     expect(r.tuning.averageCents).toBeCloseTo(want.average, 9);
     expect(r.tuning.largestCents).toBeCloseTo(want.largest, 9);
     expect(r.bytes[0x63]).toBe(want.table);
-    const written = parsePT3(r.bytes).patterns[0].channels[0].map((c) => c.note);
+    const written = parsePT3(r.bytes).patterns[0].channels['1A'].map((c) => c.note);
     expect(written).toEqual(notes.map((n) => n + want.shift));
     expect(written.every((n) => n >= 24 && n <= 119)).toBe(true);
   });
@@ -519,7 +519,7 @@ describe('writing a PT3', () => {
       expect(r.ok, notes.join(',')).toBe(true);
       const want = nearestThatFits(notes).best;
       expect([r.tuning.table, r.tuning.shift], notes.join(',')).toEqual([want.table, want.shift]);
-      for (const cell of parsePT3(r.bytes).patterns[0].channels[0]) {
+      for (const cell of parsePT3(r.bytes).patterns[0].channels['1A']) {
         if (cell) expect(cell.note >= 24 && cell.note <= 119).toBe(true);
       }
     }
@@ -529,8 +529,8 @@ describe('writing a PT3', () => {
     // The same top note with one middle note: now a different table, moved
     // the other way, is nearer on average, and the song can be written.
     const s = createSong({ rows: 2 });
-    s.patterns[0].channels[0][0] = { note: 119 };
-    s.patterns[0].channels[0][1] = { note: 60 };
+    s.patterns[0].channels['1A'][0] = { note: 119 };
+    s.patterns[0].channels['1A'][1] = { note: 60 };
     const r = exportPT3(s);
     expect(r.ok).toBe(true);
     expect(r.tuning).toMatchObject({ table: 3, shift: -1 });
@@ -539,7 +539,7 @@ describe('writing a PT3', () => {
     // nothing is nearer to the app's C4 (period 424) than what was chosen
     // allows on average. Table 3, newer set, one lower: B-3 is 436.
     expect(parsePT3(r.bytes).tuning.periods[35]).toBe(436);
-    expect(parsePT3(r.bytes).patterns[0].channels[0][1].note).toBe(59);
+    expect(parsePT3(r.bytes).patterns[0].channels['1A'][1].note).toBe(59);
   });
 
   describe('which version the file carries (specification 16.1, version 1.7)', () => {
@@ -576,7 +576,7 @@ describe('writing a PT3', () => {
 
     it('a song made in the app is written as 3.6', () => {
       const s = createSong({ rows: 2 });
-      s.patterns[0].channels[0][0] = { note: 60 };
+      s.patterns[0].channels['1A'][0] = { note: 60 };
       expect(String.fromCharCode(...writePT3(s).slice(0, 14))).toBe('ProTracker 3.6');
       expect(String.fromCharCode(...writePT3(createSong()).slice(0, 14))).toBe('ProTracker 3.6');
     });
@@ -642,14 +642,14 @@ describe('writing a PT3', () => {
     expect(r.bytes).toBe(undefined);
     expect(() => writePT3(next)).toThrow('PT3');
     const wild = createSong({ rows: 2 });
-    wild.patterns[0].channels[0][0] = { note: 60, effects: [{ type: 'slide', delay: 300, step: 1 }] };
+    wild.patterns[0].channels['1A'][0] = { note: 60, effects: [{ type: 'slide', delay: 300, step: 1 }] };
     expect(exportPT3(wild).ok).toBe(false);
     expect(exportPT3(null).ok).toBe(false);
   });
 
   it('a song whose cells would come to more than 65,535 bytes is written by the fitter when it plays exactly', () => {
     const s = createSong();
-    const full = () => ({ rows: 100, channels: [0, 1, 2].map(() => Array.from({ length: 100 }, () => ({ note: 60, volume: 15, noise: 3 }))) });
+    const full = () => ({ rows: 100, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => Array.from({ length: 100 }, () => ({ note: 60, volume: 15, noise: 3 })))) });
     s.patterns = Array.from({ length: 85 }, full);
     // Each stream written in full (bars: false, the writer as before).
     const r = exportPT3(s, { bars: false });
@@ -679,7 +679,7 @@ describe('line spacing (specification section 17.1)', () => {
     const songs = readdirSync('tests/golden/fixtures').filter((f) => f.endsWith('.song.json'))
       .map((f) => JSON.parse(readFileSync(`tests/golden/fixtures/${f}`, 'utf8')));
     const busy = createSong({ rows: 4 });
-    busy.patterns.push({ rows: 2, channels: [[{ note: 60, effects: [{ type: 'speed', frames: 3 }] }, { note: 62 }], [null, null], [null, { note: 'off' }]] });
+    busy.patterns.push({ rows: 2, channels: App.core.songChips.cellsFrom([[{ note: 60, effects: [{ type: 'speed', frames: 3 }] }, { note: 62 }], [null, null], [null, { note: 'off' }]]) });
     busy.positions = [0, 1];
     songs.push(busy);
     let streams = 0;
@@ -709,7 +709,7 @@ describe('line spacing (specification section 17.1)', () => {
     const r = importPT3(file({ patterns: [[EMPTY(13), EMPTY(13), c]] }));
     expect(r.ok).toBe(true);
     expect(r.song.patterns[0].rows).toBe(13);
-    expect(r.song.patterns[0].channels[2]).toEqual(Array(13).fill(null));
+    expect(r.song.patterns[0].channels['1C']).toEqual(Array(13).fill(null));
     expect(r.report.unsetSpacing).toBe(1);
     expect(r.report.misalignedChannels).toBe(0);
     expect(r.report.warnings.length).toBe(1);
@@ -717,7 +717,7 @@ describe('line spacing (specification section 17.1)', () => {
       'Other players stay silent on such a channel until a later pattern sets one, and the app does the same.');
     // With the spacing set first, the same notes are all there.
     const fixed = importPT3(file({ patterns: [[EMPTY(13), EMPTY(13), [0xb1, 0x01, ...c]]] }));
-    expect(notes(fixed.song.patterns[0].channels[2]).filter((n) => n !== null)).toEqual([76, 79, 84]);
+    expect(notes(fixed.song.patterns[0].channels['1C']).filter((n) => n !== null)).toEqual([76, 79, 84]);
     expect(fixed.report).toMatchObject({ unsetSpacing: 0, warnings: [] });
   });
 
@@ -726,8 +726,8 @@ describe('line spacing (specification section 17.1)', () => {
       [EMPTY(4), EMPTY(4), [0xb1, 0x02, NOTE(0), NOTE(1), 0x00]],
       [EMPTY(4), EMPTY(4), [NOTE(2), NOTE(3), 0x00]],
     ] }));
-    expect(notes(r.song.patterns[0].channels[2])).toEqual([24, null, 25, null]);
-    expect(notes(r.song.patterns[1].channels[2])).toEqual([26, null, 27, null]);
+    expect(notes(r.song.patterns[0].channels['1C'])).toEqual([24, null, 25, null]);
+    expect(notes(r.song.patterns[1].channels['1C'])).toEqual([26, null, 27, null]);
     expect(r.report).toMatchObject({ unsetSpacing: 0, misalignedChannels: 0, loopDiffers: false, warnings: [] });
   });
 
@@ -737,7 +737,7 @@ describe('line spacing (specification section 17.1)', () => {
       [EMPTY(4), EMPTY(4), [0xb1, 0x02, NOTE(0), NOTE(1), 0xb1, 0x01, NOTE(5), 0x00]],
       [EMPTY(4), EMPTY(4), [NOTE(2), NOTE(3), 0x00]],
     ] }));
-    expect(notes(r.song.patterns[1].channels[2])).toEqual([26, null, 27, null]);
+    expect(notes(r.song.patterns[1].channels['1C'])).toEqual([26, null, 27, null]);
   });
 
   it('a pattern reached with two different spacings becomes two patterns in the song', () => {
@@ -747,8 +747,8 @@ describe('line spacing (specification section 17.1)', () => {
     expect(r.ok).toBe(true);
     expect(r.song.positions).toEqual([1, 0, 2, 2]);
     expect(r.song.patterns.length).toBe(3);
-    expect(notes(r.song.patterns[1].channels[2])).toEqual([26, null, null, null]);   // nothing set yet: one line, then a long wait
-    expect(notes(r.song.patterns[2].channels[2])).toEqual([26, null, 27, null]);     // two lines each
+    expect(notes(r.song.patterns[1].channels['1C'])).toEqual([26, null, null, null]);   // nothing set yet: one line, then a long wait
+    expect(notes(r.song.patterns[2].channels['1C'])).toEqual([26, null, 27, null]);     // two lines each
     expect(r.report.unsetSpacing).toBe(1);
     expect(r.report.splitPatterns).toBe(1);
     expect(r.report.warnings).toContain('1 pattern plays two ways depending on what came before it, so it is kept as two patterns.');

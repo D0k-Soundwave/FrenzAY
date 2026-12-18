@@ -20,6 +20,8 @@ const FRAME_KEYS = ['tone', 'noise', 'env', 'volume', 'pitch', 'noiseOffset', 'e
   'pitchAccumulates', 'offsetAccumulates'];
 
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+// A song's channel addresses in order: 1A, 1B, 1C, then 2A ... for each further chip.
+const addressesFor = (chips) => Array.from({ length: 3 * chips }, (_, n) => String(Math.floor(n / 3) + 1) + 'ABC'[n % 3]);
 
 function checkSongShape(song) {
   const errors = [];
@@ -80,12 +82,14 @@ function checkSongShape(song) {
   patterns.forEach((p, pi) => {
     const w = `patterns[${pi}]`;
     if (!isInt(p.rows, 1, 256)) { bad(w, 'rows must be 1 to 256'); return; }
-    if (!Array.isArray(p.channels) || p.channels.length !== 3 * (t.chips || 1)) { bad(w, 'three channels per chip'); return; }
-    p.channels.forEach((ch, ci) => {
-      if (!Array.isArray(ch) || ch.length !== p.rows) { bad(`${w}.channels[${ci}]`, 'one entry per row'); return; }
+    // The cells by address (FMT-030): exactly 1A, 1B, 1C (and 2A ... for more chips), in that order.
+    const want = addressesFor(t.chips || 1);
+    if (!p.channels || typeof p.channels !== 'object' || Array.isArray(p.channels) || Object.keys(p.channels).join() !== want.join()) { bad(w, 'three channels per chip, named ' + want.join(', ')); return; }
+    want.map((a) => p.channels[a]).forEach((ch, ci) => {
+      if (!Array.isArray(ch) || ch.length !== p.rows) { bad(`${w}.channels.${want[ci]}`, 'one entry per row'); return; }
       ch.forEach((cell, ri) => {
         if (cell === null) return;
-        const cw = `${w}.channels[${ci}][${ri}]`;
+        const cw = `${w}.channels.${want[ci]}[${ri}]`;
         if (typeof cell !== 'object') { bad(cw, 'must be null or a cell'); return; }
         const keys = Object.keys(cell);
         if (keys.length === 0) bad(cw, 'an empty row is null, not {}');
@@ -118,7 +122,7 @@ function checkSongShape(song) {
 // Every non-empty cell of a song, with where it is.
 function* cells(song) {
   for (const [pi, p] of song.patterns.entries()) {
-    for (const [ci, ch] of p.channels.entries()) {
+    for (const [ci, ch] of Object.values(p.channels).entries()) {
       for (const [ri, cell] of ch.entries()) if (cell) yield { pattern: pi, channel: ci, row: ri, cell };
     }
   }

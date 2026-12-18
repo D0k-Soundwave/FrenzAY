@@ -19,7 +19,7 @@ function songWith(core, cells, options) {
   const put = (p, list) => {
     for (const [ch, rows] of Object.entries(list)) {
       const k = 'ABC'.indexOf(ch);
-      for (const [r, cell] of Object.entries(rows)) song.patterns[p].channels[k][Number(r)] = cell;
+      for (const [r, cell] of Object.entries(rows)) global.App.core.positionCells(song.patterns[p])[k][Number(r)] = cell;
     }
   };
   if (Array.isArray(cells)) cells.forEach((c, p) => put(p, c));

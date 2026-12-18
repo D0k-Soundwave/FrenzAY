@@ -27,9 +27,9 @@ function fullSong() {
     frames: [{ ...plainFrame(), env: true, envOffset: -3, pitchAccumulates: true }, { ...plainFrame(), noise: true, noiseOffset: 4, offsetAccumulates: true, volumeSlide: -1 }] }];
   s.ornaments.push({ name: 'Major', loop: 1, steps: [0, 4, 7], meta: { builder: 'arp' } });
   s.patterns[0].name = 'Intro';
-  s.patterns[0].channels[0][0] = { note: 60, sample: 0, ornament: 1, volume: 12, noise: 5, envelope: { shape: 10, period: 300 },
+  s.patterns[0].channels['1A'][0] = { note: 60, sample: 0, ornament: 1, volume: 12, noise: 5, envelope: { shape: 10, period: 300 },
     effects: [{ type: 'slide', delay: 1, step: -4 }, { type: 'speed', frames: 5 }], placedAt: 2 };
-  s.patterns[0].channels[8][63] = { note: 'off' };
+  s.patterns[0].channels['3C'][63] = { note: 'off' };
   s.kits = [{ id: 'kit1', name: 'Kit', drums: [{ name: 'Kick', sample: 0 }] }];
   s.parts = [{ id: 'lead', name: 'Lead', priority: 3, colour: 'part-1' }, { id: 'drums', name: '', priority: 1, kitId: 'kit1' }];
   s.chordTrack = [{ bar: 0, chord: 'Cm' }];
@@ -53,7 +53,7 @@ describe('writing a project', () => {
     expect(file.savedWith).toBe(`${identity.name} ${App.version}`);
     // the song, with each block's channels named by chip and letter (FMT-030)
     const addressed = JSON.parse(JSON.stringify(song));
-    addressed.patterns.forEach((p) => { p.channels = { '1A': p.channels[0], '1B': p.channels[1], '1C': p.channels[2] }; });
+    addressed.patterns.forEach((p) => { p.channels = { '1A': p.channels['1A'], '1B': p.channels['1B'], '1C': p.channels['1C'] }; });
     expect(file.song).toEqual(addressed);
     expect(new TextDecoder().decode(w.bytes)).toBe(w.text);
   });
@@ -179,8 +179,8 @@ describe('reading a project', () => {
 
   it('a song at every PT3 limit is a few megabytes, far inside the size guard', () => {
     const s = createSong();
-    const pattern = () => ({ rows: PT3_LIMITS.rows, channels: [0, 1, 2].map(() => Array.from({ length: PT3_LIMITS.rows },
-      () => ({ note: 60, sample: 0, ornament: 0, volume: 15, noise: 1, envelope: { shape: 8, period: 100 }, effects: [{ type: 'slide', delay: 1, step: -4 }] }))) });
+    const pattern = () => ({ rows: PT3_LIMITS.rows, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => Array.from({ length: PT3_LIMITS.rows },
+      () => ({ note: 60, sample: 0, ornament: 0, volume: 15, noise: 1, envelope: { shape: 8, period: 100 }, effects: [{ type: 'slide', delay: 1, step: -4 }] })))) });
     s.patterns = Array.from({ length: PT3_LIMITS.patterns }, pattern);
     s.positions = Array(PT3_LIMITS.positions).fill(0);
     s.samples = Array.from({ length: PT3_LIMITS.samples }, () => ({ name: '', loop: 0, frames: Array.from({ length: PT3_LIMITS.sampleLength }, plainFrame) }));

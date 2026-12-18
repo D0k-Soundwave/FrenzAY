@@ -3,7 +3,7 @@
 // flags, the autosave loop and the state the top bar shows
 // (docs/design/saving.md sections 2, 4 and 12).
 'use strict';
-const { describe, it, expect, load } = require('../../helpers/harness.js');
+const { describe, it, expect, load, gridOf } = require('../../helpers/harness.js');
 const App = load('src/ui/keeper.js');
 load('src/ui/tracker-model.js');
 const { createStore, createKeeper, tracker, KEEPING } = App.ui;
@@ -75,7 +75,7 @@ function setup(options) {
 let nextNote = 40;
 const typeNote = (store, row) => {
   nextNote = nextNote >= 90 ? 40 : nextNote + 1;
-  return store.edit(() => tracker.editCell(store.pattern(), 0, row || 0, { note: nextNote }), { pattern: store.patternIndex(), channel: 0, row: row || 0 });
+  return store.edit(() => tracker.editCell(gridOf(store.pattern()), 0, row || 0, { note: nextNote }), { pattern: store.patternIndex(), channel: 0, row: row || 0 });
 };
 
 describe('keeping the open song', () => {

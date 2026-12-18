@@ -95,7 +95,7 @@ describe('text tab into a song and out again (NOT-016)', () => {
     const r = n.readTextTab(['e|--12---------|', 'B|--13--5/7----|', 'G|--12---------|', 'D|-------------|', 'A|-------------|', 'D|0------------|'].join('\n'));
     const got = n.placeTextTab(s, 'A', 0, r, 4, 0);
     expect(got).toEqual({ notes: 4, left: 0, chordsLeft: 0, blocksAdded: 0 });
-    const col = s.patterns[0].channels[0];
+    const col = s.patterns[0].channels['1A'];
     expect(col[0].note).toBe(38);
     expect(col[2].note).toBe(67);
     expect(n.chordShape(s.ornaments[col[2].ornament]).offsets).toEqual([0, 5, 9]);
@@ -133,7 +133,7 @@ describe('text tab into a song and out again (NOT-016)', () => {
     expect(back.tuning).toBe('guitar');
     const t = emptySong();
     n.placeTextTab(t, 'A', 0, back, 4, 0);
-    const notes = (x) => x.patterns.map((p) => p.channels[0].map((c) => c && typeof c.note === 'number' ? c.note : null));
+    const notes = (x) => x.patterns.map((p) => p.channels['1A'].map((c) => c && typeof c.note === 'number' ? c.note : null));
     expect(notes(t)).toEqual(notes(s));
   });
 

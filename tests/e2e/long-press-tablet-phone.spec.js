@@ -139,7 +139,7 @@ async function timelineWithClips(page) {
   await page.evaluate(() => {
     const App = window.App;
     // B plays three times, so its clip is wide enough that a finger's press lands well away from its edge.
-    App.ui.app.store.edit((sg) => { sg.patterns.forEach((p, i) => { p.channels[0][0] = { note: 60 + i }; }); sg.positions = [0, 1, 1, 1, 2]; return true; }, null);
+    App.ui.app.store.edit((sg) => { sg.patterns.forEach((p, i) => { p.channels['1A'][0] = { note: 60 + i }; }); sg.positions = [0, 1, 1, 1, 2]; return true; }, null);
     App.ui.chooseLayout(App.ui.app.store, 'timeline');
   });
 }

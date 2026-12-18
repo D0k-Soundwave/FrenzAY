@@ -35,7 +35,7 @@ function proSong(o) {
       { tone: true, noise: false, env: false, volume: 13, pitch: -6, noiseOffset: 0, volumeSlide: 0 }
     ]
   });
-  const ch = song.patterns[0].channels;
+  const ch = App.core.positionCells(song.patterns[0]);
   ch[0][0] = { note: 48, sample: 1, noise: 12 };
   ch[0][4] = { note: 52, sample: 0, effects: [{ type: 'slide', delay: 1, step: -3 }] };
   ch[0][8] = { note: 55, sample: 0, effects: [{ type: 'portamento', delay: 1, step: 20 }] };
@@ -165,21 +165,21 @@ describe('the retune', () => {
     expect(held.some((x) => x.where.startsWith('tuning.periods['))).toBe(true);
     // An envelope period at the top held at 65535.
     const big = proSong();
-    big.patterns[0].channels[1][0].envelope.period = 65000;
+    big.patterns[0].channels['1B'][0].envelope.period = 65000;
     const rb = C.switchChip(big, { clock: CLOCKS.ATARI_ST });
-    expect(rb.song.patterns[0].channels[1][0].envelope.period).toBe(65535);
+    expect(rb.song.patterns[0].channels['1B'][0].envelope.period).toBe(65535);
     expect(rb.report.approximated.filter((x) => x.what === 'held')).toEqual([{ what: 'held', where: 'patterns[0].channels[1][0].envelope.period', from: 65000, to: 65535 }]);
   });
 
   it('every period the song holds is moved: buzz, hiss, slides, an instrument\'s offsets, the parts\' sounds, every song of the project', () => {
     const song = proSong();
     core.addSubsong(song, { title: 'two' });
-    song.subsongs[0].patterns[0].channels[0][0] = { note: 50, sample: 0, envelope: { shape: 12, period: 400 } };
+    song.subsongs[0].patterns[0].channels['1A'][0] = { note: 50, sample: 0, envelope: { shape: 12, period: 400 } };
     song.partSounds = { bass: { id: 'x', name: 'x', sound: { volume: 'F', noise: { period: 20, all: true }, buzz: { shape: 8, detune: 10, toneDetune: -8, drift: { by: 4, every: 2 } }, lite: { volume: 'F' } } } };
     const r = C.switchChip(song, { clock: CLOCKS.ATARI_ST });
     const k = CLOCKS.ATARI_ST / CLOCKS.ZX128;
     const s = r.song;
-    const ch = s.patterns[0].channels;
+    const ch = App.core.positionCells(s.patterns[0]);
     expect(ch[1][0].envelope.period).toBe(Math.round(120 * k));
     expect(ch[1][8].envelope.period).toBe(Math.round(3000 * k));
     expect(ch[0][0].noise).toBe(Math.round(12 * k));
@@ -189,7 +189,7 @@ describe('the retune', () => {
     expect(s.samples[1].frames[0].pitch).toBe(Math.round(6 * k));
     expect(s.samples[1].frames[1].pitch).toBe(Math.round(-6 * k));
     expect(s.samples[1].frames[0].noiseOffset).toBe(Math.round(3 * k));
-    expect(s.subsongs[0].patterns[0].channels[0][0].envelope.period).toBe(Math.round(400 * k));
+    expect(s.subsongs[0].patterns[0].channels['1A'][0].envelope.period).toBe(Math.round(400 * k));
     const b = s.partSounds.bass.sound;
     expect(b.noise.period).toBe(Math.round(20 * k));
     expect(b.buzz.detune).toBe(Math.round(10 * k));
@@ -217,9 +217,9 @@ describe('the retune', () => {
 
   it('a small move never takes an offset to nothing: a step of 1 stays 1', () => {
     const song = proSong();
-    song.patterns[0].channels[0][4].effects[0].step = -1;
+    song.patterns[0].channels['1A'][4].effects[0].step = -1;
     const r = C.switchChip(song, { clock: CLOCKS.PENTAGON });
-    expect(r.song.patterns[0].channels[0][4].effects[0].step).toBe(-1);
+    expect(r.song.patterns[0].channels['1A'][4].effects[0].step).toBe(-1);
   });
 
   it('a slide whose speed the retune moves by more than 1 cent a frame is listed under approximated; a slide moved less is not', () => {
@@ -231,7 +231,7 @@ describe('the retune', () => {
     // with a step of 10, kept as 11 for an exact 11.28: under 0.3 cents a
     // frame apart [C], not listed.
     const song = core.createSong({ target: { machine: 'ZX128' }, rows: 16 });
-    const ch = song.patterns[0].channels;
+    const ch = App.core.positionCells(song.patterns[0]);
     ch[0][0] = { note: 96, sample: 0, effects: [{ type: 'slide', delay: 1, step: 1 }] };
     ch[1][0] = { note: 36, sample: 0, effects: [{ type: 'slide', delay: 1, step: 10 }] };
     // A glide in a later row slides the note above it.
@@ -248,7 +248,7 @@ describe('the retune', () => {
     expect(C.switchChip(song, { clock: CLOCKS.ATARI_ST, retune: false }).report.approximated).toEqual([]);
     // A slide with no note sounding is not heard and not listed.
     const lone = core.createSong({ target: { machine: 'ZX128' }, rows: 16 });
-    lone.patterns[0].channels[0][0] = { effects: [{ type: 'slide', delay: 1, step: 1 }] };
+    lone.patterns[0].channels['1A'][0] = { effects: [{ type: 'slide', delay: 1, step: 1 }] };
     expect(C.switchChip(lone, { clock: CLOCKS.ATARI_ST }).report.approximated).toEqual([]);
   });
 
@@ -294,8 +294,8 @@ describe('the retune', () => {
     const song = proSong();
     song.moves = [{ name: 'wobble', steps: [0, 10, -10, 1], loop: 0 }];
     song.samples.push({ name: 'lanes', lanes: { pitch: { steps: [0, 20, -20], loop: 0 }, noise: { steps: [1, 4], hold: true }, buzz: { steps: [0, 8, -8], loop: 1, keep: true } } });
-    song.patterns[0].channels[2][4] = { effects: [{ type: 'vibrato', frames: 2, depth: 40 }] };
-    song.patterns[0].channels[2][8] = { effects: [{ type: 'buzzVibrato', frames: 1, depth: 1 }] };
+    song.patterns[0].channels['1C'][4] = { effects: [{ type: 'vibrato', frames: 2, depth: 40 }] };
+    song.patterns[0].channels['1C'][8] = { effects: [{ type: 'buzzVibrato', frames: 1, depth: 1 }] };
     const k = CLOCKS.PENTAGON / CLOCKS.ZX128;
     const r = C.switchChip(song, { clock: CLOCKS.PENTAGON });
     const want = (d) => (d === 0 ? 0 : Math.round(d * k) || (d > 0 ? 1 : -1));
@@ -306,8 +306,8 @@ describe('the retune', () => {
     expect(lanes.noise.steps).toEqual([1, 4].map(want));
     expect(lanes.buzz.steps).toEqual([0, 8, -8].map(want));
     expect(lanes.buzz.keep).toBe(true);
-    expect(r.song.patterns[0].channels[2][4].effects[0].depth).toBe(want(40));
-    expect(r.song.patterns[0].channels[2][8].effects[0].depth).toBe(1);
+    expect(r.song.patterns[0].channels['1C'][4].effects[0].depth).toBe(want(40));
+    expect(r.song.patterns[0].channels['1C'][8].effects[0].depth).toBe(1);
     expect(core.validateSong(r.song).errors).toEqual([]);
     expect(song.moves[0].steps).toEqual([0, 10, -10, 1]);
   });
@@ -318,7 +318,7 @@ describe('the retune', () => {
     const song = proSong({ still: true });
     song.moves = [{ name: 'wobble', steps: [0, 40, -40, 20], loop: 0 }, { name: 'buzzy', steps: [0, 90, 30], loop: 1 }];
     song.samples.push({ name: 'lanes', lanes: { pitch: { steps: [0, 60, -60], loop: 0 } } });
-    const ch = song.patterns[0].channels;
+    const ch = App.core.positionCells(song.patterns[0]);
     ch[2][4] = { effects: [{ type: 'vibrato', frames: 2, depth: 40 }] };
     ch[2][6] = { effects: [{ type: 'buzzVibrato', frames: 2, depth: 25 }] };
     ch[2][8] = { effects: [{ type: 'move', frames: 2, move: 1 }] };
@@ -328,7 +328,7 @@ describe('the retune', () => {
   // Every swing the song holds, in periods, in a fixed order.
   function swings(song) {
     const out = [];
-    const ch = song.patterns[0].channels;
+    const ch = App.core.positionCells(song.patterns[0]);
     [4, 6].forEach((r) => out.push(ch[2][r].effects[0].depth * 2));
     song.moves.forEach((m) => out.push(width(m.steps)));
     out.push(width(song.samples[song.samples.length - 1].lanes.pitch.steps));

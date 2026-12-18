@@ -17,8 +17,8 @@
   "positions": [0],
   "loopPosition": 0,
   "patterns": [
-    { "rows": 16, "channels": [
-      [
+    { "rows": 16, "channels": {
+      "1A": [
         {"note":60,"sample":0,"ornament":1,"volume":15},
         null,
         null,
@@ -36,7 +36,7 @@
         null,
         null
       ],
-      [
+      "1B": [
         {"note":48,"sample":1,"ornament":0,"volume":13},
         null,
         null,
@@ -54,7 +54,7 @@
         null,
         null
       ],
-      [
+      "1C": [
         null,
         null,
         {"note":72,"sample":0,"ornament":0,"volume":11},
@@ -72,7 +72,7 @@
         null,
         null
       ]
-    ] }
+    } }
   ],
   "samples": [
     { "name": "plain", "loop": 0, "frames": [

@@ -30,12 +30,12 @@ test.beforeEach(async ({ page }, testInfo) => {
     const one = song.samples[0];
     song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(one)), { name: 'S' + i }));
     const p = song.patterns[0];
-    p.channels[0][0] = { note: 60, sample: 2, volume: 12 };
-    p.channels[0][4] = { note: 'off' };
-    p.channels[0][8] = { note: 64 };
-    p.channels[0][10] = { note: 'off' };
-    p.channels[1][4] = { note: 67, sample: 1, effects: [{ type: 'onOff', on: 2, off: 3 }] };
-    p.channels[1][6] = { note: 'off' };
+    p.channels['1A'][0] = { note: 60, sample: 2, volume: 12 };
+    p.channels['1A'][4] = { note: 'off' };
+    p.channels['1A'][8] = { note: 64 };
+    p.channels['1A'][10] = { note: 'off' };
+    p.channels['1B'][4] = { note: 67, sample: 1, effects: [{ type: 'onOff', on: 2, off: 3 }] };
+    p.channels['1B'][6] = { note: 'off' };
     s.setSong(song);
     await App.load('pro');
     s.set({ start: false, view: 'pro', proLayout: 'standard', displayMode: 'roll', position: 0, row: 0, channel: 0, instrument: 0, snap: 'step' });
@@ -47,7 +47,7 @@ test.afterEach(async ({}, testInfo) => { if (testInfo.errors_) expect(testInfo.e
 const item = (page, id) => page.locator(`[data-ia-view="pro-roll"] [data-ia-item="${id}"]`);
 const probe = (page) => page.evaluate(() => window.App.ui.interact.probe('pro-roll'));
 const chosen = async (page) => (await probe(page)).chosen.slice().sort();
-const cells = (page, ch) => page.evaluate((c) => window.App.ui.app.store.pattern().channels[c].map((x) => x && JSON.stringify(x)), ch);
+const cells = (page, ch) => page.evaluate((c) => window.App.core.positionCells(window.App.ui.app.store.pattern())[c].map((x) => x && JSON.stringify(x)), ch);
 const undo = (page) => page.evaluate(() => window.App.ui.app.store.undo());
 // The middle of a row and a pitch, from the seed note C4 at row 0 on A and the ruler's steps.
 async function at(page, row, note) {
@@ -117,7 +117,7 @@ test('the virtual channel is always on the strip: a first virtual note is writte
   const p = await at(page, 16, 72);
   await page.mouse.click(p.x, p.y);
   await expect(item(page, 'v:16')).toBeVisible();
-  expect(await page.evaluate(() => window.App.ui.app.store.pattern().virtual[16].note)).toBe(72);
+  expect(await page.evaluate(() => window.App.ui.app.store.pattern().channels.v1[16].note)).toBe(72);
   await undo(page);
   await expect(item(page, 'v:16')).toHaveCount(0);
 });
@@ -276,7 +276,7 @@ test('the virtual channel takes notes: its chip chooses it, a click adds there, 
   // A long note at row 16 goes to the virtual channel.
   await dragFrom(page, await at(page, 16, 72), await at(page, 27, 72));
   await expect(item(page, 'v:16')).toBeVisible();
-  expect(await page.evaluate(() => window.App.ui.app.store.pattern().virtual[16].note)).toBe(72);
+  expect(await page.evaluate(() => window.App.ui.app.store.pattern().channels.v1[16].note)).toBe(72);
   await expect(page.locator('.proroll-channel-chip.virtual')).toHaveClass(/current/);
   const note = await item(page, 'v:16').boundingBox();
   const mark = await item(page, 'v:16').locator('.proroll-channel').boundingBox();
@@ -294,7 +294,7 @@ async function picture(page, name) {
 test('review pictures of the Pro roll at the default zoom: empty, with chosen notes', async ({ page }) => {
   await page.evaluate(() => {
     const s = window.App.ui.app.store;
-    s.edit((sg) => { sg.patterns[0].channels = sg.patterns[0].channels.map((l) => l.map(() => null)); return true; }, null);
+    s.edit((sg) => { sg.patterns[0].channels = window.App.core.songChips.cellsFrom(window.App.core.positionCells(sg.patterns[0]).map((l) => l.map(() => null))); return true; }, null);
   });
   await expect(page.locator('[data-ia-view="pro-roll"] [data-ia-item]')).toHaveCount(0);
   await picture(page, 'empty');

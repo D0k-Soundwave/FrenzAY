@@ -134,7 +134,7 @@ describe('a MIDI file becomes a song of four parts (FMT-010)', () => {
     expect(r.song.timeSignature).toEqual({ beats: 3, unit: 4 });
     expect(r.song.patterns[0].rows).toBe(48);
     // Played true (EDT-020): 12.5 frames a step, 12 and 13 in turn.
-    expect(r.song.patterns[0].channels[0][12]).toEqual({ effects: [{ type: 'speed', frames: 12, bpm: 60 }] });
+    expect(r.song.patterns[0].channels['1A'][12]).toEqual({ effects: [{ type: 'speed', frames: 12, bpm: 60 }] });
     expect(noteOf(r, 'tempo-changes').values).toEqual({ n: 1 });
     // The long note is cut at the end of its block.
     expect(r.song.patterns[0].parts.tune).toEqual([{ row: 0, length: 48, note: 72 }]);

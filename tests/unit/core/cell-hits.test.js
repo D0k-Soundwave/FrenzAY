@@ -52,7 +52,7 @@ function partsSong(machine, parts, planner, rows, speed) {
 // The block of cells: `cells` is { channel: { row: cell } }.
 function cellsSong(machine, cells, rows, speed) {
   const s = blank(machine, rows, speed);
-  Object.keys(cells).forEach((c) => Object.keys(cells[c]).forEach((row) => { s.patterns[0].channels[c][row] = clone(cells[c][row]); }));
+  Object.keys(cells).forEach((c) => Object.keys(cells[c]).forEach((row) => { App.core.positionCells(s.patterns[0])[c][row] = clone(cells[c][row]); }));
   return s;
 }
 // Every register of a frame, a silent channel's mixer bits aside.
@@ -223,7 +223,7 @@ describe('the song model checks `hit` and `delay` (validateSong)', () => {
     expect(errs({ note: 60, hit: { drum: 'kick' } })).toEqual([]);
     const s = cellsSong('ZX128', { 0: { 2: { note: 60, sound: { palette: 'plain' }, hit: { drum: 'kick' } } } });
     s.palette.sounds.push({ id: 'lanes', name: 'lanes', kind: 'instrument', sample: 0 });
-    s.patterns[0].channels[0][2].sound = { palette: 'lanes' };
+    s.patterns[0].channels['1A'][2].sound = { palette: 'lanes' };
     expect(core.validateSong(s).errors).toEqual([]);
   });
   it('refuses a hit of an unknown shape, drum or level, or before a kit drum named as a note\'s sound', () => {
@@ -267,10 +267,10 @@ describe('layout 14: the project file holds `hit` and `delay`', () => {
     expect(JSON.parse(w.text).version).toBe(core.PROJECT_VERSION);
     const back = core.readProject(w.text);
     expect(back.ok).toBe(true);
-    expect(back.song.patterns[0].channels[0][1]).toEqual(cells[A][1]);
-    expect(back.song.patterns[0].channels[0][5]).toEqual(cells[A][5]);
-    expect(back.song.patterns[0].channels[1][2]).toEqual(cells[1][2]);
-    expect(back.song.patterns[0].channels[2][3]).toEqual(cells[2][3]);
+    expect(back.song.patterns[0].channels['1A'][1]).toEqual(cells[A][1]);
+    expect(back.song.patterns[0].channels['1A'][5]).toEqual(cells[A][5]);
+    expect(back.song.patterns[0].channels['1B'][2]).toEqual(cells[1][2]);
+    expect(back.song.patterns[0].channels['1C'][3]).toEqual(cells[2][3]);
     expect(core.sequenceSong(back.song).frames.map(asHeard)).toEqual(core.sequenceSong(s).frames.map(asHeard));
   });
   it('a song with only a delay, or only a hit, is written in layout 14 too', () => {

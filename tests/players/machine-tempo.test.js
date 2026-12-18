@@ -58,8 +58,8 @@ describe('every song keeps its tempo on every machine, songs set by speed includ
   it('a song of plain speeds moved to the Pentagon: each speed becomes the 128K tempo, fitted by the true-tempo rule', () => {
     const song = core.createSong({ title: 'Speeds', rows: 16, speed: 6 });
     song.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
-    song.patterns[0].channels[0][0] = { note: 60, sample: 0 };
-    song.patterns[0].channels[0][8] = { note: 64, sample: 0, effects: [{ type: 'speed', frames: 4 }] };
+    song.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+    song.patterns[0].channels['1A'][8] = { note: 64, sample: 0, effects: [{ type: 'speed', frames: 4 }] };
     const p = core.onMachine(song, 'PENTAGON');
     expect(p).not.toBe(song);
     expect(song.target.machine).toBe('ZX128');
@@ -68,11 +68,11 @@ describe('every song keeps its tempo on every machine, songs set by speed includ
     expect(p.target.clock).toBe(core.CLOCKS.PENTAGON);
     const rate = core.frameRate('ZX128');
     expect(p.bpm).toBe(rate * 60 / (6 * 4));
-    expect(p.patterns[0].channels[0][8].effects[0].bpm).toBe(rate * 60 / (4 * 4));
+    expect(p.patterns[0].channels['1A'][8].effects[0].bpm).toBe(rate * 60 / (4 * 4));
     expect(core.validateSong(p).ok).toBe(true);
     // The run each speed plays there is the true-tempo rule's.
     expect(core.songPace(p).speeds).toEqual(core.speedPattern(6 * core.frameRate('PENTAGON') / rate, 16).slice());
-    expect(core.effectPace(p, p.patterns[0].channels[0][8].effects[0]).speeds).toEqual(core.speedPattern(4 * core.frameRate('PENTAGON') / rate, 16).slice());
+    expect(core.effectPace(p, p.patterns[0].channels['1A'][8].effects[0]).speeds).toEqual(core.speedPattern(4 * core.frameRate('PENTAGON') / rate, 16).slice());
     // On its own machine nothing changes; back again, it plays as before.
     expect(JSON.stringify(core.onMachine(song, 'ZX128'))).toBe(JSON.stringify(song));
     const back = core.onMachine(p, 'ZX128');
@@ -82,10 +82,10 @@ describe('every song keeps its tempo on every machine, songs set by speed includ
   it('a song with a tempo keeps it as it is; a speed change in it becomes a tempo too', () => {
     const song = core.createSong({ title: 'Tempo', rows: 16, speed: 6 });
     song.bpm = 125;
-    song.patterns[0].channels[1][4] = { effects: [{ type: 'speed', frames: 3 }] };
+    song.patterns[0].channels['1B'][4] = { effects: [{ type: 'speed', frames: 3 }] };
     const p = core.onMachine(song, 'PENTAGON');
     expect(p.bpm).toBe(125);
-    expect(p.patterns[0].channels[1][4].effects[0].bpm).toBe(core.frameRate('ZX128') * 60 / (3 * 4));
+    expect(p.patterns[0].channels['1B'][4].effects[0].bpm).toBe(core.frameRate('ZX128') * 60 / (3 * 4));
   });
 
   it('a PT3 file is set on the Pentagon: its own speeds there, the tempo it had there on the 128K', () => {
@@ -144,7 +144,7 @@ describe('every song keeps its tempo on every machine, songs set by speed includ
     // the run the rule gives for its 128K tempo there: the shortest run
     // dividing the blocks within 0.1%, else 0.25%, else the closest.
     for (const speed of [8, 7, 6, 5, 4]) {
-      const fx = p.patterns.flatMap((q) => q.channels[0]).find((c) => c && c.effects && c.effects[0].type === 'speed' && Math.abs(c.effects[0].bpm - core.frameRate('ZX128') * 60 / (speed * 4)) < 1e-9);
+      const fx = p.patterns.flatMap((q) => q.channels['1A']).find((c) => c && c.effects && c.effects[0].type === 'speed' && Math.abs(c.effects[0].bpm - core.frameRate('ZX128') * 60 / (speed * 4)) < 1e-9);
       const bpm = speed === 8 ? p.bpm : fx.effects[0].bpm;
       expect(bpm).toBe(core.frameRate('ZX128') * 60 / (speed * 4));
       const run = core.tempoSpeeds(p, bpm);
@@ -267,7 +267,7 @@ describe('the compact form holds every song it can hold exactly: .xay offered (E
       const fit = F.fitCompactSong(song);
       expect(fit.ok).toBe(true);
       const slides = [];
-      fit.song.patterns.forEach((p) => p.channels[2].forEach((cell) => (cell && cell.effects || []).forEach((e) => { if (e.type === 'envelopeSlide') slides.push(e); })));
+      fit.song.patterns.forEach((p) => p.channels['1C'].forEach((cell) => (cell && cell.effects || []).forEach((e) => { if (e.type === 'envelopeSlide') slides.push(e); })));
       expect(slides.some((e) => e.delay === 1 && e.step !== 0)).toBe(true);
       const x = F.exportXay(song, { target: machine });
       expect(x.ok).toBe(true);

@@ -34,7 +34,7 @@ function parts(bytes) {
   const used = new Set();
   const orns = new Set();
   let speeds = 0;
-  s.positions.forEach((pi) => s.patterns[pi].channels.forEach((l) => l.forEach((c) => {
+  s.positions.forEach((pi) => core.positionCells(s.patterns[pi]).forEach((l) => l.forEach((c) => {
     if (!c) return;
     if (c.sample !== undefined) used.add(c.sample);
     if (c.ornament !== undefined) orns.add(c.ornament);
@@ -51,7 +51,7 @@ function parts(bytes) {
 function speedsOnly(old, bpm) {
   const s = JSON.parse(JSON.stringify(old));
   s.bpm = bpm;
-  s.patterns.forEach((p) => p.channels.forEach((l) => l.forEach((c) => {
+  s.patterns.forEach((p) => core.positionCells(p).forEach((l) => l.forEach((c) => {
     if (c && c.effects) { c.effects = c.effects.filter((e) => e.type !== 'speed'); if (!c.effects.length) delete c.effects; }
   })));
   let out = core.explicitSpeeds(s);

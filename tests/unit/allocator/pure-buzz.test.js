@@ -149,7 +149,7 @@ describe('the sounds of a song', () => {
     notes.forEach((n, i) => {
       const cell = { note: n, sample: 0 };
       if (i === 0) cell.envelope = { shape: 14, period: 0 };
-      song.patterns[0].channels[0][i * 4] = cell;
+      song.patterns[0].channels['1A'][i * 4] = cell;
     });
     return song;
   }

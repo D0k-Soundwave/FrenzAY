@@ -209,15 +209,15 @@ describe('Copy block and Add a block', () => {
   it('Add a block adds a new empty block at the end, as long as the last one, played once', () => {
     const s = songOf('ABC');
     s.patterns[2].rows = 32;
-    s.patterns[2].channels = s.patterns[2].channels.map(() => new Array(32).fill(null));
+    s.patterns[2].channels = App.core.songChips.cellsFrom(App.core.positionCells(s.patterns[2]).map(() => new Array(32).fill(null)));
     s.patterns[2].parts = { bass: [{ row: 0, length: 2, note: 40 }] };
     const at = m.add(s);
     expect(at).toBe(3);
     expect(order(s)).toBe('ABCD');
     const p = s.patterns[3];
     expect(p.rows).toBe(32);
-    expect(p.channels.length).toBe(s.patterns[0].channels.length);
-    expect(p.channels.every((ch) => ch.length === 32 && ch.every((c) => c === null))).toBe(true);
+    expect(App.core.positionCells(p).length).toBe(App.core.positionCells(s.patterns[0]).length);
+    expect(App.core.positionCells(p).every((ch) => ch.length === 32 && ch.every((c) => c === null))).toBe(true);
     expect(p.parts).toBe(undefined);
     expect(p.name).toBe(undefined);
     valid(s);

@@ -13,10 +13,10 @@ const { createSong, validateSong } = App.core;
 function song() {
   const s = createSong({ rows: 8 });
   const p = s.patterns[0];
-  p.channels[0][0] = { note: 60, sample: 0 };
-  p.channels[0][1] = { note: 62, sample: 0 };
-  p.channels[1][2] = { note: 64, sample: 0 };
-  p.channels[0][3] = { note: 65, sample: 0 };
+  p.channels['1A'][0] = { note: 60, sample: 0 };
+  p.channels['1A'][1] = { note: 62, sample: 0 };
+  p.channels['1B'][2] = { note: 64, sample: 0 };
+  p.channels['1A'][3] = { note: 65, sample: 0 };
   p.events = [{ row: 2, value: 7 }, { row: 3, value: 9 }];
   return s;
 }
@@ -29,7 +29,7 @@ describe('a new pattern and a copy', () => {
     expect(s.patterns.length).toBe(2);
     expect(s.positions).toEqual([0, 1]);
     expect(s.patterns[1].rows).toBe(8);
-    expect(s.patterns[1].channels.every((l) => l.every((c) => c === null))).toBe(true);
+    expect(App.core.positionCells(s.patterns[1]).every((l) => l.every((c) => c === null))).toBe(true);
     valid(s);
   });
   it('goes after the pattern on screen, not at the end, and keeps the repeat point with its pattern', () => {
@@ -46,10 +46,10 @@ describe('a new pattern and a copy', () => {
     const s = song();
     s.patterns[0].name = 'Verse';
     expect(ops.copyPattern(s, 0)).toBe(1);
-    expect(s.patterns[1].channels[0][0].note).toBe(60);
+    expect(s.patterns[1].channels['1A'][0].note).toBe(60);
     expect(s.patterns[1].name === undefined).toBe(true);
-    s.patterns[1].channels[0][0].note = 70;
-    expect(s.patterns[0].channels[0][0].note).toBe(60);
+    s.patterns[1].channels['1A'][0].note = 70;
+    expect(s.patterns[0].channels['1A'][0].note).toBe(60);
     valid(s);
   });
   it('are refused when the song is full', () => {
@@ -76,9 +76,9 @@ describe('the length', () => {
     const s = song();
     expect(ops.setLength(s, 0, 16)).toBe(true);
     expect(s.patterns[0].rows).toBe(16);
-    expect(s.patterns[0].channels.every((l) => l.length === 16)).toBe(true);
+    expect(App.core.positionCells(s.patterns[0]).every((l) => l.length === 16)).toBe(true);
     expect(ops.setLength(s, 0, 3)).toBe(true);
-    expect(s.patterns[0].channels[0].length).toBe(3);
+    expect(s.patterns[0].channels['1A'].length).toBe(3);
     expect(s.patterns[0].events).toEqual([{ row: 2, value: 7 }]);
     valid(s);
   });
@@ -105,10 +105,10 @@ describe('double and halve', () => {
     expect(ops.double(s, 0)).toBe(true);
     const p = s.patterns[0];
     expect(p.rows).toBe(16);
-    expect(p.channels[0][0].note).toBe(60);
-    expect(p.channels[0][1]).toBe(null);
-    expect(p.channels[0][2].note).toBe(62);
-    expect(p.channels[1][4].note).toBe(64);
+    expect(p.channels['1A'][0].note).toBe(60);
+    expect(p.channels['1A'][1]).toBe(null);
+    expect(p.channels['1A'][2].note).toBe(62);
+    expect(p.channels['1B'][4].note).toBe(64);
     expect(p.events).toEqual([{ row: 4, value: 7 }, { row: 6, value: 9 }]);
     valid(s);
   });
@@ -122,8 +122,8 @@ describe('double and halve', () => {
     expect(ops.halve(s, 0)).toBe(true);
     const p = s.patterns[0];
     expect(p.rows).toBe(4);
-    expect(p.channels[1][1].note).toBe(64);
-    expect(p.channels[0][0].note).toBe(60);
+    expect(p.channels['1B'][1].note).toBe(64);
+    expect(p.channels['1A'][0].note).toBe(60);
     expect(p.events).toEqual([{ row: 1, value: 7 }]);
     valid(s);
   });
@@ -145,17 +145,17 @@ describe('tidying chosen grid rows (Edit menu, Tidy timing)', () => {
   function rowsSong() {
     const s = createSong({ rows: 8 });
     const p = s.patterns[0];
-    p.channels[0][1] = { note: 60, sample: 0 };            // one step off the half beat: goes to row 2 (ties round up)
-    p.channels[0][3] = { note: 62, sample: 0, placedAt: 3 };  // goes to row 4
-    p.channels[1][5] = { note: 64, sample: 0 };            // outside the chosen channels
-    p.channels[0][7] = { note: 65, sample: 0 };            // nearest line is 8: held at the last line, row 6
+    p.channels['1A'][1] = { note: 60, sample: 0 };            // one step off the half beat: goes to row 2 (ties round up)
+    p.channels['1A'][3] = { note: 62, sample: 0, placedAt: 3 };  // goes to row 4
+    p.channels['1B'][5] = { note: 64, sample: 0 };            // outside the chosen channels
+    p.channels['1A'][7] = { note: 65, sample: 0 };            // nearest line is 8: held at the last line, row 6
     return s;
   }
   it('moves each chosen note to the nearest line of the grid, in one pass, and says how many moved', () => {
     const s = rowsSong();
     const r = ops.tidyRows(s, 0, { row: 0, channel: 0 }, { row: 7, channel: 0 }, 2);
     expect(r).toEqual({ moved: 3, skipped: 0 });
-    const c = s.patterns[0].channels;
+    const c = App.core.positionCells(s.patterns[0]);
     expect(c[0][1]).toBe(null);
     expect(c[0][2].note).toBe(60);
     expect(c[0][4].note).toBe(62);
@@ -168,12 +168,12 @@ describe('tidying chosen grid rows (Edit menu, Tidy timing)', () => {
     const s = rowsSong();
     const r = ops.tidyRows(s, 0, { row: 7, channel: 0 }, { row: 2, channel: 0 }, 2);
     expect(r.moved).toBe(2);
-    expect(s.patterns[0].channels[0][4].note).toBe(62);
-    expect(s.patterns[0].channels[0][1].note).toBe(60);
+    expect(s.patterns[0].channels['1A'][4].note).toBe(62);
+    expect(s.patterns[0].channels['1A'][1].note).toBe(60);
   });
   it('does not write over a note already on the line, and counts it as skipped', () => {
     const s = createSong({ rows: 8 });
-    const c = s.patterns[0].channels;
+    const c = App.core.positionCells(s.patterns[0]);
     c[0][1] = { note: 60, sample: 0 };
     c[0][2] = { note: 62, sample: 0 };
     const r = ops.tidyRows(s, 0, { row: 0, channel: 0 }, { row: 7, channel: 0 }, 2);

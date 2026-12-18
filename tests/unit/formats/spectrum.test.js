@@ -122,7 +122,7 @@ describe('the fallback (section 12)', () => {
     song.positions = Array.from({ length: 60 }, (_, i) => i);
     const { rng } = require('../../helpers/frames.js');
     const next = rng(5);
-    song.patterns.forEach((pat) => pat.channels.forEach((list) => {
+    song.patterns.forEach((pat) => App.core.positionCells(pat).forEach((list) => {
       for (let r = 0; r < 64; r++) list[r] = { note: 24 + Math.floor(next() * 90), volume: 1 + Math.floor(next() * 15), noise: Math.floor(next() * 32) };
     }));
     // The parts make the compact form impossible, so the stream is measured.
@@ -141,7 +141,7 @@ describe('the fallback (section 12)', () => {
     song.positions = Array.from({ length: 250 }, (_, i) => i);
     const { rng } = require('../../helpers/frames.js');
     const next = rng(7);
-    song.patterns.forEach((pat) => pat.channels.forEach((list) => {
+    song.patterns.forEach((pat) => App.core.positionCells(pat).forEach((list) => {
       for (let r = 0; r < 64; r++) list[r] = { note: 24 + Math.floor(next() * 90), volume: 1 + Math.floor(next() * 15), noise: Math.floor(next() * 32) };
     }));
     song.parts = [{ id: 'p1', name: 'x', priority: 0 }];

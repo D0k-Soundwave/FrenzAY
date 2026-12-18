@@ -22,10 +22,10 @@ function song() {
   cells[0] = { note: 57, sample: 0 };
   cells[4] = { note: 59, sample: 0 };
   const s = App.core.createSong({ rows: 16, speed: 6 });
-  s.patterns[0].channels[0] = cells;
+  s.patterns[0].channels['1A'] = cells;
   return s;
 }
-const cellsA = (s) => s.patterns[0].channels[0];
+const cellsA = (s) => s.patterns[0].channels['1A'];
 
 describe('slides (NOT-014: / and \\ after a fret)', () => {
   it('a slide into the next note: it glides to its pitch, one step a frame over the slide\'s rows', () => {

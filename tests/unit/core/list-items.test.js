@@ -44,7 +44,7 @@ function song4(o) {
   s.moves = [mv('m1', [0, 5, -5]), mv('m2', [0, 30])];
   const put = { A: { 0: { note: 60, sample: 1, ornament: 2 }, 4: { note: 62 }, 8: { note: 64, sample: 3, ornament: 1, effects: [fx('move', 2)] }, 12: { note: 'off' } },
     B: { 0: { note: 48, sample: 2, effects: [fx('buzzMove', 1)] }, 6: { volume: 10 }, 8: { note: 50, sample: 0, ornament: 3 } } };
-  for (const [ch, rows] of Object.entries(put)) for (const [r, cell] of Object.entries(rows)) s.patterns[0].channels['ABC'.indexOf(ch)][Number(r)] = cell;
+  for (const [ch, rows] of Object.entries(put)) for (const [r, cell] of Object.entries(rows)) s.patterns[0].channels['1' + ch][Number(r)] = cell;
   s.samples[0].name = 'a';
   if (o && o.extra) {
     s.extraColumns = { '1A': 1, '1B': 0, '1C': 0 };
@@ -52,13 +52,13 @@ function song4(o) {
     s.patterns[0].extra['1A'][0][2] = { note: 72, sample: 3, ornament: 3, effects: [fx('move', 1)] };
   }
   if (o && o.virtual) {
-    s.patterns[0].virtual = new Array(16).fill(null);
-    s.patterns[0].virtual[3] = { note: 67, sample: 2, ornament: 1 };
+    s.patterns[0].channels.v1 = new Array(16).fill(null);
+    s.patterns[0].channels.v1[3] = { note: 67, sample: 2, ornament: 1 };
   }
   valid(s);
   return s;
 }
-const cellsOf = (song, ch) => song.patterns[0].channels['ABC'.indexOf(ch)];
+const cellsOf = (song, ch) => song.patterns[0].channels['1' + ch];
 
 describe('moving items renumbers every cell that uses them (rule 1.2)', () => {
   it('instruments: the list takes its new order and every cell follows, the map says where each went', () => {
@@ -95,16 +95,16 @@ describe('moving items renumbers every cell that uses them (rule 1.2)', () => {
     const s = song4({ extra: true, virtual: true });
     s.kits = [{ id: 'k', name: 'Kit', drums: [{ name: 'kick', sample: 3 }, { name: 'snare', sample: 1 }] }];
     core.addSubsong(s, { title: 'Two', rows: 8 });
-    s.subsongs[0].patterns[0].channels[2][0] = { note: 55, sample: 3, ornament: 2, effects: [fx('move', 2)] };
+    s.subsongs[0].patterns[0].channels['1C'][0] = { note: 55, sample: 3, ornament: 2, effects: [fx('move', 2)] };
     valid(s);
     const before = frames(s);
     core.moveItems(s, 'instruments', [3], 1);
     core.moveItems(s, 'arpeggios', [3], 1);
     core.moveItems(s, 'moves', [1], 0);
     expect(s.patterns[0].extra['1A'][0][2]).toEqual({ note: 72, sample: 1, ornament: 1, effects: [fx('move', 2)] });
-    expect(s.patterns[0].virtual[3]).toEqual({ note: 67, sample: 3, ornament: 2 });
+    expect(s.patterns[0].channels.v1[3]).toEqual({ note: 67, sample: 3, ornament: 2 });
     expect(s.kits[0].drums.map((d) => d.sample)).toEqual([1, 2]);
-    expect(s.subsongs[0].patterns[0].channels[2][0]).toEqual({ note: 55, sample: 1, ornament: 3, effects: [fx('move', 1)] });
+    expect(s.subsongs[0].patterns[0].channels['1C'][0]).toEqual({ note: 55, sample: 1, ornament: 3, effects: [fx('move', 1)] });
     expect(valid(s)).toBe(true);
     sameFrames(frames(s), before, 'extra columns and virtual channel');
     const two = core.subsongOf(s, 1);
@@ -201,7 +201,7 @@ describe('how many notes use an item (the delete question)', () => {
   it('a block the order list never plays counts only what its cells name', () => {
     const s = song4();
     s.patterns.push(copy(s.patterns[0]));
-    s.patterns[1].channels[0][0] = { note: 70 };
+    s.patterns[1].channels['1A'][0] = { note: 70 };
     valid(s);
     // Its row-0 note names no instrument: not counted. Its others are.
     expect(core.itemUses(s, 'instruments')).toEqual([2, 2, 2, 2]);

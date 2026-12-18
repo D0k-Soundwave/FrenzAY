@@ -38,7 +38,7 @@ test.beforeEach(async ({ page }, testInfo) => {
     song.samples[1].name = 'Bass';
     song.samples[2].name = 'Drums';
     const p = song.patterns[0];
-    [[0, 0, 60], [0, 4, 64], [1, 0, 36], [2, 0, 48]].forEach(([c, r, n]) => { p.channels[c][r] = Object.assign({}, p.channels[c][r], { note: n, sample: c }); });
+    [[0, 0, 60], [0, 4, 64], [1, 0, 36], [2, 0, 48]].forEach(([c, r, n]) => { window.App.core.positionCells(p)[c][r] = Object.assign({}, window.App.core.positionCells(p)[c][r], { note: n, sample: c }); });
     window.App.ui.app.store.setSong(song);
     window.App.ui.app.store.set({ start: false, view: 'pro', stage: 'write', displayMode: 'tracker', channel: 0, row: 0, field: 'note', instrument: 0 });
   });
@@ -172,7 +172,7 @@ test('the note pad in the tracker: octave buttons, one octave of keys, Rest, Del
   }
   await page.evaluate(() => window.App.ui.app.store.set({ editMode: true, octave: 4, row: 2, channel: 0, field: 'note' }));
   await pad.locator('.piano-key[data-key="c"]').dispatchEvent('pointerdown', { button: 0, pointerType: 'touch', isPrimary: true });
-  const cell = await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels[0][2].note);
+  const cell = await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'][2].note);
   expect(cell).toBe(64); // E in octave 4: the third white key
   // The step chooser sets how far the cursor moves after a note.
   await pad.locator('.touch-step').selectOption('2');

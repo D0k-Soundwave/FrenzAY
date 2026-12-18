@@ -16,8 +16,8 @@ const t = App.ui.t;
 function tune(title) {
   const s = createSong({ title: title === undefined ? 'Neon Harbour' : title, rows: 8, speed: 3 });
   s.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
-  s.patterns[0].channels[0][0] = { note: 60, sample: 0 };
-  s.patterns[0].channels[1][4] = { note: 67, sample: 0 };
+  s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+  s.patterns[0].channels['1B'][4] = { note: 67, sample: 0 };
   return s;
 }
 
@@ -31,7 +31,7 @@ function huge() {
   s.positions = [];
   for (let p = 0; p < 160; p++) {   // 160 (was 120): too big even from 16,384, the lowest address since 15.10.1
     const channels = [0, 1, 2].map(() => Array.from({ length: 64 }, () => ({ note: 36 + rnd(48), sample: 0, volume: 1 + rnd(15) })));
-    s.patterns.push({ rows: 64, channels });
+    s.patterns.push({ rows: 64, channels: App.core.songChips.cellsFrom(channels) });
     s.positions.push(p);
   }
   return s;

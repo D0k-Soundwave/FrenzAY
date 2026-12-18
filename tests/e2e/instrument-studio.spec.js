@@ -38,9 +38,9 @@ async function openStudio(page) {
     song.samples[0].name = 'Lead square';
     song.samples[0].frames = song.samples[0].frames.slice(0, 8);
     song.samples[0].loop = 7;
-    song.patterns[0].channels[1][0] = { note: 60, sample: 1 };
+    song.patterns[0].channels['1B'][0] = { note: 60, sample: 1 };
     song.patterns[1] = JSON.parse(JSON.stringify(song.patterns[0]));
-    song.patterns[1].channels[2][4] = { note: 62, sample: 1 };
+    song.patterns[1].channels['1C'][4] = { note: 62, sample: 1 };
     window.App.ui.app.store.setSong(song);
     window.App.ui.app.store.set({ view: 'pro', instrument: 0, stage: 'write' });
   });

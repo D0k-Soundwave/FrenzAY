@@ -26,11 +26,11 @@ function song(more) {
     samples: [{ name: '', loop: 0, frames: [{ tone: true, volume: 15 }] }, { name: 'Lead', loop: 0, frames: [{ tone: true, volume: 15 }] }],
     ornaments: [{ name: '', loop: 0, steps: [0] }],
     positions: [0],
-    patterns: [{ rows: 16, channels: [cells, [], []] }]
+    patterns: [{ rows: 16, channels: App.core.songChips.cellsFrom([cells, [], []]) }]
   };
   return Object.assign(s, more || {});
 }
-const cellsA = (s) => s.patterns[0].channels[0];
+const cellsA = (s) => s.patterns[0].channels['1A'];
 
 describe('a chord\'s strings and frets (NOT-013)', () => {
   it('each note on a string of its own, lower notes on lower strings, the hand kept as still as it can be', () => {
@@ -208,7 +208,7 @@ describe('a chord written to a channel (NOT-013)', () => {
   it('a full song: a strum speed whose shapes have no room changes nothing', () => {
     const s = song();
     n.writeTabChord(s, { position: 0, row: 0 }, 0, [48, 52, 55], 'strum');
-    s.patterns[0].channels[1] = [{ note: 48, sample: 1, ornament: 1 }];
+    s.patterns[0].channels['1B'] = [{ note: 48, sample: 1, ornament: 1 }];
     while (s.ornaments.length < 16) s.ornaments.push({ name: 'x', loop: 0, steps: [0, 0, 5, 5, s.ornaments.length + 7, s.ornaments.length + 7] });
     const before = JSON.stringify(s);
     expect(n.setStrumSpeed(s, 'A', 4)).toBe(false);
@@ -252,7 +252,7 @@ describe('the Chords part takes chords (NOT-013)', () => {
     samples: [{ name: '', loop: 0, frames: [{ tone: true, volume: 15 }] }],
     ornaments: [{ name: '', loop: 0, steps: [0] }],
     positions: [0],
-    patterns: [{ rows: 16, channels: [[], [], []], parts: { chords: [{ row: 0, length: 8, note: 57 }, { row: 8, length: 8, note: 55 }], tune: [{ row: 0, length: 4, note: 69 }] } }]
+    patterns: [{ rows: 16, channels: App.core.songChips.cellsFrom([[], [], []]), parts: { chords: [{ row: 0, length: 8, note: 57 }, { row: 8, length: 8, note: 55 }], tune: [{ row: 0, length: 4, note: 69 }] } }]
   });
   it('a chord at a step is more notes of the part there, each as long as the note it joins; one note again is a single note', () => {
     const s = partSong();

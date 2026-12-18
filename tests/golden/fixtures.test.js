@@ -69,7 +69,7 @@ describe('fixture songs', () => {
 
   it('tones: notes on all three channels, changing channel volumes, and rests', () => {
     const s = read('tones');
-    const ch = s.patterns[0].channels;
+    const ch = Object.values(s.patterns[0].channels);
     for (const c of ch) expect(c.some((cell) => cell && typeof cell.note === 'number')).toBe(true);
     expect(new Set(all(s).map((c) => c.volume).filter(Boolean)).size).toBeGreaterThanOrEqual(3);
     expect(all(s).filter((c) => c.note === 'off').length).toBeGreaterThanOrEqual(2);
@@ -89,7 +89,7 @@ describe('fixture songs', () => {
     const env = all(s).map((c) => c.envelope).filter(Boolean);
     expect([...new Set(env.filter((e) => e !== 'off').map((e) => e.shape))].sort((a, b) => a - b)).toEqual([8, 10, 12, 14]);
     expect(env).toContain('off');
-    const a = s.patterns[0].channels[0];
+    const a = s.patterns[0].channels['1A'];
     // The same shape and period given twice in a row: the second restarts it.
     expect(a[2].envelope).toEqual(a[0].envelope);
     // A new note with no envelope command while the envelope is on.
@@ -130,16 +130,17 @@ describe('the shape checker itself', () => {
     expect(breaks((s) => { s.speed = 0; })).toBe(true);
     expect(breaks((s) => { s.positions = []; })).toBe(true);
     expect(breaks((s) => { s.positions = [5]; })).toBe(true);
-    expect(breaks((s) => { s.patterns[0].channels.pop(); })).toBe(true);
-    expect(breaks((s) => { s.patterns[0].channels[0].pop(); })).toBe(true);
-    expect(breaks((s) => { s.patterns[0].channels[0][0].note = 200; })).toBe(true);
-    expect(breaks((s) => { s.patterns[0].channels[0][0].sample = 9; })).toBe(true);
-    expect(breaks((s) => { s.patterns[0].channels[0][0].volume = 0; })).toBe(true);
-    expect(breaks((s) => { s.patterns[0].channels[0][0].colour = 'red'; })).toBe(true);
-    expect(breaks((s) => { s.patterns[0].channels[0][1] = {}; })).toBe(true);
-    expect(breaks((s) => { s.patterns[0].channels[0][0].envelope = { shape: 0, period: 10 }; })).toBe(true);
-    expect(breaks((s) => { s.patterns[0].channels[0][0].effects = [{ type: 'wobble' }]; })).toBe(true);
-    expect(breaks((s) => { s.patterns[0].channels[0][0].effects = [{ type: 'speed' }]; })).toBe(true);
+    expect(breaks((s) => { delete s.patterns[0].channels['1C']; })).toBe(true);
+    expect(breaks((s) => { s.patterns[0].channels = Object.values(s.patterns[0].channels); })).toBe(true);
+    expect(breaks((s) => { s.patterns[0].channels['1A'].pop(); })).toBe(true);
+    expect(breaks((s) => { s.patterns[0].channels['1A'][0].note = 200; })).toBe(true);
+    expect(breaks((s) => { s.patterns[0].channels['1A'][0].sample = 9; })).toBe(true);
+    expect(breaks((s) => { s.patterns[0].channels['1A'][0].volume = 0; })).toBe(true);
+    expect(breaks((s) => { s.patterns[0].channels['1A'][0].colour = 'red'; })).toBe(true);
+    expect(breaks((s) => { s.patterns[0].channels['1A'][1] = {}; })).toBe(true);
+    expect(breaks((s) => { s.patterns[0].channels['1A'][0].envelope = { shape: 0, period: 10 }; })).toBe(true);
+    expect(breaks((s) => { s.patterns[0].channels['1A'][0].effects = [{ type: 'wobble' }]; })).toBe(true);
+    expect(breaks((s) => { s.patterns[0].channels['1A'][0].effects = [{ type: 'speed' }]; })).toBe(true);
     expect(breaks((s) => { s.samples[0].loop = 4; })).toBe(true);
     expect(breaks((s) => { s.samples[0].frames[0].volume = 16; })).toBe(true);
     expect(breaks((s) => { s.samples[0].frames[0].tone = 1; })).toBe(true);

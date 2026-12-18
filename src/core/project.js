@@ -7,7 +7,9 @@
 //
 //   { "mark": "ay-song-project", "version": 15, "savedWith": "...", "song": { ... } }
 //
-// with every channel named by its chip and letter (FMT-030; the adapter below).
+// with every channel named by its chip and letter (FMT-030), held the same
+// way in memory, so the song is written and read as it is, with no
+// conversion step.
 //
 // A file is recognised by its mark, never by its name or extension, and the
 // mark does not contain the product name (NFR-009), so files saved under an
@@ -22,138 +24,12 @@
   var MARK = 'ay-song-project';
   // The layout version (FMT-029, FMT-030): 15 is the address form, the one
   // layout of release 1, written for every song. Every channel is named by
-  // its chip and letter (1A, 1B ... 2A; v1 the virtual part); see the
-  // adapter below. A file of an earlier layout is from a test version before
+  // its chip and letter (1A, 1B ... 2A; v1 the virtual part), in the file
+  // as in memory. A file of an earlier layout is from a test version before
   // release 1: it is turned away with a plain message, never converted.
   var VERSION = 15;
   // What the app says when it turns such a file away (a string table id).
   var BEFORE_RELEASE = 'open.before-release';
-
-  // ------------------------------------------------ the address adapter
-  // The one place where the song in memory, which still holds its cells
-  // and the planner's channels by position, meets the file, which names
-  // them by address (core.songChips: position 0 is 1A, 3 is 2A). It goes
-  // when every reader of the cells takes addresses. Turned here:
-  //   pattern.channels   { '1A': rows, '1B': rows, ..., 'v1': rows }  (v1:
-  //                      the virtual part, in memory pattern.virtual)
-  //   song.planner.channels  the channel each of the planner's A, B and C
-  //                      plays on: ['1A', '1C', '1B']
-  // The extra columns (pattern.extra, song.extraColumns) are held by
-  // address in memory too, so they pass through as they are, and the song
-  // check names what is wrong with them.
-  // A pattern's rows are shared, not copied: the file is text at once.
-  function patternsToFile(patterns) {
-    return patterns.map(function (p) {
-      if (!isObject(p) || !Array.isArray(p.channels)) return p;
-      var out = {};
-      Object.keys(p).forEach(function (k) {
-        if (k === 'virtual') return;
-        if (k === 'channels') {
-          var channels = {};
-          p.channels.forEach(function (rows, n) { channels[core.songChips.addressOf(n)] = rows; });
-          if (p.virtual !== undefined) channels[core.songChips.VIRTUAL] = p.virtual;
-          out.channels = channels;
-        } else out[k] = p[k];
-      });
-      return out;
-    });
-  }
-  function toFile(song) {
-    var out = {};
-    Object.keys(song).forEach(function (k) { out[k] = song[k]; });
-    if (Array.isArray(song.patterns)) out.patterns = patternsToFile(song.patterns);
-    if (isObject(song.planner) && Array.isArray(song.planner.channels)) {
-      out.planner = {};
-      Object.keys(song.planner).forEach(function (k) { out.planner[k] = song.planner[k]; });
-      out.planner.channels = song.planner.channels.map(function (place) {
-        return typeof place === 'number' ? core.songChips.addressOf(core.songChips.indexOf(core.songChips.PARTS_CHIP, place)) : place;
-      });
-    }
-    if (Array.isArray(song.subsongs)) {
-      out.subsongs = song.subsongs.map(function (x) {
-        if (!isObject(x) || !Array.isArray(x.patterns)) return x;
-        var o = {};
-        Object.keys(x).forEach(function (k) { o[k] = x[k]; });
-        o.patterns = patternsToFile(x.patterns);
-        return o;
-      });
-    }
-    if (Array.isArray(song.versions)) {
-      out.versions = song.versions.map(function (v) {
-        if (!isObject(v) || !isObject(v.song)) return v;
-        var o = {};
-        Object.keys(v).forEach(function (k) { o[k] = v[k]; });
-        o.song = toFile(v.song);
-        return o;
-      });
-    }
-    return out;
-  }
-
-  // The file's song turned into the song in memory, in place (the file was
-  // just parsed). Returns null, or where the file is damaged and why.
-  function fromFile(song) {
-    var S = core.songChips;
-    var chips = isObject(song.target) && typeof song.target.chips === 'number' ? song.target.chips : 1;
-    if (!(chips >= 1 && chips <= 16 && Math.floor(chips) === chips)) return null;   // the song check says why
-    var addresses = S.addressesFor(chips);
-    // A pattern's cells: exactly the song's addresses (and v1, the virtual part), as a list by position.
-    function cellsByAddress(map, at) {
-      if (!isObject(map)) return { why: at + ' must name each channel by its chip and letter (1A, 1B ...)' };
-      var keys = Object.keys(map);
-      for (var i = 0; i < keys.length; i++) {
-        if (addresses.indexOf(keys[i]) === -1 && keys[i] !== S.VIRTUAL) return { why: at + ' names ' + keys[i] + ', which is no channel of the song' };
-      }
-      for (var j = 0; j < addresses.length; j++) {
-        if (map[addresses[j]] === undefined) return { why: at + ' has no ' + addresses[j] };
-      }
-      return { list: addresses.map(function (a) { return map[a]; }) };
-    }
-    function patterns(list, at) {
-      if (!Array.isArray(list)) return null;
-      for (var i = 0; i < list.length; i++) {
-        var p = list[i];
-        if (!isObject(p)) continue;
-        var w = at + '[' + i + ']';
-        var ch = cellsByAddress(p.channels, w + '.channels');
-        if (ch.why) return ch.why;
-        var virtual = p.channels[S.VIRTUAL];
-        var out = {};
-        Object.keys(p).forEach(function (k) {
-          if (k === 'channels') {
-            out.channels = ch.list;
-            if (virtual !== undefined) out.virtual = virtual;
-          } else out[k] = p[k];
-        });
-        if (p.virtual !== undefined) return w + '.virtual is stored as channels.' + S.VIRTUAL;
-        list[i] = out;
-      }
-      return null;
-    }
-    var why = patterns(song.patterns, 'patterns');
-    if (why) return why;
-    if (isObject(song.planner) && song.planner.channels !== undefined) {
-      var own = S.addressesFor(1).map(function (a) { return String(S.PARTS_CHIP + 1) + a.slice(1); });
-      var pc = song.planner.channels;
-      if (!Array.isArray(pc) || !pc.every(function (a) { return own.indexOf(a) !== -1; })) return 'planner.channels must name channels of chip ' + (S.PARTS_CHIP + 1) + ' (1A, 1B, 1C)';
-      song.planner.channels = pc.map(function (a) { return S.placeOf(S.indexOfAddress(a)); });
-    }
-    if (Array.isArray(song.subsongs)) {
-      for (var k = 0; k < song.subsongs.length; k++) {
-        var sw = isObject(song.subsongs[k]) ? patterns(song.subsongs[k].patterns, 'subsongs[' + k + '].patterns') : null;
-        if (sw) return sw;
-      }
-    }
-    if (Array.isArray(song.versions)) {
-      for (var v = 0; v < song.versions.length; v++) {
-        var vs = song.versions[v];
-        if (!isObject(vs) || !isObject(vs.song)) continue;
-        var vw = fromFile(vs.song);
-        if (vw) return 'versions[' + v + '].song.' + vw;
-      }
-    }
-    return null;
-  }
 
   // The song as it is saved: with its own copy of every sound and kit its
   // parts use (a song holds what it uses, D0k 5 December 2026), so a later
@@ -220,7 +96,7 @@
   function writeProject(song) {
     var check = core.validateSong(song);
     if (!check.ok) return fail('The song is not valid: ' + check.errors[0], { errors: check.errors });
-    song = toFile(asSaved(song));
+    song = asSaved(song);
     var file = {
       mark: MARK,
       version: VERSION,
@@ -257,8 +133,6 @@
         { version: data.version, beforeRelease: true, wording: BEFORE_RELEASE });
     }
     if (!isObject(data.song)) return fail('The project file holds no song.');
-    var damaged = fromFile(data.song);
-    if (damaged) return fail('The song in the project is damaged: ' + damaged, { errors: [damaged] });
     // A song using sound lanes, moves, extra columns or the virtual channel
     // is read once their code has loaded (readProjectReady loads it first).
     if (!core.featureCodeLoaded() && core.usesFeatureCode(data.song)) {

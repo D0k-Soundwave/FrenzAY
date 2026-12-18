@@ -208,15 +208,15 @@ describe('drums on the percussion staff (NOT-004)', () => {
 describe('channels of cells, the song once through (NOT-005)', () => {
   it('a block of cells: a staff a channel, each note held to the next note or note off, across blocks', () => {
     const s = core.createSong({ target: { machine: 'ZX128' }, rows: 16, speed: 6 });
-    const b = { rows: 16, channels: [0, 1, 2].map(() => new Array(16).fill(null)) };
+    const b = { rows: 16, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => new Array(16).fill(null))) };
     s.patterns = [s.patterns[0], b];
     s.positions = [0, 1, 0];
     const a = s.patterns[0];
-    a.channels[0][0] = { note: 60, sample: 0 };
-    a.channels[0][4] = { note: 'off' };
-    a.channels[0][8] = { effects: [{ type: 'speed', frames: 6 }] };
-    a.channels[1][12] = { note: 48, sample: 0 };
-    b.channels[1][4] = { note: 50, sample: 0 };
+    a.channels['1A'][0] = { note: 60, sample: 0 };
+    a.channels['1A'][4] = { note: 'off' };
+    a.channels['1A'][8] = { effects: [{ type: 'speed', frames: 6 }] };
+    a.channels['1B'][12] = { note: 48, sample: 0 };
+    b.channels['1B'][4] = { note: 50, sample: 0 };
     const sc = buildScore(s);
     expect(sc.measures).toBe(3);
     expect(sc.staves.map((st) => [st.id, st.clef])).toEqual([['A', 'treble'], ['B', 'bass']]);
@@ -229,9 +229,9 @@ describe('channels of cells, the song once through (NOT-005)', () => {
 
   it('the virtual fourth channel is its own staff, hidden unless asked for', () => {
     const s = core.createSong({ target: { machine: 'ZX128' }, rows: 16, speed: 6 });
-    s.patterns[0].channels.push(new Array(16).fill(null));
-    s.patterns[0].channels[3][0] = { note: 72, sample: 0 };
-    s.patterns[0].channels[0][0] = { note: 60, sample: 0 };
+    s.patterns[0].channels['2A'] = new Array(16).fill(null);
+    s.patterns[0].channels['2A'][0] = { note: 72, sample: 0 };
+    s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
     expect(buildScore(s).staves.map((st) => st.id)).toEqual(['A']);
     expect(buildScore(s, { showD: true }).staves.map((st) => st.id)).toEqual(['A', 'D']);
   });
@@ -240,7 +240,7 @@ describe('channels of cells, the song once through (NOT-005)', () => {
 describe('tempo marks, and what cannot be written yet (NOT-004)', () => {
   it('the tempo at the start and at each change, in the beats the tempo box counts', () => {
     const s = song({ tune: [{ row: 0, length: 32, note: 72 }] }, { bars: 2, timeSignature: { beats: 6, unit: 8 }, rowsPerBeat: 2 });
-    s.patterns[0].channels[0][12] = { effects: [{ type: 'speed', frames: 5 }] };
+    s.patterns[0].channels['1A'][12] = { effects: [{ type: 'speed', frames: 5 }] };
     const sc = buildScore(s);
     // 50.02 x 60 / (6 x 2) = 250.1 -> 250 eighths a minute; at 5 frames, 300.12 -> 300 [C].
     expect(sc.tempos).toEqual([{ measure: 0, row: 0, bpm: 250, beat: { value: 'eighth', dots: 0 } }, { measure: 1, row: 0, bpm: 300, beat: { value: 'eighth', dots: 0 } }]);
@@ -332,8 +332,8 @@ describe('a channel whose sound is a drum kit is a drum part (NOT-004)', () => {
     s.samples[2] = Object.assign({}, plain, { name });
     s.patterns[0].parts = { tune: [], chords: [], bass: [], drums: [] };
     for (let r = 0; r < 16; r += 4) {
-      s.patterns[0].channels[0][r] = { note: 69, sample: 1 };
-      s.patterns[0].channels[2][r] = { note: r % 8 ? 62 : 36, sample: 2 };
+      s.patterns[0].channels['1A'][r] = { note: 69, sample: 1 };
+      s.patterns[0].channels['1C'][r] = { note: r % 8 ? 62 : 36, sample: 2 };
     }
     return s;
   }

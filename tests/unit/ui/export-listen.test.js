@@ -72,7 +72,7 @@ describe('the WAV and the stems made in render threads', () => {
     expect(await model.makeFilesAsync(s, c, { untitled: 'x', window: f.window })).toEqual(model.makeFiles(s, c, { untitled: 'x' }));
     const cells = core.createSong({ title: 'Cells', rows: 8, speed: 3 });
     cells.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
-    cells.patterns[0].channels[0][0] = { note: 60, sample: 0 };
+    cells.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
     const g = fakeWindow({ cpus: 4 });
     const got = await model.makeFilesAsync(cells, c, { untitled: 'x', window: g.window });
     expect(got).toEqual(model.makeFiles(cells, c, { untitled: 'x' }));

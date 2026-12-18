@@ -195,9 +195,9 @@ function ahead(r) {
 describe('the frame handed over is the frame at the same place (transport-model follow)', () => {
   const plain = () => {
     const s = createSong({ rows: 8, speed: 3 });
-    const empty = () => ({ rows: 8, channels: [new Array(8).fill(null), new Array(8).fill(null), new Array(8).fill(null)] });
+    const empty = () => ({ rows: 8, channels: App.core.songChips.cellsFrom([new Array(8).fill(null), new Array(8).fill(null), new Array(8).fill(null)]) });
     s.patterns = [empty(), empty()];
-    s.patterns[0].channels[0][0] = { note: 60, sample: 0, volume: 15 };
+    s.patterns[0].channels['1A'][0] = { note: 60, sample: 0, volume: 15 };
     s.positions = [0, 1, 0];
     s.loopPosition = 1;
     return s;
@@ -247,7 +247,7 @@ describe('the frame handed over is the frame at the same place (transport-model 
     const lists = [0, 1, 2].map(() => new Array(16).fill(null));
     lists[0][0] = { note: 69, sample: 0, volume: 13 };
     lists[1][8] = { note: 72, sample: 0, volume: 15 };
-    s.patterns = [{ rows: 16, channels: lists }];
+    s.patterns = [{ rows: 16, channels: App.core.songChips.cellsFrom(lists) }];
     s.positions = [0];
     const a = view(s, SONG);
     expect(a.sequence.rows.length).toBe(32);       // each of the 16 rows twice [M: sequenceSong, 3 December 2026]
@@ -295,7 +295,7 @@ describe('every kind of change while playing is heard within one frame, at the s
     s.samples = [{ name: 'Lead', loop: 0, frames: [line()] }];
     const lists = [0, 1, 2].map(() => new Array(16).fill(null));
     lists[0][0] = { note: 69, sample: 0, volume: 13 };
-    s.patterns = [{ rows: 16, channels: lists }];
+    s.patterns = [{ rows: 16, channels: App.core.songChips.cellsFrom(lists) }];
     s.positions = [0];
     const r = rig(s);
     r.store.set({ loop: true });
@@ -303,7 +303,7 @@ describe('every kind of change while playing is heard within one frame, at the s
     const loop = { what: 'block', position: 0, fromRow: 0, toRow: 15, loop: true };
     r.advance(20);
     const { before, after } = await changeWhilePlaying(r, () => {
-      r.store.edit((x) => { x.patterns[0].channels[1][8] = { note: 72, sample: 0, volume: 15 }; return true; }, { pattern: 0, channel: 1, row: 8 });
+      r.store.edit((x) => { x.patterns[0].channels['1B'][8] = { note: 72, sample: 0, volume: 15 }; return true; }, { pattern: 0, channel: 1, row: 8 });
     }, loop);
     expect({ row: after.row, offset: after.offset }).toEqual(before.offset + 1 < 6 ? { row: before.row, offset: before.offset + 1 } : { row: before.row + 1, offset: 0 });
   });

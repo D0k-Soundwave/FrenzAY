@@ -615,7 +615,10 @@
   // `notes`: [{ on, off (frames from the run's start), note, loudness,
   // sound, lite (optional: its Lite version, played as the planner plays a
   // note whose buzz another part holds: on every frame its buzz would
-  // play, and its own sound on the others) }]; `length`: the run's
+  // play, and its own sound on the others), or played (in place of sound:
+  // a note an instrument plays, its frames as the cells play them, as
+  // core.cellColumn gives them; the planner plays them as a part note's in
+  // an instrument) }]; `length`: the run's
   // frames. -> for each frame [tone period, volume register, mixer bits (1
   // tone off, 2 noise off), noise period, buzz period, shape written (or
   // 255), the shape in force].
@@ -636,10 +639,15 @@
     var planOf = function (lite, rules) {
       var input = { machine: plannedAs(song.target.machine), length: length, parts: {} };
       if (notes.length) {
-        input.parts.tune = { sound: notes[0].sound, notes: notes.map(function (n) {
+        // A note the cells play (`played`) has no sound of its own: the
+        // part's is the first sound note's, else the Tune's, as a block of
+        // parts gives a Tune of notes in an instrument.
+        var first = notes.filter(function (n) { return !n.played; })[0];
+        input.parts.tune = { sound: first ? first.sound : partSoundOf(song, 'tune').sound, notes: notes.map(function (n) {
+          if (n.played) return { on: n.on, off: n.off, note: n.note, loudness: n.loudness, played: n.played };
           return { on: n.on, off: n.off, note: n.note, loudness: n.loudness, sound: lite && n.lite ? n.lite : n.sound };
         }) };
-        if (lite && notes[0].lite) input.parts.tune.sound = notes[0].lite;
+        if (lite && first && first.lite) input.parts.tune.sound = first.lite;
       }
       if (hits.length) {
         var kit = {};

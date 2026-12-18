@@ -174,7 +174,7 @@
   // many frames into its step (layout 14; docs/02-architecture.md, "A drum's
   // turn and a late start in a cell").
   var CELL_FIELDS = ['note', 'sample', 'ornament', 'volume', 'envelope', 'noise', 'effects', 'placedAt', 'keepSlide', 'sound', 'hit', 'delay'];
-  // What a sound decides, never written beside a cell's `sound` or `hit` (layout 14).
+  // What a sound decides, never written beside a cell's `sound`, or beside a `hit` with no note (layout 14).
   var SOUND_DECIDES = ['sample', 'ornament', 'envelope', 'noise', 'keepSlide'];
   // The most frames a cell starts into its step: a step lasts at most 255 frames.
   var DELAY_MAX = 254;
@@ -424,7 +424,6 @@
       var x = core.cellSoundOf(song, cell.sound, cell.note);
       if (x.error) return x.error;
       if (x.sample !== undefined && !isInt(x.sample, 0, samples.length - 1)) return 'there is no instrument ' + x.sample;
-      if (cell.hit !== undefined && x.sample !== undefined) return 'a drum\'s turn goes before a note the planner plays: an instrument is played as cells';
       if (cell.hit !== undefined && x.drum !== undefined) return 'a drum\'s note takes no drum\'s turn before it';
       return null;
     };
@@ -1120,10 +1119,11 @@
     if (cell.hit !== undefined) {
       if (soundCheck === false) bad(w + '.hit', 'a part note\'s cells take no drum\'s turn');
       else {
-        // A drum's turn goes before a note the planner plays (one naming a
-        // sound), a note-off, or the note the column holds.
-        if (typeof cell.note === 'number' && cell.sound === undefined) bad(w + '.hit', 'goes before a note naming a sound, a note-off, or no note');
-        else if (cell.sound === undefined) {
+        // A drum's turn goes before any note (one naming a sound, or one an
+        // instrument plays, with everything an instrument note holds), a
+        // note-off, or the note the column holds. Beside no note, nothing
+        // the cell machine plays.
+        if (typeof cell.note !== 'number' && cell.sound === undefined) {
           SOUND_DECIDES.forEach(function (k) { if (k !== 'keepSlide' && cell[k] !== undefined) bad(w + '.' + k, 'is played as cells: not written beside a drum\'s turn'); });
           if (Array.isArray(cell.effects) && cell.effects.some(function (fx) { return !isObject(fx) || fx.type !== 'speed'; })) bad(w + '.effects', 'only a speed goes beside a drum\'s turn');
         }

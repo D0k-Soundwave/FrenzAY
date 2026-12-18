@@ -217,18 +217,22 @@ describe('the song model checks `hit` and `delay` (validateSong)', () => {
     expect(errs({ note: 60, sample: 0, delay: 1 })).toEqual([]);
     expect(errs({ note: 60, sound: { palette: 'plain' }, hit: { drum: 'kick' }, delay: 254 })).toEqual([]);
     expect(errs({ hit: { drum: 'kick' }, delay: 2, effects: [{ type: 'speed', frames: 4 }] })).toEqual([]);
-  });
-  it('refuses a hit of an unknown shape, drum or level, or beside a note an instrument plays', () => {
-    for (const bad of [{ hit: 'kick' }, { hit: {} }, { hit: { drum: 'kick', palette: 'thud' } }, { hit: { drum: 'cowbell' } }, { hit: { palette: 'plain' } },
-      { hit: { palette: 'nothing' } }, { hit: { drum: 'kick', level: 0 } }, { hit: { drum: 'kick', level: 4 } }, { hit: { drum: 'kick', whole: false } },
-      { hit: { drum: 'kick', carryOn: 1 } }, { hit: { drum: 'kick', loud: 2 } }, { note: 60, sample: 0, hit: { drum: 'kick' } }, { note: 60, hit: { drum: 'kick' } },
-      { note: 48, sound: { drum: 'kick' }, hit: { drum: 'snare' } }]) {
-      expect(errs(bad).length, JSON.stringify(bad)).toBe(1);
-    }
+    // Beside a note an instrument plays too (D0k, 18 December 2026: nothing
+    // typed is refused, foundation 1.3; cell-hit-instruments.test.js plays it).
+    expect(errs({ note: 60, sample: 0, hit: { drum: 'kick' } })).toEqual([]);
+    expect(errs({ note: 60, hit: { drum: 'kick' } })).toEqual([]);
     const s = cellsSong('ZX128', { 0: { 2: { note: 60, sound: { palette: 'plain' }, hit: { drum: 'kick' } } } });
     s.palette.sounds.push({ id: 'lanes', name: 'lanes', kind: 'instrument', sample: 0 });
     s.patterns[0].channels[0][2].sound = { palette: 'lanes' };
-    expect(core.validateSong(s).errors.length).toBe(1);
+    expect(core.validateSong(s).errors).toEqual([]);
+  });
+  it('refuses a hit of an unknown shape, drum or level, or before a kit drum named as a note\'s sound', () => {
+    for (const bad of [{ hit: 'kick' }, { hit: {} }, { hit: { drum: 'kick', palette: 'thud' } }, { hit: { drum: 'cowbell' } }, { hit: { palette: 'plain' } },
+      { hit: { palette: 'nothing' } }, { hit: { drum: 'kick', level: 0 } }, { hit: { drum: 'kick', level: 4 } }, { hit: { drum: 'kick', whole: false } },
+      { hit: { drum: 'kick', carryOn: 1 } }, { hit: { drum: 'kick', loud: 2 } },
+      { note: 48, sound: { drum: 'kick' }, hit: { drum: 'snare' } }]) {
+      expect(errs(bad).length, JSON.stringify(bad)).toBe(1);
+    }
   });
   it('refuses beside a hit what the cell machine plays: an instrument, ornament, buzz, base noise, effects other than a speed', () => {
     for (const extra of [{ sample: 0 }, { ornament: 0 }, { envelope: 'off' }, { noise: 3 }, { effects: [{ type: 'vibrato', frames: 1, depth: 9 }] }]) {

@@ -380,6 +380,14 @@
     ch.onOffCounter = 0;
   }
 
+  // The chip's one buzz as a cell sets it: its period, slide and the shape to write.
+  var BUZZ_FIELDS = ['envelopePeriod', 'envelopeSlideAmount', 'envelopeSlideCounter', 'shapeToWrite'];
+  function buzzOf(chip) {
+    var out = {};
+    BUZZ_FIELDS.forEach(function (k) { out[k] = chip[k]; });
+    return out;
+  }
+
   // One cell of a pattern, applied to its channel. The order of the fields
   // follows the order a PT3 line is read in: the commands, then the note,
   // then the effects.
@@ -389,14 +397,26 @@
     // the planner plays it (playFrom gives the channel the frames of its
     // run of such notes, ch.soundRun), from no move of the column's own.
     // A drum's turn (`hit`, layout 14) is played by the planner too, in the
-    // run of the note it goes before (or the note the column holds).
-    var played = cell.hit !== undefined;
+    // run of the note it goes before (or the note the column holds). A note
+    // an instrument plays with a drum's turn before it is read here as any
+    // note is (asCells), and its run starts from it: the planner takes the
+    // note's frames as the cells play them (soundRunOf). What the note does
+    // to the chip's one buzz (its period, shape and slide) is kept for the
+    // run (ch.runBuzz), which writes it where the planner does.
+    var played = false;
     if (cell.sound !== undefined && typeof cell.note === 'number') {
       var named = core.cellSoundOf(song, cell.sound, cell.note);
       if (named.sample !== undefined) {
         cell = Object.assign({}, cell, { sample: named.sample });
         delete cell.sound;
       } else played = true;
+    }
+    var asCells = cell.hit !== undefined && !played && typeof cell.note === 'number';
+    if (cell.hit !== undefined && !asCells) played = true;
+    if (asCells) {
+      cell = Object.assign({}, cell);
+      delete cell.hit;
+      var buzzBefore = buzzOf(chip);
     }
     if (played) {
       if (cell.volume !== undefined) ch.volume = cell.volume;
@@ -413,8 +433,9 @@
       return true;
     }
     // Any other note ends the run (a note-off only ends its note's hold:
-    // its sound's fade plays on, as a part note's does).
-    if (typeof cell.note === 'number') ch.soundRun = null;
+    // its sound's fade plays on, as a part note's does). A note with a
+    // drum's turn is in the run.
+    if (typeof cell.note === 'number' && !asCells) ch.soundRun = null;
     // A note with no envelope setting of its own takes its instrument's
     // envelope, if the instrument has one: read as if the cell named it.
     var envelope = cell.envelope;
@@ -463,6 +484,12 @@
 
     if (cell.effects) {
       for (var i = 0; i < cell.effects.length; i++) applyEffect(cell.effects[i], ch, chip, state, song, period);
+    }
+    if (asCells) {
+      ch.runBuzz = buzzOf(chip);
+      if (envelope === undefined || envelope === 'off') ch.runBuzz.shapeToWrite = NO_WRITE;
+      Object.assign(chip, buzzBefore);
+      return true;
     }
     return false;
   }
@@ -792,7 +819,14 @@
   // stays silent. A kit drum named as a note's sound is a hit there at the
   // note's loudness, the note before it ended. A cell starting late (`delay`)
   // is read that many frames into its step (lateOf).
-  function soundRunOf(song, list, row, starts, volume, patternIndex) {
+  // A note an instrument plays, with a drum's turn before it, is in the run
+  // too, and so is the note the column holds where a run starts at a drum's
+  // turn with no note (`asCells`: { held, note, frames }): the planner takes
+  // their frames as the cells play them (asCells.frames, the column read on
+  // without its hits), as it takes a part note's in an instrument
+  // (core.blockPlan), so the drum takes its turn and the note goes on by the
+  // hit's rules, never cut.
+  function soundRunOf(song, list, row, starts, volume, patternIndex, asCells) {
     var at = function (r) { return starts[r] + lateOf(list[r], starts[r + 1] - starts[r]); };
     var at0 = at(row);
     var notes = [];
@@ -801,6 +835,8 @@
     var end = list.length;
     var endAt = starts[list.length];
     var v = volume;
+    var inCells = [];
+    if (asCells && asCells.held) { open = { on: 0, note: asCells.note, loudness: v }; notes.push(open); inCells.push(open); }
     for (var r = row; r < list.length; r++) {
       var c = list[r];
       if (!c) continue;
@@ -812,6 +848,11 @@
       if (c.note !== undefined && open) { open.off = here; open = null; }
       if (named && named.sound !== undefined) { open = { on: here, note: c.note, loudness: v, sound: named.sound }; if (named.lite) open.lite = named.lite; notes.push(open); }
       if (named && named.drum !== undefined) hits.push({ on: here, drum: named.drum, loudness: v, whole: false, carryOn: false });
+      if (asCells && typeof c.note === 'number' && c.hit !== undefined && !(named && (named.sound !== undefined || named.drum !== undefined))) {
+        open = { on: here, note: c.note, loudness: v };
+        notes.push(open);
+        inCells.push(open);
+      }
       if (c.hit !== undefined) {
         var h = core.cellHitOf(song, c.hit);
         hits.push({ on: here, drum: h.drum, loudness: h.loudness, whole: h.whole, carryOn: h.carryOn });
@@ -819,6 +860,10 @@
     }
     var length = endAt - at0;
     if (open) open.off = length;
+    if (inCells.length) {
+      var heard = asCells.frames(at, row, end, length);
+      inCells.forEach(function (n) { n.played = heard.slice(n.on, n.off); });
+    }
     var frames = core.soundRunFrames(song, notes, length, hits);
     return { frames: frames, at: 0, from: row, end: end, pattern: patternIndex, buzz: frames.some(function (x) { return (x[1] & 0x10) !== 0; }) };
   }
@@ -831,6 +876,16 @@
       out.effects = cell.effects.filter(function (fx) { return !fx || fx.type !== 'speed'; });
       if (!out.effects.length) delete out.effects;
     }
+    return out;
+  }
+  // A copy of a channel's state: its lists and objects copied, so that
+  // reading it on leaves the channel as it was.
+  function copyPlain(x) {
+    if (Array.isArray(x)) return x.map(copyPlain);
+    if (ArrayBuffer.isView(x)) return x.slice();
+    if (!x || typeof x !== 'object') return x;
+    var out = {};
+    Object.keys(x).forEach(function (k) { out[k] = copyPlain(x[k]); });
     return out;
   }
   // The frame of its step a cell is read on: its `delay` (layout 14), held
@@ -993,11 +1048,56 @@
     // list, its cells): the column's run of such notes from this row is
     // planned (soundRunOf), unless the note is in the run already playing.
     // A run that plays the buzz stops the buzz slide, as a buzz command does.
+    // A drum's turn with no note while the column holds a note the cells
+    // play (no run playing) takes that note into its run (held), and a
+    // note an instrument plays with a drum's turn starts its run (soundRunOf).
     function startRun(st, chip, list, row, starts, patternIndex) {
       var run = st.soundRun;
+      var buzz = st.runBuzz || null;
+      delete st.runBuzz;
       if (run && run.pattern === patternIndex && row > run.from && row < run.end && run.at < run.frames.length) return;
-      st.soundRun = soundRunOf(song, list, row, starts, st.volume, patternIndex);
+      var c = list[row];
+      var held = !!c && c.note === undefined && c.hit !== undefined && st.sounding && !run;
+      var asCells = { held: held, note: st.note, frames: function (at, from, end, length) {
+        return cellRunFrames(st, chip, list, at, from, end, length, held ? null : buzz);
+      } };
+      st.soundRun = soundRunOf(song, list, row, starts, st.volume, patternIndex, asCells);
       if (st.soundRun.buzz) { chip.envelopeSlideAmount = 0; chip.envelopeSlideCounter = 0; }
+    }
+
+    // The frames a column plays from `from` for `length` frames as the
+    // cells play them, without its drums' turns (soundRunOf): its state as
+    // it stands (st, chip) read on by the cell machine, alone on a chip of
+    // its own, each later cell of the run (to `end`) read on its frame
+    // (at(r), its delay counted); `buzz` (or null) the chip's buzz as the
+    // run's own first note set it (applyCell's runBuzz), its shape written
+    // on the first frame. -> for each frame [tone period, volume register,
+    // mixer bits (1 tone off, 2 noise off), noise period, buzz period, shape
+    // written (or NO_WRITE), the shape in force], as core.cellColumn gives.
+    function cellRunFrames(st, chip, list, at, from, end, length, buzz) {
+      var own = newChip();
+      ['baseNoise', 'envelopePeriod', 'envelopeSlideAmount', 'envelopeSlideCounter', 'envelopeSlideDelay', 'envelopeSlideStep', 'lastShape']
+        .forEach(function (k) { own[k] = chip[k]; });
+      own.shapeToWrite = NO_WRITE;
+      if (buzz) Object.assign(own, buzz);
+      var ch = copyPlain(Object.assign({}, st, { soundRun: null }));
+      own.channels[0] = ch;
+      var at0 = at(from);
+      var later = {};
+      for (var r = from + 1; r < end; r++) {
+        if (!list[r]) continue;
+        var cell = latePart(list[r]);
+        delete cell.hit;
+        (later[at(r) - at0] = later[at(r) - at0] || []).push(cell);
+      }
+      var mine = { pace: state.pace };
+      var out = [];
+      for (var f = 0; f < length; f++) {
+        (later[f] || []).forEach(function (x) { if (Object.keys(x).length) applyCell(x, ch, own, mine, song, period); });
+        var g = playFrame(own, song, period);
+        out.push([g[0] | (g[1] << 8), g[8], (g[7] & 1) | ((g[7] >> 2) & 2), g[6], g[11] | (g[12] << 8), g[13], own.lastShape]);
+      }
+      return out;
     }
 
     // A cell starting late (`delay`): its speed is read at its step's start.

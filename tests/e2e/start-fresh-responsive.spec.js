@@ -64,6 +64,11 @@ async function leaveOldState(page) {
   await page.evaluate(() => window.App.ui.app.store.set({ theme: 'light' }));
   await page.evaluate((mark) => window.App.ui.app.store.edit((song) => { song.title = mark; return true; }), OLD);
   await expect.poll(async () => JSON.stringify(await kept(page)).indexOf(OLD) !== -1 && JSON.stringify((await kept(page)).db).indexOf(OLD) !== -1, { timeout: 15000 }).toBe(true);
+  // The app's own copy written: the hand-over made as the song changed is
+  // taken out about 2 s after the last change (keeper.js, KEEPING.quiet), so
+  // a record of the kept state read before then would race the app's own
+  // autosave, not Start fresh.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem(window.App.platform.STORAGE_NAMES.keyPrefix + 'leaving')), { timeout: 15000 }).toBe(null);
 }
 
 // Settings' Start fresh button: in the Settings dialog's Saving section, or on the phone's Settings page.

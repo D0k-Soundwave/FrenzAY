@@ -110,8 +110,8 @@ test('History: opens from command search in Pro, lists changes, a click returns 
   await page.evaluate(() => {
     const store = window.App.ui.app.store;
     const where = { pattern: 0, channel: 0, row: 0 };
-    store.edit(() => { window.App.ui.tracker.editCell(store.pattern(), 0, 0, { note: 60, sample: 0 }); return true; }, where);
-    store.edit(() => { window.App.ui.tracker.editCell(store.pattern(), 0, 1, { note: 62, sample: 0 }); return true; }, { pattern: 0, channel: 0, row: 1 });
+    store.edit(() => { window.App.ui.tracker.editCell(window.App.ui.gridPattern(store), 0, 0, { note: 60, sample: 0 }); return true; }, where);
+    store.edit(() => { window.App.ui.tracker.editCell(window.App.ui.gridPattern(store), 0, 1, { note: 62, sample: 0 }); return true; }, { pattern: 0, channel: 0, row: 1 });
   });
   expect(await page.evaluate(() => window.App.loaded('palette'))).toBe(false);
   await page.keyboard.press('Control+k');

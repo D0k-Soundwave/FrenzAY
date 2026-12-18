@@ -39,7 +39,7 @@
         const row = { row: r, starts: [null, null, null], sounding: [null, null, null] };
         for (let c = 0; c < 3; c++) {
           const s = state[c];
-          const cell = (p.channels[global.App.core.songChips.addressOf(c)] || [])[r];
+          const cell = (p.channels['1' + 'ABC'.charAt(c)] || [])[r];   // chip 1's A, B and C (FMT-030)
           if (cell) {
             if (cell.sample !== undefined) s.sample = cell.sample;
             if (cell.note === 'off') s.sounding = null;

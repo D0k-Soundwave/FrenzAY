@@ -110,7 +110,7 @@ test.describe('the tracker cell menu', () => {
     // Magic paste: the empty cells of the copied block leave what is there alone.
     await page.evaluate(() => {
       const App = window.App, s = App.ui.app.store;
-      s.edit(() => App.ui.tracker.editCell(s.pattern(), 1, 2, { note: 40, sample: 0 }), { pattern: 0, channel: 1, row: 2 });
+      s.edit(() => App.ui.tracker.editCell(window.App.ui.gridPattern(s), 1, 2, { note: 40, sample: 0 }), { pattern: 0, channel: 1, row: 2 });
       s.set({ row: 0, channel: 1, anchor: null });
     });
     await cell(0, 1).click({ button: 'right' });

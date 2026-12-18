@@ -27,8 +27,8 @@ const menu = (page, name) => page.getByRole('menu', { name, exact: true });
 const store = (page, fn, arg) => page.evaluate(fn, arg);
 const typeTwoNotes = (page) => page.evaluate(() => {
   const s = window.App.ui.app.store;
-  s.edit(() => window.App.ui.tracker.editCell(s.pattern(), 0, 0, { note: 60, sample: 0 }), { pattern: 0, channel: 0, row: 0 });
-  s.edit(() => window.App.ui.tracker.editCell(s.pattern(), 0, 1, { note: 62, sample: 0 }), { pattern: 0, channel: 0, row: 1 });
+  s.edit(() => window.App.ui.tracker.editCell(window.App.ui.gridPattern(s), 0, 0, { note: 60, sample: 0 }), { pattern: 0, channel: 0, row: 0 });
+  s.edit(() => window.App.ui.tracker.editCell(window.App.ui.gridPattern(s), 0, 1, { note: 62, sample: 0 }), { pattern: 0, channel: 0, row: 1 });
 });
 
 const NAMES = {

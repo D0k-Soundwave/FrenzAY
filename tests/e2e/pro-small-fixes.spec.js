@@ -24,7 +24,7 @@ async function open(page) {
 const state = (page, fn, arg) => page.evaluate(fn, arg);
 const typeNotes = (page, rows = [0, 1]) => page.evaluate((list) => {
   const s = window.App.ui.app.store;
-  list.forEach((row, i) => s.edit(() => window.App.ui.tracker.editCell(s.pattern(), 0, row, { note: 60 + 2 * i, sample: 0 }), { pattern: 0, channel: 0, row }));
+  list.forEach((row, i) => s.edit(() => window.App.ui.tracker.editCell(window.App.ui.gridPattern(s), 0, row, { note: 60 + 2 * i, sample: 0 }), { pattern: 0, channel: 0, row }));
 }, rows);
 const grid = (page) => page.locator('.tracker').first();
 

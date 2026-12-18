@@ -27,8 +27,8 @@ async function choose(page, menuName, item) { await button(page, menuName).click
 const run = (page, fn, arg) => page.evaluate(fn, arg);
 const typeTwoNotes = (page) => run(page, () => {
   const s = window.App.ui.app.store;
-  s.edit(() => window.App.ui.tracker.editCell(s.pattern(), 0, 0, { note: 60, sample: 0 }), { pattern: 0, channel: 0, row: 0 });
-  s.edit(() => window.App.ui.tracker.editCell(s.pattern(), 0, 1, { note: 62, sample: 0 }), { pattern: 0, channel: 0, row: 1 });
+  s.edit(() => window.App.ui.tracker.editCell(window.App.ui.gridPattern(s), 0, 0, { note: 60, sample: 0 }), { pattern: 0, channel: 0, row: 0 });
+  s.edit(() => window.App.ui.tracker.editCell(window.App.ui.gridPattern(s), 0, 1, { note: 62, sample: 0 }), { pattern: 0, channel: 0, row: 1 });
 });
 
 test('Song: Tempo and Key and time open the Simple boxes over Pro; Tap tempo puts the tap button in hand', async ({ page }) => {

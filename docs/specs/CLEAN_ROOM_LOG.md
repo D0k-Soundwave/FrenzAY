@@ -99,3 +99,6 @@ The owner agreed (11 December 2026) that the study of multichannel 1-bit beeper 
 ## 13 December 2026: XAY reservations and the one-shot buzz spec
 
 Spec session by the design side. The XAY reservations: the common base and the machine part (format-reference.md 8.19); the longer item `#FE` with a kind byte; a second layout byte; the stream form's flag bit 1 (format-reference.md 7.5, stream-player-spec.md section 15); what the file's numbers mean (04-file-formats.md); where sync events, effect slots, the sampled drum track, timed voices and a second chip sit (format-reference.md 8.20, compact-player-spec.md section 21). And one-shot-buzz-spec.md v1 (SND-032, SND-033). Written in prose and tables from the project's own specs and measurements; no other player's or tracker's code read.
+
+## 2026-12-18, spec writer session: pt3-spec.md 1.13
+Section 16.4 brought into line with the requirement on saving as PT3 (offer read from the cells' fit; tuning from the note tables reported; any other difference means no PT3; never a nearest file; imported PT3 unaltered). No outside source opened; rules restated from the requirements only.

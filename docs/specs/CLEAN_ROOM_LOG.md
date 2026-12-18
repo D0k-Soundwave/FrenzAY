@@ -108,3 +108,9 @@ Section 22, release after the note ends (FMT-036, FMT-032): row items `#F0` and 
 
 ## 2026-12-18, spec writer session: compact-player-spec.md 1.11, exact fades
 Section 22 gains `#F2` and `#F3`: a release whose whole length is given in frames, silent exactly that many frames later (FMT-036, D0k's choice of an exact stored length for a fade drawn on the note). Our own design from the app's own rule; no player, tracker or format source read.
+
+## 2026-12-18, spec writer session: SQT and STP sources
+Searched for published descriptions of the compiled SQT and STP formats. Read: the SQ-Tracker user manual (command meanings and entry points only). No byte-level description found yet. No player, tracker or decoder source opened.
+
+## 2026-12-18, spec writer session: compact-player-spec.md 1.12
+Section 23, coming back after a cut (FMT-037): the over, come back, drop and game-effect way items `#F4` to `#F7`, the ways in the release table, the player's waiting places, cost and tests. Our own design from the app's own rules and the owner's decisions; no player, tracker or format source read.

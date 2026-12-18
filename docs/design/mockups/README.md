@@ -4,6 +4,10 @@ Reference screens for implementation (docs/13, docs/14, docs/15). Editable versi
 
 Song names, scores and numbers in the mockups are placeholders. The notation in the mockups is hand-drawn for illustration; the app draws it with VexFlow.
 
+## How every board is judged (D0k, 18 December 2026)
+
+Every board is made usable with very little knowledge: as easy to use as it can be, with every tool relevant to that view within reach in that view. A board is checked against this before it is shown or approved. A board that follows the approved boards and these rules, and passes the alignment check, is approved under D0k's standing approval of 18 December 2026 and listed here as such; a board with a new pattern or a real choice goes to D0k.
+
 ## The first screens (approved by D0k, 8 to 12 November 2026)
 
 | File | Size | Screen |
@@ -277,3 +281,4 @@ Board sources for these are in docs/design/canvas under the same names as drawn 
 - Approved by D0k, 18 December 2026 17:17 ("those boards are all approved"): desktop-178 view modes and range, 179 keep as written, 180 channel map, 181 drum boxes with channels, 182 volume on chosen notes, 183 several songs on a tape, 186 release mark, 204 hover help (all Pro, with the play bar, Play at and song progress bar), and desktop-205 Reverse (EDT-029; Pro; Simple the same menus). Every board's top bar is checked for alignment before it is shown.
 - desktop-183 note (18 December 2026): the standard end screen shown on the board takes its art from the 256 x 192 detailed cassette logo (logo set v5); final art pending.
 - Re-approved by D0k, 18 December 2026 17:53 ("ideal, all approved"): desktop-178 to 183, 186, 204 and 205 with the exact top bar (every control on one centre line; buttons 38 px, boxes 42 px).
+- Approved under D0k's rule of 18 December 2026 23:39 (minor changes within his rules and decisions, boards especially, approved without asking; listed for him to see): desktop-206 coming back after a cut, Pro tracker (the over mark, Shift O; right-click If something cuts in with the four ways and their settings; the Ends / Over switch for a typed note in the pattern toolbar; inset of the four ways) and desktop-207 coming back, sound and song (right-click a sound: When cut in; Song settings: the song's way, a list of the four). Both follow FMT-037 as decided; top bar checked aligned. Redrawn the same day under D0k's board ethos of 23:40 (usable with very little knowledge): the typed-note switch reads Replace / Play over; each of the four ways carries a one-line meaning in its menu; Hear it (Space) named in the menu.

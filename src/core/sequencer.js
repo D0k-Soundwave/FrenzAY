@@ -388,7 +388,9 @@
     // is played as the cell's own instrument; any other sound is played as
     // the planner plays it (playFrom gives the channel the frames of its
     // run of such notes, ch.soundRun), from no move of the column's own.
-    var played = false;
+    // A drum's turn (`hit`, layout 14) is played by the planner too, in the
+    // run of the note it goes before (or the note the column holds).
+    var played = cell.hit !== undefined;
     if (cell.sound !== undefined && typeof cell.note === 'number') {
       var named = core.cellSoundOf(song, cell.sound, cell.note);
       if (named.sample !== undefined) {
@@ -398,13 +400,15 @@
     }
     if (played) {
       if (cell.volume !== undefined) ch.volume = cell.volume;
-      ch.previousNote = ch.note;
-      ch.previousSlideAmount = ch.slideAmount;
-      clearNoteState(ch);
-      ch.note = cell.note;
-      ch.sounding = true;
-      ch.moveNote = null;
-      ch.moveBuzz = null;
+      if (typeof cell.note === 'number') {
+        ch.previousNote = ch.note;
+        ch.previousSlideAmount = ch.slideAmount;
+        clearNoteState(ch);
+        ch.note = cell.note;
+        ch.sounding = true;
+        ch.moveNote = null;
+        ch.moveBuzz = null;
+      }
       if (cell.effects) cell.effects.forEach(function (fx) { applyEffect(fx, ch, chip, state, song, period); });
       return true;
     }
@@ -780,26 +784,59 @@
   // The run from `row` of the column `list`: { frames, at, from, end (the
   // row after its last), pattern, buzz (true where it plays the buzz) }.
   // `volume`: the column's volume once the first note is read.
+  // A drum's turn (`hit`) in the run plays as the planner plays a drum
+  // taking turns with a part note on its channel (core.soundRunFrames): the
+  // drum from its frame, its attack only while a note is held unless it
+  // holds whole: true, then the note held starts again from its attack, or
+  // carries on with carryOn: true; a note started again after it has ended
+  // stays silent. A kit drum named as a note's sound is a hit there at the
+  // note's loudness, the note before it ended. A cell starting late (`delay`)
+  // is read that many frames into its step (lateOf).
   function soundRunOf(song, list, row, starts, volume, patternIndex) {
-    var at0 = starts[row];
+    var at = function (r) { return starts[r] + lateOf(list[r], starts[r + 1] - starts[r]); };
+    var at0 = at(row);
     var notes = [];
+    var hits = [];
     var open = null;
     var end = list.length;
+    var endAt = starts[list.length];
     var v = volume;
     for (var r = row; r < list.length; r++) {
       var c = list[r];
       if (!c) continue;
       var named = c.sound !== undefined && typeof c.note === 'number' ? core.cellSoundOf(song, c.sound, c.note) : null;
-      var plays = !!named && named.sound !== undefined;
-      if (r > row && typeof c.note === 'number' && !plays) { end = r; break; }
+      var plays = (!!named && (named.sound !== undefined || named.drum !== undefined)) || c.hit !== undefined;
+      if (r > row && typeof c.note === 'number' && !plays) { end = r; endAt = at(r); break; }
+      var here = at(r) - at0;
       if (r > row && c.volume !== undefined) v = c.volume;
-      if (c.note !== undefined && open) { open.off = starts[r] - at0; open = null; }
-      if (plays) { open = { on: starts[r] - at0, note: c.note, loudness: v, sound: named.sound }; if (named.lite) open.lite = named.lite; notes.push(open); }
+      if (c.note !== undefined && open) { open.off = here; open = null; }
+      if (named && named.sound !== undefined) { open = { on: here, note: c.note, loudness: v, sound: named.sound }; if (named.lite) open.lite = named.lite; notes.push(open); }
+      if (named && named.drum !== undefined) hits.push({ on: here, drum: named.drum, loudness: v, whole: false, carryOn: false });
+      if (c.hit !== undefined) {
+        var h = core.cellHitOf(song, c.hit);
+        hits.push({ on: here, drum: h.drum, loudness: h.loudness, whole: h.whole, carryOn: h.carryOn });
+      }
     }
-    var length = starts[end] - at0;
+    var length = endAt - at0;
     if (open) open.off = length;
-    var frames = core.soundRunFrames(song, notes, length);
+    var frames = core.soundRunFrames(song, notes, length, hits);
     return { frames: frames, at: 0, from: row, end: end, pattern: patternIndex, buzz: frames.some(function (x) { return (x[1] & 0x10) !== 0; }) };
+  }
+  // A cell starting late, as read on its frame: without its speed (read at
+  // the step's start, speedNow) or its delay.
+  function latePart(cell) {
+    var out = Object.assign({}, cell);
+    delete out.delay;
+    if (Array.isArray(cell.effects)) {
+      out.effects = cell.effects.filter(function (fx) { return !fx || fx.type !== 'speed'; });
+      if (!out.effects.length) delete out.effects;
+    }
+    return out;
+  }
+  // The frame of its step a cell is read on: its `delay` (layout 14), held
+  // to the step's last frame where the step is shorter; 0 without one.
+  function lateOf(cell, length) {
+    return cell && cell.delay !== undefined ? Math.max(0, Math.min(cell.delay, length - 1)) : 0;
   }
 
   // Plays the song and returns everything about it:
@@ -963,6 +1000,12 @@
       if (st.soundRun.buzz) { chip.envelopeSlideAmount = 0; chip.envelopeSlideCounter = 0; }
     }
 
+    // A cell starting late (`delay`): its speed is read at its step's start.
+    function speedNow(cell, ch, chip) {
+      if (Array.isArray(cell.effects)) cell.effects.forEach(function (fx) { if (fx && fx.type === 'speed') applyEffect(fx, ch, chip, state, song, period); });
+      return cell;
+    }
+
     // Plays positions `from` to the last, carrying on from the state as it
     // stands, and returns that stretch's frames and rows.
     function playFrom(from, to, watched) {
@@ -1025,14 +1068,19 @@
           for (var step = 0; step < pattern.rows; step++) {
             rows.push(rowOf(frame, position, patternIndex, step));
             if (marks[step] !== undefined) events.push({ frame: frame, value: marks[step] });
+            // A cell starting late (`delay`) is read on its frame of the step.
+            var lateOver = [];
             over.forEach(function (ok) {
               lead.extra[ok].forEach(function (st, j) {
                 var list = core.columnList(pattern, channelAt[partsChip][ok], j + 1);
-                if (list && list[step] && applyCell(list[step], st, lead, state, song, period)) startRun(st, lead, list, step, overStarts, patternIndex);
+                var read = function (cell) { if (applyCell(cell, st, lead, state, song, period)) startRun(st, lead, list, step, overStarts, patternIndex); };
+                if (list && list[step] && list[step].delay !== undefined) lateOver.push({ cell: list[step], read: read.bind(null, latePart(list[step])) });
+                else if (list && list[step]) read(list[step]);
               });
             });
             if (watched && watch) { var pr = rows[rows.length - 1]; watch('row', { position: pr.position, pattern: pr.pattern, row: pr.row, pace: state.pace, speed: speeds[step], chips: chips }); }
             for (var g = 0; g < speeds[step]; g++) {
+              for (var lq = 0; lq < lateOver.length; lq++) if (lateOf(lateOver[lq].cell, speeds[step]) === g) lateOver[lq].read();
               var made = new Uint8Array(planned[at]);
               if (over.length) {
                 var per = [];
@@ -1063,22 +1111,34 @@
           // An event marker fires on the frame its row starts (EXP-009).
           if (marks[row] !== undefined) events.push({ frame: frame, value: marks[row] });
 
-          // Read the line: every channel of every chip, in order.
+          // Read the line: every channel of every chip, in order. A cell
+          // starting late (`delay`, layout 14) is read on its frame of the
+          // step, its speed now (a speed sets the step's length).
+          var late = [];
+          var readMain = function (cell, i, k) {
+            if (applyCell(cell, chips[i].channels[k], chips[i], state, song, period)) startRun(chips[i].channels[k], chips[i], pattern.channels[channelAt[i][k]], row, cellStarts, patternIndex);
+            // Each note keeping the slide, with the amount it kept and its
+            // sound, for core.keptSlidesAsSounds (scene.js).
+            if (keptSlides && cell.keepSlide === true) {
+              var kr = rowOf(frame, position, patternIndex, row);
+              keptSlides.push({ position: kr.position, pattern: kr.pattern, row: kr.row, channel: channelAt[i][k],
+                amount: chips[i].channels[k].slideAmount, sample: chips[i].channels[k].sample });
+            }
+            if (i === partsChip && cell.note !== undefined) cellVoice[k] = cell.note === 'off' ? null : { age: 0, note: cell.note };
+          };
+          var readExtra = function (cell, i, k, j, list) {
+            if (applyCell(cell, chips[i].extra[k][j], chips[i], state, song, period)) startRun(chips[i].extra[k][j], chips[i], list, row, cellStarts, patternIndex);
+          };
           for (i = 0; i < chipCount; i++) {
             for (var k = 0; k < CHANNELS; k++) {
               var cell = pattern.channels[channelAt[i][k]][row];
-              if (cell && applyCell(cell, chips[i].channels[k], chips[i], state, song, period)) startRun(chips[i].channels[k], chips[i], pattern.channels[channelAt[i][k]], row, cellStarts, patternIndex);
-              // Each note keeping the slide, with the amount it kept and its
-              // sound, for core.keptSlidesAsSounds (scene.js).
-              if (keptSlides && cell && cell.keepSlide === true) {
-                var kr = rowOf(frame, position, patternIndex, row);
-                keptSlides.push({ position: kr.position, pattern: kr.pattern, row: kr.row, channel: channelAt[i][k],
-                  amount: chips[i].channels[k].slideAmount, sample: chips[i].channels[k].sample });
-              }
-              if (i === partsChip && cell && cell.note !== undefined) cellVoice[k] = cell.note === 'off' ? null : { age: 0, note: cell.note };
+              if (cell && cell.delay !== undefined) late.push({ cell: speedNow(cell, chips[i].channels[k], chips[i]), read: readMain.bind(null, latePart(cell), i, k) });
+              else if (cell) readMain(cell, i, k);
               for (var j = 0; j < chips[i].extra[k].length; j++) {
                 var list = core.columnList(pattern, channelAt[i][k], j + 1);
-                if (list && list[row] && applyCell(list[row], chips[i].extra[k][j], chips[i], state, song, period)) startRun(chips[i].extra[k][j], chips[i], list, row, cellStarts, patternIndex);
+                var xc = list && list[row];
+                if (xc && xc.delay !== undefined) late.push({ cell: speedNow(xc, chips[i].extra[k][j], chips[i]), read: readExtra.bind(null, latePart(xc), i, k, j, list) });
+                else if (xc) readExtra(xc, i, k, j, list);
               }
             }
           }
@@ -1089,6 +1149,7 @@
           var length = core.paceLength(state.pace);
           state.pace = core.paceNext(state.pace);
           for (var f = 0; f < length; f++) {
+            for (var q = 0; q < late.length; q++) if (lateOf(late[q].cell, length) === f) late[q].read();
             for (i = 0; i < chipCount; i++) {
               out[i].push(playFrame(chips[i], song, period));
               if (chips[i].buzzMoves > 1) shared += 1;

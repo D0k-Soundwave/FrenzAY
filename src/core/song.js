@@ -170,9 +170,14 @@
   });
   // keepSlide: the note starts without clearing the slide amount built up so
   // far (scene-features spec 0.2, "Keep the slide"; set by SQT import only).
-  var CELL_FIELDS = ['note', 'sample', 'ornament', 'volume', 'envelope', 'noise', 'effects', 'placedAt', 'keepSlide', 'sound'];
-  // What a sound decides, never written beside a cell's `sound` (layout 14).
+  // hit: a drum's turn before the cell's note; delay: the cell is read that
+  // many frames into its step (layout 14; docs/02-architecture.md, "A drum's
+  // turn and a late start in a cell").
+  var CELL_FIELDS = ['note', 'sample', 'ornament', 'volume', 'envelope', 'noise', 'effects', 'placedAt', 'keepSlide', 'sound', 'hit', 'delay'];
+  // What a sound decides, never written beside a cell's `sound` or `hit` (layout 14).
   var SOUND_DECIDES = ['sample', 'ornament', 'envelope', 'noise', 'keepSlide'];
+  // The most frames a cell starts into its step: a step lasts at most 255 frames.
+  var DELAY_MAX = 254;
   var FRAME_FIELDS = ['tone', 'noise', 'env', 'volume', 'pitch', 'noiseOffset', 'envOffset', 'volumeSlide',
     'pitchAccumulates', 'offsetAccumulates'];
 
@@ -405,12 +410,22 @@
     // A cell naming a song sound (layout 14): its form, then the sound it
     // names in this song (core.cellSoundOf: a palette tone or instrument, a
     // part's sound, a Lite version the sound has at the cell's note).
-    var soundCheck = function (cell) {
+    // A drum's turn (`hit`, layout 14): its form, then the drum it names
+    // (core.cellHitOf: a kit drum, a drum of the song's palette).
+    var soundCheck = function (cell, field) {
+      if (field === 'hit') {
+        var hitForm = cellHitFormError(cell.hit);
+        if (hitForm || !core.cellHitOf) return hitForm;
+        var h = core.cellHitOf(song, cell.hit);
+        return h.error || null;
+      }
       var form = cellSoundFormError(cell.sound);
       if (form || !core.cellSoundOf) return form;
       var x = core.cellSoundOf(song, cell.sound, cell.note);
       if (x.error) return x.error;
       if (x.sample !== undefined && !isInt(x.sample, 0, samples.length - 1)) return 'there is no instrument ' + x.sample;
+      if (cell.hit !== undefined && x.sample !== undefined) return 'a drum\'s turn goes before a note the planner plays: an instrument is played as cells';
+      if (cell.hit !== undefined && x.drum !== undefined) return 'a drum\'s note takes no drum\'s turn before it';
       return null;
     };
     if (song.moves !== undefined) core.moveErrors(song.moves).forEach(function (e) { bad('moves' + e.at, e.why); });
@@ -1057,25 +1072,65 @@
   // The form of a cell's `sound`: { palette: id } or { part }, with lite:
   // true for its Lite version (core.cellSoundOf). -> why not, or null
   var SOUND_PARTS = ['tune', 'chords', 'bass', 'counter'];
+  // A kit drum is named { drum: id } (layout 14, one of PART_DRUMS), with no Lite version.
   function cellSoundFormError(ref) {
-    var form = 'must be { palette } or { part }, with lite: true for its Lite version';
+    var form = 'must be { palette }, { part } or { drum }, with lite: true for its Lite version';
     if (!isObject(ref)) return form;
     var keys = Object.keys(ref);
-    if (keys.filter(function (k) { return k === 'palette' || k === 'part'; }).length !== 1 || keys.some(function (k) { return k !== 'palette' && k !== 'part' && k !== 'lite'; })) return form;
+    var NAMES = ['palette', 'part', 'drum'];
+    if (keys.filter(function (k) { return NAMES.indexOf(k) !== -1; }).length !== 1 || keys.some(function (k) { return NAMES.indexOf(k) === -1 && k !== 'lite'; })) return form;
     if (ref.lite !== undefined && ref.lite !== true) return 'lite must be true, or left out';
     if (ref.palette !== undefined && (typeof ref.palette !== 'string' || !ref.palette)) return 'palette must name a palette sound';
     if (ref.part !== undefined && SOUND_PARTS.indexOf(ref.part) === -1) return 'part must be one of ' + SOUND_PARTS.join(', ');
+    if (ref.drum !== undefined && DRUMS.indexOf(ref.drum) === -1) return 'drum must be one of ' + DRUMS.join(', ');
+    if (ref.drum !== undefined && ref.lite !== undefined) return 'a drum has no Lite version';
     return null;
   }
-  // soundCheck: for a cell naming a song sound (`sound`, layout 14), a
-  // function (cell) -> why it cannot, or null (the song's own check); false
-  // where no cell may name one (a part note's own cells); left out, its
-  // form alone is checked.
+  // The form of a cell's `hit` (layout 14): { drum: a kit drum } or
+  // { palette: a drum of the song's palette }, with level 1 soft, 2 normal
+  // (left out) or 3 strong as a drum grid's hit holds it, whole: true (the
+  // whole drum over a held note) and carryOn: true (the note carries on
+  // under the drum). -> why not, or null
+  function cellHitFormError(ref) {
+    var form = 'must be { drum } or { palette }, with level, whole and carryOn';
+    if (!isObject(ref)) return form;
+    var keys = Object.keys(ref);
+    if (keys.filter(function (k) { return k === 'drum' || k === 'palette'; }).length !== 1 || keys.some(function (k) { return ['drum', 'palette', 'level', 'whole', 'carryOn'].indexOf(k) === -1; })) return form;
+    if (ref.drum !== undefined && DRUMS.indexOf(ref.drum) === -1) return 'drum must be one of ' + DRUMS.join(', ');
+    if (ref.palette !== undefined && (typeof ref.palette !== 'string' || !ref.palette)) return 'palette must name a palette drum';
+    if (ref.level !== undefined && !isInt(ref.level, 1, 3)) return 'level must be 1, 2 or 3';
+    if (ref.whole !== undefined && ref.whole !== true) return 'whole must be true, or left out';
+    if (ref.carryOn !== undefined && ref.carryOn !== true) return 'carryOn must be true, or left out';
+    return null;
+  }
+  // soundCheck: for a cell naming a song sound (`sound`) or holding a drum's
+  // turn (`hit`) (layout 14), a function (cell, field) -> why it cannot, or
+  // null (the song's own check); false where no cell may hold one (a part
+  // note's own cells, which hold no `delay` either); left out, its form
+  // alone is checked.
   function validateCell(cell, w, rows, sampleCount, ornamentCount, bad, moveCount, soundCheck) {
     if (!isObject(cell)) { bad(w, 'must be null or a cell'); return; }
     var keys = Object.keys(cell);
     if (keys.length === 0) bad(w, 'an empty row is null, not {}');
     keys.forEach(function (key) { if (CELL_FIELDS.indexOf(key) === -1) bad(w, 'unknown field ' + key); });
+    if (cell.delay !== undefined) {
+      if (soundCheck === false) bad(w + '.delay', 'a part note\'s cells start on their steps');
+      else if (!isInt(cell.delay, 1, DELAY_MAX)) bad(w + '.delay', 'must be 1 to ' + DELAY_MAX + ' frames');
+    }
+    if (cell.hit !== undefined) {
+      if (soundCheck === false) bad(w + '.hit', 'a part note\'s cells take no drum\'s turn');
+      else {
+        // A drum's turn goes before a note the planner plays (one naming a
+        // sound), a note-off, or the note the column holds.
+        if (typeof cell.note === 'number' && cell.sound === undefined) bad(w + '.hit', 'goes before a note naming a sound, a note-off, or no note');
+        else if (cell.sound === undefined) {
+          SOUND_DECIDES.forEach(function (k) { if (k !== 'keepSlide' && cell[k] !== undefined) bad(w + '.' + k, 'is played as cells: not written beside a drum\'s turn'); });
+          if (Array.isArray(cell.effects) && cell.effects.some(function (fx) { return !isObject(fx) || fx.type !== 'speed'; })) bad(w + '.effects', 'only a speed goes beside a drum\'s turn');
+        }
+        var hitWhy = typeof soundCheck === 'function' ? soundCheck(cell, 'hit') : cellHitFormError(cell.hit);
+        if (hitWhy) bad(w + '.hit', hitWhy);
+      }
+    }
     if (cell.sound !== undefined) {
       if (soundCheck === false) bad(w + '.sound', 'a part note names its sound as the note\'s own');
       else {

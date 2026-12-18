@@ -543,12 +543,19 @@
   // Lite version), or { error } (why it cannot).
   function cellSoundOf(song, ref, note) {
     var isObj = core.small.isObject;
-    if (!isObj(ref)) return { error: 'must be { palette } or { part }, with lite: true for its Lite version' };
+    var form = 'must be { palette }, { part } or { drum }, with lite: true for its Lite version';
+    if (!isObj(ref)) return { error: form };
     var keys = Object.keys(ref);
-    var named = keys.filter(function (k) { return k === 'palette' || k === 'part'; });
-    if (named.length !== 1 || keys.some(function (k) { return k !== 'palette' && k !== 'part' && k !== 'lite'; })) return { error: 'must be { palette } or { part }, with lite: true for its Lite version' };
+    var named = keys.filter(function (k) { return k === 'palette' || k === 'part' || k === 'drum'; });
+    if (named.length !== 1 || keys.some(function (k) { return k !== 'palette' && k !== 'part' && k !== 'drum' && k !== 'lite'; })) return { error: form };
     if (ref.lite !== undefined && ref.lite !== true) return { error: 'lite must be true, or left out' };
     var base;
+    // A kit drum (layout 14): the song's kit's drum, or the nearest it has, as a drum grid's hit plays.
+    if (ref.drum !== undefined) {
+      if (ref.lite) return { error: 'a drum has no Lite version' };
+      var kd = kitDrumOf(song, ref.drum);
+      return kd.error ? kd : { drum: kd };
+    }
     if (ref.part !== undefined) {
       if (CELL_SOUND_PARTS.indexOf(ref.part) === -1) return { error: 'part must be one of ' + CELL_SOUND_PARTS.join(', ') };
       try { base = partSoundOf(song, ref.part).sound; } catch { return { error: 'the part sounds are not loaded' }; }
@@ -570,6 +577,37 @@
     if (lite.move === undefined && base.move !== undefined) lite = Object.assign({}, lite, { move: base.move });
     return { sound: base, lite: lite };
   }
+  // A kit drum named `id` (one of core.PART_DRUMS) as the song plays it: the
+  // song's kit's drum, or the nearest it has (resolveDrum), as a drum grid's
+  // hit naming it. -> { role, frames } or { error }
+  function kitDrumOf(song, id) {
+    if (!core.PART_DRUMS || core.PART_DRUMS.indexOf(id) === -1) return { error: 'there is no kit drum ' + id };
+    var kit;
+    try { kit = kitOf(song); } catch { return { error: 'the part sounds are not loaded' }; }
+    var name = resolveDrum(kit, id);
+    var d = kit.drums.filter(function (x) { return x.id === name; })[0];
+    return { role: d.role, frames: d.frames };
+  }
+  // What a cell's drum's turn (`hit`, layout 14) plays: { drum: { role,
+  // frames }, loudness (core.HIT_LOUDNESS of its level), whole, carryOn }
+  // or { error }. `hit`: { drum: a kit drum } or { palette: a drum of the
+  // song's palette }, level 1 to 3 (left out: 2), whole: true, carryOn: true.
+  function cellHitOf(song, hit) {
+    if (!core.small.isObject(hit)) return { error: 'must be { drum } or { palette }, with level, whole and carryOn' };
+    var drum;
+    if (hit.palette !== undefined) {
+      var e = typeof hit.palette === 'string' && core.paletteEntry ? core.paletteEntry(song, hit.palette) : null;
+      if (!e) return { error: 'there is no palette drum ' + hit.palette };
+      if (e.kind !== 'drum') return { error: 'a drum\'s turn names a drum, not a ' + e.kind };
+      drum = { role: e.drum.role, frames: e.drum.frames };
+    } else {
+      drum = kitDrumOf(song, hit.drum);
+      if (drum.error) return drum;
+    }
+    var level = hit.level === undefined ? 2 : hit.level;
+    if (!core.HIT_LOUDNESS[level]) return { error: 'level must be 1, 2 or 3' };
+    return { drum: drum, loudness: core.HIT_LOUDNESS[level], whole: hit.whole === true, carryOn: hit.carryOn === true };
+  }
   // The frames a column's run of notes naming sounds plays (the sequencer's
   // cell machine): the notes planned as a Tune part of them alone, the
   // song's machine, clock and detune, each note in its own sound (the
@@ -581,21 +619,65 @@
   // frames. -> for each frame [tone period, volume register, mixer bits (1
   // tone off, 2 noise off), noise period, buzz period, shape written (or
   // 255), the shape in force].
-  function soundRunFrames(song, notes, length) {
+  // `hits` (optional; a drum's turn, layout 14): [{ on, drum: { role,
+  // frames } (a kit drum as the planner's kit holds it), loudness (0 to
+  // 15), whole (true: the whole drum over a held note), carryOn (true: the
+  // note carries on under the drum) }], in order. With hits, the run is
+  // planned with the drums taking turns with the Tune on its channel (the
+  // part order chords, bass, drums, Tune: the last two share channel A, the
+  // drums first), so the planner plays each drum and starts the note again
+  // after it as it does a drum on a part note's channel; each hit's frames,
+  // to the next hit, come from the plan with its own two rules.
+  var TURN_ORDER = ['chords', 'bass', 'drums', 'tune'];
+  var ruleKey = function (h) { return (h.whole ? 'w' : '') + (h.carryOn ? 'c' : ''); };
+  function soundRunFrames(song, notes, length, hits) {
     if (!App.allocator || !App.allocator.plan) throw new Error('the planner is not loaded');
-    var planOf = function (lite) {
-      var input = { machine: plannedAs(song.target.machine), length: length, parts: { tune: { sound: notes[0].sound, notes: notes.map(function (n) {
-        return { on: n.on, off: n.off, note: n.note, loudness: n.loudness, sound: lite && n.lite ? n.lite : n.sound };
-      }) } } };
-      if (lite && notes[0].lite) input.parts.tune.sound = notes[0].lite;
+    hits = Array.isArray(hits) ? hits : [];
+    var planOf = function (lite, rules) {
+      var input = { machine: plannedAs(song.target.machine), length: length, parts: {} };
+      if (notes.length) {
+        input.parts.tune = { sound: notes[0].sound, notes: notes.map(function (n) {
+          return { on: n.on, off: n.off, note: n.note, loudness: n.loudness, sound: lite && n.lite ? n.lite : n.sound };
+        }) };
+        if (lite && notes[0].lite) input.parts.tune.sound = notes[0].lite;
+      }
+      if (hits.length) {
+        var kit = {};
+        input.parts.drums = { kit: kit, hits: hits.map(function (h, i) {
+          var name = 'd' + i;
+          kit[name] = { role: h.drum.role, frames: h.drum.frames };
+          var x = { drum: name, on: h.on };
+          if (h.loudness !== 15) x.loudness = h.loudness;
+          return x;
+        }) };
+        input.order = TURN_ORDER.slice();
+        input.partWays = { drums: { drumsAttackOnly: rules.indexOf('w') === -1 }, tune: { chordCarriesOn: rules.indexOf('c') !== -1 } };
+      }
       if (song.target.clock !== core.machines.chipClock(input.machine)) input.clock = song.target.clock;
       if (core.detuneOf(song)) input.detune = core.detuneOf(song);
       return keptPlan(input);
     };
-    var plan = planOf(false);
+    // The rules in force on each frame: the last hit's from its frame on.
+    var rulesAt = new Array(length);
+    var keys = {};
+    var first = hits.length ? ruleKey(hits[0]) : '';
+    for (var g0 = 0; g0 < length; g0++) rulesAt[g0] = first;
+    hits.forEach(function (h, i) {
+      var k = ruleKey(h);
+      keys[k] = true;
+      var end = i + 1 < hits.length ? hits[i + 1].on : length;
+      for (var g = h.on; g < end && g < length; g++) rulesAt[g] = k;
+    });
+    if (!hits.length) keys[''] = true;
+    var plans = {};
+    var litePlans = {};
     // The frames of the notes naming a Lite version, where the plan of
     // their own sounds plays the buzz, come from the plan of their Lite versions.
-    var litePlan = notes.some(function (n) { return !!n.lite; }) ? planOf(true) : null;
+    var anyLite = notes.some(function (n) { return !!n.lite; });
+    Object.keys(keys).forEach(function (k) {
+      plans[k] = planOf(false, k);
+      if (anyLite) litePlans[k] = planOf(true, k);
+    });
     var liteAt = new Array(length);
     notes.forEach(function (n, i) {
       var end = i + 1 < notes.length ? notes[i + 1].on : length;
@@ -604,8 +686,8 @@
     var out = new Array(length);
     var inForce = 0;
     for (var f = 0; f < length; f++) {
-      var r = plan.frames[f];
-      if (litePlan && liteAt[f] && (r[8] & 0x10)) r = litePlan.frames[f];
+      var r = plans[rulesAt[f]].frames[f];
+      if (anyLite && liteAt[f] && (r[8] & 0x10)) r = litePlans[rulesAt[f]].frames[f];
       if (r[13] !== 0xFF) inForce = r[13];
       out[f] = [r[0] | (r[1] << 8), r[8], (r[7] & 1) | ((r[7] >> 2) & 2), r[6], r[11] | (r[12] << 8), r[13], inForce];
     }
@@ -618,10 +700,14 @@
     if (Array.isArray(p.extra)) p.extra.forEach(function (x) { if (Array.isArray(x)) x.forEach(function (l) { lists.push(l); }); });
     return lists;
   }
+  // A cell the cell machine alone does not play (layout 14): one naming a
+  // song sound, holding a drum's turn (`hit`) or starting late (`delay`).
+  var plannedCell = function (c) { return !!c && (c.sound !== undefined || c.hit !== undefined || c.delay !== undefined); };
   function patternHasSoundCells(p) {
-    return !!p && cellLists(p).some(function (list) { return Array.isArray(list) && list.some(function (c) { return !!c && c.sound !== undefined; }); });
+    return !!p && cellLists(p).some(function (list) { return Array.isArray(list) && list.some(plannedCell); });
   }
-  // True where any cell of the song (or the project's other songs) names a sound.
+  // True where any cell of the song (or the project's other songs) names a
+  // sound, holds a drum's turn or starts late.
   function hasSoundCells(song) {
     var lists = [song && Array.isArray(song.patterns) ? song.patterns : []];
     (song && Array.isArray(song.subsongs) ? song.subsongs : []).forEach(function (x) { if (x && Array.isArray(x.patterns)) lists.push(x.patterns); });
@@ -642,6 +728,7 @@
     return into;
   }
   core.cellSoundOf = cellSoundOf;
+  core.cellHitOf = cellHitOf;
   core.soundRunFrames = soundRunFrames;
   core.patternHasSoundCells = patternHasSoundCells;
   core.hasSoundCells = hasSoundCells;

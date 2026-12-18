@@ -107,8 +107,9 @@
     });
   }
   // Layout 14: a tracker cell may name a song sound (`sound`: a palette sound or a part's sound, or its
-  // Lite version; one song, one format, 18 December 2026), which an app from before would refuse as an
-  // unknown field; a song holding one is written in layout 14.
+  // Lite version, or a kit drum; one song, one format, 18 December 2026), hold a drum's turn (`hit`) or
+  // start late (`delay`), which an app from before would refuse as unknown fields; a song holding one is
+  // written in layout 14.
   function layoutOf(song) {
     if (core.hasSoundCells && core.hasSoundCells(song)) return 14;
     if (holdsNoteCells(song)) return 13;

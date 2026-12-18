@@ -49,7 +49,7 @@
       var rows = Math.max.apply(null, here.map(function (n) { return n.length; }));
       return { notes: here.map(function (n) { return n.note; }).sort(function (a, b) { return a - b; }), cell: null, rows: rows };
     }
-    var col = p.channels[target.channel];
+    var col = App.core.positionCells(p)[target.channel];
     var c = col ? col[place.row] : null;
     if (!c || typeof c.note !== 'number') return null;
     var end = place.row + 1;
@@ -69,7 +69,7 @@
       n.notes.slice(0, -1).forEach(function (m) { list.push({ row: place.row, length: made ? made.length : rows, note: m }); });
       list.sort(function (a, b) { return a.row - b.row || a.note - b.note; });
     } else if (n.cell) {
-      var col = p.channels[target.channel];
+      var col = App.core.positionCells(p)[target.channel];
       col[place.row] = Object.assign({}, col[place.row], n.cell, { note: top });
     }
     return true;
@@ -80,7 +80,7 @@
     notation.enterRest(song, place, n.rows);
     if (!n.cell) return;
     var target = notation.staffTarget(place.staff);
-    var col = song.patterns[song.positions[place.position]].channels[target.channel];
+    var col = App.core.positionCells(song.patterns[song.positions[place.position]])[target.channel];
     // The note off that ended it has nothing left to end.
     var endCell = col[place.row + n.rows];
     if (endCell && endCell.note === 'off') {

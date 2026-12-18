@@ -390,7 +390,7 @@
       var ch = notation.staffChannel(at.staff);
       if (!o.onNote || ch === null || !ui.interact.hearing()) return;
       var p = store.state.song.patterns[store.state.song.positions[at.position]];
-      var cell = p && p.channels[ch] ? p.channels[ch][at.row] : null;
+      var cell = p && App.core.positionCells(p)[ch] ? App.core.positionCells(p)[ch][at.row] : null;
       if (cell && typeof cell.note === 'number') o.onNote(cell, ch, { position: at.position, row: at.row });
     }
     // One undoable edit of the whole song (the notes and the strings kept).

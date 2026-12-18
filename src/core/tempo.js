@@ -203,7 +203,7 @@
   function usesTempo(song) {
     if (typeof song.bpm === 'number') return true;
     return song.patterns.some(function (p) {
-      return p.channels.some(function (list) {
+      return core.songChips.someCells(p, function (list) {
         return list.some(function (cell) { return !!(cell && cell.effects && cell.effects.some(function (fx) { return fx.type === 'speed' && typeof fx.bpm === 'number'; })); });
       });
     });
@@ -254,7 +254,7 @@
     var first = seen[song.positions[0]];
     if (first) s.speed = Number(first.split(',')[0]);
     s.patterns.forEach(function (p, pi) {
-      p.channels.forEach(function (list) {
+      core.songChips.forEachCells(p, function (list) {
         list.forEach(function (cell, r) {
           if (!cell || !cell.effects) return;
           cell.effects.forEach(function (fx) { delete fx.bpm; });
@@ -269,9 +269,9 @@
       for (var r = 0; r < p.rows; r++) {
         var need = r > 0 ? speeds[r] !== speeds[r - 1] : into[pi].some(function (x) { return (x === null ? s.speed : x) !== speeds[0]; });
         if (!need) continue;
-        var cell = p.channels[0][r] || {};
+        var cell = core.songChips.cellsAt(p, '1A')[r] || {};
         cell.effects = (cell.effects || []).concat([{ type: 'speed', frames: speeds[r] }]);
-        p.channels[0][r] = cell;
+        core.songChips.cellsAt(p, '1A')[r] = cell;
       }
     });
     return s;
@@ -295,7 +295,7 @@
     if (!usesTempo(song)) song.speedLoop = true;
     if (typeof song.bpm !== 'number') song.bpm = bpmOf(song.speed);
     song.patterns.forEach(function (p) {
-      p.channels.forEach(function (list) {
+      core.songChips.forEachCells(p, function (list) {
         list.forEach(function (cell) {
           if (!cell || !cell.effects) return;
           cell.effects.forEach(function (fx) {

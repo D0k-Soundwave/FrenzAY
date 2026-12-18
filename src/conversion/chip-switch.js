@@ -119,11 +119,11 @@
       for (var r = from; r >= 0; r--) if (rows[r] && typeof rows[r].note === 'number') return rows[r].note;
       return null;
     };
-    var own = up(patterns[pi].channels[ci], ri);
+    var own = up(App.core.positionCells(patterns[pi])[ci], ri);
     if (own !== null) return own;
     var at = (positions || []).indexOf(pi);
     for (var p = at - 1; p >= 0; p--) {
-      var rows = (patterns[positions[p]] || { channels: [] }).channels[ci];
+      var rows = patterns[positions[p]] ? App.core.positionCells(patterns[positions[p]])[ci] : undefined;
       var n = rows ? up(rows, rows.length - 1) : null;
       if (n !== null) return n;
     }
@@ -200,7 +200,7 @@
     // Every song's cells.
     var cells = function (patterns, at, positions) {
       (patterns || []).forEach(function (pat, pi) {
-        (pat.channels || []).forEach(function (rows, ci) {
+        (App.core.positionCells(pat) || []).forEach(function (rows, ci) {
           rows.forEach(function (cell, ri) {
             if (!cell) return;
             var w = at + 'patterns[' + pi + '].channels[' + ci + '][' + ri + ']';

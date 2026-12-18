@@ -556,7 +556,7 @@
       }
       return cells;
     });
-    return { pattern: { rows: rows, channels: channels }, exits: exits, misaligned: misaligned, outOfRange: outOfRange, tooLong: tooLong, noSample: noSample };
+    return { pattern: { rows: rows, channels: core.songChips.cellsFrom(channels) }, exits: exits, misaligned: misaligned, outOfRange: outOfRange, tooLong: tooLong, noSample: noSample };
   }
 
   formats.importSTC = importSTC;

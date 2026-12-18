@@ -86,7 +86,7 @@
       if (k !== 'channels' && k !== 'extra' && k !== 'rows' && k !== 'events' && k !== 'parts' && k !== 'chords') q[k] = JSON.parse(JSON.stringify(p[k]));
     });
     q.rows = b - a;
-    q.channels = p.channels.map(function (ch) { return JSON.parse(JSON.stringify(ch.slice(a, b))); });
+    q.channels = core.songChips.cellsFrom(core.songChips.cellAddresses(p).map(function (at) { return JSON.parse(JSON.stringify(core.songChips.cellsAt(p, at).slice(a, b))); }));
     // a channel's extra columns are cut the same way (EDT-022)
     if (core.songChips.isMap(p.extra)) {
       q.extra = {};

@@ -32,7 +32,7 @@
       var chip = (m[1] ? Number(m[1]) : 1) - 1;
       if (chip < 0) return -1;
       var at = App.core.songChips.indexOf(chip, 'abc'.indexOf(m[2]));
-      return at < song.patterns[0].channels.length ? at : -1;
+      return at < App.core.positionCells(song.patterns[0]).length ? at : -1;
     },
     barOf: function (song, f) { return Math.floor(f.row / App.core.small.stepsPerBar(song)) + 1; },
     // { pattern, row, ch } as the help text's "{pattern} · {row} · {ch}": hex numbers, the channel's letter or the part's name.

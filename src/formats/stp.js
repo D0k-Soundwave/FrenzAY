@@ -150,7 +150,7 @@
           for (var j = 0; j < 3; j++) if (was[j] && !chans[j].enabled) ours[j].sounding = false;
         }
       }
-      return { rows: rows, channels: channels };
+      return { rows: rows, channels: core.songChips.cellsFrom(channels) };
     }
 
     function writeChannel(c, row, src, transposition, cell) {
@@ -234,7 +234,7 @@
     var byKey = {};
     var positions = order.positions.map(function (text) {
       var pat = JSON.parse(text);
-      pat.channels.forEach(function (list) {
+      core.positionCells(pat).forEach(function (list) {
         list.forEach(function (x) {
           if (!x || x.att === undefined) return;
           x.volume = vol.rowFor(x.att);

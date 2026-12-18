@@ -279,7 +279,7 @@
   // The note at the cursor on its channel, or the one sounding into it.
   function cursorNote(song, state) {
     var p = song.patterns[song.positions[state.position]];
-    var col = p && p.channels[state.channel];
+    var col = p && App.core.positionCells(p)[state.channel];
     for (var r = state.row; col && r >= 0; r--) {
       var c = col[r];
       if (c && c.note !== undefined) return typeof c.note === 'number' ? { note: c.note, sample: c.sample, row: r } : null;

@@ -151,7 +151,7 @@
     var best = null;
     song.positions.forEach(function (pi) {
       var p = song.patterns[pi];
-      ((p && p.channels && p.channels[ch]) || []).forEach(function (c) {
+      ((p && App.core.positionCells(p) && App.core.positionCells(p)[ch]) || []).forEach(function (c) {
         if (!c || typeof c.note !== 'number' || typeof c.sample !== 'number') return;
         count[c.sample] = (count[c.sample] || 0) + 1;
         if (best === null || count[c.sample] > count[best]) best = c.sample;

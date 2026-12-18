@@ -2293,7 +2293,7 @@
       var sharedFor = null;
       updates.push(function (state) {
         if (!proReady()) return;
-        var lists = model.WIDE.indexOf(state.field) === -1 ? null : model.rowShared(store.pattern(), state.row);
+        var lists = model.WIDE.indexOf(state.field) === -1 ? null : model.rowShared({ rows: store.pattern().rows, channels: App.core.positionCells(store.pattern()) }, state.row);
         var key = JSON.stringify(lists);
         if (key === sharedFor) return;
         sharedFor = key;
@@ -2477,7 +2477,8 @@
         var pattern = song.patterns[song.positions[state.playPosition === null ? state.position : state.playPosition]];
         made.forEach(function (m) {
           if (typeof m.which !== 'number') return;
-          var most = pattern && m.which < pattern.channels.length ? model.mostUsedSample(pattern, m.which) : null;
+          var shown = pattern ? { rows: pattern.rows, channels: App.core.positionCells(pattern) } : null;
+          var most = shown && m.which < shown.channels.length ? model.mostUsedSample(shown, m.which) : null;
           var sample = most === null ? null : song.samples[most];
           var label = sample ? t('mixer.strip', { ch: m.letter, name: sample.name || t('unnamed-instrument', { nn: hex(most + 1, 2) }) }) : m.letter;
           if (m.name.textContent !== label) m.name.textContent = label;
@@ -2710,7 +2711,7 @@
         // Never while the song plays: the work is one block of the page's time, so it waits for the stop.
         if (store.state.playing) { figuresTimer = win.setTimeout(figures, 1500); return; }
         var song = store.state.song;
-        var hasNotes = song.patterns.some(function (p) { return p.channels.some(function (c) { return c.some(function (x) { return x && x.note !== undefined; }); }); });
+        var hasNotes = song.patterns.some(function (p) { return App.core.positionCells(p).some(function (c) { return c.some(function (x) { return x && x.note !== undefined; }); }); });
         if (!hasNotes) { playerTime.hidden = songSize.hidden = true; return; }
         App.load('figures').then(function () {
           if (store.state.song !== song) return;

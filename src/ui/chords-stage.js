@@ -219,7 +219,7 @@
       var done = store.edit(function (s) {
         var changed = false;
         places.forEach(function (p) {
-          var cell = s.patterns[p.pattern].channels[p.channel][p.row];
+          var cell = App.core.positionCells(s.patterns[p.pattern])[p.channel][p.row];
           if (cell && cell.ornament !== i) { cell.ornament = i; changed = true; }
         });
         return changed;
@@ -231,13 +231,13 @@
       var s = store.state;
       if (i < 0) return;
       var pi = store.patternIndex();
-      var list = s.song.patterns[pi] && s.song.patterns[pi].channels && s.song.patterns[pi].channels[s.channel];
+      var list = s.song.patterns[pi] && App.core.positionCells(s.song.patterns[pi]) && App.core.positionCells(s.song.patterns[pi])[s.channel];
       var cell = list && list[s.row];
       if (!cell || typeof cell.note !== 'number') { store.set({ notice: t('arp.insert.none') }); return; }
       var where = { pattern: pi, channel: s.channel, row: s.row };
       var vars = { nn: 'A' + small.hex2(i) };
       var done = store.edit(function (sg) {
-        var c = sg.patterns[pi].channels[s.channel][s.row];
+        var c = App.core.positionCells(sg.patterns[pi])[s.channel][s.row];
         if (c.ornament === i) return false;
         c.ornament = i;
         return true;

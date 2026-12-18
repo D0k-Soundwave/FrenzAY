@@ -342,7 +342,7 @@
   function usedIn(song, index) {
     var patterns = [], channels = [];
     song.patterns.forEach(function (p, pi) {
-      p.channels.forEach(function (list, ci) {
+      App.core.positionCells(p).forEach(function (list, ci) {
         for (var r = 0; r < list.length; r++) {
           if (list[r] && list[r].sample === index) {
             if (patterns.indexOf(pi) === -1) patterns.push(pi);

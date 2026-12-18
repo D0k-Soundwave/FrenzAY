@@ -54,6 +54,8 @@
   function levelOf(v) { return v === undefined ? 2 : v <= 10 ? 1 : v <= 13 ? 2 : 3; }
   function copyOf(x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
   function patternOf(song, pi) { return song.patterns[pi]; }
+  // The rows of channel n, read at its address (FMT-030).
+  function cellsOf(p, n) { return core.songChips.cellsOfChannel(p, n); }
   function partsOf(song, pi) {
     var p = patternOf(song, pi);
     if (!p.parts) p.parts = {};
@@ -437,8 +439,8 @@
         var speed = (e.effects || []).filter(function (f) { return f && f.type === 'speed'; });
         // The row's tempo (B) is the block's tempo cell, written as today.
         if (speed.length) {
-          var chs = patternOf(song, pi).channels;
-          var cell = chs[channel][row] = chs[channel][row] || {};
+          var chs = cellsOf(patternOf(song, pi), channel);
+          var cell = chs[row] = chs[row] || {};
           cell.effects = (cell.effects || []).filter(function (f) { return f.type !== 'speed'; }).concat(copyOf(speed));
           out.changed.push({ cell: [channel, row] });
         }
@@ -490,7 +492,7 @@
 
   function editCells(song, pi, channel, row, e, opts, out) {
     var p = patternOf(song, pi);
-    var list = p.channels[channel];
+    var list = cellsOf(p, channel);
     var cell = list[row] ? list[row] : null;
     var put = function (r, c) { list[r] = c && Object.keys(c).length ? c : null; out.changed.push({ cell: [channel, r] }); };
     var withField = function (k, v) {
@@ -516,7 +518,7 @@
       }
       case 'move': {
         if (!cell) return;
-        var to = p.channels[e.channel === undefined ? channel : e.channel];
+        var to = cellsOf(p, e.channel === undefined ? channel : e.channel);
         var moved = Object.assign({}, cell);
         if (e.note !== undefined && typeof moved.note === 'number') moved.note = e.note;
         list[row] = null;
@@ -537,7 +539,7 @@
 
   // Strips undefined fields left by Object.assign over `undefined`.
   function clean(song, pi) {
-    patternOf(song, pi).channels.forEach(function (list) {
+    core.songChips.forEachCells(patternOf(song, pi), function (list) {
       list.forEach(function (c, r) {
         if (!c) return;
         Object.keys(c).forEach(function (k) { if (c[k] === undefined) delete c[k]; });
@@ -672,7 +674,7 @@
     var cells = [];
     for (var c = sel.channels[0]; c <= sel.channels[1]; c++) {
       var col = [];
-      for (var r = sel.rows[0]; r <= sel.rows[1]; r++) col.push(copyOf(p.channels[c][r]) || null);
+      for (var r = sel.rows[0]; r <= sel.rows[1]; r++) col.push(copyOf(cellsOf(p, c)[r]) || null);
       cells.push(col);
     }
     var notes;
@@ -698,7 +700,7 @@
     } else {
       notes = [];
       for (var ch = sel.channels[0]; ch <= sel.channels[1]; ch++) {
-        var list = p.channels[ch];
+        var list = cellsOf(p, ch);
         core.channelParts.columnNotes(song, p, ch).forEach(function (n) {
           if (n.row < sel.rows[0] || n.row > sel.rows[1]) return;
           var x = noteOfColumn(list, n);
@@ -740,13 +742,13 @@
         if (c > 2) return;
         col.forEach(function (cell, j) {
           var r = where.row + j;
-          if (r >= p.rows || (opts.magic && p.channels[c][r])) return;
+          if (r >= p.rows || (opts.magic && cellsOf(p, c)[r])) return;
           var put = copyOf(cell) || null;
           if (put && clip.from === 'parts' && typeof put.note === 'number') {
-            var st = inForce(p.channels[c], r);
+            var st = inForce(cellsOf(p, c), r);
             ['sample', 'ornament', 'volume'].forEach(function (k) { if (put[k] === st[k]) delete put[k]; });
           }
-          p.channels[c][r] = put;
+          cellsOf(p, c)[r] = put;
           out.changed.push({ cell: [c, r] });
         });
       });
@@ -757,7 +759,7 @@
       var r = where.row + x.row;
       var ch = Math.min(2, where.channel + x.channel);
       if (r >= p.rows) return;
-      var cell = p.channels[ch][r] = p.channels[ch][r] || {};
+      var cell = cellsOf(p, ch)[r] = cellsOf(p, ch)[r] || {};
       cell.effects = (cell.effects || []).filter(function (f) { return !isSpeed(f); }).concat(copyOf(x.effects));
       out.changed.push({ cell: [ch, r] });
     });
@@ -801,7 +803,7 @@
       else { for (r = row; r < p.rows - 1; r++) list[r] = list[r + 1] || null; list[p.rows - 1] = null; }
     };
     if (kind !== 'parts') {
-      (channel === null ? [0, 1, 2] : [channel]).forEach(function (c) { shiftList(p.channels[c]); out.changed.push({ cell: [c, row] }); });
+      (channel === null ? [0, 1, 2] : [channel]).forEach(function (c) { shiftList(cellsOf(p, c)); out.changed.push({ cell: [c, row] }); });
       return out;
     }
     var h = homes(song, pi);
@@ -824,7 +826,7 @@
       out.changed.push({ part: part, from: row });
     });
     if (channel === null) {
-      [0, 1, 2].forEach(function (c) { shiftList(p.channels[c]); });
+      [0, 1, 2].forEach(function (c) { shiftList(cellsOf(p, c)); });
       out.changed.push({ cells: 'tempo', from: row });
       if (Array.isArray(p.chords) && p.chords.length) out.notice = 'chords-stay';
     }
@@ -847,7 +849,7 @@
     var p = patternOf(song, pi);
     for (var c = sel.channels[0]; c <= sel.channels[1]; c++) {
       for (var r = sel.rows[0]; r <= sel.rows[1]; r++) {
-        var cell = p.channels[c][r];
+        var cell = cellsOf(p, c)[r];
         if (cell && typeof cell.note === 'number') { cell.note = clampNote(cell.note + semitones); out.changed.push({ cell: [c, r] }); }
       }
     }
@@ -874,8 +876,8 @@
     var p = patternOf(song, pi);
     for (var c = sel.channels[0]; c <= sel.channels[1]; c++) {
       var rowsWith = [];
-      for (var r = sel.rows[0]; r <= sel.rows[1]; r++) if (p.channels[c][r] && typeof p.channels[c][r].note === 'number') rowsWith.push(r);
-      rowsWith.forEach(function (r2, i) { p.channels[c][r2].volume = step(i, rowsWith.length); out.changed.push({ cell: [c, r2] }); });
+      for (var r = sel.rows[0]; r <= sel.rows[1]; r++) if (cellsOf(p, c)[r] && typeof cellsOf(p, c)[r].note === 'number') rowsWith.push(r);
+      rowsWith.forEach(function (r2, i) { cellsOf(p, c)[r2].volume = step(i, rowsWith.length); out.changed.push({ cell: [c, r2] }); });
     }
     return out;
   }
@@ -900,9 +902,10 @@
       return out;
     }
     var p = patternOf(song, pi);
-    var t = p.channels[a];
-    p.channels[a] = p.channels[b];
-    p.channels[b] = t;
+    var S = core.songChips;
+    var t = cellsOf(p, a);
+    S.setCellsAt(p, S.addressOf(a), cellsOf(p, b));
+    S.setCellsAt(p, S.addressOf(b), t);
     out.changed.push({ cell: [a, 0] }, { cell: [b, 0] });
     return out;
   }
@@ -958,7 +961,7 @@
     var p = patternOf(song, pi);
     var rows = p.rows;
     var kind = core.blockKind(song, pi);
-    var out = { kind: kind, channels: p.channels.map(function () { var a = []; for (var r = 0; r < rows; r++) a.push(null); return a; }), noise: [] };
+    var out = { kind: kind, channels: core.songChips.cellAddresses(p).map(function () { var a = []; for (var r = 0; r < rows; r++) a.push(null); return a; }), noise: [] };
     for (var rn = 0; rn < rows; rn++) out.noise.push(null);
     if (kind !== 'parts') return out;
     var h = core.partColumns.heard(song, pi);
@@ -1046,7 +1049,7 @@
       col[end] = { role: 'off', part: q.source.part, key: key, note: null, also: [] };
     });
     // The row's tempo cells, from the real cells (a parts block reads them).
-    p.channels.forEach(function (list, c) {
+    core.songChips.forEachCells(p, function (list, a, c) {
       for (var r = 0; r < rows; r++) {
         var cell = list[r];
         var speed = cell && Array.isArray(cell.effects) ? cell.effects.filter(isSpeed) : [];

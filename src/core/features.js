@@ -58,7 +58,7 @@
       // A part note's own cells (UIX-026) carry effects as a cell does.
       var parts = isObject(p.parts) ? p.parts : {};
       if (Object.keys(parts).some(function (k) { return Array.isArray(parts[k]) && parts[k].some(function (n) { return isObject(n) && Array.isArray(n.cells) && n.cells.some(moving); }); })) return true;
-      return (p.channels || []).some(function (list) { return Array.isArray(list) && list.some(moving); });
+      return core.songChips.someCells(p, function (list) { return Array.isArray(list) && list.some(moving); });
     });
   }
   // A move kept on a part's sound (its Lite version and ranges included) or
@@ -95,7 +95,7 @@
 
   // ---- the virtual channel (the rest in virtual.js)
   function patternHasVirtualNotes(pattern) {
-    var list = pattern && Array.isArray(pattern.virtual) ? pattern.virtual : null;
+    var list = pattern ? core.songChips.cellsAt(pattern, core.songChips.VIRTUAL) : null;
     return !!list && list.some(function (c) { return c !== null && c !== undefined; });
   }
   function hasVirtualNotes(song) {

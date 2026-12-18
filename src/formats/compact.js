@@ -711,7 +711,7 @@
     positions.forEach(function (p) {
       if (seen[p]) return;
       seen[p] = true;
-      song.patterns[p].channels.forEach(function (list) {
+      App.core.positionCells(song.patterns[p]).forEach(function (list) {
         list.forEach(function (c) {
           if (!c) return;
           if (typeof c.note === 'number' && (c.note < NOTE_BASE || c.note > NOTE_BASE + 95)) r.push(why('note-range', {}, 'a note is below C-1 or above B-8'));
@@ -1009,7 +1009,7 @@
       var pat = song.patterns[p];
       for (var r = 0; r < pat.rows; r++) {
         for (var k = 0; k < 3; k++) {
-          var c = pat.channels[k][r];
+          var c = App.core.positionCells(pat)[k][r];
           if (!c) continue;
           if (c.sample !== undefined) { chosen[k] = true; addOnce(sounds, c.sample); uses[c.sample] = (uses[c.sample] || 0) + 1; }
           else if (!chosen[k] && (c.note !== undefined || (c.effects && c.effects.length))) addOnce(sounds, 0);
@@ -1165,7 +1165,7 @@
     // items (two bytes a note) is worth it.
     var uses = {};
     song.patterns.forEach(function (pat) {
-      pat.channels.forEach(function (list) {
+      App.core.positionCells(pat).forEach(function (list) {
         var now = null;
         list.forEach(function (c) {
           if (!c) return;
@@ -1185,7 +1185,7 @@
     var out = JSON.parse(JSON.stringify(song));
     var notes = 0;
     out.patterns.forEach(function (pat) {
-      pat.channels.forEach(function (list) {
+      App.core.positionCells(pat).forEach(function (list) {
         var now = null;
         list.forEach(function (c) {
           if (!c) return;
@@ -1297,7 +1297,7 @@
       var whole = JSON.parse(JSON.stringify(song));
       delete whole.bpm;
       whole.speed = App.core.paceLength(App.core.songPace(song));
-      whole.patterns.forEach(function (p) { p.channels.forEach(function (l) { l.forEach(function (c) { if (c && c.effects) c.effects.forEach(function (e) { delete e.bpm; }); }); }); });
+      whole.patterns.forEach(function (p) { App.core.positionCells(p).forEach(function (l) { l.forEach(function (c) { if (c && c.effects) c.effects.forEach(function (e) { delete e.bpm; }); }); }); });
       var base = build(whole, o);
       chosen.report.tempoCost = base.ok ? Math.max(0, (chosen === items ? cost : plain.data.length) - base.data.length) : null;
       return chosen;
@@ -1326,7 +1326,7 @@
     var runs = function (bpm) { return typeof bpm === 'number' && App.core.tempoSpeeds(song, bpm).length > 1; };
     if (runs(song.bpm)) return true;
     return song.patterns.some(function (p) {
-      return p.channels.some(function (list) {
+      return App.core.positionCells(p).some(function (list) {
         return list.some(function (c) { return !!(c && c.effects && c.effects.some(function (e) { return e.type === 'speed' && runs(e.bpm); })); });
       });
     });
@@ -1341,11 +1341,11 @@
     var t = JSON.parse(JSON.stringify(s));
     var first = t.patterns[t.positions[0]];
     if (!first || !first.rows) return null;
-    var speedOn = function (row) { return first.channels.some(function (l) { return !!(l[row] && l[row].effects && l[row].effects.some(function (e) { return e.type === 'speed'; })); }); };
+    var speedOn = function (row) { return App.core.positionCells(first).some(function (l) { return !!(l[row] && l[row].effects && l[row].effects.some(function (e) { return e.type === 'speed'; })); }); };
     var put = function (bpm) {
-      var cell = first.channels[0][0] || {};
+      var cell = App.core.positionCells(first)[0][0] || {};
       cell.effects = (cell.effects || []).concat([{ type: 'speed', frames: App.core.tempoSpeeds(t, bpm)[0], bpm: bpm }]);
-      first.channels[0][0] = cell;
+      App.core.positionCells(first)[0][0] = cell;
       t.speed = App.core.tempoSpeeds(t, bpm)[0];
     };
     if (App.core.usesTempo(t)) {
@@ -1355,11 +1355,11 @@
     }
     if (typeof from.bpm !== 'number') return null;
     var changes = from.patterns.some(function (p) {
-      return p.channels.some(function (l) { return l.some(function (c) { return !!(c && c.effects && c.effects.some(function (e) { return e.type === 'speed'; })); }); });
+      return App.core.positionCells(p).some(function (l) { return l.some(function (c) { return !!(c && c.effects && c.effects.some(function (e) { return e.type === 'speed'; })); }); });
     });
     if (changes) return null;
     t.patterns.forEach(function (p) {
-      p.channels.forEach(function (l) {
+      App.core.positionCells(p).forEach(function (l) {
         l.forEach(function (c, r) {
           if (!c || !c.effects) return;
           var kept = c.effects.filter(function (e) { return e.type !== 'speed'; });
@@ -1395,16 +1395,16 @@
     var copied = out.positions.slice(out.loopPosition);
     var firstCopy = JSON.parse(JSON.stringify(out.patterns[copied[0]]));
     if (!firstCopy.rows) return null;
-    firstCopy.channels.forEach(function (list) {
+    App.core.positionCells(firstCopy).forEach(function (list) {
       var c = list[0];
       if (!c || !c.effects) return;
       var kept = c.effects.filter(function (e) { return e.type !== 'speed'; });
       if (kept.length) c.effects = kept; else delete c.effects;
       if (!Object.keys(c).length) list[0] = null;
     });
-    var cell = firstCopy.channels[0][0] || {};
+    var cell = App.core.positionCells(firstCopy)[0][0] || {};
     cell.effects = (cell.effects || []).concat([core.paceEffect(second)]);
-    firstCopy.channels[0][0] = cell;
+    App.core.positionCells(firstCopy)[0][0] = cell;
     out.patterns.push(firstCopy);
     copied[0] = out.patterns.length - 1;
     out.loopPosition = out.positions.length;
@@ -1423,15 +1423,15 @@
     if (core.loopPace(t, pace, atLoop) === pace) return t;
     var pi = t.positions[t.loopPosition];
     var p = t.patterns[pi];
-    if (!p.rows || p.channels.some(function (l) { return !!(l[0] && l[0].effects && l[0].effects.some(function (e) { return e.type === 'speed'; })); })) return t;
+    if (!p.rows || App.core.positionCells(p).some(function (l) { return !!(l[0] && l[0].effects && l[0].effects.some(function (e) { return e.type === 'speed'; })); })) return t;
     if (t.positions.some(function (x, n) { return x === pi && n !== t.loopPosition; })) {
       p = JSON.parse(JSON.stringify(p));
       t.patterns.push(p);
       t.positions[t.loopPosition] = t.patterns.length - 1;
     }
-    var cell = p.channels[0][0] || {};
+    var cell = App.core.positionCells(p)[0][0] || {};
     cell.effects = (cell.effects || []).concat([core.paceEffect(atLoop)]);
-    p.channels[0][0] = cell;
+    App.core.positionCells(p)[0][0] = cell;
     return t;
   }
 
@@ -1531,7 +1531,7 @@
       if (App.core.usesMoves(s)) {
         s = JSON.parse(JSON.stringify(s));
         var first = JSON.parse(JSON.stringify(s.patterns[positions[loop]]));
-        first.channels.slice(0, 3).forEach(function (list) {
+        App.core.positionCells(first).slice(0, 3).forEach(function (list) {
           var cell = list[0] || {};
           cell.effects = [{ type: 'move', frames: 1, move: 0 }, { type: 'buzzMove', frames: 1, move: 0 }].concat(cell.effects || []);
           list[0] = cell;
@@ -1615,7 +1615,7 @@
         var marks = null;
         (pat.events || []).forEach(function (e) { (marks = marks || {})[e.row] = e.value; });
         for (var k = 0; k < 3; k++) {
-          var t = encodeTrack(pat.channels[k], pat.rows, k === 0, maps, entries && entries[p + ',' + k], o, k === 0 ? marks : null);
+          var t = encodeTrack(App.core.positionCells(pat)[k], pat.rows, k === 0, maps, entries && entries[p + ',' + k], o, k === 0 ? marks : null);
           var key = t.join(',');
           if (trackIndex[key] === undefined) { trackIndex[key] = trackList.length; trackList.push(t); }
           triple.push(trackIndex[key]);

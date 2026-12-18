@@ -219,7 +219,7 @@
   function addBlock(song) {
     var last = song.patterns[song.positions[song.positions.length - 1]];
     var block = JSON.parse(JSON.stringify(last));
-    block.channels = last.channels.map(function (col) { return col.map(function () { return null; }); });
+    block.channels = App.core.songChips.cellsFrom(App.core.positionCells(last).map(function (col) { return col.map(function () { return null; }); }));
     if (block.parts) Object.keys(block.parts).forEach(function (k) { block.parts[k] = []; });
     delete block.events;
     delete block.chords;

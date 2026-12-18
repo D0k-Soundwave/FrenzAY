@@ -38,7 +38,7 @@
 
   function proRollNotes(pattern, channels) {
     var out = [];
-    (pattern.channels || []).forEach(function (col, c) {
+    (App.core.positionCells(pattern) || []).forEach(function (col, c) {
       if (c >= channels) return;
       var held = null;
       var close = function (at) { if (held && at > held.row) out.push({ channel: c, row: held.row, length: at - held.row, note: held.note }); held = null; };
@@ -99,7 +99,7 @@
   // The instrument a channel plays most in the pattern on screen, by name (the Channels strip's second word).
   function soundOf(song, pattern, c) {
     var count = {}, best = null;
-    var list = c >= 0 ? pattern.channels[c] : (App.core.virtualList ? App.core.virtualList(pattern) : null);
+    var list = c >= 0 ? App.core.positionCells(pattern)[c] : (App.core.virtualList ? App.core.virtualList(pattern) : null);
     (list || []).forEach(function (cell) {
       if (!cell || typeof cell.sample !== 'number') return;
       count[cell.sample] = (count[cell.sample] || 0) + 1;
@@ -112,7 +112,7 @@
   // The columns of a block (a channel's number, or 'virtual').
   function columnsOf(pattern) {
     var out = [];
-    for (var c = 0; c < Math.min(4, pattern.channels.length); c++) out.push(c);
+    for (var c = 0; c < Math.min(4, App.core.positionCells(pattern).length); c++) out.push(c);
     if (App.core.virtualList && App.core.virtualList(pattern)) out.push('virtual');
     return out;
   }
@@ -307,7 +307,7 @@
     function drawStrip(sg, pattern) {
       ui.clear(strip);
       strip.appendChild(h(doc, 'span', { class: 'proroll-channels-label', text: t('channel.strip') }));
-      var count = Math.min(3, pattern.channels.length);
+      var count = Math.min(3, App.core.positionCells(pattern).length);
       for (var c = 0; c < count; c++) {
         strip.appendChild(chipFor(sg, pattern, c, ui.channelModel.text(sg, c), ui.channelModel.hover(sg, c), false));
       }
@@ -333,7 +333,7 @@
       if (c >= cols.length) return 'virtual';
       if (virtualPick && c === pickedAt) return 'virtual';
       var ch = cols[c] ? cols[c].channel : 0;
-      return ch < Math.min(4, store.pattern().channels.length) ? ch : 0;
+      return ch < Math.min(4, App.core.positionCells(store.pattern()).length) ? ch : 0;
     }
     function markColumn() {
       var col = cursorColumn();

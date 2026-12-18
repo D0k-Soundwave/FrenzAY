@@ -55,7 +55,7 @@
     var cells = [];
     var any = false;
     for (var g = from; g < to; g++) {
-      var cell = song.patterns[rows[g].p].channels[c][rows[g].r];
+      var cell = App.core.positionCells(song.patterns[rows[g].p])[c][rows[g].r];
       if (cell) any = true;
       cells.push(cell || null);
     }
@@ -97,7 +97,7 @@
       var seen = {};
       bars.forEach(function (b) {
         b.keys = [];
-        for (var c = 0; c < song.patterns[rows[b.from].p].channels.length; c++) {
+        for (var c = 0; c < App.core.positionCells(song.patterns[rows[b.from].p]).length; c++) {
           var k = channelKey(song, rows, b.from, b.to, c);
           b.keys.push(k);
           if (k === null) continue;
@@ -132,13 +132,13 @@
         if (k !== 'rows' && k !== 'channels' && k !== 'events' && k !== 'parts' && k !== 'chords') pat[k] = first[k];
       });
       pat.rows = x.to - x.from;
-      pat.channels = first.channels.map(function () { return []; });
+      pat.channels = App.core.songChips.cellsFrom(App.core.positionCells(first).map(function () { return []; }));
       var ev = [];
       for (var g = x.from; g < x.to; g++) {
         var src = song.patterns[rows[g].p];
-        for (var c = 0; c < pat.channels.length; c++) {
-          var cell = src.channels[c] ? src.channels[c][rows[g].r] : null;
-          pat.channels[c].push(cell ? JSON.parse(JSON.stringify(cell)) : null);
+        for (var c = 0; c < App.core.positionCells(pat).length; c++) {
+          var cell = App.core.positionCells(src)[c] ? App.core.positionCells(src)[c][rows[g].r] : null;
+          App.core.positionCells(pat)[c].push(cell ? JSON.parse(JSON.stringify(cell)) : null);
         }
         (events[rows[g].p][rows[g].r] || []).forEach(function (v) { ev.push({ row: g - x.from, value: v }); });
       }

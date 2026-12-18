@@ -316,3 +316,75 @@ describe('the song check names the address', () => {
     expect(r.error).toContain('channels.2C[0]');
   });
 });
+
+describe('the cells are read by address, and by position only through the one live view', () => {
+  it('cellsAt gives the rows at a chip channel\'s address', () => {
+    const song = songOf(2);
+    const p = song.patterns[0];
+    p.channels[4][1] = { note: 40 };
+    expect(S.cellsAt(p, '2B')[1]).toEqual({ note: 40 });
+    expect(S.cellsAt(p, '1A')).toBe(p.channels[0]);
+  });
+  it('v1 is the virtual part, and none until it has notes', () => {
+    const song = songOf(1);
+    const p = song.patterns[0];
+    expect(S.cellsAt(p, 'v1')).toBe(null);
+    core.ensureVirtualList(p)[2] = { note: 50 };
+    expect(S.cellsAt(p, 'v1')[2]).toEqual({ note: 50 });
+    S.setCellsAt(p, 'v1', null);
+    expect(S.cellsAt(p, 'v1')).toBe(null);
+  });
+  it('setCellsAt puts a new list at an address', () => {
+    const song = songOf(2);
+    const p = song.patterns[0];
+    const rows = [{ note: 30 }, null, null, null];
+    S.setCellsAt(p, '2C', rows);
+    expect(S.cellsAt(p, '2C')).toBe(rows);
+    expect(S.positionCells(p)[5]).toBe(rows);
+  });
+  it('a name that is no address is refused, never guessed', () => {
+    const p = songOf(1).patterns[0];
+    expect(() => S.cellsAt(p, '1D')).toThrow();
+    expect(() => S.cellsAt(p, 3)).toThrow();
+  });
+  it('positionCells lists the chip channels in order, v1 left out', () => {
+    const song = songOf(2);
+    const p = song.patterns[0];
+    core.ensureVirtualList(p)[0] = { note: 50 };
+    const view = S.positionCells(p);
+    expect(view.length).toBe(6);
+    S.cellAddresses(p).forEach((a, n) => expect(view[n]).toBe(S.cellsAt(p, a)));
+    expect(core.positionCells).toBe(S.positionCells);
+  });
+  it('an edit through positionCells lands in the song', () => {
+    const song = songOf(2);
+    const p = song.patterns[0];
+    S.positionCells(p)[3][2] = { note: 45, sample: 0 };
+    S.positionCells(p)[0][0] = { note: 33 };
+    expect(S.cellsAt(p, '2A')[2]).toEqual({ note: 45, sample: 0 });
+    expect(S.cellsAt(p, '1A')[0]).toEqual({ note: 33 });
+    expect(core.validateSong(song).ok).toBe(true);
+  });
+  it('putting a list at a position of the view changes nothing in the song', () => {
+    const song = songOf(1);
+    const p = song.patterns[0];
+    const was = S.cellsAt(p, '1B');
+    const view = S.positionCells(p);
+    view[1] = [null, null, null, null];
+    view.push([]);
+    expect(S.cellsAt(p, '1B')).toBe(was);
+    expect(S.positionCells(p).length).toBe(3);
+  });
+  it('cellsFrom makes the held form from lists by position', () => {
+    const lists = [[null], [{ note: 1 }], [null]];
+    const p = { rows: 1, channels: S.cellsFrom(lists) };
+    expect(S.cellsAt(p, '1B')).toBe(lists[1]);
+    expect(S.positionCells(p)).toEqual(lists);
+  });
+  it('an edit through positionCells plays like the same edit by address', () => {
+    const a = songOf(2), b = songOf(2);
+    S.positionCells(a.patterns[0])[4][0] = { note: 48, sample: 0, volume: 15 };
+    S.cellsAt(b.patterns[0], '2B')[0] = { note: 48, sample: 0, volume: 15 };
+    expect(JSON.stringify(core.sequenceSong(a).chips)).toBe(JSON.stringify(core.sequenceSong(b).chips));
+  });
+});

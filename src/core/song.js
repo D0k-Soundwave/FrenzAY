@@ -199,7 +199,7 @@
       for (var r = 0; r < rows; r++) rowsList.push(null);
       channels.push(rowsList);
     }
-    return { rows: rows, channels: channels };
+    return { rows: rows, channels: core.songChips.cellsFrom(channels) };
   }
 
   // A plain square tone at full volume: what a note sounds like before the
@@ -1244,7 +1244,7 @@
     // cell that starts one, else (a move kept on a part's sound) the song.
     var moved = false;
     song.patterns.forEach(function (p, pi) {
-      (p.channels || []).forEach(function (list, ci) {
+      core.songChips.forEachCells(p, function (list, at, ci) {
         (list || []).forEach(function (cell, row) {
           if (cell && Array.isArray(cell.effects) && cell.effects.some(function (e) { return !!e && core.MOVE_EFFECTS[e.type] !== undefined; })) {
             moved = true;
@@ -1267,7 +1267,7 @@
       if ((core.patternHasVirtualNotes && core.patternHasVirtualNotes(p)) || (core.patternHasColumnNotes && core.patternHasColumnNotes(song, p))) add('columns', 'written', 'block', { block: pi }, {});
       // Cells naming a song sound (layout 14): played as the planner plays the sound.
       if (core.patternHasSoundCells && core.patternHasSoundCells(p)) add('sounds', 'written', 'block', { block: pi }, {});
-      p.channels.forEach(function (ch, ci) {
+      core.songChips.forEachCells(p, function (ch, at, ci) {
         ch.forEach(function (cell, row) {
           if (!cell) return;
           var where = { block: pi, row: row, channel: ci };
@@ -1444,7 +1444,7 @@
   // True when a cell of the song keeps the slide (scene-features spec 0.2).
   core.hasKeptSlides = function (song) {
     return (song.patterns || []).some(function (p) {
-      return !!(p && Array.isArray(p.channels)) && p.channels.some(function (list) {
+      return !!(p && p.channels) && core.songChips.someCells(p, function (list) {
         return Array.isArray(list) && list.some(function (c) { return !!c && c.keepSlide === true; });
       });
     });

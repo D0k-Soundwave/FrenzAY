@@ -48,7 +48,7 @@
       for (var k = 0; k < PARTS.length; k++) {
         if ((parts[PARTS[k]] || []).length) return true;
       }
-      var chans = p.channels || [];
+      var chans = App.core.positionCells(p) || [];
       for (var c = 0; c < 3 && c < chans.length; c++) {
         var col = chans[c] || [];
         for (var r = 0; r < col.length; r++) {

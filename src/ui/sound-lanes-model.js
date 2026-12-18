@@ -291,7 +291,7 @@
   function moveUsedIn(song, n) {
     var out = [];
     (song.patterns || []).forEach(function (p, pi) {
-      (p.channels || []).forEach(function (list, ci) {
+      (App.core.positionCells(p) || []).forEach(function (list, ci) {
         list.forEach(function (c, ri) {
           if (!c || !Array.isArray(c.effects)) return;
           c.effects.forEach(function (e) {
@@ -351,7 +351,7 @@
     if (!song.moves || !song.moves[i]) return { stopped: 0 };
     song.moves.splice(i, 1);
     (song.patterns || []).forEach(function (p) {
-      (p.channels || []).forEach(function (list) {
+      (App.core.positionCells(p) || []).forEach(function (list) {
         list.forEach(function (c) {
           if (!c || !Array.isArray(c.effects)) return;
           c.effects.forEach(function (e) {

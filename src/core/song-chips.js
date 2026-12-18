@@ -19,7 +19,8 @@
 // back. In memory the extra columns are held by address, as in the file
 // (mapFor, mapProblem); the cells and the virtual part are still held by
 // position until every reader takes addresses, and the project file's one
-// adapter (core/project.js) is where the two meet.
+// adapter (core/project.js) is where the two meet. Every reader already
+// goes through cellsAt (core, by address) or positionCells (outside core).
 //
 // Every channel today is one of a chip's tone channels (kind 'tone'). A
 // channel the song does not have is refused (RangeError), never guessed.
@@ -63,9 +64,13 @@
   // The virtual part's address (UIX-025): the one source today that is no chip channel.
   var VIRTUAL = 'v1';
   // Channel n's address: '1A' for channel 0, '2C' for channel 5.
+  var ADDRESS_AT = [];
   function addressOf(n) {
+    if (ADDRESS_AT[n] !== undefined) return ADDRESS_AT[n];
     if (!whole(n)) refuse('channel', n);
-    return String(Math.floor(n / CHANNELS) + 1) + LETTERS.charAt(n % CHANNELS);
+    var a = String(Math.floor(n / CHANNELS) + 1) + LETTERS.charAt(n % CHANNELS);
+    if (n < 64) ADDRESS_AT[n] = a;
+    return a;
   }
   // True for a chip channel's address (any chip, any of A, B, C).
   function isAddress(a) {
@@ -73,10 +78,14 @@
     return !!m && LETTERS.indexOf(m[2]) !== -1;
   }
   // The position of the channel at address `a`: 0 for '1A', 5 for '2C'.
+  var INDEX_AT = Object.create(null);
   function indexOfAddress(a) {
+    if (typeof a === 'string' && INDEX_AT[a] !== undefined) return INDEX_AT[a];
     if (!isAddress(a)) refuse('channel address', a);
     var m = ADDRESS.exec(a);
-    return (Number(m[1]) - 1) * CHANNELS + LETTERS.indexOf(m[2]);
+    var n = (Number(m[1]) - 1) * CHANNELS + LETTERS.indexOf(m[2]);
+    INDEX_AT[a] = n;
+    return n;
   }
   // The addresses of `chips` chips' channels, in order.
   function addressesFor(chips) {
@@ -136,6 +145,49 @@
     }
     return null;
   }
+  // ---------------------------------------------- a pattern's cells
+  // A pattern holds one list of rows (a cell or null a row) for each of the
+  // song's channels and, when it has notes there, the virtual part (v1).
+  // Core reads and replaces them by address through cellsAt and setCellsAt;
+  // everything outside core reads them through positionCells, the one live
+  // view by position (FMT-030, part 2b; removed when the last reader takes
+  // addresses). cellsFrom makes the held form from lists by position, for
+  // code that builds a pattern (an import, a new block).
+  // The rows of `pattern` at address `a` (a chip channel or v1); null when
+  // the pattern holds none there (v1 without notes).
+  function cellsAt(pattern, a) {
+    if (a === VIRTUAL) return pattern && Array.isArray(pattern.virtual) ? pattern.virtual : null;
+    var n = indexOfAddress(a);
+    return (pattern && pattern.channels && pattern.channels[n]) || null;
+  }
+  // Puts `rows` at address `a`; null at v1 drops the virtual part.
+  function setCellsAt(pattern, a, rows) {
+    if (a === VIRTUAL) {
+      if (rows) pattern.virtual = rows; else delete pattern.virtual;
+      return;
+    }
+    pattern.channels[indexOfAddress(a)] = rows;
+  }
+  // The chip channels' addresses a pattern holds, in order.
+  function cellAddresses(pattern) {
+    var n = pattern && pattern.channels ? pattern.channels.length : 0;
+    var out = [];
+    for (var i = 0; i < n; i++) out.push(addressOf(i));
+    return out;
+  }
+  // Walks the chip channels' rows by address, in order: fn(rows, address, n).
+  function forEachCells(pattern, fn) { cellAddresses(pattern).forEach(function (a, n) { fn(cellsAt(pattern, a), a, n); }); }
+  // True when fn(rows, address, n) is true for some chip channel.
+  function someCells(pattern, fn) { return cellAddresses(pattern).some(function (a, n) { return fn(cellsAt(pattern, a), a, n); }); }
+  // The rows of channel n, read at its address (a walk by the song's order).
+  function cellsOfChannel(pattern, n) { return cellsAt(pattern, addressOf(n)); }
+  // The live view: the chip channels' row lists by position, the very lists
+  // the pattern holds (a cell changed through it changes the song); a new
+  // list each call, so putting a list at a position changes nothing.
+  function positionCells(pattern) { return pattern && pattern.channels ? pattern.channels.slice() : []; }
+  // The held form of chip channels' row lists given by position.
+  function cellsFrom(lists) { return lists.slice(); }
+
   // Where channel n is: { index, chip, channel, kind }; refused if the song
   // has no channel n.
   function channel(song, n) {
@@ -174,6 +226,14 @@
     mapFor: mapFor,
     isMap: isMap,
     mapProblem: mapProblem,
+    cellsAt: cellsAt,
+    setCellsAt: setCellsAt,
+    cellAddresses: cellAddresses,
+    forEachCells: forEachCells,
+    someCells: someCells,
+    cellsOfChannel: cellsOfChannel,
+    positionCells: positionCells,
+    cellsFrom: cellsFrom,
     chipCount: chipCount,
     channelCount: channelCount,
     chips: chips,
@@ -184,4 +244,7 @@
     frameCount: frameCount,
     playable: playable
   });
+  // The one live view by position, for every reader outside core (removed
+  // when the last of them takes addresses).
+  core.positionCells = positionCells;
 })();

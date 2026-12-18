@@ -194,7 +194,7 @@
   function emptyPattern(like) {
     return {
       rows: like.rows,
-      channels: like.channels.map(function () { var l = []; for (var r = 0; r < like.rows; r++) l.push(null); return l; })
+      channels: App.core.songChips.cellsFrom(App.core.positionCells(like).map(function () { var l = []; for (var r = 0; r < like.rows; r++) l.push(null); return l; }))
     };
   }
 

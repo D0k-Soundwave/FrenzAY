@@ -461,7 +461,7 @@
     song.positions.forEach(function (p) { played[p] = true; });
     song.patterns.forEach(function (pattern, pi) {
       if (!played[pi]) return;
-      pattern.channels.forEach(function (list) {
+      core.positionCells(pattern).forEach(function (list) {
         list.forEach(function (cell) {
           if (!cell) return;
           if (cell.volume !== undefined) has.volume = true;
@@ -496,7 +496,7 @@
     song.positions.forEach(function (p) {
       var pattern = song.patterns[p];
       if (!pattern) return;
-      pattern.channels.forEach(function (list) {
+      core.positionCells(pattern).forEach(function (list) {
         list.forEach(function (cell) {
           if (!cell) return;
           if (typeof cell.note === 'number' || (cell.effects || []).some(function (fx) { return fx.type !== 'speed'; })) n++;
@@ -1871,7 +1871,7 @@
         }
         if (store.features && store.features.oneEffect) speedAlone(channels, channels[0].length - 1);
       });
-      var pattern = { rows: slot.rows.length, channels: channels };
+      var pattern = { rows: slot.rows.length, channels: core.songChips.cellsFrom(channels) };
       var key = JSON.stringify(pattern);
       if (keys[key] === undefined) { keys[key] = patterns.length; patterns.push(pattern); }
       positions.push(keys[key]);

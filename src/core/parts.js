@@ -201,8 +201,8 @@
     // The mean depends on the run of speeds alone, the same list from step to step until a tempo change.
     var meanFor = null, mean = 0;
     for (var row = 0; row < pattern.rows; row++) {
-      for (var c = 0; c < pattern.channels.length; c++) {
-        var cell = pattern.channels[c][row];
+      for (var c = 0, cn = core.songChips.cellAddresses(pattern).length; c < cn; c++) {
+        var cell = core.songChips.cellsOfChannel(pattern, c)[row];
         if (cell && cell.effects) cell.effects.forEach(function (fx) { if (fx.type === 'speed') now = core.effectPace(song, fx); });
       }
       out.push(core.paceLength(now));
@@ -703,8 +703,9 @@
   }
   // Every cell list of a pattern: its channels, its virtual channel and its extra columns.
   function cellLists(p) {
-    var lists = Array.isArray(p.channels) ? p.channels.slice() : [];
-    if (Array.isArray(p.virtual)) lists.push(p.virtual);
+    var lists = p.channels ? core.songChips.cellAddresses(p).map(function (at) { return core.songChips.cellsAt(p, at); }) : [];
+    var v = core.songChips.cellsAt(p, core.songChips.VIRTUAL);
+    if (v) lists.push(v);
     if (core.songChips.isMap(p.extra)) Object.keys(p.extra).forEach(function (a) { var x = p.extra[a]; if (Array.isArray(x)) x.forEach(function (l) { lists.push(l); }); });
     return lists;
   }
@@ -1102,10 +1103,10 @@
   // columns (EDT-022) or the virtual channel.
   function hasCellNotes(pattern) {
     if (!pattern) return false;
-    if ((pattern.channels || []).some(listHasNote)) return true;
+    if (core.songChips.someCells(pattern, function (list) { return listHasNote(list); })) return true;
     var extra = pattern.extra;
     if (core.songChips.isMap(extra) && Object.keys(extra).some(function (a) { return Array.isArray(extra[a]) && extra[a].some(listHasNote); })) return true;
-    return listHasNote(pattern.virtual);
+    return listHasNote(core.songChips.cellsAt(pattern, core.songChips.VIRTUAL));
   }
   // What plays a block: 'parts' (any part note or hit: the planner),
   // 'cells' (no part note, a cell note: the sequencer, cell by cell) or

@@ -24,7 +24,7 @@
   // The cell naming a setting on a channel, at the place it was set.
   function cellAt(song, channel, p) {
     var pattern = song.patterns[song.positions[p.position]];
-    return pattern && pattern.channels[channel] ? pattern.channels[channel][p.row] || null : null;
+    return pattern && App.core.positionCells(pattern)[channel] ? App.core.positionCells(pattern)[channel][p.row] || null : null;
   }
 
   function line(kind, value, sub, from, extra) {
@@ -135,7 +135,7 @@
       var cursor = c === at.channel;
       var made = channelLines(song, rec, c, at, cursor);
       if (made.extras.length) none = false;
-      var most = ui.tracker.mostUsedSample && pat ? ui.tracker.mostUsedSample(pat, c) : null;
+      var most = ui.tracker.mostUsedSample && pat ? ui.tracker.mostUsedSample({ rows: pat.rows, channels: App.core.positionCells(pat) }, c) : null;
       var letter = ui.channelLetter(song, c);
       var sample = most === null || most === undefined ? null : song.samples[most];
       channels.push({

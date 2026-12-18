@@ -181,7 +181,7 @@
       var best = null;
       song.positions.forEach(function (pi) {
         var p = song.patterns[pi];
-        var list = c >= 0 ? p.channels[c] : (App.core.virtualList ? App.core.virtualList(p) : p.virtual);
+        var list = c >= 0 ? App.core.positionCells(p)[c] : App.core.songChips.cellsAt(p, App.core.songChips.VIRTUAL);
         (list || []).forEach(function (cell) {
           if (!cell || typeof cell.sample !== 'number') return;
           count[cell.sample] = (count[cell.sample] || 0) + 1;
@@ -282,7 +282,7 @@
 
     function clipEl(song, tr, clip, rowPx) {
       var p = song.patterns[clip.pattern];
-      var list = tr.virtual ? (App.core.virtualList ? App.core.virtualList(p) : p.virtual) : p.channels[tr.channel];
+      var list = tr.virtual ? App.core.songChips.cellsAt(p, App.core.songChips.VIRTUAL) : App.core.positionCells(p)[tr.channel];
       var marks = h(doc, 'span', { class: 'timeline-clip-marks' });
       var notes = [];
       (list || []).forEach(function (cell, r) { if (cell && typeof cell.note === 'number') notes.push({ r: r, n: cell.note }); });
@@ -941,7 +941,7 @@
           axis: 'x', unit: 1, step: step, chosen: chosenBlockIds(),
           items: blockList().map(function (b, i) {
             var first = null;
-            (s.patterns[b.pattern].channels || []).forEach(function (ch) { ch.forEach(function (c) { if (first === null && c && typeof c.note === 'number') first = c.note; }); });
+            (App.core.positionCells(s.patterns[b.pattern]) || []).forEach(function (ch) { ch.forEach(function (c) { if (first === null && c && typeof c.note === 'number') first = c.note; }); });
             return { id: 'b' + i, t: i, p: first, len: 1 };
           })
         };

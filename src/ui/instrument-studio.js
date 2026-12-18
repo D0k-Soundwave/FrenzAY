@@ -287,7 +287,7 @@
       Object.keys(song()).forEach(function (key) { one[key] = song()[key]; });
       var channels = core.songChips.channelCount(song()), lists = [];
       for (var c = 0; c < channels; c++) lists.push([c === 0 ? cell : null]);
-      one.patterns = [{ rows: 1, channels: lists }];
+      one.patterns = [{ rows: 1, channels: App.core.songChips.cellsFrom(lists) }];
       one.positions = [0];
       one.loopPosition = 0;
       delete one.loopRow;

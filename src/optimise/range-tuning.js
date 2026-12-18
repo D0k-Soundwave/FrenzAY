@@ -62,7 +62,7 @@
 
   function channelName(song, c) {
     var S = core.songChips;
-    var chips = Math.max(1, Math.round(song.patterns[0].channels.length / S.CHANNELS));
+    var chips = Math.max(1, Math.round(core.positionCells(song.patterns[0]).length / S.CHANNELS));
     return chips > 1 ? 'chip' + (S.chipOf(c) + 1) + '-' + CHANNELS[S.placeOf(c)] : CHANNELS[S.placeOf(c)];
   }
 
@@ -76,7 +76,7 @@
       if (!byPart[part]) { byPart[part] = []; order.push(part); }
       byPart[part].push(note);
     };
-    var channels = song.patterns[0].channels.length;
+    var channels = core.positionCells(song.patterns[0]).length;
     MELODIC.forEach(function (part) {
       song.positions.forEach(function (pi) {
         var list = (song.patterns[pi].parts || {})[part] || [];
@@ -85,7 +85,7 @@
     });
     for (var c = 0; c < channels; c++) {
       song.positions.forEach(function (pi) {
-        (song.patterns[pi].channels[c] || []).forEach(function (cell) {
+        (core.positionCells(song.patterns[pi])[c] || []).forEach(function (cell) {
           if (cell && typeof cell.note === 'number') add(channelName(song, c), cell.note);
         });
       });
@@ -161,7 +161,7 @@
         if (!shift[part] || !p.parts || !p.parts[part]) return;
         p.parts[part].forEach(function (n) { n.note += shift[part]; });
       });
-      p.channels.forEach(function (ch, c) {
+      core.positionCells(p).forEach(function (ch, c) {
         var by = shift[channelName(s, c)];
         if (!by) return;
         ch.forEach(function (cell) { if (cell && typeof cell.note === 'number') cell.note += by; });

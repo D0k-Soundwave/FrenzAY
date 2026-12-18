@@ -177,7 +177,7 @@
       if (state.playing || fingers > 0) { fitsTimer = win.setTimeout(measureFits, fingers > 0 ? 400 : 1500); return; }
       var song = state.song;
       var any = song.patterns.some(function (p) {
-        return p.channels.some(function (c) { return c.some(function (x) { return x && x.note !== undefined; }); }) ||
+        return App.core.positionCells(p).some(function (c) { return c.some(function (x) { return x && x.note !== undefined; }); }) ||
           Object.keys(p.parts || {}).some(function (k) { return (p.parts[k] || []).length > 0; }) || (p.chords || []).some(Boolean);
       });
       if (!any) { fitsNow = { state: 'game', kb: 0, share: 0, bytes: 0, work: 0, mem: 0, slowestT: 0, frameT: 70908 }; drawTop(state); return; }

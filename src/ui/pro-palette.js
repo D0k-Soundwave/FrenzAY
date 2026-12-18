@@ -38,7 +38,7 @@
     }
     function noteCells(list) {
       var p = song().patterns[pi()];
-      return list.filter(function (c) { var x = p && p.channels[c.channel] && p.channels[c.channel][c.row]; return !!x && typeof x.note === 'number'; });
+      return list.filter(function (c) { var x = p && App.core.positionCells(p)[c.channel] && App.core.positionCells(p)[c.channel][c.row]; return !!x && typeof x.note === 'number'; });
     }
     function apply(entry, list) {
       if (!entry || entry.kind !== 'instrument') return { changed: 0, notice: t('spal.notice.wrong.tone') };
@@ -47,7 +47,7 @@
       var changed = 0;
       store.edit(function (s) {
         var p = s.patterns[pi()];
-        cells.forEach(function (c) { var x = p.channels[c.channel][c.row]; if (x.sample !== entry.sample) { x.sample = entry.sample; changed++; } });
+        cells.forEach(function (c) { var x = App.core.positionCells(p)[c.channel][c.row]; if (x.sample !== entry.sample) { x.sample = entry.sample; changed++; } });
         return changed > 0;
       }, { patterns: [pi()] }, 'history.step.note-sound');
       var many = cells.length !== 1;

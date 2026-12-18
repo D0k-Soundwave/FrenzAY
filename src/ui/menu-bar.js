@@ -157,7 +157,7 @@
       'edit.paste': function () { editRow('paste', function (g) { g.pasteKept(false); }); },
       'edit.paste-merge': function () { editRow('paste', function (g) { g.pasteKept(true); }); },
       'edit.duplicate': function () { editRow('duplicate', null); },
-      'edit.select-all': function () { editRow('selectAll', function () { var p = store.pattern(); store.set({ anchor: { row: 0, channel: 0 }, row: p.rows - 1, channel: p.channels.length - 1 }); }); },
+      'edit.select-all': function () { editRow('selectAll', function () { var p = store.pattern(); store.set({ anchor: { row: 0, channel: 0 }, row: p.rows - 1, channel: App.core.positionCells(p).length - 1 }); }); },
       'edit.clear': function () { editRow('remove', function () { press('Delete'); }); },
       'edit.transpose.up': function () { press('ArrowUp', { altKey: true }); },
       'edit.transpose.down': function () { press('ArrowDown', { altKey: true }); },

@@ -8,7 +8,7 @@
 // every real channel sounds is blocked.
 //
 // The model (docs/02-architecture.md, "The virtual channel"):
-//   pattern.virtual   optional: one cell or null a row
+//   the cells at v1 (core.songChips.cellsAt)   optional: one cell or null a row
 // A virtual note lasts until the next note or stop in the column, or the
 // end of its block. Where it lands, worked out from what the real channels
 // actually play (core.sequenceSong without the virtual channel):
@@ -27,14 +27,14 @@
 
   // ---- the column
   function emptyList(rows) { var l = []; for (var r = 0; r < rows; r++) l.push(null); return l; }
-  function virtualList(pattern) { return pattern && Array.isArray(pattern.virtual) ? pattern.virtual : null; }
+  function virtualList(pattern) { return pattern ? core.songChips.cellsAt(pattern, core.songChips.VIRTUAL) : null; }
   function ensureVirtualList(pattern) {
-    if (!Array.isArray(pattern.virtual)) pattern.virtual = emptyList(pattern.rows);
-    return pattern.virtual;
+    if (!virtualList(pattern)) core.songChips.setCellsAt(pattern, core.songChips.VIRTUAL, emptyList(pattern.rows));
+    return virtualList(pattern);
   }
   function listHasNotes(list) { return !!list && list.some(function (c) { return c !== null && c !== undefined; }); }
   // Drops an empty column, so a song never keeps one it does not use.
-  function tidyVirtual(pattern) { if (pattern && Array.isArray(pattern.virtual) && !listHasNotes(pattern.virtual)) delete pattern.virtual; }
+  function tidyVirtual(pattern) { if (pattern && virtualList(pattern) && !listHasNotes(virtualList(pattern))) core.songChips.setCellsAt(pattern, core.songChips.VIRTUAL, null); }
 
   function isNote(cell) { return !!cell && typeof cell.note === 'number'; }
   function isEvent(cell) { return !!cell && cell.note !== undefined; }
@@ -191,10 +191,10 @@
         lists.push(l);
       }
       var landing = listHasNotes(list) ? landingOf(p, (sounding[pi] || { rows: [] }).rows, count) : null;
-      delete p.virtual;
+      S.setCellsAt(p, S.VIRTUAL, null);
       if (only) {
         for (var oc = 0; oc < count; oc++) {
-          if (p.channels[oc]) p.channels[oc] = emptyList(p.rows);
+          if (S.cellsOfChannel(p, oc)) S.setCellsAt(p, S.addressOf(oc), emptyList(p.rows));
           for (var k = 0; k < own[oc]; k++) p.extra[S.addressOf(oc)][k] = emptyList(p.rows);
         }
       }

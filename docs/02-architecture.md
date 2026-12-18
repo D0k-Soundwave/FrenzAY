@@ -116,6 +116,16 @@ has(song, n)              // true if the song has channel n
 mapFor(song, fn)          // { '1A': fn('1A', 0), '1B': fn('1B', 1), ... }: a map naming each of the song's addresses, in order
 isMap(x)                  // true for a map by address (an object, not a list)
 mapProblem(song, map)     // null when map names exactly the song's addresses, else what is wrong, naming the address
+cellsAt(pattern, a)       // the rows (a cell or null a row) at address a: a chip channel or v1; null where the pattern holds none (v1 without notes)
+setCellsAt(pattern, a, rows) // puts rows at address a; null at v1 drops the virtual part
+cellAddresses(pattern)    // the chip channels' addresses the pattern holds, in order
+forEachCells(pattern, fn), someCells(pattern, fn) // walk the chip channels by address: fn(rows, address, n)
+cellsOfChannel(pattern, n) // the rows of channel n, read at its address (a walk in the song's channel order)
+cellsFrom(lists)          // the held form of chip channels' row lists given by position (code that builds a pattern: imports, new blocks)
+positionCells(pattern)    // the one live view by position (also App.core.positionCells): a new list of the very row lists the
+                          // pattern holds, chip channels only, v1 left out; a cell changed through it changes the song, a list
+                          // put at a position of it does not. Every reader outside src/core reads cells through it; removed
+                          // when the last of them takes addresses (FMT-030, part 4)
 framesOf(result, chip)    // a producer's result (or its `chips` list): that chip's frames; RangeError for a chip it does not hold
 frameCount(result)        // frames in each chip's list (every list is the same length)
 playable(list)            // the frames as the player takes them: one chip's list for one chip, else the list of chips
@@ -198,7 +208,7 @@ Loaded on first use (the `features` group above), on `App.core`. Design: `docs/d
 
 **The virtual channel, sides, order and the Classic layout (UIX-025, UIX-026; `src/core/virtual.js`, docs/design/pro-grid.md section 8).**
 
-- Model: `pattern.virtual`, optional, one cell or null a row (validated as a channel's cells); kept only while it holds a cell. A song with notes on it writes project layout 4 (`core.projectLayoutOf(song)`), counts as having column notes (`hasColumnNotes`, so PT3 is refused as not exact and the compact form takes its planned-song path), and is played by `sequenceSong` through `core.placeVirtual(song)`: every real channel gets one more extra column holding the virtual notes that land on it, so the virtual channel always sounds under the channel's own columns (leftmost sounding wins) and live play, the WAV and every export agree. `sequenceSong(song, { virtual: false })` plays the song without it; `sequenceSong(song, { virtual: 'only' })` plays only it (`core.placeVirtual(song, { only: true })` empties every other column after placing, so each virtual note sounds at the frames it sounds in the whole song). Both are for what is heard (the mute and solo of the virtual track in Timeline and Classic): playing, the WAV and the stems; every other export calls without them.
+- Model: the cells at `v1` (`core.songChips.cellsAt(pattern, 'v1')`; held as `pattern.virtual` until the switch to addresses), optional, one cell or null a row (validated as a channel's cells); kept only while it holds a cell. A song with notes on it writes project layout 4 (`core.projectLayoutOf(song)`), counts as having column notes (`hasColumnNotes`, so PT3 is refused as not exact and the compact form takes its planned-song path), and is played by `sequenceSong` through `core.placeVirtual(song)`: every real channel gets one more extra column holding the virtual notes that land on it, so the virtual channel always sounds under the channel's own columns (leftmost sounding wins) and live play, the WAV and every export agree. `sequenceSong(song, { virtual: false })` plays the song without it; `sequenceSong(song, { virtual: 'only' })` plays only it (`core.placeVirtual(song, { only: true })` empties every other column after placing, so each virtual note sounds at the frames it sounds in the whole song). Both are for what is heard (the mute and solo of the virtual track in Timeline and Classic): playing, the WAV and the stems; every other export calls without them.
 - Landing: a virtual note lasts to the next note or stop in its column, or its block's end. It lands only on a real channel silent on every frame of its first row (what the chip actually plays, from `sequenceSong` without the virtual channel, each pattern at its first place in the order, or alone when the order does not hold it); of those, the one silent on most rows of its length, then the one the last note landed on, then chip order. A row where every real channel sounds is blocked: a note there is not heard. A cell without an instrument or volume plays the column's last ones.
 - `core.virtualRoom(song, patternIndex)` -> `{ rows: [{ sounding: [bool], extra: [bool], free: [channel], open, lands: channel|null, blocked, note, on }], open, blocked, notes: [count a channel] }`; `on` is the channel the column's sound is on at that row. `core.channelSides(song)` -> `'left' | 'centre' | 'right'` for each channel from `target.stereo`; `core.heardOrder(song)` -> the channels left to right (ACB: 0, 2, 1). Also `virtualList`, `ensureVirtualList`, `hasVirtualNotes`, `patternHasVirtualNotes`, `tidyVirtual`.
 - `gridView(song, patternIndex, { virtual: true })` adds the virtual column last, `columns` entry `{ channel: -1, column: 0, virtual: true }`; `commit()` keeps or drops `pattern.virtual`.
@@ -1479,7 +1489,9 @@ A song is plain data: it can be saved as JSON exactly as it stands. Fields marke
                                                // or 'custom' with strings, 1 to 8 open notes highest first), capo 0 to 12, and
                                                // strings chosen by hand by the note's step; display only (docs/15 section 4)
   positions: [patternIndex...], loopPosition: 0,
-  patterns: [{ rows: 64, name, channels: [[cell or null, ...], ...],      // name optional; three channels per chip, by position in memory;
+  patterns: [{ rows: 64, name, channels: [[cell or null, ...], ...],      // name optional; three channels per chip, held by position in memory
+                                                                            // until the switch to addresses; read only through core.songChips
+                                                                            // (cellsAt by address in src/core, positionCells elsewhere);
                                                                             // in the project file { '1A': [...], '1B': [...], ..., 'v1': [...] } (FMT-030)
                parts: { tune, chords, bass: [{ row, length, note, loudness, moves, move, fill }],   // optional: Simple view's parts
                         drums: [{ row, drum, level, roll }] },                                  // (see "Parts in a block")

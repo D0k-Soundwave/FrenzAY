@@ -18,6 +18,11 @@
   function eachExtra(p, fn) {
     Object.keys(p.extra).forEach(function (a) { p.extra[a] = p.extra[a].map(fn); });
   }
+  // Each chip channel's rows replaced by fn(rows), by address.
+  function eachCells(p, fn) {
+    var S = App.core.songChips;
+    S.cellAddresses(p).forEach(function (a) { S.setCellsAt(p, a, fn(S.cellsAt(p, a))); });
+  }
 
   function copy(v) { return JSON.parse(JSON.stringify(v)); }
   function patternAt(song, position) { return song.patterns[song.positions[position]]; }
@@ -44,7 +49,7 @@
   function addPattern(song, position) {
     if (full(song)) return -1;
     var like = patternAt(song, position);
-    var made = { rows: like.rows, channels: like.channels.map(function () { var l = []; for (var r = 0; r < like.rows; r++) l.push(null); return l; }) };
+    var made = { rows: like.rows, channels: App.core.songChips.cellsFrom(App.core.positionCells(like).map(function () { var l = []; for (var r = 0; r < like.rows; r++) l.push(null); return l; })) };
     song.patterns.push(made);
     return place(song, position, song.patterns.length - 1);
   }
@@ -99,7 +104,7 @@
       });
       return out;
     };
-    p.channels = p.channels.map(twice);
+    eachCells(p, twice);
     if (p.extra) eachExtra(p, twice);
     if (p.events) p.events = p.events.map(function (e) { return { row: e.row * 2, value: e.value }; });
     p.rows *= 2;
@@ -112,7 +117,7 @@
     var p = patternAt(song, position);
     var out = [];
     for (var r = 1; r < p.rows; r += 2) {
-      p.channels.forEach(function (list, c) {
+      App.core.positionCells(p).forEach(function (list, c) {
         var cell = list[r];
         if (cell && cell.note !== undefined) out.push({ row: r, channel: c, note: cell.note });
       });
@@ -134,7 +139,7 @@
       }
       return out;
     };
-    p.channels = p.channels.map(half);
+    eachCells(p, half);
     if (p.extra) eachExtra(p, half);
     if (p.events) {
       var kept = [];
@@ -155,10 +160,10 @@
     var step = Math.max(1, Math.floor(g) || 1);
     var topLine = Math.floor((p.rows - 1) / step) * step;
     var r0 = Math.max(0, Math.min(a.row, b.row)), r1 = Math.min(p.rows - 1, Math.max(a.row, b.row));
-    var c0 = Math.max(0, Math.min(a.channel, b.channel)), c1 = Math.min(p.channels.length - 1, Math.max(a.channel, b.channel));
+    var c0 = Math.max(0, Math.min(a.channel, b.channel)), c1 = Math.min(App.core.positionCells(p).length - 1, Math.max(a.channel, b.channel));
     var moved = 0, skipped = 0;
     for (var c = c0; c <= c1; c++) {
-      var list = p.channels[c];
+      var list = App.core.positionCells(p)[c];
       var landed = {};     // rows a note was moved to in this pass: not looked at again
       for (var r = r0; r <= r1; r++) {
         var cell = list[r];

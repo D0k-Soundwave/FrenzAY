@@ -331,9 +331,9 @@
         slot.rows.forEach(function (row, r) {
           var step = slides.at[row.frame];
           if (step === undefined) return;
-          var cell = p.channels[2][r] || {};
+          var cell = core.positionCells(p)[2][r] || {};
           cell.effects = (cell.effects || []).concat([{ type: 'envelopeSlide', delay: step ? 1 : 0, step: step }]);
-          p.channels[2][r] = cell;
+          core.positionCells(p)[2][r] = cell;
         });
       }
       if (marks.length) p.events = marks;

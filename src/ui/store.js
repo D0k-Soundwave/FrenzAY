@@ -247,13 +247,13 @@
     }
     function capture(what) {
       var song = state.song;
-      if (isCell(what)) return copy(song.patterns[what.pattern].channels[what.channel][what.row]);
+      if (isCell(what)) return copy(App.core.positionCells(song.patterns[what.pattern])[what.channel][what.row]);
       if (what && Array.isArray(what.patterns)) return what.patterns.map(function (i) { return copy(song.patterns[i]); });
       return copy(withoutVersions(song));
     }
     function restore(what, kept) {
       var song = state.song;
-      if (isCell(what)) song.patterns[what.pattern].channels[what.channel][what.row] = copy(kept);
+      if (isCell(what)) App.core.positionCells(song.patterns[what.pattern])[what.channel][what.row] = copy(kept);
       else if (what && Array.isArray(what.patterns)) what.patterns.forEach(function (i, n) { song.patterns[i] = copy(kept[n]); });
       else {
         // The same song object, made to hold what it held then.
@@ -279,7 +279,7 @@
     function noteThere(p, pick) {
       var cp = App.core && App.core.channelParts;
       if (cp && cp.isChannelPart(pick.part)) {
-        var list = p.channels[cp.channelOf(pick.part)] || [];
+        var list = App.core.positionCells(p)[cp.channelOf(pick.part)] || [];
         for (var r = 0, k = 0; r < list.length; r++) {
           if (list[r] && typeof list[r].note === 'number') { if (k === pick.index) return true; k += 1; }
         }
@@ -294,7 +294,7 @@
       state.row = Math.max(0, Math.min(p.rows - 1, state.row));
       // The grid's columns: the channels, their extra columns and the virtual channel.
       var virtualShown = state.view === 'pro' && (state.proLayout === 'classic' || state.proLayout === 'timeline' || !!(App.core && App.core.hasVirtualNotes && App.core.hasVirtualNotes(song)));
-      var gridCount = (App.core && App.core.gridColumns ? App.core.gridColumns(song).length : p.channels.length) + (virtualShown ? 1 : 0);
+      var gridCount = (App.core && App.core.gridColumns ? App.core.gridColumns(song).length : App.core.positionCells(p).length) + (virtualShown ? 1 : 0);
       state.channel = Math.max(0, Math.min(gridCount - 1, state.channel));
       // The selected note must still be there.
       var n = state.note;

@@ -484,7 +484,7 @@
           // p: what the block holds (its first note), so a copy shows as the same.
           items: list.map(function (b, i) {
             var first = null;
-            (s.patterns[b.pattern].channels || []).forEach(function (ch) { ch.forEach(function (c) { if (first === null && c && typeof c.note === 'number') first = c.note; }); });
+            (App.core.positionCells(s.patterns[b.pattern]) || []).forEach(function (ch) { ch.forEach(function (c) { if (first === null && c && typeof c.note === 'number') first = c.note; }); });
             return { id: 'b' + i, t: i, p: first, len: 1 };
           })
         };
@@ -660,7 +660,7 @@
         var track = h(doc, 'div', { class: 'song-track' });
         list.forEach(function (b) {
           var w = 'width: ' + widthOf(b.count) + 'px';
-          var plays = (s.patterns[b.pattern].channels[p.channel] || []).some(function (c) { return c && typeof c.note === 'number'; });
+          var plays = (App.core.positionCells(s.patterns[b.pattern])[p.channel] || []).some(function (c) { return c && typeof c.note === 'number'; });
           if (!plays) { track.appendChild(h(doc, 'span', { class: 'song-bar', 'aria-hidden': 'true', style: w })); return; }
           track.appendChild(h(doc, 'button', {
             class: 'song-bar on', type: 'button', style: w, 'data-help': 'simple.part-row',

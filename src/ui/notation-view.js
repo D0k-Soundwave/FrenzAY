@@ -366,7 +366,7 @@
       if (sound && o.onNote && ch !== null && ui.interact.hearing()) {
         // The note just written or changed: the one at or before the place.
         var nb = notation.noteBefore(store.state.song, at);
-        var cell = nb ? store.state.song.patterns[pi].channels[ch][nb.row] : null;
+        var cell = nb ? App.core.positionCells(store.state.song.patterns[pi])[ch][nb.row] : null;
         if (cell) o.onNote(cell, ch, { position: at.position, row: nb.row });
       }
       return true;

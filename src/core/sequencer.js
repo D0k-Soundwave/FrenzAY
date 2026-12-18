@@ -89,7 +89,7 @@
         if (!(core.hasPartNotes && core.hasPartNotes(pattern))) {
           for (var row = 0; row < pattern.rows; row++) {
             for (var c = 0; c < count; c++) {
-              var cell = pattern.channels[c][row];
+              var cell = core.songChips.cellsOfChannel(pattern, c)[row];
               // A cell naming a song sound is written from its frames (the fitter), never as cells.
               if (!cell || cell.sound !== undefined) continue;
               if (cell.sample !== undefined) cur[c] = cell.sample;
@@ -135,7 +135,7 @@
       }
       made[pi][key] = target;
       JSON.parse(key).forEach(function (x) {
-        var list = s.patterns[target].channels[x[0]];
+        var list = core.songChips.cellsOfChannel(s.patterns[target], x[0]);
         list[x[1]] = Object.assign({}, list[x[1]], { envelope: x[2] });
       });
       return target;
@@ -150,7 +150,7 @@
     var most = function (pace) { return Math.max.apply(null, pace.speeds); };
     var slowest = most(core.songPace(song));
     song.patterns.forEach(function (pattern) {
-      pattern.channels.forEach(function (list) {
+      core.songChips.forEachCells(pattern, function (list) {
         list.forEach(function (cell) {
           if (!cell || !cell.effects) return;
           cell.effects.forEach(function (fx) { if (fx.type === 'speed') slowest = Math.max(slowest, most(core.effectPace(song, fx))); });
@@ -790,7 +790,7 @@
     for (var row = 0; row < pattern.rows; row++) {
       for (var i = 0; i < chips.length; i++) {
         for (var k = 0; k < core.songChips.CHANNELS; k++) {
-          take(pattern.channels[channelAt[i][k]][row]);
+          take(core.songChips.cellsOfChannel(pattern, channelAt[i][k])[row]);
           for (var j = 0; j < chips[i].extra[k].length; j++) {
             var list = core.columnList(pattern, channelAt[i][k], j + 1);
             if (list) take(list[row]);
@@ -1216,7 +1216,7 @@
           // step, its speed now (a speed sets the step's length).
           var late = [];
           var readMain = function (cell, i, k) {
-            if (applyCell(cell, chips[i].channels[k], chips[i], state, song, period)) startRun(chips[i].channels[k], chips[i], pattern.channels[channelAt[i][k]], row, cellStarts, patternIndex);
+            if (applyCell(cell, chips[i].channels[k], chips[i], state, song, period)) startRun(chips[i].channels[k], chips[i], core.songChips.cellsOfChannel(pattern, channelAt[i][k]), row, cellStarts, patternIndex);
             // Each note keeping the slide, with the amount it kept and its
             // sound, for core.keptSlidesAsSounds (scene.js).
             if (keptSlides && cell.keepSlide === true) {
@@ -1231,7 +1231,7 @@
           };
           for (i = 0; i < chipCount; i++) {
             for (var k = 0; k < CHANNELS; k++) {
-              var cell = pattern.channels[channelAt[i][k]][row];
+              var cell = core.songChips.cellsOfChannel(pattern, channelAt[i][k])[row];
               if (cell && cell.delay !== undefined) late.push({ cell: speedNow(cell, chips[i].channels[k], chips[i]), read: readMain.bind(null, latePart(cell), i, k) });
               else if (cell) readMain(cell, i, k);
               for (var j = 0; j < chips[i].extra[k].length; j++) {

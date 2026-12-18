@@ -35,14 +35,14 @@
   // The rows list of a column, or null for an extra column with nothing
   // stored in this pattern.
   function columnList(pattern, ci, k) {
-    if (k === 0) return pattern.channels[ci];
+    if (k === 0) return S.cellsOfChannel(pattern, ci);
     var lists = pattern.extra && pattern.extra[S.addressOf(ci)];
     return lists && lists[k - 1] ? lists[k - 1] : null;
   }
 
   // The rows list of a column, made (empty) if the pattern has none yet.
   function ensureColumnList(song, pattern, ci, k) {
-    if (k === 0) return pattern.channels[ci];
+    if (k === 0) return S.cellsOfChannel(pattern, ci);
     if (!pattern.extra) pattern.extra = S.mapFor(song, function () { return []; });
     var lists = pattern.extra[S.addressOf(ci)];
     while (lists.length < k) lists.push(emptyList(pattern.rows));
@@ -76,10 +76,11 @@
 
   // Every rows list of a pattern: the channels', then the extra columns'.
   function allLists(pattern) {
-    var out = pattern.channels.slice();
+    var out = S.cellAddresses(pattern).map(function (a) { return S.cellsAt(pattern, a); });
     var extra = pattern.extra || {};
     Object.keys(extra).forEach(function (a) { extra[a].forEach(function (l) { out.push(l); }); });
-    if (Array.isArray(pattern.virtual)) out.push(pattern.virtual);
+    var v = S.cellsAt(pattern, S.VIRTUAL);
+    if (v) out.push(v);
     return out;
   }
 
@@ -110,7 +111,7 @@
   // The grid's columns, in order: each channel, then its extra columns.
   function gridColumns(song) {
     var out = [];
-    var n = song.patterns[0] ? song.patterns[0].channels.length : channelCount(song);
+    var n = song.patterns[0] ? S.cellAddresses(song.patterns[0]).length : channelCount(song);
     for (var ci = 0; ci < n; ci++) {
       for (var k = 0; k <= extraCount(song, ci); k++) out.push({ channel: ci, column: k });
     }
@@ -133,17 +134,17 @@
     view.channels = cols.map(function (c) { return columnList(pattern, c.channel, c.column) || emptyList(pattern.rows); });
     view.columns = cols.slice();
     if (withVirtual) {
-      view.channels.push(Array.isArray(pattern.virtual) ? pattern.virtual : emptyList(pattern.rows));
+      view.channels.push(S.cellsAt(pattern, S.VIRTUAL) || emptyList(pattern.rows));
       view.columns.push({ channel: -1, column: 0, virtual: true });
     }
     view.commit = function () {
       if (withVirtual) {
         var v = view.channels[cols.length];
-        if (hasNotes(v)) pattern.virtual = v; else delete pattern.virtual;
+        S.setCellsAt(pattern, S.VIRTUAL, hasNotes(v) ? v : null);
       }
       cols.forEach(function (c, i) {
         var list = view.channels[i];
-        if (c.column === 0) { pattern.channels[c.channel] = list; return; }
+        if (c.column === 0) { S.setCellsAt(pattern, S.addressOf(c.channel), list); return; }
         if (!columnList(pattern, c.channel, c.column) && !hasNotes(list)) return;
         ensureColumnList(song, pattern, c.channel, c.column);
         pattern.extra[S.addressOf(c.channel)][c.column - 1] = list;

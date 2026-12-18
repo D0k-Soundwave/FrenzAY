@@ -141,7 +141,7 @@
         for (var r = 0; r < rows; r++) a.push(r === 0 && i === 0 ? cell : null);
         return a;
       });
-      song.patterns = [{ rows: rows, channels: lists }];
+      song.patterns = [{ rows: rows, channels: core.songChips.cellsFrom(lists) }];
       song.speed = speed;
       song.positions = [0];
       chips = core.sequenceSong(song).chips;

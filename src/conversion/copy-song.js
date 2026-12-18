@@ -1859,7 +1859,7 @@
     for (var b = 0; b < blocks; b++) {
       var channels = [];
       for (var c = 0; c < 3; c++) { var col = []; for (var r = 0; r < ROWS; r++) col.push(null); channels.push(col); }
-      song.patterns.push({ rows: ROWS, channels: channels, parts: { tune: [], chords: [], bass: [], drums: [] } });
+      song.patterns.push({ rows: ROWS, channels: core.songChips.cellsFrom(channels), parts: { tune: [], chords: [], bass: [], drums: [] } });
       song.positions.push(b);
     }
     var cut = 0;
@@ -2103,8 +2103,8 @@
     var model = out.patterns[out.positions.length ? out.positions[0] : 0];
     offer.hits.forEach(function (h) {
       while (out.positions.length <= h.block) {
-        var channels = model.channels.map(function () { var col = []; for (var r = 0; r < model.rows; r++) col.push(null); return col; });
-        out.patterns.push({ rows: model.rows, channels: channels, parts: { tune: [], chords: [], bass: [], drums: [] } });
+        var channels = core.positionCells(model).map(function () { var col = []; for (var r = 0; r < model.rows; r++) col.push(null); return col; });
+        out.patterns.push({ rows: model.rows, channels: core.songChips.cellsFrom(channels), parts: { tune: [], chords: [], bass: [], drums: [] } });
         out.positions.push(out.patterns.length - 1);
       }
       var had = out.patterns[out.positions[h.block]];

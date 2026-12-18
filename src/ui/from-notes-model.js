@@ -201,7 +201,7 @@
       channels.push(list);
     }
     channels[0][0] = cell;
-    trial.patterns = [{ rows: rows, channels: channels }];
+    trial.patterns = [{ rows: rows, channels: core.songChips.cellsFrom(channels) }];
     trial.positions = [0];
     trial.loopPosition = 0;
     trial.speed = speed;

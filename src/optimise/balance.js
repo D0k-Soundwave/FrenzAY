@@ -626,7 +626,7 @@
       return bass ? 2 : null;
     }
     eachPattern(song, function (pat) {
-      (pat.channels || []).slice(0, 3).forEach(function (rows, c) { rows.forEach(function (cell) { if (cell) add(c, cell.note); }); });
+      (core.positionCells(pat) || []).slice(0, 3).forEach(function (rows, c) { rows.forEach(function (cell) { if (cell) add(c, cell.note); }); });
     });
     var best = null;
     for (var c = 0; c < 3; c++) if (count[c] && (best === null || sum[c] / count[c] < sum[best] / count[best])) best = c;
@@ -650,9 +650,10 @@
       var b = fit.swap[1];
       eachPattern(out, function (pat) {
         if (!pat.channels) return;
-        var t = pat.channels[a];
-        pat.channels[a] = pat.channels[b];
-        pat.channels[b] = t;
+        var S = core.songChips;
+        var t = S.cellsOfChannel(pat, a);
+        S.setCellsAt(pat, S.addressOf(a), S.cellsOfChannel(pat, b));
+        S.setCellsAt(pat, S.addressOf(b), t);
       });
     }
     return out;

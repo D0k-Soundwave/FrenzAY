@@ -67,11 +67,11 @@
 
   function channelName(song, c) {
     var S = core.songChips;
-    var chips = Math.max(1, Math.round(song.patterns[0].channels.length / S.CHANNELS));
+    var chips = Math.max(1, Math.round(core.positionCells(song.patterns[0]).length / S.CHANNELS));
     return chips > 1 ? 'chip' + (S.chipOf(c) + 1) + '-' + LETTERS[S.placeOf(c)] : LETTERS[S.placeOf(c)];
   }
   function channelIndex(song, name) {
-    for (var c = 0; c < song.patterns[0].channels.length; c++) if (channelName(song, c) === name) return c;
+    for (var c = 0; c < core.positionCells(song.patterns[0]).length; c++) if (channelName(song, c) === name) return c;
     return -1;
   }
   // The blocks the order plays, each once, in order.
@@ -143,7 +143,7 @@
         MELODIC.forEach(function (part) { ((p.parts || {})[part] || []).forEach(function (n) { note(part, n.note, pi, n.row); }); });
         return;
       }
-      p.channels.forEach(function (ch, c) {
+      core.positionCells(p).forEach(function (ch, c) {
         ch.forEach(function (cell, row) { if (cell && typeof cell.note === 'number') note(channelName(song, c), cell.note, pi, row); });
       });
     });
@@ -173,7 +173,7 @@
 
   // The row a channel's sounding note started on, in its block, or -1.
   function noteRow(song, pattern, c, row) {
-    var ch = song.patterns[pattern].channels[c];
+    var ch = core.positionCells(song.patterns[pattern])[c];
     for (var r = row; r >= 0; r--) if (ch[r] && typeof ch[r].note === 'number') return r;
     return -1;
   }
@@ -203,7 +203,7 @@
           // block, with nothing written in between.
           var end = fr.at[f - 1];
           var to = end.row + 1 < song.patterns[pattern].rows ? end.row + 1 : -1;
-          var ch = song.patterns[pattern].channels[later];
+          var ch = core.positionCells(song.patterns[pattern])[later];
           var free = to > from && end.pattern === pattern && f < fr.length;
           for (var q = from + 1; free && q <= to; q++) if (ch[q]) free = false;
           if (free) { finding.fix = 'retime'; finding.move = { channel: later, from: from, to: to }; }
@@ -302,7 +302,7 @@
       }
     }
     for (var e = 0; e < 3; e++) Object.keys(runs[e]).forEach(function (part) { endRun(e, part); });
-    var chips = Math.max(1, Math.round(song.patterns[0].channels.length / 3));
+    var chips = Math.max(1, Math.round(core.positionCells(song.patterns[0]).length / 3));
     var nameOf = function (n) {
       if (MELODIC.indexOf(n) !== -1) return n;
       var m = /^(chip\d+-)?([ABC])$/.exec(n);
@@ -347,7 +347,7 @@
   function canRaise(song, part) {
     var c = channelIndex(song, part);
     return song.patterns.some(function (p) {
-      if (c >= 0) return p.channels[c].some(function (cell) { return cell && typeof cell.note === 'number' && cell.volume !== undefined && cell.volume < 15; });
+      if (c >= 0) return core.positionCells(p)[c].some(function (cell) { return cell && typeof cell.note === 'number' && cell.volume !== undefined && cell.volume < 15; });
       return ((p.parts || {})[part] || []).some(function (n) { return loud(n) < 15; });
     });
   }
@@ -504,18 +504,18 @@
     switch (f.fix) {
       case 'octave-down':
         s.patterns.forEach(function (p) {
-          if (c >= 0) p.channels[c].forEach(function (cell) { if (cell && cell.note === f.note) cell.note -= 12; });
+          if (c >= 0) core.positionCells(p)[c].forEach(function (cell) { if (cell && cell.note === f.note) cell.note -= 12; });
           else ((p.parts || {})[f.part] || []).forEach(function (n) { if (n.note === f.note) n.note -= 12; });
         });
         break;
       case 'retime': {
-        var ch = s.patterns[f.pattern].channels[f.move.channel];
+        var ch = core.positionCells(s.patterns[f.pattern])[f.move.channel];
         ch[f.move.to] = ch[f.move.from];
         ch[f.move.from] = null;
         break;
       }
       case 'soft-envelope': {
-        var cell = s.patterns[f.pattern].channels[f.cell.channel][f.cell.row];
+        var cell = core.positionCells(s.patterns[f.pattern])[f.cell.channel][f.cell.row];
         cell.envelope = 'off';
         break;
       }
@@ -527,7 +527,7 @@
           });
         } else {
           // Channel A kept; the others' notes in the block two levels down.
-          p.channels.forEach(function (chn, ci) {
+          core.positionCells(p).forEach(function (chn, ci) {
             if (core.songChips.placeOf(ci) === 0) return;
             chn.forEach(function (x) { if (x && typeof x.note === 'number') x.volume = Math.min(x.volume === undefined ? 15 : x.volume, 15 - STEP); });
           });
@@ -537,7 +537,7 @@
       case 'rebalance':
         s.patterns.forEach(function (pat) {
           if (c >= 0) {
-            pat.channels[c].forEach(function (x) {
+            core.positionCells(pat)[c].forEach(function (x) {
               if (x && typeof x.note === 'number' && x.volume !== undefined) x.volume = Math.min(15, x.volume + f.raise);
             });
           } else {

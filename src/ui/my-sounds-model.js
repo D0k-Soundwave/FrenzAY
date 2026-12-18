@@ -250,7 +250,7 @@
     (song.positions || []).forEach(function (pi) {
       var p = song.patterns[pi];
       if (!p) return;
-      p.channels.forEach(function (cells, c) {
+      App.core.positionCells(p).forEach(function (cells, c) {
         var s = state[c] || (state[c] = { sample: 0, ornament: 0, env: null });
         for (var r = 0; r < p.rows; r++) {
           var cell = cells[r];

@@ -192,7 +192,7 @@
       var pattern = JSON.parse(JSON.stringify(song.patterns[pi]));
       if (!(core.hasPartNotes && core.hasPartNotes(pattern))) {
         for (c = 0; c < channels; c++) {
-          var list = pattern.channels[c];
+          var list = core.songChips.cellsOfChannel(pattern, c);
           var st = state[c];
           for (var row = 0; row < list.length; row++) {
             var cell = list[row];
@@ -221,8 +221,8 @@
     }
     // A block never played keeps nothing it could not play.
     patterns.forEach(function (pat, n) {
-      if (versions[n] || !pat || !Array.isArray(pat.channels)) return;
-      pat.channels.forEach(function (l) { l.forEach(function (x) { if (x) delete x.keepSlide; }); });
+      if (versions[n] || !pat || !pat.channels) return;
+      core.songChips.forEachCells(pat, function (l) { l.forEach(function (x) { if (x) delete x.keepSlide; }); });
     });
     out.patterns = patterns;
     out.positions = positions;

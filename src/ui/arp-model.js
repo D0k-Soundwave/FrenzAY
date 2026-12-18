@@ -203,7 +203,7 @@
   function notesOfInstrument(song, instrument) {
     var out = [];
     song.patterns.forEach(function (p, pi) {
-      (p.channels || []).forEach(function (list, ci) {
+      (App.core.positionCells(p) || []).forEach(function (list, ci) {
         for (var r = 0; r < list.length; r++) {
           var cell = list[r];
           if (cell && typeof cell.note === 'number' && cell.sample === instrument) out.push({ pattern: pi, channel: ci, row: r });

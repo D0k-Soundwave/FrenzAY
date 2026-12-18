@@ -419,7 +419,7 @@
       while (lines.length < rows) lines.push(null);
       channels.push(lines.slice(0, rows));
     }
-    return { pattern: { rows: rows, channels: channels }, relies: relies, sets: sets, unset: unset };
+    return { pattern: { rows: rows, channels: core.songChips.cellsFrom(channels) }, relies: relies, sets: sets, unset: unset };
   }
 
   // carried: the channel's line spacing on entry (0 = never set in the song).
@@ -662,7 +662,7 @@
     var streams = function (p) {
       return [0, 1, 2].map(function (c) {
         var out = [];
-        writeChannel(p.channels[c], p.rows, function (v) { out.push(v & 0xff); }, 0);
+        writeChannel(core.positionCells(p)[c], p.rows, function (v) { out.push(v & 0xff); }, 0);
         return out;
       });
     };
@@ -1042,7 +1042,7 @@
     song.patterns.forEach(function (pattern, pi) {
       for (var c = 0; c < 3; c++) {
         var stream = [];
-        writeChannel(pattern.channels[c], pattern.rows, function (v) { stream.push(v & 0xff); }, shift);
+        writeChannel(core.positionCells(pattern)[c], pattern.rows, function (v) { stream.push(v & 0xff); }, shift);
         var key = stream.join(',');
         if (!share || streamAt[key] === undefined) {
           streamAt[key] = out.length;
@@ -1129,7 +1129,7 @@
     var seen = {};
     var notes = [];
     song.patterns.forEach(function (p) {
-      p.channels.forEach(function (ch) {
+      core.positionCells(p).forEach(function (ch) {
         ch.forEach(function (cell) {
           if (cell && typeof cell.note === 'number' && !seen[cell.note]) {
             seen[cell.note] = true;

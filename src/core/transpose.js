@@ -93,13 +93,13 @@
     }
     for (var p = first; p <= last; p++) {
       var pattern = song.patterns[p];
-      var channels = span(w.channels, pattern.channels.length - 1);
+      var channels = span(w.channels, core.songChips.cellAddresses(pattern).length - 1);
       var rows = span(w.rows, pattern.rows - 1);
       var touched = false;
       for (var c = channels[0]; c <= channels[1]; c++) {
         // the channel's own column and its extra columns (EDT-022)
         var extra = pattern.extra && pattern.extra[core.songChips.addressOf(c)];
-        var lists = [pattern.channels[c]].concat(extra || []);
+        var lists = [core.songChips.cellsOfChannel(pattern, c)].concat(extra || []);
         for (var li = 0; li < lists.length; li++) {
           var list = lists[li];
           for (var r = rows[0]; r <= rows[1]; r++) {

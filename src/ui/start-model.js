@@ -241,7 +241,7 @@
 
   // ---- building
   function fresh(base, rows) {
-    return { rows: rows, channels: base.channels.map(function () { var l = []; for (var r = 0; r < rows; r++) l.push(null); return l; }) };
+    return { rows: rows, channels: App.core.songChips.cellsFrom(App.core.positionCells(base).map(function () { var l = []; for (var r = 0; r < rows; r++) l.push(null); return l; })) };
   }
 
   // A new song with the sounds, kit, timing, key and Fill for me lines of a

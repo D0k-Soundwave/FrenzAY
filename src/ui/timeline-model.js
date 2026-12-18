@@ -114,14 +114,14 @@
       var notes = [];
       for (var c = 0; c < channelCount(song); c++) {
         var extra = (p.extra && p.extra[core().songChips.addressOf(c)]) || [];
-        notes.push(hasNotes(p.channels[c]) || extra.some(hasNotes));
+        notes.push(hasNotes(App.core.positionCells(p)[c]) || extra.some(hasNotes));
       }
       var rows = 0;
       for (var k = 0; k < b.count; k++) rows += rowsOf(song, b.start + k);
       return {
         block: i, pattern: b.pattern, name: ui.songModel.blockName ? ui.songModel.blockName(song, b) : (p.name || ''),
         start: b.start, count: b.count, from: rowsBefore(song, b.start), rows: rows,
-        notes: notes, virtual: hasNotes(core().virtualList ? core().virtualList(p) : p.virtual)
+        notes: notes, virtual: hasNotes(core().songChips.cellsAt(p, core().songChips.VIRTUAL))
       };
     });
   }
@@ -172,8 +172,8 @@
   }
   function rollNotes(song, patternIndex, channel, room) {
     var p = song.patterns[patternIndex];
-    var own = channel >= 0 ? heldNotes(p.channels[channel], p.rows, { virtual: false }) : [];
-    var list = core().virtualList ? core().virtualList(p) : p.virtual;
+    var own = channel >= 0 ? heldNotes(App.core.positionCells(p)[channel], p.rows, { virtual: false }) : [];
+    var list = core().songChips.cellsAt(p, core().songChips.VIRTUAL);
     var virt = heldNotes(list, p.rows, {
       virtual: true,
       lands: function (r) {

@@ -72,7 +72,7 @@
       var here = key(info.position, info.row);
       var pattern = song.patterns[info.pattern];
       var cells = [];
-      for (var c = 0; c < count; c++) cells.push(pattern && pattern.channels[c] ? pattern.channels[c][info.row] || null : null);
+      for (var c = 0; c < count; c++) cells.push(pattern && core.songChips.cellsOfChannel(pattern, c) ? core.songChips.cellsOfChannel(pattern, c)[info.row] || null : null);
       var speedNamed = false;
       cells.forEach(function (cell, c) {
         var o = origins.channels[c];
@@ -192,7 +192,7 @@
     state.pace = { speeds: [frames], at: 0 };
     // The song's own cell at that place.
     var pattern = song.patterns[song.positions[position]];
-    var own = pattern && pattern.channels[channel] ? pattern.channels[channel][row] || null : null;
+    var own = pattern && core.songChips.cellsOfChannel(pattern, channel) ? core.songChips.cellsOfChannel(pattern, channel)[row] || null : null;
     var same = own && cell && JSON.stringify(own) === JSON.stringify(cell);
     return { start: state, cell: same ? null : cell };
   }

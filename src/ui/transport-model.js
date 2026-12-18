@@ -241,7 +241,7 @@
     var carried = place && App.core.noteStart ? App.core.noteStart(song, place.position, place.row, channel, cell, NOTE_FRAMES) : null;
     var played = carried ? carried.cell : cell;
     for (var c = 0; c < channels; c++) lists.push([c === channel ? played : null]);
-    one.patterns = [{ rows: 1, channels: lists }];
+    one.patterns = [{ rows: 1, channels: App.core.songChips.cellsFrom(lists) }];
     one.positions = [0];
     one.loopPosition = 0;
     delete one.loopRow;
@@ -281,7 +281,7 @@
         lists[ch][0] = cell;
         if (n.length < rows) lists[ch][n.length] = { note: 'off' };
       }
-      one.patterns = [{ rows: rows, channels: lists }];
+      one.patterns = [{ rows: rows, channels: App.core.songChips.cellsFrom(lists) }];
       one.positions = [0];
       one.loopPosition = 0;
       delete one.loopRow; delete one.loopEnd; delete one.sections; delete one.chordTrack;
@@ -295,7 +295,7 @@
     if (n.sound !== undefined) note.sound = n.sound;
     var parts = {};
     parts[part] = [note];
-    one.patterns = [{ rows: rows, channels: lists, parts: parts }];
+    one.patterns = [{ rows: rows, channels: App.core.songChips.cellsFrom(lists), parts: parts }];
     one.positions = [0];
     one.loopPosition = 0;
     delete one.loopRow;
@@ -324,7 +324,7 @@
     var channels = App.core.songChips.channelCount(song);
     var lists = [];
     for (var c = 0; c < channels; c++) { var list = []; for (var r = 0; r < steps; r++) list.push(null); lists.push(list); }
-    one.patterns = [{ rows: steps, channels: lists, parts: { drums: hits.map(function (h) { var x = { row: h.row, drum: h.drum }; if (h.level !== undefined) x.level = h.level; if (h.roll !== undefined) x.roll = h.roll; if (h.sound !== undefined) x.sound = h.sound; return x; }) } }];
+    one.patterns = [{ rows: steps, channels: App.core.songChips.cellsFrom(lists), parts: { drums: hits.map(function (h) { var x = { row: h.row, drum: h.drum }; if (h.level !== undefined) x.level = h.level; if (h.roll !== undefined) x.roll = h.roll; if (h.sound !== undefined) x.sound = h.sound; return x; }) } }];
     one.positions = [0];
     one.loopPosition = 0;
     delete one.loopRow;
@@ -360,7 +360,7 @@
       });
       mine[name].forEach(function (n) { if (n.level === undefined) delete n.level; if (name === 'drums' && n.roll === undefined) delete n.roll; if (n.sound === undefined) delete n.sound; });
     });
-    one.patterns = [{ rows: steps, channels: lists, parts: mine }];
+    one.patterns = [{ rows: steps, channels: App.core.songChips.cellsFrom(lists), parts: mine }];
     one.positions = [0];
     one.loopPosition = 0;
     delete one.loopRow;

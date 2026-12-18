@@ -137,12 +137,12 @@
       var sm = samples[idx];
       return !!sm && Array.isArray(sm.frames) && sm.frames.some(function (f) { return !!f[field]; });
     };
-    var channelCount = Math.min(3, pattern.channels.length);
+    var channelCount = Math.min(3, App.core.positionCells(pattern).length);
     for (var c = 0; c < channelCount; c++) {
       var boxes = [];
       var open = null;
       var sample = null;
-      var list = fromParts ? [] : pattern.channels[c];
+      var list = fromParts ? [] : App.core.positionCells(pattern)[c];
       var close = function (row) {
         if (open !== null && row > open) boxes.push({ a: at(open), b: at(row), row: open, length: row - open });
         open = null;

@@ -992,9 +992,9 @@
       scratch.ornaments = [];
       for (var j = 0; j <= most(origin.ornaments); j++) scratch.ornaments.push(origin.ornaments[j] ? copyOf(origin.ornaments[j]) : copyOf(fillO));
     }
-    scratch.patterns[0].channels = block.channels.map(function (list) { return copyOf(list); });
+    scratch.patterns[0].channels = App.core.songChips.cellsFrom(block.channels.map(function (list) { return copyOf(list); }));
     var res = sw(scratch, { clock: song.target.clock, retune: true });
-    var out = { block: { rows: block.rows, channels: res.song.patterns[0].channels, events: block.events }, samples: {}, ornaments: {}, report: res.report };
+    var out = { block: { rows: block.rows, channels: App.core.positionCells(res.song.patterns[0]), events: block.events }, samples: {}, ornaments: {}, report: res.report };
     Object.keys(origin.samples).forEach(function (k) { out.samples[k] = res.song.samples[k]; });
     Object.keys(origin.ornaments).forEach(function (k) { out.ornaments[k] = (res.song.ornaments || [])[k] || origin.ornaments[k]; });
     return out;

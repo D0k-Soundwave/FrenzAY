@@ -27,6 +27,9 @@
   function keyOf(channel) { return 'ch' + channel; }
   function isChannelPart(key) { return typeof key === 'string' && /^ch\d+$/.test(key); }
   function channelOf(key) { return Number(String(key).slice(2)); }
+  // The rows of channel n, read and put at its address (FMT-030).
+  function cellsOf(pattern, n) { return core.songChips.cellsOfChannel(pattern, n); }
+  function setCells(pattern, n, rows) { core.songChips.setCellsAt(pattern, core.songChips.addressOf(n), rows); }
 
   // True when the song's music is in channel cells: a cell holds a note and
   // no block has notes in Simple's parts. Songs made in Simple, and MIDI,
@@ -37,7 +40,7 @@
     for (var p = 0; p < song.patterns.length; p++) {
       var pattern = song.patterns[p];
       if (core.hasPartNotes && core.hasPartNotes(pattern)) return false;
-      if (!cells) cells = (pattern.channels || []).some(function (list) { return list.some(isNote); });
+      if (!cells) cells = core.songChips.someCells(pattern, function (list) { return list.some(isNote); });
     }
     return cells;
   }
@@ -99,7 +102,7 @@
   }
 
   function channelNotes(song, pattern, channel) {
-    var list = pattern.channels[channel] || [];
+    var list = cellsOf(pattern, channel) || [];
     var state = {};
     var notes = [];
     var open = null;
@@ -133,13 +136,13 @@
   var ROLE_ORDER = ['drums', 'bass', 'chords', 'lead'];
   function partList(song) {
     var channels = 0;
-    song.patterns.forEach(function (p) { channels = Math.max(channels, (p.channels || []).length); });
+    song.patterns.forEach(function (p) { channels = Math.max(channels, core.songChips.cellAddresses(p).length); });
     var out = [];
     for (var ch = 0; ch < channels; ch++) {
       var counts = { drums: 0, bass: 0, chords: 0, lead: 0 };
       var total = 0;
       song.patterns.forEach(function (p) {
-        if (!p.channels[ch]) return;
+        if (!cellsOf(p, ch)) return;
         channelNotes(song, p, ch).forEach(function (n) { counts[roleOf(song, n)] += 1; total += 1; });
       });
       if (!total) continue;
@@ -164,7 +167,7 @@
     var pattern = song.patterns[patternIndex];
     return partList(song).filter(function (p) {
       if (p.key === except) return false;
-      var c = (pattern.channels[p.channel] || [])[row];
+      var c = (cellsOf(pattern, p.channel) || [])[row];
       return !isNote(c);
     }).map(function (p) { return p.key; });
   }
@@ -188,7 +191,7 @@
     keys.forEach(function (key) {
       var ch = channelOf(key);
       var next = writeChannel(song, pattern, ch, parts[key]);
-      if (next) pattern.channels[ch] = next;
+      if (next) setCells(pattern, ch, next);
     });
     return { ok: true };
   }
@@ -237,7 +240,7 @@
   // The channel's cells with the notes as `wanted`, or null when nothing changes.
   function writeChannel(song, pattern, ch, wanted) {
     var old = channelNotes(song, pattern, ch);
-    var cells = pattern.channels[ch].slice();
+    var cells = cellsOf(pattern, ch).slice();
     var rows = pattern.rows;
     var byFrom = {};
     old.forEach(function (n) { byFrom[n.row] = n; });
@@ -300,8 +303,8 @@
       }
     });
     // 4. Every note that was there plays with the sound it had.
-    var probe = { rows: rows, channels: [] };
-    probe.channels[ch] = cells;
+    var probe = { rows: rows, channels: core.songChips.cellsFrom([]) };
+    setCells(probe, ch, cells);
     var now = channelNotes(song, probe, ch);
     now.forEach(function (n) {
       var w = list.filter(function (x) { return x.row === n.row; })[0];
@@ -338,7 +341,7 @@
     var pattern = song.patterns[patternIndex];
     var n = channelNotes(song, pattern, channelOf(key))[index];
     if (!n) return false;
-    var list = pattern.channels[channelOf(key)];
+    var list = cellsOf(pattern, channelOf(key));
     var cell = list[n.row];
     var fx = (cell.effects || []).filter(function (e) { return e.type === 'speed'; });
     if (fx.length === (cell.effects || []).length) return false;
@@ -393,8 +396,8 @@
 
   // column: a channel's number, or 'virtual' (core/virtual.js).
   function columnList(pattern, column) {
-    if (column === 'virtual') return Array.isArray(pattern.virtual) ? pattern.virtual : null;
-    return pattern.channels[column] || null;
+    if (column === 'virtual') return core.songChips.cellsAt(pattern, core.songChips.VIRTUAL);
+    return cellsOf(pattern, column);
   }
   // The column's notes, as channelNotes's, each with `own`: what its cell is
   // made with (its note fields, the sound, ornament, volume and buzz the
@@ -403,7 +406,7 @@
   function columnNotes(song, pattern, column) {
     var list = columnList(pattern, column);
     if (!list) return [];
-    var probe = { rows: pattern.rows, channels: [list] };
+    var probe = { rows: pattern.rows, channels: core.songChips.cellsFrom([list]) };
     return channelNotes(song, probe, 0).map(function (n) {
       var own = ownOf(list[n.row]);
       CARRIED.forEach(function (k) { if (own[k] === undefined && n[k] !== undefined) own[k] = copyOf(n[k]); });
@@ -422,7 +425,7 @@
       list = [];
       for (var r = 0; r < pattern.rows; r++) list.push(null);
     }
-    var next = writeChannel(song, { rows: pattern.rows, channels: [list] }, 0, wanted);
+    var next = writeChannel(song, { rows: pattern.rows, channels: core.songChips.cellsFrom([list]) }, 0, wanted);
     if (next) {
       // An off after silence stops nothing: taken away. On a channel an off before the block's
       // first note stays (it may stop a note held from the block before); the virtual channel's
@@ -436,7 +439,7 @@
           sounding = false;
         } else sounding = true;
       }
-      if (column === 'virtual') pattern.virtual = next; else pattern.channels[column] = next;
+      if (column === 'virtual') core.songChips.setCellsAt(pattern, core.songChips.VIRTUAL, next); else setCells(pattern, column, next);
     }
     if (column === 'virtual' && core.tidyVirtual) core.tidyVirtual(pattern);
     return true;

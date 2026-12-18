@@ -96,7 +96,7 @@
     var pattern = song.patterns[song.positions[position]];
     var last = Math.max(0, Math.min(row, pattern.rows - 1));
     for (var r = 0; r <= last; r++) {
-      pattern.channels.forEach(function (list) {
+      App.core.positionCells(pattern).forEach(function (list) {
         var cell = list[r];
         if (cell && cell.effects) cell.effects.forEach(function (fx) { if (fx.type === 'speed') pace = core.effectPace(song, fx); });
       });
@@ -129,7 +129,7 @@
     var out = [];
     for (var row = 0; row < pattern.rows; row++) {
       var frames = null;
-      pattern.channels.forEach(function (list) {
+      App.core.positionCells(pattern).forEach(function (list) {
         var cell = list[row];
         if (cell && cell.effects) cell.effects.forEach(function (fx) { if (fx.type === 'speed') frames = fx.frames; });
       });
@@ -140,7 +140,7 @@
   // Takes any tempo change off a step (changes `song`). -> true if there was one.
   function removeTempo(song, patternIndex, row) {
     var found = false;
-    song.patterns[patternIndex].channels.forEach(function (list) {
+    App.core.positionCells(song.patterns[patternIndex]).forEach(function (list) {
       var cell = list[row];
       if (!cell || !cell.effects) return;
       var kept = cell.effects.filter(function (fx) { return fx.type !== 'speed'; });
@@ -155,7 +155,7 @@
   // it a tempo, played at its true speeds (EDT-020), `speed` its first.
   function setTempo(song, patternIndex, row, speed, bpm) {
     removeTempo(song, patternIndex, row);
-    var list = song.patterns[patternIndex].channels[0];
+    var list = App.core.positionCells(song.patterns[patternIndex])[0];
     var cell = list[row] || {};
     var fx = { type: 'speed', frames: speed };
     if (typeof bpm === 'number') fx.bpm = bpm;

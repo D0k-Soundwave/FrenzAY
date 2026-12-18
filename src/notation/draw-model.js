@@ -96,7 +96,7 @@
     var count = {};
     var order = [];
     song.positions.forEach(function (pi) {
-      var col = song.patterns[pi].channels[ch] || [];
+      var col = App.core.positionCells(song.patterns[pi])[ch] || [];
       col.forEach(function (c) {
         if (!c || typeof c.note !== 'number' || typeof c.sample !== 'number') return;
         if (!count[c.sample]) { count[c.sample] = 0; order.push(c.sample); }

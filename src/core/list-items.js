@@ -95,12 +95,13 @@
   // virtual channel. key names the column, the same in every pattern.
   function columnsOf(pattern) {
     var out = [];
-    (pattern.channels || []).forEach(function (list, ci) {
+    core.songChips.forEachCells(pattern, function (list, at, ci) {
       out.push({ key: ci + ':0', list: list });
       var lists = pattern.extra && pattern.extra[core.songChips.addressOf(ci)];
       if (Array.isArray(lists)) lists.forEach(function (l, k) { if (Array.isArray(l)) out.push({ key: ci + ':' + (k + 1), list: l }); });
     });
-    if (Array.isArray(pattern.virtual)) out.push({ key: 'v', list: pattern.virtual });
+    var v = core.songChips.cellsAt(pattern, core.songChips.VIRTUAL);
+    if (v) out.push({ key: 'v', list: v });
     return out;
   }
 

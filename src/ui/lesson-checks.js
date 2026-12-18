@@ -180,9 +180,9 @@
   function eachCell(song, start, channel, fn) {
     song.patterns.forEach(function (p, pi) {
       var q = start.patterns[pi];
-      (p.channels || []).forEach(function (list, c) {
+      (App.core.positionCells(p) || []).forEach(function (list, c) {
         if (channel !== undefined && c !== channel) return;
-        var old = (q && q.channels && q.channels[c]) || [];
+        var old = (q && App.core.positionCells(q) && App.core.positionCells(q)[c]) || [];
         for (var r = 0; r < list.length; r++) if (list[r] || old[r]) fn(list[r] || null, old[r] || null);
       });
     });
@@ -198,15 +198,15 @@
       return !!cell && Array.isArray(cell.effects) && cell.effects.some(function (fx) { return fx && fx.type === 'vibrato' && fx.depth > 0; });
     };
     song.patterns.forEach(function (p) {
-      (p.channels || []).forEach(function (list) { list.forEach(function (cell) { if (isVibrato(cell)) n += 1; }); });
-      ((core.virtualList ? core.virtualList(p) : p.virtual) || []).forEach(function (cell) { if (isVibrato(cell)) n += 1; });
+      (App.core.positionCells(p) || []).forEach(function (list) { list.forEach(function (cell) { if (isVibrato(cell)) n += 1; }); });
+      (core.songChips.cellsAt(p, core.songChips.VIRTUAL) || []).forEach(function (cell) { if (isVibrato(cell)) n += 1; });
     });
     return n;
   }
   function virtualNotes(song) {
     var n = 0;
     song.patterns.forEach(function (p) {
-      ((core.virtualList ? core.virtualList(p) : p.virtual) || []).forEach(function (cell) { if (cell && typeof cell.note === 'number') n += 1; });
+      (core.songChips.cellsAt(p, core.songChips.VIRTUAL) || []).forEach(function (cell) { if (cell && typeof cell.note === 'number') n += 1; });
     });
     return n;
   }

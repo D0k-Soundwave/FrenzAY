@@ -181,7 +181,7 @@
           });
         });
       });
-      return { rows: rows, name: b.name, channels: channels };
+      return { rows: rows, name: b.name, channels: App.core.songChips.cellsFrom(channels) };
     });
     song.positions = d.order.map(function (name) { return index[name]; });
     song.loopPosition = d.order.indexOf(d.loop);

@@ -341,8 +341,8 @@
       var index = pi();
       store.edit(function (s) {
         var src = s.patterns[index];
-        var channels = src.channels.map(function () { var l = []; for (var r = 0; r < src.rows; r++) l.push(null); return l; });
-        s.patterns.push({ rows: src.rows, channels: channels });
+        var channels = App.core.positionCells(src).map(function () { var l = []; for (var r = 0; r < src.rows; r++) l.push(null); return l; });
+        s.patterns.push({ rows: src.rows, channels: App.core.songChips.cellsFrom(channels) });
         s.positions.splice(at + 1, 0, s.patterns.length - 1);
         App.core.shiftBlockStarts(s, at, 1);
         if (s.loopPosition > at) s.loopPosition += 1;

@@ -186,7 +186,7 @@
           for (var e2 = 0; e2 < 3; e2++) if (before[e2] && !chans[e2].sample) ours[e2].sounding = false;
         }
       }
-      return { rows: rows, channels: channels };
+      return { rows: rows, channels: core.songChips.cellsFrom(channels) };
     }
 
     function envelopeOf(src) {
@@ -297,7 +297,7 @@
     var vol = shared.volumes(used, played);
     order.positions.forEach(function (text) {
       var pat = JSON.parse(text);
-      pat.channels.forEach(function (list) {
+      core.positionCells(pat).forEach(function (list) {
         list.forEach(function (x) {
           if (!x || x.att === undefined) return;
           x.volume = vol.rowFor(x.att);

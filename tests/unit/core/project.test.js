@@ -174,7 +174,7 @@ describe('reading a project', () => {
     const r = readProject(JSON.stringify(file));
     expect(r.ok).toBe(false);
     expect(r.error).toContain('damaged');
-    expect(r.errors).toEqual(['patterns[0].channels[0][3].sample: there is no sample 9']);
+    expect(r.errors).toEqual(['patterns[0].channels.1A[3].sample: there is no sample 9']);
   });
 
   it('a song at every PT3 limit is a few megabytes, far inside the size guard', () => {

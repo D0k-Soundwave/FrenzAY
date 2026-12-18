@@ -245,8 +245,8 @@ describe('the kind of a block and of a song', () => {
     s.patterns[2].virtual[5] = { note: 64, sample: 0 };
     expect(core.blockKind(s, 2)).toBe('cells');
     s.patterns[2].virtual = undefined;
-    s.patterns[2].extra = [[new Array(16).fill(null)], [], []];
-    s.patterns[2].extra[0][0][1] = { note: 64, sample: 0 };
+    s.patterns[2].extra = { '1A': [new Array(16).fill(null)], '1B': [], '1C': [] };
+    s.patterns[2].extra['1A'][0][1] = { note: 64, sample: 0 };
     expect(core.blockKind(s, 2)).toBe('cells');
   });
   it('a song: parts where any block has parts, else cells where any has a cell note, else the kind it was started as', () => {

@@ -113,7 +113,7 @@
       var p = song.patterns[b.pattern];
       var notes = [];
       for (var c = 0; c < channelCount(song); c++) {
-        var extra = (p.extra && p.extra[c]) || [];
+        var extra = (p.extra && p.extra[core().songChips.addressOf(c)]) || [];
         notes.push(hasNotes(p.channels[c]) || extra.some(hasNotes));
       }
       var rows = 0;

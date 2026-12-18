@@ -16,9 +16,10 @@
 // part; s1, b1 and d1 are kept for the sampled drum track, the beeper and a
 // DAC, not built). addresses(song) lists a song's channel addresses in
 // order; addressOf and indexOfAddress turn a position into its address and
-// back. The song in memory still holds its lists by position until every
-// reader takes addresses; the project file's one adapter (core/project.js)
-// is where the two meet.
+// back. In memory the extra columns are held by address, as in the file
+// (mapFor, mapProblem); the cells and the virtual part are still held by
+// position until every reader takes addresses, and the project file's one
+// adapter (core/project.js) is where the two meet.
 //
 // Every channel today is one of a chip's tone channels (kind 'tone'). A
 // channel the song does not have is refused (RangeError), never guessed.
@@ -109,6 +110,32 @@
   // The song's channel addresses, in order: ['1A', '1B', '1C'] on one chip.
   function addresses(song) { return addressesFor(chipCount(song)); }
   function has(song, n) { return whole(n) && n < channelCount(song); }
+
+  // --------------------------------------------- lists held by address
+  // A song setting held by address in memory and in the file (the extra
+  // columns: song.extraColumns, pattern.extra) names every channel of the
+  // song, in order, and nothing else.
+  // A map naming each of the song's addresses, in order: fn(address, n).
+  function mapFor(song, fn) {
+    var out = {};
+    addresses(song).forEach(function (a, n) { out[a] = fn(a, n); });
+    return out;
+  }
+  function isMap(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+  // Null when `map` names exactly the song's addresses, else what is wrong,
+  // naming the address.
+  function mapProblem(song, map) {
+    if (!isMap(map)) return 'must name each channel by its chip and letter (1A, 1B ...)';
+    var want = addresses(song);
+    var keys = Object.keys(map);
+    for (var i = 0; i < keys.length; i++) {
+      if (want.indexOf(keys[i]) === -1) return 'names ' + keys[i] + ', which is no channel of the song';
+    }
+    for (var j = 0; j < want.length; j++) {
+      if (!Object.prototype.hasOwnProperty.call(map, want[j])) return 'has no ' + want[j];
+    }
+    return null;
+  }
   // Where channel n is: { index, chip, channel, kind }; refused if the song
   // has no channel n.
   function channel(song, n) {
@@ -144,6 +171,9 @@
     indexOfAddress: indexOfAddress,
     addressesFor: addressesFor,
     addresses: addresses,
+    mapFor: mapFor,
+    isMap: isMap,
+    mapProblem: mapProblem,
     chipCount: chipCount,
     channelCount: channelCount,
     chips: chips,

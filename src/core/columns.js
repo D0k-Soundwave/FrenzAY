@@ -5,13 +5,16 @@
 // of the channel that is sounding wins the channel (core.sequenceSong).
 //
 // The model (docs/02-architecture.md, "Extra columns"):
-//   song.extraColumns   optional: for each channel (three a chip), how many
-//                       extra columns it has, 0 to 3; left out when none
-//   pattern.extra       optional: for each channel, a list of up to that
-//                       many rows lists (one cell or null a row); a list
-//                       not there is an empty column
+//   song.extraColumns   optional: for each channel by its address (1A, 1B,
+//                       1C, 2A ...; FMT-030), how many extra columns it
+//                       has, 0 to 3; left out when none
+//   pattern.extra       optional: for each channel by its address, a list
+//                       of up to that many rows lists (one cell or null a
+//                       row); a list not there is an empty column
 // A column is named by its channel and its place: column 0 is the
-// channel's own cells (pattern.channels), 1 to 3 the extra ones.
+// channel's own cells (pattern.channels), 1 to 3 the extra ones. The
+// functions here take a channel by its position (ci), as the grid and the
+// sequencer still name it, and turn it into its address by the accessors.
 'use strict';
 (function () {
   var App = window.App = window.App || {};
@@ -19,7 +22,8 @@
 
   var MOST = 3;
 
-  function channelCount(song) { return core.songChips.channelCount(song); }
+  var S = core.songChips;
+  function channelCount(song) { return S.channelCount(song); }
 
   // How many extra columns a channel has, and whether a song has any, are
   // answered at start-up (features.js).
@@ -32,15 +36,15 @@
   // stored in this pattern.
   function columnList(pattern, ci, k) {
     if (k === 0) return pattern.channels[ci];
-    var lists = pattern.extra && pattern.extra[ci];
+    var lists = pattern.extra && pattern.extra[S.addressOf(ci)];
     return lists && lists[k - 1] ? lists[k - 1] : null;
   }
 
   // The rows list of a column, made (empty) if the pattern has none yet.
   function ensureColumnList(song, pattern, ci, k) {
     if (k === 0) return pattern.channels[ci];
-    if (!pattern.extra) pattern.extra = pattern.channels.map(function () { return []; });
-    var lists = pattern.extra[ci];
+    if (!pattern.extra) pattern.extra = S.mapFor(song, function () { return []; });
+    var lists = pattern.extra[S.addressOf(ci)];
     while (lists.length < k) lists.push(emptyList(pattern.rows));
     return lists[k - 1];
   }
@@ -48,8 +52,8 @@
   function addColumn(song, ci) {
     if (!(ci >= 0 && ci < channelCount(song))) return false;
     if (extraCount(song, ci) >= MOST) return false;
-    if (!Array.isArray(song.extraColumns)) song.extraColumns = song.patterns[0] ? song.patterns[0].channels.map(function () { return 0; }) : [0, 0, 0];
-    song.extraColumns[ci] += 1;
+    if (!S.isMap(song.extraColumns)) song.extraColumns = S.mapFor(song, function () { return 0; });
+    song.extraColumns[S.addressOf(ci)] += 1;
     return true;
   }
 
@@ -59,12 +63,13 @@
   function removeColumn(song, ci, k) {
     var n = extraCount(song, ci);
     if (!(k >= 1 && k <= n)) return false;
+    var a = S.addressOf(ci);
     song.patterns.forEach(function (p) {
-      if (!p.extra || !p.extra[ci]) return;
-      if (p.extra[ci].length >= k) p.extra[ci].splice(k - 1, 1);
-      if (p.extra.every(function (lists) { return !lists.length; })) delete p.extra;
+      if (!p.extra || !p.extra[a]) return;
+      if (p.extra[a].length >= k) p.extra[a].splice(k - 1, 1);
+      if (Object.keys(p.extra).every(function (x) { return !p.extra[x].length; })) delete p.extra;
     });
-    song.extraColumns[ci] = n - 1;
+    song.extraColumns[a] = n - 1;
     if (!hasExtraColumns(song)) delete song.extraColumns;
     return true;
   }
@@ -72,7 +77,8 @@
   // Every rows list of a pattern: the channels', then the extra columns'.
   function allLists(pattern) {
     var out = pattern.channels.slice();
-    (pattern.extra || []).forEach(function (lists) { lists.forEach(function (l) { out.push(l); }); });
+    var extra = pattern.extra || {};
+    Object.keys(extra).forEach(function (a) { extra[a].forEach(function (l) { out.push(l); }); });
     if (Array.isArray(pattern.virtual)) out.push(pattern.virtual);
     return out;
   }
@@ -88,13 +94,16 @@
   }
   function patternHasColumnNotes(song, pattern) {
     if (!pattern || !pattern.extra || !hasExtraColumns(song)) return false;
-    return pattern.extra.some(function (lists, ci) { return lists.slice(0, extraCount(song, ci)).some(hasNotes); });
+    return channelsWithColumnNotes(song, pattern).length > 0;
   }
   // The channels of a pattern whose extra columns hold a cell.
   function channelsWithColumnNotes(song, pattern) {
     var out = [];
     if (!pattern || !pattern.extra) return out;
-    pattern.extra.forEach(function (lists, ci) { if (lists.slice(0, extraCount(song, ci)).some(hasNotes)) out.push(ci); });
+    Object.keys(pattern.extra).forEach(function (a) {
+      var ci = S.indexOfAddress(a);
+      if (pattern.extra[a].slice(0, extraCount(song, ci)).some(hasNotes)) out.push(ci);
+    });
     return out;
   }
 
@@ -137,7 +146,7 @@
         if (c.column === 0) { pattern.channels[c.channel] = list; return; }
         if (!columnList(pattern, c.channel, c.column) && !hasNotes(list)) return;
         ensureColumnList(song, pattern, c.channel, c.column);
-        pattern.extra[c.channel][c.column - 1] = list;
+        pattern.extra[S.addressOf(c.channel)][c.column - 1] = list;
       });
       Object.keys(view).forEach(function (key) {
         if (key !== 'channels' && key !== 'columns' && key !== 'commit') pattern[key] = view[key];

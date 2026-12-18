@@ -47,9 +47,9 @@ function song4(o) {
   for (const [ch, rows] of Object.entries(put)) for (const [r, cell] of Object.entries(rows)) s.patterns[0].channels['ABC'.indexOf(ch)][Number(r)] = cell;
   s.samples[0].name = 'a';
   if (o && o.extra) {
-    s.extraColumns = [1, 0, 0];
-    s.patterns[0].extra = [[new Array(16).fill(null)], [], []];
-    s.patterns[0].extra[0][0][2] = { note: 72, sample: 3, ornament: 3, effects: [fx('move', 1)] };
+    s.extraColumns = { '1A': 1, '1B': 0, '1C': 0 };
+    s.patterns[0].extra = { '1A': [new Array(16).fill(null)], '1B': [], '1C': [] };
+    s.patterns[0].extra['1A'][0][2] = { note: 72, sample: 3, ornament: 3, effects: [fx('move', 1)] };
   }
   if (o && o.virtual) {
     s.patterns[0].virtual = new Array(16).fill(null);
@@ -101,7 +101,7 @@ describe('moving items renumbers every cell that uses them (rule 1.2)', () => {
     core.moveItems(s, 'instruments', [3], 1);
     core.moveItems(s, 'arpeggios', [3], 1);
     core.moveItems(s, 'moves', [1], 0);
-    expect(s.patterns[0].extra[0][0][2]).toEqual({ note: 72, sample: 1, ornament: 1, effects: [fx('move', 2)] });
+    expect(s.patterns[0].extra['1A'][0][2]).toEqual({ note: 72, sample: 1, ornament: 1, effects: [fx('move', 2)] });
     expect(s.patterns[0].virtual[3]).toEqual({ note: 67, sample: 3, ornament: 2 });
     expect(s.kits[0].drums.map((d) => d.sample)).toEqual([1, 2]);
     expect(s.subsongs[0].patterns[0].channels[2][0]).toEqual({ note: 55, sample: 1, ornament: 3, effects: [fx('move', 1)] });

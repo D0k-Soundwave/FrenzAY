@@ -46,9 +46,9 @@ function song4() {
     B: { 0: { note: 48, sample: 2, effects: [fx('buzzMove', 1)] }, 6: { volume: 10 }, 8: { note: 50, sample: 0, ornament: 3 } } };
   for (const [ch, rows] of Object.entries(put)) for (const [r, cell] of Object.entries(rows)) s.patterns[0].channels['ABC'.indexOf(ch)][Number(r)] = cell;
   s.samples[0].name = 'a';
-  s.extraColumns = [1, 0, 0];
-  s.patterns[0].extra = [[new Array(16).fill(null)], [], []];
-  s.patterns[0].extra[0][0][2] = { note: 72, sample: 3, ornament: 3, effects: [fx('move', 1)] };
+  s.extraColumns = { '1A': 1, '1B': 0, '1C': 0 };
+  s.patterns[0].extra = { '1A': [new Array(16).fill(null)], '1B': [], '1C': [] };
+  s.patterns[0].extra['1A'][0][2] = { note: 72, sample: 3, ornament: 3, effects: [fx('move', 1)] };
   s.patterns[0].virtual = new Array(16).fill(null);
   s.patterns[0].virtual[3] = { note: 67, sample: 2, ornament: 1 };
   valid(s);
@@ -109,7 +109,7 @@ describe('Paste and Duplicate put copies in at a place; the items after are renu
     expect(s.samples.map((x) => x.name)).toEqual(['a', 'new', 'b', 'c', 'd']);
     expect(s.patterns[0].channels[0][0].sample).toBe(2);
     expect(s.patterns[0].channels[1][8].sample).toBe(0);
-    expect(s.patterns[0].extra[0][0][2].sample).toBe(4);
+    expect(s.patterns[0].extra['1A'][0][2].sample).toBe(4);
     expect(s.patterns[0].virtual[3].sample).toBe(3);
     expect(valid(s)).toBe(true);
     sameFrames(core.sequenceSong(s).frames, before, 'pasted instrument');

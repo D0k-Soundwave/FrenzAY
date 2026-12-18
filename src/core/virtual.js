@@ -161,9 +161,11 @@
     var sounding = soundingOf(song);
     var count = core.songChips.channelCount(song);
     var placed = JSON.parse(JSON.stringify(song));
+    var S = core.songChips;
     var own = [];
     for (var c = 0; c < count; c++) own.push(core.extraCount(song, c));
-    placed.extraColumns = own.map(function (n) { return n + 1; });
+    // by address, as the song holds them (FMT-030)
+    placed.extraColumns = S.mapFor(song, function (a, n) { return own[n] + 1; });
     // The instrument and volume the column carries into each pattern, from
     // its first place in the order.
     var carry = {};
@@ -177,10 +179,10 @@
     });
     placed.patterns.forEach(function (p, pi) {
       var list = virtualList(p);
-      if (!p.extra) p.extra = p.channels.map(function () { return []; });
+      if (!p.extra) p.extra = S.mapFor(song, function () { return []; });
       var lists = [];
       for (var c = 0; c < count; c++) {
-        var mine = p.extra[c] || (p.extra[c] = []);
+        var mine = p.extra[S.addressOf(c)] || (p.extra[S.addressOf(c)] = []);
         while (mine.length < own[c]) mine.push(emptyList(p.rows));
         var l = emptyList(p.rows);
         // Nothing carries in from the block before (a note lasts to its block's end).
@@ -193,7 +195,7 @@
       if (only) {
         for (var oc = 0; oc < count; oc++) {
           if (p.channels[oc]) p.channels[oc] = emptyList(p.rows);
-          for (var k = 0; k < own[oc]; k++) p.extra[oc][k] = emptyList(p.rows);
+          for (var k = 0; k < own[oc]; k++) p.extra[S.addressOf(oc)][k] = emptyList(p.rows);
         }
       }
       if (!landing) return;

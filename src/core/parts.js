@@ -705,7 +705,7 @@
   function cellLists(p) {
     var lists = Array.isArray(p.channels) ? p.channels.slice() : [];
     if (Array.isArray(p.virtual)) lists.push(p.virtual);
-    if (Array.isArray(p.extra)) p.extra.forEach(function (x) { if (Array.isArray(x)) x.forEach(function (l) { lists.push(l); }); });
+    if (core.songChips.isMap(p.extra)) Object.keys(p.extra).forEach(function (a) { var x = p.extra[a]; if (Array.isArray(x)) x.forEach(function (l) { lists.push(l); }); });
     return lists;
   }
   // A cell the cell machine alone does not play (layout 14): one naming a
@@ -1103,7 +1103,8 @@
   function hasCellNotes(pattern) {
     if (!pattern) return false;
     if ((pattern.channels || []).some(listHasNote)) return true;
-    if (Array.isArray(pattern.extra) && pattern.extra.some(function (lists) { return Array.isArray(lists) && lists.some(listHasNote); })) return true;
+    var extra = pattern.extra;
+    if (core.songChips.isMap(extra) && Object.keys(extra).some(function (a) { return Array.isArray(extra[a]) && extra[a].some(listHasNote); })) return true;
     return listHasNote(pattern.virtual);
   }
   // What plays a block: 'parts' (any part note or hit: the planner),

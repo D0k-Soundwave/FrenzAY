@@ -71,18 +71,18 @@ describe('extra columns in the song model', () => {
 
   it('refuses a song whose extra columns do not fit the model', () => {
     const song = core.createSong({ rows: 8 });
-    song.extraColumns = [4, 0, 0];
+    song.extraColumns = { '1A': 4, '1B': 0, '1C': 0 };
     expect(core.validateSong(song).ok).toBe(false);
-    song.extraColumns = [1, 0];
+    song.extraColumns = { '1A': 1, '1B': 0 };
     expect(core.validateSong(song).ok).toBe(false);
-    song.extraColumns = [1, 0, 0];
-    song.patterns[0].extra = [[[null, null]], [], []];
+    song.extraColumns = { '1A': 1, '1B': 0, '1C': 0 };
+    song.patterns[0].extra = { '1A': [[null, null]], '1B': [], '1C': [] };
     expect(core.validateSong(song).ok).toBe(false);
-    song.patterns[0].extra = [[], [[null]], []];
+    song.patterns[0].extra = { '1A': [], '1B': [[null]], '1C': [] };
     expect(core.validateSong(song).ok).toBe(false);
-    song.patterns[0].extra = [[Array(8).fill(null)], [], []];
+    song.patterns[0].extra = { '1A': [Array(8).fill(null)], '1B': [], '1C': [] };
     expect(core.validateSong(song).ok).toBe(true);
-    song.patterns[0].extra[0][0][2] = { note: 999 };
+    song.patterns[0].extra['1A'][0][2] = { note: 999 };
     expect(core.validateSong(song).ok).toBe(false);
   });
 
@@ -90,8 +90,8 @@ describe('extra columns in the song model', () => {
     const song = songOf({ extra: [{ 0: { note: KICK, sample: 1 } }], a: { 0: { note: BASS, sample: 0 } } });
     const back = core.readProject(core.writeProject(song).text);
     expect(back.ok).toBe(true);
-    expect(back.song.extraColumns).toEqual([1, 0, 0]);
-    expect(back.song.patterns[0].extra[0][0][0]).toEqual({ note: KICK, sample: 1 });
+    expect(back.song.extraColumns).toEqual({ '1A': 1, '1B': 0, '1C': 0 });
+    expect(back.song.patterns[0].extra['1A'][0][0]).toEqual({ note: KICK, sample: 1 });
   });
 
   it('names the grid columns in order, each extra column after its channel', () => {
@@ -116,7 +116,7 @@ describe('extra columns in the song model', () => {
     // a column swapped in the view is swapped in the song
     const keep = view.channels[2]; view.channels[2] = view.channels[3]; view.channels[3] = keep;
     view.commit();
-    expect(song.patterns[0].extra[0][0][2]).toEqual({ note: KICK });
+    expect(song.patterns[0].extra['1A'][0][2]).toEqual({ note: KICK });
     expect(song.patterns[0].channels[0][0]).toEqual({ note: BASS });
     expect(core.validateSong(song).ok).toBe(true);
   });
@@ -255,7 +255,7 @@ describe('the project file layout version for extra columns', () => {
     expect(JSON.parse(core.writeProject(withColumn).text).version).toBe(core.PROJECT_VERSION);
     const back = core.readProject(core.writeProject(withColumn).text);
     expect(back.ok).toBe(true);
-    expect(back.song.extraColumns).toEqual([1, 0, 0]);
+    expect(back.song.extraColumns).toEqual({ '1A': 1, '1B': 0, '1C': 0 });
   });
   it('an app that reads up to layout 3 says the file is newer, not damaged (the refusal is the version check)', () => {
     const withColumn = core.createSong({ rows: 4, speed: 6 });
@@ -341,15 +341,15 @@ describe('extra columns go with their pattern', () => {
     list[2] = { note: 40 };
     list[6] = { note: 41 };
     expect(ops.double(song, 0)).toBe(true);
-    expect(song.patterns[0].extra[0][0].length).toBe(16);
-    expect(song.patterns[0].extra[0][0][4]).toEqual({ note: 40 });
+    expect(song.patterns[0].extra['1A'][0].length).toBe(16);
+    expect(song.patterns[0].extra['1A'][0][4]).toEqual({ note: 40 });
     expect(core.validateSong(song).ok).toBe(true);
     expect(ops.halve(song, 0)).toBe(true);
-    expect(song.patterns[0].extra[0][0][2]).toEqual({ note: 40 });
+    expect(song.patterns[0].extra['1A'][0][2]).toEqual({ note: 40 });
     expect(ops.setLength(song, 0, 4)).toBe(true);
-    expect(song.patterns[0].extra[0][0].length).toBe(4);
+    expect(song.patterns[0].extra['1A'][0].length).toBe(4);
     expect(core.validateSong(song).ok).toBe(true);
     core.transpose(song, {}, { by: 2 });
-    expect(song.patterns[0].extra[0][0][2].note).toBe(42);
+    expect(song.patterns[0].extra['1A'][0][2].note).toBe(42);
   });
 });

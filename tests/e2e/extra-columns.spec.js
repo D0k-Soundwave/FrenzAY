@@ -59,7 +59,7 @@ test('the channel head menu adds a column; Remove column on the channel\'s own h
   await menu.getByRole('menuitem', { name: /Add a column to A/ }).click();
   await expect(heads(page)).toHaveCount(4);
   await expect(heads(page).nth(1)).toContainText('A2');
-  expect(await song(page, () => window.App.ui.app.store.state.song.extraColumns)).toEqual([1, 0, 0]);
+  expect(await song(page, () => window.App.ui.app.store.state.song.extraColumns)).toEqual({ '1A': 1, '1B': 0, '1C': 0 });
 });
 
 test('a note typed in A2 lands in the extra column; the extra column\'s menu mutes, solos and removes it, one undo step', async ({ page }) => {
@@ -69,7 +69,7 @@ test('a note typed in A2 lands in the extra column; the extra column\'s menu mut
   await page.evaluate(() => window.App.ui.app.store.set({ editMode: true }));
   await page.locator('#cell-0-1 .f-note').click();
   await page.keyboard.press('q');
-  const typed = await song(page, () => { const sg = window.App.ui.app.store.state.song; return sg.patterns[sg.positions[0]].extra[0][0][0]; });
+  const typed = await song(page, () => { const sg = window.App.ui.app.store.state.song; return sg.patterns[sg.positions[0]].extra['1A'][0][0]; });
   expect(typeof typed.note).toBe('number');
   expect(await song(page, () => { const sg = window.App.ui.app.store.state.song; return sg.patterns[sg.positions[0]].channels[0][0]; })).toBe(null);
 
@@ -90,7 +90,7 @@ test('a note typed in A2 lands in the extra column; the extra column\'s menu mut
   expect(await song(page, () => window.App.ui.app.store.state.song.extraColumns)).toBe(undefined);
   await page.evaluate(() => window.App.ui.app.store.undo());
   await expect(heads(page)).toHaveCount(4);
-  expect(await song(page, () => { const sg = window.App.ui.app.store.state.song; return typeof sg.patterns[sg.positions[0]].extra[0][0][0].note; })).toBe('number');
+  expect(await song(page, () => { const sg = window.App.ui.app.store.state.song; return typeof sg.patterns[sg.positions[0]].extra['1A'][0][0].note; })).toBe('number');
 });
 
 test('a note cut by a column to its left is hatched, and the inspector says who cut it', async ({ page }) => {

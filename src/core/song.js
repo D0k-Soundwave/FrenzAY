@@ -562,8 +562,9 @@
         bad(w + '.channels', 'must hold three channels for each chip');
         return;
       }
+      // Named by address (FMT-030): patterns[0].channels.2B[1], not by position.
       p.channels.forEach(function (ch, ci) {
-        var chw = w + '.channels[' + ci + ']';
+        var chw = w + '.channels.' + core.songChips.addressOf(ci);
         if (!Array.isArray(ch) || ch.length !== p.rows) { bad(chw, 'must have one entry for each row'); return; }
         ch.forEach(function (cell, ri) {
           if (cell === null) return;
@@ -572,16 +573,20 @@
       });
       // The virtual channel (UIX-025, core/virtual.js): one cell or null a row.
       if (p.virtual !== undefined) {
-        if (!Array.isArray(p.virtual) || p.virtual.length !== p.rows) bad(w + '.virtual', 'must have one entry for each row');
-        else p.virtual.forEach(function (cell, ri) { if (cell !== null) validateCell(cell, w + '.virtual[' + ri + ']', p.rows, samples.length, ornaments.length, bad, moveCount, soundCheck); });
+        var vw = w + '.channels.' + core.songChips.VIRTUAL;
+        if (!Array.isArray(p.virtual) || p.virtual.length !== p.rows) bad(vw, 'must have one entry for each row');
+        else p.virtual.forEach(function (cell, ri) { if (cell !== null) validateCell(cell, vw + '[' + ri + ']', p.rows, samples.length, ornaments.length, bad, moveCount, soundCheck); });
       }
-      // Extra columns (EDT-022, core/columns.js): for each channel, up to
-      // as many rows lists as the song gives the channel extra columns.
+      // Extra columns (EDT-022, core/columns.js): for each channel by its
+      // address, up to as many rows lists as the song gives the channel
+      // extra columns.
       if (p.extra !== undefined) {
-        if (!Array.isArray(p.extra) || p.extra.length !== p.channels.length) { bad(w + '.extra', 'must hold a list for each channel'); return; }
-        p.extra.forEach(function (lists, ci) {
-          var ew = w + '.extra[' + ci + ']';
-          var most = Array.isArray(song.extraColumns) ? song.extraColumns[ci] : 0;
+        var extraWhy = core.songChips.mapProblem(song, p.extra);
+        if (extraWhy) { bad(w + '.extra', extraWhy); return; }
+        Object.keys(p.extra).forEach(function (a) {
+          var lists = p.extra[a];
+          var ew = w + '.extra.' + a;
+          var most = core.songChips.isMap(song.extraColumns) ? song.extraColumns[a] : 0;
           if (!Array.isArray(lists) || lists.length > most) { bad(ew, 'must hold no more lists than the channel has extra columns'); return; }
           lists.forEach(function (list, k) {
             var lw = ew + '[' + k + ']';
@@ -595,10 +600,12 @@
       }
     });
     if (song.extraColumns !== undefined) {
-      if (!Array.isArray(song.extraColumns) || (chips && song.extraColumns.length !== core.songChips.channelsFor(chips)) ||
-          !song.extraColumns.every(function (n) { return isInt(n, 0, 3); })) {
-        bad('extraColumns', 'must give each channel 0 to 3 extra columns');
-      }
+      // By address (FMT-030): { 1A: 0 to 3, 1B: ..., } naming every channel.
+      var ecWhy = core.songChips.mapProblem(song, song.extraColumns);
+      if (ecWhy) bad('extraColumns', ecWhy);
+      else Object.keys(song.extraColumns).forEach(function (a) {
+        if (!isInt(song.extraColumns[a], 0, 3)) bad('extraColumns.' + a, 'must be 0 to 3 extra columns');
+      });
     }
 
     // ---- the optional lists (virtual parts, kits, chord track, sections, sources)

@@ -30,16 +30,17 @@
   var BEFORE_RELEASE = 'open.before-release';
 
   // ------------------------------------------------ the address adapter
-  // The one place where the song in memory, which still holds its channels
-  // as lists by position, meets the file, which names them by address
-  // (core.songChips: position 0 is 1A, 3 is 2A). It goes when every reader
-  // of the song takes addresses. Stored by address:
+  // The one place where the song in memory, which still holds its cells
+  // and the planner's channels by position, meets the file, which names
+  // them by address (core.songChips: position 0 is 1A, 3 is 2A). It goes
+  // when every reader of the cells takes addresses. Turned here:
   //   pattern.channels   { '1A': rows, '1B': rows, ..., 'v1': rows }  (v1:
   //                      the virtual part, in memory pattern.virtual)
-  //   pattern.extra      { '1A': lists, ... }
-  //   song.extraColumns  { '1A': 0 to 3, ... }
   //   song.planner.channels  the channel each of the planner's A, B and C
   //                      plays on: ['1A', '1C', '1B']
+  // The extra columns (pattern.extra, song.extraColumns) are held by
+  // address in memory too, so they pass through as they are, and the song
+  // check names what is wrong with them.
   // A pattern's rows are shared, not copied: the file is text at once.
   function patternsToFile(patterns) {
     return patterns.map(function (p) {
@@ -52,10 +53,6 @@
           p.channels.forEach(function (rows, n) { channels[core.songChips.addressOf(n)] = rows; });
           if (p.virtual !== undefined) channels[core.songChips.VIRTUAL] = p.virtual;
           out.channels = channels;
-        } else if (k === 'extra' && Array.isArray(p.extra)) {
-          var extra = {};
-          p.extra.forEach(function (lists, n) { extra[core.songChips.addressOf(n)] = lists; });
-          out.extra = extra;
         } else out[k] = p[k];
       });
       return out;
@@ -65,10 +62,6 @@
     var out = {};
     Object.keys(song).forEach(function (k) { out[k] = song[k]; });
     if (Array.isArray(song.patterns)) out.patterns = patternsToFile(song.patterns);
-    if (Array.isArray(song.extraColumns)) {
-      out.extraColumns = {};
-      song.extraColumns.forEach(function (n, i) { out.extraColumns[core.songChips.addressOf(i)] = n; });
-    }
     if (isObject(song.planner) && Array.isArray(song.planner.channels)) {
       out.planner = {};
       Object.keys(song.planner).forEach(function (k) { out.planner[k] = song.planner[k]; });
@@ -104,7 +97,7 @@
     var chips = isObject(song.target) && typeof song.target.chips === 'number' ? song.target.chips : 1;
     if (!(chips >= 1 && chips <= 16 && Math.floor(chips) === chips)) return null;   // the song check says why
     var addresses = S.addressesFor(chips);
-    // A keyed map with exactly the song's addresses (and v1 where allowed) as a list by position.
+    // A pattern's cells: exactly the song's addresses and v1 where allowed, as a list by position.
     function byAddress(map, at, virtual) {
       if (!isObject(map)) return { why: at + ' must name each channel by its chip and letter (1A, 1B ...)' };
       var keys = Object.keys(map);
@@ -133,22 +126,12 @@
           } else out[k] = p[k];
         });
         if (p.virtual !== undefined) return w + '.virtual is stored as channels.' + S.VIRTUAL;
-        if (p.extra !== undefined) {
-          var ex = byAddress(p.extra, w + '.extra', false);
-          if (ex.why) return ex.why;
-          out.extra = ex.list;
-        }
         list[i] = out;
       }
       return null;
     }
     var why = patterns(song.patterns, 'patterns');
     if (why) return why;
-    if (song.extraColumns !== undefined) {
-      var ec = byAddress(song.extraColumns, 'extraColumns', false);
-      if (ec.why) return ec.why;
-      song.extraColumns = ec.list;
-    }
     if (isObject(song.planner) && song.planner.channels !== undefined) {
       var own = S.addressesFor(1).map(function (a) { return String(S.PARTS_CHIP + 1) + a.slice(1); });
       var pc = song.planner.channels;

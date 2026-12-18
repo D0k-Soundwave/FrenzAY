@@ -81,11 +81,16 @@
   }
 
   // ---- extra columns (the rest in columns.js)
+  // song.extraColumns names each channel by its address (FMT-030); ci is
+  // the channel's position, turned into its address by the accessors.
   function extraCount(song, ci) {
-    return song && Array.isArray(song.extraColumns) ? (song.extraColumns[ci] | 0) : 0;
+    var S = core.songChips;
+    if (!song || !S.isMap(song.extraColumns) || !(ci >= 0)) return 0;
+    return song.extraColumns[S.addressOf(ci)] | 0;
   }
   function hasExtraColumns(song) {
-    return !!(song && Array.isArray(song.extraColumns) && song.extraColumns.some(function (n) { return n > 0; }));
+    var m = song && song.extraColumns;
+    return !!(core.songChips.isMap(m) && Object.keys(m).some(function (a) { return m[a] > 0; }));
   }
 
   // ---- the virtual channel (the rest in virtual.js)

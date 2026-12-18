@@ -88,7 +88,10 @@
     q.rows = b - a;
     q.channels = p.channels.map(function (ch) { return JSON.parse(JSON.stringify(ch.slice(a, b))); });
     // a channel's extra columns are cut the same way (EDT-022)
-    if (Array.isArray(p.extra)) q.extra = p.extra.map(function (lists) { return lists.map(function (ch) { return JSON.parse(JSON.stringify(ch.slice(a, b))); }); });
+    if (core.songChips.isMap(p.extra)) {
+      q.extra = {};
+      Object.keys(p.extra).forEach(function (at) { q.extra[at] = p.extra[at].map(function (ch) { return JSON.parse(JSON.stringify(ch.slice(a, b))); }); });
+    }
     if (Array.isArray(p.events)) {
       q.events = p.events.filter(function (e) { return e.row >= a && e.row < b; }).map(function (e) { return { row: e.row - a, value: e.value }; });
     }

@@ -14,6 +14,10 @@
 
   var MOST_ROWS = 256;     // what a pattern can hold [P: song.js validation, 1 to 256]
   function most() { return App.core.PT3_LIMITS; }
+  // Every extra column of a pattern (held by address, FMT-030) made anew by fn.
+  function eachExtra(p, fn) {
+    Object.keys(p.extra).forEach(function (a) { p.extra[a] = p.extra[a].map(fn); });
+  }
 
   function copy(v) { return JSON.parse(JSON.stringify(v)); }
   function patternAt(song, position) { return song.patterns[song.positions[position]]; }
@@ -96,7 +100,7 @@
       return out;
     };
     p.channels = p.channels.map(twice);
-    if (p.extra) p.extra = p.extra.map(function (lists) { return lists.map(twice); });
+    if (p.extra) eachExtra(p, twice);
     if (p.events) p.events = p.events.map(function (e) { return { row: e.row * 2, value: e.value }; });
     p.rows *= 2;
     return true;
@@ -131,7 +135,7 @@
       return out;
     };
     p.channels = p.channels.map(half);
-    if (p.extra) p.extra = p.extra.map(function (lists) { return lists.map(half); });
+    if (p.extra) eachExtra(p, half);
     if (p.events) {
       var kept = [];
       p.events.forEach(function (e) { if (e.row % 2 === 0) kept.push({ row: e.row / 2, value: e.value }); });

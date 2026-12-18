@@ -197,3 +197,122 @@ describe('a project file in the old form is turned away with a plain message', (
     ['pro', 'simple'].forEach((view) => expect(App.ui.t('open.before-release', { file: 'x' }, view)).not.toContain('['));
   });
 });
+
+// The song in memory (FMT-030, part 2): the extra columns are held by
+// address, as the file holds them, so no step lies between the two.
+const silent = (frames, regs) => frames.every((f) => regs.every((r) => (f[r] & 15) === 0));
+const sounds = (frames, r) => frames.some((f) => (f[r] & 15) > 0);
+
+describe('the song in memory names its extra columns by address', () => {
+  it('a column added to 1C is counted under 1C, every channel listed in order', () => {
+    const song = songOf(1);
+    core.addColumn(song, 2);
+    expect(song.extraColumns).toEqual({ '1A': 0, '1B': 0, '1C': 1 });
+    expect(Object.keys(song.extraColumns)).toEqual(['1A', '1B', '1C']);
+    core.ensureColumnList(song, song.patterns[0], 2, 1)[1] = { note: 64, sample: 0 };
+    expect(Object.keys(song.patterns[0].extra)).toEqual(['1A', '1B', '1C']);
+    expect(song.patterns[0].extra['1C'][0][1]).toEqual({ note: 64, sample: 0 });
+    expect(core.validateSong(song).ok).toBe(true);
+  });
+  it('a two-chip song counts a column on 2B under 2B', () => {
+    const song = songOf(2);
+    core.addColumn(song, 4);
+    expect(song.extraColumns).toEqual({ '1A': 0, '1B': 0, '1C': 0, '2A': 0, '2B': 1, '2C': 0 });
+    expect(core.extraCount(song, 4)).toBe(1);
+    expect(core.extraCount(song, 3)).toBe(0);
+  });
+  it('the file holds the extra columns exactly as memory does', () => {
+    const song = songOf(2);
+    core.addColumn(song, 0); core.addColumn(song, 5);
+    core.ensureColumnList(song, song.patterns[0], 5, 1)[0] = { note: 57, sample: 0 };
+    const file = fileOf(song);
+    expect(file.song.extraColumns).toEqual(song.extraColumns);
+    expect(JSON.stringify(file.song.patterns[0].extra)).toBe(JSON.stringify(song.patterns[0].extra));
+  });
+  it('taking the last column away leaves no extra columns', () => {
+    const song = songOf(1);
+    core.addColumn(song, 1);
+    core.ensureColumnList(song, song.patterns[0], 1, 1)[0] = { note: 60, sample: 0 };
+    expect(core.removeColumn(song, 1, 1)).toBe(true);
+    expect(song.extraColumns).toBe(undefined);
+    expect(song.patterns[0].extra).toBe(undefined);
+  });
+  it('an extra column on 2B plays on the second chip', () => {
+    const song = songOf(2);
+    core.addColumn(song, 4);
+    core.ensureColumnList(song, song.patterns[0], 4, 1)[0] = { note: 60, sample: 0 };
+    const seq = core.sequenceSong(song);
+    expect(silent(S.framesOf(seq, 0), [8, 9, 10])).toBe(true);
+    expect(sounds(S.framesOf(seq, 1), 9)).toBe(true);
+  });
+});
+
+describe('a two-chip song plays each address on its own chip', () => {
+  it('cells at 2A to 2C play on the second chip, and 1A to 1C stay silent', () => {
+    const file = fileOf(songOf(2));
+    ['2A', '2B', '2C'].forEach((a, i) => { file.song.patterns[0].channels[a][0] = { note: 60 + i * 4, sample: 0 }; });
+    const read = core.readProject(JSON.stringify(file));
+    expect(read.ok).toBe(true);
+    const seq = core.sequenceSong(read.song);
+    expect(silent(S.framesOf(seq, 0), [8, 9, 10])).toBe(true);
+    [8, 9, 10].forEach((r) => expect([r, sounds(S.framesOf(seq, 1), r)]).toEqual([r, true]));
+  });
+});
+
+describe('the song check names the address', () => {
+  it('refuses extra columns naming a channel the song lacks, by its name', () => {
+    const song = songOf(1);
+    song.extraColumns = { '1A': 0, '1B': 0, '1C': 0, '2A': 1 };
+    const check = core.validateSong(song);
+    expect(check.ok).toBe(false);
+    expect(check.errors.join(' ')).toContain('2A');
+  });
+  it('refuses extra columns missing a channel the song has, by its name', () => {
+    const song = songOf(2);
+    song.extraColumns = { '1A': 1, '1B': 0, '1C': 0, '2A': 0, '2B': 0 };
+    const check = core.validateSong(song);
+    expect(check.ok).toBe(false);
+    expect(check.errors.join(' ')).toContain('2C');
+  });
+  it('refuses extra columns held as a list by position', () => {
+    const song = songOf(1);
+    song.extraColumns = [1, 0, 0];
+    const check = core.validateSong(song);
+    expect(check.ok).toBe(false);
+    expect(check.errors.join(' ')).toContain('extraColumns');
+  });
+  it('refuses a pattern\'s extra lists under a bad address, by its name', () => {
+    const song = songOf(1);
+    core.addColumn(song, 0);
+    song.patterns[0].extra = { '1A': [], '1B': [], '1C': [], '4C': [] };
+    const check = core.validateSong(song);
+    expect(check.ok).toBe(false);
+    expect(check.errors.join(' ')).toContain('4C');
+  });
+  it('a damaged cell is named by its address, not its position', () => {
+    const song = songOf(2);
+    song.patterns[0].channels[4][1] = { note: 'high' };
+    const check = core.validateSong(song);
+    expect(check.ok).toBe(false);
+    expect(check.errors[0]).toContain('patterns[0].channels.2B[1]');
+    expect(check.errors.join(' ')).not.toContain('channels[4]');
+  });
+  it('a damaged extra-column cell is named by its address', () => {
+    const song = songOf(1);
+    core.addColumn(song, 2);
+    core.ensureColumnList(song, song.patterns[0], 2, 1)[3] = { note: 'high' };
+    expect(core.validateSong(song).errors[0]).toContain('patterns[0].extra.1C[0][3]');
+  });
+  it('a damaged virtual-part cell is named v1', () => {
+    const song = songOf(1);
+    core.ensureVirtualList(song.patterns[0])[2] = { note: 'high' };
+    expect(core.validateSong(song).errors[0]).toContain('patterns[0].channels.v1[2]');
+  });
+  it('a damaged file\'s message names the address', () => {
+    const file = fileOf(songOf(2));
+    file.song.patterns[0].channels['2C'][0] = { note: 'high' };
+    const r = core.readProject(JSON.stringify(file));
+    expect(r.ok).toBe(false);
+    expect(r.error).toContain('channels.2C[0]');
+  });
+});

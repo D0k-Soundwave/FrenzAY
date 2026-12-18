@@ -98,7 +98,8 @@
       var touched = false;
       for (var c = channels[0]; c <= channels[1]; c++) {
         // the channel's own column and its extra columns (EDT-022)
-        var lists = [pattern.channels[c]].concat(pattern.extra && pattern.extra[c] ? pattern.extra[c] : []);
+        var extra = pattern.extra && pattern.extra[core.songChips.addressOf(c)];
+        var lists = [pattern.channels[c]].concat(extra || []);
         for (var li = 0; li < lists.length; li++) {
           var list = lists[li];
           for (var r = rows[0]; r <= rows[1]; r++) {

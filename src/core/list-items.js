@@ -97,7 +97,7 @@
     var out = [];
     (pattern.channels || []).forEach(function (list, ci) {
       out.push({ key: ci + ':0', list: list });
-      var lists = pattern.extra && pattern.extra[ci];
+      var lists = pattern.extra && pattern.extra[core.songChips.addressOf(ci)];
       if (Array.isArray(lists)) lists.forEach(function (l, k) { if (Array.isArray(l)) out.push({ key: ci + ':' + (k + 1), list: l }); });
     });
     if (Array.isArray(pattern.virtual)) out.push({ key: 'v', list: pattern.virtual });

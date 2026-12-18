@@ -144,7 +144,7 @@ describe('validateSong', () => {
   it('says where the fault is', () => {
     const s = createSong();
     s.patterns[0].channels[1][5] = { note: 60, sample: 4 };
-    expect(validateSong(s).errors).toEqual(['patterns[0].channels[1][5].sample: there is no sample 4']);
+    expect(validateSong(s).errors).toEqual(['patterns[0].channels.1B[5].sample: there is no sample 4']);
   });
 
   it('rejects each kind of fault in the song itself', () => {

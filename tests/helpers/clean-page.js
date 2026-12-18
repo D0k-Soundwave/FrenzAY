@@ -22,7 +22,8 @@
 //     refused import) names it on itself:
 //         test.use({ expect: [{ kind: 'console warning', pattern: /.../, why: '...' }] });
 //     and the test fails if the message does not appear, so the expectation
-//     cannot rot. `browser` (optional) limits it to one engine.
+//     cannot rot. `browser` (optional) limits it to one engine; `optional: true`
+//     is for a message one machine's browser writes and another's does not.
 /* global document */
 'use strict';
 const base = require('@playwright/test');
@@ -89,7 +90,7 @@ function createWatch(browserName, options) {
         if (e) { hit.add(e); return false; }
         return true;
       });
-      const missing = expects.filter((e) => !hit.has(e));
+      const missing = expects.filter((e) => !hit.has(e) && !e.optional);
       return { left, missing };
     },
     format(res) {
@@ -128,7 +129,9 @@ function watchPage(watch, context, page, browserName) {
     // way, with two seconds' grace for a message that comes just after the
     // navigation call returns.
     const ownNavigation = st.nav > 0 || st.closing || Date.now() - st.navEnd < 2000;
-    if (ownNavigation && (/Loading failed for the <script>/.test(m.text()) || /downloadable font: download failed[\s\S]*status=2152398850/.test(m.text()))) return;
+    if (ownNavigation && (/Loading failed for the <script>/.test(m.text()) || /downloadable font: download failed[\s\S]*status=2152398850/.test(m.text()) ||
+      // The sound worklet's script torn down by the page going away: Firefox writes a throw of nothing.
+      /^\[JavaScript Error: "uncaught exception: undefined"\]$/.test(m.text()))) return;
     const loc = m.location();
     addIt('console ' + m.type(), m.text().slice(0, 300) + (loc && loc.url ? ' @ ' + short(loc.url) : ''));
   });

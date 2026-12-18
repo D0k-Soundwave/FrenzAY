@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }, testInfo) => {
 test.afterEach(async ({}, testInfo) => { expect(testInfo.errors_).toEqual([]); });
 
 test('MusicXML loads on first use and reads, writes and refuses with the browser\'s own XML reader', async ({ page }) => {
-  expectMessage({ browser: 'firefox', kind: 'console error', pattern: /XML Parsing Error: mismatched tag/, why: 'the test hands the reader damaged XML to see it refused, and Firefox writes its own parse error' });
+  expectMessage({ browser: 'firefox', kind: 'console error', optional: true, pattern: /XML Parsing Error: mismatched tag/, why: 'the test hands the reader damaged XML to see it refused, and Firefox writes its own parse error on some machines (the GitHub runner\'s does not)' });
   await page.goto('index.html');
   await page.evaluate(() => window.App.ui.app.ready);
   expect(await page.evaluate(() => !!(window.App.formats && window.App.formats.importMusicXML))).toBe(false);

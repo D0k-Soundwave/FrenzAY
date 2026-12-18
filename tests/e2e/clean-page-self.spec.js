@@ -159,6 +159,8 @@ test('an expected message must appear, and one that does not is a failure', asyn
   const gone = watch.result([...expected, { kind: 'console warning', pattern: /never written/, why: 'a message that rots' }]);
   expect(gone.missing.length).toBe(1);
   expect(watch.format(gone)).toContain('expected message did not appear');
+  const maybe = watch.result([...expected, { kind: 'console warning', pattern: /one machine only/, optional: true, why: 'a message one machine writes and another does not' }]);
+  expect(maybe.missing).toEqual([]);
   await context.close();
 });
 

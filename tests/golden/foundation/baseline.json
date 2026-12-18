@@ -8131,35 +8131,30 @@
    "ZX128": "46783fa8675323727942891d1895d4729fbd993c0ea39f5d6fb173219539c3af",
    "PENTAGON": "4c9f13ecb77e69547a634834d3707bd55560eda201cce9fd6cfbdcba458978af"
   },
-  "golden effects (layout 1)": {
-   "refused": "The project was saved by a test version from before release 1 (layout 1), which this app does not open."
+  "golden effects (layout 15, as layouts 1 and 2 read it)": {
+   "layout": 15,
+   "ZX128": "2b228dd935edb2cc58b8d10ce7489905b717aca0595e9857a1a7539cc570b43a",
+   "PENTAGON": "52678bf27372f08ebfecc8117b54e8899b956e8ebe929266fb6c7fc9272fe1fc"
   },
-  "golden effects (layout 2)": {
-   "refused": "The project was saved by a test version from before release 1 (layout 2), which this app does not open."
+  "golden envelope-bass (layout 15, as layouts 1 and 2 read it)": {
+   "layout": 15,
+   "ZX128": "e57cae68cd84f847c27d0e4e882d62d2c9d0be9aa5ac16d11a833f27cafca387",
+   "PENTAGON": "bd7ced8965a43cb5109c663471229c2be58b317ed74d65a5454990c6dfc1d282"
   },
-  "golden envelope-bass (layout 1)": {
-   "refused": "The project was saved by a test version from before release 1 (layout 1), which this app does not open."
+  "golden noise-drums (layout 15, as layouts 1 and 2 read it)": {
+   "layout": 15,
+   "ZX128": "e85bbfa6e18898d9cd05b5d70f13f82acba88e37d970564de3ede7518a9bccd6",
+   "PENTAGON": "c4ee9984af5e7c9d919d42c439e521961f80aac4a53d84a66a7b192fbddca821"
   },
-  "golden envelope-bass (layout 2)": {
-   "refused": "The project was saved by a test version from before release 1 (layout 2), which this app does not open."
+  "golden ornaments (layout 15, as layouts 1 and 2 read it)": {
+   "layout": 15,
+   "ZX128": "abe7f26b48b421d71bf8efb01c62cd1a2596437f126b72ad494c002f05a560ff",
+   "PENTAGON": "28784637e62bde3481e1018d5c4c08d8cc880606a113bfe8f6f22785646b9f98"
   },
-  "golden noise-drums (layout 1)": {
-   "refused": "The project was saved by a test version from before release 1 (layout 1), which this app does not open."
-  },
-  "golden noise-drums (layout 2)": {
-   "refused": "The project was saved by a test version from before release 1 (layout 2), which this app does not open."
-  },
-  "golden ornaments (layout 1)": {
-   "refused": "The project was saved by a test version from before release 1 (layout 1), which this app does not open."
-  },
-  "golden ornaments (layout 2)": {
-   "refused": "The project was saved by a test version from before release 1 (layout 2), which this app does not open."
-  },
-  "golden tones (layout 1)": {
-   "refused": "The project was saved by a test version from before release 1 (layout 1), which this app does not open."
-  },
-  "golden tones (layout 2)": {
-   "refused": "The project was saved by a test version from before release 1 (layout 2), which this app does not open."
+  "golden tones (layout 15, as layouts 1 and 2 read it)": {
+   "layout": 15,
+   "ZX128": "aa915bb48db0316612c79c6348a9ec9fb386603af5c76d7097072977fec9101b",
+   "PENTAGON": "499733cc1f58b7feed162f969eb75f5b2fbd9f575196a8eef4ff89cc1e106d5f"
   }
  }
 }

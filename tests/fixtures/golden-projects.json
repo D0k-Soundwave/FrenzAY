@@ -1,0 +1,1956 @@
+[
+ {
+  "name": "effects",
+  "readAs": [
+   1,
+   2
+  ],
+  "file": {
+   "mark": "ay-song-project",
+   "version": 15,
+   "savedWith": "",
+   "song": {
+    "formatVersion": 1,
+    "title": "Fixture: effects",
+    "author": "Test fixture",
+    "target": {
+     "machine": "ZX128",
+     "chips": 1,
+     "chipType": [
+      "AY"
+     ],
+     "clock": 1773400,
+     "rate": 50,
+     "stereo": "ABC"
+    },
+    "tuning": {
+     "kind": "table",
+     "name": "PT3 note table 1 (Sound Tracker)",
+     "firstNote": 24,
+     "source": {
+      "format": "pt3",
+      "table": 1,
+      "version": 6
+     },
+     "periods": [
+      3832,
+      3600,
+      3424,
+      3200,
+      3032,
+      2856,
+      2696,
+      2544,
+      2400,
+      2272,
+      2136,
+      2016,
+      1916,
+      1800,
+      1712,
+      1600,
+      1516,
+      1428,
+      1348,
+      1272,
+      1200,
+      1136,
+      1068,
+      1021,
+      958,
+      900,
+      856,
+      800,
+      758,
+      714,
+      674,
+      636,
+      600,
+      568,
+      534,
+      504,
+      479,
+      450,
+      428,
+      400,
+      379,
+      357,
+      337,
+      318,
+      300,
+      284,
+      266,
+      252,
+      239,
+      225,
+      214,
+      200,
+      189,
+      178,
+      168,
+      159,
+      150,
+      142,
+      133,
+      126,
+      119,
+      112,
+      107,
+      100,
+      94,
+      89,
+      84,
+      79,
+      75,
+      71,
+      66,
+      63,
+      59,
+      56,
+      53,
+      50,
+      47,
+      44,
+      42,
+      39,
+      37,
+      35,
+      33,
+      31,
+      29,
+      28,
+      26,
+      25,
+      23,
+      22,
+      21,
+      19,
+      18,
+      17,
+      16,
+      15
+     ]
+    },
+    "speed": 6,
+    "positions": [
+     0
+    ],
+    "loopPosition": 0,
+    "patterns": [
+     {
+      "rows": 16,
+      "channels": {
+       "1A": [
+        {
+         "note": 60,
+         "sample": 0,
+         "volume": 15
+        },
+        null,
+        {
+         "effects": [
+          {
+           "type": "slide",
+           "delay": 1,
+           "step": -4
+          }
+         ]
+        },
+        null,
+        {
+         "note": 60,
+         "effects": [
+          {
+           "type": "slide",
+           "delay": 2,
+           "step": 6
+          }
+         ]
+        },
+        null,
+        {
+         "note": 67,
+         "effects": [
+          {
+           "type": "portamento",
+           "delay": 1,
+           "step": 12
+          }
+         ]
+        },
+        null,
+        null,
+        null,
+        {
+         "note": 64,
+         "effects": [
+          {
+           "type": "onOff",
+           "on": 3,
+           "off": 2
+          }
+         ]
+        },
+        null,
+        null,
+        null,
+        {
+         "note": "off"
+        },
+        null
+       ],
+       "1B": [
+        {
+         "note": 48,
+         "sample": 1,
+         "volume": 15,
+         "envelope": {
+          "shape": 10,
+          "period": 200
+         }
+        },
+        null,
+        null,
+        null,
+        {
+         "effects": [
+          {
+           "type": "envelopeSlide",
+           "delay": 2,
+           "step": 3
+          }
+         ]
+        },
+        null,
+        null,
+        null,
+        {
+         "effects": [
+          {
+           "type": "envelopeSlide",
+           "delay": 1,
+           "step": -3
+          }
+         ]
+        },
+        null,
+        null,
+        null,
+        {
+         "note": "off"
+        },
+        null,
+        null,
+        null
+       ],
+       "1C": [
+        {
+         "note": 72,
+         "sample": 2,
+         "volume": 15
+        },
+        null,
+        null,
+        {
+         "note": 72,
+         "effects": [
+          {
+           "type": "samplePosition",
+           "line": 4
+          }
+         ]
+        },
+        null,
+        null,
+        {
+         "note": 76,
+         "sample": 0,
+         "ornament": 1,
+         "effects": [
+          {
+           "type": "ornamentPosition",
+           "step": 2
+          }
+         ]
+        },
+        null,
+        {
+         "effects": [
+          {
+           "type": "speed",
+           "frames": 3
+          }
+         ]
+        },
+        null,
+        null,
+        null,
+        {
+         "ornament": 0,
+         "effects": [
+          {
+           "type": "speed",
+           "frames": 6
+          }
+         ]
+        },
+        null,
+        null,
+        null
+       ]
+      }
+     }
+    ],
+    "samples": [
+     {
+      "name": "plain",
+      "loop": 0,
+      "frames": [
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 15,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       }
+      ]
+     },
+     {
+      "name": "buzz",
+      "loop": 0,
+      "frames": [
+       {
+        "tone": false,
+        "noise": false,
+        "env": true,
+        "volume": 15,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       }
+      ]
+     },
+     {
+      "name": "long fade",
+      "loop": 15,
+      "frames": [
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 15,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 14,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 13,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 12,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 11,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 10,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 9,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 8,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 7,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 6,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 5,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 4,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 3,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 2,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 1,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 0,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       }
+      ]
+     }
+    ],
+    "ornaments": [
+     {
+      "name": "none",
+      "loop": 0,
+      "steps": [
+       0
+      ]
+     },
+     {
+      "name": "major",
+      "loop": 0,
+      "steps": [
+       0,
+       4,
+       7
+      ]
+     }
+    ],
+    "meta": {
+     "createdWith": "test fixture",
+     "profile": "game-safe",
+     "licence": "CC0-1.0",
+     "covers": "Tone slides, portamento, on/off, sample and ornament position, envelope slide, speed changes"
+    }
+   }
+  }
+ },
+ {
+  "name": "envelope-bass",
+  "readAs": [
+   1,
+   2
+  ],
+  "file": {
+   "mark": "ay-song-project",
+   "version": 15,
+   "savedWith": "",
+   "song": {
+    "formatVersion": 1,
+    "title": "Fixture: envelope bass",
+    "author": "Test fixture",
+    "target": {
+     "machine": "ZX128",
+     "chips": 1,
+     "chipType": [
+      "AY"
+     ],
+     "clock": 1773400,
+     "rate": 50,
+     "stereo": "ABC"
+    },
+    "tuning": {
+     "kind": "table",
+     "name": "PT3 note table 1 (Sound Tracker)",
+     "firstNote": 24,
+     "source": {
+      "format": "pt3",
+      "table": 1,
+      "version": 6
+     },
+     "periods": [
+      3832,
+      3600,
+      3424,
+      3200,
+      3032,
+      2856,
+      2696,
+      2544,
+      2400,
+      2272,
+      2136,
+      2016,
+      1916,
+      1800,
+      1712,
+      1600,
+      1516,
+      1428,
+      1348,
+      1272,
+      1200,
+      1136,
+      1068,
+      1021,
+      958,
+      900,
+      856,
+      800,
+      758,
+      714,
+      674,
+      636,
+      600,
+      568,
+      534,
+      504,
+      479,
+      450,
+      428,
+      400,
+      379,
+      357,
+      337,
+      318,
+      300,
+      284,
+      266,
+      252,
+      239,
+      225,
+      214,
+      200,
+      189,
+      178,
+      168,
+      159,
+      150,
+      142,
+      133,
+      126,
+      119,
+      112,
+      107,
+      100,
+      94,
+      89,
+      84,
+      79,
+      75,
+      71,
+      66,
+      63,
+      59,
+      56,
+      53,
+      50,
+      47,
+      44,
+      42,
+      39,
+      37,
+      35,
+      33,
+      31,
+      29,
+      28,
+      26,
+      25,
+      23,
+      22,
+      21,
+      19,
+      18,
+      17,
+      16,
+      15
+     ]
+    },
+    "speed": 6,
+    "positions": [
+     0
+    ],
+    "loopPosition": 0,
+    "patterns": [
+     {
+      "rows": 16,
+      "channels": {
+       "1A": [
+        {
+         "note": 36,
+         "sample": 0,
+         "volume": 15,
+         "envelope": {
+          "shape": 8,
+          "period": 106
+         }
+        },
+        null,
+        {
+         "note": 36,
+         "envelope": {
+          "shape": 8,
+          "period": 106
+         }
+        },
+        null,
+        {
+         "note": 39,
+         "envelope": {
+          "shape": 10,
+          "period": 89
+         }
+        },
+        null,
+        {
+         "note": 39
+        },
+        null,
+        {
+         "note": 41,
+         "envelope": {
+          "shape": 12,
+          "period": 79
+         }
+        },
+        null,
+        null,
+        null,
+        {
+         "note": 43,
+         "envelope": {
+          "shape": 14,
+          "period": 71
+         }
+        },
+        null,
+        null,
+        {
+         "note": "off"
+        }
+       ],
+       "1B": [
+        {
+         "note": 48,
+         "sample": 1,
+         "volume": 15
+        },
+        null,
+        null,
+        null,
+        {
+         "note": 51
+        },
+        null,
+        null,
+        null,
+        {
+         "note": 53,
+         "sample": 2,
+         "volume": 12,
+         "envelope": "off"
+        },
+        null,
+        null,
+        null,
+        {
+         "note": 55
+        },
+        null,
+        null,
+        null
+       ],
+       "1C": [
+        null,
+        {
+         "note": 72,
+         "sample": 2,
+         "volume": 10
+        },
+        null,
+        null,
+        null,
+        {
+         "note": 75
+        },
+        null,
+        null,
+        null,
+        {
+         "note": 77
+        },
+        null,
+        null,
+        null,
+        {
+         "note": 79
+        },
+        null,
+        null
+       ]
+      }
+     }
+    ],
+    "samples": [
+     {
+      "name": "buzz",
+      "loop": 0,
+      "frames": [
+       {
+        "tone": false,
+        "noise": false,
+        "env": true,
+        "volume": 15,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       }
+      ]
+     },
+     {
+      "name": "tone and buzz",
+      "loop": 0,
+      "frames": [
+       {
+        "tone": true,
+        "noise": false,
+        "env": true,
+        "volume": 15,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       }
+      ]
+     },
+     {
+      "name": "plain",
+      "loop": 0,
+      "frames": [
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 15,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       }
+      ]
+     }
+    ],
+    "ornaments": [
+     {
+      "name": "none",
+      "loop": 0,
+      "steps": [
+       0
+      ]
+     }
+    ],
+    "meta": {
+     "createdWith": "test fixture",
+     "profile": "game-safe",
+     "licence": "CC0-1.0",
+     "covers": "Hardware envelope shapes 8, 10, 12 and 14; envelope restarts and no restart; envelope off"
+    }
+   }
+  }
+ },
+ {
+  "name": "noise-drums",
+  "readAs": [
+   1,
+   2
+  ],
+  "file": {
+   "mark": "ay-song-project",
+   "version": 15,
+   "savedWith": "",
+   "song": {
+    "formatVersion": 1,
+    "title": "Fixture: noise drums",
+    "author": "Test fixture",
+    "target": {
+     "machine": "ZX128",
+     "chips": 1,
+     "chipType": [
+      "AY"
+     ],
+     "clock": 1773400,
+     "rate": 50,
+     "stereo": "ABC"
+    },
+    "tuning": {
+     "kind": "table",
+     "name": "PT3 note table 1 (Sound Tracker)",
+     "firstNote": 24,
+     "source": {
+      "format": "pt3",
+      "table": 1,
+      "version": 6
+     },
+     "periods": [
+      3832,
+      3600,
+      3424,
+      3200,
+      3032,
+      2856,
+      2696,
+      2544,
+      2400,
+      2272,
+      2136,
+      2016,
+      1916,
+      1800,
+      1712,
+      1600,
+      1516,
+      1428,
+      1348,
+      1272,
+      1200,
+      1136,
+      1068,
+      1021,
+      958,
+      900,
+      856,
+      800,
+      758,
+      714,
+      674,
+      636,
+      600,
+      568,
+      534,
+      504,
+      479,
+      450,
+      428,
+      400,
+      379,
+      357,
+      337,
+      318,
+      300,
+      284,
+      266,
+      252,
+      239,
+      225,
+      214,
+      200,
+      189,
+      178,
+      168,
+      159,
+      150,
+      142,
+      133,
+      126,
+      119,
+      112,
+      107,
+      100,
+      94,
+      89,
+      84,
+      79,
+      75,
+      71,
+      66,
+      63,
+      59,
+      56,
+      53,
+      50,
+      47,
+      44,
+      42,
+      39,
+      37,
+      35,
+      33,
+      31,
+      29,
+      28,
+      26,
+      25,
+      23,
+      22,
+      21,
+      19,
+      18,
+      17,
+      16,
+      15
+     ]
+    },
+    "speed": 3,
+    "positions": [
+     0
+    ],
+    "loopPosition": 0,
+    "patterns": [
+     {
+      "rows": 16,
+      "channels": {
+       "1A": [
+        {
+         "note": 36,
+         "sample": 0,
+         "volume": 15,
+         "noise": 8
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        {
+         "note": 36
+        },
+        null,
+        {
+         "note": 36,
+         "noise": 8
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        {
+         "note": 34
+        },
+        null
+       ],
+       "1B": [
+        null,
+        null,
+        null,
+        null,
+        {
+         "note": 60,
+         "sample": 1,
+         "volume": 14,
+         "noise": 14
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        {
+         "note": 60,
+         "noise": 18
+        },
+        null,
+        null,
+        null
+       ],
+       "1C": [
+        null,
+        null,
+        {
+         "note": 72,
+         "sample": 2,
+         "volume": 11,
+         "noise": 2
+        },
+        null,
+        null,
+        null,
+        {
+         "note": 72,
+         "noise": 1
+        },
+        null,
+        null,
+        null,
+        {
+         "note": 72,
+         "noise": 3
+        },
+        null,
+        null,
+        {
+         "note": 72,
+         "volume": 7
+        },
+        null,
+        {
+         "note": 72,
+         "noise": 0
+        }
+       ]
+      }
+     }
+    ],
+    "samples": [
+     {
+      "name": "kick",
+      "loop": 5,
+      "frames": [
+       {
+        "tone": true,
+        "noise": true,
+        "env": false,
+        "volume": 15,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 14,
+        "pitch": 60,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 12,
+        "pitch": 140,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 9,
+        "pitch": 240,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 5,
+        "pitch": 360,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": false,
+        "noise": false,
+        "env": false,
+        "volume": 0,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       }
+      ]
+     },
+     {
+      "name": "snare",
+      "loop": 7,
+      "frames": [
+       {
+        "tone": true,
+        "noise": true,
+        "env": false,
+        "volume": 15,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": true,
+        "env": false,
+        "volume": 13,
+        "pitch": 0,
+        "noiseOffset": 2,
+        "volumeSlide": 0
+       },
+       {
+        "tone": false,
+        "noise": true,
+        "env": false,
+        "volume": 10,
+        "pitch": 0,
+        "noiseOffset": 4,
+        "volumeSlide": 0
+       },
+       {
+        "tone": false,
+        "noise": true,
+        "env": false,
+        "volume": 8,
+        "pitch": 0,
+        "noiseOffset": 4,
+        "volumeSlide": 0
+       },
+       {
+        "tone": false,
+        "noise": true,
+        "env": false,
+        "volume": 6,
+        "pitch": 0,
+        "noiseOffset": 6,
+        "volumeSlide": 0
+       },
+       {
+        "tone": false,
+        "noise": true,
+        "env": false,
+        "volume": 4,
+        "pitch": 0,
+        "noiseOffset": 6,
+        "volumeSlide": 0
+       },
+       {
+        "tone": false,
+        "noise": true,
+        "env": false,
+        "volume": 2,
+        "pitch": 0,
+        "noiseOffset": 8,
+        "volumeSlide": 0
+       },
+       {
+        "tone": false,
+        "noise": false,
+        "env": false,
+        "volume": 0,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       }
+      ]
+     },
+     {
+      "name": "hat",
+      "loop": 2,
+      "frames": [
+       {
+        "tone": false,
+        "noise": true,
+        "env": false,
+        "volume": 12,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": false,
+        "noise": true,
+        "env": false,
+        "volume": 6,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": false,
+        "noise": false,
+        "env": false,
+        "volume": 0,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       }
+      ]
+     }
+    ],
+    "ornaments": [
+     {
+      "name": "none",
+      "loop": 0,
+      "steps": [
+       0
+      ]
+     }
+    ],
+    "meta": {
+     "createdWith": "test fixture",
+     "profile": "game-safe",
+     "licence": "CC0-1.0",
+     "covers": "Noise period changes; tone and noise mixed; noise offsets inside a sample"
+    }
+   }
+  }
+ },
+ {
+  "name": "ornaments",
+  "readAs": [
+   1,
+   2
+  ],
+  "file": {
+   "mark": "ay-song-project",
+   "version": 15,
+   "savedWith": "",
+   "song": {
+    "formatVersion": 1,
+    "title": "Fixture: ornaments",
+    "author": "Test fixture",
+    "target": {
+     "machine": "ZX128",
+     "chips": 1,
+     "chipType": [
+      "AY"
+     ],
+     "clock": 1773400,
+     "rate": 50,
+     "stereo": "ABC"
+    },
+    "tuning": {
+     "kind": "table",
+     "name": "PT3 note table 1 (Sound Tracker)",
+     "firstNote": 24,
+     "source": {
+      "format": "pt3",
+      "table": 1,
+      "version": 6
+     },
+     "periods": [
+      3832,
+      3600,
+      3424,
+      3200,
+      3032,
+      2856,
+      2696,
+      2544,
+      2400,
+      2272,
+      2136,
+      2016,
+      1916,
+      1800,
+      1712,
+      1600,
+      1516,
+      1428,
+      1348,
+      1272,
+      1200,
+      1136,
+      1068,
+      1021,
+      958,
+      900,
+      856,
+      800,
+      758,
+      714,
+      674,
+      636,
+      600,
+      568,
+      534,
+      504,
+      479,
+      450,
+      428,
+      400,
+      379,
+      357,
+      337,
+      318,
+      300,
+      284,
+      266,
+      252,
+      239,
+      225,
+      214,
+      200,
+      189,
+      178,
+      168,
+      159,
+      150,
+      142,
+      133,
+      126,
+      119,
+      112,
+      107,
+      100,
+      94,
+      89,
+      84,
+      79,
+      75,
+      71,
+      66,
+      63,
+      59,
+      56,
+      53,
+      50,
+      47,
+      44,
+      42,
+      39,
+      37,
+      35,
+      33,
+      31,
+      29,
+      28,
+      26,
+      25,
+      23,
+      22,
+      21,
+      19,
+      18,
+      17,
+      16,
+      15
+     ]
+    },
+    "speed": 6,
+    "positions": [
+     0
+    ],
+    "loopPosition": 0,
+    "patterns": [
+     {
+      "rows": 16,
+      "channels": {
+       "1A": [
+        {
+         "note": 60,
+         "sample": 0,
+         "ornament": 1,
+         "volume": 15
+        },
+        null,
+        null,
+        null,
+        {
+         "note": 57,
+         "ornament": 2
+        },
+        null,
+        null,
+        null,
+        {
+         "note": 65,
+         "ornament": 1
+        },
+        null,
+        null,
+        null,
+        {
+         "note": 67,
+         "ornament": 3
+        },
+        null,
+        null,
+        null
+       ],
+       "1B": [
+        {
+         "note": 48,
+         "sample": 1,
+         "ornament": 0,
+         "volume": 13
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        {
+         "note": 43,
+         "ornament": 4
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+       ],
+       "1C": [
+        null,
+        null,
+        {
+         "note": 72,
+         "sample": 0,
+         "ornament": 0,
+         "volume": 11
+        },
+        null,
+        null,
+        null,
+        {
+         "ornament": 2
+        },
+        null,
+        null,
+        null,
+        {
+         "note": "off"
+        },
+        null,
+        {
+         "note": 76,
+         "ornament": 4
+        },
+        null,
+        null,
+        null
+       ]
+      }
+     }
+    ],
+    "samples": [
+     {
+      "name": "plain",
+      "loop": 0,
+      "frames": [
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 15,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       }
+      ]
+     },
+     {
+      "name": "tremolo",
+      "loop": 1,
+      "frames": [
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 15,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 13,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 11,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 13,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       }
+      ]
+     }
+    ],
+    "ornaments": [
+     {
+      "name": "none",
+      "loop": 0,
+      "steps": [
+       0
+      ]
+     },
+     {
+      "name": "major",
+      "loop": 0,
+      "steps": [
+       0,
+       4,
+       7
+      ]
+     },
+     {
+      "name": "minor",
+      "loop": 0,
+      "steps": [
+       0,
+       3,
+       7
+      ]
+     },
+     {
+      "name": "octave then fifth",
+      "loop": 2,
+      "steps": [
+       12,
+       12,
+       0,
+       7
+      ]
+     },
+     {
+      "name": "scoop",
+      "loop": 2,
+      "steps": [
+       -2,
+       -1,
+       0
+      ]
+     }
+    ],
+    "meta": {
+     "createdWith": "test fixture",
+     "profile": "game-safe",
+     "licence": "CC0-1.0",
+     "covers": "Arpeggio ornaments; ornament and sample loop points; ornament changed during a note"
+    }
+   }
+  }
+ },
+ {
+  "name": "tones",
+  "readAs": [
+   1,
+   2
+  ],
+  "file": {
+   "mark": "ay-song-project",
+   "version": 15,
+   "savedWith": "",
+   "song": {
+    "formatVersion": 1,
+    "title": "Fixture: tones",
+    "author": "Test fixture",
+    "target": {
+     "machine": "ZX128",
+     "chips": 1,
+     "chipType": [
+      "AY"
+     ],
+     "clock": 1773400,
+     "rate": 50,
+     "stereo": "ABC"
+    },
+    "tuning": {
+     "kind": "table",
+     "name": "PT3 note table 1 (Sound Tracker)",
+     "firstNote": 24,
+     "source": {
+      "format": "pt3",
+      "table": 1,
+      "version": 6
+     },
+     "periods": [
+      3832,
+      3600,
+      3424,
+      3200,
+      3032,
+      2856,
+      2696,
+      2544,
+      2400,
+      2272,
+      2136,
+      2016,
+      1916,
+      1800,
+      1712,
+      1600,
+      1516,
+      1428,
+      1348,
+      1272,
+      1200,
+      1136,
+      1068,
+      1021,
+      958,
+      900,
+      856,
+      800,
+      758,
+      714,
+      674,
+      636,
+      600,
+      568,
+      534,
+      504,
+      479,
+      450,
+      428,
+      400,
+      379,
+      357,
+      337,
+      318,
+      300,
+      284,
+      266,
+      252,
+      239,
+      225,
+      214,
+      200,
+      189,
+      178,
+      168,
+      159,
+      150,
+      142,
+      133,
+      126,
+      119,
+      112,
+      107,
+      100,
+      94,
+      89,
+      84,
+      79,
+      75,
+      71,
+      66,
+      63,
+      59,
+      56,
+      53,
+      50,
+      47,
+      44,
+      42,
+      39,
+      37,
+      35,
+      33,
+      31,
+      29,
+      28,
+      26,
+      25,
+      23,
+      22,
+      21,
+      19,
+      18,
+      17,
+      16,
+      15
+     ]
+    },
+    "speed": 6,
+    "positions": [
+     0
+    ],
+    "loopPosition": 0,
+    "patterns": [
+     {
+      "rows": 16,
+      "channels": {
+       "1A": [
+        {
+         "note": 60,
+         "sample": 0,
+         "volume": 15
+        },
+        null,
+        {
+         "note": 64
+        },
+        null,
+        {
+         "note": 67
+        },
+        null,
+        {
+         "note": 72
+        },
+        null,
+        {
+         "note": "off"
+        },
+        null,
+        {
+         "note": 67,
+         "volume": 10
+        },
+        null,
+        {
+         "note": 64
+        },
+        null,
+        {
+         "note": 60
+        },
+        null
+       ],
+       "1B": [
+        {
+         "note": 36,
+         "sample": 0,
+         "volume": 12
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        {
+         "note": 43
+        },
+        null,
+        null,
+        null,
+        {
+         "note": "off"
+        },
+        null,
+        null,
+        null
+       ],
+       "1C": [
+        null,
+        {
+         "note": 76,
+         "sample": 1,
+         "volume": 15
+        },
+        null,
+        null,
+        null,
+        {
+         "note": 79
+        },
+        null,
+        null,
+        null,
+        {
+         "note": 84
+        },
+        null,
+        null,
+        null,
+        {
+         "note": 79,
+         "volume": 8
+        },
+        null,
+        null
+       ]
+      }
+     }
+    ],
+    "samples": [
+     {
+      "name": "plain",
+      "loop": 0,
+      "frames": [
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 15,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       }
+      ]
+     },
+     {
+      "name": "pluck",
+      "loop": 7,
+      "frames": [
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 15,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 13,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 11,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 9,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 7,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 5,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 3,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       },
+       {
+        "tone": true,
+        "noise": false,
+        "env": false,
+        "volume": 0,
+        "pitch": 0,
+        "noiseOffset": 0,
+        "volumeSlide": 0
+       }
+      ]
+     }
+    ],
+    "ornaments": [
+     {
+      "name": "none",
+      "loop": 0,
+      "steps": [
+       0
+      ]
+     }
+    ],
+    "meta": {
+     "createdWith": "test fixture",
+     "profile": "game-safe",
+     "licence": "CC0-1.0",
+     "covers": "Simple tones on A, B and C; channel volumes; rests"
+    }
+   }
+  }
+ }
+]

@@ -209,13 +209,11 @@ function projectFiles(songs) {
     const list = JSON.parse(fs.readFileSync(path.join(fixtures, name), 'utf8'));
     list.forEach((x, i) => out.push([`${name.replace(/\.json$/, '')} ${i + 1} (layout ${x.file.version})`, JSON.stringify(x.file)]));
   }
-  // The golden songs (tests/golden/fixtures), each as a file of layout 1
-  // and of layout 2, the two layouts the loader still brings up.
-  const golden = path.join(ROOT, 'tests', 'golden', 'fixtures');
-  for (const f of fs.readdirSync(golden).filter((n) => n.endsWith('.song.json')).sort()) {
-    const song = JSON.parse(fs.readFileSync(path.join(golden, f), 'utf8'));
-    for (const version of [1, 2]) out.push([`golden ${f.replace(/\.song\.json$/, '')} (layout ${version})`, JSON.stringify({ mark: 'ay-song-project', version, song })]);
-  }
+  // The golden songs (tests/golden/fixtures) as the reader of layouts 1 and
+  // 2 read them, saved in the one layout (tests/fixtures/golden-projects.json;
+  // the two layouts read the same song, so one file each).
+  const golden = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'golden-projects.json'), 'utf8'));
+  golden.forEach((x) => out.push([`golden ${x.name} (layout ${x.file.version}, as layouts ${x.readAs.join(' and ')} read it)`, JSON.stringify(x.file)]));
   return out;
 }
 

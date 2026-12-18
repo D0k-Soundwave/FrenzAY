@@ -103,7 +103,7 @@ function createWatch(browserName, options) {
 }
 
 function watchPage(watch, context, page, browserName) {
-  const st = { step: '', auto: 'loading', nav: 0, closing: false, url: '', inflight: 0, lastActivity: Date.now() };
+  const st = { step: '', auto: 'loading', nav: 0, closing: false, url: '', inflight: 0, lastActivity: Date.now(), navEnd: 0 };
   pageState.set(page, st);
   const addIt = (kind, text) => watch.add(kind, text, { ...st, url: safeUrl(page) });
 
@@ -116,14 +116,19 @@ function watchPage(watch, context, page, browserName) {
       if (name === 'goto') st.auto = 'after goto ' + short(a[0]);
       else if (name === 'reload') st.auto = 'after reload';
       if (name === 'close') st.closing = true;
-      try { return await orig(...a); } finally { st.nav -= 1; }
+      try { return await orig(...a); } finally { st.nav -= 1; st.navEnd = Date.now(); }
     };
   }
 
   page.on('console', (m) => {
     if (m.type() !== 'error' && m.type() !== 'warning') return;
-    // Firefox's word for the abort of a script the test's own navigation cut short.
-    if (st.nav > 0 && /Loading failed for the <script>/.test(m.text())) return;
+    // Firefox's words for a script or a font the test's own navigation cut
+    // short (its own abort status, NS_BINDING_ABORTED = 2152398850): the same
+    // as the abort of a request in the other browsers, and dropped the same
+    // way, with two seconds' grace for a message that comes just after the
+    // navigation call returns.
+    const ownNavigation = st.nav > 0 || st.closing || Date.now() - st.navEnd < 2000;
+    if (ownNavigation && (/Loading failed for the <script>/.test(m.text()) || /downloadable font: download failed[\s\S]*status=2152398850/.test(m.text()))) return;
     const loc = m.location();
     addIt('console ' + m.type(), m.text().slice(0, 300) + (loc && loc.url ? ' @ ' + short(loc.url) : ''));
   });
@@ -244,9 +249,14 @@ install();
 
 const test = base.test.extend({
   expect: [[], { option: true }],
-  cleanPage: [async ({ browserName, expect: expected }, use, testInfo) => {
+  // It takes `context` so that it is set up after the test's context and torn
+  // down before it: the check is made while the pages are still open, and a
+  // page closed by the runner's own clean-up (which cancels what is still
+  // loading) is never part of it.
+  cleanPage: [async ({ browserName, context, expect: expected }, use, testInfo) => {
     const watch = createWatch(browserName);
     active = watch;
+    watch.watchContext(context);
     try { await use(watch); } finally { active = null; }
     if (testInfo.status === 'skipped') return;
     const res = watch.result([...(expected || []), ...watch.extra]);

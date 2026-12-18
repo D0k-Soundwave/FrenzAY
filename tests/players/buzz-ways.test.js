@@ -9,7 +9,7 @@
 // binary) and the stream form, each played in the test-only Z80 core on the
 // 128K and the Pentagon, gives every register of every frame as the app;
 // PSG, YM and VGM read back the same frames; WAV is written from the same
-// frames; PT3 is not offered (Simple parts, EXP-012). The players' code
+// frames; PT3 is the fit's answer (EXP-012). The players' code
 // bytes and slowest frame are measured against the same song without the
 // way (spec 2.8 and 3.5: 0 code bytes).
 'use strict';
@@ -113,10 +113,21 @@ function registerFiles(song, what) {
   const w2 = F.exportWAV(seq.frames.map((r) => Array.from(r)), opts);
   expect(w1.ok && w2.ok).toBe(true);
   expect(Buffer.from(w1.bytes).equals(Buffer.from(w2.bytes))).toBe(true);
-  // PT3 is not offered for a song with Simple parts (EXP-012), with its reason.
-  const offer = core.pt3Offer(song);
-  expect(offer.offered).toBe(false);
-  expect(offer.reasons.length > 0).toBe(true);
+  // PT3 is the fit's answer (EXP-012, 17 December 2026): offered where a file
+  // plays every frame (tuning only from PT3's note tables allowed), else
+  // not offered with the fit's reasons; never an approximated file.
+  const pt3 = F.exportPT3(song);
+  expect(pt3.offered, what + ' PT3 offered').toBe(pt3.ok);
+  if (pt3.ok) {
+    const back = F.importPT3(pt3.bytes);
+    expect(back.ok, what + ' PT3 read back').toBe(true);
+    const cents = pt3.tuning ? (pt3.tuning.playedCents !== undefined ? pt3.tuning.playedCents : pt3.tuning.largestCents) : 0;
+    const wantPT3 = core.sequenceSong(core.withInstrumentEnvelopes(song)).chips[0];
+    expect(F.comparePT3Frames(wantPT3, core.sequenceSong(back.song).frames, cents).exact, what + ' PT3 frames').toBe(wantPT3.length);
+  } else {
+    expect(pt3.reasons.length > 0, what + ' PT3 reasons').toBe(true);
+    expect(pt3.bytes).toBe(undefined);
+  }
 }
 
 const ONE_SHOT = [0, 1, 2, 3, 4, 5, 6, 7, 9, 11, 13, 15];

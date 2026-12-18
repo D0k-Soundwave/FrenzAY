@@ -107,7 +107,9 @@
     // The PT3 fit is out of the drawing (D0k, 9 December 2026): the dialog
     // is drawn without it, the fit then runs in slices (model.pt3Prepare)
     // and the dialog is drawn again when it is kept; while it runs past
-    // model.PT3_WORKING_MS the ready check says so (pt3.export.working).
+    // model.PT3_WORKING_MS the ready check says so. The fit is also the
+    // offer (EXP-012, 17 December 2026: PT3 is offered where the fit plays
+    // every frame), so it says PT3 is being checked (pt3.export.checking).
     var workingSince = 0;
     var workingTimer = null;
     function update() {
@@ -132,7 +134,7 @@
       }
       if (Date.now() - workingSince >= model.PT3_WORKING_MS) {
         ready.appendChild(h(doc, 'li', { class: 'ready-line ready-working', 'data-help': 'export.ready', 'aria-live': 'polite' }, [
-          h(doc, 'span', { text: t('pt3.export.working', null, view) })
+          h(doc, 'span', { text: t('pt3.export.checking', null, view) })
         ]));
       }
     }

@@ -68,7 +68,7 @@ describe('what the dialog offers', () => {
   // with no difference: the same song on the Pentagon, whose PT3 note table
   // is its own tuning.
   it('a song of cells that PT3 plays exactly is offered as PT3, and the ready check says it fits (help text AC)', () => {
-    // (Since EXP-012 of 10 December 2026 a song with parts is not offered PT3: the test below.)
+    // (A song with parts gets the fit's answer too, EXP-012 of 17 December 2026: the test below.)
     const s = tune();
     expect(model.offFor('pt3', s)).toBe(null);
     const made = model.makeFiles(s, model.cleanChoice({ target: 'ZX128', files: ['pt3'] }), { untitled: 'Untitled song' });
@@ -146,24 +146,20 @@ describe('what the dialog offers', () => {
       "The faster player rate can't be played by PT3 players.", 'Save it for the Spectrum instead. It plays exactly the same there.']);
   });
 
-  // EXP-012 (D0k, 10 December 2026): PT3 only for songs written for PT3. The
-  // words are stand-ins (pt3.*) until the design side's own.
-  it('a song with Simple parts is not offered PT3: the tile is off and the ready check says why in plain words', () => {
+  // EXP-012 (D0k, 17 December 2026): PT3 whenever the song fits PT3,
+  // whichever view wrote it; the offer is the fit's answer (replacing "PT3
+  // only for songs written for PT3" of 10 December 2026).
+  it('a song with Simple parts is offered PT3 where its frames fit: the tile is on and the ready check says it fits', () => {
     const s = tune();
     s.patterns[0].parts = { tune: [{ row: 0, length: 2, note: 60 }] };
-    expect(model.offFor('pt3', s)).toBe('pt3.export.tile-off');
+    expect(model.offFor('pt3', s)).toBe(null);
+    expect(model.pt3OfferFor(s).offered).toBe(true);
     const pc = model.cleanChoice({ target: 'PC', files: ['pt3', 'wav'], own: false });
-    expect(model.forSong(pc, s)).toEqual({ ...pc, files: ['wav'] });
-    const pro = model.readyCheck(s, model.defaultChoice('ZX128'), 'pro');
-    expect(pro.slice(1, 4)).toEqual([
-      { text: "This song isn't written for PT3, so .pt3 is off:", amber: true },
-      { text: "It is written with Simple's parts (the Tune, Chords, Bass, drums and the rest), which PT3 does not have.", amber: true, reason: true },
-      { text: 'Save it as .xay, or as a .tap or .asm, which carry ' + App.identity.name + "'s own player and play it exactly.", amber: false },
-    ]);
-    const simple = model.readyCheck(s, model.defaultChoice('ZX128'), 'simple').map((l) => l.text);
-    expect(simple.slice(1, 4)).toEqual(["This song isn't written for PT3, so it can't be saved as PT3.", 'It is built from parts, which PT3 files do not have.',
-      'Save it for the Spectrum instead. It plays exactly the same there.']);
-    expect(model.cannotHold(model.cleanChoice({ target: 'ZX128', files: ['pt3'] }), s, 'pro')[0].id).toBe('pt3');
+    expect(model.forSong(pc, s)).toEqual(pc);
+    const pro = model.readyCheck(s, model.cleanChoice({ target: 'ZX128', files: ['pt3'] }), 'pro').map((l) => l.text);
+    expect(pro.some((l) => /fits PT3/.test(l))).toBe(true);
+    expect(pro.some((l) => /written for PT3/.test(l))).toBe(false);
+    expect(model.cannotHold(model.cleanChoice({ target: 'ZX128', files: ['pt3'] }), s, 'pro')).toEqual([]);
   });
 
   it('the reasons name the part, and say "1 change" for one (help text AC, section T)', () => {
@@ -175,13 +171,9 @@ describe('what the dialog offers', () => {
     expect(model.sentence('pt3', { id: 'limit.chips', values: { n: 3 } }, 'pro').text).toBe('PT3 holds one chip; this song uses 3.');
   });
 
-  it('a PT3 written as the nearest says how far, in amber (help text P, pt3.export.nearest; pt3-spec.md 16.4 step 9)', () => {
-    const pro = model.sentence('pt3', { id: 'nearest', values: { c: 3, v: 1 } }, 'pro');
-    expect(pro.text).toBe('PT3 cannot hold every sound exactly; the nearest is written: up to 3 cents and 1 volume steps away. Hear the PT3 version to check.');
-    expect(pro.amber).toBe(true);
-    const simple = model.sentence('pt3', { id: 'nearest', values: { c: 3, v: 1 } }, 'simple');
-    expect(simple.text).toBe('A few sounds in the PT3 file are very slightly different. Hear the PT3 version to check.');
-    expect(simple.amber).toBe(true);
+  it('never the nearest, never "not written for PT3": those words are gone (pt3-spec.md 16.4 step 9, EXP-012 of 17 December 2026)', () => {
+    for (const id of ['pt3.export.nearest', 'pt3.export.not-written', 'pt3.reason.written-parts', 'pt3.reason.written-columns',
+      'pt3.reason.written-moves', 'pt3.reason.written-lanes']) expect(App.ui.hasString(id), id).toBe(false);
   });
 
   // On first use only the Project file is ticked (import-export.md 12.2;

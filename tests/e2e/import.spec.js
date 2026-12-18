@@ -55,6 +55,22 @@ test('a PT3 comes in as a new song, and the readers load only then', PLATFORM, a
   expect(positions).toBeGreaterThan(1);
 });
 
+// EXP-012 (D0k, 17 December 2026): an imported PT3 saved as PT3 is not altered.
+test('a PT3 opened in the app and saved as PT3 comes back byte for byte', PLATFORM, async ({ page }) => {
+  await open(page);
+  const bytes = fs.readFileSync(path.join(SONGS, 'moonlight.pt3'));
+  await importFile(page, 'moonlight.pt3', bytes);
+  await expect(status(page)).toHaveText('Opened moonlight.pt3.');
+  const saved = await page.evaluate(async () => {
+    await window.App.load('export');
+    const m = window.App.ui.exportModel;
+    const song = window.App.ui.app.store.state.song;
+    const made = m.makeFiles(song, m.cleanChoice({ target: song.target.machine, files: ['pt3'], own: true }), { untitled: 'Song' });
+    return Array.from(made.files.find((f) => f.id === 'pt3').bytes);
+  });
+  expect(Buffer.from(saved).equals(bytes)).toBe(true);
+});
+
 test('what the import changed is shown once, in a dialog with OK', PLATFORM, async ({ page }) => {
   await open(page);
   const bytes = fs.readFileSync(path.join(SONGS, 'moonlight.pt3'));

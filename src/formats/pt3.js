@@ -6,7 +6,11 @@
 // nothing else. No tracker or player code was read.
 //
 //   importPT3(bytes)  -> { ok: true, song, report } or { ok: false, error }
-//   exportPT3(song, options) -> { ok: true, bytes, warnings } or { ok: false, error, issues }
+//   exportPT3(song, options) -> { ok: true, offered: true, bytes, warnings } or
+//     { ok: false, offered: false, error, issues, reasons }
+//   keepPT3(bytes, song) -> true where an imported PT3 file is kept, so the
+//     song saved as PT3 comes back as that file (byte for byte unedited;
+//     only the edited parts written again when edited)
 //     options { bars: false } to write each block as one pattern and every
 //     channel stream, byte for byte as before (no bar sharing, EXP-008); by
 //     default repeated bars and streams are stored once where that makes
@@ -546,21 +550,18 @@
 
   // ------------------------------------------------------------------ export
 
-  // PT3 for every song that fits it cleanly (EXP-012). A song of cells that
-  // PT3 can hold as it is (no notes in its parts, within every PT3 limit)
-  // is written cell for cell, as it always has been. Any other song goes to
-  // the fitter (pt3-fit.js, ADR-0016), which writes a file only when it
-  // plays every frame exactly as the app does, and otherwise refuses with
-  // the reasons. Something that is not a valid song is refused.
-  //
-  // PT3 only for songs written for PT3 (EXP-012, D0k, 10 December 2026):
-  // exportPT3 first asks core.pt3Offer. A song with Simple parts, extra
-  // columns, moves or lane sounds (every song of the app's own included) is
-  // not offered: { ok: false, offered: false, reasons, notes }, no bytes.
-  // No approximated PT3 is ever written: a file is given only where it
-  // plays every frame as the app does. exportPT3Any is the same without
-  // the offer check, for the tests and tools that measure the fitter on any
-  // song; the export dialog never calls it.
+  // PT3 for every song that fits it (EXP-012, D0k, 17 December 2026):
+  // whether a song is offered PT3 is read from what its cells play, never
+  // from the view that wrote it. An imported PT3 still in its own tables
+  // comes back as the file it was (keptFile). A song of cells that PT3 can
+  // hold as it is is written cell for cell. Any other song goes to the
+  // fitter (pt3-fit.js, ADR-0016), which writes a file only when it plays
+  // every frame exactly as the app does, and otherwise refuses with the
+  // reasons (capacity, another player rate, more than one chip, a frame
+  // that does not match). No approximated PT3 is ever written (pt3-spec.md
+  // 16.4 step 9). Every result says whether PT3 is offered (core.pt3Offer):
+  // offered where a file is given, not offered with the fit's reasons.
+  // exportPT3Any is the same writer (kept for the tests and tools).
   function exportPT3(song, options) { return run(exportPT3Steps(song, options)); }
   function exportPT3Any(song, options) { return run(exportPT3AnySteps(song, options)); }
   function run(steps) {
@@ -571,23 +572,11 @@
   // The same in steps (a generator; the fitter yields after each placement
   // it tries), for the export dialog to run in slices (D0k, 9 December 2026).
   function* exportPT3Steps(song, options) {
-    if (song && typeof song === 'object' && core.validateSong(song).ok) {
-      var offer = core.pt3Offer(song);
-      if (!offer.offered) return notOffered(offer);
-    }
-    return yield* exportPT3AnySteps(song, options);
-  }
-  // Not offered: why, in the shape of a refusal the dialog already shows
-  // (notes: the lead line, each reason, the way on).
-  function notOffered(offer) {
-    return {
-      ok: false, offered: false, fits: false,
-      error: 'This song is not written for PT3, so it is not saved as PT3.',
-      issues: offer.reasons.map(function (r) { return r.id; }),
-      reasons: offer.reasons,
-      notes: [{ id: 'not-written', values: {} }].concat(offer.reasons, [{ id: 'not-fit-next', values: {} }]),
-      report: { path: 'not-offered', fits: false }
-    };
+    var r = yield* exportPT3AnySteps(song, options);
+    var offer = core.pt3Offer(r);
+    r.offered = offer.offered;
+    if (!offer.offered) r.reasons = offer.reasons;
+    return r;
   }
   function* exportPT3AnySteps(song, options) {
     var valid = song && typeof song === 'object' ? core.validateSong(song) : { ok: false, errors: ['there is no song'] };
@@ -610,9 +599,8 @@
     var cells = plain ? smallestCells(plain, bars) : null;
     if (cells) return cells;
     if (!formats.fitPT3Steps) return { ok: false, error: 'This song cannot be saved as PT3: the PT3 fitter is not loaded.', issues: [] };
-    // splits and tails false: the rows alone, the samples as they are. The nearest is never asked
-    // for: no approximated PT3 is written (EXP-012).
-    return yield* formats.fitPT3Steps(song, { bars: bars, splits: options && options.splits, tails: options && options.tails, nearest: false });
+    // splits and tails false: the rows alone, the samples as they are.
+    return yield* formats.fitPT3Steps(song, { bars: bars, splits: options && options.splits, tails: options && options.tails });
   }
 
   // The cells path with bar sharing (EXP-008, D0k, 2 December 2026): the
@@ -624,14 +612,266 @@
   function smallestCells(song, bars) {
     var best = exportCells(song, bars);
     if (!best) return null;
+    // An imported PT3 still in its own note table and volume table is
+    // written from the file it came from (keptFile), before any bar split.
+    if (best.fromSource) {
+      var kept = keptFile(song);
+      if (kept) return kept;
+    }
+    delete best.fromSource;
     best.report.bars = null;
     if (!bars || !formats.splitBars) return best;
     ['repeats', 'all'].forEach(function (mode) {
       var split = formats.splitBars(song, mode);
       var r = split ? exportCells(split, true) : null;
-      if (r && r.bytes.length < best.bytes.length) { r.report.bars = mode; best = r; }
+      if (r && r.bytes.length < best.bytes.length) { delete r.fromSource; r.report.bars = mode; best = r; }
     });
     return best;
+  }
+
+  // ---- an imported PT3 is not altered (EXP-012; pt3-spec.md 16.4 step 10)
+  //
+  // A PT3 file the user imports is kept, with the song it became
+  // (keepPT3, called by the import once the song is final). Saved as PT3
+  // while it still names that file's note table and volume table:
+  //   - unedited, the file comes back byte for byte;
+  //   - edited, it is the same file with only the edited patterns, samples
+  //     and ornaments written again (and the header's title, author, speed,
+  //     loop and positions where those were edited). Every other pattern
+  //     stream, sample and ornament keeps its bytes. The file is read back
+  //     and every pattern, as played, and every sample and ornament checked
+  //     against the song; a pattern that reads differently (a stream that
+  //     leans on the line spacing the pattern before leaves, section 17.1)
+  //     is written again too.
+  // Kept for this session only, the most recent KEPT_FILES files [A: the
+  // imports a session holds open; each at most 65,535 bytes]. A song saved
+  // in a project and opened again is written from its cells, as before.
+  var KEPT_FILES = 16;
+  var keptFiles = [];
+
+  // The song as the writer meets it (exportPT3AnySteps), so a song and the
+  // file's song are compared alike.
+  function asWritten(song) {
+    var s = core.withInstrumentEnvelopes(song);
+    if (core.keptSlidesAsSounds) s = core.keptSlidesAsSounds(s) || s;
+    return core.explicitSpeeds(s);
+  }
+  // What each part of a song is, as the bytes the writer gives it: the
+  // three streams of each pattern, each sample, each ornament.
+  function piecesOf(song) {
+    var streams = function (p) {
+      return [0, 1, 2].map(function (c) {
+        var out = [];
+        writeChannel(p.channels[c], p.rows, function (v) { out.push(v & 0xff); }, 0);
+        return out;
+      });
+    };
+    var patterns = song.patterns.map(streams);
+    return {
+      patterns: patterns,
+      patternKeys: patterns.map(function (p) { return p.map(function (x) { return x.join(','); }).join('|'); }),
+      samples: song.samples.map(function (x) { return sampleBytes(x).join(','); }),
+      ornaments: song.ornaments.map(function (x) { return ornamentBytes(x).join(','); }),
+      positions: song.positions.join(','),
+      title: song.title || '',
+      author: song.author || '',
+      speed: song.speed,
+      loopPosition: song.loopPosition
+    };
+  }
+  function sameTables(a, b) {
+    var x = a.tuning && a.tuning.source;
+    var y = b.tuning && b.tuning.source;
+    if (!x || !y || x.format !== 'pt3' || y.format !== 'pt3' || x.table !== y.table || x.version !== y.version) return false;
+    if (!sameList(a.tuning.periods, b.tuning.periods)) return false;
+    var la = a.volumeTable ? a.volumeTable.levels : null;
+    var lb = b.volumeTable ? b.volumeTable.levels : null;
+    if (!la || !lb) return !la && !lb;
+    for (var v = 0; v < la.length; v++) if (!sameList(la[v], lb[v])) return false;
+    return la.length === lb.length;
+  }
+
+  // Keeps an imported PT3 file and the song it became. -> true where kept.
+  function keepPT3(bytes, song) {
+    if (!isPT3(bytes) || !song || !Array.isArray(song.patterns)) return false;
+    var copy = JSON.parse(JSON.stringify(song));
+    var plain = asWritten(copy);
+    if (!plain) return false;
+    var entry = { bytes: Uint8Array.from(bytes), song: copy, pieces: piecesOf(plain), filePatterns: filePatternCount(bytes) };
+    keptFiles = [entry].concat(keptFiles.filter(function (e) { return !sameBytes(e.bytes, entry.bytes); })).slice(0, KEPT_FILES);
+    return true;
+  }
+  function sameBytes(a, b) {
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+  // The patterns a file holds: the highest pattern its positions play.
+  function filePatternCount(b) {
+    var most = 0;
+    for (var p = 0xc9; p < b.length && b[p] !== 0xff; p++) most = Math.max(most, Math.floor(b[p] / 3) + 1);
+    return most;
+  }
+
+  // The kept file for this song, or null: the file kept whose note table
+  // and volume table the song still has, and which shares the most parts
+  // with it (the latest on a tie).
+  function keptFile(song) {
+    var mine = null;
+    var best = null;
+    keptFiles.forEach(function (e) {
+      if (!sameTables(song, e.song)) return;
+      if (!mine) mine = piecesOf(song);
+      var score = 0;
+      mine.patternKeys.forEach(function (k) { if (e.pieces.patternKeys.indexOf(k) !== -1) score++; });
+      mine.samples.forEach(function (k, i) { if (e.pieces.samples[i] === k) score++; });
+      mine.ornaments.forEach(function (k, i) { if (e.pieces.ornaments[i] === k) score++; });
+      if (score > 0 && (!best || score > best.score)) best = { entry: e, score: score };
+    });
+    if (!best) return null;
+    var e = best.entry;
+    var was = e.pieces;
+    var same = function (a, b) { return a.length === b.length && a.every(function (x, i) { return x === b[i]; }); };
+    if (same(mine.patternKeys, was.patternKeys) && same(mine.samples, was.samples) && same(mine.ornaments, was.ornaments) &&
+        mine.positions === was.positions && mine.title === was.title && mine.author === was.author &&
+        mine.speed === was.speed && mine.loopPosition === was.loopPosition) {
+      var whole = Uint8Array.from(e.bytes);
+      return { ok: true, bytes: whole, files: [whole], warnings: [], notes: [], tuning: null, report: { path: 'kept', fits: true, kept: 'whole', bars: null } };
+    }
+    // Edited: the file with the edited parts written again. A stream that
+    // reads differently in its new place is written again too, until the
+    // file reads back as the song.
+    var again = {};
+    for (var tries = 0; tries <= song.patterns.length; tries++) {
+      var made = splice(song, mine, e, again);
+      if (!made) return null;
+      var wrong = misread(made.bytes, song, mine);
+      if (wrong === null) return null;
+      if (!wrong.length) {
+        var bytes = Uint8Array.from(made.bytes);
+        return { ok: true, bytes: bytes, files: [bytes], warnings: made.warnings, notes: made.notes, tuning: null,
+          report: { path: 'kept', fits: true, kept: 'edited', bars: null, written: made.written } };
+      }
+      var more = false;
+      wrong.forEach(function (pi) { if (!again[pi]) { again[pi] = true; more = true; } });
+      if (!more) return null;
+    }
+    return null;
+  }
+
+  // The kept file with the song's edits. `again`: song patterns to write
+  // again even where a kept stream holds the same. -> { bytes (array),
+  // warnings, notes, written: { patterns, samples, ornaments } } or null.
+  function splice(song, mine, e, again) {
+    var b = e.bytes;
+    var was = e.pieces;
+    var warnings = [];
+    var notes = [];
+    var say = function (id, values, sentence) { warnings.push(sentence); notes.push({ id: id, values: values || {} }); };
+    var word = function (i) { return b[i] | (b[i + 1] << 8); };
+    var posEnd = 0xc9;
+    while (posEnd < b.length && b[posEnd] !== 0xff) posEnd++;
+    if (posEnd >= b.length) return null;
+    posEnd++;                                   // past the 0xff
+    // The header, the new position list, then the file's own data as it
+    // was, every pointer into it moved by `shift`.
+    var out = Array.prototype.slice.call(b, 0, 0xc9);
+    var text = function (at, value, length) {
+      for (var i = 0; i < length; i++) {
+        var c = i < value.length ? value.charCodeAt(i) : 32;
+        out[at + i] = c >= 32 && c < 127 ? c : 0x3f;
+      }
+      return value.length > length;
+    };
+    if (mine.title !== was.title && text(0x1e, mine.title, 32)) say('title-long', { max: 32 }, 'The title is longer than 32 characters; PT3 keeps the first 32.');
+    if (mine.author !== was.author && text(0x42, mine.author, 32)) say('author-long', { max: 32 }, 'The author is longer than 32 characters; PT3 keeps the first 32.');
+    if ((mine.title !== was.title || mine.author !== was.author) && /[^\x20-\x7e]/.test(mine.title + mine.author)) {
+      say('plain-letters', null, 'PT3 holds plain English letters only; other characters in the title or author are written as "?".');
+    }
+    out[0x64] = song.speed & 0xff;
+    out[0x66] = song.loopPosition & 0xff;
+    if (mine.positions === was.positions && e.filePatterns === e.song.patterns.length) {
+      for (var p = 0xc9; p < posEnd; p++) out.push(b[p]);
+    } else {
+      song.positions.forEach(function (x) { out.push((x * 3) & 0xff); });
+      out.push(0xff);
+      out[0x65] = song.positions.length & 0xff;
+    }
+    var shift = out.length - posEnd;
+    var moved = function (ptr) { return ptr >= posEnd ? ptr + shift : ptr; };
+    for (var i = posEnd; i < b.length; i++) out.push(b[i]);
+    var setWord = function (at, v) { out[at] = v & 0xff; out[at + 1] = (v >> 8) & 0xff; };
+    var written = { patterns: [], samples: [], ornaments: [] };
+
+    // ---- patterns: each song pattern points at the kept streams of the
+    // file pattern it equals, else at its streams written again.
+    var oldTable = word(0x67);
+    var filePatterns = Math.min(e.filePatterns, was.patternKeys.length);
+    var streamOf = function (fi) { return [0, 1, 2].map(function (c) { return moved(word(oldTable + fi * 6 + c * 2)); }); };
+    var tableAt;
+    if (song.patterns.length <= e.filePatterns && oldTable + song.patterns.length * 6 <= b.length) tableAt = moved(oldTable);
+    else {
+      tableAt = out.length;
+      for (i = 0; i < song.patterns.length * 6; i++) out.push(0);
+      setWord(0x67, tableAt);
+    }
+    if (tableAt === moved(oldTable)) setWord(0x67, tableAt);
+    mine.patternKeys.forEach(function (key, pi) {
+      var fi = -1;
+      if (!again[pi]) {
+        if (pi < filePatterns && was.patternKeys[pi] === key) fi = pi;
+        else for (var j = 0; j < filePatterns && fi < 0; j++) if (was.patternKeys[j] === key) fi = j;
+      }
+      var at;
+      if (fi >= 0) at = streamOf(fi);
+      else {
+        written.patterns.push(pi);
+        at = mine.patterns[pi].map(function (stream) {
+          var start = out.length;
+          stream.forEach(function (v) { out.push(v); });
+          return start;
+        });
+      }
+      for (var c = 0; c < 3; c++) setWord(tableAt + pi * 6 + c * 2, at[c]);
+    });
+
+    // ---- samples (the song's sample n is PT3 sample n + 1) and ornaments:
+    // a pointer kept where the part is the same, else the part written again
+    // at the end; a part the song no longer has points nowhere.
+    var parts = function (list, was, pointersAt, first, count, bytesOf, into) {
+      for (var n = 0; n < count; n++) {
+        var slot = pointersAt + (n + first) * 2;
+        if (n >= list.length) { setWord(slot, 0); continue; }
+        if (was[n] === list[n]) { setWord(slot, moved(word(slot))); continue; }
+        into.push(n);
+        setWord(slot, out.length);
+        bytesOf(n).forEach(function (v) { out.push(v); });
+      }
+    };
+    parts(mine.samples, was.samples, 0x69, 1, 31, function (n) { return sampleBytes(song.samples[n]); }, written.samples);
+    // A sample pointer 0 (the file's own gap) stays 0.
+    setWord(0x69, moved(word(0x69)));
+    parts(mine.ornaments, was.ornaments, 0xa9, 0, 16, function (n) { return ornamentBytes(song.ornaments[n]); }, written.ornaments);
+    if (out.length > 65535) return null;
+    return { bytes: out, warnings: warnings, notes: notes, written: written };
+  }
+
+  // Which song patterns the bytes read back differently, as played; [] when
+  // the file reads back as the song, null when it cannot be read or its
+  // samples, ornaments, speed or loop differ.
+  function misread(bytes, song, mine) {
+    var back = importPT3(Uint8Array.from(bytes));
+    if (!back.ok) return null;
+    var got = piecesOf(back.song);
+    if (back.song.speed !== song.speed || back.song.loopPosition !== song.loopPosition) return null;
+    if (back.song.positions.length !== song.positions.length) return null;
+    for (var n = 0; n < mine.samples.length; n++) if (got.samples[n] !== mine.samples[n]) return null;
+    for (n = 0; n < mine.ornaments.length; n++) if (got.ornaments[n] !== mine.ornaments[n]) return null;
+    var wrong = [];
+    song.positions.forEach(function (pi, i) {
+      if (got.patternKeys[back.song.positions[i]] !== mine.patternKeys[pi] && wrong.indexOf(pi) === -1) wrong.push(pi);
+    });
+    return wrong;
   }
 
   // The present exporter: the song's own cells, samples and ornaments, or
@@ -666,6 +906,7 @@
     var shift = 0;
     var tuningReport = null;
     var version = WRITE_VERSION;
+    var fromSource = false;
     var source = song.tuning && song.tuning.kind === 'table' ? song.tuning.source : null;
     if (source && source.format === 'pt3' && source.table >= 0 && source.table <= 3 &&
         source.version === Math.floor(source.version) && source.version >= 0 && source.version <= 9 &&
@@ -675,6 +916,7 @@
       // the table the song means, and its notes stay as they are.
       tableNumber = source.table;
       version = source.version;
+      fromSource = true;
     } else {
       // The app's own tuning, or a table that has been changed: written as
       // the app's version, in the nearest table that version has.
@@ -722,7 +964,10 @@
     // Too large for one file: the fitter says so (EXP-012).
     if (out.length > 65535) return null;
     var bytes = Uint8Array.from(out);
-    return { ok: true, bytes: bytes, files: [bytes], warnings: warnings, notes: notes, tuning: tuningReport, report: { path: 'cells', fits: true } };
+    var made = { ok: true, bytes: bytes, files: [bytes], warnings: warnings, notes: notes, tuning: tuningReport, report: { path: 'cells', fits: true } };
+    // Still in the note table and volume table of the PT3 file it came from.
+    if (fromSource && !notes.length) made.fromSource = true;
+    return made;
   }
 
   // What the export says about the note table and shift it chose (section
@@ -808,27 +1053,34 @@
     // ---- samples: the song's sample n is PT3 sample n + 1
     song.samples.forEach(function (sample, si) {
       setWord(samplePointersAt + (si + 1) * 2, out.length);
-      put(sample.loop);
-      put(sample.frames.length);
-      sample.frames.forEach(function (f) {
-        var offset = f.noise ? f.noiseOffset : (f.envOffset || 0);
-        var b0 = ((offset & 0x1f) << 1) | (f.env ? 0 : 1);
-        if (f.volumeSlide !== 0) b0 |= 0x80 | (f.volumeSlide > 0 ? 0x40 : 0);
-        var b1 = (f.volume & 0x0f) | (f.tone ? 0 : 0x10) | (f.offsetAccumulates ? 0x20 : 0) |
-          (f.pitchAccumulates ? 0x40 : 0) | (f.noise ? 0 : 0x80);
-        put(b0);
-        put(b1);
-        putWord(f.pitch & 0xffff);
-      });
+      sampleBytes(sample).forEach(put);
     });
 
     // ---- ornaments
     song.ornaments.forEach(function (ornament, oi) {
       setWord(ornamentPointersAt + oi * 2, out.length);
-      put(ornament.loop);
-      put(ornament.steps.length);
-      ornament.steps.forEach(function (s) { put(s); });
+      ornamentBytes(ornament).forEach(put);
     });
+    return out;
+  }
+
+  // One sample as PT3 bytes (section 3): its loop, its length, four bytes a line.
+  function sampleBytes(sample) {
+    var out = [sample.loop & 0xff, sample.frames.length & 0xff];
+    sample.frames.forEach(function (f) {
+      var offset = f.noise ? f.noiseOffset : (f.envOffset || 0);
+      var b0 = ((offset & 0x1f) << 1) | (f.env ? 0 : 1);
+      if (f.volumeSlide !== 0) b0 |= 0x80 | (f.volumeSlide > 0 ? 0x40 : 0);
+      var b1 = (f.volume & 0x0f) | (f.tone ? 0 : 0x10) | (f.offsetAccumulates ? 0x20 : 0) |
+        (f.pitchAccumulates ? 0x40 : 0) | (f.noise ? 0 : 0x80);
+      out.push(b0 & 0xff, b1 & 0xff, f.pitch & 0xff, (f.pitch >> 8) & 0xff);
+    });
+    return out;
+  }
+  // One ornament as PT3 bytes (section 4): its loop, its length, a byte a step.
+  function ornamentBytes(ornament) {
+    var out = [ornament.loop & 0xff, ornament.steps.length & 0xff];
+    ornament.steps.forEach(function (s) { out.push(s & 0xff); });
     return out;
   }
 
@@ -1039,6 +1291,7 @@
   formats.exportPT3Any = exportPT3Any;
   formats.exportPT3AnySteps = exportPT3AnySteps;
   formats.exportPT3Steps = exportPT3Steps;
+  formats.keepPT3 = keepPT3;
   formats.parsePT3 = parsePT3;
   formats.writePT3 = writePT3;
   formats.PT3_FIRST_NOTE = FIRST_NOTE;

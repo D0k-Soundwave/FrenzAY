@@ -416,6 +416,9 @@
       }
       var song = read.song;
       if (!song.title) song.title = file.name.replace(/\.[^.]*$/, '');
+      // Saved as PT3 again, the song comes back as this file (EXP-012):
+      // byte for byte unedited, only the edited parts written again.
+      if (formats.keepPT3) formats.keepPT3(bytes, song);
       keepReport(song, 'pt3', file, read);
       return confirmed(adapter).then(function (go) {
         if (!go) return null;

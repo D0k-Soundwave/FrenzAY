@@ -13,8 +13,7 @@ const { createSong } = App.core;
 const { formats } = App;
 
 // A short song of cells that still goes to the fitter (a noise order that changes
-// frames: PT3 sets the noise in the order A, B, C), in the app's tuning. A song with parts is not offered PT3
-// (EXP-012, D0k, 10 December 2026).
+// frames: PT3 sets the noise in the order A, B, C), in the app's tuning.
 function tune(title) {
   const s = createSong({ title: title || 'Harbour lights', rows: 8, speed: 3 });
   const f = (o) => ({ tone: true, noise: true, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0, ...o });

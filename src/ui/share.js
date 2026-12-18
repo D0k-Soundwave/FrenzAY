@@ -171,22 +171,32 @@
     // ---- More formats
     // A file this song cannot be (PT3, for a song it cannot play exactly,
     // help text AC) is shown switched off, and why is said under the row.
-    // The check is made when the stage is drawn and kept until the song
-    // changes (export-model.js).
+    // The check is the PT3 fit (EXP-012), which can take seconds: it is
+    // never made while the stage draws; it runs in slices afterwards
+    // (export-model.js pt3Prepare) and the row is drawn again once it is
+    // kept, until the song changes.
     var formats = h(doc, 'span', { class: 'share-formats' });
     var formatsOff = h(doc, 'p', { class: 'share-formats-off', 'data-help': 'pt3.export.not-fit', hidden: true });
+    var formatsSong = null;
     function drawFormats(song) {
+      var em = ui.exportModel;
+      formatsSong = song;
       ui.clear(formats);
       var said = [];
-      model.MORE.forEach(function (f) {
-        var off = ui.exportModel.offFor(f, song);
-        if (off) ui.exportModel.offWords(f, song, null, 'simple').forEach(function (l) { if (said.indexOf(l.text) === -1) said.push(l.text); });
-        formats.appendChild(h(doc, 'span', off
-          ? { class: 'share-format off', 'aria-disabled': 'true', title: t(off), 'data-help': off, text: model.formatLabel(f) }
-          : { class: 'share-format', text: model.formatLabel(f) }));
+      em.whileDrawing(function () {
+        model.MORE.forEach(function (f) {
+          var off = em.offFor(f, song);
+          if (off) em.offWords(f, song, null, 'simple').forEach(function (l) { if (said.indexOf(l.text) === -1) said.push(l.text); });
+          formats.appendChild(h(doc, 'span', off
+            ? { class: 'share-format off', 'aria-disabled': 'true', title: t(off), 'data-help': off, text: model.formatLabel(f) }
+            : { class: 'share-format', text: model.formatLabel(f) }));
+        });
       });
       formatsOff.hidden = !said.length;
       formatsOff.textContent = said.join(' ');
+      if (em.pt3Pending(song)) {
+        em.pt3Prepare(song).then(function () { if (formats.isConnected && formatsSong === song) drawFormats(song); });
+      }
     }
     var more = h(doc, 'div', { class: 'share-more', role: 'group', 'aria-labelledby': id('more'), 'data-help': 'simple.share.more' }, [
       h(doc, 'span', { class: 'share-more-title', id: id('more'), text: t('simple.share.more') }),
@@ -309,7 +319,8 @@
       ['sd', 'emulator'].forEach(function (name) {
         ui.clear(lists[name]);
         steps[name].forEach(function (text) { lists[name].appendChild(h(doc, 'li', { text: text })); });
-      });      drawFormats(song);
+      });
+      drawFormats(song);
     }
 
     return { element: element, update: update, stale: function () { shown = null; } };

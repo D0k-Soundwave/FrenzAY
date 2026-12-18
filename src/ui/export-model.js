@@ -107,11 +107,14 @@
   // file is left out of the drawing as waiting (pt3Pending), and the
   // dialog then runs it in slices (pt3Prepare), the page painted between
   // them, and draws again when it is kept. While it runs past
-  // PT3_WORKING_MS the ready check says so (pt3.export.working). Save
-  // while the slices run finishes that same fit. The last two fits are
-  // kept: the dialog asks about the song and about it with the name typed.
+  // PT3_WORKING_MS the ready check says so (pt3.export.checking). Save
+  // while the slices run finishes that same fit.
   var PT3_WORKING_MS = 2000;
   var SLICE_MS = 40;   // [A] a slice of work between paints: short enough for the page to answer
+  // The fits kept, one per song state (song, machine and loop cut), the
+  // latest first: the dialog asks about the song and about it with the
+  // name typed, and an edit undone finds its fit again [A: 8 states].
+  var PT3_KEPT = 8;
   var pt3Kept = [];
   var pt3Works = {};
   var drawing = 0;
@@ -127,7 +130,7 @@
     return null;
   }
   function keep(key, r) {
-    pt3Kept = [{ key: key, result: r }].concat(pt3Kept.filter(function (k) { return k.key !== key; })).slice(0, 2);
+    pt3Kept = [{ key: key, result: r }].concat(pt3Kept.filter(function (k) { return k.key !== key; })).slice(0, PT3_KEPT);
   }
   function pt3Of(cut) {
     var key = JSON.stringify(cut);
@@ -144,6 +147,10 @@
     return core.loopCut(songFor(song, tg));
   }
   function pt3For(song, target) { return pt3Of(cutFor(song, target)); }
+  // Whether Save as PT3 is offered for this song on this target (EXP-012):
+  // the fit's answer (core.pt3Offer), the same fit the tile and Save use;
+  // offered null while the dialog draws and the fit is still to be made.
+  function pt3OfferFor(song, target) { return core.pt3Offer(pt3For(song, target)); }
   // Calls fn while the dialog draws: no PT3 fit is made in it.
   function whileDrawing(fn) {
     drawing++;
@@ -496,8 +503,6 @@
   var SOUND = { tuning: true, 'tuning-unmoved': true, 'volume-older': true, 'volume-own': true, 'volume-other': true, clipped: true,
     'loop-unsettled': true };
   var WORDS = {
-    // A song not written for PT3 (EXP-012): stand-in words until the design side's own
-    'pt3:not-written': 'pt3.export.not-written',
     'pt3:tuning': 'pt3.export.tuning',
     'pt3:tuning-unmoved': 'pt3.export.tuning-unmoved',
     // Notes held 2 frames or more still more than 50 cents out (D0k, 8 December 2026).
@@ -568,7 +573,7 @@
   // The help shown for a line, where it is not the general one.
   var HELP = { 'tap:fits': 'export.fits', 'asm:fits': 'export.fits', 'asm:fits-player': 'export.fits' };
   // Amber for these too: the player may take more time than a game allows.
-  var AMBER = { 'pt3:tuning-far': true, 'pt3:nearest': true, 'tap:not-apart': true, 'tap:address-dropped': true, 'asm:slow': true, 'asm:screen': true, 'asm:system': true, 'asm:slow-memory': true, 'asm:paged': true };
+  var AMBER = { 'pt3:tuning-far': true, 'tap:not-apart': true, 'tap:address-dropped': true, 'asm:slow': true, 'asm:screen': true, 'asm:system': true, 'asm:slow-memory': true, 'asm:paged': true };
   // A size in KB (1,024 bytes), to one place.
   var kb = function (bytes) { return (bytes / 1024).toFixed(1); };
   // Where the design has one sentence for a count, the stand-in singular.
@@ -680,7 +685,7 @@
     // PT3 is written only for a song that fits it, and its own tuning is
     // part of fitting, not a warning (help text AC): plain, not amber.
     var fitted = file === 'pt3' && (note.id === 'tuning' || note.id === 'tuning-unmoved');
-    var line = { text: text, amber: (!!SOUND[note.id] && !fitted) || !!AMBER[name] || reason || name === 'pt3:not-fit' || name === 'pt3:not-written' };
+    var line = { text: text, amber: (!!SOUND[note.id] && !fitted) || !!AMBER[name] || reason || name === 'pt3:not-fit' };
     if (HELP[name]) line.help = HELP[name];
     if (partNames !== undefined) line.parts = partNames;
     // A reason PT3 is off: Simple view's "Why?" moves focus to the first.
@@ -1454,6 +1459,7 @@
     usable: usable,
     shown: shown,
     offFor: offFor,
+    pt3OfferFor: pt3OfferFor,
     offWords: offWords,
     forSong: forSong,
     cannotHold: cannotHold,

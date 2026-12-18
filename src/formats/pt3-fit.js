@@ -368,16 +368,6 @@
   function better(a, b) {
     if (!b) return true;
     if (!!a.fits !== !!b.fits) return !!a.fits;
-    // Nearest fits (pt3-spec.md 16.4 step 9): one written over one that is
-    // not; then the more frames exact, the fewer volume steps and the
-    // fewer cents away, then the smaller file.
-    if (!a.fits && !!a.near !== !!b.near) return !!a.near;
-    if (!a.fits && a.near) {
-      if (a.exact !== b.exact) return a.exact > b.exact;
-      if (a.nearest.levels !== b.nearest.levels) return a.nearest.levels < b.nearest.levels;
-      if (Math.abs(a.nearest.cents - b.nearest.cents) > CENTS_SAME) return a.nearest.cents < b.nearest.cents;
-      return a.bytes.length < b.bytes.length;
-    }
     if (!a.fits) return a.samples < b.samples;
     var ca = a.cents || 0;
     var cb = b.cents || 0;
@@ -416,32 +406,22 @@
       samples = Object.keys(usage(store, 'sample')).length;
     }
     // Still more than 31, where the exact search without it found no file:
-    // any short samples kept together (packShort, orNearest).
+    // any short samples kept together (packShort, orPacked).
     if (samples > SAMPLES && opts.widePacking) {
       packed += packShort(store);
       samples = Object.keys(usage(store, 'sample')).length;
     }
-    // The nearest (opts.nearest): the closest samples merged until 31 fit.
-    var merged = 0;
-    if (samples > SAMPLES && opts.nearest) {
-      merged = mergeNearest(store);
-      samples = Object.keys(usage(store, 'sample')).length;
-    }
     var file = fileOf(tl, env, store, notes, opts);
     var reasons = [];
-    // Written as near as PT3 can in the nearest: an envelope start between
-    // lines, or a line longer than a sample, is measured, not refused.
-    if (!opts.nearest) {
-      betweenLines(env.between, target.lanes).forEach(function (r) { reasons.push(r); });
-      if (store.tooLong) reasons.push({ id: 'reason.sample-length', values: { n: store.tooLong, max: LINES } });
-    }
+    betweenLines(env.between, target.lanes).forEach(function (r) { reasons.push(r); });
+    if (store.tooLong) reasons.push({ id: 'reason.sample-length', values: { n: store.tooLong, max: LINES } });
     if (samples > SAMPLES) reasons.push({ id: 'reason.samples', values: { n: samples, max: SAMPLES } });
     var patterns = file.song.patterns.length;
     var positions = file.song.positions.length;
     if (patterns > LIMIT.patterns) reasons.push({ id: 'reason.length', values: { n: patterns, max: LIMIT.patterns } });
     else if (positions > LIMIT.positions) reasons.push({ id: 'reason.length', values: { n: positions, max: LIMIT.positions } });
     var out = { way: way, samples: samples, ornaments: file.song.ornaments.length - 1, folded: folded, patterns: patterns, positions: positions,
-      tails: tails, packed: packed, merged: merged, splits: !!(target.splits && target.splits.length), written: writtenFeatures(file.song, store), starts: startsPlayed(file.song) };
+      tails: tails, packed: packed, splits: !!(target.splits && target.splits.length), written: writtenFeatures(file.song, store), starts: startsPlayed(file.song) };
     if (reasons.length) { out.fits = false; out.reasons = reasons; return out; }
     var written = formats.pt3WriteSong(file.song, opts.tuning.table, opts.tuning.version, opts.share !== false);
     if (written.bytes.length > MAX_BYTES) {
@@ -458,17 +438,10 @@
     out.cents = cmp.cents;
     out.centsTotal = cmp.centsTotal;
     if (cmp.exact !== cmp.total) {
+      // Never the nearest (pt3-spec.md 16.4 step 9): a frame that does not
+      // match means no file.
       out.fits = false;
       out.reasons = differing(cmp.flags, target);
-      // The nearest: written all the same where it reads back, with the
-      // largest difference measured.
-      if (opts.nearest && got.length) {
-        out.near = true;
-        out.nearest = nearness(target.frames, got);
-        out.bytes = written.bytes;
-        out.notes = written.notes;
-        out.warnings = written.warnings;
-      }
       return out;
     }
     out.fits = true;
@@ -1815,124 +1788,6 @@
     return out;
   }
 
-  // ---- the nearest (pt3-spec.md 16.4 step 9)
-
-  // How far what a file plays is from the app's frames, at its largest:
-  // in cents, a tone period (a channel heard with its tone on both sides)
-  // and the envelope period (a channel heard with the envelope on both
-  // sides), and in volume steps, a channel's level (0 where it is silent
-  // or plays the envelope). -> { cents, levels }
-  function nearness(want, got) {
-    var cents = 0;
-    var levels = 0;
-    for (var f = 0; f < want.length; f++) {
-      var a = want[f];
-      var b = got[f];
-      if (!b) continue;
-      for (var c = 0; c < 3; c++) {
-        var A = audibleOf(a, c);
-        var B = audibleOf(b, c);
-        if (!A && !B) continue;
-        var la = A && !envFlagOf(a, c) ? levelOf(a, c) : 0;
-        var lb = B && !envFlagOf(b, c) ? levelOf(b, c) : 0;
-        if (Math.abs(la - lb) > levels) levels = Math.abs(la - lb);
-        if (A && B && toneOnOf(a, c) && toneOnOf(b, c) && toneOf(a, c) !== toneOf(b, c)) {
-          var d = centsApart(toneOf(a, c), toneOf(b, c));
-          if (d > cents && d < Infinity) cents = d;
-        }
-        if (A && B && envFlagOf(a, c) && envFlagOf(b, c) && envOf(a) !== envOf(b)) {
-          var e = centsApart(envOf(a), envOf(b));
-          if (e > cents && e < Infinity) cents = e;
-        }
-      }
-    }
-    return { cents: cents, levels: levels };
-  }
-
-  // More samples than PT3 holds, even after the tails: the two closest
-  // are merged, again and again, until 31 are left; the notes of the one
-  // given up play the other from its start. Closest is measured over the
-  // frames the given-up sample's notes play, at channel volume 15 and its
-  // first note's pitch: a tone, noise or envelope switch that differs on
-  // a frame heard counts most (16 steps), then the largest difference in
-  // volume steps plus a tenth of the largest in cents, then the same
-  // summed over the frames [A: the weights are a choice, the file is
-  // measured and the export says the real figures]. -> how many merged
-  function mergeNearest(store) {
-    var interner = store.samples;
-    var lines = store.lines.list;
-    var periods = store.tuning.periods;
-    var merged = 0;
-    var played = function (item, i) {
-      var len = item.list.length;
-      return i < len ? item.list[i] : item.list[item.loop + (i - item.loop) % (len - item.loop)];
-    };
-    // What a sample plays frame by frame from line `from` (running totals
-    // from 0, as a note starts them), for `len` frames.
-    var heardOf = function (id, from, len) {
-      var item = interner.list[id];
-      var out = [];
-      var vo = 0;
-      var po = 0;
-      var no = 0;
-      for (var i = 0; i < from + len; i++) {
-        var l = lines[played(item, i)];
-        if (l.volumeSlide) vo = Math.max(-15, Math.min(15, vo + l.volumeSlide));
-        po = l.pitchAcc ? po + l.pitch : l.pitch;
-        no = l.offsetAcc ? no + l.noiseOffset : l.noiseOffset;
-        if (i < from) continue;
-        var level = l.env ? 0 : Math.max(0, Math.min(15, l.volume + vo));
-        var on = l.env || level > 0;
-        out.push({ on: on, tone: on && l.tone, noise: on && l.noise, env: on && l.env, level: on ? level : 0, pitch: po, noiseOffset: no, envOffset: l.envOffset });
-      }
-      return out;
-    };
-    for (;;) {
-      var used = usage(store, 'sample');
-      var ids = Object.keys(used).map(Number);
-      if (ids.length <= SAMPLES) return merged;
-      var info = {};
-      ids.forEach(function (id) {
-        var len = Math.max.apply(null, used[id].map(function (n) { return n.to - n.from; }));
-        var from = used[id][0].sampleFrom || 0;
-        var p = periods[Math.max(0, Math.min(NOTES - 1, used[id][0].note))] || 1;
-        info[id] = { len: len, from: from, period: p, heard: heardOf(id, from, len), uses: used[id].length };
-      });
-      var best = null;
-      ids.forEach(function (x) {
-        var a = info[x];
-        ids.forEach(function (y) {
-          if (y === x) return;
-          var b = heardOf(y, 0, a.len);
-          var worst = 0;
-          var sum = 0;
-          for (var i = 0; i < a.len; i++) {
-            var u = a.heard[i];
-            var v = b[i];
-            if (!u.on && !v.on) continue;
-            var cost;
-            if (u.tone !== v.tone || u.noise !== v.noise || u.env !== v.env) cost = 16;
-            else {
-              cost = Math.abs(u.level - v.level);
-              if (u.tone && u.pitch !== v.pitch) cost += centsApart(Math.max(1, a.period + u.pitch), Math.max(1, a.period + v.pitch)) / 10;
-              if (u.noise) cost += Math.abs(u.noiseOffset - v.noiseOffset);
-              if (u.env) cost += Math.abs(u.envOffset - v.envOffset);
-            }
-            sum += cost;
-            if (cost > worst) worst = cost;
-          }
-          // Ties: the sample with fewer notes is given up, then the later.
-          if (!best || worst < best.worst - 1e-9 || (Math.abs(worst - best.worst) <= 1e-9 &&
-              (sum < best.sum - 1e-9 || (Math.abs(sum - best.sum) <= 1e-9 && (a.uses < best.uses || (a.uses === best.uses && x > best.x)))))) {
-            best = { x: x, y: y, worst: worst, sum: sum, uses: a.uses };
-          }
-        });
-      });
-      used[best.x].forEach(function (n) { n.sample = best.y; n.sampleFrom = 0; });
-      merged++;
-    }
-  }
-
   // ---- the file
 
   // The cells of every slot, the patterns stored once, the positions.
@@ -2109,8 +1964,7 @@
     return {
       path: 'fitted', fits: !!made.fits, way: made.way.join(','), samples: made.samples, ornaments: made.ornaments, folded: made.folded,
       patterns: made.patterns, positions: made.positions, frames: made.frames, exact: made.exact, cents: made.cents,
-      splits: !!made.splits, tails: made.tails || 0, packed: made.packed || 0, merged: made.merged || 0, features: made.written || [],
-      nearest: made.near ? made.nearest : undefined
+      splits: !!made.splits, tails: made.tails || 0, packed: made.packed || 0, features: made.written || []
     };
   }
   // A file that plays the song: the tuning first, as the cells path says it
@@ -2121,19 +1975,14 @@
   // still in its PT3 file's own table, which plays every period exactly.
   function given(made, tuning) {
     var said = tuning.chosen ? formats.pt3TuningReport(tuning.table, tuning.shift, made.cents, tuning.chosen) : { warnings: [], notes: [] };
-    // The nearest says how far it is (help text P, pt3.export.nearest):
-    // the cents rounded up to a whole one ("up to"), the volume steps.
-    var last = made.near ? { id: 'nearest', values: { c: Math.ceil(made.nearest.cents - 1e-9), v: made.nearest.levels } } : { id: 'fits', values: {} };
-    var notes = said.notes.concat(made.notes, [last]);
+    var notes = said.notes.concat(made.notes, [{ id: 'fits', values: {} }]);
     var info = null;
     if (tuning.chosen) {
       info = {};
       Object.keys(tuning.chosen).forEach(function (k) { info[k] = tuning.chosen[k]; });
       info.playedCents = made.cents;
     }
-    var out = { ok: true, bytes: made.bytes, files: [made.bytes], warnings: said.warnings.concat(made.warnings), notes: notes, tuning: info, report: reportOf(made) };
-    if (made.near) out.nearest = { cents: made.nearest.cents, levels: made.nearest.levels };
-    return out;
+    return { ok: true, bytes: made.bytes, files: [made.bytes], warnings: said.warnings.concat(made.warnings), notes: notes, tuning: info, report: reportOf(made) };
   }
   // A song PT3 cannot play exactly: nothing is written; the reasons, as
   // ids and values, between pt3.export.not-fit and pt3.export.not-fit-next.
@@ -2170,7 +2019,7 @@
     var bars = !(options && options.bars === false);
     var fitOpts = { tuning: tuning, volume: volumeMap(tuning.version), title: song.title, author: song.author, share: bars };
     fitOpts.tails = !(options && options.tails === false);
-    var made = yield* orNearest(fitOpts, options, function* (o) {
+    var made = yield* orPacked(fitOpts, options, function* (o) {
       return yield* withSplits(target, o, options, function* (t) {
         var m = yield* fitTargetSteps(t, o);
         // Bar sharing (EXP-008, D0k, 2 December 2026): the same frames with a
@@ -2180,34 +2029,27 @@
         var barred = bars ? barTarget(song, t) : null;
         if (barred) {
           var split = yield* fitTargetSteps(barred, o);
-          if ((split.fits || split.near) && better(split, m)) { m = split; m.bars = true; }
+          if (split.fits && better(split, m)) { m = split; m.bars = true; }
         }
         return m;
       });
     });
-    var out = made.fits || made.near ? given(made, tuning) : refused(made.reasons, reportOf(made));
+    var out = made.fits ? given(made, tuning) : refused(made.reasons, reportOf(made));
     if (out.ok && out.report) out.report.bars = made.bars ? 'all' : null;
     return out;
   }
 
   // The exact search (withFeatures); where it finds no file that plays
-  // every frame, and the reason is not one of PT3's hard limits, the same
-  // search again writing the nearest (pt3-spec.md 16.4 step 9, D0k,
-  // 9 December 2026): the closest samples merged until 31 fit, an
-  // envelope start between lines or a line longer than a sample written
-  // as near as PT3 can, the file read back and played and its largest
-  // difference measured (made.near, made.nearest { cents, levels }). The
-  // hard limits stay refusals: more than 85 patterns, 255 positions or
-  // 65,535 bytes (another player rate and more than one chip are refused
-  // before any fit). `options.nearest` false: the exact search alone.
-  // Between the two (10 December 2026, PT3 as widely as possible): where
-  // the exact search finds no file, the same search again with any short
-  // samples kept together (packShort), so a song that fits without it is
-  // written exactly as before and only a song that did not fit changes;
-  // the nearest keeps them together too, before it merges any.
-  // `options.packing` false: neither (the tests' way of showing what the
-  // other ways give alone).
-  function* orNearest(fitOpts, options, run) {
+  // every frame, and the reason is not one of PT3's hard limits (more than
+  // 85 patterns, 255 positions or 65,535 bytes), the same search again with
+  // any short samples kept together (packShort; 10 December 2026, PT3 as
+  // widely as possible), so a song that fits without it is written exactly
+  // as before and only a song that did not fit changes. Never the nearest
+  // (pt3-spec.md 16.4 step 9, EXP-012): where neither plays every frame,
+  // the song is refused with the reasons. `options.packing` false: the
+  // first search alone (the tests' way of showing what the other ways give
+  // alone).
+  function* orPacked(fitOpts, options, run) {
     var made = yield* withFeatures(fitOpts, options, run);
     if (made.fits) return made;
     if ((made.reasons || []).some(function (r) { return r.id === 'reason.length'; })) return made;
@@ -2217,14 +2059,9 @@
       Object.keys(more).forEach(function (k) { o[k] = more[k]; });
       return o;
     };
-    var packing = !(options && options.packing === false);
-    if (packing) {
-      var wide = yield* withFeatures(copy({ widePacking: true }), options, run);
-      if (wide.fits) return wide;
-    }
-    if (options && options.nearest === false) return made;
-    var near = yield* withFeatures(copy({ nearest: true, widePacking: packing }), options, run);
-    return near.fits || near.near ? near : made;
+    if (options && options.packing === false) return made;
+    var wide = yield* withFeatures(copy({ widePacking: true }), options, run);
+    return wide.fits ? wide : made;
   }
 
   // The scene's features (FEATURES) and the plain fit of before, each
@@ -2295,9 +2132,8 @@
     for (var i = 0; i < tries.length; i++) {
       if (tries[i].walkingGlides && !whole.walkFound) continue;
       var rich = yield* run(copy(tries[i]));
-      // Where nothing fits, the plain fit's reasons are the ones given
-      // (in the nearest, the nearest of them all).
-      if (plain && !rich.fits && !(rich.near && fitOpts.nearest)) continue;
+      // Where nothing fits, the plain fit's reasons are the ones given.
+      if (plain && !rich.fits) continue;
       if (better(rich, best)) best = rich;
     }
     return best;
@@ -2319,7 +2155,7 @@
   function* withSplits(target, opts, options, fit) {
     var made = yield* fit(target);
     if (made.fits || (options && options.splits === false)) return made;
-    var nearest = made;
+    var closest = made;
     var levels = splitLevels(target);
     for (var i = 0; i < levels.length; i++) {
       if (!levels[i].length) continue;
@@ -2328,12 +2164,11 @@
       t.splits = levels[i];
       var m = yield* fit(t);
       if (m.fits) return m;
-      if (closer(m, nearest)) nearest = m;
+      if (closer(m, closest)) closest = m;
     }
-    return nearest;
+    return closest;
   }
   function closer(a, b) {
-    if (a.near || b.near) return better(a, b);
     var between = function (m) { return (m.reasons || []).some(function (r) { return r.id === 'reason.between-lines'; }); };
     if (between(a) !== between(b)) return !between(a);
     return a.samples < b.samples;
@@ -2405,8 +2240,8 @@
     var target = { frames: frames.map(function (x) { return Uint8Array.from(x); }), rowStarts: rowStarts, slotStarts: slotStarts, loopFrame: o.loopFrame || 0, lanes: o.lanes || null };
     var tuning = tuningOf(null, target.frames, core.machines.chipClock(o.machine || core.machines.listed()[0].id));
     var opts = { tuning: tuning, volume: volumeMap(tuning.version), title: o.title || '', author: o.author || '', tails: o.tails !== false };
-    var made = finish(orNearest(opts, o, function* (x) { return yield* withSplits(target, x, o, function* (t) { return yield* fitTargetSteps(t, x); }); }));
-    return made.fits || made.near ? given(made, tuning) : refused(made.reasons, reportOf(made));
+    var made = finish(orPacked(opts, o, function* (x) { return yield* withSplits(target, x, o, function* (t) { return yield* fitTargetSteps(t, x); }); }));
+    return made.fits ? given(made, tuning) : refused(made.reasons, reportOf(made));
   }
 
   formats.holds = formats.holds || {};

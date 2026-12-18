@@ -1095,10 +1095,12 @@
   // scope: 'song', 'block' (block = the pattern's index), 'cell' (block,
   // row, channel) or 'sound' (sound = the sample's or ornament's index, with
   // what = 'sample' or 'ornament').
-  // kind: 'written' is something the app's own ways hold and PT3 never does
-  // (Simple parts, extra columns, moves, lane sounds: the song is not
-  // written for PT3); 'limit' is a number or range PT3's file cannot hold;
-  // both may stop a song. sentence is the plain sentence of
+  // kind: 'written' is something the app's own ways hold that PT3's cells
+  // do not (Simple parts, extra columns, moves, lane sounds): the song is
+  // not written cell for cell, and the fitter decides from its frames
+  // whether PT3 holds it (EXP-012, 17 December 2026), so these never stop a
+  // song on their own and are not marked; 'limit' is a number or range
+  // PT3's file cannot hold as written. sentence is the plain sentence of
   // pt3Compatibility, where it has one. The song must be valid; an invalid
   // song is one 'song' finding.
   // What the exporter can still fit exactly (a song's frames that need
@@ -1207,44 +1209,48 @@
     return { compatible: issues.length === 0, issues: issues };
   }
 
-  // Whether a song is written for PT3 (EXP-012, D0k, 10 December 2026): PT3
-  // is offered only for songs written in Pro's tracker cells with what PT3
-  // holds, and for imported PT3 and other tracker songs that fit. Every
-  // other song is not offered PT3 and says why, in reasons the export and
-  // Pro's marks share: { id: 'reason.written-parts' | 'reason.written-columns'
-  // | 'reason.written-moves' | 'reason.written-lanes', values: { n } }, n
-  // being the blocks, sounds or places that use it.
-  // -> { offered, reasons }
-  var WRITTEN_REASONS = { parts: 'reason.written-parts', columns: 'reason.written-columns', move: 'reason.written-moves', lane: 'reason.written-lanes' };
-  function pt3Offer(song) {
-    var found = pt3Findings(song);
-    var count = {};
-    found.forEach(function (f) {
-      if (!WRITTEN_REASONS[f.id]) return;
-      if (!count[f.id]) count[f.id] = 0;
-      count[f.id] += 1;
-    });
-    var reasons = ['parts', 'columns', 'move', 'lane'].filter(function (id) { return count[id]; }).map(function (id) {
-      return { id: WRITTEN_REASONS[id], values: { n: count[id] } };
-    });
-    return { offered: reasons.length === 0, reasons: reasons };
+  // Whether Save as PT3 is offered (EXP-012, D0k, 17 December 2026): read
+  // from the fit, whichever view wrote the song. `fit` is what the PT3
+  // writer gave for the song (formats.exportPT3 / exportPT3Steps): a file
+  // that plays every frame exactly is offered; otherwise PT3 is not
+  // offered, XAY is the default, and the reasons are the fit's own
+  // ({ id: 'reason.samples' | 'reason.length' | 'reason.sample-length' |
+  // 'reason.between-lines' | 'reason.showcase' | 'limit.chips' | ..., values }).
+  // Tuning that comes only from PT3's note tables does not stop the offer:
+  // it is reported in cents, with the warning where a note held 2 frames
+  // or more is more than 50 cents away (pt3-spec.md 16.4 step 3).
+  // -> { offered, reasons, tuning: null | { cents, warn, far, farCents } }
+  // where offered is null while no fit is given (it is still to be made).
+  function pt3Offer(fit) {
+    if (!fit || fit.pending) return { offered: null, reasons: [], tuning: null };
+    if (!fit.ok) return { offered: false, reasons: (fit.reasons || []).slice(), tuning: null };
+    var t = fit.tuning;
+    var tuning = null;
+    if (t) {
+      var cents = typeof t.playedCents === 'number' ? t.playedCents : t.largestCents;
+      var far = (t.far || []).slice();
+      tuning = { cents: cents || 0, warn: far.length > 0, far: far, farCents: t.farCents || 0 };
+    }
+    return { offered: true, reasons: [], tuning: tuning };
   }
 
 
   // The live check for Pro's "Keep this song PT3-compatible"
-  // EXP-012): everything that would stop the song saving as PT3, grouped
-  // by where it is, so a screen can mark a cell, a block or a sound.
+  // EXP-012): the limits PT3's cells cannot hold as written, grouped by
+  // where they are, so a screen can mark a cell, a block or a sound.
   //   { ok, offered, reasons, findings, song: [...], blocks: { pi: [...] },
   //     cells: { 'pi:channel:row': [...] }, sounds: { 'sample:i' | 'ornament:i': [...] } }
   // Each finding carries words: the string id of its plain-words reason,
   // 'pt3.mark.' + id, with its values ({n}, {max}, {note}).
-  // ok: nothing found (the song can be saved as PT3, as far as the
-  // checks go: the fitter still has to find a file at save time, which
-  // this does not run). Cheap: one pass over the song, no fitting.
-  function pt3Marks(song) {
-    var found = pt3Findings(song);
-    var out = { ok: found.length === 0, offered: true, reasons: [], findings: found, song: [], blocks: {}, cells: {}, sounds: {} };
-    var offer = pt3Offer(song);
+  // ok: nothing found. Cheap: one pass over the song, no fitting. Whether
+  // PT3 is offered is the fit's answer (pt3Offer): given `fit`, offered and
+  // reasons are its; without it, offered is null (not yet known).
+  // What the app's own ways write (parts, extra columns, moves, lane
+  // sounds) is not marked: the fit decides from the frames (EXP-012).
+  function pt3Marks(song, fit) {
+    var found = pt3Findings(song).filter(function (f) { return f.kind !== 'written'; });
+    var out = { ok: found.length === 0, offered: null, reasons: [], findings: found, song: [], blocks: {}, cells: {}, sounds: {} };
+    var offer = pt3Offer(fit);
     out.offered = offer.offered;
     out.reasons = offer.reasons;
     found.forEach(function (f) {

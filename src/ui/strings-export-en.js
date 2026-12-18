@@ -47,10 +47,10 @@
     'pt3.export.hear': 'Hear the PT3 version',
     // Help text P: while the PT3 fit runs past 2 s in the export dialog.
     'pt3.export.working': { pro: 'Working out the PT3 file...', simple: 'Getting your PT3 file ready...' },
-    // Help text P: where PT3 cannot hold a frame exactly, the nearest is
-    // written ({c} cents and {v} volume steps at most, as measured).
-    'pt3.export.nearest': { pro: 'PT3 cannot hold every sound exactly; the nearest is written: up to {c} cents and {v} volume steps away. Hear the PT3 version to check.',
-      simple: 'A few sounds in the PT3 file are very slightly different. Hear the PT3 version to check.' },
+    // EXP-012 (17 December 2026): the offer is the fit's answer; while the fit
+    // runs past 2 s the export dialog says it is checking. Stand-in words,
+    // proposed in the report; the design side supplies the final ones.
+    'pt3.export.checking': 'Checking whether PT3 can hold this song...',
     'pt3.export.fits': { pro: 'This song fits PT3 exactly: every frame plays as in {app}.', simple: 'The PT3 file sounds exactly the same.' },
     // In place of pt3.export.fits when PT3's own tuning differs by more
     // than 0 cents ({c}, as the tuning line says it).
@@ -60,13 +60,6 @@
     },
     'pt3.export.not-fit': { pro: "PT3 can't play this song exactly, so .pt3 is off:", simple: "This song uses things a PT3 file can't play, so it can't be saved as PT3." },
     'pt3.export.not-fit-next': { pro: "Save it as .xay, or as a .tap or .asm, which carry {app}'s own player and play it exactly.", simple: 'Save it for the Spectrum instead. It plays exactly the same there.' },
-    // EXP-012 (D0k, 10 December 2026): a song not written for PT3 is not saved as PT3.
-    // Stand-in words, proposed in the report; the design side supplies the final ones.
-    'pt3.export.not-written': { pro: "This song isn't written for PT3, so .pt3 is off:", simple: "This song isn't written for PT3, so it can't be saved as PT3." },
-    'pt3.reason.written-parts': { pro: "It is written with Simple's parts (the Tune, Chords, Bass, drums and the rest), which PT3 does not have.", simple: 'It is built from parts, which PT3 files do not have.' },
-    'pt3.reason.written-columns': { pro: 'It uses extra columns or the virtual channel, which PT3 does not have.', simple: 'It plays more than three notes at once on a channel, which PT3 files cannot do.' },
-    'pt3.reason.written-moves': { pro: 'It uses vibrato or moves, which PT3 cannot hold.', simple: 'It uses movement in the sound, which PT3 files cannot hold.' },
-    'pt3.reason.written-lanes': { pro: 'It uses lane sounds, which PT3 samples are not.', simple: "It uses sounds that PT3 files can't hold." },
     // The live PT3 check's marks (core.pt3Marks): stand-in words, one per finding id.
     'pt3.mark.parts': { pro: "Simple's parts are not in PT3.", simple: "Parts are not in PT3 files." },
     'pt3.mark.columns': { pro: "Extra columns are not in PT3.", simple: "This is more than PT3 files can play." },

@@ -18,7 +18,7 @@ function tune(title) {
   s.patterns[0].channels[1][4] = { note: 67, sample: 0 };
   return s;
 }
-// A song PT3 cannot play exactly (a change between lines).
+// A song PT3 cannot hold: another player rate (the fit's reason).
 function notPT3() {
   const s = tune();
   s.patterns[0].parts = { tune: [{ row: 0, length: 2, note: 60 }] };
@@ -62,7 +62,8 @@ describe('a ticked type that cannot hold the song (save.cannot)', () => {
     // The first reason PT3 gives, running on after the colon.
     const first = model.offWords('pt3', s, 'ZX128', 'pro').filter((l) => l.reason)[0].text;
     expect(pro[0].text).toBe(t('save.cannot', { type: 'PT3', reason: first.charAt(0).toLowerCase() + first.slice(1) }));
-    expect(pro[0].text.indexOf("PT3 can't hold this song any more: it is written with Simple's parts")).toBe(0);
+    // The fit's own reason (EXP-012, 17 December 2026; was "it is written with Simple's parts").
+    expect(pro[0].text.indexOf("PT3 can't hold this song any more: the faster player rate")).toBe(0);
     expect(pro[0].offers.map((o) => o.text)).toEqual(['Save a project file as well', 'Save as .xay instead']);
     // Simple view has no .xay: the nearest there is the .tap.
     const simple = model.cannotHold(c, s, 'simple');

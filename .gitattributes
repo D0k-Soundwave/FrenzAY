@@ -10,3 +10,4 @@
 *.woff2 binary
 *.wav binary
 vendor/vexflow/** -text
+*.gz binary

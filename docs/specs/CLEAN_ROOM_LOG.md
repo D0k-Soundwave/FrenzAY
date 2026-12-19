@@ -116,3 +116,4 @@ Searched for published descriptions of the compiled SQT and STP formats. Read: t
 Section 23, coming back after a cut (FMT-037): the over, come back, drop and game-effect way items `#F4` to `#F7`, the ways in the release table, the player's waiting places, cost and tests. Our own design from the app's own rules and the owner's decisions; no player, tracker or format source read.
 
 CH 798, 19 December 2026: STP published page (Echo #03) not used; J14s covers SQT and STP black-box (D0k).
+Section 23 draft, version 1.13, notes played over other notes (FMT-037 as corrected 19 December 2026): one resume item `#F5`, worked out by the exporter; the over, drop and way items, the waiting places and the game save place withdrawn. Our own design from the app's own rules and the owner's correction; no player, tracker or format source read.

@@ -546,7 +546,8 @@ const RUN = {
     await page.keyboard.down('Control');
     await page.mouse.wheel(0, -100);
     await page.keyboard.up('Control');
-    await expect.poll(async () => { const r = await el.boundingBox(); return y ? r.height : r.width; }).toBeGreaterThan(y ? before.height : before.width);
+    // While the view draws again at the new zoom the item may have no box for a moment (Firefox): read as not grown yet, so the poll looks again.
+    await expect.poll(async () => { const r = await el.boundingBox(); return r ? (y ? r.height : r.width) : 0; }).toBeGreaterThan(y ? before.height : before.width);
     expect((await scroller(page, name)).size).toBeGreaterThanOrEqual(s0.size);
     const after = await el.boundingBox();
     // The place under the pointer stays still: the item's middle stays within a few px of it, or

@@ -320,6 +320,9 @@
     if (!core.cellColumn || !list.some(function (n) { return !!cellsOf(song, n); })) return null;
     var order = list.map(function (n, i) { return i; }).sort(function (a, b) { return list[a].row - list[b].row || a - b; });
     var extra = [];
+    // Each sound under its cells is a working copy's own instrument, after
+    // the song's, with the next id (FMT-033).
+    var firstExtra = core.instrumentNextId(song);
     var notes = order.map(function (i) {
       var n = list[i];
       var held = cellsOf(song, n);
@@ -337,13 +340,13 @@
         if (u) {
           x.volume = 15;
           x.off = u.end;
-          x.under = { sample: song.samples.length + extra.length, env: u.env };
+          x.under = { sample: firstExtra + extra.length, env: u.env };
           extra.push(u.sample);
         } else if (n.steps) x.steps = n.steps;
       }
       return x;
     });
-    var made = core.cellColumn(extra.length ? Object.assign({}, song, { samples: song.samples.concat(extra) }) : song, notes, length, base);
+    var made = core.cellColumn(extra.length ? Object.assign({}, song, { samples: core.instrumentsPlus(song, extra).samples }) : song, notes, length, base);
     var out = list.map(function () { return null; });
     order.forEach(function (i, k) { out[i] = made[k]; });
     return out;
@@ -1076,8 +1079,9 @@
         // next hit's step, the shared base noise under its noise.
         if (Array.isArray(h.cells)) {
           var frames = named[hit.drum].frames;
-          var withDrum = Object.assign({}, song, { samples: song.samples.concat([drumAsSample(song, frames)]) });
-          var asHit = { row: h.row, length: hitLength(parts.drums, h, pattern.rows), note: DRUM_NOTE, loudness: loud, cells: cellsOf(song, h, song.samples.length) };
+          var plus = core.instrumentsPlus(song, [drumAsSample(song, frames)]);
+          var withDrum = Object.assign({}, song, { samples: plus.samples });
+          var asHit = { row: h.row, length: hitLength(parts.drums, h, pattern.rows), note: DRUM_NOTE, loudness: loud, cells: cellsOf(song, h, plus.first) };
           hit.played = playedAsCells(withDrum, [asHit], at, 15, input.length, base)[0];
         }
         return hit;

@@ -172,12 +172,14 @@
     function copyOf(base, amount) {
       var k = base + ':' + amount;
       if (copies[k] !== undefined) return copies[k];
-      var smp = out.samples[base];
+      var smp = core.instrumentOf(out, base);
       if (!smp || core.isLaneSound(smp) || !Array.isArray(smp.frames)) return null;
       if (smp.frames.some(function (f) { return f.pitchAccumulates; })) return null;
       var c = JSON.parse(JSON.stringify(smp));
       c.frames.forEach(function (f) { f.pitch = (f.pitch || 0) + amount; });
-      copies[k] = out.samples.length;
+      // The copy goes at the list's end with the next id (FMT-033).
+      copies[k] = core.instrumentNextId(out);
+      if (c.id !== undefined) c.id = copies[k];
       out.samples.push(c);
       return copies[k];
     }

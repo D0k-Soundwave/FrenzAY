@@ -52,7 +52,7 @@
   // or null if the instrument gives no envelope. period: the song's note
   // to tone period function (made from the song when not given).
   function instrumentEnvelopeOf(song, sampleIndex, note, period) {
-    var smp = song.samples[sampleIndex];
+    var smp = core.instrumentOf(song, sampleIndex);
     var e = smp && smp.envelope;
     if (!e || typeof note !== 'number') return null;
     if (!core.soundUsesBuzz(smp)) return null;
@@ -72,7 +72,10 @@
   // from its first is written twice, the loop going to the second copy (as
   // the sequencer plays it). Blocks played from their parts are left as
   // they are: their cells are not read.
+  // The song is first put in the exports' form, every instrument named by
+  // its place (core.instrumentsByPlace, FMT-033).
   function withInstrumentEnvelopes(song) {
+    song = core.instrumentsByPlace(song);
     var gives = song.samples.some(function (smp) { return smp.envelope && core.soundUsesBuzz(smp); });
     if (!gives) return song;
     var period = periodLookup(song);
@@ -103,7 +106,7 @@
       }
       return out;
     }
-    function startState() { var cur = []; for (var c = 0; c < count; c++) cur.push(0); return cur; }
+    function startState() { var cur = []; for (var c = 0; c < count; c++) cur.push(firstInstrument(song)); return cur; }
 
     var s = JSON.parse(JSON.stringify(song));
     var n = s.positions.length;
@@ -208,11 +211,17 @@
     };
   }
 
-  function newChannel() {
+  // The instrument a column plays until a cell names one: the first of the
+  // song's list, by its id (FMT-033; 0 for a list without ids or none).
+  function firstInstrument(song) {
+    var id = core.instrumentIdAt(song, 0);
+    return id < 0 ? 0 : id;
+  }
+  function newChannel(first) {
     return {
       note: core.NOTE_MIN,
       sounding: false,
-      sample: 0,
+      sample: first || 0,
       ornament: 0,
       samplePos: 0,
       ornamentPos: 0,
@@ -249,9 +258,9 @@
     };
   }
 
-  function newChip() {
+  function newChip(first) {
     return {
-      channels: [newChannel(), newChannel(), newChannel()],
+      channels: [newChannel(first), newChannel(first), newChannel(first)],
       baseNoise: 0,
       frameNoiseOffset: 0,
       // each channel's rank in the song's noise order, and the rank of the
@@ -287,7 +296,7 @@
       var at = core.songChips.indexOf(chipIndex, k);
       var n = core.extraCount ? core.extraCount(song, at) : 0;
       chip.extra[k] = [];
-      for (var j = 0; j < n; j++) chip.extra[k].push(newChannel());
+      for (var j = 0; j < n; j++) chip.extra[k].push(newChannel(firstInstrument(song)));
       chip.columnMute[k] = n ? core.columnMutes(listen, at, n) : null;
     }
     return chip;
@@ -533,7 +542,7 @@
         // CHOICE: a position past the end of the sample is held at its last line.
         // (A song may have no instruments: then there is no line to go to.)
         // A lane sound: each lane from that step, held at its last.
-        var smp = song.samples[ch.sample];
+        var smp = core.instrumentOf(song, ch.sample);
         if (smp && core.isLaneSound(smp)) {
           core.LANES.forEach(function (name, i) {
             var lane = smp.lanes[name];
@@ -641,7 +650,7 @@
 
     // A valid song may have no instruments at all. A note then has nothing
     // to play with, and its channel stays as silent as one not sounding.
-    var sample = song.samples[ch.sample];
+    var sample = core.instrumentOf(song, ch.sample);
     if (ch.sounding && sample) {
       var ornament = song.ornaments[ch.ornament];
       // CHOICE: a sample can be changed in the middle of a note without the
@@ -1244,7 +1253,7 @@
     var period = periodLookup(song);
     var chipCount = core.songChips.chipCount(song);
     var chips = [];
-    for (var c = 0; c < chipCount; c++) chips.push(withColumns(newChip(), song, c, listen));
+    for (var c = 0; c < chipCount; c++) chips.push(withColumns(newChip(firstInstrument(song)), song, c, listen));
     // The song's channel number for each chip's channels (core.songChips)
     // and the chip the planner's parts play on.
     var CHANNELS = core.songChips.CHANNELS;
@@ -1736,7 +1745,7 @@
   // (D0k, 16 December 2026), in place of the column's own.
   function cellColumn(song, notes, length, base) {
     var period = periodLookup(song);
-    var chip = newChip();
+    var chip = newChip(firstInstrument(song));
     var ch = chip.channels[0];
     var state = { pace: core.songPace ? core.songPace(song) : song.speed };
     var out = notes.map(function (n) { return n.played ? [] : null; });

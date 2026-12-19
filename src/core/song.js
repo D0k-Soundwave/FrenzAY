@@ -430,6 +430,8 @@
     var ornaments = Array.isArray(song.ornaments) ? song.ornaments : [];
     // The Moves list (EDT-021, moves.js), left out when empty.
     var moveCount = Array.isArray(song.moves) ? song.moves.length : 0;
+    // Whether an instrument of this song has the id (FMT-033).
+    var hasSample = function (n) { return instrumentPlace(song, n) !== -1; };
     // A cell naming a song sound (layout 14): its form, then the sound it
     // names in this song (core.cellSoundOf: a palette tone or instrument, a
     // part's sound, a Lite version the sound has at the cell's note).
@@ -446,7 +448,7 @@
       if (form || !core.cellSoundOf) return form;
       var x = core.cellSoundOf(song, cell.sound, cell.note);
       if (x.error) return x.error;
-      if (x.sample !== undefined && !isInt(x.sample, 0, samples.length - 1)) return 'there is no instrument ' + x.sample;
+      if (x.sample !== undefined && instrumentPlace(song, x.sample) === -1) return 'there is no instrument ' + x.sample;
       if (cell.hit !== undefined && x.drum !== undefined) return 'a drum\'s note takes no drum\'s turn before it';
       return null;
     };
@@ -497,9 +499,17 @@
     });
 
     // ---- samples
+    // Ids (FMT-033): on every instrument or none, each once.
+    var withIds = samples.some(function (smp) { return isObject(smp) && smp.id !== undefined; });
+    var idsSeen = {};
     samples.forEach(function (smp, i) {
       var w = 'samples[' + i + ']';
       if (!isObject(smp)) { bad(w, 'must be an object'); return; }
+      if (withIds) {
+        if (!isInt(smp.id, 0, INSTRUMENT_ID_MAX)) bad(w + '.id', 'must be a whole number, 0 to ' + INSTRUMENT_ID_MAX + ', on every instrument or on none');
+        else if (has(idsSeen, smp.id)) bad(w + '.id', 'is the id of another instrument: ' + smp.id);
+        else idsSeen[smp.id] = true;
+      }
       if (typeof smp.name !== 'string') bad(w + '.name', 'must be text');
       // A sound made of lanes (SND-027, sound-lanes.js) holds lanes in
       // place of frames and a loop.
@@ -578,7 +588,7 @@
       // The block's own planner switches, over the song's (10 December 2026).
       if (p.planner !== undefined) validatePlanner(p.planner, w + '.planner', false, bad);
       // The notes of the four parts, in steps (Simple view; docs/02-architecture.md, "Parts in a block").
-      if (p.parts !== undefined) validateParts(p.parts, w + '.parts', p.rows, bad, { samples: samples.length, ornaments: ornaments.length, moves: moveCount, entry: function (id) { return core.paletteEntry ? core.paletteEntry(song, id) : null; } });
+      if (p.parts !== undefined) validateParts(p.parts, w + '.parts', p.rows, bad, { samples: hasSample, ornaments: ornaments.length, moves: moveCount, entry: function (id) { return core.paletteEntry ? core.paletteEntry(song, id) : null; } });
       // The block's chord track: one chord a bar (Simple slice 4b; "Parts in a block").
       if (p.chords !== undefined) validateChords(p.chords, w + '.chords', p.rows, song, bad);
       // The cells, held by address (FMT-030): one list for each of the
@@ -594,7 +604,7 @@
         if (!Array.isArray(ch) || ch.length !== p.rows) { bad(chw, 'must have one entry for each row'); return; }
         ch.forEach(function (cell, ri) {
           if (cell === null) return;
-          validateCell(cell, chw + '[' + ri + ']', p.rows, samples.length, ornaments.length, bad, moveCount, soundCheck);
+          validateCell(cell, chw + '[' + ri + ']', p.rows, hasSample, ornaments.length, bad, moveCount, soundCheck);
         });
       });
       // Extra columns (EDT-022, core/columns.js): for each channel by its
@@ -613,7 +623,7 @@
             if (!Array.isArray(list) || list.length !== p.rows) { bad(lw, 'must have one entry for each row'); return; }
             list.forEach(function (cell, ri) {
               if (cell === null) return;
-              validateCell(cell, lw + '[' + ri + ']', p.rows, samples.length, ornaments.length, bad, moveCount, soundCheck);
+              validateCell(cell, lw + '[' + ri + ']', p.rows, hasSample, ornaments.length, bad, moveCount, soundCheck);
             });
           });
         });
@@ -646,7 +656,7 @@
       if (typeof kit.name !== 'string') bad(w + '.name', 'must be text');
       if (!Array.isArray(kit.drums)) { bad(w + '.drums', 'must be a list'); return; }
       kit.drums.forEach(function (d, di) {
-        if (!isObject(d) || typeof d.name !== 'string' || !isInt(d.sample, 0, samples.length - 1)) {
+        if (!isObject(d) || typeof d.name !== 'string' || instrumentPlace(song, d.sample) === -1) {
           bad(w + '.drums[' + di + ']', 'must be { name, sample } with a sample that exists');
         }
       });
@@ -841,6 +851,12 @@
 
     // ---- the sound palette and the notes' own sounds (EDT-027, SND-034, note-sounds.js)
     if (core.ownSoundErrors) core.ownSoundErrors(song).forEach(function (e) { errors.push(e); });
+    // A palette instrument names an instrument the song has (by id, FMT-033).
+    if (isObject(song.palette) && Array.isArray(song.palette.sounds)) {
+      song.palette.sounds.forEach(function (e, i) {
+        if (isObject(e) && e.kind === 'instrument' && isInt(e.sample, 0, 254) && instrumentPlace(song, e.sample) === -1) bad('palette.sounds[' + i + '].sample', 'there is no instrument ' + e.sample);
+      });
+    }
 
     // ---- the project's sound effects (SND-006, src/core/effects.js)
     if (song.effects !== undefined) {
@@ -1183,7 +1199,10 @@
     if (cell.note !== undefined && cell.note !== 'off' && !isInt(cell.note, NOTE_MIN, NOTE_MAX)) {
       bad(w + '.note', 'must be a note number ' + NOTE_MIN + ' to ' + NOTE_MAX + ', or "off"');
     }
-    if (cell.sample !== undefined && !isInt(cell.sample, 0, sampleCount - 1)) bad(w + '.sample', 'there is no sample ' + cell.sample);
+    // sampleCount: how many instruments (ids are places), or a function
+    // saying whether an id names one (the song's own check, FMT-033).
+    var hasSample = typeof sampleCount === 'function' ? sampleCount : function (n) { return isInt(n, 0, sampleCount - 1); };
+    if (cell.sample !== undefined && !hasSample(cell.sample)) bad(w + '.sample', 'there is no sample ' + cell.sample);
     if (cell.ornament !== undefined && !isInt(cell.ornament, 0, ornamentCount - 1)) bad(w + '.ornament', 'there is no ornament ' + cell.ornament);
     if (cell.volume !== undefined && !isInt(cell.volume, 1, 15)) bad(w + '.volume', 'must be 1 to 15');
     if (cell.noise !== undefined && !isInt(cell.noise, 0, 31)) bad(w + '.noise', 'must be 0 to 31');
@@ -1733,6 +1752,87 @@
     var later = 0;
     for (var q = 0; q < p; q++) if (seen.indexOf(q) === -1) later++;
     return seen.length + later + 1;
+  };
+
+  // ---- instruments by id (FMT-033, one sounds list with permanent ids)
+  // An instrument may carry its `id` (0 to INSTRUMENT_ID_MAX, each once, on
+  // every instrument of the list or on none); in a list without ids an
+  // instrument's id is its place. Everything that names an instrument (a
+  // cell's `sample`, a palette instrument, a part note's own cells, a kit
+  // drum, a channel's instrument in the sequencer) names its id, so the
+  // list's order is only the order shown and the order the exports number
+  // them in.
+  var INSTRUMENT_ID_MAX = 254;
+  function instrumentList(song) { return song && Array.isArray(song.samples) ? song.samples : []; }
+  // The place in the list of the instrument whose id is `id`, or -1.
+  function instrumentPlace(song, id) {
+    var list = instrumentList(song);
+    if (typeof id !== 'number' || Math.floor(id) !== id || id < 0) return -1;
+    var s = list[id];
+    if (s && (s.id === undefined || s.id === id)) return id;
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return i;
+    return -1;
+  }
+  core.INSTRUMENT_ID_MAX = INSTRUMENT_ID_MAX;
+  core.instrumentPlace = instrumentPlace;
+  // The instrument whose id is `id`, or undefined.
+  core.instrumentOf = function (song, id) {
+    var at = instrumentPlace(song, id);
+    return at === -1 ? undefined : instrumentList(song)[at];
+  };
+  // The id of the instrument at `place`, or -1.
+  core.instrumentIdAt = function (song, place) {
+    var s = instrumentList(song)[place];
+    if (!s) return -1;
+    return s.id !== undefined ? s.id : place;
+  };
+  // The id the next instrument put at the list's end takes: its place in a
+  // list without ids, else one more than the highest id (for a working
+  // copy's own instruments, which may go past INSTRUMENT_ID_MAX).
+  function instrumentNextId(list) {
+    var ids = list.some(function (s) { return s && s.id !== undefined; });
+    if (!ids) return list.length;
+    return list.reduce(function (m, s) { return s && typeof s.id === 'number' && s.id > m ? s.id : m; }, -1) + 1;
+  }
+  core.instrumentNextId = function (song) { return instrumentNextId(instrumentList(song)); };
+  // The song with every instrument named by its place and no ids: the form
+  // the machine exports write, numbering the instruments in the list's
+  // order (FMT-033). A song without ids is given back as it is; otherwise a
+  // copy, the song given unchanged. A reference to no instrument is left
+  // as it is (the song check refuses it).
+  core.instrumentsByPlace = function (song) {
+    var list = instrumentList(song);
+    if (!list.some(function (s) { return isObject(s) && s.id !== undefined; })) return song;
+    var out = JSON.parse(JSON.stringify(song));
+    var place = function (id) { var at = instrumentPlace(song, id); return at === -1 ? id : at; };
+    var cell = function (c) { if (isObject(c) && typeof c.sample === 'number') c.sample = place(c.sample); };
+    var patternsOf = [out.patterns || []];
+    (Array.isArray(out.subsongs) ? out.subsongs : []).forEach(function (s) { if (s && Array.isArray(s.patterns)) patternsOf.push(s.patterns); });
+    patternsOf.forEach(function (patterns) {
+      patterns.forEach(function (p) {
+        if (!isObject(p)) return;
+        if (isObject(p.channels)) Object.keys(p.channels).forEach(function (a) { if (Array.isArray(p.channels[a])) p.channels[a].forEach(cell); });
+        if (isObject(p.extra)) Object.keys(p.extra).forEach(function (a) {
+          if (Array.isArray(p.extra[a])) p.extra[a].forEach(function (l) { if (Array.isArray(l)) l.forEach(cell); });
+        });
+        if (isObject(p.parts)) Object.keys(p.parts).forEach(function (k) {
+          if (Array.isArray(p.parts[k])) p.parts[k].forEach(function (n) { if (isObject(n) && Array.isArray(n.cells)) n.cells.forEach(cell); });
+        });
+      });
+    });
+    if (isObject(out.palette) && Array.isArray(out.palette.sounds)) out.palette.sounds.forEach(function (e) { if (isObject(e) && e.kind === 'instrument') cell(e); });
+    (Array.isArray(out.kits) ? out.kits : []).forEach(function (k) { if (isObject(k) && Array.isArray(k.drums)) k.drums.forEach(cell); });
+    out.samples.forEach(function (s) { if (isObject(s)) delete s.id; });
+    return out;
+  };
+  // The list with `extra` instruments after it, each given its id where the
+  // list holds ids: { samples, first } (first: the id of extra[0]). The
+  // list given is not changed.
+  core.instrumentsPlus = function (song, extra) {
+    var list = instrumentList(song);
+    var first = instrumentNextId(list);
+    var ids = list.some(function (s) { return s && s.id !== undefined; });
+    return { samples: list.concat(extra.map(function (x, k) { return ids ? Object.assign({}, x, { id: first + k }) : x; })), first: first };
   };
   core.createSong = createSong;
   core.validateSong = validateSong;

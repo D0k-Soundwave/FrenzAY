@@ -115,7 +115,7 @@
       if (c.note === 'off') continue;
       var n = { row: r, length: pattern.rows - r, note: c.note };
       CARRIED.forEach(function (k) { if (state[k] !== undefined) n[k] = copyOf(state[k]); });
-      n.drum = drumOf(song.samples[n.sample || 0]);
+      n.drum = drumOf(core.instrumentOf(song, n.sample || 0));
       n.effect = effectOf(c);
       n.from = r;
       notes.push(n);

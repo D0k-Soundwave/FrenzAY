@@ -5,7 +5,7 @@
 // The layout is set out in docs/04-file-formats.md, "Project file". In short
 // it is JSON text:
 //
-//   { "mark": "ay-song-project", "version": 15, "savedWith": "...", "song": { ... } }
+//   { "mark": "ay-song-project", "version": 16, "savedWith": "...", "song": { ... } }
 //
 // with every channel named by its chip and letter (FMT-030), held the same
 // way in memory, so the song is written and read as it is, with no
@@ -22,12 +22,14 @@
   var core = App.core = App.core || {};
 
   var MARK = 'ay-song-project';
-  // The layout version (FMT-029, FMT-030): 15 is the address form, the one
-  // layout of release 1, written for every song. Every channel is named by
-  // its chip and letter (1A, 1B ... 2A; v1 the virtual part), in the file
-  // as in memory. A file of an earlier layout is from a test version before
-  // release 1: it is turned away with a plain message, never converted.
-  var VERSION = 15;
+  // The layout version (FMT-029, FMT-030, FMT-033): 16, the one layout of
+  // release 1, written for every song. Every channel is named by its chip
+  // and letter (1A, 1B ... 2A; v1 the virtual part), in the file as in
+  // memory (15, the address form), and an instrument by its permanent id,
+  // the list's order only the order shown (16). A file of an earlier layout
+  // is from a test version before release 1: it is turned away with a plain
+  // message, never converted.
+  var VERSION = 16;
   // What the app says when it turns such a file away (a string table id).
   var BEFORE_RELEASE = 'open.before-release';
 

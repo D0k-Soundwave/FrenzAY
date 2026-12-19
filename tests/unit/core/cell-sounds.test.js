@@ -224,7 +224,7 @@ describe('the song model checks a cell naming a sound (validateSong)', () => {
 describe('layout 14: the project file holds a cell naming a sound', () => {
   it('is written in layout 14, keeps a copy of the part sound it names, and opens playing the same frames', () => {
     const s = cellsSong('ZX128', { 0: { 2: { note: 60, sound: { palette: 'vibrato' } }, 8: { note: 'off' } }, 2: { 0: { note: 40, sound: { part: 'bass' } } } });
-    expect(core.PROJECT_VERSION).toBe(15);
+    expect(core.PROJECT_VERSION).toBe(16);
     expect(JSON.parse(core.writeProject(s).text).version).toBe(core.PROJECT_VERSION);
     const w = core.writeProject(s);
     expect(w.ok).toBe(true);

@@ -38,7 +38,18 @@ const cards = (page) => stage(page).locator('.sound-card');
 const card = (page, name) => cards(page).filter({ has: page.locator('.sound-name', { hasText: new RegExp('^' + name.replace(/[()]/g, '\\$&') + '$') }) });
 const panel = (page) => stage(page).locator('.sound-panel');
 const useFor = (page) => stage(page).getByRole('radiogroup', { name: 'Use for' });
-const chosen = (page) => page.evaluate(() => window.App.ui.app.store.state.song.partSounds);
+// The parts' chosen sounds, each sound read as the settings it was made with
+// (the labels of the written lane form the song holds, FMT-032).
+const chosen = (page) => page.evaluate(() => {
+  const ps = window.App.ui.app.store.state.song.partSounds;
+  if (!ps) return ps;
+  const out = {};
+  Object.keys(ps).forEach((k) => {
+    const v = ps[k];
+    out[k] = v && typeof v === 'object' && v.sound && k !== 'drums' ? Object.assign({}, v, { sound: JSON.parse(JSON.stringify(window.App.core.soundForm.settingsOf(v.sound))) }) : v;
+  });
+  return out;
+});
 const undoCount = (page) => page.evaluate(() => window.App.ui.app.store.history().undo);
 // A family's number of sounds, read from the library's data.
 const size = (page, id) => page.evaluate((fid) => window.App.presets.library.families.find((f) => f.id === fid).sounds.length, id);

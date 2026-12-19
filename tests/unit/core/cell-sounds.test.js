@@ -208,7 +208,7 @@ describe('the song model checks a cell naming a sound (validateSong)', () => {
     expect(errs({ note: 60, sound: { palette: 'lanes', lite: true } }).length).toBe(1);
     expect(errs({ note: 60, sound: { palette: 'plain', lite: false } }).length).toBe(1);
     const s = cellsSong('ZX128', { 0: { 2: { note: 60, sound: { palette: 'kick' } } } });
-    s.palette.sounds.push({ id: 'kick', name: 'kick', kind: 'drum', drum: { role: 'kick', frames: [{ hz: 100, noise: null, level: 15 }] } });
+    s.palette.sounds.push({ id: 'kick', name: 'kick', kind: 'drum', drum: core.soundForm.storedDrumAt({ role: 'kick', frames: [{ hz: 100, noise: null, level: 15 }] }, s.target.clock) });
     expect(core.validateSong(s).errors.length).toBe(1);
   });
   it('refuses beside a sound what the sound decides: an instrument, ornament, buzz, base noise, the keep-slide mark, effects other than a speed', () => {
@@ -225,7 +225,7 @@ describe('the song model checks a cell naming a sound (validateSong)', () => {
 describe('layout 14: the project file holds a cell naming a sound', () => {
   it('is written in layout 14, keeps a copy of the part sound it names, and opens playing the same frames', () => {
     const s = cellsSong('ZX128', { 0: { 2: { note: 60, sound: { palette: 'vibrato' } }, 8: { note: 'off' } }, 2: { 0: { note: 40, sound: { part: 'bass' } } } });
-    expect(core.PROJECT_VERSION).toBe(18);
+    expect(core.PROJECT_VERSION).toBe(19);
     expect(JSON.parse(core.writeProject(s).text).version).toBe(core.PROJECT_VERSION);
     const w = core.writeProject(s);
     expect(w.ok).toBe(true);

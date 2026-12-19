@@ -140,12 +140,12 @@ describe('a song holds its kit in the lane form', () => {
     other.target = core.createSong({ target: { machine: 'PENTAGON' } }).target;
     expect(core.validateSong(other).errors.join()).toContain('partSounds.drums.kit.drums[0].sound');
   });
-  it('is saved and opened as it is held, in layout 18', () => {
+  it('is saved and opened as it is held, in layout 19 (18 brought the kit drums\' form)', () => {
     const s = kitSong('PENTAGON');
     const w = core.writeProject(s);
     expect(w.ok).toBe(true);
     const file = JSON.parse(w.text);
-    expect(file.version).toBe(18);
+    expect(file.version).toBe(19);
     expect(file.song.partSounds.drums).toEqual(s.partSounds.drums);
     const back = core.readProject(w.text);
     expect(back.ok).toBe(true);

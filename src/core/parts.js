@@ -639,7 +639,7 @@
       var e = typeof hit.palette === 'string' && core.paletteEntry ? core.paletteEntry(song, hit.palette) : null;
       if (!e) return { error: 'there is no palette drum ' + hit.palette };
       if (e.kind !== 'drum') return { error: 'a drum\'s turn names a drum, not a ' + e.kind };
-      drum = { role: e.drum.role, form: core.soundForm.drumFormOf(e.drum, song.target.clock) };
+      drum = { role: e.drum.role, form: core.soundForm.drumView(e.drum).form };
     } else {
       drum = kitDrumOf(song, hit.drum);
       if (drum.error) return drum;
@@ -1112,7 +1112,7 @@
         var own = h.sound !== undefined ? core.paletteEntry(song, h.sound) : null;
         if (own && own.kind === 'drum') {
           hit.drum = 'own:' + own.id;
-          named[hit.drum] = { role: own.drum.role, frames: own.drum.frames };
+          named[hit.drum] = { role: own.drum.role, frames: core.soundForm.drumView(own.drum).frames };
         }
         var loud = core.HIT_LOUDNESS[h.level === undefined ? 2 : h.level];
         if (loud !== 15) hit.loudness = loud;

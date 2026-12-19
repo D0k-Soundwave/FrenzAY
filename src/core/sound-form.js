@@ -1104,13 +1104,16 @@
   // drum, so a kit read again is not read afresh. `clock` (optional): the
   // drum written again at that clock where it was stored at another (a
   // preset kit, stored at the 128K's, in a song for another machine).
+  // Kept by the stored drum, not its holder: a holder given its drum
+  // written again at another clock (songAtClock) is read afresh.
   var viewKept = new WeakMap();
   function drumView(d, clock) {
-    var byClock = viewKept.get(d);
-    if (!byClock) { byClock = new Map(); viewKept.set(d, byClock); }
+    var held = isObject(d.sound) ? d.sound : d;
+    var byClock = viewKept.get(held);
+    if (!byClock) { byClock = new Map(); viewKept.set(held, byClock); }
     var key = clock || 0;
     var v = byClock.get(key);
-    if (v) return v;
+    if (v && v.id === d.id && v.name === d.name && v.role === d.role) return v;
     var stored = d.sound;
     if (clock) {
       var base = drumView(d);
@@ -1151,12 +1154,23 @@
     if (x && isObject(x.form)) return x.form.lanes.volume.steps.length;
     return x && Array.isArray(x.frames) ? x.frames.length : 1;
   }
-  // Every kit drum a song stores, each as fn(holder, key): the stored drum
-  // is holder[key] (the song's own copy of its kit).
+  // Every drum a song stores, each as fn(holder, key): the stored drum is
+  // holder[key] (the song's own copy of its kit, and the drums of its
+  // palette, { role, sound }).
   function eachStoredDrum(song, fn) {
     var v = isObject(song.partSounds) ? song.partSounds.drums : null;
-    if (!isObject(v) || !isObject(v.kit) || !Array.isArray(v.kit.drums)) return;
-    v.kit.drums.forEach(function (d) { if (isObject(d) && isStored(d.sound)) fn(d, 'sound'); });
+    if (isObject(v) && isObject(v.kit) && Array.isArray(v.kit.drums)) {
+      v.kit.drums.forEach(function (d) { if (isObject(d) && isStored(d.sound)) fn(d, 'sound'); });
+    }
+    var pal = isObject(song.palette) && Array.isArray(song.palette.sounds) ? song.palette.sounds : [];
+    pal.forEach(function (e) { if (isObject(e) && e.kind === 'drum' && isObject(e.drum) && isStored(e.drum.sound)) fn(e.drum, 'sound'); });
+  }
+  // A drum written at the chip `clock` as a song stores it, from a drum
+  // given as { role, sound } (written at any clock) or { role, frames }
+  // (as made): { role, sound }.
+  function storedDrumAt(d, clock) {
+    var frames = isStored(d.sound) ? drumFramesOf(formOf(d.sound)) : d.frames;
+    return { role: d.role, sound: storeDrum(frames, clock) };
   }
   // A run of equal pitches in Hz written once with its count, [n, hz],
   // where that is the shorter (as a list lane's steps).
@@ -1201,6 +1215,7 @@
     drumLength: drumLength,
     presetClock: presetClock,
     eachStoredDrum: eachStoredDrum,
+    storedDrumAt: storedDrumAt,
     MOST_DRUM_FRAMES: MOST_DRUM_FRAMES,
     read: read,
     write: write,

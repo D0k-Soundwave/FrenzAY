@@ -7,8 +7,9 @@
 // given that sound with the note, so what is heard is what every export writes.
 //
 // A palette sound: { id, name, kind: 'tone', sound } (a sound as a part keeps
-// it) or { id, name, kind: 'drum', drum: { role, frames } } (one drum, as a
-// kit keeps it), with a colour (a number, the lowest not in use) and `out`
+// it) or { id, name, kind: 'drum', drum: { role, sound } } (one drum, its
+// sound in the one sound form at the song's chip clock, as a kit drum is
+// stored: core.soundForm.storeDrum), with a colour (a number, the lowest not in use) and `out`
 // (true once taken out of the palette while notes still use it: it stays in
 // the song, hidden from the palette), and `sample` (Pro: the instrument
 // number the sound stands for).
@@ -121,7 +122,8 @@
     if (had) { delete had.out; return had.id; }
     var made = { id: entry.id, name: entry.name, kind: entry.kind };
     // kind 'instrument' (Pro): an instrument of the song, named by its number; the song holds it already.
-    if (entry.kind === 'drum') made.drum = copyOf(entry.drum); else if (entry.kind === 'tone') made.sound = core.soundForm.store(core.soundForm.settingsOf(entry.sound), song.target.clock);
+    // A drum is given as { role, sound } (written at any clock: a set-up's) or { role, frames } (as made).
+    if (entry.kind === 'drum') made.drum = core.soundForm.storedDrumAt(entry.drum, song.target.clock); else if (entry.kind === 'tone') made.sound = core.soundForm.store(core.soundForm.settingsOf(entry.sound), song.target.clock);
     made.colour = freeColour(song);
     if (entry.sample !== undefined) made.sample = entry.sample;
     pal.sounds = pal.sounds.concat([made]);
@@ -241,6 +243,12 @@
     else if (e.kind === 'drum') {
       var d = e.drum;
       if (!isObject(d) || typeof d.role !== 'string' || !d.role) bad(at + '.drum', 'must have a role');
+      // A song's drum is its lane form written at the song's chip clock; a
+      // set-up's is written at any clock, or given as its frames.
+      else if (song || d.sound !== undefined) {
+        if (Object.keys(d).some(function (k) { return k !== 'role' && k !== 'sound'; })) bad(at + '.drum', 'must be { role, sound }');
+        else core.soundForm.storedDrumErrors(d.sound, song ? song.target && song.target.clock : null).forEach(function (m) { bad(at + '.drum.sound', m); });
+      }
       else if (!Array.isArray(d.frames) || !d.frames.length || d.frames.length > 256) bad(at + '.drum.frames', 'must hold 1 to 256 frames');
       else d.frames.forEach(function (f, j) {
         if (!isObject(f) || !isInt(f.level, 0, 15)) bad(at + '.drum.frames[' + j + '].level', 'must be 0 to 15');

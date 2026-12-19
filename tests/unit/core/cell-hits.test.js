@@ -39,7 +39,7 @@ function blank(machine, rows, speed) {
   s.speed = speed || 3;
   s.loops = false;
   s.palette = { name: '', sounds: Object.keys(SOUNDS).map((id) => ({ id, name: id, kind: 'tone', sound: clone(SOUNDS[id]) }))
-    .concat([{ id: 'thud', name: 'thud', kind: 'drum', drum: { role: 'kick', frames: [{ hz: 90, noise: 2, level: 15 }, { hz: 80, noise: null, level: 13 }, { hz: 70, noise: null, level: 11 }, { hz: null, noise: 4, level: 9 }] } }]) };
+    .concat([{ id: 'thud', name: 'thud', kind: 'drum', drum: core.soundForm.storedDrumAt({ role: 'kick', frames: [{ hz: 90, noise: 2, level: 15 }, { hz: 80, noise: null, level: 13 }, { hz: 70, noise: null, level: 11 }, { hz: null, noise: 4, level: 9 }] }, s.target.clock) }]) };
   return s;
 }
 // The block of parts: `parts` as Simple writes them; `planner` the song's planner settings.

@@ -561,3 +561,65 @@ describe('one loudness scaling', () => {
     expect(levels.some((l) => table[6][l] !== Math.round(6 * l / 15))).toBe(true);
   });
 });
+
+describe('the written form: a run written once, labels not repeating the lanes', () => {
+  const W = (settings) => F.write(F.fromSettings(settings, CLOCK_128).form);
+  it('writes the volume, switches and noise lanes as text, a run of equal steps once with its count', () => {
+    const w = W({ volume: 'FEDC000000000000000000000000|0', noise: { period: 31, frames: [0] }, fade: 2 });
+    expect(w.lanes.volume).toBe('FEDC0(24)|0');
+    expect(w.lanes.switches).toBe('31');
+    expect(w.lanes.noise).toBe('V');
+    // A short run is written step by step, where that is no longer.
+    expect(W({ volume: 'FFFF|0' }).lanes.volume).toBe('FFFF|0');
+  });
+  it('writes the pitch and buzz steps as short words, a run once as [count, step]', () => {
+    const w = W({ volume: 'F', slide: { cents: -100, frames: 4 }, pitch: [12, 0], buzz: { shape: 10, tone: true, from: 2 } });
+    expect(w.lanes.pitch).toEqual(['12 -100c', '-75c', '-50c', '-25c', 0]);
+    expect(w.lanes.buzz).toEqual(['-', '-', 'Atr', 'At']);
+    expect(W({ volume: '|F', arp: { steps: [0, 12], speed: 12 } }).lanes.pitch).toEqual(['|', [12, 0], [12, 12]]);
+    const drift = W({ volume: 'F', buzz: { shape: 10, drift: { by: 2, every: 30 } } });
+    expect(drift.lanes.buzz).toEqual(['Ar+2', '|', [29, 'A+2'], [30, 'A-2'], 'A+2']);
+    const fixed = W({ volume: 'F', hz: 440 });
+    expect(fixed.lanes.pitch).toEqual([F.fromSettings({ volume: 'F', hz: 440 }, CLOCK_128).form.lanes.pitch.steps[0].fixedPeriod + 'p']);
+  });
+  it('writes a label "=" only where the lanes give it exactly', () => {
+    const w = W({ volume: 'FEDCBA9|8', fade: 12, noise: { period: 3, frames: [0, 1] }, slide: { cents: -60, frames: 3 } });
+    expect(w.labels.settings).toEqual({ volume: '=', fade: 12, noise: '=', slide: '=' });
+    // A chord pattern of two frames a step is not what the lane reads as one frame a step: kept.
+    const kept = W({ volume: '|F', arp: { steps: [0, 7], speed: 2 } });
+    expect(kept.labels.settings.arp).toEqual({ steps: [0, 7], speed: 2 });
+    // A value no longer than "=" is kept as it is.
+    expect(W({ volume: 'F', fade: 2 }).labels.settings).toEqual({ volume: 'F', fade: 2 });
+  });
+  it('writes a range that is the Lite version, lanes and labels, as "lite"', () => {
+    const lite = { volume: 'FEDD|D', fade: 2 };
+    const w = W({ volume: 'F', buzz: { shape: 8 }, lite: lite, ranges: [{ from: 62, sound: lite }] });
+    expect(w.ranges).toEqual([{ from: 62, sound: 'lite' }]);
+    expect(w.labels.settings.ranges).toEqual([{ from: 62, sound: 'lite' }]);
+  });
+  it('reads every library and part sound back as it was written, field for field', () => {
+    const all = Object.keys(lib).filter((id) => lib[id].form).map((id) => [id, lib[id].form]);
+    ['partSounds', 'earlierPartSounds'].forEach((set) => ['tune', 'chords', 'bass'].forEach((p) => all.push([set + '.' + p, App.presets[set][p].form])));
+    expect(all.length).toBe(304);
+    const bad = all.filter((x) => JSON.stringify(F.read(F.write(x[1]))) !== JSON.stringify(x[1])).map((x) => x[0]);
+    expect(bad).toEqual([]);
+    // And the written form is shorter than the form as it is held, for each.
+    const longer = all.filter((x) => JSON.stringify(F.write(x[1])).length >= JSON.stringify(x[1]).length).map((x) => x[0]);
+    expect(longer).toEqual([]);
+  });
+  it('refuses a written form it cannot read, saying where', () => {
+    const no = (w) => { try { F.read(w); return null; } catch (e) { return e instanceof RangeError ? e.message : 'not a RangeError'; } };
+    const labels = { settings: { volume: 'F' } };
+    expect(no({ lanes: { volume: 'F(x)' }, labels: labels })).toContain('.lanes.volume has a run without its count');
+    expect(no({ lanes: { volume: 'F|E|D' }, labels: labels })).toContain('has two bars');
+    expect(no({ lanes: { volume: 'FG' }, labels: labels })).toContain('has a step it cannot hold: G');
+    expect(no({ lanes: { volume: 'F|' }, labels: labels })).toContain('has its bar after its last step');
+    expect(no({ lanes: { volume: 'F(70000)' }, labels: labels })).toContain('is longer than 65535 steps');
+    expect(no({ lanes: { volume: 'F', pitch: ['12x'] }, labels: labels })).toContain('cannot hold');
+    expect(no({ lanes: { volume: 'F', pitch: 'F' }, labels: labels })).toContain('must be written as a list');
+    expect(no({ lanes: { volume: 'F', buzz: ['Z'] }, buzz: { shape: 8 }, labels: labels })).toContain('cannot hold');
+    expect(no({ lanes: { volume: 'F' }, labels: { settings: { volume: 'F', slide: '=' } } })).toContain('.labels.settings.slide is not held by its lanes');
+    expect(no({ lanes: { volume: 'F' }, ranges: [{ from: 60, sound: 'lite' }], labels: labels })).toContain('names a Lite version it does not have');
+    expect(no('F')).toContain('must be an object');
+  });
+});

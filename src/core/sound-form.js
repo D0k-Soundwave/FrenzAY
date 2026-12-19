@@ -542,7 +542,347 @@
     return { searched: lowEndSearched, kept: lowEndKept.size };
   }
 
+  // ---- the written form (FMT-032; docs/04-file-formats.md, "The written
+  // sound form"): how a form is written in a preset file or a project file,
+  // so a run of equal steps is written once and a label does not repeat
+  // what the lanes hold. read(write(form)) is the form, field for field.
+  //   A lane is written as text where each step is one character: the
+  //   volume (0 to F, hex), the switches (a hex digit of their sum: tone 1,
+  //   noise 2, levelOnly 4, mute 8) and the noise (0 to V, base 32). The
+  //   pitch and the buzz are written as a list of steps, each a short word:
+  //   a pitch of semitones alone as its number (0 for none), else its parts
+  //   in a text, apart by spaces: the semitones as a number, the cents
+  //   ending c, a fixed period ending p ("12 -50c", "-100c", "284p"); a buzz
+  //   step "-" where the buzz is off, else its shape (a hex digit), t where
+  //   the tone plays under it, r where the shape is written again, and the
+  //   periods added with their sign ("8tr", "C", "A+2"). A run of equal
+  //   steps is written once with its count, X(n) in text, [n, step] in a
+  //   list, where that is the shorter. A bar, '|' in text or "|" in a list,
+  //   stands before the step the lane loops back to; with none the lane
+  //   holds its last step.
+  //   A range whose sound is the sound's Lite version, lanes and all, is
+  //   written "lite" (so is its label where it is the Lite's).
+  //   A label written "=" is read from the lanes: a volume text, a noise,
+  //   the tone's off frames, the pitch steps, a slide, a chord pattern, a
+  //   vibrato and a buzz, wherever the lanes give the setting exactly
+  //   (write checks it field by field) and "=" is the shorter.
+  var TEXT_DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUV';
+  var SWITCH_BITS = [['tone', 1], ['noise', 2], ['levelOnly', 4], ['mute', 8]];
+  var TEXT_LANES = {
+    volume: { most: 15, of: function (x) { return x; }, step: function (v) { return v; } },
+    noise: { most: 31, of: function (x) { return x; }, step: function (v) { return v; } },
+    switches: {
+      most: 15,
+      of: function (x) { return SWITCH_BITS.reduce(function (sum, b) { return sum + (x[b[0]] ? b[1] : 0); }, 0); },
+      step: function (v) { var x = {}; SWITCH_BITS.forEach(function (b) { if (v & b[1]) x[b[0]] = true; }); return x; }
+    }
+  };
+  var FROM_LANES = '=';
+  var LITE = 'lite';
+  var BUZZ_OFF = '-';
+
+  // A lane's steps cut into runs of equal steps: [{ step, count }].
+  function runsOf(steps) {
+    var out = [];
+    steps.forEach(function (x) {
+      var last = out[out.length - 1];
+      if (last && same(last.step, x)) last.count += 1;
+      else out.push({ step: x, count: 1 });
+    });
+    return out;
+  }
+  // A number as written, read back exactly.
+  var numberText = function (n) { return String(n); };
+  var numberOf = function (t, no) {
+    var n = Number(t);
+    if (t === '' || !isFinite(n) || String(n) !== t) no('has a step it cannot hold: ' + t);
+    return n;
+  };
+  var LIST_STEPS = {
+    pitch: {
+      write: function (x) {
+        var keys = Object.keys(x);
+        if (!keys.length) return 0;
+        if (keys.length === 1 && keys[0] === 'semitones') return x.semitones;
+        return keys.map(function (k) {
+          return numberText(x[k]) + (k === 'cents' ? 'c' : k === 'fixedPeriod' ? 'p' : '');
+        }).join(' ');
+      },
+      read: function (w, no) {
+        if (typeof w === 'number') {
+          if (!isInt(w, -144, 144)) no('has a step it cannot hold: ' + w);
+          return w ? { semitones: w } : {};
+        }
+        if (typeof w !== 'string') no('has a step it cannot hold: ' + JSON.stringify(w));
+        var x = {};
+        w.split(' ').forEach(function (part) {
+          var unit = part.slice(-1);
+          var k = unit === 'c' ? 'cents' : unit === 'p' ? 'fixedPeriod' : 'semitones';
+          if (x[k] !== undefined) no('has a step it cannot hold: ' + w);
+          x[k] = numberOf(k === 'semitones' ? part : part.slice(0, -1), no);
+        });
+        return x;
+      }
+    },
+    buzz: {
+      write: function (x) {
+        if (x.shape === undefined) return BUZZ_OFF;
+        var keys = Object.keys(x);
+        var order = ['shape', 'tone', 'restart', 'add'].filter(function (k) { return x[k] !== undefined; });
+        // A step whose fields are not in the written order stays an object.
+        if (!same(keys, order)) return x;
+        return TEXT_DIGITS[x.shape] + (x.tone ? 't' : '') + (x.restart ? 'r' : '') +
+          (x.add === undefined ? '' : (x.add < 0 ? '' : '+') + numberText(x.add));
+      },
+      read: function (w, no) {
+        if (w === BUZZ_OFF) return {};
+        if (isObject(w)) return JSON.parse(JSON.stringify(w));
+        var m = typeof w === 'string' ? /^([0-9A-F])(t?)(r?)([+-][0-9]+)?$/.exec(w) : null;
+        if (!m) no('has a step it cannot hold: ' + JSON.stringify(w));
+        var x = { shape: TEXT_DIGITS.indexOf(m[1]) };
+        if (m[2]) x.tone = true;
+        if (m[3]) x.restart = true;
+        if (m[4] !== undefined) x.add = numberOf(m[4][0] === '+' ? m[4].slice(1) : m[4], no);
+        return x;
+      }
+    }
+  };
+  function writeLane(name, lane) {
+    var cut = lane.hold ? [lane.steps] : [lane.steps.slice(0, lane.loop), lane.steps.slice(lane.loop)];
+    var text = TEXT_LANES[name];
+    if (text) {
+      return cut.map(function (part) {
+        return runsOf(part).map(function (r) {
+          var c = TEXT_DIGITS[text.of(r.step)];
+          var run = c + '(' + r.count + ')';
+          return run.length < r.count ? run : new Array(r.count + 1).join(c);
+        }).join('');
+      }).join('|');
+    }
+    var out = [];
+    cut.forEach(function (part, i) {
+      if (i) out.push('|');
+      runsOf(part).forEach(function (r) {
+        var x = LIST_STEPS[name].write(r.step);
+        var one = JSON.stringify(x);
+        if (JSON.stringify([r.count, x]).length < r.count * (one.length + 1) - 1) out.push([r.count, x]);
+        else for (var k = 0; k < r.count; k++) out.push(x);
+      });
+    });
+    return out;
+  }
+  function readLane(name, w, at) {
+    var no = function (why) { throw new RangeError('the sound ' + at + ' ' + why); };
+    var steps = [];
+    var loop = null;
+    var bar = function () {
+      if (loop !== null) no('has two bars');
+      loop = steps.length;
+    };
+    var text = TEXT_LANES[name];
+    if (text) {
+      if (typeof w !== 'string') no('must be written as text');
+      for (var i = 0; i < w.length; i++) {
+        if (w[i] === '|') { bar(); continue; }
+        var v = TEXT_DIGITS.indexOf(w[i]);
+        if (v < 0 || v > text.most) no('has a step it cannot hold: ' + w[i]);
+        var count = 1;
+        if (w[i + 1] === '(') {
+          var close = w.indexOf(')', i);
+          var n = close < 0 ? '' : w.slice(i + 2, close);
+          if (!/^[0-9]+$/.test(n)) no('has a run without its count');
+          count = parseInt(n, 10);
+          i = close;
+        }
+        if (count < 1 || steps.length + count > MOST_STEPS) no('is longer than ' + MOST_STEPS + ' steps');
+        for (var k = 0; k < count; k++) steps.push(text.step(v));
+      }
+    } else {
+      if (!Array.isArray(w)) no('must be written as a list');
+      w.forEach(function (x) {
+        if (x === '|') { bar(); return; }
+        var many = Array.isArray(x);
+        if (many && (x.length !== 2 || !isInt(x[0], 1, MOST_STEPS))) no('has a run without its count');
+        var count = many ? x[0] : 1;
+        if (steps.length + count > MOST_STEPS) no('is longer than ' + MOST_STEPS + ' steps');
+        var one = LIST_STEPS[name].read(many ? x[1] : x, no);
+        for (var c = 0; c < count; c++) steps.push(c ? JSON.parse(JSON.stringify(one)) : one);
+      });
+    }
+    if (!steps.length) no('has no steps');
+    if (loop === steps.length) no('has its bar after its last step');
+    return loop === null ? { steps: steps, hold: true } : { steps: steps, loop: loop };
+  }
+  // What a setting is, read from a way's lanes, where the lanes hold it. A
+  // label is written "=" only where this gives it exactly, so each reading
+  // need only be the same every time it is made.
+  var onlyKeys = function (x, keys) { return Object.keys(x).every(function (k) { return keys.indexOf(k) !== -1; }); };
+  var DERIVED = {
+    volume: function (w) {
+      var l = w.lanes.volume;
+      var digits = l.steps.map(function (v) { return TEXT_DIGITS[v]; });
+      if (!l.hold) digits.splice(l.loop, 0, '|');
+      return digits.join('');
+    },
+    vibrato: function (w) { return w.vibrato; },
+    // The pitch steps in semitones, the last held, where the lane holds them
+    // alone.
+    pitch: function (w) {
+      var l = w.lanes.pitch;
+      if (!l || !l.hold || !l.steps.every(function (x) { return onlyKeys(x, ['semitones']); })) return undefined;
+      return l.steps.map(function (x) { return x.semitones || 0; });
+    },
+    // A slide in from below: the first step's cents over the steps that
+    // have cents.
+    slide: function (w) {
+      var l = w.lanes.pitch;
+      if (!l || !l.hold || l.steps[0].cents === undefined) return undefined;
+      var frames = 0;
+      while (frames < l.steps.length && l.steps[frames].cents !== undefined) frames += 1;
+      return { cents: l.steps[0].cents, frames: frames };
+    },
+    // A chord pattern one frame a step, where the whole lane loops.
+    arp: function (w) {
+      var l = w.lanes.pitch;
+      if (!l || l.hold || l.loop !== 0 || !l.steps.every(function (x) { return onlyKeys(x, ['semitones']); })) return undefined;
+      return { steps: l.steps.map(function (x) { return x.semitones || 0; }), speed: 1 };
+    },
+    noise: function (w) {
+      var sw = w.lanes.switches;
+      if (!sw) return undefined;
+      var on = function (x) { return !!x.noise; };
+      var period = w.lanes.noise ? w.lanes.noise.steps[0] : 0;
+      if (sw.hold && sw.steps.every(on)) return { period: period, all: true };
+      var frames = [];
+      sw.steps.forEach(function (x, a) { if (on(x)) frames.push(a); });
+      return { period: period, frames: frames };
+    },
+    // The frames with the tone off (not those of the level alone).
+    toneOff: function (w) {
+      var sw = w.lanes.switches;
+      if (!sw) return undefined;
+      var off = function (x) { return !x.tone && !x.levelOnly; };
+      if (sw.hold && sw.steps.every(off)) return { all: true };
+      var frames = [];
+      sw.steps.forEach(function (x, a) { if (off(x)) frames.push(a); });
+      return { frames: frames };
+    },
+    // A buzz from its first frame on to the end of the note or to its
+    // last, the tone under it on all its frames or none, its shape written
+    // once; with how its period is found.
+    buzz: function (w) {
+      var l = w.lanes.buzz;
+      var b = w.buzz;
+      if (!l || !b || !l.hold) return undefined;
+      var on = [];
+      l.steps.forEach(function (x, a) { if (x.shape !== undefined) on.push(a); });
+      if (!on.length) return undefined;
+      var out = { shape: b.shape };
+      if (l.steps[on[0]].tone) out.tone = true;
+      ['ratio', 'detune', 'toneDetune', 'sweep', 'atNote', 'free', 'endLow', 'strikeAgain', 'gate', 'gateSweep'].forEach(function (k) {
+        if (b[k] !== undefined) out[k] = b[k];
+      });
+      if (on[0]) out.from = on[0];
+      if (l.steps[l.steps.length - 1].shape === undefined) out.until = on[on.length - 1] + 1;
+      return out;
+    }
+  };
+  function markSettings(s, w) {
+    var out = {};
+    Object.keys(s).forEach(function (k) {
+      var v = s[k];
+      if (k === 'lite' && isObject(v) && w.lite) v = markSettings(v, w.lite);
+      else if (k === 'ranges' && Array.isArray(v) && Array.isArray(w.ranges) && w.ranges.length === v.length) {
+        v = v.map(function (r, i) {
+          var sound = isObject(s.lite) && same(r.sound, s.lite) && same(w.ranges[i].sound, w.lite) ? LITE : markSettings(r.sound, w.ranges[i].sound);
+          return Object.assign({}, r, { sound: sound });
+        });
+      } else if (DERIVED[k] && JSON.stringify(v).length > FROM_LANES.length + 2 && same(DERIVED[k](w), v)) v = FROM_LANES;
+      out[k] = v;
+    });
+    return out;
+  }
+  function unmarkSettings(s, w, at) {
+    var out = {};
+    Object.keys(s).forEach(function (k) {
+      var v = s[k];
+      if (v === FROM_LANES) {
+        v = DERIVED[k] ? DERIVED[k](w) : undefined;
+        if (v === undefined) throw new RangeError('the sound ' + at + '.' + k + ' is not held by its lanes');
+        v = JSON.parse(JSON.stringify(v));
+      } else if (k === 'lite' && isObject(v) && w.lite) v = unmarkSettings(v, w.lite, at + '.lite');
+      else if (k === 'ranges' && Array.isArray(v) && Array.isArray(w.ranges) && w.ranges.length === v.length) {
+        v = v.map(function (r, i) {
+          if (isObject(r) && r.sound === LITE) {
+            if (!isObject(out.lite)) throw new RangeError('the sound ' + at + '.ranges[' + i + '] names a Lite version it does not have');
+            return Object.assign({}, r, { sound: JSON.parse(JSON.stringify(out.lite)) });
+          }
+          return Object.assign({}, r, { sound: unmarkSettings(r.sound, w.ranges[i].sound, at + '.ranges[' + i + ']') });
+        });
+      } else v = JSON.parse(JSON.stringify(v));
+      out[k] = v;
+    });
+    return out;
+  }
+  function wayWritten(w, toWritten, at) {
+    var out = {};
+    Object.keys(w).forEach(function (k) {
+      var v = w[k];
+      if (k === 'lanes' && isObject(v)) {
+        var lanes = {};
+        Object.keys(v).forEach(function (name) {
+          if (LANE_NAMES.indexOf(name) === -1) throw new RangeError('the sound ' + at + '.lanes.' + name + ' is not a lane');
+          lanes[name] = toWritten ? writeLane(name, v[name]) : readLane(name, v[name], at + '.lanes.' + name);
+        });
+        v = lanes;
+      } else if (k === 'lite' && isObject(v)) v = wayWritten(v, toWritten, at + '.lite');
+      else if (k === 'ranges' && Array.isArray(v)) {
+        v = v.map(function (r, i) {
+          if (!isObject(r)) return r;
+          var sound;
+          if (toWritten) sound = isObject(w.lite) && same(r.sound, w.lite) ? LITE : wayWritten(r.sound, true, at + '.ranges[' + i + ']');
+          else if (r.sound === LITE) {
+            if (!isObject(out.lite)) throw new RangeError('the sound ' + at + '.ranges[' + i + '] names a Lite version it does not have');
+            sound = JSON.parse(JSON.stringify(out.lite));
+          } else sound = wayWritten(r.sound, false, at + '.ranges[' + i + ']');
+          return Object.assign({}, r, { sound: sound });
+        });
+      } else if (k !== 'labels') v = JSON.parse(JSON.stringify(v));
+      out[k] = v;
+    });
+    return out;
+  }
+  // The form as it is written. Its labels' settings are marked against the
+  // form's lanes, so a form must be whole (its lanes readable) to be written.
+  function write(form) {
+    var out = wayWritten(form, true, '');
+    if (isObject(form.labels)) {
+      out.labels = {};
+      Object.keys(form.labels).forEach(function (k) {
+        var v = form.labels[k];
+        out.labels[k] = k === 'settings' && isObject(v) ? markSettings(v, form) : JSON.parse(JSON.stringify(v));
+      });
+    }
+    return out;
+  }
+  // The form a written form holds; a RangeError where it cannot be read
+  // (the check, errors, says what is wrong with a form read).
+  function read(written) {
+    if (!isObject(written)) throw new RangeError('the sound must be an object');
+    var form = wayWritten(written, false, '');
+    if (isObject(written.labels)) {
+      form.labels = {};
+      Object.keys(written.labels).forEach(function (k) {
+        var v = written.labels[k];
+        form.labels[k] = k === 'settings' && isObject(v) && isObject(form.lanes) ? unmarkSettings(v, form, '.labels.settings') : JSON.parse(JSON.stringify(v));
+      });
+    }
+    return form;
+  }
+
   core.soundForm = {
+    read: read,
+    write: write,
     LOW_END_FRAMES: LOW_END_FRAMES,
     lowEndMoves: lowEndMoves,
     lowEndStats: lowEndStats,

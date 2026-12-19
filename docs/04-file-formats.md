@@ -96,6 +96,19 @@ The blocks of the other songs (`subsongs`) and of the kept versions (`versions`)
 
 **Attached files (not built yet).** The Conversion Lab will need to keep the original file a song was converted from (FMT-016, "conversion sources"). When that is built, a project with attachments will be a zip file holding `project.json` (exactly the JSON above) and the attachments under `sources/`, with the same mark inside `project.json`. A plain JSON project and a zipped one will both open. Today the song's `sources` list records the names and methods only.
 
+## The written sound form (FMT-032)
+
+How a sound in the one sound form (`docs/02-architecture.md`, "The one sound form") is written in a file: the preset files (`src/presets/chip-library.js`, `sound-library.js`, `part-sounds.js`, 19 December 2026). `core.soundForm.write(form)` writes it and `core.soundForm.read(written)` reads it back, field for field; a written form that cannot be read is refused with the place named. Everything but the lanes and the labels' settings is written as the form holds it.
+
+- **Text lanes.** The volume, switches and noise lanes are written as text, one character a step: the volume 0 to F (hex); the switches as a hex digit of their sum (tone 1, noise 2, levelOnly 4, mute 8); the noise 0 to V (base 32: 0 to 9, then A to V).
+- **List lanes.** The pitch and buzz lanes are written as a list, a step as a short word. A pitch step of semitones alone is its number (0 for none); else a text of its parts apart by spaces: the semitones as a number, the cents ending `c`, a fixed period ending `p` (`"12 -50c"`, `"-100c"`, `"284p"`). A buzz step is `"-"` where the buzz is off, else its shape (one hex digit), then `t` where the tone plays under it, `r` where the shape is written again on that frame, and the periods added with their sign (`"8tr"`, `"C"`, `"A+2"`). Numbers are written so they read back exactly.
+- **Runs.** A run of equal steps is written once with its count where that is the shorter: `X(n)` in a text (`"FEDC0(24)|0"`), `[n, step]` in a list (`["|", [12, 0], [12, 12]]`).
+- **The loop.** A bar, `|` in a text or `"|"` in a list, stands before the step the lane loops back to; a lane without one holds its last step. A lane has at most one bar and at least one step after it, and at most 65,535 steps.
+- **Labels read from the lanes.** A setting in `labels.settings` (and in its Lite version's and its ranges') written `"="` is read from the lanes of its own way, where they give it exactly and `"="` is the shorter: the volume text, a noise (its period and frames, or all), the tone's off frames, the pitch steps (the lane holding semitones alone), a slide (the first step's cents over the steps with cents), a chord pattern (one frame a step, the whole lane looping), the vibrato, and the buzz (its shape and how its period is found, the tone under it, its first frame and last). `write` marks a setting so only where reading it back gives the same.
+- **A range that is the Lite version.** A range whose sound is the sound's Lite version, lanes and all, is written `"lite"`, and so is its label where it is the Lite version's.
+
+A chip library sound's `unlevelled` label (its settings before the row's level step) is written only where undoing the step does not give it, and then only its volume texts; the library's loader works out the rest (`src/presets/sound-library.js`).
+
 ## One project file, a format for each machine (ENG-016)
 
 - **The project file is the universal format**: it holds any song for any machine and any number of chips, says what its numbers mean (the machine and clock they were made for), and is never what goes to a machine. Carrying a song to another machine is one step; saved numbers are never rewritten.

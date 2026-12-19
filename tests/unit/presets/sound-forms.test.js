@@ -44,6 +44,18 @@ describe('the library and the part sounds are stored in the lane form', () => {
   it('the sound kept as its settings is kept because the lane form does not hold its glide', () => {
     KEPT.forEach((id) => expect(core.soundForm.fromSettings(lib[id].sound, CLOCKS.ZX128).cannot).toEqual(['glide']));
   });
+  it('the preset files hold each form in the written form (a run once, labels read from the lanes)', () => {
+    const rows = [];
+    App.presets.chipLibrary.forEach((f) => f[1].forEach((g) => g[1].forEach((s) => rows.push([s[0], s[4]]))));
+    // The chip library's rows as the file holds them (the other files' loaders put the form read in place of the written one).
+    expect(rows.length).toBe(184);
+    const chipRows = rows;
+    expect(chipRows.filter((r) => typeof r[1].lanes.volume !== 'string').map((r) => r[0])).toEqual([]);
+    // A chip library sound keeps its own settings before the level step only where undoing the step does not give them.
+    const unlevelledKept = chipRows.filter((r) => r[1].labels.unlevelled);
+    expect(unlevelledKept.length).toBe(29);
+    unlevelledKept.forEach((r) => expect(Object.keys(r[1].labels.unlevelled).every((k) => k === 'volume' || k === 'lite'), r[0]).toBe(true));
+  });
   it('every stored form passes the form\'s check', () => {
     const bad = forms.filter((x) => core.soundForm.errors(x.form).length).map((x) => x.what);
     expect(bad).toEqual([]);

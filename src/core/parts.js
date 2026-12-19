@@ -663,6 +663,8 @@
       }
       if (song.target.clock !== core.machines.chipClock(input.machine)) input.clock = song.target.clock;
       if (core.detuneOf(song)) input.detune = core.detuneOf(song);
+      // The song's own volume table, read as an instrument's notes read it.
+      if (song.volumeTable) input.levels = song.volumeTable.levels;
       return keptPlan(input);
     };
     // The rules in force on each frame: the last hit's from its frame on.

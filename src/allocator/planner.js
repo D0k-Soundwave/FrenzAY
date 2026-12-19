@@ -505,10 +505,13 @@
   // the time left until the note ends, to silence at its end.
   // The sound is the part's own unless `s` is given; it is gated off on the
   // gate's silent frames.
-  function noteLevel(p, n, age, held, s, from) {
+  // `levels` (optional): the song's own volume table (input.levels), read
+  // in place of the plain rule, as the sequencer reads it for an
+  // instrument (core.channelLevel).
+  function noteLevel(p, n, age, held, s, from, levels) {
     var snd = s || p.sound;
     var loud = n.loudness === undefined || n.loudness === null ? p.loudness : n.loudness;
-    var level = scaled(loud, levelAt(snd, age, held, from));
+    var level = levels ? levels[loud][levelAt(snd, age, held, from)] : scaled(loud, levelAt(snd, age, held, from));
     if (snd.gate && age % (snd.gate.on + snd.gate.off) >= snd.gate.on) level = 0;
     if (n.moves && n.moves.fadeOut) level = age < held ? Math.round(level * (held - age) / held) : 0;
     return level;
@@ -556,7 +559,7 @@
     var k0 = opts && opts.from ? Math.min(opts.from, s.levels.length - 1) : 0;
     var L = a + k0;
     var buzzOn = !!b && a < held && L >= b.from && (b.until === null || L < b.until);
-    var level = buzzOn ? 15 : noteLevel(p, n, a, held, s, k0);
+    var level = buzzOn ? 15 : noteLevel(p, n, a, held, s, k0, ctx.levels);
     if (level <= 0) {
       // A sounding channel adds its buzz offset even at level 0 (pt3-spec 7
       // step 5; ruled 9 December 2026): given only to quietBuzzBy, so no
@@ -984,7 +987,12 @@
     }
     // The song's own chip clock where it has one (CNV-001), else the machine's.
     if (input.clock !== undefined && !isInt(input.clock, 1, 100000000)) fail('clock must be a whole number of Hz');
+    // A volume table of the song's own (song.volumeTable's levels: 16 rows
+    // of 16, a note's loudness by its sound's level), for the notes' levels.
+    var tableRow = function (row) { return Array.isArray(row) && row.length === 16 && row.every(function (v) { return isInt(v, 0, 15); }); };
+    if (input.levels !== undefined && !(Array.isArray(input.levels) && input.levels.length === 16 && input.levels.every(tableRow))) fail('levels must be a volume table: 16 rows of 16 levels 0 to 15');
     var ctx = {
+      levels: input.levels || null,
       clock: input.clock === undefined ? core.machines.chipClock(input.machine) : input.clock,
       rate: core.frameRate(input.machine),
       // The song's detune in cents (OPT-001), on every note's pitch.

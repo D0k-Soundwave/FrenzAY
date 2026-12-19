@@ -169,6 +169,14 @@
   function scaleVolume(channelVolume, lineVolume) {
     return Math.round(channelVolume * lineVolume / 15);
   }
+  // The one loudness scaling (FMT-032): a channel's volume times a
+  // sound's level, by the song's own table where it has one, else by the
+  // rule above. Every note an instrument or a sound in the lane form plays
+  // is scaled here.
+  function channelLevel(song, channelVolume, lineVolume) {
+    return song.volumeTable ? song.volumeTable.levels[channelVolume][lineVolume] : scaleVolume(channelVolume, lineVolume);
+  }
+  core.channelLevel = channelLevel;
 
   // The tone period for each note the song can hold. Returns a function from
   // a note number to a period; notes outside the table are held to its ends.
@@ -685,7 +693,7 @@
       var lineVolume = line.volume + ch.volumeOffset;
       if (lineVolume < 0) lineVolume = 0;
       if (lineVolume > 15) lineVolume = 15;
-      volumeRegister = song.volumeTable ? song.volumeTable.levels[ch.volume][lineVolume] : scaleVolume(ch.volume, lineVolume);
+      volumeRegister = channelLevel(song, ch.volume, lineVolume);
 
       // 4. envelope flag
       if (line.env && ch.envelopeOn) volumeRegister |= 0x10;
@@ -864,8 +872,71 @@
       var heard = asCells.frames(at, row, end, length);
       inCells.forEach(function (n) { n.played = heard.slice(n.on, n.off); });
     }
-    var frames = core.soundRunFrames(song, notes, length, hits);
+    // One play path (FMT-032): a run whose every note's sound the lane form
+    // holds, with no drum's turn and no note the cells play, is played from
+    // the lanes (laneRunFrames); the rest still by the planner.
+    var forms = !hits.length && !inCells.length ? laneFormsOf(song, notes) : null;
+    var frames = forms ? laneRunFrames(song, notes, length, forms) : core.soundRunFrames(song, notes, length, hits);
     return { frames: frames, at: 0, from: row, end: end, pattern: patternIndex, buzz: frames.some(function (x) { return (x[1] & 0x10) !== 0; }) };
+  }
+  // The lane form of each note's sound (core.soundForm), for the song's chip
+  // clock; null where a note plays a Lite version or a sound the lane form
+  // does not hold yet.
+  function laneFormsOf(song, notes) {
+    if (!notes.length || !core.soundForm) return null;
+    var out = [];
+    for (var i = 0; i < notes.length; i++) {
+      var n = notes[i];
+      var form = n.lite || n.played ? null : core.soundForm.of(n.sound, song.target.clock);
+      if (!form) return null;
+      out.push(form);
+    }
+    return out;
+  }
+  // The frames of a run of notes in the lane form, in the run's frame form
+  // (playSoundFrame): a note sounds from its first frame to the next note's,
+  // held to its note-off and then fading by its sound's release; each frame
+  // reads the lanes at the note's age. A cents step is worked out into a
+  // period for the note (with the song's detune), a fixed period is
+  // played as it is; the level is scaled by the cell's volume
+  // (channelLevel). A frame with neither tone nor noise, or at level 0, is
+  // silent; the tone and noise periods sent last stay where they are.
+  function laneRunFrames(song, notes, length, forms) {
+    var clock = song.target.clock;
+    var detune = core.detuneOf(song);
+    var step = core.soundForm.step;
+    var out = new Array(length);
+    var tone = 0;
+    var noise = 0;
+    var i = -1;
+    for (var f = 0; f < length; f++) {
+      while (i + 1 < notes.length && notes[i + 1].on <= f) i++;
+      var x = null;
+      if (i >= 0) {
+        var n = notes[i];
+        var w = core.soundForm.wayOf(forms[i], n.note);
+        var lanes = w.lanes;
+        var a = f - n.on;
+        var held = n.off - n.on;
+        var level;
+        if (a < held) level = step(lanes.volume, a);
+        else level = w.release ? Math.max(0, step(lanes.volume, held - 1) - (Math.floor((a - held) / w.release) + 1)) : 0;
+        var loud = n.loudness === undefined || n.loudness === null ? 15 : n.loudness;
+        var reg = channelLevel(song, loud, level);
+        var sw = lanes.switches ? step(lanes.switches, a) : { tone: true };
+        if (reg > 0 && (sw.tone || sw.noise || sw.levelOnly)) {
+          if (sw.tone) {
+            var p = lanes.pitch ? step(lanes.pitch, a) : {};
+            tone = p.fixedPeriod !== undefined ? p.fixedPeriod
+              : core.periodForFrequency(core.noteToFrequency(n.note + (p.semitones || 0) + ((p.cents || 0) + detune) / 100), clock);
+          }
+          if (sw.noise) noise = lanes.noise ? step(lanes.noise, a) : 0;
+          x = [tone, reg, (sw.tone ? 0 : 1) | (sw.noise ? 0 : 2), noise, 0, NO_WRITE, 0];
+        }
+      }
+      out[f] = x || [tone, 0, 3, noise, 0, NO_WRITE, 0];
+    }
+    return out;
   }
   // A cell starting late, as read on its frame: without its speed (read at
   // the step's start, speedNow) or its delay.

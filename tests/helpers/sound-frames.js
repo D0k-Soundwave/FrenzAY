@@ -219,7 +219,7 @@ function read() {
   return fs.existsSync(FIXTURE) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(FIXTURE)).toString('utf8')) : null;
 }
 
-module.exports = { MACHINES, groups, caseOf, play, keep, expand, read, record, FIXTURE };
+module.exports = { MACHINES, groups, caseOf, songOf, heard, play, keep, expand, read, record, FIXTURE };
 
 if (require.main === module) {
   if (process.argv[2] === 'record') record();

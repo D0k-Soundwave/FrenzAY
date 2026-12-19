@@ -860,7 +860,7 @@
       out.labels = {};
       Object.keys(form.labels).forEach(function (k) {
         var v = form.labels[k];
-        out.labels[k] = k === 'settings' && isObject(v) ? markSettings(v, form) : JSON.parse(JSON.stringify(v));
+        out.labels[k] = k === 'settings' && isObject(v) ? markSettings(v, form) : k === 'hz' && Array.isArray(v) ? hzWritten(v) : JSON.parse(JSON.stringify(v));
       });
     }
     return out;
@@ -874,7 +874,7 @@
       form.labels = {};
       Object.keys(written.labels).forEach(function (k) {
         var v = written.labels[k];
-        form.labels[k] = k === 'settings' && isObject(v) && isObject(form.lanes) ? unmarkSettings(v, form, '.labels.settings') : JSON.parse(JSON.stringify(v));
+        form.labels[k] = k === 'settings' && isObject(v) && isObject(form.lanes) ? unmarkSettings(v, form, '.labels.settings') : k === 'hz' ? hzRead(v) : JSON.parse(JSON.stringify(v));
       });
     }
     return form;
@@ -964,7 +964,220 @@
   function songAtClock(song) {
     var clock = song.target && song.target.clock;
     eachStored(song, function (h, k) { h[k] = store(settingsOf(h[k]), clock); });
+    eachStoredDrum(song, function (h, k) { h[k] = storeDrum(drumFramesOf(formOf(h[k])), clock); });
     return song;
+  }
+
+  // ---- a kit drum in the one sound form (FMT-032; docs/04-file-formats.md,
+  // "A kit drum"): a drum is stored as the lanes it plays at the song's chip
+  // clock, in the same lanes and written form as every other sound.
+  //
+  //   { lanes: { volume, switches?, pitch?, noise? }, labels?: { hz } }
+  //   volume    the drum's level on each of its frames, held: a drum plays
+  //             its volume lane's steps once, one a frame, and then ends (a
+  //             drum has no loop and no release)
+  //   switches  { tone?, noise? } each frame (left out: the tone alone)
+  //   pitch     { fixedPeriod } on each frame whose tone is on, in periods of
+  //             the chip clock; a frame with the tone off holds the step
+  //             before it
+  //   noise     the noise period on each frame whose noise is on; a frame
+  //             with the noise off holds the period before it (the first,
+  //             before the first)
+  //   labels.hz the pitch in Hz of each frame whose tone is on, in order:
+  //             the drum as it was made, from which its fixed pitch is
+  //             written again when the clock changes. A drum with no tone
+  //             has no labels.
+  //   Each lane but the volume ends where its steps stop changing (it
+  //   holds its last), and a lane whose every step is the default is left
+  //   out, as for every sound.
+  //
+  // In memory and in the planner's input a drum as it was made is its
+  // frames: [{ level 0 to 15, hz (a pitch in Hz, or null: no tone), noise
+  // (0 to 31, or null: none) }].
+  var DRUM_LANES = ['volume', 'switches', 'pitch', 'noise'];
+  // At most 256 frames a drum [A: five seconds at 50 frames a second, far
+  // past the longest drum of any kit, 32 frames, M 5 December 2026].
+  var MOST_DRUM_FRAMES = 256;
+  var toneOnIn = function (x) { return x.hz !== null && x.hz !== undefined; };
+  var noiseOnIn = function (x) { return x.noise !== null && x.noise !== undefined; };
+  // A lane of a step a frame that holds, its repeated last steps cut to one.
+  function heldLane(steps) {
+    var n = steps.length;
+    while (n > 1 && same(steps[n - 1], steps[n - 2])) n--;
+    return { steps: steps.slice(0, n), hold: true };
+  }
+  // The lane form of a drum made as `frames`, at the chip `clock`.
+  function drumForm(frames, clock) {
+    var firstTone = frames.filter(toneOnIn)[0];
+    var firstNoise = frames.filter(noiseOnIn)[0];
+    var period = firstTone ? core.periodForFrequency(firstTone.hz, clock) : null;
+    var noise = firstNoise ? firstNoise.noise : 0;
+    var hz = [];
+    var steps = { switches: [], pitch: [], noise: [] };
+    var levels = frames.map(function (x) {
+      var sw = {};
+      if (toneOnIn(x)) { sw.tone = true; period = core.periodForFrequency(x.hz, clock); hz.push(x.hz); }
+      if (noiseOnIn(x)) { sw.noise = true; noise = x.noise; }
+      steps.switches.push(sw);
+      steps.pitch.push(period === null ? {} : { fixedPeriod: period });
+      steps.noise.push(noise);
+      return x.level;
+    });
+    var lanes = { volume: { steps: levels, hold: true } };
+    ['switches', 'pitch', 'noise'].forEach(function (name) {
+      if (!steps[name].every(function (x) { return same(x, DEFAULT[name]); })) lanes[name] = heldLane(steps[name]);
+    });
+    var form = { lanes: lanes };
+    if (hz.length) form.labels = { hz: hz };
+    return form;
+  }
+  // What a drum's lanes play, frame by frame: [{ level, tone (a period, or
+  // null: no tone), noise (a period, or null: none) }]; kept by the form.
+  var playedKept = new WeakMap();
+  function drumPlayed(form) {
+    var got = playedKept.get(form);
+    if (got) return got;
+    var l = form.lanes;
+    got = l.volume.steps.map(function (level, a) {
+      var sw = l.switches ? step(l.switches, a) : DEFAULT.switches;
+      var p = l.pitch ? step(l.pitch, a) : DEFAULT.pitch;
+      return { level: level, tone: sw.tone && p.fixedPeriod !== undefined ? p.fixedPeriod : null, noise: sw.noise ? (l.noise ? step(l.noise, a) : 0) : null };
+    });
+    if (Object.isFrozen(form)) freeze(got);
+    playedKept.set(form, got);
+    return got;
+  }
+  // A drum as it was made, read from its lanes and labels: [{ level, hz, noise }].
+  function drumFramesOf(form) {
+    var hz = isObject(form.labels) && Array.isArray(form.labels.hz) ? form.labels.hz : [];
+    var k = 0;
+    return drumPlayed(form).map(function (x) { return { level: x.level, hz: x.tone !== null ? hz[k++] : null, noise: x.noise }; });
+  }
+  // What is wrong with a drum's form, as [{ at, why }]; with `clock`, also
+  // where its lanes are not the ones its labels write at that clock.
+  function drumErrors(form, clock) {
+    var out = [];
+    var bad = function (at, why) { out.push({ at: at, why: why }); };
+    if (!isObject(form)) return [{ at: '', why: 'must be a drum' }];
+    Object.keys(form).forEach(function (k) { if (k !== 'lanes' && k !== 'labels') bad('.' + k, 'is not a field of a drum'); });
+    if (!isObject(form.lanes)) { bad('.lanes', 'must be an object of lanes'); return out; }
+    wayErrors({ lanes: form.lanes }, '', out, true, true);
+    if (out.length) return out;
+    var l = form.lanes;
+    Object.keys(l).forEach(function (name) {
+      if (DRUM_LANES.indexOf(name) === -1) bad('.lanes.' + name, 'is not a lane of a drum');
+      else if (l[name].hold !== true) bad('.lanes.' + name, 'must hold its last step: a drum plays once');
+    });
+    if (out.length) return out;
+    var n = l.volume.steps.length;
+    if (n > MOST_DRUM_FRAMES) bad('.lanes.volume', 'must hold 1 to ' + MOST_DRUM_FRAMES + ' frames');
+    if (l.switches) l.switches.steps.forEach(function (x, i) { if (x.levelOnly || x.mute) bad('.lanes.switches.steps[' + i + ']', 'a drum\'s frame has its tone, its noise or neither'); });
+    if (l.pitch) l.pitch.steps.forEach(function (x, i) { if (Object.keys(x).length && x.fixedPeriod === undefined) bad('.lanes.pitch.steps[' + i + ']', 'a drum\'s pitch is a fixed period'); });
+    var toned = 0;
+    for (var a = 0; a < n; a++) {
+      var sw = l.switches ? step(l.switches, a) : DEFAULT.switches;
+      if (!sw.tone) continue;
+      toned += 1;
+      if (!l.pitch || step(l.pitch, a).fixedPeriod === undefined) { bad('.lanes.pitch', 'must give a fixed period on frame ' + a + ', whose tone is on'); break; }
+    }
+    var labels = form.labels;
+    if (labels !== undefined && (!isObject(labels) || Object.keys(labels).some(function (k) { return k !== 'hz'; }))) bad('.labels', 'a drum\'s labels are its pitches in Hz, { hz }');
+    var hz = isObject(labels) ? labels.hz : undefined;
+    if (toned && !(Array.isArray(hz) && hz.length === toned && hz.every(function (v) { return typeof v === 'number' && isFinite(v) && v > 0; }))) {
+      bad('.labels.hz', 'must list the pitch in Hz of each of its ' + toned + ' frames whose tone is on');
+    } else if (!toned && labels !== undefined) bad('.labels', 'a drum with no tone has no labels');
+    if (out.length || !clock) return out;
+    if (canon(drumForm(drumFramesOf(form), clock)) !== canon(form)) bad('', 'its lanes are not the ones its labels write at the song\'s chip clock');
+    return out;
+  }
+  // A drum as a song stores it: its form written (core.soundForm.write) at the chip `clock`.
+  function storeDrum(frames, clock) { return write(drumForm(frames, clock)); }
+  // What is wrong with a stored drum at the song's chip clock: [why], empty when it is valid.
+  function storedDrumErrors(x, clock) {
+    if (!isStored(x)) return ['must be a drum in the lane form'];
+    var f;
+    try { f = read(x); } catch (e) { return [e.message]; }
+    return drumErrors(f, clock).map(function (e) { return (e.at ? e.at + ' ' : '') + e.why; });
+  }
+  // A kit drum as it is read: { id, name, role, sound (as stored), form (its
+  // lanes, read), frames (as it was made) }, frozen and kept by the stored
+  // drum, so a kit read again is not read afresh. `clock` (optional): the
+  // drum written again at that clock where it was stored at another (a
+  // preset kit, stored at the 128K's, in a song for another machine).
+  var viewKept = new WeakMap();
+  function drumView(d, clock) {
+    var byClock = viewKept.get(d);
+    if (!byClock) { byClock = new Map(); viewKept.set(d, byClock); }
+    var key = clock || 0;
+    var v = byClock.get(key);
+    if (v) return v;
+    var stored = d.sound;
+    if (clock) {
+      var base = drumView(d);
+      stored = storeDrum(base.frames, clock);
+      if (canon(stored) === canon(d.sound)) stored = d.sound;
+    }
+    var form = formOf(stored);
+    v = Object.freeze({ id: d.id, name: d.name, role: d.role, sound: stored, form: form, frames: freeze(drumFramesOf(form)) });
+    byClock.set(key, v);
+    return v;
+  }
+  // The chip clock the presets are stored at: the reference machine's
+  // (ENG-010; the first of the machine table, the 128K).
+  function presetClock() { return core.machines.chipClock(core.machines.listed()[0].id); }
+  // A kit drum stored from what it is: { id, name, role, sound } at the chip `clock`.
+  function kitDrum(id, name, role, frames, clock) {
+    return { id: id, name: name, role: role, sound: storeDrum(frames, clock) };
+  }
+  // A drum the planner or the sequencer is handed, as its form: `x` is
+  // { role, form } (a kit drum's lanes) or { role, frames } (a drum as made,
+  // a test's or a copied sound's, written at `clock`), kept by its frames'
+  // text and the clock.
+  var drumKeptByText = new Map();
+  function drumFormOf(x, clock) {
+    if (isObject(x.form)) return x.form;
+    if (!Array.isArray(x.frames)) return null;
+    var key = clock + ':' + JSON.stringify(x.frames);
+    var got = drumKeptByText.get(key);
+    if (got) return got;
+    got = freeze(drumForm(x.frames, clock));
+    if (drumKeptByText.size >= KEPT_MOST) drumKeptByText.clear();
+    drumKeptByText.set(key, got);
+    return got;
+  }
+  // How many frames a drum handed to the planner sounds: { form } or
+  // { frames } (1 for neither).
+  function drumLength(x) {
+    if (x && isObject(x.form)) return x.form.lanes.volume.steps.length;
+    return x && Array.isArray(x.frames) ? x.frames.length : 1;
+  }
+  // Every kit drum a song stores, each as fn(holder, key): the stored drum
+  // is holder[key] (the song's own copy of its kit).
+  function eachStoredDrum(song, fn) {
+    var v = isObject(song.partSounds) ? song.partSounds.drums : null;
+    if (!isObject(v) || !isObject(v.kit) || !Array.isArray(v.kit.drums)) return;
+    v.kit.drums.forEach(function (d) { if (isObject(d) && isStored(d.sound)) fn(d, 'sound'); });
+  }
+  // A run of equal pitches in Hz written once with its count, [n, hz],
+  // where that is the shorter (as a list lane's steps).
+  function hzWritten(list) {
+    var out = [];
+    runsOf(list).forEach(function (r) {
+      if (JSON.stringify([r.count, r.step]).length < r.count * (JSON.stringify(r.step).length + 1) - 1) out.push([r.count, r.step]);
+      else for (var k = 0; k < r.count; k++) out.push(r.step);
+    });
+    return out;
+  }
+  function hzRead(w) {
+    if (!Array.isArray(w)) throw new RangeError('the drum .labels.hz must be a list');
+    var out = [];
+    w.forEach(function (x) {
+      if (Array.isArray(x)) {
+        if (x.length !== 2 || !isInt(x[0], 1, MOST_DRUM_FRAMES) || out.length + x[0] > MOST_DRUM_FRAMES) throw new RangeError('the drum .labels.hz has a run without its count');
+        for (var k = 0; k < x[0]; k++) out.push(x[1]);
+      } else out.push(x);
+    });
+    return out;
   }
 
   core.soundForm = {
@@ -976,6 +1189,19 @@
     storedErrors: storedErrors,
     eachStored: eachStored,
     songAtClock: songAtClock,
+    drumForm: drumForm,
+    drumPlayed: drumPlayed,
+    drumFramesOf: drumFramesOf,
+    drumErrors: drumErrors,
+    storeDrum: storeDrum,
+    storedDrumErrors: storedDrumErrors,
+    drumView: drumView,
+    kitDrum: kitDrum,
+    drumFormOf: drumFormOf,
+    drumLength: drumLength,
+    presetClock: presetClock,
+    eachStoredDrum: eachStoredDrum,
+    MOST_DRUM_FRAMES: MOST_DRUM_FRAMES,
     read: read,
     write: write,
     LOW_END_FRAMES: LOW_END_FRAMES,

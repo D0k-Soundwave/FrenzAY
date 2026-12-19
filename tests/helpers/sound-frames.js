@@ -96,7 +96,7 @@ function songOf(c, machine) {
   const core = A.core;
   if (c.kind === 'drum') {
     const s = blank(machine, KIT_LENGTH);
-    s.partSounds = { drums: core.kitCopy(A.presets.kits[c.kit]) };
+    s.partSounds = { drums: core.kitCopy(A.presets.kits[c.kit], s.target.clock) };
     core.positionCells(s.patterns[0])[0][0] = { hit: { drum: c.drum, level: c.level } };
     return s;
   }

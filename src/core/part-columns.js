@@ -92,7 +92,7 @@
     if (part === 'drums') {
       var h = p.hits[n];
       var d = p.kit[h.drum];
-      return h.on + (d && d.frames ? d.frames.length : 1);
+      return h.on + core.soundForm.drumLength(d);
     }
     return p.notes[n].off;
   }

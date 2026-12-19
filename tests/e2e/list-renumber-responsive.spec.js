@@ -54,6 +54,8 @@ const frames = (page) => page.evaluate(() => {
   const other = JSON.parse(JSON.stringify(song));
   other.target.machine = song.target.machine === 'PENTAGON' ? 'ZX128' : 'PENTAGON';
   other.target.clock = App.core.CLOCKS[other.target.machine];
+  // Its stored lanes written again at that clock, as the machine switch does.
+  App.core.soundForm.songAtClock(other);
   return [song, other].map((s) => App.core.sequenceSong(s).frames.map((f) => Array.from(f).slice(0, 14).join(',')).join(';'));
 });
 const names = (page, field) => page.evaluate((f) => (window.App.ui.app.store.state.song[f] || []).map((x) => x.name), field);

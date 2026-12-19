@@ -60,7 +60,7 @@ describe('the time model is never below a measured frame', () => {
       it(`${name} on the ${machine}: the stream player, at or under its stated slowest frame`, () => {
         const r = buildGame(song, { target: machine, address: 24576, player: 'quickest' });
         if (!r.ok) { expect(r.id).toBe('export.game-too-big'); return; }
-        const p = App.core.sequenceSong(JSON.parse(JSON.stringify(Object.assign({}, song, { target: Object.assign({}, song.target, { machine, clock: App.core.CLOCKS[machine] }) }))));
+        const p = App.core.sequenceSong(App.core.soundForm.songAtClock(JSON.parse(JSON.stringify(Object.assign({}, song, { target: Object.assign({}, song.target, { machine, clock: App.core.CLOCKS[machine] }) })))));
         const run = measured(r, p.frames.length * 2);
         expect(run.longest).toBeLessThan(GAME.STREAM_SLOWEST + 1);
         expect(r.slowestT).toBe(GAME.STREAM_SLOWEST);
@@ -131,7 +131,7 @@ describe('the time model with event markers and the music volume and fade', () =
         const s = buildGame(song, { target: machine, address: 24576, player: 'quickest', fade: true });
         if (!s.ok) return;
         expect(s.playerKey).toBe('streamEventsVolume');
-        const p = App.core.sequenceSong(JSON.parse(JSON.stringify(Object.assign({}, song, { target: Object.assign({}, song.target, { machine, clock: App.core.CLOCKS[machine] }) }))));
+        const p = App.core.sequenceSong(App.core.soundForm.songAtClock(JSON.parse(JSON.stringify(Object.assign({}, song, { target: Object.assign({}, song.target, { machine, clock: App.core.CLOCKS[machine] }) })))));
         const longest = Math.max(...measuredFading(s, p.frames.length * 2));
         expect(longest).toBeLessThan(App.formats.GAME_STREAM_SLOWEST.streamEventsVolume + 1);
         expect(s.slowestT).toBe(App.formats.GAME_STREAM_SLOWEST.streamEventsVolume);

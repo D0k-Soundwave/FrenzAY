@@ -29,6 +29,8 @@ const lib = presets.library.sounds;
 const sm = App.ui.soundsModel;
 const dm = App.ui.drumModel;
 const copy = (v) => JSON.parse(JSON.stringify(v));
+// A kit's drums as a song stores them (layout 18): { id, name, role, sound }, its sound the written lane form.
+const storedOf = (drums) => drums.map((d) => ({ id: d.id, name: d.name, role: d.role, sound: d.sound }));
 const BEFORE = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'fixtures', 'own-sounds', 'saved-before.json'), 'utf8'));
 const BEFORE_TWINS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'fixtures', 'own-sounds', 'saved-before-twins.json'), 'utf8'));
 
@@ -91,7 +93,7 @@ describe('a song holds its own copy of every sound and kit it uses', () => {
     expect(song.partSounds.tune.sound === lib.leadPlain3.sound).toBe(false);
     dm.useKit(song, 'rockKit');
     expect(song.partSounds.drums.id).toBe('rockKit');
-    expect(song.partSounds.drums.kit.drums).toEqual(presets.kits.rockKit.drums);
+    expect(song.partSounds.drums.kit.drums).toEqual(storedOf(presets.kits.rockKit.drums));
     expect(core.kitOf(song).id).toBe('rockKit');
     dm.useKit(song, 'chipKit');
     expect(core.kitOf(song).id).toBe('chipKit');
@@ -111,7 +113,7 @@ describe('a song holds its own copy of every sound and kit it uses', () => {
     const { file, song: back } = roundTrip(song);
     ['tune', 'chords', 'bass'].forEach((p) => expect(file.song.partSounds[p], p).toEqual({ id: presets.partSounds[p].id, name: presets.partSounds[p].name, sound: core.soundForm.write(presets.partSounds[p].form) }));
     expect(file.song.partSounds.drums.id).toBe('rockKit');
-    expect(file.song.partSounds.drums.kit.drums).toEqual(presets.kits.rockKit.drums);
+    expect(file.song.partSounds.drums.kit.drums).toEqual(storedOf(presets.kits.rockKit.drums));
     expect(hashOf(framesOf(back))).toBe(hashOf(before));
     // The song being saved is not changed.
     expect(song.partSounds).toBe(undefined);
@@ -132,7 +134,9 @@ describe('a song holds its own copy of every sound and kit it uses', () => {
       presets.partSounds = copy(was.ps);
       ['tune', 'chords', 'bass'].forEach((p) => { presets.partSounds[p].sound = { volume: '3', fade: 1 }; });
       presets.kits.rockKit = copy(was.kit);
-      presets.kits.rockKit.drums.forEach((d) => d.frames.forEach((f) => { f.level = 1; }));
+      // Every drum of the kit made again at level 1, stored as the kits' drums are (the one sound form at the 128K's clock).
+      presets.kits.rockKit.drums = presets.kits.rockKit.drums.map((d) => core.soundForm.drumView(core.soundForm.kitDrum(d.id, d.name, d.role,
+        d.frames.map((f) => Object.assign({}, f, { level: 1 })), core.machines.chipClock('ZX128'))));
       const again = core.readProject(core.writeProject(back).text).song;
       expect(hashOf(framesOf(again))).toBe(want);
       // While a song with no copies follows the change.
@@ -151,12 +155,13 @@ describe('a song holds its own copy of every sound and kit it uses', () => {
     // (one-shot-buzz spec 8.2, 13 December 2026); it was 10.
     // 13 since a part note holds cells (UIX-026, 16 December 2026); it was 12.
     // 14 since a tracker cell may name a song sound (18 December 2026); it was 13.
-    expect(core.PROJECT_VERSION).toBe(17);
+    expect(core.PROJECT_VERSION).toBe(18);
     const bad = copy(file);
-    bad.song.partSounds.drums.kit.drums[0].frames[0].level = 16;
+    // A level past 15 on the drum's first frame (its written volume lane, layout 18).
+    bad.song.partSounds.drums.kit.drums[0].sound.lanes.volume = 'G' + bad.song.partSounds.drums.kit.drums[0].sound.lanes.volume.slice(1);
     const r = core.readProject(JSON.stringify(bad));
     expect(r.ok).toBe(false);
-    expect(r.errors.some((e) => e.indexOf('partSounds.drums.kit.drums[0].frames[0].level') === 0)).toBe(true);
+    expect(r.errors.some((e) => e.indexOf('partSounds.drums.kit.drums[0].sound') === 0)).toBe(true);
     const none = copy(file);
     none.song.partSounds.drums.kit.drums = [];
     expect(core.readProject(JSON.stringify(none)).ok).toBe(false);
@@ -178,10 +183,10 @@ describe('a project file saved before keeps its sounds', () => {
     const a = core.readProject(JSON.stringify(BEFORE[0].file)).song;
     expect(['tune', 'chords', 'bass'].map((p) => a.partSounds[p].id)).toEqual(['flute', 'electricPiano', 'bassPicked']);
     expect(a.partSounds.drums.id).toBe('rock');
-    expect(a.partSounds.drums.kit.drums).toEqual(presets.kits.rock.drums);
+    expect(a.partSounds.drums.kit.drums).toEqual(storedOf(presets.kits.rock.drums));
     const b = core.readProject(JSON.stringify(BEFORE[1].file)).song;
     expect(b.partSounds.drums.id).toBe('chip');
-    expect(b.partSounds.drums.kit.drums).toEqual(presets.kits.chip.drums);
+    expect(b.partSounds.drums.kit.drums).toEqual(storedOf(presets.kits.chip.drums));
     // What it had its own copy of stays as it was.
     expect(b.partSounds.tune).toEqual(BEFORE[1].file.song.partSounds.tune);
   });

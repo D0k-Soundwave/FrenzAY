@@ -788,7 +788,7 @@
           // The song's own copy of its kit (a song holds what it uses): its
           // id and name, the drums Change kit shows first, and each drum as
           // the planner takes it (src/presets/part-sounds.js).
-          else if (key === 'drums' && isObject(v)) kitErrors(v, at).forEach(function (e) { errors.push(e); });
+          else if (key === 'drums' && isObject(v)) kitErrors(v, at, song.target && song.target.clock).forEach(function (e) { errors.push(e); });
           // A sound from the Sounds stage (Simple slice 5): its id and name
           // in the library, what it sounds like as the planner plays it, and
           // Shape it's sliders and Make it a chord as the user left them.
@@ -1560,12 +1560,12 @@
   // `lite` is true for a sound's Lite version, which may not have a buzz;
   // `way` for a sound inside a range (`ranges`), which may not have ranges.
   // What is wrong with a song's copy of its kit ({ id, name, kit: { main,
-  // drums } }), as "where what" sentences: each drum a known drum id, once,
-  // with its name, its planner role and its frames, each frame a level 0 to
-  // 15, a pitch in Hz or null, a noise period 0 to 31 or null; at most 256
-  // frames a drum [A: five seconds at 50 frames a second, far past the
-  // longest drum of any kit, 32 frames, M 5 December 2026].
-  function kitErrors(v, at) {
+  // drums } }) at the song's chip `clock`, as "where what" sentences: each
+  // drum a known drum id, once, with its name, its planner role and its
+  // sound: a drum in the one sound form, written, at that clock
+  // (core.soundForm.storedDrumErrors; docs/04-file-formats.md, "A kit
+  // drum"), 1 to 256 frames.
+  function kitErrors(v, at, clock) {
     var out = [];
     var bad = function (where, what) { out.push(where + ' ' + what); };
     if (typeof v.id !== 'string' || !v.id) bad(at + '.id', 'must name a kit');
@@ -1578,18 +1578,12 @@
     kit.drums.forEach(function (d, i) {
       var w = at + '.kit.drums[' + i + ']';
       if (!isObject(d)) { bad(w, 'must be a drum'); return; }
+      Object.keys(d).forEach(function (k) { if (['id', 'name', 'role', 'sound'].indexOf(k) === -1) bad(w + '.' + k, 'is not a field of a kit drum'); });
       if (DRUMS.indexOf(d.id) === -1 || seen[d.id]) bad(w + '.id', 'must be a drum, once');
       seen[d.id] = true;
       if (typeof d.name !== 'string' || !d.name) bad(w + '.name', 'must be text');
       if (typeof d.role !== 'string' || !d.role) bad(w + '.role', 'must name a role');
-      if (!Array.isArray(d.frames) || !d.frames.length || d.frames.length > 256) { bad(w + '.frames', 'must hold 1 to 256 frames'); return; }
-      d.frames.forEach(function (f, j) {
-        var fw = w + '.frames[' + j + ']';
-        if (!isObject(f)) { bad(fw, 'must be a frame'); return; }
-        if (!isInt(f.level, 0, 15)) bad(fw + '.level', 'must be 0 to 15');
-        if (f.hz !== null && !(typeof f.hz === 'number' && isFinite(f.hz) && f.hz > 0)) bad(fw + '.hz', 'must be a pitch in Hz or null');
-        if (f.noise !== null && !isInt(f.noise, 0, 31)) bad(fw + '.noise', 'must be 0 to 31 or null');
-      });
+      core.soundForm.storedDrumErrors(d.sound, clock).forEach(function (e) { bad(w + '.sound', e); });
     });
     return out;
   }

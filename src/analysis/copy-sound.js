@@ -184,11 +184,14 @@
     return yield* renderSteps(plan.frames.map(function (f) { return Array.prototype.slice.call(f); }), machine, o.sampleRate || 44100, !!o.outputStage);
   }
   // A copied drum kept in My sounds: a kit of one drum, in the kits' own
-  // form, so a hit naming any drum plays it (core.resolveDrum) and a mixed
-  // kit can hold it beside any kit's drums.
+  // form (stored in the one sound form at the 128K's clock, as the preset
+  // kits are, and read: core.soundForm.drumView), so a hit naming any drum
+  // plays it (core.resolveDrum) and a mixed kit can hold it beside any
+  // kit's drums.
   function drumKit(drum, options) {
     var o = options || {};
-    var d = { id: drum.id, name: o.name, role: drum.role, frames: drum.frames.map(function (f) { return { level: f.level, hz: f.hz, noise: f.noise }; }) };
+    var frames = drum.frames.map(function (f) { return { level: f.level, hz: f.hz, noise: f.noise }; });
+    var d = core.soundForm.drumView(core.soundForm.kitDrum(drum.id, o.name, drum.role, frames, core.soundForm.presetClock()));
     return { id: o.id, name: o.name, main: [d.id], drums: [d] };
   }
   // What kind of kit drum a hit with no pitch is, by its hiss pitch and how

@@ -1073,11 +1073,9 @@
     var rank = function (h) { var r = core.DRUM_TURN_RANK[h.drum.role]; return r === undefined ? 1 : r; };
     var order = hits.map(function (h, k) { return { h: h, k: k }; });
     order.sort(function (x, y) { return x.h.on - y.h.on || rank(x.h) - rank(y.h); });
-    var drumFrames = order.map(function (o) {
-      return o.h.drum.frames.map(function (x) {
-        return { level: x.level, tone: x.hz === null || x.hz === undefined ? null : core.periodForFrequency(x.hz, clock), noise: x.noise === null || x.noise === undefined ? null : x.noise };
-      });
-    });
+    // Each drum's frames as its lanes play them (the one sound form,
+    // core.soundForm.drumPlayed), at the song's clock.
+    var drumFrames = order.map(function (o) { return core.soundForm.drumPlayed(core.soundForm.drumFormOf(o.h.drum, clock)); });
     var scaled = function (loud, level) { return Math.round(loud * level / 15); };
     var ask = function (k, f, a) {
       var n = notes[k];

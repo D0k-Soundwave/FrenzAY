@@ -393,7 +393,7 @@ describe('the vibrato, kept as its setting and worked out per note', () => {
       const song = songOf(machine, c.sound, [[0, { note: mid, sound: { palette: 's' } }], [17, { note: Math.min(c.range[1], mid + 5), sound: { palette: 's' }, volume: 9 }],
         [30, { hit: { drum: 'snare', level: 2 } }], [45, { hit: { drum: 'kick', carryOn: true } }], [60, { hit: { drum: 'hat', whole: true } }],
         [80, { note: 'off' }], [82, { note: Math.max(c.range[0], mid - 3), sound: liteAt(c.sound, Math.max(c.range[0], mid - 3)) ? { palette: 's', lite: true } : { palette: 's' } }], [140, { note: 'off' }]], 220);
-      song.partSounds = { drums: core.kitCopy(App.presets.kits[kits[ci % kits.length]]) };
+      song.partSounds = { drums: core.kitCopy(App.presets.kits[kits[ci % kits.length]], song.target.clock) };
       expect(core.validateSong(song).errors).toEqual([]);
       const r = byBoth(song);
       if ((!r.same || r.calls) && bad.length < 5) bad.push(machine + ' ' + c.id);
@@ -446,7 +446,7 @@ describe('drums\' turns in a run played from the lanes', () => {
     s.speed = speed;
     s.loops = false;
     s.samples.push(JSON.parse(JSON.stringify(SAMPLE)));
-    s.partSounds = { drums: core.kitCopy(App.presets.kits[kit]) };
+    s.partSounds = { drums: core.kitCopy(App.presets.kits[kit], s.target.clock) };
     s.palette = { name: '', sounds: [{ id: 's', name: 's', kind: 'tone', sound: JSON.parse(JSON.stringify(sound)) }, { id: 'i', name: 'i', kind: 'instrument', sample: 1 }] };
     const list = core.positionCells(s.patterns[0])[0];
     cells.forEach(([row, cell]) => { list[row] = cell; });

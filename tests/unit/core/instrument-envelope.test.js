@@ -239,7 +239,7 @@ describe('a project saved before the instrument envelope', () => {
     // 11 since the ways a song sound holds (one-shot-buzz spec 8.2, 13 December 2026); it was 10.
     // 13 since a part note holds cells (UIX-026, 16 December 2026); it was 12.
     // 14 since a tracker cell may name a song sound (18 December 2026); it was 13.
-    expect(core.PROJECT_VERSION).toBe(17);
+    expect(core.PROJECT_VERSION).toBe(18);
     expect(JSON.parse(core.writeProject(make([])).text).version).toBe(core.PROJECT_VERSION);
   });
 });

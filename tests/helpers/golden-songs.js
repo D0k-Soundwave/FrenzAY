@@ -25,6 +25,9 @@ function onTarget(song, machine) {
   const s = JSON.parse(JSON.stringify(song));
   s.target.machine = machine;
   s.target.clock = core.CLOCKS[machine];
+  // The song's stored lanes written again at the new clock, as the app's
+  // machine switch does (a fixed pitch is in periods of the clock).
+  if (core.soundForm) core.soundForm.songAtClock(s);
   // Every song keeps its tempo on every machine (EDT-020): a plain speed
   // becomes the tempo it played on the machine the song came from.
   const from = song.target.machine;

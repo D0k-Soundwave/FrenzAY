@@ -62,23 +62,38 @@
   // (song.partSounds.drums = { id, name, kit: { main, drums } }), or a kit
   // named by id (a song made before songs held copies, or not yet saved),
   // or the default kit; a kit this version does not have plays as the
-  // default kit. -> { id, name, main, drums }
+  // default kit. Each drum read (core.soundForm.drumView: { id, name,
+  // role, sound, form, frames }), a preset kit's written again at the
+  // song's chip clock where it is not the one the presets are stored at
+  // (core.soundForm.presetClock, the 128K's).
+  // -> { id, name, main, drums }
+  var PRESET_CLOCK = null;
   function kitOf(song) {
     var p = App.presets;
     var v = song && song.partSounds && song.partSounds.drums;
     if (v && typeof v === 'object' && v.kit && Array.isArray(v.kit.drums)) {
-      return { id: v.id, name: v.name, main: v.kit.main || [], drums: v.kit.drums };
+      return { id: v.id, name: v.name, main: v.kit.main || [], drums: v.kit.drums.map(function (d) { return core.soundForm.drumView(d); }) };
     }
     if (!p || !p.kits) throw new Error('the part sounds are not loaded');
-    return p.kits[v] || p.kits[soundOf('drums').kit];
+    var kit = p.kits[v] || p.kits[soundOf('drums').kit];
+    var clock = song && song.target && song.target.clock;
+    if (PRESET_CLOCK === null) PRESET_CLOCK = core.soundForm.presetClock();
+    if (!clock || clock === PRESET_CLOCK) return kit;
+    return { id: kit.id, name: kit.name, main: kit.main, drums: kit.drums.map(function (d) { return core.soundForm.drumView(d, clock); }) };
   }
 
   // ---- a song holds what it uses (D0k, 5 December 2026)
 
   var copyOf = function (v) { return JSON.parse(JSON.stringify(v)); };
-  // A kit as the song keeps its copy of it.
-  function kitCopy(kit) {
-    return { id: kit.id, name: kit.name, kit: { main: copyOf(kit.main || []), drums: copyOf(kit.drums) } };
+  // A kit as the song keeps its copy of it: each drum { id, name, role,
+  // sound } with its sound written at the chip `clock` (left out: as the
+  // kit holds it).
+  function kitCopy(kit, clock) {
+    var drums = kit.drums.map(function (d) {
+      var sound = clock ? core.soundForm.storeDrum(core.soundForm.drumView(d).frames, clock) : copyOf(d.sound);
+      return { id: d.id, name: d.name, role: d.role, sound: sound };
+    });
+    return { id: kit.id, name: kit.name, kit: { main: copyOf(kit.main || []), drums: drums } };
   }
   // The parts a song uses: those with a note or hit in any block, of the
   // song or of the project's other songs. -> { tune, chords, bass, drums }
@@ -127,7 +142,7 @@
       if (part === 'drums') {
         var named = typeof out.drums === 'string' ? p.kits[out.drums] : null;
         var kit = named || (set ? p.kits[set.drums.kit] : kitOf(song));
-        out.drums = kitCopy(kit);
+        out.drums = kitCopy(kit, song.target.clock);
       } else {
         var own = set ? set[part] : partSoundOf(song, part);
         out[part] = { id: own.id, name: own.name, sound: core.soundForm.store(settingsOf(own.sound), song.target.clock) };
@@ -604,17 +619,17 @@
   }
   // A kit drum named `id` (one of core.PART_DRUMS) as the song plays it: the
   // song's kit's drum, or the nearest it has (resolveDrum), as a drum grid's
-  // hit naming it. -> { role, frames } or { error }
+  // hit naming it. -> { role, form (its lanes at the song's clock) } or { error }
   function kitDrumOf(song, id) {
     if (!core.PART_DRUMS || core.PART_DRUMS.indexOf(id) === -1) return { error: 'there is no kit drum ' + id };
     var kit;
     try { kit = kitOf(song); } catch { return { error: 'the part sounds are not loaded' }; }
     var name = resolveDrum(kit, id);
     var d = kit.drums.filter(function (x) { return x.id === name; })[0];
-    return { role: d.role, frames: d.frames };
+    return { role: d.role, form: d.form };
   }
   // What a cell's drum's turn (`hit`, layout 14) plays: { drum: { role,
-  // frames }, loudness (core.HIT_LOUDNESS of its level), whole, carryOn }
+  // form }, loudness (core.HIT_LOUDNESS of its level), whole, carryOn }
   // or { error }. `hit`: { drum: a kit drum } or { palette: a drum of the
   // song's palette }, level 1 to 3 (left out: 2), whole: true, carryOn: true.
   function cellHitOf(song, hit) {
@@ -624,7 +639,7 @@
       var e = typeof hit.palette === 'string' && core.paletteEntry ? core.paletteEntry(song, hit.palette) : null;
       if (!e) return { error: 'there is no palette drum ' + hit.palette };
       if (e.kind !== 'drum') return { error: 'a drum\'s turn names a drum, not a ' + e.kind };
-      drum = { role: e.drum.role, frames: e.drum.frames };
+      drum = { role: e.drum.role, form: core.soundForm.drumFormOf(e.drum, song.target.clock) };
     } else {
       drum = kitDrumOf(song, hit.drum);
       if (drum.error) return drum;
@@ -650,7 +665,7 @@
   // tone off, 2 noise off), noise period, buzz period, shape written (or
   // 255), the shape in force].
   // `hits` (optional; a drum's turn, layout 14): [{ on, drum: { role,
-  // frames } (a kit drum as the planner's kit holds it), loudness (0 to
+  // form } (a kit drum's lanes, as the planner's kit takes it), loudness (0 to
   // 15), whole (true: the whole drum over a held note), carryOn (true: the
   // note carries on under the drum) }], in order. With hits, the run is
   // planned with the drums taking turns with the Tune on its channel (the
@@ -680,7 +695,7 @@
         var kit = {};
         input.parts.drums = { kit: kit, hits: hits.map(function (h, i) {
           var name = 'd' + i;
-          kit[name] = { role: h.drum.role, frames: h.drum.frames };
+          kit[name] = h.drum.form ? { role: h.drum.role, form: h.drum.form } : { role: h.drum.role, frames: h.drum.frames };
           var x = { drum: name, on: h.on };
           if (h.loudness !== 15) x.loudness = h.loudness;
           return x;
@@ -826,18 +841,21 @@
   }
 
   // A kit drum as an instrument (D0k, 16 December 2026: a drum hit's cells
-  // play on its channel like any other cell there): its frames as an
-  // instrument's lines played at DRUM_NOTE, each line's tone the drum's own
-  // pitch (the pitch offset from that note's period), its noise the drum's
-  // noise period over the base noise, its volume the drum's level; then
-  // silence. -> an instrument (not stored in the song)
+  // play on its channel like any other cell there): the frames its lanes
+  // play (core.soundForm.drumPlayed) as an instrument's lines played at
+  // DRUM_NOTE, each line's tone the drum's own fixed pitch (the pitch offset
+  // from that note's period), its noise the drum's noise period over the
+  // base noise, its volume the drum's level; then silence. `drum`: its form
+  // (at the song's clock), or its frames as made. -> an instrument (not
+  // stored in the song)
   var DRUM_NOTE = 48;
-  function drumAsSample(song, frames) {
+  function drumAsSample(song, drum) {
     var period = core.songPeriodLookup(song);
     var from = period(DRUM_NOTE);
-    var lines = frames.map(function (x) {
-      var tone = x.hz === null || x.hz === undefined ? null : core.periodForFrequency(x.hz, song.target.clock);
-      var noise = x.noise === null || x.noise === undefined ? null : x.noise;
+    var form = Array.isArray(drum) ? core.soundForm.drumFormOf({ frames: drum }, song.target.clock) : drum;
+    var lines = core.soundForm.drumPlayed(form).map(function (x) {
+      var tone = x.tone;
+      var noise = x.noise;
       return { tone: tone !== null, noise: noise !== null, env: false, volume: x.level, pitch: tone === null ? 0 : tone - from, noiseOffset: noise === null ? 0 : noise, volumeSlide: 0 };
     });
     lines.push({ tone: false, noise: false, env: false, volume: 0, pitch: 0, noiseOffset: 0, volumeSlide: 0 });
@@ -1084,6 +1102,9 @@
     if (parts.drums && parts.drums.length) {
       var kit = kitOf(song);
       var named = {};
+      // Each drum as it was made (its labels, as the planner reads a part's
+      // sound by its settings); the planner reads it through its lanes,
+      // which are the song's stored ones (the song check holds them equal).
       kit.drums.forEach(function (d) { named[d.id] = { role: d.role, frames: d.frames }; });
       var hits = parts.drums.map(function (h) {
         var hit = { drum: resolveDrum(kit, h.drum), on: at(h.row) };
@@ -1100,8 +1121,7 @@
         // step (drumAsSample) at its level as the cell's volume, until the
         // next hit's step, the shared base noise under its noise.
         if (Array.isArray(h.cells)) {
-          var frames = named[hit.drum].frames;
-          var plus = core.instrumentsPlus(song, [drumAsSample(song, frames)]);
+          var plus = core.instrumentsPlus(song, [drumAsSample(song, named[hit.drum].frames)]);
           var withDrum = Object.assign({}, song, { samples: plus.samples });
           var asHit = { row: h.row, length: hitLength(parts.drums, h, pattern.rows), note: DRUM_NOTE, loudness: loud, cells: cellsOf(song, h, plus.first) };
           hit.played = playedAsCells(withDrum, [asHit], at, 15, input.length, base)[0];

@@ -378,7 +378,7 @@
             // A roll's quick hits move with their written hit.
             if (hits[j].rollOf !== undefined) continue;
             var d = input.parts.drums.kit[hits[j].drum];
-            var len = d && d.frames ? d.frames.length : 1;
+            var len = App.core.soundForm.drumLength(d);
             if (hits[j].on >= mine.off || hits[j].on + len <= mine.on) continue;
             var key = b.pattern + ':drums:' + j;
             if ((undone[key] || []).indexOf('moved') !== -1) continue;

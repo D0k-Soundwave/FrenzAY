@@ -22,6 +22,8 @@ function onMachine(song, machine) {
   const s = copy(song);
   s.target.machine = machine;
   s.target.clock = core.CLOCKS[machine];
+  // The song's stored lanes written again at the new clock, as the app's machine switch does.
+  core.soundForm.songAtClock(s);
   return s;
 }
 function barX(p) {

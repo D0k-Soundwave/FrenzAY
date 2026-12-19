@@ -32,6 +32,8 @@ function pentagon(song) {
   pent.target = Object.assign({}, song.target, { machine: t.machine, clock: t.clock });
   if (t.rate !== undefined) pent.target.rate = t.rate;
   if (t.frameRate !== undefined) pent.target.frameRate = t.frameRate;
+  // The song's stored lanes written again at the Pentagon's clock, as the app's machine switch does.
+  core.soundForm.songAtClock(pent);
   return pent;
 }
 

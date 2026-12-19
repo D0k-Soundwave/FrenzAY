@@ -90,11 +90,6 @@
   // Metal's riff bar, the first of its intro, verse and end riff, written
   // whole where a bar copies it.
   var MT_RIFF = 'Em | E2:2 -:1 G2:1 -:2 F2:1 -:3 Bb2:1 A2:1 -:2 G2:1 F2:1 ; chords=E2+B2:2 -:1 G2+D3:1 -:2 F2+C3:1 -:3 Bb2+F3:1 A2+E3:1 -:2 G2+D3:1 F2+C3:1 ; bass=E1:1*3 G1:1 E1:1*2 F1:1 E1:1*3 Bb1:1 A1:1 E1:1*2 G1:1 F1:1';
-  // A drum as the kits write one (presets/part-sounds.js): its levels in
-  // hex, its pitch and its noise at each frame (null: none).
-  function framed(id, name, role, levels, hz, noise) {
-    return { id: id, name: name, role: role, frames: levels.split('').map(function (c, age) { return { level: parseInt(c, 16), hz: hz[age] === undefined ? null : hz[age], noise: noise[age] === undefined ? null : noise[age] }; }) };
-  }
   function tune(id, head, blocks) {
     var t = { id: id, time: '4/4', blocks: blocks };
     Object.keys(head).forEach(function (k) { t[k] = head[k]; });
@@ -408,7 +403,7 @@
         marks: { sink: { buzzSlide: { delay: 2, step: 1 } } },
         // Night pursuit's crash, the song's own copy: its falling tone is the
         // kick on the section's first beat, where it rings alone.
-        own: { drums: [framed('crash', 'Crash', 'cymbal', 'FEEEDDDCCCBBBAAA99988877654', [147, 98, 65], [null, null, 1].concat(new Array(24).fill(1)))] },
+        own: { drums: [{ id: 'crash', name: 'Crash', role: 'cymbal', sound: {"lanes":{"volume":"FEEEDDDCCCBBBAAA99988877654","switches":"1132","pitch":["754p","1131p","1705p"],"noise":"1"},"labels":{"hz":[147,98,65]}} }] },
         beats: {
           'dnb-intro': accentAlone(sectionBeat({
             kick: rep('................', 4) + rep('X.........X.....', 4),

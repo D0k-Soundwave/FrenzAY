@@ -294,7 +294,7 @@
     if (!kit) throw new Error('there is no kit ' + id);
     var sounds = {};
     Object.keys(song.partSounds || {}).forEach(function (k) { if (k !== 'drums') sounds[k] = song.partSounds[k]; });
-    sounds.drums = core.kitCopy(kit);
+    sounds.drums = core.kitCopy(kit, song.target.clock);
     song.partSounds = sounds;
   }
 

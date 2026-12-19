@@ -752,11 +752,10 @@
   // A tune's own sounds and drums (def.own), kept in the song as a shaped
   // sound is: own.sounds { part: { name, sound } } reshapes the part's
   // library sound (its id kept, as Shape it keeps it); own.drums
-  // [{ id, name, role, frames }] replaces the kit's drum of that id in the
+  // [{ id, name, role, sound }] replaces the kit's drum of that id in the
   // song's copy of its kit, or adds it. A song holds what it uses.
   function useOwn(song, own) {
     if (!own) return;
-    var copy = function (v) { return JSON.parse(JSON.stringify(v)); };
     Object.keys(own.sounds || {}).forEach(function (part) {
       var was = App.core.partSoundOf(song, part);
       song.partSounds[part] = { id: was.id, name: own.sounds[part].name, sound: App.core.soundForm.store(own.sounds[part].sound, song.target.clock) };
@@ -764,9 +763,11 @@
     if (own.drums) {
       var drums = song.partSounds.drums.kit.drums;
       own.drums.forEach(function (d) {
+        // Stored as the kit's drums are, at the song's chip clock.
+        var mine = App.core.soundForm.kitDrum(d.id, d.name, d.role, App.core.soundForm.drumView(d).frames, song.target.clock);
         var at = drums.map(function (x) { return x.id; }).indexOf(d.id);
-        if (at === -1) drums.push(copy(d));
-        else drums[at] = copy(d);
+        if (at === -1) drums.push(mine);
+        else drums[at] = mine;
       });
     }
   }

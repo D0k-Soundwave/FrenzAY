@@ -440,20 +440,23 @@
     if (!p) return null;
     if (!p.kit || typeof p.kit !== 'object') fail('drums.kit must name each drum');
     var kit = {};
+    // Each drum is read from its lanes (the one sound form, FMT-032;
+    // core.soundForm.drumPlayed): { role, form } (a kit drum's lanes at
+    // the clock played), or { role, frames } (a drum as made: a level, a
+    // pitch in Hz or null and a noise period or null a frame), written as
+    // its lanes at the clock played first.
     Object.keys(p.kit).forEach(function (name) {
       var d = p.kit[name];
-      if (!d || !Array.isArray(d.frames) || !d.frames.length) fail('drums.kit.' + name + ' needs frames');
-      kit[name] = {
-        role: typeof d.role === 'string' ? d.role : name,
-        frames: d.frames.map(function (x, age) {
+      if (!d || (!core.small.isObject(d.form) && (!Array.isArray(d.frames) || !d.frames.length))) fail('drums.kit.' + name + ' needs frames');
+      if (!d.form) {
+        d.frames.forEach(function (x, age) {
           if (!x || !isInt(x.level, 0, 15)) fail('drums.kit.' + name + '.frames[' + age + '].level must be 0 to 15');
-          return {
-            level: x.level,
-            tone: x.hz === null || x.hz === undefined ? null : core.periodForFrequency(x.hz, ctx.clock),
-            noise: x.noise === null || x.noise === undefined ? null : x.noise
-          };
-        })
-      };
+        });
+      }
+      var form = core.soundForm.drumFormOf(d, ctx.clock);
+      var bad = core.soundForm.drumErrors(form);
+      if (bad.length) fail('drums.kit.' + name + bad[0].at + ' ' + bad[0].why);
+      kit[name] = { role: typeof d.role === 'string' ? d.role : name, frames: core.soundForm.drumPlayed(form) };
     });
     if (!Array.isArray(p.hits)) fail('drums.hits must be a list');
     var hits = p.hits.map(function (h, i) {

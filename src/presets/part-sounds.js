@@ -9,10 +9,11 @@
 // (docs/09-licensing.md). The Sounds stage (slice 5) lets each part have
 // another sound.
 //
-// A sound is given as the planner takes it (docs/02-architecture.md,
-// src/allocator/planner.js): volume levels in hex with '|' before the part
-// that loops, a fade (frames a step after the note ends), an optional
-// vibrato and noise on some frames of each note. A drum is its frames, each
+// A part's sound is stored in the one sound form, the lane form (FMT-032;
+// docs/02-architecture.md, "The one sound form"), at the 128K's clock, with
+// the settings it was made with as its labels: volume levels in hex with '|'
+// before the part that loops, a fade (frames a step after the note ends), an
+// optional vibrato and noise on some frames of each note. A drum is its frames, each
 // with a level, a pitch in Hz (null: no tone) and a noise period (null:
 // none), and the planner's role for it (who keeps the noise and the
 // channel when two drums meet: planner-rules.md 2). Drums are named by what
@@ -369,9 +370,9 @@
   // place), and the re-voiced Rock kit. Copied here because the library loads
   // on first use; a test holds them equal to the library's.
   presets.partSounds = {
-    tune: { id: 'leadPlain3', name: 'Steady lead', sound: { volume: '|BBBBBBBB', fade: 2 } },
-    chords: { id: 'padPlain3', name: 'Clipped slow pad', sound: { volume: '9ABBCCCDDDCCCCCBBBAA99998888888899999999888888889|9', fade: 2 } },
-    bass: { id: 'bassToneHiss4', name: 'Quick fading bass', sound: { volume: 'EEDCCCBAA9988|7', noise: { period: 0, frames: [0] }, fade: 2 } },
+    tune: { id: 'leadPlain3', name: 'Steady lead', form: {"lanes":{"volume":{"steps":[11,11,11,11,11,11,11,11],"loop":0}},"release":2,"labels":{"settings":{"volume":"|BBBBBBBB","fade":2}}} },
+    chords: { id: 'padPlain3', name: 'Clipped slow pad', form: {"lanes":{"volume":{"steps":[9,10,11,11,12,12,12,13,13,13,12,12,12,12,12,11,11,11,10,10,9,9,9,9,8,8,8,8,8,8,8,8,9,9,9,9,9,9,9,9,8,8,8,8,8,8,8,8,9,9],"loop":49}},"release":2,"labels":{"settings":{"volume":"9ABBCCCDDDCCCCCBBBAA99998888888899999999888888889|9","fade":2}}} },
+    bass: { id: 'bassToneHiss4', name: 'Quick fading bass', form: {"lanes":{"volume":{"steps":[14,14,13,12,12,12,11,10,10,9,9,8,8,7],"loop":13},"switches":{"steps":[{"tone":true,"noise":true},{"tone":true}],"hold":true}},"release":2,"labels":{"settings":{"volume":"EEDCCCBAA9988|7","noise":{"period":0,"frames":[0]},"fade":2}}} },
     drums: { id: 'rockKit', name: kits.rockKit.name, kit: 'rockKit' }
   };
   // The defaults before the re-voice (Flute, Electric piano, Bass guitar
@@ -379,9 +380,15 @@
   // before every song held its own copies, which named them by leaving them
   // out (core.keepEarlierSounds). Not shown in the library.
   presets.earlierPartSounds = {
-    tune: { id: 'flute', name: 'Flute', sound: { volume: '69BC|C', fade: 2, vibrato: { cents: 12, hz: 5, from: 14 }, noise: { period: 1, frames: [0] } } },
-    chords: { id: 'electricPiano', name: 'Electric piano', sound: { volume: 'FDCBA9988776|6', fade: 3, vibrato: { cents: 6, hz: 4, from: 6 } } },
-    bass: { id: 'bassPicked', name: 'Bass guitar', sound: { volume: 'FEEDDCCB|B', fade: 2, noise: { period: 6, frames: [0] } } },
+    tune: { id: 'flute', name: 'Flute', form: {"lanes":{"volume":{"steps":[6,9,11,12,12],"loop":4},"switches":{"steps":[{"tone":true,"noise":true},{"tone":true}],"hold":true},"noise":{"steps":[1],"hold":true}},"release":2,"vibrato":{"cents":12,"hz":5,"from":14},"labels":{"settings":{"volume":"69BC|C","fade":2,"vibrato":{"cents":12,"hz":5,"from":14},"noise":{"period":1,"frames":[0]}}}} },
+    chords: { id: 'electricPiano', name: 'Electric piano', form: {"lanes":{"volume":{"steps":[15,13,12,11,10,9,9,8,8,7,7,6,6],"loop":12}},"release":3,"vibrato":{"cents":6,"hz":4,"from":6},"labels":{"settings":{"volume":"FDCBA9988776|6","fade":3,"vibrato":{"cents":6,"hz":4,"from":6}}}} },
+    bass: { id: 'bassPicked', name: 'Bass guitar', form: {"lanes":{"volume":{"steps":[15,14,14,13,13,12,12,11,11],"loop":8},"switches":{"steps":[{"tone":true,"noise":true},{"tone":true}],"hold":true},"noise":{"steps":[6],"hold":true}},"release":2,"labels":{"settings":{"volume":"FEEDDCCB|B","fade":2,"noise":{"period":6,"frames":[0]}}}} },
     drums: { id: 'rock', name: kits.rock.name, kit: 'rock' }
   };
+  // Each part sound is stored in the lane form (FMT-032, as the library's,
+  // src/presets/sound-library.js); until songs store the lane form, a song
+  // copies the settings it was made with (`sound`, its labels).
+  [presets.partSounds, presets.earlierPartSounds].forEach(function (set) {
+    ['tune', 'chords', 'bass'].forEach(function (part) { set[part].sound = set[part].form.labels.settings; });
+  });
 })();

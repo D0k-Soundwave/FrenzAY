@@ -487,6 +487,8 @@
     var tm = timing(target);
     copy.target.machine = tm.machine;
     copy.target.clock = tm.clock;
+    // Its stored sounds written at the new clock (FMT-032).
+    core.soundForm.songAtClock(copy);
     // Every song keeps its tempo on every machine (EDT-020).
     return core.keepTempo(copy, song.target.machine);
   }

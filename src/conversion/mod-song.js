@@ -330,7 +330,8 @@
     ['tune', 'chords', 'bass'].forEach(function (p) {
       var best = Object.keys(counts[p]).sort(function (a, b) { return counts[p][b] - counts[p][a]; })[0];
       var f = best && fitted[best - 1];
-      if (f && f.sound) song.partSounds[p] = { id: 'made', name: f.name || String(f.n), sound: f.sound };
+      // Stored as its written lane form at the song's chip clock (FMT-032).
+      if (f && f.sound) song.partSounds[p] = { id: 'made', name: f.name || String(f.n), sound: core.soundForm.store(f.sound, song.target.clock) };
     });
     // Then the loudness balance and the stereo, on those sounds.
     var balanced = yield* conversion.sharedSteps(App.optimise.balanceImportSteps(song), 96, 99);

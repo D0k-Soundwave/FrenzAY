@@ -68,14 +68,15 @@ function partsSong(machine, parts, partSounds) {
   const s = withPalette(blank(machine));
   if (partSounds) s.partSounds = clone(partSounds);
   s.patterns[0].parts = clone(parts);
-  return s;
+  // Its sounds as the song stores them: the written lane form (FMT-032).
+  return App.core.soundForm.songAtClock(s);
 }
 // The block of cells: `cells` is { channel: { row: cell } }.
 function cellsSong(machine, cells, partSounds) {
   const s = withPalette(blank(machine));
   if (partSounds) s.partSounds = clone(partSounds);
   Object.keys(cells).forEach((c) => Object.keys(cells[c]).forEach((row) => { App.core.positionCells(s.patterns[0])[c][row] = clone(cells[c][row]); }));
-  return s;
+  return App.core.soundForm.songAtClock(s);
 }
 // Every register of a frame, a silent channel's mixer bits aside: at level
 // 0 a block of parts writes them off and a block of cells leaves them on.
@@ -224,13 +225,14 @@ describe('the song model checks a cell naming a sound (validateSong)', () => {
 describe('layout 14: the project file holds a cell naming a sound', () => {
   it('is written in layout 14, keeps a copy of the part sound it names, and opens playing the same frames', () => {
     const s = cellsSong('ZX128', { 0: { 2: { note: 60, sound: { palette: 'vibrato' } }, 8: { note: 'off' } }, 2: { 0: { note: 40, sound: { part: 'bass' } } } });
-    expect(core.PROJECT_VERSION).toBe(16);
+    expect(core.PROJECT_VERSION).toBe(17);
     expect(JSON.parse(core.writeProject(s).text).version).toBe(core.PROJECT_VERSION);
     const w = core.writeProject(s);
     expect(w.ok).toBe(true);
     const file = JSON.parse(w.text);
     expect(file.version).toBe(core.PROJECT_VERSION);
-    expect(file.song.partSounds.bass.sound).toEqual(core.partSoundOf(s, 'bass').sound);
+    expect(core.soundForm.settingsOf(file.song.partSounds.bass.sound)).toEqual(core.partSoundOf(s, 'bass').sound);
+    expect(typeof file.song.partSounds.bass.sound.lanes).toBe('object');
     const back = core.readProject(w.text);
     expect(back.ok).toBe(true);
     expect(back.song.patterns[0].channels['1A'][2]).toEqual({ note: 60, sound: { palette: 'vibrato' } });

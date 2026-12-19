@@ -29,16 +29,32 @@
   // The sound a melodic part plays in this song: the one chosen on the
   // Sounds stage (song.partSounds[part], Simple slice 5), which the song
   // keeps whole so it plays without the library, or the part's own.
-  // -> { id, name, sound }
+  // -> { id, name, sound }: `sound` the settings it was made with (where
+  // the song holds it, its stored form's labels, FMT-032), which the planner
+  // and the parts path read; the lanes the song stores it as are
+  // storedPartForm's.
   // The counter line (core.COUNTER_PART) plays its own sound where the song
   // holds one (song.partSounds.counter, 10 December 2026), else the Tune's.
   function partSoundOf(song, part) {
     var chosen = song && song.partSounds && song.partSounds[part];
-    if (chosen && typeof chosen === 'object' && chosen.sound) return { id: chosen.id, name: chosen.name, sound: chosen.sound };
+    if (chosen && typeof chosen === 'object' && chosen.sound) return { id: chosen.id, name: chosen.name, sound: core.soundForm.settingsOf(chosen.sound) };
     if (part === core.COUNTER_PART) return partSoundOf(song, 'tune');
     var own = soundOf(part);
     return { id: own.id, name: own.name, sound: own.sound };
   }
+
+  // The lanes the song stores a part's sound as (FMT-032), which the
+  // sequencer plays, or null: a part's own sound not in the song (its lanes
+  // are written from its settings at the song's chip clock as it plays), or
+  // one held as its settings. The counter line's is the Tune's where it has
+  // none of its own, as partSoundOf.
+  function storedPartForm(song, part) {
+    var chosen = song && song.partSounds && song.partSounds[part];
+    if (chosen && typeof chosen === 'object' && chosen.sound) return core.soundForm.formOf(chosen.sound);
+    return part === core.COUNTER_PART ? storedPartForm(song, 'tune') : null;
+  }
+  // The settings of a sound the song stores (core.soundForm.settingsOf).
+  var settingsOf = function (x) { return core.soundForm.settingsOf(x); };
 
   // ---- the kit (Simple slice 4)
 
@@ -114,7 +130,7 @@
         out.drums = kitCopy(kit);
       } else {
         var own = set ? set[part] : partSoundOf(song, part);
-        out[part] = { id: own.id, name: own.name, sound: copyOf(own.sound) };
+        out[part] = { id: own.id, name: own.name, sound: core.soundForm.store(settingsOf(own.sound), song.target.clock) };
       }
     });
     return out;
@@ -153,7 +169,7 @@
   // (the part keeps its usual sound; the planner plays this note in the sound given).
   function ownTone(song, n, into) {
     var e = n.sound !== undefined ? core.paletteEntry(song, n.sound) : null;
-    if (e && e.kind === 'tone') into.sound = e.sound;
+    if (e && e.kind === 'tone') into.sound = settingsOf(e.sound);
     return into;
   }
 
@@ -247,7 +263,7 @@
   function thickenOf(song, part) {
     var v = song.partSounds && song.partSounds[part];
     if (!v || typeof v !== 'object' || v.thicken !== true) return null;
-    var own = v.sound && v.sound.thicken;
+    var own = v.sound && settingsOf(v.sound).thicken;
     return own && typeof own === 'object' ? { cents: own.cents } : true;
   }
 
@@ -553,6 +569,7 @@
     if (named.length !== 1 || keys.some(function (k) { return k !== 'palette' && k !== 'part' && k !== 'drum' && k !== 'lite'; })) return { error: form };
     if (ref.lite !== undefined && ref.lite !== true) return { error: 'lite must be true, or left out' };
     var base;
+    var stored;
     // A kit drum (layout 14): the song's kit's drum, or the nearest it has, as a drum grid's hit plays.
     if (ref.drum !== undefined) {
       if (ref.lite) return { error: 'a drum has no Lite version' };
@@ -561,7 +578,10 @@
     }
     if (ref.part !== undefined) {
       if (CELL_SOUND_PARTS.indexOf(ref.part) === -1) return { error: 'part must be one of ' + CELL_SOUND_PARTS.join(', ') };
-      try { base = partSoundOf(song, ref.part).sound; } catch { return { error: 'the part sounds are not loaded' }; }
+      var ps;
+      try { ps = partSoundOf(song, ref.part); } catch { return { error: 'the part sounds are not loaded' }; }
+      base = ps.sound;
+      stored = storedPartForm(song, ref.part);
     } else {
       var e = typeof ref.palette === 'string' && core.paletteEntry ? core.paletteEntry(song, ref.palette) : null;
       if (!e) return { error: 'there is no palette sound ' + ref.palette };
@@ -570,9 +590,11 @@
         return { sample: e.sample };
       }
       if (e.kind !== 'tone') return { error: 'a drum is not a note\'s sound' };
-      base = e.sound;
+      base = settingsOf(e.sound);
+      stored = core.soundForm.formOf(e.sound);
     }
-    if (!ref.lite) return { sound: base };
+    // `form`: the lanes the song stores the sound as, which the sequencer plays.
+    if (!ref.lite) return stored ? { sound: base, form: stored } : { sound: base };
     // The Lite version of the way the note plays, with the sound's own move
     // where it has none, as the planner plays it standing in.
     var lite = wayFor(base, note).lite;

@@ -121,7 +121,7 @@
     if (had) { delete had.out; return had.id; }
     var made = { id: entry.id, name: entry.name, kind: entry.kind };
     // kind 'instrument' (Pro): an instrument of the song, named by its number; the song holds it already.
-    if (entry.kind === 'drum') made.drum = copyOf(entry.drum); else if (entry.kind === 'tone') made.sound = copyOf(entry.sound);
+    if (entry.kind === 'drum') made.drum = copyOf(entry.drum); else if (entry.kind === 'tone') made.sound = core.soundForm.store(core.soundForm.settingsOf(entry.sound), song.target.clock);
     made.colour = freeColour(song);
     if (entry.sample !== undefined) made.sample = entry.sample;
     pal.sounds = pal.sounds.concat([made]);
@@ -177,7 +177,7 @@
         if (song.palette.keep !== undefined && song.palette.keep !== false) bad('palette.keep', 'must be false when present');
         var seen = {};
         song.palette.sounds.forEach(function (e, i) {
-          entryErrors(e, 'palette.sounds[' + i + ']').forEach(function (m) { out.push(m); });
+          entryErrors(e, 'palette.sounds[' + i + ']', song).forEach(function (m) { out.push(m); });
           if (isObject(e) && typeof e.id === 'string') {
             if (seen[e.id]) bad('palette.sounds[' + i + '].id', 'is used more than once: ' + e.id);
             seen[e.id] = true;
@@ -216,7 +216,10 @@
     });
     return out;
   }
-  function entryErrors(e, at) {
+  // `song`: the song holding the entry (its tone is the written lane form
+  // at the song's chip clock, core.soundForm.storedErrors); left out for a
+  // set-up file, whose tones are written forms or settings of any clock.
+  function entryErrors(e, at, song) {
     var out = [];
     var bad = function (where, what) { out.push(where + ': ' + what); };
     if (!isObject(e)) return [at + ': must be a sound'];
@@ -227,7 +230,14 @@
     // An instrument's number counted from 0, as cells and Pro's palette list count (D0k, 16 December 2026).
     if (e.sample !== undefined && !isInt(e.sample, 0, 254)) bad(at + '.sample', 'must be an instrument number, 0 to 254');
     if (e.kind === 'instrument') { if (e.sample === undefined) bad(at + '.sample', 'must name the instrument'); }
-    else if (e.kind === 'tone') core.soundErrors(e.sound).forEach(function (m) { bad(at + '.sound', m); });
+    else if (e.kind === 'tone') {
+      var tone;
+      if (song) tone = core.soundForm.storedErrors(e.sound, song.target && song.target.clock, core.soundErrors);
+      else {
+        try { tone = core.soundErrors(core.soundForm.settingsOf(e.sound)); } catch (x) { tone = [x.message]; }
+      }
+      tone.forEach(function (m) { bad(at + '.sound', m); });
+    }
     else if (e.kind === 'drum') {
       var d = e.drum;
       if (!isObject(d) || typeof d.role !== 'string' || !d.role) bad(at + '.drum', 'must have a role');

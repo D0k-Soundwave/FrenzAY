@@ -770,6 +770,12 @@
     // kit chosen with Change kit (Simple slice 4). Absent: the part's own
     // first sound, the Rock kit for the Drums. A name this version does not
     // know plays as that (core.kitOf).
+    // A sound the song stores is its written lane form at the song's chip
+    // clock (FMT-032, core.soundForm.storedErrors).
+    var storedSoundErrors = function (x) {
+      var own = function (s) { return soundErrors(s, false); };
+      return core.soundForm ? core.soundForm.storedErrors(x, song.target && song.target.clock, own) : own(x);
+    };
     if (song.partSounds !== undefined) {
       if (!isObject(song.partSounds)) bad('partSounds', 'must be an object');
       else {
@@ -790,7 +796,7 @@
           else {
             if (typeof v.id !== 'string' || !v.id) bad(at + '.id', 'must name a sound');
             if (typeof v.name !== 'string' || !v.name) bad(at + '.name', 'must be text');
-            soundErrors(v.sound, false).forEach(function (e) { bad(at + '.sound', e); });
+            storedSoundErrors(v.sound).forEach(function (e) { bad(at + '.sound', e); });
             if (v.shape !== undefined) {
               if (!isObject(v.shape)) bad(at + '.shape', 'must be an object');
               else Object.keys(v.shape).forEach(function (k) { if (!isInt(v.shape[k], 0, 20)) bad(at + '.shape.' + k, 'must be a slider position'); });
@@ -1461,13 +1467,19 @@
     };
     if (song.partLoudness !== undefined) return true;
     var ps = song.partSounds || {};
-    if (MELODIC_PARTS.some(function (k) { return isObject(ps[k]) && slides(ps[k].sound); })) return true;
+    if (MELODIC_PARTS.some(function (k) { return isObject(ps[k]) && slides(storedSettings(ps[k].sound)); })) return true;
     return (song.patterns || []).some(function (p) {
       return !!(p && p.parts) && MELODIC_PARTS.some(function (k) {
         return Array.isArray(p.parts[k]) && p.parts[k].some(function (n) { return n && (NOTE_EFFECTS.some(function (f) { return n[f] !== undefined; }) || n.baseNoise !== undefined); });
       });
     });
   };
+  // The settings of a sound the song stores (its labels where it is the
+  // written lane form, FMT-032); null where it cannot be read.
+  function storedSettings(x) {
+    if (!core.soundForm) return x;
+    try { return core.soundForm.settingsOf(x); } catch { return null; }
+  }
   // Every sound the song holds as the planner plays it: the parts' chosen
   // sounds (the counter line's included), their Lite versions and ranges.
   function songSounds(song) {
@@ -1479,7 +1491,7 @@
       if (Array.isArray(s.ranges)) s.ranges.forEach(function (r) { if (isObject(r)) take(r.sound); });
     };
     var ps = isObject(song.partSounds) ? song.partSounds : {};
-    Object.keys(ps).forEach(function (k) { if (k !== 'drums' && isObject(ps[k])) take(ps[k].sound); });
+    Object.keys(ps).forEach(function (k) { if (k !== 'drums' && isObject(ps[k])) take(storedSettings(ps[k].sound)); });
     return out;
   }
   // Whether a sound holds one of the ways of the one-shot-buzz spec (8.2):

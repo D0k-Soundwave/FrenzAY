@@ -31,6 +31,8 @@ function testSong(o) {
   s.patterns[0].parts = parts;
   s.planner = { partWays: { tune: { counterInGaps: true } } };
   if (opts.sound) s.partSounds = Object.assign({}, s.partSounds, { counter: opts.sound });
+  // Its sounds as the song stores them: the written lane form (FMT-032).
+  core.soundForm.songAtClock(s);
   const check = core.validateSong(s);
   if (!check.ok) throw new Error('test song is not valid: ' + check.errors[0]);
   return s;
@@ -49,8 +51,9 @@ describe('the counter line\'s own sound (partSounds.counter)', () => {
 
   it('given, the counter line plays in it and the Tune keeps its own', () => {
     const own = kept(PLUCK);
-    const s = testSong({ sound: own });
+    const s = testSong({ sound: kept(PLUCK) });
     const tune = core.partSoundOf(testSong(), 'tune');
+    // Read as its settings (its labels), its stored lanes beside them (FMT-032).
     expect(core.partSoundOf(s, 'counter')).toEqual({ id: own.id, name: own.name, sound: own.sound });
     const input = core.blockPlan(s, 0, 6);
     expect(input.parts.counter.sound).toEqual(own.sound);
@@ -61,12 +64,13 @@ describe('the counter line\'s own sound (partSounds.counter)', () => {
   it('is checked as a part\'s sound is; a song without counter notes may hold one', () => {
     expect(core.validateSong(testSong({ sound: kept(PLUCK) })).ok).toBe(true);
     expect(core.validateSong(testSong({ counter: false, sound: kept(PLUCK) })).ok).toBe(true);
-    const bad = (v) => { const t = testSong(); t.partSounds = Object.assign({}, t.partSounds, { counter: v }); return core.validateSong(t).ok; };
+    const bad = (v) => { const t = testSong(); t.partSounds = Object.assign({}, t.partSounds, { counter: v }); core.soundForm.songAtClock(t); return core.validateSong(t).ok; };
     expect(bad({ id: PLUCK, name: 'Pluck', sound: { volume: 'Z' } })).toBe(false);
     expect(bad({ name: 'Pluck', sound: kept(PLUCK).sound })).toBe(false);
     expect(bad(42)).toBe(false);
     // Still no fifth part: a song's other part names are refused as before.
     const t = testSong(); t.partSounds = Object.assign({}, t.partSounds, { fifth: kept(PLUCK) });
+    core.soundForm.songAtClock(t);
     expect(core.validateSong(t).ok).toBe(false);
   });
 
@@ -84,7 +88,7 @@ describe('the counter line\'s own sound (partSounds.counter)', () => {
     const lone = testSong();
     delete lone.patterns[0].parts.tune;
     delete lone.partSounds;
-    expect(core.withCopies(lone).tune.sound).toEqual(core.partSoundOf(lone, 'tune').sound);
+    expect(core.soundForm.settingsOf(core.withCopies(lone).tune.sound)).toEqual(core.partSoundOf(lone, 'tune').sound);
     lone.partSounds = { counter: kept(PLUCK) };
     expect(core.withCopies(lone).tune).toBe(undefined);
     // Neither: written as before, layout 5 for its copy of the kit.

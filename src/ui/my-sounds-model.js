@@ -284,8 +284,9 @@
     var ps = song.partSounds || {};
     ['tune', 'chords', 'bass'].forEach(function (part) {
       var v = ps[part];
-      if (!v || typeof v !== 'object' || !v.sound || core.soundErrors(v.sound).length) return;
-      out.push({ name: v.name || '', part: part, used: 0, category: categorise(v.sound, { part: part }), sound: copy(v.sound) });
+      var vs = v && typeof v === 'object' && v.sound ? core.soundForm.settingsOf(v.sound) : null;
+      if (!vs || core.soundErrors(vs).length) return;
+      out.push({ name: v.name || '', part: part, used: 0, category: categorise(vs, { part: part }), sound: copy(vs) });
     });
     var use = usage(song);
     Object.keys(use).map(Number).sort(function (a, b) { return a - b; }).forEach(function (si) {

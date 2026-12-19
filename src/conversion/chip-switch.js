@@ -103,6 +103,8 @@
         report.changed.push({ what: 'chip', from: from, to: to });
       }
     }
+    // The song's stored sounds written at its clock (FMT-032).
+    if (toClock !== fromClock) App.core.soundForm.songAtClock(out);
     return { song: out, report: report };
   }
 
@@ -269,10 +271,15 @@
       sound(s.lite, w + '.lite');
       if (Array.isArray(s.ranges)) s.ranges.forEach(function (r, ri) { if (r) sound(r.sound, w + '.ranges[' + ri + '].sound'); });
     };
+    // A sound the song stores as its written lane form (FMT-032): its
+    // settings retuned, then written again at the new clock.
     if (song.partSounds && typeof song.partSounds === 'object') {
       Object.keys(song.partSounds).forEach(function (part) {
         var v = song.partSounds[part];
-        if (v && typeof v === 'object') sound(v.sound, 'partSounds.' + part + '.sound');
+        if (!v || typeof v !== 'object' || part === 'drums' || v.sound === undefined) return;
+        var own = JSON.parse(JSON.stringify(App.core.soundForm.settingsOf(v.sound)));
+        sound(own, 'partSounds.' + part + '.sound');
+        v.sound = App.core.soundForm.store(own, song.target.clock);
       });
     }
 

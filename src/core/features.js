@@ -63,6 +63,13 @@
   }
   // A move kept on a part's sound (its Lite version and ranges included) or
   // on a part's note or chord.
+  // The settings of a sound a song stores (its labels where it is the
+  // written lane form, FMT-032); null where it cannot be read (the song
+  // check says why).
+  function settingsOf(x) {
+    if (!App.core.soundForm) return x;
+    try { return App.core.soundForm.settingsOf(x); } catch { return null; }
+  }
   function soundHasMove(s) {
     if (!isObject(s)) return false;
     if (s.move !== undefined || soundHasMove(s.lite)) return true;
@@ -70,7 +77,7 @@
   }
   function partsUseMoves(song) {
     var sounds = song.partSounds || {};
-    if (Object.keys(sounds).some(function (k) { return isObject(sounds[k]) && soundHasMove(sounds[k].sound); })) return true;
+    if (Object.keys(sounds).some(function (k) { return isObject(sounds[k]) && soundHasMove(settingsOf(sounds[k].sound)); })) return true;
     return (song.patterns || []).some(function (p) {
       var parts = p && p.parts;
       if (!isObject(parts)) return false;
@@ -143,7 +150,7 @@
   }
   function usesScene(song) {
     var sounds = isObject(song.partSounds) ? song.partSounds : {};
-    if (Object.keys(sounds).some(function (k) { return k !== 'drums' && isObject(sounds[k]) && sceneSound(sounds[k].sound); })) return true;
+    if (Object.keys(sounds).some(function (k) { return k !== 'drums' && isObject(sounds[k]) && sceneSound(settingsOf(sounds[k].sound)); })) return true;
     return (song.patterns || []).some(function (p) {
       var parts = p && p.parts;
       return isObject(parts) && Object.keys(parts).some(function (k) { return k !== 'drums' && Array.isArray(parts[k]) && parts[k].some(sceneNote); });
@@ -153,7 +160,7 @@
   // A palette sound (EDT-027) carrying a move or a scene feature: a note may play in it.
   function paletteUsesFeatures(song) {
     var all = isObject(song.palette) && Array.isArray(song.palette.sounds) ? song.palette.sounds : [];
-    return all.some(function (e) { return isObject(e) && e.kind === 'tone' && (soundHasMove(e.sound) || sceneSound(e.sound)); });
+    return all.some(function (e) { return isObject(e) && e.kind === 'tone' && (soundHasMove(settingsOf(e.sound)) || sceneSound(settingsOf(e.sound))); });
   }
 
   // ---- whether the group is needed, and loading it

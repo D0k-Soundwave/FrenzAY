@@ -55,6 +55,8 @@
     var s = JSON.parse(JSON.stringify(song));
     s.target.machine = machine;
     s.target.clock = clockOf(machine);
+    // Its stored sounds written at the new clock (FMT-032).
+    App.core.soundForm.songAtClock(s);
     // Its tempo kept (EDT-020).
     return App.core.keepTempo(s, song.target.machine);
   }

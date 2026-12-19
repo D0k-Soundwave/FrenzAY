@@ -22,7 +22,8 @@ describe('a sound used for a part (docs/02-architecture.md, "Parts in a block")'
   it('is kept in the song with its name and what it sounds like, so the song plays without the library', () => {
     const song = core.createSong({ rows: 16 });
     expect(model.useSound(song, 'tune', VIOLIN)).toBe(true);
-    expect(song.partSounds.tune).toEqual({ id: 'violin', name: 'Violin', sound: VIOLIN.sound });
+    // Held as its written lane form at the song's clock, its settings as labels (FMT-032).
+    expect(song.partSounds.tune).toEqual({ id: 'violin', name: 'Violin', sound: core.soundForm.store(VIOLIN.sound, song.target.clock) });
     expect(core.validateSong(song).errors).toEqual([]);
     expect(core.partSoundOf(song, 'tune')).toEqual({ id: 'violin', name: 'Violin', sound: VIOLIN.sound });
     // The same again changes nothing.
@@ -30,7 +31,7 @@ describe('a sound used for a part (docs/02-architecture.md, "Parts in a block")'
     // The part's default sound is kept as a copy too (a song holds what it uses, D0k 5 December 2026).
     const own = App.presets.partSounds.tune;
     expect(model.useSound(song, 'tune', S(own.id))).toBe(true);
-    expect(song.partSounds.tune).toEqual({ id: own.id, name: own.name, sound: own.sound });
+    expect(song.partSounds.tune).toEqual({ id: own.id, name: own.name, sound: core.soundForm.store(S(own.id).sound, song.target.clock) });
     expect(core.partSoundOf(song, 'tune').name).toBe(own.name);
   });
 
@@ -144,7 +145,7 @@ describe('Make it a chord (help text N.4)', () => {
   it('kept on the part with the slider positions, and played', () => {
     const song = core.createSong({ rows: 16 });
     model.useSound(song, 'tune', S('clarinet'), { shape: { punch: 4 }, chord: 'major' });
-    expect(song.partSounds.tune).toEqual({ id: 'clarinet', name: 'Clarinet', shape: { punch: 4 }, chord: 'major', sound: { volume: 'D|D', fade: 2, arp: { steps: [0, 4, 7], speed: 1 } } });
+    expect(song.partSounds.tune).toEqual({ id: 'clarinet', name: 'Clarinet', shape: { punch: 4 }, chord: 'major', sound: core.soundForm.store({ volume: 'D|D', fade: 2, arp: { steps: [0, 4, 7], speed: 1 } }, song.target.clock) });
     expect(model.choiceOf(song, 'tune')).toEqual({ id: 'clarinet', shape: { punch: 4 }, chord: 'major', chordSpeed: 1 });
   });
 });

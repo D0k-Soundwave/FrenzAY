@@ -185,7 +185,8 @@
     var shape = o.shape && Object.keys(o.shape).length ? o.shape : null;
     var chord = o.chord !== undefined && o.chord !== chordOf(entry.sound) ? o.chord : undefined;
     var speed = chord !== undefined && o.chordSpeed && o.chordSpeed !== 1 ? o.chordSpeed : undefined;
-    var value = { id: entry.id, name: entry.name, sound: shaped(entry.sound, shape, chord, speed) };
+    // Stored as its written lane form at the song's chip clock (FMT-032).
+    var value = { id: entry.id, name: entry.name, sound: core.soundForm.store(shaped(entry.sound, shape, chord, speed), song.target.clock) };
     if (shape) value.shape = copy(shape);
     if (chord !== undefined) value.chord = chord;
     if (speed) value.chordSpeed = speed;

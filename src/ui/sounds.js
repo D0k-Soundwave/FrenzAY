@@ -46,7 +46,7 @@
       if (lib.sounds[id]) return lib.sounds[id];
       for (var i = 0; i < mine.length; i++) if (mine[i].id === id) return mineEntry(mine[i]);
       var chosen = song().partSounds && song().partSounds[part()];
-      if (chosen && typeof chosen === 'object' && chosen.id === id) return { id: id, name: chosen.name, family: MINE, range: null, sound: chosen.sound };
+      if (chosen && typeof chosen === 'object' && chosen.id === id) return { id: id, name: chosen.name, family: MINE, range: null, sound: core.soundForm.settingsOf(chosen.sound) };
       return null;
     }
     // My sounds is the first family (my-sounds.md 3), counting hearted built-in sounds.

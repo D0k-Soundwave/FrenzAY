@@ -85,7 +85,9 @@ describe('a song holds its own copy of every sound and kit it uses', () => {
   it('choosing a part\'s default sound keeps a copy of it; choosing the default kit keeps a copy of it', () => {
     const song = App.ui.newSong('simple');
     sm.useSound(song, 'tune', lib.leadPlain3);
-    expect(song.partSounds.tune).toEqual({ id: 'leadPlain3', name: lib.leadPlain3.name, sound: lib.leadPlain3.sound });
+    // Held as its written lane form at the song's clock, its settings as labels (FMT-032).
+    expect(song.partSounds.tune).toEqual({ id: 'leadPlain3', name: lib.leadPlain3.name, sound: core.soundForm.store(lib.leadPlain3.sound, song.target.clock) });
+    expect(core.soundForm.settingsOf(song.partSounds.tune.sound)).toEqual(lib.leadPlain3.sound);
     expect(song.partSounds.tune.sound === lib.leadPlain3.sound).toBe(false);
     dm.useKit(song, 'rockKit');
     expect(song.partSounds.drums.id).toBe('rockKit');
@@ -107,7 +109,7 @@ describe('a song holds its own copy of every sound and kit it uses', () => {
     const song = plainSong();
     const before = framesOf(song);
     const { file, song: back } = roundTrip(song);
-    ['tune', 'chords', 'bass'].forEach((p) => expect(file.song.partSounds[p], p).toEqual({ id: presets.partSounds[p].id, name: presets.partSounds[p].name, sound: presets.partSounds[p].sound }));
+    ['tune', 'chords', 'bass'].forEach((p) => expect(file.song.partSounds[p], p).toEqual({ id: presets.partSounds[p].id, name: presets.partSounds[p].name, sound: core.soundForm.write(presets.partSounds[p].form) }));
     expect(file.song.partSounds.drums.id).toBe('rockKit');
     expect(file.song.partSounds.drums.kit.drums).toEqual(presets.kits.rockKit.drums);
     expect(hashOf(framesOf(back))).toBe(hashOf(before));
@@ -149,7 +151,7 @@ describe('a song holds its own copy of every sound and kit it uses', () => {
     // (one-shot-buzz spec 8.2, 13 December 2026); it was 10.
     // 13 since a part note holds cells (UIX-026, 16 December 2026); it was 12.
     // 14 since a tracker cell may name a song sound (18 December 2026); it was 13.
-    expect(core.PROJECT_VERSION).toBe(16);
+    expect(core.PROJECT_VERSION).toBe(17);
     const bad = copy(file);
     bad.song.partSounds.drums.kit.drums[0].frames[0].level = 16;
     const r = core.readProject(JSON.stringify(bad));

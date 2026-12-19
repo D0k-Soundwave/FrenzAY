@@ -446,8 +446,9 @@
     var ps = song.partSounds || {};
     Object.keys(ps).forEach(function (part) {
       var v = ps[part];
-      if (!v || typeof v !== 'object' || !v.sound) return;
-      var list = [v.sound].concat((v.sound.ranges || []).map(function (r) { return r.sound; }));
+      if (!v || typeof v !== 'object' || !v.sound || part === 'drums') return;
+      var vs = core.soundForm.settingsOf(v.sound);
+      var list = [vs].concat((vs.ranges || []).map(function (r) { return r.sound; }));
       var b = list.filter(function (x) { return x && x.buzz && core.isOneShotShape(x.buzz.shape) && x.buzz.seconds > longest; })[0];
       if (!b) return;
       add({ key: 'buzz-too-long:' + part, rule: 'buzz-too-long', severity: 'better', part: part,
@@ -456,7 +457,8 @@
     // A palette sound a note plays in (EDT-027) is held to the same limit, and named.
     ((song.palette && song.palette.sounds) || []).forEach(function (e) {
       if (!e || e.kind !== 'tone' || !e.sound || !core.paletteUsed(song, e.id)) return;
-      var own = [e.sound].concat((e.sound.ranges || []).map(function (r) { return r.sound; }));
+      var es = core.soundForm.settingsOf(e.sound);
+      var own = [es].concat((es.ranges || []).map(function (r) { return r.sound; }));
       var long = own.filter(function (x) { return x && x.buzz && core.isOneShotShape(x.buzz.shape) && x.buzz.seconds > longest; })[0];
       if (!long) return;
       add({ key: 'buzz-too-long:palette:' + e.id, rule: 'buzz-too-long', severity: 'better', part: 'tune',
@@ -557,7 +559,7 @@
         var sound = copy(own.sound);
         sound.arp.speed = 2;
         s.partSounds = s.partSounds || {};
-        s.partSounds[f.part] = { id: own.id, name: own.name, sound: sound };
+        s.partSounds[f.part] = { id: own.id, name: own.name, sound: core.soundForm.store(sound, s.target.clock) };
         break;
       }
       case 'add-echo': {

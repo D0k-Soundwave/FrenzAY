@@ -154,7 +154,7 @@
     var had = song.partSounds && song.partSounds[part];
     if (had && typeof had === 'object' && had.id === entry.id) return false;
     var sounds = Object.assign({}, song.partSounds || {});
-    sounds[part] = { id: entry.id, name: entry.name, sound: JSON.parse(JSON.stringify(entry.sound)) };
+    sounds[part] = { id: entry.id, name: entry.name, sound: App.core.soundForm.store(App.core.soundForm.settingsOf(entry.sound), song.target.clock) };
     song.partSounds = sounds;
     return true;
   }

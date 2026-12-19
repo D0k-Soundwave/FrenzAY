@@ -165,7 +165,7 @@ describe('a starter tune\'s bars', () => {
     expect(song.patterns[0].parts.counter).toEqual([{ row: 2, length: 1, note: 76, loudness: 11 }, { row: 3, length: 1, note: 79 },
       { row: 18, length: 1, note: 76, loudness: 11 }, { row: 19, length: 1, note: 79 }]);
     // The counter sound: the library's id, the tune's own shape of it.
-    expect(song.partSounds.counter).toEqual({ id: 'arpPluck', name: 'Answer pluck', sound: { volume: 'FC97|7', fade: 1 } });
+    expect(song.partSounds.counter).toEqual({ id: 'arpPluck', name: 'Answer pluck', sound: core.soundForm.store({ volume: 'FC97|7', fade: 1 }, song.target.clock) });
     expect(core.validateSong(song).errors).toEqual([]);
     // Without a counter sound the song holds none: the counter line plays the Tune's.
     const plain = S.buildStarterTune(tuneDef([{ name: 'A', bars: ['C | C5:16 ; counter=E5:16'] }]));

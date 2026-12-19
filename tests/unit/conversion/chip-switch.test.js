@@ -190,7 +190,7 @@ describe('the retune', () => {
     expect(s.samples[1].frames[1].pitch).toBe(Math.round(-6 * k));
     expect(s.samples[1].frames[0].noiseOffset).toBe(Math.round(3 * k));
     expect(s.subsongs[0].patterns[0].channels['1A'][0].envelope.period).toBe(Math.round(400 * k));
-    const b = s.partSounds.bass.sound;
+    const b = core.soundForm.settingsOf(s.partSounds.bass.sound);
     expect(b.noise.period).toBe(Math.round(20 * k));
     expect(b.buzz.detune).toBe(Math.round(10 * k));
     expect(b.buzz.toneDetune).toBe(Math.round(-8 * k));

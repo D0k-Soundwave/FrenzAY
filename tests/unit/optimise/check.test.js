@@ -216,7 +216,7 @@ describe('ideas: a fast arpeggio, and room for an echo', () => {
     expect(f).toMatchObject({ part: 'tune', severity: 'idea', fix: 'slow-down', safe: false });
     expect(f.values).toEqual({ n: 1 });
     const fixed = opt.applyCheckFix(s, f);
-    expect(fixed.partSounds.tune.sound.arp.speed).toBe(2);
+    expect(App.core.soundForm.settingsOf(fixed.partSounds.tune.sound).arp.speed).toBe(2);
     expect(rules(opt.checkSong(fixed))).not.toContain('fast-arp');
     expect(core.validateSong(fixed).ok).toBe(true);
   });

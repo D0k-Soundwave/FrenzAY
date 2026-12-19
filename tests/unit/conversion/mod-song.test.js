@@ -196,6 +196,26 @@ describe('importMOD: a module becomes a song of four parts with chip sounds', ()
     expect(typeof r.song.partSounds.bass.sound).toBe('object');
     expect(r.report.samples.every((s) => s.closeness >= 0)).toBe(true);
   });
+  ['ZX128', 'PENTAGON'].forEach((machine) => {
+    it(`its sounds are stored in the one sound form and play frame for frame as their settings did (FMT-032, ${machine})`, () => {
+      const r = C.importMOD(band(), { machine });
+      ['tune', 'bass'].forEach((p) => {
+        const stored = r.song.partSounds[p].sound;
+        expect(core.soundForm.isStored(stored)).toBe(true);
+        expect(core.soundForm.errors(core.soundForm.read(stored))).toEqual([]);
+        expect(core.soundForm.storedErrors(stored, r.song.target.clock, core.soundErrors)).toEqual([]);
+      });
+      // The same song with each sound as the settings the import made plays the same frames.
+      const asSettings = JSON.parse(JSON.stringify(r.song));
+      ['tune', 'bass'].forEach((p) => { asSettings.partSounds[p].sound = JSON.parse(JSON.stringify(core.soundForm.settingsOf(r.song.partSounds[p].sound))); });
+      // (played as before, settings and all: the check, which now refuses them, stood aside)
+      const real = core.validateSong;
+      let before;
+      core.validateSong = () => ({ ok: true, errors: [] });
+      try { before = JSON.stringify(core.sequenceSong(asSettings).chips); } finally { core.validateSong = real; }
+      expect(JSON.stringify(core.sequenceSong(r.song).chips)).toEqual(before);
+    });
+  });
   it('the tune is the module\'s own notes, step for step (the direct route)', () => {
     const r = C.importMOD(band(), { machine: 'ZX128' });
     const want = C.modNotes(F.readMOD(band()), { offsets: r.report.samples.map((s) => s.offset) }).notes.filter((n) => n.channel === 0);
@@ -251,8 +271,9 @@ describe('importMOD: a module becomes a song of four parts with chip sounds', ()
     // loudness: the Tune's default moved to a louder lead with the near
     // twins (6 December 2026).
     const plain = JSON.parse(JSON.stringify(given));
-    plain.partSounds.tune = JSON.parse(JSON.stringify(App.presets.earlierPartSounds.tune));
-    plain.partSounds.bass = JSON.parse(JSON.stringify(App.presets.earlierPartSounds.bass));
+    const earlier = (p) => { const e = App.presets.earlierPartSounds[p]; return { id: e.id, name: e.name, sound: core.soundForm.store(e.sound, plain.target.clock) }; };
+    plain.partSounds.tune = earlier('tune');
+    plain.partSounds.bass = earlier('bass');
     const db = (song) => Object.fromEntries(O.partLoudness(song).parts.map((p) => [p.part, p.db]));
     const fitted = db(given);
     const asDefault = db(plain);

@@ -880,7 +880,102 @@
     return form;
   }
 
+  // ---- a sound as a song stores it (FMT-032; docs/04-file-formats.md, "A
+  // song's sounds"): the written form of its lanes at the song's chip clock,
+  // its settings kept as labels; a sound the lane form cannot hold yet (a
+  // glide: outrunLead) is stored as its settings. The song holds
+  // the written form in memory as in its file, so nothing is converted on
+  // save or load; what is read from it is kept by the written object, so a
+  // written form is never changed in place: an edit stores a new one.
+  var isStored = function (x) { return isObject(x) && x.lanes !== undefined; };
+  var readKept = new WeakMap();
+  var freeze = function (v) {
+    if (v && typeof v === 'object' && !Object.isFrozen(v)) { Object.freeze(v); Object.keys(v).forEach(function (k) { freeze(v[k]); }); }
+    return v;
+  };
+  // The form a stored sound holds (null for a sound stored as its
+  // settings); frozen, as it is shared by every reader.
+  function formOf(x) {
+    if (!isStored(x)) return null;
+    var f = readKept.get(x);
+    if (!f) { f = freeze(read(x)); readKept.set(x, f); }
+    return f;
+  }
+  // The settings a stored sound was made with (its labels), as the planner
+  // and the parts path read them; frozen for a written form.
+  function settingsOf(x) {
+    var f = formOf(x);
+    return f ? f.labels.settings : x;
+  }
+  // The sound as a song stores it, written from `settings` at the chip
+  // `clock` (the editors write it so at edit time, and every copy into a
+  // song is written so).
+  function store(settings, clock) {
+    var made = fromSettings(settings, clock);
+    return made.form ? write(made.form) : JSON.parse(JSON.stringify(settings));
+  }
+  // The stored sound written again at another chip clock (the song's
+  // machine changed): its lanes from its labels, as a fixed pitch in Hz and
+  // a buzz in seconds are in periods of the clock.
+  function storedAt(x, clock) { return isStored(x) ? store(settingsOf(x), clock) : x; }
+  // A key-order-free text of a value, to compare forms.
+  function canon(v) {
+    if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
+    if (isObject(v)) return '{' + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ':' + canon(v[k]); }).join(',') + '}';
+    return JSON.stringify(v);
+  }
+  var withoutLabels = function (f) { var o = {}; Object.keys(f).forEach(function (k) { if (k !== 'labels') o[k] = f[k]; }); return o; };
+  // What is wrong with a stored sound at the song's chip clock: [why], empty
+  // when it is valid. A written form must read, pass the form's check (errors)
+  // and hold the lanes its labels write at that clock, so the planner (which
+  // reads the labels) and the sequencer (which reads the lanes) play one
+  // sound. A sound held as its settings is checked as settings: the app
+  // writes every sound the form holds as its lanes, and refusing settings
+  // where the form holds them waits for the songs built by hand in the tests
+  // to be given the form. `settingsErrors` checks the settings
+  // (core.soundErrors).
+  function storedErrors(x, clock, settingsErrors) {
+    if (!isObject(x)) return ['must be a sound'];
+    if (!isStored(x)) return settingsErrors(x);
+    var f;
+    try { f = read(x); } catch (e) { return [e.message]; }
+    var bad = errors(f).map(function (e) { return e.at + ' ' + e.why; });
+    if (bad.length) return bad;
+    var s = settingsErrors(f.labels.settings);
+    if (s.length) return s.map(function (m) { return 'labels.settings: ' + m; });
+    var made = of(f.labels.settings, clock);
+    if (!made) return ['labels.settings: the lane form cannot hold these settings'];
+    if (canon(withoutLabels(made)) !== canon(withoutLabels(f))) return ['its lanes are not the ones its labels write at the song\'s chip clock'];
+    return [];
+  }
+  // Every sound a song stores as a sound (the parts' sounds, the counter
+  // line's, the palette's tones), each as fn(holder, key): the stored sound
+  // is holder[key].
+  function eachStored(song, fn) {
+    var ps = isObject(song.partSounds) ? song.partSounds : {};
+    Object.keys(ps).forEach(function (k) { if (k !== 'drums' && isObject(ps[k]) && ps[k].sound !== undefined) fn(ps[k], 'sound'); });
+    var pal = isObject(song.palette) && Array.isArray(song.palette.sounds) ? song.palette.sounds : [];
+    pal.forEach(function (e) { if (isObject(e) && e.kind === 'tone' && e.sound !== undefined) fn(e, 'sound'); });
+  }
+  // The song's sounds written as it stores them, at its chip clock: after
+  // the clock changed (the machine changed), and for a song given its
+  // sounds as settings (an import, a test's song), each written as its
+  // lanes where the lane form holds it. Changes `song`.
+  function songAtClock(song) {
+    var clock = song.target && song.target.clock;
+    eachStored(song, function (h, k) { h[k] = store(settingsOf(h[k]), clock); });
+    return song;
+  }
+
   core.soundForm = {
+    isStored: isStored,
+    formOf: formOf,
+    settingsOf: settingsOf,
+    store: store,
+    storedAt: storedAt,
+    storedErrors: storedErrors,
+    eachStored: eachStored,
+    songAtClock: songAtClock,
     read: read,
     write: write,
     LOW_END_FRAMES: LOW_END_FRAMES,

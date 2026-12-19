@@ -264,14 +264,14 @@
       if ((def.thicken || []).indexOf(p) !== -1) {
         var sounds = song.partSounds = song.partSounds || {};
         var v = sounds[p];
-        if (!v || typeof v !== 'object') { var own = App.core.partSoundOf(song, p); v = sounds[p] = { id: own.id, name: own.name, sound: JSON.parse(JSON.stringify(own.sound)) }; }
+        if (!v || typeof v !== 'object') { var own = App.core.partSoundOf(song, p); v = sounds[p] = { id: own.id, name: own.name, sound: App.core.soundForm.store(own.sound, song.target.clock) }; }
         v.thicken = true;
       }
     });
     // The counter line's own sound (song.partSounds.counter), where the tune
     // names one from the library; else it plays the Tune's.
     var counterSound = def.sounds && def.sounds.counter ? soundOf(def.sounds.counter) : null;
-    if (counterSound) song.partSounds.counter = { id: counterSound.id, name: counterSound.name, sound: JSON.parse(JSON.stringify(counterSound.sound)) };
+    if (counterSound) song.partSounds.counter = { id: counterSound.id, name: counterSound.name, sound: App.core.soundForm.store(counterSound.sound, song.target.clock) };
     ui.soundsModel.useKit(song, def.kit || style.kit);
     var fill = def.fill || {};
     if (fill.bass || fill.chords) song.fill = { bass: fill.bass, chords: fill.chords };
@@ -708,7 +708,7 @@
     // on a part where another part has the buzz (one buzz a song).
     (def.tone || []).forEach(function (part) {
       var e = soundOf(def.sounds[part]);
-      song.partSounds[part] = { id: e.id || def.sounds[part], name: e.name, sound: JSON.parse(JSON.stringify(e.sound.lite)) };
+      song.partSounds[part] = { id: e.id || def.sounds[part], name: e.name, sound: App.core.soundForm.store(e.sound.lite, song.target.clock) };
     });
     // The tune's own stereo spread (ENG-004), where it is not the default.
     if (def.stereo) song.target.stereo = def.stereo;
@@ -759,7 +759,7 @@
     var copy = function (v) { return JSON.parse(JSON.stringify(v)); };
     Object.keys(own.sounds || {}).forEach(function (part) {
       var was = App.core.partSoundOf(song, part);
-      song.partSounds[part] = { id: was.id, name: own.sounds[part].name, sound: copy(own.sounds[part].sound) };
+      song.partSounds[part] = { id: was.id, name: own.sounds[part].name, sound: App.core.soundForm.store(own.sounds[part].sound, song.target.clock) };
     });
     if (own.drums) {
       var drums = song.partSounds.drums.kit.drums;

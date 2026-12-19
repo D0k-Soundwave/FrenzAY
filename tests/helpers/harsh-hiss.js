@@ -91,7 +91,8 @@ function usage(App, song) {
     const parts = p.parts || {};
     MELODIC.forEach((k) => {
       const list = k === 'chords' ? (p.chords || parts.chords) : parts[k];
-      if (list && list.length && ps[k]) melodic[k] = ps[k].sound;
+      // The settings the song's stored sound was made with (its labels, FMT-032).
+      if (list && list.length && ps[k]) melodic[k] = core.soundForm.settingsOf(ps[k].sound);
     });
     (parts.drums || []).forEach((h) => {
       const id = core.resolveDrum(kit, h.drum);

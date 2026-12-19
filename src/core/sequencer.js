@@ -864,7 +864,7 @@
       var here = at(r) - at0;
       if (r > row && c.volume !== undefined) v = c.volume;
       if (c.note !== undefined && open) { open.off = here; open = null; }
-      if (named && named.sound !== undefined) { open = { on: here, note: c.note, loudness: v, sound: named.sound }; if (named.lite) open.lite = named.lite; notes.push(open); }
+      if (named && named.sound !== undefined) { open = { on: here, note: c.note, loudness: v, sound: named.sound }; if (named.form) open.form = named.form; if (named.lite) open.lite = named.lite; notes.push(open); }
       if (named && named.drum !== undefined) hits.push({ on: here, drum: named.drum, loudness: v, whole: false, carryOn: false });
       if (asCells && typeof c.note === 'number' && c.hit !== undefined && !(named && (named.sound !== undefined || named.drum !== undefined))) {
         open = { on: here, note: c.note, loudness: v };
@@ -902,7 +902,9 @@
     for (var i = 0; i < notes.length; i++) {
       var n = notes[i];
       if (n.played) { own.push(null); continue; }
-      var form = core.soundForm.of(n.sound, clock);
+      // The lanes the song stores the sound as (FMT-032), else (a part's
+      // own sound, not in the song) its lanes written for the clock.
+      var form = n.form || core.soundForm.of(n.sound, clock);
       if (!form) return null;
       own.push(form);
       if (n.lite) {

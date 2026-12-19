@@ -627,6 +627,10 @@
         if (!isInt(song.extraColumns[a], 0, 3)) bad('extraColumns.' + a, 'must be 0 to 3 extra columns');
       });
     }
+    // The labels on the cells and the song's (foundation.md 1.5, core/labels.js):
+    // each key names a cell the song has and that holds something, each
+    // label a record, each record a cell.
+    core.labels.problems(song, bad);
 
     // ---- the optional lists (virtual parts, kits, chord track, sections, sources)
     list(song, 'parts', bad, function (part, w) {

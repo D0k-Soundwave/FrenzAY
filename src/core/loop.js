@@ -79,11 +79,11 @@
   // Rows a to b (exclusive) of a pattern as a pattern of its own. Event
   // markers and the parts' notes and hits go with their rows; a note across
   // the cut is cut to the rows kept. The chord track (per bar, not heard)
-  // is left out.
+  // and the labels (core/labels.js: they never play) are left out.
   function slicePattern(p, a, b) {
     var q = {};
     Object.keys(p).forEach(function (k) {
-      if (k !== 'channels' && k !== 'extra' && k !== 'rows' && k !== 'events' && k !== 'parts' && k !== 'chords') q[k] = JSON.parse(JSON.stringify(p[k]));
+      if (k !== 'channels' && k !== 'extra' && k !== 'rows' && k !== 'events' && k !== 'parts' && k !== 'chords' && k !== 'labels') q[k] = JSON.parse(JSON.stringify(p[k]));
     });
     q.rows = b - a;
     q.channels = core.songChips.cellsFrom(core.songChips.cellAddresses(p).map(function (at) { return JSON.parse(JSON.stringify(core.songChips.cellsAt(p, at).slice(a, b))); }));

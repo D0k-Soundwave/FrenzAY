@@ -49,6 +49,22 @@ The app's own file, and the only way to save a song without losing anything. Bui
 - `pattern.extra`: `{ "1A": lists, ... }`, every channel of the song.
 - `song.extraColumns`: `{ "1A": 0 to 3, ... }`, every channel of the song.
 - `song.planner.channels`: the channel each of the planner's A, B and C plays on, as addresses of the planner's chip (`["1C", "1A", "1B"]`).
+- `pattern.labels.cells`: each label's key is `<address>.<column>.<row>` (below).
+- `song.labels.parts`: a part's home channel, `home`, is an address (`"1A"`, or `"v1"`).
+
+**Labels (FMT-030, docs/design/foundation.md 1.5, 18 December 2026).** What only Simple uses (which part a note belongs to, its role, the few fields its cells cannot say) is kept beside the cells as labels, never as a second copy of the notes; what plays is the cells. Both are optional and left out when empty, so a song without labels is written exactly as before (layout 15 is unchanged):
+
+```json
+"labels": { "cells": { "1A.0.0": { "id": "n1", "role": "head" }, "2B.1.12": { "id": "n2", "role": "rest" } },
+            "notes": { "n1": { "part": "tune", "length": 8 }, "n2": { "part": "counter" } } }
+```
+
+- A key is the cell's address, its column (0 the channel's own cells, 1 to 3 its extra columns) and its row, joined by dots: `1A.0.12`, `2B.1.12`, `v1.0.12`. No leading zeros.
+- A label is `{ id, role }`: `id` names a record of the block's `notes`; `role` is `head`, `rest`, `drum`, `echo` or `thicken` (for echo and thicken, `id` is the note echoed or thickened).
+- A record is `{ part, length?, tone?, echo?, fix?, keep?, drum?, level?, roll? }`: `part` one of `tune`, `chords`, `bass`, `drums`, `counter`; no field repeats a cell's pitch or row. Record ids are a small letter then up to 15 small letters or digits (`n1`, `n2` ...); a block copied by the app gets ids of its own.
+- `song.labels` is `{ parts: { <part>: { name?, home? } } }`.
+- **Refused as damaged** (at save and at open, `validateSong`, each with a plain reason naming the key): a key that is not of the form above; a key whose source (`s1`, `b1`, `d1` are not built), channel, column or row the song does not have; a key naming an empty cell; a label naming no record of its block; a record no label names; an unknown role, part or field.
+- Labels never play and never reach a machine export: a block cut for playing or for bar sharing leaves them out, and every export is byte for byte as for the same song without labels (`tests/golden/labels-exports.test.js`).
 
 The blocks of the other songs (`subsongs`) and of the kept versions (`versions`) are stored the same way. A file naming a channel the song does not have, or missing one it has, is refused as damaged. No flat channel number is stored. Machine exports keep each machine's own layout (EXP-008), and a PT3 import's three channels are `1A` to `1C`. The song in memory holds every one of these by address too, so a song is written and read as it is, with no conversion step, and the song check names a wrong or missing address in its message (a block holding its virtual part anywhere but `channels.v1` is refused).
 

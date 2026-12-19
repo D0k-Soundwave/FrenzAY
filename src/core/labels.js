@@ -1,0 +1,334 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Labels on the tracker data (docs/design/foundation.md 1.5, FMT-030): what
+// only Simple uses (which part a note belongs to, its role, the few fields
+// the cells cannot say) is kept beside the cells as labels, never as a
+// second copy of the notes. What plays is the cells; a label never plays.
+//
+// The model (docs/02-architecture.md, "Labels"; docs/04-file-formats.md):
+//   pattern.labels  optional: { cells: { key: { id, role } }, notes: { id: record } }
+//     key     '<address>.<column>.<row>': '1A.0.12' is chip 1, channel A,
+//             the channel's own cells, row 12; '2B.1.12' extra column 1 of
+//             chip 2's channel B; 'v1.0.12' the virtual part. The address is
+//             the cells' own (pattern.channels['1A']), so a label and its
+//             cell are named the same way, with nothing to convert.
+//     role    head, rest, drum, echo or thicken; id names the record the
+//             cell belongs to (for echo and thicken, the note echoed or
+//             thickened)
+//     record  { part, length?, tone?, echo?, fix?, keep?, drum?, level?, roll? }
+//   song.labels     optional: { parts: { part: { name?, home? } } }, home an
+//                   address (1A ... or v1) of the song
+// A record id names a record of its block; the app gives a copied block
+// ids of its own (ownIds), so an id names one record in the song.
+//
+// Every action that moves, removes or renumbers cells moves, removes or
+// renumbers their labels in the same step through move() (one function, so
+// no action can forget); the store's undo step holds the pattern or song
+// the action changed, labels included. validateSong refuses a key whose
+// source, channel, column or row the song does not have, a key naming an
+// empty cell, a label naming no record and a record no key names
+// (problems()). Nothing live writes labels yet: writeCell is the cell
+// writer the planner will use.
+(function () {
+  'use strict';
+  var App = window.App = window.App || {};
+  var core = App.core = App.core || {};
+  var S = core.songChips;
+  var small = core.small;
+
+  var KEY = /^([1-9][0-9]*[A-Z]|[a-z][1-9][0-9]*)\.([0-9]+)\.([0-9]+)$/;
+  var ROLES = Object.freeze(['head', 'rest', 'drum', 'echo', 'thicken']);
+  var RECORD_FIELDS = Object.freeze(['part', 'length', 'tone', 'echo', 'fix', 'keep', 'drum', 'level', 'roll']);
+  var ID = /^[a-z][a-z0-9]{0,15}$/;
+  // The letters of sources that are no chip channel (label-keys.md 1):
+  // v the virtual part (built); s the sampled drum track, b the beeper and
+  // d a DAC are kept for later, and refused until built.
+  var LATER = { s: 'the sampled drum track', b: 'the beeper', d: 'a DAC' };
+
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function isObject(v) { return small.isObject(v); }
+
+  // ------------------------------------------------------------- keys
+  function keyOf(address, column, row) { return address + '.' + column + '.' + row; }
+  // { address, column, row } of a key, or null when it is no key.
+  function parseKey(key) {
+    var m = typeof key === 'string' ? KEY.exec(key) : null;
+    if (!m) return null;
+    if (m[2].length > 1 && m[2].charAt(0) === '0') return null;
+    if (m[3].length > 1 && m[3].charAt(0) === '0') return null;
+    return { address: m[1], column: Number(m[2]), row: Number(m[3]) };
+  }
+
+  // The rows list at an address and column of a pattern, or null.
+  function listAt(pattern, address, column) {
+    if (column === 0) return S.cellsAt(pattern, address);
+    var lists = pattern.extra && pattern.extra[address];
+    return Array.isArray(lists) && Array.isArray(lists[column - 1]) ? lists[column - 1] : null;
+  }
+
+  // Why a key names nothing the song has (its source, channel, column or
+  // row), or null.
+  function placeProblem(song, pattern, at) {
+    var a = at.address;
+    if (a === S.VIRTUAL) {
+      if (at.column !== 0) return 'names column ' + at.column + ' of v1: the virtual part has only its own';
+    } else if (S.isAddress(a)) {
+      if (S.addresses(song).indexOf(a) === -1) return 'names ' + a + ', which is no channel of the song';
+      var extra = S.isMap(song.extraColumns) && small.isInt(song.extraColumns[a], 0, 3) ? song.extraColumns[a] : 0;
+      if (at.column > extra) return 'names column ' + at.column + ' of ' + a + ', which has ' + (extra ? 'only ' + extra + ' extra' : 'no extra') + ' column' + (extra === 1 ? '' : 's');
+    } else if (has(LATER, a.charAt(0))) {
+      return 'names ' + a + ': this version has no ' + LATER[a.charAt(0)];
+    } else return 'names ' + a + ', which is no source of the song';
+    if (at.row >= pattern.rows) return 'names row ' + at.row + ': the block has ' + pattern.rows + ' rows';
+    return null;
+  }
+
+  // ------------------------------------------------------------ checks
+  function recordProblems(rec, w, bad) {
+    if (!isObject(rec)) { bad(w, 'must be an object'); return; }
+    Object.keys(rec).forEach(function (k) { if (RECORD_FIELDS.indexOf(k) === -1) bad(w, 'unknown field ' + k); });
+    var parts = core.PART_NAMES.concat([core.COUNTER_PART]);
+    if (parts.indexOf(rec.part) === -1) bad(w + '.part', 'must be one of ' + parts.join(', '));
+    if (rec.length !== undefined && !small.isInt(rec.length, 1, 65535)) bad(w + '.length', 'must be 1 to 65535 rows');
+    if (rec.tone !== undefined && typeof rec.tone !== 'string') bad(w + '.tone', 'must be text');
+    if (rec.echo !== undefined && typeof rec.echo !== 'boolean') bad(w + '.echo', 'must be true or false');
+    if (rec.fix !== undefined && typeof rec.fix !== 'string') bad(w + '.fix', 'must be text');
+    if (rec.keep !== undefined && !(Array.isArray(rec.keep) && rec.keep.every(function (x) { return typeof x === 'string'; }))) bad(w + '.keep', 'must be a list of text');
+    if (rec.drum !== undefined && core.PART_DRUMS.indexOf(rec.drum) === -1) bad(w + '.drum', 'there is no such drum');
+    if (rec.level !== undefined && !small.isInt(rec.level, 1, 3)) bad(w + '.level', 'must be 1 to 3');
+    if (rec.roll !== undefined && core.ROLL_HITS.indexOf(rec.roll) === -1) bad(w + '.roll', 'must be ' + core.ROLL_HITS.join(', ') + ' hits');
+  }
+
+  // Every problem of one block's labels, through bad(where, what).
+  function blockProblems(song, pattern, w, bad) {
+    var L = pattern.labels;
+    if (L === undefined) return;
+    if (!isObject(L)) { bad(w, 'must be { cells, notes }'); return; }
+    Object.keys(L).forEach(function (k) { if (k !== 'cells' && k !== 'notes') bad(w, 'unknown field ' + k); });
+    var cells = isObject(L.cells) ? L.cells : {};
+    var notes = isObject(L.notes) ? L.notes : {};
+    if (!isObject(L.cells)) bad(w + '.cells', 'must be an object of labels by cell');
+    if (!isObject(L.notes)) bad(w + '.notes', 'must be an object of records by id');
+    var named = {};
+    Object.keys(cells).forEach(function (key) {
+      var cw = w + '.cells.' + key;
+      var at = parseKey(key);
+      if (!at) { bad(cw, 'is no label key: a key is the address, the column and the row, as 1A.0.12'); return; }
+      var why = placeProblem(song, pattern, at);
+      if (why) { bad(cw, why); return; }
+      var list = listAt(pattern, at.address, at.column);
+      if (!list || list[at.row] === null || list[at.row] === undefined) bad(cw, 'names an empty cell: a label belongs on a cell that holds something');
+      var lab = cells[key];
+      if (!isObject(lab)) { bad(cw, 'must be { id, role }'); return; }
+      Object.keys(lab).forEach(function (k) { if (k !== 'id' && k !== 'role') bad(cw, 'unknown field ' + k); });
+      if (ROLES.indexOf(lab.role) === -1) bad(cw + '.role', 'must be one of ' + ROLES.join(', '));
+      if (typeof lab.id !== 'string' || !has(notes, lab.id)) bad(cw + '.id', 'names ' + String(lab.id) + ', which is no record of the block');
+      else named[lab.id] = true;
+    });
+    Object.keys(notes).forEach(function (id) {
+      var nw = w + '.notes.' + id;
+      if (!ID.test(id)) bad(nw, 'is no record id: a small letter, then up to 15 small letters or digits');
+      if (!has(named, id)) bad(nw, 'is named by no label: a record belongs to at least one cell');
+      recordProblems(notes[id], nw, bad);
+    });
+  }
+
+  function songProblems(song, bad) {
+    var L = song.labels;
+    if (L === undefined) return;
+    if (!isObject(L)) { bad('labels', 'must be { parts }'); return; }
+    Object.keys(L).forEach(function (k) { if (k !== 'parts') bad('labels', 'unknown field ' + k); });
+    if (L.parts === undefined) return;
+    if (!isObject(L.parts)) { bad('labels.parts', 'must be an object by part'); return; }
+    var parts = core.PART_NAMES.concat([core.COUNTER_PART]);
+    Object.keys(L.parts).forEach(function (part) {
+      var pw = 'labels.parts.' + part;
+      var v = L.parts[part];
+      if (parts.indexOf(part) === -1) bad(pw, 'there is no such part');
+      if (!isObject(v)) { bad(pw, 'must be { name, home }'); return; }
+      Object.keys(v).forEach(function (k) { if (k !== 'name' && k !== 'home') bad(pw, 'unknown field ' + k); });
+      if (v.name !== undefined && (typeof v.name !== 'string' || v.name.length > 40)) bad(pw + '.name', 'must be text of up to 40 letters');
+      if (v.home !== undefined && v.home !== S.VIRTUAL && S.addresses(song).indexOf(v.home) === -1) bad(pw + '.home', 'names ' + String(v.home) + ', which is no channel of the song');
+    });
+  }
+
+  // Every label problem of a song, through bad(where, what) (validateSong).
+  function problems(song, bad) {
+    (Array.isArray(song.patterns) ? song.patterns : []).forEach(function (p, pi) {
+      if (isObject(p) && small.isInt(p.rows, 1, 256)) blockProblems(song, p, 'patterns[' + pi + '].labels', bad);
+    });
+    songProblems(song, bad);
+  }
+
+  // ------------------------------------------------------------ moving
+  // The one function that moves, removes or renumbers a block's labels with
+  // its cells. to(at) is given { key, address, column, row } for each
+  // labelled cell and returns where the cell is now ({ address, column,
+  // row }) or null when it is gone. A record whose cells are all gone goes
+  // too. Two labels moved onto one cell: the later in to's order loses
+  // (the caller moves cells one way only). Returns whether anything changed.
+  function move(holder, to) {
+    var L = holder && holder.labels;
+    if (!isObject(L) || !isObject(L.cells)) return false;
+    var out = {};
+    var changed = false;
+    Object.keys(L.cells).forEach(function (key) {
+      var at = parseKey(key);
+      var now = at ? to({ key: key, address: at.address, column: at.column, row: at.row }) : null;
+      if (!now) { changed = true; return; }
+      var k = keyOf(now.address, now.column, now.row);
+      if (k !== key) changed = true;
+      if (has(out, k)) { changed = true; return; }
+      out[k] = L.cells[key];
+    });
+    if (!changed) return false;
+    L.cells = out;
+    tidy(holder);
+    return true;
+  }
+
+  // Drops records no label names, and the labels when none are left.
+  function tidy(holder) {
+    var L = holder.labels;
+    var named = {};
+    Object.keys(L.cells).forEach(function (k) { named[L.cells[k].id] = true; });
+    if (isObject(L.notes)) Object.keys(L.notes).forEach(function (id) { if (!has(named, id)) delete L.notes[id]; });
+    if (!Object.keys(L.cells).length) delete holder.labels;
+  }
+
+  // Takes the labels off every cell for which gone(at) is true (cells that
+  // were emptied or written over). Returns whether anything changed.
+  function remove(holder, gone) {
+    return move(holder, function (at) { return gone(at) ? null : at; });
+  }
+
+  // A label move for an action on grid columns (core.gridView): the grid
+  // column c, its address and column. -1 or a column the view lacks: null.
+  function gridPlace(view, c) {
+    var col = view && view.columns ? view.columns[c] : null;
+    if (!col) return null;
+    return { address: col.virtual ? S.VIRTUAL : S.addressOf(col.channel), column: col.virtual ? 0 : col.column };
+  }
+  // The grid column of an address and column in a view, or -1.
+  function gridColumnOf(view, address, column) {
+    for (var c = 0; c < view.columns.length; c++) {
+      var p = gridPlace(view, c);
+      if (p.address === address && p.column === column) return c;
+    }
+    return -1;
+  }
+
+  // ------------------------------------------------------- record ids
+  // The next record id free in the song: n1, n2 ...
+  function nextId(song) {
+    var most = 0;
+    (song.patterns || []).forEach(function (p) {
+      var notes = p && isObject(p.labels) && isObject(p.labels.notes) ? p.labels.notes : {};
+      Object.keys(notes).forEach(function (id) {
+        var m = /^n([0-9]+)$/.exec(id);
+        if (m && Number(m[1]) > most) most = Number(m[1]);
+      });
+    });
+    return function () { most += 1; return 'n' + most; };
+  }
+
+  // Gives the labels of `pattern` (a block just copied into `song`) record
+  // ids of their own, unique in the song. Returns the pattern.
+  function ownIds(song, pattern) {
+    var L = pattern && pattern.labels;
+    if (!isObject(L) || !isObject(L.notes)) return pattern;
+    var fresh = nextId(song);
+    var map = {};
+    var notes = {};
+    Object.keys(L.notes).forEach(function (id) { map[id] = fresh(); notes[map[id]] = L.notes[id]; });
+    Object.keys(L.cells).forEach(function (k) {
+      var lab = L.cells[k];
+      if (has(map, lab.id)) L.cells[k] = { id: map[lab.id], role: lab.role };
+    });
+    L.notes = notes;
+    return pattern;
+  }
+
+  // ------------------------------------------------- song-wide changes
+  // Every block's labels moved by to(at, pattern) and the song-level homes
+  // by home(address) (an address or null). Returns whether anything changed.
+  function moveSong(song, to, home) {
+    var changed = false;
+    (song.patterns || []).forEach(function (p) {
+      if (move(p, function (at) { return to(at, p); })) changed = true;
+    });
+    var parts = song.labels && song.labels.parts;
+    if (isObject(parts) && home) {
+      Object.keys(parts).forEach(function (part) {
+        var v = parts[part];
+        if (!isObject(v) || v.home === undefined) return;
+        var now = home(v.home);
+        if (now === v.home) return;
+        changed = true;
+        if (now) v.home = now; else delete v.home;
+      });
+    }
+    return changed;
+  }
+
+  // -------------------------------------------------- the cell writer
+  // Writes one cell and its label in one step (the planner's writer,
+  // one-format.md 3): at { address, column, row }; cell the cell or null
+  // (empty: the label goes with it); label { id, role } or null (a plain
+  // cell); record, when given, is the record the label names. An extra
+  // column's list is made if the pattern has none yet. Returns the key.
+  function writeCell(song, pi, at, cell, label, record) {
+    var pattern = song.patterns[pi];
+    var why = placeProblem(song, pattern, at);
+    if (why) throw new RangeError('cannot write ' + keyOf(at.address, at.column, at.row) + ': it ' + why);
+    if (label && !cell) throw new RangeError('a label belongs on a cell that holds something');
+    var list = listAt(pattern, at.address, at.column);
+    if (!list) {
+      list = [];
+      for (var r = 0; r < pattern.rows; r++) list.push(null);
+      if (at.column === 0) S.setCellsAt(pattern, at.address, list);
+      else {
+        if (!pattern.extra) pattern.extra = S.mapFor(song, function () { return []; });
+        var lists = pattern.extra[at.address];
+        while (lists.length < at.column) { var e = []; for (var q = 0; q < pattern.rows; q++) e.push(null); lists.push(e); }
+        list = lists[at.column - 1];
+      }
+    }
+    list[at.row] = cell || null;
+    if (!cell && at.address === S.VIRTUAL && list.every(function (c) { return c === null; })) S.setCellsAt(pattern, S.VIRTUAL, null);
+    var key = keyOf(at.address, at.column, at.row);
+    if (label) {
+      if (!isObject(pattern.labels)) pattern.labels = { cells: {}, notes: {} };
+      pattern.labels.cells[key] = { id: label.id, role: label.role };
+      if (record) pattern.labels.notes[label.id] = record;
+      tidy(pattern);
+    } else if (isObject(pattern.labels) && has(pattern.labels.cells, key)) {
+      delete pattern.labels.cells[key];
+      tidy(pattern);
+    }
+    return key;
+  }
+
+  // The label on a cell, or null.
+  function labelAt(pattern, at) {
+    var L = pattern && pattern.labels;
+    var k = keyOf(at.address, at.column, at.row);
+    return isObject(L) && isObject(L.cells) && has(L.cells, k) ? L.cells[k] : null;
+  }
+
+  core.labels = Object.freeze({
+    ROLES: ROLES,
+    RECORD_FIELDS: RECORD_FIELDS,
+    keyOf: keyOf,
+    parseKey: parseKey,
+    listAt: listAt,
+    problems: problems,
+    move: move,
+    remove: remove,
+    moveSong: moveSong,
+    gridPlace: gridPlace,
+    gridColumnOf: gridColumnOf,
+    ownIds: ownIds,
+    writeCell: writeCell,
+    labelAt: labelAt
+  });
+})();

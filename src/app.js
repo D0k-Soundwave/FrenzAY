@@ -37,6 +37,7 @@
       'src/core/chips.js',
       'src/core/frame.js',
       'src/core/song-chips.js',
+      'src/core/labels.js',
       'src/core/machines.js',
       'src/core/tuning.js',
       'src/core/volume.js',

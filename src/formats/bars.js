@@ -115,7 +115,8 @@
     var pieces = piecesOf(cuts, total);
     if (pieces.some(function (x) { return x.to - x.from > MOST_ROWS; })) return null;
 
-    // The patterns of the pieces, each stored once; events moved with their rows.
+    // The patterns of the pieces, each stored once; events moved with their
+    // rows. Labels are left out: they never reach a machine export.
     var events = song.patterns.map(function (p) {
       var byRow = {};
       (p.events || []).forEach(function (e) { (byRow[e.row] = byRow[e.row] || []).push(e.value); });
@@ -129,7 +130,7 @@
       var first = song.patterns[rows[x.from].p];
       var pat = {};
       Object.keys(first).forEach(function (k) {
-        if (k !== 'rows' && k !== 'channels' && k !== 'events' && k !== 'parts' && k !== 'chords') pat[k] = first[k];
+        if (k !== 'rows' && k !== 'channels' && k !== 'events' && k !== 'parts' && k !== 'chords' && k !== 'labels') pat[k] = first[k];
       });
       pat.rows = x.to - x.from;
       pat.channels = {};

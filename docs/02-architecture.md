@@ -134,6 +134,32 @@ playable(list)            // the frames as the player takes them: one chip's lis
 ```
 The sequencer's `frames` (and the outro's) and the export model's copies of it name `chips[PARTS_CHIP]`, which is chip 0, as before.
 
+### src/core/labels.js (Labels)
+Labels on the tracker data (foundation.md 1.5, FMT-030, 18 December 2026), a start-up file loaded after `src/core/song-chips.js` and before `src/core/song.js` (also in `tests/folder-run/engine-proof.html`). What only Simple uses (which part a note belongs to, its role, the few fields the cells cannot say) is kept beside the cells as labels, never as a second copy of the notes; what plays is the cells, and a label never plays. The stored form is in `docs/04-file-formats.md`, "Labels": `pattern.labels = { cells: { '<address>.<column>.<row>': { id, role } }, notes: { id: record } }` and `song.labels = { parts: { part: { name?, home? } } }`. The source letters and their meaning: a chip channel is its chip from 1 and its letter (`1A` ... `3C`); `v1` the virtual part; `s1` the sampled drum track, `b1` the beeper and `d1` a DAC are kept for later and refused until built. Column 0 is the channel's own cells, 1 to 3 its extra columns (the virtual part has column 0 only). The song check (`validateSong`) calls `problems`. Nothing live writes labels yet (Simple runs its parts branch until the switch-over); `writeCell` is the writer the planner will use. A block cut for playing (`core.loopCut`) or for bar sharing (`src/formats/bars.js`) leaves its labels out, so no machine export holds them (`tests/golden/labels-exports.test.js`).
+```js
+// App.core.labels (frozen)
+ROLES                     // ['head', 'rest', 'drum', 'echo', 'thicken']
+RECORD_FIELDS             // the fields a record may hold
+keyOf(address, column, row) // '1A.0.12'
+parseKey(key)             // { address, column, row }, or null for anything that is not a key (no leading zeros)
+listAt(pattern, address, column) // the rows list there, or null
+problems(song, bad)       // every label problem through bad(where, what): a key that is no key, a source, channel, column
+                          // or row the song does not have, a key naming an empty cell, a label naming no record, a record
+                          // no label names, an unknown role, part or field, a home channel the song does not have
+move(holder, to)          // THE one function that moves, removes or renumbers a block's labels with its cells: to({ key,
+                          // address, column, row }) -> where that cell is now ({ address, column, row }) or null (gone);
+                          // records left with no cell go; no labels left: holder.labels goes. holder is a pattern or a
+                          // grid view (core.gridView shares the pattern's labels). -> whether anything changed
+remove(holder, gone)      // the labels of the cells for which gone(at) is true taken off (move with null)
+moveSong(song, to, home)  // move() over every block (to(at, pattern)) and the song-level homes (home(address) -> address or null)
+gridPlace(view, c), gridColumnOf(view, address, column) // a grid column's { address, column } and back
+ownIds(song, pattern)     // a block just copied into the song given record ids of its own (n1, n2 ... after the song's highest)
+writeCell(song, pi, at, cell, label, record) // one cell and its label in one step; cell null empties it and takes its label
+                          // (and a record left with no cell) away; label null writes a plain cell; makes an extra column's or
+                          // v1's list where needed; RangeError for a place the song does not have or a label on an empty cell
+labelAt(pattern, at)      // the label on a cell, or null
+```
+
 ### src/core/tuning.js
 Loaded right after `src/core/machines.js`, whose rows hold every machine's clocks (ENG-016).
 ```js
@@ -1500,7 +1526,9 @@ A song is plain data: it can be saved as JSON exactly as it stands. Fields marke
                                                                             // from lists in core)
                parts: { tune, chords, bass: [{ row, length, note, loudness, moves, move, fill }],   // optional: Simple view's parts
                         drums: [{ row, drum, level, roll }] },                                  // (see "Parts in a block")
-               chords: [{ bar, half?, root, quality }] }],            // optional: the block's chord track, one chord a bar (two where a bar is split)
+               chords: [{ bar, half?, root, quality }],               // optional: the block's chord track, one chord a bar (two where a bar is split)
+               labels: { cells: { '1A.0.12': { id, role } },          // optional: labels on the cells (core/labels.js; "Labels")
+                         notes: { id: { part, length?, tone?, echo?, fix?, keep?, drum?, level?, roll? } } } }],
   samples: [{ name, loop, frames: [...],
               family, range: { low, high }, liteId, usesBuzz, usesNoise, fixedPitch, meta,     // second line optional
               envelope: { shape: 1-15, followsNote: true|false, period: 0-65535 } }],   // optional: the instrument's own envelope; period optional
@@ -1508,6 +1536,7 @@ A song is plain data: it can be saved as JSON exactly as it stands. Fields marke
   parts: [{ id, name, priority, colour, kitId }],          // optional virtual parts; colour and kitId optional
   kits: [{ id, name, drums: [{ name, sample }] }],         // optional; sample is an index into samples
   chordTrack: [{ bar, chord }],                            // optional
+  labels: { parts: { tune: { name?, home? } } },           // optional: song-level labels; home an address (1A ... or v1)
   sections: [{ name, from, to }],                          // optional; from and to are positions
   blockStarts: [position...],                              // optional; where a block starts though the position before plays the same pattern
   sources: [{ file, method }],                             // optional; where an import came from

@@ -91,19 +91,7 @@
   //               instrument list numbers them
   //   envelope    the shape, 1 to E; F for "off"
   //   ornament    0 to F; 0 is "none"
-  // An instrument's place in the song's list, the number a person sees and
-  // types; the stored id where there is no song or the song lacks it.
-  function placeOf(song, id) {
-    if (!song || typeof id !== 'number') return id;
-    var at = App.core.instrumentPlace(song, id);
-    return at === -1 ? id : at;
-  }
-  // The id of the instrument at a place (the place itself with no song).
-  function idAt(song, place) {
-    if (!song) return place;
-    var id = App.core.instrumentIdAt(song, place);
-    return id === -1 ? place : id;
-  }
+  var placeOf = ui.tracker.placeOf, idAt = ui.tracker.idAt;
   function cellText(cell, song) {
     if (!cell) return { note: '', instrument: '', envelope: '', ornament: '', volume: '', effect: '' };
     return {
@@ -1392,8 +1380,6 @@
     blockToText: blockToText,
     blockFromText: blockFromText,
     instrumentType: instrumentType,
-    placeOf: placeOf,
-    idAt: idAt,
     mostUsedSample: mostUsedSample,
     sampleChannels: sampleChannels,
     full: true

@@ -143,10 +143,25 @@
   ui.PART_OF_CHANNEL = PART_OF_CHANNEL;
   ui.channelLetter = channelLetter;
 
+  // An instrument's place in the song's list, the number a person sees and
+  // types; the stored id where there is no song or the song lacks it.
+  function placeOf(song, id) {
+    if (!song || typeof id !== 'number') return id;
+    var at = App.core.instrumentPlace(song, id);
+    return at === -1 ? id : at;
+  }
+  // The id of the instrument at a place (the place itself with no song).
+  function idAt(song, place) {
+    if (!song) return place;
+    var id = App.core.instrumentIdAt(song, place);
+    return id === -1 ? place : id;
+  }
   // The rest is added by tracker-model.js when Pro loads (it sets `full`).
   ui.tracker = {
     full: false,
     hex: hex,
+    placeOf: placeOf,
+    idAt: idAt,
     width: width,
     parseNumber: parseNumber,
     display: display,

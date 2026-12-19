@@ -259,6 +259,7 @@
     var pattern = song.positions[position];
     if (pattern === undefined || song.positions.filter(function (p) { return p === pattern; }).length < 2) return false;
     var made = copy(song.patterns[pattern]);
+    App.core.labels.ownIds(song, made);
     song.patterns.push(made);
     song.positions[position] = song.patterns.length - 1;
     return true;

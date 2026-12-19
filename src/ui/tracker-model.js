@@ -726,6 +726,25 @@
 
   function copyOf(value) { return value === undefined || value === null ? null : JSON.parse(JSON.stringify(value)); }
 
+  // The labels on the cells (core/labels.js) follow the grid's cells, in
+  // the same step: to(c, row) gives where the cell at grid column c and
+  // row is now ({ c, row }), null when it is gone, or undefined when it
+  // stays. Labels of a column the grid does not show stay where they are.
+  // A grid built without its columns (no song behind it) has no labels.
+  function labelsFollow(view, to) {
+    if (!view.labels || !view.columns) return;
+    var L = App.core.labels;
+    L.move(view, function (at) {
+      var c = L.gridColumnOf(view, at.address, at.column);
+      if (c < 0) return at;
+      var now = to(c, at.row);
+      if (now === undefined) return at;
+      if (!now) return null;
+      var place = L.gridPlace(view, now.c);
+      return { address: place.address, column: place.column, row: now.row };
+    });
+  }
+
   // The rows and channels between two corners ({ row, channel } each),
   // whichever way round they are given.
   function span(a, b) {
@@ -781,6 +800,7 @@
     var keep = pattern.channels[a];
     pattern.channels[a] = pattern.channels[b];
     pattern.channels[b] = keep;
+    labelsFollow(pattern, function (c, row) { return c === a ? { c: b, row: row } : c === b ? { c: a, row: row } : undefined; });
     return true;
   }
 
@@ -867,6 +887,7 @@
     if (s.c0 === 0) {
       for (var m = s.r0; m <= s.r1; m++) if (setEvent(pattern, m, null)) cleared += 1;
     }
+    labelsFollow(pattern, function (c, row) { return c >= s.c0 && c <= s.c1 && row >= s.r0 && row <= s.r1 ? null : undefined; });
     return cleared;
   }
 
@@ -884,6 +905,10 @@
         list[r] = next;
       }
     });
+    labelsFollow(pattern, function (c, r) {
+      if (channels.indexOf(c) === -1 || r < row) return undefined;
+      return r === row ? null : { c: c, row: r - 1 };
+    });
     return changed;
   }
 
@@ -900,6 +925,10 @@
         if ((list[r] || null) !== next) changed = true;
         list[r] = next;
       }
+    });
+    labelsFollow(pattern, function (c, r) {
+      if (channels.indexOf(c) === -1 || r < row) return undefined;
+      return r + 1 >= pattern.rows ? null : { c: c, row: r + 1 };
     });
     return changed;
   }
@@ -924,6 +953,7 @@
     var rows = Math.min(block.rows, pattern.rows - at.row);
     var channels = Math.min(block.channels.length, pattern.channels.length - at.channel);
     var result = { changed: false, rowsLeftOut: block.rows - rows, channelsLeftOut: block.channels.length - channels, dropped: 0, noInstrument: 0, noOrnament: 0 };
+    var written = {};
     for (var c = 0; c < channels; c++) {
       for (var r = 0; r < rows; r++) {
         var cell = copyOf(block.channels[c][r]);
@@ -938,6 +968,7 @@
         if (JSON.stringify(cell) !== JSON.stringify(list[at.row + r] || null)) {
           list[at.row + r] = cell;
           result.changed = true;
+          (written[at.channel + c] = written[at.channel + c] || {})[at.row + r] = true;
         }
       }
     }
@@ -950,6 +981,8 @@
         if (setEvent(pattern, at.row + m, value)) result.changed = true;
       }
     }
+    // A cell written over loses its label: the label was the old cell's.
+    labelsFollow(pattern, function (c, row) { return written[c] && written[c][row] ? null : undefined; });
     return result;
   }
 

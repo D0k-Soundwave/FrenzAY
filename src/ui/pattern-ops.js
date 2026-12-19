@@ -25,6 +25,16 @@
   }
 
   function copy(v) { return JSON.parse(JSON.stringify(v)); }
+  // The labels on the cells (core/labels.js) moved with the rows, in the
+  // same step: row(r, at) -> the row the cell is on now, or null when it
+  // went. The virtual part's labels stay unless all is true.
+  function labelRows(p, row, all) {
+    App.core.labels.move(p, function (at) {
+      if (at.address === App.core.songChips.VIRTUAL && !all) return at;
+      var r = row(at.row, at);
+      return r === null ? null : { address: at.address, column: at.column, row: r };
+    });
+  }
   function patternAt(song, position) { return song.patterns[song.positions[position]]; }
 
   // Whether a pattern's length can be changed here.
@@ -59,6 +69,7 @@
     if (full(song)) return -1;
     var made = copy(patternAt(song, position));
     delete made.name;
+    App.core.labels.ownIds(song, made);
     song.patterns.push(made);
     return place(song, position, song.patterns.length - 1);
   }
@@ -87,6 +98,7 @@
       p.events = p.events.filter(function (e) { return e.row < n; });
       if (!p.events.length) delete p.events;
     }
+    labelRows(p, function (r) { return r < n ? r : null; }, true);
     p.rows = n;
     return true;
   }
@@ -107,6 +119,7 @@
     eachCells(p, twice);
     if (p.extra) eachExtra(p, twice);
     if (p.events) p.events = p.events.map(function (e) { return { row: e.row * 2, value: e.value }; });
+    labelRows(p, function (r) { return r * 2; });
     p.rows *= 2;
     return true;
   }
@@ -146,6 +159,7 @@
       p.events.forEach(function (e) { if (e.row % 2 === 0) kept.push({ row: e.row / 2, value: e.value }); });
       if (kept.length) p.events = kept; else delete p.events;
     }
+    labelRows(p, function (r) { return r % 2 ? null : r / 2; });
     p.rows = n;
     return true;
   }
@@ -162,6 +176,7 @@
     var r0 = Math.max(0, Math.min(a.row, b.row)), r1 = Math.min(p.rows - 1, Math.max(a.row, b.row));
     var c0 = Math.max(0, Math.min(a.channel, b.channel)), c1 = Math.min(App.core.positionCells(p).length - 1, Math.max(a.channel, b.channel));
     var moved = 0, skipped = 0;
+    var went = {};     // labels: 'address row' -> the row the note went to
     for (var c = c0; c <= c1; c++) {
       var list = App.core.positionCells(p)[c];
       var landed = {};     // rows a note was moved to in this pass: not looked at again
@@ -176,9 +191,11 @@
         landed[line] = true;
         list[r] = null;
         delete cell.placedAt;
+        went[App.core.songChips.addressOf(c) + ' ' + r] = line;
         moved += 1;
       }
     }
+    labelRows(p, function (r, at) { var k = at.address + ' ' + r; return at.column === 0 && went[k] !== undefined ? went[k] : r; });
     return { moved: moved, skipped: skipped };
   }
 

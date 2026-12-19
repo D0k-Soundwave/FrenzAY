@@ -207,6 +207,7 @@
     if (!e || song.positions.length >= MOST_POSITIONS) return -1;
     var made = copy(song.patterns[e.pattern]);
     if (name) made.name = name; else delete made.name;
+    App.core.labels.ownIds(song, made);
     song.patterns.push(made);
     list.splice(index + 1, 0, { pattern: song.patterns.length - 1, from: [-1] });
     rebuild(song, list);
@@ -225,6 +226,7 @@
     var added = items.map(function (it) {
       var made = copy(it.pattern);
       if (it.name) made.name = it.name; else delete made.name;
+      App.core.labels.ownIds(song, made);
       song.patterns.push(made);
       var from = [];
       for (var k = 0; k < it.count; k++) from.push(-1);

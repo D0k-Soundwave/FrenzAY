@@ -39,7 +39,7 @@
   var ROLES = Object.freeze(['head', 'rest', 'drum', 'echo', 'thicken']);
   var RECORD_FIELDS = Object.freeze(['part', 'length', 'tone', 'echo', 'fix', 'keep', 'drum', 'level', 'roll']);
   var ID = /^[a-z][a-z0-9]{0,15}$/;
-  // The letters of sources that are no chip channel (label-keys.md 1):
+  // The letters of sources that are no chip channel (FMT-030):
   // v the virtual part (built); s the sampled drum track, b the beeper and
   // d a DAC are kept for later, and refused until built.
   var LATER = { s: 'the sampled drum track', b: 'the beeper', d: 'a DAC' };
@@ -271,9 +271,9 @@
   }
 
   // -------------------------------------------------- the cell writer
-  // Writes one cell and its label in one step (the planner's writer,
-  // one-format.md 3): at { address, column, row }; cell the cell or null
-  // (empty: the label goes with it); label { id, role } or null (a plain
+  // Writes one cell and its label in one step (the writer the planner will
+  // use to write its plan into cells): at { address, column, row }; cell
+  // the cell or null (empty: the label goes with it); label { id, role } or null (a plain
   // cell); record, when given, is the record the label names. An extra
   // column's list is made if the pattern has none yet. Returns the key.
   function writeCell(song, pi, at, cell, label, record) {

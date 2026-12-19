@@ -64,6 +64,12 @@
     var n = extraCount(song, ci);
     if (!(k >= 1 && k <= n)) return false;
     var a = S.addressOf(ci);
+    // the labels go with the column's cells, and the later columns' move
+    // left with theirs (core/labels.js), in the same step
+    core.labels.moveSong(song, function (at) {
+      if (at.address !== a || at.column < k) return at;
+      return at.column === k ? null : { address: a, column: at.column - 1, row: at.row };
+    });
     song.patterns.forEach(function (p) {
       if (!p.extra || !p.extra[a]) return;
       if (p.extra[a].length >= k) p.extra[a].splice(k - 1, 1);

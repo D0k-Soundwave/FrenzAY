@@ -4,7 +4,8 @@
 // sequencer plays a run of such notes from the lanes, with no planner call,
 // frame for frame as the frames fixture recorded them (tests/helpers/sound-frames.js);
 // a lane worked out from a pitch in Hz is written again when the machine
-// changes.
+// changes; a vibrato is kept as its setting and worked out per note at the
+// machine's frame rate.
 'use strict';
 const { describe, it, expect } = require('../../helpers/harness.js');
 const S = require('../../helpers/sound-frames.js');
@@ -48,9 +49,8 @@ describe('the lane form of a sound', () => {
     expect(p.lanes.pitch.steps[0].fixedPeriod === f.lanes.pitch.steps[0].fixedPeriod).toBe(false);
   });
   it('names the settings it cannot hold exactly yet, which still play by the planner', () => {
-    expect(F.fromSettings({ volume: 'F', vibrato: { cents: 10, hz: 5, from: 0 } }, CLOCK_128).cannot).toEqual(['vibrato']);
     expect(F.fromSettings({ volume: 'F', glide: 2 }, CLOCK_128).cannot).toEqual(['glide']);
-    expect(F.fromSettings({ volume: 'F', buzz: { shape: 8 }, lite: { volume: 'F', vibrato: { cents: 10, hz: 5, from: 0 } } }, CLOCK_128).cannot).toEqual(['vibrato']);
+    expect(F.fromSettings({ volume: 'F', buzz: { shape: 8 }, lite: { volume: 'F', glide: 2 } }, CLOCK_128).cannot).toEqual(['glide']);
     expect(F.fromSettings({ volume: 'F', ranges: [{ from: 60, sound: { volume: 'F', move: { note: { shape: 'up', by: 2 } } } }] }, CLOCK_128).cannot).toEqual(['move']);
   });
   it('gives a valid form for every library and part sound it holds, on both machines', () => {
@@ -82,10 +82,11 @@ describe('the lane form of a sound', () => {
 
 describe('the sequencer plays the lane form by one path', () => {
   const held = tones.filter((g) => F.fromSettings(g.sound, CLOCK_128).form);
-  it('holds all of the library but the sounds with a vibrato or a glide', () => {
-    // 266 of 305 [M: 19 December 2026; 211 before the buzz and the gate]; the
-    // vibrato waits for a ruling and the glide from the note before for the cells.
-    expect(held.length).toBe(266);
+  it('holds all of the library but the sound with a glide', () => {
+    // 304 of 305 [M: 19 December 2026; 211 before the buzz and the gate, 266
+    // before the vibrato]; the glide from the note before waits for the cells.
+    expect(held.length).toBe(304);
+    expect(tones.filter((g) => !F.fromSettings(g.sound, CLOCK_128).form).map((g) => F.fromSettings(g.sound, CLOCK_128).cannot)).toEqual([['glide']]);
   });
   it('plays every one of them with no call to the planner, frame for frame as the fixture', () => {
     const fixture = S.read();
@@ -124,6 +125,12 @@ describe('the sequencer plays the lane form by one path', () => {
   });
 });
 
+// Whether the way of `sound` a note plays (its range's) has a Lite version.
+function liteAt(sound, note) {
+  let w = sound;
+  (sound.ranges || []).forEach((r) => { if (note >= r.from) w = r.sound; });
+  return !!w.lite;
+}
 // The song's frames by the lanes and by the planner (the lane form held back).
 function byBoth(song) {
   const real = core.soundRunFrames;
@@ -191,7 +198,8 @@ describe('the buzz, its Lite version and the gate in the lanes', () => {
     hzBuzz: { volume: 'F', hz: 220, buzz: { shape: 8, endLow: true }, lite: { volume: 'FEDDCC|C', fade: 2 } },
     oneShotSeconds: { volume: 'F', buzz: { shape: 0, seconds: 0.3, strikeAgain: false, tone: true }, lite: { volume: 'FEDDCC|C', fade: 2 } }
   };
-  const buzzOrGate = (s) => { const t = JSON.stringify(s); return t.indexOf('"buzz"') !== -1 || t.indexOf('"gate"') !== -1; };
+  // (those with a vibrato are swept with the vibrato, below)
+  const buzzOrGate = (s) => { const t = JSON.stringify(s); return (t.indexOf('"buzz"') !== -1 || t.indexOf('"gate"') !== -1) && t.indexOf('"vibrato"') === -1; };
   const cases = Object.keys(lib).filter((id) => buzzOrGate(lib[id].sound) && F.fromSettings(lib[id].sound, CLOCK_128).form)
     .map((id) => ({ id, sound: lib[id].sound, range: lib[id].range || [48, 72] }))
     .concat(Object.keys(MADE_UP).map((id) => ({ id, sound: MADE_UP[id], range: [36, 72] })));
@@ -277,6 +285,143 @@ describe('the buzz, its Lite version and the gate in the lanes', () => {
   });
 });
 
+// The vibrato in the lanes (FMT-032; D0k, 19 December 2026): kept as its
+// setting, width in cents and speed in Hz from its start, and worked out per
+// note at the machine's frame rate, so every frame plays as the planner
+// played it on the 128K and the Pentagon, and the speed is the same in Hz on both.
+describe('the vibrato, kept as its setting and worked out per note', () => {
+  const hasVibrato = (s) => JSON.stringify(s).indexOf('"vibrato"') !== -1;
+  // Made-up sounds for what the library does not use together: a vibrato
+  // with a slide and a late start, under a buzz at the written note and in
+  // its Lite version, with a formant gate, in a range, and at a fixed pitch
+  // (which it leaves alone).
+  const MADE_UP = {
+    vibSlide: { volume: 'FEDC|B', fade: 2, slide: { cents: -50, frames: 4 }, vibrato: { cents: 25, hz: 6.3, from: 3 } },
+    vibAtNote: { volume: 'F', arp: { steps: [0, 12], speed: 1 }, vibrato: { cents: 15, hz: 5, from: 0 }, buzz: { shape: 10, atNote: true, tone: true }, lite: { volume: 'FEDDCC|C', fade: 2, vibrato: { cents: 20, hz: 4.5, from: 2 } } },
+    vibGate: { volume: 'F', vibrato: { cents: 30, hz: 7, from: 1 }, buzz: { shape: 8, gate: 900 }, lite: { volume: 'FEDDCC|C', fade: 2 } },
+    vibRanges: { volume: 'FC', vibrato: { cents: 10, hz: 5.5, from: 0 }, ranges: [{ from: 60, sound: { volume: 'F', vibrato: { cents: 40, hz: 3, from: 5 } } }] },
+    vibHz: { volume: 'F', hz: 330, vibrato: { cents: 20, hz: 5, from: 0 } }
+  };
+  const cases = Object.keys(lib).filter((id) => hasVibrato(lib[id].sound) && F.fromSettings(lib[id].sound, CLOCK_128).form)
+    .map((id) => ({ id, sound: lib[id].sound, range: lib[id].range || [48, 72] }))
+    .concat(Object.keys(MADE_UP).map((id) => ({ id, sound: MADE_UP[id], range: [40, 72] })));
+  function songOf(machine, sound, cells, rows, speed) {
+    const s = core.createSong({ rows, target: { machine } });
+    s.speed = speed || 1;
+    s.loops = false;
+    s.palette = { name: '', sounds: [{ id: 's', name: 's', kind: 'tone', sound: JSON.parse(JSON.stringify(sound)) }] };
+    const list = core.positionCells(s.patterns[0])[0];
+    cells.forEach(([row, cell]) => { list[row] = cell; });
+    return s;
+  }
+  it('keeps the vibrato as its setting on the sound, its range and its Lite version, valid on both machines', () => {
+    const f = F.fromSettings(lib.sawLead.sound, CLOCK_128).form;
+    expect(f.vibrato).toEqual({ cents: 15, hz: 6, from: 10 });
+    expect(f.lite.vibrato).toEqual({ cents: 15, hz: 6, from: 10 });
+    // Nothing of it is written into the pitch lane: it is the same on every clock.
+    expect(F.fromSettings(lib.vibratoLead.sound, CLOCK_128).form.lanes.pitch).toBe(undefined);
+    expect(F.rewrite(f, CLOCK_PENTAGON).vibrato).toEqual(f.vibrato);
+    expect(F.fromSettings(MADE_UP.vibRanges, CLOCK_128).form.ranges[0].sound.vibrato).toEqual({ cents: 40, hz: 3, from: 5 });
+    // 36 of the library's 37 vibrato sounds (the 37th has a glide) [M: 19 December 2026], every made-up one.
+    expect(cases.length).toBe(36 + Object.keys(MADE_UP).length);
+    const bad = [];
+    cases.forEach((c) => {
+      expect(core.soundErrors(c.sound)).toEqual([]);
+      [CLOCK_128, CLOCK_PENTAGON].forEach((clock) => {
+        const r = F.fromSettings(c.sound, clock);
+        const e = r.form ? F.errors(r.form) : [{ at: '', why: 'not held: ' + r.cannot.join(', ') }];
+        if (e.length) bad.push(c.id + ': ' + e[0].at + ' ' + e[0].why);
+      });
+    });
+    expect(bad).toEqual([]);
+  });
+  it('refuses a vibrato that is not one', () => {
+    const why = (f) => F.errors(f).map((e) => e.at + ' ' + e.why);
+    const labels = { settings: { volume: 'F' } };
+    const lanes = { volume: { steps: [15], hold: true } };
+    expect(why({ lanes, vibrato: { cents: 10, hz: 5, from: 0 }, labels })).toEqual([]);
+    const said = ['.vibrato must be { cents, hz, from }: its width, its speed and the frame it starts on'];
+    expect(why({ lanes, vibrato: { cents: 10, hz: 5 }, labels })).toEqual(said);
+    expect(why({ lanes, vibrato: { cents: 10, hz: 5, from: 0, depth: 2 }, labels })).toEqual(said);
+    expect(why({ lanes, vibrato: { cents: 'wide', hz: 5, from: 0 }, labels })).toEqual(said);
+  });
+  it('works out its cents at the frame rate given: a sine of its width at its speed, 0 before its start', () => {
+    const v = { cents: 20, hz: 5, from: 4 };
+    expect(F.vibratoCents(v, 3, 50)).toBe(0);
+    expect(F.vibratoCents(v, 4, 50)).toBe(0);
+    expect(F.vibratoCents(v, 4 + 2.5, 50)).toBeCloseTo(20, 9);
+    expect(F.vibratoCents(null, 9, 50)).toBe(0);
+  });
+  it('plays each at every note of its range, held 7, 40, 133 and 267 frames (the longest note of the test songs and starters), and as its Lite version, frame for frame as the planner, with no planner call', () => {
+    const bad = [];
+    let calls = 0;
+    let n = 0;
+    let moving = 0;
+    S.MACHINES.forEach((machine) => cases.forEach((c) => {
+      for (let note = c.range[0]; note <= c.range[1]; note++) {
+        [7, 40, 133, 267].forEach((len) => [false, true].forEach((lite) => {
+          if (lite && !c.sound.lite) return;
+          // The longest note at every third note, the others at every note.
+          if (len === 267 && (note - c.range[0]) % 3) return;
+          // (267 frames at speed 3: 89 rows)
+          const sp = len === 267 ? 3 : 1;
+          const song = songOf(machine, c.sound, [[0, { note, sound: lite ? { palette: 's', lite: true } : { palette: 's' } }], [len / sp, { note: 'off' }]], len / sp + 80, sp);
+          if (lite && !liteAt(c.sound, note)) return;
+          expect(core.validateSong(song).errors).toEqual([]);
+          const r = byBoth(song);
+          n++;
+          calls += r.calls;
+          if (!r.same && bad.length < 5) bad.push(machine + ' ' + c.id + ' note ' + note + ' held ' + len + (lite ? ' (Lite)' : ''));
+          if (len === 133 && !lite && note === c.range[0]) {
+            const tones = new Set(core.sequenceSong(song).frames.slice(0, 120).map((x) => x[0] | (x[1] << 8)));
+            if (tones.size > 2) moving++;
+          }
+        }));
+      }
+    }));
+    expect(bad).toEqual([]);
+    expect(calls).toBe(0);
+    // The check is not of a still pitch: the vibrato moves the tone.
+    expect(moving > cases.length).toBe(true);
+    expect(n > 4000).toBe(true);
+  });
+  it('plays runs of notes, drums\' turns and a note started again after a drum as the planner', () => {
+    const bad = [];
+    const kits = Object.keys(App.presets.kits);
+    S.MACHINES.forEach((machine) => cases.forEach((c, ci) => {
+      const mid = Math.floor((c.range[0] + c.range[1]) / 2);
+      const song = songOf(machine, c.sound, [[0, { note: mid, sound: { palette: 's' } }], [17, { note: Math.min(c.range[1], mid + 5), sound: { palette: 's' }, volume: 9 }],
+        [30, { hit: { drum: 'snare', level: 2 } }], [45, { hit: { drum: 'kick', carryOn: true } }], [60, { hit: { drum: 'hat', whole: true } }],
+        [80, { note: 'off' }], [82, { note: Math.max(c.range[0], mid - 3), sound: liteAt(c.sound, Math.max(c.range[0], mid - 3)) ? { palette: 's', lite: true } : { palette: 's' } }], [140, { note: 'off' }]], 220);
+      song.partSounds = { drums: core.kitCopy(App.presets.kits[kits[ci % kits.length]]) };
+      expect(core.validateSong(song).errors).toEqual([]);
+      const r = byBoth(song);
+      if ((!r.same || r.calls) && bad.length < 5) bad.push(machine + ' ' + c.id);
+    }));
+    expect(bad).toEqual([]);
+  });
+  it('a vibrato follows the machine: the song moved to the Pentagon plays the vibrato at the Pentagon\'s frame rate, as the planner does', () => {
+    const note = 60;
+    const song128 = songOf('ZX128', lib.vibratoLead.sound, [[0, { note, sound: { palette: 's' } }], [200, { note: 'off' }]], 240);
+    const song = core.onMachine(song128, 'PENTAGON');
+    const r = byBoth(song);
+    expect(r.same).toBe(true);
+    expect(r.calls).toBe(0);
+    const tone = (sg, f) => { const x = core.sequenceSong(sg).frames[f]; return x[0] | (x[1] << 8); };
+    const rate = (m) => core.frameRate(core.plannedMachine(m));
+    expect(rate('PENTAGON') === rate('ZX128')).toBe(false);
+    const want = (clock, m, f) => core.periodForFrequency(core.noteToFrequency(note + F.vibratoCents(lib.vibratoLead.sound.vibrato, f, rate(m)) / 100), clock);
+    let differs = 0;
+    for (let f = 0; f < 200; f++) {
+      expect(tone(song, f)).toBe(want(CLOCK_PENTAGON, 'PENTAGON', f));
+      expect(tone(song128, f)).toBe(want(CLOCK_128, 'ZX128', f));
+      if (want(CLOCK_PENTAGON, 'PENTAGON', f) !== want(CLOCK_PENTAGON, 'ZX128', f)) differs++;
+    }
+    // At the 128K's rate the Pentagon would play other periods on many frames.
+    expect(differs > 50).toBe(true);
+  });
+});
+
 // The turn rules in the lanes (FMT-032; layout 14): a run of notes with
 // drums' turns (hits at their levels, whole, carryOn, a kit drum named as a
 // note's sound, a note an instrument plays) plays from the lanes, by the
@@ -327,7 +472,7 @@ describe('drums\' turns in a run played from the lanes', () => {
           [0, { note: mid, sound: ref(false) }],
           [2 + v, { hit: Object.assign({ drum: d1, level: 1 + (v % 3) }, r1) }],
           [9 + v, { hit: Object.assign({ drum: d2 }, r2) }],
-          [14, { note: Math.min(r[1], mid + 2), sound: ref(v % 2 === 1), volume: 11, hit: Object.assign({ drum: d1 }, r2) }],
+          [14, { note: Math.min(r[1], mid + 2), sound: ref(v % 2 === 1 && liteAt(e.sound, Math.min(r[1], mid + 2))), volume: 11, hit: Object.assign({ drum: d1 }, r2) }],
           [20, { note: 'off' }],
           [22, { hit: { drum: d2, level: 3 } }],
           [26, { note: mid, sound: { drum: d1 } }],
@@ -387,10 +532,12 @@ describe('one loudness scaling', () => {
     expect(core.validateSong(song).errors).toEqual([]);
     return { table: song.volumeTable.levels, got: core.sequenceSong(song).frames.slice(0, count).map((r) => r[8]) };
   }
-  it('a sound the planner still plays (a vibrato) reads the same table', () => {
+  it('a vibrato sound, and a sound the planner still plays (a glide), read the same table', () => {
     const levels = [15, 14, 13, 12, 11, 10, 9];
     const r = levelsPlayed({ volume: 'FEDCBA9', vibrato: { cents: 10, hz: 5, from: 0 } }, levels.length);
     expect(r.got).toEqual(levels.map((l) => r.table[6][l]));
+    const g = levelsPlayed({ volume: 'FEDCBA9', glide: 3 }, levels.length);
+    expect(g.got).toEqual(levels.map((l) => g.table[6][l]));
   });
   it('a sound\'s note at volume 6 plays the levels of the imported table, as an instrument does', () => {
     if (!App.formats || !App.formats.importPT3) require('../../helpers/harness.js').load('src/formats/pt3.js');

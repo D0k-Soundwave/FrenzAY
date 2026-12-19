@@ -884,8 +884,8 @@
     }
     // One play path (FMT-032): a run whose every note's sound the lane form
     // holds (a note the cells play included, and its drums' turns) is played
-    // from the lanes (laneRunFrames); the rest still by the planner (a vibrato,
-    // a glide from the note before).
+    // from the lanes (laneRunFrames); the rest still by the planner (a glide
+    // from the note before).
     var forms = laneFormsOf(song, notes);
     var frames = forms ? laneRunFrames(song, notes, length, forms, hits) : core.soundRunFrames(song, notes, length, hits);
     return { frames: frames, at: 0, from: row, end: end, pattern: patternIndex, buzz: frames.some(function (x) { return (x[1] & 0x10) !== 0; }) };
@@ -985,33 +985,37 @@
   // `held` frames from there: { tone (or null), noise (or null), level (the
   // volume register), env ({ period, shape, restart, last }: the buzz, or
   // null), levelOnly }, or null where it is silent. Each frame reads the
-  // lanes at the note's age. A cents step is worked out into a period for
-  // the note (with the song's detune), a fixed period is played as it is;
-  // the level is scaled by the cell's volume (channelLevel); after the note
-  // is held it fades by its sound's release. A frame at level 0 or muted (a
-  // gate's silent frame) is silent.
+  // lanes at the note's age. A cents step, with the vibrato's cents at the
+  // machine's frame rate (`rate`) added before it, is worked out into a
+  // period for the note (with the song's detune), a fixed period is played
+  // as it is (no vibrato); the level is scaled by the cell's volume
+  // (channelLevel); after the note is held it fades by its sound's release.
+  // A frame at level 0 or muted (a gate's silent frame) is silent.
   // While the note is held, a frame whose buzz lane is on plays the buzz
   // with the hiss its switches give and the tone only where the buzz frame
   // says, at its pitch plus toneDetune (or, with a formant gate, n times the
   // buzz's pitch); its buzz period is the note's (ratio times the tone's, or
-  // the written note's with atNote) or the fixed one, with the detune and
-  // the frame's add, swept over the note; `restart` where the frame starts
+  // the written note's with atNote, its vibrato kept) or the fixed one,
+  // with the detune and the frame's add, swept over the note; `restart` where the frame starts
   // the buzz again; `last` on the last frame of a buzz marked endLow.
-  function laneAsk(song, n, w, gate, a, held, detune) {
+  function laneAsk(song, n, w, gate, a, held, detune, rate) {
     var clock = song.target.clock;
     var lanes = w.lanes;
     var step = core.soundForm.step;
     var sw = lanes.switches ? step(lanes.switches, a) : TONE_ONLY;
     var p = lanes.pitch ? step(lanes.pitch, a) : NO_PITCH;
     var bz = a < held && lanes.buzz ? step(lanes.buzz, a) : null;
-    var pitch = function () { return p.fixedPeriod !== undefined ? p.fixedPeriod : notePeriod(n.note + (p.semitones || 0), p.cents || 0, detune, clock); };
+    // The vibrato's cents at this age and the machine's frame rate, before
+    // the lane's own cents (the slide), as the planner adds them.
+    var vib = w.vibrato ? core.soundForm.vibratoCents(w.vibrato, a, rate) : 0;
+    var pitch = function () { return p.fixedPeriod !== undefined ? p.fixedPeriod : notePeriod(n.note + (p.semitones || 0), vib + (p.cents || 0), detune, clock); };
     var noise = sw.noise ? (lanes.noise ? step(lanes.noise, a) : 0) : null;
     if (bz && bz.shape !== undefined) {
       var b = w.buzz;
       var heard = pitch();
       var shape = bz.shape;
       var period = b.fixedPeriod !== undefined && (core.isOneShotShape(shape) || !core.isOneShotShape(b.shape)) ? b.fixedPeriod
-        : core.buzzPeriodForNote(b.atNote ? notePeriod(n.note, 0, detune, clock) : heard, shape, b.ratio || 1);
+        : core.buzzPeriodForNote(b.atNote ? notePeriod(n.note, vib, detune, clock) : heard, shape, b.ratio || 1);
       period += (b.detune || 0) + (bz.add || 0);
       if (b.sweep) { var half = held / 2; period = Math.round(period * (1 + b.sweep * (a < half ? a / half : (held - a) / half))); }
       period = Math.max(1, Math.min(65535, period));
@@ -1078,7 +1082,7 @@
       var start = f - a;
       if (start >= n.off) return null;
       if (n.played) return playedAsk(n, f);
-      return laneAsk(song, n, ways[k], gates[k], a, n.off - start, detune);
+      return laneAsk(song, n, ways[k], gates[k], a, n.off - start, detune, rate);
     };
     var out = new Array(length);
     var tone = 0;

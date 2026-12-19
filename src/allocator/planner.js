@@ -487,9 +487,9 @@
   function periodOf(ctx, midi, cents) {
     return core.periodForFrequency(core.noteToFrequency(midi + ((cents || 0) + ctx.detune) / 100), ctx.clock);
   }
+  // The vibrato's cents at an age, by the one copy the sequencer's lanes use.
   function vibratoCents(ctx, s, age) {
-    if (!s.vibrato || age < s.vibrato.from) return 0;
-    return s.vibrato.cents * Math.sin(2 * Math.PI * s.vibrato.hz * (age - s.vibrato.from) / ctx.rate);
+    return core.soundForm.vibratoCents(s.vibrato, age, ctx.rate);
   }
   // A note's pitch offset in cents at an age: its own vibrato if it has one,
   // else its sound's; and a slide in from below.

@@ -26,6 +26,11 @@
 //                 buzz plays only while the note is held
 //     An absent lane plays its default every frame: switches { tone },
 //     pitch {}, noise 0.
+//   vibrato  { cents, hz, from }: kept as its setting (D0k, 19 December
+//            2026), its width in cents and speed in Hz, from the note's
+//            frame `from`; worked out per note at the machine's frame rate
+//            (vibratoCents) and added to the pitch lane's cents, as no
+//            vibrato of the library repeats in whole frames
 //   release  1 to 255: after the note ends the level falls one step every
 //            `release` frames from the level of the note's last frame,
 //            starting on the note-off frame; left out, the note is cut
@@ -48,8 +53,8 @@
 //
 //   core.soundForm.fromSettings(settings, clock) -> { form } or
 //     { cannot: [field names] }: the lane form of a sound's settings for a
-//     chip clock, or the settings it cannot yet hold exactly (a vibrato in
-//     Hz, a glide, a move, the scene's slides and offsets, a formant gate
+//     chip clock, or the settings it cannot yet hold exactly (a glide,
+//     a move, the scene's slides and offsets, a formant gate
 //     on a buzz of no note: these still play by the planner,
 //     core.soundRunFrames)
 //   core.soundForm.rewrite(form, clock) -> the form written again from its
@@ -60,6 +65,9 @@
 //   core.soundForm.step(lane, age) -> the step a lane plays `age` frames
 //     into a note
 //   core.soundForm.wayOf(form, note) -> the form or the range a note plays
+//   core.soundForm.vibratoCents(vibrato, age, rate) -> the vibrato's cents
+//     `age` frames into a note at `rate` frames a second (0 before its
+//     start); the planner and the sequencer both use it
 //   core.soundForm.lowEndMoves(clock, rate, written, from, h, most, asked,
 //     periodAt) -> the buzz periods of a note's last frames moved so its
 //     wave ends low (endLow; the planner and the sequencer both use it)
@@ -79,7 +87,7 @@
   // The settings the lane form holds exactly, and those it keeps as labels
   // only because they do not play on a note of their own (Thicken's
   // cents play only where a part is marked to thicken).
-  var HELD = ['volume', 'fade', 'noise', 'toneOff', 'levelOnly', 'pitch', 'arp', 'hz', 'slide', 'ranges', 'thicken', 'gate', 'buzz', 'lite'];
+  var HELD = ['volume', 'fade', 'noise', 'toneOff', 'levelOnly', 'pitch', 'arp', 'hz', 'slide', 'vibrato', 'ranges', 'thicken', 'gate', 'buzz', 'lite'];
   // The buzz settings it holds: each frame's (from, until, the restarts,
   // the tone under it, the drift) in the buzz lane, the rest in `buzz`.
   var BUZZ_HELD = ['shape', 'tone', 'toneOff', 'from', 'until', 'restartEvery', 'restarts', 'drift', 'ratio', 'detune', 'toneDetune',
@@ -197,6 +205,10 @@
     });
     var form = { lanes: lanes };
     if (s.fade) form.release = s.fade;
+    // The vibrato as its setting (D0k, 19 December 2026): no library
+    // vibrato repeats in whole frames, so its cents are worked out per note
+    // at the machine's frame rate (vibratoCents), not stored as a lane.
+    if (isObject(s.vibrato)) form.vibrato = { cents: s.vibrato.cents, hz: s.vibrato.hz, from: s.vibrato.from };
     if (b) form.buzz = buzzOf(s, b, clock);
     if (isObject(s.lite)) {
       var lite = wayFromSettings(s.lite, clock, cannot, true);
@@ -249,6 +261,13 @@
     var made = fromSettings(form.labels.settings, clock);
     if (made.cannot) throw new RangeError('the sound\'s labels cannot be written as lanes: ' + made.cannot.join(', '));
     return made.form;
+  }
+
+  // The vibrato's cents `age` frames into a note, at `rate` frames a second:
+  // a sine of its width, at its speed, from its start (0 before it).
+  function vibratoCents(v, age, rate) {
+    if (!v || age < v.from) return 0;
+    return v.cents * Math.sin(2 * Math.PI * v.hz * (age - v.from) / rate);
   }
 
   function wayOf(form, note) {
@@ -309,9 +328,15 @@
     var bad = function (where, why) { out.push({ at: at + where, why: why }); };
     if (!isObject(form)) { bad('', 'must be a sound'); return; }
     Object.keys(form).forEach(function (k) {
-      var allowed = isLite ? ['lanes', 'release'] : inRange ? ['lanes', 'release', 'buzz', 'lite'] : ['lanes', 'release', 'buzz', 'lite', 'ranges', 'labels'];
+      var allowed = isLite ? ['lanes', 'release', 'vibrato'] : inRange ? ['lanes', 'release', 'vibrato', 'buzz', 'lite'] : ['lanes', 'release', 'vibrato', 'buzz', 'lite', 'ranges', 'labels'];
       if (allowed.indexOf(k) === -1) bad('.' + k, 'is not a field of ' + (isLite ? 'a Lite version' : 'a sound'));
     });
+    if (form.vibrato !== undefined) {
+      var v = form.vibrato;
+      var num = function (x) { return typeof x === 'number' && isFinite(x); };
+      if (!isObject(v) || Object.keys(v).some(function (k) { return ['cents', 'hz', 'from'].indexOf(k) === -1; }) ||
+        !num(v.cents) || !num(v.hz) || !isInt(v.from, 0, 1e6)) bad('.vibrato', 'must be { cents, hz, from }: its width, its speed and the frame it starts on');
+    }
     if (form.buzz !== undefined) buzzErrors(form.buzz, bad);
     if (isObject(form.lanes) && (form.lanes.buzz !== undefined) !== (form.buzz !== undefined)) bad('.buzz', 'a buzz lane and the buzz go together');
     if (form.lite !== undefined) {
@@ -526,6 +551,7 @@
     errors: errors,
     of: of,
     step: step,
+    vibratoCents: vibratoCents,
     wayOf: wayOf
   };
 })();

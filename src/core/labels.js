@@ -45,7 +45,7 @@
   var LATER = { s: 'the sampled drum track', b: 'the beeper', d: 'a DAC' };
 
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
-  function isObject(v) { return small.isObject(v); }
+  var isObject = small.isObject;
 
   // ------------------------------------------------------------- keys
   function keyOf(address, column, row) { return address + '.' + column + '.' + row; }

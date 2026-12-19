@@ -36,8 +36,8 @@
   var C = 2;
 
   // Frames a drum always keeps on the Chords channel before the chord takes
-  // the channel back [M: D0k's marks on pieces 12, 02b and 10c, section 2].
-  var ATTACK = 2;
+  // the channel back (core.DRUM_ATTACK).
+  var ATTACK = core.DRUM_ATTACK;
   // A channel whose part is below this loudness is a faded tail, free for the
   // Echo [M: the threshold of piece 11, section 2].
   var TAIL = 5;
@@ -53,9 +53,8 @@
   // sound's own pick (the Bass) or breath (the Tune, the Echo). A tie goes
   // to the channel first in A, B, C order, as in the listening pieces.
   var NOISE_RANK = { snare: 5, hat: 4, cymbal: 4, kick: 3, tom: 3, bass: 2, tune: 1, echo: 1, chords: 0 };
-  // Which of two drums hit on the same frame keeps the channel: the Snare or
-  // the Kick, not a hi-hat (the listening pieces' rule).
-  var TURN_RANK = { snare: 2, kick: 1, tom: 1, hat: 0, cymbal: 0 };
+  // Which of two drums hit on the same frame keeps the channel (core.DRUM_TURN_RANK).
+  var TURN_RANK = core.DRUM_TURN_RANK;
   // Drums with no tone of their own: the ones hiss on top (10) moves onto
   // the Bass, and the ones drums on the Bass (10b) leave on the Chords.
   var HISS_ROLES = { hat: true, cymbal: true };
@@ -2020,80 +2019,10 @@
   }
 
   // ---- a buzz that ends at the low point of its wave (buzz.endLow) ---------
-  // A buzz cut at a note's end stops wherever its wave is: a triangle (its
-  // tone off) cut near the top of its wave drops from full to silence at
-  // once, a click the held note never makes (measured 9 December
-  // 2026). For a sound marked endLow the note's last buzz frame plays at
-  // the buzz period that brings the wave to its lowest step just as the
-  // frame ends, so the cut that follows is silent; no frame is added and
-  // no level is lowered. The chip's envelope steps once every `period`
-  // ticks of the clock over 8, 32 steps a ramp (the engine's count; the
-  // chip's 16 levels are its pairs), from the frame its shape was written.
-  var ENV_DOWN = 0, ENV_UP = 1, ENV_BOTTOM = 2, ENV_TOP = 3;
-  var ENV_HALVES = [
-    [ENV_DOWN, ENV_BOTTOM], [ENV_DOWN, ENV_BOTTOM], [ENV_DOWN, ENV_BOTTOM], [ENV_DOWN, ENV_BOTTOM],
-    [ENV_UP, ENV_BOTTOM], [ENV_UP, ENV_BOTTOM], [ENV_UP, ENV_BOTTOM], [ENV_UP, ENV_BOTTOM],
-    [ENV_DOWN, ENV_DOWN], [ENV_DOWN, ENV_BOTTOM], [ENV_DOWN, ENV_UP], [ENV_DOWN, ENV_TOP],
-    [ENV_UP, ENV_UP], [ENV_UP, ENV_TOP], [ENV_UP, ENV_DOWN], [ENV_UP, ENV_BOTTOM]
-  ];
-  // The envelope as its shape is written: { shape, half, step (0 to 31), count }.
-  function envWritten(shape) {
-    var x = { shape: shape & 15, half: 0, step: 0, count: 0 };
-    envHalf(x);
-    return x;
-  }
-  function envHalf(x) {
-    var act = ENV_HALVES[x.shape][x.half];
-    x.step = act === ENV_DOWN || act === ENV_TOP ? 31 : 0;
-  }
-  // The envelope after `ticks` ticks at `period`.
-  function envRun(x, period, ticks) {
-    var first = x.count + 1 >= period ? 1 : period - x.count;
-    var k = ticks >= first ? 1 + Math.floor((ticks - first) / period) : 0;
-    x.count = k ? ticks - first - (k - 1) * period : x.count + ticks;
-    // A repeating shape repeats every 64 steps; any other holds within 64.
-    var shape = x.shape;
-    k = shape === 8 || shape === 10 || shape === 12 || shape === 14 ? k % 64 : Math.min(k, 64);
-    // The k steps a ramp at a time (the same as one step at a time): a ramp
-    // runs to its end, then the next half starts; a held half holds.
-    while (k > 0) {
-      var act = ENV_HALVES[shape][x.half];
-      var room;
-      if (act === ENV_UP) room = 31 - x.step;
-      else if (act === ENV_DOWN) room = x.step;
-      else break;
-      if (k <= room) { x.step += act === ENV_UP ? k : -k; break; }
-      k -= room + 1;
-      x.half ^= 1;
-      envHalf(x);
-    }
-    return x;
-  }
-  var envCopy = function (x) { return { shape: x.shape, half: x.half, step: x.step, count: x.count }; };
-  // The ticks of frame h of a block, as whole ticks of the running clock.
-  var frameTicks = function (ctx, h) { var t = ctx.clock / 8 / ctx.rate; return Math.round((h + 1) * t) - Math.round(h * t); };
-  // How far a frame's buzz period may move from the one asked: a PT3
-  // sample line moves the envelope period by -16 to 15 from its start
-  // (pt3-spec 3), so every export holds the ending exactly.
-  var LOW_END_MOVES = [-16, 15];
-  // How many of the note's last frames may move [M: 9 December 2026, the 19
-  // marked sounds at every third note of their ranges held 40 to 47 frames
-  // on the 128K: with 3, 1,286 of 1,352 ends make no step over 1.2 times
-  // the held wave's (before, none moving: 527 over); the rest are the lowest
-  // notes, where a move of 16 changes the period least, a chord pattern
-  // moving the buzz every frame, and a tone tail's own start].
-  var LOW_END_FRAMES = 3;
-  // Note ends kept between plans (lowEnd): at most this many, then all let go [A: the first starter's whole song
-  // has tens of buzz ends; a song of thousands of notes plans in pieces of this].
-  var LOW_END_KEPT = 4096;
-  var lowEndKept = new Map();
-  var lowEndSearched = 0;
-  // The chip's level (0 to 15) a step of the envelope plays at.
-  var envLevel = function (step) { return step >> 1; };
-  // Frame h's registers r, the note's last buzz frame. Its buzz period, and
-  // where that is not enough the one or two frames' before it, move within
-  // LOW_END_MOVES so the wave ends the frame on the chip's level 0, else as
-  // low as it can: the fewest frames moved, then the smallest moves.
+  // The search is core.soundForm.lowEndMoves (the sequencer's lanes end a
+  // buzz by it too). Frame h's registers r, the note's last buzz frame: its
+  // buzz period, and where that is not enough the one or two frames' before
+  // it, move so the wave ends the frame as low as it can.
   // Only frames of this block after the shape was written, with the buzz
   // heard and no noise on the channel, move (a PT3 line with noise cannot
   // move the envelope); nothing moves where the shape was written before
@@ -2110,69 +2039,12 @@
     };
     var periodAt = function (f) { var x = frameAt(f); return x[11] | (x[12] << 8); };
     var most = 0;
-    while (most < LOW_END_FRAMES && movable(h - most)) most++;
-    var start = envWritten(frameAt(from)[13]);
-    var asked = r[11] | (r[12] << 8);
-    // The moves tried, smallest first: 0, -1, 1, -2, 2, ... within LOW_END_MOVES.
-    var moves = [];
-    for (var d = 0; d <= Math.max(-LOW_END_MOVES[0], LOW_END_MOVES[1]); d++) {
-      [-d, d].forEach(function (v) { if (v >= LOW_END_MOVES[0] && v <= LOW_END_MOVES[1] && moves.indexOf(v) === -1 && asked + v >= 1 && asked + v <= 65535) moves.push(v); });
-    }
-    // Best: the lowest level, then the smallest largest move (a bend of the
-    // buzz's pitch for a frame or three), then the fewest frames moved.
-    // The ending depends only on the envelope as the shape was written, each frame's period and length from
-    // there to the note's end, the period asked and how many frames may move: kept by those, so a song planned
-    // again after a change (UIX-024) does not search its unchanged notes again.
-    var key = [start.shape, start.half, start.step, start.count, asked, most].join(',');
-    for (var k = from; k <= h; k++) key += ';' + periodAt(k) + ':' + frameTicks(ctx, k);
-    var kept = lowEndKept.get(key);
-    if (!kept) {
-      kept = lowEndSearch(ctx, frameAt, periodAt, from, h, most, start, asked, moves);
-      if (lowEndKept.size >= LOW_END_KEPT) lowEndKept.clear();
-      lowEndKept.set(key, kept);
-    }
+    while (most < core.soundForm.LOW_END_FRAMES && movable(h - most)) most++;
+    var kept = core.soundForm.lowEndMoves(ctx.clock, ctx.rate, frameAt(from)[13], from, h, most, r[11] | (r[12] << 8), periodAt);
     kept.forEach(function (p, i) {
       var x = frameAt(h + 1 - kept.length + i);
       x[11] = p & 0xff; x[12] = p >> 8;
     });
-  }
-  // The search itself: the periods of the last frames moved, the first of them first ([] where none moves).
-  function lowEndSearch(ctx, frameAt, periodAt, from, h, most, start, asked, moves) {
-    lowEndSearched += 1;
-    var moved = [];
-    var scratch = { shape: 0, half: 0, step: 0, count: 0 };
-    var best = { level: 99, most: 0, moved: [] };
-    var better = function (level, big, n) {
-      return level < best.level || (level === best.level && (big < best.most || (big === best.most && n < best.moved.length)));
-    };
-    for (var m = 0; m <= most; m++) {
-      // The envelope at the start of the first frame that may move (at
-      // the end of the note where none moves).
-      var x = envCopy(start);
-      for (var f = from; f <= h - m; f++) envRun(x, periodAt(f), frameTicks(ctx, f));
-      if (m === 0) {
-        if (better(envLevel(x.step), 0, 0)) best = { level: envLevel(x.step), most: 0, moved: [] };
-        continue;
-      }
-      search(x, h + 1 - m, 0, 0);
-    }
-    // The same order and the same choice as trying every list of moves, with nothing made per try: the moves
-    // so far are in `moved` (depth of them), and the last frame's envelope is run on one scratch copy.
-    function search(x, f, depth, big) {
-      var ticks = frameTicks(ctx, f);
-      for (var i = 0; i < moves.length; i++) {
-        var d = moves[i];
-        var b = Math.max(big, Math.abs(d));
-        // No smaller largest move is left for a level 0 already found.
-        if (best.level === 0 && b > best.most) break;
-        moved[depth] = asked + d;
-        if (f < h) { search(envRun(envCopy(x), asked + d, ticks), f + 1, depth + 1, b); continue; }
-        scratch.shape = x.shape; scratch.half = x.half; scratch.step = x.step; scratch.count = x.count;
-        var level = envLevel(envRun(scratch, asked + d, ticks).step);
-        if (better(level, b, depth + 1)) best = { level: level, most: b, moved: moved.slice(0, depth + 1) };
-      }
-    }
-    return best.moved;
   }
 
   // Whole-note hiss (D0k, 8 December 2026): an ask of a note decided
@@ -2344,10 +2216,7 @@
   };
   allocator.share = share;
   // For the tests: how many note ends were searched (not found kept); reset (true) also lets the kept ones go.
-  allocator.lowEndStats = function (reset) {
-    if (reset) { lowEndSearched = 0; lowEndKept.clear(); }
-    return { searched: lowEndSearched, kept: lowEndKept.size };
-  };
+  allocator.lowEndStats = function (reset) { return core.soundForm.lowEndStats(reset); };
   allocator.waysFor = waysFor;
   allocator.WAYS = core.PLANNER_WAYS;
 })();

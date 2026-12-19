@@ -609,7 +609,9 @@
     return { drum: drum, loudness: core.HIT_LOUDNESS[level], whole: hit.whole === true, carryOn: hit.carryOn === true };
   }
   // The frames a column's run of notes naming sounds plays (the sequencer's
-  // cell machine): the notes planned as a Tune part of them alone, the
+  // cell machine, for a run with a sound the one sound form does not hold
+  // yet: a vibrato, a glide from the note before; the rest it plays from the
+  // lanes, laneRunFrames): the notes planned as a Tune part of them alone, the
   // song's machine, clock and detune, each note in its own sound (the
   // planner plays them so in every way), and channel A read frame by frame.
   // `notes`: [{ on, off (frames from the run's start), note, loudness,
@@ -741,6 +743,8 @@
   core.cellSoundOf = cellSoundOf;
   core.cellHitOf = cellHitOf;
   core.soundRunFrames = soundRunFrames;
+  // The machine a song is planned and played as (its own, or the one it plays as).
+  core.plannedMachine = plannedAs;
   core.patternHasSoundCells = patternHasSoundCells;
   core.hasSoundCells = hasSoundCells;
   // The frame a part's next note starts after note i (sorted or not), else the block's end.

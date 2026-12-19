@@ -931,6 +931,14 @@
   // planner's loudness for it, 0 to 15 [A: strong is the drum as written;
   // normal and soft about 2 and 5 volume steps under it, for D0k's ear].
   var HIT_LOUDNESS = Object.freeze({ 1: 10, 2: 13, 3: 15 });
+  // Frames a drum always keeps when it takes its turn on a channel where a
+  // note is held, before the note takes the channel back (planner rules,
+  // drumsAttackOnly; a cell's hit without whole) [M: D0k's marks on pieces
+  // 12, 02b and 10c, planner-rules.md section 2].
+  var DRUM_ATTACK = 2;
+  // Which of two drums hit on the same frame keeps the channel: the Snare or
+  // the Kick, not a hi-hat (the listening pieces' rule); any other drum 1.
+  var DRUM_TURN_RANK = Object.freeze({ snare: 2, kick: 1, tom: 1, hat: 0, cymbal: 0 });
   // A roll (the drum menu's Roll row, 7 December 2026): a hit may play this many
   // quick hits inside its one step, `roll` on the hit (absent: one hit)
   // (two, three or four, as help text drum.roll names them; D0k's ruling of
@@ -1418,6 +1426,8 @@
   core.ECHO_STEPS = ECHO_STEPS;
   core.PART_DRUMS = DRUMS;
   core.HIT_LOUDNESS = HIT_LOUDNESS;
+  core.DRUM_ATTACK = DRUM_ATTACK;
+  core.DRUM_TURN_RANK = DRUM_TURN_RANK;
   core.ROLL_HITS = ROLL_HITS;
   core.rollFrames = rollFrames;
   // True when any block of the song holds a drum roll.

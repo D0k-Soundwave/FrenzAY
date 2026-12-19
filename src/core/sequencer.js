@@ -820,7 +820,8 @@
   // row after its last), pattern, buzz (true where it plays the buzz) }.
   // `volume`: the column's volume once the first note is read.
   // A drum's turn (`hit`) in the run plays as the planner plays a drum
-  // taking turns with a part note on its channel (core.soundRunFrames): the
+  // taking turns with a part note on its channel (turnFrames, from the
+  // lanes; core.soundRunFrames for a sound the lanes do not hold yet): the
   // drum from its frame, its attack only while a note is held unless it
   // holds whole: true, then the note held starts again from its attack, or
   // carries on with carryOn: true; a note started again after it has ended
@@ -873,70 +874,274 @@
       inCells.forEach(function (n) { n.played = heard.slice(n.on, n.off); });
     }
     // One play path (FMT-032): a run whose every note's sound the lane form
-    // holds, with no drum's turn and no note the cells play, is played from
-    // the lanes (laneRunFrames); the rest still by the planner.
-    var forms = !hits.length && !inCells.length ? laneFormsOf(song, notes) : null;
-    var frames = forms ? laneRunFrames(song, notes, length, forms) : core.soundRunFrames(song, notes, length, hits);
+    // holds (a note the cells play included, and its drums' turns) is played
+    // from the lanes (laneRunFrames); the rest still by the planner (a vibrato,
+    // a glide from the note before).
+    var forms = laneFormsOf(song, notes);
+    var frames = forms ? laneRunFrames(song, notes, length, forms, hits) : core.soundRunFrames(song, notes, length, hits);
     return { frames: frames, at: 0, from: row, end: end, pattern: patternIndex, buzz: frames.some(function (x) { return (x[1] & 0x10) !== 0; }) };
   }
   // The lane form of each note's sound (core.soundForm), for the song's chip
-  // clock; null where a note plays a Lite version or a sound the lane form
-  // does not hold yet.
+  // clock, and of the Lite version a note names (a cell's lite: true):
+  // { own (null for a note the cells play), lite (by note, where it names
+  // one) }, or null where a note plays a sound the lane form does not hold yet.
   function laneFormsOf(song, notes) {
     if (!notes.length || !core.soundForm) return null;
-    var out = [];
+    var clock = song.target.clock;
+    var own = [];
+    var lite = null;
     for (var i = 0; i < notes.length; i++) {
       var n = notes[i];
-      var form = n.lite || n.played ? null : core.soundForm.of(n.sound, song.target.clock);
+      if (n.played) { own.push(null); continue; }
+      var form = core.soundForm.of(n.sound, clock);
       if (!form) return null;
-      out.push(form);
+      own.push(form);
+      if (n.lite) {
+        var l = core.soundForm.of(n.lite, clock);
+        if (!l) return null;
+        (lite = lite || [])[i] = l;
+      }
+    }
+    return { own: own, lite: lite };
+  }
+  // The frames of a run of notes in the lane form, in the run's frame form
+  // (playSoundFrame), with its drums' turns (`hits`, soundRunOf). Each
+  // hit's rules (whole, carryOn) hold from its frame to the next hit's (the
+  // first hit's before it): the run is played under each rules in use, and
+  // each frame comes from the rules in force there. A note naming its
+  // sound's Lite version (another part holds the one buzz) plays the Lite
+  // version on every frame its own sound would play the buzz, and its own
+  // sound on the others. x[6], the shape in force, is the last shape
+  // written in the run.
+  var ruleKey = function (h) { return (h.whole ? 'w' : '') + (h.carryOn ? 'c' : ''); };
+  function laneRunFrames(song, notes, length, forms, hits) {
+    var keys = {};
+    var rulesAt = new Array(length);
+    var first = hits.length ? ruleKey(hits[0]) : '';
+    for (var g = 0; g < length; g++) rulesAt[g] = first;
+    keys[first] = true;
+    hits.forEach(function (h, k) {
+      var key = ruleKey(h);
+      keys[key] = true;
+      var end = k + 1 < hits.length ? hits[k + 1].on : length;
+      for (var f = h.on; f < end && f < length; f++) rulesAt[f] = key;
+    });
+    var liteForms = forms.lite ? forms.own.map(function (x, k) { return forms.lite[k] || x; }) : null;
+    var own = {};
+    var standIn = {};
+    Object.keys(keys).forEach(function (key) {
+      own[key] = turnFrames(song, notes, length, forms.own, hits, key);
+      if (liteForms) standIn[key] = turnFrames(song, notes, length, liteForms, hits, key);
+    });
+    var out = new Array(length);
+    var i = -1;
+    var inForce = 0;
+    for (var f = 0; f < length; f++) {
+      while (i + 1 < notes.length && notes[i + 1].on <= f) i++;
+      var x = own[rulesAt[f]][f];
+      if (liteForms && i >= 0 && notes[i].lite && (x[1] & 0x10)) x = standIn[rulesAt[f]][f];
+      if (x[5] !== NO_WRITE) inForce = x[5];
+      x[6] = inForce;
+      out[f] = x;
     }
     return out;
   }
-  // The frames of a run of notes in the lane form, in the run's frame form
-  // (playSoundFrame): a note sounds from its first frame to the next note's,
-  // held to its note-off and then fading by its sound's release; each frame
-  // reads the lanes at the note's age. A cents step is worked out into a
-  // period for the note (with the song's detune), a fixed period is
-  // played as it is; the level is scaled by the cell's volume
-  // (channelLevel). A frame with neither tone nor noise, or at level 0, is
-  // silent; the tone and noise periods sent last stay where they are.
-  function laneRunFrames(song, notes, length, forms) {
+  var TONE_ONLY = { tone: true };
+  var NO_PITCH = {};
+  // The tone period of a note with the song's detune and `cents` more.
+  function notePeriod(note, cents, detune, clock) {
+    return core.periodForFrequency(core.noteToFrequency(note + (cents + detune) / 100), clock);
+  }
+  // The way a note plays: its range's, or the Lite version for the whole
+  // note where the buzz would be out of tune (more than
+  // core.BUZZ_TUNING_CENTS off the note as written, with the song's
+  // detune), or its formant gate would sweep too fast, and the sound marks
+  // that its Lite version stands in (buzz.outOfTuneLite).
+  function noteWay(form, note, clock, detune) {
+    var w = core.soundForm.wayOf(form, note);
+    var b = w.buzz;
+    if (b && w.lite && b.outOfTuneLite) {
+      var out = !b.free && Math.abs(core.buzzCentsOut(core.noteToFrequency(note + detune / 100), clock, b.shape, b.ratio || 1)) > core.BUZZ_TUNING_CENTS;
+      if (out || (b.gate && noteGate(b, note, clock, detune) === null)) return w.lite;
+    }
+    return w;
+  }
+  // The formant gate of a note (core.gateTone) from its written note's
+  // buzz period: { n, ... }, or null where no n sweeps slowly enough.
+  function noteGate(b, note, clock, detune) {
+    var ep = core.buzzPeriodForNote(notePeriod(note, 0, detune, clock), b.shape, b.ratio || 1) + (b.detune || 0);
+    return core.gateTone(Math.max(1, ep), b.shape, b.gate, clock, b.gateSweep);
+  }
+  // What a note asks of the channel `a` frames into its sound, held for
+  // `held` frames from there: { tone (or null), noise (or null), level (the
+  // volume register), env ({ period, shape, restart, last }: the buzz, or
+  // null), levelOnly }, or null where it is silent. Each frame reads the
+  // lanes at the note's age. A cents step is worked out into a period for
+  // the note (with the song's detune), a fixed period is played as it is;
+  // the level is scaled by the cell's volume (channelLevel); after the note
+  // is held it fades by its sound's release. A frame at level 0 or muted (a
+  // gate's silent frame) is silent.
+  // While the note is held, a frame whose buzz lane is on plays the buzz
+  // with the hiss its switches give and the tone only where the buzz frame
+  // says, at its pitch plus toneDetune (or, with a formant gate, n times the
+  // buzz's pitch); its buzz period is the note's (ratio times the tone's, or
+  // the written note's with atNote) or the fixed one, with the detune and
+  // the frame's add, swept over the note; `restart` where the frame starts
+  // the buzz again; `last` on the last frame of a buzz marked endLow.
+  function laneAsk(song, n, w, gate, a, held, detune) {
     var clock = song.target.clock;
-    var detune = core.detuneOf(song);
+    var lanes = w.lanes;
     var step = core.soundForm.step;
+    var sw = lanes.switches ? step(lanes.switches, a) : TONE_ONLY;
+    var p = lanes.pitch ? step(lanes.pitch, a) : NO_PITCH;
+    var bz = a < held && lanes.buzz ? step(lanes.buzz, a) : null;
+    var pitch = function () { return p.fixedPeriod !== undefined ? p.fixedPeriod : notePeriod(n.note + (p.semitones || 0), p.cents || 0, detune, clock); };
+    var noise = sw.noise ? (lanes.noise ? step(lanes.noise, a) : 0) : null;
+    if (bz && bz.shape !== undefined) {
+      var b = w.buzz;
+      var heard = pitch();
+      var shape = bz.shape;
+      var period = b.fixedPeriod !== undefined && (core.isOneShotShape(shape) || !core.isOneShotShape(b.shape)) ? b.fixedPeriod
+        : core.buzzPeriodForNote(b.atNote ? notePeriod(n.note, 0, detune, clock) : heard, shape, b.ratio || 1);
+      period += (b.detune || 0) + (bz.add || 0);
+      if (b.sweep) { var half = held / 2; period = Math.round(period * (1 + b.sweep * (a < half ? a / half : (held - a) / half))); }
+      period = Math.max(1, Math.min(65535, period));
+      var t = bz.tone ? Math.max(1, heard + (b.toneDetune || 0)) : null;
+      if (gate) t = Math.max(1, Math.min(4095, Math.round((core.isTriangleShape(b.shape) ? 32 : 16) * period / gate.n)));
+      return { tone: t, noise: noise, level: 15, env: { period: period, shape: shape, restart: !!bz.restart, last: !!b.endLow && a === held - 1 } };
+    }
+    var level;
+    if (a < held) level = step(lanes.volume, a);
+    else level = w.release ? Math.max(0, step(lanes.volume, held - 1) - (Math.floor((a - held) / w.release) + 1)) : 0;
+    var loud = n.loudness === undefined || n.loudness === null ? 15 : n.loudness;
+    var reg = channelLevel(song, loud, level);
+    if (reg <= 0 || sw.mute) return null;
+    return { tone: sw.tone ? pitch() : null, noise: noise, level: reg, env: null, levelOnly: !!sw.levelOnly };
+  }
+  // The ask of a note the cells play (played: its frames as the cells play
+  // them) at frame f of the run: the registers the cells give, as they are,
+  // going on by the frame whatever turns are taken; silent where its volume
+  // register is 0. Its tone period is written even with the tone off, and
+  // its volume register and shape writes as the cells give them.
+  function playedAsk(n, f) {
+    var x = n.played[f - n.on];
+    if (!x || (x[1] & 0x1f) === 0) return null;
+    var ask = { tone: x[2] & 1 ? null : x[0], period: x[0], noise: x[2] & 2 ? null : x[3], level: x[1] & 15, vol: x[1], env: null };
+    if (x[1] & 0x10) ask.env = { period: x[4], shape: x[6], restart: x[5] !== NO_WRITE, writes: x[5] };
+    if (ask.tone === null && ask.noise === null && !ask.env) ask.levelOnly = true;
+    return ask;
+  }
+  // The run's frames under one hit's rules (ruleKey). Each frame is the
+  // note's ask, or the newest drum hit's while it sounds, by the turn rules
+  // (planner rules, drums on a part note's channel): without `whole` (w) a
+  // drum keeps only its first core.DRUM_ATTACK frames while a note is held,
+  // its whole sound where none is; after a drum the note held starts again
+  // from its attack, or carries on as if it had not stopped with `carryOn`
+  // (c); a note started again after it has ended stays silent. Of two hits
+  // on one frame the drum of higher core.DRUM_TURN_RANK plays. A drum's
+  // level is its hit's loudness times its frame's level, by the plain rule.
+  // Then the channel's registers: a frame with neither tone, noise, buzz
+  // nor a level alone is silent; the tone, noise and buzz periods sent last
+  // stay where they are; the buzz shape is written where the ask restarts
+  // it, where it changes and where the buzz comes back after a frame
+  // without it (a note the cells play writes it only where its cells do);
+  // a buzz marked endLow ends at the low point of its wave (lowEndOf).
+  function turnFrames(song, notes, length, forms, hits, rules) {
+    var clock = song.target.clock;
+    var rate = core.frameRate(core.plannedMachine(song.target.machine));
+    var detune = core.detuneOf(song);
+    var attackOnly = rules.indexOf('w') === -1;
+    var carryOn = rules.indexOf('c') !== -1;
+    // The ways and gates of the notes, worked out once a note.
+    var ways = notes.map(function (n, k) { return forms[k] ? noteWay(forms[k], n.note, clock, detune) : null; });
+    var gates = ways.map(function (w, k) { return w && w.buzz && w.buzz.gate ? noteGate(w.buzz, notes[k].note, clock, detune) : null; });
+    var rank = function (h) { var r = core.DRUM_TURN_RANK[h.drum.role]; return r === undefined ? 1 : r; };
+    var order = hits.map(function (h, k) { return { h: h, k: k }; });
+    order.sort(function (x, y) { return x.h.on - y.h.on || rank(x.h) - rank(y.h); });
+    var drumFrames = order.map(function (o) {
+      return o.h.drum.frames.map(function (x) {
+        return { level: x.level, tone: x.hz === null || x.hz === undefined ? null : core.periodForFrequency(x.hz, clock), noise: x.noise === null || x.noise === undefined ? null : x.noise };
+      });
+    });
+    var scaled = function (loud, level) { return Math.round(loud * level / 15); };
+    var ask = function (k, f, a) {
+      var n = notes[k];
+      var start = f - a;
+      if (start >= n.off) return null;
+      if (n.played) return playedAsk(n, f);
+      return laneAsk(song, n, ways[k], gates[k], a, n.off - start, detune);
+    };
     var out = new Array(length);
     var tone = 0;
     var noise = 0;
+    var buzzPeriod = 0;
+    var lastShape = null;
     var i = -1;
+    var d = -1;
+    var back = -1;
+    var wasDrum = false;
+    var cut = -1;
     for (var f = 0; f < length; f++) {
       while (i + 1 < notes.length && notes[i + 1].on <= f) i++;
+      while (d + 1 < order.length && order[d + 1].h.on <= f) d++;
       var x = null;
-      if (i >= 0) {
-        var n = notes[i];
-        var w = core.soundForm.wayOf(forms[i], n.note);
-        var lanes = w.lanes;
-        var a = f - n.on;
-        var held = n.off - n.on;
-        var level;
-        if (a < held) level = step(lanes.volume, a);
-        else level = w.release ? Math.max(0, step(lanes.volume, held - 1) - (Math.floor((a - held) / w.release) + 1)) : 0;
-        var loud = n.loudness === undefined || n.loudness === null ? 15 : n.loudness;
-        var reg = channelLevel(song, loud, level);
-        var sw = lanes.switches ? step(lanes.switches, a) : { tone: true };
-        if (reg > 0 && (sw.tone || sw.noise || sw.levelOnly)) {
-          if (sw.tone) {
-            var p = lanes.pitch ? step(lanes.pitch, a) : {};
-            tone = p.fixedPeriod !== undefined ? p.fixedPeriod
-              : core.periodForFrequency(core.noteToFrequency(n.note + (p.semitones || 0) + ((p.cents || 0) + detune) / 100), clock);
-          }
-          if (sw.noise) noise = lanes.noise ? step(lanes.noise, a) : 0;
-          x = [tone, reg, (sw.tone ? 0 : 1) | (sw.noise ? 0 : 2), noise, 0, NO_WRITE, 0];
+      // The newest hit, while its drum sounds and it is not cut.
+      if (d >= 0 && d !== cut) {
+        var hit = order[d].h;
+        var age = f - hit.on;
+        var fr = drumFrames[d][age];
+        if (fr && attackOnly && age >= core.DRUM_ATTACK && i >= 0 && f < notes[i].off) { cut = d; fr = null; }
+        // A drum frame at level 0 is no turn: the note plays there.
+        var level = fr ? scaled(hit.loudness === undefined ? 15 : hit.loudness, fr.level) : 0;
+        if (level > 0) {
+          wasDrum = true;
+          out[f] = registersOf({ tone: fr.tone, noise: fr.noise, level: level, env: null });
+          continue;
         }
       }
-      out[f] = x || [tone, 0, 3, noise, 0, NO_WRITE, 0];
+      if (wasDrum) { wasDrum = false; back = f; }
+      if (i >= 0) x = carryOn ? ask(i, f, f - notes[i].on) : ask(i, f, f - Math.max(notes[i].on, back));
+      out[f] = registersOf(x);
+      if (x && x.env && x.env.last) lowEndOf(out, f, clock, rate);
     }
     return out;
+    // One frame's registers from the ask (planner registers, one channel).
+    function registersOf(a) {
+      if (!a || (a.tone === null && a.noise === null && !a.env && !a.levelOnly)) {
+        lastShape = null;
+        return [tone, 0, 3, noise, buzzPeriod, NO_WRITE, 0];
+      }
+      var written = a.period !== undefined ? a.period : a.tone;
+      if (written !== null) tone = written;
+      if (a.noise !== null) noise = a.noise;
+      var mixer = (a.tone === null ? 1 : 0) | (a.noise === null ? 2 : 0);
+      if (!a.env) {
+        lastShape = null;
+        return [tone, a.vol !== undefined ? a.vol : a.level, mixer, noise, buzzPeriod, NO_WRITE, 0];
+      }
+      var e = a.env;
+      var again = e.writes === undefined && lastShape !== e.shape;
+      var shape = e.writes !== undefined && e.writes !== NO_WRITE ? e.writes : core.buzzWrittenShape(e.shape);
+      lastShape = e.shape;
+      buzzPeriod = e.period;
+      return [tone, a.vol !== undefined ? a.vol : 0x10, mixer, noise, e.period, e.restart || again ? shape : NO_WRITE, 0];
+    }
+  }
+  // The note's last buzz frame h of a sound marked endLow: its buzz period,
+  // and where that is not enough the one or two frames' before it, moved
+  // so its wave ends the frame as low as it can (core.soundForm.lowEndMoves,
+  // as the planner moves it). Only frames after the shape was written in
+  // the run, with the buzz heard, no noise and the same period, move.
+  function lowEndOf(out, h, clock, rate) {
+    var from = h;
+    while (from >= 0 && out[from][5] === NO_WRITE) from--;
+    if (from < 0) return;
+    var asked = out[h][4];
+    var movable = function (f) { var y = out[f]; return f > from && (y[1] & 0x10) !== 0 && (y[2] & 2) !== 0 && y[4] === asked; };
+    var most = 0;
+    while (most < core.soundForm.LOW_END_FRAMES && movable(h - most)) most++;
+    var moved = core.soundForm.lowEndMoves(clock, rate, out[from][5], from, h, most, asked, function (f) { return out[f][4]; });
+    moved.forEach(function (period, k) { out[h + 1 - moved.length + k][4] = period; });
   }
   // A cell starting late, as read on its frame: without its speed (read at
   // the step's start, speedNow) or its delay.

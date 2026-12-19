@@ -390,8 +390,8 @@
       tracker.value.textContent = trackerText;
       inNotation.value.textContent = t('split.where.notation', where);
       inTracker.value.textContent = trackerText;
-      var sample = cell && typeof cell.sample === 'number' ? song.samples[cell.sample] : null;
-      instrument.value.textContent = sample ? hex(cell.sample, 2) + ' ' + (sample.name || '') : ui.tracker.EMPTY.instrument;
+      var sample = cell && typeof cell.sample === 'number' ? App.core.instrumentOf(song, cell.sample) : null;
+      instrument.value.textContent = sample ? hex(App.core.instrumentPlace(song, cell.sample), 2) + ' ' + (sample.name || '') : ui.tracker.EMPTY.instrument;
       barBeat.element.hidden = isSplit;
       tracker.element.hidden = isSplit;
       instrument.element.hidden = isSplit;

@@ -36,8 +36,10 @@
 
     function song() { return store.state.song; }
     function index() {
+      // The place in the list of the instrument chosen (the store holds its id).
       var s = store.state.instrument;
-      if (typeof s === 'number' && song().samples[s]) return s;
+      var at = typeof s === 'number' ? core.instrumentPlace(song(), s) : -1;
+      if (at !== -1) return at;
       return song().samples.length ? 0 : -1;
     }
     var LM = ui.soundLanesModel;
@@ -157,7 +159,7 @@
       var s = raw();
       if (!s || !o.sound) return;
       runHead(formOf(s, index()) === 'lanes' ? 72 : 48);
-      o.sound(model.testCell(song(), s, index(), testNote), 0);
+      o.sound(model.testCell(song(), s, core.instrumentIdAt(song(), index()), testNote), 0);
     }
     // A move is heard on a note of the chosen sound (a sound that buzzes for the buzz): the effect is the same
     // one the grid's cell gives, at the Every setting.
@@ -170,7 +172,7 @@
       }
       if (!smp) { store.set({ notice: t('moves.test.none') }); return; }
       runHead(64);
-      var cell = model.testCell(song(), smp, at, testNote);
+      var cell = model.testCell(song(), smp, core.instrumentIdAt(song(), at), testNote);
       cell.effects = [{ type: hearOn === 'buzz' ? 'buzzMove' : 'move', frames: every, move: mi + 1 }];
       o.sound(cell, 0);
     }
@@ -282,7 +284,7 @@
     // ---- the waveform: what the chip makes, drawn from its own output
     var waveHost = h(doc, 'div', { class: 'studio-wave', 'data-help': 'sound.waveform' });
     function waveFrames(s) {
-      var cell = model.testCell(song(), s, index(), testNote);
+      var cell = model.testCell(song(), s, core.instrumentIdAt(song(), index()), testNote);
       var one = {};
       Object.keys(song()).forEach(function (key) { one[key] = song()[key]; });
       var channels = core.songChips.channelCount(song()), lists = [];
@@ -859,7 +861,7 @@
           valueBox(numberBox(model.envPeriod(s), 0, 65535, function (d, v) { return model.setEnvPeriod(d, v); }, 'env-period'), '', 'env-period')),
         h(doc, 'p', { class: 'card-text', text: t(model.usesEnvelope(s) ? 'studio.env.note' : 'studio.env.unused') })
       ]));
-      var used = model.usedIn(song(), index());
+      var used = model.usedIn(song(), core.instrumentIdAt(song(), index()));
       var usedText = used.patterns.length
         ? t(used.channels.length === 1 ? 'studio.used-in.value' : 'studio.used-in.value.many', {
           patterns: used.patterns.map(function (p) { return (p < 16 ? '0' : '') + p.toString(16).toUpperCase(); }).join(', '),

@@ -125,7 +125,7 @@
           var playing = state.playRow !== null;
           var position = playing ? state.playPosition : state.position;
           text = t('top.where.write', { pattern: hex(state.song.positions[position], 2), row: hex(playing ? state.playRow : state.row, 2) });
-        } else if (state.stage === 'sound') text = t('top.where.sound', { nn: hex(state.instrument + 1, 2) });
+        } else if (state.stage === 'sound') text = t('top.where.sound', { nn: hex(model.placeOf(state.song, state.instrument) + 1, 2) });
         if (where.textContent !== text) where.textContent = text;
         title.classList.toggle('alone', !text);
       });
@@ -822,18 +822,19 @@
         full: function () { store.set({ notice: t('project.instruments-full', { n: App.core.PT3_LIMITS.samples }) }); },
         // A sound picked in the list is heard (interaction.md 1.9), unless Settings says not.
         show: function (i) {
-          store.set({ instrument: i, move: null });
-          if (ui.interact.hearing() && transport && transport.sound && store.state.song.samples[i]) transport.sound({ note: 48, sample: i, volume: 15 }, 0);
+          var id = App.core.instrumentIdAt(store.state.song, i);
+          store.set({ instrument: id === -1 ? i : id, move: null });
+          if (ui.interact.hearing() && transport && transport.sound && store.state.song.samples[i]) transport.sound({ note: 48, sample: id, volume: 15 }, 0);
         },
-        open: function (i) { store.set({ instrument: i, move: null, view: 'pro', stage: 'sound', library: false, start: false }); },
-        current: function () { return store.state.instrument; },
+        open: function (i) { store.set({ instrument: model.idAt(store.state.song, i), move: null, view: 'pro', stage: 'sound', library: false, start: false }); },
+        current: function () { return model.placeOf(store.state.song, store.state.instrument); },
         renameKey: 'studio.rename', rename: '.studio-name',
         // An instrument let go on a channel's head: that channel uses it (tracker.js takes it).
         dropOut: function (e, i) {
           var el = doc.elementFromPoint ? doc.elementFromPoint(e.clientX, e.clientY) : null;
           var head = el && el.closest ? el.closest('.tracker-ch[data-channel]') : null;
           if (!head || !win.CustomEvent) return false;
-          head.dispatchEvent(new win.CustomEvent('instrument-drop', { detail: { sample: i } }));
+          head.dispatchEvent(new win.CustomEvent('instrument-drop', { detail: { sample: model.idAt(store.state.song, i) } }));
           return true;
         },
         // Save this sound as a WAV (SND-030): the instrument on a note, from its row's menu.
@@ -996,10 +997,11 @@
           var uses = model.sampleChannels(song);
           var instEls = [];
           song.samples.forEach(function (sample, i) {
-            var colour = uses[i] === undefined ? 'var(--grid-empty)' : partColour(uses[i]);
+            var id = App.core.instrumentIdAt(song, i);
+            var colour = uses[id] === undefined ? 'var(--grid-empty)' : partColour(uses[id]);
             instEls.push(h(doc, 'button', {
-              class: 'list-item' + (i === state.instrument ? ' selected' : '') + (instIa.has(i) ? ' ia-chosen' : ''), type: 'button', 'data-help': 'project.instrument.item',
-              'aria-pressed': String(i === state.instrument), 'data-ia-item': 'i' + i,
+              class: 'list-item' + (id === state.instrument ? ' selected' : '') + (instIa.has(i) ? ' ia-chosen' : ''), type: 'button', 'data-help': 'project.instrument.item',
+              'aria-pressed': String(id === state.instrument), 'data-ia-item': 'i' + i,
               // A drag moves it in the list, or onto a channel's head uses it there (projectList).
               on: { click: function (e) { instIa.press(i, e); } }
             }, [
@@ -2127,12 +2129,12 @@
         if (!proReady()) return;
         var song = state.song;
         var cell = ui.gridPattern(store).channels[state.channel][state.row];
-        var text = model.cellText(cell);
+        var text = model.cellText(cell, song);
         where.textContent = t('inspector.cell', { row: hex(state.row, 2), ch: ui.gridName(song, state.channel) });
         summary.textContent = model.FIELDS.map(function (field) { return text[field] || model.EMPTY[field]; }).join(' ');
         summary.style.color = partColour(state.channel);
         values.note.textContent = text.note || model.EMPTY.note;
-        var sample = cell && cell.sample !== undefined ? song.samples[cell.sample] : null;
+        var sample = cell && cell.sample !== undefined ? App.core.instrumentOf(song, cell.sample) : null;
         values.instrument.textContent = sample
           ? text.instrument + ' ' + (sample.name || t('unnamed-instrument', { nn: text.instrument }))
           : t('no-instrument');
@@ -2241,7 +2243,8 @@
           var cells = at === -1 ? [] : ui.gridPattern(store).channels[at];
           for (var r = row; r >= 0; r--) {
             var c = cells[r];
-            if (c && typeof c.sample === 'number') return song.samples[c.sample] && song.samples[c.sample].name ? song.samples[c.sample].name : t('unnamed-instrument', { nn: hex(c.sample + 1, 2) });
+            if (c && typeof c.sample === 'number') var named = App.core.instrumentOf(song, c.sample);
+            return named && named.name ? named.name : t('unnamed-instrument', { nn: hex(model.placeOf(song, c.sample) + 1, 2) });
           }
           return '';
         };
@@ -2479,8 +2482,8 @@
           if (typeof m.which !== 'number') return;
           var shown = pattern ? { rows: pattern.rows, channels: App.core.positionCells(pattern) } : null;
           var most = shown && m.which < shown.channels.length ? model.mostUsedSample(shown, m.which) : null;
-          var sample = most === null ? null : song.samples[most];
-          var label = sample ? t('mixer.strip', { ch: m.letter, name: sample.name || t('unnamed-instrument', { nn: hex(most + 1, 2) }) }) : m.letter;
+          var sample = most === null ? null : App.core.instrumentOf(song, most);
+          var label = sample ? t('mixer.strip', { ch: m.letter, name: sample.name || t('unnamed-instrument', { nn: hex(model.placeOf(song, most) + 1, 2) }) }) : m.letter;
           if (m.name.textContent !== label) m.name.textContent = label;
         });
       });

@@ -91,11 +91,24 @@
   //               instrument list numbers them
   //   envelope    the shape, 1 to E; F for "off"
   //   ornament    0 to F; 0 is "none"
-  function cellText(cell) {
+  // An instrument's place in the song's list, the number a person sees and
+  // types; the stored id where there is no song or the song lacks it.
+  function placeOf(song, id) {
+    if (!song || typeof id !== 'number') return id;
+    var at = App.core.instrumentPlace(song, id);
+    return at === -1 ? id : at;
+  }
+  // The id of the instrument at a place (the place itself with no song).
+  function idAt(song, place) {
+    if (!song) return place;
+    var id = App.core.instrumentIdAt(song, place);
+    return id === -1 ? place : id;
+  }
+  function cellText(cell, song) {
     if (!cell) return { note: '', instrument: '', envelope: '', ornament: '', volume: '', effect: '' };
     return {
       note: cell.note === undefined ? '' : noteName(cell.note),
-      instrument: cell.sample === undefined ? '' : hex(cell.sample + 1, 2),
+      instrument: cell.sample === undefined ? '' : hex(placeOf(song, cell.sample) + 1, 2),
       envelope: cell.envelope === undefined ? '' : (cell.envelope === 'off' ? hex(15, 1) : hex(cell.envelope.shape, 1)),
       ornament: cell.ornament === undefined ? '' : fit(cell.ornament, 1),
       volume: cell.volume === undefined ? '' : hex(cell.volume, 1),
@@ -110,7 +123,7 @@
   // the word table), a rest piece's pitch (the '~' is the grid's mark beside
   // it), the sound's tag ('T1', 'P3' ...) or a song instrument's number, the
   // loudness (absent: F) and the note's effect with '+' where it has more.
-  function drawnText(d, drumText) {
+  function drawnText(d, drumText, song) {
     if (!d) return cellText(null);
     if (d.role === 'tempo') return cellText({ effects: d.effects });
     if (d.role === 'off') return cellText({ note: 'off' });
@@ -120,7 +133,7 @@
     if (d.envelope !== undefined) cell.envelope = d.envelope;
     if (d.ornament !== undefined) cell.ornament = d.ornament;
     if (typeof d.volume === 'number') cell.volume = d.volume;
-    var text = cellText(cell);
+    var text = cellText(cell, song);
     if (d.role === 'drum') text.note = drumText || '';
     if (d.tag) text.instrument = d.tag;
     if (d.chord) text.ornament = '*';
@@ -1233,10 +1246,11 @@
       // The number typed is the number shown: one more than the model's,
       // so 01 is the first instrument. Two digits typed one after the
       // other: the old low digit moves up.
-      var old = context.cell && context.cell.sample !== undefined ? context.cell.sample + 1 : 0;
+      // It is the instrument's place in the list; the cell stores its id.
+      var old = context.cell && context.cell.sample !== undefined ? placeOf(context.song, context.cell.sample) + 1 : 0;
       var two = ((old & 0x0f) << 4) | digit;
-      if (two >= 1 && two <= context.samples) return { sample: two - 1 };
-      return digit >= 1 && digit <= context.samples ? { sample: digit - 1 } : null;
+      if (two >= 1 && two <= context.samples) return { sample: idAt(context.song, two - 1) };
+      return digit >= 1 && digit <= context.samples ? { sample: idAt(context.song, digit - 1) } : null;
     }
     // Envelope: 1 to E is the shape, at the period of the row; F is "off";
     // 0 is not a shape.
@@ -1378,6 +1392,8 @@
     blockToText: blockToText,
     blockFromText: blockFromText,
     instrumentType: instrumentType,
+    placeOf: placeOf,
+    idAt: idAt,
     mostUsedSample: mostUsedSample,
     sampleChannels: sampleChannels,
     full: true

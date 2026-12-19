@@ -52,7 +52,7 @@
     var p = core.partSoundOf(song, part);
     return envelopeOfSound(p && p.sound);
   }
-  function envelopeOfInstrument(song, index) { return envelopeOfSample(song.samples && song.samples[index]); }
+  function envelopeOfInstrument(song, index) { return envelopeOfSample(App.core.instrumentOf(song, index)); }
 
   function frameIndex(count, loop, age) {
     if (age < count) return age;

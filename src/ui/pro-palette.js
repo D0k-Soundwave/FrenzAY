@@ -21,6 +21,12 @@
     return null;
   }
 
+  // The instruments of the song as palette entries, in the list's order: each shows its place
+  // (01, 02 ...) and names its id.
+  function instrumentEntries(song) {
+    return (song.samples || []).map(function (s, i) { return { id: 'sample:' + i, name: pad(i) + ' ' + (s.name || ''), kind: 'instrument', sample: core.instrumentIdAt(song, i) }; });
+  }
+
   function createProPalette(doc, store, o) {
     var t = ui.t;
     function song() { return store.state.song; }
@@ -64,7 +70,7 @@
         return true;
       },
       addList: function () {
-        return (song().samples || []).map(function (s, i) { return { id: 'sample:' + i, name: pad(i) + ' ' + (s.name || ''), kind: 'instrument', sample: i }; });
+        return instrumentEntries(song());
       },
       chosen: function () { return null; }
     });
@@ -97,6 +103,6 @@
     return { element: palette.element, update: function () { palette.update(); }, apply: apply };
   }
 
-  ui.proPalette = { entryFor: entryFor };
+  ui.proPalette = { entryFor: entryFor, instrumentEntries: instrumentEntries };
   ui.createProPalette = createProPalette;
 })();

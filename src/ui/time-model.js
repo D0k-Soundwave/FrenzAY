@@ -132,9 +132,8 @@
       var asRuns = function (rs) { return runs(rs, 0).map(function (x) { return { a: at(x.a), b: at(x.b), row: x.a, length: x.b - x.a }; }); };
       return made.concat([{ key: 'noise', boxes: asRuns(hitRows) }, { key: 'buzz', boxes: [] }]);
     }
-    var samples = song.samples || [];
     var sampleHas = function (idx, field) {
-      var sm = samples[idx];
+      var sm = App.core.instrumentOf(song, idx);
       return !!sm && Array.isArray(sm.frames) && sm.frames.some(function (f) { return !!f[field]; });
     };
     var channelCount = Math.min(3, App.core.positionCells(pattern).length);

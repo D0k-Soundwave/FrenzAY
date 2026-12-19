@@ -179,7 +179,7 @@
       var ch = notation.staffChannel(id);
       if (ch === null) return t('part.' + id);
       var s = notation.channelSound(song, ch);
-      var sample = s === null ? null : song.samples[s];
+      var sample = s === null ? null : App.core.instrumentOf(song, s);
       return sample && sample.name ? sample.name : t('tracker.channel', { ch: id });
     }
     // The line over each staff: "A . Lead -> Guitar"; a part's staff by its name.

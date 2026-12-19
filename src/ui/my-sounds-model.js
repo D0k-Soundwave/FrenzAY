@@ -251,7 +251,7 @@
       var p = song.patterns[pi];
       if (!p) return;
       App.core.positionCells(p).forEach(function (cells, c) {
-        var s = state[c] || (state[c] = { sample: 0, ornament: 0, env: null });
+        var s = state[c] || (state[c] = { sample: Math.max(0, App.core.instrumentIdAt(song, 0)), ornament: 0, env: null });
         for (var r = 0; r < p.rows; r++) {
           var cell = cells[r];
           if (!cell) continue;
@@ -289,7 +289,7 @@
     });
     var use = usage(song);
     Object.keys(use).map(Number).sort(function (a, b) { return a - b; }).forEach(function (si) {
-      var sample = song.samples && song.samples[si];
+      var sample = App.core.instrumentOf(song, si);
       if (!sample || !sample.frames || !sample.frames.length) return;
       var u = use[si];
       var oi = Number(mostOf(u.ornaments));
@@ -305,7 +305,7 @@
       var category = categorise(sound, { notes: u.notes, lengths: u.lengths, speed: song.speed });
       sound = fromSample(sample, ornament, envelope, note, category);
       out.push({
-        name: sample.name || '', sample: si + 1, ornament: ornament ? oi : 0, used: u.notes.length,
+        name: sample.name || '', sample: App.core.instrumentPlace(song, si) + 1, ornament: ornament ? oi : 0, used: u.notes.length,
         category: category,
         range: [Math.min.apply(null, u.notes), Math.max.apply(null, u.notes)],
         sound: sound

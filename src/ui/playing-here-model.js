@@ -39,7 +39,7 @@
 
   // Whether the line of the sound a channel is on has noise.
   function soundHasNoise(song, ch) {
-    var smp = song.samples[ch.sample];
+    var smp = App.core.instrumentOf(song, ch.sample);
     if (!smp || !ch.sounding) return false;
     if (App.core.isLaneSound && App.core.isLaneSound(smp)) {
       try { return !!App.core.laneFrame(smp.lanes, ch.lanePos).line.noise; } catch { return false; }
@@ -72,11 +72,11 @@
     var lines = [];
     var started = ch.sounding && o.note === App.core.placeKey(here.position, here.row);
     if (cursor && ch.sounding) lines.push(line('note', noteText(ch.note), '', P(o.note)));
-    var smp = song.samples[ch.sample];
+    var smp = App.core.instrumentOf(song, ch.sample);
     var lane = smp && App.core.isLaneSound && App.core.isLaneSound(smp);
-    var soundName = smp ? (smp.name || t('unnamed-instrument', { nn: hex(ch.sample + 1, 2) })) : '';
+    var soundName = smp ? (smp.name || t('unnamed-instrument', { nn: hex(App.core.instrumentPlace(song, ch.sample) + 1, 2) })) : '';
     var soundSub = !ch.sounding ? t('playinghere.silent') : lane ? '' : t('playinghere.sound.line', { n: hex(ch.samplePos >= (smp ? smp.frames.length : 0) ? (smp ? smp.loop : 0) : ch.samplePos, 2) });
-    lines.push(line('sound', hex(ch.sample + 1, 2) + ' ' + soundName, soundSub, P(o.sample)));
+    lines.push(line('sound', hex(App.core.instrumentPlace(song, ch.sample) + 1, 2) + ' ' + soundName, soundSub, P(o.sample)));
     if (ch.ornament !== 0) {
       lines.push(line('ornament', hex(ch.ornament, 1), t('playinghere.ornament.step', { n: hex(ch.ornamentPos, 2) }) + (started ? t('playinghere.ornament.new') : ''), P(o.ornament)));
     }
@@ -137,10 +137,10 @@
       if (made.extras.length) none = false;
       var most = ui.tracker.mostUsedSample && pat ? ui.tracker.mostUsedSample({ rows: pat.rows, channels: App.core.positionCells(pat) }, c) : null;
       var letter = ui.channelLetter(song, c);
-      var sample = most === null || most === undefined ? null : song.samples[most];
+      var sample = most === null || most === undefined ? null : App.core.instrumentOf(song, most);
       channels.push({
         channel: c, letter: letter, cursor: cursor, lines: made.lines, extras: made.extras,
-        name: sample ? t('mixer.strip', { ch: letter, name: sample.name || t('unnamed-instrument', { nn: hex(most + 1, 2) }) }) : letter
+        name: sample ? t('mixer.strip', { ch: letter, name: sample.name || t('unnamed-instrument', { nn: hex(App.core.instrumentPlace(song, most) + 1, 2) }) }) : letter
       });
     }
     return { where: { position: at.position, pattern: pattern, row: at.row }, chip: chip, channels: channels, none: none };

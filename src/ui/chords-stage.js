@@ -82,7 +82,7 @@
       if (i < 0 || !o.sound) return;
       var cell = { note: typeof note === 'number' ? note : hearNote, volume: 15, ornament: i };
       var inst = store.state.instrument;
-      if (typeof inst === 'number' && song().samples[inst]) cell.sample = inst;
+      if (typeof inst === 'number' && App.core.instrumentOf(song(), inst)) cell.sample = inst;
       o.sound(cell, 0);
     }
 
@@ -214,7 +214,7 @@
       var inst = store.state.instrument;
       if (i < 0 || typeof inst !== 'number') return;
       var places = model.notesOfInstrument(song(), inst);
-      var vars = { nn: 'A' + small.hex2(i), inst: small.hex2(inst + 1), n: places.length };
+      var vars = { nn: 'A' + small.hex2(i), inst: small.hex2(App.core.instrumentPlace(song(), inst) + 1), n: places.length };
       if (!places.length) { store.set({ notice: t('arp.attached.none', vars) }); return; }
       var done = store.edit(function (s) {
         var changed = false;
@@ -350,9 +350,9 @@
       playsAs.textContent = t('arp.plays-as', { notes: heard.join(' ') });
       playsAs.setAttribute('data-help-values', JSON.stringify({ notes: heard.join(' '), root: noteName(hearNote) }));
       var inst = store.state.instrument;
-      attach.textContent = t('arp.attach', { nn: typeof inst === 'number' ? small.hex2(inst + 1) : '' });
-      attach.setAttribute('data-help-values', JSON.stringify({ nn: typeof inst === 'number' ? small.hex2(inst + 1) : '' }));
-      attach.disabled = typeof inst !== 'number' || !song().samples[inst];
+      attach.textContent = t('arp.attach', { nn: typeof inst === 'number' ? small.hex2(App.core.instrumentPlace(song(), inst) + 1) : '' });
+      attach.setAttribute('data-help-values', JSON.stringify({ nn: typeof inst === 'number' ? small.hex2(App.core.instrumentPlace(song(), inst) + 1) : '' }));
+      attach.disabled = typeof inst !== 'number' || !App.core.instrumentOf(song(), inst);
     }
     function drawHear() {
       hearButton.textContent = '';
@@ -535,7 +535,7 @@
         if (o.sound) {
           var cell = { note: note, volume: 15 };
           var inst = store.state.instrument;
-          if (typeof inst === 'number' && song().samples[inst]) cell.sample = inst;
+          if (typeof inst === 'number' && App.core.instrumentOf(song(), inst)) cell.sample = inst;
           o.sound(cell, 0);
         }
         captureNote.textContent = t('arp.capture.got', { n: capture.played.length });

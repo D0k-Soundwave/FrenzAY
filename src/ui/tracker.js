@@ -329,7 +329,7 @@
         parts.el.removeAttribute('title');
         parts.fields.note.removeAttribute('data-mark');
       }
-      var text = model.cellText(cell);
+      var text = model.cellText(cell, store.state.song);
       model.FIELDS.forEach(function (field) {
         var span = parts.fields[field];
         span.textContent = text[field] || model.EMPTY[field];
@@ -346,7 +346,7 @@
     // A drawn cell of a block of parts: read from the heard notes; the stored main-channel cells such a
     // block never plays are not drawn (every-view.md 4.9).
     function fillDrawn(parts, d) {
-      var text = model.drawnText(d, d ? drumShort(d.drum) : '');
+      var text = model.drawnText(d, d ? drumShort(d.drum) : '', store.state.song);
       model.FIELDS.forEach(function (field) {
         var span = parts.fields[field];
         span.textContent = text[field] || model.EMPTY[field];
@@ -410,8 +410,8 @@
         var letter = channelLetter(song, channel);
         if (place.column) { cells.push(placed(extraHead(song, pattern, gc, place, letter, room), gc)); return; }
         var most = model.mostUsedSample(pattern, gc);
-        var sample = most === null ? null : song.samples[most];
-        var sub = sample ? (sample.name || t('unnamed-instrument', { nn: model.hex(most + 1, 2) })) : '';
+        var sample = most === null ? null : App.core.instrumentOf(song, most);
+        var sub = sample ? (sample.name || t('unnamed-instrument', { nn: model.hex(model.placeOf(song, most) + 1, 2) })) : '';
         cells.push(placed(h(doc, 'div', {
           class: 'tracker-ch', role: 'columnheader', 'data-help': 'tracker.channel-head', 'data-channel': gc, 'data-bracket': letter,
           'data-side': sides[channel] || '',
@@ -423,15 +423,15 @@
             dragover: function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'application/x-instrument') !== -1) e.preventDefault(); },
             drop: function (e) {
               var n = e.dataTransfer ? parseInt(e.dataTransfer.getData('application/x-instrument'), 10) : NaN;
-              if (isNaN(n) || !store.state.song.samples[n]) return;
+              if (isNaN(n) || !App.core.instrumentOf(store.state.song, n)) return;
               e.preventDefault();
-              store.set({ channel: gc, instrument: n, notice: t('drop-instrument', { ch: letter, nn: model.hex(n + 1, 2) }) });
+              store.set({ channel: gc, instrument: n, notice: t('drop-instrument', { ch: letter, nn: model.hex(model.placeOf(store.state.song, n) + 1, 2) }) });
             },
             // The same, from the instruments list's own drag (frame.js projectList).
             'instrument-drop': function (e) {
               var n = e.detail ? e.detail.sample : NaN;
-              if (typeof n !== 'number' || !store.state.song.samples[n]) return;
-              store.set({ channel: gc, instrument: n, notice: t('drop-instrument', { ch: letter, nn: model.hex(n + 1, 2) }) });
+              if (typeof n !== 'number' || !App.core.instrumentOf(store.state.song, n)) return;
+              store.set({ channel: gc, instrument: n, notice: t('drop-instrument', { ch: letter, nn: model.hex(model.placeOf(store.state.song, n) + 1, 2) }) });
             }
           }
         }, [
@@ -505,8 +505,8 @@
     // are open and blocked, and its room bar.
     function virtualHead(song, pattern, gc, room) {
       var most = model.mostUsedSample(pattern, gc);
-      var sample = most === null ? null : song.samples[most];
-      var sub = sample ? (sample.name || t('unnamed-instrument', { nn: model.hex(most + 1, 2) })) : '';
+      var sample = most === null ? null : App.core.instrumentOf(song, most);
+      var sub = sample ? (sample.name || t('unnamed-instrument', { nn: model.hex(model.placeOf(song, most) + 1, 2) })) : '';
       var bar = null;
       if (room) {
         bar = h(doc, 'div', { class: 'tracker-room', role: 'img', 'aria-label': t('grid.room.label', { ch: t('grid.virtual.letter') }), 'data-channel': 'virtual' });
@@ -543,8 +543,8 @@
     function extraHead(song, pattern, gc, place, letter, room) {
       var name = letter + (place.column + 1);
       var most = model.mostUsedSample(pattern, gc);
-      var sample = most === null ? null : song.samples[most];
-      var sub = sample ? (sample.name || t('unnamed-instrument', { nn: model.hex(most + 1, 2) })) : '';
+      var sample = most === null ? null : App.core.instrumentOf(song, most);
+      var sub = sample ? (sample.name || t('unnamed-instrument', { nn: model.hex(model.placeOf(song, most) + 1, 2) })) : '';
       var key = App.core.columnKey(place.channel, place.column);
       return h(doc, 'div', {
         class: 'tracker-ch tracker-ch-extra', role: 'columnheader', 'data-help': 'grid.column.head', 'data-channel': gc, 'data-column': place.column, 'data-bracket': letter,
@@ -1190,7 +1190,7 @@
         return;
       }
       var patch = model.keyToPatch(state.field, typed, {
-        octave: state.octave, cell: cell, samples: state.song.samples.length, ornaments: state.song.ornaments.length,
+        octave: state.octave, cell: cell, song: state.song, samples: state.song.samples.length, ornaments: state.song.ornaments.length,
         period: state.field === 'envelope' ? model.envelopePeriodAt(pattern, state.row) : 0, higher: higher
       });
       if (!patch) {

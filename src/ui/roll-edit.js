@@ -582,7 +582,7 @@
       var sg = song();
       var sampleOf = function (y) { return y.n.own && typeof y.n.own.sample === 'number' ? y.n.own.sample : (store.state.instrument || 0); };
       var first = list[0];
-      var named = sg.samples[sampleOf(first)];
+      var named = App.core.instrumentOf(sg, sampleOf(first));
       var letter = typeof first.col === 'number' ? String.fromCharCode(65 + first.col) : '';
       ia.soundTool('fromNotes', {
         doc: doc, store: store, view: 'pro', partName: (named && named.name) || letter, ch: letter,

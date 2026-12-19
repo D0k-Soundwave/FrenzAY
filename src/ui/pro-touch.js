@@ -73,7 +73,7 @@
           cls: 'cell-instrument',
           text: pad2(i + 1) + ' ' + (sample.name || t('unnamed-instrument', { nn: pad2(i + 1) })),
           run: edit ? function () {
-            store.edit(function (song) { return ui.gridEdit(song, at.pattern, function (v) { return model.editCell(v, at.channel, at.row, { sample: i }); }); }, ui.gridCellWhat(store.state.song, at));
+            store.edit(function (song) { return ui.gridEdit(song, at.pattern, function (v) { return model.editCell(v, at.channel, at.row, { sample: App.core.instrumentIdAt(song, i) }); }); }, ui.gridCellWhat(store.state.song, at));
           } : null
         };
       }));
@@ -118,7 +118,7 @@
       var items = notesOfBlock();
       if (!items.length) return;
       var song = store.state.song;
-      var named = song.samples[items[0].instrument];
+      var named = App.core.instrumentOf(song, items[0].instrument);
       var letter = ui.channelLetter(song, items[0].channel);
       ui.interact.soundTool('fromNotes', {
         doc: doc, store: store, view: 'pro', partName: (named && named.name) || letter, ch: letter,
@@ -364,7 +364,7 @@
       octaveShown.textContent = String(state.octave);
       octaveShort.textContent = t('touch.octave-short', { n: state.octave });
       stepBox.value = String(state.step);
-      var n = state.instrument, sample = state.song.samples[n];
+      var n = ui.tracker.placeOf(state.song, state.instrument), sample = App.core.instrumentOf(state.song, state.instrument);
       soundChip.querySelector('.touch-sound-name').textContent = pad2(n + 1) + (sample && sample.name ? ' ' + sample.name : '');
       soundChip.setAttribute('aria-label', t('touch.inspector') + ': ' + soundChip.textContent);
       whites.concat(blacks).forEach(function (b) {
@@ -386,8 +386,8 @@
       var song = state.song, pattern = ui.gridPattern(store);
       pattern.channels.forEach(function (list, gc) {
         var most = model.mostUsedSample(pattern, gc);
-        var sample = most === null ? null : song.samples[most];
-        var name = sample ? (sample.name || t('unnamed-instrument', { nn: pad2(most + 1) })) : '';
+        var sample = most === null ? null : App.core.instrumentOf(song, most);
+        var name = sample ? (sample.name || t('unnamed-instrument', { nn: pad2(App.core.instrumentPlace(song, most) + 1) })) : '';
         var place = pattern.columns ? pattern.columns[gc] : { channel: gc, column: 0 };
         var on = state.channel === gc;
         channels.appendChild(h(doc, 'button', {

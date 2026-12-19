@@ -304,7 +304,7 @@
         if (kept.length !== state.selection.length) state.selection = kept;
       }
       if (!song.samples.length) state.instrument = null;
-      else if (state.instrument === null || state.instrument >= song.samples.length) state.instrument = 0;
+      else if (state.instrument === null || App.core.instrumentPlace(song, state.instrument) === -1) state.instrument = Math.max(0, App.core.instrumentIdAt(song, 0));
     }
 
     // patch: the fields to change. Listeners hear which ones did.

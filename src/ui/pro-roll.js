@@ -105,7 +105,7 @@
       count[cell.sample] = (count[cell.sample] || 0) + 1;
       if (best === null || count[cell.sample] > count[best]) best = cell.sample;
     });
-    var smp = best === null ? null : song.samples[best];
+    var smp = best === null ? null : App.core.instrumentOf(song, best);
     return smp ? (smp.name || '') : '';
   }
 

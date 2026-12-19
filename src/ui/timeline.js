@@ -188,7 +188,7 @@
           if (best === null || count[cell.sample] > count[best]) best = cell.sample;
         });
       });
-      var s = best === null ? null : song.samples[best];
+      var s = best === null ? null : App.core.instrumentOf(song, best);
       return s ? (s.name || '') : '';
     }
 

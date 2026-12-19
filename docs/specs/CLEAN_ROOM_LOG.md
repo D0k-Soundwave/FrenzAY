@@ -114,3 +114,5 @@ Searched for published descriptions of the compiled SQT and STP formats. Read: t
 
 ## 2026-12-18, spec writer session: compact-player-spec.md 1.12
 Section 23, coming back after a cut (FMT-037): the over, come back, drop and game-effect way items `#F4` to `#F7`, the ways in the release table, the player's waiting places, cost and tests. Our own design from the app's own rules and the owner's decisions; no player, tracker or format source read.
+
+CH 798, 19 December 2026: STP published page (Echo #03) not used; J14s covers SQT and STP black-box (D0k).

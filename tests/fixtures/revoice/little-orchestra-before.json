@@ -1,6 +1,6 @@
 {
  "mark": "ay-song-project",
- "version": 16,
+ "version": 17,
  "savedWith": "",
  "song": {
   "formatVersion": 1,
@@ -2297,20 +2297,37 @@
     "id": "clarinet",
     "name": "Clarinet",
     "sound": {
-     "volume": "8BD|D",
-     "fade": 2
+     "lanes": {
+      "volume": "8BD|D"
+     },
+     "release": 2,
+     "labels": {
+      "settings": {
+       "volume": "=",
+       "fade": 2
+      }
+     }
     }
    },
    "chords": {
     "id": "stringSection",
     "name": "String section",
     "sound": {
-     "volume": "3579BCD|D",
-     "fade": 4,
+     "lanes": {
+      "volume": "3579BCD|D"
+     },
+     "release": 4,
      "vibrato": {
       "cents": 12,
       "hz": 5.5,
       "from": 10
+     },
+     "labels": {
+      "settings": {
+       "volume": "=",
+       "fade": 4,
+       "vibrato": "="
+      }
      }
     }
    },
@@ -2318,23 +2335,47 @@
     "id": "cello",
     "name": "Cello",
     "sound": {
-     "volume": "68A",
-     "buzz": {
-      "shape": 12,
-      "from": 3
+     "lanes": {
+      "volume": "68A",
+      "buzz": [
+       [
+        3,
+        "-"
+       ],
+       "Cr",
+       "C"
+      ]
      },
      "vibrato": {
       "cents": 15,
       "hz": 5,
       "from": 14
      },
+     "buzz": {
+      "shape": 12,
+      "outOfTuneLite": true
+     },
      "lite": {
-      "volume": "68ACD|D",
-      "fade": 3,
+      "lanes": {
+       "volume": "68ACD|D"
+      },
+      "release": 3,
       "vibrato": {
        "cents": 15,
        "hz": 5,
        "from": 14
+      }
+     },
+     "labels": {
+      "settings": {
+       "volume": "=",
+       "buzz": "=",
+       "vibrato": "=",
+       "lite": {
+        "volume": "=",
+        "fade": 3,
+        "vibrato": "="
+       }
       }
      }
     }

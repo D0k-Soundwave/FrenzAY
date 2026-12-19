@@ -938,9 +938,10 @@
   // ({ row, channel }), over what is there: an empty cell of the block
   // empties the cell it lands on (or, with merge, leaves it alone, and a
   // cell that holds something goes over it whole). It stops at the end of the pattern and at
-  // the last channel. limits: { samples, ornaments }, how many the song has:
+  // the last channel. limits: { samples, ornaments, song }, how many the song has:
   // a cell that names one the song does not have (a block from another
-  // song) loses that field. Where a note was before a fix moved it
+  // song) loses that field; with `song`, an instrument is looked for by its
+  // id in the song's list (FMT-033). Where a note was before a fix moved it
   // (placedAt) belongs to the place copied from and is not carried.
   // A block that carries event markers (copyBlock) puts them on the rows
   // it lands on, whichever channel it lands in, since a marker has no
@@ -955,12 +956,15 @@
     var channels = Math.min(block.channels.length, pattern.channels.length - at.channel);
     var result = { changed: false, rowsLeftOut: block.rows - rows, channelsLeftOut: block.channels.length - channels, dropped: 0, noInstrument: 0, noOrnament: 0 };
     var written = {};
+    var hasSample = limits.song && App.core && App.core.instrumentPlace
+      ? function (id) { return App.core.instrumentPlace(limits.song, id) !== -1; }
+      : function (id) { return id < limits.samples; };
     for (var c = 0; c < channels; c++) {
       for (var r = 0; r < rows; r++) {
         var cell = copyOf(block.channels[c][r]);
         if (cell) {
           delete cell.placedAt;
-          if (cell.sample !== undefined && !(cell.sample < limits.samples)) { delete cell.sample; result.dropped += 1; result.noInstrument += 1; }
+          if (cell.sample !== undefined && !hasSample(cell.sample)) { delete cell.sample; result.dropped += 1; result.noInstrument += 1; }
           if (cell.ornament !== undefined && !(cell.ornament < limits.ornaments)) { delete cell.ornament; result.dropped += 1; result.noOrnament += 1; }
           if (!Object.keys(cell).length) cell = null;
         }
@@ -996,17 +1000,20 @@
     (block.channels || []).forEach(function (list) {
       (list || []).forEach(function (cell) {
         if (!cell) return;
-        if (cell.sample !== undefined && song.samples[cell.sample]) origin.samples[cell.sample] = copyOf(song.samples[cell.sample]);
+        // Kept by the id the cell names (FMT-033), the copy without it.
+        var smp = cell.sample !== undefined ? App.core.instrumentOf(song, cell.sample) : undefined;
+        if (smp) { origin.samples[cell.sample] = copyOf(smp); delete origin.samples[cell.sample].id; }
         if (cell.ornament !== undefined && song.ornaments && song.ornaments[cell.ornament]) origin.ornaments[cell.ornament] = copyOf(song.ornaments[cell.ornament]);
       });
     });
     return origin;
   }
 
-  // Two sounds are the same when everything but their names is.
+  // Two sounds are the same when everything but their names (and an instrument's id) is.
   function sameSound(a, b) {
     var x = copyOf(a), y = copyOf(b);
     delete x.name; delete y.name;
+    delete x.id; delete y.id;
     return JSON.stringify(x) === JSON.stringify(y);
   }
 
@@ -1036,7 +1043,8 @@
 
   // Brings a block of cells from another project into this song, inside the edit that pastes it: the
   // sounds and ornaments its cells use are looked for in this song (an identical one is used, not added a
-  // second time), else added at the end; the cells are renumbered to them. A block written for another chip
+  // second time), else added at the end (an instrument under the lowest free id, FMT-033); the cells are
+  // renumbered to them (an instrument by its id). A block written for another chip
   // clock is first moved to this song's clock through the retune. Returns { block, added, reused, left,
   // retuned } with the block to paste; a sound with no room left is counted in `left` and its cells lose it.
   function carryBlock(song, block, origin) {
@@ -1055,10 +1063,10 @@
       Object.keys(from).forEach(function (k) {
         var found = -1;
         for (var i = 0; i < list.length && found < 0; i++) if (sameSound(list[i], from[k])) found = i;
-        if (found >= 0) { maps[kind][k] = found; res.reused += 1; return; }
+        if (found >= 0) { maps[kind][k] = kind === 'sample' ? App.core.instrumentIdAt(song, found) : found; res.reused += 1; return; }
         if (list.length >= limit) { maps[kind][k] = null; res.left += 1; return; }
-        list.push(copyOf(from[k]));
-        maps[kind][k] = list.length - 1;
+        if (kind === 'sample') maps[kind][k] = App.core.instrumentAdd(song, from[k]);
+        else { list.push(copyOf(from[k])); maps[kind][k] = list.length - 1; }
         res.added += 1;
       });
     }
@@ -1116,8 +1124,9 @@
       if (made[id] === undefined) {
         var smp = drumSample(song, drum);
         var found = -1;
-        for (var k = 0; k < song.samples.length && found < 0; k++) if (sameSound(song.samples[k], smp)) found = k;
-        if (found < 0 && song.samples.length < 31) { song.samples.push(smp); found = song.samples.length - 1; added += 1; }
+        // The cell names the instrument by its id (FMT-033); a new one takes the lowest free id.
+        for (var k = 0; k < song.samples.length && found < 0; k++) if (sameSound(song.samples[k], smp)) found = App.core.instrumentIdAt(song, k);
+        if (found < 0 && song.samples.length < 31) { found = App.core.instrumentAdd(song, smp); added += 1; }
         made[id] = found;
       }
       if (made[id] < 0) return;

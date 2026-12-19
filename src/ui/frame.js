@@ -481,8 +481,10 @@
       App.load('instrument').then(function () {
         var made = App.presets.instrumentChips.make('pluck');
         made.name = '';
-        store.edit(function (sg) { sg.samples.push(made); return true; }, null, 'studio.step.new');
-        store.set({ instrument: store.state.song.samples.length - 1 });
+        // The new one takes the lowest free id (FMT-033) and is chosen by it.
+        var id = null;
+        store.edit(function (sg) { id = App.core.instrumentAdd(sg, made); return true; }, null, 'studio.step.new');
+        if (id !== null) store.set({ instrument: id });
       }, function (e) { store.set({ notice: e && e.message ? e.message : String(e) }); });
     }
     // ---- project panel (left)
@@ -582,17 +584,19 @@
         }
         // What the screen holds by an item's number follows it: the item shown or open, the
         // instrument a move was opened with, and what Alt+click picked up (interaction.md 1.10).
-        function follow(map) {
+        // An instrument is held by its id, which a change keeps (FMT-033): only one deleted is
+        // followed, to the one now at its place. held: what the screen held before the change.
+        function follow(map, held) {
           var st = store.state;
           var to = function (i) { return typeof i === 'number' && i >= 0 && i < map.length ? map[i] : i; };
           var near = function (i, n) { return n > 0 ? Math.max(first, Math.min(i, n - 1)) : null; };
           var patch = {};
-          var picked = st.picked ? JSON.parse(JSON.stringify(st.picked)) : null;
+          var picked = held.picked ? JSON.parse(JSON.stringify(held.picked)) : null;
           if (o.kind === 'instruments') {
-            var n = st.song.samples.length;
-            if (typeof st.instrument === 'number') patch.instrument = to(st.instrument) === -1 ? near(st.instrument, n) : to(st.instrument);
-            if (typeof st.moveFor === 'number') patch.moveFor = to(st.moveFor) === -1 ? null : to(st.moveFor);
-            if (picked && typeof picked.sample === 'number') { if (to(picked.sample) === -1) delete picked.sample; else picked.sample = to(picked.sample); }
+            var has = function (id) { return core.instrumentPlace(st.song, id) !== -1; };
+            if (typeof held.instrument === 'number') patch.instrument = core.keptInstrument(held.list, st.song, held.instrument);
+            if (typeof held.moveFor === 'number') patch.moveFor = has(held.moveFor) ? held.moveFor : null;
+            if (picked && typeof picked.sample === 'number' && !has(picked.sample)) delete picked.sample;
           } else if (o.kind === 'arpeggios') {
             if (typeof st.arpeggio === 'number') patch.arpeggio = to(st.arpeggio) === -1 ? (near(st.arpeggio, st.song.ornaments.length) || 1) : to(st.arpeggio);
           } else {
@@ -610,9 +614,13 @@
           if (!built()) return false;
           var out = null;
           var before = now();
+          var was = store.state;
+          // The instruments' ids as they stand, for what the screen holds by an instrument's id.
+          var list = { samples: (was.song.samples || []).map(function (x, i) { return { id: core.instrumentIdAt(was.song, i) }; }) };
+          var held = { instrument: was.instrument, moveFor: was.moveFor, picked: was.picked ? JSON.parse(JSON.stringify(was.picked)) : null, list: list };
           var done = store.edit(function (sg) { out = fn(sg); return !!(out && out.changed); });
           if (!done || !out) return false;
-          follow(out.map);
+          follow(out.map, held);
           set(pick ? pick(out) : core.mapIndices(out.map, before));
           if (out.unsure) {
             var said = t('list.unsure');

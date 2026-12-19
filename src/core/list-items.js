@@ -2,11 +2,14 @@
 // Moving, deleting and nudging items in the song's three lists: the
 // instruments (song.samples), the arpeggios (song.ornaments, from 1: 0 is
 // "no arpeggio" and never moves) and the moves (song.moves, named from 1 in
-// the move effects). Every note and cell that uses a moved or deleted item
-// is renumbered everywhere in the project: the cells of every column
+// the move effects). An instrument is named by its permanent id (FMT-033,
+// song.js "instruments by id"), so moving, nudging and pasting instruments
+// change only the list's order and no cell, palette instrument, part note
+// or kit drum. Every cell that uses a moved or deleted arpeggio or move is
+// renumbered everywhere in the project: the cells of every column
 // (channels, extra columns, the virtual channel) of every block of every
-// song in it, and the kits' drums. Pure: no page. Each change is one call,
-// so the screen makes it one undo step (store.edit).
+// song in it. Pure: no page. Each change is one call, so the screen makes
+// it one undo step (store.edit).
 //
 //   App.core.LIST_KINDS                     -> { instruments, arpeggios, moves }:
 //     each { field, first }: the song's list and the first item that can move
@@ -27,9 +30,18 @@
 //   App.core.mapIndices(map, list)          -> the new indices of list, the gone left out
 //   App.core.renumberItems(song, kind, map) -> { changed, map, unsure }
 //     map[old index] = new index, or -1 for an item deleted
+//   App.core.keptInstrument(before, after, id) -> the id the screen holds
+//     after a change: the same while the list has it, else the one now at
+//     its place (or the last); null for an empty list
 //
 // The map is also how the screen follows: an item it had chosen or open at
-// index i is now at map[i] (-1: gone).
+// index i is now at map[i] (-1: gone). What the screen holds by an
+// instrument's id needs no map (keptInstrument).
+//
+// The instruments by id: a list without ids is given them (each its place)
+// before its order changes; a new copy (Paste, Duplicate) takes the lowest
+// free id (core.instrumentAdd); a list whose ids are all its places after
+// a change holds none, so a song moved and moved back is the song it was.
 //
 // What a note uses: the instrument, arpeggio and moves in force on its
 // column at each row while it sounds (a note sounds from its row until the
@@ -37,19 +49,28 @@
 // the loop's second time included; a block the order list never reaches
 // counts only what its cells name.
 //
+// A part note (and a drum hit) uses the instrument its own first cell
+// names, else the palette instrument its sound names, and from each later
+// cell of its own the instrument that cell names.
+//
 // Deleting (one reading each, recorded with the job's report):
 //   an instrument: every note that would play it stops there instead (its
 //     note becomes a stop; the cell's other fields stay, as they set what
-//     later notes play); a kit drum that plays it is taken out of its kit
+//     later notes play); a kit drum that plays it is taken out of its kit;
+//     a palette instrument that plays it is taken out of the palette; a
+//     part note that plays it from its start is taken out of its part, one
+//     that changes to it partway ends there. Every other instrument keeps
+//     its id.
 //   an arpeggio: cells that start it start "no arpeggio" (0) instead
 //   a move: effects that start it stop the move on that target instead
 //
-// The first instrument: a column starts playing instrument 0 until a cell
-// names one (sequencer.js, newChannel). When a move changes which
-// instrument is 0, the first note of each column that played it without
-// naming it is given its new number. Where that same cell is also reached
-// with another instrument in force (its block played again later, or by
-// the loop), that later playing changes: `unsure` counts those cells.
+// The first instrument: a column starts playing the instrument at the
+// list's place 0 until a cell names one (sequencer.js, newChannel). When a
+// change puts another instrument first, the first note of each column that
+// played it without naming it is given its id. Where that same cell is
+// also reached with another instrument in force (its block played again
+// later, or by the loop), that later playing changes: `unsure` counts
+// those cells.
 'use strict';
 (function () {
   var App = window.App = window.App || {};
@@ -113,18 +134,22 @@
     });
   }
 
-  function freshState() { return { sample: 0, named: false, ornament: 0, note: null, move: { note: 0, buzz: 0 } }; }
+  function freshState(first) { return { sample: first, named: false, ornament: 0, note: null, move: { note: 0, buzz: 0 } }; }
+  // The id of the instrument a column plays until a cell names one: the
+  // one at the list's place 0 (-1 for an empty list).
+  function firstId(song) { return core.instrumentIdAt(song, 0); }
 
   // Walks one song in the order it plays: every position, then the loop's
   // second time with what the first left in force. visit(cell, column
   // list, row, state before the cell, state after it, first time?, the
   // column's key) for
   // every row; patterns never played are walked last with nothing in force
-  // (unknown: -1), so only what their cells name counts.
-  function walk(s, visit) {
+  // (unknown: -1), so only what their cells name counts. first: the id of
+  // the instrument a column starts with.
+  function walk(s, visit, firstSample) {
     var states = {};
     var seen = {};
-    var stateFor = function (key) { if (!states[key]) states[key] = freshState(); return states[key]; };
+    var stateFor = function (key) { if (!states[key]) states[key] = freshState(firstSample); return states[key]; };
     function playPattern(p, first, own) {
       columnsOf(p).forEach(function (c) {
         var st = own ? own(c.key) : stateFor(c.key);
@@ -159,27 +184,67 @@
       if (seen[pi]) return;
       var own = {};
       playPattern(p, false, function (key) {
-        if (!own[key]) { own[key] = freshState(); own[key].sample = -1; own[key].ornament = -1; }
+        if (!own[key]) { own[key] = freshState(-1); own[key].ornament = -1; }
         return own[key];
       });
     });
   }
 
+  // Every part note and drum hit of every song of the project (each block's
+  // parts): fn(note, its part's list, its index there).
+  function eachPartNote(song, fn) {
+    songsOf(song).forEach(function (s) {
+      (s.patterns || []).forEach(function (p) {
+        var ps = p && p.parts && typeof p.parts === 'object' ? p.parts : null;
+        if (!ps) return;
+        Object.keys(ps).forEach(function (k) {
+          if (!Array.isArray(ps[k])) return;
+          for (var i = ps[k].length - 1; i >= 0; i--) if (ps[k][i] && typeof ps[k][i] === 'object') fn(ps[k][i], ps[k], i);
+        });
+      });
+    });
+  }
+  // The instrument a palette sound names (a palette `instrument`), or undefined.
+  function paletteSample(song, id) {
+    var e = id !== undefined && core.paletteEntry ? core.paletteEntry(song, id) : null;
+    return e && e.kind === 'instrument' && typeof e.sample === 'number' ? e.sample : undefined;
+  }
+  // The instruments a part note plays: [{ at, id }], from its start (at 0:
+  // its own first cell's, else its palette instrument's) and from each
+  // later cell of its own that names one.
+  function partNoteUses(song, n) {
+    var out = [];
+    var cells = Array.isArray(n.cells) ? n.cells : [];
+    var own = cells.filter(function (c) { return c && c.at === 0 && c.sample !== undefined; })[0];
+    var start = own ? own.sample : paletteSample(song, n.sound);
+    if (typeof start === 'number') out.push({ at: 0, id: start });
+    cells.forEach(function (c) { if (c && c.at > 0 && typeof c.sample === 'number') out.push({ at: c.at, id: c.sample }); });
+    return out;
+  }
+
   // The items each sounding note uses: on(note cell, item index) for every
-  // row it sounds, in every song of the project.
+  // row it sounds, in every song of the project; for the instruments, the
+  // part notes too.
   function eachUse(song, kind, on) {
     kindOf(kind);
+    var first = firstId(song);
+    var place = function (id) { return core.instrumentPlace(song, id); };
     songsOf(song).forEach(function (s) {
       walk(s, function (cell, list, row, before, st) {
         if (!st.note) return;
-        if (kind === 'instruments') { if (st.sample >= 0) on(st.note, st.sample); }
+        if (kind === 'instruments') { if (st.sample >= 0 && place(st.sample) !== -1) on(st.note, place(st.sample)); }
         else if (kind === 'arpeggios') { if (st.ornament >= 0) on(st.note, st.ornament); }
         else {
           if (st.move.note > 0) on(st.note, st.move.note - 1);
           if (st.move.buzz > 0) on(st.note, st.move.buzz - 1);
         }
-      });
+      }, first);
     });
+    if (kind === 'instruments') {
+      eachPartNote(song, function (n) {
+        partNoteUses(song, n).forEach(function (u) { if (place(u.id) !== -1) on(n, place(u.id)); });
+      });
+    }
   }
 
   function itemUses(song, kind) {
@@ -199,30 +264,102 @@
 
   // ---- renumbering
 
-  // The first note of each column that plays instrument 0 without naming
-  // it, in each song; and how many of them are also reached with another
-  // instrument in force.
-  function firstUnnamed(song) {
+  // The first note of each column that plays the first instrument (id
+  // `first`) without naming it, in each song; and how many of them are also
+  // reached with another instrument in force.
+  function firstUnnamed(song, first) {
     var pins = new Set();
     songsOf(song).forEach(function (s) {
       var done = {};
-      walk(s, function (cell, list, row, before, st, first, col) {
-        if (!first || done[col]) return;
+      walk(s, function (cell, list, row, before, st, once, col) {
+        if (!once || done[col]) return;
         if (before.named) { done[col] = true; return; }
         if (!cell) return;
         if (cell.sample !== undefined) { done[col] = true; return; }
         if (typeof cell.note === 'number') { pins.add(cell); done[col] = true; }
-      });
+      }, first);
     });
     var unsure = new Set();
     if (pins.size) {
       songsOf(song).forEach(function (s) {
         walk(s, function (cell, list, row, before) {
-          if (cell && pins.has(cell) && before.sample !== 0) unsure.add(cell);
-        });
+          if (cell && pins.has(cell) && before.sample !== first) unsure.add(cell);
+        }, first);
       });
     }
     return { pins: pins, unsure: unsure.size };
+  }
+
+  // The instruments put in a new order (map[old place] = new place, -1 for
+  // one deleted), every id kept: no cell is renumbered (FMT-033).
+  function reorderInstruments(song, map) {
+    var list = song.samples;
+    var idOf = list.map(function (x, i) { return core.instrumentIdAt(song, i); });
+    var hadIds = list.some(function (x) { return x && x.id !== undefined; });
+    var goneIds = {};
+    var anyGone = false;
+    map.forEach(function (to, from) { if (to === -1) { goneIds[idOf[from]] = true; anyGone = true; } });
+    var gone = function (id) { return typeof id === 'number' && goneIds[id] === true; };
+    var first = idOf[0];
+    var unsure = 0;
+    // Notes that would play a deleted instrument stop there instead.
+    var stops = new Set();
+    if (anyGone) {
+      songsOf(song).forEach(function (s) {
+        walk(s, function (cell, l, row, before) {
+          if (!cell) return;
+          var named = cell.sample !== undefined;
+          if (named && gone(cell.sample)) { if (typeof cell.note === 'number' || before.note) stops.add(cell); }
+          else if (!named && typeof cell.note === 'number' && before.sample >= 0 && gone(before.sample)) stops.add(cell);
+        }, first);
+      });
+    }
+    // Another instrument first: the unnamed notes that played the first keep it by its id.
+    var pinned = map[0] !== 0 && map[0] !== -1 ? firstUnnamed(song, first) : null;
+    eachCell(song, function (cell, l, row) {
+      if (stops.has(cell)) cell.note = 'off';
+      if (cell.sample !== undefined && gone(cell.sample)) delete cell.sample;
+      if (pinned && pinned.pins.has(cell)) cell.sample = first;
+      if (Object.keys(cell).length === 0) l[row] = null;
+    });
+    if (pinned) unsure = pinned.unsure;
+    if (anyGone) {
+      // The kits' drums (song.js: { name, sample }).
+      (song.kits || []).forEach(function (kit) {
+        if (!kit || !Array.isArray(kit.drums)) return;
+        kit.drums = kit.drums.filter(function (d) { return !(d && gone(d.sample)); });
+      });
+      // The part notes and drum hits that play it: from the start, taken
+      // out; partway, ending there.
+      eachPartNote(song, function (n, part, i) {
+        var uses = partNoteUses(song, n).filter(function (u) { return gone(u.id); });
+        if (!uses.length) return;
+        var at = Math.min.apply(null, uses.map(function (u) { return u.at; }));
+        if (at === 0) { part.splice(i, 1); return; }
+        n.length = at;
+        n.cells = n.cells.filter(function (c) { return !(c && c.at >= at); });
+      });
+      // The palette instruments that play it, and what names them.
+      var pal = song.palette && Array.isArray(song.palette.sounds) ? song.palette.sounds : null;
+      if (pal) {
+        var out = {};
+        pal.forEach(function (e) { if (e && e.kind === 'instrument' && gone(e.sample)) out[e.id] = true; });
+        if (Object.keys(out).length) {
+          song.palette.sounds = pal.filter(function (e) { return !(e && out[e.id]); });
+          eachPartNote(song, function (n) { if (n.sound !== undefined && out[n.sound] === true) delete n.sound; });
+        }
+      }
+    }
+    // The list in its new order, each keeping its id; a list whose ids are its places holds none.
+    var next = [];
+    map.forEach(function (to, from) {
+      if (to === -1) return;
+      next[to] = list[from];
+      if (!hadIds && next[to]) next[to].id = from;
+    });
+    if (next.every(function (x, i) { return x && x.id === i; })) next.forEach(function (x) { delete x.id; });
+    song.samples = next;
+    return { changed: true, map: map.slice(), unsure: unsure };
   }
 
   function checkMap(song, kind, map) {
@@ -241,40 +378,10 @@
     var list = itemsOf(song, kind);
     var identity = map.every(function (v, i) { return v === i; });
     if (identity) return { changed: false, map: map.slice(), unsure: 0 };
+    if (kind === 'instruments') return reorderInstruments(song, map);
     var gone = map.map(function (v) { return v === -1; });
-    var unsure = 0;
 
-    if (kind === 'instruments') {
-      // Notes that would play a deleted instrument stop there instead.
-      var stops = new Set();
-      if (gone.some(Boolean)) {
-        songsOf(song).forEach(function (s) {
-          walk(s, function (cell, l, row, before) {
-            if (!cell) return;
-            var named = cell.sample !== undefined;
-            if (named && gone[cell.sample]) { if (typeof cell.note === 'number' || before.note) stops.add(cell); }
-            else if (!named && typeof cell.note === 'number' && before.sample >= 0 && gone[before.sample]) stops.add(cell);
-          });
-        });
-      }
-      var first = map[0] !== 0 && map[0] !== -1 ? firstUnnamed(song) : null;
-      eachCell(song, function (cell, l, row) {
-        if (stops.has(cell)) cell.note = 'off';
-        if (cell.sample !== undefined) {
-          if (gone[cell.sample]) delete cell.sample;
-          else cell.sample = map[cell.sample];
-        }
-        if (first && first.pins.has(cell)) cell.sample = map[0];
-        if (Object.keys(cell).length === 0) l[row] = null;
-      });
-      if (first) unsure = first.unsure;
-      // The kits' drums (song.js: { name, sample }).
-      (song.kits || []).forEach(function (kit) {
-        if (!kit || !Array.isArray(kit.drums)) return;
-        kit.drums = kit.drums.filter(function (d) { return !(d && gone[d.sample]); });
-        kit.drums.forEach(function (d) { if (d && typeof d.sample === 'number') d.sample = map[d.sample]; });
-      });
-    } else if (kind === 'arpeggios') {
+    if (kind === 'arpeggios') {
       eachCell(song, function (cell) {
         if (cell.ornament === undefined) return;
         cell.ornament = gone[cell.ornament] ? 0 : map[cell.ornament];
@@ -294,7 +401,7 @@
     map.forEach(function (to, from) { if (to !== -1) next[to] = list[from]; });
     if (kind === 'moves' && next.length === 0) delete song[k.field];
     else song[k.field] = next;
-    return { changed: true, map: map.slice(), unsure: unsure };
+    return { changed: true, map: map.slice(), unsure: 0 };
   }
 
   // ---- moving, nudging, deleting
@@ -369,7 +476,9 @@
     var place = Math.max(k.first, Math.min(Math.floor(at), count));
     if (items.length === 0) return { changed: false, map: keep, unsure: 0, at: place, count: 0 };
     if (!Array.isArray(song[k.field])) song[k.field] = [];
-    items.forEach(function (x) { song[k.field].push(JSON.parse(JSON.stringify(x))); });
+    // A copy of an instrument takes the lowest free id (FMT-033).
+    if (kind === 'instruments') items.forEach(function (x) { core.instrumentAdd(song, x); });
+    else items.forEach(function (x) { song[k.field].push(JSON.parse(JSON.stringify(x))); });
     var added = [];
     for (var j = 0; j < items.length; j++) added.push(count + j);
     var unsure = 0;
@@ -385,7 +494,19 @@
     return out.sort(function (a, b) { return a - b; });
   }
 
+  // The instrument the screen holds by `id` after a change from `before`
+  // to `after`: the same while `after` has it, else the one now at the
+  // place it had (or the last); null when no instrument is left.
+  function keptInstrument(before, after, id) {
+    var n = after && Array.isArray(after.samples) ? after.samples.length : 0;
+    if (!n) return null;
+    if (core.instrumentPlace(after, id) !== -1) return id;
+    var was = core.instrumentPlace(before, id);
+    return core.instrumentIdAt(after, Math.max(0, Math.min(was === -1 ? 0 : was, n - 1)));
+  }
+
   core.LIST_KINDS = KINDS;
+  core.keptInstrument = keptInstrument;
   core.insertItems = insertItems;
   core.mapIndices = mapIndices;
   core.itemUses = itemUses;

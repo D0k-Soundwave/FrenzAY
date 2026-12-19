@@ -94,7 +94,7 @@
         var cells = App.core.positionCells(pattern)[ch];
         if (!cells) continue;
         // What was in force when the block starts: the instrument and the volume set before it.
-        var sample = 0, volume = 15;
+        var sample = Math.max(0, App.core.instrumentIdAt(song, 0)), volume = 15;
         for (var r = 0; r < r0; r++) {
           var e = cells[r];
           if (!e) continue;

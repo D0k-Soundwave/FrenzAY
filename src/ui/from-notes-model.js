@@ -156,20 +156,20 @@
   function volumeText(built) { return built.loud.map(hex).join(''); }
 
   // Joins the sound to the song (a change to make inside one store.edit):
-  // -> { ok: true, sample: index, ornament: index or 0 } | { ok: false, error: 'full-samples' | 'full-ornaments' }.
+  // -> { ok: true, sample: the instrument's id, ornament: index or 0 } | { ok: false, error: 'full-samples' | 'full-ornaments' }.
+  // The instrument goes at the list's end under the lowest free id (FMT-033).
   function addTo(song, built) {
     if (!built || !built.ok) return { ok: false, error: 'none' };
     var lim = core.PT3_LIMITS;
     if (song.samples.length >= lim.samples) return { ok: false, error: 'full-samples' };
     if (built.ornament && song.ornaments.length >= lim.ornaments) return { ok: false, error: 'full-ornaments' };
-    var smp = JSON.parse(JSON.stringify(built.sample));
-    song.samples.push(smp);
+    var id = core.instrumentAdd(song, built.sample);
     var orn = 0;
     if (built.ornament) {
       song.ornaments.push(JSON.parse(JSON.stringify(built.ornament)));
       orn = song.ornaments.length - 1;
     }
-    return { ok: true, sample: song.samples.length - 1, ornament: orn };
+    return { ok: true, sample: id, ornament: orn };
   }
 
   // Whether the song has room for the sound: '' or the error addTo would give.
@@ -186,9 +186,10 @@
     var times = o && o.times > 0 ? o.times : 3;
     var trial = {};
     Object.keys(song).forEach(function (k) { trial[k] = song[k]; });
-    trial.samples = song.samples.concat([JSON.parse(JSON.stringify(built.sample))]);
+    var plus = core.instrumentsPlus(song, [JSON.parse(JSON.stringify(built.sample))]);
+    trial.samples = plus.samples;
     trial.ornaments = song.ornaments.slice();
-    var cell = { note: built.first, sample: trial.samples.length - 1, volume: 15 };
+    var cell = { note: built.first, sample: plus.first, volume: 15 };
     if (built.ornament) { trial.ornaments.push(built.ornament); cell.ornament = trial.ornaments.length - 1; }
     var total = built.frames * times;
     var speed = 6;

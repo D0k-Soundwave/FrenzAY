@@ -88,9 +88,16 @@
       if (wasLanes) draft = LM.toTableSound(draft, { frames: draft.frames, loop: draft.loop });
       return put(draft, step);
     }
+    // The sound changed or swapped in its slot keeps the slot's id, so every note that uses it plays the new
+    // sound (FMT-033, sound-ids.md 2).
     function put(draft, step, vars) {
       var i = index();
-      var done = store.edit(function (s) { s.samples[i] = draft; return true; }, null,
+      var done = store.edit(function (s) {
+        var id = s.samples[i] ? s.samples[i].id : undefined;
+        if (id !== undefined) draft.id = id; else delete draft.id;
+        s.samples[i] = draft;
+        return true;
+      }, null,
         { id: step || 'studio.step.edit', vars: Object.assign({ nn: model.numberOf(i) }, vars || {}) });
       if (done && ui.interact.hearing()) hear();   // heard unless Settings says not (interaction.md 1.9)
       return done;
@@ -1252,8 +1259,10 @@
     function makeOne() {
       var made = App.presets.instrumentChips.make('pluck');
       made.name = '';
-      store.edit(function (sg) { sg.samples.push(made); return true; }, null, 'studio.step.new');
-      store.set({ instrument: song().samples.length - 1 });
+      // The new one takes the lowest free id (FMT-033) and is chosen by it.
+      var id = null;
+      store.edit(function (sg) { id = core.instrumentAdd(sg, made); return true; }, null, 'studio.step.new');
+      if (id !== null) store.set({ instrument: id });
       hear();
     }
 

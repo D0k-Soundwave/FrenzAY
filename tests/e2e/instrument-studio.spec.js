@@ -186,6 +186,27 @@ test('Start from replaces the lines and keeps the name; Undo brings them back', 
   expect(await sample(page)).toEqual(before);
 });
 
+test('in a list whose ids are not its places: Start from keeps the slot\'s id; a new instrument takes the lowest free id and is chosen (FMT-033)', async ({ page }) => {
+  await openStudio(page);
+  // The list as [kick (2), Lead square (0)]: Buzz bass deleted, kick moved to the top.
+  await page.evaluate(() => {
+    const s = window.App.ui.app.store, core = window.App.core;
+    s.edit((sg) => { core.deleteItems(sg, 'instruments', [1]); core.moveItems(sg, 'instruments', [1], 0); return true; });
+    s.set({ instrument: 0, panels: { left: 'docked' } });
+  });
+  const ids = () => page.evaluate(() => { const sg = window.App.ui.app.store.state.song; return sg.samples.map((x, i) => window.App.core.instrumentIdAt(sg, i)); });
+  expect(await ids()).toEqual([2, 0]);
+  await expect(studio(page).locator('.studio-title')).toContainText('Lead square');
+  await studio(page).getByRole('button', { name: 'Flute', exact: true }).click();
+  expect((await sample(page, 1)).frames.length).toBe(12);
+  expect(await ids()).toEqual([2, 0]);
+  expect(await page.evaluate(() => window.App.core.validateSong(window.App.ui.app.store.state.song).ok)).toBe(true);
+  await page.locator('.project .section-head[data-section="instruments"] button').last().click();
+  await expect.poll(ids).toEqual([2, 0, 1]);
+  expect(await page.evaluate(() => window.App.ui.app.store.state.instrument)).toBe(1);
+  expect(await page.evaluate(() => window.App.core.validateSong(window.App.ui.app.store.state.song).ok)).toBe(true);
+});
+
 test('the settings: Length, Loop, Base volume and Speed', async ({ page }) => {
   await openStudio(page);
   const set = async (name, value) => {

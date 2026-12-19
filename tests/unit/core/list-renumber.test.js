@@ -98,7 +98,7 @@ function operations(kind, count, first) {
 }
 
 describe('Paste and Duplicate put copies in at a place; the items after are renumbered (core.insertItems)', () => {
-  it('instruments: copies land at the place, every cell that plays a later one follows, the map says where each went', () => {
+  it('instruments: copies land at the place under the lowest free id, no cell changes (FMT-033), the map says where each went', () => {
     const s = song4();
     const before = core.sequenceSong(s).frames;
     const r = core.insertItems(s, 'instruments', 1, [inst('new', 3)]);
@@ -107,10 +107,11 @@ describe('Paste and Duplicate put copies in at a place; the items after are renu
     expect(r.count).toBe(1);
     expect(r.map).toEqual([0, 2, 3, 4]);
     expect(s.samples.map((x) => x.name)).toEqual(['a', 'new', 'b', 'c', 'd']);
-    expect(s.patterns[0].channels['1A'][0].sample).toBe(2);
+    expect(s.samples.map((x) => x.id)).toEqual([0, 4, 1, 2, 3]);
+    expect(s.patterns[0].channels['1A'][0].sample).toBe(1);
     expect(s.patterns[0].channels['1B'][8].sample).toBe(0);
-    expect(s.patterns[0].extra['1A'][0][2].sample).toBe(4);
-    expect(s.patterns[0].channels.v1[3].sample).toBe(3);
+    expect(s.patterns[0].extra['1A'][0][2].sample).toBe(3);
+    expect(s.patterns[0].channels.v1[3].sample).toBe(2);
     expect(valid(s)).toBe(true);
     sameFrames(core.sequenceSong(s).frames, before, 'pasted instrument');
   });

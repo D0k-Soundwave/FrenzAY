@@ -267,7 +267,7 @@
         ui.tracker.carryBlock(trial, block, from.origin);
         if (App.core.validateSong(trial).ok) { carried = ui.tracker.carryBlock(song, block, from.origin); use = carried.block; }
       }
-      result = inView(song, p, function (v) { return ui.tracker.pasteBlock(v, use, at, { samples: song.samples.length, ornaments: song.ornaments.length }, !!(options && options.merge)); });
+      result = inView(song, p, function (v) { return ui.tracker.pasteBlock(v, use, at, { samples: song.samples.length, ornaments: song.ornaments.length, song: song }, !!(options && options.merge)); });
       return result.changed || !!(carried && carried.added);
     // Sounds added to the song change more than the pattern: the step then holds the whole song.
     }, foreign || block.hits ? undefined : { patterns: [p] });
@@ -1395,7 +1395,7 @@
           if (!block || below >= gridPattern(store).rows) return false;
           var p = store.patternIndex();
           store.edit(function (song) {
-            return inView(song, p, function (v) { return ui.tracker.pasteBlock(v, block, { row: below, channel: Math.min(k[0].channel, k[1].channel) }, { samples: song.samples.length, ornaments: song.ornaments.length }).changed; });
+            return inView(song, p, function (v) { return ui.tracker.pasteBlock(v, block, { row: below, channel: Math.min(k[0].channel, k[1].channel) }, { samples: song.samples.length, ornaments: song.ornaments.length, song: song }).changed; });
           }, { patterns: [p] });
           return true;
         }
@@ -1517,7 +1517,7 @@
         store.edit(function (song) {
           return inView(song, p, function (v) {
             var cleared = copying ? 0 : ui.tracker.clearBlock(v, { row: k.r0, channel: k.c0 }, { row: k.r1, channel: k.c1 });
-            var put = ui.tracker.pasteBlock(v, block, to, { samples: song.samples.length, ornaments: song.ornaments.length });
+            var put = ui.tracker.pasteBlock(v, block, to, { samples: song.samples.length, ornaments: song.ornaments.length, song: song });
             return cleared > 0 || put.changed;
           });
         }, { patterns: [p] });

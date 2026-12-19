@@ -130,7 +130,10 @@
     var song = core.createSong({ rows: 1, speed: 1, target: { machine: m.id, chips: 1, stereo: 'ABC' } });
     var chips;
     if (source.kind === 'sample') {
-      song.samples = [song.samples[0], JSON.parse(JSON.stringify(source.sample))];
+      // The sound as the scratch song's second instrument, by its place (an id it holds in its own song is left out).
+      var own = JSON.parse(JSON.stringify(source.sample));
+      delete own.id;
+      song.samples = [song.samples[0], own];
       var cell = { note: note, sample: 1, volume: 15 };
       if (source.ornament) { song.ornaments = [song.ornaments[0], JSON.parse(JSON.stringify(source.ornament))]; cell.ornament = 1; }
       // Every row a frame where it fits (a pattern holds 256 rows), else a few frames a row.

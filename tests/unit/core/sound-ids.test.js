@@ -112,19 +112,40 @@ describe('an instrument names its id; a list in another order plays every frame 
   });
 });
 
+// The same move made the way the list edits made it before ids: the list in
+// `order` (old places), with no ids, and every cell (channels, extra
+// columns, the virtual channel) and kit drum renumbered to the new places.
+// cellsSong has no column that plays the first instrument without naming it.
+function renumbered(song, order) {
+  const s = copy(song);
+  const to = {};
+  order.forEach((from, at) => { to[from] = at; });
+  s.samples = order.map((i) => copy(song.samples[i]));
+  const cell = (c) => { if (c && typeof c.sample === 'number') c.sample = to[c.sample]; };
+  s.patterns.forEach((p) => {
+    Object.values(p.channels).forEach((l) => l.forEach(cell));
+    Object.values(p.extra || {}).forEach((ls) => ls.forEach((l) => l.forEach(cell)));
+  });
+  (s.kits || []).forEach((k) => k.drums.forEach(cell));
+  return s;
+}
+
 describe('the exports number the instruments in the list\'s order (byte for byte with today)', () => {
   const cases = [[cellsSong, [3, 0, 1, 2], [3], 0], [cellsSong, [1, 2, 3, 0], [0], 3], [cellsSong, [0, 2, 1, 3], [2], 1]];
   for (const [make, order, moving, to] of cases) {
-    it('order ' + order.join(',') + ': PT3 and .xay as the same move renumbered today, both machines', () => {
+    it('order ' + order.join(',') + ': PT3 and .xay as the same move renumbered as before ids, both machines; the live move the same', () => {
       const s = make();
-      const today = copy(s);
-      core.moveItems(today, 'instruments', moving, to);
-      expect(today.samples.map((x) => x.name)).toEqual(order.map((i) => s.samples[i].name));
+      const today = renumbered(s, order);
+      const live = copy(s);
+      core.moveItems(live, 'instruments', moving, to);
+      expect(live.samples.map((x) => x.name)).toEqual(order.map((i) => s.samples[i].name));
+      expect(live.samples.map((x) => x.id)).toEqual(order);
       const b = byId(s, order);
       for (const m of MACHINES) {
         const want = files(today, m);
         expect(Object.keys(want).sort()).toEqual(['pt3', 'xay']);
         expect(files(b, m)).toEqual(want);
+        expect(files(live, m)).toEqual(want);
       }
     });
   }

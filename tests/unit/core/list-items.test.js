@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Moving, deleting and nudging items in the instruments, arpeggios and
-// moves lists (src/core/list-items.js): every note and cell that uses a
-// moved or deleted item is renumbered everywhere in the song (channels,
-// extra columns, the virtual channel, every song of the project, the kits),
-// the count of notes that use an item for the delete question, one undo
-// step, and a moved song that plays, saves and exports exactly as before.
-// REQ: EDT-021, EDT-022, EDT-013, EXP-012, UIX-023 (docs/design/interaction.md
+// moves lists (src/core/list-items.js): every cell that uses a moved or
+// deleted arpeggio or move is renumbered everywhere in the song (channels,
+// extra columns, the virtual channel, every song of the project); an
+// instrument keeps its permanent id, so its cells and kit drums do not
+// change (FMT-033); the count of notes that use an item for the delete
+// question, one undo step, and a moved song that plays, saves and exports
+// exactly as before.
+// REQ: EDT-021, EDT-022, EDT-013, EXP-012, UIX-023, FMT-033 (docs/design/interaction.md
 // 1.2 and 1.4, Delete and Cut).
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
@@ -61,17 +63,18 @@ function song4(o) {
 const cellsOf = (song, ch) => song.patterns[0].channels['1' + ch];
 
 describe('moving items renumbers every cell that uses them (rule 1.2)', () => {
-  it('instruments: the list takes its new order and every cell follows, the map says where each went', () => {
+  it('instruments: the list takes its new order, each keeping its id, so no cell changes; the map says where each went', () => {
     const s = song4();
     const before = frames(s);
     const r = core.moveItems(s, 'instruments', [3], 0);
     expect(r.changed).toBe(true);
     expect(r.map).toEqual([1, 2, 3, 0]);
     expect(s.samples.map((x) => x.name)).toEqual(['d', 'a', 'b', 'c']);
-    expect(cellsOf(s, 'A')[0].sample).toBe(2);
-    expect(cellsOf(s, 'A')[8].sample).toBe(0);
-    expect(cellsOf(s, 'B')[0].sample).toBe(3);
-    expect(cellsOf(s, 'B')[8].sample).toBe(1);
+    expect(s.samples.map((x) => x.id)).toEqual([3, 0, 1, 2]);
+    expect(cellsOf(s, 'A')[0].sample).toBe(1);
+    expect(cellsOf(s, 'A')[8].sample).toBe(3);
+    expect(cellsOf(s, 'B')[0].sample).toBe(2);
+    expect(cellsOf(s, 'B')[8].sample).toBe(0);
     expect(cellsOf(s, 'A')[4]).toEqual({ note: 62 });
     expect(valid(s)).toBe(true);
     sameFrames(frames(s), before, 'moved instruments');
@@ -91,7 +94,7 @@ describe('moving items renumbers every cell that uses them (rule 1.2)', () => {
     expect(() => core.moveItems(u, 'instruments', [4], 0)).toThrow();
   });
 
-  it('extra columns, the virtual channel, the kits and every song of the project are renumbered too', () => {
+  it('extra columns, the virtual channel and every song of the project are renumbered too; their instruments and the kits keep their ids', () => {
     const s = song4({ extra: true, virtual: true });
     s.kits = [{ id: 'k', name: 'Kit', drums: [{ name: 'kick', sample: 3 }, { name: 'snare', sample: 1 }] }];
     core.addSubsong(s, { title: 'Two', rows: 8 });
@@ -101,10 +104,11 @@ describe('moving items renumbers every cell that uses them (rule 1.2)', () => {
     core.moveItems(s, 'instruments', [3], 1);
     core.moveItems(s, 'arpeggios', [3], 1);
     core.moveItems(s, 'moves', [1], 0);
-    expect(s.patterns[0].extra['1A'][0][2]).toEqual({ note: 72, sample: 1, ornament: 1, effects: [fx('move', 2)] });
-    expect(s.patterns[0].channels.v1[3]).toEqual({ note: 67, sample: 3, ornament: 2 });
-    expect(s.kits[0].drums.map((d) => d.sample)).toEqual([1, 2]);
-    expect(s.subsongs[0].patterns[0].channels['1C'][0]).toEqual({ note: 55, sample: 1, ornament: 3, effects: [fx('move', 1)] });
+    expect(s.samples.map((x) => x.id)).toEqual([0, 3, 1, 2]);
+    expect(s.patterns[0].extra['1A'][0][2]).toEqual({ note: 72, sample: 3, ornament: 1, effects: [fx('move', 2)] });
+    expect(s.patterns[0].channels.v1[3]).toEqual({ note: 67, sample: 2, ornament: 2 });
+    expect(s.kits[0].drums.map((d) => d.sample)).toEqual([3, 1]);
+    expect(s.subsongs[0].patterns[0].channels['1C'][0]).toEqual({ note: 55, sample: 3, ornament: 3, effects: [fx('move', 1)] });
     expect(valid(s)).toBe(true);
     sameFrames(frames(s), before, 'extra columns and virtual channel');
     const two = core.subsongOf(s, 1);
@@ -159,7 +163,7 @@ describe('nudging (rule 1.4): one place up or down, items side by side together'
 });
 
 describe('the first instrument: notes that name no instrument play it', () => {
-  it('moving it away gives the first such note of each column its new number, so nothing changes', () => {
+  it('moving it away gives the first such note of each column its id, so nothing changes', () => {
     // The loop goes to an empty second block, so the first is played once.
     const s = songWith(core, [{
       A: { 0: { note: 60 }, 4: { note: 62 }, 8: { note: 64, sample: 1 }, 12: { note: 65 } },
@@ -170,10 +174,11 @@ describe('the first instrument: notes that name no instrument play it', () => {
     const before = frames(s);
     const r = core.moveItems(s, 'instruments', [0], 1);
     expect(r.unsure).toBe(0);
-    expect(cellsOf(s, 'A')[0]).toEqual({ note: 60, sample: 1 });
+    expect(s.samples.map((x) => x.id)).toEqual([1, 0]);
+    expect(cellsOf(s, 'A')[0]).toEqual({ note: 60, sample: 0 });
     expect(cellsOf(s, 'A')[4]).toEqual({ note: 62 });
-    expect(cellsOf(s, 'A')[8].sample).toBe(0);
-    expect(cellsOf(s, 'B')[3]).toEqual({ note: 50, sample: 1 });
+    expect(cellsOf(s, 'A')[8].sample).toBe(1);
+    expect(cellsOf(s, 'B')[3]).toEqual({ note: 50, sample: 0 });
     sameFrames(frames(s), before, 'first instrument moved');
   });
 
@@ -182,7 +187,7 @@ describe('the first instrument: notes that name no instrument play it', () => {
     const s = songWith(core, { A: { 0: { note: 60 }, 8: { note: 64, sample: 1 } } }, { rows: 16, speed: 2, samples: [inst('b', 9)], loop: 0 });
     const r = core.moveItems(s, 'instruments', [1], 0);
     expect(r.unsure).toBe(1);
-    expect(cellsOf(s, 'A')[0]).toEqual({ note: 60, sample: 1 });
+    expect(cellsOf(s, 'A')[0]).toEqual({ note: 60, sample: 0 });
   });
 });
 
@@ -209,16 +214,17 @@ describe('how many notes use an item (the delete question)', () => {
 });
 
 describe('deleting items', () => {
-  it('an instrument: the notes that would play it stop there; the rest keep theirs, renumbered', () => {
+  it('an instrument: the notes that would play it stop there; the rest keep theirs, each by its id', () => {
     const s = song4();
     const r = core.deleteItems(s, 'instruments', [1]);
     expect(r.notes).toBe(2);
     expect(r.map).toEqual([0, -1, 1, 2]);
     expect(s.samples.map((x) => x.name)).toEqual(['a', 'c', 'd']);
+    expect(s.samples.map((x) => x.id)).toEqual([0, 2, 3]);
     expect(cellsOf(s, 'A')[0]).toEqual({ note: 'off', ornament: 2 });
     expect(cellsOf(s, 'A')[4]).toEqual({ note: 'off' });
-    expect(cellsOf(s, 'A')[8].sample).toBe(2);
-    expect(cellsOf(s, 'B')[0].sample).toBe(1);
+    expect(cellsOf(s, 'A')[8].sample).toBe(3);
+    expect(cellsOf(s, 'B')[0].sample).toBe(2);
     expect(valid(s)).toBe(true);
     // Channel A is silent until its row-8 note.
     const f = frames(s);
@@ -243,7 +249,7 @@ describe('deleting items', () => {
     const s = song4();
     s.kits = [{ id: 'k', name: 'Kit', drums: [{ name: 'kick', sample: 3 }, { name: 'snare', sample: 2 }] }];
     core.deleteItems(s, 'instruments', [2]);
-    expect(s.kits[0].drums).toEqual([{ name: 'kick', sample: 2 }]);
+    expect(s.kits[0].drums).toEqual([{ name: 'kick', sample: 3 }]);
     expect(valid(s)).toBe(true);
     expect(() => core.deleteItems(song4(), 'instruments', [0, 1, 2, 3])).toThrow();
   });

@@ -79,6 +79,10 @@ for (const [kind, l] of Object.entries(LISTS)) {
       const start = await names(page, fieldOf[kind]);
       await step('Down', async () => { await item(page, l, a).click(); await page.keyboard.press('ArrowDown'); });
       expect((await names(page, fieldOf[kind]))[b]).toBe(start[a]);
+      // The instrument shown is held by its id, which the move keeps (FMT-033): still the one moved.
+      if (kind === 'instruments') {
+        expect(await page.evaluate(() => { const st = window.App.ui.app.store.state; return window.App.core.instrumentOf(st.song, st.instrument).name; })).toBe(start[a]);
+      }
       await step('a drag', async () => {
         const box = await item(page, l, b).boundingBox();
         const next = await item(page, l, b + 1).boundingBox();

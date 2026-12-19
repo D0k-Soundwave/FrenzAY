@@ -1795,6 +1795,30 @@
     return list.reduce(function (m, s) { return s && typeof s.id === 'number' && s.id > m ? s.id : m; }, -1) + 1;
   }
   core.instrumentNextId = function (song) { return instrumentNextId(instrumentList(song)); };
+  // The id a new instrument of the song takes: the lowest free one (its
+  // place in a list without ids); -1 when every id is taken.
+  function instrumentFreeId(song) {
+    var list = instrumentList(song);
+    if (!list.some(function (s) { return s && s.id !== undefined; })) return list.length;
+    var used = {};
+    list.forEach(function (s) { if (s && typeof s.id === 'number') used[s.id] = true; });
+    for (var i = 0; i <= INSTRUMENT_ID_MAX; i++) if (!used[i]) return i;
+    return -1;
+  }
+  core.instrumentFreeId = instrumentFreeId;
+  // Puts a copy of `sample` at the end of the song's list under the lowest
+  // free id (a list without ids stays without: the id is its place) and
+  // gives the id back. Changes `song`; call it inside an edit.
+  core.instrumentAdd = function (song, sample) {
+    if (!Array.isArray(song.samples)) song.samples = [];
+    var ids = song.samples.some(function (s) { return s && s.id !== undefined; });
+    var id = instrumentFreeId(song);
+    var made = JSON.parse(JSON.stringify(sample));
+    delete made.id;
+    if (ids) made.id = id;
+    song.samples.push(made);
+    return id;
+  };
   // The song with every instrument named by its place and no ids: the form
   // the machine exports write, numbering the instruments in the list's
   // order (FMT-033). A song without ids is given back as it is; otherwise a

@@ -620,8 +620,10 @@
   // the cells give it (D0k, 16 December 2026): its step, length and pitch,
   // its own cell's fields with the instrument, ornament and volume the
   // column carries to it (so it plays as it did), its volume as its
-  // loudness, and the cells under it as its later steps.
-  function noteOfColumn(list, n) {
+  // loudness, and the cells under it as its later steps. A column that
+  // names no instrument before it plays the first of the list, named by
+  // its id (FMT-033).
+  function noteOfColumn(song, list, n) {
     var own = withoutSpeed(Object.assign({}, list[n.row] || {})) || {};
     delete own.note;
     var out = { row: n.row, length: n.length, note: n.note };
@@ -629,7 +631,7 @@
     delete own.volume;
     if (volume !== undefined) out.loudness = volume;
     var first = { at: 0 };
-    first.sample = own.sample !== undefined ? own.sample : n.sample !== undefined ? n.sample : 0;
+    first.sample = own.sample !== undefined ? own.sample : n.sample !== undefined ? n.sample : Math.max(0, core.instrumentIdAt(song, 0));
     if (own.ornament === undefined && n.ornament !== undefined && n.ornament !== 0) first.ornament = n.ornament;
     Object.keys(own).forEach(function (k) { first[k] = own[k]; });
     var cells = [first];
@@ -703,7 +705,7 @@
         var list = cellsOf(p, ch);
         core.channelParts.columnNotes(song, p, ch).forEach(function (n) {
           if (n.row < sel.rows[0] || n.row > sel.rows[1]) return;
-          var x = noteOfColumn(list, n);
+          var x = noteOfColumn(song, list, n);
           x.row -= sel.rows[0];
           notes.push({ part: null, channel: ch - sel.channels[0], note: x });
         });
@@ -716,9 +718,10 @@
     return { kind: kind, from: kind === 'parts' ? 'parts' : 'cells', cells: cells, notes: notes, tempo: tempo };
   }
   // The instrument, ornament and volume a column of cells carries to row
-  // `row` (from the block's start: instrument 0, no ornament, volume 15).
-  function inForce(list, row) {
-    var st = { sample: 0, ornament: 0, volume: 15 };
+  // `row` (from the block's start: the first instrument by its id, no
+  // ornament, volume 15).
+  function inForce(song, list, row) {
+    var st = { sample: Math.max(0, core.instrumentIdAt(song, 0)), ornament: 0, volume: 15 };
     for (var r = 0; r < row; r++) {
       var c = list[r];
       if (!c) continue;
@@ -745,7 +748,7 @@
           if (r >= p.rows || (opts.magic && cellsOf(p, c)[r])) return;
           var put = copyOf(cell) || null;
           if (put && clip.from === 'parts' && typeof put.note === 'number') {
-            var st = inForce(cellsOf(p, c), r);
+            var st = inForce(song, cellsOf(p, c), r);
             ['sample', 'ornament', 'volume'].forEach(function (k) { if (put[k] === st[k]) delete put[k]; });
           }
           cellsOf(p, c)[r] = put;

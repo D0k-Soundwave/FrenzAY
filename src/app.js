@@ -53,6 +53,7 @@
       'src/core/loop.js',
       'src/core/song-time.js',
       'src/core/sound-form.js',
+      'src/core/line-form.js',
       'src/core/sequencer.js',
       'src/core/project.js',
       'src/core/subsongs.js',

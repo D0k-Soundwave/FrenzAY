@@ -80,7 +80,7 @@ describe('the state at a row', () => {
     const after = at(s, 12);
     expect(chan(after, 0).slideAmount).toBe(0);
     expect(chan(after, 0).slideCounter).toBe(0);
-    expect(chan(after, 0).samplePos).toBe(0);
+    expect(chan(after, 0).lanePos).toEqual([0, 0, 0, 0, 0, 0]);
     expect(chan(after, 0).ornamentPos).toBe(0);
     expect(chan(after, 0).note).toBe(69);
     expect(chan(after, 0).sample).toBe(1);
@@ -92,7 +92,7 @@ describe('the state at a row', () => {
   it('the sound and ornament are part-way through between notes', () => {
     const s = song();
     const r = at(s, 7);   // row 4's note began 3 rows of 3 frames before (the speed is 4 from row 6)
-    expect(chan(r, 0).samplePos).toBeGreaterThan(0);
+    expect(chan(r, 0).lanePos[0]).toBeGreaterThan(0);
     expect(chan(r, 0).ornamentPos).toBeGreaterThan(0);
   });
 

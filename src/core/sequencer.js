@@ -17,6 +17,26 @@
   var core = App.core = App.core || {};
 
   var NO_WRITE = core.frame.NO_WRITE;   // register 13: "do not write the envelope shape" (core/frame.js)
+  var IF = core.instrumentForm;
+  // The buzz a channel would have this frame, still to take the frame's
+  // buzz total (playFrame).
+  var addsTotal = new WeakSet();
+  // Each instrument's form, worked out once for one play of a song (a
+  // song is not changed while it plays; between plays it may be, in place).
+  var forms = null;
+  function formOf(smp) {
+    if (!forms) return IF.of(smp);
+    var f = forms.get(smp);
+    if (!f) { f = IF.of(smp); forms.set(smp, f); }
+    return f;
+  }
+  // Runs `fn` with the forms kept for its length (a play inside another
+  // keeps the outer one's).
+  function withForms(fn) {
+    if (forms) return fn();
+    forms = new Map();
+    try { return fn(); } finally { forms = null; }
+  }
   // For each noise order (song.noiseOrder), each channel's rank in it: the
   // channel of the highest rank playing noise in a frame sets the noise.
   var NOISE_RANKS = {};
@@ -223,10 +243,9 @@
       sounding: false,
       sample: first || 0,
       ornament: 0,
-      samplePos: 0,
       ornamentPos: 0,
-      // a lane sound's six lane positions (sound-lanes.js)
-      lanePos: core.lanePositions(),
+      // the instrument's six lane positions (core.instrumentForm)
+      lanePos: IF.positions(),
       volume: 15,
       envelopeOn: false,
       // the envelope this channel's last envelope command asked for
@@ -385,8 +404,7 @@
 
   // The resets that happen both when a note starts and at a note-off.
   function clearNoteState(ch) {
-    ch.samplePos = 0;
-    ch.lanePos = core.lanePositions();
+    ch.lanePos = IF.positions();
     ch.ornamentPos = 0;
     ch.volumeOffset = 0;
     ch.noiseOffset = 0;
@@ -569,14 +587,9 @@
       case 'samplePosition': {
         // CHOICE: a position past the end of the sample is held at its last line.
         // (A song may have no instruments: then there is no line to go to.)
-        // A lane sound: each lane from that step, held at its last.
+        // Every lane moves to that step together, each held at its last.
         var smp = core.instrumentOf(song, ch.sample);
-        if (smp && core.isLaneSound(smp)) {
-          core.LANES.forEach(function (name, i) {
-            var lane = smp.lanes[name];
-            if (lane) ch.lanePos[i] = Math.max(0, Math.min(fx.line, lane.steps.length - 1));
-          });
-        } else if (smp) ch.samplePos = Math.max(0, Math.min(fx.line, smp.frames.length - 1));
+        if (smp) IF.jump(formOf(smp), ch.lanePos, fx.line);
         break;
       }
       case 'ornamentPosition':
@@ -643,6 +656,7 @@
       chip.envelopePeriod = x[4];
       if (x[5] !== NO_WRITE) chip.shapeToWrite = x[5];
       envelopeWant = { period: x[4], shape: x[6] };
+      addsTotal.add(envelopeWant);
     }
     r[index * 2] = ch.tonePeriod & 0xff;
     r[index * 2 + 1] = (ch.tonePeriod >> 8) & 0x0f;
@@ -686,13 +700,12 @@
       // place the old one had reached. The specification does not say what
       // then happens; the sample carries on from its loop line, as it would
       // after its last line. (An ornament always starts again when changed.)
-      // A lane sound (SND-027, compact-player-spec.md 18.3): its lanes'
-      // steps this frame make the line, and move on; its table position is
-      // left as it is.
-      var lanes = core.isLaneSound(sample) ? core.laneFrame(sample.lanes, ch.lanePos) : null;
-      if (!lanes && ch.samplePos >= sample.frames.length) ch.samplePos = sample.loop;
+      // The instrument in the one sound form (core.instrumentForm): its
+      // lanes' steps this frame make the line, and move on, once a frame
+      // played (compact-player-spec.md 18.3).
+      var lanes = IF.frame(formOf(sample), ch.lanePos);
       if (ch.ornamentPos >= ornament.steps.length) ch.ornamentPos = ornament.loop;
-      var line = lanes ? lanes.line : sample.frames[ch.samplePos];
+      var line = lanes.line;
 
       // 1. tone
       var toneSum = line.pitch + ch.toneAccumulator;
@@ -764,27 +777,24 @@
         envelopeAdd = envSum;
       }
       if (line.env && ch.envelopeOn && ch.envelopeAsk && !releasing) {
-        envelopeWant = { period: (ch.envelopeAsk.period + (line.noise ? 0 : envelopeAdd)) & 0xffff, shape: ch.envelopeAsk.shape };
+        envelopeWant = { period: ch.envelopeAsk.period, shape: ch.envelopeAsk.shape };
+        addsTotal.add(envelopeWant);
       }
 
       // 6. mixer
       toneOn = line.tone;
       noiseOn = line.noise;
 
-      // A lane sound's buzz shape, then its restart, after the note's own
+      // The instrument's buzz shape, then its restart, after the note's own
       // buzz settings, on a channel whose buzz is on (18.3 point 4): a
       // restart writes the shape to be written this frame, else the one
       // last written.
-      if (lanes && ch.envelopeOn && !releasing) {
+      if (ch.envelopeOn && !releasing) {
         if (lanes.shape !== null) chip.shapeToWrite = lanes.shape;
         if (lanes.restart && chip.shapeToWrite === NO_WRITE) chip.shapeToWrite = chip.lastShape;
       }
 
-      // 7. advance
-      if (!lanes) {
-        ch.samplePos += 1;
-        if (ch.samplePos >= sample.frames.length) ch.samplePos = sample.loop;
-      }
+      // 7. advance (the lanes moved on as they were read)
       ch.ornamentPos += 1;
       if (ch.ornamentPos >= ornament.steps.length) ch.ornamentPos = ornament.loop;
       // Faded to 0, the channel is as after a note off.
@@ -1305,7 +1315,8 @@
   // options (optional): { listen, virtual }: listen is mute and solo per part (core.listenOf); virtual
   // is false or 'only' for the virtual track muted or soloed (below);
   // for playing and the WAV only; every other export calls without it.
-  function sequenceSong(song, options) {
+  function sequenceSong(song, options) { return withForms(function () { return sequenceOnce(song, options); }); }
+  function sequenceOnce(song, options) {
     var listen = options && options.listen ? core.listenOf(options.listen) : null;
     var keptSlides = options && Array.isArray(options.keptSlides) ? options.keptSlides : null;
     // The first instrument is still the default of a column that names none, so a song that
@@ -1772,6 +1783,13 @@
       else envelopeTotal += playChannel(chip.channels[k], k, chip, song, period, r);
     }
 
+    // A buzz a channel would have takes the song's one buzz total of this
+    // frame: every channel's buzz offset on a line with noise off, as the
+    // register does (pt3-spec 7 step 5).
+    for (var w = 0; w < 3; w++) {
+      var want = chip.wants[w] && chip.wants[w].envelope;
+      if (want && addsTotal.has(want)) { addsTotal.delete(want); want.period = (want.period + envelopeTotal) & 0xffff; }
+    }
     // shared registers; a buzz move is added last (19.3 point 2)
     var envelope = (chip.envelopePeriod + envelopeTotal + chip.envelopeSlideAmount + chip.buzzMove) & 0xffff;
     r[11] = envelope & 0xff;
@@ -1919,7 +1937,7 @@
   core.scaleVolume = scaleVolume;
   core.sequenceSong = sequenceSong;
   core.renderRegisterFrames = renderRegisterFrames;
-  core.cellColumn = cellColumn;
+  core.cellColumn = function (song, notes, length, base) { return withForms(function () { return cellColumn(song, notes, length, base); }); };
   core.INSTRUMENT_ENVELOPE_PERIOD = INSTRUMENT_ENVELOPE_PERIOD;
   core.instrumentEnvelopeOf = instrumentEnvelopeOf;
   core.withInstrumentEnvelopes = withInstrumentEnvelopes;

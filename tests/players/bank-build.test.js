@@ -171,6 +171,30 @@ describe('the bank build (15.6)', () => {
     expect(!!m.state().iff1).toBe(false);
   });
 
+  it('the stub reads the interrupt state twice, as the players do: a first read taken as off (an NMOS Z80 interrupted during LD A,I) still returns with interrupts on', () => {
+    const r = F.buildGame(fixture('tones'), { target: 'ZX128', bank: 4 });
+    // The first LD A,I made to read interrupts as off: SUB A with a NOP
+    // (P/V 0), as the processor reads it when an interrupt is taken during
+    // it. The rest of the stub as built.
+    const bytes = Uint8Array.from(r.stub.bytes);
+    let at = -1;
+    for (let i = 0; i + 1 < bytes.length && at < 0; i++) if (bytes[i] === 0xed && bytes[i + 1] === 0x57) at = i;
+    expect(at).toBeGreaterThanOrEqual(0);
+    bytes[at] = 0x97;
+    bytes[at + 1] = 0x00;
+    const m = z80.createMachine({ model: '128k' });
+    m.setPaging(r.bankBack);
+    m.poke(23388, r.bankBack);
+    m.loadBank(4, r.address - 49152, r.bin);
+    m.load(r.stub.address, bytes);
+    for (const entry of ['start', 'play', 'stop']) {
+      m.call(r.entries[entry], { stack: 0xbff0, registers: { iff1: 1, iff2: 1 } });
+      expect(!!m.state().iff1, entry + ' from main code').toBe(true);
+    }
+    m.call(r.entries.play, { stack: 0xbff0, registers: { iff1: 0, iff2: 0 } });
+    expect(!!m.state().iff1, 'Play from the interrupt').toBe(false);
+  });
+
   it('the game\'s own paging is what the stub puts back: the screen and ROM bits kept, its bank_back byte written by the game', () => {
     const song = fixture('tones');
     const r = F.buildGame(song, { target: 'ZX128', bank: 6, bankBack: 0x18 });

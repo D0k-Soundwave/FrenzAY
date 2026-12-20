@@ -1197,6 +1197,11 @@ start:
         call    write_regs
         ifdef   GAME
         call    stop
+        ifdef   EFFECTS
+        xor     a                       ; Stop's end of the music undone,
+        ld      (finished),a            ; and no effect (16.2)
+        ld      (effect_now),a
+        endif
         pop     af
         ret     po                      ; interrupts were off
         ei
@@ -1373,8 +1378,19 @@ stop:
         di
         push    af
         ifdef   EFFECTS
-        xor     a                       ; no effect from here on (16.2)
-        ld      (effect_now),a
+        ; the music ends here until Start, an effect playing plays on, and
+        ; the buffer is left as silence for Play's effects alone (D0k, 20 December 2026)
+        ld      hl,regs+7
+        ld      (hl),#3F
+        xor     a
+        inc     l
+        ld      (hl),a
+        inc     l
+        ld      (hl),a
+        inc     l
+        ld      (hl),a
+        inc     a
+        ld      (finished),a
         endif
         endif
         ld      bc,#FFFD
@@ -1409,7 +1425,11 @@ play:
         endif
         ld      a,(finished)
         or      a
+        ifdef   EFFECTS
+        jp      nz,eff_alone
+        else
         ret     nz
+        endif
         xor     a
         ld      (mixer),a
         ifdef   NOISEORD
@@ -1670,8 +1690,9 @@ fade:
 
 ; Effect (start + 18, section 16.2): plays effect A of the bank on the
 ; channel the song's lists give for the frame Play plays next, or on the
-; song's one effect channel; A = 0, a number the bank does not hold, a song
-; with no bank or a song that has ended: no effect. The one playing stops
+; song's one effect channel; A = 0, a number the bank does not hold or a
+; song with no bank: no effect. After the song has ended or Stop, effects
+; still play (D0k, 20 December 2026). The one playing stops
 ; at once either way (16.5 point 6). Interrupts off while the effect is
 ; set up, back on only if they were on, read twice as in Start.
 effect_call:
@@ -1686,9 +1707,6 @@ effect_call:
         ld      (effect_now),a
         or      c
         jr      z,.done
-        ld      a,(finished)
-        or      a
-        jr      nz,.done
         ld      hl,(eff_bank)
         ld      a,h
         or      l
@@ -1935,6 +1953,46 @@ eff_frame:
         ld      a,(eff_save+2)
         ld      (regs+6),a
         jp      play.written
+
+; Play once the song has ended or Stop was called (D0k, 20 December 2026): the music
+; stays silent and an effect still plays, over the silence, until its end
+; or until the program stops it. The frame after it writes the silence
+; back; after that nothing is written.
+eff_alone:
+        ld      hl,regs+10
+        ld      a,(effect_now)
+        or      a
+        jr      nz,.on
+        or      (hl)                    ; volumes 0 and the mixer off: silent,
+        dec     l                       ; nothing to write
+        or      (hl)
+        dec     l
+        or      (hl)
+        dec     l
+        ld      c,a
+        ld      a,(hl)
+        cpl
+        and     #3F
+        or      c
+        ret     z
+.on:
+        ld      hl,regs+7               ; the music silent
+        ld      (hl),#3F
+        xor     a
+        inc     l
+        ld      (hl),a
+        inc     l
+        ld      (hl),a
+        inc     l
+        ld      (hl),a
+        ifndef  NO_ENV
+        ld      a,NO_WRITE
+        ld      (shape),a
+        endif
+        ld      a,(effect_now)
+        or      a
+        jp      nz,eff_frame.playing
+        jp      write_regs
         endif
 
 ; ---------------------------------------------------------------- rows

@@ -11,7 +11,9 @@
 //      and across the loop;
 //   3. an effect started while another plays follows it with no frame of
 //      music between;
-//   4. Stop and Start mid-effect: no effect values after either;
+//   4. Stop and Start mid-effect: after Start no effect values; after Stop
+//      the music ends and the effect plays on over silence (D0k, 20 December 2026), as
+//      after a song with no loop has ended;
 //   5. the music's own frames, the effect's channel taken out, are the same
 //      with and without effects;
 //   6. the data of a 1.5 song plays the same in a 1.6 effect build.
@@ -307,49 +309,93 @@ describe('16.7 points 3 and 4: one effect after another, Stop and Start', () => 
     sameFrames(res, 'stopped');
   });
 
-  it('Stop and Start mid-effect: no effect values written after either', () => {
+  // After the song has ended or Stop (D0k, 20 December 2026): the music silent, an effect
+  // still plays over the silence until its end or Effect 0, the frame after
+  // it writes the silence back, and nothing is written after that.
+  // base: the music's own values last worked out (the chip where no effect
+  // played); -> the frames the player must write.
+  function overSilence(base, items, ch) {
+    const silent = Uint8Array.from(base.subarray(0, 13));
+    silent[7] = 0x3f;
+    silent[8] = silent[9] = silent[10] = 0;
+    return { frames: items.map((it) => mixEffectFrame(silent, it, ch).subarray(0, 13)), silent };
+  }
+  function playsOverSilence(m, r, number, length, what, music) {
+    const bank = readEffectBank(r.data.subarray(r.data.length - bankLength()));
+    const base = Uint8Array.from(music || m.ay.regs);
+    if (number) {
+      m.call(r.entries.effect, { registers: { a: number } });
+      expect(m.peek(r.entries.effectNow), what + ': Effect now').toBe(number);
+    }
+    const ch = m.peek(r.entries.effectChannel);
+    expect(ch, what + ': the channel').toBeLessThanOrEqual(2);
+    const items = bank[(number || m.peek(r.entries.effectNow)) - 1];
+    const want = overSilence(base, items.slice(items.length - length), ch);
+    for (let k = 0; k < length; k++) {
+      m.call(r.entries.play);
+      for (let g = 0; g < 13; g++) if (m.ay.regs[g] !== want.frames[k][g]) throw new Error(`${what}: effect frame ${k} R${g} is ${m.ay.regs[g]}, want ${want.frames[k][g]}`);
+    }
+    expect(m.peek(r.entries.effectNow), what + ': Effect now after the last frame').toBe(0);
+    const back = m.call(r.entries.play);
+    expect(back.writes.some((w) => w.reg === 13), what + ': no shape written').toBe(false);
+    // Written back, or already silent where the effect's last frame was.
+    const regs = back.writes.length ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [7, 8, 9, 10];
+    for (const g of regs) if (m.ay.regs[g] !== want.silent[g]) throw new Error(`${what}: the frame after, R${g} is ${m.ay.regs[g]}, want ${want.silent[g]}`);
+    for (let f = 0; f < 20; f++) expect(m.call(r.entries.play).writes.length, what + ': silent frame ' + f).toBe(0);
+  }
+
+  it('Stop mid-effect: the chip silent and the music ended, the effect plays on to its end over silence, then nothing (D0k, 20 December 2026); Start: from the beginning, music only', () => {
     const song = fixture('noise-drums');
     const r = built(song, 'ZX128');
     const s = withEffects(song, 'ZX128');
     const app = appPlay(s);
-    // Stop: the chip silent, then Play carries on with the music alone.
+    const bank = readEffectBank(r.data.subarray(r.data.length - bankLength()));
     const m = machineFor(r);
     m.call(r.entries.start);
     for (let f = 0; f < 20; f++) {
-      if (f === 6) m.call(r.entries.effect, { registers: { a: 1 } });
+      if (f === 18) m.call(r.entries.effect, { registers: { a: 2 } });
       m.call(r.entries.play);
     }
     const stop = m.call(r.entries.stop);
+    expect(stop.writes.some((w) => w.reg >= 8 && w.reg <= 10 && w.value !== 0)).toBe(false);
+    expect(m.peek(r.entries.effectNow)).toBe(2);
+    expect(m.peek(r.entries.finished)).not.toBe(0);
+    playsOverSilence(m, r, 0, bank[1].length - 2, 'after Stop', app.frames[19]);
+    // Effect 0 stops one at once; the next frame is silence.
+    m.call(r.entries.effect, { registers: { a: 3 } });
+    m.call(r.entries.play);
+    m.call(r.entries.effect, { registers: { a: 0 } });
     expect(m.peek(r.entries.effectNow)).toBe(0);
-    expect(stop.writes.some((w) => w.reg === 8 + m.peek(r.entries.effectChannel) && w.value !== 0)).toBe(false);
-    for (let f = 20; f < 60; f++) {
-      m.call(r.entries.play);
-      for (let k = 0; k < 13; k++) if (m.ay.regs[k] !== app.frames[f][k]) throw new Error(`after Stop: frame ${f} R${k}`);
-    }
+    m.call(r.entries.play);
+    for (const g of [8, 9, 10]) expect(m.ay.regs[g]).toBe(0);
+    expect(m.ay.regs[7]).toBe(0x3f);
+    expect(m.call(r.entries.play).writes.length).toBe(0);
     // Start: from the beginning, music only.
     m.call(r.entries.effect, { registers: { a: 2 } });
     m.call(r.entries.start);
     expect(m.peek(r.entries.effectNow)).toBe(0);
+    expect(m.peek(r.entries.finished)).toBe(0);
     for (let f = 0; f < 40; f++) {
       m.call(r.entries.play);
       for (let k = 0; k < 13; k++) if (m.ay.regs[k] !== app.frames[f][k]) throw new Error(`after Start: frame ${f} R${k}`);
     }
   });
 
-  it('a song that has ended plays no effect', () => {
-    const song = fixture('effects');
-    const s = withEffects(song, 'ZX128');
-    s.loopPosition = null;
-    const v = core.validateSong(s);
-    if (!v.ok) return;
-    const r = buildGame(s, { target: 'ZX128', address: 32768 });
-    expect(r.ok).toBe(true);
-    const m = machineFor(r);
-    m.call(r.entries.start);
-    for (let f = 0; f < 400 && !m.peek(r.address + 9); f++) m.call(r.entries.play);
-    expect(m.peek(r.address + 9)).not.toBe(0);
-    m.call(r.entries.effect, { registers: { a: 1 } });
-    expect(m.peek(r.entries.effectNow)).toBe(0);
+  it('a song that has ended still plays every effect, over silence, until its end (D0k, 20 December 2026)', () => {
+    for (const machine of MACHINES) {
+      const s = withEffects(fixture('effects'), machine);
+      s.loops = false;
+      expect(core.validateSong(s).ok).toBe(true);
+      const r = buildGame(s, { target: machine, address: 32768 });
+      expect(r.ok).toBe(true);
+      const bank = readEffectBank(r.data.subarray(r.data.length - bankLength()));
+      const m = machineFor(r);
+      m.call(r.entries.start);
+      for (let f = 0; f < 4000 && !m.peek(r.entries.finished); f++) m.call(r.entries.play);
+      expect(m.peek(r.entries.finished)).not.toBe(0);
+      expect(m.call(r.entries.play).writes.length).toBe(0);
+      for (let n = 1; n <= bank.length; n++) playsOverSilence(m, r, n, bank[n - 1].length, `${machine} effect ${n}`);
+    }
   });
 });
 

@@ -250,9 +250,11 @@
   var BANK_BACK = 0x10;          // [A: bank 0, the normal screen, the 48K BASIC ROM: the paging a program started from BASIC has]
   // The stub's T-states on each call, by the parts it copies: the path
   // through it with interrupts off at the call (ret po taken), counted from
-  // its instructions and checked in the test-only Z80 core.
+  // its instructions and checked in the test-only Z80 core. The interrupt
+  // state is read twice, as the players read it: JP PE not taken (10) and
+  // the second LD A,I (9).
   function stubT(d) {
-    var t = 125 + 29 + 13 + 10 + 12 + 10 + 11;
+    var t = 125 + 29 + 13 + 10 + 12 + 10 + 11 + 10 + 9;
     if (d.VOLUME) t += 32 + 58;
     if (d.SONG_ADDR) t += 32;
     if (d.SONG_SET) t += 26;

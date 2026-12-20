@@ -19,7 +19,7 @@
 
 [M, 27 November 2026, test-only Z80 core; `tests/players/bank-build.test.js`]
 
-- **The stub:** 68 bytes and 236 T a call for a build without events or the music volume (moonlight); 86 bytes and 326 T with the music volume. Before Start read 23,388 it was 62 and 80 bytes; the 6 bytes are the copy. The size study's figures were 38 bytes and 198 T [M, size study]; the difference is the game's bytes mirrored in the stub and the interrupt state kept, which the study's stub did not have.
+- **The stub:** 73 bytes and 255 T a call for a build without events or the music volume (moonlight); 91 bytes and 345 T with the music volume [M, 20 December 2026, the bank-build test]. Until the interrupt state was read twice, as the players read it (20 December 2026: 5 bytes, 19 T), they were 68 bytes and 236 T, and 86 bytes and 326 T. Before Start read 23,388 it was 62 and 80 bytes; the 6 bytes are the copy. The size study's figures were 38 bytes and 198 T [M, size study]; the difference is the game's bytes mirrored in the stub and the interrupt state kept, which the study's stub did not have.
 - **Main memory freed** against the same song as an ordinary game build at 32,768 (block and working memory less the stub), 128K: tones 371, noise-drums 481, envelope-bass 327, ornaments 571, effects 497, enchanted_woods 8,060, moonlight 4,521, proper_summer 7,337, summer 6,691, timeup 7,929, under_the_sun 4,896. The study's figure for its six songs was 5,151 to 9,030 [C, size study], counted with 768 working bytes.
 - Every test song, every form that fits, in bank 4 and bank 6, on the 128K and the Pentagon: every frame as the app plays it, the game's paging put back after every call and a marker in the game's bank untouched.
 

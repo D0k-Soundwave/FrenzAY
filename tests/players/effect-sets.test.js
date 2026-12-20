@@ -301,7 +301,12 @@ describe('the bank build carrying sound effects (15.6, 16)', () => {
     expect(m.peek(r.entries.effectNow)).toBe(0);
     m.call(r.entries.effect, { registers: { a: 1 }, stack: 0xbff0 });
     m.call(r.entries.stop, { stack: 0xbff0 });
-    expect(m.peek(r.entries.effectNow), 'Stop sets it to 0').toBe(0);
+    // Stop ends the music and leaves the effect playing (D0k, 20 December 2026); Effect 0
+    // stops it.
+    expect(m.peek(r.entries.effectNow), 'Stop leaves it playing').toBe(1);
+    expect(m.peek(r.entries.finished), 'Stop ends the music').not.toBe(0);
+    m.call(r.entries.effect, { registers: { a: 0 }, stack: 0xbff0 });
+    expect(m.peek(r.entries.effectNow), 'Effect 0 stops it').toBe(0);
   });
 
   it('the stub costs the T-states the time model counts on every Play call, and the slowest frame counts it', () => {

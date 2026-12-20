@@ -97,7 +97,10 @@ go:     pop     hl              ; the entry called, plus 3
         ld      de,PLAYER-3-start
         add     hl,de           ; the player's entry
         ex      de,hl
-paged:  ld      a,i             ; P/V: interrupts were on
+paged:  ld      a,i             ; P/V: interrupts were on. Read twice, as
+        jp      pe,.ints        ; the players do: an interrupt taken during
+        ld      a,i             ; LD A,I reads as off on NMOS Z80s
+.ints:
         push    af
         di
         ld      a,(bank_back)

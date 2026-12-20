@@ -195,7 +195,7 @@ The same as the stream player, so a program can use either without changes:
 |---|---|---|
 | Start | Once, before playing | Sets the song to its first position and first row, clears every channel's state, and silences the chip |
 | Play | Once per frame | Advances the song by one frame and writes the chip registers |
-| Stop | Any time | Silences the chip without losing the place |
+| Stop | Any time | Silences the chip and ends the music until the next Start, in every build (D0k, 20 December 2026); an effect playing carries on (16.2) |
 
 A **finished flag** is readable: 0 while playing, non-zero after a song with no loop has ended.
 
@@ -477,7 +477,7 @@ For the effect's channel, on each frame of the effect, after the music's values 
 1. Every effect of a test bank, started on every row of a test song: the frames written equal the app's frames for the song with the effect mixed in by these rules, on both machines.
 2. The channel chosen equals the channel list's entry for the frame at the call, in both forms and across the loop.
 3. An effect started while another plays: the new one's first frame follows the old one's last written frame with no frame of music between.
-4. Stop and Start mid-effect: no effect values written after either.
+4. Start mid-effect: no effect values written after it. Stop mid-effect: the effect carries on over silence to its end, then the silence is written back and nothing more (D0k, 20 December 2026). After a song with no loop has ended, Effect still plays.
 5. The music's own frames, with the effect channel taken out, are the same with and without effects.
 6. The data of a 1.5 song plays the same in a 1.6 effect build (15.11.4).
 

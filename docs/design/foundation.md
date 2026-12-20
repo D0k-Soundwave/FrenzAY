@@ -26,6 +26,7 @@ Status: **D0k's decisions of 16 and 17 December 2026** (requirements UIX-026, AR
 2. **Every machine in the engine now:** the engine supports, in this rework, every chip variation and combination we intend for the other computers: AY or YM, each machine's clock and frame rate, stereo layouts, more than one chip, the chip with the beeper and other sound sources. Each is proved by a test that plays it. The machines themselves, their settings and their screens are added in v2 (ENG-016).
 3. Tricks not already in release 1 (the timer effects of ENG-014 among them) stay in v2; the engine is laid out so they bolt on, each held to these same checks.
 4. Simple, Pro, the planner, the exports and every screen are checked to work on top of the engine and the formats, with nothing of their own.
+5. **Shared systems everywhere** (D0k, 20 December 2026, NFR-011): wherever possible each job is done by one shared system across the whole tool (one hover system, one menu part, one keyboard, one time text, one note-name table, one loudness rule); there is no use in duplicating when we can share. A new part is built only when nothing does the job; a copy found is merged.
 
 ## 4. No errors or issues on any page (QAL-001)
 

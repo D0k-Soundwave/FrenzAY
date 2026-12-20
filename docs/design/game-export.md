@@ -47,7 +47,7 @@ The same three entry points for both forms, always at the start of the block:
 |---|---|---|
 | start + 0 | Start | Call once before playing. It sets the song to the beginning and silences the chip. It is safe to call while the game's interrupt keeps calling Play: Start turns interrupts off on entry and back on at the end only if they were on when it was called, so Play never runs on a half-made start (added 26 November 2026, from the independent check) |
 | start + 3 | Play | Call once every frame, from the game's interrupt routine or after `HALT` |
-| start + 6 | Stop | Call to silence the chip. Play can carry on afterwards |
+| start + 6 | Stop | Call to silence the chip and end the music until the next Start, in every build (D0k, 20 December 2026). Play may still be called; in a build with effects it plays an effect that is running or called later, over silence |
 | start + 9 | Finished flag (one byte) | Read it: 0 while playing, not 0 after a song with no loop has ended |
 
 The first nine bytes are three jumps. This fixes the addresses whatever the player inside, so a game written against one export works with the next.

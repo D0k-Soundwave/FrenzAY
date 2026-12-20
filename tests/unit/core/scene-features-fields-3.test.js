@@ -92,7 +92,7 @@ describe('the noise or buzz offset in a sound', () => {
     expect(valid(good)).toBe(true);
     expect(JSON.parse(core.writeProject(good).text).version).toBe(core.PROJECT_VERSION);
     const again = core.readProject(core.writeProject(good).text);
-    expect(again.song.partSounds.tune.sound.noiseBuzzOffsets).toEqual([{ by: -16 }, { by: 15, accumulates: true }]);
+    expect(core.partSoundsOf(again.song).tune.sound.noiseBuzzOffsets).toEqual([{ by: -16 }, { by: 15, accumulates: true }]);
     [[{ by: 16 }, { by: 0 }], [{ by: 0 }], [{ by: 0 }, { by: 0, accumulates: 1 }], [{ by: 0 }, { by: 0, x: 1 }], [{ by: 0 }, null]]
       .forEach((o) => expect(valid(withSound({ volume: 'F|E', noiseBuzzOffsets: o })), JSON.stringify(o)).toBe(false));
   });

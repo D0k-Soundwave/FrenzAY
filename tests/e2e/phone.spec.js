@@ -350,7 +350,7 @@ test('Draw a wave on a phone: the fourth way, one column, the box takes the widt
   await expect(use).toBeInViewport();
   expect((await use.boundingBox()).height).toBeGreaterThanOrEqual(44);
   await use.click();
-  expect(await page.evaluate(() => window.App.ui.app.store.state.song.partSounds.tune.name)).toBeTruthy();
+  expect(await page.evaluate(() => window.App.core.partSoundsOf(window.App.ui.app.store.state.song).tune.name)).toBeTruthy();
 });
 
 // Rewritten to board phone-275 (14 December 2026 decision): the steps are a page under Share, both ways side by side;

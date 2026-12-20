@@ -76,7 +76,7 @@ describe('a project file keeps them', () => {
     // 11 since the ways a song sound holds (one-shot-buzz spec 8.2, 13 December 2026); it was 10.
     // 13 since a part note holds cells (UIX-026, 16 December 2026); it was 12.
     // 14 since a tracker cell may name a song sound (18 December 2026); it was 13.
-    expect(core.PROJECT_VERSION).toBe(19);
+    expect(core.PROJECT_VERSION).toBe(20);
     const plain = tune({ loudness: 8 });
     expect(JSON.parse(core.writeProject(plain).text).version).toBe(core.PROJECT_VERSION);
     const s = tune({ toneSlide: { delay: 2, step: -5 }, loudness: 9 });
@@ -89,7 +89,7 @@ describe('a project file keeps them', () => {
     expect(again.ok).toBe(true);
     expect(again.song.patterns[0].parts.tune).toEqual(s.patterns[0].parts.tune);
     expect(again.song.partLoudness).toEqual({ bass: 6 });
-    expect(again.song.partSounds.tune.sound.toneSlide).toEqual({ delay: 3, step: 2 });
+    expect(core.partSoundsOf(again.song).tune.sound.toneSlide).toEqual({ delay: 3, step: 2 });
     expect(core.writeProject(again.song).text).toBe(written.text);
     // Each one alone makes it layout 8.
     const a = tune({ toneSlide: { delay: 1, step: 1 } });

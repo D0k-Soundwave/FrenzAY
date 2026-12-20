@@ -31,7 +31,7 @@
   function usualFor(song, entry) {
     if (!entry || entry.kind !== 'tone') return '';
     for (var i = 0; i < MELODIC.length; i++) {
-      var chosen = song.partSounds && song.partSounds[MELODIC[i]];
+      var chosen = core.partSoundsOf(song)[MELODIC[i]];
       var id = chosen && typeof chosen === 'object' ? chosen.id : core.partSoundOf(song, MELODIC[i]).id;
       if (id === entry.id) return MELODIC[i];
     }

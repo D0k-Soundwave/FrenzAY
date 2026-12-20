@@ -37,7 +37,7 @@ describe('layout 11: a song holding one of the new ways', () => {
       expect(layout(s), 'way ' + i).toBe(core.PROJECT_VERSION);
       const back = core.readProject(core.writeProject(s).text);
       expect(back.ok, 'way ' + i).toBe(true);
-      expect(back.song.partSounds.tune.sound).toEqual(w);
+      expect(core.partSoundsOf(back.song).tune.sound).toEqual(w);
     });
     expect(layout(songWith({ volume: 'F8|0', levelOnly: { all: true } }, 'counter')) >= 11).toBe(true);
   });
@@ -48,7 +48,7 @@ describe('layout 11: a song holding one of the new ways', () => {
     // 15 since the address form (FMT-030, 18 December 2026), the one layout every song is written in.
     // 13 since a part note holds cells (UIX-026, 16 December 2026); it was 12.
     // 14 since a tracker cell may name a song sound (18 December 2026); it was 13.
-    expect(core.PROJECT_VERSION).toBe(19);
+    expect(core.PROJECT_VERSION).toBe(20);
   });
   it('a layout 11 file is refused by an app that reads up to layout 10 (the version check), and newer than 14 here (15; 14 until layout 14, 18 December 2026; 13 until layout 13)', () => {
     const file = JSON.parse(core.writeProject(songWith({ volume: 'F', buzz: { shape: 9, seconds: 0.3 }, lite: LITE })).text);
@@ -60,7 +60,7 @@ describe('layout 11: a song holding one of the new ways', () => {
   it('restartEvery other than true or false: refused; a layout 10 file is from a test version before release 1 and is refused too (FMT-029)', () => {
     const s = songWith({ volume: 'F', buzz: { shape: 8 }, lite: LITE });
     const file = JSON.parse(core.writeProject(s).text);
-    file.song.partSounds.tune.sound.buzz.restartEvery = 1;
+    core.partSoundsOf(file.song).tune.sound.buzz.restartEvery = 1;
     file.version = 10;
     const old = core.readProject(JSON.stringify(file));
     expect(old.ok).toBe(false);

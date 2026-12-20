@@ -273,10 +273,13 @@
     };
     // A sound the song stores as its written lane form (FMT-032): its
     // settings retuned, then written again at the new clock.
-    if (song.partSounds && typeof song.partSounds === 'object') {
-      Object.keys(song.partSounds).forEach(function (part) {
-        var v = song.partSounds[part];
-        if (!v || typeof v !== 'object' || part === 'drums' || v.sound === undefined) return;
+    // A part's sound is held in the sounds list (FMT-033), or by a song
+    // built by hand in song.partSounds.
+    var partHeld = App.core.partSoundsOf(song);
+    if (Object.keys(partHeld).length) {
+      Object.keys(partHeld).forEach(function (part) {
+        var v = part === 'drums' ? null : App.core.partSoundEntry(song, part) || partHeld[part];
+        if (!v || typeof v !== 'object' || v.sound === undefined) return;
         var own = JSON.parse(JSON.stringify(App.core.soundForm.settingsOf(v.sound)));
         sound(own, 'partSounds.' + part + '.sound');
         v.sound = App.core.soundForm.store(own, song.target.clock);

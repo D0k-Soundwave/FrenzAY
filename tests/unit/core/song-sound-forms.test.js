@@ -71,18 +71,19 @@ describe('a song holds its sounds as the written lane form (FMT-032)', () => {
     expect(core.validateSong(part).errors.join()).toContain('partSounds.tune.sound');
   });
 
-  it('is written in layout 19 (17 brought the sounds\' form) as it is held, and opens unchanged', () => {
+  it('is written in layout 20 (17 brought the sounds\' form) as it is held, and opens unchanged', () => {
     const s = withTones(song(), { plain: PLAIN, fixed: FIXED });
     s.partSounds = { bass: { id: 'b', name: 'b', sound: SF.store(PLAIN, s.target.clock) } };
     const w = core.writeProject(s);
     expect(w.ok).toBe(true);
     const file = JSON.parse(w.text);
-    expect(file.version).toBe(19);
-    expect(file.song.partSounds.bass.sound).toEqual(s.partSounds.bass.sound);
+    expect(file.version).toBe(20);
+    expect(core.partSoundsOf(file.song).bass.sound).toEqual(s.partSounds.bass.sound);
     expect(file.song.palette.sounds[0].sound.lanes.volume).toBe('FEDCBA98|7');
     const back = core.readProject(w.text);
     expect(back.ok).toBe(true);
-    expect(back.song).toEqual(s);
+    // The parts' sounds in the song's sounds list (layout 20), as the file holds them.
+    expect(back.song).toEqual(core.savedSong(s));
     // A file of layout 16 is from a test version: turned away, never converted.
     file.version = 16;
     expect(core.readProject(JSON.stringify(file)).beforeRelease).toBe(true);

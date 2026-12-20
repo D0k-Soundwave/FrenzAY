@@ -161,7 +161,7 @@
   }
 
   function soundId(song, part) {
-    var s = song.partSounds && song.partSounds[part];
+    var s = App.core.partSoundsOf(song)[part];
     if (!s) return null;
     return typeof s === 'object' ? s.id || null : s;
   }

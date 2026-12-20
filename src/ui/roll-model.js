@@ -133,7 +133,7 @@
     return r.report.decisions.some(function (d) { return d.part === part && d.what === 'thickened' && d.note === index; });
   }
   var marked = function (song, part) {
-    var v = song.partSounds && song.partSounds[part];
+    var v = core.partSoundsOf(song)[part];
     return !!(v && typeof v === 'object' && v.thicken === true);
   };
 

@@ -35,7 +35,7 @@
   // The counter line (core.COUNTER_PART) plays its own sound where the song
   // holds one (song.partSounds.counter, 10 December 2026), else the Tune's.
   function partSoundOf(song, part) {
-    var chosen = song && song.partSounds && song.partSounds[part];
+    var chosen = song ? core.partSoundsOf(song)[part] : null;
     if (chosen && typeof chosen === 'object' && chosen.sound) return { id: chosen.id, name: chosen.name, sound: core.soundForm.settingsOf(chosen.sound) };
     if (part === core.COUNTER_PART) return partSoundOf(song, 'tune');
     var own = soundOf(part);
@@ -101,7 +101,7 @@
   }
   // True if the song has its own copy of the part's sound or kit.
   function holdsCopy(song, part) {
-    var v = song.partSounds && song.partSounds[part];
+    var v = core.partSoundsOf(song)[part];
     if (!v || typeof v !== 'object') return false;
     return part === 'drums' ? !!(v.kit && Array.isArray(v.kit.drums)) : !!v.sound;
   }
@@ -113,15 +113,15 @@
   // where the song has none and needs none. Needs the part sounds.
   function withCopies(song, set) {
     var p = App.presets;
-    if (!p || !p.kits || !p.partSounds) return song.partSounds === undefined ? null : song.partSounds;
+    var held = core.holdsPartSounds(song) ? core.partSoundsOf(song) : null;
+    if (!p || !p.kits || !p.partSounds) return held;
     var used = partsUsed(song);
     // A counter line with no sound of its own plays the Tune's, so a song
     // with counter notes holds the Tune's sound too.
     if (!used.tune && !holdsCopy(song, core.COUNTER_PART) && (song.patterns || []).some(function (p) { return !!(p && p.parts && Array.isArray(p.parts.counter) && p.parts.counter.length); })) used.tune = true;
     var missing = Object.keys(used).filter(function (k) { return used[k] && !holdsCopy(song, k); });
-    if (!missing.length) return song.partSounds === undefined ? null : song.partSounds;
-    var out = {};
-    Object.keys(song.partSounds || {}).forEach(function (k) { out[k] = song.partSounds[k]; });
+    if (!missing.length) return held;
+    var out = held || {};
     missing.forEach(function (part) {
       if (part === 'drums') {
         var named = typeof out.drums === 'string' ? p.kits[out.drums] : null;
@@ -141,7 +141,7 @@
     var set = App.presets && App.presets.earlierPartSounds;
     if (!set) return song;
     var v = withCopies(song, set);
-    if (v) song.partSounds = v;
+    if (v) core.setPartSounds(song, v);
     return song;
   }
 
@@ -260,7 +260,7 @@
   // Thicken when there is room (SND-019): the mark on a part's chosen sound,
   // as the planner takes it: true, or the sound's own cents; null unmarked.
   function thickenOf(song, part) {
-    var v = song.partSounds && song.partSounds[part];
+    var v = core.partSoundsOf(song)[part];
     if (!v || typeof v !== 'object' || v.thicken !== true) return null;
     var own = v.sound && settingsOf(v.sound).thicken;
     return own && typeof own === 'object' ? { cents: own.cents } : true;

@@ -76,7 +76,7 @@
     return Array.isArray(s.ranges) && s.ranges.some(function (r) { return isObject(r) && soundHasMove(r.sound); });
   }
   function partsUseMoves(song) {
-    var sounds = song.partSounds || {};
+    var sounds = core.partSoundsOf(song);
     if (Object.keys(sounds).some(function (k) { return isObject(sounds[k]) && soundHasMove(settingsOf(sounds[k].sound)); })) return true;
     return (song.patterns || []).some(function (p) {
       var parts = p && p.parts;
@@ -149,7 +149,7 @@
     return Array.isArray(s.ranges) && s.ranges.some(function (r) { return isObject(r) && sceneSound(r.sound); });
   }
   function usesScene(song) {
-    var sounds = isObject(song.partSounds) ? song.partSounds : {};
+    var sounds = core.partSoundsOf(song);
     if (Object.keys(sounds).some(function (k) { return k !== 'drums' && isObject(sounds[k]) && sceneSound(settingsOf(sounds[k].sound)); })) return true;
     return (song.patterns || []).some(function (p) {
       var parts = p && p.parts;

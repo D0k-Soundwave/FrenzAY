@@ -181,7 +181,7 @@ describe('the samples of a MOD import', () => {
     const bass = model.sampleRows(song).filter((r) => r.part !== 'drums')[0];
     const pick = model.candidates(song, bass, 'library', 'violin', [])[0];
     expect(model.swap(song, bass, pick)).toBe(true);
-    expect(song.partSounds[bass.part].id).toBe(pick.id);
+    expect(core.partSoundsOf(song)[bass.part].id).toBe(pick.id);
     expect(model.sampleRows(song).filter((r) => r.part === bass.part)[0].soundName).toBe(pick.name);
     expect(core.validateSong(song).ok).toBe(true);
   });

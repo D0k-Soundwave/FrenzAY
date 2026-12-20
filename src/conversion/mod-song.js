@@ -326,12 +326,11 @@
     // Notes struck together kept as chord notes play in the Chords: they
     // count for the Chords' sound (a song with no chord channel gets one).
     (made.kept || []).forEach(function (n) { if (n.sample) add(counts.chords, n.sample); });
-    song.partSounds = song.partSounds || {};
     ['tune', 'chords', 'bass'].forEach(function (p) {
       var best = Object.keys(counts[p]).sort(function (a, b) { return counts[p][b] - counts[p][a]; })[0];
       var f = best && fitted[best - 1];
       // Stored as its written lane form at the song's chip clock (FMT-032).
-      if (f && f.sound) song.partSounds[p] = { id: 'made', name: f.name || String(f.n), sound: core.soundForm.store(f.sound, song.target.clock) };
+      if (f && f.sound) core.setPartSound(song, p, { id: 'made', name: f.name || String(f.n), sound: core.soundForm.store(f.sound, song.target.clock) });
     });
     // Then the loudness balance and the stereo, on those sounds.
     var balanced = yield* conversion.sharedSteps(App.optimise.balanceImportSteps(song), 96, 99);

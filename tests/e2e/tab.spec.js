@@ -344,14 +344,14 @@ test('writing in tab: Shift+1 to Shift+5 and the bar set the length; / makes a s
   // The Tune part made a bass tab part plays Bass guitar (fingered); the card offers Picked.
   const row = page.locator('.inspector .tab-instruments .score-setting[data-staff="tune"] select');
   await row.selectOption('bass');
-  await expect.poll(() => page.evaluate(() => (window.App.ui.app.store.state.song.partSounds || {}).tune && window.App.ui.app.store.state.song.partSounds.tune.id)).toBe('bassFingered');
+  await expect.poll(() => page.evaluate(() => window.App.core.partSoundsOf(window.App.ui.app.store.state.song).tune && window.App.core.partSoundsOf(window.App.ui.app.store.state.song).tune.id)).toBe('bassFingered');
   await page.evaluate(() => window.App.ui.app.store.set({ entryStaff: 'tune' }));
   const sound = page.locator('.inspector .tab-sound');
   await expect(sound.locator('option')).toHaveText(['Bass guitar (fingered)', 'Bass guitar (picked)']);
   await sound.selectOption('bassPicked');
-  await expect.poll(() => page.evaluate(() => window.App.ui.app.store.state.song.partSounds.tune.id)).toBe('bassPicked');
+  await expect.poll(() => page.evaluate(() => window.App.core.partSoundsOf(window.App.ui.app.store.state.song).tune.id)).toBe('bassPicked');
   await page.evaluate(() => window.App.ui.app.store.undo());
-  await expect.poll(() => page.evaluate(() => window.App.ui.app.store.state.song.partSounds.tune.id)).toBe('bassFingered');
+  await expect.poll(() => page.evaluate(() => window.App.core.partSoundsOf(window.App.ui.app.store.state.song).tune.id)).toBe('bassFingered');
 });
 
 test('text tab: pasted into the Tab it asks how many columns make a beat, with the guess; the notes come in from the cursor with a report; Copy gives the tab back as text', async ({ page }) => {

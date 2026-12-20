@@ -35,7 +35,8 @@ const stage = (page) => page.locator('section.sounds');
 const way = (page, name) => stage(page).locator('.make-way', { hasText: name });
 const side = (page) => stage(page).locator('.make-side');
 const center = (page) => stage(page).locator('.make-main');
-const chosen = (page) => page.evaluate(() => window.App.ui.app.store.state.song.partSounds);
+// The parts' chosen sounds (in the song's sounds list), undefined where it holds none.
+const chosen = (page) => page.evaluate(() => { const s = window.App.ui.app.store.state.song; return window.App.core.holdsPartSounds(s) ? window.App.core.partSoundsOf(s) : undefined; });
 const undoCount = (page) => page.evaluate(() => window.App.ui.app.store.history().undo);
 const picture = (page) => center(page).locator('.make-picture path').getAttribute('d');
 

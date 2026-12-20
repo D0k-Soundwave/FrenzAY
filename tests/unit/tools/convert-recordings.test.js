@@ -95,7 +95,8 @@ describe('recording conversion tool: a recording made into a song', () => {
   it('saves as a project file that reads back the same song, with its own copy of each sound and kit it uses, and plays the same', () => {
     const back = core.readProject(out.project);
     expect(back.ok).toBe(true);
-    expect(back.song).toEqual(Object.assign({}, out.song, { partSounds: core.withCopies(out.song) }));
+    // The parts' sounds in the song's sounds list (layout 20), as the file holds them.
+    expect(back.song).toEqual(core.savedSong(out.song));
     expect(core.sequenceSong(back.song).frames).toEqual(core.sequenceSong(out.song).frames);
   });
   it('writes PT3 or says why not', () => {

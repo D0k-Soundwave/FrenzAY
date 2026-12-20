@@ -192,22 +192,22 @@ describe('importMOD: a module becomes a song of four parts with chip sounds', ()
     const kinds = r.report.samples.map((s) => [s.n, s.kind]);
     expect(kinds).toEqual([[1, 'tune'], [2, 'bass'], [3, 'drum']]);
     expect(typeof r.report.samples[2].drum).toBe('string');
-    expect(typeof r.song.partSounds.tune.sound).toBe('object');
-    expect(typeof r.song.partSounds.bass.sound).toBe('object');
+    expect(typeof core.partSoundsOf(r.song).tune.sound).toBe('object');
+    expect(typeof core.partSoundsOf(r.song).bass.sound).toBe('object');
     expect(r.report.samples.every((s) => s.closeness >= 0)).toBe(true);
   });
   ['ZX128', 'PENTAGON'].forEach((machine) => {
     it(`its sounds are stored in the one sound form and play frame for frame as their settings did (FMT-032, ${machine})`, () => {
       const r = C.importMOD(band(), { machine });
       ['tune', 'bass'].forEach((p) => {
-        const stored = r.song.partSounds[p].sound;
+        const stored = core.partSoundsOf(r.song)[p].sound;
         expect(core.soundForm.isStored(stored)).toBe(true);
         expect(core.soundForm.errors(core.soundForm.read(stored))).toEqual([]);
         expect(core.soundForm.storedErrors(stored, r.song.target.clock, core.soundErrors)).toEqual([]);
       });
       // The same song with each sound as the settings the import made plays the same frames.
       const asSettings = JSON.parse(JSON.stringify(r.song));
-      ['tune', 'bass'].forEach((p) => { asSettings.partSounds[p].sound = JSON.parse(JSON.stringify(core.soundForm.settingsOf(r.song.partSounds[p].sound))); });
+      ['tune', 'bass'].forEach((p) => { core.partSoundEntry(asSettings, p).sound = JSON.parse(JSON.stringify(core.soundForm.settingsOf(core.partSoundsOf(r.song)[p].sound))); });
       // (played as before, settings and all: the check, which now refuses them, stood aside)
       const real = core.validateSong;
       let before;
@@ -240,8 +240,8 @@ describe('importMOD: a module becomes a song of four parts with chip sounds', ()
     expect(p.chords.map((n) => n.row)).toEqual(p.tune.map((n) => n.row));
     expect(p.chords.every((n, i) => n.note < p.tune[i].note)).toBe(true);
     expect(r.report.notes.find((n) => n.id === 'together-kept').values).toEqual({ n: 8 });
-    expect(r.song.partSounds.chords.id).toBe('made');
-    expect(r.song.partSounds.chords.sound).toEqual(r.song.partSounds.tune.sound);
+    expect(core.partSoundsOf(r.song).chords.id).toBe('made');
+    expect(core.partSoundsOf(r.song).chords.sound).toEqual(core.partSoundsOf(r.song).tune.sound);
   });
   it('the parts get their fitted sounds first and the balance is measured on those sounds', () => {
     // A loud lead and a quiet bass: the sounds fitted to them differ in
@@ -261,10 +261,10 @@ describe('importMOD: a module becomes a song of four parts with chip sounds', ()
     expect(handed.length).toBe(1);
     const given = handed[0];
     // The song the balance measured already carries the fitted sounds.
-    expect(given.partSounds.tune).toEqual(r.song.partSounds.tune);
-    expect(given.partSounds.bass).toEqual(r.song.partSounds.bass);
-    expect(given.partSounds.tune.id).toBe('made');
-    expect(given.partSounds.bass.id).toBe('made');
+    expect(core.partSoundsOf(given).tune).toEqual(core.partSoundsOf(r.song).tune);
+    expect(core.partSoundsOf(given).bass).toEqual(core.partSoundsOf(r.song).bass);
+    expect(core.partSoundsOf(given).tune.id).toBe('made');
+    expect(core.partSoundsOf(given).bass.id).toBe('made');
     // The fitted sounds differ in loudness from the default sounds.
     // Measured with the part defaults this test was written around (Flute
     // and Bass guitar), as the other tests whose premise is a default's
@@ -272,8 +272,8 @@ describe('importMOD: a module becomes a song of four parts with chip sounds', ()
     // twins (6 December 2026).
     const plain = JSON.parse(JSON.stringify(given));
     const earlier = (p) => { const e = App.presets.earlierPartSounds[p]; return { id: e.id, name: e.name, sound: core.soundForm.store(e.sound, plain.target.clock) }; };
-    plain.partSounds.tune = earlier('tune');
-    plain.partSounds.bass = earlier('bass');
+    core.setPartSound(plain, 'tune', earlier('tune'));
+    core.setPartSound(plain, 'bass', earlier('bass'));
     const db = (song) => Object.fromEntries(O.partLoudness(song).parts.map((p) => [p.part, p.db]));
     const fitted = db(given);
     const asDefault = db(plain);

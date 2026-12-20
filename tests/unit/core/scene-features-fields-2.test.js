@@ -91,7 +91,7 @@ describe('the volume slide and the accumulating pitch in a sound', () => {
     const written = core.writeProject(s);
     const again = core.readProject(written.text);
     expect(again.ok).toBe(true);
-    expect(again.song.partSounds.tune.sound).toEqual(s.partSounds.tune.sound);
+    expect(core.partSoundsOf(again.song).tune.sound).toEqual(s.partSounds.tune.sound);
     expect(core.writeProject(again.song).text).toBe(written.text);
     const a = tune({});
     a.partSounds = { tune: { id: 'mine', name: 'Mine', sound: { volume: 'F', volumeSlide: [-1] } } };

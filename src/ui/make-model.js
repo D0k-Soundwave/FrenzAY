@@ -213,11 +213,12 @@
   // part's chosen sound (SND-019). The planner reads it where the room map
   // shows a free voice.
   function thickenOf(song, part) {
-    var v = song.partSounds && song.partSounds[part];
+    var v = core.partSoundsOf(song)[part];
     return !!(v && typeof v === 'object' && v.thicken === true);
   }
   function setThicken(song, part, on) {
-    var v = song.partSounds && song.partSounds[part];
+    // The part's sound in the sounds list (or kept by a song built by hand).
+    var v = core.partSoundEntry(song, part) || (song.partSounds && song.partSounds[part]);
     if (!v || typeof v !== 'object') return false;
     if (thickenOf(song, part) === !!on) return false;
     if (on) v.thicken = true; else delete v.thicken;

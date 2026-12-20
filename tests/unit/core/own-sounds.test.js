@@ -88,9 +88,9 @@ describe('a song holds its own copy of every sound and kit it uses', () => {
     const song = App.ui.newSong('simple');
     sm.useSound(song, 'tune', lib.leadPlain3);
     // Held as its written lane form at the song's clock, its settings as labels (FMT-032).
-    expect(song.partSounds.tune).toEqual({ id: 'leadPlain3', name: lib.leadPlain3.name, sound: core.soundForm.store(lib.leadPlain3.sound, song.target.clock) });
-    expect(core.soundForm.settingsOf(song.partSounds.tune.sound)).toEqual(lib.leadPlain3.sound);
-    expect(song.partSounds.tune.sound === lib.leadPlain3.sound).toBe(false);
+    expect(core.partSoundsOf(song).tune).toEqual({ id: 'leadPlain3', name: lib.leadPlain3.name, sound: core.soundForm.store(lib.leadPlain3.sound, song.target.clock) });
+    expect(core.soundForm.settingsOf(core.partSoundsOf(song).tune.sound)).toEqual(lib.leadPlain3.sound);
+    expect(core.partSoundsOf(song).tune.sound === lib.leadPlain3.sound).toBe(false);
     dm.useKit(song, 'rockKit');
     expect(song.partSounds.drums.id).toBe('rockKit');
     expect(song.partSounds.drums.kit.drums).toEqual(storedOf(presets.kits.rockKit.drums));
@@ -103,7 +103,7 @@ describe('a song holds its own copy of every sound and kit it uses', () => {
     const songs = presets.styles.list.map((s) => App.ui.startModel.buildStarter(s.id))
       .concat([presets.songs.demo, presets.songs.lesson].concat(presets.songs.examples).map((d) => App.ui.startModel.buildSong(d)));
     songs.forEach((song) => {
-      ['tune', 'chords', 'bass'].forEach((p) => expect(!!(song.partSounds[p] && song.partSounds[p].sound), song.title + ' ' + p).toBe(true));
+      ['tune', 'chords', 'bass'].forEach((p) => expect(!!(core.partSoundsOf(song)[p] && core.partSoundsOf(song)[p].sound), song.title + ' ' + p).toBe(true));
       expect(!!(song.partSounds.drums && song.partSounds.drums.kit), song.title + ' kit').toBe(true);
     });
   });
@@ -111,7 +111,7 @@ describe('a song holds its own copy of every sound and kit it uses', () => {
     const song = plainSong();
     const before = framesOf(song);
     const { file, song: back } = roundTrip(song);
-    ['tune', 'chords', 'bass'].forEach((p) => expect(file.song.partSounds[p], p).toEqual({ id: presets.partSounds[p].id, name: presets.partSounds[p].name, sound: core.soundForm.write(presets.partSounds[p].form) }));
+    ['tune', 'chords', 'bass'].forEach((p) => expect(core.partSoundsOf(file.song)[p], p).toEqual({ id: presets.partSounds[p].id, name: presets.partSounds[p].name, sound: core.soundForm.write(presets.partSounds[p].form) }));
     expect(file.song.partSounds.drums.id).toBe('rockKit');
     expect(file.song.partSounds.drums.kit.drums).toEqual(storedOf(presets.kits.rockKit.drums));
     expect(hashOf(framesOf(back))).toBe(hashOf(before));
@@ -122,7 +122,7 @@ describe('a song holds its own copy of every sound and kit it uses', () => {
     const song = App.ui.newSong('simple');
     song.patterns[0].parts = { tune: [{ row: 0, length: 4, note: 72 }] };
     const { file } = roundTrip(song);
-    expect(Object.keys(file.song.partSounds)).toEqual(['tune']);
+    expect(Object.keys(core.partSoundsOf(file.song))).toEqual(['tune']);
     const empty = roundTrip(App.ui.newSong('simple')).file;
     expect(empty.song.partSounds).toBe(undefined);
   });
@@ -155,7 +155,7 @@ describe('a song holds its own copy of every sound and kit it uses', () => {
     // (one-shot-buzz spec 8.2, 13 December 2026); it was 10.
     // 13 since a part note holds cells (UIX-026, 16 December 2026); it was 12.
     // 14 since a tracker cell may name a song sound (18 December 2026); it was 13.
-    expect(core.PROJECT_VERSION).toBe(19);
+    expect(core.PROJECT_VERSION).toBe(20);
     const bad = copy(file);
     // A level past 15 on the drum's first frame (its written volume lane, layout 18).
     bad.song.partSounds.drums.kit.drums[0].sound.lanes.volume = 'G' + bad.song.partSounds.drums.kit.drums[0].sound.lanes.volume.slice(1);
@@ -181,14 +181,14 @@ describe('a project file saved before keeps its sounds', () => {
   });
   it('a song that named the defaults is given Flute, Electric piano, Bass guitar and the earlier Rock kit; one that named the Chip kit gets its copy', () => {
     const a = core.readProject(JSON.stringify(BEFORE[0].file)).song;
-    expect(['tune', 'chords', 'bass'].map((p) => a.partSounds[p].id)).toEqual(['flute', 'electricPiano', 'bassPicked']);
-    expect(a.partSounds.drums.id).toBe('rock');
-    expect(a.partSounds.drums.kit.drums).toEqual(storedOf(presets.kits.rock.drums));
+    expect(['tune', 'chords', 'bass'].map((p) => core.partSoundsOf(a)[p].id)).toEqual(['flute', 'electricPiano', 'bassPicked']);
+    expect(core.partSoundsOf(a).drums.id).toBe('rock');
+    expect(core.partSoundsOf(a).drums.kit.drums).toEqual(storedOf(presets.kits.rock.drums));
     const b = core.readProject(JSON.stringify(BEFORE[1].file)).song;
-    expect(b.partSounds.drums.id).toBe('chip');
-    expect(b.partSounds.drums.kit.drums).toEqual(storedOf(presets.kits.chip.drums));
+    expect(core.partSoundsOf(b).drums.id).toBe('chip');
+    expect(core.partSoundsOf(b).drums.kit.drums).toEqual(storedOf(presets.kits.chip.drums));
     // What it had its own copy of stays as it was.
-    expect(b.partSounds.tune).toEqual(BEFORE[1].file.song.partSounds.tune);
+    expect(core.partSoundsOf(b).tune).toEqual(core.partSoundsOf(BEFORE[1].file.song).tune);
   });
   it('the same file in its earlier layout is from a test version before release 1, and is refused (FMT-029)', () => {
     const file = copy(BEFORE[1].file);
@@ -215,11 +215,11 @@ describe('a project file saved with a sound the library no longer has keeps it',
     BEFORE_TWINS.forEach((b) => {
       const song = core.readProject(JSON.stringify(b.file)).song;
       ['tune', 'chords', 'bass'].forEach((p) => {
-        const own = b.file.song.partSounds[p];
-        expect(song.partSounds[p], b.file.song.title + ' ' + p).toEqual(own);
+        const own = core.partSoundsOf(b.file.song)[p];
+        expect(core.partSoundsOf(song)[p], b.file.song.title + ' ' + p).toEqual(own);
         if (!lib[own.id]) gone.push(own.id);
       });
-      expect(song.partSounds.drums, b.file.song.title).toEqual(b.file.song.partSounds.drums);
+      expect(core.partSoundsOf(song).drums, b.file.song.title).toEqual(core.partSoundsOf(b.file.song).drums);
     });
     expect(gone.sort()).toEqual(['bassBuzz3', 'leadArp5', 'leadPlain10', 'leadToneHiss5', 'padPlain7']);
   });

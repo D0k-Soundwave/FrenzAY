@@ -40,7 +40,7 @@ const center = (page) => stage(page).locator('.make-main');
 const side = (page) => stage(page).locator('.make-side');
 const marks = (page) => center(page).locator('.copy-mark');
 const closeNow = (page) => center(page).locator('.copy-close-value').textContent();
-const chosen = (page) => page.evaluate(() => window.App.ui.app.store.state.song.partSounds);
+const chosen = (page) => page.evaluate(() => { const s = window.App.ui.app.store.state.song; return window.App.core.holdsPartSounds(s) ? window.App.core.partSoundsOf(s) : undefined; });
 async function openFile(page, bytes, name) {
   await stage(page).locator('.copy-file').setInputFiles({ name: name || 'guitar-riff.wav', mimeType: 'audio/wav', buffer: bytes || WAV });
 }

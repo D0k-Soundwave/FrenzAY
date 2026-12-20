@@ -292,10 +292,7 @@
   function useKit(song, id) {
     var kit = App.presets.kits[id];
     if (!kit) throw new Error('there is no kit ' + id);
-    var sounds = {};
-    Object.keys(song.partSounds || {}).forEach(function (k) { if (k !== 'drums') sounds[k] = song.partSounds[k]; });
-    sounds.drums = core.kitCopy(kit, song.target.clock);
-    song.partSounds = sounds;
+    core.setPartSound(song, 'drums', core.kitCopy(kit, song.target.clock));
   }
 
   // ---- the room map (four-parts.md 3; planner-rules.md 1 and 2)

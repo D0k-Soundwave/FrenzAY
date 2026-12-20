@@ -913,7 +913,7 @@
         var song = state.song;
         var pitched = score && score.ok ? score.staves.filter(function (s) { return s.kind !== 'percussion' && s.id !== 'drums' && !state.hiddenStaves[s.id]; }) : [];
         var shapes = notation.chordShapes(song);
-        var key = JSON.stringify([pitched.map(function (s) { return [s.id, labelOf(s.id)]; }), song.tab || null, sel.staff, shapes, song.partSounds || null]);
+        var key = JSON.stringify([pitched.map(function (s) { return [s.id, labelOf(s.id)]; }), song.tab || null, sel.staff, shapes, App.core.partSoundsOf(song)]);
         if (key !== instrumentsKey) {
           instrumentsKey = key;
           ui.clear(staffRows);

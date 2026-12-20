@@ -288,7 +288,7 @@ test('Make a sound: the four ways are chips beside the families; a way takes the
   const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(over).toBeLessThanOrEqual(0);
   await use.click();
-  expect(await page.evaluate(() => window.App.ui.app.store.state.song.partSounds.tune.name)).toBe('My new sound');
+  expect(await page.evaluate(() => window.App.core.partSoundsOf(window.App.ui.app.store.state.song).tune.name)).toBe('My new sound');
   await page.locator('.make-way[aria-pressed="true"]').click();
   await expect(page.locator('.family-list')).toBeVisible();
   await expect(page.locator('.sound-card').first()).toBeVisible();

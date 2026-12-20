@@ -145,17 +145,15 @@
   function tabSoundFor(song, part, instrument) {
     var offered = TAB_SOUNDS[instrument];
     if (!offered || PARTS.indexOf(part) === -1) return null;
-    var chosen = song.partSounds && song.partSounds[part];
+    var chosen = App.core.partSoundsOf(song)[part];
     var id = chosen && typeof chosen === 'object' ? chosen.id : null;
     return id && offered.indexOf(id) !== -1 ? id : offered[0];
   }
   function setTabSound(song, part, entry) {
     if (PARTS.indexOf(part) === -1 || !entry || !entry.id || !entry.sound) return false;
-    var had = song.partSounds && song.partSounds[part];
+    var had = App.core.partSoundsOf(song)[part];
     if (had && typeof had === 'object' && had.id === entry.id) return false;
-    var sounds = Object.assign({}, song.partSounds || {});
-    sounds[part] = { id: entry.id, name: entry.name, sound: App.core.soundForm.store(App.core.soundForm.settingsOf(entry.sound), song.target.clock) };
-    song.partSounds = sounds;
+    App.core.setPartSound(song, part, { id: entry.id, name: entry.name, sound: App.core.soundForm.store(App.core.soundForm.settingsOf(entry.sound), song.target.clock) });
     return true;
   }
 

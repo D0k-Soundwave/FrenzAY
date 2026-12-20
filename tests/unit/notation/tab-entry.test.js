@@ -110,9 +110,9 @@ describe('the sound of a tab part (NOT-015)', () => {
     const entry = { id: 'cleanGuitar', name: 'Clean guitar', sound: { volume: 'FEDC|C', fade: 3 } };
     expect(n.setTabSound(s, 'tune', entry)).toBe(true);
     // Held as its written lane form at the song's clock, its settings as labels (FMT-032).
-    expect(s.partSounds.tune).toEqual({ id: 'cleanGuitar', name: 'Clean guitar', sound: App.core.soundForm.store({ volume: 'FEDC|C', fade: 3 }, s.target.clock) });
-    expect(App.core.soundForm.settingsOf(s.partSounds.tune.sound)).toEqual({ volume: 'FEDC|C', fade: 3 });
-    expect(s.partSounds.tune.sound).not.toBe(entry.sound);
+    expect(App.core.partSoundsOf(s).tune).toEqual({ id: 'cleanGuitar', name: 'Clean guitar', sound: App.core.soundForm.store({ volume: 'FEDC|C', fade: 3 }, s.target.clock) });
+    expect(App.core.soundForm.settingsOf(App.core.partSoundsOf(s).tune.sound)).toEqual({ volume: 'FEDC|C', fade: 3 });
+    expect(App.core.partSoundsOf(s).tune.sound).not.toBe(entry.sound);
     expect(n.setTabSound(s, 'tune', entry)).toBe(false);
     expect(n.setTabSound(s, 'A', entry)).toBe(false);
   });

@@ -151,7 +151,7 @@ describe('the layout a song is written in: the lowest that holds everything in i
     // 11 since the ways a song sound holds (one-shot-buzz spec 8.2, 13 December 2026); it was 10.
     // 13 since a part note holds cells (UIX-026, 16 December 2026); it was 12.
     // 14 since a tracker cell may name a song sound (18 December 2026); it was 13.
-    expect(core.PROJECT_VERSION).toBe(19);
+    expect(core.PROJECT_VERSION).toBe(20);
     expect(JSON.parse(core.writeProject(sevenths(songWith({ drums: [{ row: 0, drum: 'kick' }] }))).text).version).toBe(core.PROJECT_VERSION);
     expect(JSON.parse(core.writeProject(songWith({ drums: [{ row: 0, drum: 'kick', roll: 2 }] })).text).version).toBe(core.PROJECT_VERSION);
     const both = sevenths(songWith({ drums: [{ row: 0, drum: 'kick', roll: 4 }] }));

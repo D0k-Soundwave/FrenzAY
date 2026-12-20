@@ -281,7 +281,7 @@
   // from 1 and 0 as a tracker shows them.
   function soundsOfSong(song) {
     var out = [];
-    var ps = song.partSounds || {};
+    var ps = core.partSoundsOf(song);
     ['tune', 'chords', 'bass'].forEach(function (part) {
       var v = ps[part];
       var vs = v && typeof v === 'object' && v.sound ? core.soundForm.settingsOf(v.sound) : null;

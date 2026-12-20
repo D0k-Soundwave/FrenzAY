@@ -112,7 +112,7 @@ test('groups: Favourites first, then by kind of sound, newest first; the side ha
   await expect(side(page).locator('.mine-play-hint')).toHaveText('Play with the keys or the keys on screen. Nothing goes into your song.');
   await expect(side(page).locator('.mine-actions button')).toHaveText(['Rename', 'Save this sound…', 'Remove']);
   // A click on a card uses it for the part, as in the library.
-  expect(await page.evaluate(() => window.App.ui.app.store.state.song.partSounds.tune.name)).toBe('Glass lead');
+  expect(await page.evaluate(() => window.App.core.partSoundsOf(window.App.ui.app.store.state.song).tune.name)).toBe('Glass lead');
   await page.screenshot({ path: path.join(REVIEW, 'desktop-43-my-sounds-simple.png') });
 });
 

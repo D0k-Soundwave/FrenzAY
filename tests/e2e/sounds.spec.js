@@ -41,7 +41,8 @@ const useFor = (page) => stage(page).getByRole('radiogroup', { name: 'Use for' }
 // The parts' chosen sounds, each sound read as the settings it was made with
 // (the labels of the written lane form the song holds, FMT-032).
 const chosen = (page) => page.evaluate(() => {
-  const ps = window.App.ui.app.store.state.song.partSounds;
+  const song = window.App.ui.app.store.state.song;
+  const ps = window.App.core.holdsPartSounds(song) ? window.App.core.partSoundsOf(song) : undefined;
   if (!ps) return ps;
   const out = {};
   Object.keys(ps).forEach((k) => {

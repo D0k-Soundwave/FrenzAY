@@ -36,6 +36,8 @@ function stripped(song) {
   const s = copy(song);
   s.patterns.forEach((p) => Object.keys(p.parts || {}).forEach((k) => (p.parts[k] || []).forEach((n) => FEATURES.forEach((f) => delete n[f]))));
   delete s.partSounds;
+  // The parts' sounds are in the song's sounds list (FMT-033).
+  delete s.palette;
   return s;
 }
 const notesWith = (song, part, field) => song.patterns.flatMap((p) => ((p.parts || {})[part] || []).filter((n) => n[field] !== undefined));
@@ -83,7 +85,7 @@ describe('the three showcase starters use the scene\'s features', () => {
   it('Demo tune: the lead\'s fade is a volume slide, and every frame is the same as with the library\'s Slow fading lead (none quieter)', () => {
     const def = defOf('demoTune');
     const own = S.buildStarterTune(def);
-    expect(own.partSounds.tune.sound.volumeSlide.filter((v) => v === -1).length).toBe(6);
+    expect(core.partSoundsOf(own).tune.sound.volumeSlide.filter((v) => v === -1).length).toBe(6);
     const lib = S.buildStarterTune(Object.assign({}, def, { own: undefined }));
     for (const machine of MACHINES) {
       const target = (s) => Object.assign(copy(s), { target: Object.assign({}, s.target, { machine }) });

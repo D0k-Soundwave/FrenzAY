@@ -22,7 +22,7 @@
   var core = App.core = App.core || {};
 
   var MARK = 'ay-song-project';
-  // The layout version (FMT-029, FMT-030, FMT-032, FMT-033): 19, the one
+  // The layout version (FMT-029, FMT-030, FMT-032, FMT-033): 20, the one
   // layout of release 1, written for every song. Every channel is named by
   // its chip and letter (1A, 1B ... 2A; v1 the virtual part), in the file as
   // in memory (15, the address form), an instrument by its permanent id,
@@ -31,11 +31,13 @@
   // at the song's chip clock, its settings kept as labels, in the file as
   // in memory (17), and the kit drums of its own copy of its kit so as
   // well, each its lanes with its pitch in Hz kept as its label (18), and
-  // the drums of its palette so too, { role, sound } (19). A
+  // the drums of its palette so too, { role, sound } (19), and the parts'
+  // sounds in the song's one sounds list, each with its own id that never
+  // changes, the part its label (20). A
   // file of an earlier layout is from a test version
   // before release 1: it is turned away with a plain message, never
   // converted.
-  var VERSION = 19;
+  var VERSION = 20;
   // What the app says when it turns such a file away (a string table id).
   var BEFORE_RELEASE = 'open.before-release';
 
@@ -43,14 +45,29 @@
   // parts use (a song holds what it uses, D0k 5 December 2026), so a later
   // change to a default or a kit never changes it. The song itself is not
   // changed.
+  // The parts' sounds are held in the song's sounds list (FMT-033,
+  // core.partSoundsOf); a song built by hand that keeps one in
+  // song.partSounds is saved with it in the list.
   function asSaved(song) {
     if (!core.withCopies) return song;
     var sounds = core.withCopies(song);
-    if (sounds === null || sounds === song.partSounds) return song;
+    if (sounds === null) return song;
+    var kept = isObject(song.partSounds) ? song.partSounds : {};
+    var loose = Object.keys(kept).some(function (k) { return k !== 'drums'; });
+    if (!loose && JSON.stringify(sounds) === JSON.stringify(core.partSoundsOf(song))) return song;
     var out = {};
     Object.keys(song).forEach(function (k) { out[k] = song[k]; });
-    out.partSounds = sounds;
+    if (song.palette !== undefined) out.palette = JSON.parse(JSON.stringify(song.palette));
+    if (song.partSounds !== undefined) out.partSounds = Object.assign({}, song.partSounds);
+    core.setPartSounds(out, sounds);
     return out;
+  }
+  // A part's sound kept outside the sounds list: not in a project file.
+  function looseErrors(song) {
+    var kept = isObject(song.partSounds) ? song.partSounds : {};
+    return Object.keys(kept).filter(function (k) { return k !== 'drums'; }).map(function (k) {
+      return 'partSounds.' + k + ': a part\'s sound is held in the sounds list (palette.sounds)';
+    });
   }
 
   // The largest file that will be read: a guard against being handed
@@ -67,6 +84,7 @@
   }
 
   var isObject = App.core.small.isObject;
+  core.savedSong = function (song) { return asSaved(song); };
 
   function toText(input) {
     if (typeof input === 'string') return input;
@@ -147,6 +165,8 @@
       return fail('The song uses features whose code has not loaded yet.', { needsFeatureCode: true });
     }
     var check = core.validateSong(data.song);
+    var loose = looseErrors(data.song);
+    if (loose.length) check = { ok: false, errors: loose.concat(check.errors || []) };
     if (!check.ok) {
       return fail('The song in the project is damaged: ' + check.errors[0], { errors: check.errors });
     }

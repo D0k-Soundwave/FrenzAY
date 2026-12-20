@@ -443,7 +443,7 @@
     var clock = song.target && song.target.clock;
     if (!(clock > 0)) return;
     var longest = core.buzzLongestSeconds(clock);
-    var ps = song.partSounds || {};
+    var ps = core.partSoundsOf(song);
     Object.keys(ps).forEach(function (part) {
       var v = ps[part];
       if (!v || typeof v !== 'object' || !v.sound || part === 'drums') return;
@@ -456,7 +456,7 @@
     });
     // A palette sound a note plays in (EDT-027) is held to the same limit, and named.
     ((song.palette && song.palette.sounds) || []).forEach(function (e) {
-      if (!e || e.kind !== 'tone' || !e.sound || !core.paletteUsed(song, e.id)) return;
+      if (!e || e.kind !== 'tone' || !e.sound || e.part !== undefined || !core.paletteUsed(song, e.id)) return;
       var es = core.soundForm.settingsOf(e.sound);
       var own = [es].concat((es.ranges || []).map(function (r) { return r.sound; }));
       var long = own.filter(function (x) { return x && x.buzz && core.isOneShotShape(x.buzz.shape) && x.buzz.seconds > longest; })[0];
@@ -558,8 +558,7 @@
         var own = core.partSoundOf(s, f.part);
         var sound = copy(own.sound);
         sound.arp.speed = 2;
-        s.partSounds = s.partSounds || {};
-        s.partSounds[f.part] = { id: own.id, name: own.name, sound: core.soundForm.store(sound, s.target.clock) };
+        core.setPartSound(s, f.part, { id: own.id, name: own.name, sound: core.soundForm.store(sound, s.target.clock) });
         break;
       }
       case 'add-echo': {

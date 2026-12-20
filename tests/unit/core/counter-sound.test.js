@@ -81,7 +81,7 @@ describe('the counter line\'s own sound (partSounds.counter)', () => {
       expect(JSON.parse(w.text).version).toBe(core.PROJECT_VERSION);
       const back = core.readProject(w.text);
       expect(back.ok).toBe(true);
-      expect(back.song.partSounds.counter).toEqual(s.partSounds.counter);
+      expect(core.partSoundsOf(back.song).counter).toEqual(s.partSounds.counter);
     });
     // A song holds what it uses: a counter line without a sound of its own
     // plays the Tune's, so the Tune's is kept even with no Tune notes.

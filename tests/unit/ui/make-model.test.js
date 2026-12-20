@@ -172,7 +172,7 @@ describe('Use it for the part', () => {
     expect(core.validateSong(song).errors).toEqual([]);
     expect(core.partSoundOf(song, 'tune').sound).toEqual(model.scratch());
     expect(model.setThicken(song, 'tune', true)).toBe(true);
-    expect(song.partSounds.tune.thicken).toBe(true);
+    expect(core.partSoundsOf(song).tune.thicken).toBe(true);
     expect(core.validateSong(song).errors).toEqual([]);
     expect(model.thickenOf(song, 'tune')).toBe(true);
     expect(model.setThicken(song, 'tune', true)).toBe(false);
@@ -183,7 +183,7 @@ describe('Use it for the part', () => {
     const song = core.createSong({ rows: 16 });
     expect(model.setThicken(song, 'bass', true)).toBe(false);
     sm.useSound(song, 'bass', model.entry(model.scratch(), 'Made'));
-    song.partSounds.bass.thicken = 'yes';
+    core.partSoundEntry(song, 'bass').thicken = 'yes';
     expect(core.validateSong(song).errors.length).toBe(1);
   });
   it('Thicken stays on while the same sound is shaped, and goes with another sound', () => {

@@ -45,8 +45,8 @@
     function soundById(id) {
       if (lib.sounds[id]) return lib.sounds[id];
       for (var i = 0; i < mine.length; i++) if (mine[i].id === id) return mineEntry(mine[i]);
-      var chosen = song().partSounds && song().partSounds[part()];
-      if (chosen && typeof chosen === 'object' && chosen.id === id) return { id: id, name: chosen.name, family: MINE, range: null, sound: core.soundForm.settingsOf(chosen.sound) };
+      var chosen = App.core.partSoundsOf(song())[part()];
+      if (chosen && typeof chosen === 'object' && chosen.id === id) return { id: id, name: chosen.name, family: MINE, range: null, sound: App.core.soundForm.settingsOf(chosen.sound) };
       return null;
     }
     // My sounds is the first family (my-sounds.md 3), counting hearted built-in sounds.
@@ -637,6 +637,8 @@
       Object.keys(s).forEach(function (k) { copy[k] = s[k]; });
       copy.partSounds = s.partSounds ? JSON.parse(JSON.stringify(s.partSounds)) : undefined;
       if (!copy.partSounds) delete copy.partSounds;
+      // The parts' sounds are in the sounds list (FMT-033).
+      if (s.palette) copy.palette = JSON.parse(JSON.stringify(s.palette));
       change(copy);
       return copy;
     }
@@ -722,10 +724,10 @@
     function useMade(entry, thicken) {
       var p = part();
       var changed = edit(function (s) {
-        var before = JSON.stringify(s.partSounds || {});
+        var before = JSON.stringify(App.core.partSoundsOf(s));
         model.useSound(s, p, entry);
         makeModel.setThicken(s, p, thicken);
-        return JSON.stringify(s.partSounds || {}) !== before;
+        return JSON.stringify(App.core.partSoundsOf(s)) !== before;
       });
       store.set({ notice: (changed ? liteNotice() : '') || t('sounds.used', { sound: entry.name, part: partName(p) }) });
       hearMade(entry.sound);

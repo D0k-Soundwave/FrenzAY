@@ -189,7 +189,7 @@ describe('a Simple part note with a move: the song checks it and the block plays
     const r = core.readProject(w.text);
     expect(r.ok).toBe(true);
     expect(r.song.patterns[0].parts.tune[0].move).toEqual(s.patterns[0].parts.tune[0].move);
-    expect(r.song.partSounds.tune.sound.move).toEqual(s.partSounds.tune.sound.move);
+    expect(core.partSoundsOf(r.song).tune.sound.move).toEqual(s.partSounds.tune.sound.move);
   });
 
   it('core.partsUseMoves finds a move on a part note or a chosen sound; PT3 fits such a song from its frames, as any other (D0k, 8 December 2026)', () => {

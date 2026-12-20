@@ -171,7 +171,7 @@ test('Swap: a library sound for a melodic sample is one step of undo; a drum sam
   await seedMod(page);
   await openConvert(page);
   await tab(page, 'samples').click();
-  const soundOf = () => page.evaluate(() => { const s = window.App.ui.app.store.state.song; return JSON.stringify(s.partSounds); });
+  const soundOf = () => page.evaluate(() => { const s = window.App.ui.app.store.state.song; return JSON.stringify(window.App.core.partSoundsOf(s)); });
   const before = await soundOf();
   const lead = page.locator('.convert-row[data-sample="3"]');
   await lead.locator('.convert-swap').click();

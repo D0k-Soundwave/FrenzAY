@@ -799,13 +799,7 @@
             if (typeof v.id !== 'string' || !v.id) bad(at + '.id', 'must name a sound');
             if (typeof v.name !== 'string' || !v.name) bad(at + '.name', 'must be text');
             storedSoundErrors(v.sound).forEach(function (e) { bad(at + '.sound', e); });
-            if (v.shape !== undefined) {
-              if (!isObject(v.shape)) bad(at + '.shape', 'must be an object');
-              else Object.keys(v.shape).forEach(function (k) { if (!isInt(v.shape[k], 0, 20)) bad(at + '.shape.' + k, 'must be a slider position'); });
-            }
-            if (v.chord !== undefined && ['off', 'major', 'minor', 'octave'].indexOf(v.chord) === -1) bad(at + '.chord', 'must be off, major, minor or octave');
-            if (v.chordSpeed !== undefined && !isInt(v.chordSpeed, 1, 3)) bad(at + '.chordSpeed', 'must be 1 to 3 frames');
-            if (v.thicken !== undefined && typeof v.thicken !== 'boolean') bad(at + '.thicken', 'must be true or false');
+            core.partLabelErrors(v, at).forEach(function (e) { errors.push(e); });
           }
         });
       }
@@ -1037,6 +1031,42 @@
   // optional); a drum hit is { row, drum, level, roll } (level optional: soft,
   // normal, strong; roll optional: ROLL_HITS quick hits in the step). A note lies inside its block. Notes of the Chords that
   // start on the same step sound together as one chord.
+  // ---- the parts' sounds, read from the song's one sounds list (FMT-033;
+  // note-sounds.js writes them, core.setPartSound): each a sound of
+  // song.palette.sounds with its part's label. core.partSoundsOf(song) gives
+  // them in the shape song.partSounds kept them before: { tune, chords,
+  // bass, counter: { id (where it came from), name, sound, labels }, drums
+  // (the kit, still kept in song.partSounds.drums) }; a song built by hand
+  // that keeps a part's sound in song.partSounds is read as it is, the
+  // list's own winning.
+  var PART_SOUND_KEYS = Object.freeze(['tune', 'chords', 'bass', 'counter']);
+  var PART_SOUND_LABELS = Object.freeze(['shape', 'chord', 'chordSpeed', 'thicken']);
+  function soundListOf(song) { return song && isObject(song.palette) && Array.isArray(song.palette.sounds) ? song.palette.sounds : []; }
+  function partEntryOf(song, part) {
+    var all = soundListOf(song);
+    for (var i = 0; i < all.length; i++) if (isObject(all[i]) && all[i].part === part) return all[i];
+    return null;
+  }
+  function partView(e) {
+    var v = { id: e.from, name: e.name, sound: e.sound };
+    PART_SOUND_LABELS.forEach(function (k) { if (e[k] !== undefined) v[k] = e[k]; });
+    return v;
+  }
+  function partSoundsOf(song) {
+    var out = {};
+    var kept = song && isObject(song.partSounds) ? song.partSounds : {};
+    Object.keys(kept).forEach(function (k) { out[k] = kept[k]; });
+    soundListOf(song).forEach(function (e) { if (isObject(e) && typeof e.part === 'string') out[e.part] = partView(e); });
+    return out;
+  }
+  // Whether the song keeps a part's sound or its kit at all.
+  function holdsPartSounds(song) { return Object.keys(partSoundsOf(song)).length > 0; }
+  core.PART_SOUND_KEYS = PART_SOUND_KEYS;
+  core.PART_SOUND_LABELS = PART_SOUND_LABELS;
+  core.partSoundsOf = partSoundsOf;
+  core.partSoundEntry = partEntryOf;
+  core.holdsPartSounds = holdsPartSounds;
+
   var PART_NAMES = Object.freeze(['tune', 'chords', 'bass', 'drums']);
   // The counter line (10 December 2026): a fifth line a block may keep
   // beside the four parts, `parts.counter`, notes { row, length, note,
@@ -1594,7 +1624,7 @@
         (Array.isArray(s.ranges) && s.ranges.some(function (r) { return isObject(r) && slides(r.sound); })));
     };
     if (song.partLoudness !== undefined) return true;
-    var ps = song.partSounds || {};
+    var ps = core.partSoundsOf(song);
     if (MELODIC_PARTS.some(function (k) { return isObject(ps[k]) && slides(storedSettings(ps[k].sound)); })) return true;
     return (song.patterns || []).some(function (p) {
       return !!(p && p.parts) && MELODIC_PARTS.some(function (k) {
@@ -1618,7 +1648,7 @@
       take(s.lite);
       if (Array.isArray(s.ranges)) s.ranges.forEach(function (r) { if (isObject(r)) take(r.sound); });
     };
-    var ps = isObject(song.partSounds) ? song.partSounds : {};
+    var ps = core.partSoundsOf(song);
     Object.keys(ps).forEach(function (k) { if (k !== 'drums' && isObject(ps[k])) take(storedSettings(ps[k].sound)); });
     return out;
   }

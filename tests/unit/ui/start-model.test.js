@@ -298,7 +298,7 @@ describe('the demo song and the example songs (songs.md)', () => {
   // songs.md 18: the parts marked Thicken when there is room, and only those.
   const THICK = { demo: ['tune'], toccata: ['tune'], 'neon-drive': ['bass'], 'cold-city': ['bass'], 'red-alert': ['bass'] };
   const marked = (song) => ['tune', 'chords', 'bass'].filter((p) => {
-    const v = song.partSounds && song.partSounds[p];
+    const v = core.partSoundsOf(song)[p];
     return !!(v && typeof v === 'object' && v.thicken === true);
   });
   it("Thicken is marked on the demo's and the Toccata's Tune and the Bass of Neon drive, Cold city and Red alert, and on no other part (songs.md 18)", () => {
@@ -315,7 +315,7 @@ describe('the demo song and the example songs (songs.md)', () => {
       const song = model.buildSong(def);
       const part = THICK[id][0];
       const plain = JSON.parse(JSON.stringify(song));
-      delete plain.partSounds[part].thicken;
+      delete core.partSoundEntry(plain, part).thicken;
       expect(core.partSoundOf(song, part).id).toBe(core.partSoundOf(plain, part).id);
       let notes = 0;
       let thick = 0;
@@ -393,8 +393,8 @@ describe('Write in guitar tab: the song it makes', () => {
     const song = sm.buildTabSong();
     expect(App.core.validateSong(song).ok).toBe(true);
     expect(song.tab).toEqual({ tune: { instrument: 'guitar' }, bass: { instrument: 'bass' }, chords: { instrument: 'none' } });
-    expect(song.partSounds.tune.id).toBe('cleanGuitar');
-    expect(song.partSounds.bass.id).toBe('bassFingered');
+    expect(core.partSoundsOf(song).tune.id).toBe('cleanGuitar');
+    expect(core.partSoundsOf(song).bass.id).toBe('bassFingered');
     expect(App.core.kitOf(song).id).toBe('rock');
     expect(song.speed).toBe(App.ui.writeTools.nearestTempo(song, 120).speed);
     expect(song.patterns.length).toBe(4);

@@ -149,7 +149,7 @@
       song.positions = [0];
       chips = core.sequenceSong(song).chips;
     } else {
-      song.partSounds = { tune: { id: 'wav', name: source.name || 'Sound', sound: core.soundForm.store(core.soundForm.settingsOf(source.sound), song.target.clock) } };
+      core.setPartSounds(song, { tune: { id: 'wav', name: source.name || 'Sound', sound: core.soundForm.store(core.soundForm.settingsOf(source.sound), song.target.clock) } });
       chips = ui.transportModel.partsFrames(song, { tune: [{ row: 0, length: frames, note: note }] }, frames - 1, core.sequenceSong);
     }
     var out = core.songChips.framesOf(chips, 0).slice(0, frames);

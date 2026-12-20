@@ -214,7 +214,7 @@ test('a MOD module comes in as a song of four parts with its samples as chip sou
   expect(await page.evaluate(() => window.App.loaded('mod'))).toBe(true);
   const song = await page.evaluate(() => window.App.ui.app.store.state.song);
   expect(song.patterns[0].parts.tune.map((n) => [n.row, n.note % 12])).toEqual([[0, 0], [4, 4], [8, 7]]);
-  expect(song.partSounds.tune.id).toBe('made');
+  expect(await page.evaluate(() => window.App.core.partSoundsOf(window.App.ui.app.store.state.song).tune.id)).toBe('made');
   expect(await titleOf(page)).toBe('tiny tune');
   await dialog.getByRole('button', { name: 'OK' }).click();
   await expect(dialog).toHaveCount(0);

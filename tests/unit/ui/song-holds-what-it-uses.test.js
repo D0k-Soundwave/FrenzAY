@@ -32,7 +32,7 @@ const idsIn = (text) => Object.keys(lib.sounds).filter((id) => text.indexOf('"' 
 // The library sounds a song's parts hold.
 function partIds(song) {
   const out = [];
-  PARTS.forEach((p) => { const v = song.partSounds && song.partSounds[p]; if (v && typeof v === 'object' && lib.sounds[v.id]) out.push(v.id); });
+  PARTS.forEach((p) => { const v = core.partSoundsOf(song)[p]; if (v && typeof v === 'object' && lib.sounds[v.id]) out.push(v.id); });
   return Array.from(new Set(out)).sort();
 }
 

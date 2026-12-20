@@ -222,7 +222,7 @@ test('the chosen beats are saved in the project with the palette and read back',
     const r = core.readProject(w.text);
     return { ok: w.ok && r.ok, version: JSON.parse(w.text).version, beats: core.paletteBeats(r.song) };
   });
-  expect(back).toEqual({ ok: true, version: 19, beats: ['rock-2', 'four-on-the-floor', 'breakbeat-1', 'boom-bap'] });
+  expect(back).toEqual({ ok: true, version: 20, beats: ['rock-2', 'four-on-the-floor', 'breakbeat-1', 'boom-bap'] });
 });
 
 test('the Drums page shows the beat the grid holds, with Pick another beat and Clear the grid', async ({ page }) => {

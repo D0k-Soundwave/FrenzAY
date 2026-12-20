@@ -86,7 +86,7 @@ describe('each lesson\'s song (section 2)', () => {
   });
   it('Italo disco starts on a plain pad, the style\'s own', () => {
     const song = M.buildSong('italoDisco');
-    expect(song.partSounds.chords.id).toBe('padPlain6');
+    expect(App.core.partSoundsOf(song).chords.id).toBe('padPlain6');
     expect(M.skillCheck('italoDisco').ids.indexOf('padPlain6')).toBe(-1);
     expect(M.skillCheck('italoDisco').ids.indexOf('padArp1') !== -1).toBe(true);
   });

@@ -107,7 +107,7 @@ test('a click hears an example and shows the sound at the side; a double-click u
   await expect(side(page).locator('.mine-example-playing')).toBeHidden();
 
   await row(page, 'Glass lead').locator('.mine-row-name').dblclick();
-  await expect.poll(() => page.evaluate(() => window.App.ui.app.store.state.song.partSounds.tune.name)).toBe('Glass lead');
+  await expect.poll(() => page.evaluate(() => window.App.core.partSoundsOf(window.App.ui.app.store.state.song).tune.name)).toBe('Glass lead');
 
   const put = side(page).getByRole('button', { name: 'Put this example in the Tune' });
   await expect(put).toBeVisible();

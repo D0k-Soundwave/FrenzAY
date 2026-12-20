@@ -191,14 +191,12 @@
     if (chord !== undefined) value.chord = chord;
     if (speed) value.chordSpeed = speed;
     // Thicken when there is room (Make a sound) stays on the same sound as it is shaped.
-    var had = song.partSounds && song.partSounds[part];
+    var had = core.partSoundsOf(song)[part];
     if (had && typeof had === 'object' && had.id === entry.id && had.thicken === true) value.thicken = true;
-    var before = JSON.stringify(song.partSounds || {});
-    var sounds = {};
-    Object.keys(song.partSounds || {}).forEach(function (k) { if (k !== part) sounds[k] = song.partSounds[k]; });
-    sounds[part] = value;
-    song.partSounds = sounds;
-    return JSON.stringify(song.partSounds || {}) !== before;
+    var before = JSON.stringify(core.partSoundsOf(song));
+    // In place of the part's sound it had, keeping its id (FMT-033).
+    core.setPartSound(song, part, value);
+    return JSON.stringify(core.partSoundsOf(song)) !== before;
   }
 
   // The Drums' kit: one choice (help text N.3, Change kit).
@@ -206,7 +204,7 @@
 
   // What the part has now: { id, shape, chord, chordSpeed }.
   function choiceOf(song, part) {
-    var chosen = song.partSounds && song.partSounds[part];
+    var chosen = core.partSoundsOf(song)[part];
     var obj = chosen && typeof chosen === 'object' ? chosen : null;
     var sound = core.partSoundOf(song, part).sound;
     return {

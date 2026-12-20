@@ -31,8 +31,81 @@
   var copyOf = function (v) { return JSON.parse(JSON.stringify(v)); };
 
   function listOf(song) { return song && isObject(song.palette) && Array.isArray(song.palette.sounds) ? song.palette.sounds : []; }
-  // The sounds shown in the palette (those not taken out).
-  function paletteOf(song) { return listOf(song).filter(function (e) { return !e.out; }); }
+  // The palette's own sounds: the list but the parts' sounds.
+  function ownOf(song) { return listOf(song).filter(function (e) { return !(isObject(e) && e.part !== undefined); }); }
+  // The sounds shown in the palette (those not taken out; a part's sound is
+  // not shown there).
+  function paletteOf(song) { return ownOf(song).filter(function (e) { return !e.out; }); }
+
+  // ---- the parts' sounds in the song's one sounds list (FMT-033)
+  //
+  // The song's sounds list (song.palette.sounds) holds the parts' sounds
+  // too: { id, name, kind: 'tone', part, from, sound, shape?, chord?,
+  // chordSpeed?, thicken? }, `part` (tune, chords, bass or counter) the
+  // label of the part whose sound it is, one sound a part, and `from` where
+  // it came from (a library sound's id, a sound of My sounds, 'made').
+  // Its `id` is the song's own ('#' and a number, the lowest free) and never
+  // changes: a cell names the part's sound by it, and choosing another
+  // sound for the part swaps the sound in place, so every note naming it
+  // follows (sound-ids.md section 2).
+  //
+  // core.partSoundsOf(song) is the parts' sounds as the song had them kept
+  // before (song.partSounds): { tune, chords, bass, counter: { id (its
+  // `from`), name, sound, labels }, drums (the kit, still kept in
+  // song.partSounds.drums) }. A song built by hand that keeps a part's
+  // sound in song.partSounds is read as it is (the list's own wins); every
+  // edit writes the list (core.setPartSounds), and the project file holds
+  // the list only.
+  // (The readers are in song.js: core.partSoundsOf, core.partSoundEntry.)
+  var PART_KEYS = core.PART_SOUND_KEYS;
+  var PART_LABELS = core.PART_SOUND_LABELS;
+  var partEntryOf = function (song, part) { return core.partSoundEntry(song, part); };
+  // The lowest free id of the song's own: '#1', '#2' ...
+  function freeId(song) {
+    var taken = {};
+    listOf(song).forEach(function (e) { if (isObject(e)) taken[e.id] = true; });
+    for (var n = 1; ; n++) if (!taken['#' + n]) return '#' + n;
+  }
+  // Gives the part `part` the sound `v` ({ id: where it came from, name,
+  // sound (as the song stores it: the caller writes it so), labels }), a
+  // copy of it in place of the one
+  // it had (same id), or a new sound of the list; v left out: the part
+  // keeps no sound of its own (a sound a note names stays in the song, out
+  // of the palette). The drums' kit: song.partSounds.drums. Changes `song`.
+  // -> the sound's id (the kit's: undefined)
+  function setPartSound(song, part, v) {
+    if (part === 'drums') {
+      var ps = isObject(song.partSounds) ? song.partSounds : {};
+      if (v === undefined) delete ps.drums; else ps.drums = v;
+      if (Object.keys(ps).length) song.partSounds = ps; else delete song.partSounds;
+      return undefined;
+    }
+    if (PART_KEYS.indexOf(part) === -1) throw new RangeError('there is no part ' + part);
+    if (isObject(song.partSounds)) {
+      delete song.partSounds[part];
+      if (!Object.keys(song.partSounds).length) delete song.partSounds;
+    }
+    var e = partEntryOf(song, part);
+    if (v === undefined) {
+      if (!e) return undefined;
+      if (used(song, e.id)) { delete e.part; e.out = true; return e.id; }
+      song.palette.sounds = song.palette.sounds.filter(function (x) { return x !== e; });
+      return undefined;
+    }
+    if (!isObject(v) || typeof v.id !== 'string') throw new TypeError('a part\'s sound is { id, name, sound }');
+    var made = { id: e ? e.id : freeId(song), name: v.name, kind: 'tone', part: part, from: v.id, sound: copyOf(v.sound) };
+    PART_LABELS.forEach(function (k) { if (v[k] !== undefined) made[k] = copyOf(v[k]); });
+    var pal = ensure(song);
+    if (e) pal.sounds = pal.sounds.map(function (x) { return x === e ? made : x; });
+    else pal.sounds = pal.sounds.concat([made]);
+    return made.id;
+  }
+  // Gives the parts the sounds of `map` (core.partSoundsOf's shape): each
+  // part named its sound, each part left out none. Changes `song`.
+  function setPartSounds(song, map) {
+    var m = isObject(map) ? map : {};
+    PART_KEYS.concat(['drums']).forEach(function (k) { setPartSound(song, k, m[k]); });
+  }
   function paletteEntry(song, id) {
     var all = listOf(song);
     for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
@@ -59,7 +132,7 @@
   }
   function hasOwnSounds(song) {
     if (!isObject(song)) return false;
-    if (listOf(song).length || beatsOf(song).length) return true;
+    if (ownOf(song).length || beatsOf(song).length) return true;
     var any = false;
     eachOwn(song, function () { any = true; });
     return any;
@@ -107,7 +180,7 @@
   function freeColour(song) {
     var taken = listOf(song).map(function (e) { return e.colour; });
     for (var c = 0; c < COLOURS.length; c++) if (taken.indexOf(c) === -1) return c;
-    return listOf(song).length % COLOURS.length;
+    return ownOf(song).length % COLOURS.length;
   }
   function ensure(song) {
     if (!isObject(song.palette) || !Array.isArray(song.palette.sounds)) song.palette = { name: '', sounds: [] };
@@ -119,8 +192,9 @@
   function paletteAdd(song, entry) {
     var pal = ensure(song);
     var had = paletteEntry(song, entry.id);
-    if (had) { delete had.out; return had.id; }
-    var made = { id: entry.id, name: entry.name, kind: entry.kind };
+    if (had && had.part === undefined) { delete had.out; return had.id; }
+    // An id a part's sound holds is the song's own: the sound given is another, under an id of its own.
+    var made = { id: had ? freeId(song) : entry.id, name: entry.name, kind: entry.kind };
     // kind 'instrument' (Pro): an instrument of the song, named by its number; the song holds it already.
     // A drum is given as { role, sound } (written at any clock: a set-up's) or { role, frames } (as made).
     if (entry.kind === 'drum') made.drum = core.soundForm.storedDrumAt(entry.drum, song.target.clock); else if (entry.kind === 'tone') made.sound = core.soundForm.store(core.soundForm.settingsOf(entry.sound), song.target.clock);
@@ -134,7 +208,7 @@
   // -> 'removed', 'kept' or 'none'
   function paletteRemove(song, id) {
     var e = paletteEntry(song, id);
-    if (!e) return 'none';
+    if (!e || e.part !== undefined) return 'none';
     if (used(song, id)) { e.out = true; return 'kept'; }
     song.palette.sounds = song.palette.sounds.filter(function (x) { return x.id !== id; });
     return 'removed';
@@ -178,11 +252,18 @@
         if (song.palette.suit !== undefined && song.palette.suit !== true) bad('palette.suit', 'must be true when present');
         if (song.palette.keep !== undefined && song.palette.keep !== false) bad('palette.keep', 'must be false when present');
         var seen = {};
+        var parted = {};
+        var kept = isObject(song.partSounds) ? song.partSounds : {};
         song.palette.sounds.forEach(function (e, i) {
           entryErrors(e, 'palette.sounds[' + i + ']', song).forEach(function (m) { out.push(m); });
           if (isObject(e) && typeof e.id === 'string') {
             if (seen[e.id]) bad('palette.sounds[' + i + '].id', 'is used more than once: ' + e.id);
             seen[e.id] = true;
+          }
+          if (isObject(e) && typeof e.part === 'string') {
+            if (parted[e.part]) bad('palette.sounds[' + i + '].part', 'the ' + e.part + ' has one sound');
+            else if (kept[e.part] !== undefined) bad('palette.sounds[' + i + '].part', 'the ' + e.part + '\'s sound is kept twice (partSounds.' + e.part + ')');
+            parted[e.part] = true;
           }
         });
       }
@@ -230,6 +311,15 @@
     // alike by id (core.songSoundOf), so a palette sound takes no kit drum's.
     else if (core.PART_DRUMS && core.PART_DRUMS.indexOf(e.id) !== -1) bad(at + '.id', 'is a kit drum\'s id: ' + e.id);
     if (typeof e.name !== 'string' || !e.name) bad(at + '.name', 'must be text');
+    // A part's sound (the song's own, never a set-up's): its part, where it came from, its labels.
+    if (e.part !== undefined) {
+      if (!song) bad(at + '.part', 'a set-up holds no part\'s sound');
+      else if (PART_KEYS.indexOf(e.part) === -1) bad(at + '.part', 'there is no such part');
+      if (e.kind !== 'tone') bad(at + '.kind', 'a part\'s sound is a tone');
+      if (typeof e.from !== 'string' || !e.from) bad(at + '.from', 'must name where the sound came from');
+      ['colour', 'out', 'sample'].forEach(function (k) { if (e[k] !== undefined) bad(at + '.' + k, 'a part\'s sound has none'); });
+      partLabelErrors(e, at).forEach(function (m) { out.push(m); });
+    } else if (e.from !== undefined || PART_LABELS.some(function (k) { return e[k] !== undefined; })) bad(at, 'only a part\'s sound has from, shape, chord, chordSpeed or thicken');
     if (e.colour !== undefined && !isInt(e.colour, 0, 1000)) bad(at + '.colour', 'must be a number');
     if (e.out !== undefined && e.out !== true) bad(at + '.out', 'must be true when present');
     // An instrument's number counted from 0, as cells and Pro's palette list count (D0k, 16 December 2026).
@@ -259,6 +349,21 @@
         else if (f.noise !== null && !isInt(f.noise, 0, 31)) bad(at + '.drum.frames[' + j + '].noise', 'must be 0 to 31 or null');
       });
     } else bad(at + '.kind', 'must be tone, drum or instrument');
+    return out;
+  }
+
+  // What is wrong with a part's sound's labels: Shape it's sliders and Make
+  // it a chord as the user left them on the Sounds stage, Thicken.
+  function partLabelErrors(v, at) {
+    var out = [];
+    var bad = function (where, what) { out.push(where + ': ' + what); };
+    if (v.shape !== undefined) {
+      if (!isObject(v.shape)) bad(at + '.shape', 'must be an object');
+      else Object.keys(v.shape).forEach(function (k) { if (!isInt(v.shape[k], 0, 20)) bad(at + '.shape.' + k, 'must be a slider position'); });
+    }
+    if (v.chord !== undefined && ['off', 'major', 'minor', 'octave'].indexOf(v.chord) === -1) bad(at + '.chord', 'must be off, major, minor or octave');
+    if (v.chordSpeed !== undefined && !isInt(v.chordSpeed, 1, 3)) bad(at + '.chordSpeed', 'must be 1 to 3 frames');
+    if (v.thicken !== undefined && typeof v.thicken !== 'boolean') bad(at + '.thicken', 'must be true or false');
     return out;
   }
 
@@ -307,6 +412,9 @@
   }
 
   core.PALETTE_COLOURS = COLOURS;
+  core.setPartSound = setPartSound;
+  core.setPartSounds = setPartSounds;
+  core.partLabelErrors = partLabelErrors;
   core.paletteOf = paletteOf;
   core.paletteEntry = paletteEntry;
   core.paletteAdd = paletteAdd;

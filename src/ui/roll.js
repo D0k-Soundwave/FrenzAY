@@ -936,7 +936,7 @@
     }
 
     function thickOn() {
-      var v = song().partSounds && song().partSounds[store.state.part];
+      var v = App.core.partSoundsOf(song())[store.state.part];
       return store.state.part !== 'drums' && !!(v && typeof v === 'object' && v.thicken === true);
     }
     var MARK_TITLE = { none: 'room.none', trick: 'room.trick', thick: 'thicken.room' };

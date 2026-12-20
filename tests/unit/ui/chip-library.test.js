@@ -229,11 +229,11 @@ describe('a song holds only what it uses', () => {
     const song = core.createSong({ rows: 16 });
     const pick = lib.sounds[family('bass').sounds[3]];
     expect(sm.useSound(song, 'bass', pick)).toBe(true);
-    expect(Object.keys(song.partSounds)).toEqual(['bass']);
+    expect(Object.keys(core.partSoundsOf(song))).toEqual(['bass']);
     // Held as its written lane form at the song's clock, its settings as labels (FMT-032).
-    expect(song.partSounds.bass).toEqual({ id: pick.id, name: pick.name, sound: core.soundForm.store(pick.sound, song.target.clock) });
+    expect(core.partSoundsOf(song).bass).toEqual({ id: pick.id, name: pick.name, sound: core.soundForm.store(pick.sound, song.target.clock) });
     // A copy: a change to the song's sound leaves the library's alone.
-    expect(song.partSounds.bass.sound === pick.sound).toBe(false);
+    expect(core.partSoundsOf(song).bass.sound === pick.sound).toBe(false);
     expect(idsIn(JSON.stringify(song))).toEqual([pick.id]);
   });
   it('choosing another sound for the part replaces it, nothing else stays', () => {

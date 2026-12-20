@@ -87,7 +87,7 @@
 
   // ---- the samples
   function partSoundName(song, part) {
-    var chosen = song.partSounds && song.partSounds[part];
+    var chosen = App.core.partSoundsOf(song)[part];
     return chosen && typeof chosen === 'object' && chosen.name ? { id: chosen.id, name: chosen.name } : null;
   }
   function drumName(song, id) {
@@ -179,7 +179,7 @@
   // Every note the sample played changes. A melodic part has one sound, so the part's sound is changed; a drum
   // sample's hits take the chosen drum. -> true if the song changed.
   function swap(song, row, cand) {
-    var before = JSON.stringify([song.partSounds, song.patterns, song.importReport]);
+    var before = JSON.stringify([App.core.partSoundsOf(song), song.patterns, song.importReport]);
     if (row.part === 'drums') {
       var old = row.drum || 'snare';
       song.patterns.forEach(function (p) {
@@ -190,7 +190,7 @@
     } else {
       ui.soundsModel.useSound(song, row.part, cand.entry);
     }
-    return JSON.stringify([song.partSounds, song.patterns, song.importReport]) !== before;
+    return JSON.stringify([App.core.partSoundsOf(song), song.patterns, song.importReport]) !== before;
   }
 
   function pcmBytes(row) {

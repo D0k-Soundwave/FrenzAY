@@ -126,7 +126,7 @@
       var state = room && room.state !== 'room' ? room.state : '';
       var title = level ? t('drums.box-level', { box: label, level: levelWord(level) }) : label;
       if (state) title += ' · ' + t(level && state === 'none' ? 'map.not-heard' : ROOM_TITLE[state]);
-      box.title = title;
+      ui.setTip(box, title);
       box.classList.remove('room-trick', 'room-none');
       box.removeAttribute('data-room');
       if (state) { box.classList.add('room-' + state); box.setAttribute('data-room', state); }
@@ -150,7 +150,7 @@
       if (!entry) { box.style.removeProperty('--sound'); return; }
       box.style.setProperty('--sound', ui.soundPalette.colourOf(entry));
       box.appendChild(h(doc, 'span', { class: 'roll-note-own', 'aria-hidden': 'true' }));
-      box.title += ' · ' + t('spal.hit.hover', { sound: entry.name, kit: kit().name, drum: String(drumName).toLowerCase() });
+      ui.setTip(box, ui.tipOf(box) + ' · ' + t('spal.hit.hover', { sound: entry.name, kit: kit().name, drum: String(drumName).toLowerCase() }));
     }
     function rowFor(r, cells, n, name) {
       var owns = ownMap();
@@ -314,7 +314,7 @@
       if (ui.channelModel) {
         var dc = ui.channelModel.forBlock(song(), pi()).part('drums');
         drumChannel.textContent = ui.channelModel.text(song(), dc);
-        drumChannel.setAttribute('title', ui.channelModel.hover(song(), dc));
+        ui.setTip(drumChannel, ui.channelModel.hover(song(), dc));
       }
       kitName.textContent = name;
       hint.textContent = state0().touch ? t('touch.drums-tap', { kit: name }) : t('drums.hint', { kit: name });
@@ -333,7 +333,7 @@
         }
       }
       beatsLabel.textContent = beatName ? t('simple.beats', { name: beatName }) : t('drums.beats');
-      if (why) beatsButton.setAttribute('title', why); else beatsButton.removeAttribute('title');
+      ui.setTip(beatsButton, why || null);
     }
 
     // ---- ready-made beats of the palette (SND-034): used by Use, by a drop on the grid, by the Drums page

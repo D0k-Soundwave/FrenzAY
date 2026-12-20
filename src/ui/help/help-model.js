@@ -225,9 +225,14 @@
   ['tracker.channel-head', 'tracker.channel-head.virtual', 'simple.part-row', 'roll.selected.part', 'transport.channels']
     .forEach(function (id) { NAMES[id] = 'names.part'; });
 
-  // options: { spec, values, machine, detail: 'full' | 'short', label }.
+  // options: { spec, values, machine, detail: 'full' | 'short', label, tip }.
+  // tip: the item's own hover words (data-help-tip). An item with words and no help id has a card
+  // of those words alone; an item with both shows its words under the card's title, unless they
+  // only repeat the title or the item's name.
   function card(id, options) {
     var o = options || {};
+    var tip = typeof o.tip === 'string' ? o.tip.trim() : '';
+    if (!id) return { id: '', title: '', what: tip, tip: '', lines: [], note: '', terms: [], placeholder: false };
     var e = entry(id);
     var full = o.detail !== 'short';
     var c = {
@@ -237,16 +242,20 @@
       lines: valueLines(o.spec, o.machine),
       note: full ? machineNote(o.spec, o.machine) : '',
       terms: [],
+      tip: '',
       placeholder: e.placeholder
     };
+    if (tip && tip !== c.title && tip !== String(o.label || '').trim() && tip !== c.what) c.tip = tip;
     if (full) c.terms = termsFor({ title: e.title, what: e.what, units: e.units, terms: e.terms });
     if (full && NAMES[id]) c.lines = c.lines.concat([ui.t(NAMES[id])]);
     return c;
   }
 
   // The short version a focused item shows: its title and first sentence.
+  // An item's own words, where it has them, are its line; a card of words alone shows them whole.
   function oneLine(c) {
-    return c.title + ': ' + c.what.split(/(?<=[.!?])\s/)[0];
+    if (!c.title) return c.what;
+    return c.title + ': ' + (c.tip || c.what.split(/(?<=[.!?])\s/)[0]);
   }
 
   help.entry = entry;

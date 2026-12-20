@@ -218,7 +218,7 @@
         linkShown.hidden = false;
         linkLong.hidden = false;
         linkShown.textContent = r.link.length > 70 ? r.link.slice(0, 70) + '...' : r.link;
-        linkShown.setAttribute('title', t('share.link.size', { n: r.link.length }));
+        ui.setTip(linkShown, t('share.link.size', { n: r.link.length }));
         linkSaid.textContent = r.copied ? t('share.link.copied') : t('share.link.select');
       });
     } } }, [ui.icon(doc, 'link', 16), h(doc, 'span', { class: 'label', text: t('share.link.copy') })]);
@@ -273,7 +273,7 @@
       hear.setAttribute('aria-pressed', String(playing));
       hear.classList.toggle('playing-on', playing);
       // The name stays (a toggle button); the hover words say what a press does now.
-      if (playing) hear.setAttribute('title', t('share.hear.stop')); else hear.removeAttribute('title');
+      if (playing) ui.setTip(hear, t('share.hear.stop')); else ui.setTip(hear, null);
       var icon = hear.querySelector('.icon');
       if (icon) hear.replaceChild(ui.icon(doc, playing ? 'stop' : 'play', 14), icon);
     }

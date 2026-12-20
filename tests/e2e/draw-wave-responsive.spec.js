@@ -385,7 +385,7 @@ async function rawIds(page) {
     const text = document.body.innerText || '';
     (text.match(new RegExp(ID.source, 'gi')) || []).forEach((m) => out.push('text ' + m));
     for (const el of document.querySelectorAll('#app *, dialog, [role="dialog"], [role="dialog"] *')) {
-      for (const a of ['aria-label', 'title', 'placeholder', 'alt']) {
+      for (const a of ['aria-label', 'data-help-tip', 'placeholder', 'alt']) {
         const v = el.getAttribute(a);
         if (v && ID.test(v)) out.push(a + ' ' + v);
       }

@@ -34,7 +34,7 @@ test('Stop is shown disabled with nothing playing and the cursor at the start, e
   await onWrite(page);
   const stop = transport(page).getByRole('button', { name: 'Stop' });
   await expect(stop).toBeDisabled();
-  await expect(stop).toHaveAttribute('title', /nothing is playing/i);
+  await expect(stop).toHaveAttribute('data-help-tip', /nothing is playing/i);
   await transport(page).getByRole('button', { name: /^Play/ }).click();
   await expect(stop).toBeEnabled();
   await stop.click();

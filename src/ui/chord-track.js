@@ -65,7 +65,7 @@
       var c = ui.channelModel.forBlock(song(), pi()).part('chords');
       var letter = ui.channelModel.letter(c);
       if (chordChannel.textContent !== letter) chordChannel.textContent = letter;
-      chordChannel.setAttribute('title', ui.channelModel.hover(song(), c));
+      ui.setTip(chordChannel, ui.channelModel.hover(song(), c));
     }
     var row = h(doc, 'div', { class: 'chord-row', role: 'group', 'aria-label': t('simple.chord-track'), 'data-help': 'simple.chord-track' }, [
       chordLabel,

@@ -194,7 +194,7 @@ test.describe('the Timeline with a long imported song', () => {
     const above = page.locator('.timeline-roll-more.above');
     await expect(above).toBeVisible();
     await expect(above).toHaveText('4 higher');
-    await expect(above).toHaveAttribute('title', '4 notes above the rows shown: scroll up');
+    await expect(above).toHaveAttribute('data-help-tip', '4 notes above the rows shown: scroll up');
     await expect(page.locator('.timeline-roll-more.below')).toBeHidden();
     await above.click();
     await expect(page.locator('.timeline-roll-more.below')).toHaveText('8 lower');

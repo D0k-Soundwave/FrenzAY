@@ -193,7 +193,7 @@ test('a drum box that cannot be heard is blocked like a roll place: Drum and bas
   const box = page.locator('.drum-box[data-drum="kick"][data-step="4"]');
   await expect(box).toHaveAttribute('aria-pressed', 'false');
   await expect(box).toHaveAttribute('data-room', 'none');
-  await expect(box).toHaveAttribute('title', /No room/);
+  await expect(box).toHaveAttribute('data-help-tip', /No room/);
   expect(await box.evaluate((e) => getComputedStyle(e).cursor)).toBe('not-allowed');
   const before = await counts(page);
   await box.click();

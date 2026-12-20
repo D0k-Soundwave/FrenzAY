@@ -66,7 +66,7 @@ test('the Loop button sits after the bar arrows; on, the chord row gives way to 
   const button = loopButton(page);
   await expect(button).toBeVisible();
   await expect(button).toHaveText('Loop');
-  await expect(button).toHaveAttribute('title', 'Set where the loop starts and ends');
+  await expect(button).toHaveAttribute('data-help-tip', 'Set where the loop starts and ends');
   await expect(button).toHaveAttribute('aria-pressed', 'false');
   const lb = await button.boundingBox();
   const next = await page.locator('.write-bar .bar-nav').nth(1).boundingBox();
@@ -173,9 +173,9 @@ test('the handles: Start on its step\'s left edge, End parked at the right edge 
   await expect(start).toHaveText('Start');
   await expect(start).toHaveAttribute('role', 'slider');
   await expect(start).toHaveAttribute('aria-label', 'Loop starts');
-  await expect(start).toHaveAttribute('title', 'Loop starts: drag along the steps');
+  await expect(start).toHaveAttribute('data-help-tip', 'Loop starts: drag along the steps');
   await expect(end).toHaveClass(/elsewhere/);
-  await expect(end).toHaveAttribute('title', 'Loop ends in Chorus: drag it left to end the loop in this bar');
+  await expect(end).toHaveAttribute('data-help-tip', 'Loop ends in Chorus: drag it left to end the loop in this bar');
   await expect(end.locator('svg')).toHaveCount(1);
   for (const hd of [start, end]) {
     const b = await hd.boundingBox();
@@ -204,7 +204,7 @@ test('the handles: Start on its step\'s left edge, End parked at the right edge 
   await drag(page, end, s11.x + s11.width / 2);
   expect((await loopOf(page)).end).toEqual({ position: 0, row: 12 });
   await expect(end).not.toHaveClass(/elsewhere/);
-  await expect(end).toHaveAttribute('title', 'Loop ends: drag along the steps');
+  await expect(end).toHaveAttribute('data-help-tip', 'Loop ends: drag along the steps');
   await expect(page.locator('.loop-line-text')).toHaveText('Loop: bar 1 step 5 to bar 1 step 12');
   const eb2 = await end.boundingBox();
   expect(Math.abs(eb2.x + eb2.width - (s11.x + s11.width))).toBeLessThan(1.5);
@@ -245,7 +245,7 @@ test('the bar arrows move the ruler with the roll; a start in an earlier block w
   await expect(page.locator('.loop-line-text')).toHaveText('Loop: the start of Verse 1 to bar 2 step 16');
   const start = handle(page, 'start');
   await expect(start).toHaveClass(/elsewhere/);
-  await expect(start).toHaveAttribute('title', 'Loop starts in Verse 1: drag it right to start the loop in this bar');
+  await expect(start).toHaveAttribute('data-help-tip', 'Loop starts in Verse 1: drag it right to start the loop in this bar');
   // The ruler is drawn again just after Loop is pressed: both places are read in one go, until they agree.
   await expect.poll(() => page.evaluate(() => {
     const h = document.querySelector('.loop-ruler .loop-handle.start');
@@ -263,12 +263,12 @@ test('the bar arrows move the ruler with the roll; a start in an earlier block w
   await page.evaluate(() => window.App.ui.app.store.set({ position: 0, row: 0 }));
   await expect(page.locator('.loop-line-text')).toHaveText('Loop: the start of the second Chorus to the end of the second Chorus');
   // A start waiting at the right edge says drag it left; places inside other blocks name the block.
-  await expect(handle(page, 'start')).toHaveAttribute('title', 'Loop starts in Chorus: drag it left to start the loop in this bar');
+  await expect(handle(page, 'start')).toHaveAttribute('data-help-tip', 'Loop starts in Chorus: drag it left to start the loop in this bar');
   await setLoop(page, [1, 4], [2, 12]);
   await expect(page.locator('.loop-line-text')).toHaveText('Loop: bar 1 step 5 of the first Chorus to bar 1 step 12 of Bridge');
   // An end waiting at the left edge says drag it right.
   await page.evaluate(() => window.App.ui.app.store.set({ position: 3, row: 0 }));
-  await expect(handle(page, 'end')).toHaveAttribute('title', 'Loop ends in Bridge: drag it right to end the loop in this bar');
+  await expect(handle(page, 'end')).toHaveAttribute('data-help-tip', 'Loop ends in Bridge: drag it right to end the loop in this bar');
 });
 
 // ---- the loop in Pro's layouts on a tablet
@@ -306,7 +306,7 @@ for (const layout of ['standard', 'classic']) {
       await expect(item).toBeVisible();
       const b = await item.boundingBox();
       expect(b.height).toBeGreaterThanOrEqual(44);
-      await expect(item).toHaveAttribute('title', name === 'Loop starts here' ? 'Set the loop to start at the cursor row' : 'Set the loop to end after the cursor row');
+      await expect(item).toHaveAttribute('data-help-tip', name === 'Loop starts here' ? 'Set the loop to start at the cursor row' : 'Set the loop to end after the cursor row');
       await item.click();
     };
     await pick(4, 'Loop starts here');

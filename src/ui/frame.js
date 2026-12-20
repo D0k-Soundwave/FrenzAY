@@ -147,8 +147,8 @@
         else if (s === 'not-kept' || s === 'partial') keeping.appendChild(ui.icon(doc, 'warn', 13));
         keeping.appendChild(h(doc, 'span', { class: 'keeping-text', text: ui.keepingWords(s, state.savedTypes, state.view) }));
         // Saved without a project file: amber, and its title says why (help text BJ).
-        if (s === 'partial') keeping.setAttribute('title', t('saved.partial.title'));
-        else keeping.removeAttribute('title');
+        if (s === 'partial') ui.setTip(keeping, t('saved.partial.title'));
+        else ui.setTip(keeping, null);
       });
       // The one button that holds the menus where the bar has no room, and in Simple view
       // (docs/design/menus.md, "Always reachable"); the style sheet shows it when the frame says so.
@@ -169,7 +169,7 @@
         audioLine.hidden = !state.audioStopped;
         audioText.textContent = t('audio.stopped');
         audioLine.lastChild.textContent = t('audio.resume');
-        audioLine.lastChild.setAttribute('title', t('audio.resume.help'));
+        ui.setTip(audioLine.lastChild, t('audio.resume.help'));
       });
       // On a tablet the project panel is shut until asked for: this button, at the left of the bar, docks it at the side.
       var projectToggle = h(doc, 'button', { class: 'top-button project-toggle', type: 'button', 'aria-label': t('panel.project'), 'aria-expanded': 'false', 'data-help': 'project.panel',
@@ -334,7 +334,7 @@
       updates.push(function (state) {
         var label = t(state.recording === 'on' || state.recording === 'count' ? 'record.stop' : 'simple.record');
         record.setAttribute('aria-label', label);
-        record.setAttribute('title', label);
+        ui.setTip(record, label);
         record.setAttribute('aria-pressed', String(state.recording === 'on' || state.recording === 'count'));
         record.classList.toggle('recording-on', state.recording === 'on' || state.recording === 'count');
         countIn.hidden = state.recording !== 'count';
@@ -345,7 +345,7 @@
       updates.push(function (state) {
         var label = t(state.editMode ? 'transport.edit-mode.on' : 'transport.edit-mode.off');
         edit.setAttribute('aria-label', label);
-        edit.setAttribute('title', label);
+        ui.setTip(edit, label);
         edit.setAttribute('aria-pressed', String(state.editMode));
         edit.classList.toggle('danger-on', state.editMode);
       });
@@ -374,11 +374,11 @@
         // The same control, worded for each view (simple-mode.md 3).
         var loopLabel = t('transport.loop');
         loop.setAttribute('aria-label', loopLabel);
-        loop.setAttribute('title', loopLabel);
+        ui.setTip(loop, loopLabel);
         loop.setAttribute('data-help', state.view === 'simple' ? 'simple.repeat' : 'transport.loop');
         var label = t(state.playing ? 'transport.playing' : 'transport.play');
         play.setAttribute('aria-label', label);
-        play.setAttribute('title', label);
+        ui.setTip(play, label);
         play.setAttribute('aria-pressed', String(state.playing));
         play.classList.toggle('playing-on', state.playing);
         loop.setAttribute('aria-pressed', String(state.loop));
@@ -401,7 +401,7 @@
         var useful = ui.transportModel.stopUseful(state);
         stop.disabled = !useful;
         var label = useful ? t('transport.stop') : t('transport.stop.idle');
-        stop.setAttribute('title', label);
+        ui.setTip(stop, label);
       });
       return h(doc, 'div', { class: 'transport', role: 'toolbar', 'aria-label': t('transport.label') }, [
         undo,
@@ -1254,7 +1254,7 @@
         updates.push(function (state) {
           var classic = state.proLayout === 'classic';
           b.setAttribute('aria-checked', String((classic ? 'chip' : state.gridOrder) === name));
-          if (classic && name === 'heard') { b.setAttribute('aria-disabled', 'true'); b.title = t('order.classic'); } else if (name === 'heard') { b.removeAttribute('aria-disabled'); b.removeAttribute('title'); }
+          if (classic && name === 'heard') { b.setAttribute('aria-disabled', 'true'); ui.setTip(b, t('order.classic')); } else if (name === 'heard') { b.removeAttribute('aria-disabled'); ui.setTip(b, null); }
         });
         return b;
       });
@@ -2697,7 +2697,7 @@
         var closing = open && state.layoutClass === 'phone';
         var label = closing ? t('touch.close') : t(open ? 'mixer.collapse' : 'mixer.expand');
         toggle.setAttribute('aria-label', label);
-        toggle.setAttribute('title', label);
+        ui.setTip(toggle, label);
         toggle.setAttribute('data-help', closing ? 'touch.close' : 'mixer.collapse');
         ui.clear(toggle).appendChild(ui.icon(doc, closing ? 'close' : open ? 'down' : 'up', 14));
       });
@@ -3247,7 +3247,7 @@
             ['chip', 'heard'].forEach(function (name) {
               var classic = state.proLayout === 'classic';
               var b = item('more-order', t('order.' + name), function () { ui.chooseOrder(store, name); }, (classic ? 'chip' : state.gridOrder) === name, true);
-              if (classic && name === 'heard') { b.setAttribute('aria-disabled', 'true'); b.title = t('order.classic'); }
+              if (classic && name === 'heard') { b.setAttribute('aria-disabled', 'true'); ui.setTip(b, t('order.classic')); }
               list.push(b);
             });
             // Sound (board phone-03): Draw a wave and the stage's view switches.

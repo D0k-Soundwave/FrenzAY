@@ -461,7 +461,7 @@ const events = (page) => page.evaluate(() => window.App.ui.app.store.state.song.
 test('Ev is headed Ev after Env and Ns, and each marker has the hover help grid.event', async ({ page }) => {
   const head = page.locator('.tracker-wide-head .w');
   expect(await head.allTextContents()).toEqual(['Env', 'Ns', 'Ev']);
-  await expect(page.locator('.tracker-wide-head .w-event')).toHaveAttribute('title', 'Event marker');
+  await expect(page.locator('.tracker-wide-head .w-event')).toHaveAttribute('data-help-tip', 'Event marker');
   await expect(page.locator('.tracker-wide-head .w-event')).toHaveAttribute('data-help', 'grid.event');
   await expect(wide(page, 0, 'event')).toHaveAttribute('data-help', 'grid.event');
   await expect(wide(page, 5, 'event')).toHaveAttribute('data-help', 'grid.event');
@@ -625,7 +625,7 @@ test('the inspector shows every effect of the cell with its full values, and a s
   const yz = inspector(page).getByRole('textbox', { name: 'Slide down: size of each step' });
   await expect(yz).toHaveValue('0002');
   // The place's name is also its hover text, and the short letter stays beside the box.
-  await expect(yz).toHaveAttribute('title', 'Slide down: size of each step');
+  await expect(yz).toHaveAttribute('data-help-tip', 'Slide down: size of each step');
   await expect(effects.nth(1).locator('.fx-place-name')).toHaveText(['x', 'yz']);
   await expect(effects.nth(0).getByRole('textbox')).toHaveAccessibleName('Speed: frames for each row');
   await yz.fill('123');
@@ -686,7 +686,7 @@ test('with the period shown as notes, a period that is a note is shown as that n
     return period;
   });
   await expect(wide(page, 4, 'period')).toHaveText('C-3');
-  await expect(wide(page, 4, 'period')).toHaveAttribute('title', /cents/);
+  await expect(wide(page, 4, 'period')).toHaveAttribute('data-help-tip', /cents/);
   await expect(wide(page, 2, 'period')).toHaveText('00D4+');
   await page.evaluate(() => window.App.ui.app.store.set({ envPeriod: 'hex' }));
   await expect(wide(page, 4, 'period')).toHaveText(p.toString(16).toUpperCase().padStart(4, '0'));

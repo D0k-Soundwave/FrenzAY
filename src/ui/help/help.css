@@ -13,6 +13,8 @@
 #app .help-card p { margin: 0; }
 #app .help-title { margin: 0 0 var(--sp-1); font-size: var(--fs-xl); font-weight: 600; }
 #app .help-what { color: var(--text-2); }
+/* The item's own words (its state now, or why it is off), under the title. */
+#app .help-tip { margin-bottom: var(--sp-1); color: var(--text); }
 /* The item's key (interaction.md 1.13). */
 #app .help-key { margin-top: var(--sp-2); }
 #app .help-key kbd { font: inherit; font-family: var(--font-mono, monospace); color: var(--text); border: 1px solid var(--line-control); border-radius: 4px; padding: 0 4px; }

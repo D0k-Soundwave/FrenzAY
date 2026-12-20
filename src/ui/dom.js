@@ -9,14 +9,18 @@
   // attrs: { class, text, on: { click: fn }, anything else: an attribute }.
   //        An attribute given as false, null or undefined is left off.
   // children: elements or texts; empty ones are skipped.
+  //        A title is never the browser's own tip: it becomes the item's words
+  //        on the shared hover card (setTip, below).
   function h(doc, tag, attrs, children) {
     var el = doc.createElement(tag);
     var a = attrs || {};
+    var tip = null;
     Object.keys(a).forEach(function (name) {
       var value = a[name];
       if (value === false || value === null || value === undefined) return;
       if (name === 'class') el.className = value;
       else if (name === 'text') el.textContent = value;
+      else if (name === 'title') tip = value;
       else if (name === 'on') Object.keys(value).forEach(function (type) { el.addEventListener(type, value[type]); });
       else el.setAttribute(name, value === true ? '' : String(value));
     });
@@ -24,9 +28,37 @@
       if (child === null || child === undefined || child === false) return;
       el.appendChild(typeof child === 'string' ? doc.createTextNode(child) : child);
     });
+    if (tip !== null) setTip(el, tip);
     if (FIELDS.test(tag) && !el.getAttribute('id') && !el.getAttribute('name')) el.setAttribute('name', fieldName(doc, el, a));
     return el;
   }
+
+  // One hover system for the whole app (D0k, 20 December 2026; UIX-016): an item's own hover words
+  // live in data-help-tip, and the shared help card shows them after the same wait as every other
+  // card (help-open.js). The browser's own tip (a title attribute) is never used. Screen readers keep
+  // the name the title gave: an item with no other name (no aria-label, aria-labelledby, alt or text)
+  // takes the words as its aria-label, marked so that a later change or removal of the words takes
+  // that name with it. text: the words; null, undefined, false or '' takes them off.
+  var TIP = 'data-help-tip';
+  var TIP_NAME = 'data-help-tip-name';
+  function setTip(el, text) {
+    var named = el.hasAttribute(TIP_NAME);
+    if (text === null || text === undefined || text === false || text === '') {
+      el.removeAttribute(TIP);
+      if (named) { el.removeAttribute('aria-label'); el.removeAttribute(TIP_NAME); }
+      return el;
+    }
+    var words = String(text);
+    if (el.getAttribute(TIP) !== words) el.setAttribute(TIP, words);
+    if (named) { if (el.getAttribute('aria-label') !== words) el.setAttribute('aria-label', words); }
+    else if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby') && !el.hasAttribute('alt') && !String(el.textContent || '').trim()) {
+      el.setAttribute('aria-label', words);
+      el.setAttribute(TIP_NAME, '');
+    }
+    return el;
+  }
+  // An item's own hover words, or '' when it has none.
+  function tipOf(el) { return (el && el.getAttribute && el.getAttribute(TIP)) || ''; }
 
   // Every form field has a name (a clean browser console, D0k, 13 December
   // 2026: the browser lists a field with neither an id nor a name as an
@@ -240,6 +272,8 @@
   }
 
   ui.h = h;
+  ui.setTip = setTip;
+  ui.tipOf = tipOf;
   ui.clear = clear;
   ui.fillKeyed = fillKeyed;
   ui.onHandScroll = onHandScroll;

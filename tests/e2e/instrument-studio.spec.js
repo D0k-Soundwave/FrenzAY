@@ -234,7 +234,7 @@ test('the envelope shapes are thumbnails, and Follows note switches', async ({ p
   for (const n of Object.keys(names)) {
     const b = studio(page).locator('.shape-button[data-shape="' + n + '"]');
     await expect(b).toHaveAttribute('aria-label', 'Envelope shape ' + n + ': ' + names[n]);
-    await expect(b).toHaveAttribute('title', 'Envelope shape ' + n + ': ' + names[n]);
+    await expect(b).toHaveAttribute('data-help-tip', 'Envelope shape ' + n + ': ' + names[n]);
   }
   await expect(studio(page).locator('.shape-name')).toHaveCount(0);
   await expect(studio(page).locator('.shape-chosen')).toHaveText('');

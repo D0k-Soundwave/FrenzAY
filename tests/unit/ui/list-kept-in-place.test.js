@@ -68,7 +68,7 @@ describe('a list drawn again keeps its items in place', () => {
     const kept = list.children[0];
     ui.fillKeyed(list, [h(doc, 'button', { 'data-ia-item': 'i0', text: 'y' })], 'data-ia-item');
     expect(list.children[0]).toBe(kept);
-    expect(kept.getAttribute('title')).toBe(null);
+    expect(kept.getAttribute('data-help-tip')).toBe(null);
     expect(kept.hasAttribute('disabled')).toBe(false);
     expect(kept.textContent).toBe('y');
     // Nothing left: the empty line, then items again (none of them the empty line's element).

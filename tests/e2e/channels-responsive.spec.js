@@ -58,7 +58,7 @@ test('Simple Write: each part chip shows its channel from the planner, letter an
 
 test('Simple Write: a chip says the same thing in its hover text as the help text gives', async ({ page }) => {
   await openMixed(page, null);
-  const title = await chip(page, 'tune').locator('.chip-channel').getAttribute('title');
+  const title = await chip(page, 'tune').locator('.chip-channel').getAttribute('data-help-tip');
   expect(title).toBe('This part plays on the chip\u2019s channel A, heard on the left.');
 });
 
@@ -77,7 +77,7 @@ test('Simple Write: the channel marks follow the planner live (UIX-024): a new p
   await expect.poll(async () => (await channelOf(page, 'chords')).trim()).not.toBe(before.trim());
   // Every mark on the roll names a channel that is not its part's chip channel, with its words in the hover text.
   const marks = await page.locator('.roll-note-channel').evaluateAll((els) => els.map((e) => ({
-    text: e.textContent, title: e.getAttribute('title'), part: e.closest('.roll-note').dataset.part,
+    text: e.textContent, title: e.getAttribute('data-help-tip'), part: e.closest('.roll-note').dataset.part,
     chip: document.querySelector(`.write-bar .part-chip[data-part="${e.closest('.roll-note').dataset.part}"] .chip-channel`).textContent
   })));
   expect(marks.length).toBeGreaterThan(0);

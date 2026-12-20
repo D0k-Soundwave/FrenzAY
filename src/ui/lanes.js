@@ -161,7 +161,7 @@
         var el = h(doc, 'span', { class: 'lane-cell free' + (e.parts ? '' : ' cell-block'), role: 'cell' });
         if (e.parts) {
           el.style.setProperty('--free', String(e.free));
-          el.title = t('lane.cell.free', { pos: hex2(e.position), free: Math.round(e.free * 100) });
+          ui.setTip(el, t('lane.cell.free', { pos: hex2(e.position), free: Math.round(e.free * 100) }));
         }
         free.appendChild(el);
       });

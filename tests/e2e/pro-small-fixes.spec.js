@@ -250,7 +250,7 @@ test('Key and time holds the time signature and rows per beat; a renamed pattern
   await rename.getByRole('textbox').fill('Intro');
   await rename.getByRole('button', { name: 'OK' }).click();
   await expect(page.locator('.pattern-title')).toContainText('Intro');
-  await expect(page.locator('.song-order .order-item').first()).toHaveAttribute('title', /Intro/);
+  await expect(page.locator('.song-order .order-item').first()).toHaveAttribute('data-help-tip', /Intro/);
 });
 
 test('the status bar shows Player time and Song size once the song has notes', async ({ page }) => {

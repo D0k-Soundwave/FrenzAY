@@ -148,7 +148,7 @@
       var name = t('start.style.' + picked);
       var words = t(on ? 'start.sample.stop' : 'start.sample', { style: name });
       b.setAttribute('aria-label', words);
-      b.setAttribute('title', words);
+      ui.setTip(b, words);
       b.classList.toggle('playing-on', on);
       ui.clear(b);
       b.appendChild(ui.icon(doc, on ? 'stop' : 'play', 18));

@@ -79,7 +79,7 @@ test('a note chosen, then a sound tapped: the note has its own sound, with the d
   await expect(note).toHaveClass(/own-sound/);
   await expect(note.locator('.roll-note-own')).toBeVisible();
   await expect(note.locator('.roll-note-tag')).toHaveText('Tubular bell');
-  await expect(note).toHaveAttribute('title', /Sound: Tubular bell \(this note only; Tune plays Flute\)/);
+  await expect(note).toHaveAttribute('data-help-tip', /Sound: Tubular bell \(this note only; Tune plays Flute\)/);
   await expect(page.locator('.note-panel .note-sound-line')).toContainText('Only this note. Tune plays Flute.');
   await expect(page.locator('.note-panel .note-sound').first()).toContainText('Tubular bell');
   await shot(page, '@-147-note-own-sound');

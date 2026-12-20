@@ -47,7 +47,8 @@
         el.appendChild(h(doc, 'p', { class: 'help-short', text: help.oneLine(c) }));
         return;
       }
-      el.appendChild(h(doc, 'h4', { class: 'help-title', text: c.title }));
+      if (c.title) el.appendChild(h(doc, 'h4', { class: 'help-title', text: c.title }));
+      if (c.tip) el.appendChild(line('help-tip', c.tip));
       // A Fit button whose second press does nothing (its view shows no more than the song, or has no
       // way to show the whole song) shows that sentence greyed (data-again="none"; interaction standard 1.7).
       var again = target && target.getAttribute ? target.getAttribute('data-again') : null;
@@ -56,7 +57,7 @@
         el.appendChild(h(doc, 'p', { class: 'help-what' }, parts.map(function (txt, i) {
           return h(doc, 'span', i === 1 ? { class: 'help-off', text: ' ' + txt } : { text: (i ? ' ' : '') + txt });
         })));
-      } else el.appendChild(line('help-what', c.what));
+      } else if (c.what) el.appendChild(line('help-what', c.what));
       // Its key (interaction.md 1.13: every hover-help card shows its key), unless the words say it.
       var keys = keyOf(target);
       if (keys && String(c.what || '').indexOf(keys) === -1) el.appendChild(h(doc, 'p', { class: 'help-key' }, [h(doc, 'kbd', { text: keys })]));

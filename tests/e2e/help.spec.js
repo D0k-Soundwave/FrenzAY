@@ -37,6 +37,63 @@ test('every visible control has hover help', async ({ page }) => {
   expect(missing).toEqual([]);
 });
 
+// One hover system for the whole app (D0k, 20 December 2026): no control shows the browser's own tip;
+// its words are on the shared card, after the same wait as every card.
+const TITLED = () => Array.from(document.querySelectorAll('[title]')).filter((el) => {
+  if (el.closest('head')) return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+}).map((el) => el.tagName.toLowerCase() + '.' + String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className).split(' ')[0] + ': ' + el.getAttribute('title').slice(0, 50));
+
+test('no visible control carries a title attribute, in Simple, in every Pro display mode, and on the start page', async ({ page }) => {
+  await startApp(page);
+  await page.evaluate(() => window.App.ui.app.ready);
+  const seen = {};
+  seen.first = await page.evaluate(TITLED);
+  for (const mode of ['tracker', 'roll', 'notation', 'tab', 'split']) {
+    await page.evaluate((m) => window.App.ui.app.store.set({ start: false, view: 'pro', displayMode: m }), mode);
+    await page.waitForTimeout(150);
+    seen[mode] = await page.evaluate(TITLED);
+  }
+  await page.evaluate(() => window.App.ui.app.store.set({ view: 'simple' }));
+  await page.waitForTimeout(150);
+  seen.simple = await page.evaluate(TITLED);
+  await page.evaluate(() => window.App.ui.app.store.set({ start: true }));
+  await page.waitForTimeout(150);
+  seen.start = await page.evaluate(TITLED);
+  for (const k of Object.keys(seen)) expect(seen[k], k).toEqual([]);
+});
+
+test('a control\'s own hover words show on the shared card after the wait, and keep its name for screen readers', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'mouse path');
+  await startApp(page);
+  await waitSeconds(page, 1);
+  await page.evaluate(() => window.App.ui.app.store.set({ start: false, view: 'pro', displayMode: 'tracker' }));
+  // The first visible control whose words are its own (data-help-tip, set where it was a title before).
+  const words = await page.evaluate(() => {
+    const el = Array.from(document.querySelectorAll('[data-help-tip]')).find((x) => {
+      const r = x.getBoundingClientRect();
+      return r.width > 4 && r.height > 4 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === x;
+    });
+    if (!el) return null;
+    el.setAttribute('data-tip-probe', '');
+    return el.getAttribute('data-help-tip');
+  });
+  expect(words).not.toBeNull();
+  const probe = page.locator('[data-tip-probe]');
+  // Its name for a screen reader is its own text or label, else its words (as the title gave it).
+  const name = await probe.evaluate((el) => el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.textContent.trim());
+  expect(name.length).toBeGreaterThan(0);
+  await expect(probe).not.toHaveAttribute('title', /./);
+  await probe.hover();
+  const card = page.getByRole('tooltip');
+  await page.waitForTimeout(500);
+  await expect(card).toBeHidden();
+  await expect(card).toBeVisible({ timeout: 2500 });
+  await expect(card).toContainText(words.split(/\s+/).slice(0, 4).join(' '));
+  await expect(probe).toHaveAttribute('aria-describedby', 'help-card');
+});
+
 test('arpeggio speed explains frames in real time', async ({ page, isMobile }) => {
   waitingFor(test, 'M4.3', 'the Arpeggio Builder (the Chords stage)');
   test.skip(isMobile, 'touch path is covered below');

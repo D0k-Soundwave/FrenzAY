@@ -330,7 +330,7 @@
         parts.el.classList.remove('drawn');
         parts.el.removeAttribute('data-role');
         parts.el.removeAttribute('data-part');
-        parts.el.removeAttribute('title');
+        ui.setTip(parts.el, null);
         parts.fields.note.removeAttribute('data-mark');
       }
       var text = model.cellText(cell, store.state.song);
@@ -363,11 +363,11 @@
       if (d) {
         parts.el.setAttribute('data-role', d.role);
         if (d.part) parts.el.setAttribute('data-part', d.part); else parts.el.removeAttribute('data-part');
-        parts.el.setAttribute('title', drawnHover(d));
+        ui.setTip(parts.el, drawnHover(d));
       } else {
         parts.el.removeAttribute('data-role');
         parts.el.removeAttribute('data-part');
-        parts.el.removeAttribute('title');
+        ui.setTip(parts.el, null);
       }
       if (d && d.role === 'rest') parts.fields.note.setAttribute('data-mark', '~'); else parts.fields.note.removeAttribute('data-mark');
     }
@@ -391,7 +391,7 @@
       wide.period.classList.toggle('follows', !!text.follow);
       var tip = text.cents !== '' ? t('grid.env-note', { cents: text.cents }) : '';
       if (text.follow) tip = (tip ? tip + ' ' : '') + t('grid.follow');
-      if (tip) wide.period.setAttribute('title', tip); else wide.period.removeAttribute('title');
+      ui.setTip(wide.period, tip || null);
     }
 
     function head(song, pattern) {
@@ -852,7 +852,7 @@
       parts.el.setAttribute('data-place', kind);
       if (row.lands !== null && row.lands !== undefined) parts.el.setAttribute('data-lands', channelLetter(song, row.lands));
       var why = virtualWhy(song, room, r);
-      parts.el.setAttribute('title', why);
+      ui.setTip(parts.el, why);
       parts.el.appendChild(h(doc, 'span', { class: 'f-lands', 'aria-hidden': 'true', text: text }));
       parts.el.addEventListener('pointerup', function (e) { if (e.pointerType === 'touch' || e.pointerType === 'pen') store.set({ notice: why }); });
     }

@@ -411,7 +411,7 @@
       var f = Math.max(0, Math.min(1, (e.clientX - box.left) / box.width));
       var sp = span(w);
       var secs = scope === 'song' ? f * w.times.seconds : (function () { var b = w.times.blocks[state().position]; return b ? f * b.length : 0; })();
-      inner.title = t('timebar.hover', { time: core.formatTime(secs, 1) });
+      ui.setTip(inner, t('timebar.hover', { time: core.formatTime(secs, 1) }));
       void sp;
     });
 

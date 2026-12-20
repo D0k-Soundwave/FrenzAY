@@ -127,7 +127,7 @@ test('the Layout switch: Timeline offered; Classic shows hex, chip order and the
   // row 04: A, B and C all sound -> blocked, with the reason on hover
   const blocked = page.locator('#cell-4-3');
   await expect(blocked).toHaveAttribute('data-place', 'blocked');
-  await expect(blocked).toHaveAttribute('title', /A, B, C all sound/);
+  await expect(blocked).toHaveAttribute('data-help-tip', /A, B, C all sound/);
   // a note on row 03 lands on B (A and C sound there)
   const lands = page.locator('#cell-3-3');
   await expect(lands).toHaveAttribute('data-place', 'lands');

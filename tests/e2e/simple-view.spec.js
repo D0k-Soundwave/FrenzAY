@@ -248,7 +248,7 @@ async function labelProblems(page) {
     for (const el of root.querySelectorAll('*')) {
       if (!visible(el)) continue;
       const own = Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ').trim();
-      const texts = [own, el.getAttribute('aria-label') || '', el.getAttribute('title') || '', el.getAttribute('placeholder') || ''].filter(Boolean);
+      const texts = [own, el.getAttribute('aria-label') || '', el.getAttribute('data-help-tip') || '', el.getAttribute('placeholder') || ''].filter(Boolean);
       for (const text of texts) {
         // The words that name a channel ("channel", "chip") are expected inside the channel marks (UIX-027, help text BR).
         const seen = el.closest('[data-ch]') ? text.replace(/(?:virtual channels?|channels?|chips?)(?:\u2019s|'s)?/gi, ' ') : text;

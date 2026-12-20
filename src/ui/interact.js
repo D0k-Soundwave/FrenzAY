@@ -1186,8 +1186,8 @@
     if (session && !session.ended) return ['hint.free', 'hint.cancel'];
     var name = null;
     order.forEach(function (n) { var v = views[n]; if (!name && v.root && v.root.contains(el)) name = n; });
-    var place = el.closest('[title]');
-    if (place && ui.hasString && ui.hasString('hint.place') && place.getAttribute('title') === ui.t('hint.place')) {
+    var place = el.closest('[data-help-tip]');
+    if (place && ui.hasString && ui.hasString('hint.place') && place.getAttribute('data-help-tip') === ui.t('hint.place')) {
       return name && zooms[name] ? ['hint.place', 'hint.zoom'] : ['hint.place'];
     }
     if (!name) return null;

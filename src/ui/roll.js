@@ -596,7 +596,7 @@
         ui.clear(el);
         el.appendChild(ui.icon(doc, inside ? 'loop-' + which : (before ? 'arrow-left' : 'arrow-right'), 14));
         el.appendChild(h(doc, 'span', { text: t('loop.handle.' + which) }));
-        el.title = ui.loopPlaces.handleTitle(s, which, place, inside ? 'inside' : before ? 'left' : 'right');
+        ui.setTip(el, ui.loopPlaces.handleTitle(s, which, place, inside ? 'inside' : before ? 'left' : 'right'));
         el.setAttribute('aria-valuemin', '1');
         el.setAttribute('aria-valuemax', String(ui.loopPlaces.rowsBefore(s, s.positions.length)));
         el.setAttribute('aria-valuenow', String(g + 1));
@@ -998,7 +998,7 @@
       el.style.setProperty('--sound', ui.soundPalette.colourOf(entry));
       el.setAttribute('data-sound', entry.id);
       el.setAttribute('data-help', 'spal.help.own-note');
-      el.setAttribute('title', name + '. ' + t('spal.note.hover', { sound: entry.name, what: t('spal.what.note'), part: nameOf(part), usual: usual }));
+      ui.setTip(el, name + '. ' + t('spal.note.hover', { sound: entry.name, what: t('spal.what.note'), part: nameOf(part), usual: usual }));
       el.setAttribute('aria-label', t('simple.note', { note: name, part: nameOf(part) }) + '. ' + t('spal.note.tag', { sound: entry.name }));
       el.appendChild(h(doc, 'span', { class: 'roll-note-own', 'aria-hidden': 'true' }));
       el.appendChild(h(doc, 'span', { class: 'roll-note-tag', 'aria-hidden': 'true', text: entry.name }));
@@ -1029,7 +1029,7 @@
             x.effect ? h(doc, 'span', { class: 'roll-note-move', 'aria-hidden': 'true', title: t('imported.effect.' + x.effect) }, [ui.icon(doc, 'wave', 10)]) : null,
             h(doc, 'span', { class: 'roll-note-end', 'aria-hidden': 'true' })].filter(Boolean));
           if (x.effect) el.setAttribute('data-effect', x.effect);
-          el.setAttribute('title', noteHover(x, part, name));
+          ui.setTip(el, noteHover(x, part, name));
           el.setAttribute('data-start', noteTime(x, part).start);
           // A note with a sound of its own: the dot and the tag in the sound's colour, and its words (EDT-027).
           var ownSound = !cells() && x.sound !== undefined ? core.paletteEntry(song(), x.sound) : null;
@@ -2112,7 +2112,7 @@
     var cornerChoose = ui.interact.chooseSwitch(doc, store);
     cornerChoose.className = 'button ia-choose roll-corner-choose';
     cornerChoose.setAttribute('aria-label', t('tool.choose'));
-    cornerChoose.setAttribute('title', t('tool.choose'));
+    ui.setTip(cornerChoose, t('tool.choose'));
     ui.clear(cornerChoose);
     cornerChoose.appendChild(ui.icon(doc, 'choose', 18));
     // ---- the time bar over the roll and over the drum boxes (UIX-030), lined up with them step for step
@@ -2274,7 +2274,7 @@
       pageMute.setAttribute('aria-pressed', String(muted));
       pageMute.classList.toggle('on', muted);
       pageMute.textContent = t(phone ? (muted ? 'partpage.muted.short' : 'partpage.mute.short') : (muted ? 'partpage.muted' : 'partpage.mute'));
-      pageMute.setAttribute('title', t('partpage.mute.help'));
+      ui.setTip(pageMute, t('partpage.mute.help'));
       // On a phone the mute button shares the chips row; elsewhere it ends the note line under it.
       var home = phone ? bar : pageNote;
       if (pageMute.parentNode !== home) { if (home === bar) bar.appendChild(pageMute); else pageNote.appendChild(pageMute); }
@@ -2465,7 +2465,7 @@
     ]);
     var fillOff = h(doc, 'button', { class: 'button fill-button', type: 'button', disabled: '', 'data-help': 'simple.fill', text: t('simple.fill') });
     var fillCard = h(doc, 'div', { class: 'note-card imported-fill', 'data-help': 'simple.fill' }, [fillOff, h(doc, 'p', { class: 'note-more', text: t('imported.no-chords') })]);
-    fillOff.title = t('imported.no-chords');
+    ui.setTip(fillOff, t('imported.no-chords'));
     var soundLine = line('note.sound', 'roll.selected.sound', soundText);
     // ---- the sound palette in the panel and what the Selected note panel says of a note's sound (EDT-027, SND-034)
     var SP = ui.soundPaletteModel;
@@ -2636,7 +2636,7 @@
         multiPart.textContent = onePart ? nameOf(part) : '';
         multiPart.parentNode.hidden = !onePart;
         multiWords.textContent = now.mixed ? t('spal.note.mixed', { n: picks.length }) : t('spal.note.group', { n: picks.length, sound: entry ? entry.name : usual });
-        multiWords.title = multiWords.textContent;
+        ui.setTip(multiWords, multiWords.textContent);
         var span = groupTime(picks);
         multiTime.hidden = !span;
         if (span) { multiStarts.textContent = span.start; multiLength.textContent = span.length; }
@@ -2864,7 +2864,7 @@
         el.appendChild(h(doc, 'span', { class: 'chip-channel-side', text: words.slice(letter.length) }));
       }
       var hover = ui.channelModel.hover(s, channel);
-      el.setAttribute('title', hover);
+      ui.setTip(el, hover);
       host.setAttribute('data-channel', ui.channelModel.letter(channel));
     }
     function drawBar(state) {

@@ -151,7 +151,7 @@ test('Table and Lanes: Table is shown disabled with its reason for a sound that 
   await open(page);
   const table = studio(page).locator('.studio-forms [data-form="table"]');
   await expect(table).toHaveAttribute('aria-disabled', 'true');
-  await expect(table).toHaveAttribute('title', 'Table cannot hold this sound: it writes buzz shapes or restarts, or repeats after more than 64 frames.');
+  await expect(table).toHaveAttribute('data-help-tip', 'Table cannot hold this sound: it writes buzz shapes or restarts, or repeats after more than 64 frames.');
   await table.click({ force: true });
   await expect(studio(page).locator('.sl-row')).toHaveCount(6);
   // a lane sound that fits a table is stored as one and can be seen either way

@@ -1085,7 +1085,7 @@
         b.setAttribute('aria-checked', String(f === mode));
         b.setAttribute('aria-disabled', String(!!why));
         b.classList.toggle('off', !!why);
-        if (why) b.setAttribute('title', t(why)); else b.removeAttribute('title');
+        if (why) ui.setTip(b, t(why)); else ui.setTip(b, null);
       });
       formSwitch.hidden = mode === 'move';
       moveBar.hidden = mode !== 'move';

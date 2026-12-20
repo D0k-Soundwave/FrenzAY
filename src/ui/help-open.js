@@ -11,8 +11,10 @@
 //   Touch:    a long press (500 ms) shows the card as a sheet.
 //   Setting:  Full (default), Short or Off; F1 works in all three.
 //
-// An item is anything inside an element with data-help. Its number, where
-// the card should explain one, is in data-help-spec ("speed:6").
+// An item is anything inside an element with data-help or data-help-tip (an
+// item's own words, set through ui.h's title or ui.setTip; the browser's own
+// tip is never used). Its number, where the card should explain one, is in
+// data-help-spec ("speed:6").
 'use strict';
 (function () {
   var App = window.App = window.App || {};
@@ -38,6 +40,8 @@
   var OWN_TARGETS = '.tracker-ch, .tracker-cell, .song-block, .order-item, .lane-cell, .mine-pick, .mine-row';
   var MENU_TARGETS = '.order-item, .lane-cell, .mine-pick, .mine-row';
   var HELP_TARGETS = '.tracker-num';
+
+  var ITEMS = '[data-help], [data-help-tip]';
 
   var detail = 'full';
   ui.setHelpDetail = function (value) { detail = value === 'short' || value === 'off' ? value : 'full'; };
@@ -77,8 +81,21 @@
       return loading;
     }
 
+    // The item under the mouse or the keyboard: the nearest with a help id or words of its own.
     function itemOf(node) {
+      return node && node.closest ? node.closest(ITEMS) : null;
+    }
+    // The item a touch press is for: the nearest with a help id, as before there were words on the
+    // card (the browser showed no tip to a finger), so a surface's own long press is unchanged.
+    function pressItemOf(node) {
       return node && node.closest ? node.closest('[data-help]') : null;
+    }
+    // Where an item's card comes from: its own help id, else the nearest around it (its words then
+    // show under that card's title, as the browser's tip and that card both did), else none.
+    function sourceOf(item) {
+      if (item.hasAttribute('data-help')) return item;
+      var up = item.parentNode && item.parentNode.closest ? item.parentNode.closest('[data-help]') : null;
+      return up || item;
     }
 
     function machine() {
@@ -94,27 +111,28 @@
       return text.replace(/\s+/g, ' ').trim().slice(0, 60);
     }
 
-    // The browser's own tip would sit over ours; the words stay as the
-    // item's name where it has no other.
+    // A title set from outside the app's own code (a library's drawing) would put the browser's own
+    // tip over ours: its words become the item's words on the card, by the one rule (ui.setTip).
     function quietNativeTip(item) {
       var tip = item.getAttribute('title');
       if (tip === null) return;
-      if (!item.getAttribute('aria-label') && !(item.textContent || '').trim()) item.setAttribute('aria-label', tip);
       item.removeAttribute('title');
+      if (!ui.tipOf(item)) ui.setTip(item, tip);
     }
 
     // The content for a card, worked out again each time the card redraws.
     function wordsFor(item, how) {
       return function () {
-        var spec = item.getAttribute('data-help-spec') || '';
+        var from = sourceOf(item);
+        var spec = from.getAttribute('data-help-spec') || '';
         var first = spec.slice(spec.indexOf(':') + 1).split(',')[0];
         var values = first !== '' && spec ? { n: first } : {};
         // An item whose title carries several figures names them in data-help-values (JSON).
-        var named = item.getAttribute('data-help-values');
+        var named = from.getAttribute('data-help-values');
         if (named) { try { values = JSON.parse(named); } catch { /* the plain title is used */ } }
-        return ui.help.card(item.getAttribute('data-help'), {
-          spec: spec, values: values, machine: machine(),
-          detail: how === 'short' || detail === 'short' ? 'short' : 'full', label: labelOf(item)
+        return ui.help.card(from.getAttribute('data-help') || '', {
+          spec: spec, values: values, machine: machine(), tip: ui.tipOf(item),
+          detail: how === 'short' || detail === 'short' ? 'short' : 'full', label: labelOf(from)
         });
       };
     }
@@ -211,7 +229,7 @@
 
     doc.addEventListener('pointerdown', function (e) {
       if (e.pointerType !== 'touch') return;
-      var item = itemOf(e.target);
+      var item = pressItemOf(e.target);
       swallowClick = false;
       if (view && view.isOpen() && !view.element.contains(e.target)) close();
       // A card the mouse asked for and still to come (the help files loading on first use) is not for this press.
@@ -260,7 +278,7 @@
       pressTimer = win.setTimeout(function () {
         pressTimer = null;
         // The press may have redrawn what was under the finger (a note chosen): the item is found again where the finger is.
-        if (!item.isConnected) { item = itemOf(doc.elementFromPoint(pressAt.x, pressAt.y)); if (!item) return; }
+        if (!item.isConnected) { item = pressItemOf(doc.elementFromPoint(pressAt.x, pressAt.y)); if (!item) return; }
         swallowClick = true;
         // The surface under the finger (a drum box, a note) is told that this press became help, so its lift does nothing.
         ui.helpPresses = (ui.helpPresses || 0) + 1;

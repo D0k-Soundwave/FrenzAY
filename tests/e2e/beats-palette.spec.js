@@ -185,7 +185,7 @@ test('the options: suit the beat to the tempo is off until chosen, keep beats in
   await page.keyboard.press('Escape');
   await beatRow(page, 'Rock 2').first().locator('.beat-use').click();
   await expect(page.locator('.drum-beats .label')).toHaveText('Beats: Rock 2, half-time');
-  await expect(page.locator('.drum-beats')).toHaveAttribute('title', /the tempo is very fast \(200 bpm\)/);
+  await expect(page.locator('.drum-beats')).toHaveAttribute('data-help-tip', /the tempo is very fast \(200 bpm\)/);
   const half = await drumHits(page);
   // a very slow song: busier
   await page.evaluate(() => window.App.ui.app.store.edit((s) => { s.bpm = 70; return true; }));

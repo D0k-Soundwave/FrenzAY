@@ -75,7 +75,7 @@ test('the Pro roll has a Channels strip: letter, side and sound of each channel,
   await expect(chips.nth(3)).toContainText('Echo');
   expect(await chips.nth(3).evaluate((el) => getComputedStyle(el).borderStyle)).toBe('dashed');
   await expect(strip(page).locator('.proroll-spread')).toHaveText('Spread ACB · A left, C centre, B right');
-  await expect(chips.nth(0)).toHaveAttribute('title', 'This part plays on the chip’s channel A, heard on the left.');
+  await expect(chips.nth(0)).toHaveAttribute('data-help-tip', 'This part plays on the chip’s channel A, heard on the left.');
 });
 
 test('the Pro roll\'s virtual notes are dashed and name the channel they land on, with the hover words', async ({ page }) => {
@@ -86,7 +86,7 @@ test('the Pro roll\'s virtual notes are dashed and name the channel they land on
   expect(await virt.first().evaluate((el) => getComputedStyle(el).borderStyle)).toBe('dashed');
   const lands = await virt.first().getAttribute('data-lands');
   expect(lands).toMatch(/^[ABC]$/);
-  await expect(virt.first()).toHaveAttribute('title', /^Played on channel [ABC] \((Left|Centre|Right)\): .* moved it here so every note is heard\.$/);
+  await expect(virt.first()).toHaveAttribute('data-help-tip', /^Played on channel [ABC] \((Left|Centre|Right)\): .* moved it here so every note is heard\.$/);
   await expect(virt.first().locator('.proroll-channel')).toHaveText(new RegExp('^' + lands + ' \u00b7 (Left|Centre|Right)$'));
   // The real channels' notes are as before: the strip adds nothing to them.
   await expect(page.locator('.proroll-note')).toHaveCount(await page.locator('.proroll-note').count());
@@ -141,11 +141,11 @@ test('the Timeline\'s track heads and Echo letters carry their channel and its h
   await expect(page.locator('.timeline')).toBeVisible();
   const head = page.locator('.timeline-track[data-track="B"] .timeline-track-name');
   await expect(head).toContainText('B · Right');
-  await expect(head).toHaveAttribute('title', 'This part plays on the chip’s channel B, heard on the right.');
-  await expect(page.locator('.timeline-track[data-track="D"] .timeline-track-name')).toHaveAttribute('title', /^A virtual channel:/);
+  await expect(head).toHaveAttribute('data-help-tip', 'This part plays on the chip’s channel B, heard on the right.');
+  await expect(page.locator('.timeline-track[data-track="D"] .timeline-track-name')).toHaveAttribute('data-help-tip', /^A virtual channel:/);
   await page.locator('.timeline-lane[data-track="B"] .timeline-clip[data-block="2"]').click();
   const echo = page.locator('.timeline-roll-note.virtual').first();
-  await expect(echo).toHaveAttribute('title', /^Played on channel [ABC] \((Left|Centre|Right)\): .* moved it here so every note is heard\.$/);
+  await expect(echo).toHaveAttribute('data-help-tip', /^Played on channel [ABC] \((Left|Centre|Right)\): .* moved it here so every note is heard\.$/);
   await expect(echo.locator('[data-ch]')).toHaveText(/^[ABC]$/);
   // The review picture shows the board's spread (ACB), before the spread is changed.
   await page.screenshot({ path: path.join(reviewDir(), 'channels', 'timeline-' + test.info().project.name + '.png') });
@@ -177,7 +177,7 @@ for (const spread of ['ABC', 'ACB', 'MONO']) {
     for (const letter of ['A', 'B', 'C']) {
       const head = page.locator('.timeline-track[data-track="' + letter + '"] .timeline-track-name');
       await expect(head).toHaveText(letter + ' · ' + side[letter]);
-      await expect(head).toHaveAttribute('title', 'This part plays on the chip’s channel ' + letter + ', heard on the ' + side[letter].toLowerCase() + '.');
+      await expect(head).toHaveAttribute('data-help-tip', 'This part plays on the chip’s channel ' + letter + ', heard on the ' + side[letter].toLowerCase() + '.');
       await page.locator('.timeline-lane[data-track="' + letter + '"] .timeline-clip[data-block="2"]').click();
       await expect(page.locator('.timeline-card').first().locator('.timeline-card-row').first().locator('.timeline-card-value')).toHaveText(letter + ' · ' + side[letter]);
     }
@@ -186,7 +186,7 @@ for (const spread of ['ABC', 'ACB', 'MONO']) {
     await expect(echo.first()).toBeVisible();
     for (const el of await echo.all()) {
       const lands = await el.getAttribute('data-lands');
-      await expect(el).toHaveAttribute('title', new RegExp('^Played on channel ' + lands + ' \\(' + side[lands] + '\\): '));
+      await expect(el).toHaveAttribute('data-help-tip', new RegExp('^Played on channel ' + lands + ' \\(' + side[lands] + '\\): '));
     }
   });
 }

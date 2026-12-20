@@ -476,8 +476,8 @@
         x[0].setAttribute('data-count', String(x[2]));
         if (!x[2]) return;
         x[0].textContent = t('timeline.roll.' + x[1], { n: x[2] });
-        x[0].title = t('timeline.roll.' + x[1] + '.title', { n: x[2] });
-        x[0].setAttribute('aria-label', x[0].title);
+        ui.setTip(x[0], t('timeline.roll.' + x[1] + '.title', { n: x[2] }));
+        x[0].setAttribute('aria-label', ui.tipOf(x[0]));
       });
     }
     // Scrolls to the nearest notes past that edge.
@@ -1004,7 +1004,7 @@
 
     // ---- where the song plays from and zoom (interaction.md 1.6, 1.7)
     // A click on the ruler sets the place: the song row under the pointer.
-    ruler.setAttribute('title', t('hint.place'));
+    ui.setTip(ruler, t('hint.place'));
     ruler.addEventListener('click', function (e) {
       if (e.button) return;
       var song = store.state.song;

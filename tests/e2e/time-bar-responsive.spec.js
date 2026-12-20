@@ -164,7 +164,7 @@ test('a note says how long it plays, in its hover help and in the Selected note 
   });
   const el = page.locator('.roll-note.part-tune[data-index="1"]').first();
   await el.scrollIntoViewIfNeeded();
-  await expect(el).toHaveAttribute('title', new RegExp('starts ' + info.start.replace('.', '\\.') + ', plays ' + info.length.replace('.', '\\.')));
+  await expect(el).toHaveAttribute('data-help-tip', new RegExp('starts ' + info.start.replace('.', '\\.') + ', plays ' + info.length.replace('.', '\\.')));
   await el.click();
   if ((await layoutOf(page)) === 'desktop') {
     const panel = page.locator('.note-starts-line:visible');

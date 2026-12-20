@@ -124,7 +124,7 @@ test.describe('what is playing here, on a desktop', () => {
     await openHere(page);
     const go = page.locator('.here-channel[data-channel="0"] [data-line="volume"] .here-badge');
     await expect(go).toHaveText('00');
-    await expect(go).toHaveAttribute('title', 'Set on row 00. Click to go there.');
+    await expect(go).toHaveAttribute('data-help-tip', 'Set on row 00. Click to go there.');
     // The chip's noise was set on row 06 (clicked first: at row 00 no noise is set yet, so its line goes).
     await page.locator('.here-chip [data-line="noise"] .here-badge').click();
     expect(await state(page, 'row')).toBe(6);

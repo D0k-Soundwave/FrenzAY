@@ -1,6 +1,6 @@
 {
  "mark": "ay-song-project",
- "version": 19,
+ "version": 20,
  "savedWith": "",
  "song": {
   "formatVersion": 1,
@@ -2293,93 +2293,6 @@
   },
   "bpm": 108,
   "partSounds": {
-   "tune": {
-    "id": "clarinet",
-    "name": "Clarinet",
-    "sound": {
-     "lanes": {
-      "volume": "8BD|D"
-     },
-     "release": 2,
-     "labels": {
-      "settings": {
-       "volume": "=",
-       "fade": 2
-      }
-     }
-    }
-   },
-   "chords": {
-    "id": "stringSection",
-    "name": "String section",
-    "sound": {
-     "lanes": {
-      "volume": "3579BCD|D"
-     },
-     "release": 4,
-     "vibrato": {
-      "cents": 12,
-      "hz": 5.5,
-      "from": 10
-     },
-     "labels": {
-      "settings": {
-       "volume": "=",
-       "fade": 4,
-       "vibrato": "="
-      }
-     }
-    }
-   },
-   "bass": {
-    "id": "cello",
-    "name": "Cello",
-    "sound": {
-     "lanes": {
-      "volume": "68A",
-      "buzz": [
-       [
-        3,
-        "-"
-       ],
-       "Cr",
-       "C"
-      ]
-     },
-     "vibrato": {
-      "cents": 15,
-      "hz": 5,
-      "from": 14
-     },
-     "buzz": {
-      "shape": 12,
-      "outOfTuneLite": true
-     },
-     "lite": {
-      "lanes": {
-       "volume": "68ACD|D"
-      },
-      "release": 3,
-      "vibrato": {
-       "cents": 15,
-       "hz": 5,
-       "from": 14
-      }
-     },
-     "labels": {
-      "settings": {
-       "volume": "=",
-       "buzz": "=",
-       "vibrato": "=",
-       "lite": {
-        "volume": "=",
-        "fade": 3,
-        "vibrato": "="
-       }
-      }
-     }
-    }
-   },
    "drums": {
     "id": "orchestra",
     "name": "Orchestra percussion",
@@ -2610,6 +2523,107 @@
   "fill": {
    "bass": "rootFifth",
    "chords": "held"
+  },
+  "palette": {
+   "name": "",
+   "sounds": [
+    {
+     "id": "#1",
+     "name": "Clarinet",
+     "kind": "tone",
+     "part": "tune",
+     "from": "clarinet",
+     "sound": {
+      "lanes": {
+       "volume": "8BD|D"
+      },
+      "release": 2,
+      "labels": {
+       "settings": {
+        "volume": "=",
+        "fade": 2
+       }
+      }
+     }
+    },
+    {
+     "id": "#2",
+     "name": "String section",
+     "kind": "tone",
+     "part": "chords",
+     "from": "stringSection",
+     "sound": {
+      "lanes": {
+       "volume": "3579BCD|D"
+      },
+      "release": 4,
+      "vibrato": {
+       "cents": 12,
+       "hz": 5.5,
+       "from": 10
+      },
+      "labels": {
+       "settings": {
+        "volume": "=",
+        "fade": 4,
+        "vibrato": "="
+       }
+      }
+     }
+    },
+    {
+     "id": "#3",
+     "name": "Cello",
+     "kind": "tone",
+     "part": "bass",
+     "from": "cello",
+     "sound": {
+      "lanes": {
+       "volume": "68A",
+       "buzz": [
+        [
+         3,
+         "-"
+        ],
+        "Cr",
+        "C"
+       ]
+      },
+      "vibrato": {
+       "cents": 15,
+       "hz": 5,
+       "from": 14
+      },
+      "buzz": {
+       "shape": 12,
+       "outOfTuneLite": true
+      },
+      "lite": {
+       "lanes": {
+        "volume": "68ACD|D"
+       },
+       "release": 3,
+       "vibrato": {
+        "cents": 15,
+        "hz": 5,
+        "from": 14
+       }
+      },
+      "labels": {
+       "settings": {
+        "volume": "=",
+        "buzz": "=",
+        "vibrato": "=",
+        "lite": {
+         "volume": "=",
+         "fade": 3,
+         "vibrato": "="
+        }
+       }
+      }
+     }
+    }
+   ]
   }
  }
 }

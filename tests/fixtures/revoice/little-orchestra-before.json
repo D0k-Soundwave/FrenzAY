@@ -1,6 +1,6 @@
 {
  "mark": "ay-song-project",
- "version": 20,
+ "version": 21,
  "savedWith": "",
  "song": {
   "formatVersion": 1,
@@ -2283,7 +2283,20 @@
    }
   ],
   "parts": [],
-  "kits": [],
+  "kits": [
+   {
+    "id": "orchestra",
+    "name": "Orchestra percussion",
+    "part": "drums",
+    "main": [
+     "kick",
+     "snare",
+     "hat",
+     "crash",
+     "lowTom"
+    ]
+   }
+  ],
   "chordTrack": [],
   "sections": [],
   "sources": [],
@@ -2292,234 +2305,6 @@
    "profile": "game-safe"
   },
   "bpm": 108,
-  "partSounds": {
-   "drums": {
-    "id": "orchestra",
-    "name": "Orchestra percussion",
-    "kit": {
-     "main": [
-      "kick",
-      "snare",
-      "hat",
-      "crash",
-      "lowTom"
-     ],
-     "drums": [
-      {
-       "id": "kick",
-       "name": "Concert bass drum",
-       "role": "kick",
-       "sound": {
-        "lanes": {
-         "volume": "FEDCBA8642",
-         "switches": "31",
-         "pitch": [
-          "1583p",
-          "1673p",
-          "1768p",
-          "1869p",
-          "1975p",
-          "2087p",
-          "2205p",
-          "2331p",
-          "2463p"
-         ],
-         "noise": "P"
-        },
-        "labels": {
-         "hz": [
-          70,
-          66.23878370814518,
-          62.67966381620628,
-          59.31178134887059,
-          56.124860801609124,
-          53.10917878982203,
-          50.25553438251762,
-          47.55522103001198,
-          45,
-          45
-         ]
-        }
-       }
-      },
-      {
-       "id": "snare",
-       "name": "Orchestral snare",
-       "role": "snare",
-       "sound": {
-        "lanes": {
-         "volume": "FDB9B97531",
-         "switches": "32",
-         "pitch": [
-          "504p"
-         ],
-         "noise": "5"
-        },
-        "labels": {
-         "hz": [
-          220
-         ]
-        }
-       }
-      },
-      {
-       "id": "hat",
-       "name": "Tambourine",
-       "role": "hat",
-       "sound": {
-        "lanes": {
-         "volume": "E5C4",
-         "switches": "2",
-         "noise": "2"
-        }
-       }
-      },
-      {
-       "id": "ride",
-       "name": "Triangle",
-       "role": "cymbal",
-       "sound": {
-        "lanes": {
-         "volume": "E98877665544332211",
-         "pitch": [
-          "25p"
-         ]
-        },
-        "labels": {
-         "hz": [
-          [
-           18,
-           4400
-          ]
-         ]
-        }
-       }
-      },
-      {
-       "id": "crash",
-       "name": "Cymbal clash",
-       "role": "cymbal",
-       "sound": {
-        "lanes": {
-         "volume": "FFEEDDCCBBAA9988776655443322",
-         "switches": "2",
-         "noise": "3"
-        }
-       }
-      },
-      {
-       "id": "lowTom",
-       "name": "Timpani",
-       "role": "tom",
-       "sound": {
-        "lanes": {
-         "volume": "FFEDCBA98765432",
-         "switches": "331",
-         "pitch": [
-          "901p",
-          "935p",
-          "971p",
-          "1008p"
-         ],
-         "noise": "K"
-        },
-        "labels": {
-         "hz": [
-          123,
-          118.50435277500361,
-          114.17302135465452,
-          [
-           12,
-           110
-          ]
-         ]
-        }
-       }
-      },
-      {
-       "id": "rim",
-       "name": "Wood block",
-       "role": "snare",
-       "sound": {
-        "lanes": {
-         "volume": "F71",
-         "pitch": [
-          "92p"
-         ]
-        },
-        "labels": {
-         "hz": [
-          [
-           3,
-           1200
-          ]
-         ]
-        }
-       }
-      },
-      {
-       "id": "metal",
-       "name": "Gong",
-       "role": "tom",
-       "sound": {
-        "lanes": {
-         "volume": "8ACDEEDDCCBBAA998877665544332211",
-         "switches": "3",
-         "pitch": [
-          "1218p",
-          "1219p",
-          "1220p",
-          [
-           2,
-           "1221p"
-          ],
-          "1222p",
-          "1223p",
-          "1224p",
-          "1225p",
-          [
-           2,
-           "1226p"
-          ],
-          "1227p",
-          "1228p",
-          "1229p",
-          "1230p",
-          "1231p",
-          "1232p"
-         ],
-         "noise": "S"
-        },
-        "labels": {
-         "hz": [
-          91,
-          90.93717575286203,
-          90.87439487809799,
-          90.81165734576464,
-          90.74896312593937,
-          90.68631218872025,
-          90.62370450422601,
-          90.561140042596,
-          90.49861877399013,
-          90.43614066858902,
-          90.37370569659376,
-          90.31131382822609,
-          90.2489650337283,
-          90.18665928336318,
-          90.12439654741411,
-          90.06217679618491,
-          [
-           16,
-           90
-          ]
-         ]
-        }
-       }
-      }
-     ]
-    }
-   }
-  },
   "fill": {
    "bass": "rootFifth",
    "chords": "held"
@@ -2619,6 +2404,249 @@
          "fade": 3,
          "vibrato": "="
         }
+       }
+      }
+     }
+    },
+    {
+     "id": "kick",
+     "name": "Concert bass drum",
+     "kind": "drum",
+     "kit": "orchestra",
+     "drum": {
+      "role": "kick",
+      "sound": {
+       "lanes": {
+        "volume": "FEDCBA8642",
+        "switches": "31",
+        "pitch": [
+         "1583p",
+         "1673p",
+         "1768p",
+         "1869p",
+         "1975p",
+         "2087p",
+         "2205p",
+         "2331p",
+         "2463p"
+        ],
+        "noise": "P"
+       },
+       "labels": {
+        "hz": [
+         70,
+         66.23878370814518,
+         62.67966381620628,
+         59.31178134887059,
+         56.124860801609124,
+         53.10917878982203,
+         50.25553438251762,
+         47.55522103001198,
+         45,
+         45
+        ]
+       }
+      }
+     }
+    },
+    {
+     "id": "snare",
+     "name": "Orchestral snare",
+     "kind": "drum",
+     "kit": "orchestra",
+     "drum": {
+      "role": "snare",
+      "sound": {
+       "lanes": {
+        "volume": "FDB9B97531",
+        "switches": "32",
+        "pitch": [
+         "504p"
+        ],
+        "noise": "5"
+       },
+       "labels": {
+        "hz": [
+         220
+        ]
+       }
+      }
+     }
+    },
+    {
+     "id": "hat",
+     "name": "Tambourine",
+     "kind": "drum",
+     "kit": "orchestra",
+     "drum": {
+      "role": "hat",
+      "sound": {
+       "lanes": {
+        "volume": "E5C4",
+        "switches": "2",
+        "noise": "2"
+       }
+      }
+     }
+    },
+    {
+     "id": "ride",
+     "name": "Triangle",
+     "kind": "drum",
+     "kit": "orchestra",
+     "drum": {
+      "role": "cymbal",
+      "sound": {
+       "lanes": {
+        "volume": "E98877665544332211",
+        "pitch": [
+         "25p"
+        ]
+       },
+       "labels": {
+        "hz": [
+         [
+          18,
+          4400
+         ]
+        ]
+       }
+      }
+     }
+    },
+    {
+     "id": "crash",
+     "name": "Cymbal clash",
+     "kind": "drum",
+     "kit": "orchestra",
+     "drum": {
+      "role": "cymbal",
+      "sound": {
+       "lanes": {
+        "volume": "FFEEDDCCBBAA9988776655443322",
+        "switches": "2",
+        "noise": "3"
+       }
+      }
+     }
+    },
+    {
+     "id": "lowTom",
+     "name": "Timpani",
+     "kind": "drum",
+     "kit": "orchestra",
+     "drum": {
+      "role": "tom",
+      "sound": {
+       "lanes": {
+        "volume": "FFEDCBA98765432",
+        "switches": "331",
+        "pitch": [
+         "901p",
+         "935p",
+         "971p",
+         "1008p"
+        ],
+        "noise": "K"
+       },
+       "labels": {
+        "hz": [
+         123,
+         118.50435277500361,
+         114.17302135465452,
+         [
+          12,
+          110
+         ]
+        ]
+       }
+      }
+     }
+    },
+    {
+     "id": "rim",
+     "name": "Wood block",
+     "kind": "drum",
+     "kit": "orchestra",
+     "drum": {
+      "role": "snare",
+      "sound": {
+       "lanes": {
+        "volume": "F71",
+        "pitch": [
+         "92p"
+        ]
+       },
+       "labels": {
+        "hz": [
+         [
+          3,
+          1200
+         ]
+        ]
+       }
+      }
+     }
+    },
+    {
+     "id": "metal",
+     "name": "Gong",
+     "kind": "drum",
+     "kit": "orchestra",
+     "drum": {
+      "role": "tom",
+      "sound": {
+       "lanes": {
+        "volume": "8ACDEEDDCCBBAA998877665544332211",
+        "switches": "3",
+        "pitch": [
+         "1218p",
+         "1219p",
+         "1220p",
+         [
+          2,
+          "1221p"
+         ],
+         "1222p",
+         "1223p",
+         "1224p",
+         "1225p",
+         [
+          2,
+          "1226p"
+         ],
+         "1227p",
+         "1228p",
+         "1229p",
+         "1230p",
+         "1231p",
+         "1232p"
+        ],
+        "noise": "S"
+       },
+       "labels": {
+        "hz": [
+         91,
+         90.93717575286203,
+         90.87439487809799,
+         90.81165734576464,
+         90.74896312593937,
+         90.68631218872025,
+         90.62370450422601,
+         90.561140042596,
+         90.49861877399013,
+         90.43614066858902,
+         90.37370569659376,
+         90.31131382822609,
+         90.2489650337283,
+         90.18665928336318,
+         90.12439654741411,
+         90.06217679618491,
+         [
+          16,
+          90
+         ]
+        ]
        }
       }
      }

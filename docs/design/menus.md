@@ -2,7 +2,7 @@
 
 Status: **approved by D0k, 29 November 2026** (proposal of 27 November 2026, approved as written). Section "Always reachable" below was approved by D0k on 1 December 2026 from the mock-up shown in chat. Keys follow `pro-grid.md` section 3; a key is shown at the right of its row in muted text, never in the label (help text R.2). Every item already built keeps its id; new items get ids here and their words in help text section AP. An item whose feature is not built yet is **not shown** until it is (no greyed-out promises).
 
-Rules: no item exists only in a menu (each also has a button, a key or a place in a panel, so touch and Simple users can reach it); no menu holds more than 14 items; separators group items as listed.
+Rules: no item exists only in a menu (each also has a button, a key or a place in a panel, so touch and Simple users can reach it); no menu holds more than 14 items; separators group items as listed. **Most likely first** (D0k, 20 December 2026): in every menu, top and right-click, in every view, the groups and the rows within each group go in order of how likely they are to be used, the most likely at the top; well-known sets keep their familiar order inside (Undo, Redo; Cut, Copy, Paste); the same object has the same rows in the same order in every view; a row that cannot apply is left out, never greyed (UIX-037). The full menu rework (boards desktop-208 to 211) will replace the tables below.
 
 ## File
 

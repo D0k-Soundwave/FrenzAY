@@ -487,6 +487,12 @@
       if (panel && panel.popup.isOpen()) panel.popup.close(giveBack);
       panel = null;
     }
+    // A pointer moving towards the open items is judged from its newest few points: three, the
+    // fewest that give a direction steadier than one jittery step. It has stopped on a name once
+    // no move has come for 300 ms: a hand still moving reports a move every 8 to 16 ms (a mouse
+    // polled at 60 to 125 Hz), so 300 ms is a pause, and still short enough to read as at once.
+    var AIM_POINTS = 3;
+    var AIM_REST_MS = 300;
     function nameOf(menu) { return t('menu.' + menu.id); }
     function enabledIn(host) {
       return Array.prototype.filter.call(host.querySelectorAll('[role^=menuitem]'), function (b) { return !b.disabled; });
@@ -506,6 +512,7 @@
       var heads = [];
       var popup = null;
       function chooseMenu(index, focusFirst) {
+        stopAim();
         if (column && column.parentNode) column.parentNode.removeChild(column);
         column = null;
         heads.forEach(function (r, i) { r.setAttribute('aria-expanded', String(i === index)); });
@@ -528,7 +535,6 @@
               h(doc, 'span', { class: 'menu-arrow', 'aria-hidden': 'true' }, [ui.icon(doc, 'right', 12)])
             ]);
             head.addEventListener('click', function (event) { chooseMenu(index, event.detail === 0); });
-            head.addEventListener('mouseenter', function () { if (chosen !== index) chooseMenu(index, false); });
             heads.push(head);
             names.appendChild(head);
           });
@@ -536,6 +542,46 @@
         }
       });
       panel = { popup: popup };
+      // Pointing at a name chooses it at once, except while the pointer is moving towards the open
+      // items: then a name passed on the way does not swap the list, and only resting on it does.
+      // Towards means the pointer's newest point lies inside the triangle from its point a few
+      // moves back to the top and bottom corners of the items column's near edge.
+      var track = [];
+      var aimTimer = null;
+      var overHead = -1;
+      function stopAim() { if (aimTimer) { window.clearTimeout(aimTimer); aimTimer = null; } }
+      function side(p, a, b) { return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x); }
+      function towardsItems() {
+        if (!column || track.length < 2) return false;
+        var from = track[0];
+        var at = track[track.length - 1];
+        var r = column.getBoundingClientRect();
+        if (!(at.x > from.x) || at.x >= r.left) return false;
+        var top = { x: r.left, y: r.top };
+        var bottom = { x: r.left, y: r.bottom };
+        var s1 = side(at, from, top);
+        var s2 = side(at, top, bottom);
+        var s3 = side(at, bottom, from);
+        return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0);
+      }
+      popup.el.addEventListener('mousemove', function (event) {
+        track.push({ x: event.clientX, y: event.clientY });
+        if (track.length > AIM_POINTS) track.shift();
+        var head = event.target && event.target.closest ? event.target.closest('.menu-name') : null;
+        overHead = head ? heads.indexOf(head) : -1;
+        if (overHead === -1 || overHead === chosen) { stopAim(); return; }
+        if (towardsItems()) {
+          stopAim();
+          aimTimer = window.setTimeout(function () {
+            aimTimer = null;
+            if (overHead !== -1 && overHead !== chosen && panel && panel.popup === popup) chooseMenu(overHead, false);
+          }, AIM_REST_MS);
+          return;
+        }
+        stopAim();
+        chooseMenu(overHead, false);
+      });
+      popup.el.addEventListener('mouseleave', function () { overHead = -1; stopAim(); });
       popup.el.addEventListener('keydown', function (event) {
         var key = event.key;
         var at = doc.activeElement;

@@ -195,6 +195,86 @@ test('the Menu button opens a panel of the menu names with the chosen one\'s ite
   await expect(items(page, 'File')).toHaveCount(0);
 });
 
+// The pop-out list is never missed: the two columns touch, so the pointer never leaves the panel
+// on its way across, and a pointer moving towards the open items crosses other names without
+// swapping the list. A straight move down the names still swaps at once.
+test('the names column and the items column touch: no gap between them', async ({ page, isMobile }, testInfo) => {
+  test.skip(isMobile, 'mouse only');
+  await start(page, testInfo, SIZES[0], 'simple');
+  await openPanel(page);
+  const names = page.getByRole('menu', { name: 'Menu', exact: true });
+  await names.getByRole('menuitem', { name: 'File', exact: true }).hover();
+  const a = await names.boundingBox();
+  const b = await items(page, 'File').boundingBox();
+  expect(Math.abs(b.x - (a.x + a.width)), 'gap between the columns').toBeLessThanOrEqual(0.5);
+});
+
+test('a diagonal move from a menu name to an item low in its list reaches that item', async ({ page, isMobile }, testInfo) => {
+  test.skip(isMobile, 'mouse only');
+  await start(page, testInfo, SIZES[0], 'pro');
+  await page.setViewportSize({ width: 900, height: 700 });
+  await openPanel(page);
+  const names = page.getByRole('menu', { name: 'Menu', exact: true });
+  const file = names.getByRole('menuitem', { name: 'File', exact: true });
+  await file.hover();
+  await expect(items(page, 'File')).toBeVisible();
+  const rows = items(page, 'File').locator('[role^=menuitem]');
+  const count = await rows.count();
+  const nb = await names.boundingBox();
+  // The lowest item still beside the names column, so the path crosses the names on its way.
+  let target = null;
+  for (let i = count - 1; i >= 0; i--) {
+    const box = await rows.nth(i).boundingBox();
+    if (box && box.y + box.height / 2 < nb.y + nb.height - 8) { target = { row: rows.nth(i), box }; break; }
+  }
+  expect(target, 'an item level with the names').not.toBeNull();
+  const label = await target.row.locator('.menu-label').textContent();
+  const fb = await file.boundingBox();
+  const from = { x: fb.x + fb.width / 2, y: fb.y + fb.height / 2 };
+  const to = { x: target.box.x + 24, y: target.box.y + target.box.height / 2 };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.move(to.x, to.y, { steps: 24 });
+  await expect(items(page, 'File')).toBeVisible();
+  const hovered = await page.evaluate(() => {
+    const el = document.querySelectorAll(':hover');
+    const last = el[el.length - 1];
+    const row = last && last.closest('[role^=menuitem]');
+    const label = row && row.querySelector('.menu-label');
+    return label ? label.textContent : null;
+  });
+  expect(hovered).toBe(label);
+});
+
+test('a straight move down the menu names swaps the list at once, and resting on a name chooses it', async ({ page, isMobile }, testInfo) => {
+  test.skip(isMobile, 'mouse only');
+  await start(page, testInfo, SIZES[0], 'simple');
+  await openPanel(page);
+  const names = page.getByRole('menu', { name: 'Menu', exact: true });
+  const centre = async (name) => {
+    const b = await names.getByRole('menuitem', { name, exact: true }).boundingBox();
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  };
+  const open = () => page.evaluate(() => {
+    const col = document.querySelector('#app .menu-panel .menu-items');
+    return col ? col.getAttribute('aria-label') : null;
+  });
+  const f = await centre('File');
+  await page.mouse.move(f.x, f.y);
+  expect(await open()).toBe('File');
+  for (const name of SIMPLE_NAMES.slice(1)) {
+    const c = await centre(name);
+    await page.mouse.move(c.x, c.y, { steps: 4 });
+    expect(await open(), 'swapped at once to ' + name).toBe(name);
+  }
+  // A move towards the items that stops on a name: resting there chooses it.
+  const s = await centre('Song');
+  await page.mouse.move(f.x - 40, f.y);
+  await page.mouse.move(f.x, f.y, { steps: 2 });
+  expect(await open()).toBe('File');
+  await page.mouse.move(s.x + 60, s.y, { steps: 6 });
+  await expect.poll(open, { timeout: 2000 }).toBe('Song');
+});
+
 test('an item chosen from the panel runs and closes the panel; the Pro menu items are the same set', async ({ page }, testInfo) => {
   await start(page, testInfo, SIZES[0], 'simple');
   await openPanel(page);

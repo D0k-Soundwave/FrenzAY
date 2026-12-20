@@ -1,10 +1,12 @@
 # Compact player: data format and player behaviour
 
-Version 1.12 (XAY) · 18 December 2026 (section 23: coming back after a cut) · 18 December 2026 (section 22: release) · 9 December 2026 (section 20: noise order) · section 21, room kept for later items, 13 December 2026 · spec writer · roadmap M5.1 · requirements EXP-001, EXP-004, EXP-005, EXP-008, FMT-003, FMT-006, LIC-005, NFR-005, ENG-010, ENG-011, ENG-016, ENG-017.
+Version 1.13 (XAY) · 20 December 2026 (section 23: notes played over other notes) · 18 December 2026 (section 22: release) · 9 December 2026 (section 20: noise order) · section 21, room kept for later items, 13 December 2026 · spec writer · roadmap M5.1 · requirements EXP-001, EXP-004, EXP-005, EXP-008, FMT-003, FMT-006, LIC-005, NFR-005, ENG-010, ENG-011, ENG-016, ENG-017.
 
 **Room kept for later items (13 December 2026):** section 21. It reserves codes and bits only; no song data, player or file changes, and the version stays 1.10.
 
 **Name (D0k, 25 November 2026):** from version 1.5 this form is **XAY** ("expanded AY"), file extension `.xay`, when it is saved as a file of its own.
+
+**Changes in 1.13 (20 December 2026):** section 23 rewritten for the corrected FMT-037: over notes are notes in a channel's spare columns, known by their column with no mark stored, exported through the planned-song fitter; no new item; 1.12's `#F4` to `#F7`, waiting places, game save place and release-table ways are withdrawn. Songs that use no spare column are byte for byte as in 1.11.
 
 **Changes in 1.9 (8 December 2026):** section 11, the noise setting at the loop: the exporter writes the base noise so the song's end leaves the noise offset the loop first started with. The player is unchanged; songs whose loop already started on the same offset are byte for byte the same as in 1.8.
 
@@ -119,7 +121,7 @@ A track is a list of items. Each row of the pattern is written as: any number of
 | `#E6` | 1: speed | New speed (frames per row) |
 | `#E7` | 1: value | Base noise period, 0 to 31 |
 
-Bytes `#E8` to `#EF` are the items of sections 14, 15.2, 17 and 19. `#FE` is kept for longer items (section 21). Bytes `#DF` and `#F8` to `#FD` are not used (`#F0` to `#F3`: section 22; `#F4` to `#F7`: section 23).
+Bytes `#E8` to `#EF` are the items of sections 14, 15.2, 17 and 19. `#FE` is kept for longer items (section 21). Bytes `#DF` and `#F4` to `#FD` are not used (`#F0` to `#F3`: section 22).
 
 Rules:
 
@@ -677,98 +679,72 @@ Requirement FMT-036 (D0k, 18 December 2026), with FMT-032. Our own design. Songs
 - A song with no release is byte for byte as in 1.10, and its player holds no release code.
 - `#F2` and `#F3`: for every start level 1 to 15 and lengths 1, 2, 14, 15, 16, 37, 255, 256 and 1,000 frames, the player's volume on every frame equals the app's, and the channel is silent on exactly frame D, on the 128K and the Pentagon.
 
-## 23. Coming back after a cut (version 1.12, 18 December 2026)
+## 23. Notes played over other notes (version 1.13, 20 December 2026)
 
-Requirement FMT-037 (D0k, 18 December 2026, CH 760 to 771), with FMT-036. Our own design, written from the app's own rules; no player, tracker or format source was read. Songs that use none of this are byte for byte as in 1.11, and their player holds no code for it (EXP-011).
+Requirement FMT-037 (D0k, 18 to 20 December 2026; storage CH 809, no mark stored CH 810, sound CH 811), EDT-022, with FMT-036 and EXP-008. Our own design, written from the app's own rules; no player, tracker or format source was read. Songs that use no spare column are byte for byte as in 1.11, and their player holds nothing for it (EXP-011).
 
-### 23.1 The rule the app plays (the sequencer's rule; the player must match it frame for frame)
+### 23.1 The rule the app plays (the sequencer's rule; every export matches it frame for frame)
 
-1. **A cut.** A note is cut when another sound takes its channel while the note still has time left. In the cells this happens in three ways: a cell holding an **over** note (the over mark, written by the user, by a drop onto a longer note in a roll or Simple, or by the planner); a drum hit in a cell over a held note (today's `hit`, whose `carryOn` and restart become the ways below); a game sound effect (16.1).
-2. **The four ways.** Each cut note has one way to come back, taken from the note's own mark, else its sound's setting, else the song's default (an area's setting is written as marks on its notes, so the player never sees areas):
+1. A channel has its line and up to four **spare columns**. A note in a spare column is an **over note**, known by its column; no mark is stored (CH 810). Each column has its own full channel state and runs every frame as if alone: sound lines or lanes, ornament, slides, keep totals, moves, on-and-off, releases, the notes that fall due.
+2. The over note is heard over the line, newest spare note first (CH 811). Each frame, the sounding spare column whose note started latest wins the channel (two on the same frame: the rightmost); with none sounding, the line. Sounding is a level above 0 or the buzz on, so a silent frame inside an over note lets what is under it through on that frame, the line when no other spare note sounds.
+3. Each column keeps its own settings and moves. Noise is the heard column's. Every column's buzz settings reach the chip when read, the hidden line's included, so the line is exact when it comes back (CH 811).
+4. At the loop, state is kept (10.2 point 5) except moves, which reset (19.3 point 4) in every column.
+5. Drum hits keep their own rules. A game sound effect covers the channel as 16.1 says, and the music, every column included, runs on underneath it: no rule here.
+6. An over note stays on its channel in every export. The offer to move a clash to a free channel is the app's edit of the song, made by the user's choice; the player never moves a note.
 
-| Way | When the sound that cut in ends, the note is heard |
-|---|---|
-| In time (the default for new songs) | As it would sound at that frame had nothing cut in: sound lines or lanes, ornament, slides, keep totals and any fade all moved on by the frames it was cut |
-| Where it stopped | From the frame it was cut: the same line or lane steps, ornament step, slides, keep totals and fade state |
-| Starts again | From its first frame, as a new note of the same pitch, sound and ornament |
-| Stays ended | Not at all: the channel is silent until its next note (the default for imported songs) |
+### 23.2 How the exporter writes it
 
-3. **Waiting.** A cut note waits on its channel. Up to four notes wait on one channel (CH 769); a fifth cut drops the oldest. They come back newest first: a pad cut by a fill cut by a drum hears the fill, then the pad.
-4. **When it comes back.** On the frame the sound that cut in ends: the over note's note off, the frame its release reaches 0, the end of the drum's turn, or the frame after a game effect ends. If that over note is itself cut, it waits too.
-5. **When a waiting note is dropped.** Its own end arrives while it waits (its note off or the end of its release, in its own time); the frame its "Give up after" count of rows runs out; or, with "Only if still loud enough", its level at the moment it would come back is below the set level. The app writes the drop into the cells (23.2 `#F6`).
-6. **The note's options** (per note, with the sound's as the default): Fade back in, off or 1 to 15 frames (the level rises from 0 to the note's own level, frame k of n at level times k divided by n, rounded down); Give up after, never or 1 to 64 rows; Only if still loud enough, off or 1 to 15; Buzz on return, keep (the shape register is not written, so the buzz runs on unbroken) or start again (the shape is written, which restarts the buzz).
-7. **Moves** (section 19) belong to the channel, not the note, and carry on in time in every way.
-8. **The cells say it all.** The planner and the editors write over marks, ways and drops into the cells while the user edits (VCH-010); nothing is decided at play time except under a game effect, which the game fires at a moment nobody knows in advance.
+1. **The planned-song fitter.** A song with any note in a spare column is fitted as a planned song (ADR-0023; the exporter's check `compactNeedsFit` already sends such songs there): the fitter plays the song through the app's sequencer and writes what the channel plays as cells of three channels, each note's heard frames as sound lines, and is used only where every register of every frame, the loop frame and the event markers equal the app's. The player sees ordinary notes; it does not know that columns exist.
+2. **Where it does not fit**, the stream form is used (section 11 point 8). Either way the export is exact.
+3. **The loop.** The fitter's check includes the loop frame. A loop that does not settle (every column's vibrato age, keep totals and held notes go on growing, so a second pass may differ from the first) follows section 11: the loop's positions written a second time, and the report says so if the third pass differs too. The copies are not certain to end; no rule here promises they do.
+4. **Size first (EXP-008).** The exporter keeps the smaller of compact and stream, as for any song (section 11 point 8).
 
-### 23.2 Data
+### 23.3 Data
 
-Setting items (they apply to the row item that follows):
+No new item. Bytes `#F4` to `#F7` stay unused (1.12's over, resume, drop and way items are withdrawn); the release table's bits 4-7 stay 0 (22.1).
 
-| Byte | Extra bytes | Meaning |
-|---|---|---|
-| `#F4` | none | **Over**: the note on this row plays over. The note sounding on the channel, if any, starts to wait |
-| `#F5` | 1: flags; then the bytes the flags ask for | **Come back**: when the row item that follows ends the note sounding, the newest waiting note comes back at the positions given (below) |
-| `#F6` | none | **Drop**: the newest waiting note is dropped on this row |
-| `#F7` | 1: bits 0-1 the way (0 in time, 1 where it stopped, 2 starts again, 3 stays ended); bits 2-7 0 | **Way for a game effect**: for the note on this row only, where it differs from its sound's way. Written only in a game build with an effect bank |
+### 23.4 What the player does
 
-How `#F5` acts with the row item after it: with `#60` (note off) the waiting note comes back on this row instead of silence; with `#F0` to `#F3` the sounding note releases and the waiting note comes back on the frame that release reaches 0; with `#61` (empty) it comes back on this row (the end of a drum's turn).
+Nothing new. Over notes and the line underneath have been written by the exporter as the notes the channel plays.
 
-**The flags of `#F5`**, and what follows, in bit order:
-
-| Bit | Bytes that follow | Meaning |
-|---|---|---|
-| 0 | 1, or one per lane present (lane sound, mask order) | The sound line, or each lane's step, to start at. Left out: line or step 0 |
-| 1 | 1 | The ornament step to start at. Left out: 0 |
-| 2 | 2: bits 0-3 start level, bits 4-7 frames already spent in this step; then bits 0-3 frames a step (1 to 15), bits 4-7 0 | The note comes back already fading, as a release of section 22.2 points 1 to 3 from this level and this point in its step |
-| 3 | 2, signed, low byte first | The tone slide amount already reached |
-| 4 | 4: pitch total (2), noise total (1), buzz total (1) | The keep totals already reached |
-| 5 | 1: frames 1 to 15 | Fade back in (23.1 point 6) |
-| 6 | none | Write the buzz shape again (Buzz on return: start again) |
-| 7 | 2: frames left, 1 to 65,535, low byte first | With bit 2: the fade is an exact fade (22.2 point 5) with this many frames left; bit 2's second byte is then 0 |
-
-The exporter works out every position for the frame the note comes back: for In time, the note's state after all the frames it was cut; for Where it stopped, its state at the cut; for Starts again, the flags are 0. So the player never runs a waiting note.
-
-**The ways table**, needed only by a game build with an effect bank: bits 4-5 of each sound's byte in the release table (22.1) hold its way, with the same numbers as `#F7` (0, in time, leaves every older table meaning what it meant). Such a build writes the release table even if no sound has a release, with bits 0-3 at 0.
-
-**A smaller form where it is exact.** A return the exporter can write as an ordinary note with `#E2` and `#E3` (a table sound with no keep totals, no slide, no fade) may be written that way when it is no larger; the player then needs no waiting places for that channel. The exporter keeps the smaller of the two for the song.
-
-### 23.3 What the player does
-
-1. **Waiting places.** Each channel has four places; each holds the note, sound, ornament, volume row, hardware envelope on or off, its shape and its period (7 bytes [A, to be fixed by the implementer]).
-2. On `#F4`, before the row's note starts, the channel's sounding note (if not silent) is copied into the next free place; with four already held the oldest is dropped first.
-3. On `#F5`, the flags and their bytes are kept with the row item. When that row item ends the sounding note (23.2), the newest place is taken back: its note, sound, ornament, volume row and envelope become the channel's; the positions, slide, keep totals and fade come from the kept bytes (left out means 0); the envelope shape register is written only when flag bit 6 is set; the place is freed.
-4. On `#F6`, the newest place is freed.
-5. **Under a game effect.** When an effect starts on a channel, the player copies that channel's whole working state (about 32 bytes [A]) into one save place. The music runs on underneath as 16.1 says. When the effect ends, the way of the note that was sounding (its `#F7`, else its sound's way in the table) decides: In time, as today; Where it stopped, the saved state is put back; Starts again, the note starts from its first frame; Stays ended, the channel is silent until its next note. If the music started a new note or note off on that channel during the effect, the music wins and the save place is dropped.
-
-### 23.4 Cost [C from A unless tagged]
+### 23.5 Cost
 
 | Item | Figure |
 |---|---|
-| Waiting places | 7 bytes x 4 x 3 channels = 84 bytes of working memory [C from A: 7 bytes a place] |
-| Game effect save place | about 32 bytes [A] |
-| Code | about 250 to 400 bytes [A, to measure], each part only in songs that use it |
-| Data per return | 2 bytes (`#F5`, flags) plus 0 to 12 for positions [C: table above] |
-| Time on a return | about 600 to 1,200 T a channel [A, to measure]; three on one frame up to about 5.1% of a 128K frame [C: 3,600 / 70,908] on that frame only; nothing on other frames [C] |
-| Time under a game effect | about 700 T at the start and at the end of an effect [C: 32 bytes at 21 T a byte, Z80 block copy timing P] |
-| Pentagon | the same T-states in a frame of 71,680 T [P], so each share is about 0.99 of the 128K figure [C: 70,908 / 71,680] |
+| Player code | 0 bytes new [C: no new item] |
+| Working memory | 0 bytes new [C: no new item] |
+| Data | The fitter's sound lines for the heard frames: a hand-back that cannot share a sound with an earlier note gets a sound of its own (ADR-0023 consequences: "a wobble whose phase differs from note to note gives each note a sound of its own") [A until measured; J6d measures it on the test songs of 23.8] |
+| Time | As any song of cells [C: no new item] |
+| Game build | Nothing new [C: 16.1 already runs the music under an effect] |
 
-The slowest frame of a game build must stay within the user's NFR-005 figure; the export's frame time model counts returns and effect saves, and the fits meter (UIX-035) shows them.
+### 23.6 A later option, not in 1.13: a resume item
 
-### 23.5 Other channels and later machines
+Kept only as a measured option: added to the spec, with an ADR, only if a measured export of the 23.8 test songs comes out smaller with it than through the fitter (EXP-008), counting the player code it adds. Its shape, from revision 1 of this section, with the review's corrections:
 
-1. **The beeper `b1`** (ENG-015): the same rule (23.1) applies; the beeper player's own spec takes the same items when it is written.
-2. **The sampled drum track `s1`** moved to v2 (CH 787). Kept as a v2 note: its tails take the four ways too (CH 771), with CH 626's In time as the default.
-3. Later machines' channels (more chips, the Next) take the same rule and items in their own formats (ENG-016).
+1. A setting item (one of the free bytes `#F4` to `#F7`) before a row item's note: the note begins part-way through, at given positions (sound line or each lane's step, ornament step, release state, slide or glide reached, keep totals, running counters), and optionally after the over note's release.
+2. **An exact fade needs its total length** (22.2 point 5 gives frame k's level as L x (D - k) / D): the item must carry D (2 bytes) as well as the frames left, not the frames left alone.
+3. It cannot hold a one-form sound's vibrato age or a buzz sweep's place; songs with one-form sounds keep the fitter's route, where a hand-back is a new note starting part-way into its sound with `#E2` (start line).
+4. Data a hand-back, every flag set [C]: 2 (item and flags) + 21 for the positions (1 + 1 + 2 + 3 + 5 + 4 + 4 with D + 1) + the setting items that differ (0 to about 6 [A]) + 1 for the note = up to 30 with a table sound; 35 with six lanes [C: 5 more lane bytes]. (An earlier draft gave "2 to 26": it left out the setting items and the note, and had no D.)
+5. Player code about 150 to 270 bytes [A: never built], working memory 2 bytes a channel for the after-release wait [C: one data pointer]. The working-memory saving against 1.12 given in revision 1 (110 bytes) is dropped: it was computed from 1.12's own A figures for something never built.
 
-### 23.6 PT3 export
+### 23.7 Other channels and later machines
 
-A return is written as a new note with PT3's sample position and ornament position effects (pt3-spec section 6) where that is exact. Where it is not (a fade, keep totals, fade back in), the ready check says so, as for any feature PT3 cannot hold.
+1. **The beeper `b1`** (ENG-015): the same rule (23.1) on its one channel; the beeper's export path takes it when it is written (J10c).
+2. Later machines' channels (more chips, the Next) take the same rule (ENG-016).
+3. **The stream form** (`stream-player-spec.md`) records the chip's frames, so it holds over notes with no change.
 
-### 23.7 Tests
+### 23.8 PT3 export
 
-1. Every way, for every library sound, cut at each frame of its attack, sustain and release by an over note, a drum hit and an effect, coming back after 1, 2, 7, 64 and 300 frames: the player's chip values equal the app's on every frame, on the 128K and the Pentagon.
-2. Four waiting notes on one channel, then a fifth (the oldest dropped); returns newest first; drops by the note's own end, Give up after and Only if still loud enough.
-3. Lane sounds whose lanes loop at different lengths, with keep totals; exact and stepped fades coming back; fade back in 1 and 15 frames; buzz kept and buzz started again.
-4. Game build: an effect over each way; the music starting a new note during the effect; the slowest frame within NFR-005.
-5. The smaller form (23.2) gives the same frames as `#F5`.
-6. A song using none of this is byte for byte as in 1.11, and its player holds no code for it.
+As for extra columns today: PT3 only where the result is exact (EXP-012); otherwise the ready check says so, as for any feature PT3 cannot hold.
+
+### 23.9 Tests
+
+1. For library sounds as the line, an over note covering it from frames of its attack, sustain and release, for 1, 2, 7, 64 and 300 frames: the export's chip values equal the app's on every frame, 128K and Pentagon.
+2. An over note with a silent frame inside it (the line is heard on that frame). Line notes falling due while hidden (one, several, the last ending before the hand-back); the line silent at the hand-back; the line mid-release at the hand-back (stepped and exact fades); an over note with a release tail.
+3. Four stacked over notes, newest heard, each lower one heard again in time; two in one spare column with and without a gap; a tie on the same frame.
+4. Lanes looping at different lengths, with keep totals; slides and glides part-way; on-and-off part-way; each column's own move (an over note's vibrato effect does not carry onto the line); buzz set by the hidden line while a plain over note sounds, and while a buzzed one sounds.
+5. An over note across a block boundary; a block at two places; the loop with an over note across it, for three loop passes, moves reset at the loop in every column.
+6. A game build: an effect over an over note, over a hand-back and ending on a hand-back frame.
+7. A song that does not fit the fitter goes to the stream form and is exact.
+8. A song with no spare-column note is byte for byte as in 1.11.
+9. The measured data size of the test songs, recorded for 23.6.

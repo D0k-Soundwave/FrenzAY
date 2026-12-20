@@ -1,10 +1,12 @@
 # Compact player: data format and player behaviour
 
-Version 1.13 (XAY) · 20 December 2026 (section 23: notes played over other notes) · 18 December 2026 (section 22: release) · 9 December 2026 (section 20: noise order) · section 21, room kept for later items, 13 December 2026 · spec writer · roadmap M5.1 · requirements EXP-001, EXP-004, EXP-005, EXP-008, FMT-003, FMT-006, LIC-005, NFR-005, ENG-010, ENG-011, ENG-016, ENG-017.
+Version 1.14 (XAY) · 20 December 2026 (section 22: release corrected to the app) · 20 December 2026 (section 23: notes played over other notes) · 18 December 2026 (section 22: release) · 9 December 2026 (section 20: noise order) · section 21, room kept for later items, 13 December 2026 · spec writer · roadmap M5.1 · requirements EXP-001, EXP-004, EXP-005, EXP-008, FMT-003, FMT-006, LIC-005, NFR-005, ENG-010, ENG-011, ENG-016, ENG-017.
 
 **Room kept for later items (13 December 2026):** section 21. It reserves codes and bits only; no song data, player or file changes, and the version stays 1.10.
 
 **Name (D0k, 25 November 2026):** from version 1.5 this form is **XAY** ("expanded AY"), file extension `.xay`, when it is saved as a file of its own.
+
+**Changes in 1.14 (20 December 2026):** section 22.2 corrected to the app: the start level is taken before the channel volume; the release frame itself steps down; the whole-length fade rounds up so the note is silent exactly on frame D; the buzz stops where the hold ends; a song sound's release ends at its block's end. Songs with no release are unchanged.
 
 **Changes in 1.13 (20 December 2026):** section 23 rewritten for the corrected FMT-037: over notes are notes in a channel's spare columns, known by their column with no mark stored, exported through the planned-song fitter; no new item; 1.12's `#F4` to `#F7`, waiting places, game save place and release-table ways are withdrawn. Songs that use no spare column are byte for byte as in 1.11.
 
@@ -667,11 +669,12 @@ Requirement FMT-036 (D0k, 18 December 2026), with FMT-032. Our own design. Songs
 
 ### 22.2 What the player does
 
-1. On `#F0` or `#F1` the channel's volume on that frame, after the sound line and the channel volume (section 9), is the release's start level.
-2. The sound's lines or lanes move on as before (pitch, switches, noise, buzz); the volume used is the start level less one step every n frames, never below 0.
+1. On `#F0` or `#F1` the release's **start level** L is the level the channel's sound gave on the frame before the release, taken before the channel volume (section 9) scales it. The fade works on that sound level; the channel volume then scales the faded level on each frame, as it does for a held note.
+2. **The release frame itself steps down.** The first step is taken on the release frame (the level is L minus 1 there, for n from 1 to 15), then one more step every n frames, never below 0. The sound's pitch, switches and noise lanes move on as before. **The buzz lane plays only while the note is held:** it stops where the note's hold ends, and the level falls from there.
 3. At 0 the channel is as after a note off. A new note, a note off or another release ends the release.
 4. A release length of 0 (from the table) cuts at once, as a note off.
-5. On `#F2` or `#F3` with D frames: on the k-th frame after the item (k from 1), the volume is the start level L times (D minus k), divided by D, rounded down; on frame D it is 0, so the note is silent exactly D frames after the item whatever L is. The player keeps a per-channel count of frames left and a running remainder (2 bytes a channel), and holds this code only in songs that use `#F2` or `#F3`.
+5. On `#F2` or `#F3` with D frames, count the release frame as frame 1. On frame k (k from 1 to D) the level, before the channel volume, is the start level L times (D minus k), divided by D, **rounded up** (the smallest whole number not below it); from frame D it is 0. The note is therefore silent on exactly frame D, whatever L is, and never before it (rounding down would go silent early). Example [C: L 15, D 1,000]: frame 1 is ceil(15 x 999 / 1,000) = ceil(14.985) = 15; frame 67 is ceil(15 x 933 / 1,000) = ceil(13.995) = 14; frames 934 to 999 are level 1 (frame 934: 15 x 66 / 1,000 = 0.99, rounded up 1); frame 1,000 is 0. With D equal to L the frames are those of a release of 1 frame a step (L minus k). The player keeps a per-channel count of frames left and a running remainder (2 bytes a channel), and holds this code only in songs that use `#F2` or `#F3`.
+6. **A song sound's release ends at its block's end.** The app stops a song sound's fade where its block ends; the exporter ends the release there, so a player that carries a release across blocks gets the note's end written for it. An instrument's note keeps its release into the next block, as the note does.
 
 ### 22.3 Tests
 

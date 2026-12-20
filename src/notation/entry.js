@@ -123,6 +123,8 @@
     var rest = Object.assign({}, c);
     delete rest.note;
     delete rest.sample;
+    // A sound named by id (an instrument, FMT-033, or any other) goes with its note.
+    delete rest.sound;
     delete rest.keepSlide;
     col[r] = Object.keys(rest).length ? rest : null;
   }
@@ -135,9 +137,9 @@
     return null;
   }
   function clearSpan(col, from, end) { for (var r = from; r < end; r++) noteOut(col, r); }
-  function offAt(col, r) {
+  function offAt(col, r, song) {
     if (r >= col.length || hasNote(col, r)) return;
-    col[r] = Object.assign({}, col[r] || {}, { note: App.core.noteEndAt(col, r) });
+    col[r] = Object.assign({}, col[r] || {}, { note: App.core.noteEndAt(col, r, song) });
   }
 
   // ---- a part's notes
@@ -178,9 +180,9 @@
       if (!col) return null;
       clearSpan(col, place.row + 1, s.end);
       var cell = Object.assign({}, col[place.row] || {}, { note: entry.note });
-      if (typeof entry.sample === 'number') cell.sample = entry.sample;
+      if (typeof entry.sample === 'number') App.core.setCellInstrument(song, cell, entry.sample);
       col[place.row] = cell;
-      offAt(col, s.end);
+      offAt(col, s.end, song);
     }
     return after(song, place, s.end);
   }
@@ -195,7 +197,7 @@
       var col = column(s.p, s.target.channel);
       if (!col) return null;
       clearSpan(col, place.row, s.end);
-      if (heldInto(col, place.row) !== null) offAt(col, place.row);
+      if (heldInto(col, place.row) !== null) offAt(col, place.row, song);
     }
     return after(song, place, s.end);
   }
@@ -219,7 +221,7 @@
       for (var i = place.row - 1; i >= 0 && from === null; i--) if (hasNote(col, i)) from = typeof col[i].note === 'number' ? i : -1;
       if (from === null || from < 0) return null;
       clearSpan(col, place.row, s.end);
-      offAt(col, s.end);
+      offAt(col, s.end, song);
     }
     return after(song, place, s.end);
   }

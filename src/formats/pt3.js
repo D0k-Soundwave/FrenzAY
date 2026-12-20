@@ -872,7 +872,8 @@
   function misread(bytes, song, mine) {
     var back = importPT3(Uint8Array.from(bytes));
     if (!back.ok) return null;
-    var got = piecesOf(back.song);
+    // Read back, its cells name the instruments by id (FMT-033): compared as the writer meets them, by place.
+    var got = piecesOf(core.instrumentsByPlace(back.song));
     if (back.song.speed !== song.speed || back.song.loopPosition !== song.loopPosition) return null;
     if (back.song.positions.length !== song.positions.length) return null;
     for (var n = 0; n < mine.samples.length; n++) if (got.samples[n] !== mine.samples[n]) return null;

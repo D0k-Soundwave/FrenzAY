@@ -1558,7 +1558,7 @@
           var lead = chips[partsChip];
           for (k = 0; k < CHANNELS; k++) if (lead.extra[k].length) over.push(k);
           // The frame each step starts on, for notes naming song sounds in those columns.
-          var overStarts = over.length && core.patternHasSoundCells(pattern) ? startsOf(speeds) : null;
+          var overStarts = over.length && core.patternHasSoundCells(pattern, song) ? startsOf(speeds) : null;
           for (var step = 0; step < pattern.rows; step++) {
             rows.push(rowOf(frame, position, patternIndex, step));
             if (marks[step] !== undefined) events.push({ frame: frame, value: marks[step] });
@@ -1599,7 +1599,7 @@
         }
         carry = {};
         // The frame each row starts on, for notes naming song sounds (their runs are planned ahead).
-        var cellStarts = core.patternHasSoundCells(pattern) ? startsOf(cellRowLengths(song, pattern, state.pace, chips, channelAt)) : null;
+        var cellStarts = core.patternHasSoundCells(pattern, song) ? startsOf(cellRowLengths(song, pattern, state.pace, chips, channelAt)) : null;
         for (var row = 0; row < pattern.rows; row++) {
           rows.push(rowOf(frame, position, patternIndex, row));
           // An event marker fires on the frame its row starts (EXP-009).

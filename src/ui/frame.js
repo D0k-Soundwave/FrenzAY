@@ -2076,7 +2076,7 @@
           var st = store.state, cell = ui.gridPattern(store).channels[at.channel][at.row] || {};
           var note = cell.note;
           for (var r = at.row; note === undefined && r >= 0; r--) { var c = ui.gridPattern(store).channels[at.channel][r]; if (c && typeof c.note === 'number') note = c.note; }
-          transport.sound({ note: note === undefined ? 48 : note, sample: cell.sample !== undefined ? cell.sample : Math.max(0, st.instrument || 0), volume: 15, effects: [effect] }, 0);
+          transport.sound({ note: note === undefined ? 48 : note, sample: App.core.cellInstrument(st.song, cell) !== undefined ? App.core.cellInstrument(st.song, cell) : Math.max(0, st.instrument || 0), volume: 15, effects: [effect] }, 0);
         } } })];
         if (isMove && move) {
           buttons.push(h(doc, 'button', { class: 'button primary', type: 'button', 'data-help': 'moves.list', 'data-edit-move': '', text: t('inspector.effect.editMove'), on: { click: function () {
@@ -2142,7 +2142,8 @@
         summary.textContent = model.FIELDS.map(function (field) { return text[field] || model.EMPTY[field]; }).join(' ');
         summary.style.color = partColour(state.channel);
         values.note.textContent = text.note || model.EMPTY.note;
-        var sample = cell && cell.sample !== undefined ? App.core.instrumentOf(song, cell.sample) : null;
+        var cellInst = cell ? App.core.cellInstrument(song, cell) : undefined;
+        var sample = cellInst !== undefined ? App.core.instrumentOf(song, cellInst) : null;
         values.instrument.textContent = sample
           ? text.instrument + ' ' + (sample.name || t('unnamed-instrument', { nn: text.instrument }))
           : t('no-instrument');
@@ -2251,8 +2252,9 @@
           var cells = at === -1 ? [] : ui.gridPattern(store).channels[at];
           for (var r = row; r >= 0; r--) {
             var c = cells[r];
-            if (c && typeof c.sample === 'number') var named = App.core.instrumentOf(song, c.sample);
-            return named && named.name ? named.name : t('unnamed-instrument', { nn: hex(model.placeOf(song, c.sample) + 1, 2) });
+            var cInst = c ? App.core.cellInstrument(song, c) : undefined;
+            if (typeof cInst === 'number') var named = App.core.instrumentOf(song, cInst);
+            return named && named.name ? named.name : t('unnamed-instrument', { nn: hex(model.placeOf(song, cInst) + 1, 2) });
           }
           return '';
         };
@@ -2489,7 +2491,7 @@
         made.forEach(function (m) {
           if (typeof m.which !== 'number') return;
           var shown = pattern ? { rows: pattern.rows, channels: App.core.positionCells(pattern) } : null;
-          var most = shown && m.which < shown.channels.length ? model.mostUsedSample(shown, m.which) : null;
+          var most = shown && m.which < shown.channels.length ? model.mostUsedSample(shown, m.which, song) : null;
           var sample = most === null ? null : App.core.instrumentOf(song, most);
           var label = sample ? t('mixer.strip', { ch: m.letter, name: sample.name || t('unnamed-instrument', { nn: hex(model.placeOf(song, most) + 1, 2) }) }) : m.letter;
           if (m.name.textContent !== label) m.name.textContent = label;

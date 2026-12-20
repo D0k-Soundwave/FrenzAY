@@ -183,9 +183,10 @@
         var p = song.patterns[pi];
         var list = c >= 0 ? App.core.positionCells(p)[c] : App.core.songChips.cellsAt(p, App.core.songChips.VIRTUAL);
         (list || []).forEach(function (cell) {
-          if (!cell || typeof cell.sample !== 'number') return;
-          count[cell.sample] = (count[cell.sample] || 0) + 1;
-          if (best === null || count[cell.sample] > count[best]) best = cell.sample;
+          var named = cell ? App.core.cellInstrument(song, cell) : undefined;
+          if (typeof named !== 'number') return;
+          count[named] = (count[named] || 0) + 1;
+          if (best === null || count[named] > count[best]) best = named;
         });
       });
       var s = best === null ? null : App.core.instrumentOf(song, best);

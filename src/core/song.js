@@ -205,15 +205,16 @@
   // The note end an edit writes after the note `cell` (FMT-036): `release`
   // after a note naming a sound, so its sound's fade plays as Simple's
   // notes fade (a sound with no release is cut by it as by `off`); `off`
-  // after any other note, which cuts it as before.
-  function noteEndFor(cell) { return cell && typeof cell.note === 'number' && cell.sound !== undefined ? 'release' : 'off'; }
+  // after any other note, which cuts it as before, among them a note naming
+  // an instrument by id (given the song: core.namesInstrumentById).
+  function noteEndFor(cell, song) { return cell && typeof cell.note === 'number' && cell.sound !== undefined && !(song && core.namesInstrumentById(song, cell)) ? 'release' : 'off'; }
   // The note end an edit writes at `row` of the column `list`: after the
   // note sounding into it (noteEndFor), or `off` where none is.
-  function noteEndAt(list, row) {
+  function noteEndAt(list, row, song) {
     for (var r = Math.min(row, list.length) - 1; r >= 0; r--) {
       var c = list[r];
       if (!c || c.note === undefined) continue;
-      return noteEndFor(typeof c.note === 'number' ? c : null);
+      return noteEndFor(typeof c.note === 'number' ? c : null, song);
     }
     return 'off';
   }
@@ -967,9 +968,10 @@
           for (var row = 0; row < list.length; row++) {
             var cell = list[row];
             if (!cell) continue;
-            var own = cell.sample !== undefined;
+            var inst = core.cellInstrument(song, cell);
+            var own = inst !== undefined;
             var named = own || cell.sound !== undefined || cell.hit !== undefined;
-            if (own) st.sample = cell.sample;
+            if (own) st.sample = inst;
             if (typeof cell.note === 'number') {
               visit({ subsong: one.at, pattern: pi, column: key, row: row, cell: cell, list: list, opens: !st.named, first: !st.named && !named, sample: st.sample, own: own });
             }
@@ -1030,7 +1032,7 @@
       var rec = before ? before[u.subsong + '|' + u.pattern + '|' + u.column + '|' + u.row] : undefined;
       var id = rec && rec.json === JSON.stringify(u.cell) ? rec.sample : u.sample;
       if (instrumentPlace(song, id) === -1) return;
-      u.cell.sample = id;
+      core.setCellInstrument(song, u.cell, id);
       written.push(u);
     });
     return written;
@@ -1580,7 +1582,7 @@
       if (core.hasPartNotes && core.hasPartNotes(p)) add('parts', 'written', 'block', { block: pi }, { parts: Object.keys(p.parts).filter(function (k) { return Array.isArray(p.parts[k]) && p.parts[k].length > 0; }) });
       if ((core.patternHasVirtualNotes && core.patternHasVirtualNotes(p)) || (core.patternHasColumnNotes && core.patternHasColumnNotes(song, p))) add('columns', 'written', 'block', { block: pi }, {});
       // Cells naming a song sound (layout 14): played as the planner plays the sound.
-      if (core.patternHasSoundCells && core.patternHasSoundCells(p)) add('sounds', 'written', 'block', { block: pi }, {});
+      if (core.patternHasSoundCells && core.patternHasSoundCells(p, song)) add('sounds', 'written', 'block', { block: pi }, {});
       core.songChips.forEachCells(p, function (ch, at, ci) {
         ch.forEach(function (cell, row) {
           if (!cell) return;
@@ -2083,6 +2085,8 @@
     delete made.id;
     if (ids) made.id = id;
     song.samples.push(made);
+    // A song that lists its instruments in the one sounds list lists this one too (FMT-033).
+    if (core.listsInstruments(song)) song.palette.sounds.push({ id: listFreeId(song), kind: 'instrument', sample: id, list: true });
     return id;
   };
   // The song with every instrument named by its place and no ids: the form
@@ -2090,12 +2094,19 @@
   // order (FMT-033). A song without ids is given back as it is; otherwise a
   // copy, the song given unchanged. A reference to no instrument is left
   // as it is (the song check refuses it).
+  // A cell naming an instrument of the list by id is written as naming it
+  // by its place, as PT3's cells and the compact player's do.
   core.instrumentsByPlace = function (song) {
     var list = instrumentList(song);
-    if (!list.some(function (s) { return isObject(s) && s.id !== undefined; })) return song;
+    var byId = hasInstrumentIdCells(song);
+    if (!byId && !list.some(function (s) { return isObject(s) && s.id !== undefined; })) return song;
     var out = JSON.parse(JSON.stringify(song));
     var place = function (id) { var at = instrumentPlace(song, id); return at === -1 ? id : at; };
-    var cell = function (c) { if (isObject(c) && typeof c.sample === 'number') c.sample = place(c.sample); };
+    var cell = function (c) {
+      if (!isObject(c)) return;
+      if (byId && c.sample === undefined) { var e = namedInstrumentEntry(song, c); if (e) renameKey(c, 'sound', 'sample', e.sample); }
+      if (typeof c.sample === 'number') c.sample = place(c.sample);
+    };
     var patternsOf = [out.patterns || []];
     (Array.isArray(out.subsongs) ? out.subsongs : []).forEach(function (s) { if (s && Array.isArray(s.patterns)) patternsOf.push(s.patterns); });
     patternsOf.forEach(function (patterns) {
@@ -2114,6 +2125,124 @@
     out.samples.forEach(function (s) { if (isObject(s)) delete s.id; });
     return out;
   };
+  // ---- a cell naming an instrument (FMT-033, DSK-878)
+  //
+  // A cell names its instrument by `sample` (the instrument's id) or by
+  // `sound: { id }`, the id of an instrument's sound in the song's one
+  // sounds list: { id, kind: 'instrument', sample } (the instrument's own,
+  // `list: true`, or a palette instrument). Both play the same (the
+  // sequencer), export the same (instrumentsByPlace) and read the same
+  // through these. An imported song lists every instrument so
+  // (core.listInstruments), and a cell given an instrument there names it
+  // by id.
+  function entryOfId(song, id) {
+    var all = isObject(song) && isObject(song.palette) && Array.isArray(song.palette.sounds) ? song.palette.sounds : [];
+    for (var i = 0; i < all.length; i++) if (isObject(all[i]) && all[i].id === id) return all[i];
+    return null;
+  }
+  // The instrument entry a cell's `sound` names, or null.
+  function namedInstrumentEntry(song, cell) {
+    if (!isObject(cell) || !isObject(cell.sound) || typeof cell.sound.id !== 'string' || cell.sound.lite !== undefined) return null;
+    var e = entryOfId(song, cell.sound.id);
+    return isObject(e) && e.kind === 'instrument' && typeof e.sample === 'number' ? e : null;
+  }
+  // Puts `value` under `to` where `from` stood in the object, the other keys
+  // in their order. Changes `o`.
+  function renameKey(o, from, to, value) {
+    var keys = Object.keys(o);
+    var held = {};
+    keys.forEach(function (k) { held[k] = o[k]; delete o[k]; });
+    var put = false;
+    keys.forEach(function (k) {
+      if (k === from) { o[to] = value; put = true; } else if (k !== to) o[k] = held[k];
+    });
+    if (!put) o[to] = value;
+  }
+  function eachChannelCell(song, fn) {
+    var lists = [isObject(song) && Array.isArray(song.patterns) ? song.patterns : []];
+    (isObject(song) && Array.isArray(song.subsongs) ? song.subsongs : []).forEach(function (s) { if (s && Array.isArray(s.patterns)) lists.push(s.patterns); });
+    lists.forEach(function (patterns) {
+      patterns.forEach(function (p) {
+        if (!isObject(p)) return;
+        if (isObject(p.channels)) Object.keys(p.channels).forEach(function (a) { if (Array.isArray(p.channels[a])) p.channels[a].forEach(function (c) { if (isObject(c)) fn(c); }); });
+        if (isObject(p.extra)) Object.keys(p.extra).forEach(function (a) {
+          if (Array.isArray(p.extra[a])) p.extra[a].forEach(function (l) { if (Array.isArray(l)) l.forEach(function (c) { if (isObject(c)) fn(c); }); });
+        });
+      });
+    });
+  }
+  function hasInstrumentIdCells(song) {
+    if (!isObject(song) || !isObject(song.palette) || !Array.isArray(song.palette.sounds)) return false;
+    if (!song.palette.sounds.some(function (e) { return isObject(e) && e.kind === 'instrument'; })) return false;
+    var any = false;
+    eachChannelCell(song, function (c) { if (!any && namedInstrumentEntry(song, c)) any = true; });
+    return any;
+  }
+  // The id of the instrument a cell names (its `sample`, or the instrument
+  // its `sound` names by id), or undefined.
+  core.cellInstrument = function (song, cell) {
+    if (!isObject(cell)) return undefined;
+    if (cell.sample !== undefined) return cell.sample;
+    var e = namedInstrumentEntry(song, cell);
+    return e ? e.sample : undefined;
+  };
+  // True where the cell's `sound` names an instrument by id.
+  core.namesInstrumentById = function (song, cell) { return !!namedInstrumentEntry(song, cell); };
+  // The instrument's own sound in the one list (list: true) for the
+  // instrument `id`, or null.
+  function instrumentEntryOf(song, id) {
+    var all = isObject(song) && isObject(song.palette) && Array.isArray(song.palette.sounds) ? song.palette.sounds : [];
+    for (var i = 0; i < all.length; i++) if (isObject(all[i]) && all[i].list === true && all[i].kind === 'instrument' && all[i].sample === id) return all[i];
+    return null;
+  }
+  core.instrumentEntryOf = instrumentEntryOf;
+  // Gives the cell the instrument `id`: by its id in the one list where the
+  // song lists it, else by `sample`, in the place the cell named its
+  // instrument before. Changes `cell`.
+  core.setCellInstrument = function (song, cell, id) {
+    var byId = !!namedInstrumentEntry(song, cell);
+    // A cell naming another kind of sound takes `sample`, as it always has (the song check says what is wrong).
+    if (!byId && cell.sound !== undefined) { cell.sample = id; return; }
+    var e = instrumentEntryOf(song, id);
+    var from = byId ? 'sound' : 'sample';
+    if (e) renameKey(cell, from, 'sound', { id: e.id }); else renameKey(cell, from, 'sample', id);
+  };
+  // Takes the instrument the cell names off it. Changes `cell`.
+  core.clearCellInstrument = function (song, cell) {
+    if (!isObject(cell)) return;
+    if (namedInstrumentEntry(song, cell)) delete cell.sound;
+    delete cell.sample;
+  };
+  // True where the song lists its instruments in the one sounds list.
+  core.listsInstruments = function (song) {
+    return isObject(song) && isObject(song.palette) && Array.isArray(song.palette.sounds) && song.palette.sounds.some(function (e) { return isObject(e) && e.list === true; });
+  };
+  // Gives every instrument of the song its own sound in the one sounds
+  // list ({ id, kind: 'instrument', sample, list: true }, an id of the
+  // song's own: '#' and the lowest free number, never changing; after the
+  // list's other sounds, in the instruments' order), and every cell naming
+  // an instrument by `sample` names it by that id. The importers' last step
+  // (DSK-878). Changes `song`.
+  core.listInstruments = function (song) {
+    if (!isObject(song.palette) || !Array.isArray(song.palette.sounds)) song.palette = Object.assign({ name: '' }, isObject(song.palette) ? song.palette : {}, { sounds: [] });
+    var pal = song.palette.sounds;
+    instrumentList(song).forEach(function (s, place) {
+      var id = core.instrumentIdAt(song, place);
+      if (id < 0 || instrumentEntryOf(song, id)) return;
+      pal.push({ id: listFreeId(song), kind: 'instrument', sample: id, list: true });
+    });
+    eachChannelCell(song, function (c) {
+      if (typeof c.sample !== 'number') return;
+      var e = instrumentEntryOf(song, c.sample);
+      if (e && c.sound === undefined) renameKey(c, 'sample', 'sound', { id: e.id });
+    });
+    return song;
+  };
+  function listFreeId(song) {
+    var taken = {};
+    (song.palette.sounds || []).forEach(function (e) { if (isObject(e)) taken[e.id] = true; });
+    for (var n = 1; ; n++) if (!taken['#' + n]) return '#' + n;
+  }
   // The list with `extra` instruments after it, each given its id where the
   // list holds ids: { samples, first } (first: the id of extra[0]). The
   // list given is not changed.

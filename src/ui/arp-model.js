@@ -206,7 +206,7 @@
       (App.core.positionCells(p) || []).forEach(function (list, ci) {
         for (var r = 0; r < list.length; r++) {
           var cell = list[r];
-          if (cell && typeof cell.note === 'number' && cell.sample === instrument) out.push({ pattern: pi, channel: ci, row: r });
+          if (cell && typeof cell.note === 'number' && App.core.cellInstrument(song, cell) === instrument) out.push({ pattern: pi, channel: ci, row: r });
         }
       });
     });

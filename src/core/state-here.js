@@ -78,7 +78,7 @@
         var o = origins.channels[c];
         if (cell) {
           if (cell.note !== undefined) o.note = here;
-          if (cell.sample !== undefined) o.sample = here;
+          if (core.cellInstrument(song, cell) !== undefined) o.sample = here;
           if (cell.ornament !== undefined) o.ornament = here;
           if (cell.volume !== undefined) {
             o.volumeWas = { value: lastVolume[c], at: o.volume };

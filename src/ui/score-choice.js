@@ -61,7 +61,7 @@
   function put(song, place, n, rows) {
     var top = n.notes[n.notes.length - 1];
     var target = notation.staffTarget(place.staff);
-    if (!notation.enterNote(song, place, { note: top, rows: rows, sample: n.cell && typeof n.cell.sample === 'number' ? n.cell.sample : undefined })) return false;
+    if (!notation.enterNote(song, place, { note: top, rows: rows, sample: n.cell && typeof App.core.cellInstrument(song, n.cell) === 'number' ? App.core.cellInstrument(song, n.cell) : undefined })) return false;
     var p = song.patterns[song.positions[place.position]];
     if (target.part) {
       var list = p.parts[target.part];
@@ -274,9 +274,10 @@
         var cut = hid ? hid.lastIndexOf(':') : -1;
         var place = cut > 0 ? placeOf(hid.slice(0, cut), Number(hid.slice(cut + 1))) : null;
         var n = place ? noteAt(store.state.song, place) : null;
-        if (n && n.cell && n.cell.sample !== undefined) {
+        var nInst = n && n.cell ? App.core.cellInstrument(store.state.song, n.cell) : undefined;
+        if (nInst !== undefined) {
           e.preventDefault();
-          store.set({ instrument: n.cell.sample, picked: { sample: n.cell.sample, volume: n.cell.volume, effects: n.cell.effects && n.cell.effects.length ? n.cell.effects : null } });
+          store.set({ instrument: nInst, picked: { sample: nInst, volume: n.cell.volume, effects: n.cell.effects && n.cell.effects.length ? n.cell.effects : null } });
         }
         return;
       }

@@ -53,7 +53,7 @@
       var changed = 0;
       store.edit(function (s) {
         var p = s.patterns[pi()];
-        cells.forEach(function (c) { var x = App.core.positionCells(p)[c.channel][c.row]; if (x.sample !== entry.sample) { x.sample = entry.sample; changed++; } });
+        cells.forEach(function (c) { var x = App.core.positionCells(p)[c.channel][c.row]; if (App.core.cellInstrument(s, x) !== entry.sample) { App.core.setCellInstrument(s, x, entry.sample); changed++; } });
         return changed > 0;
       }, { patterns: [pi()] }, 'history.step.note-sound');
       var many = cells.length !== 1;

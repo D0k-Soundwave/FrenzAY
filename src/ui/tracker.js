@@ -191,7 +191,7 @@
   // rows are chosen. Changes nothing, so it works with edit mode off.
   function copyChosen(store) {
     var corners = chosenCorners(store.state);
-    return ui.tracker.copyBlock(gridPattern(store), corners[0], corners[1]);
+    return ui.tracker.copyBlock(gridPattern(store), corners[0], corners[1], store.state.song);
   }
 
   // Copies the chosen block and empties it, as one undo step. Returns the
@@ -200,7 +200,7 @@
     var state = store.state;
     if (!state.editMode) return null;
     var corners = chosenCorners(state);
-    var block = ui.tracker.copyBlock(gridPattern(store), corners[0], corners[1]);
+    var block = ui.tracker.copyBlock(gridPattern(store), corners[0], corners[1], state.song);
     var p = store.patternIndex();
     // A cut that takes an event marker changes the pattern, not one cell.
     var what = state.anchor || block.events ? { patterns: [p] } : cellWhat(state.song, { pattern: p, channel: state.channel, row: state.row });
@@ -340,7 +340,8 @@
         span.classList.toggle('empty', !text[field]);
       });
       // A cell on an instrument of the palette shows its number in the sound's colour, with a dot (SND-034).
-      var own = cell && typeof cell.sample === 'number' ? ui.proPalette && ui.proPalette.entryFor(store.state.song, cell.sample) : null;
+      var cellInst = cell ? App.core.cellInstrument(store.state.song, cell) : undefined;
+      var own = typeof cellInst === 'number' ? ui.proPalette && ui.proPalette.entryFor(store.state.song, cellInst) : null;
       parts.fields.instrument.classList.toggle('cell-own-sound', !!own);
       if (own) parts.fields.instrument.style.setProperty('--sound', ui.soundPalette.colourOf(own)); else parts.fields.instrument.style.setProperty('--sound', '');
       // Effects 7, 8, C and D are shown in the move colour (sound-lanes.md 8.7).
@@ -413,7 +414,7 @@
         var channel = place.channel;
         var letter = channelLetter(song, channel);
         if (place.column) { cells.push(placed(extraHead(song, pattern, gc, place, letter, room), gc)); return; }
-        var most = model.mostUsedSample(pattern, gc);
+        var most = model.mostUsedSample(pattern, gc, song);
         var sample = most === null ? null : App.core.instrumentOf(song, most);
         var sub = sample ? (sample.name || t('unnamed-instrument', { nn: model.hex(model.placeOf(song, most) + 1, 2) })) : '';
         cells.push(placed(h(doc, 'div', {
@@ -508,7 +509,7 @@
     // The virtual channel's head (pro-grid.md 8.4): its name, how many rows
     // are open and blocked, and its room bar.
     function virtualHead(song, pattern, gc, room) {
-      var most = model.mostUsedSample(pattern, gc);
+      var most = model.mostUsedSample(pattern, gc, song);
       var sample = most === null ? null : App.core.instrumentOf(song, most);
       var sub = sample ? (sample.name || t('unnamed-instrument', { nn: model.hex(model.placeOf(song, most) + 1, 2) })) : '';
       var bar = null;
@@ -546,7 +547,7 @@
     }
     function extraHead(song, pattern, gc, place, letter, room) {
       var name = letter + (place.column + 1);
-      var most = model.mostUsedSample(pattern, gc);
+      var most = model.mostUsedSample(pattern, gc, song);
       var sample = most === null ? null : App.core.instrumentOf(song, most);
       var sub = sample ? (sample.name || t('unnamed-instrument', { nn: model.hex(model.placeOf(song, most) + 1, 2) })) : '';
       var key = App.core.columnKey(place.channel, place.column);
@@ -1228,7 +1229,7 @@
         var vRoom = gridRoom(store);
         if (vRoom && vRoom.rows[where.row] && !vRoom.rows[where.row].open) { store.set({ notice: virtualWhy(state.song, vRoom, where.row) }); return; }
       }
-      store.edit(function (song) { return inView(song, where.pattern, function (v) { return model.editCell(v, where.channel, where.row, patch); }); }, cellWhat(state.song, where),
+      store.edit(function (song) { return inView(song, where.pattern, function (v) { return model.editCell(v, where.channel, where.row, patch, song); }); }, cellWhat(state.song, where),
         typeof patch.note === 'number' ? { id: 'history.step.add-notes', vars: { pattern: model.hex(where.pattern, 2) } } : undefined);
       // Every note typed is heard (sound first), as it now stands in the song.
       if (typeof patch.note === 'number' && hook.onNote && ui.interact.hearing()) hook.onNote(gridPattern(store).channels[where.channel][where.row], realChannel(store.state.song, where.channel), { position: store.state.position, row: where.row });
@@ -1566,9 +1567,10 @@
       // its sound, its volume and its effect.
       if (event.button === 0 && event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
         var held = gridPattern(store).channels[at.channel][at.row];
-        if (held && typeof held.note === 'number' && held.sample !== undefined) {
+        var heldInst = held ? App.core.cellInstrument(store.state.song, held) : undefined;
+        if (held && typeof held.note === 'number' && heldInst !== undefined) {
           event.preventDefault();
-          store.set({ instrument: held.sample, picked: { sample: held.sample, volume: held.volume, effects: held.effects && held.effects.length ? JSON.parse(JSON.stringify(held.effects)) : null } });
+          store.set({ instrument: heldInst, picked: { sample: heldInst, volume: held.volume, effects: held.effects && held.effects.length ? JSON.parse(JSON.stringify(held.effects)) : null } });
           return;
         }
       }

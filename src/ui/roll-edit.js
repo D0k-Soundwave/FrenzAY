@@ -128,6 +128,8 @@
     var placeKey = null;
 
     function song() { return store.state.song; }
+    // The instrument a note's own cell names (by sample or by id, FMT-033), or undefined.
+    function ownInstrument(n) { return n && n.own ? App.core.cellInstrument(song(), n.own) : undefined; }
     function pi() { return store.patternIndex(); }
     function rowsOf() { return store.pattern().rows; }
 
@@ -502,7 +504,7 @@
         press = { kind: 'note', id: id, x: e.clientX, y: e.clientY, was: was, mode: mode, pointer: e.pointerId, type: e.pointerType,
           edge: !!(e.target.closest && e.target.closest('.' + a.endClass)) };
         // Alt+click takes the note's sound for the next notes (1.10).
-        if (e.altKey && x.n.own && typeof x.n.own.sample === 'number') store.set({ instrument: x.n.own.sample });
+        if (e.altKey && typeof ownInstrument(x.n) === 'number') store.set({ instrument: ownInstrument(x.n) });
         if (!was || mode === 'only') hear(x.col, x.n);
         cursorTo(x);
       } else if (e.shiftKey) {
@@ -580,7 +582,7 @@
       var list = chosenNotes().filter(function (y) { return y.col !== 'virtual'; });
       if (!list.length) return;
       var sg = song();
-      var sampleOf = function (y) { return y.n.own && typeof y.n.own.sample === 'number' ? y.n.own.sample : (store.state.instrument || 0); };
+      var sampleOf = function (y) { return typeof ownInstrument(y.n) === 'number' ? ownInstrument(y.n) : (store.state.instrument || 0); };
       var first = list[0];
       var named = App.core.instrumentOf(sg, sampleOf(first));
       var letter = typeof first.col === 'number' ? String.fromCharCode(65 + first.col) : '';
@@ -622,7 +624,7 @@
         own: [
           { key: 'note.length.shorter', run: one && x.n.length > 1 ? function () { shiftChosen(0, 0, -1, false); } : null },
           { key: 'note.length.longer', run: one && x.n.row + x.n.length < rowsOf() ? function () { shiftChosen(0, 0, 1, false); } : null },
-          { key: 'pick.sound', run: x.n.own && typeof x.n.own.sample === 'number' ? function () { store.set({ instrument: x.n.own.sample }); } : null },
+          { key: 'pick.sound', run: typeof ownInstrument(x.n) === 'number' ? function () { store.set({ instrument: ownInstrument(x.n) }); } : null },
           { key: 'proroll.effect', cls: 'proroll-effect', run: one && x.col !== 'virtual' ? inspect('effect') : null },
           { key: 'proroll.sound', cls: 'proroll-sound', run: one && x.col !== 'virtual' ? inspect('instrument') : null },
           { key: 'fromnotes.menu', run: chosenNotes().some(function (y) { return y.col !== 'virtual'; }) ? makeFromChosen : null }

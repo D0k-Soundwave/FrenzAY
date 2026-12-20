@@ -33,7 +33,9 @@
   function listOf(song) { return song && isObject(song.palette) && Array.isArray(song.palette.sounds) ? song.palette.sounds : []; }
   // A sound of the list that is a part's or a kit's (FMT-033): the song's
   // own, never shown in the palette.
-  function heldByPart(e) { return isObject(e) && (e.part !== undefined || e.kit !== undefined); }
+  // An instrument's own sound of the list (`list: true`, FMT-033) is the
+  // song's too: the instrument list shows it, not the palette.
+  function heldByPart(e) { return isObject(e) && (e.part !== undefined || e.kit !== undefined || e.list !== undefined); }
   // The palette's own sounds: the list but the parts' sounds and the kits' drums.
   function ownOf(song) { return listOf(song).filter(function (e) { return !heldByPart(e); }); }
   // The sounds shown in the palette (those not taken out; a part's sound
@@ -338,6 +340,7 @@
         if (song.palette.keep !== undefined && song.palette.keep !== false) bad('palette.keep', 'must be false when present');
         var seen = {};
         var parted = {};
+        var listed = {};
         var kept = isObject(song.partSounds) ? song.partSounds : {};
         song.palette.sounds.forEach(function (e, i) {
           entryErrors(e, 'palette.sounds[' + i + ']', song).forEach(function (m) { out.push(m); });
@@ -349,6 +352,10 @@
             if (parted[e.part]) bad('palette.sounds[' + i + '].part', 'the ' + e.part + ' has one sound');
             else if (kept[e.part] !== undefined) bad('palette.sounds[' + i + '].part', 'the ' + e.part + '\'s sound is kept twice (partSounds.' + e.part + ')');
             parted[e.part] = true;
+          }
+          if (isObject(e) && e.list === true && typeof e.sample === 'number') {
+            if (listed[e.sample]) bad('palette.sounds[' + i + '].sample', 'instrument ' + e.sample + ' is listed more than once');
+            listed[e.sample] = true;
           }
         });
       }
@@ -398,7 +405,14 @@
     else if (core.PART_DRUMS && core.PART_DRUMS.indexOf(e.id) !== -1 && !(song && e.kit !== undefined && partKitOf(song, e.kit))) bad(at + '.id', 'is a kit drum\'s id: ' + e.id);
     // A kit's drum (the song's own, never a set-up's): the kit its label.
     if (e.kit !== undefined) kitEntryErrors(e, at, song).forEach(function (m) { out.push(m); });
-    if (typeof e.name !== 'string' || !e.name) bad(at + '.name', 'must be text');
+    // An instrument's own sound in the one list (the song's, never a
+    // set-up's): its instrument and id; its name is the instrument's own.
+    if (e.list !== undefined) {
+      if (!song) bad(at + '.list', 'a set-up holds no instrument of a song');
+      if (e.list !== true) bad(at + '.list', 'must be true when present');
+      if (e.kind !== 'instrument') bad(at + '.kind', 'an instrument\'s own sound is an instrument');
+      ['name', 'colour', 'out', 'part', 'kit', 'from'].forEach(function (k) { if (e[k] !== undefined) bad(at + '.' + k, 'an instrument\'s own sound has none'); });
+    } else if (typeof e.name !== 'string' || !e.name) bad(at + '.name', 'must be text');
     // A part's sound (the song's own, never a set-up's): its part, where it came from, its labels.
     if (e.part !== undefined) {
       if (!song) bad(at + '.part', 'a set-up holds no part\'s sound');

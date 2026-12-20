@@ -150,8 +150,8 @@
       for (var r = 0; r < pattern.rows; r++) {
         var cell = list[r];
         if (cell && App.core.isNoteEnd(cell.note)) close(r);
-        else if (cell && typeof cell.note === 'number') { close(r); open = r; if (cell.sample !== undefined) sample = cell.sample; }
-        else if (cell && cell.sample !== undefined) sample = cell.sample;
+        else if (cell && typeof cell.note === 'number') { close(r); open = r; if (App.core.cellInstrument(song, cell) !== undefined) sample = App.core.cellInstrument(song, cell); }
+        else if (cell && App.core.cellInstrument(song, cell) !== undefined) sample = App.core.cellInstrument(song, cell);
         if (open !== null) {
           var n = cell && cell.noise !== undefined ? cell.noise !== 0 && cell.noise !== 'off' : sample !== null && sampleHas(sample, 'noise');
           var e = cell && cell.envelope !== undefined ? cell.envelope !== 'off' : sample !== null && sampleHas(sample, 'env');

@@ -18,6 +18,7 @@ module.exports = {
   'tests/golden/foundation-guard-full.test.js': 144.9,
   'tests/golden/foundation-guard-wide.test.js': 6.3,
   'tests/golden/foundation-guard.test.js': 233.9,
+  'tests/golden/instrument-list-cells.test.js': 600,
   'tests/golden/instruments-stored.test.js': 553.3,
   'tests/golden/labels-exports.test.js': 5.9,
   'tests/golden/sequencer.golden.test.js': 0.1,

@@ -145,7 +145,7 @@
       var cursor = c === at.channel;
       var made = channelLines(song, rec, c, at, cursor);
       if (made.extras.length) none = false;
-      var most = ui.tracker.mostUsedSample && pat ? ui.tracker.mostUsedSample({ rows: pat.rows, channels: App.core.positionCells(pat) }, c) : null;
+      var most = ui.tracker.mostUsedSample && pat ? ui.tracker.mostUsedSample({ rows: pat.rows, channels: App.core.positionCells(pat) }, c, song) : null;
       var letter = ui.channelLetter(song, c);
       var sample = most === null || most === undefined ? null : App.core.instrumentOf(song, most);
       channels.push({

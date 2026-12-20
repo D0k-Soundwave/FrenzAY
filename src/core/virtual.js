@@ -180,7 +180,7 @@
     song.positions.forEach(function (pi) {
       if (!carry[pi]) carry[pi] = { sample: inst, volume: vol };
       (virtualList(song.patterns[pi]) || []).forEach(function (cell) {
-        if (cell && cell.sample !== undefined) inst = cell.sample;
+        if (cell && core.cellInstrument(song, cell) !== undefined) inst = core.cellInstrument(song, cell);
         if (cell && cell.volume !== undefined) vol = cell.volume;
       });
     });
@@ -212,15 +212,15 @@
       var onCell = null;
       for (var r = 0; r < p.rows; r++) {
         var cell = list[r];
-        if (cell && cell.sample !== undefined) i = cell.sample;
+        if (cell && core.cellInstrument(song, cell) !== undefined) i = core.cellInstrument(song, cell);
         if (cell && cell.volume !== undefined) v = cell.volume;
         var e = landing[r];
         if (isNote(cell)) {
           // The note left behind ends as a note end there would end it (FMT-036).
-          if (on !== null && on !== e.lands) lists[on][r] = { note: core.noteEndFor(onCell) };
+          if (on !== null && on !== e.lands) lists[on][r] = { note: core.noteEndFor(onCell, song) };
           if (e.lands !== null) {
             var out = JSON.parse(JSON.stringify(cell));
-            if (out.sample === undefined && i !== undefined) out.sample = i;
+            if (core.cellInstrument(song, out) === undefined && i !== undefined) core.setCellInstrument(song, out, i);
             if (out.volume === undefined && v !== undefined) out.volume = v;
             lists[e.lands][r] = out;
           }

@@ -745,16 +745,18 @@
   }
   // A cell the cell machine alone does not play (layout 14): one naming a
   // song sound, holding a drum's turn (`hit`) or starting late (`delay`).
-  var plannedCell = function (c) { return !!c && (c.sound !== undefined || c.hit !== undefined || c.delay !== undefined); };
-  function patternHasSoundCells(p) {
-    return !!p && cellLists(p).some(function (list) { return Array.isArray(list) && list.some(plannedCell); });
+  // Given the song, a cell naming an instrument by id is not one: it plays
+  // and exports as the cell machine's instrument cell (FMT-033).
+  var plannedCell = function (c, song) { return !!c && ((c.sound !== undefined && !(song && core.namesInstrumentById(song, c))) || c.hit !== undefined || c.delay !== undefined); };
+  function patternHasSoundCells(p, song) {
+    return !!p && cellLists(p).some(function (list) { return Array.isArray(list) && list.some(function (c) { return plannedCell(c, song); }); });
   }
   // True where any cell of the song (or the project's other songs) names a
   // sound, holds a drum's turn or starts late.
   function hasSoundCells(song) {
     var lists = [song && Array.isArray(song.patterns) ? song.patterns : []];
     (song && Array.isArray(song.subsongs) ? song.subsongs : []).forEach(function (x) { if (x && Array.isArray(x.patterns)) lists.push(x.patterns); });
-    return lists.some(function (patterns) { return patterns.some(patternHasSoundCells); });
+    return lists.some(function (patterns) { return patterns.some(function (p) { return patternHasSoundCells(p, song); }); });
   }
   // True where any cell of the song (or the project's other songs) ends a
   // note with a release (FMT-036): until the exports carry a release as its

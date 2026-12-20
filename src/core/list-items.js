@@ -146,7 +146,7 @@
   // every row; patterns never played are walked last with nothing in force
   // (unknown: -1), so only what their cells name counts. first: the id of
   // the instrument a column starts with.
-  function walk(s, visit, firstSample) {
+  function walk(s, visit, firstSample, owner) {
     var states = {};
     var seen = {};
     var stateFor = function (key) { if (!states[key]) states[key] = freshState(firstSample); return states[key]; };
@@ -157,7 +157,8 @@
           var cell = c.list[row];
           var before = { sample: st.sample, named: st.named, ornament: st.ornament, note: st.note, move: { note: st.move.note, buzz: st.move.buzz } };
           if (cell) {
-            if (cell.sample !== undefined) { st.sample = cell.sample; st.named = true; }
+            var named = core.cellInstrument(owner || s, cell);
+            if (named !== undefined) { st.sample = named; st.named = true; }
             if (cell.ornament !== undefined) st.ornament = cell.ornament;
             (cell.effects || []).forEach(function (fx) {
               var target = MOVE_TYPES[fx.type];
@@ -238,7 +239,7 @@
           if (st.move.note > 0) on(st.note, st.move.note - 1);
           if (st.move.buzz > 0) on(st.note, st.move.buzz - 1);
         }
-      }, first);
+      }, first, song);
     });
     if (kind === 'instruments') {
       eachPartNote(song, function (n) {
@@ -275,16 +276,16 @@
         if (!once || done[col]) return;
         if (before.named) { done[col] = true; return; }
         if (!cell) return;
-        if (cell.sample !== undefined) { done[col] = true; return; }
+        if (core.cellInstrument(song, cell) !== undefined) { done[col] = true; return; }
         if (typeof cell.note === 'number') { pins.add(cell); done[col] = true; }
-      }, first);
+      }, first, song);
     });
     var unsure = new Set();
     if (pins.size) {
       songsOf(song).forEach(function (s) {
         walk(s, function (cell, list, row, before) {
           if (cell && pins.has(cell) && before.sample !== first) unsure.add(cell);
-        }, first);
+        }, first, song);
       });
     }
     return { pins: pins, unsure: unsure.size };
@@ -308,18 +309,20 @@
       songsOf(song).forEach(function (s) {
         walk(s, function (cell, l, row, before) {
           if (!cell) return;
-          var named = cell.sample !== undefined;
-          if (named && gone(cell.sample)) { if (typeof cell.note === 'number' || before.note) stops.add(cell); }
+          var own = core.cellInstrument(song, cell);
+          var named = own !== undefined;
+          if (named && gone(own)) { if (typeof cell.note === 'number' || before.note) stops.add(cell); }
           else if (!named && typeof cell.note === 'number' && before.sample >= 0 && gone(before.sample)) stops.add(cell);
-        }, first);
+        }, first, song);
       });
     }
     // Another instrument first: the unnamed notes that played the first keep it by its id.
     var pinned = map[0] !== 0 && map[0] !== -1 ? firstUnnamed(song, first) : null;
     eachCell(song, function (cell, l, row) {
       if (stops.has(cell)) cell.note = 'off';
-      if (cell.sample !== undefined && gone(cell.sample)) delete cell.sample;
-      if (pinned && pinned.pins.has(cell)) cell.sample = first;
+      var own = core.cellInstrument(song, cell);
+      if (own !== undefined && gone(own)) core.clearCellInstrument(song, cell);
+      if (pinned && pinned.pins.has(cell)) core.setCellInstrument(song, cell, first);
       if (Object.keys(cell).length === 0) l[row] = null;
     });
     if (pinned) unsure = pinned.unsure;

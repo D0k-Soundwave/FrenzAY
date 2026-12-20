@@ -73,7 +73,7 @@
           cls: 'cell-instrument',
           text: pad2(i + 1) + ' ' + (sample.name || t('unnamed-instrument', { nn: pad2(i + 1) })),
           run: edit ? function () {
-            store.edit(function (song) { return ui.gridEdit(song, at.pattern, function (v) { return model.editCell(v, at.channel, at.row, { sample: App.core.instrumentIdAt(song, i) }); }); }, ui.gridCellWhat(store.state.song, at));
+            store.edit(function (song) { return ui.gridEdit(song, at.pattern, function (v) { return model.editCell(v, at.channel, at.row, { sample: App.core.instrumentIdAt(song, i) }, song); }); }, ui.gridCellWhat(store.state.song, at));
           } : null
         };
       }));
@@ -98,13 +98,13 @@
         for (var r = 0; r < r0; r++) {
           var e = cells[r];
           if (!e) continue;
-          if (typeof e.sample === 'number') sample = e.sample;
+          if (typeof App.core.cellInstrument(song, e) === 'number') sample = App.core.cellInstrument(song, e);
           if (typeof e.volume === 'number') volume = e.volume;
         }
         for (r = r0; r <= r1 && r < cells.length; r++) {
           var cell = cells[r];
           if (!cell) continue;
-          if (typeof cell.sample === 'number') sample = cell.sample;
+          if (typeof App.core.cellInstrument(song, cell) === 'number') sample = App.core.cellInstrument(song, cell);
           if (typeof cell.volume === 'number') volume = cell.volume;
           if (typeof cell.note !== 'number') continue;
           var end = r + 1;
@@ -277,7 +277,7 @@
       clearSpan();
       if (!commit || !m.on || m.length < 1 || store.patternIndex() !== m.at.pattern) return;
       var at = m.at;
-      store.edit(function (song) { return ui.gridEdit(song, at.pattern, function (v) { return model.holdApply(v, at.channel, at.row, m.length); }); }, { patterns: [at.pattern] });
+      store.edit(function (song) { return ui.gridEdit(song, at.pattern, function (v) { return model.holdApply(v, at.channel, at.row, m.length, song); }); }, { patterns: [at.pattern] });
       // The cursor goes on to the row after the note-off.
       store.set({ row: Math.min(store.pattern().rows - 1, at.row + m.length + 1) });
     }
@@ -385,7 +385,7 @@
       ui.clear(channels);
       var song = state.song, pattern = ui.gridPattern(store);
       pattern.channels.forEach(function (list, gc) {
-        var most = model.mostUsedSample(pattern, gc);
+        var most = model.mostUsedSample(pattern, gc, song);
         var sample = most === null ? null : App.core.instrumentOf(song, most);
         var name = sample ? (sample.name || t('unnamed-instrument', { nn: pad2(App.core.instrumentPlace(song, most) + 1) })) : '';
         var place = pattern.columns ? pattern.columns[gc] : { channel: gc, column: 0 };

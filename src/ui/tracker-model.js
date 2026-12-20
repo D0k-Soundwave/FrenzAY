@@ -96,7 +96,7 @@
     if (!cell) return { note: '', instrument: '', envelope: '', ornament: '', volume: '', effect: '' };
     return {
       note: cell.note === undefined ? '' : noteName(cell.note),
-      instrument: cell.sample === undefined ? '' : hex(placeOf(song, cell.sample) + 1, 2),
+      instrument: App.core.cellInstrument(song, cell) === undefined ? '' : hex(placeOf(song, App.core.cellInstrument(song, cell)) + 1, 2),
       envelope: cell.envelope === undefined ? '' : (cell.envelope === 'off' ? hex(15, 1) : hex(cell.envelope.shape, 1)),
       ornament: cell.ornament === undefined ? '' : fit(cell.ornament, 1),
       volume: cell.volume === undefined ? '' : hex(cell.volume, 1),
@@ -668,14 +668,20 @@
   // Changes one cell of a pattern. patch: { note, sample, volume, ... };
   // a value of null takes that field away. A cell left with nothing in it
   // becomes null, as the song model asks. Returns true if anything changed.
-  function editCell(pattern, channel, row, patch) {
+  // Given the song, an instrument (`sample` in the patch) goes in the form
+  // the song names its instruments in, and Delete takes one named by id
+  // (FMT-033, core.setCellInstrument).
+  function editCell(pattern, channel, row, patch, song) {
     var list = pattern.channels[channel];
     var before = list[row];
     var cell = {};
     var k;
     if (before) for (k in before) cell[k] = before[k];
+    var byId = !!song && patch && patch.sample !== undefined && (App.core.listsInstruments(song) || App.core.namesInstrumentById(song, cell));
     for (k in patch) {
-      if (patch[k] === null) delete cell[k];
+      if (byId && k === 'sample') {
+        if (patch[k] === null) App.core.clearCellInstrument(song, cell); else App.core.setCellInstrument(song, cell, patch[k]);
+      } else if (patch[k] === null) delete cell[k];
       else if (patch[k] !== undefined) cell[k] = patch[k];
     }
     // Keep the slide belongs to a note number: it goes with the note.
@@ -707,7 +713,7 @@
   // Makes the note at `row` last `length` rows: the note-off that ended it
   // moves to row + length. A note-off is not written over a note, and the
   // length stops at the pattern's end. Returns true if the pattern changed.
-  function holdApply(pattern, channel, row, length) {
+  function holdApply(pattern, channel, row, length, song) {
     var list = pattern.channels[channel];
     var before = JSON.stringify(list);
     var limit = holdLimit(pattern, channel, row);
@@ -717,7 +723,7 @@
     }
     var to = row + Math.min(length, limit);
     if (length > 0 && to < pattern.rows && !(list[to] && typeof list[to].note === 'number')) {
-      editCell(pattern, channel, to, { note: App.core.noteEndFor(list[row]) });
+      editCell(pattern, channel, to, { note: App.core.noteEndFor(list[row], song) });
     }
     return JSON.stringify(list) !== before;
   }
@@ -812,12 +818,22 @@
   // covers channel A, the channel beside the row's own columns, carries
   // the markers of its rows as events: [{ row, value }], row counted from
   // the block's top; a block with none on its rows has no such list.
-  function copyBlock(pattern, a, b) {
+  // Given the song, a cell naming an instrument by id is copied naming it
+  // by `sample`, so the block reads the same in any song (FMT-033).
+  function copyBlock(pattern, a, b, song) {
     var s = span(a, b);
     var channels = [];
     for (var c = s.c0; c <= s.c1; c++) {
       var list = [];
-      for (var r = s.r0; r <= s.r1; r++) list.push(copyOf(pattern.channels[c][r]));
+      for (var r = s.r0; r <= s.r1; r++) {
+        var one = copyOf(pattern.channels[c][r]);
+        if (song && one && App.core.namesInstrumentById(song, one)) {
+          var id = App.core.cellInstrument(song, one);
+          App.core.clearCellInstrument(song, one);
+          one.sample = id;
+        }
+        list.push(one);
+      }
       channels.push(list);
     }
     var block = { rows: s.r1 - s.r0 + 1, channels: channels };
@@ -1003,8 +1019,9 @@
       (list || []).forEach(function (cell) {
         if (!cell) return;
         // Kept by the id the cell names (FMT-033), the copy without it.
-        var smp = cell.sample !== undefined ? App.core.instrumentOf(song, cell.sample) : undefined;
-        if (smp) { origin.samples[cell.sample] = copyOf(smp); delete origin.samples[cell.sample].id; }
+        var named = App.core.cellInstrument(song, cell);
+        var smp = named !== undefined ? App.core.instrumentOf(song, named) : undefined;
+        if (smp) { origin.samples[named] = copyOf(smp); delete origin.samples[named].id; }
         if (cell.ornament !== undefined && song.ornaments && song.ornaments[cell.ornament]) origin.ornaments[cell.ornament] = copyOf(song.ornaments[cell.ornament]);
       });
     });
@@ -1246,7 +1263,8 @@
       // so 01 is the first instrument. Two digits typed one after the
       // other: the old low digit moves up.
       // It is the instrument's place in the list; the cell stores its id.
-      var old = context.cell && context.cell.sample !== undefined ? placeOf(context.song, context.cell.sample) + 1 : 0;
+      var had = context.cell ? App.core.cellInstrument(context.song, context.cell) : undefined;
+      var old = had !== undefined ? placeOf(context.song, had) + 1 : 0;
       var two = ((old & 0x0f) << 4) | digit;
       if (two >= 1 && two <= context.samples) return { sample: idAt(context.song, two - 1) };
       return digit >= 1 && digit <= context.samples ? { sample: idAt(context.song, digit - 1) } : null;
@@ -1266,7 +1284,7 @@
   // A column's first note keeps its instrument (FMT-033): the string id to say when this patch would
   // take it from the cell at this row of the pattern (Delete in the instrument column), else null.
   function firstSoundKept(song, pattern, row, cell, patch) {
-    if (!patch || patch.sample !== null || !cell || cell.sample === undefined) return null;
+    if (!patch || patch.sample !== null || !cell || App.core.cellInstrument(song, cell) === undefined) return null;
     return App.core.isFirstNote(song, pattern, row, cell) ? 'tracker.first-sound-kept' : null;
   }
 
@@ -1305,13 +1323,15 @@
   }
 
   // The instrument a channel of a pattern uses most, or null if none.
-  function mostUsedSample(pattern, channel) {
+  // `song`: the song the pattern is of, for cells naming an instrument by id.
+  function mostUsedSample(pattern, channel, song) {
     var counts = {};
     var best = null;
     (pattern.channels[channel] || []).forEach(function (cell) {
-      if (!cell || cell.sample === undefined) return;
-      counts[cell.sample] = (counts[cell.sample] || 0) + 1;
-      if (best === null || counts[cell.sample] > counts[best]) best = cell.sample;
+      var named = cell ? App.core.cellInstrument(song, cell) : undefined;
+      if (named === undefined) return;
+      counts[named] = (counts[named] || 0) + 1;
+      if (best === null || counts[named] > counts[best]) best = named;
     });
     return best;
   }
@@ -1323,7 +1343,8 @@
     song.patterns.forEach(function (pattern) {
       App.core.positionCells(pattern).forEach(function (list, channel) {
         list.forEach(function (cell) {
-          if (cell && cell.sample !== undefined && first[cell.sample] === undefined) first[cell.sample] = channel;
+          var named = cell ? App.core.cellInstrument(song, cell) : undefined;
+          if (named !== undefined && first[named] === undefined) first[named] = channel;
         });
       });
     });

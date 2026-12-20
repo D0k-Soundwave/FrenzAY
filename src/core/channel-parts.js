@@ -20,7 +20,7 @@
   var copyOf = function (v) { return JSON.parse(JSON.stringify(v)); };
   // What a note's cell carries with it when it moves: everything but a tempo
   // change, which stays on its step (section 4.9).
-  var NOTE_FIELDS = ['note', 'sample', 'ornament', 'volume', 'envelope', 'noise', 'placedAt', 'keepSlide'];
+  var NOTE_FIELDS = ['note', 'sample', 'sound', 'ornament', 'volume', 'envelope', 'noise', 'placedAt', 'keepSlide'];
   // What a channel keeps from one cell to the next (the sequencer's applyCell).
   var CARRIED = ['sample', 'ornament', 'volume', 'envelope'];
 
@@ -111,6 +111,9 @@
       var c = list[r];
       if (!c) continue;
       CARRIED.forEach(function (k) { if (c[k] !== undefined) state[k] = c[k]; });
+      // An instrument named by id (FMT-033) is carried as its id.
+      var named = core.cellInstrument(song, c);
+      if (named !== undefined) state.sample = named;
       if (c.note === undefined) continue;
       if (open) { open.length = r - open.row; open = null; }
       if (core.isNoteEnd(c.note)) continue;
@@ -279,7 +282,7 @@
         cell = merge(cell, Object.assign(copyOf(n.own), { note: n.note }));
       } else {
         cell = merge(cell, { note: n.note });
-        if (n.sample !== undefined && n.pick) cell.sample = n.sample;
+        if (n.sample !== undefined && n.pick) core.setCellInstrument(song, cell, n.sample);
         if (n.ornament !== undefined && n.pick) cell.ornament = n.ornament;
       }
       cells[n.row] = cell;

@@ -98,9 +98,10 @@
     song.positions.forEach(function (pi) {
       var col = App.core.songChips.cellsOfChannel(song.patterns[pi], ch) || [];
       col.forEach(function (c) {
-        if (!c || typeof c.note !== 'number' || typeof c.sample !== 'number') return;
-        if (!count[c.sample]) { count[c.sample] = 0; order.push(c.sample); }
-        count[c.sample] += 1;
+        var named = c && typeof c.note === 'number' ? App.core.cellInstrument(song, c) : undefined;
+        if (typeof named !== 'number') return;
+        if (!count[named]) { count[named] = 0; order.push(named); }
+        count[named] += 1;
       });
     });
     var best = null;

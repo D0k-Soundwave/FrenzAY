@@ -258,7 +258,7 @@
           if (!cell) continue;
           if (cell.envelope === 'off') s.env = null;
           else if (cell.envelope) s.env = cell.envelope;
-          if (cell.sample !== undefined) s.sample = cell.sample;
+          if (App.core.cellInstrument(song, cell) !== undefined) s.sample = App.core.cellInstrument(song, cell);
           if (cell.ornament !== undefined) s.ornament = cell.ornament;
           if (typeof cell.note !== 'number') continue;
           var length = 1;

@@ -282,7 +282,7 @@
     var col = p && App.core.positionCells(p)[state.channel];
     for (var r = state.row; col && r >= 0; r--) {
       var c = col[r];
-      if (c && c.note !== undefined) return typeof c.note === 'number' ? { note: c.note, sample: c.sample, row: r } : null;
+      if (c && c.note !== undefined) return typeof c.note === 'number' ? { note: c.note, sample: App.core.cellInstrument(song, c), row: r } : null;
     }
     return null;
   }
@@ -390,8 +390,9 @@
       tracker.value.textContent = trackerText;
       inNotation.value.textContent = t('split.where.notation', where);
       inTracker.value.textContent = trackerText;
-      var sample = cell && typeof cell.sample === 'number' ? App.core.instrumentOf(song, cell.sample) : null;
-      instrument.value.textContent = sample ? hex(App.core.instrumentPlace(song, cell.sample), 2) + ' ' + (sample.name || '') : ui.tracker.EMPTY.instrument;
+      var cellInst = cell ? App.core.cellInstrument(song, cell) : undefined;
+      var sample = typeof cellInst === 'number' ? App.core.instrumentOf(song, cellInst) : null;
+      instrument.value.textContent = sample ? hex(App.core.instrumentPlace(song, cellInst), 2) + ' ' + (sample.name || '') : ui.tracker.EMPTY.instrument;
       barBeat.element.hidden = isSplit;
       tracker.element.hidden = isSplit;
       instrument.element.hidden = isSplit;

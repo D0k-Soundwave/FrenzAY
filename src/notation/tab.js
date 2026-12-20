@@ -152,9 +152,10 @@
     song.positions.forEach(function (pi) {
       var p = song.patterns[pi];
       ((p && App.core.songChips.cellsOfChannel(p, ch)) || []).forEach(function (c) {
-        if (!c || typeof c.note !== 'number' || typeof c.sample !== 'number') return;
-        count[c.sample] = (count[c.sample] || 0) + 1;
-        if (best === null || count[c.sample] > count[best]) best = c.sample;
+        var named = c && typeof c.note === 'number' ? App.core.cellInstrument(song, c) : undefined;
+        if (typeof named !== 'number') return;
+        count[named] = (count[named] || 0) + 1;
+        if (best === null || count[named] > count[best]) best = named;
       });
     });
     return best === null ? null : song.samples[best] || null;

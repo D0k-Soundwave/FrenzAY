@@ -112,7 +112,7 @@
       CARRIED.forEach(function (k) { if (c[k] !== undefined) state[k] = c[k]; });
       if (c.note === undefined) continue;
       if (open) { open.length = r - open.row; open = null; }
-      if (c.note === 'off') continue;
+      if (core.isNoteEnd(c.note)) continue;
       var n = { row: r, length: pattern.rows - r, note: c.note };
       CARRIED.forEach(function (k) { if (state[k] !== undefined) n[k] = copyOf(state[k]); });
       n.drum = drumOf(core.instrumentOf(song, n.sample || 0));
@@ -206,6 +206,8 @@
     return null;
   }
 
+  // A note end's fields (FMT-036): the end and a release's own fade.
+  var END_FIELDS = ['note', 'release', 'releaseFrames'];
   // A cell without the fields named; 'effects' takes off every effect but a
   // tempo change. An empty cell is null.
   function strip(cell, fields) {
@@ -291,9 +293,9 @@
     });
     for (var r = 0; r < rows; r++) {
       var c = cells[r];
-      if (!c || c.note !== 'off') continue;
+      if (!c || !core.isNoteEnd(c.note)) continue;
       var inside = spans.some(function (s) { return r > s[0] && r < s[1]; });
-      if (inside) cells[r] = strip(c, ['note']);
+      if (inside) cells[r] = strip(c, END_FIELDS);
     }
     spans.forEach(function (s, i) {
       var nextStart = i + 1 < list.length ? list[i + 1].row : rows;
@@ -434,8 +436,8 @@
       for (var i = 0; i < next.length; i++) {
         var c = next[i];
         if (!c || c.note === undefined) continue;
-        if (c.note === 'off') {
-          if (sounding === false) next[i] = strip(c, ['note']);
+        if (core.isNoteEnd(c.note)) {
+          if (sounding === false) next[i] = strip(c, END_FIELDS);
           sounding = false;
         } else sounding = true;
       }

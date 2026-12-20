@@ -196,7 +196,27 @@
   // hit: a drum's turn before the cell's note; delay: the cell is read that
   // many frames into its step (layout 14; docs/02-architecture.md, "A drum's
   // turn and a late start in a cell").
-  var CELL_FIELDS = ['note', 'sample', 'ornament', 'volume', 'envelope', 'noise', 'effects', 'placedAt', 'keepSlide', 'sound', 'hit', 'delay'];
+  // release, releaseFrames: a note's own fade on a release (FMT-036): one
+  // step down every 1 to 15 frames, or a whole length of 1 to 65,535 frames.
+  var CELL_FIELDS = ['note', 'sample', 'ornament', 'volume', 'envelope', 'noise', 'effects', 'placedAt', 'keepSlide', 'sound', 'hit', 'delay', 'release', 'releaseFrames'];
+  // A cell's note end (FMT-036): 'off' silences the note at once; 'release'
+  // fades it by its sound's release, or the cell's own.
+  function isNoteEnd(note) { return note === 'off' || note === 'release'; }
+  // The note end an edit writes after the note `cell` (FMT-036): `release`
+  // after a note naming a sound, so its sound's fade plays as Simple's
+  // notes fade (a sound with no release is cut by it as by `off`); `off`
+  // after any other note, which cuts it as before.
+  function noteEndFor(cell) { return cell && typeof cell.note === 'number' && cell.sound !== undefined ? 'release' : 'off'; }
+  // The note end an edit writes at `row` of the column `list`: after the
+  // note sounding into it (noteEndFor), or `off` where none is.
+  function noteEndAt(list, row) {
+    for (var r = Math.min(row, list.length) - 1; r >= 0; r--) {
+      var c = list[r];
+      if (!c || c.note === undefined) continue;
+      return noteEndFor(typeof c.note === 'number' ? c : null);
+    }
+    return 'off';
+  }
   // What a sound decides, never written beside a cell's `sound`, or beside a `hit` with no note (layout 14).
   var SOUND_DECIDES = ['sample', 'ornament', 'envelope', 'noise', 'keepSlide'];
   // The most frames a cell starts into its step: a step lasts at most 255 frames.
@@ -1410,9 +1430,15 @@
         if (why) bad(w + '.sound', why);
       }
     }
-    if (cell.note !== undefined && cell.note !== 'off' && !isInt(cell.note, NOTE_MIN, NOTE_MAX)) {
-      bad(w + '.note', 'must be a note number ' + NOTE_MIN + ' to ' + NOTE_MAX + ', or "off"');
+    if (cell.note !== undefined && !isNoteEnd(cell.note) && !isInt(cell.note, NOTE_MIN, NOTE_MAX)) {
+      bad(w + '.note', 'must be a note number ' + NOTE_MIN + ' to ' + NOTE_MAX + ', "off" or "release"');
     }
+    // A release's own fade (FMT-036), one of the two, only on a release; a
+    // part note ends by its length, so its own cells hold no release.
+    if (cell.note === 'release' && soundCheck === false) bad(w + '.note', 'a part note ends by its length, not by a release');
+    if (cell.release !== undefined && (cell.note !== 'release' || !isInt(cell.release, 1, 15))) bad(w + '.release', 'must be 1 to 15 frames a step, on a release');
+    if (cell.releaseFrames !== undefined && (cell.note !== 'release' || !isInt(cell.releaseFrames, 1, 65535))) bad(w + '.releaseFrames', 'must be 1 to 65535 frames, on a release');
+    if (cell.release !== undefined && cell.releaseFrames !== undefined) bad(w + '.release', 'a release has its own step or its own length, not both');
     // sampleCount: how many instruments (ids are places), or a function
     // saying whether an id names one (the song's own check, FMT-033).
     var hasSample = typeof sampleCount === 'function' ? sampleCount : function (n) { return isInt(n, 0, sampleCount - 1); };
@@ -1638,6 +1664,9 @@
     var t = song && song.tuning;
     return t && t.kind === 'machine' && typeof t.detune === 'number' ? t.detune : 0;
   };
+  core.isNoteEnd = isNoteEnd;
+  core.noteEndFor = noteEndFor;
+  core.noteEndAt = noteEndAt;
   core.NOTE_MIN = NOTE_MIN;
   core.NOTE_MAX = NOTE_MAX;
   core.PT3_LIMITS = PT3;

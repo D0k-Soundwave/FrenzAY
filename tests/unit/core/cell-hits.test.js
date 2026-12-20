@@ -85,19 +85,19 @@ describe('a drum\'s turn before a note (`hit`) plays exactly as the planner play
     for (const drum of ['kick', 'snare', 'hat']) {
       it('a ' + drum + ' then the note, on the same step (the drum keeps its attack, the note starts again from its attack)' + on, () => {
         const parts = { tune: [{ row: 2, length: 6, note: 62, sound: 'plain' }], drums: [{ row: 2, drum }] };
-        const cells = { [A]: { 2: { note: 62, sound: { id: 'plain' }, hit: { id: drum } }, 8: { note: 'off' } } };
+        const cells = { [A]: { 2: { note: 62, sound: { id: 'plain' }, hit: { id: drum } }, 8: { note: 'release' } } };
         const r = compare(partsSong(machine, parts, { order: TURNS }), cellsSong(machine, cells), A);
         same(r);
       });
     }
     it('a soft snare and a strong kick (the drum grid\'s levels 1 and 3), before notes of a sound with vibrato' + on, () => {
       const parts = { tune: [{ row: 1, length: 4, note: 69, sound: 'vibrato' }, { row: 7, length: 6, note: 64, sound: 'vibrato' }], drums: [{ row: 1, drum: 'snare', level: 1 }, { row: 7, drum: 'kick', level: 3 }] };
-      const cells = { [A]: { 1: { note: 69, sound: { id: 'vibrato' }, hit: { id: 'snare', level: 1 } }, 5: { note: 'off' }, 7: { note: 64, sound: { id: 'vibrato' }, hit: { id: 'kick', level: 3 } }, 13: { note: 'off' } } };
+      const cells = { [A]: { 1: { note: 69, sound: { id: 'vibrato' }, hit: { id: 'snare', level: 1 } }, 5: { note: 'release' }, 7: { note: 64, sound: { id: 'vibrato' }, hit: { id: 'kick', level: 3 } }, 13: { note: 'release' } } };
       same(compare(partsSong(machine, parts, { order: TURNS }), cellsSong(machine, cells), A));
     });
     it('a drum of the song\'s own (the palette) before a note' + on, () => {
       const parts = { tune: [{ row: 3, length: 5, note: 60, sound: 'plain' }], drums: [{ row: 3, drum: 'kick', sound: 'thud' }] };
-      const cells = { [A]: { 3: { note: 60, sound: { id: 'plain' }, hit: { id: 'thud' } }, 8: { note: 'off' } } };
+      const cells = { [A]: { 3: { note: 60, sound: { id: 'plain' }, hit: { id: 'thud' } }, 8: { note: 'release' } } };
       same(compare(partsSong(machine, parts, { order: TURNS }), cellsSong(machine, cells), A));
     });
   }
@@ -108,16 +108,16 @@ describe('the planner\'s restart rules, carried by the hit', () => {
     const on = ' (' + NAME[machine] + ')';
     it('the whole drum over the held note (drums take turns, attack only: off), then the note from its attack' + on, () => {
       const parts = { tune: [{ row: 2, length: 8, note: 62, sound: 'plain' }], drums: [{ row: 2, drum: 'snare' }] };
-      const cells = { [A]: { 2: { note: 62, sound: { id: 'plain' }, hit: { id: 'snare', whole: true } }, 10: { note: 'off' } } };
+      const cells = { [A]: { 2: { note: 62, sound: { id: 'plain' }, hit: { id: 'snare', whole: true } }, 10: { note: 'release' } } };
       const s = partsSong(machine, parts, { order: TURNS, partWays: { drums: { drumsAttackOnly: false } } });
       same(compare(s, cellsSong(machine, cells), A));
       // The rule makes a difference here: with the attack only, the frames differ.
-      const cut = compare(s, cellsSong(machine, { [A]: { 2: { note: 62, sound: { id: 'plain' }, hit: { id: 'snare' } }, 10: { note: 'off' } } }), A);
+      const cut = compare(s, cellsSong(machine, { [A]: { 2: { note: 62, sound: { id: 'plain' }, hit: { id: 'snare' } }, 10: { note: 'release' } } }), A);
       expect(cut.differs === null).toBe(false);
     });
     it('the note carries on under the drum (chord carries on after a drum: on)' + on, () => {
       const parts = { tune: [{ row: 2, length: 8, note: 62, sound: 'vibrato' }], drums: [{ row: 2, drum: 'kick' }] };
-      const cells = { [A]: { 2: { note: 62, sound: { id: 'vibrato' }, hit: { id: 'kick', carryOn: true } }, 10: { note: 'off' } } };
+      const cells = { [A]: { 2: { note: 62, sound: { id: 'vibrato' }, hit: { id: 'kick', carryOn: true } }, 10: { note: 'release' } } };
       const s = partsSong(machine, parts, { order: TURNS, partWays: { tune: { chordCarriesOn: true } } });
       same(compare(s, cellsSong(machine, cells), A));
       expect(decisionsOf(s).some((d) => d.what === 'turn' && d.carry !== undefined)).toBe(true);
@@ -126,21 +126,21 @@ describe('the planner\'s restart rules, carried by the hit', () => {
       it('a drum in the middle of a held note (a cell with the hit and no note): the note ' + (carryOn ? 'carries on' : 'starts again from its attack') + on, () => {
         const parts = { tune: [{ row: 1, length: 12, note: 57, sound: 'vibrato' }], drums: [{ row: 5, drum: 'snare' }, { row: 9, drum: 'hat' }] };
         const hit = (drum) => (carryOn ? { id: drum, carryOn: true } : { id: drum });
-        const cells = { [A]: { 1: { note: 57, sound: { id: 'vibrato' } }, 5: { hit: hit('snare') }, 9: { hit: hit('hat') }, 13: { note: 'off' } } };
+        const cells = { [A]: { 1: { note: 57, sound: { id: 'vibrato' } }, 5: { hit: hit('snare') }, 9: { hit: hit('hat') }, 13: { note: 'release' } } };
         const planner = carryOn ? { order: TURNS, partWays: { tune: { chordCarriesOn: true } } } : { order: TURNS };
         same(compare(partsSong(machine, parts, planner), cellsSong(machine, cells), A));
       });
     }
     it('a drum longer than its note: the note started again after it has ended stays silent' + on, () => {
       const parts = { tune: [{ row: 2, length: 1, note: 64, sound: 'plain' }], drums: [{ row: 2, drum: 'kick' }] };
-      const cells = { [A]: { 2: { note: 64, sound: { id: 'plain' }, hit: { id: 'kick', whole: true } }, 3: { note: 'off' } } };
+      const cells = { [A]: { 2: { note: 64, sound: { id: 'plain' }, hit: { id: 'kick', whole: true } }, 3: { note: 'release' } } };
       const s = partsSong(machine, parts, { order: TURNS, partWays: { drums: { drumsAttackOnly: false } } });
       const r = compare(s, cellsSong(machine, cells), A);
       same(r);
     });
     it('a drum on a rest (a note-off with the hit): the whole drum, nothing held to cut it' + on, () => {
       const parts = { tune: [{ row: 1, length: 4, note: 60, sound: 'plain' }, { row: 10, length: 4, note: 62, sound: 'plain' }], drums: [{ row: 5, drum: 'snare' }] };
-      const cells = { [A]: { 1: { note: 60, sound: { id: 'plain' } }, 5: { note: 'off', hit: { id: 'snare' } }, 10: { note: 62, sound: { id: 'plain' } }, 14: { note: 'off' } } };
+      const cells = { [A]: { 1: { note: 60, sound: { id: 'plain' } }, 5: { note: 'release', hit: { id: 'snare' } }, 10: { note: 62, sound: { id: 'plain' } }, 14: { note: 'release' } } };
       same(compare(partsSong(machine, parts, { order: TURNS }), cellsSong(machine, cells), A));
     });
     it('the Bass with the drums on its channel (drums on the Bass channel: the whole drum, the note from its attack)' + on, () => {
@@ -151,7 +151,7 @@ describe('the planner\'s restart rules, carried by the hit', () => {
       const c = plan.sources[at].indexOf('bass:0');
       expect(c >= 0).toBe(true);
       expect(decisionsOf(s).some((d) => d.what === 'turn' && d.part === 'bass')).toBe(true);
-      const cells = { [c]: { 2: { note: 40, sound: { id: 'plain' }, hit: { id: 'kick', whole: true } }, 6: { hit: { id: 'kick', whole: true } }, 10: { note: 'off' } } };
+      const cells = { [c]: { 2: { note: 40, sound: { id: 'plain' }, hit: { id: 'kick', whole: true } }, 6: { hit: { id: 'kick', whole: true } }, 10: { note: 'release' } } };
       same(compare(s, cellsSong(machine, cells), c));
     });
     it('a kit drum named as a cell\'s sound: the drum hit where nothing else starts, its level the cell\'s volume' + on, () => {
@@ -175,27 +175,27 @@ describe('a late start (`delay`) plays exactly as the planner plays a note start
     for (const k of [1, 2]) {
       it('a note ' + k + ' frame' + (k > 1 ? 's' : '') + ' into its step, the note before held to it' + on, () => {
         const parts = { tune: [{ row: 0, length: 6 + k, note: 60, sound: 'plain' }, { row: 6 + k, length: 18 - k, note: 67, sound: 'vibrato' }] };
-        const cells = { [A]: { 0: { note: 60, sound: { id: 'plain' } }, 2: { note: 67, sound: { id: 'vibrato' }, delay: k }, 8: { note: 'off' } } };
+        const cells = { [A]: { 0: { note: 60, sound: { id: 'plain' } }, 2: { note: 67, sound: { id: 'vibrato' }, delay: k }, 8: { note: 'release' } } };
         same(compare(partsSong(machine, parts, null, ROWS * 3, 1), cellsSong(machine, cells), A));
       });
     }
     for (const k of [3, 4]) {
       it('a note ' + k + ' frames into a step of 6' + on, () => {
         const parts = { tune: [{ row: 12 + k, length: 24 - k, note: 64, sound: 'vibrato' }] };
-        const cells = { [A]: { 2: { note: 64, sound: { id: 'vibrato' }, delay: k }, 6: { note: 'off' } } };
+        const cells = { [A]: { 2: { note: 64, sound: { id: 'vibrato' }, delay: k }, 6: { note: 'release' } } };
         same(compare(partsSong(machine, parts, null, ROWS * 6, 1), cellsSong(machine, cells, ROWS, 6), A));
       });
     }
     for (const k of [1, 2]) {
       it('a note with its sound and a drum\'s turn together, ' + k + ' frame' + (k > 1 ? 's' : '') + ' into the step' + on, () => {
         const parts = { tune: [{ row: 6 + k, length: 18 - k, note: 62, sound: 'plain' }], drums: [{ row: 6 + k, drum: 'snare' }] };
-        const cells = { [A]: { 2: { note: 62, sound: { id: 'plain' }, hit: { id: 'snare' }, delay: k }, 8: { note: 'off' } } };
+        const cells = { [A]: { 2: { note: 62, sound: { id: 'plain' }, hit: { id: 'snare' }, delay: k }, 8: { note: 'release' } } };
         same(compare(partsSong(machine, parts, { order: TURNS }, ROWS * 3, 1), cellsSong(machine, cells), A));
       });
     }
     it('a drum\'s turn alone, 2 frames into the step, inside a held note' + on, () => {
       const parts = { tune: [{ row: 3, length: 30, note: 59, sound: 'vibrato' }], drums: [{ row: 17, drum: 'hat' }] };
-      const cells = { [A]: { 1: { note: 59, sound: { id: 'vibrato' } }, 5: { hit: { id: 'hat' }, delay: 2 }, 11: { note: 'off' } } };
+      const cells = { [A]: { 1: { note: 59, sound: { id: 'vibrato' } }, 5: { hit: { id: 'hat' }, delay: 2 }, 11: { note: 'release' } } };
       same(compare(partsSong(machine, parts, { order: TURNS }, ROWS * 3, 1), cellsSong(machine, cells), A));
     });
     it('a cell of an instrument, 2 frames into its step, plays as the same cell on that frame' + on, () => {
@@ -258,7 +258,7 @@ describe('the song model checks `hit` and `delay` (validateSong)', () => {
 
 describe('layout 14: the project file holds `hit` and `delay`', () => {
   it('is written in layout 14 and opens playing the same frames', () => {
-    const cells = { [A]: { 1: { note: 57, sound: { id: 'vibrato' }, hit: { id: 'kick', level: 3, carryOn: true } }, 5: { hit: { id: 'thud', whole: true }, delay: 2 }, 13: { note: 'off' } },
+    const cells = { [A]: { 1: { note: 57, sound: { id: 'vibrato' }, hit: { id: 'kick', level: 3, carryOn: true } }, 5: { hit: { id: 'thud', whole: true }, delay: 2 }, 13: { note: 'release' } },
       1: { 2: { note: 48, sound: { id: 'snare' }, volume: 12 } }, 2: { 3: { note: 60, sample: 0, delay: 1 } } };
     const s = cellsSong('ZX128', cells);
     expect(JSON.parse(core.writeProject(s).text).version).toBe(core.PROJECT_VERSION);

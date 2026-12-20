@@ -69,6 +69,7 @@
     if (core.hasPartNotes && song.patterns.some(core.hasPartNotes)) return null;
     if (core.hasColumnNotes && core.hasColumnNotes(song)) return null;
     if (core.hasSoundCells && core.hasSoundCells(song)) return null;
+    if (core.hasNoteReleases && core.hasNoteReleases(song)) return null;
     var rows = flatRows(song);
     var total = rows.length;
     var bar = barRows(song);

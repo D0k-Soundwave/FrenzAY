@@ -893,6 +893,8 @@
     if (core.hasColumnNotes && core.hasColumnNotes(song)) return null;
     // So do cells naming a song sound (layout 14), which PT3's cells cannot name.
     if (core.hasSoundCells && core.hasSoundCells(song)) return null;
+    // So do notes ending with a release (FMT-036), which PT3 has no item for.
+    if (core.hasNoteReleases && core.hasNoteReleases(song)) return null;
     var compat = core.pt3Compatibility(song);
     if (!compat.compatible) return null;
     // A PT3 player sets the noise in the order A, B, C: a song whose own

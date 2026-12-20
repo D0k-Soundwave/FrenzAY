@@ -756,6 +756,17 @@
     (song && Array.isArray(song.subsongs) ? song.subsongs : []).forEach(function (x) { if (x && Array.isArray(x.patterns)) lists.push(x.patterns); });
     return lists.some(function (patterns) { return patterns.some(patternHasSoundCells); });
   }
+  // True where any cell of the song (or the project's other songs) ends a
+  // note with a release (FMT-036): until the exports carry a release as its
+  // own item, such a song is written as the frames it makes.
+  function hasNoteReleases(song) {
+    var lists = [song && Array.isArray(song.patterns) ? song.patterns : []];
+    (song && Array.isArray(song.subsongs) ? song.subsongs : []).forEach(function (x) { if (x && Array.isArray(x.patterns)) lists.push(x.patterns); });
+    return lists.some(function (patterns) {
+      return patterns.some(function (p) { return !!p && cellLists(p).some(function (list) { return Array.isArray(list) && list.some(function (c) { return !!c && c.note === 'release'; }); }); });
+    });
+  }
+  core.hasNoteReleases = hasNoteReleases;
   core.songSoundOf = songSoundOf;
   core.cellSoundOf = cellSoundOf;
   core.cellHitOf = cellHitOf;

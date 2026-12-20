@@ -72,6 +72,8 @@
     if (core.hasColumnNotes && core.hasColumnNotes(song)) return true;
     // So are cells naming a song sound (layout 14): the planner plays the sound.
     if (core.hasSoundCells && core.hasSoundCells(song)) return true;
+    // So are notes ending with a release (FMT-036).
+    if (core.hasNoteReleases && core.hasNoteReleases(song)) return true;
     return song.positions.some(function (p) { return core.hasPartNotes(song.patterns[p]); });
   }
 

@@ -490,6 +490,13 @@
 
   // ---- the same edits on a block of cells (as today) ----------------------------------
 
+  // A cell without its note end (and a release's own fade).
+  function withoutEnd(c) {
+    var out = Object.assign({}, c, { note: undefined });
+    delete out.release;
+    delete out.releaseFrames;
+    return out;
+  }
   function editCells(song, pi, channel, row, e, opts, out) {
     var p = patternOf(song, pi);
     var list = cellsOf(p, channel);
@@ -508,12 +515,13 @@
         put(row, c);
         return;
       }
-      case 'off': put(row, { note: 'off' }); return;
+      // A note end: `release` after a note naming a sound (FMT-036), so it fades as before.
+      case 'off': put(row, { note: core.noteEndAt(list, row) }); return;
       case 'delete': put(row, null); return;
       case 'length': {
         var end = row + e.rows;
-        for (var r = row + 1; r < Math.min(end, p.rows); r++) if (list[r] && list[r].note === 'off') put(r, Object.assign({}, list[r], { note: undefined }));
-        if (end < p.rows) put(end, Object.assign({}, list[end] || {}, { note: 'off' }));
+        for (var r = row + 1; r < Math.min(end, p.rows); r++) if (list[r] && core.isNoteEnd(list[r].note)) put(r, withoutEnd(list[r]));
+        if (end < p.rows) put(end, Object.assign(withoutEnd(list[end] || {}), { note: core.noteEndFor(cell) }));
         return;
       }
       case 'move': {

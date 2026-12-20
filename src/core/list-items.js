@@ -165,7 +165,7 @@
               st.move[target] = fx.type === 'move' || fx.type === 'buzzMove' ? fx.move : 0;
             });
             if (typeof cell.note === 'number') st.note = cell;
-            else if (cell.note === 'off') st.note = null;
+            else if (core.isNoteEnd(cell.note)) st.note = null;
           }
           visit(cell, c.list, row, before, st, first, c.key);
         }

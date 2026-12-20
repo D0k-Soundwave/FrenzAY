@@ -113,7 +113,7 @@ function compare(a, b, c, tone) {
   return { differs: at === -1 ? null : { frame: at, parts: p[at], cells: q[at] }, sounds, frames: y.frames };
 }
 const tune = (sound, note, extra) => ({ tune: [Object.assign({ row: 2, length: 6, note, sound }, extra || {})] });
-const cell = (sound, note, extra) => ({ 0: { 2: Object.assign({ note, sound }, extra || {}), 8: { note: 'off' } } });
+const cell = (sound, note, extra) => ({ 0: { 2: Object.assign({ note, sound }, extra || {}), 8: { note: 'release' } } });
 
 // The note at which the planner plays `atNote` as its Lite version on this machine.
 function outOfTuneNote(machine) {
@@ -148,7 +148,7 @@ describe('a cell naming a song sound plays exactly as the planner plays a part n
       const plan = App.allocator.plan(core.blockPlan(s, 0, core.songPace(s)));
       const c = plan.sources[core.rowStarts(s, 0, core.songPace(s))[2]].indexOf('bass:0');
       expect(c >= 0).toBe(true);
-      const r = compare(s, cellsSong(machine, { [c]: { 2: { note: 45, sound: { id: 'mine' } }, 8: { note: 'off' } } }, own), c);
+      const r = compare(s, cellsSong(machine, { [c]: { 2: { note: 45, sound: { id: 'mine' } }, 8: { note: 'release' } } }, own), c);
       expect(r.sounds > 0).toBe(true);
       expect(r.differs).toBe(null);
     });
@@ -172,7 +172,7 @@ describe('a cell naming a song sound plays exactly as the planner plays a part n
       const ct = plan.sources[f].indexOf('tune:0');
       const cb = plan.sources[f].indexOf('bass:0');
       expect(ct >= 0 && cb >= 0).toBe(true);
-      const cells = { [ct]: { 2: { note: 64, sound: { id: 't', lite: true } }, 8: { note: 'off' } }, [cb]: { 0: { note: 40, sound: { id: 'b' } } } };
+      const cells = { [ct]: { 2: { note: 64, sound: { id: 't', lite: true } }, 8: { note: 'release' } }, [cb]: { 0: { note: 40, sound: { id: 'b' } } } };
       const r = compare(s, cellsSong(machine, cells, own), ct);
       expect(r.sounds > 0).toBe(true);
       expect(r.differs).toBe(null);
@@ -185,7 +185,7 @@ describe('a cell naming a song sound plays exactly as the planner plays a part n
     });
     it('a column of notes naming sounds plays as a part of those notes: a glide from the note before, a softer note, a note without a note-off' + on, () => {
       const parts = { tune: [{ row: 1, length: 3, note: 60, sound: 'glide' }, { row: 5, length: 2, note: 67, sound: 'glide', loudness: 9 }, { row: 9, length: 7, note: 64, sound: 'vibrato' }] };
-      const cells = { 0: { 1: { note: 60, sound: { id: 'glide' } }, 4: { note: 'off' }, 5: { note: 67, sound: { id: 'glide' }, volume: 9 }, 7: { note: 'off' }, 9: { note: 64, sound: { id: 'vibrato' }, volume: 15 } } };
+      const cells = { 0: { 1: { note: 60, sound: { id: 'glide' } }, 4: { note: 'release' }, 5: { note: 67, sound: { id: 'glide' }, volume: 9 }, 7: { note: 'release' }, 9: { note: 64, sound: { id: 'vibrato' }, volume: 15 } } };
       const r = compare(partsSong(machine, parts), cellsSong(machine, cells), 0);
       expect(r.sounds > 0).toBe(true);
       expect(r.differs).toBe(null);
@@ -234,8 +234,8 @@ describe('the song model checks a cell naming a sound (validateSong)', () => {
 
 describe('layout 14: the project file holds a cell naming a sound', () => {
   it('is written in layout 14, keeps the sounds its cells name in the lane form, and opens playing the same frames', () => {
-    const s = cellsSong('ZX128', { 0: { 2: { note: 60, sound: { id: 'vibrato' } }, 8: { note: 'off' } }, 2: { 0: { note: 40, sound: { id: 'plain' } } } });
-    expect(core.PROJECT_VERSION).toBe(21);
+    const s = cellsSong('ZX128', { 0: { 2: { note: 60, sound: { id: 'vibrato' } }, 8: { note: 'release' } }, 2: { 0: { note: 40, sound: { id: 'plain' } } } });
+    expect(core.PROJECT_VERSION).toBe(22);
     expect(JSON.parse(core.writeProject(s).text).version).toBe(core.PROJECT_VERSION);
     const w = core.writeProject(s);
     expect(w.ok).toBe(true);

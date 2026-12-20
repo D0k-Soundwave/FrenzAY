@@ -395,6 +395,32 @@
     ch.slideAmount = 0;
     ch.slideCounter = 0;
     ch.onOffCounter = 0;
+    ch.release = null;
+  }
+
+  // The level k frames into a release (FMT-036; k is 1 on the release's own
+  // frame, so it steps down there) from level `from`, the level the note had
+  // on the frame before, before the channel volume scales it: over a whole
+  // length of `frames`, `from` times what is left of it, rounded up, so the
+  // note is silent on exactly its last frame; else one step down every
+  // `step` frames; with neither, silent (a note off).
+  function releasedLevel(from, k, step, frames) {
+    if (frames) return k >= frames ? 0 : Math.ceil(from * (frames - k) / frames);
+    if (!step) return 0;
+    return Math.max(0, from - (Math.floor((k - 1) / step) + 1));
+  }
+  // A release read on a channel of the cell machine (an instrument's note):
+  // the note's own fade, as the cell gives it, from the level it has; an
+  // instrument holds no release of its own, so a release with none cuts as
+  // a note off does. Nothing sounding: nothing to release.
+  function startRelease(ch, cell) {
+    if (!ch.sounding) return;
+    if (!cell.release && !cell.releaseFrames) {
+      clearNoteState(ch);
+      ch.sounding = false;
+      return;
+    }
+    ch.release = { from: ch.heardLevel || 0, k: 0, step: cell.release || 0, frames: cell.releaseFrames || 0 };
   }
 
   // The chip's one buzz as a cell sets it: its period, slide and the shape to write.
@@ -449,8 +475,8 @@
       if (cell.effects) cell.effects.forEach(function (fx) { applyEffect(fx, ch, chip, state, song, period); });
       return true;
     }
-    // Any other note ends the run (a note-off only ends its note's hold:
-    // its sound's fade plays on, as a part note's does). A note with a
+    // Any other note ends the run (a note end only ends its note's hold: a
+    // release's fade plays on in the run, FMT-036). A note with a
     // drum's turn is in the run.
     if (typeof cell.note === 'number' && !asCells) ch.soundRun = null;
     // A note with no envelope setting of its own takes its instrument's
@@ -486,6 +512,8 @@
       if (cell.note === 'off') {
         clearNoteState(ch);
         ch.sounding = false;
+      } else if (cell.note === 'release') {
+        startRelease(ch, cell);
       } else {
         // Remembered for a portamento on this same line.
         ch.previousNote = ch.note;
@@ -702,10 +730,16 @@
       var lineVolume = line.volume + ch.volumeOffset;
       if (lineVolume < 0) lineVolume = 0;
       if (lineVolume > 15) lineVolume = 15;
+      // A release (FMT-036) fades the level the note had, before the channel
+      // volume scales it; its lines move on, without the buzz, as a song
+      // sound's release plays (laneAsk).
+      var releasing = ch.release;
+      if (releasing) lineVolume = releasedLevel(releasing.from, ++releasing.k, releasing.step, releasing.frames);
+      ch.heardLevel = lineVolume;
       volumeRegister = channelLevel(song, ch.volume, lineVolume);
 
       // 4. envelope flag
-      if (line.env && ch.envelopeOn) volumeRegister |= 0x10;
+      if (line.env && ch.envelopeOn && !releasing) volumeRegister |= 0x10;
 
       // 5. noise or envelope offset
       if (line.noise) {
@@ -729,7 +763,7 @@
         if (line.offsetAccumulates) ch.envOffset = envSum;
         envelopeAdd = envSum;
       }
-      if (line.env && ch.envelopeOn && ch.envelopeAsk) {
+      if (line.env && ch.envelopeOn && ch.envelopeAsk && !releasing) {
         envelopeWant = { period: (ch.envelopeAsk.period + (line.noise ? 0 : envelopeAdd)) & 0xffff, shape: ch.envelopeAsk.shape };
       }
 
@@ -741,7 +775,7 @@
       // buzz settings, on a channel whose buzz is on (18.3 point 4): a
       // restart writes the shape to be written this frame, else the one
       // last written.
-      if (lanes && ch.envelopeOn) {
+      if (lanes && ch.envelopeOn && !releasing) {
         if (lanes.shape !== null) chip.shapeToWrite = lanes.shape;
         if (lanes.restart && chip.shapeToWrite === NO_WRITE) chip.shapeToWrite = chip.lastShape;
       }
@@ -753,6 +787,11 @@
       }
       ch.ornamentPos += 1;
       if (ch.ornamentPos >= ornament.steps.length) ch.ornamentPos = ornament.loop;
+      // Faded to 0, the channel is as after a note off.
+      if (releasing && lineVolume === 0) {
+        clearNoteState(ch);
+        ch.sounding = false;
+      }
     }
 
     // on/off, whether sounding or not.
@@ -793,9 +832,10 @@
   // with those sounds: from such a note, the column's following such notes
   // up to its next other note (or the block's end) are one run, planned as
   // a Tune part of those notes alone (core.soundRunFrames), and the channel
-  // plays the run's frames. A note is held to the next note or note-off in
-  // its column; its sound's fade plays on after a note-off, to the next
-  // note; the block's end ends the run, as it ends a part's notes. Its
+  // plays the run's frames. A note is held to the next note or note end in
+  // its column; `off` cuts it, and after `release` its sound's fade (or the
+  // release's own) plays on, to the next note or note end (FMT-036); the
+  // block's end ends the run, as it ends a part's notes. Its
   // loudness is the cell's volume, else the column's. Cells under it that
   // hold no note leave it as it is.
   // The frames each row of a block of cells lasts from `pace`, a speed on
@@ -850,11 +890,13 @@
     var notes = [];
     var hits = [];
     var open = null;
+    // The last note, held or ended, which a note end after it ends again.
+    var last = null;
     var end = list.length;
     var endAt = starts[list.length];
     var v = volume;
     var inCells = [];
-    if (asCells && asCells.held) { open = { on: 0, note: asCells.note, loudness: v }; notes.push(open); inCells.push(open); }
+    if (asCells && asCells.held) { open = { on: 0, note: asCells.note, loudness: v }; notes.push(open); inCells.push(open); last = open; }
     for (var r = row; r < list.length; r++) {
       var c = list[r];
       if (!c) continue;
@@ -864,12 +906,17 @@
       var here = at(r) - at0;
       if (r > row && c.volume !== undefined) v = c.volume;
       if (c.note !== undefined && open) { open.off = here; open = null; }
-      if (named && named.sound !== undefined) { open = { on: here, note: c.note, loudness: v, sound: named.sound }; if (named.form) open.form = named.form; if (named.lite) open.lite = named.lite; notes.push(open); }
+      // A note end (FMT-036): `off` cuts the note, `release` fades it by its
+      // sound's release or the cell's own, each from its frame (noteEnds).
+      if (core.isNoteEnd(c.note) && last) (last.ends = last.ends || []).push(noteEndOf(c, here));
+      if (typeof c.note === 'number') last = null;
+      if (named && named.sound !== undefined) { open = { on: here, note: c.note, loudness: v, sound: named.sound }; if (named.form) open.form = named.form; if (named.lite) open.lite = named.lite; notes.push(open); last = open; }
       if (named && named.drum !== undefined) hits.push({ on: here, drum: named.drum, loudness: v, whole: false, carryOn: false });
       if (asCells && typeof c.note === 'number' && c.hit !== undefined && !(named && (named.sound !== undefined || named.drum !== undefined))) {
         open = { on: here, note: c.note, loudness: v };
         notes.push(open);
         inCells.push(open);
+        last = open;
       }
       if (c.hit !== undefined) {
         var h = core.cellHitOf(song, c.hit);
@@ -880,7 +927,13 @@
     if (open) open.off = length;
     if (inCells.length) {
       var heard = asCells.frames(at, row, end, length);
-      inCells.forEach(function (n) { n.played = heard.slice(n.on, n.off); });
+      // A note the cells play is heard to its end, or through its release
+      // (the cells play it) to the next note.
+      inCells.forEach(function (n) {
+        var k = notes.indexOf(n);
+        var until = n.ends && n.ends.some(function (e) { return !e.cut; }) ? (k + 1 < notes.length ? notes[k + 1].on : length) : n.off;
+        n.played = heard.slice(n.on, until);
+      });
     }
     // One play path (FMT-032): a run whose every note's sound the lane form
     // holds (a note the cells play included, and its drums' turns) is played
@@ -1000,6 +1053,37 @@
   // the written note's with atNote, its vibrato kept) or the fixed one,
   // with the detune and the frame's add, swept over the note; `restart` where the frame starts
   // the buzz again; `last` on the last frame of a buzz marked endLow.
+  // A note end read in a run (FMT-036): { at (its frame in the run), cut
+  // (off), step (the cell's own frames a step), frames (its whole length) }.
+  function noteEndOf(c, at) {
+    var e = { at: at };
+    if (c.note === 'off') e.cut = true;
+    else if (c.releaseFrames) e.frames = c.releaseFrames;
+    else if (c.release) e.step = c.release;
+    return e;
+  }
+  // The level of a note `k` frames after its hold (0 on the frame its hold
+  // ends), from `held` (its level on the hold's last frame), by its note
+  // ends: each fades (or cuts) from the level the note had on the frame
+  // before it, by its own step or length, else the sound's release
+  // (`release`). A note whose hold no note end ended fades by its sound's
+  // release, as before.
+  function endedLevel(n, held, k, release) {
+    var ends = n.ends;
+    if (!ends || !ends.length) return releasedLevel(held, k + 1, release, 0);
+    var first = ends[0].at;
+    var f = first + k;
+    var from = held;
+    var j = 0;
+    while (j + 1 < ends.length && ends[j + 1].at <= f) {
+      from = endFade(ends[j], from, ends[j + 1].at - ends[j].at, release);
+      j++;
+    }
+    return endFade(ends[j], from, f - ends[j].at + 1, release);
+  }
+  function endFade(e, from, k, release) {
+    return e.cut ? 0 : releasedLevel(from, k, e.step || release, e.frames || 0);
+  }
   function laneAsk(song, n, w, gate, a, held, detune, rate) {
     var clock = song.target.clock;
     var lanes = w.lanes;
@@ -1027,7 +1111,7 @@
     }
     var level;
     if (a < held) level = step(lanes.volume, a);
-    else level = w.release ? Math.max(0, step(lanes.volume, held - 1) - (Math.floor((a - held) / w.release) + 1)) : 0;
+    else level = endedLevel(n, step(lanes.volume, held - 1), a - held, w.release);
     var loud = n.loudness === undefined || n.loudness === null ? 15 : n.loudness;
     var reg = channelLevel(song, loud, level);
     if (reg <= 0 || sw.mute) return null;
@@ -1515,7 +1599,7 @@
               keptSlides.push({ position: kr.position, pattern: kr.pattern, row: kr.row, channel: channelAt[i][k],
                 amount: chips[i].channels[k].slideAmount, sample: chips[i].channels[k].sample });
             }
-            if (i === partsChip && cell.note !== undefined) cellVoice[k] = cell.note === 'off' ? null : { age: 0, note: cell.note };
+            if (i === partsChip && cell.note !== undefined) cellVoice[k] = core.isNoteEnd(cell.note) ? null : { age: 0, note: cell.note };
           };
           var readExtra = function (cell, i, k, j, list) {
             if (applyCell(cell, chips[i].extra[k][j], chips[i], state, song, period)) startRun(chips[i].extra[k][j], chips[i], list, row, cellStarts, patternIndex);

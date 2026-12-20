@@ -40,7 +40,7 @@
 
   // 60 is C-4 (middle C), 69 is A-4. 'off' is written R--.
   function noteName(note) {
-    if (note === 'off') return 'R--';
+    if (App.core.isNoteEnd(note)) return 'R--';
     var name = NOTE_NAMES[note % 12];
     if (ui.tracker.display.noteNames === 'music') name = name.replace('-', '');
     return name + (Math.floor(note / 12) - 1);
@@ -680,6 +680,8 @@
     }
     // Keep the slide belongs to a note number: it goes with the note.
     if (cell.keepSlide !== undefined && typeof cell.note !== 'number') delete cell.keepSlide;
+    // A release's own fade belongs to the release (FMT-036): it goes with it.
+    if (cell.note !== 'release') { delete cell.release; delete cell.releaseFrames; }
     var after = Object.keys(cell).length ? cell : null;
     if (JSON.stringify(after) === JSON.stringify(before || null)) return false;
     list[row] = after;
@@ -711,11 +713,11 @@
     var limit = holdLimit(pattern, channel, row);
     var r;
     for (r = row + 1; r < row + limit; r++) {
-      if (list[r] && list[r].note === 'off') editCell(pattern, channel, r, { note: null });
+      if (list[r] && App.core.isNoteEnd(list[r].note)) editCell(pattern, channel, r, { note: null });
     }
     var to = row + Math.min(length, limit);
     if (length > 0 && to < pattern.rows && !(list[to] && typeof list[to].note === 'number')) {
-      editCell(pattern, channel, to, { note: 'off' });
+      editCell(pattern, channel, to, { note: App.core.noteEndFor(list[row]) });
     }
     return JSON.stringify(list) !== before;
   }

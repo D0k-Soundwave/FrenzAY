@@ -137,7 +137,7 @@
   function clearSpan(col, from, end) { for (var r = from; r < end; r++) noteOut(col, r); }
   function offAt(col, r) {
     if (r >= col.length || hasNote(col, r)) return;
-    col[r] = Object.assign({}, col[r] || {}, { note: 'off' });
+    col[r] = Object.assign({}, col[r] || {}, { note: App.core.noteEndAt(col, r) });
   }
 
   // ---- a part's notes

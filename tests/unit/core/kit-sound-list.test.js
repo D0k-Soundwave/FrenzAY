@@ -200,14 +200,14 @@ describe('the song check', () => {
   });
 });
 
-describe('the project file (layout 21) holds the kit in the list only', () => {
+describe('the project file (layout 22; 21 brought it) holds the kit in the list only', () => {
   it('a song built by hand is saved with its kit in the list, opens, and plays the same frames on both machines', () => {
     for (const m of MACHINES) {
       const s = apart(m);
       const w = core.writeProject(s);
       expect(w.ok).toBe(true);
       const file = JSON.parse(w.text);
-      expect(file.version).toBe(21);
+      expect(file.version).toBe(22);
       expect(file.song.partSounds).toBe(undefined);
       expect(file.song.kits.map((k) => k.id)).toEqual(['synthwaveKit']);
       // The song in memory is not changed by saving it.

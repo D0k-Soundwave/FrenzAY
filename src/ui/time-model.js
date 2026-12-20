@@ -148,7 +148,7 @@
       };
       for (var r = 0; r < pattern.rows; r++) {
         var cell = list[r];
-        if (cell && cell.note === 'off') close(r);
+        if (cell && App.core.isNoteEnd(cell.note)) close(r);
         else if (cell && typeof cell.note === 'number') { close(r); open = r; if (cell.sample !== undefined) sample = cell.sample; }
         else if (cell && cell.sample !== undefined) sample = cell.sample;
         if (open !== null) {

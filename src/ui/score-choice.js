@@ -83,9 +83,11 @@
     var col = App.core.positionCells(song.patterns[song.positions[place.position]])[target.channel];
     // The note off that ended it has nothing left to end.
     var endCell = col[place.row + n.rows];
-    if (endCell && endCell.note === 'off') {
+    if (endCell && App.core.isNoteEnd(endCell.note)) {
       var keep = Object.assign({}, endCell);
       delete keep.note;
+      delete keep.release;
+      delete keep.releaseFrames;
       col[place.row + n.rows] = Object.keys(keep).length ? keep : null;
     }
     var c = col[place.row];

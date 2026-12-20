@@ -119,7 +119,7 @@ function songOf(c, machine) {
     cells[0].effects = [{ type: 'speed', frames: 3 }];
     cells[1] = { effects: [{ type: 'speed', frames: 2 }] };
   }
-  cells[offRow] = { note: 'off' };
+  cells[offRow] = { note: 'release' };
   return s;
 }
 

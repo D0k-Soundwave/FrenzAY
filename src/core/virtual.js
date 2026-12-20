@@ -38,6 +38,13 @@
 
   function isNote(cell) { return !!cell && typeof cell.note === 'number'; }
   function isEvent(cell) { return !!cell && cell.note !== undefined; }
+  // A note end as the virtual channel wrote it: `off`, or a release with its own fade (FMT-036).
+  function endOf(cell) {
+    var out = { note: cell.note };
+    if (cell.release !== undefined) out.release = cell.release;
+    if (cell.releaseFrames !== undefined) out.releaseFrames = cell.releaseFrames;
+    return out;
+  }
 
   // What the real channels play, without the virtual channel: for each
   // pattern, from its first place in the order, which channel sounds on
@@ -100,7 +107,7 @@
           at = best;
           current = best;
         }
-      } else if (cell && cell.note === 'off') {
+      } else if (cell && core.isNoteEnd(cell.note)) {
         entry.stops = current;
         current = null;
       } else {
@@ -202,13 +209,15 @@
       var i = carry[pi] ? carry[pi].sample : undefined;
       var v = carry[pi] ? carry[pi].volume : undefined;
       var on = null;
+      var onCell = null;
       for (var r = 0; r < p.rows; r++) {
         var cell = list[r];
         if (cell && cell.sample !== undefined) i = cell.sample;
         if (cell && cell.volume !== undefined) v = cell.volume;
         var e = landing[r];
         if (isNote(cell)) {
-          if (on !== null && on !== e.lands) lists[on][r] = { note: 'off' };
+          // The note left behind ends as a note end there would end it (FMT-036).
+          if (on !== null && on !== e.lands) lists[on][r] = { note: core.noteEndFor(onCell) };
           if (e.lands !== null) {
             var out = JSON.parse(JSON.stringify(cell));
             if (out.sample === undefined && i !== undefined) out.sample = i;
@@ -216,8 +225,9 @@
             lists[e.lands][r] = out;
           }
           on = e.lands;
-        } else if (cell && cell.note === 'off') {
-          if (on !== null) lists[on][r] = { note: 'off' };
+          onCell = cell;
+        } else if (cell && core.isNoteEnd(cell.note)) {
+          if (on !== null) lists[on][r] = endOf(cell);
           on = null;
         } else if (cell && on !== null) {
           lists[on][r] = JSON.parse(JSON.stringify(cell));

@@ -22,7 +22,7 @@
   var core = App.core = App.core || {};
 
   var MARK = 'ay-song-project';
-  // The layout version (FMT-029, FMT-030, FMT-032, FMT-033): 20, the one
+  // The layout version (FMT-029, FMT-030, FMT-032, FMT-033, FMT-036): 22, the one
   // layout of release 1, written for every song. Every channel is named by
   // its chip and letter (1A, 1B ... 2A; v1 the virtual part), in the file as
   // in memory (15, the address form), an instrument by its permanent id,
@@ -33,11 +33,13 @@
   // well, each its lanes with its pitch in Hz kept as its label (18), and
   // the drums of its palette so too, { role, sound } (19), and the parts'
   // sounds in the song's one sounds list, each with its own id that never
-  // changes, the part its label (20). A
+  // changes, the part its label (20), and the kits' drums so too (21), and
+  // a note may end with a release, the sound's or its own, by the frames a
+  // step or as a whole length (22). A
   // file of an earlier layout is from a test version
   // before release 1: it is turned away with a plain message, never
   // converted.
-  var VERSION = 21;
+  var VERSION = 22;
   // What the app says when it turns such a file away (a string table id).
   var BEFORE_RELEASE = 'open.before-release';
 

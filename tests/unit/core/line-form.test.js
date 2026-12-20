@@ -235,3 +235,78 @@ describe('the sequencer plays instruments from the form', () => {
     expect(want).toEqual({ period: 108, shape: 8 });
   });
 });
+
+// How an instrument is stored (FMT-032, the next project layout): its form's
+// lanes and one label naming the editor it belongs to (D0k, 20 December
+// 2026: a table or a lane sound), nothing else added; read back, it is the
+// instrument the editors and the song check know, playing every frame the
+// same and every export line the same.
+describe('an instrument as stored: its lanes and the editor label', () => {
+  const line = (volume) => ({ tone: true, noise: false, env: false, volume: volume, pitch: 0, noiseOffset: 0, volumeSlide: 0 });
+  // Every field of a line, the adds-up marks too, as the exports read them.
+  const whole = (f) => ({ tone: !!f.tone, noise: !!f.noise, env: !!f.env, volume: f.volume, pitch: f.pitch || 0,
+    noiseOffset: f.noiseOffset || 0, envOffset: f.envOffset || 0, volumeSlide: f.volumeSlide || 0,
+    pitchKeep: !!f.pitchAccumulates, offsetKeep: !!f.offsetAccumulates });
+  const wholeTable = (t) => t && { loop: t.loop, frames: t.frames.map(whole) };
+  const lanesKept = (s) => JSON.stringify(Object.keys(s.lanes).sort().map((k) => {
+    const l = s.lanes[k];
+    const steps = l.steps.map((x) => {
+      if (k === 'volume') return { volume: x.volume, slide: x.slide || 0 };
+      if (k === 'switches') return { tone: !!x.tone, noise: !!x.noise, buzz: !!x.buzz, restart: !!x.restart };
+      return x;
+    });
+    return [k, steps, l.hold ? 'hold' : l.loop, !!l.keep];
+  }));
+  it('every instrument is stored as its form and the label, and passes the stored check', () => {
+    const bad = [];
+    ALL.forEach(([w, s]) => {
+      const st = IF.toStored(s);
+      expect(st.frames, w).toBe(undefined);
+      expect(st.loop, w).toBe(undefined);
+      expect(st.labels, w).toEqual({ editor: s.lanes === undefined ? 'table' : 'lanes' });
+      if (IF.storedErrors(st).length) bad.push(w + ': ' + JSON.stringify(IF.storedErrors(st)[0]));
+    });
+    expect(bad).toEqual([]);
+  });
+  it('reads back as the same instrument: a table field for field, a lane sound lane for lane, and the same form to play', () => {
+    const differ = [];
+    ALL.forEach(([w, s]) => {
+      const back = IF.fromStored(JSON.parse(JSON.stringify(IF.toStored(s))));
+      const same = s.lanes === undefined
+        ? JSON.stringify(wholeTable(back)) === JSON.stringify(wholeTable(s)) && back.lanes === undefined
+        : back.frames === undefined && lanesKept(back) === lanesKept(s);
+      const rest = Object.keys(s).filter((k) => !['frames', 'loop', 'lanes'].includes(k));
+      const restSame = JSON.stringify(rest.map((k) => back[k])) === JSON.stringify(rest.map((k) => s[k])) && !('labels' in back);
+      if (!same || !restSame || JSON.stringify(IF.of(back)) !== JSON.stringify(IF.of(s))) differ.push(w);
+    });
+    expect(differ).toEqual([]);
+  });
+  it('stores the same again: stored, read back and stored once more gives the same text', () => {
+    const differ = ALL.filter(([, s]) => {
+      const once = JSON.stringify(IF.toStored(s));
+      return JSON.stringify(IF.toStored(IF.fromStored(JSON.parse(once)))) !== once;
+    }).map(([w]) => w);
+    expect(differ).toEqual([]);
+  });
+  it('a lane sound\'s adds-up mark on a lane of steps that add nothing is kept', () => {
+    const s = { name: 'kept', lanes: { volume: { steps: [{ volume: 15 }], loop: 0 }, pitch: { steps: [0, 0], loop: 0, keep: true } } };
+    expect(IF.fromStored(IF.toStored(s)).lanes.pitch).toEqual({ steps: [0, 0], loop: 0, keep: true });
+  });
+  it('refuses a stored instrument without its label, with an unknown editor, with lines left in, or with a table\'s lanes of differing lengths', () => {
+    const t = IF.toStored({ name: 't', loop: 0, frames: [line(15), line(12)] });
+    expect(IF.storedErrors(t)).toEqual([]);
+    const without = Object.assign({}, t);
+    delete without.labels;
+    expect(IF.storedErrors(without).map((e) => e.at)).toContain('.labels');
+    expect(IF.storedErrors(Object.assign({}, t, { labels: { editor: 'piano' } })).map((e) => e.at)).toContain('.labels.editor');
+    expect(IF.storedErrors(Object.assign({}, t, { labels: { editor: 'table', more: 1 } })).map((e) => e.at)).toContain('.labels');
+    expect(IF.storedErrors(Object.assign({}, t, { frames: [] })).map((e) => e.at)).toContain('.frames');
+    const uneven = JSON.parse(JSON.stringify(t));
+    uneven.lanes.volume.steps.push(3);
+    expect(IF.storedErrors(uneven).map((e) => e.at)).toContain('.lanes');
+    const shaped = JSON.parse(JSON.stringify(t));
+    shaped.lanes.shape = { steps: [null, null], loop: 0 };
+    expect(IF.storedErrors(shaped).map((e) => e.at)).toContain('.lanes.shape');
+    expect(IF.storedErrors(IF.toStored({ name: 'l', lanes: { volume: { steps: [{ volume: 9 }], hold: true } } }))).toEqual([]);
+  });
+});

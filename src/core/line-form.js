@@ -52,6 +52,13 @@
 //     an instrument plays, read from its form (toTable of `of`), or null
 //     where no table line can hold it; every reader of an instrument's
 //     lines reads them here, so only `of` knows how a song stores it
+//   core.instrumentForm.toStored(instrument) -> the instrument as a song
+//     stores it: its other fields, its form's `lanes` and `labels:
+//     { editor: 'table' | 'lanes' }`, the editor it belongs to (nothing else
+//     added); fromStored(stored) -> the instrument as the editors and the
+//     song check hold it today (a table's `frames` and `loop`, or a lane
+//     sound's `lanes`), playing every frame the same; storedErrors(stored)
+//     -> [{ at, why }], empty when it reads back exactly
 //   core.instrumentForm.toTable(form) -> { frames, loop }: the table lines
 //     playing every frame as the form does, or null where none can (a
 //     shape or restart step, a repeat longer than 64 frames, or an offset
@@ -106,7 +113,9 @@
     };
   }
 
-  function fromLanes(lanes) {
+  // keepEmpty: a lane's adds-up mark kept on its steps that add nothing too
+  // (as stored, so a lane of 0 steps keeps its mark).
+  function fromLanes(lanes, keepEmpty) {
     var out = {};
     NAMES.forEach(function (name) {
       var l = lanes[name];
@@ -119,7 +128,7 @@
           return x;
         }
         if (name === 'shape') return s;
-        return offsetStep(RANGES[name][2], s, l.keep);
+        return offsetStep(RANGES[name][2], s, l.keep, keepEmpty);
       });
       out[name] = l.hold ? { steps: steps, hold: true } : { steps: steps, loop: l.loop };
     });
@@ -271,7 +280,124 @@
     return toTable(of(instrument));
   }
 
+  // ---- as stored (FMT-032): the form's lanes and the editor label
+
+  var TABLE_LANES = ['volume', 'switches', 'pitch', 'noise', 'buzz'];
+  var EDITORS = ['table', 'lanes'];
+
+  function toStored(instrument) {
+    var out = {};
+    Object.keys(instrument).forEach(function (k) {
+      if (k !== 'frames' && k !== 'loop' && k !== 'lanes') out[k] = instrument[k];
+    });
+    var isLanes = instrument.lanes !== undefined;
+    out.lanes = isLanes ? fromLanes(instrument.lanes, true).lanes : fromTable(instrument.frames, instrument.loop).lanes;
+    out.labels = { editor: isLanes ? 'lanes' : 'table' };
+    return out;
+  }
+
+  // A table's lines from its five lanes, step i of each lane line i.
+  function tableOf(lanes) {
+    var frames = lanes.volume.steps.map(function (vol, i) {
+      var sw = lanes.switches.steps[i];
+      var pitch = lanes.pitch.steps[i];
+      var noise = lanes.noise.steps[i];
+      var buzz = lanes.buzz.steps[i];
+      var f = {
+        tone: !!sw.tone, noise: !!sw.noise, env: !!sw.buzz, volume: typeof vol === 'number' ? vol : vol.level,
+        pitch: pitch.period || 0, noiseOffset: noise.offset || 0, volumeSlide: typeof vol === 'number' ? 0 : vol.slide
+      };
+      if (buzz.offset) f.envOffset = buzz.offset;
+      if (pitch.keep) f.pitchAccumulates = true;
+      if (sw.noise ? noise.keep : buzz.keep) f.offsetAccumulates = true;
+      return f;
+    });
+    return { frames: frames, loop: lanes.volume.loop };
+  }
+
+  // A lane sound's lanes (sound-lanes.js) from the form's.
+  function soundLanesOf(lanes) {
+    var out = {};
+    NAMES.forEach(function (name) {
+      var l = lanes[name];
+      if (!l) return;
+      var keep = false;
+      var steps = l.steps.map(function (s) {
+        if (name === 'volume') return typeof s === 'number' ? { volume: s } : { volume: s.level, slide: s.slide };
+        if (name === 'switches') return Object.assign({}, s);
+        if (name === 'shape') return s;
+        if (s.keep) keep = true;
+        return s[RANGES[name][2]] || 0;
+      });
+      var lane = l.hold ? { steps: steps, hold: true } : { steps: steps, loop: l.loop };
+      if (keep) lane.keep = true;
+      out[name] = lane;
+    });
+    return out;
+  }
+
+  function fromStored(stored) {
+    var out = {};
+    Object.keys(stored).forEach(function (k) {
+      if (k !== 'lanes' && k !== 'labels') out[k] = stored[k];
+    });
+    if (stored.labels.editor === 'lanes') out.lanes = soundLanesOf(stored.lanes);
+    else {
+      var t = tableOf(stored.lanes);
+      out.frames = t.frames;
+      out.loop = t.loop;
+    }
+    return out;
+  }
+
+  // What a stored instrument must hold so that it reads back exactly: a
+  // table as five lanes of one length and loop, its noise offset only on
+  // lines with noise on and its buzz offset (-16 to 15) only on the others;
+  // a lane sound with each offset lane's adds-up mark on all its steps or
+  // none.
+  function storedErrors(stored) {
+    var out = [];
+    var bad = function (at, why) { out.push({ at: at, why: why }); };
+    if (!isObject(stored)) { bad('', 'must be an instrument'); return out; }
+    if (stored.frames !== undefined) bad('.frames', 'an instrument is stored as lanes, not lines');
+    if (stored.loop !== undefined) bad('.loop', 'an instrument is stored as lanes, not lines');
+    var lb = stored.labels;
+    if (!isObject(lb) || Object.keys(lb).some(function (k) { return k !== 'editor'; })) bad('.labels', 'must be { editor }');
+    else if (EDITORS.indexOf(lb.editor) === -1) bad('.labels.editor', 'must be table or lanes');
+    errors({ lanes: stored.lanes }).forEach(function (e) { out.push(e); });
+    if (out.length) return out;
+    var lanes = stored.lanes;
+    if (lb.editor === 'lanes') {
+      ['pitch', 'noise', 'buzz'].forEach(function (name) {
+        var l = lanes[name];
+        if (!l) return;
+        var kept = l.steps.filter(function (x) { return x.keep; }).length;
+        if (kept && kept !== l.steps.length) bad('.lanes.' + name, 'a lane sound\'s adds-up mark is on every step of a lane or on none');
+      });
+      return out;
+    }
+    if (lanes.shape) bad('.lanes.shape', 'a table has no shape lane');
+    var first = lanes.volume;
+    var whole = TABLE_LANES.every(function (name) {
+      var l = lanes[name];
+      return l && !l.hold && l.steps.length === first.steps.length && l.loop === first.loop;
+    });
+    if (!whole) { bad('.lanes', 'a table holds five lanes (volume, switches, pitch, noise, buzz) of one length and loop'); return out; }
+    lanes.switches.steps.forEach(function (sw, i) {
+      if (sw.restart) bad('.lanes.switches.steps[' + i + ']', 'a table line has no restart');
+      var n = lanes.noise.steps[i];
+      var b = lanes.buzz.steps[i];
+      if (!sw.noise && Object.keys(n).length) bad('.lanes.noise.steps[' + i + ']', 'a table line keeps a noise offset only with noise on');
+      if (sw.noise && Object.keys(b).length) bad('.lanes.buzz.steps[' + i + ']', 'a table line keeps a buzz offset only with noise off');
+      if (b.offset !== undefined && (b.offset < -16 || b.offset > 15)) bad('.lanes.buzz.steps[' + i + ']', 'a table line\'s buzz offset is -16 to 15');
+    });
+    return out;
+  }
+
   core.instrumentForm = {
+    toStored: toStored,
+    fromStored: fromStored,
+    storedErrors: storedErrors,
     LANES: NAMES,
     of: of,
     linesOf: linesOf,

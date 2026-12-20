@@ -27,7 +27,7 @@ describe('a lane sound in the song model (sound-lanes.md 2, 5)', () => {
     const smp = laneSound({ volume: { steps: [{ volume: 15 }, { volume: 12, slide: -1 }], loop: 1 }, pitch: { steps: [0, 5], hold: true, keep: true } });
     expect(core.laneErrors(smp.lanes)).toEqual([]);
     const song = songWith(core, { A: { 0: { note: 60, sample: 1 } } }, { samples: [smp] });
-    expect(core.validateSong(song).ok).toBe(true);
+    expect(core.validateSong(song, { firstNotes: false }).ok).toBe(true);
   });
 
   it('refuses a lane of no steps or more than 64, a loop off its steps, keep on a lane without one, a step out of range', () => {

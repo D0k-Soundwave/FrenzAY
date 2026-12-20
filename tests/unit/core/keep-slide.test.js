@@ -39,8 +39,8 @@ function song(keep, extra) {
 
 describe('keep the slide: the cell field', () => {
   it('is true on a note number, and refused off a note, on a note off, or as anything but true', () => {
-    expect(core.validateSong(song(true)).ok).toBe(true);
-    const bad = (cell) => core.validateSong(song(false, (s) => { s.patterns[0].channels['1B'][0] = cell; })).ok;
+    expect(core.validateSong(song(true), { firstNotes: false }).ok).toBe(true);
+    const bad = (cell) => core.validateSong(song(false, (s) => { s.patterns[0].channels["1B"][0] = cell; }), { firstNotes: false }).ok;
     expect(bad({ note: 48, keepSlide: true })).toBe(true);
     expect(bad({ note: 48, keepSlide: false })).toBe(false);
     expect(bad({ note: 48, keepSlide: 1 })).toBe(false);
@@ -68,11 +68,11 @@ describe('keep the slide: editing a cell that holds it', () => {
     const s = song(true);
     t.editCell(gridOf(s.patterns[0]), 0, 4, { note: null });
     expect(s.patterns[0].channels['1A'][4].keepSlide).toBe(undefined);
-    expect(core.validateSong(s).ok).toBe(true);
+    expect(core.validateSong(s, { firstNotes: false }).ok).toBe(true);
     const s2 = song(true);
     t.editCell(gridOf(s2.patterns[0]), 0, 4, { note: 'off' });
     expect(s2.patterns[0].channels['1A'][4].keepSlide).toBe(undefined);
-    expect(core.validateSong(s2).ok).toBe(true);
+    expect(core.validateSong(s2, { firstNotes: false }).ok).toBe(true);
     const s3 = song(true);
     t.editCell(gridOf(s3.patterns[0]), 0, 4, { note: 53 });
     expect(s3.patterns[0].channels['1A'][4].keepSlide).toBe(true);

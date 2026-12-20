@@ -54,7 +54,7 @@ function theSong(add, o) {
     cell.effects = (cell.effects || []).concat([effect]);
     list[row] = cell;
   }
-  const check = core.validateSong(s);
+  const check = core.validateSong(s, { firstNotes: false });
   if (!check.ok) throw new Error('test song is not valid: ' + check.errors[0]);
   return onMachine(s, opts.machine || 'ZX128');
 }

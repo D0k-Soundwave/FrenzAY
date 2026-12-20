@@ -29,7 +29,7 @@ function songOf(o) {
     const list = core.ensureColumnList(song, song.patterns[0], 0, j + 1);
     for (const [r, cell] of Object.entries(cells)) list[Number(r)] = cell;
   });
-  const check = core.validateSong(song);
+  const check = core.validateSong(song, { firstNotes: false });
   if (!check.ok) throw new Error('test song is not valid: ' + check.errors[0]);
   return song;
 }
@@ -47,7 +47,7 @@ describe('extra columns in the song model', () => {
     expect(core.extraCount(song, 0)).toBe(3);
     expect(core.extraCount(song, 1)).toBe(0);
     expect(core.MOST_EXTRA_COLUMNS).toBe(3);
-    expect(core.validateSong(song).ok).toBe(true);
+    expect(core.validateSong(song, { firstNotes: false }).ok).toBe(true);
   });
 
   it('removes a column with its notes from every pattern, the later columns moving left', () => {
@@ -61,7 +61,7 @@ describe('extra columns in the song model', () => {
     expect(core.extraCount(song, 1)).toBe(1);
     expect(core.columnList(song.patterns[0], 1, 1) === null || core.columnList(song.patterns[0], 1, 1).every((c) => c === null)).toBe(true);
     expect(core.columnList(song.patterns[1], 1, 1)[3]).toEqual({ note: 41 });
-    expect(core.validateSong(song).ok).toBe(true);
+    expect(core.validateSong(song, { firstNotes: false }).ok).toBe(true);
     expect(core.removeColumn(song, 1, 1)).toBe(true);
     expect(song.extraColumns).toBe(undefined);
     expect(song.patterns.every((p) => p.extra === undefined)).toBe(true);
@@ -81,7 +81,7 @@ describe('extra columns in the song model', () => {
     song.patterns[0].extra = { '1A': [], '1B': [[null]], '1C': [] };
     expect(core.validateSong(song).ok).toBe(false);
     song.patterns[0].extra = { '1A': [Array(8).fill(null)], '1B': [], '1C': [] };
-    expect(core.validateSong(song).ok).toBe(true);
+    expect(core.validateSong(song, { firstNotes: false }).ok).toBe(true);
     song.patterns[0].extra['1A'][0][2] = { note: 999 };
     expect(core.validateSong(song).ok).toBe(false);
   });
@@ -118,7 +118,7 @@ describe('extra columns in the song model', () => {
     view.commit();
     expect(song.patterns[0].extra['1A'][0][2]).toEqual({ note: KICK });
     expect(song.patterns[0].channels['1A'][0]).toEqual({ note: BASS });
-    expect(core.validateSong(song).ok).toBe(true);
+    expect(core.validateSong(song, { firstNotes: false }).ok).toBe(true);
   });
 
   it('says whether a song has notes in extra columns', () => {
@@ -300,7 +300,7 @@ describe('what you hear is what exports (rule 7)', () => {
     a2[0] = { note: BASS, sample: 0 };
     a2[8] = { note: BASS + 3, sample: 0 };
     p.channels['1B'][2] = { note: 60, sample: 0 };
-    expect(core.validateSong(song).ok).toBe(true);
+    expect(core.validateSong(song, { firstNotes: false }).ok).toBe(true);
     const built = App.formats.buildCompact(song, { target: 'ZX128' });
     expect(built.ok === undefined || built.ok).toBe(true);
     const heard = core.sequenceSong(core.onMachine(song, 'ZX128')).frames;
@@ -314,7 +314,7 @@ describe('a block played from its parts', () => {
     const song = core.createSong({ rows: 8, speed: 2 });
     song.samples.push(short(3));
     song.patterns[0].parts = { tune: [{ row: 0, note: 60, length: 8 }], chords: [], bass: [], drums: [] };
-    expect(core.validateSong(song).ok).toBe(true);
+    expect(core.validateSong(song, { firstNotes: false }).ok).toBe(true);
     const plain = core.sequenceSong(song).frames;
     core.addColumn(song, 0);
     core.ensureColumnList(song, song.patterns[0], 0, 1)[2] = { note: KICK, sample: 1 };
@@ -343,12 +343,12 @@ describe('extra columns go with their pattern', () => {
     expect(ops.double(song, 0)).toBe(true);
     expect(song.patterns[0].extra['1A'][0].length).toBe(16);
     expect(song.patterns[0].extra['1A'][0][4]).toEqual({ note: 40 });
-    expect(core.validateSong(song).ok).toBe(true);
+    expect(core.validateSong(song, { firstNotes: false }).ok).toBe(true);
     expect(ops.halve(song, 0)).toBe(true);
     expect(song.patterns[0].extra['1A'][0][2]).toEqual({ note: 40 });
     expect(ops.setLength(song, 0, 4)).toBe(true);
     expect(song.patterns[0].extra['1A'][0].length).toBe(4);
-    expect(core.validateSong(song).ok).toBe(true);
+    expect(core.validateSong(song, { firstNotes: false }).ok).toBe(true);
     core.transpose(song, {}, { by: 2 });
     expect(song.patterns[0].extra['1A'][0][2].note).toBe(42);
   });

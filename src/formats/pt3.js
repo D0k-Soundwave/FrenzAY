@@ -296,6 +296,11 @@
       }
     };
 
+    // A PT3 channel starts on the first sample (pt3-spec.md, "Starting state"):
+    // a channel whose first note does not name one has it named there, so every
+    // column's first note names its sound (FMT-033).
+    core.nameFirstNotes(song);
+
     var check = core.validateSong(song);
     if (!check.ok) throw new ImportError('The PT3 file holds something the app cannot use: ' + check.errors[0]);
 

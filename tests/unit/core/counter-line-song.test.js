@@ -36,7 +36,7 @@ function testSong(o) {
   if (opts.counter !== false) parts.counter = arp(1, [69, 72, 76, 81, 76, 72, 69, 72, 76, 81, 84, 81]).concat(arp(3, [69, 72, 76, 72, 69, 64, 69, 72, 76, 81, 76, 72]));
   s.patterns[0].parts = parts;
   if (opts.on !== false) s.planner = { partWays: { tune: { counterInGaps: true } } };
-  const check = core.validateSong(s);
+  const check = core.validateSong(s, { firstNotes: false });
   if (!check.ok) throw new Error('test song is not valid: ' + check.errors[0]);
   return s;
 }

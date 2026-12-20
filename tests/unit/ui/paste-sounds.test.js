@@ -131,7 +131,7 @@ describe('pasting from another project through the store', () => {
     // The same project: the numbers stand as copied.
     pasteAtCursor(store, block, { from: { token: store.projectToken(), origin } });
     expect(store.state.song.samples.length).toBe(1);
-    expect(store.pattern().channels['1A'][2].sample).toBe(undefined);
+    expect(store.pattern().channels['1A'][2].sample).toBe(0);   // the one it could not name: the first instrument, as the first note of its column
   });
 });
 

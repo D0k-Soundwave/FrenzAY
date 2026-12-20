@@ -632,7 +632,7 @@ describe('typing into a cell', () => {
     expect(tracker.editCell(gridOf(p), 0, 2, { note: null, sample: null, volume: null })).toBe(true);
     expect(p.channels['1A'][2]).toBe(null);                                          // never {}
     expect(tracker.editCell(gridOf(p), 0, 3, { note: null })).toBe(false);
-    expect(validateSong(song).ok).toBe(true);
+    expect(validateSong(song, { firstNotes: false }).ok).toBe(true);
   });
 
   it('every note key gives a song the song model accepts', () => {
@@ -645,7 +645,7 @@ describe('typing into a cell', () => {
       }
     }
     expect(row).toBeGreaterThan(15);
-    expect(validateSong(song).errors).toEqual([]);
+    expect(validateSong(song, { firstNotes: false }).errors).toEqual([]);
   });
 });
 
@@ -1029,7 +1029,7 @@ describe('the buzz period as a note, and "follow the note" (Pro grid, envelope p
   it('a followed cell is still a valid song cell, and a bad offset is not', () => {
     const s = song();
     s.patterns[0].channels['1A'][0] = { note: 48, envelope: { shape: 8, period: 100, follow: 0 } };
-    expect(validateSong(s).errors).toEqual([]);
+    expect(validateSong(s, { firstNotes: false }).errors).toEqual([]);
     s.patterns[0].channels['1A'][0] = { note: 48, envelope: { shape: 8, period: 100, follow: 9 } };
     expect(JSON.stringify(validateSong(s))).toMatch(/follow/);
   });

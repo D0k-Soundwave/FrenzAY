@@ -195,7 +195,7 @@ describe('the song model', () => {
   it('a song may carry its tempo, and a speed effect a tempo', () => {
     const s = song({ bpm: 120 });
     s.patterns[0].channels['1A'][8] = { effects: [{ type: 'speed', frames: 5, bpm: 140.5 }] };
-    expect(validateSong(s).ok).toBe(true);
+    expect(validateSong(s, { firstNotes: false }).ok).toBe(true);
   });
 
   it('a tempo of 0, below 0 or not a number is refused', () => {

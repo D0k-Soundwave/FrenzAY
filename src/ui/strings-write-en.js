@@ -383,6 +383,7 @@
     'tracker.refuse.volume': 'Volume runs from 1 to F.',
     'tracker.refuse.shape': 'Envelope shape runs from 1 to E, or F for off.',
     'tracker.refuse.ornament': 'This song has ornaments 0 to {n} only.',
+    'tracker.first-sound-kept': 'The first note of a column keeps its instrument; choose another instrument to change it.',
     'tracker.refuse.instrument': 'This song has instruments 01 to {n} only.',
     'tools.grid': 'Grid',
     'tools.grid.beat': 'Beat',

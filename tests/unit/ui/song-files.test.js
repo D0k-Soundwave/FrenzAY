@@ -54,7 +54,7 @@ let nextNote = 40;
 function typeNote(store, row) {
   nextNote = nextNote >= 90 ? 40 : nextNote + 1;
   const r = row || 0;
-  store.edit(() => tracker.editCell(gridOf(store.pattern()), 0, r, { note: nextNote }), { pattern: store.patternIndex(), channel: 0, row: r });
+  store.edit(() => tracker.editCell(gridOf(store.pattern()), 0, r, { note: nextNote, sample: 0 }), { pattern: store.patternIndex(), channel: 0, row: r });
   return nextNote;
 }
 const named = (store, title) => store.edit((song) => { song.title = title; return true; });

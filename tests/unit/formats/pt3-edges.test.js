@@ -98,7 +98,7 @@ describe('reading a file assembled by hand from the specification', () => {
     expect(r.song).toMatchObject({ title: 'Hand made', author: 'Nobody', speed: 4, positions: [0, 0], loopPosition: 1 });
     expect(r.report).toMatchObject({ savedBy: 'Pro Tracker 3.6', version: 6, noteTable: 1, noteTableSet: 'both',
       patterns: 1, samples: 3, ornaments: 2, misalignedChannels: 0, warnings: [] });
-    expect(validateSong(r.song).ok).toBe(true);
+    expect(validateSong(r.song, { firstNotes: false }).ok).toBe(true);
   });
 
   it('reads every pattern command and every effect', () => {
@@ -117,7 +117,7 @@ describe('reading a file assembled by hand from the specification', () => {
       { envelope: 'off', sample: 2 },
     ]);
     expect(b).toEqual(Array(11).fill(null));
-    expect(c).toEqual([{ note: 119 }, ...Array(10).fill(null)]);
+    expect(c).toEqual([{ note: 119, sample: 0 }, ...Array(10).fill(null)]);
   });
 
   it('reads every bit of a sample line', () => {
@@ -206,7 +206,7 @@ describe('versions, signatures and note tables', () => {
       expect(r.song.volumeTable.name).toBe('PT3 volume table, older (before 3.5)');
       expect(r.song.volumeTable.source).toEqual({ format: 'pt3', version });
       expect(r.song.volumeTable.levels[2]).toEqual([0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2]);   // specification 18.2
-      expect(validateSong(r.song).ok).toBe(true);
+      expect(validateSong(r.song, { firstNotes: false }).ok).toBe(true);
     }
     for (const o of [{ version: 5 }, { version: 6 }, { version: 7 }, { vortex: true }]) {
       const r = importPT3(tiny(o));
@@ -436,7 +436,7 @@ describe('writing a PT3', () => {
     expect(best).toBe(2);
     expect(distance(0)).toBeGreaterThan(190);                      // the old rule: about two semitones low
     const s = createSong({ rows: 2 });
-    s.patterns[0].channels['1A'][0] = { note: 69 };
+    s.patterns[0].channels['1A'][0] = { note: 69, sample: 0 };
     expect(exportPT3(s).tuning).toMatchObject({ table: 1, shift: 2 });
     expect(exportPT3(s).tuning.largestCents).toBeCloseTo(distance(2), 9);
   });
@@ -475,7 +475,7 @@ describe('writing a PT3', () => {
   };
   const songOf = (notes) => {
     const s = createSong({ rows: notes.length });
-    notes.forEach((note, row) => { s.patterns[0].channels['1A'][row] = { note }; });
+    notes.forEach((note, row) => { s.patterns[0].channels['1A'][row] = row === 0 ? { note, sample: 0 } : { note }; });
     return s;
   };
 
@@ -529,7 +529,7 @@ describe('writing a PT3', () => {
     // The same top note with one middle note: now a different table, moved
     // the other way, is nearer on average, and the song can be written.
     const s = createSong({ rows: 2 });
-    s.patterns[0].channels['1A'][0] = { note: 119 };
+    s.patterns[0].channels['1A'][0] = { note: 119, sample: 0 };
     s.patterns[0].channels['1A'][1] = { note: 60 };
     const r = exportPT3(s);
     expect(r.ok).toBe(true);
@@ -576,7 +576,7 @@ describe('writing a PT3', () => {
 
     it('a song made in the app is written as 3.6', () => {
       const s = createSong({ rows: 2 });
-      s.patterns[0].channels['1A'][0] = { note: 60 };
+      s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
       expect(String.fromCharCode(...writePT3(s).slice(0, 14))).toBe('ProTracker 3.6');
       expect(String.fromCharCode(...writePT3(createSong()).slice(0, 14))).toBe('ProTracker 3.6');
     });
@@ -649,7 +649,7 @@ describe('writing a PT3', () => {
 
   it('a song whose cells would come to more than 65,535 bytes is written by the fitter when it plays exactly', () => {
     const s = createSong();
-    const full = () => ({ rows: 100, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => Array.from({ length: 100 }, () => ({ note: 60, volume: 15, noise: 3 })))) });
+    const full = () => ({ rows: 100, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => Array.from({ length: 100 }, (_, r) => (r === 0 ? { note: 60, sample: 0, volume: 15, noise: 3 } : { note: 60, volume: 15, noise: 3 })))) });
     s.patterns = Array.from({ length: 85 }, full);
     // Each stream written in full (bars: false, the writer as before).
     const r = exportPT3(s, { bars: false });
@@ -679,7 +679,7 @@ describe('line spacing (specification section 17.1)', () => {
     const songs = readdirSync('tests/golden/fixtures').filter((f) => f.endsWith('.song.json'))
       .map((f) => JSON.parse(readFileSync(`tests/golden/fixtures/${f}`, 'utf8')));
     const busy = createSong({ rows: 4 });
-    busy.patterns.push({ rows: 2, channels: App.core.songChips.cellsFrom([[{ note: 60, effects: [{ type: 'speed', frames: 3 }] }, { note: 62 }], [null, null], [null, { note: 'off' }]]) });
+    busy.patterns.push({ rows: 2, channels: App.core.songChips.cellsFrom([[{ note: 60, sample: 0, effects: [{ type: 'speed', frames: 3 }] }, { note: 62 }], [null, null], [null, { note: 'off' }]]) });
     busy.positions = [0, 1];
     songs.push(busy);
     let streams = 0;
@@ -753,7 +753,7 @@ describe('line spacing (specification section 17.1)', () => {
     expect(r.report.splitPatterns).toBe(1);
     expect(r.report.warnings).toContain('1 pattern plays two ways depending on what came before it, so it is kept as two patterns.');
     expect(r.report.loopDiffers).toBe(false);
-    expect(validateSong(r.song).ok).toBe(true);
+    expect(validateSong(r.song, { firstNotes: false }).ok).toBe(true);
     // Two such patterns: the plural.
     const two = importPT3(file({ positions: [1, 2, 0, 1, 2], loop: 3, patterns: [setter, relying, relying] }));
     expect(two.report.splitPatterns).toBe(2);
@@ -890,7 +890,7 @@ describe('the six real songs', () => {
     expect(r.song.positions.length).toBe(e.positions);
     expect(r.song.loopPosition).toBe(e.loop);
     expect(r.report).toMatchObject({ savedBy: e.savedBy, noteTable: e.table, noteTableSet: e.table === 1 ? 'both' : 'new' });
-    expect(validateSong(r.song).ok).toBe(true);
+    expect(validateSong(r.song, { firstNotes: false }).ok).toBe(true);
     expect(pt3Compatibility(r.song).compatible).toBe(true);
     // Every note table is known: there is nothing to report.
     expect(r.report.warnings).toEqual([]);
@@ -938,7 +938,7 @@ describe('damaged files', () => {
     for (let length = 0; length < real.length; length += 37) {
       const r = importPT3(real.slice(0, length));
       expect(typeof r.ok).toBe('boolean');
-      if (r.ok) expect(validateSong(r.song).ok).toBe(true);
+      if (r.ok) expect(validateSong(r.song, { firstNotes: false }).ok).toBe(true);
       else expect(typeof r.error).toBe('string');
     }
   });
@@ -953,7 +953,7 @@ describe('damaged files', () => {
       const r = importPT3(copy);
       if (r.ok) {
         opened += 1;
-        expect(validateSong(r.song).ok).toBe(true);
+        expect(validateSong(r.song, { firstNotes: false }).ok).toBe(true);
         expect(() => renderRegisterFrames(r.song)).not.toThrow();
       } else {
         expect(typeof r.error).toBe('string');

@@ -27,7 +27,7 @@ const inst = (name, volume) => ({ name, loop: 0, frames: [line(volume)] });
 const arp = (name, steps) => ({ name, loop: 0, steps });
 const mv = (name, steps) => ({ name, steps, loop: 0 });
 const fx = (type, n) => ({ type, frames: 1, move: n });
-const valid = (song) => { const c = core.validateSong(song); if (!c.ok) throw new Error(c.errors[0]); return true; };
+const valid = (song) => { const c = core.validateSong(song, { firstNotes: false }); if (!c.ok) throw new Error(c.errors[0]); return true; };
 const frames = (song) => core.sequenceSong(song).frames;
 function sameFrames(a, b, what) {
   if (a.length !== b.length) throw new Error(what + ': ' + a.length + ' frames, before ' + b.length);

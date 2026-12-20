@@ -307,7 +307,9 @@
 
   // Returns { ok, errors }. errors are plain sentences of the form
   // "where: what is wrong", most useful first. Never throws.
-  function validateSong(song) {
+  // options.firstNotes: false leaves out the rule that a column's first note names its sound (the
+  // sequencer, which still plays the first instrument for a column that names none).
+  function validateSong(song, options) {
     var errors = [];
     var bad = function (where, what) { errors.push(where + ': ' + what); };
     if (!isObject(song)) return { ok: false, errors: ['song: must be an object'] };
@@ -870,8 +872,142 @@
       else bad('effects', 'cannot be read before the effects are loaded');
     }
 
+    // ---- a column's first note names its sound (FMT-033: a column's sound is always named)
+    // (A song with no instrument has nothing to name: its notes are silent.)
+    if (errors.length === 0 && samples.length > 0 && !(options && options.firstNotes === false)) {
+      var unnamed;
+      try { unnamed = core.unnamedFirstNotes(song); } catch { unnamed = []; }
+      unnamed.forEach(function (u) {
+        bad((u.subsong === null ? '' : 'subsongs[' + u.subsong + '].') + 'patterns[' + u.pattern + '] row ' + u.row, 'the first note of the column ' + u.column + ' names no sound');
+      });
+    }
+
     return { ok: errors.length === 0, errors: errors };
   }
+
+  // ---- a column's first note names its sound (FMT-033)
+  //
+  // A column plays no sound until a cell names one; the song check refuses a
+  // column whose first note (in the order the song plays) has none named at
+  // or before it. A cell names a sound by its instrument, its own sound or
+  // a drum's turn. The sequencer still starts a column on the first
+  // instrument for a song written before this rule, until every writer of
+  // songs names it. The virtual channel is not a column of its own: its
+  // notes take the sound of the channel they land on.
+
+  // fn(list, key) for each chip column of a pattern (each channel's own
+  // cells, then its extra columns); key is the same in every pattern.
+  function eachColumnList(pattern, fn) {
+    core.songChips.forEachCells(pattern, function (list, address, n) {
+      if (Array.isArray(list)) fn(list, n + ':0');
+      var extra = pattern.extra && pattern.extra[address];
+      if (Array.isArray(extra)) extra.forEach(function (l, k) { if (Array.isArray(l)) fn(l, n + ':' + (k + 1)); });
+    });
+  }
+
+  // The song and its subsongs that have patterns: [{ at: null (the song) or the subsong's number, s }].
+  function songsWithPatterns(song) {
+    var out = [{ at: null, s: song }];
+    if (Array.isArray(song.subsongs)) song.subsongs.forEach(function (s, k) { if (isObject(s) && Array.isArray(s.patterns)) out.push({ at: k, s: s }); });
+    return out;
+  }
+
+  // Every note of every column in the order played (each position once,
+  // from the start): visit(info) with info { subsong, pattern, column, row,
+  // cell, list, opens (the column has named no sound before it), first (none named at or before it), sample (the
+  // instrument the column holds at it: the one the cell names, else the one
+  // before, else the first), own (the cell names it) }.
+  function walkNotes(song, visit) {
+    var firstId = core.instrumentIdAt(song, 0);
+    if (firstId < 0) firstId = 0;
+    songsWithPatterns(song).forEach(function (one) {
+      var s = one.s;
+      var held = {};
+      (Array.isArray(s.positions) ? s.positions : []).forEach(function (pi) {
+        var pattern = s.patterns[pi];
+        if (!isObject(pattern)) return;
+        eachColumnList(pattern, function (list, key) {
+          var st = held[key] || (held[key] = { named: false, sample: firstId });
+          for (var row = 0; row < list.length; row++) {
+            var cell = list[row];
+            if (!cell) continue;
+            var own = cell.sample !== undefined;
+            var named = own || cell.sound !== undefined || cell.hit !== undefined;
+            if (own) st.sample = cell.sample;
+            if (typeof cell.note === 'number') {
+              visit({ subsong: one.at, pattern: pi, column: key, row: row, cell: cell, list: list, opens: !st.named, first: !st.named && !named, sample: st.sample, own: own });
+            }
+            if (named) st.named = true;
+          }
+        });
+      });
+    });
+  }
+
+  // The first note of each column that names no sound: [{ subsong, pattern,
+  // column, row, cell, sample }] (sample: the instrument it plays by the
+  // sequencer's default).
+  core.unnamedFirstNotes = function (song) {
+    var out = [];
+    var seen = {};
+    walkNotes(song, function (n) {
+      if (!n.first) return;
+      var k = n.subsong + '|' + n.pattern + '|' + n.column + '|' + n.row;
+      if (seen[k]) return;
+      seen[k] = true;
+      out.push({ subsong: n.subsong, pattern: n.pattern, column: n.column, row: n.row, cell: n.cell, sample: n.sample });
+    });
+    return out;
+  };
+
+  // Whether the cell at this row of this pattern (given as it stands) is the
+  // first note of a column of the song.
+  core.isFirstNote = function (song, pattern, row, cell) {
+    var json = JSON.stringify(cell);
+    var found = false;
+    walkNotes(song, function (n) {
+      if (!found && n.opens && n.pattern === pattern && n.row === row && JSON.stringify(n.cell) === json) found = true;
+    });
+    return found;
+  };
+
+  // What each note that names no sound of its own plays now, to carry across
+  // an edit: { place: { sample, json } } by song, pattern, column and row.
+  core.soundsPlayed = function (song) {
+    var out = {};
+    walkNotes(song, function (n) {
+      if (n.own) return;
+      var k = n.subsong + '|' + n.pattern + '|' + n.column + '|' + n.row;
+      if (!out[k]) out[k] = { sample: n.sample, json: JSON.stringify(n.cell) };
+    });
+    return out;
+  };
+
+  // Writes the sound into each column's first note that names none: the one
+  // it played before the edit (`before`, core.soundsPlayed, kept only where
+  // the cell was not itself changed by the edit), else the first instrument,
+  // as the sequencer plays it. Returns the notes written, as unnamedFirstNotes
+  // gave them. Where the song has no instrument, nothing is written.
+  core.nameFirstNotes = function (song, before) {
+    var written = [];
+    core.unnamedFirstNotes(song).forEach(function (u) {
+      var rec = before ? before[u.subsong + '|' + u.pattern + '|' + u.column + '|' + u.row] : undefined;
+      var id = rec && rec.json === JSON.stringify(u.cell) ? rec.sample : u.sample;
+      if (instrumentPlace(song, id) === -1) return;
+      u.cell.sample = id;
+      written.push(u);
+    });
+    return written;
+  };
+
+  // Runs change() (an edit of the song's cells) and then names the first note
+  // of any column the edit left without a sound. Returns change()'s result.
+  core.keepFirstSounds = function (song, change) {
+    var before = core.soundsPlayed(song);
+    var out = change();
+    core.nameFirstNotes(song, before);
+    return out;
+  };
 
   // Checks an optional list of objects.
   function list(song, name, bad, each) {

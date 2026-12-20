@@ -1261,6 +1261,13 @@
     return null;
   }
 
+  // A column's first note keeps its instrument (FMT-033): the string id to say when this patch would
+  // take it from the cell at this row of the pattern (Delete in the instrument column), else null.
+  function firstSoundKept(song, pattern, row, cell, patch) {
+    if (!patch || patch.sample !== null || !cell || cell.sample === undefined) return null;
+    return App.core.isFirstNote(song, pattern, row, cell) ? 'tracker.first-sound-kept' : null;
+  }
+
   // Why a key typed in a number column changed nothing, as { id, vars } for the status line, or null
   // when the key is not one a person meant (a letter in a column of digits is named too).
   // context: { samples, ornaments }.
@@ -1375,6 +1382,7 @@
     moveOf: moveOf,
     editCell: editCell,
     keyToPatch: keyToPatch,
+    firstSoundKept: firstSoundKept,
     copyBlock: copyBlock,
     interpolateBlock: interpolateBlock,
     clearBlock: clearBlock,

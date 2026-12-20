@@ -33,7 +33,7 @@ function testSong(o) {
   if (opts.sound) s.partSounds = Object.assign({}, s.partSounds, { counter: opts.sound });
   // Its sounds as the song stores them: the written lane form (FMT-032).
   core.soundForm.songAtClock(s);
-  const check = core.validateSong(s);
+  const check = core.validateSong(s, { firstNotes: false });
   if (!check.ok) throw new Error('test song is not valid: ' + check.errors[0]);
   return s;
 }

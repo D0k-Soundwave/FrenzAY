@@ -11,8 +11,8 @@ const { exportPT3, parsePT3 } = App.formats;
 
 function song(o = {}) {
   const s = core.createSong({ rows: o.rows || 16, speed: o.speed || 6 });
-  s.patterns[0].channels['1A'][0] = { note: 60 };
-  s.patterns[0].channels['1B'][4] = { note: 64 };
+  s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+  s.patterns[0].channels['1B'][4] = { note: 64, sample: 0 };
   if (o.bpm !== undefined) s.bpm = o.bpm;
   return s;
 }

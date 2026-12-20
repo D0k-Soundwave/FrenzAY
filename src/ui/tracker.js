@@ -47,11 +47,15 @@
     columns.forEach(function (c, i) { if (out.indexOf(i) === -1) out.push(i); });
     return out;
   }
+  // Every edit of the grid keeps a column's first note naming its sound
+  // (FMT-033): one the edit left without it is given the instrument it played.
   function inView(song, p, change) {
-    var view = App.core.gridView(song, p, { virtual: virtualOn });
-    var out = change(view);
-    view.commit();
-    return out;
+    return App.core.keepFirstSounds(song, function () {
+      var view = App.core.gridView(song, p, { virtual: virtualOn });
+      var out = change(view);
+      view.commit();
+      return out;
+    });
   }
   // What an edit of one grid cell changes, for undo: the cell, or with
   // extra columns the pattern (the store names a cell by its chip channel).
@@ -1199,6 +1203,9 @@
         if (why) store.set({ notice: t(why.id, why.vars, store.state.view) });
         return;
       }
+      // A column's first note keeps its instrument: Delete there chooses nothing and says so.
+      var holds = model.firstSoundKept(state.song, store.patternIndex(), state.row, cell, patch);
+      if (holds) { store.set({ notice: t(holds, {}, store.state.view) }); return; }
       done();
       // A note takes the chosen instrument with it, as trackers do.
       if (typeof patch.note === 'number' && state.instrument !== null) patch.sample = state.instrument;

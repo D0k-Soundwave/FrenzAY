@@ -271,7 +271,7 @@ describe('copy, cut and paste through the store', () => {
   it('a paste that had to leave out instruments says so', () => {
     const store = createStore({ song: song() });
     pasteAtCursor(store, { rows: 1, channels: [[{ note: 60, sample: 20 }]] });
-    expect(cells(store.state.song, 0)[0]).toEqual({ note: 60 });
+    expect(cells(store.state.song, 0)[0]).toEqual({ note: 60, sample: 0 });
     expect(store.state.notice).toBe('1 pasted note uses an instrument this song does not have. It is pasted without an instrument.');
     pasteAtCursor(store, { rows: 2, channels: [[{ note: 60, sample: 20 }, { note: 62, sample: 21 }]] });
     expect(store.state.notice).toBe('2 pasted notes use instruments this song does not have. They are pasted without an instrument.');

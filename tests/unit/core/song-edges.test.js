@@ -33,7 +33,7 @@ describe('the stereo width is part of the song (ENG-004)', () => {
   it('a song saved without a width is still a song, and is at full width', () => {
     const s = createSong({ target: { stereo: 'ABC' } });
     delete s.target.stereoWidth;
-    expect(validateSong(s).ok).toBe(true);
+    expect(validateSong(s, { firstNotes: false }).ok).toBe(true);
     expect(stereoOf(s)).toEqual({ stereo: 'ABC', stereoWidth: 1 });
     expect(stereoOf(createSong({ target: { stereoWidth: 0.25 } }))).toEqual({ stereo: 'ACB', stereoWidth: 0.25 });
   });
@@ -117,7 +117,7 @@ describe('createSong defaults', () => {
     const s = createSong({ title: 'Round trip', target: { machine: 'NEXT' } });
     const back = JSON.parse(JSON.stringify(s));
     expect(back).toEqual(s);
-    expect(validateSong(back).ok).toBe(true);
+    expect(validateSong(back, { firstNotes: false }).ok).toBe(true);
   });
 
   it('passes the independent shape check written from the architecture document', () => {
@@ -344,7 +344,7 @@ describe('effect numbers are held to what each effect can mean', () => {
 });
 
 describe('pt3Compatibility (EDT-005)', () => {
-  const issuesFor = (change) => { const s = createSong(); change(s); return pt3Compatibility(s); };
+  const issuesFor = (change) => { const s = createSong(); change(s); App.core.nameFirstNotes(s); return pt3Compatibility(s); };
   const pattern = (rows) => ({ rows, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => Array(rows).fill(null))) });
 
   it.each(fixtureNames)('the fixture song %s can be held by PT3', (name) => {

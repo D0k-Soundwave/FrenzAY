@@ -215,7 +215,7 @@ describe('the song in memory names its extra columns by address', () => {
     core.ensureColumnList(song, song.patterns[0], 2, 1)[1] = { note: 64, sample: 0 };
     expect(Object.keys(song.patterns[0].extra)).toEqual(['1A', '1B', '1C']);
     expect(song.patterns[0].extra['1C'][0][1]).toEqual({ note: 64, sample: 0 });
-    expect(core.validateSong(song).ok).toBe(true);
+    expect(core.validateSong(song, { firstNotes: false }).ok).toBe(true);
   });
   it('a two-chip song counts a column on 2B under 2B', () => {
     const song = songOf(2);
@@ -366,7 +366,7 @@ describe('the cells are read by address, and by position only through the one li
     S.positionCells(p)[0][0] = { note: 33 };
     expect(S.cellsAt(p, '2A')[2]).toEqual({ note: 45, sample: 0 });
     expect(S.cellsAt(p, '1A')[0]).toEqual({ note: 33 });
-    expect(core.validateSong(song).ok).toBe(true);
+    expect(core.validateSong(song, { firstNotes: false }).ok).toBe(true);
   });
   it('putting a list at a position of the view changes nothing in the song', () => {
     const song = songOf(1);

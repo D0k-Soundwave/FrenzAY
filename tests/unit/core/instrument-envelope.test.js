@@ -29,7 +29,7 @@ function make(cells, o = {}) {
   s.samples = o.samples || [plain(), buzz({ shape: 10, followsNote: true })];
   for (const [ch, row, cell] of cells) App.core.positionCells(s.patterns[0])[ch][row] = cell;
   if (o.change) o.change(s);
-  const check = validateSong(s);
+  const check = validateSong(s, { firstNotes: false });
   if (!check.ok) throw new Error('test song is not valid: ' + check.errors[0]);
   return s;
 }

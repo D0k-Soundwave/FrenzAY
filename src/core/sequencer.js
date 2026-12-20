@@ -1224,7 +1224,9 @@
   function sequenceSong(song, options) {
     var listen = options && options.listen ? core.listenOf(options.listen) : null;
     var keptSlides = options && Array.isArray(options.keptSlides) ? options.keptSlides : null;
-    var check = core.validateSong(song);
+    // The first instrument is still the default of a column that names none, so a song that
+    // leaves one is played (the song check elsewhere refuses it).
+    var check = core.validateSong(song, { firstNotes: false });
     if (!check.ok) throw new RangeError('cannot play that song: ' + check.errors[0]);
     // Refused from its lengths, before any frame is made.
     if (mostFrames(song) > MOST_FRAMES) {

@@ -226,6 +226,8 @@ start:
 ; ---------------------------------------------------------------- Stop
 
 ; Silences the chip: R7 = #3F, R8, R9 and R10 = 0. The read position stays.
+; In the game build the music ends here until the next Start (the finished
+; flag set; D0k, 20 December 2026).
 stop:
         ifdef   GAME
         ; a game may call Stop while its interrupt calls Play: interrupts
@@ -237,6 +239,8 @@ stop:
 .ints:
         di
         push    af
+        ld      a,1
+        ld      (finished),a
         endif
         ld      bc,#FFFD
         ld      a,7

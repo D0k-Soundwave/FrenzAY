@@ -925,7 +925,9 @@ start:
         endif
         ifdef   GAME
         xor     a
+        ifdef   EFFECTS
         ld      (finished),a
+        endif
         ifdef   EVENTS
         ld      (event),a
         ld      (event_count),a
@@ -1197,10 +1199,10 @@ start:
         call    write_regs
         ifdef   GAME
         call    stop
-        ifdef   EFFECTS
         xor     a                       ; Stop's end of the music undone,
-        ld      (finished),a            ; and no effect (16.2)
-        ld      (effect_now),a
+        ld      (finished),a
+        ifdef   EFFECTS
+        ld      (effect_now),a          ; and no effect (16.2)
         endif
         pop     af
         ret     po                      ; interrupts were off
@@ -1390,8 +1392,11 @@ stop:
         inc     l
         ld      (hl),a
         inc     a
-        ld      (finished),a
+        else
+        ; the music ends here until Start, as with effects (D0k, 20 December 2026)
+        ld      a,1
         endif
+        ld      (finished),a
         endif
         ld      bc,#FFFD
         ld      a,7

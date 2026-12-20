@@ -441,3 +441,39 @@ describe('the stack each game build uses is no more than its .asm header states 
     console.log('NOTE: deepest stack, return address counted: ' + JSON.stringify(most));
   });
 });
+
+// Stop the same in every build (D0k, 20 December 2026; compact-player-spec section 4 table,
+// game-export.md section 3): Stop ends the music until the next Start, in builds without
+// effects too. Play after Stop writes nothing; the finished flag is set; Start plays the song
+// from its beginning again. (Builds with effects: effects.test.js and effect-sets.test.js.)
+describe('Stop ends the music until Start, in every game build', () => {
+  it('Play after Stop writes nothing and the flag is set; after Start the song plays from its beginning', () => {
+    const covered = new Set();
+    for (const [name, song] of SONGS) {
+      for (const form of ['compact', 'stream']) {
+        for (const fade of [false, true]) {
+          const r = made(song, 'ZX128', form, fade);
+          if (!r) continue;
+          covered.add(r.playerKey);
+          const fresh = machineFor(r);
+          fresh.call(r.address);
+          const first = [];
+          for (let i = 0; i < 12; i++) first.push(fresh.call(r.address + 3).writes);
+          const m = machineFor(r);
+          m.call(r.address);
+          for (let i = 0; i < 10; i++) m.call(r.address + 3);
+          m.call(r.address + 6);
+          const label = name + ' ' + form + (fade ? ' with volume' : '') + ' (' + r.playerKey + ')';
+          expect(m.peek(r.address + 9), label + ': the finished flag after Stop').not.toBe(0);
+          for (let i = 0; i < 5; i++) expect(m.call(r.address + 3).writes, label + ': Play after Stop').toEqual([]);
+          m.call(r.address);
+          expect(m.peek(r.address + 9), label + ': the finished flag after Start').toBe(0);
+          for (let i = 0; i < 12; i++) expect(m.call(r.address + 3).writes, label + ': frame ' + i + ' after Start').toEqual(first[i]);
+        }
+      }
+    }
+    for (const kind of ['stream', 'compact', 'compactLite']) {
+      expect([...covered].some((k) => k.startsWith(kind) && (kind !== 'compact' || !k.startsWith('compactLite'))), kind + ' covered').toBe(true);
+    }
+  });
+});

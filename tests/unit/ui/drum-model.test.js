@@ -179,13 +179,13 @@ describe('the grid', () => {
     const t = JSON.parse(JSON.stringify(s));
     drums.useKit(t, 'chipKit');
     // The song keeps its own copy of the kit (a song holds what it uses).
-    expect(t.partSounds).toEqual({ drums: core.kitCopy(presets.kits.chipKit) });
+    expect(core.partSoundsOf(t)).toEqual({ drums: core.kitCopy(presets.kits.chipKit) });
     expect(sortHits(t.patterns[0].parts.drums)).toEqual(sortHits(hits));
     expect(core.validateSong(t)).toEqual({ ok: true, errors: [] });
     expect(core.planBlock(t, 0, t.speed)).not.toEqual(before);
     // The default kit is kept as a copy too, and plays as the song did with no kit chosen.
     drums.useKit(t, 'rockKit');
-    expect(t.partSounds).toEqual({ drums: core.kitCopy(presets.kits.rockKit) });
+    expect(core.partSoundsOf(t)).toEqual({ drums: core.kitCopy(presets.kits.rockKit) });
     expect(core.planBlock(t, 0, t.speed)).toEqual(before);
   });
 });

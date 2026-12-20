@@ -449,7 +449,7 @@
     Object.keys(o.undone || {}).forEach(function (k) { if (k.split(':')[0] === String(patternIndex)) undone[k] = o.undone[k]; });
     var key = JSON.stringify([patternIndex, speed, !!o.off, undone, pattern.rows, pattern.parts, core.songChips.cellAddresses(pattern).map(function (a) {
       return core.songChips.cellsAt(pattern, a).map(function (cell) { return cell && cell.effects ? cell.effects : 0; });
-    }), song.partSounds, song.palette, song.planner, song.target.machine, song.rowsPerBeat, song.timeSignature]);
+    }), song.partSounds, song.palette, song.kits || null, song.planner, song.target.machine, song.rowsPerBeat, song.timeSignature]);
     if (memo.has(key)) return memo.get(key);
     var value = work(song, patternIndex, speed, { undone: undone, off: o.off });
     if (memo.size >= MEMO) memo.delete(memo.keys().next().value);

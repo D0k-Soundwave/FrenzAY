@@ -56,7 +56,7 @@ describe('a block keeps its parts\' notes (docs/02, Parts in a block)', () => {
     s.partSounds = { drums: 'chip' };
     expect(core.validateSong(s)).toEqual({ ok: true, errors: [] });
     const again = core.readProject(core.writeProject(s).text);
-    expect(again.song.partSounds).toEqual({ drums: core.kitCopy(App.presets.kits.chip) });
+    expect(core.partSoundsOf(again.song)).toEqual({ drums: core.kitCopy(App.presets.kits.chip) });
     expect(core.kitOf(again.song).drums).toEqual(App.presets.kits.chip.drums);
     const bad = (v) => { const t = songWith({}); t.partSounds = v; return !core.validateSong(t).ok; };
     expect(bad({ drums: 7 })).toBe(true);

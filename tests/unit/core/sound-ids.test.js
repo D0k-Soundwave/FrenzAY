@@ -65,7 +65,7 @@ function cellsSong() {
   s.patterns[0].extra['1A'][0][2] = { note: 72, sample: 3 };
   s.patterns[0].channels.v1 = new Array(16).fill(null);
   s.patterns[0].channels.v1[3] = { note: 67, sample: 2 };
-  s.kits = [{ id: 'k', name: 'kit', drums: [{ name: 'boom', sample: 3 }, { name: 'tss', sample: 1 }] }];
+  core.setKit(s, { id: 'k', name: 'kit', drums: [{ name: 'boom', sample: 3 }, { name: 'tss', sample: 1 }] });
   return s;
 }
 
@@ -126,7 +126,8 @@ function renumbered(song, order) {
     Object.values(p.channels).forEach((l) => l.forEach(cell));
     Object.values(p.extra || {}).forEach((ls) => ls.forEach((l) => l.forEach(cell)));
   });
-  (s.kits || []).forEach((k) => k.drums.forEach(cell));
+  // A Pro kit's drums are instruments of the sounds list (FMT-033).
+  ((s.palette && s.palette.sounds) || []).forEach((e) => { if (e.kind === 'instrument') cell(e); });
   return s;
 }
 
@@ -176,10 +177,10 @@ describe('the song check: ids all or none, each once, and every reference names 
     const e = errorsOf(s).join(' | ');
     expect(e).toContain("channels.1A[8].sample: there is no sample 3");
     expect(e).toContain('extra.1A[0][2].sample');
-    expect(e).toContain('kits[0].drums[0]');
+    expect(e).toContain('palette.sounds[0].sample');
     s.patterns[0].channels['1A'][8].sample = 7;
     s.patterns[0].extra['1A'][0][2].sample = 7;
-    s.kits[0].drums[0].sample = 7;
+    s.palette.sounds[0].sample = 7;
     expect(errorsOf(s)).toEqual([]);
     const p = byId(partsSong(), [0, 2]);
     expect(errorsOf(p).join(' ')).toContain('there is no instrument 1');

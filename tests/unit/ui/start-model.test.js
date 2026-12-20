@@ -78,7 +78,7 @@ describe('the style starters (simple-mode.md 5, more-styles.md 1)', () => {
     expect(core.partSoundOf(song, 'chords').id).toBe('padArp4');
     expect(core.partSoundOf(song, 'bass').id).toBe('bassBuzz4');
     expect(core.partSoundOf(song, 'tune').name).toBe(presets.library.sounds.leadArp4.name);
-    expect(song.partSounds.drums).toEqual(core.kitCopy(presets.kits.scifiKit));
+    expect(core.partSoundsOf(song).drums).toEqual(core.kitCopy(presets.kits.scifiKit));
     expect(song.key).toEqual({ fifths: 0, mode: 'minor' });
     const bpm = Math.round(core.rateOf(song) * 60 / (song.speed * song.rowsPerBeat));
     expect(bpm).toBeGreaterThan(85);
@@ -206,7 +206,7 @@ describe('the demo song and the example songs (songs.md)', () => {
     // The chip classics re-voiced from the chip library (5 December 2026).
     expect(core.partSoundOf(song, 'tune').id).toBe('leadPlain3');
     expect(core.partSoundOf(song, 'bass').id).toBe('bassBuzz8');
-    expect(song.partSounds.drums).toEqual(core.kitCopy(presets.kits.chipKit));
+    expect(core.partSoundsOf(song).drums).toEqual(core.kitCopy(presets.kits.chipKit));
     // It starts at 94 beats a minute (8 frames a step) and rises.
     expect(song.speed).toBe(8);
   });

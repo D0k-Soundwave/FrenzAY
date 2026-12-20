@@ -92,8 +92,8 @@ describe('a song holds its own copy of every sound and kit it uses', () => {
     expect(core.soundForm.settingsOf(core.partSoundsOf(song).tune.sound)).toEqual(lib.leadPlain3.sound);
     expect(core.partSoundsOf(song).tune.sound === lib.leadPlain3.sound).toBe(false);
     dm.useKit(song, 'rockKit');
-    expect(song.partSounds.drums.id).toBe('rockKit');
-    expect(song.partSounds.drums.kit.drums).toEqual(storedOf(presets.kits.rockKit.drums));
+    expect(core.partSoundsOf(song).drums.id).toBe('rockKit');
+    expect(core.partSoundsOf(song).drums.kit.drums).toEqual(storedOf(presets.kits.rockKit.drums));
     expect(core.kitOf(song).id).toBe('rockKit');
     dm.useKit(song, 'chipKit');
     expect(core.kitOf(song).id).toBe('chipKit');
@@ -104,7 +104,7 @@ describe('a song holds its own copy of every sound and kit it uses', () => {
       .concat([presets.songs.demo, presets.songs.lesson].concat(presets.songs.examples).map((d) => App.ui.startModel.buildSong(d)));
     songs.forEach((song) => {
       ['tune', 'chords', 'bass'].forEach((p) => expect(!!(core.partSoundsOf(song)[p] && core.partSoundsOf(song)[p].sound), song.title + ' ' + p).toBe(true));
-      expect(!!(song.partSounds.drums && song.partSounds.drums.kit), song.title + ' kit').toBe(true);
+      expect(!!(core.partSoundsOf(song).drums && core.partSoundsOf(song).drums.kit), song.title + ' kit').toBe(true);
     });
   });
   it('saving a song that uses the defaults writes a copy of each sound and the kit its parts use, and it plays the same', () => {
@@ -112,8 +112,8 @@ describe('a song holds its own copy of every sound and kit it uses', () => {
     const before = framesOf(song);
     const { file, song: back } = roundTrip(song);
     ['tune', 'chords', 'bass'].forEach((p) => expect(core.partSoundsOf(file.song)[p], p).toEqual({ id: presets.partSounds[p].id, name: presets.partSounds[p].name, sound: core.soundForm.write(presets.partSounds[p].form) }));
-    expect(file.song.partSounds.drums.id).toBe('rockKit');
-    expect(file.song.partSounds.drums.kit.drums).toEqual(storedOf(presets.kits.rockKit.drums));
+    expect(core.partSoundsOf(file.song).drums.id).toBe('rockKit');
+    expect(core.partSoundsOf(file.song).drums.kit.drums).toEqual(storedOf(presets.kits.rockKit.drums));
     expect(hashOf(framesOf(back))).toBe(hashOf(before));
     // The song being saved is not changed.
     expect(song.partSounds).toBe(undefined);
@@ -155,15 +155,18 @@ describe('a song holds its own copy of every sound and kit it uses', () => {
     // (one-shot-buzz spec 8.2, 13 December 2026); it was 10.
     // 13 since a part note holds cells (UIX-026, 16 December 2026); it was 12.
     // 14 since a tracker cell may name a song sound (18 December 2026); it was 13.
-    expect(core.PROJECT_VERSION).toBe(20);
+    expect(core.PROJECT_VERSION).toBe(21);
     const bad = copy(file);
     // A level past 15 on the drum's first frame (its written volume lane, layout 18).
-    bad.song.partSounds.drums.kit.drums[0].sound.lanes.volume = 'G' + bad.song.partSounds.drums.kit.drums[0].sound.lanes.volume.slice(1);
+    // The kit's drums are held in the song's sounds list (FMT-033, layout 21).
+    const at = bad.song.palette.sounds.findIndex((e) => e.kit !== undefined);
+    const kick = bad.song.palette.sounds[at].drum.sound;
+    kick.lanes.volume = 'G' + kick.lanes.volume.slice(1);
     const r = core.readProject(JSON.stringify(bad));
     expect(r.ok).toBe(false);
-    expect(r.errors.some((e) => e.indexOf('partSounds.drums.kit.drums[0].sound') === 0)).toBe(true);
+    expect(r.errors.some((e) => e.indexOf('palette.sounds[' + at + '].drum.sound') === 0)).toBe(true);
     const none = copy(file);
-    none.song.partSounds.drums.kit.drums = [];
+    none.song.palette.sounds = none.song.palette.sounds.filter((e) => e.kit === undefined);
     expect(core.readProject(JSON.stringify(none)).ok).toBe(false);
   });
 });

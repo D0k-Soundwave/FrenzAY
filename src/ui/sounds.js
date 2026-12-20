@@ -637,8 +637,9 @@
       Object.keys(s).forEach(function (k) { copy[k] = s[k]; });
       copy.partSounds = s.partSounds ? JSON.parse(JSON.stringify(s.partSounds)) : undefined;
       if (!copy.partSounds) delete copy.partSounds;
-      // The parts' sounds are in the sounds list (FMT-033).
+      // The parts' sounds and the kit's drums are in the sounds list, the kit in song.kits (FMT-033).
       if (s.palette) copy.palette = JSON.parse(JSON.stringify(s.palette));
+      if (s.kits) copy.kits = JSON.parse(JSON.stringify(s.kits));
       change(copy);
       return copy;
     }

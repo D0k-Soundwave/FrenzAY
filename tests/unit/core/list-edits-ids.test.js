@@ -59,7 +59,7 @@ function cellsSong() {
   s.patterns[0].extra['1A'][0][2] = { note: 72, sample: 3 };
   s.patterns[0].channels.v1 = new Array(16).fill(null);
   s.patterns[0].channels.v1[3] = { note: 67, sample: 2 };
-  s.kits = [{ id: 'k', name: 'kit', drums: [{ name: 'boom', sample: 3 }, { name: 'tss', sample: 1 }] }];
+  core.setKit(s, { id: 'k', name: 'kit', drums: [{ name: 'boom', sample: 3 }, { name: 'tss', sample: 1 }] });
   core.addSubsong(s, { title: 'Two', rows: 8 });
   s.subsongs[0].patterns[0].channels['1C'][0] = { note: 55, sample: 3 };
   valid(s);
@@ -200,13 +200,13 @@ describe('Delete stops the notes that used the instrument; every other id is kep
     expect(s.patterns[0].channels['1B'][0]).toEqual({ note: 48, sample: 2 });
     expect(s.patterns[0].extra['1A'][0][2]).toEqual({ note: 72, sample: 3 });
     expect(s.subsongs[0].patterns[0].channels['1C'][0]).toEqual({ note: 55, sample: 3 });
-    expect(s.kits[0].drums).toEqual([{ name: 'boom', sample: 3 }]);
+    expect(core.kitsOf(s)[0].drums).toEqual([{ name: 'boom', sample: 3 }]);
     expect(valid(s)).toBe(true);
     // Every frame of the other notes as before: the same song with those two notes stopped by hand.
     const hand = cellsSong();
     hand.patterns[0].channels['1A'][0] = { note: 'off' };
     hand.patterns[0].channels['1A'][4] = { note: 'off' };
-    hand.kits[0].drums = [{ name: 'boom', sample: 3 }];
+    core.setKit(hand, { id: 'k', name: 'kit', drums: [{ name: 'boom', sample: 3 }] });
     sameAll(s, framesOf(hand), 'deleted');
   });
 

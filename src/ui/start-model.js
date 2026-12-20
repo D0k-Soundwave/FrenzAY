@@ -760,7 +760,9 @@
       App.core.setPartSound(song, part, { id: was.id, name: own.sounds[part].name, sound: App.core.soundForm.store(own.sounds[part].sound, song.target.clock) });
     });
     if (own.drums) {
-      var drums = song.partSounds.drums.kit.drums;
+      // The song's kit (its drums in the song's sounds list, FMT-033), written back whole.
+      var kit = JSON.parse(JSON.stringify(App.core.partSoundsOf(song).drums));
+      var drums = kit.kit.drums;
       own.drums.forEach(function (d) {
         // Stored as the kit's drums are, at the song's chip clock.
         var mine = App.core.soundForm.kitDrum(d.id, d.name, d.role, App.core.soundForm.drumView(d).frames, song.target.clock);
@@ -768,6 +770,7 @@
         if (at === -1) drums.push(mine);
         else drums[at] = mine;
       });
+      App.core.setPartSound(song, 'drums', kit);
     }
   }
 

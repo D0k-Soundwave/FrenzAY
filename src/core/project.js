@@ -37,7 +37,7 @@
   // file of an earlier layout is from a test version
   // before release 1: it is turned away with a plain message, never
   // converted.
-  var VERSION = 20;
+  var VERSION = 21;
   // What the app says when it turns such a file away (a string table id).
   var BEFORE_RELEASE = 'open.before-release';
 
@@ -45,28 +45,30 @@
   // parts use (a song holds what it uses, D0k 5 December 2026), so a later
   // change to a default or a kit never changes it. The song itself is not
   // changed.
-  // The parts' sounds are held in the song's sounds list (FMT-033,
-  // core.partSoundsOf); a song built by hand that keeps one in
-  // song.partSounds is saved with it in the list.
+  // The parts' sounds and the kit's drums are held in the song's sounds
+  // list (FMT-033, core.partSoundsOf; the kit a row of song.kits); a song
+  // built by hand that keeps one in song.partSounds is saved with it in
+  // the list.
   function asSaved(song) {
     if (!core.withCopies) return song;
     var sounds = core.withCopies(song);
     if (sounds === null) return song;
     var kept = isObject(song.partSounds) ? song.partSounds : {};
-    var loose = Object.keys(kept).some(function (k) { return k !== 'drums'; });
+    var loose = Object.keys(kept).length > 0;
     if (!loose && JSON.stringify(sounds) === JSON.stringify(core.partSoundsOf(song))) return song;
     var out = {};
     Object.keys(song).forEach(function (k) { out[k] = song[k]; });
     if (song.palette !== undefined) out.palette = JSON.parse(JSON.stringify(song.palette));
     if (song.partSounds !== undefined) out.partSounds = Object.assign({}, song.partSounds);
+    if (song.kits !== undefined) out.kits = JSON.parse(JSON.stringify(song.kits));
     core.setPartSounds(out, sounds);
     return out;
   }
-  // A part's sound kept outside the sounds list: not in a project file.
+  // A part's sound or the kit kept outside the sounds list: not in a project file.
   function looseErrors(song) {
     var kept = isObject(song.partSounds) ? song.partSounds : {};
-    return Object.keys(kept).filter(function (k) { return k !== 'drums'; }).map(function (k) {
-      return 'partSounds.' + k + ': a part\'s sound is held in the sounds list (palette.sounds)';
+    return Object.keys(kept).map(function (k) {
+      return 'partSounds.' + k + ': ' + (k === 'drums' ? 'the kit\'s drums are held in the sounds list (palette.sounds) and the kit in song.kits' : 'a part\'s sound is held in the sounds list (palette.sounds)');
     });
   }
 

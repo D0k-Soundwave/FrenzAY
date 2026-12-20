@@ -31,10 +31,13 @@
   var copyOf = function (v) { return JSON.parse(JSON.stringify(v)); };
 
   function listOf(song) { return song && isObject(song.palette) && Array.isArray(song.palette.sounds) ? song.palette.sounds : []; }
-  // The palette's own sounds: the list but the parts' sounds.
-  function ownOf(song) { return listOf(song).filter(function (e) { return !(isObject(e) && e.part !== undefined); }); }
-  // The sounds shown in the palette (those not taken out; a part's sound is
-  // not shown there).
+  // A sound of the list that is a part's or a kit's (FMT-033): the song's
+  // own, never shown in the palette.
+  function heldByPart(e) { return isObject(e) && (e.part !== undefined || e.kit !== undefined); }
+  // The palette's own sounds: the list but the parts' sounds and the kits' drums.
+  function ownOf(song) { return listOf(song).filter(function (e) { return !heldByPart(e); }); }
+  // The sounds shown in the palette (those not taken out; a part's sound
+  // and a kit's drum are not shown there).
   function paletteOf(song) { return ownOf(song).filter(function (e) { return !e.out; }); }
 
   // ---- the parts' sounds in the song's one sounds list (FMT-033)
@@ -71,15 +74,10 @@
   // copy of it in place of the one
   // it had (same id), or a new sound of the list; v left out: the part
   // keeps no sound of its own (a sound a note names stays in the song, out
-  // of the palette). The drums' kit: song.partSounds.drums. Changes `song`.
+  // of the palette). The drums' kit: setPartKit. Changes `song`.
   // -> the sound's id (the kit's: undefined)
   function setPartSound(song, part, v) {
-    if (part === 'drums') {
-      var ps = isObject(song.partSounds) ? song.partSounds : {};
-      if (v === undefined) delete ps.drums; else ps.drums = v;
-      if (Object.keys(ps).length) song.partSounds = ps; else delete song.partSounds;
-      return undefined;
-    }
+    if (part === 'drums') { setPartKit(song, v); return undefined; }
     if (PART_KEYS.indexOf(part) === -1) throw new RangeError('there is no part ' + part);
     if (isObject(song.partSounds)) {
       delete song.partSounds[part];
@@ -99,6 +97,93 @@
     if (e) pal.sounds = pal.sounds.map(function (x) { return x === e ? made : x; });
     else pal.sounds = pal.sounds.concat([made]);
     return made.id;
+  }
+  // ---- the kits' drums in the one list (FMT-033, layout 21; the readers
+  // are in song.js: core.kitsOf, core.partKitRowOf, core.kitEntriesOf)
+  //
+  // A kit is a row of song.kits ({ id, name }); its drums are sounds of the
+  // list with its id as their `kit` label, in the kit's order. The Drums
+  // part's kit (part: 'drums', main) holds drums under the ids hits and
+  // cells name them by (kick, snare ...: core.PART_DRUMS), which never
+  // change; a Pro kit's drums are the instruments it names, under ids of
+  // the song's own.
+  function kitRowAt(song, id) {
+    var rows = Array.isArray(song.kits) ? song.kits : [];
+    for (var i = 0; i < rows.length; i++) if (isObject(rows[i]) && rows[i].id === id) return i;
+    return -1;
+  }
+  // Puts the kit `row` with the drum sounds `drums` in the song in place of
+  // the kit at `was` (its row's place in song.kits, -1: none): the row where
+  // the old one stood, the drums where its first drum stood (else at the
+  // list's end). Changes `song`.
+  function putKit(song, was, row, drums) {
+    var old = was === -1 ? null : song.kits[was];
+    var pal = ensure(song);
+    var at = -1;
+    if (old) {
+      pal.sounds.forEach(function (e, i) { if (at === -1 && isObject(e) && e.kit === old.id) at = i; });
+      pal.sounds = pal.sounds.filter(function (e) { return !(isObject(e) && e.kit === old.id); });
+    }
+    if (!row) {
+      song.kits.splice(was, 1);
+    } else {
+      if (!Array.isArray(song.kits)) song.kits = [];
+      if (old) song.kits[was] = row; else song.kits.push(row);
+      if (at === -1) at = pal.sounds.length;
+      pal.sounds = pal.sounds.slice(0, at).concat(drums, pal.sounds.slice(at));
+    }
+  }
+  // Gives the Drums part the kit `v` (core.kitCopy's shape: { id, name, kit:
+  // { main, drums: [{ id, name, role, sound }] } }, each drum's sound as the
+  // song stores it; or a kit's id, held as that kit's copy at the song's
+  // clock), or none (v left out). Changes `song`.
+  function setPartKit(song, v) {
+    if (isObject(song.partSounds)) {
+      delete song.partSounds.drums;
+      if (!Object.keys(song.partSounds).length) delete song.partSounds;
+    }
+    if (typeof v === 'string') {
+      var named;
+      try { named = core.kitOf({ partSounds: { drums: v } }); } catch {
+        // The kits not loaded: kept by its id, as a song built by hand keeps it.
+        song.partSounds = Object.assign(isObject(song.partSounds) ? song.partSounds : {}, { drums: v });
+        return;
+      }
+      v = core.kitCopy(named, song.target && song.target.clock);
+    }
+    var row = core.partKitRowOf(song);
+    var was = row ? kitRowAt(song, row.id) : -1;
+    if (v === undefined) { if (was !== -1) putKit(song, was, null); return; }
+    if (!isObject(v) || typeof v.id !== 'string' || !isObject(v.kit) || !Array.isArray(v.kit.drums)) throw new TypeError('a kit is { id, name, kit: { main, drums } }');
+    var made = { id: v.id, name: v.name, part: 'drums', main: copyOf(v.kit.main || []) };
+    var drums = v.kit.drums.map(function (d) {
+      return { id: d.id, name: d.name, kind: 'drum', kit: v.id, drum: { role: d.role, sound: copyOf(d.sound) } };
+    });
+    putKit(song, was, made, drums);
+  }
+  // Gives the song the Pro kit `kit` ({ id, name, drums: [{ name, sample }] },
+  // as core.kitsOf gives them), in place of its kit of that id: each drum an
+  // instrument of the list, keeping the ids the kit's drums had, in order.
+  // Changes `song`.
+  function setKit(song, kit) {
+    if (!isObject(kit) || typeof kit.id !== 'string' || !kit.id || !Array.isArray(kit.drums)) throw new TypeError('a kit is { id, name, drums: [{ name, sample }] }');
+    var was = kitRowAt(song, kit.id);
+    if (was !== -1 && song.kits[was].part !== undefined) throw new RangeError('the kit ' + kit.id + ' is the Drums part\'s');
+    var ids = was === -1 ? [] : core.kitEntriesOf(song, kit.id).map(function (e) { return e.id; });
+    var taken = {};
+    listOf(song).forEach(function (e) { if (isObject(e) && e.kit !== kit.id) taken[e.id] = true; });
+    var drums = kit.drums.map(function (d, i) {
+      var id = ids[i];
+      if (id === undefined) { for (var n = 1; ; n++) if (!taken['#' + n] && ids.indexOf('#' + n) === -1) { id = '#' + n; break; } }
+      taken[id] = true;
+      return { id: id, name: d.name, kind: 'instrument', kit: kit.id, sample: d.sample };
+    });
+    putKit(song, was, { id: kit.id, name: kit.name }, drums);
+  }
+  // Takes the kit `id` and its drums from the song. Changes `song`.
+  function removeKit(song, id) {
+    var was = kitRowAt(song, id);
+    if (was !== -1) putKit(song, was, null);
   }
   // Gives the parts the sounds of `map` (core.partSoundsOf's shape): each
   // part named its sound, each part left out none. Changes `song`.
@@ -192,8 +277,8 @@
   function paletteAdd(song, entry) {
     var pal = ensure(song);
     var had = paletteEntry(song, entry.id);
-    if (had && had.part === undefined) { delete had.out; return had.id; }
-    // An id a part's sound holds is the song's own: the sound given is another, under an id of its own.
+    if (had && !heldByPart(had)) { delete had.out; return had.id; }
+    // An id a part's sound or a kit's drum holds is the song's own: the sound given is another, under an id of its own.
     var made = { id: had ? freeId(song) : entry.id, name: entry.name, kind: entry.kind };
     // kind 'instrument' (Pro): an instrument of the song, named by its number; the song holds it already.
     // A drum is given as { role, sound } (written at any clock: a set-up's) or { role, frames } (as made).
@@ -208,7 +293,7 @@
   // -> 'removed', 'kept' or 'none'
   function paletteRemove(song, id) {
     var e = paletteEntry(song, id);
-    if (!e || e.part !== undefined) return 'none';
+    if (!e || heldByPart(e)) return 'none';
     if (used(song, id)) { e.out = true; return 'kept'; }
     song.palette.sounds = song.palette.sounds.filter(function (x) { return x.id !== id; });
     return 'removed';
@@ -229,7 +314,7 @@
         if (n.sound !== undefined) { delete n.sound; out.changed++; }
         return;
       }
-      var fits = !!entry && (t.part === 'drums' ? entry.kind === 'drum' : MELODIC.indexOf(t.part) !== -1 && entry.kind === 'tone');
+      var fits = !!entry && !heldByPart(entry) && (t.part === 'drums' ? entry.kind === 'drum' : MELODIC.indexOf(t.part) !== -1 && entry.kind === 'tone');
       if (!fits) { out.skipped++; return; }
       if (n.sound !== id) { n.sound = id; out.changed++; }
     });
@@ -279,7 +364,7 @@
             if (!isObject(n) || n.sound === undefined) return;
             var at = pair[0] + 'patterns[' + pi + '].parts.' + k + '[' + i + '].sound';
             var e = typeof n.sound === 'string' ? paletteEntry(song, n.sound) : null;
-            if (!e) bad(at, 'must name a sound the song\'s palette holds');
+            if (!e || e.kit !== undefined) bad(at, 'must name a sound the song\'s palette holds');
             else if ((k === 'drums') !== (e.kind === 'drum') || k === core.COUNTER_PART) bad(at, 'a ' + e.kind + ' sound does not go on ' + k);
           });
         });
@@ -308,8 +393,11 @@
     if (!isObject(e)) return [at + ': must be a sound'];
     if (typeof e.id !== 'string' || !e.id) bad(at + '.id', 'must name the sound');
     // One id space (FMT-033): a cell names a palette sound and a kit drum
-    // alike by id (core.songSoundOf), so a palette sound takes no kit drum's.
-    else if (core.PART_DRUMS && core.PART_DRUMS.indexOf(e.id) !== -1) bad(at + '.id', 'is a kit drum\'s id: ' + e.id);
+    // alike by id (core.songSoundOf), so a drum's id (core.PART_DRUMS) is
+    // the Drums part's kit's drum's only.
+    else if (core.PART_DRUMS && core.PART_DRUMS.indexOf(e.id) !== -1 && !(song && e.kit !== undefined && partKitOf(song, e.kit))) bad(at + '.id', 'is a kit drum\'s id: ' + e.id);
+    // A kit's drum (the song's own, never a set-up's): the kit its label.
+    if (e.kit !== undefined) kitEntryErrors(e, at, song).forEach(function (m) { out.push(m); });
     if (typeof e.name !== 'string' || !e.name) bad(at + '.name', 'must be text');
     // A part's sound (the song's own, never a set-up's): its part, where it came from, its labels.
     if (e.part !== undefined) {
@@ -349,6 +437,27 @@
         else if (f.noise !== null && !isInt(f.noise, 0, 31)) bad(at + '.drum.frames[' + j + '].noise', 'must be 0 to 31 or null');
       });
     } else bad(at + '.kind', 'must be tone, drum or instrument');
+    return out;
+  }
+
+  // Whether `id` names the Drums part's kit (true), another kit (false) or
+  // no kit of the song (null).
+  function partKitOf(song, id) {
+    var row = core.kitRowOf(song, id);
+    return row ? row.part === 'drums' : null;
+  }
+  // What is wrong with a kit's drum's own fields.
+  function kitEntryErrors(e, at, song) {
+    var out = [];
+    var bad = function (where, what) { out.push(where + ': ' + what); };
+    if (!song) return [at + '.kit: a set-up holds no kit\'s drum'];
+    var mine = typeof e.kit === 'string' ? partKitOf(song, e.kit) : null;
+    if (mine === null) { bad(at + '.kit', 'there is no kit ' + e.kit); return out; }
+    if (mine) {
+      if (e.kind !== 'drum') bad(at + '.kind', 'a drum of the Drums part\'s kit is a drum');
+      if (!core.PART_DRUMS || core.PART_DRUMS.indexOf(e.id) === -1) bad(at + '.id', 'must be a drum');
+    } else if (e.kind !== 'instrument') bad(at + '.kind', 'a Pro kit\'s drum is an instrument');
+    ['colour', 'out', 'part'].forEach(function (k) { if (e[k] !== undefined) bad(at + '.' + k, 'a kit\'s drum has none'); });
     return out;
   }
 
@@ -414,6 +523,8 @@
   core.PALETTE_COLOURS = COLOURS;
   core.setPartSound = setPartSound;
   core.setPartSounds = setPartSounds;
+  core.setKit = setKit;
+  core.removeKit = removeKit;
   core.partLabelErrors = partLabelErrors;
   core.paletteOf = paletteOf;
   core.paletteEntry = paletteEntry;

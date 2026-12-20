@@ -47,8 +47,10 @@
 
   // ---- the kit (Simple slice 4)
 
-  // The song's kit: its own copy, kept with the song
-  // (song.partSounds.drums = { id, name, kit: { main, drums } }), or a kit
+  // The song's kit: its own copy, kept with the song (its drums in the
+  // song's sounds list, FMT-033: core.partSoundsOf(song).drums = { id,
+  // name, kit: { main, drums } }; a song built by hand may keep it in
+  // song.partSounds.drums), or a kit
   // named by id (a song made before songs held copies, or not yet saved),
   // or the default kit; a kit this version does not have plays as the
   // default kit. Each drum read (core.soundForm.drumView: { id, name,
@@ -59,7 +61,7 @@
   var PRESET_CLOCK = null;
   function kitOf(song) {
     var p = App.presets;
-    var v = song && song.partSounds && song.partSounds.drums;
+    var v = song ? core.partSoundsOf(song).drums : undefined;
     if (v && typeof v === 'object' && v.kit && Array.isArray(v.kit.drums)) {
       return { id: v.id, name: v.name, main: v.kit.main || [], drums: v.kit.drums.map(function (d) { return core.soundForm.drumView(d); }) };
     }
@@ -564,6 +566,8 @@
   function songSoundOf(song, id) {
     if (typeof id !== 'string' || !id) return null;
     var e = core.paletteEntry ? core.paletteEntry(song, id) : null;
+    // The Drums part's kit's drum (its sound in the list, FMT-033) plays as a kit drum.
+    if (e && e.kind === 'drum' && e.kit !== undefined) return { drum: id };
     if (e) return { entry: e };
     return core.PART_DRUMS && core.PART_DRUMS.indexOf(id) !== -1 ? { drum: id } : null;
   }
@@ -1178,6 +1182,7 @@
       pattern.parts || {},
       song.partSounds || null,
       song.palette || null,
+      song.kits || null,
       App.presets && App.presets.kits ? kitOf(song).id : null,
       // the channels taken by extra columns (EDT-022): the room map marks them
       core.channelsWithColumnNotes ? core.channelsWithColumnNotes(song, pattern) : null

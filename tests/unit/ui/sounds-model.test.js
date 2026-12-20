@@ -38,7 +38,7 @@ describe('a sound used for a part (docs/02-architecture.md, "Parts in a block")'
   it('a kit is the Drums\' one choice; a sound is for the Tune, the Chords or the Bass only', () => {
     const song = core.createSong({ rows: 16 });
     model.useKit(song, 'synthwaveKit');
-    expect(song.partSounds).toEqual({ drums: core.kitCopy(App.presets.kits.synthwaveKit) });
+    expect(core.partSoundsOf(song)).toEqual({ drums: core.kitCopy(App.presets.kits.synthwaveKit) });
     expect(() => model.useSound(song, 'drums', VIOLIN)).toThrow();
   });
 

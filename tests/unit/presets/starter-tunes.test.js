@@ -169,7 +169,7 @@ describe('a starter tune\'s bars', () => {
     expect(core.validateSong(song).errors).toEqual([]);
     // Without a counter sound the song holds none: the counter line plays the Tune's.
     const plain = S.buildStarterTune(tuneDef([{ name: 'A', bars: ['C | C5:16 ; counter=E5:16'] }]));
-    expect(plain.partSounds.counter).toBe(undefined);
+    expect(core.partSoundsOf(plain).counter).toBe(undefined);
     expect(plain.patterns[0].parts.counter).toEqual([{ row: 0, length: 16, note: 76 }]);
     // Only single notes: a chord or a slide is named; so are steps that do not add up, and a sound not there.
     expect(S.tuneProblems(tuneDef([{ name: 'A', bars: ['C | C5:16 ; counter=C5+E5:16'] }])).some((x) => /counter/.test(x) && /single note/.test(x))).toBe(true);

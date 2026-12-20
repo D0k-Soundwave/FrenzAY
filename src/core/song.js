@@ -653,15 +653,24 @@
       if (part.kitId !== undefined && typeof part.kitId !== 'string') bad(w + '.kitId', 'must be text');
     });
     unique(song.parts, 'parts', bad);
+    // A kit (FMT-033, layout 21): { id, name }, the Drums part's with
+    // `part: 'drums'` and `main`, the drums Change kit shows first; its drums
+    // are sounds of the one list with its id as their `kit` label (checked
+    // with the list, note-sounds.js).
+    var partKits = 0;
     list(song, 'kits', bad, function (kit, w) {
       if (typeof kit.id !== 'string' || kit.id === '') bad(w + '.id', 'must be text');
       if (typeof kit.name !== 'string') bad(w + '.name', 'must be text');
-      if (!Array.isArray(kit.drums)) { bad(w + '.drums', 'must be a list'); return; }
-      kit.drums.forEach(function (d, di) {
-        if (!isObject(d) || typeof d.name !== 'string' || instrumentPlace(song, d.sample) === -1) {
-          bad(w + '.drums[' + di + ']', 'must be { name, sample } with a sample that exists');
-        }
+      Object.keys(kit).forEach(function (k) {
+        if (['id', 'name', 'part', 'main'].indexOf(k) === -1) bad(w + '.' + k, k === 'drums' ? 'a kit\'s drums are sounds of the sounds list (palette.sounds)' : 'is not a field of a kit');
       });
+      if (kit.part !== undefined) {
+        if (kit.part !== 'drums') bad(w + '.part', 'must be drums');
+        else if (++partKits > 1) bad(w + '.part', 'the drums have one kit');
+        if (!Array.isArray(kit.main) || !kit.main.every(function (d) { return DRUMS.indexOf(d) !== -1; })) bad(w + '.main', 'must list drums');
+        else if (!kitEntriesOf(song, kit.id).length) bad(w, 'must hold at least one drum');
+        if (isObject(song.partSounds) && song.partSounds.drums !== undefined) bad(w, 'the kit is kept twice (partSounds.drums)');
+      } else if (kit.main !== undefined) bad(w + '.main', 'only the Drums part\'s kit has main');
     });
     unique(song.kits, 'kits', bad);
     if (Array.isArray(song.parts) && Array.isArray(song.kits)) {
@@ -1057,8 +1066,49 @@
     var kept = song && isObject(song.partSounds) ? song.partSounds : {};
     Object.keys(kept).forEach(function (k) { out[k] = kept[k]; });
     soundListOf(song).forEach(function (e) { if (isObject(e) && typeof e.part === 'string') out[e.part] = partView(e); });
+    var kit = partKitRowOf(song);
+    if (kit) out.drums = partKitView(song, kit);
     return out;
   }
+
+  // ---- the kits (FMT-033, layout 21): song.kits is the song's kits, each
+  // { id, name }; the Drums part's kit has `part: 'drums'` and `main` (the
+  // drums Change kit shows first). A kit's drums are sounds of the one list
+  // with its id as their `kit` label: the Drums part's are drums { id (a
+  // drum, PART_DRUMS: the id hits and cells name it by), name, kind:
+  // 'drum', kit, drum: { role, sound } }, a Pro kit's the instruments it
+  // names { id (the song's own), name, kind: 'instrument', kit, sample }.
+  function kitRowsOf(song) { return song && Array.isArray(song.kits) ? song.kits : []; }
+  function partKitRowOf(song) {
+    var rows = kitRowsOf(song);
+    for (var i = 0; i < rows.length; i++) if (isObject(rows[i]) && rows[i].part === 'drums') return rows[i];
+    return null;
+  }
+  function kitEntriesOf(song, id) { return soundListOf(song).filter(function (e) { return isObject(e) && e.kit === id; }); }
+  // The Drums part's kit in the shape song.partSounds.drums kept it:
+  // { id, name, kit: { main, drums: [{ id, name, role, sound }] } }.
+  function partKitView(song, row) {
+    var drums = kitEntriesOf(song, row.id).map(function (e) {
+      var d = isObject(e.drum) ? e.drum : {};
+      return { id: e.id, name: e.name, role: d.role, sound: d.sound };
+    });
+    return { id: row.id, name: row.name, kit: { main: row.main, drums: drums } };
+  }
+  // The song's kits other than the Drums part's, as song.kits kept them:
+  // [{ id, name, drums: [{ name, sample }] }].
+  function kitsOf(song) {
+    return kitRowsOf(song).filter(function (k) { return isObject(k) && k.part === undefined; }).map(function (k) {
+      return { id: k.id, name: k.name, drums: kitEntriesOf(song, k.id).map(function (e) { return { name: e.name, sample: e.sample }; }) };
+    });
+  }
+  core.kitRowOf = function (song, id) {
+    var rows = kitRowsOf(song);
+    for (var i = 0; i < rows.length; i++) if (isObject(rows[i]) && rows[i].id === id) return rows[i];
+    return null;
+  };
+  core.partKitRowOf = partKitRowOf;
+  core.kitEntriesOf = kitEntriesOf;
+  core.kitsOf = kitsOf;
   // Whether the song keeps a part's sound or its kit at all.
   function holdsPartSounds(song) { return Object.keys(partSoundsOf(song)).length > 0; }
   core.PART_SOUND_KEYS = PART_SOUND_KEYS;
@@ -2009,7 +2059,6 @@
       });
     });
     if (isObject(out.palette) && Array.isArray(out.palette.sounds)) out.palette.sounds.forEach(function (e) { if (isObject(e) && e.kind === 'instrument') cell(e); });
-    (Array.isArray(out.kits) ? out.kits : []).forEach(function (k) { if (isObject(k) && Array.isArray(k.drums)) k.drums.forEach(cell); });
     out.samples.forEach(function (s) { if (isObject(s)) delete s.id; });
     return out;
   };

@@ -246,7 +246,9 @@ describe('validateSong', () => {
   it('checks the optional lists: parts, kits, chord track, sections, sources', () => {
     const s = createSong();
     s.positions = [0, 0, 0];
-    s.kits = [{ id: 'kit1', name: 'Kit', drums: [{ name: 'Kick', sample: 0 }] }];
+    // A kit's drums are sounds of the song's sounds list, the kit's id their label (FMT-033, layout 21).
+    s.kits = [{ id: 'kit1', name: 'Kit' }];
+    s.palette = { name: '', sounds: [{ id: '#1', name: 'Kick', kind: 'instrument', kit: 'kit1', sample: 0 }] };
     s.parts = [{ id: 'lead', name: 'Lead', priority: 3, colour: 'part-1' }, { id: 'drums', name: 'Drums', priority: 2, kitId: 'kit1' }];
     s.chordTrack = [{ bar: 0, chord: 'C' }, { bar: 2, chord: 'Am' }];
     s.sections = [{ name: 'Intro', from: 0, to: 1 }, { name: 'Verse', from: 2, to: 2 }];
@@ -258,8 +260,8 @@ describe('validateSong', () => {
     expect(broken((c) => { c.parts[1].kitId = 'nope'; })).toBe(true);              // no such kit
     expect(broken((c) => { c.parts[0].priority = -1; })).toBe(true);
     expect(broken((c) => { c.parts = 'lead'; })).toBe(true);
-    expect(broken((c) => { c.kits[0].drums[0].sample = 3; })).toBe(true);          // no such sample
-    expect(broken((c) => { c.kits.push({ id: 'kit1', name: 'Again', drums: [] }); })).toBe(true);
+    expect(broken((c) => { c.palette.sounds[0].sample = 3; })).toBe(true);         // no such sample (the kit's drum, FMT-033)
+    expect(broken((c) => { c.kits.push({ id: 'kit1', name: 'Again' }); })).toBe(true);
     expect(broken((c) => { c.chordTrack[0].chord = ''; })).toBe(true);
     expect(broken((c) => { c.chordTrack[0].bar = -1; })).toBe(true);
     expect(broken((c) => { c.sections[0].to = 3; })).toBe(true);                   // past the last position

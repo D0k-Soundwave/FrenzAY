@@ -96,7 +96,7 @@ describe('moving items renumbers every cell that uses them (rule 1.2)', () => {
 
   it('extra columns, the virtual channel and every song of the project are renumbered too; their instruments and the kits keep their ids', () => {
     const s = song4({ extra: true, virtual: true });
-    s.kits = [{ id: 'k', name: 'Kit', drums: [{ name: 'kick', sample: 3 }, { name: 'snare', sample: 1 }] }];
+    core.setKit(s, { id: 'k', name: 'Kit', drums: [{ name: 'kick', sample: 3 }, { name: 'snare', sample: 1 }] });
     core.addSubsong(s, { title: 'Two', rows: 8 });
     s.subsongs[0].patterns[0].channels['1C'][0] = { note: 55, sample: 3, ornament: 2, effects: [fx('move', 2)] };
     valid(s);
@@ -107,7 +107,7 @@ describe('moving items renumbers every cell that uses them (rule 1.2)', () => {
     expect(s.samples.map((x) => x.id)).toEqual([0, 3, 1, 2]);
     expect(s.patterns[0].extra['1A'][0][2]).toEqual({ note: 72, sample: 3, ornament: 1, effects: [fx('move', 2)] });
     expect(s.patterns[0].channels.v1[3]).toEqual({ note: 67, sample: 2, ornament: 2 });
-    expect(s.kits[0].drums.map((d) => d.sample)).toEqual([3, 1]);
+    expect(core.kitsOf(s)[0].drums.map((d) => d.sample)).toEqual([3, 1]);
     expect(s.subsongs[0].patterns[0].channels['1C'][0]).toEqual({ note: 55, sample: 3, ornament: 3, effects: [fx('move', 1)] });
     expect(valid(s)).toBe(true);
     sameFrames(frames(s), before, 'extra columns and virtual channel');
@@ -247,9 +247,9 @@ describe('deleting items', () => {
 
   it('a kit drum that plays a deleted instrument leaves its kit; a song keeps at least one instrument', () => {
     const s = song4();
-    s.kits = [{ id: 'k', name: 'Kit', drums: [{ name: 'kick', sample: 3 }, { name: 'snare', sample: 2 }] }];
+    core.setKit(s, { id: 'k', name: 'Kit', drums: [{ name: 'kick', sample: 3 }, { name: 'snare', sample: 2 }] });
     core.deleteItems(s, 'instruments', [2]);
-    expect(s.kits[0].drums).toEqual([{ name: 'kick', sample: 3 }]);
+    expect(core.kitsOf(s)[0].drums).toEqual([{ name: 'kick', sample: 3 }]);
     expect(valid(s)).toBe(true);
     expect(() => core.deleteItems(song4(), 'instruments', [0, 1, 2, 3])).toThrow();
   });

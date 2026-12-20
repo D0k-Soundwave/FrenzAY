@@ -177,8 +177,10 @@ test('Change kit swaps the sounds and keeps the rhythm', async ({ page }) => {
   await expect(menu).toBeHidden();
   expect(await hits(page)).toEqual(before);
   // The song keeps its own copy of the re-voiced Darkwave kit (a song holds what it uses).
-  expect(await page.evaluate(() => window.App.ui.app.store.state.song.partSounds.drums.id)).toBe('darkwaveKit');
-  expect(await page.evaluate(() => Object.keys(window.App.ui.app.store.state.song.partSounds))).toEqual(['drums']);
+  // Its drums are held in the song's sounds list, the kit a row of song.kits (FMT-033).
+  expect(await page.evaluate(() => window.App.core.partSoundsOf(window.App.ui.app.store.state.song).drums.id)).toBe('darkwaveKit');
+  expect(await page.evaluate(() => Object.keys(window.App.core.partSoundsOf(window.App.ui.app.store.state.song)))).toEqual(['drums']);
+  expect(await page.evaluate(() => window.App.ui.app.store.state.song.kits.map((k) => [k.id, k.part]))).toEqual([['darkwaveKit', 'drums']]);
   await expect(grid(page)).toHaveAttribute('aria-label', 'Drums · Darkwave kit');
   await expect(page.locator('.drum-name')).toHaveText(['Heavy kick', 'Cold snare', 'Ride', 'Metallic hit']);
   // The Clap has no drum in this kit: it plays, and shows, as the Cold snare.

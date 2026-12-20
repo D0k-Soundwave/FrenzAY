@@ -324,11 +324,6 @@
     });
     if (pinned) unsure = pinned.unsure;
     if (anyGone) {
-      // The kits' drums (song.js: { name, sample }).
-      (song.kits || []).forEach(function (kit) {
-        if (!kit || !Array.isArray(kit.drums)) return;
-        kit.drums = kit.drums.filter(function (d) { return !(d && gone(d.sample)); });
-      });
       // The part notes and drum hits that play it: from the start, taken
       // out; partway, ending there.
       eachPartNote(song, function (n, part, i) {
@@ -339,7 +334,8 @@
         n.length = at;
         n.cells = n.cells.filter(function (c) { return !(c && c.at >= at); });
       });
-      // The palette instruments that play it, and what names them.
+      // The palette instruments that play it (a Pro kit's drums among them,
+      // FMT-033), and what names them.
       var pal = song.palette && Array.isArray(song.palette.sounds) ? song.palette.sounds : null;
       if (pal) {
         var out = {};

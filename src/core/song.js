@@ -460,6 +460,13 @@
     // A drum's turn (`hit`, layout 14): its form, then the drum it names
     // (core.cellHitOf: a kit drum, a drum of the song's palette).
     var soundCheck = function (cell, field) {
+      // Whether the sound takes its buzz, ornament, base noise and effects from the cell: an
+      // instrument does (it plays as the cell's own instrument), a tone or a drum decides them.
+      if (field === 'fromCell') {
+        if (cellSoundFormError(cell.sound) || !core.cellSoundOf) return false;
+        var y = core.cellSoundOf(song, cell.sound, typeof cell.note === 'number' ? cell.note : 60);
+        return !y.error && y.sample !== undefined;
+      }
       if (field === 'hit') {
         var hitForm = cellHitFormError(cell.hit);
         if (hitForm || !core.cellHitOf) return hitForm;
@@ -468,7 +475,7 @@
       }
       var form = cellSoundFormError(cell.sound);
       if (form || !core.cellSoundOf) return form;
-      var x = core.cellSoundOf(song, cell.sound, cell.note);
+      var x = core.cellSoundOf(song, cell.sound, typeof cell.note === 'number' ? cell.note : 60);
       if (x.error) return x.error;
       if (x.sample !== undefined && instrumentPlace(song, x.sample) === -1) return 'there is no instrument ' + x.sample;
       if (cell.hit !== undefined && x.drum !== undefined) return 'a drum\'s note takes no drum\'s turn before it';
@@ -1429,9 +1436,18 @@
     if (cell.sound !== undefined) {
       if (soundCheck === false) bad(w + '.sound', 'a part note names its sound as the note\'s own');
       else {
-        if (typeof cell.note !== 'number') bad(w + '.sound', 'goes with a note: the note plays in it');
-        SOUND_DECIDES.forEach(function (k) { if (cell[k] !== undefined) bad(w + '.' + k, 'is the sound\'s own: not written beside a sound'); });
-        if (Array.isArray(cell.effects) && cell.effects.some(function (fx) { return !isObject(fx) || fx.type !== 'speed'; })) bad(w + '.effects', 'only a speed goes beside a sound');
+        // An instrument takes from the cell what a cell playing it holds (imports keep everything,
+        // D0k, 20 December 2026): its buzz, ornament, base noise, the keep-slide mark, any effect, and
+        // a change of instrument under a held note (named with no note). Not an instrument as well.
+        var fromCell = typeof soundCheck === 'function' && soundCheck(cell, 'fromCell') === true;
+        if (fromCell) {
+          if (cell.note !== undefined && typeof cell.note !== 'number') bad(w + '.sound', 'goes with a note, or with none to change the instrument under the note held');
+          if (cell.sample !== undefined) bad(w + '.sample', 'is named by the sound: not written beside it');
+        } else {
+          if (typeof cell.note !== 'number') bad(w + '.sound', 'goes with a note: the note plays in it');
+          SOUND_DECIDES.forEach(function (k) { if (cell[k] !== undefined) bad(w + '.' + k, 'is the sound\'s own: not written beside a sound'); });
+          if (Array.isArray(cell.effects) && cell.effects.some(function (fx) { return !isObject(fx) || fx.type !== 'speed'; })) bad(w + '.effects', 'only a speed goes beside a sound');
+        }
         var why = typeof soundCheck === 'function' ? soundCheck(cell) : cellSoundFormError(cell.sound);
         if (why) bad(w + '.sound', why);
       }

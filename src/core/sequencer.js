@@ -471,6 +471,14 @@
         cell = Object.assign({}, cell, { sample: named.sample });
         delete cell.sound;
       } else played = true;
+    } else if (cell.sound !== undefined && cell.note === undefined) {
+      // An instrument named with no note: the instrument changes under the note held, as a cell's
+      // `sample` with no note does (the song check takes no other sound without a note).
+      var under = core.cellSoundOf(song, cell.sound, 60);
+      if (under.sample !== undefined) {
+        cell = Object.assign({}, cell, { sample: under.sample });
+        delete cell.sound;
+      }
     }
     var asCells = cell.hit !== undefined && !played && typeof cell.note === 'number';
     if (cell.hit !== undefined && !asCells) played = true;

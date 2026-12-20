@@ -37,6 +37,13 @@
     return ui.tracker.noteName ? ui.tracker.noteName(note) : String(note);
   }
 
+  // The line of a table sound a channel plays next: its lanes move together
+  // (core.instrumentForm), so the volume lane's position is the line.
+  function tableLine(smp, ch) {
+    var p = ch.lanePos[0];
+    return p >= smp.frames.length ? smp.loop : p;
+  }
+
   // Whether the line of the sound a channel is on has noise.
   function soundHasNoise(song, ch) {
     var smp = App.core.instrumentOf(song, ch.sample);
@@ -44,7 +51,7 @@
     if (App.core.isLaneSound && App.core.isLaneSound(smp)) {
       try { return !!App.core.laneFrame(smp.lanes, ch.lanePos).line.noise; } catch { return false; }
     }
-    var i = ch.samplePos >= smp.frames.length ? smp.loop : ch.samplePos;
+    var i = tableLine(smp, ch);
     return !!(smp.frames[i] && smp.frames[i].noise);
   }
 
@@ -75,7 +82,7 @@
     var smp = App.core.instrumentOf(song, ch.sample);
     var lane = smp && App.core.isLaneSound && App.core.isLaneSound(smp);
     var soundName = smp ? (smp.name || t('unnamed-instrument', { nn: hex(App.core.instrumentPlace(song, ch.sample) + 1, 2) })) : '';
-    var soundSub = !ch.sounding ? t('playinghere.silent') : lane ? '' : t('playinghere.sound.line', { n: hex(ch.samplePos >= (smp ? smp.frames.length : 0) ? (smp ? smp.loop : 0) : ch.samplePos, 2) });
+    var soundSub = !ch.sounding ? t('playinghere.silent') : lane ? '' : t('playinghere.sound.line', { n: hex(smp ? tableLine(smp, ch) : ch.lanePos[0], 2) });
     lines.push(line('sound', hex(App.core.instrumentPlace(song, ch.sample) + 1, 2) + ' ' + soundName, soundSub, P(o.sample)));
     if (ch.ornament !== 0) {
       lines.push(line('ornament', hex(ch.ornament, 1), t('playinghere.ornament.step', { n: hex(ch.ornamentPos, 2) }) + (started ? t('playinghere.ornament.new') : ''), P(o.ornament)));

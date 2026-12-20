@@ -116,8 +116,9 @@ describe('STC: samples', () => {
     const s = importSTC(build(two)).song;
     expect(s.samples[0].frames.length).toBe(36);
     expect(s.samples[2].frames[0].volume).toBe(15);
-    expect(s.patterns[0].channels['1A'][0].sample).toBe(2);
-    expect(s.patterns[0].channels['1A'][1].sample).toBe(0);
+    // Named by id in the song's one sounds list (FMT-033).
+    expect(App.core.cellInstrument(s, s.patterns[0].channels['1A'][0])).toBe(2);
+    expect(App.core.cellInstrument(s, s.patterns[0].channels['1A'][1])).toBe(0);
   });
 });
 
@@ -161,9 +162,14 @@ describe('STC: channel data', () => {
   const p = r.song.patterns[0];
   const cells = p.channels['1A'];
 
+  it('imported: every instrument is in the song\'s one sounds list, every cell names its instrument by id, and the song passes the check and plays every frame as with the cells naming them by sample (FMT-033)', () => {
+    const got = require('../../helpers/instrument-ids.js').formCheck(App, r.song);
+    expect(got).toEqual({ listed: true, sampleCells: 0, idCells: got.idCells, errors: [], firstDiffer: { ZX128: -1, PENTAGON: -1 } });
+    expect(got.idCells).toBeGreaterThan(0);
+  });
   it('a note byte plays the note (0 is C-1) with the sample chosen before it, and ends the row', () => {
     expect(cells[0].note).toBe(24 + 12);
-    expect(cells[0].sample).toBe(0);
+    expect(App.core.cellInstrument(r.song, cells[0])).toBe(0);
   });
   it('0x81 is an empty row and 0x80 a rest', () => {
     expect(cells[1]).toBe(null);

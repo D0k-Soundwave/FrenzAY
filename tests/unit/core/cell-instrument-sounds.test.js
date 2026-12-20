@@ -19,37 +19,31 @@ const F = App.formats;
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const MACHINES = ['ZX128', 'PENTAGON'];
 
-// The song with a palette instrument for each of its instruments (the id 'i' and the instrument's
-// id), and every cell's `sample` written as `sound` naming it; a cell that changes the instrument
-// under a held note names it with no note. Ids that clash with the song's own list are kept clear.
-function namedById(song) {
+// The song with every cell naming its instrument by `sample` (the imported song names each by its id
+// in the song's one sounds list, core.listInstruments): the form it was read in before.
+function bySample(song) {
   const s = clone(song);
-  const own = (s.palette && Array.isArray(s.palette.sounds)) ? s.palette.sounds : [];
-  const taken = new Set(own.map((e) => e.id));
-  const idOf = {};
-  s.samples.forEach((smp, place) => {
-    const key = smp && smp.id !== undefined ? smp.id : place;
-    let id = 'i' + key;
-    while (taken.has(id)) id += '_';
-    taken.add(id);
-    idOf[key] = id;
-    own.push({ id, name: id, kind: 'instrument', sample: key });
-  });
-  s.palette = Object.assign({ name: '' }, s.palette || {}, { sounds: own });
   let changed = 0;
   const lists = [s.patterns].concat((s.subsongs || []).map((x) => x.patterns || []));
   lists.forEach((patterns) => patterns.forEach((p) => Object.keys(p.channels || {}).forEach((k) => {
     const col = p.channels[k];
     if (!Array.isArray(col)) return;
     col.forEach((c) => {
-      if (!c || c.sample === undefined) return;
-      if (typeof c.note === 'string') return;
-      c.sound = { id: idOf[c.sample] };
-      delete c.sample;
+      if (!c || !core.namesInstrumentById(song, c)) return;
+      const id = core.cellInstrument(song, c);
+      delete c.sound;
+      c.sample = id;
       changed++;
     });
   })));
+  s.palette.sounds = s.palette.sounds.filter((e) => e.list !== true);
   return { song: s, changed };
+}
+// How many cells name an instrument by `sample`.
+function sampleCells(song) {
+  let n = 0;
+  [song.patterns].concat((song.subsongs || []).map((x) => x.patterns || [])).forEach((ps) => ps.forEach((p) => Object.keys(p.channels || {}).forEach((k) => (p.channels[k] || []).forEach((c) => { if (c && c.sample !== undefined) n++; }))));
+  return n;
 }
 
 const frames = (song, machine) => {
@@ -87,17 +81,29 @@ describe('a cell naming an instrument by its id holds what the instrument takes 
   });
 
   for (const { name, song } of SONGS) {
-    it(name + ': every instrument cell named by id passes the song check and plays the same frames on the 128K and the Pentagon', () => {
-      const { song: named, changed } = namedById(song);
+    it(name + ': imported, every instrument is in the one sounds list and every cell names its instrument by id; it passes the song check and plays the same frames on the 128K and the Pentagon as with the cells naming them by sample', () => {
+      expect(song.samples.every((x, place) => core.instrumentEntryOf(song, core.instrumentIdAt(song, place)))).toBe(true);
+      expect(sampleCells(song)).toBe(0);
+      const { song: plain, changed } = bySample(song);
       expect(changed).toBeGreaterThan(0);
-      expect(core.validateSong(named).errors.slice(0, 3)).toEqual([]);
+      expect(core.validateSong(song).errors.slice(0, 3)).toEqual([]);
       for (const m of MACHINES) {
-        const a = frames(song, m);
-        const b = frames(named, m);
+        const a = frames(plain, m);
+        const b = frames(song, m);
         expect(b.length, m).toBe(a.length);
         const first = a.findIndex((x, i) => x !== b[i]);
         expect(first, name + ' on ' + m + ': first frame that differs').toBe(-1);
       }
     });
+    if (name.indexOf('pt3/') === 0) {
+      it(name + ': out to PT3 and back, byte for byte the same file and the same song, its instruments named by the same ids', () => {
+        const bytes = F.writePT3(song);
+        expect(Array.from(F.writePT3(bySample(song).song))).toEqual(Array.from(bytes));
+        const back = F.parsePT3(bytes);
+        expect(Array.from(F.writePT3(back))).toEqual(Array.from(bytes));
+        expect(back.palette).toEqual(song.palette);
+        expect(sampleCells(back)).toBe(0);
+      });
+    }
   }
 });

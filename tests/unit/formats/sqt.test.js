@@ -61,10 +61,15 @@ describe('SQT: a hand-built song', () => {
     expect(r.song.speed).toBe(5);
     expect(r.song.keyUnknown).toBe(true);
   });
+  it('imported: every instrument is in the song\'s one sounds list, every cell names its instrument by id, and the song passes the check and plays every frame as with the cells naming them by sample (FMT-033)', () => {
+    const got = require('../../helpers/instrument-ids.js').formCheck(App, r.song);
+    expect(got).toEqual({ listed: true, sampleCells: 0, idCells: got.idCells, errors: [], firstDiffer: { ZX128: -1, PENTAGON: -1 } });
+    expect(got.idCells).toBeGreaterThan(0);
+  });
   it('writes the note as a cell with its sample', () => {
     const cell = r.song.patterns[r.song.positions[0]].channels['1A'][0];
     expect(cell.note).toBe(48);
-    expect(cell.sample).toBe(0);
+    expect(App.core.cellInstrument(r.song, cell)).toBe(0);
   });
   it('keeps the sample: 32 lines, a loop at line 32 ending in silence', () => {
     expect(r.song.samples[0].frames.length).toBe(33);

@@ -62,7 +62,9 @@ function usage(song) {
         if (!cell) continue;
         if (cell.envelope === 'off') s.env = null;
         else if (cell.envelope) s.env = cell.envelope;
-        if (cell.sample !== undefined) s.sample = cell.sample;
+        // An imported song names each instrument by its id in the one sounds list (FMT-033).
+        const named = global.App.core.cellInstrument(song, cell);
+        if (named !== undefined) s.sample = named;
         if (cell.ornament !== undefined) s.ornament = cell.ornament;
         if (typeof cell.note !== 'number') continue;
         let length = 1;

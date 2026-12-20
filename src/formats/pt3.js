@@ -300,6 +300,9 @@
     // a channel whose first note does not name one has it named there, so every
     // column's first note names its sound (FMT-033).
     core.nameFirstNotes(song);
+    // Every instrument in the song's one sounds list under an id of its own,
+    // every cell naming its instrument by that id (FMT-033, DSK-878).
+    core.listInstruments(song);
 
     var check = core.validateSong(song);
     if (!check.ok) throw new ImportError('The PT3 file holds something the app cannot use: ' + check.errors[0]);

@@ -41,7 +41,10 @@
           const s = state[c];
           const cell = (p.channels['1' + 'ABC'.charAt(c)] || [])[r];   // chip 1's A, B and C (FMT-030)
           if (cell) {
-            if (cell.sample !== undefined) s.sample = cell.sample;
+            // An imported song names each instrument by its id in the one sounds list (FMT-033).
+            const core = root.App && root.App.core;
+            const named = core && core.cellInstrument ? core.cellInstrument(song, cell) : cell.sample;
+            if (named !== undefined) s.sample = named;
             if (cell.note === 'off') s.sounding = null;
             else if (typeof cell.note === 'number') { s.sounding = s.sample; row.starts[c] = s.sample; }
           }

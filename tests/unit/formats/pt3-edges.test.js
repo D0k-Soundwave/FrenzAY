@@ -102,7 +102,10 @@ describe('reading a file assembled by hand from the specification', () => {
   });
 
   it('reads every pattern command and every effect', () => {
-    const [a, b, c] = App.core.positionCells(r.song.patterns[0]);
+    // Each cell names its instrument by its id in the song's one sounds list (FMT-033); read here by
+    // place, as the exports write it (core.instrumentsByPlace).
+    expect(App.core.namesInstrumentById(r.song, App.core.positionCells(r.song.patterns[0])[0][0])).toBe(true);
+    const [a, b, c] = App.core.positionCells(App.core.instrumentsByPlace(r.song).patterns[0]);
     expect(r.song.patterns[0].rows).toBe(11);
     expect(a).toEqual([
       { envelope: { shape: 10, period: 300 }, sample: 1, noise: 5, ornament: 1, volume: 12, note: 72,
@@ -392,7 +395,8 @@ describe('writing a PT3', () => {
 
   it('what it writes reads back as the same patterns (notes 2 semitones higher), samples and ornaments', () => {
     const s = song();
-    const back = parsePT3(bytes);
+    // Read with its instruments named by place (the song names them by id in its one list, FMT-033).
+    const back = App.core.instrumentsByPlace(parsePT3(bytes));
     // The same patterns, with every note moved up by the shift the export chose.
     for (const ch of App.core.positionCells(s.patterns[0])) for (const cell of ch) if (cell && typeof cell.note === 'number') cell.note += 2;
     expect(back.patterns).toEqual(s.patterns);
@@ -801,7 +805,8 @@ describe('round trips', () => {
     expect(out.tuning).toBe(null);
     expect(out.bytes[0x63]).toBe(1);                              // names note table 1
     const back = parsePT3(out.bytes);
-    expect(back.patterns).toEqual(song.patterns);
+    // Its instruments named by place, as the fixture names them (the song names them by id, FMT-033).
+    expect(App.core.instrumentsByPlace(back).patterns).toEqual(song.patterns);
     expect(back.tuning.periods).toEqual(song.tuning.periods);
     expect(asLists(renderRegisterFrames(back))).toEqual(asLists(renderRegisterFrames(song)));
   });

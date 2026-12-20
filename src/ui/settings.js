@@ -150,13 +150,27 @@
         slider.addEventListener('input', function () { preview.lastChild.style.opacity = String(ui.timeModel.cleanLevel(Number(slider.value)) / 100); });
         level = row('settings.background', 'settings.background.help', h(doc, 'span', { class: 'settings-level-box' }, [slider, out, preview]));
       }
+      // Hover help appears after (D0k, DSK-896): 1 to 10 whole seconds, in force at once.
+      var hover = null;
+      if (options.hoverWait && want('hover')) {
+        var wait = typeof options.hoverWait.value === 'number' ? options.hoverWait.value : 3;
+        var waitSaid = h(doc, 'span', { class: 'settings-hover-value', text: t('settings.hover-wait.value', { n: wait }) });
+        var waitSlider = h(doc, 'input', { class: 'settings-hover', type: 'range', min: '1', max: '10', step: '1', value: String(wait),
+          'aria-label': t('settings.hover-wait'), on: { input: function () {
+            var v = Math.min(10, Math.max(1, Math.round(Number(waitSlider.value))));
+            options.hoverWait.value = v;
+            options.hoverWait.change(v);
+            waitSaid.textContent = t('settings.hover-wait.value', { n: v });
+          } } });
+        hover = row('settings.hover-wait', null, h(doc, 'span', { class: 'settings-level-box' }, [waitSlider, waitSaid]));
+      }
       // Hear things as I place and change them (interaction.md 1.9).
       var hearOn = options.hear ? !!options.hear.value : false;
       var hear = options.hear && want('hear') ? row('hear.setting', null, h(doc, 'button', {
         class: 'switch settings-switch', type: 'button', role: 'switch', 'aria-checked': String(hearOn), 'aria-label': t('hear.setting'),
         on: { click: function () { options.hear.value = !hearOn; options.hear.change(!hearOn); draw(); } }
       }, [h(doc, 'span', { class: 'switch-knob', 'aria-hidden': 'true' })])) : null;
-      return only ? [way, hear, colours].concat(timeRows, [level], [buzz]) : [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.look') }), way, hear, colours].concat(timeRows, [level], [buzz,
+      return only ? [way, hear, colours].concat(timeRows, [level, hover], [buzz]) : [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.look') }), way, hear, colours].concat(timeRows, [level, hover], [buzz,
         h(doc, 'p', { class: 'settings-kept', text: t('settings.kept') })]);
     }
 

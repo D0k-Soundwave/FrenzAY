@@ -297,6 +297,8 @@
           // Look: the time each view shows first, and how strong background items are (UIX-030).
           time: { value: store.state.timeDefault, change: function (v) { store.set({ timeDefault: v }); } },
           background: { value: store.state.backgroundLevel, change: function (v) { store.set({ backgroundLevel: v }); } },
+          // Look: how long hover help waits before it opens (DSK-896).
+          hoverWait: { value: store.state.hoverWait, change: function (v) { store.set({ hoverWait: v }); } },
           // Files: the biggest tune that fits a game, a guide for the Fits in my game meter (UIX-035).
           game: { value: store.state.gameKb, change: function (v) { store.set({ gameKb: v }); } },
           // Look: Hear things as I place and change them (interaction.md 1.9).
@@ -909,7 +911,8 @@
       [['timeFirst', function (v) { return v === 'seconds' || v === 'bars'; }],
         ['timeDefault', function (v) { return !!v && (v.simple === 'seconds' || v.simple === 'bars') && (v.pro === 'seconds' || v.pro === 'bars'); }],
         ['backgroundLevel', function (v) { return typeof v === 'number' && v >= 10 && v <= 100; }],
-        ['gameKb', function (v) { return typeof v === 'number' && v >= 1 && v <= 48 && Math.floor(v) === v; }]].forEach(function (k) {
+        ['gameKb', function (v) { return typeof v === 'number' && v >= 1 && v <= 48 && Math.floor(v) === v; }],
+        ['hoverWait', function (v) { return typeof v === 'number' && v >= 1 && v <= 10 && Math.floor(v) === v; }]].forEach(function (k) {
         var saved = quick && quick.get ? quick.get(k[0]) : null;
         if (k[1](saved)) { var patch = {}; patch[k[0]] = saved; store.set(patch); }
         later.push(placeLater(k[0], k[1]));

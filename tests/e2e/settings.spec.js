@@ -182,3 +182,27 @@ test('Close is a text button at the top right, each machine\'s files sit on one 
   await page.keyboard.press('Control+,');
   await expect(d).toBeVisible();
 });
+
+// Hover help appears after (D0k, DSK-896): a slider in Look, 1 to 10 whole seconds, 3 at first,
+// in force at once and kept with the app settings, never in a song.
+test('Look sets how long hover help waits, 1 to 10 whole seconds, 3 at first, kept for the next visit', async ({ page }) => {
+  await open(page);
+  await openSettings(page);
+  const d = dialog(page);
+  await d.locator('.settings-section', { hasText: 'Look' }).click();
+  const slider = d.getByRole('slider', { name: 'Hover help appears after' });
+  await expect(slider).toHaveAttribute('min', '1');
+  await expect(slider).toHaveAttribute('max', '10');
+  await expect(slider).toHaveAttribute('step', '1');
+  await expect(slider).toHaveValue('3');
+  await expect(d.locator('.settings-hover-value')).toHaveText('3 s');
+  await slider.fill('6');
+  expect(await page.evaluate(() => window.App.ui.app.store.state.hoverWait)).toBe(6);
+  await expect(d.locator('.settings-hover-value')).toHaveText('6 s');
+  const song = await page.evaluate(() => JSON.stringify(window.App.ui.app.store.state.song));
+  expect(song).not.toContain('hoverWait');
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await page.evaluate(() => window.App.ui.app.ready);
+  expect(await page.evaluate(() => window.App.ui.app.store.state.hoverWait)).toBe(6);
+});

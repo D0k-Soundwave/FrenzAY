@@ -86,6 +86,9 @@
       backgroundLevel: 40,
       // The biggest tune, in KB, that counts as fitting a game (UIX-035, Settings): only a guide, 6 by default.
       gameKb: 6,
+      // How long, in whole seconds from 1 to 10, the pointer rests on an item before its hover help opens
+      // (Settings, D0k, DSK-896): 3 by default.
+      hoverWait: 3,
       gridOrder: 'chip',
       noteNames: 'tracker',  // 'tracker' (C-4) or 'music' (C4) (View menu)
       envPeriod: 'note',     // the Pro grid's envelope period as a 'note' where it is one, or always 'hex' (Settings)
@@ -318,6 +321,7 @@
         if (key === 'timeFirst' && value !== null && ['seconds', 'bars'].indexOf(value) === -1) throw new RangeError('no such time order: ' + value);
         if (key === 'timeDefault' && !(value && ['seconds', 'bars'].indexOf(value.simple) !== -1 && ['seconds', 'bars'].indexOf(value.pro) !== -1)) throw new RangeError('no such time default');
         if (key === 'gameKb' && !(typeof value === 'number' && value >= 1 && value <= 48 && Math.floor(value) === value)) throw new RangeError('no such game size: ' + value);
+        if (key === 'hoverWait' && !(typeof value === 'number' && value >= 1 && value <= 10 && Math.floor(value) === value)) throw new RangeError('no such hover wait: ' + value);
         if (key === 'backgroundLevel' && !(typeof value === 'number' && value >= 10 && value <= 100)) throw new RangeError('no such level: ' + value);
         if (key === 'virtualListening' && ['none', 'mute', 'solo'].indexOf(value) === -1) throw new RangeError('no such listening: ' + value);
         if (key === 'partPage' && value !== null && ['tune', 'chords', 'bass', 'drums'].indexOf(value) === -1) throw new RangeError('no such part page: ' + value);

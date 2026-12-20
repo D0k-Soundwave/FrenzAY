@@ -14,6 +14,13 @@ async function startApp(page) {
   if (await start.isVisible().catch(() => false)) await start.click();
 }
 
+// The hover wait, set as Settings sets it (DSK-896): the tests of what a card says wait 1 s,
+// the tests of the wait itself use the 3 s default.
+async function waitSeconds(page, n) {
+  await page.evaluate(() => window.App.ui.app.ready);
+  await page.evaluate((v) => window.App.ui.app.store.set({ hoverWait: v }), n);
+}
+
 const INTERACTIVE = 'button, a[href], input, select, textarea, [role=button], [role=tab], [role=radio], [role=slider], [role=menuitem], [role=switch], [role=checkbox], [role=option]';
 
 test('every visible control has hover help', async ({ page }) => {
@@ -34,6 +41,7 @@ test('arpeggio speed explains frames in real time', async ({ page, isMobile }) =
   waitingFor(test, 'M4.3', 'the Arpeggio Builder (the Chords stage)');
   test.skip(isMobile, 'touch path is covered below');
   await startApp(page);
+  await waitSeconds(page, 1);
   await page.keyboard.press('F3'); // Chords stage
   const four = page.getByRole('radio', { name: /^4 frames$/ });
   await four.hover();
@@ -43,6 +51,37 @@ test('arpeggio speed explains frames in real time', async ({ page, isMobile }) =
   await expect(card).toContainText('12.5 notes a second');
   await expect(card).toContainText(/Frame/);
   await expect(card).toContainText(/Arpeggio/);
+});
+
+// Hover help waits 3 s by default (D0k, DSK-896), and as long as the Settings slider says,
+// 1 to 10 whole seconds; a second card at once while one is open or just closed stays.
+test('hover help opens after 3 seconds by default, and after the wait Settings sets', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'mouse path');
+  await startApp(page);
+  await page.evaluate(() => window.App.ui.app.ready);
+  expect(await page.evaluate(() => window.App.ui.app.store.state.hoverWait)).toBe(3);
+  const card = page.getByRole('tooltip');
+  await page.locator('.readout.speed').hover();
+  await page.waitForTimeout(2400);
+  await expect(card).toBeHidden();
+  await expect(card).toBeVisible({ timeout: 2500 });
+  // The quick follow-on: the next item at once while the card is open.
+  await page.locator('.readout:not(.speed):visible').first().hover();
+  await expect(card).toBeVisible({ timeout: 400 });
+  await page.mouse.move(1, 1);
+  await expect(card).toBeHidden();
+  await page.waitForTimeout(1200);
+  // A longer wait: 5 s.
+  await page.evaluate(() => window.App.ui.app.store.set({ hoverWait: 5 }));
+  await page.locator('.readout.speed').hover();
+  await page.waitForTimeout(4300);
+  await expect(card).toBeHidden();
+  await expect(card).toBeVisible({ timeout: 2500 });
+  // Only whole seconds from 1 to 10.
+  const refused = await page.evaluate(() => [0, 11, 2.5, '3', null].map((v) => {
+    try { window.App.ui.app.store.set({ hoverWait: v }); return false; } catch (e) { return e instanceof RangeError; }
+  }));
+  expect(refused).toEqual([true, true, true, true, true]);
 });
 
 test('keyboard users get help with F1 and close it with Escape', async ({ page, isMobile }) => {
@@ -58,6 +97,7 @@ test('keyboard users get help with F1 and close it with Escape', async ({ page, 
 test('hovering the speed readout explains frames in real time, with the terms', async ({ page, isMobile }) => {
   test.skip(isMobile, 'mouse path');
   await startApp(page);
+  await waitSeconds(page, 1);
   await page.locator('.readout.speed').hover();
   const card = page.getByRole('tooltip');
   await expect(card).toBeVisible({ timeout: 1500 });
@@ -70,6 +110,7 @@ test('hovering the speed readout explains frames in real time, with the terms', 
 test('the card stays on screen, beside the item and not over it', async ({ page, isMobile }) => {
   test.skip(isMobile, 'mouse path');
   await startApp(page);
+  await waitSeconds(page, 1);
   const item = page.locator('.readout.speed');
   await item.hover();
   const card = page.getByRole('tooltip');
@@ -88,7 +129,7 @@ test('the card stays on screen, beside the item and not over it', async ({ page,
 test('a hover card still loading does not open once the pointer has left its item', async ({ page, isMobile }) => {
   test.skip(isMobile, 'mouse path');
   await startApp(page);
-  await page.evaluate(() => window.App.ui.app.ready);
+  await waitSeconds(page, 1);
   expect(await page.evaluate(() => window.App.loaded('help'))).toBe(false);
   // The help files are held back until the test lets them go.
   await page.evaluate(() => {

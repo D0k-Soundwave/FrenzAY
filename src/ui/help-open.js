@@ -4,7 +4,7 @@
 // its words and the glossary load the first time help is asked for
 // (NFR-008).
 //
-//   Mouse:    hover 500 ms (at once if a card closed in the last second);
+//   Mouse:    hover 3 s, or the wait set in Settings, 1 to 10 s (at once if a card is open or closed in the last second);
 //             it stays while the pointer is on the item or the card.
 //   Keyboard: focus shows a one-line version; F1 or ? shows the full card;
 //             Escape closes it.
@@ -18,9 +18,10 @@
   var App = window.App = window.App || {};
   var ui = App.ui = App.ui || {};
 
-  // The hover time and the long-press time. [P: docs/17 section 4; the
-  // long press is Android's ViewConfiguration.DEFAULT_LONG_PRESS_TIMEOUT.]
-  var HOVER_MS = 500;
+  // The hover time and the long-press time. The hover time is the store's hoverWait, in whole seconds
+  // (D0k, DSK-896: 3 s by default, 1 to 10 in Settings). [P: the long press is Android's
+  // ViewConfiguration.DEFAULT_LONG_PRESS_TIMEOUT.]
+  var HOVER_DEFAULT_S = 3;
   var QUICK_MS = 1000;      // a second card within this opens at once
   var PRESS_MS = 500;
   var LEAVE_MS = 120;       // grace for the pointer to cross to the card
@@ -58,6 +59,11 @@
     var keyboardFocus = false;
     var wanted = null;        // the item a card was asked for, until it shows
     var wantedByPointer = false; // whether the pointer resting on it asked for that card
+
+    function hoverMs() {
+      var s = store && store.state ? store.state.hoverWait : null;
+      return (typeof s === 'number' && s >= 1 && s <= 10 ? s : HOVER_DEFAULT_S) * 1000;
+    }
 
     function ensure() {
       if (!loading) {
@@ -157,7 +163,7 @@
         // are the answer, and a card still open for another item goes.
         if (item.classList && item.classList.contains('menu-name') && item.getAttribute('aria-expanded') === 'true') { close(); return; }
         open(item, 'full', true);
-      }, (quick || shown) && !(item.closest && item.closest('.popover.menu-list, .popover.menu-panel')) ? 0 : HOVER_MS);
+      }, (quick || shown) && !(item.closest && item.closest('.popover.menu-list, .popover.menu-panel')) ? 0 : hoverMs());
     }, true);
 
     // ---- keyboard

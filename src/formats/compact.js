@@ -46,6 +46,8 @@
   var NOTE_BASE = 24;          // compact note 0 is MIDI 24 (C-1), so 0 to 95 reach MIDI 119
   var START_NOTE = -3;         // the sequencer's starting note, MIDI 21, as a compact note
   var NO_WRITE = App.core.frame.NO_WRITE;   // "do not write the shape" (core/frame.js)
+  // An instrument's lines, read from its form (core.instrumentForm.linesOf).
+  var linesOf = function (smp) { return App.core.instrumentForm.linesOf(smp); };
   // The one chip's channels this form holds, in the chip's order (1A, 1B, 1C),
   // as the song accessors give them.
   var CHIP = App.core.songChips.addressesFor(1);
@@ -702,8 +704,9 @@
     song.samples.forEach(function (s, i) {
       // A lane sound's lanes always fit section 18's bytes.
       if (App.core.isLaneSound(s)) return;
-      if (s.frames.length > 64) r.push(why('sound-long', { n: i }, 'instrument ' + i + ' is longer than 64 lines'));
-      s.frames.forEach(function (l) {
+      var t = linesOf(s);
+      if (!t) { r.push(why('sound-long', { n: i }, 'instrument ' + i + ' is longer than 64 lines')); return; }
+      t.frames.forEach(function (l) {
         var off = l.noise ? (l.noiseOffset || 0) : (l.envOffset || 0);
         if (off < -16 || off > 15) r.push(why('sound-offset', { n: i }, 'instrument ' + i + ' moves the noise or envelope by more than 16 in one line'));
         if ((l.pitch || 0) < -32768 || (l.pitch || 0) > 32767) r.push(why('sound-tone', { n: i }, 'instrument ' + i + ' has a tone offset outside 16 bits'));
@@ -770,8 +773,9 @@
 
   // One sound as stored (section 6): the smallest line size that holds it;
   // a lane sound in the form chosen for it (laneForms), by default its lanes.
-  function soundBytes(s) {
-    if (App.core.isLaneSound(s)) return laneBytes(s.lanes);
+  function soundBytes(smp) {
+    if (App.core.isLaneSound(smp)) return laneBytes(smp.lanes);
+    var s = linesOf(smp) || smp;
     var size = 1;
     s.frames.forEach(function (l) {
       var off = l.noise ? (l.noiseOffset || 0) : (l.envOffset || 0);
@@ -1149,7 +1153,7 @@
   // pattern cannot be told here, which the frame check after this catches.
   // -> { song, notes } or null when no sound is a later part of another.
   function lineStartsOf(song) {
-    var lines = song.samples.map(function (smp) { return App.core.isLaneSound(smp) ? null : smp.frames.map(function (l) { return JSON.stringify(l); }); });
+    var lines = song.samples.map(function (smp) { return App.core.isLaneSound(smp) ? null : linesOf(smp).frames.map(function (l) { return JSON.stringify(l); }); });
     var to = {};
     var any = false;
     song.samples.forEach(function (b, j) {

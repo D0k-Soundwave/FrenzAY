@@ -1526,9 +1526,10 @@
       // the same (SND-027, EXP-012).
       if (core.isLaneSound(smp)) {
         add('lane', 'written', 'sound', where, {});
-        if (!core.lanesToTable(smp.lanes)) { add('lane-unfit', 'limit', 'sound', where, {}, 'Sample ' + i + ' is a lane sound no PT3 sample plays exactly.'); return; }
+        if (!core.instrumentForm.linesOf(smp)) { add('lane-unfit', 'limit', 'sound', where, {}, 'Sample ' + i + ' is a lane sound no PT3 sample plays exactly.'); return; }
       }
-      var frames = core.isLaneSound(smp) ? core.lanesToTable(smp.lanes).frames : smp.frames;
+      var lines = core.instrumentForm.linesOf(smp);
+      var frames = lines ? lines.frames : smp.frames;
       if (frames.length > PT3.sampleLength) add('sample-length', 'limit', 'sound', where, { n: frames.length, max: PT3.sampleLength }, 'Sample ' + i + ' has ' + frames.length + ' frames; PT3 holds ' + PT3.sampleLength + '.');
     });
     // Vibrato, buzz vibrato, note and buzz moves (EDT-021, EXP-012): at the

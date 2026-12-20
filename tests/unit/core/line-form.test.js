@@ -105,6 +105,41 @@ describe('every instrument the tests hold, in the one sound form', () => {
     }).map(([w]) => w);
     expect(differ).toEqual([]);
   });
+  // What the exports read of a line: every field, the adds-up marks too (a PT3 or compact line
+  // writes its mark bits even where it adds nothing).
+  const whole = (f) => ({ tone: !!f.tone, noise: !!f.noise, env: !!f.env, volume: f.volume, pitch: f.pitch || 0,
+    noiseOffset: f.noiseOffset || 0, envOffset: f.envOffset || 0, volumeSlide: f.volumeSlide || 0,
+    pitchKeep: !!f.pitchAccumulates, offsetKeep: !!f.offsetAccumulates });
+  const wholeTable = (t) => t && { loop: t.loop, frames: t.frames.map(whole) };
+  it('goes back to the same table field for field, the adds-up marks on lines that add nothing included', () => {
+    const differ = ALL.filter(([, s]) => s.lanes === undefined)
+      .filter(([, s]) => JSON.stringify(wholeTable(IF.toTable(IF.of(s)))) !== JSON.stringify(wholeTable(s))).map(([w]) => w);
+    expect(differ).toEqual([]);
+  });
+  it('an adds-up mark on a step that adds nothing is held as { keep: true }, and plays as before', () => {
+    const t = [{ tone: true, noise: false, env: false, volume: 9, pitch: 0, noiseOffset: 0, volumeSlide: 0, pitchAccumulates: true, offsetAccumulates: true },
+      { tone: true, noise: true, env: false, volume: 8, pitch: 3, noiseOffset: 0, volumeSlide: 0, offsetAccumulates: true }];
+    const form = IF.fromTable(t, 0);
+    expect(form.lanes.pitch.steps[0]).toEqual({ keep: true });
+    expect(form.lanes.buzz.steps[0]).toEqual({ keep: true });
+    expect(form.lanes.noise.steps[1]).toEqual({ keep: true });
+    expect(form.lanes.noise.steps[0]).toEqual({});
+    expect(IF.errors(form)).toEqual([]);
+    expect(formLines(form, 40)).toEqual(tableLines({ frames: t, loop: 0 }, 40));
+    expect(wholeTable(IF.toTable(form))).toEqual(wholeTable({ frames: t, loop: 0 }));
+  });
+  it('linesOf reads an instrument\'s lines from its form: a table as it holds them, a lane sound as its lanes give them', () => {
+    const differ = ALL.filter(([, s]) => s.lanes === undefined)
+      .filter(([, s]) => JSON.stringify(wholeTable(IF.linesOf(s))) !== JSON.stringify(wholeTable(s))).map(([w]) => w);
+    expect(differ).toEqual([]);
+    const lanes = { volume: { steps: [{ volume: 15 }, { volume: 12, slide: -1 }], loop: 1 },
+      switches: { steps: [{ tone: true }, { tone: true, noise: true }, { buzz: true }], loop: 0 },
+      pitch: { steps: [4, -2, 0, 1], hold: true, keep: true }, noise: { steps: [3, 0, -5, 2], loop: 2, keep: true }, buzz: { steps: [7, -8], loop: 0 } };
+    expect(wholeTable(IF.linesOf({ name: 'x', lanes: lanes }))).toEqual(wholeTable(core.lanesToTable(lanes)));
+    const buzzy = { name: 'y', lanes: { volume: { steps: [{ volume: 15 }], loop: 0 }, shape: { steps: [10], loop: 0 } } };
+    expect(core.lanesToTable(buzzy.lanes)).toBe(null);
+    expect(IF.linesOf(buzzy)).toBe(null);
+  });
   it('keeps the adds-up mark on each step: the samples that mix kept and unkept offsets in one lane are held', () => {
     const mixed = (lane) => {
       const marks = lane.steps.filter((x) => x.period || x.offset).map((x) => !!x.keep);

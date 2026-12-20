@@ -19,7 +19,9 @@
 //                 the shape written again on this frame
 //       pitch     {} or { period: -32768 to 32767, keep? }: whole periods
 //                 added to the note's period; keep: added to the running
-//                 total that stays for the note's later frames
+//                 total that stays for the note's later frames; { keep }
+//                 alone: a table line's mark where it adds nothing, kept
+//                 as the exports write it (noise and buzz the same)
 //       noise     {} or { offset: -16 to 15, keep? }: added to the base
 //                 noise on a frame whose noise is on
 //       buzz      {} or { offset: -128 to 127, keep? }: added to the chip's
@@ -46,6 +48,10 @@
 //     effect's off time) does not move the lanes.
 //   core.instrumentForm.jump(form, positions, line) -> every lane moved to
 //     step `line`, held at its own last step (the sample position effect)
+//   core.instrumentForm.linesOf(instrument) -> { frames, loop }: the lines
+//     an instrument plays, read from its form (toTable of `of`), or null
+//     where no table line can hold it; every reader of an instrument's
+//     lines reads them here, so only `of` knows how a song stores it
 //   core.instrumentForm.toTable(form) -> { frames, loop }: the table lines
 //     playing every frame as the form does, or null where none can (a
 //     shape or restart step, a repeat longer than 64 frames, or an offset
@@ -69,8 +75,10 @@
 
   // ---- from today's lines
 
-  var offsetStep = function (field, value, keep) {
-    if (!value) return {};
+  // keepEmpty: a table line's adds-up mark is kept even where it adds
+  // nothing ({ keep: true }), as the exports write the mark's bit there too.
+  var offsetStep = function (field, value, keep, keepEmpty) {
+    if (!value) return keep && keepEmpty ? { keep: true } : {};
     var s = {};
     s[field] = value;
     if (keep) s.keep = true;
@@ -89,11 +97,11 @@
           if (f.env) s.buzz = true;
           return s;
         })),
-        pitch: lane(frames.map(function (f) { return offsetStep('period', f.pitch || 0, f.pitchAccumulates); })),
+        pitch: lane(frames.map(function (f) { return offsetStep('period', f.pitch || 0, f.pitchAccumulates, true); })),
         // A table line keeps one offset, read as the noise's on a line with
         // noise on and as the buzz's otherwise, with one adds-up mark.
-        noise: lane(frames.map(function (f) { return offsetStep('offset', f.noise ? f.noiseOffset || 0 : 0, f.offsetAccumulates); })),
-        buzz: lane(frames.map(function (f) { return offsetStep('offset', f.noise ? 0 : f.envOffset || 0, f.offsetAccumulates); }))
+        noise: lane(frames.map(function (f) { return f.noise ? offsetStep('offset', f.noiseOffset || 0, f.offsetAccumulates, true) : {}; })),
+        buzz: lane(frames.map(function (f) { return f.noise ? {} : offsetStep('offset', f.envOffset || 0, f.offsetAccumulates, true); }))
       }
     };
   }
@@ -147,6 +155,7 @@
       if (keys[j] !== r[2] && keys[j] !== 'keep') return 'unknown field ' + keys[j];
     }
     if (!keys.length) return null;
+    if (keys.length === 1 && keys[0] === 'keep') return s.keep === true ? null : 'keep must be true, or left out';
     if (!isInt(s[r[2]], r[0], r[1]) || s[r[2]] === 0) return r[2] + ' must be a whole number from ' + r[0] + ' to ' + r[1] + ', not 0 ({} for none)';
     return s.keep === undefined || s.keep === true ? null : 'keep must be true, or left out';
   }
@@ -254,9 +263,18 @@
     }
   }
 
+  // A lane sound's lines as its own lanes give them (core.lanesToTable,
+  // whose lines the exports were written from), a table's from its form.
+  function linesOf(instrument) {
+    if (!instrument) return null;
+    if (instrument.lanes !== undefined) return core.lanesToTable ? core.lanesToTable(instrument.lanes) : toTable(of(instrument));
+    return toTable(of(instrument));
+  }
+
   core.instrumentForm = {
     LANES: NAMES,
     of: of,
+    linesOf: linesOf,
     fromTable: fromTable,
     fromLanes: fromLanes,
     errors: errors,

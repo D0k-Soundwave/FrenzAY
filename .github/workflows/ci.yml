@@ -16,7 +16,7 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  # The unit, licence, architecture and player tests, in four parallel parts
+  # The unit, licence, architecture and player tests, in six parallel parts
   # that together run every test file once. The files are shared by their kept
   # run times (tests/helpers/test-times.js), so the parts take about the same time;
   # refresh the table with node tests/run-all.js --write-times.
@@ -26,8 +26,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
-    name: test (part ${{ matrix.shard }} of 4)
+        shard: [1, 2, 3, 4, 5, 6]
+    name: test (part ${{ matrix.shard }} of 6)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -43,7 +43,7 @@ jobs:
           echo "SJASMPLUS=$RUNNER_TEMP/sjasmplus/sjasmplus" >> "$GITHUB_ENV"
           "$RUNNER_TEMP/sjasmplus/sjasmplus" --version
       # The main gate needs nothing else installed.
-      - run: node tests/run-all.js --allow-not-built --shard ${{ matrix.shard }}/4
+      - run: node tests/run-all.js --allow-not-built --shard ${{ matrix.shard }}/6
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 30

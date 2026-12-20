@@ -118,7 +118,7 @@ const partNote = (row, length, note, sound, loudness, ornament) => {
 // ornament; or naming the palette instrument as its sound (no ornament
 // goes beside a sound, so the note's ornament is the column's, 0).
 const bySample = (note, sample, volume, ornament, extra) => Object.assign({ note, sample, ornament: ornament || 0, volume }, extra || {});
-const byName = (note, id, volume, extra) => Object.assign({ note, sound: { palette: id }, volume }, extra || {});
+const byName = (note, id, volume, extra) => Object.assign({ note, sound: { id: id }, volume }, extra || {});
 
 describe('a drum\'s turn before an instrument note plays as the planner plays a drum before a part note in that instrument', () => {
   for (const machine of MACHINES) {
@@ -126,25 +126,25 @@ describe('a drum\'s turn before an instrument note plays as the planner plays a 
     for (const drum of ['kick', 'snare', 'hat']) {
       it('a ' + drum + ' then the note on the same step, the instrument by its number with an ornament' + on, () => {
         const parts = { tune: [partNote(2, 6, 62, 'pluck', 12, 1)], drums: [{ row: 2, drum }] };
-        const cells = { [A]: { 2: bySample(62, 2, 12, 1, { hit: { drum } }), 8: { note: 'off' } } };
+        const cells = { [A]: { 2: bySample(62, 2, 12, 1, { hit: { id: drum } }), 8: { note: 'off' } } };
         same(compare(partsSong(machine, parts, { order: TURNS }), cellsSong(machine, cells), A));
       });
     }
     it('a snare before a note of an instrument with a buzz, the instrument named as the cell\'s sound' + on, () => {
       const parts = { tune: [partNote(1, 7, 57, 'lanes', 15)], drums: [{ row: 1, drum: 'snare' }] };
       const s = partsSong(machine, parts, { order: TURNS });
-      same(compare(s, cellsSong(machine, { [A]: { 1: byName(57, 'lanes', 15, { hit: { drum: 'snare' } }), 8: { note: 'off' } } }), A));
+      same(compare(s, cellsSong(machine, { [A]: { 1: byName(57, 'lanes', 15, { hit: { id: 'snare' } }), 8: { note: 'off' } } }), A));
       // By number too: the same frames.
-      same(compare(s, cellsSong(machine, { [A]: { 1: bySample(57, 1, 15, 0, { hit: { drum: 'snare' } }), 8: { note: 'off' } } }), A));
+      same(compare(s, cellsSong(machine, { [A]: { 1: bySample(57, 1, 15, 0, { hit: { id: 'snare' } }), 8: { note: 'off' } } }), A));
     });
     it('a palette drum, soft, before an instrument note' + on, () => {
       const parts = { tune: [partNote(3, 5, 60, 'pluck', 10)], drums: [{ row: 3, drum: 'kick', sound: 'thud', level: 1 }] };
-      const cells = { [A]: { 3: byName(60, 'pluck', 10, { hit: { palette: 'thud', level: 1 } }), 8: { note: 'off' } } };
+      const cells = { [A]: { 3: byName(60, 'pluck', 10, { hit: { id: 'thud', level: 1 } }), 8: { note: 'off' } } };
       same(compare(partsSong(machine, parts, { order: TURNS }), cellsSong(machine, cells), A));
     });
     it('a sound note, then an instrument note with a drum\'s turn, in one column' + on, () => {
       const parts = { tune: [{ row: 1, length: 4, note: 64, sound: 'plain' }, partNote(5, 6, 60, 'pluck', 13, 1)], drums: [{ row: 5, drum: 'snare' }] };
-      const cells = { [A]: { 1: { note: 64, sound: { palette: 'plain' } }, 5: bySample(60, 2, 13, 1, { hit: { drum: 'snare' } }), 11: { note: 'off' } } };
+      const cells = { [A]: { 1: { note: 64, sound: { id: 'plain' } }, 5: bySample(60, 2, 13, 1, { hit: { id: 'snare' } }), 11: { note: 'off' } } };
       same(compare(partsSong(machine, parts, { order: TURNS }), cellsSong(machine, cells), A));
     });
   }
@@ -155,16 +155,16 @@ describe('an instrument note goes on after the drum by the hit\'s rules (`whole`
     const on = ' (' + NAME[machine] + ')';
     it('the whole drum over the note' + on, () => {
       const parts = { tune: [partNote(2, 8, 62, 'pluck', 14, 1)], drums: [{ row: 2, drum: 'snare' }] };
-      const cells = { [A]: { 2: bySample(62, 2, 14, 1, { hit: { drum: 'snare', whole: true } }), 10: { note: 'off' } } };
+      const cells = { [A]: { 2: bySample(62, 2, 14, 1, { hit: { id: 'snare', whole: true } }), 10: { note: 'off' } } };
       const s = partsSong(machine, parts, { order: TURNS, partWays: { drums: { drumsAttackOnly: false } } });
       same(compare(s, cellsSong(machine, cells), A));
       // The rule makes a difference here: with the attack only, the frames differ.
-      const cut = compare(s, cellsSong(machine, { [A]: { 2: bySample(62, 2, 14, 1, { hit: { drum: 'snare' } }), 10: { note: 'off' } } }), A);
+      const cut = compare(s, cellsSong(machine, { [A]: { 2: bySample(62, 2, 14, 1, { hit: { id: 'snare' } }), 10: { note: 'off' } } }), A);
       expect(cut.differs === null).toBe(false);
     });
     it('the note carries on under the drum' + on, () => {
       const parts = { tune: [partNote(2, 8, 62, 'lanes', 15)], drums: [{ row: 2, drum: 'kick' }] };
-      const cells = { [A]: { 2: byName(62, 'lanes', 15, { hit: { drum: 'kick', carryOn: true } }), 10: { note: 'off' } } };
+      const cells = { [A]: { 2: byName(62, 'lanes', 15, { hit: { id: 'kick', carryOn: true } }), 10: { note: 'off' } } };
       const s = partsSong(machine, parts, { order: TURNS, partWays: { tune: { chordCarriesOn: true } } });
       same(compare(s, cellsSong(machine, cells), A));
       expect(decisionsOf(s).some((d) => d.what === 'turn' && d.carry !== undefined)).toBe(true);
@@ -174,7 +174,7 @@ describe('an instrument note goes on after the drum by the hit\'s rules (`whole`
         it('drums in the middle of a held ' + id + ' note (cells with the hit and no note): the note ' + (carryOn ? 'carries on' : 'goes on by the restart rule') + ', not cut' + on, () => {
           const sample = id === 'pluck' ? 2 : 1;
           const parts = { tune: [partNote(1, 12, 57, id, 13, 1)], drums: [{ row: 5, drum: 'snare' }, { row: 9, drum: 'hat' }] };
-          const hit = (drum) => (carryOn ? { drum, carryOn: true } : { drum });
+          const hit = (drum) => (carryOn ? { id: drum, carryOn: true } : { id: drum });
           const cells = { [A]: { 1: bySample(57, sample, 13, 1), 5: { hit: hit('snare') }, 9: { hit: hit('hat') }, 13: { note: 'off' } } };
           const planner = carryOn ? { order: TURNS, partWays: { tune: { chordCarriesOn: true } } } : { order: TURNS };
           const s = partsSong(machine, parts, planner);
@@ -189,12 +189,12 @@ describe('an instrument note goes on after the drum by the hit\'s rules (`whole`
     }
     it('a drum held on the column\'s instrument in force (a note with no instrument of its own)' + on, () => {
       const parts = { tune: [partNote(1, 4, 55, 'pluck', 15), partNote(5, 6, 60, 'pluck', 15)], drums: [{ row: 5, drum: 'kick' }] };
-      const cells = { [A]: { 1: bySample(55, 2, 15), 5: { note: 60, hit: { drum: 'kick' } }, 11: { note: 'off' } } };
+      const cells = { [A]: { 1: bySample(55, 2, 15), 5: { note: 60, hit: { id: 'kick' } }, 11: { note: 'off' } } };
       same(compare(partsSong(machine, parts, { order: TURNS }), cellsSong(machine, cells), A));
     });
     it('the whole drum longer than its note: the note gone on after it has ended stays silent' + on, () => {
       const parts = { tune: [partNote(2, 1, 64, 'pluck', 15, 1)], drums: [{ row: 2, drum: 'kick' }] };
-      const cells = { [A]: { 2: bySample(64, 2, 15, 1, { hit: { drum: 'kick', whole: true } }), 3: { note: 'off' } } };
+      const cells = { [A]: { 2: bySample(64, 2, 15, 1, { hit: { id: 'kick', whole: true } }), 3: { note: 'off' } } };
       const s = partsSong(machine, parts, { order: TURNS, partWays: { drums: { drumsAttackOnly: false } } });
       const r = compare(s, cellsSong(machine, cells), A);
       same(r);
@@ -214,13 +214,13 @@ describe('a late start (`delay`) with a drum\'s turn and an instrument note', ()
     for (const k of [1, 2]) {
       it('an instrument note with a drum\'s turn, ' + k + ' frame' + (k > 1 ? 's' : '') + ' into the step' + on, () => {
         const parts = { tune: [partNote(6 + k, 18 - k, 62, 'pluck', 12, 1)], drums: [{ row: 6 + k, drum: 'snare' }] };
-        const cells = { [A]: { 2: bySample(62, 2, 12, 1, { hit: { drum: 'snare' }, delay: k }), 8: { note: 'off' } } };
+        const cells = { [A]: { 2: bySample(62, 2, 12, 1, { hit: { id: 'snare' }, delay: k }), 8: { note: 'off' } } };
         same(compare(partsSong(machine, parts, { order: TURNS }, ROWS * 3, 1), cellsSong(machine, cells), A));
       });
     }
     it('a drum\'s turn alone, 2 frames into the step, inside a held instrument note' + on, () => {
       const parts = { tune: [partNote(3, 30, 59, 'lanes', 15)], drums: [{ row: 17, drum: 'hat' }] };
-      const cells = { [A]: { 1: byName(59, 'lanes', 15), 5: { hit: { drum: 'hat' }, delay: 2 }, 11: { note: 'off' } } };
+      const cells = { [A]: { 1: byName(59, 'lanes', 15), 5: { hit: { id: 'hat' }, delay: 2 }, 11: { note: 'off' } } };
       same(compare(partsSong(machine, parts, { order: TURNS }, ROWS * 3, 1), cellsSong(machine, cells), A));
     });
   }
@@ -229,14 +229,14 @@ describe('a late start (`delay`) with a drum\'s turn and an instrument note', ()
 describe('the song model takes a drum\'s turn beside an instrument note (validateSong)', () => {
   const errs = (c) => core.validateSong(cellsSong('ZX128', { 0: { 2: c } })).errors;
   it('takes it beside a note by its instrument number, the column\'s instrument, or a palette instrument named as its sound', () => {
-    expect(errs(bySample(60, 2, 12, 1, { hit: { drum: 'kick' } }))).toEqual([]);
-    expect(errs({ note: 60, hit: { drum: 'snare', whole: true, carryOn: true } })).toEqual([]);
-    expect(errs(byName(60, 'lanes', 15, { hit: { palette: 'thud', level: 3 } }))).toEqual([]);
-    expect(errs(bySample(60, 1, 15, 0, { envelope: 'off', noise: 3, hit: { drum: 'hat' }, delay: 2 }))).toEqual([]);
+    expect(errs(bySample(60, 2, 12, 1, { hit: { id: 'kick' } }))).toEqual([]);
+    expect(errs({ note: 60, hit: { id: 'snare', whole: true, carryOn: true } })).toEqual([]);
+    expect(errs(byName(60, 'lanes', 15, { hit: { id: 'thud', level: 3 } }))).toEqual([]);
+    expect(errs(bySample(60, 1, 15, 0, { envelope: 'off', noise: 3, hit: { id: 'hat' }, delay: 2 }))).toEqual([]);
   });
   it('still refuses a drum\'s turn before a kit drum named as a sound, and an instrument\'s fields beside a hit with no note', () => {
-    expect(errs({ note: 48, sound: { drum: 'kick' }, hit: { drum: 'snare' } }).length).toBe(1);
-    expect(errs({ sample: 2, hit: { drum: 'kick' } }).length).toBe(1);
-    expect(errs({ note: 60, sample: 9, hit: { drum: 'kick' } }).length).toBe(1);
+    expect(errs({ note: 48, sound: { id: 'kick' }, hit: { id: 'snare' } }).length).toBe(1);
+    expect(errs({ sample: 2, hit: { id: 'kick' } }).length).toBe(1);
+    expect(errs({ note: 60, sample: 9, hit: { id: 'kick' } }).length).toBe(1);
   });
 });

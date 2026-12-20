@@ -236,7 +236,7 @@ describe('the buzz, its Lite version and the gate in the lanes', () => {
       for (let note = c.range[0]; note <= c.range[1]; note++) {
         [7, 40, 133].forEach((len) => [false, true].forEach((lite) => {
           if (lite && !hasLite) return;
-          const song = songOf(machine, c.sound, [[0, { note, sound: lite ? { palette: 's', lite: true } : { palette: 's' } }], [len, { note: 'off' }]], len + 80);
+          const song = songOf(machine, c.sound, [[0, { note, sound: lite ? { id: 's', lite: true } : { id: 's' } }], [len, { note: 'off' }]], len + 80);
           // (a way of a range with no Lite version of its own has none to name)
           if (lite && core.validateSong(song).errors.length) return;
           const r = byBoth(song);
@@ -257,8 +257,8 @@ describe('the buzz, its Lite version and the gate in the lanes', () => {
     S.MACHINES.forEach((machine) => cases.forEach((c) => {
       const mid = Math.floor((c.range[0] + c.range[1]) / 2);
       [[3, 9], [12, 20], [30, 31]].forEach(([b, off]) => {
-        const song = songOf(machine, c.sound, [[0, { note: mid, sound: { palette: 's' } }], [b, { note: Math.min(c.range[1], mid + 5), sound: { palette: 's' }, volume: 9 }],
-          [off, { note: 'off' }], [off + 2, { note: Math.max(c.range[0], mid - 3), sound: c.sound.lite ? { palette: 's', lite: true } : { palette: 's' } }], [off + 60, { note: 'off' }]], off + 120);
+        const song = songOf(machine, c.sound, [[0, { note: mid, sound: { id: 's' } }], [b, { note: Math.min(c.range[1], mid + 5), sound: { id: 's' }, volume: 9 }],
+          [off, { note: 'off' }], [off + 2, { note: Math.max(c.range[0], mid - 3), sound: c.sound.lite ? { id: 's', lite: true } : { id: 's' } }], [off + 60, { note: 'off' }]], off + 120);
         if (core.validateSong(song).errors.length) return;
         const r = byBoth(song);
         if ((!r.same || r.calls) && bad.length < 5) bad.push(machine + ' ' + c.id + ' run ' + b + ', ' + off);
@@ -267,7 +267,7 @@ describe('the buzz, its Lite version and the gate in the lanes', () => {
     expect(bad).toEqual([]);
   });
   it('a buzz in seconds follows the machine: the song moved to the Pentagon plays the Pentagon\'s buzz period, as the planner does', () => {
-    const song128 = songOf('ZX128', lib.reverseSwell.sound, [[0, { note: 60, sound: { palette: 's' } }], [100, { note: 'off' }]], 120);
+    const song128 = songOf('ZX128', lib.reverseSwell.sound, [[0, { note: 60, sound: { id: 's' } }], [100, { note: 'off' }]], 120);
     const period = (song) => { const x = core.sequenceSong(song).frames[5]; return x[11] | (x[12] << 8); };
     const song = core.onMachine(song128, 'PENTAGON');
     const r = byBoth(song);
@@ -278,7 +278,7 @@ describe('the buzz, its Lite version and the gate in the lanes', () => {
   });
   it('a buzz by the note follows the machine too: a song moved to the Pentagon plays as the planner plays it there', () => {
     ['bassBuzz2', 'drone', 'buzzSweep'].forEach((id) => {
-      const song = core.onMachine(songOf('ZX128', lib[id].sound, [[0, { note: 48, sound: { palette: 's' } }], [67, { note: 'off' }]], 120), 'PENTAGON');
+      const song = core.onMachine(songOf('ZX128', lib[id].sound, [[0, { note: 48, sound: { id: 's' } }], [67, { note: 'off' }]], 120), 'PENTAGON');
       const r = byBoth(song);
       expect(r.same && r.calls === 0 && r.buzz).toBe(true);
     });
@@ -365,7 +365,7 @@ describe('the vibrato, kept as its setting and worked out per note', () => {
           if (len === 267 && (note - c.range[0]) % 3) return;
           // (267 frames at speed 3: 89 rows)
           const sp = len === 267 ? 3 : 1;
-          const song = songOf(machine, c.sound, [[0, { note, sound: lite ? { palette: 's', lite: true } : { palette: 's' } }], [len / sp, { note: 'off' }]], len / sp + 80, sp);
+          const song = songOf(machine, c.sound, [[0, { note, sound: lite ? { id: 's', lite: true } : { id: 's' } }], [len / sp, { note: 'off' }]], len / sp + 80, sp);
           if (lite && !liteAt(c.sound, note)) return;
           expect(core.validateSong(song).errors).toEqual([]);
           const r = byBoth(song);
@@ -390,9 +390,9 @@ describe('the vibrato, kept as its setting and worked out per note', () => {
     const kits = Object.keys(App.presets.kits);
     S.MACHINES.forEach((machine) => cases.forEach((c, ci) => {
       const mid = Math.floor((c.range[0] + c.range[1]) / 2);
-      const song = songOf(machine, c.sound, [[0, { note: mid, sound: { palette: 's' } }], [17, { note: Math.min(c.range[1], mid + 5), sound: { palette: 's' }, volume: 9 }],
-        [30, { hit: { drum: 'snare', level: 2 } }], [45, { hit: { drum: 'kick', carryOn: true } }], [60, { hit: { drum: 'hat', whole: true } }],
-        [80, { note: 'off' }], [82, { note: Math.max(c.range[0], mid - 3), sound: liteAt(c.sound, Math.max(c.range[0], mid - 3)) ? { palette: 's', lite: true } : { palette: 's' } }], [140, { note: 'off' }]], 220);
+      const song = songOf(machine, c.sound, [[0, { note: mid, sound: { id: 's' } }], [17, { note: Math.min(c.range[1], mid + 5), sound: { id: 's' }, volume: 9 }],
+        [30, { hit: { id: 'snare', level: 2 } }], [45, { hit: { id: 'kick', carryOn: true } }], [60, { hit: { id: 'hat', whole: true } }],
+        [80, { note: 'off' }], [82, { note: Math.max(c.range[0], mid - 3), sound: liteAt(c.sound, Math.max(c.range[0], mid - 3)) ? { id: 's', lite: true } : { id: 's' } }], [140, { note: 'off' }]], 220);
       song.partSounds = { drums: core.kitCopy(App.presets.kits[kits[ci % kits.length]], song.target.clock) };
       expect(core.validateSong(song).errors).toEqual([]);
       const r = byBoth(song);
@@ -402,7 +402,7 @@ describe('the vibrato, kept as its setting and worked out per note', () => {
   });
   it('a vibrato follows the machine: the song moved to the Pentagon plays the vibrato at the Pentagon\'s frame rate, as the planner does', () => {
     const note = 60;
-    const song128 = songOf('ZX128', lib.vibratoLead.sound, [[0, { note, sound: { palette: 's' } }], [200, { note: 'off' }]], 240);
+    const song128 = songOf('ZX128', lib.vibratoLead.sound, [[0, { note, sound: { id: 's' } }], [200, { note: 'off' }]], 240);
     const song = core.onMachine(song128, 'PENTAGON');
     const r = byBoth(song);
     expect(r.same).toBe(true);
@@ -462,7 +462,7 @@ describe('drums\' turns in a run played from the lanes', () => {
       const e = lib[id];
       const r = e.range || [48, 72];
       const mid = Math.floor((r[0] + r[1]) / 2);
-      const ref = (lite) => (lite && e.sound.lite ? { palette: 's', lite: true } : { palette: 's' });
+      const ref = (lite) => (lite && e.sound.lite ? { id: 's', lite: true } : { id: 's' });
       for (let v = 0; v < 6; v++) {
         const d1 = DRUMS[(si + v) % DRUMS.length];
         const d2 = DRUMS[(si + 3 * v + 1) % DRUMS.length];
@@ -470,15 +470,15 @@ describe('drums\' turns in a run played from the lanes', () => {
         const r2 = RULES[(v + si) % 4];
         const song = songOf(machine, kits[si % kits.length], e.sound, [
           [0, { note: mid, sound: ref(false) }],
-          [2 + v, { hit: Object.assign({ drum: d1, level: 1 + (v % 3) }, r1) }],
-          [9 + v, { hit: Object.assign({ drum: d2 }, r2) }],
-          [14, { note: Math.min(r[1], mid + 2), sound: ref(v % 2 === 1 && liteAt(e.sound, Math.min(r[1], mid + 2))), volume: 11, hit: Object.assign({ drum: d1 }, r2) }],
+          [2 + v, { hit: Object.assign({ id: d1, level: 1 + (v % 3) }, r1) }],
+          [9 + v, { hit: Object.assign({ id: d2 }, r2) }],
+          [14, { note: Math.min(r[1], mid + 2), sound: ref(v % 2 === 1 && liteAt(e.sound, Math.min(r[1], mid + 2))), volume: 11, hit: Object.assign({ id: d1 }, r2) }],
           [20, { note: 'off' }],
-          [22, { hit: { drum: d2, level: 3 } }],
-          [26, { note: mid, sound: { drum: d1 } }],
+          [22, { hit: { id: d2, level: 3 } }],
+          [26, { note: mid, sound: { id: d1 } }],
           [30, { note: Math.max(r[0], mid - 4), sound: ref(false) }],
-          [31, { hit: Object.assign({ drum: 'hat' }, r1) }],
-          [33, { note: 60, sound: { palette: 'i' }, volume: 13, hit: { drum: d1 } }],
+          [31, { hit: Object.assign({ id: 'hat' }, r1) }],
+          [33, { note: 60, sound: { id: 'i' }, volume: 13, hit: { id: d1 } }],
           [38, { note: mid, sound: ref(false) }],
           [44, { note: 'off' }]
         ], 1 + (v % 3));
@@ -528,7 +528,7 @@ describe('one loudness scaling', () => {
     const cells = core.positionCells(p);
     for (let r = 0; r < 16; r++) for (let c = 0; c < 3; c++) cells[c][r] = null;
     song.speed = 1;
-    cells[0][0] = { note: 60, sound: { palette: 'k' }, volume: 6 };
+    cells[0][0] = { note: 60, sound: { id: 'k' }, volume: 6 };
     expect(core.validateSong(song).errors).toEqual([]);
     return { table: song.volumeTable.levels, got: core.sequenceSong(song).frames.slice(0, count).map((r) => r[8]) };
   }
@@ -553,7 +553,7 @@ describe('one loudness scaling', () => {
     for (let c = 0; c < 3; c++) cells[c].length = 0;
     for (let r = 0; r < 16; r++) for (let c = 0; c < 3; c++) cells[c][r] = null;
     song.speed = 1;
-    cells[0][0] = { note: 60, sound: { palette: 'k' }, volume: 6 };
+    cells[0][0] = { note: 60, sound: { id: 'k' }, volume: 6 };
     expect(core.validateSong(song).errors).toEqual([]);
     const got = core.sequenceSong(song).frames.slice(0, levels.length).map((r) => r[8]);
     expect(got).toEqual(levels.map((l) => table[6][l]));

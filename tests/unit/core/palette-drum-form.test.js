@@ -42,7 +42,7 @@ function cellSong(machine) {
   s.speed = 3;
   s.loops = false;
   core.paletteAdd(s, { id: 'thud', name: 'Thud', kind: 'drum', drum: { role: 'kick', frames: clone(MADE) } });
-  s.patterns[0].cells = { [A]: { 2: { note: 'off', hit: { palette: 'thud' } }, 9: { note: 'off', hit: { palette: 'thud', level: 3 } } } };
+  s.patterns[0].cells = { [A]: { 2: { note: 'off', hit: { id: 'thud' } }, 9: { note: 'off', hit: { id: 'thud', level: 3 } } } };
   return s;
 }
 const played = (s) => JSON.stringify(core.sequenceSong(s).chips);
@@ -81,7 +81,7 @@ describe('a palette drum in the one sound form', () => {
       const s = paletteSong(m);
       const form = SF.formOf(core.paletteEntry(s, 'thud').drum.sound);
       expect(form).toEqual(SF.drumFormOf({ role: 'kick', frames: MADE }, s.target.clock));
-      expect(core.cellHitOf(s, { palette: 'thud' }).drum).toEqual({ role: 'kick', form: form });
+      expect(core.cellHitOf(s, { id: 'thud' }).drum).toEqual({ role: 'kick', form: form });
       expect(SF.drumView(core.paletteEntry(s, 'thud').drum).frames).toEqual(MADE);
       expect(core.validateSong(s).errors).toEqual([]);
       expect(core.validateSong(cellSong(m)).errors).toEqual([]);

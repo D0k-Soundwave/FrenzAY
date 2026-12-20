@@ -104,9 +104,9 @@ describe('a song holds its sounds as the written lane form (FMT-032)', () => {
     it(`the sequencer plays a cell naming a stored sound from its stored lanes (${machine})`, () => {
       const s = withTones(song(machine), { plain: PLAIN, fixed: FIXED });
       const cells = core.positionCells(s.patterns[0]);
-      cells[0][0] = { note: 60, sound: { palette: 'plain' } };
+      cells[0][0] = { note: 60, sound: { id: 'plain' } };
       cells[0][6] = { note: 'off' };
-      cells[1][2] = { note: 57, sound: { palette: 'fixed' } };
+      cells[1][2] = { note: 57, sound: { id: 'fixed' } };
       expect(core.validateSong(s).errors).toEqual([]);
       const heard = frames(s);
       // The same frames as the lanes its settings write at the clock.

@@ -97,7 +97,7 @@ function songOf(c, machine) {
   if (c.kind === 'drum') {
     const s = blank(machine, KIT_LENGTH);
     s.partSounds = { drums: core.kitCopy(A.presets.kits[c.kit], s.target.clock) };
-    core.positionCells(s.patterns[0])[0][0] = { hit: { drum: c.drum, level: c.level } };
+    core.positionCells(s.patterns[0])[0][0] = { hit: { id: c.drum, level: c.level } };
     return s;
   }
   // Rows of two frames (a block holds 256 rows at most); an odd length
@@ -110,10 +110,10 @@ function songOf(c, machine) {
   if (c.kind === 'instrument') {
     s.samples.push(A.presets.instrumentChips.make(c.chip));
     s.palette = { name: '', sounds: [{ id: 's', name: 's', kind: 'instrument', sample: s.samples.length - 1 }] };
-    cells[0] = { note: c.note, sound: { palette: 's' }, volume: 15 };
+    cells[0] = { note: c.note, sound: { id: 's' }, volume: 15 };
   } else {
     s.palette = { name: '', sounds: [{ id: 's', name: 's', kind: 'tone', sound: clone(c.sound) }] };
-    cells[0] = { note: c.note, sound: { palette: 's' } };
+    cells[0] = { note: c.note, sound: { id: 's' } };
   }
   if (odd) {
     cells[0].effects = [{ type: 'speed', frames: 3 }];

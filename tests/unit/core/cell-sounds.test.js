@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // REQ: UIX-026, ARC-001, ENG-008. One song, one format (docs/design/foundation.md
-// section 1): a tracker cell may name a song sound (`sound`: a palette sound
-// or a part's sound, or its Lite version), played exactly as the planner
+// section 1): a tracker cell may name a song sound (`sound`: { id } of a
+// sound of the song's one id space, or its Lite version; FMT-033: no part
+// names), played exactly as the planner
 // plays a part note with that sound: its own lanes where the sound is an
 // instrument of lanes, cents vibrato, every buzz way (the free ratio and the
 // one-shot buzz included) and Lite versions, on the 128K and the Pentagon.
@@ -71,10 +72,15 @@ function partsSong(machine, parts, partSounds) {
   // Its sounds as the song stores them: the written lane form (FMT-032).
   return App.core.soundForm.songAtClock(s);
 }
-// The block of cells: `cells` is { channel: { row: cell } }.
+// The block of cells: `cells` is { channel: { row: cell } }. A part's own
+// sound is a sound of the song like any other (FMT-033): the cells name it
+// by its id, so the song holds it in its sounds under that id.
 function cellsSong(machine, cells, partSounds) {
   const s = withPalette(blank(machine));
-  if (partSounds) s.partSounds = clone(partSounds);
+  if (partSounds) {
+    s.partSounds = clone(partSounds);
+    Object.keys(partSounds).forEach((k) => s.palette.sounds.push({ id: partSounds[k].id, name: partSounds[k].name, kind: 'tone', sound: clone(partSounds[k].sound) }));
+  }
   Object.keys(cells).forEach((c) => Object.keys(cells[c]).forEach((row) => { App.core.positionCells(s.patterns[0])[c][row] = clone(cells[c][row]); }));
   return App.core.soundForm.songAtClock(s);
 }
@@ -130,29 +136,29 @@ describe('a cell naming a song sound plays exactly as the planner plays a part n
     ];
     for (const [what, id, note] of cases) {
       it(what + ', named from the palette' + on, () => {
-        const r = compare(partsSong(machine, tune(id, note)), cellsSong(machine, cell({ palette: id }, note)), 0);
+        const r = compare(partsSong(machine, tune(id, note)), cellsSong(machine, cell({ id: id }, note)), 0);
         expect(r.sounds > 0).toBe(true);
         expect(r.differs).toBe(null);
       });
     }
-    it('a part\'s own sound, named as the part' + on, () => {
+    it('a part\'s own sound, named by its id' + on, () => {
       const own = { bass: { id: 'mine', name: 'mine', sound: clone(SOUNDS.vibrato) } };
       const parts = { bass: [{ row: 2, length: 6, note: 45 }] };
       const s = partsSong(machine, parts, own);
       const plan = App.allocator.plan(core.blockPlan(s, 0, core.songPace(s)));
       const c = plan.sources[core.rowStarts(s, 0, core.songPace(s))[2]].indexOf('bass:0');
       expect(c >= 0).toBe(true);
-      const r = compare(s, cellsSong(machine, { [c]: { 2: { note: 45, sound: { part: 'bass' } }, 8: { note: 'off' } } }, own), c);
+      const r = compare(s, cellsSong(machine, { [c]: { 2: { note: 45, sound: { id: 'mine' } }, 8: { note: 'off' } } }, own), c);
       expect(r.sounds > 0).toBe(true);
       expect(r.differs).toBe(null);
     });
     it('a note the planner plays as its sound\'s Lite version (its buzz out of tune), and the Lite version named' + on, () => {
       const note = outOfTuneNote(machine);
       const parts = partsSong(machine, tune('atNote', note));
-      const a = compare(parts, cellsSong(machine, cell({ palette: 'atNote' }, note)), 0);
+      const a = compare(parts, cellsSong(machine, cell({ id: 'atNote' }, note)), 0);
       expect(a.sounds > 0).toBe(true);
       expect(a.differs).toBe(null);
-      const b = compare(parts, cellsSong(machine, cell({ palette: 'atNote', lite: true }, note)), 0);
+      const b = compare(parts, cellsSong(machine, cell({ id: 'atNote', lite: true }, note)), 0);
       expect(b.differs).toBe(null);
       // No buzz is heard: the Lite version is tone only.
       expect(a.frames.some((r) => (r[8] & 0x10) !== 0)).toBe(false);
@@ -166,20 +172,20 @@ describe('a cell naming a song sound plays exactly as the planner plays a part n
       const ct = plan.sources[f].indexOf('tune:0');
       const cb = plan.sources[f].indexOf('bass:0');
       expect(ct >= 0 && cb >= 0).toBe(true);
-      const cells = { [ct]: { 2: { note: 64, sound: { part: 'tune', lite: true } }, 8: { note: 'off' } }, [cb]: { 0: { note: 40, sound: { part: 'bass' } } } };
+      const cells = { [ct]: { 2: { note: 64, sound: { id: 't', lite: true } }, 8: { note: 'off' } }, [cb]: { 0: { note: 40, sound: { id: 'b' } } } };
       const r = compare(s, cellsSong(machine, cells, own), ct);
       expect(r.sounds > 0).toBe(true);
       expect(r.differs).toBe(null);
       expect(r.frames.some((x) => (x[8 + cb] & 0x10) !== 0)).toBe(true);
     });
     it('an instrument of lanes, named from the palette' + on, () => {
-      const r = compare(partsSong(machine, tune('lanes', 55)), cellsSong(machine, cell({ palette: 'lanes' }, 55, { volume: 15 })), 0, true);
+      const r = compare(partsSong(machine, tune('lanes', 55)), cellsSong(machine, cell({ id: 'lanes' }, 55, { volume: 15 })), 0, true);
       expect(r.sounds > 0).toBe(true);
       expect(r.differs).toBe(null);
     });
     it('a column of notes naming sounds plays as a part of those notes: a glide from the note before, a softer note, a note without a note-off' + on, () => {
       const parts = { tune: [{ row: 1, length: 3, note: 60, sound: 'glide' }, { row: 5, length: 2, note: 67, sound: 'glide', loudness: 9 }, { row: 9, length: 7, note: 64, sound: 'vibrato' }] };
-      const cells = { 0: { 1: { note: 60, sound: { palette: 'glide' } }, 4: { note: 'off' }, 5: { note: 67, sound: { palette: 'glide' }, volume: 9 }, 7: { note: 'off' }, 9: { note: 64, sound: { palette: 'vibrato' }, volume: 15 } } };
+      const cells = { 0: { 1: { note: 60, sound: { id: 'glide' } }, 4: { note: 'off' }, 5: { note: 67, sound: { id: 'glide' }, volume: 9 }, 7: { note: 'off' }, 9: { note: 64, sound: { id: 'vibrato' }, volume: 15 } } };
       const r = compare(partsSong(machine, parts), cellsSong(machine, cells), 0);
       expect(r.sounds > 0).toBe(true);
       expect(r.differs).toBe(null);
@@ -189,53 +195,58 @@ describe('a cell naming a song sound plays exactly as the planner plays a part n
 
 describe('the song model checks a cell naming a sound (validateSong)', () => {
   const errs = (c, rows) => core.validateSong(cellsSong('ZX128', { 0: Object.assign({ 2: c }, rows || {}) })).errors;
-  it('takes a palette tone, a palette instrument, a part\'s sound and a Lite version that exists', () => {
-    expect(errs({ note: 60, sound: { palette: 'plain' } })).toEqual([]);
-    expect(errs({ note: 60, sound: { palette: 'lanes' }, volume: 9 })).toEqual([]);
-    expect(errs({ note: 60, sound: { part: 'tune' } })).toEqual([]);
-    expect(errs({ note: 60, sound: { part: 'counter' } })).toEqual([]);
-    expect(errs({ note: 60, sound: { palette: 'freeRatio', lite: true } })).toEqual([]);
-    expect(errs({ note: 60, sound: { palette: 'plain' }, effects: [{ type: 'speed', frames: 4 }] })).toEqual([]);
+  it('takes a palette tone, a palette instrument, a kit drum and a Lite version that exists, each by its id', () => {
+    expect(errs({ note: 60, sound: { id: 'plain' } })).toEqual([]);
+    expect(errs({ note: 60, sound: { id: 'lanes' }, volume: 9 })).toEqual([]);
+    expect(errs({ note: 60, sound: { id: 'snare' } })).toEqual([]);
+    expect(errs({ note: 60, sound: { id: 'freeRatio', lite: true } })).toEqual([]);
+    expect(errs({ note: 60, sound: { id: 'plain' }, effects: [{ type: 'speed', frames: 4 }] })).toEqual([]);
   });
-  it('refuses a sound without a note, of an unknown shape, not in the palette, a drum, or a Lite version the sound lacks', () => {
-    expect(errs({ sound: { palette: 'plain' } }).length).toBe(1);
-    expect(errs({ note: 'off', sound: { palette: 'plain' } }).length).toBe(1);
+  it('refuses a sound without a note, of an unknown shape, named by its part or place, not in the song, a palette drum, or a Lite version the sound lacks', () => {
+    expect(errs({ sound: { id: 'plain' } }).length).toBe(1);
+    expect(errs({ note: 'off', sound: { id: 'plain' } }).length).toBe(1);
     expect(errs({ note: 60, sound: 'plain' }).length).toBe(1);
-    expect(errs({ note: 60, sound: { palette: 'plain', part: 'tune' } }).length).toBe(1);
+    expect(errs({ note: 60, sound: { id: 'plain', part: 'tune' } }).length).toBe(1);
     expect(errs({ note: 60, sound: { part: 'drums' } }).length).toBe(1);
-    expect(errs({ note: 60, sound: { palette: 'nothing' } }).length).toBe(1);
-    expect(errs({ note: 60, sound: { palette: 'plain', lite: true } }).length).toBe(1);
-    expect(errs({ note: 60, sound: { palette: 'lanes', lite: true } }).length).toBe(1);
-    expect(errs({ note: 60, sound: { palette: 'plain', lite: false } }).length).toBe(1);
-    const s = cellsSong('ZX128', { 0: { 2: { note: 60, sound: { palette: 'kick' } } } });
-    s.palette.sounds.push({ id: 'kick', name: 'kick', kind: 'drum', drum: core.soundForm.storedDrumAt({ role: 'kick', frames: [{ hz: 100, noise: null, level: 15 }] }, s.target.clock) });
+    expect(errs({ note: 60, sound: { part: 'tune' } }).length).toBe(1);
+    expect(errs({ note: 60, sound: { part: 'counter' } }).length).toBe(1);
+    expect(errs({ note: 60, sound: { palette: 'plain' } }).length).toBe(1);
+    expect(errs({ note: 60, sound: { id: 0 } }).length).toBe(1);
+    expect(errs({ note: 60, sound: { id: 'snare', lite: true } }).length).toBe(1);
+    expect(errs({ note: 60, sound: { id: 'nothing' } }).length).toBe(1);
+    expect(errs({ note: 60, sound: { id: 'plain', lite: true } }).length).toBe(1);
+    expect(errs({ note: 60, sound: { id: 'lanes', lite: true } }).length).toBe(1);
+    expect(errs({ note: 60, sound: { id: 'plain', lite: false } }).length).toBe(1);
+    const s = cellsSong('ZX128', { 0: { 2: { note: 60, sound: { id: 'thud' } } } });
+    s.palette.sounds.push({ id: 'thud', name: 'thud', kind: 'drum', drum: core.soundForm.storedDrumAt({ role: 'kick', frames: [{ hz: 100, noise: null, level: 15 }] }, s.target.clock) });
     expect(core.validateSong(s).errors.length).toBe(1);
   });
   it('refuses beside a sound what the sound decides: an instrument, ornament, buzz, base noise, the keep-slide mark, effects other than a speed', () => {
     for (const extra of [{ sample: 0 }, { ornament: 0 }, { envelope: 'off' }, { noise: 3 }, { keepSlide: true }, { effects: [{ type: 'vibrato', frames: 1, depth: 9 }] }]) {
-      expect(errs(Object.assign({ note: 60, sound: { palette: 'plain' } }, extra)).length, JSON.stringify(extra)).toBe(1);
+      expect(errs(Object.assign({ note: 60, sound: { id: 'plain' } }, extra)).length, JSON.stringify(extra)).toBe(1);
     }
   });
   it('a part note\'s own cells never name a sound (the note names its own)', () => {
-    const s = partsSong('ZX128', tune('plain', 60, { cells: [{ at: 1, sound: { palette: 'plain' } }] }));
+    const s = partsSong('ZX128', tune('plain', 60, { cells: [{ at: 1, sound: { id: 'plain' } }] }));
     expect(core.validateSong(s).errors.length).toBe(1);
   });
 });
 
 describe('layout 14: the project file holds a cell naming a sound', () => {
-  it('is written in layout 14, keeps a copy of the part sound it names, and opens playing the same frames', () => {
-    const s = cellsSong('ZX128', { 0: { 2: { note: 60, sound: { palette: 'vibrato' } }, 8: { note: 'off' } }, 2: { 0: { note: 40, sound: { part: 'bass' } } } });
+  it('is written in layout 14, keeps the sounds its cells name in the lane form, and opens playing the same frames', () => {
+    const s = cellsSong('ZX128', { 0: { 2: { note: 60, sound: { id: 'vibrato' } }, 8: { note: 'off' } }, 2: { 0: { note: 40, sound: { id: 'plain' } } } });
     expect(core.PROJECT_VERSION).toBe(19);
     expect(JSON.parse(core.writeProject(s).text).version).toBe(core.PROJECT_VERSION);
     const w = core.writeProject(s);
     expect(w.ok).toBe(true);
     const file = JSON.parse(w.text);
     expect(file.version).toBe(core.PROJECT_VERSION);
-    expect(core.soundForm.settingsOf(file.song.partSounds.bass.sound)).toEqual(core.partSoundOf(s, 'bass').sound);
-    expect(typeof file.song.partSounds.bass.sound.lanes).toBe('object');
+    const kept = file.song.palette.sounds.filter((e) => e.id === 'plain')[0];
+    expect(core.soundForm.settingsOf(kept.sound)).toEqual(SOUNDS.plain);
+    expect(typeof kept.sound.lanes).toBe('object');
     const back = core.readProject(w.text);
     expect(back.ok).toBe(true);
-    expect(back.song.patterns[0].channels['1A'][2]).toEqual({ note: 60, sound: { palette: 'vibrato' } });
+    expect(back.song.patterns[0].channels['1A'][2]).toEqual({ note: 60, sound: { id: 'vibrato' } });
     expect(core.sequenceSong(back.song).frames.map(asHeard)).toEqual(core.sequenceSong(s).frames.map(asHeard));
   });
   it('a song without one is written in its layout as before', () => {
@@ -244,7 +255,7 @@ describe('layout 14: the project file holds a cell naming a sound', () => {
     expect(JSON.parse(core.writeProject(core.createSong({ rows: 4 })).text).version).toBe(core.PROJECT_VERSION);
   });
   it('an app that reads up to layout 13 refuses it as newer (the version check)', () => {
-    const file = JSON.parse(core.writeProject(cellsSong('ZX128', { 0: { 2: { note: 60, sound: { palette: 'plain' } } } })).text);
+    const file = JSON.parse(core.writeProject(cellsSong('ZX128', { 0: { 2: { note: 60, sound: { id: 'plain' } } } })).text);
     file.version = core.PROJECT_VERSION + 1;
     const r = core.readProject(JSON.stringify(file));
     expect(r.ok).toBe(false);
@@ -254,7 +265,7 @@ describe('layout 14: the project file holds a cell naming a sound', () => {
 
 describe('what you hear is what exports: a song with such cells is written from its frames', () => {
   it('goes through the fitter for the compact form and PT3, never cell for cell', () => {
-    const s = cellsSong('ZX128', { 0: { 2: { note: 60, sound: { palette: 'plain' } } } });
+    const s = cellsSong('ZX128', { 0: { 2: { note: 60, sound: { id: 'plain' } } } });
     expect(F.compactNeedsFit(s)).toBe(true);
     expect(core.hasSoundCells(s)).toBe(true);
     expect(core.pt3Findings(s).some((f) => f.id === 'sounds' && f.kind === 'written' && f.block === 0)).toBe(true);

@@ -31,8 +31,7 @@
   // keeps whole so it plays without the library, or the part's own.
   // -> { id, name, sound }: `sound` the settings it was made with (where
   // the song holds it, its stored form's labels, FMT-032), which the planner
-  // and the parts path read; the lanes the song stores it as are
-  // storedPartForm's.
+  // and the parts path read.
   // The counter line (core.COUNTER_PART) plays its own sound where the song
   // holds one (song.partSounds.counter, 10 December 2026), else the Tune's.
   function partSoundOf(song, part) {
@@ -43,16 +42,6 @@
     return { id: own.id, name: own.name, sound: own.sound };
   }
 
-  // The lanes the song stores a part's sound as (FMT-032), which the
-  // sequencer plays, or null: a part's own sound not in the song (its lanes
-  // are written from its settings at the song's chip clock as it plays), or
-  // one held as its settings. The counter line's is the Tune's where it has
-  // none of its own, as partSoundOf.
-  function storedPartForm(song, part) {
-    var chosen = song && song.partSounds && song.partSounds[part];
-    if (chosen && typeof chosen === 'object' && chosen.sound) return core.soundForm.formOf(chosen.sound);
-    return part === core.COUNTER_PART ? storedPartForm(song, 'tune') : null;
-  }
   // The settings of a sound the song stores (core.soundForm.settingsOf).
   var settingsOf = function (x) { return core.soundForm.settingsOf(x); };
 
@@ -108,11 +97,6 @@
         Object.keys(used).forEach(function (k) { if (Array.isArray(parts[k]) && parts[k].length) used[k] = true; });
       });
     });
-    // A cell naming a part's sound uses that part's sound (a counter line's
-    // with no sound of its own is the Tune's).
-    var named = partsNamedByCells(song, { tune: false, chords: false, bass: false, counter: false });
-    ['tune', 'chords', 'bass'].forEach(function (k) { if (named[k]) used[k] = true; });
-    if (named.counter && !holdsCopy(song, core.COUNTER_PART)) used.tune = true;
     return used;
   }
   // True if the song has its own copy of the part's sound or kit.
@@ -560,10 +544,10 @@
 
   // ---- a cell naming a song sound (one song, one format; docs/02-architecture.md,
   // "A cell naming a song sound")
-  // A cell's `sound`: { palette: id } (a sound of the song's palette) or
-  // { part: 'tune' | 'chords' | 'bass' | 'counter' } (that part's sound,
-  // core.partSoundOf), with `lite: true` for its Lite version.
-  var CELL_SOUND_PARTS = ['tune', 'chords', 'bass', 'counter'];
+  // A cell's `sound`: { id } (a sound of the song's one id space,
+  // songSoundOf: a sound of its palette or a drum of its kit), with
+  // `lite: true` for its Lite version (FMT-033: no part names, no second
+  // palette reference).
   // The way of a sound a note plays (the last range whose note is reached,
   // else the sound), as the planner's wayOf.
   function wayFor(s, note) {
@@ -571,43 +555,43 @@
     if (Array.isArray(s.ranges)) s.ranges.forEach(function (r) { if (note >= r.from) w = r.sound; });
     return w;
   }
+  // The sound a cell or a drum's turn names by `id` in the song's one id
+  // space (FMT-033): { entry } (a sound of the song's palette: a tone, a
+  // drum or an instrument), { drum: id } (a drum of the song's kit, one of
+  // core.PART_DRUMS: played as the kit's drum, or the nearest it has), or
+  // null. A palette sound never takes a kit drum's id (the song check
+  // refuses it), so an id names one sound.
+  function songSoundOf(song, id) {
+    if (typeof id !== 'string' || !id) return null;
+    var e = core.paletteEntry ? core.paletteEntry(song, id) : null;
+    if (e) return { entry: e };
+    return core.PART_DRUMS && core.PART_DRUMS.indexOf(id) !== -1 ? { drum: id } : null;
+  }
   // What a cell naming a sound plays at `note`: { sample } (a palette
   // instrument: the cell plays it as its own instrument), { sound, lite? }
   // (a sound as a part keeps it, for the planner, and with lite: true its
-  // Lite version), or { error } (why it cannot).
+  // Lite version), { drum } (a kit drum), or { error } (why it cannot).
   function cellSoundOf(song, ref, note) {
     var isObj = core.small.isObject;
-    var form = 'must be { palette }, { part } or { drum }, with lite: true for its Lite version';
-    if (!isObj(ref)) return { error: form };
-    var keys = Object.keys(ref);
-    var named = keys.filter(function (k) { return k === 'palette' || k === 'part' || k === 'drum'; });
-    if (named.length !== 1 || keys.some(function (k) { return k !== 'palette' && k !== 'part' && k !== 'drum' && k !== 'lite'; })) return { error: form };
+    var form = 'must be { id }, with lite: true for its Lite version';
+    if (!isObj(ref) || typeof ref.id !== 'string' || !ref.id || Object.keys(ref).some(function (k) { return k !== 'id' && k !== 'lite'; })) return { error: form };
     if (ref.lite !== undefined && ref.lite !== true) return { error: 'lite must be true, or left out' };
-    var base;
-    var stored;
+    var named = songSoundOf(song, ref.id);
+    if (!named) return { error: 'there is no sound ' + ref.id };
     // A kit drum (layout 14): the song's kit's drum, or the nearest it has, as a drum grid's hit plays.
-    if (ref.drum !== undefined) {
+    if (named.drum !== undefined) {
       if (ref.lite) return { error: 'a drum has no Lite version' };
-      var kd = kitDrumOf(song, ref.drum);
+      var kd = kitDrumOf(song, named.drum);
       return kd.error ? kd : { drum: kd };
     }
-    if (ref.part !== undefined) {
-      if (CELL_SOUND_PARTS.indexOf(ref.part) === -1) return { error: 'part must be one of ' + CELL_SOUND_PARTS.join(', ') };
-      var ps;
-      try { ps = partSoundOf(song, ref.part); } catch { return { error: 'the part sounds are not loaded' }; }
-      base = ps.sound;
-      stored = storedPartForm(song, ref.part);
-    } else {
-      var e = typeof ref.palette === 'string' && core.paletteEntry ? core.paletteEntry(song, ref.palette) : null;
-      if (!e) return { error: 'there is no palette sound ' + ref.palette };
-      if (e.kind === 'instrument') {
-        if (ref.lite) return { error: 'an instrument has no Lite version' };
-        return { sample: e.sample };
-      }
-      if (e.kind !== 'tone') return { error: 'a drum is not a note\'s sound' };
-      base = settingsOf(e.sound);
-      stored = core.soundForm.formOf(e.sound);
+    var e = named.entry;
+    if (e.kind === 'instrument') {
+      if (ref.lite) return { error: 'an instrument has no Lite version' };
+      return { sample: e.sample };
     }
+    if (e.kind !== 'tone') return { error: 'a drum is not a note\'s sound' };
+    var base = settingsOf(e.sound);
+    var stored = core.soundForm.formOf(e.sound);
     // `form`: the lanes the song stores the sound as, which the sequencer plays.
     if (!ref.lite) return stored ? { sound: base, form: stored } : { sound: base };
     // The Lite version of the way the note plays, with the sound's own move
@@ -630,18 +614,20 @@
   }
   // What a cell's drum's turn (`hit`, layout 14) plays: { drum: { role,
   // form }, loudness (core.HIT_LOUDNESS of its level), whole, carryOn }
-  // or { error }. `hit`: { drum: a kit drum } or { palette: a drum of the
-  // song's palette }, level 1 to 3 (left out: 2), whole: true, carryOn: true.
+  // or { error }. `hit`: { id } (a drum of the song's one id space,
+  // songSoundOf: a kit drum, a drum of the song's palette), level 1 to 3
+  // (left out: 2), whole: true, carryOn: true.
   function cellHitOf(song, hit) {
-    if (!core.small.isObject(hit)) return { error: 'must be { drum } or { palette }, with level, whole and carryOn' };
+    if (!core.small.isObject(hit) || typeof hit.id !== 'string' || !hit.id) return { error: 'must be { id }, with level, whole and carryOn' };
+    var named = songSoundOf(song, hit.id);
+    if (!named) return { error: 'there is no drum ' + hit.id };
     var drum;
-    if (hit.palette !== undefined) {
-      var e = typeof hit.palette === 'string' && core.paletteEntry ? core.paletteEntry(song, hit.palette) : null;
-      if (!e) return { error: 'there is no palette drum ' + hit.palette };
+    if (named.entry) {
+      var e = named.entry;
       if (e.kind !== 'drum') return { error: 'a drum\'s turn names a drum, not a ' + e.kind };
       drum = { role: e.drum.role, form: core.soundForm.drumView(e.drum).form };
     } else {
-      drum = kitDrumOf(song, hit.drum);
+      drum = kitDrumOf(song, named.drum);
       if (drum.error) return drum;
     }
     var level = hit.level === undefined ? 2 : hit.level;
@@ -766,20 +752,7 @@
     (song && Array.isArray(song.subsongs) ? song.subsongs : []).forEach(function (x) { if (x && Array.isArray(x.patterns)) lists.push(x.patterns); });
     return lists.some(function (patterns) { return patterns.some(patternHasSoundCells); });
   }
-  // The parts whose sounds a song's cells name: { tune, chords, bass, counter }.
-  function partsNamedByCells(song, into) {
-    var lists = [Array.isArray(song.patterns) ? song.patterns : []];
-    (Array.isArray(song.subsongs) ? song.subsongs : []).forEach(function (x) { if (x && Array.isArray(x.patterns)) lists.push(x.patterns); });
-    lists.forEach(function (patterns) {
-      patterns.forEach(function (p) {
-        if (!p) return;
-        cellLists(p).forEach(function (list) {
-          if (Array.isArray(list)) list.forEach(function (c) { if (c && c.sound && typeof c.sound.part === 'string' && into[c.sound.part] !== undefined) into[c.sound.part] = true; });
-        });
-      });
-    });
-    return into;
-  }
+  core.songSoundOf = songSoundOf;
   core.cellSoundOf = cellSoundOf;
   core.cellHitOf = cellHitOf;
   core.soundRunFrames = soundRunFrames;

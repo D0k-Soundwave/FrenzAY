@@ -435,8 +435,8 @@
     // Whether an instrument of this song has the id (FMT-033).
     var hasSample = function (n) { return instrumentPlace(song, n) !== -1; };
     // A cell naming a song sound (layout 14): its form, then the sound it
-    // names in this song (core.cellSoundOf: a palette tone or instrument, a
-    // part's sound, a Lite version the sound has at the cell's note).
+    // names in this song's one id space (core.cellSoundOf: a palette tone or
+    // instrument, a kit drum, a Lite version the sound has at the cell's note).
     // A drum's turn (`hit`, layout 14): its form, then the drum it names
     // (core.cellHitOf: a kit drum, a drum of the song's palette).
     var soundCheck = function (cell, field) {
@@ -1265,35 +1265,27 @@
     });
   }
 
-  // The form of a cell's `sound`: { palette: id } or { part }, with lite:
-  // true for its Lite version (core.cellSoundOf). -> why not, or null
-  var SOUND_PARTS = ['tune', 'chords', 'bass', 'counter'];
-  // A kit drum is named { drum: id } (layout 14, one of PART_DRUMS), with no Lite version.
+  // The form of a cell's `sound`: { id } (a sound of the song's one id
+  // space, core.songSoundOf: a sound of its palette or a drum of its kit;
+  // FMT-033), with lite: true for its Lite version (core.cellSoundOf).
+  // -> why not, or null
   function cellSoundFormError(ref) {
-    var form = 'must be { palette }, { part } or { drum }, with lite: true for its Lite version';
-    if (!isObject(ref)) return form;
-    var keys = Object.keys(ref);
-    var NAMES = ['palette', 'part', 'drum'];
-    if (keys.filter(function (k) { return NAMES.indexOf(k) !== -1; }).length !== 1 || keys.some(function (k) { return NAMES.indexOf(k) === -1 && k !== 'lite'; })) return form;
+    var form = 'must be { id }, with lite: true for its Lite version';
+    if (!isObject(ref) || Object.keys(ref).some(function (k) { return k !== 'id' && k !== 'lite'; })) return form;
+    if (typeof ref.id !== 'string' || !ref.id) return 'id must name a sound of the song';
     if (ref.lite !== undefined && ref.lite !== true) return 'lite must be true, or left out';
-    if (ref.palette !== undefined && (typeof ref.palette !== 'string' || !ref.palette)) return 'palette must name a palette sound';
-    if (ref.part !== undefined && SOUND_PARTS.indexOf(ref.part) === -1) return 'part must be one of ' + SOUND_PARTS.join(', ');
-    if (ref.drum !== undefined && DRUMS.indexOf(ref.drum) === -1) return 'drum must be one of ' + DRUMS.join(', ');
-    if (ref.drum !== undefined && ref.lite !== undefined) return 'a drum has no Lite version';
+    if (ref.lite !== undefined && DRUMS.indexOf(ref.id) !== -1) return 'a drum has no Lite version';
     return null;
   }
-  // The form of a cell's `hit` (layout 14): { drum: a kit drum } or
-  // { palette: a drum of the song's palette }, with level 1 soft, 2 normal
-  // (left out) or 3 strong as a drum grid's hit holds it, whole: true (the
-  // whole drum over a held note) and carryOn: true (the note carries on
-  // under the drum). -> why not, or null
+  // The form of a cell's `hit` (layout 14): { id } (a drum of the song's
+  // one id space: a kit drum or a drum of its palette), with level 1 soft,
+  // 2 normal (left out) or 3 strong as a drum grid's hit holds it, whole:
+  // true (the whole drum over a held note) and carryOn: true (the note
+  // carries on under the drum). -> why not, or null
   function cellHitFormError(ref) {
-    var form = 'must be { drum } or { palette }, with level, whole and carryOn';
-    if (!isObject(ref)) return form;
-    var keys = Object.keys(ref);
-    if (keys.filter(function (k) { return k === 'drum' || k === 'palette'; }).length !== 1 || keys.some(function (k) { return ['drum', 'palette', 'level', 'whole', 'carryOn'].indexOf(k) === -1; })) return form;
-    if (ref.drum !== undefined && DRUMS.indexOf(ref.drum) === -1) return 'drum must be one of ' + DRUMS.join(', ');
-    if (ref.palette !== undefined && (typeof ref.palette !== 'string' || !ref.palette)) return 'palette must name a palette drum';
+    var form = 'must be { id }, with level, whole and carryOn';
+    if (!isObject(ref) || Object.keys(ref).some(function (k) { return ['id', 'level', 'whole', 'carryOn'].indexOf(k) === -1; })) return form;
+    if (typeof ref.id !== 'string' || !ref.id) return 'id must name a drum of the song';
     if (ref.level !== undefined && !isInt(ref.level, 1, 3)) return 'level must be 1, 2 or 3';
     if (ref.whole !== undefined && ref.whole !== true) return 'whole must be true, or left out';
     if (ref.carryOn !== undefined && ref.carryOn !== true) return 'carryOn must be true, or left out';

@@ -226,6 +226,9 @@
     var bad = function (where, what) { out.push(where + ': ' + what); };
     if (!isObject(e)) return [at + ': must be a sound'];
     if (typeof e.id !== 'string' || !e.id) bad(at + '.id', 'must name the sound');
+    // One id space (FMT-033): a cell names a palette sound and a kit drum
+    // alike by id (core.songSoundOf), so a palette sound takes no kit drum's.
+    else if (core.PART_DRUMS && core.PART_DRUMS.indexOf(e.id) !== -1) bad(at + '.id', 'is a kit drum\'s id: ' + e.id);
     if (typeof e.name !== 'string' || !e.name) bad(at + '.name', 'must be text');
     if (e.colour !== undefined && !isInt(e.colour, 0, 1000)) bad(at + '.colour', 'must be a number');
     if (e.out !== undefined && e.out !== true) bad(at + '.out', 'must be true when present');

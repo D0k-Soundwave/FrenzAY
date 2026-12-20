@@ -479,7 +479,7 @@
       });
     });
     song.samples.forEach(function (s) {
-      (core.instrumentForm.linesOf(s) || s).frames.forEach(function (l) {
+      (core.instrumentForm.linesOf(s) || core.instrumentForm.tableLines(s)).frames.forEach(function (l) {
         if (l.volumeSlide) has.volumeSlide = true;
         if (l.pitchAccumulates) has.toneAcc = true;
         if (l.offsetAccumulates) has.offsetAcc = true;

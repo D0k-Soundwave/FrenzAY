@@ -1291,7 +1291,8 @@
   function instrumentType(sample) {
     var tone = false, noise = false, env = false;
     // A lane sound is read from its Switches lane (a sound with no such lane plays tone).
-    var sw = sample.lanes ? (sample.lanes.switches ? sample.lanes.switches.steps : [{ tone: true }]) : sample.frames;
+    var own = App.core.instrumentForm.soundLanes(sample);
+    var sw = own ? (own.switches ? own.switches.steps : [{ tone: true }]) : App.core.instrumentForm.tableLines(sample).frames;
     (sw || []).forEach(function (f) {
       if (f.tone) tone = true;
       if (f.noise) noise = true;

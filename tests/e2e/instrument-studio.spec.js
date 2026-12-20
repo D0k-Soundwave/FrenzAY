@@ -359,6 +359,41 @@ test('an instrument dragged from the list onto a channel chooses the channel and
   expect(s).toEqual({ c: 2, i: 2 });
 });
 
+// FMT-032: an instrument the song holds as stored (its form's lanes and the
+// label naming its editor) is edited as the table it is and stays stored.
+test('an instrument held as stored is drawn on as its table, and stays stored', async ({ page }) => {
+  await openStudio(page);
+  await page.evaluate(() => {
+    const st = window.App.ui.app.store;
+    const song = JSON.parse(JSON.stringify(st.state.song));
+    song.samples = song.samples.map((x) => window.App.core.instrumentForm.toStored(x));
+    st.setSong(song);
+    st.set({ view: 'pro', instrument: 0, stage: 'sound' });
+  });
+  const lines = () => page.evaluate(() => {
+    const IF = window.App.core.instrumentForm;
+    const x = window.App.ui.app.store.state.song.samples[0];
+    return { stored: IF.isStored(x), volumes: IF.editable(x).frames.map((f) => f.volume), loop: IF.editable(x).loop };
+  });
+  const before = await lines();
+  expect(before.stored).toBe(true);
+  expect(before.volumes.length).toBe(8);
+  const box = await studio(page).locator('.lane-svg.lane-volume').boundingBox();
+  const at = (bar) => ({ x: box.x + box.width * (bar + 0.5) / 8, y: box.y + box.height * 0.5 });
+  await page.mouse.move(at(1).x, at(1).y);
+  await page.mouse.down();
+  await page.mouse.move(at(4).x, at(4).y, { steps: 6 });
+  await page.mouse.up();
+  const after = await lines();
+  expect(after.stored).toBe(true);
+  for (const i of [1, 2, 3, 4]) { expect(after.volumes[i]).toBeGreaterThanOrEqual(6); expect(after.volumes[i]).toBeLessThanOrEqual(9); }
+  expect(after.volumes[0]).toBe(before.volumes[0]);
+  expect(after.loop).toBe(before.loop);
+  expect(await page.evaluate(() => window.App.core.validateSong(window.App.ui.app.store.state.song, { firstNotes: false }).errors)).toEqual([]);
+  await page.evaluate(() => window.App.ui.app.store.undo());
+  expect(await lines()).toEqual(before);
+});
+
 test('review pictures: the Sound stage at 1440 x 900 and 1366 x 768', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'folder-chromium', 'pictures from one browser');
   await page.setViewportSize({ width: 1440, height: 900 });

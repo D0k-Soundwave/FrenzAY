@@ -774,8 +774,8 @@
   // One sound as stored (section 6): the smallest line size that holds it;
   // a lane sound in the form chosen for it (laneForms), by default its lanes.
   function soundBytes(smp) {
-    if (App.core.isLaneSound(smp)) return laneBytes(smp.lanes);
-    var s = linesOf(smp) || smp;
+    if (App.core.isLaneSound(smp)) return laneBytes(App.core.instrumentForm.soundLanes(smp));
+    var s = linesOf(smp) || App.core.instrumentForm.tableLines(smp);
     var size = 1;
     s.frames.forEach(function (l) {
       var off = l.noise ? (l.noiseOffset || 0) : (l.envOffset || 0);
@@ -1153,6 +1153,7 @@
   // pattern cannot be told here, which the frame check after this catches.
   // -> { song, notes } or null when no sound is a later part of another.
   function lineStartsOf(song) {
+    var loops = song.samples.map(function (smp) { return App.core.isLaneSound(smp) ? null : linesOf(smp).loop; });
     var lines = song.samples.map(function (smp) { return App.core.isLaneSound(smp) ? null : linesOf(smp).frames.map(function (l) { return JSON.stringify(l); }); });
     var to = {};
     var any = false;
@@ -1161,7 +1162,7 @@
       for (var a = 0; a < song.samples.length; a++) {
         if (a === j || !lines[a]) continue;
         var k = lines[a].length - lines[j].length;
-        if (k <= 0 || k > 255 || b.loop !== song.samples[a].loop - k) continue;
+        if (k <= 0 || k > 255 || loops[j] !== loops[a] - k) continue;
         var same = true;
         for (var i = 0; i < lines[j].length && same; i++) same = lines[j][i] === lines[a][k + i];
         if (same) { to[j] = { sound: a, line: k }; any = true; return; }
@@ -1247,8 +1248,9 @@
     var saved = 0;
     var all = true;
     list.forEach(function (n) {
-      var t = App.core.lanesToTable(song.samples[n].lanes);
-      var lb = laneBytes(song.samples[n].lanes).length;
+      var lanes = App.core.instrumentForm.soundLanes(song.samples[n]);
+      var t = App.core.lanesToTable(lanes);
+      var lb = laneBytes(lanes).length;
       if (!t) { lanesLeft.push(n); all = false; return; }
       var tb = soundBytes({ frames: t.frames, loop: t.loop }).length;
       if (tb <= lb) tables[n] = t;
@@ -1259,10 +1261,7 @@
     var out = JSON.parse(JSON.stringify(song));
     list.forEach(function (n) {
       if (!asTable(n)) return;
-      var smp = out.samples[n];
-      delete smp.lanes;
-      smp.frames = tables[n].frames;
-      smp.loop = tables[n].loop;
+      out.samples[n] = App.core.instrumentForm.withLines(out.samples[n], tables[n].frames, tables[n].loop);
     });
     return out;
   }

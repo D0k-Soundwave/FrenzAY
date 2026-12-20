@@ -173,10 +173,12 @@
       var k = base + ':' + amount;
       if (copies[k] !== undefined) return copies[k];
       var smp = core.instrumentOf(out, base);
-      if (!smp || core.isLaneSound(smp) || !Array.isArray(smp.frames)) return null;
-      if (smp.frames.some(function (f) { return f.pitchAccumulates; })) return null;
-      var c = JSON.parse(JSON.stringify(smp));
-      c.frames.forEach(function (f) { f.pitch = (f.pitch || 0) + amount; });
+      var lines = smp && !core.isLaneSound(smp) ? core.instrumentForm.tableLines(smp) : null;
+      if (!lines || !Array.isArray(lines.frames)) return null;
+      if (lines.frames.some(function (f) { return f.pitchAccumulates; })) return null;
+      var moved = JSON.parse(JSON.stringify(lines.frames));
+      moved.forEach(function (f) { f.pitch = (f.pitch || 0) + amount; });
+      var c = core.instrumentForm.withLines(JSON.parse(JSON.stringify(smp)), moved, lines.loop);
       // The copy goes at the list's end with the next id (FMT-033).
       copies[k] = core.instrumentNextId(out);
       if (c.id !== undefined) c.id = copies[k];

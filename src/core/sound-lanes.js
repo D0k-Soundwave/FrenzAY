@@ -236,11 +236,9 @@
     for (var i = 0; i < out.samples.length; i++) {
       var smp = out.samples[i];
       if (!isLaneSound(smp)) continue;
-      var t = lanesToTable(smp.lanes);
+      var t = lanesToTable(core.instrumentForm.soundLanes(smp));
       if (!t) return null;
-      delete smp.lanes;
-      smp.frames = t.frames;
-      smp.loop = t.loop;
+      out.samples[i] = core.instrumentForm.withLines(smp, t.frames, t.loop);
     }
     return out;
   }

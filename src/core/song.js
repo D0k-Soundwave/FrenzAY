@@ -533,6 +533,12 @@
         else idsSeen[smp.id] = true;
       }
       if (typeof smp.name !== 'string') bad(w + '.name', 'must be text');
+      // An instrument held as stored (FMT-032, core.instrumentForm): its
+      // form's lanes and the label naming its editor.
+      if (core.instrumentForm.isStored(smp)) {
+        core.instrumentForm.storedErrors(smp).forEach(function (e) { bad(w + e.at, e.why); });
+        return;
+      }
       // A sound made of lanes (SND-027, sound-lanes.js) holds lanes in
       // place of frames and a loop.
       if (smp.lanes !== undefined) {
@@ -1529,7 +1535,7 @@
         if (!core.instrumentForm.linesOf(smp)) { add('lane-unfit', 'limit', 'sound', where, {}, 'Sample ' + i + ' is a lane sound no PT3 sample plays exactly.'); return; }
       }
       var lines = core.instrumentForm.linesOf(smp);
-      var frames = lines ? lines.frames : smp.frames;
+      var frames = (lines || core.instrumentForm.tableLines(smp)).frames;
       if (frames.length > PT3.sampleLength) add('sample-length', 'limit', 'sound', where, { n: frames.length, max: PT3.sampleLength }, 'Sample ' + i + ' has ' + frames.length + ' frames; PT3 holds ' + PT3.sampleLength + '.');
     });
     // Vibrato, buzz vibrato, note and buzz moves (EDT-021, EXP-012): at the

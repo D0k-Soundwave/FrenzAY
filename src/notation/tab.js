@@ -161,7 +161,8 @@
   }
   // True when that sound has noise in any frame.
   function noisyChannel(song, staffId) {
-    var sample = mainSample(song, staffId);
+    var smp = mainSample(song, staffId);
+    var sample = smp && App.core.instrumentForm.tableLines(smp);
     return !!(sample && Array.isArray(sample.frames) && sample.frames.some(function (f) { return f && f.noise; }));
   }
   // True when that sound is a drum kit's: a drum part, never tab.

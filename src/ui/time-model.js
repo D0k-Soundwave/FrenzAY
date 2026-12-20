@@ -133,7 +133,8 @@
       return made.concat([{ key: 'noise', boxes: asRuns(hitRows) }, { key: 'buzz', boxes: [] }]);
     }
     var sampleHas = function (idx, field) {
-      var sm = App.core.instrumentOf(song, idx);
+      var smp = App.core.instrumentOf(song, idx);
+      var sm = smp && App.core.instrumentForm.tableLines(smp);
       return !!sm && Array.isArray(sm.frames) && sm.frames.some(function (f) { return !!f[field]; });
     };
     var channelCount = Math.min(3, App.core.positionCells(pattern).length);

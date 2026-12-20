@@ -28,10 +28,18 @@
   var FILES = ['lanes', 'moves', 'columns', 'virtual', 'scene', 'scenePlan'];
 
   // ---- sound lanes (the rest in sound-lanes.js)
-  function isLaneSound(sound) { return !!sound && sound.lanes !== undefined; }
+  // An instrument made of lanes: held as stored (FMT-032), its label names
+  // the lane editor; held as the editors hold it, it has lanes.
+  function isLaneSound(sound) {
+    if (!sound) return false;
+    if (isObject(sound.labels) && sound.labels.editor !== undefined) return sound.labels.editor === 'lanes';
+    return sound.lanes !== undefined;
+  }
+  // Whether any step of the instrument sounds the buzz: its switches lane,
+  // in either shape (the form's switches name it buzz, as a lane sound's).
   function soundUsesBuzz(sound) {
     if (!sound) return false;
-    if (isLaneSound(sound)) {
+    if (sound.lanes !== undefined) {
       var sw = sound.lanes.switches;
       return !!sw && sw.steps.some(function (s) { return !!s.buzz; });
     }

@@ -46,7 +46,8 @@
     var forms = {};           // instrument number -> 'table' or 'lanes': the view chosen (sound-lanes.md 7.1)
     var every = 2;            // the move editor's listening setting: frames a step (never stored)
     var hearOn = 'note';      // the move editor's listening setting: note or buzz (never stored)
-    function raw() { var i = index(); return i < 0 ? null : song().samples[i]; }
+    // The instrument as the editors hold it (core.instrumentForm.editable), in either shape the song holds.
+    function raw() { var i = index(); return i < 0 ? null : core.instrumentForm.editable(song().samples[i]); }
     // The view this sound is shown in: the one chosen where it can be shown, else lanes for a lane sound.
     function formOf(s, i) {
       var f = forms[i];
@@ -95,7 +96,8 @@
       var done = store.edit(function (s) {
         var id = s.samples[i] ? s.samples[i].id : undefined;
         if (id !== undefined) draft.id = id; else delete draft.id;
-        s.samples[i] = draft;
+        // Kept in the shape the song holds its instruments in.
+        s.samples[i] = core.instrumentForm.shapedLike(s.samples[i], draft);
         return true;
       }, null,
         { id: step || 'studio.step.edit', vars: Object.assign({ nn: model.numberOf(i) }, vars || {}) });
@@ -175,7 +177,7 @@
       if (mi < 0 || !o.sound) return;
       var at = index(), smp = raw();
       if (hearOn === 'buzz' && !(smp && core.soundUsesBuzz(smp))) {
-        song().samples.some(function (c, k) { if (core.soundUsesBuzz(c)) { at = k; smp = c; return true; } return false; });
+        song().samples.some(function (c, k) { if (core.soundUsesBuzz(c)) { at = k; smp = core.instrumentForm.editable(c); return true; } return false; });
       }
       if (!smp) { store.set({ notice: t('moves.test.none') }); return; }
       runHead(64);

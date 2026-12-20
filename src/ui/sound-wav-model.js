@@ -70,7 +70,8 @@
   // its last frame where it has none), is above zero.
   function neverEnds(source) {
     if (source.kind === 'sample') {
-      var f = source.sample.frames, loop = Math.max(0, Math.min(source.sample.loop || 0, f.length - 1));
+      var own = App.core.instrumentForm.tableLines(source.sample) || source.sample;
+      var f = own.frames, loop = Math.max(0, Math.min(own.loop || 0, f.length - 1));
       return f.slice(loop).some(function (x) { return x.volume > 0; });
     }
     var s = source.sound;

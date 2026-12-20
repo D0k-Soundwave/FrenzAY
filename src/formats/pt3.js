@@ -1081,7 +1081,7 @@
   // One sample as PT3 bytes (section 3): its loop, its length, four bytes a
   // line; its lines read from its form (core.instrumentForm.linesOf).
   function sampleBytes(smp) {
-    var sample = App.core.instrumentForm.linesOf(smp) || smp;
+    var sample = App.core.instrumentForm.linesOf(smp) || App.core.instrumentForm.tableLines(smp);
     var out = [sample.loop & 0xff, sample.frames.length & 0xff];
     sample.frames.forEach(function (f) {
       var offset = f.noise ? f.noiseOffset : (f.envOffset || 0);

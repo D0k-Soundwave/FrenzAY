@@ -41,7 +41,8 @@
   // (core.instrumentForm), so the volume lane's position is the line.
   function tableLine(smp, ch) {
     var p = ch.lanePos[0];
-    return p >= smp.frames.length ? smp.loop : p;
+    var t = App.core.instrumentForm.tableLines(smp);
+    return p >= t.frames.length ? t.loop : p;
   }
 
   // Whether the line of the sound a channel is on has noise.
@@ -49,10 +50,11 @@
     var smp = App.core.instrumentOf(song, ch.sample);
     if (!smp || !ch.sounding) return false;
     if (App.core.isLaneSound && App.core.isLaneSound(smp)) {
-      try { return !!App.core.laneFrame(smp.lanes, ch.lanePos).line.noise; } catch { return false; }
+      try { return !!App.core.laneFrame(App.core.instrumentForm.soundLanes(smp), ch.lanePos).line.noise; } catch { return false; }
     }
     var i = tableLine(smp, ch);
-    return !!(smp.frames[i] && smp.frames[i].noise);
+    var lines = App.core.instrumentForm.tableLines(smp).frames;
+    return !!(lines[i] && lines[i].noise);
   }
 
   function glideLine(song, rec, c, ch, o) {
@@ -104,8 +106,9 @@
     // Lanes, moves and on/off switches in force.
     var extras = [];
     if (lane && ch.sounding) {
-      var used = App.core.LANES.filter(function (name) { return smp.lanes[name]; });
-      var pos = App.core.LANES.map(function (name, i) { return smp.lanes[name] ? name + ' ' + hex(ch.lanePos[i], 2) : null; }).filter(Boolean);
+      var own = App.core.instrumentForm.soundLanes(smp);
+      var used = App.core.LANES.filter(function (name) { return own[name]; });
+      var pos = App.core.LANES.map(function (name, i) { return own[name] ? name + ' ' + hex(ch.lanePos[i], 2) : null; }).filter(Boolean);
       if (used.length) extras.push(line('lanes', pos.join(' · '), '', P(o.sample)));
     }
     if (ch.moveNote) extras.push(line('move', t('playinghere.move.note', { step: ch.moveNote.pos + 1, n: ch.moveNote.steps.length }), '', null));

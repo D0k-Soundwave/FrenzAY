@@ -136,7 +136,8 @@
   // gets a Lite version heard wherever its buzz plays (soundingLite); a drum
   // keeps the Lite version its sample gives, so where that is silent it
   // keeps its buzz at any tuning (core.liteCoversBuzz).
-  function fromSample(sample, ornament, envelope, note, category) {
+  function fromSample(smp, ornament, envelope, note, category) {
+    var sample = App.core.instrumentForm.tableLines(smp) || smp;
     var lines = sample.frames;
     var loop = Math.max(0, Math.min(sample.loop || 0, lines.length - 1));
     var slides = lines.some(function (f) { return f.volumeSlide; });
@@ -291,7 +292,8 @@
     var use = usage(song);
     Object.keys(use).map(Number).sort(function (a, b) { return a - b; }).forEach(function (si) {
       var sample = App.core.instrumentOf(song, si);
-      if (!sample || !sample.frames || !sample.frames.length) return;
+      var own = sample && App.core.instrumentForm.tableLines(sample);
+      if (!own || !own.frames || !own.frames.length) return;
       var u = use[si];
       var oi = Number(mostOf(u.ornaments));
       var ornament = oi && song.ornaments ? song.ornaments[oi] : null;

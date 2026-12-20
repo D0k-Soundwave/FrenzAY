@@ -235,22 +235,30 @@
     (song.subsongs || []).forEach(function (sub, si) { partNotes(sub.patterns, 'subsongs[' + si + '].'); });
 
     // The instruments, frame by frame.
+    // An instrument held as stored (core.instrumentForm) is read as the
+    // editors hold it and written back in its own shape.
+    var IF = App.core.instrumentForm;
     (song.samples || []).forEach(function (smp, si) {
-      (smp.frames || []).forEach(function (f, fi) {
+      var lines = IF.tableLines(smp);
+      if (!lines) return;
+      (lines.frames || []).forEach(function (f, fi) {
         var w = 'samples[' + si + '].frames[' + fi + ']';
         f.pitch = relative(f.pitch, PITCH, w + '.pitch', 'sample');
         f.noiseOffset = relative(f.noiseOffset, OFFSET, w + '.noiseOffset', 'sample');
         if (f.envOffset !== undefined) f.envOffset = relative(f.envOffset, OFFSET, w + '.envOffset', 'sample');
       });
+      if (IF.isStored(smp)) song.samples[si] = IF.withLines(smp, lines.frames, lines.loop);
     });
 
     // Lane sounds: the pitch, hiss and buzz lanes' offsets, step by step (sound-lanes.md 3).
     (song.samples || []).forEach(function (smp, si) {
-      if (!smp.lanes) return;
+      var lanes = IF.soundLanes(smp);
+      if (!lanes) return;
       [['pitch', PITCH], ['noise', LANE_NOISE], ['buzz', LANE_BUZZ]].forEach(function (l) {
-        var lane = smp.lanes[l[0]];
+        var lane = lanes[l[0]];
         if (lane) lane.steps = lane.steps.map(function (d, i) { return relative(d, l[1], 'samples[' + si + '].lanes.' + l[0] + '.steps[' + i + ']', 'sample'); });
       });
+      if (IF.isStored(smp)) song.samples[si] = IF.withSoundLanes(smp, lanes);
     });
 
     // The Moves list, step by step, as the slides' steps are (pro-grid.md 6).

@@ -59,6 +59,18 @@
 //     song check hold it today (a table's `frames` and `loop`, or a lane
 //     sound's `lanes`), playing every frame the same; storedErrors(stored)
 //     -> [{ at, why }], empty when it reads back exactly
+//   core.instrumentForm.isStored(instrument) -> true where it is held as
+//     stored; editorOf(instrument) -> 'table' | 'lanes' in either shape;
+//     soundLanes(instrument) -> a lane sound's lanes as sound-lanes.js holds
+//     them (null for a table); tableLines(instrument) -> a table's own
+//     { frames, loop } (null for a lane sound); withLines(like, frames,
+//     loop) and withSoundLanes(like, lanes) -> a new instrument with like's
+//     other fields holding those lines or lanes, in like's shape. Every
+//     reader and writer of an instrument goes through these, so either shape
+//     plays, edits and exports the same. editable(instrument) -> as the
+//     editors hold it (fromStored where stored, else itself);
+//     shapedLike(like, instrument) -> an instrument an editor made, in the
+//     shape of `like`, the one it replaces.
 //   core.instrumentForm.toTable(form) -> { frames, loop }: the table lines
 //     playing every frame as the form does, or null where none can (a
 //     shape or restart step, a repeat longer than 64 frames, or an offset
@@ -135,7 +147,18 @@
     return { lanes: out };
   }
 
+  // An instrument held as stored (FMT-032): its form's lanes and the label
+  // naming its editor. Every reader below takes either shape.
+  function isStored(instrument) {
+    return isObject(instrument) && isObject(instrument.labels) && instrument.labels.editor !== undefined;
+  }
+  function editorOf(instrument) {
+    if (isStored(instrument)) return instrument.labels.editor;
+    return instrument.lanes !== undefined ? 'lanes' : 'table';
+  }
+
   function of(instrument) {
+    if (isStored(instrument)) return { lanes: instrument.lanes };
     if (instrument.lanes !== undefined) return fromLanes(instrument.lanes);
     return fromTable(instrument.frames, instrument.loop);
   }
@@ -276,7 +299,7 @@
   // whose lines the exports were written from), a table's from its form.
   function linesOf(instrument) {
     if (!instrument) return null;
-    if (instrument.lanes !== undefined) return core.lanesToTable ? core.lanesToTable(instrument.lanes) : toTable(of(instrument));
+    if (editorOf(instrument) === 'lanes') return core.lanesToTable ? core.lanesToTable(soundLanes(instrument)) : toTable(of(instrument));
     return toTable(of(instrument));
   }
 
@@ -394,7 +417,50 @@
     return out;
   }
 
+  // A lane sound's lanes as the lane editor and sound-lanes.js hold them,
+  // or null for a table.
+  function soundLanes(instrument) {
+    if (!instrument || editorOf(instrument) !== 'lanes') return null;
+    return isStored(instrument) ? soundLanesOf(instrument.lanes) : instrument.lanes;
+  }
+  // A table's own lines, as the table editor holds them, or null for a lane
+  // sound.
+  function tableLines(instrument) {
+    if (!instrument || editorOf(instrument) !== 'table') return null;
+    return isStored(instrument) ? tableOf(instrument.lanes) : { frames: instrument.frames, loop: instrument.loop };
+  }
+  // A new instrument with `like`'s other fields holding a table's lines (or
+  // a lane sound's lanes), in `like`'s shape: stored where `like` is. Held
+  // as the editors hold it, its fields keep like's order, the new ones last.
+  function holding(like, put) {
+    var out = {};
+    var stored = isStored(like);
+    Object.keys(like).forEach(function (k) {
+      if (k === 'labels' && stored) return;
+      if (k === 'frames' || k === 'loop' || k === 'lanes') { if (put[k] !== undefined) out[k] = put[k]; return; }
+      out[k] = like[k];
+    });
+    Object.keys(put).forEach(function (k) { if (out[k] === undefined) out[k] = put[k]; });
+    return stored ? toStored(out) : out;
+  }
+  function withLines(like, frames, loop) { return holding(like, { frames: frames, loop: loop }); }
+  function withSoundLanes(like, lanes) { return holding(like, { lanes: lanes }); }
+
+  // The instrument as the editors hold it (a table's frames and loop, or a
+  // lane sound's lanes), from either shape; an instrument an editor made,
+  // in the shape `like` (the one it replaces) is held in.
+  function editable(instrument) { return isStored(instrument) ? fromStored(instrument) : instrument; }
+  function shapedLike(like, instrument) { return like && isStored(like) && !isStored(instrument) ? toStored(instrument) : instrument; }
+
   core.instrumentForm = {
+    editable: editable,
+    shapedLike: shapedLike,
+    isStored: isStored,
+    editorOf: editorOf,
+    soundLanes: soundLanes,
+    tableLines: tableLines,
+    withLines: withLines,
+    withSoundLanes: withSoundLanes,
     toStored: toStored,
     fromStored: fromStored,
     storedErrors: storedErrors,

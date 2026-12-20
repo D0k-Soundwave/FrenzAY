@@ -44,7 +44,8 @@
     var noise = s.noise || null;
     return { kind: 'sound', levels: levels, loop: s.volume.indexOf('|'), fade: s.fade || 0, noise: noise };
   }
-  function envelopeOfSample(sample) {
+  function envelopeOfSample(smp) {
+    var sample = smp && App.core.instrumentForm.tableLines(smp);
     if (!sample || !Array.isArray(sample.frames) || !sample.frames.length) return null;
     return { kind: 'sample', frames: sample.frames, loop: sample.loop || 0 };
   }

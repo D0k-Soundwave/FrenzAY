@@ -53,7 +53,8 @@
   // falling pitch is a snare, a short hiss a hi-hat [A: up to 4 frames], a
   // tone falling fast a kick.
   var SHORT = 16, HISS = 0.75, HAT = 4, SWEEP = 256;
-  function drumOf(sample) {
+  function drumOf(smp) {
+    var sample = smp && core.instrumentForm.tableLines(smp);
     if (!sample || !Array.isArray(sample.frames) || !sample.frames.length) return null;
     var frames = sample.frames;
     var heard = frames.filter(function (f) { return f.volume > 0; });

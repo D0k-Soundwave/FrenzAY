@@ -310,3 +310,50 @@ describe('an instrument as stored: its lanes and the editor label', () => {
     expect(IF.storedErrors(IF.toStored({ name: 'l', lanes: { volume: { steps: [{ volume: 9 }], hold: true } } }))).toEqual([]);
   });
 });
+
+describe('every reader takes an instrument in either shape', () => {
+  const line = (volume) => ({ tone: true, noise: false, env: false, volume: volume, pitch: 0, noiseOffset: 0, volumeSlide: 0 });
+  const pairs = ALL.map(([w, s]) => [w, s, IF.toStored(s)]);
+  it('isStored and editorOf: the shape and the editor, either way', () => {
+    const wrong = pairs.filter(([, s, st]) => IF.isStored(s) || !IF.isStored(st) ||
+      IF.editorOf(s) !== (s.lanes !== undefined ? 'lanes' : 'table') || IF.editorOf(st) !== IF.editorOf(s) ||
+      core.isLaneSound(st) !== core.isLaneSound(s) || core.soundUsesBuzz(st) !== core.soundUsesBuzz(s)).map(([w]) => w);
+    expect(wrong).toEqual([]);
+  });
+  it('linesOf, tableLines and soundLanes give the same from either shape', () => {
+    const wrong = pairs.filter(([, s, st]) =>
+      JSON.stringify(IF.linesOf(st)) !== JSON.stringify(IF.linesOf(s)) ||
+      JSON.stringify(IF.tableLines(st)) !== JSON.stringify(IF.tableLines(s)) ||
+      JSON.stringify(IF.soundLanes(st)) !== JSON.stringify(IF.soundLanes(s)) ||
+      (s.lanes === undefined ? JSON.stringify(IF.tableLines(s)) !== JSON.stringify({ frames: s.frames, loop: s.loop }) || IF.soundLanes(s) !== null
+        : IF.soundLanes(s) !== s.lanes || IF.tableLines(s) !== null)).map(([w]) => w);
+    expect(wrong).toEqual([]);
+  });
+  it('the form played from either shape gives every line the same over 400 frames', () => {
+    const wrong = pairs.filter(([, s, st]) => JSON.stringify(formLines(IF.of(st), 400, true)) !== JSON.stringify(formLines(IF.of(s), 400, true))).map(([w]) => w);
+    expect(wrong).toEqual([]);
+  });
+  it('editable gives the editors\' shape; shapedLike and withLines keep the shape of the one replaced', () => {
+    const wrong = pairs.filter(([, s, st]) => {
+      if (IF.editable(s) !== s) return true;
+      if (JSON.stringify(IF.editable(st)) !== JSON.stringify(IF.fromStored(st))) return true;
+      if (JSON.stringify(IF.shapedLike(st, IF.editable(st))) !== JSON.stringify(st)) return true;
+      if (IF.shapedLike(s, s) !== s) return true;
+      const t = IF.linesOf(s);
+      if (!t) return false;
+      const a = IF.withLines(s, t.frames, t.loop);
+      const b = IF.withLines(st, t.frames, t.loop);
+      return IF.isStored(a) || !IF.isStored(b) || JSON.stringify(IF.toStored(a)) !== JSON.stringify(b) || IF.editorOf(b) !== 'table';
+    }).map(([w]) => w);
+    expect(wrong).toEqual([]);
+  });
+  it('withLines keeps the other fields in their order, the lines last where they were not there before', () => {
+    const lane = { name: 'l', id: 4, lanes: { volume: { steps: [{ volume: 9 }], hold: true } }, envelope: { shape: 8 } };
+    expect(Object.keys(IF.withLines(lane, [line(9)], 0))).toEqual(['name', 'id', 'envelope', 'frames', 'loop']);
+    const table = { id: 2, name: 't', loop: 0, frames: [line(15)] };
+    expect(Object.keys(IF.withLines(table, [line(3)], 0))).toEqual(['id', 'name', 'loop', 'frames']);
+    const back = IF.withSoundLanes(IF.toStored(table), lane.lanes);
+    expect(IF.isStored(back)).toBe(true);
+    expect(IF.soundLanes(back)).toEqual(lane.lanes);
+  });
+});

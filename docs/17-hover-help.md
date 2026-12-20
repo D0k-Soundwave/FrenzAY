@@ -72,7 +72,7 @@ All conversions use the song's **target machine** timing. The maths lives in `sr
 
 ## 4. How it opens
 
-- **Mouse:** hover for 1 second (the Pause setting: 0.5, 1 or 2 seconds), or at once if another card was open in the last second. The card opens below the item, never over it or over an open menu. It stays open while the pointer is on the item or the card, so links in it can be clicked. Esc closes it.
+- **Mouse:** hover for 3 seconds by default (Settings > Look, "Hover help appears after": 1 to 10 whole seconds; D0k, 20 December 2026, UIX-016), or at once if another card was open in the last second. The card opens below the item, never over it or over an open menu. It stays open while the pointer is on the item or the card, so links in it can be clicked. Esc closes it.
 - **Keyboard:** focusing an item shows a short one-line version. Pressing F1 or ? opens the full card, and Esc closes it.
 - **Touch:** long-press (500 ms) opens the card as a bottom sheet. In Simple view, every control also shows a small ⓘ button.
 - **Screen readers:** the card text is linked with `aria-describedby`. The full card is reachable with F1.

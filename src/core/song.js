@@ -2125,7 +2125,7 @@
     out.samples.forEach(function (s) { if (isObject(s)) delete s.id; });
     return out;
   };
-  // ---- a cell naming an instrument (FMT-033, DSK-878)
+  // ---- a cell naming an instrument (FMT-033)
   //
   // A cell names its instrument by `sample` (the instrument's id) or by
   // `sound: { id }`, the id of an instrument's sound in the song's one
@@ -2222,7 +2222,7 @@
   // song's own: '#' and the lowest free number, never changing; after the
   // list's other sounds, in the instruments' order), and every cell naming
   // an instrument by `sample` names it by that id. The importers' last step
-  // (DSK-878). Changes `song`.
+  // (imports keep everything, D0k, 20 December 2026). Changes `song`.
   core.listInstruments = function (song) {
     if (!isObject(song.palette) || !Array.isArray(song.palette.sounds)) song.palette = Object.assign({ name: '' }, isObject(song.palette) ? song.palette : {}, { sounds: [] });
     var pal = song.palette.sounds;

@@ -282,7 +282,7 @@
     if (loopDiffers) say('loop-differs', null, 'When the song loops, a channel starts with a different sound from the first time; the app uses the first.');
     if (!compared.frames || compared.same < compared.frames) say('approx', null, 'This song may sound slightly different from the original.');
     // Every instrument in the song's one sounds list under an id of its own,
-    // every cell naming its instrument by that id (FMT-033, DSK-878).
+    // every cell naming its instrument by that id (FMT-033).
     App.core.listInstruments(song);
 
     return {

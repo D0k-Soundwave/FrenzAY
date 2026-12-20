@@ -470,7 +470,7 @@
       meta: { createdWith: 'Sound Tracker', profile: 'game-safe' }
     };
     // Every instrument in the song's one sounds list under an id of its own,
-    // every cell naming its instrument by that id (FMT-033, DSK-878).
+    // every cell naming its instrument by that id (FMT-033).
     core.listInstruments(song);
     var valid = core.validateSong(song);
     if (!valid.ok) throw new ReadError('invalid', 'The STC file holds something the app cannot use: ' + valid.errors[0]);

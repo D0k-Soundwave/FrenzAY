@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// For the importers' tests (FMT-033, DSK-878): an imported song lists every instrument in its one
+// For the importers' tests (FMT-033): an imported song lists every instrument in its one
 // sounds list and names it by id in every cell. formCheck(App, song) checks that, and that the song
 // passes the song check and plays every register of every frame on the 128K and the Pentagon as the
 // same song with its cells naming the instruments by `sample` (the form imports wrote before).

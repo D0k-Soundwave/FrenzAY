@@ -301,7 +301,7 @@
     // column's first note names its sound (FMT-033).
     core.nameFirstNotes(song);
     // Every instrument in the song's one sounds list under an id of its own,
-    // every cell naming its instrument by that id (FMT-033, DSK-878).
+    // every cell naming its instrument by that id (FMT-033).
     core.listInstruments(song);
 
     var check = core.validateSong(song);

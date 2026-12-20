@@ -9,7 +9,7 @@ const path = require('node:path');
 const { assignParts, partSeconds, defaultSeconds } = require('../helpers/shard.js');
 const kept = require('../helpers/test-times.js');
 
-const PARTS = 6;
+const PARTS = 8;
 const SKIP = new Set(['e2e', 'helpers', 'fixtures', 'node_modules']);
 function find(dir, out) {
   for (const name of readdirSync(dir).sort()) {
@@ -64,7 +64,7 @@ describe('sharing the unit test files between parallel parts', () => {
   });
 
   it('the check runs the same number of parts as this test, one job per part', () => {
-    expect(ci).toMatch(/shard: \[1, 2, 3, 4, 5, 6\]/);
-    expect(ci).toMatch(/--shard \$\{\{ matrix\.shard \}\}\/6/);
+    expect(ci).toMatch(/shard: \[1, 2, 3, 4, 5, 6, 7, 8\]/);
+    expect(ci).toMatch(/--shard \$\{\{ matrix\.shard \}\}\/8/);
   });
 });

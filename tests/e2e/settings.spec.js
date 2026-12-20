@@ -183,7 +183,7 @@ test('Close is a text button at the top right, each machine\'s files sit on one 
   await expect(d).toBeVisible();
 });
 
-// Hover help appears after (D0k, DSK-896): a slider in Look, 1 to 10 whole seconds, 3 at first,
+// Hover help appears after (D0k, 20 December 2026): a slider in Look, 1 to 10 whole seconds, 3 at first,
 // in force at once and kept with the app settings, never in a song.
 test('Look sets how long hover help waits, 1 to 10 whole seconds, 3 at first, kept for the next visit', async ({ page }) => {
   await open(page);

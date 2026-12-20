@@ -150,7 +150,7 @@
         slider.addEventListener('input', function () { preview.lastChild.style.opacity = String(ui.timeModel.cleanLevel(Number(slider.value)) / 100); });
         level = row('settings.background', 'settings.background.help', h(doc, 'span', { class: 'settings-level-box' }, [slider, out, preview]));
       }
-      // Hover help appears after (D0k, DSK-896): 1 to 10 whole seconds, in force at once.
+      // Hover help appears after (D0k, 20 December 2026): 1 to 10 whole seconds, in force at once.
       var hover = null;
       if (options.hoverWait && want('hover')) {
         var wait = typeof options.hoverWait.value === 'number' ? options.hoverWait.value : 3;

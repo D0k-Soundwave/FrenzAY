@@ -297,7 +297,7 @@
           // Look: the time each view shows first, and how strong background items are (UIX-030).
           time: { value: store.state.timeDefault, change: function (v) { store.set({ timeDefault: v }); } },
           background: { value: store.state.backgroundLevel, change: function (v) { store.set({ backgroundLevel: v }); } },
-          // Look: how long hover help waits before it opens (DSK-896).
+          // Look: how long hover help waits before it opens (D0k, 20 December 2026).
           hoverWait: { value: store.state.hoverWait, change: function (v) { store.set({ hoverWait: v }); } },
           // Files: the biggest tune that fits a game, a guide for the Fits in my game meter (UIX-035).
           game: { value: store.state.gameKb, change: function (v) { store.set({ gameKb: v }); } },

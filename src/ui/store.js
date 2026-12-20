@@ -87,7 +87,7 @@
       // The biggest tune, in KB, that counts as fitting a game (UIX-035, Settings): only a guide, 6 by default.
       gameKb: 6,
       // How long, in whole seconds from 1 to 10, the pointer rests on an item before its hover help opens
-      // (Settings, D0k, DSK-896): 3 by default.
+      // (Settings, D0k, 20 December 2026): 3 by default.
       hoverWait: 3,
       gridOrder: 'chip',
       noteNames: 'tracker',  // 'tracker' (C-4) or 'music' (C4) (View menu)

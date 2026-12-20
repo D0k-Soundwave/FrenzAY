@@ -38,7 +38,7 @@
     'settings.env-period.help': 'In the Pro grid, a buzz period that matches a note shows as that note. Numbers shows every period as a number.',
     'settings.empty': 'Nothing to set here yet.',
     'settings.my-sounds-store': 'Keep My sounds in this browser',
-    // Hover help appears after (D0k, DSK-896, his words); the value's unit a stand-in until the help text has it.
+    // Hover help appears after (D0k, 20 December 2026, his words); the value's unit a stand-in until the help text has it.
     'settings.hover-wait': 'Hover help appears after',
     'settings.hover-wait.value': '{n} s',
     // Start completely fresh (D0k, 15 December 2026): stand-in wording until the help text has it

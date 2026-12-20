@@ -19,7 +19,7 @@
   var ui = App.ui = App.ui || {};
 
   // The hover time and the long-press time. The hover time is the store's hoverWait, in whole seconds
-  // (D0k, DSK-896: 3 s by default, 1 to 10 in Settings). [P: the long press is Android's
+  // (D0k, 20 December 2026: 3 s by default, 1 to 10 in Settings). [P: the long press is Android's
   // ViewConfiguration.DEFAULT_LONG_PRESS_TIMEOUT.]
   var HOVER_DEFAULT_S = 3;
   var QUICK_MS = 1000;      // a second card within this opens at once

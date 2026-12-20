@@ -14,7 +14,7 @@ async function startApp(page) {
   if (await start.isVisible().catch(() => false)) await start.click();
 }
 
-// The hover wait, set as Settings sets it (DSK-896): the tests of what a card says wait 1 s,
+// The hover wait, set as Settings sets it (D0k, 20 December 2026): the tests of what a card says wait 1 s,
 // the tests of the wait itself use the 3 s default.
 async function waitSeconds(page, n) {
   await page.evaluate(() => window.App.ui.app.ready);
@@ -53,7 +53,7 @@ test('arpeggio speed explains frames in real time', async ({ page, isMobile }) =
   await expect(card).toContainText(/Arpeggio/);
 });
 
-// Hover help waits 3 s by default (D0k, DSK-896), and as long as the Settings slider says,
+// Hover help waits 3 s by default (D0k, 20 December 2026), and as long as the Settings slider says,
 // 1 to 10 whole seconds; a second card at once while one is open or just closed stays.
 test('hover help opens after 3 seconds by default, and after the wait Settings sets', async ({ page, isMobile }) => {
   test.skip(isMobile, 'mouse path');

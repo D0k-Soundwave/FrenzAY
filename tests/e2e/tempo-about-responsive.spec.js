@@ -40,6 +40,8 @@ for (const view of ['simple', 'pro']) {
     expect(Number(values.exact)).toBeLessThan(132.5);
     const mouse = await page.evaluate(() => window.matchMedia('(hover: hover)').matches);
     if (mouse) {
+      // The card's words are checked here, at the shortest hover wait Settings allows (1 s); the wait itself is help.spec.js's.
+      await page.evaluate(() => window.App.ui.app.store.set({ hoverWait: 1 }));
       await box.hover();
       const card = page.getByRole('tooltip');
       await expect(card).toBeVisible({ timeout: 2000 });

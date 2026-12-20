@@ -565,7 +565,7 @@
   // refuses it), so an id names one sound.
   function songSoundOf(song, id) {
     if (typeof id !== 'string' || !id) return null;
-    var e = core.paletteEntry ? core.paletteEntry(song, id) : null;
+    var e = core.listEntryOf(song, id);
     // The Drums part's kit's drum (its sound in the list, FMT-033) plays as a kit drum.
     if (e && e.kind === 'drum' && e.kit !== undefined) return { drum: id };
     if (e) return { entry: e };

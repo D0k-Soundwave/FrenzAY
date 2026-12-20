@@ -464,7 +464,10 @@
       // Whether the sound takes its buzz, ornament, base noise and effects from the cell: an
       // instrument does (it plays as the cell's own instrument), a tone or a drum decides them.
       if (field === 'fromCell') {
-        if (cellSoundFormError(cell.sound) || !core.cellSoundOf) return false;
+        if (cellSoundFormError(cell.sound)) return false;
+        // An instrument of the list, read here so the check holds wherever the song model is loaded.
+        if (namedInstrumentEntry(song, cell)) return true;
+        if (!core.cellSoundOf) return false;
         var y = core.cellSoundOf(song, cell.sound, typeof cell.note === 'number' ? cell.note : 60);
         return !y.error && y.sample !== undefined;
       }
@@ -2135,11 +2138,13 @@
   // through these. An imported song lists every instrument so
   // (core.listInstruments), and a cell given an instrument there names it
   // by id.
+  // The sound of the song's one list whose id is `id`, or null (core.paletteEntry).
   function entryOfId(song, id) {
     var all = isObject(song) && isObject(song.palette) && Array.isArray(song.palette.sounds) ? song.palette.sounds : [];
     for (var i = 0; i < all.length; i++) if (isObject(all[i]) && all[i].id === id) return all[i];
     return null;
   }
+  core.listEntryOf = entryOfId;
   // The instrument entry a cell's `sound` names, or null.
   function namedInstrumentEntry(song, cell) {
     if (!isObject(cell) || !isObject(cell.sound) || typeof cell.sound.id !== 'string' || cell.sound.lite !== undefined) return null;

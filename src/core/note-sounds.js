@@ -193,11 +193,8 @@
     var m = isObject(map) ? map : {};
     PART_KEYS.concat(['drums']).forEach(function (k) { setPartSound(song, k, m[k]); });
   }
-  function paletteEntry(song, id) {
-    var all = listOf(song);
-    for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
-    return null;
-  }
+  // The sound of the list with the id (the song model's one reader).
+  function paletteEntry(song, id) { return core.listEntryOf(song, id); }
   function parts(pattern) { return pattern && isObject(pattern.parts) ? pattern.parts : {}; }
   // Every note, chord note and hit of the song (and the project's other songs) that has a sound of its own.
   function eachOwn(song, fn) {

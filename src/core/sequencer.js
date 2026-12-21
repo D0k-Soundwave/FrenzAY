@@ -933,9 +933,14 @@
         inCells.push(open);
         last = open;
       }
+      // A roll (FMT-035): the drum from its first frame again on each frame
+      // core.rollFrames spaces through the step from the hit's start (after
+      // its delay), every quick hit with the written hit's drum, loudness
+      // and rules; a step of one frame left plays one hit.
       if (c.hit !== undefined) {
         var h = core.cellHitOf(song, c.hit);
-        hits.push({ on: here, drum: h.drum, loudness: h.loudness, whole: h.whole, carryOn: h.carryOn });
+        var quick = core.rollFrames(starts[r + 1] - at(r), h.roll);
+        for (var q = 0; q < quick.length; q++) hits.push({ on: here + quick[q], drum: h.drum, loudness: h.loudness, whole: h.whole, carryOn: h.carryOn });
       }
     }
     var length = endAt - at0;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// REQ: UIX-026, ARC-001, ENG-008. One song, one format (docs/design/foundation.md
+// REQ: UIX-026, ARC-001, ENG-008, FMT-035. One song, one format (docs/design/foundation.md
 // section 1): a tracker cell may carry a drum's turn before its note (`hit`)
 // and may start k frames into its step (`delay`), each played exactly as the
 // planner plays the same thing today, on the 128K and the Pentagon. A kit
@@ -9,7 +9,9 @@
 // channel at level 0 has its two mixer bits off in a block of parts and on in
 // a block of cells, which the chip never plays (docs/02-architecture.md, "A
 // drum's turn and a late start in a cell"). The project file holds such a
-// cell from layout 14.
+// cell from layout 14. A hit may hold a roll of 2, 3 or 4 quick hits
+// (FMT-035), played as the planner plays a rolled hit, and the hits of one
+// run may mix their restart rules, each frame under the last hit's rules.
 'use strict';
 const { describe, it, expect } = require('../../helpers/harness.js');
 const G = require('../../helpers/plan-guard.js');
@@ -205,6 +207,210 @@ describe('a late start (`delay`) plays exactly as the planner plays a note start
       same(compare(a, b, A));
     });
   }
+});
+
+describe('a roll on the hit (`roll`, FMT-035) plays exactly as the planner plays a rolled hit', () => {
+  // Each quick hit starts the drum again from its first frame, on the
+  // frames core.rollFrames gives, with the written hit's drum, level and
+  // restart rules; the note goes on after each by those rules.
+  const channelOf = (s, source) => {
+    const plan = App.allocator.plan(core.blockPlan(s, 0, core.songPace(s)));
+    const at = plan.sources.findIndex((x) => x.indexOf(source) >= 0);
+    return at === -1 ? -1 : plan.sources[at].indexOf(source);
+  };
+  for (const machine of MACHINES) {
+    const on = ' (' + NAME[machine] + ')';
+    for (const speed of [3, 6]) {
+      for (const roll of [2, 3, 4]) {
+        const at = ' (roll ' + roll + ', speed ' + speed + ')' + on;
+        it('with the note in the same cell' + at, () => {
+          const parts = { tune: [{ row: 2, length: 6, note: 62, sound: 'plain' }], drums: [{ row: 2, drum: 'snare', roll }] };
+          const cells = { [A]: { 2: { note: 62, sound: { id: 'plain' }, hit: { id: 'snare', roll } }, 8: { note: 'release' } } };
+          same(compare(partsSong(machine, parts, { order: TURNS }, ROWS, speed), cellsSong(machine, cells, ROWS, speed), A));
+        });
+        it('alone in the middle of a held note, the note started again after each quick hit' + at, () => {
+          const parts = { tune: [{ row: 1, length: 12, note: 57, sound: 'vibrato' }], drums: [{ row: 5, drum: 'hat', roll }, { row: 9, drum: 'kick', level: 3, roll }] };
+          const cells = { [A]: { 1: { note: 57, sound: { id: 'vibrato' } }, 5: { hit: { id: 'hat', roll } }, 9: { hit: { id: 'kick', level: 3, roll } }, 13: { note: 'release' } } };
+          same(compare(partsSong(machine, parts, { order: TURNS }, ROWS, speed), cellsSong(machine, cells, ROWS, speed), A));
+        });
+        it('on a rest: every quick hit the whole drum' + at, () => {
+          const parts = { tune: [{ row: 1, length: 4, note: 60, sound: 'plain' }, { row: 10, length: 4, note: 62, sound: 'plain' }], drums: [{ row: 5, drum: 'snare', roll }] };
+          const cells = { [A]: { 1: { note: 60, sound: { id: 'plain' } }, 5: { note: 'release', hit: { id: 'snare', roll } }, 10: { note: 62, sound: { id: 'plain' } }, 14: { note: 'release' } } };
+          same(compare(partsSong(machine, parts, { order: TURNS }, ROWS, speed), cellsSong(machine, cells, ROWS, speed), A));
+        });
+      }
+    }
+    it('a step shorter than the roll (speed 2, roll 4): one hit a frame' + on, () => {
+      expect(core.rollFrames(2, 4)).toEqual([0, 1]);
+      const parts = { tune: [{ row: 2, length: 6, note: 62, sound: 'plain' }], drums: [{ row: 2, drum: 'hat', roll: 4 }, { row: 4, drum: 'snare', roll: 4 }] };
+      const cells = { [A]: { 2: { note: 62, sound: { id: 'plain' }, hit: { id: 'hat', roll: 4 } }, 4: { hit: { id: 'snare', roll: 4 } }, 8: { note: 'release' } } };
+      same(compare(partsSong(machine, parts, { order: TURNS }, ROWS, 2), cellsSong(machine, cells, ROWS, 2), A));
+    });
+    // With `delay`: the roll spreads over the frames left in the step,
+    // counted from the delayed start, rollFrames(step - delay, roll). The
+    // reference is the same block at one frame a step, each quick hit a
+    // hit of its own on its frame (rows x 6 steps at speed 1 last as long
+    // as rows steps at speed 6).
+    for (const [k, roll] of [[1, 2], [2, 3], [2, 4], [3, 4]]) {
+      it('with a delay of ' + k + ' in a step of 6, roll ' + roll + ', the note in the same cell' + on, () => {
+        const from = 12 + k;
+        const drums = core.rollFrames(6 - k, roll).map((f) => ({ row: from + f, drum: 'snare' }));
+        // Three frames left play a roll of 4 as one hit a frame.
+        expect(drums.length).toBe(Math.min(roll, 6 - k));
+        const parts = { tune: [{ row: from, length: 36 - from, note: 62, sound: 'plain' }], drums };
+        const cells = { [A]: { 2: { note: 62, sound: { id: 'plain' }, hit: { id: 'snare', roll }, delay: k }, 6: { note: 'release' } } };
+        same(compare(partsSong(machine, parts, { order: TURNS }, ROWS * 6, 1), cellsSong(machine, cells, ROWS, 6), A));
+      });
+    }
+    it('with a delay of 2 in a step of 6, roll 3, alone inside a held note' + on, () => {
+      const drums = core.rollFrames(4, 3).map((f) => ({ row: 32 + f, drum: 'hat' }));
+      const parts = { tune: [{ row: 6, length: 60, note: 59, sound: 'vibrato' }], drums };
+      const cells = { [A]: { 1: { note: 59, sound: { id: 'vibrato' } }, 5: { hit: { id: 'hat', roll: 3 }, delay: 2 }, 11: { note: 'release' } } };
+      same(compare(partsSong(machine, parts, { order: TURNS }, ROWS * 6, 1), cellsSong(machine, cells, ROWS, 6), A));
+    });
+    it('a step shorter than the delay (speed 2, delay 3): the cell read on the step\'s last frame plays one hit' + on, () => {
+      const parts = { tune: [{ row: 5, length: 23, note: 62, sound: 'plain' }], drums: [{ row: 5, drum: 'snare' }] };
+      const cells = { [A]: { 2: { note: 62, sound: { id: 'plain' }, hit: { id: 'snare', roll: 4 }, delay: 3 }, 14: { note: 'release' } } };
+      same(compare(partsSong(machine, parts, { order: TURNS }, ROWS * 2, 1), cellsSong(machine, cells, ROWS, 2), A));
+    });
+    it('on the Bass channel (drums on the Bass channel: every quick hit the whole drum)' + on, () => {
+      const parts = { bass: [{ row: 2, length: 8, note: 40, sound: 'plain' }], drums: [{ row: 2, drum: 'kick', roll: 2 }, { row: 6, drum: 'snare', roll: 3 }] };
+      const s = partsSong(machine, parts, { partWays: { drums: { drumsOnBass: true } } });
+      const c = channelOf(s, 'bass:0');
+      expect(c >= 0).toBe(true);
+      const cells = { [c]: { 2: { note: 40, sound: { id: 'plain' }, hit: { id: 'kick', whole: true, roll: 2 } }, 6: { hit: { id: 'snare', whole: true, roll: 3 } }, 10: { note: 'release' } } };
+      same(compare(s, cellsSong(machine, cells), c));
+    });
+    // On the Chords channel (the part order's default: the drums share the
+    // Chords' channel), under each restart rule.
+    const RULES = [
+      ['attack only, then the note from its attack', {}, {}],
+      ['the whole drum, then the note from its attack', { drums: { drumsAttackOnly: false } }, { whole: true }],
+      ['attack only, the note carrying on', { chords: { chordCarriesOn: true } }, { carryOn: true }]
+    ];
+    for (const [what, partWays, rules] of RULES) {
+      it('on the Chords channel, ' + what + on, () => {
+        const parts = { chords: [{ row: 1, length: 12, note: 64, sound: 'vibrato' }], drums: [{ row: 3, drum: 'snare', roll: 3 }, { row: 7, drum: 'hat', roll: 4 }, { row: 10, drum: 'kick', roll: 2 }] };
+        const s = partsSong(machine, parts, { partWays }, ROWS, 6);
+        const c = channelOf(s, 'chords:0');
+        expect(c >= 0).toBe(true);
+        const hit = (id, roll) => Object.assign({ id, roll }, rules);
+        const cells = { [c]: { 1: { note: 64, sound: { id: 'vibrato' } }, 3: { hit: hit('snare', 3) }, 7: { hit: hit('hat', 4) }, 10: { hit: hit('kick', 2) }, 13: { note: 'release' } } };
+        same(compare(s, cellsSong(machine, cells, ROWS, 6), c));
+      });
+    }
+  }
+});
+
+describe('mixed restart rules in one run: each frame follows the last hit\'s rules (FMT-035)', () => {
+  // The planner holds one rule set a song, so each rule set's frames come
+  // from a block of parts under it; a run of cells mixing them plays, from
+  // each hit's frame to the next hit's, the frames of the block under that
+  // hit's rules (the first hit's before it). Quick hits use their written
+  // hit's rules.
+  const WAYS = { w: { drums: { drumsAttackOnly: false } }, c: { tune: { chordCarriesOn: true } }, '': {} };
+  const ruleOf = (key) => Object.assign({}, key.indexOf('w') >= 0 ? { whole: true } : {}, key.indexOf('c') >= 0 ? { carryOn: true } : {});
+  // `hits`: [row, drum, rule key, roll]; `tune`: the part notes; the cells
+  // hold the same, each note ended by a release where its part note ends.
+  function mixed(machine, tune, hits, speed) {
+    const parts = { tune, drums: hits.map(([row, drum, , roll]) => Object.assign({ row, drum }, roll ? { roll } : {})) };
+    const list = {};
+    tune.forEach((n) => {
+      list[n.row] = { note: n.note, sound: { id: n.sound } };
+      if (!tune.some((m) => m.row === n.row + n.length)) list[n.row + n.length] = { note: 'release' };
+    });
+    hits.forEach(([row, drum, key, roll]) => {
+      const h = Object.assign({ id: drum }, ruleOf(key), roll ? { roll } : {});
+      list[row] = Object.assign({}, list[row] || {}, { hit: h });
+    });
+    const cellSong = cellsSong(machine, { [A]: list }, ROWS, speed);
+    expect(core.validateSong(cellSong).errors).toEqual([]);
+    // Channel A's tone period where its mixer lets no tone through is the
+    // period sent last, under the rules before, and never heard: it is not
+    // compared (asHeard's level-0 allowance aside, every other register is).
+    const alone = (r) => { const x = asHeard(r).split(','); if (Number(x[7]) & 1) { x[0] = '-'; x[1] = '-'; } return x.join(); };
+    const heard = core.sequenceSong(cellSong).frames.map(alone);
+    const starts = core.rowStarts(cellSong, 0, core.songPace(cellSong));
+    const under = {};
+    for (const key of new Set(hits.map((h) => h[2]))) {
+      const s = partsSong(machine, parts, { order: TURNS, partWays: WAYS[key] }, ROWS, speed);
+      expect(core.validateSong(s).errors).toEqual([]);
+      under[key] = core.sequenceSong(s).frames.map(alone);
+      expect(under[key].length).toBe(heard.length);
+    }
+    for (let f = 0; f < heard.length; f++) {
+      let k = 0;
+      while (k + 1 < hits.length && starts[hits[k + 1][0]] <= f) k++;
+      expect(heard[f], 'frame ' + f + ' under hit ' + k + '\'s rules (' + hits[k][2] + ')').toBe(under[hits[k][2]][f]);
+    }
+    // The rules make a difference here: the blocks under each rule set differ.
+    const keys = Object.keys(under);
+    expect(keys.length > 1 && keys.some((a) => keys.some((b) => under[a].join() !== under[b].join()))).toBe(true);
+  }
+  for (const machine of MACHINES) {
+    const on = ' (' + NAME[machine] + ')';
+    const tune = [{ row: 1, length: 3, note: 57, sound: 'vibrato' }, { row: 4, length: 5, note: 60, sound: 'plain' }, { row: 9, length: 5, note: 64, sound: 'vibrato' }];
+    it('whole, then carryOn, then whole, with notes between' + on, () => {
+      mixed(machine, tune, [[2, 'snare', 'w'], [6, 'kick', 'c'], [11, 'snare', 'w']], 3);
+    });
+    it('whole, then carryOn with a roll of 3, then whole with a roll of 2: the quick hits use their written hit\'s rules' + on, () => {
+      mixed(machine, tune, [[2, 'snare', 'w'], [6, 'kick', 'c', 3], [11, 'snare', 'w', 2]], 6);
+    });
+    it('carryOn, then attack only with a roll of 4, then carryOn, one note held through' + on, () => {
+      mixed(machine, [{ row: 1, length: 13, note: 59, sound: 'vibrato' }], [[3, 'hat', 'c'], [6, 'snare', '', 4], [10, 'hat', 'c']], 6);
+    });
+  }
+  // A roll's quick hits over a note that is releasing (DSK-784 item 2): the
+  // release carries on under carryOn as a held note does; a note started
+  // again after a drum while it releases plays as today (the rule is made
+  // in its own job). Both against the planner's frames.
+  for (const machine of MACHINES) {
+    const on = ' (' + NAME[machine] + ')';
+    const WAYS_OVER = [
+      ['carries on under carryOn', { order: TURNS, partWays: { tune: { chordCarriesOn: true } } }, { carryOn: true }],
+      ['without carryOn plays as today', { order: TURNS }, {}]
+    ];
+    for (const [what, planner, rules] of WAYS_OVER) {
+      it('a roll over a note that is releasing: the release ' + what + on, () => {
+        const parts = { tune: [{ row: 1, length: 3, note: 60, sound: 'plain' }, { row: 10, length: 4, note: 62, sound: 'plain' }], drums: [{ row: 5, drum: 'hat', roll: 3 }] };
+        const cells = { [A]: { 1: { note: 60, sound: { id: 'plain' } }, 4: { note: 'release' }, 5: { hit: Object.assign({ id: 'hat', roll: 3 }, rules) }, 10: { note: 62, sound: { id: 'plain' } }, 14: { note: 'release' } } };
+        same(compare(partsSong(machine, parts, planner, ROWS, 6), cellsSong(machine, cells, ROWS, 6), A));
+      });
+    }
+  }
+});
+
+describe('the song model and the project file carry a cell\'s roll', () => {
+  const errs = (hit) => core.validateSong(cellsSong('ZX128', { 0: { 2: { note: 60, sound: { id: 'plain' }, hit } } })).errors;
+  it('takes a roll of 2, 3 or 4 on any hit; refuses any other', () => {
+    for (const roll of [2, 3, 4]) expect(errs({ id: 'kick', roll })).toEqual([]);
+    expect(errs({ id: 'thud', level: 3, whole: true, carryOn: true, roll: 4 })).toEqual([]);
+    for (const roll of [0, 1, 5, 6, 2.5, '2', null, true]) expect(errs({ id: 'kick', roll }).length, String(roll)).toBe(1);
+  });
+  it('a project file keeps the roll exactly and opens playing the same frames; hasRolls sees it', () => {
+    const cells = { [A]: { 1: { note: 57, sound: { id: 'vibrato' }, hit: { id: 'kick', roll: 3 } }, 5: { hit: { id: 'thud', whole: true, roll: 2 }, delay: 1 }, 13: { note: 'release' } } };
+    const s = cellsSong('ZX128', cells);
+    expect(core.hasRolls(s)).toBe(true);
+    const w = core.writeProject(s);
+    expect(w.ok).toBe(true);
+    expect(JSON.parse(w.text).version).toBe(core.PROJECT_VERSION);
+    const back = core.readProject(w.text);
+    expect(back.ok).toBe(true);
+    expect(back.song.patterns[0].channels['1A'][1]).toEqual(cells[A][1]);
+    expect(back.song.patterns[0].channels['1A'][5]).toEqual(cells[A][5]);
+    expect(core.writeProject(back.song).text).toBe(w.text);
+    expect(core.sequenceSong(back.song).frames.map(asHeard)).toEqual(core.sequenceSong(s).frames.map(asHeard));
+    expect(core.hasRolls(cellsSong('ZX128', { [A]: { 1: { hit: { id: 'kick' } } } }))).toBe(false);
+  });
+  it('a roll adds no PT3 rule of its own: a block with a hit is written from its frames, rolled or not', () => {
+    const kinds = (x) => core.pt3Findings(x).map((f) => f.id + ':' + f.kind + ':' + f.block).sort().join();
+    const plain = cellsSong('ZX128', { 0: { 2: { hit: { id: 'kick' } } } });
+    for (const hit of [{ id: 'kick', roll: 2 }, { id: 'kick', roll: 4 }]) {
+      const s = cellsSong('ZX128', { 0: { 2: { hit } } });
+      expect(F.compactNeedsFit(s)).toBe(true);
+      expect(kinds(s)).toBe(kinds(plain));
+    }
+  });
 });
 
 describe('the song model checks `hit` and `delay` (validateSong)', () => {

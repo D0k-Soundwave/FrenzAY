@@ -14,7 +14,9 @@
 //     role    head, rest, drum, echo or thicken; id names the record the
 //             cell belongs to (for echo and thicken, the note echoed or
 //             thickened)
-//     record  { part, length?, tone?, echo?, fix?, keep?, drum?, level?, roll? }
+//     record  { part, length?, tone?, echo?, fix?, keep? }: a drum's
+//             record holds only part: 'drums', its drum, level and roll
+//             being the cell's hit (FMT-035)
 //   song.labels     optional: { parts: { part: { name?, home? } } }, home an
 //                   address (1A ... or v1) of the song
 // A record id names a record of its block; the app gives a copied block
@@ -37,7 +39,7 @@
 
   var KEY = /^([1-9][0-9]*[A-Z]|[a-z][1-9][0-9]*)\.([0-9]+)\.([0-9]+)$/;
   var ROLES = Object.freeze(['head', 'rest', 'drum', 'echo', 'thicken']);
-  var RECORD_FIELDS = Object.freeze(['part', 'length', 'tone', 'echo', 'fix', 'keep', 'drum', 'level', 'roll']);
+  var RECORD_FIELDS = Object.freeze(['part', 'length', 'tone', 'echo', 'fix', 'keep']);
   var ID = /^[a-z][a-z0-9]{0,15}$/;
   // The letters of sources that are no chip channel (FMT-030):
   // v the virtual part (built); s the sampled drum track, b the beeper and
@@ -93,9 +95,6 @@
     if (rec.echo !== undefined && typeof rec.echo !== 'boolean') bad(w + '.echo', 'must be true or false');
     if (rec.fix !== undefined && typeof rec.fix !== 'string') bad(w + '.fix', 'must be text');
     if (rec.keep !== undefined && !(Array.isArray(rec.keep) && rec.keep.every(function (x) { return typeof x === 'string'; }))) bad(w + '.keep', 'must be a list of text');
-    if (rec.drum !== undefined && core.PART_DRUMS.indexOf(rec.drum) === -1) bad(w + '.drum', 'there is no such drum');
-    if (rec.level !== undefined && !small.isInt(rec.level, 1, 3)) bad(w + '.level', 'must be 1 to 3');
-    if (rec.roll !== undefined && core.ROLL_HITS.indexOf(rec.roll) === -1) bad(w + '.roll', 'must be ' + core.ROLL_HITS.join(', ') + ' hits');
   }
 
   // Every problem of one block's labels, through bad(where, what).

@@ -1394,15 +1394,17 @@
   // The form of a cell's `hit` (layout 14): { id } (a drum of the song's
   // one id space: a kit drum or a drum of its palette), with level 1 soft,
   // 2 normal (left out) or 3 strong as a drum grid's hit holds it, whole:
-  // true (the whole drum over a held note) and carryOn: true (the note
-  // carries on under the drum). -> why not, or null
+  // true (the whole drum over a held note), carryOn: true (the note
+  // carries on under the drum) and roll: 2, 3 or 4 (ROLL_HITS, FMT-035:
+  // that many quick hits in the step, core.rollFrames). -> why not, or null
   function cellHitFormError(ref) {
-    var form = 'must be { id }, with level, whole and carryOn';
-    if (!isObject(ref) || Object.keys(ref).some(function (k) { return ['id', 'level', 'whole', 'carryOn'].indexOf(k) === -1; })) return form;
+    var form = 'must be { id }, with level, whole, carryOn and roll';
+    if (!isObject(ref) || Object.keys(ref).some(function (k) { return ['id', 'level', 'whole', 'carryOn', 'roll'].indexOf(k) === -1; })) return form;
     if (typeof ref.id !== 'string' || !ref.id) return 'id must name a drum of the song';
     if (ref.level !== undefined && !isInt(ref.level, 1, 3)) return 'level must be 1, 2 or 3';
     if (ref.whole !== undefined && ref.whole !== true) return 'whole must be true, or left out';
     if (ref.carryOn !== undefined && ref.carryOn !== true) return 'carryOn must be true, or left out';
+    if (ref.roll !== undefined && ROLL_HITS.indexOf(ref.roll) === -1) return 'roll must be ' + ROLL_HITS.join(', ') + ' hits, or left out';
     return null;
   }
   // soundCheck: for a cell naming a song sound (`sound`) or holding a drum's
@@ -1775,9 +1777,13 @@
       });
     });
   };
+  // True when a hit of the song holds a roll: a drum part's hit, or a
+  // cell's (FMT-035).
   core.hasRolls = function (song) {
+    var rolled = function (c) { return !!c && isObject(c.hit) && c.hit.roll !== undefined; };
     return (song.patterns || []).some(function (p) {
-      return !!(p && p.parts && Array.isArray(p.parts.drums) && p.parts.drums.some(function (h) { return h && h.roll !== undefined; }));
+      if (p && p.parts && Array.isArray(p.parts.drums) && p.parts.drums.some(function (h) { return h && h.roll !== undefined; })) return true;
+      return !!(p && p.channels) && core.songChips.someCells(p, function (list) { return Array.isArray(list) && list.some(rolled); });
     });
   };
   // A song's stereo settings as the engine, the player and the sound

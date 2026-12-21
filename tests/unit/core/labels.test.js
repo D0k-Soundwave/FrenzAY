@@ -79,7 +79,7 @@ describe('labels on two and three chips: save, load, check, identical', () => {
     L.writeCell(song, 0, { address: '1A', column: 1, row: 2 }, { note: 64, sample: 0 }, { id: 'n2', role: 'head' }, { part: 'counter' });
     L.writeCell(song, 0, { address: '2B', column: 0, row: 3 }, { note: 55, sample: 0 }, { id: 'n3', role: 'head' }, { part: 'chords' });
     L.writeCell(song, 0, { address: 'v1', column: 0, row: 5 }, { note: 67, sample: 0 }, { id: 'n4', role: 'head' }, { part: 'tune' });
-    L.writeCell(song, 0, { address: '1C', column: 0, row: 6 }, { note: 36, sample: 0 }, { id: 'n5', role: 'drum' }, { part: 'drums', drum: 'kick', level: 2 });
+    L.writeCell(song, 0, { address: '1C', column: 0, row: 6 }, { note: 36, sample: 0 }, { id: 'n5', role: 'drum' }, { part: 'drums' });
     if (chips === 3) L.writeCell(song, 0, { address: '3C', column: 0, row: 7 }, { note: 40, sample: 0 }, { id: 'n6', role: 'head' }, { part: 'bass' });
     song.labels = { parts: { tune: { name: 'Tune', home: '1A' }, chords: { home: '2B' } } };
     return song;

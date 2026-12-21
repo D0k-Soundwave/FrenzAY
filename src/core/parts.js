@@ -625,12 +625,13 @@
     return { role: d.role, form: d.form };
   }
   // What a cell's drum's turn (`hit`, layout 14) plays: { drum: { role,
-  // form }, loudness (core.HIT_LOUDNESS of its level), whole, carryOn }
-  // or { error }. `hit`: { id } (a drum of the song's one id space,
-  // songSoundOf: a kit drum, a drum of the song's palette), level 1 to 3
-  // (left out: 2), whole: true, carryOn: true.
+  // form }, loudness (core.HIT_LOUDNESS of its level), whole, carryOn,
+  // roll (the hits it plays in its step: 1, or its roll) } or { error }.
+  // `hit`: { id } (a drum of the song's one id space, songSoundOf: a kit
+  // drum, a drum of the song's palette), level 1 to 3 (left out: 2),
+  // whole: true, carryOn: true, roll: 2, 3 or 4 (FMT-035).
   function cellHitOf(song, hit) {
-    if (!core.small.isObject(hit) || typeof hit.id !== 'string' || !hit.id) return { error: 'must be { id }, with level, whole and carryOn' };
+    if (!core.small.isObject(hit) || typeof hit.id !== 'string' || !hit.id) return { error: 'must be { id }, with level, whole, carryOn and roll' };
     var named = songSoundOf(song, hit.id);
     if (!named) return { error: 'there is no drum ' + hit.id };
     var drum;
@@ -644,7 +645,7 @@
     }
     var level = hit.level === undefined ? 2 : hit.level;
     if (!core.HIT_LOUDNESS[level]) return { error: 'level must be 1, 2 or 3' };
-    return { drum: drum, loudness: core.HIT_LOUDNESS[level], whole: hit.whole === true, carryOn: hit.carryOn === true };
+    return { drum: drum, loudness: core.HIT_LOUDNESS[level], whole: hit.whole === true, carryOn: hit.carryOn === true, roll: hit.roll === undefined ? 1 : hit.roll };
   }
   // The frames a column's run of notes naming sounds plays (the sequencer's
   // cell machine, for a run with a sound the one sound form does not hold

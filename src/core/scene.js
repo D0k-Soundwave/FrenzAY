@@ -201,7 +201,8 @@
           for (var row = 0; row < list.length; row++) {
             var cell = list[row];
             if (!cell) continue;
-            if (cell.sample !== undefined) st.base = cell.sample;
+            var named = core.cellInstrument(song, cell);
+            if (named !== undefined) st.base = named;
             if (cell.keepSlide === true) {
               var rec = kept[p + ':' + c + ':' + row];
               if (!rec) return null;
@@ -212,7 +213,16 @@
             if (st.base === null) continue;
             var desired = st.amount ? copyOf(st.base, st.amount) : st.base;
             if (desired === null) return null;
-            if (desired !== st.shown) { cell.sample = desired; st.shown = desired; }
+            // The exports' form: by `sample`, a cell naming its instrument by id named so in its place (FMT-033).
+            if (desired !== st.shown) {
+              if (core.namesInstrumentById(song, cell)) {
+                var keyed = core.cellBySample(song, cell);
+                Object.keys(cell).forEach(function (k) { delete cell[k]; });
+                Object.assign(cell, keyed);
+              }
+              cell.sample = desired;
+              st.shown = desired;
+            }
           }
         }
       }

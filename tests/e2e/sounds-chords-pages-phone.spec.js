@@ -168,7 +168,8 @@ test('phone-230: Palette options holds both options and Empty the palette, which
   await body(page).locator('.pp-empty-palette').click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: /cancel|keep|no/i }).first().click();
-  expect((await song(page)).palette.sounds.length).toBeGreaterThan(0);
+  // The palette's own sounds, the instruments' own sounds in the list left out (list: true, FMT-033).
+  expect((await song(page)).palette.sounds.filter((e) => e.list !== true).length).toBeGreaterThan(0);
 });
 
 // ---- 231 to 237: the sound pages keep their bodies under the new header

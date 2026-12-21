@@ -10,6 +10,7 @@ const App = load('src/ui/frame.js');
 load('src/ui/tracker-model.js');
 load('src/formats/pt3.js');
 const core = App.core;
+const { named, withoutInstruments } = require('../../helpers/instrument-ids.js');
 const tracker = App.ui.tracker;
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -77,8 +78,7 @@ describe('the song check and a column\'s first note', () => {
     expect(core.validateSong(s).ok).toBe(true);
   });
   it('a song with no instrument has nothing to name', () => {
-    const s = song2();
-    s.samples = [];
+    const s = withoutInstruments(song2());
     lists(s, 0)[0][0] = { note: 60 };
     expect(core.validateSong(s).ok).toBe(true);
   });
@@ -119,13 +119,13 @@ describe('an edit keeps a column\'s first note naming its sound', () => {
     const s = song2();
     const block = { rows: 2, channels: [[{ note: 64 }, null]] };
     edit(s, (v) => tracker.pasteBlock(v, block, { row: 0, channel: 1 }, { samples: 2, ornaments: 1, song: s }));
-    expect(lists(s, 0)[1][0]).toEqual({ note: 64, sample: 0 });
+    expect(lists(s, 0)[1][0]).toEqual(Object.assign({ note: 64 }, named(App, s, 0)));
     expect(core.validateSong(s).ok).toBe(true);
   });
   it('a note typed first in a column with no instrument chosen names the first instrument', () => {
     const s = song2();
     edit(s, (v) => tracker.editCell(v, 2, 3, { note: 60 }));
-    expect(lists(s, 0)[2][3]).toEqual({ note: 60, sample: 0 });
+    expect(lists(s, 0)[2][3]).toEqual(Object.assign({ note: 60 }, named(App, s, 0)));
   });
   it('an edit that leaves every column named writes nothing', () => {
     const s = song2();

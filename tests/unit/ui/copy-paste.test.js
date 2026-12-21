@@ -6,6 +6,7 @@
 const { describe, it, expect, load, gridOf } = require('../../helpers/harness.js');
 const App = load('src/ui/frame.js');
 load('src/ui/tracker.js');
+const { named } = require('../../helpers/instrument-ids.js');
 const { createStore, tracker, copyChosen, cutChosen, pasteAtCursor, t } = App.ui;
 const { createSong, validateSong } = App.core;
 
@@ -207,14 +208,14 @@ describe('copy, cut and paste through the store', () => {
     store.set({ anchor: null, row: 4, channel: 1 });
     const result = pasteAtCursor(store, block);
     expect(result.changed).toBe(true);
-    expect(cells(store.state.song, 1)[4]).toEqual({ note: 60, sample: 0, volume: 15 });
-    expect(cells(store.state.song, 2)[4]).toEqual({ note: 48, sample: 0, envelope: { shape: 8, period: 300 } });
+    expect(cells(store.state.song, 1)[4]).toEqual({ note: 60, ...named(App, store.state.song, 0), volume: 15 });
+    expect(cells(store.state.song, 2)[4]).toEqual({ note: 48, ...named(App, store.state.song, 0), envelope: { shape: 8, period: 300 } });
     expect(store.history().undo).toBe(1);
     expect(validateSong(store.state.song).errors).toEqual([]);
     store.undo();
     expect(JSON.stringify(store.state.song)).toBe(before);
     store.redo();
-    expect(cells(store.state.song, 1)[5]).toEqual({ note: 62, sample: 1, ornament: 1 });
+    expect(cells(store.state.song, 1)[5]).toEqual({ note: 62, ...named(App, store.state.song, 1), ornament: 1 });
   });
 
   it('with rows chosen, paste lands at the top row of the chosen block in its first channel, wherever the cursor is in it', () => {
@@ -250,7 +251,7 @@ describe('copy, cut and paste through the store', () => {
     const block = cutChosen(store);
     store.set({ anchor: null, row: 5, channel: 0 });
     pasteAtCursor(store, block);
-    expect(cells(store.state.song, 0)).toEqual([null, null, { note: 'off' }, null, null, { note: 60, sample: 0, volume: 15 }, { note: 62, sample: 1, ornament: 1 }, null]);
+    expect(cells(store.state.song, 0)).toEqual([null, null, { note: 'off' }, null, null, { note: 60, ...named(App, store.state.song, 0), volume: 15 }, { note: 62, ...named(App, store.state.song, 1), ornament: 1 }, null]);
     store.undo();
     store.undo();
     expect(JSON.stringify(store.state.song)).toBe(before);
@@ -271,7 +272,7 @@ describe('copy, cut and paste through the store', () => {
   it('a paste that had to leave out instruments says so', () => {
     const store = createStore({ song: song() });
     pasteAtCursor(store, { rows: 1, channels: [[{ note: 60, sample: 20 }]] });
-    expect(cells(store.state.song, 0)[0]).toEqual({ note: 60, sample: 0 });
+    expect(cells(store.state.song, 0)[0]).toEqual(Object.assign({ note: 60 }, named(App, store.state.song, 0)));
     expect(store.state.notice).toBe('1 pasted note uses an instrument this song does not have. It is pasted without an instrument.');
     pasteAtCursor(store, { rows: 2, channels: [[{ note: 60, sample: 20 }, { note: 62, sample: 21 }]] });
     expect(store.state.notice).toBe('2 pasted notes use instruments this song does not have. They are pasted without an instrument.');

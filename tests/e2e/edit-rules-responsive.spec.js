@@ -167,7 +167,7 @@ function gridView(layout) {
         if (st.instrument !== 1) return false;
         await page.locator('#cell-14-0 .f-note').click();
         await page.keyboard.press('z');
-        const c = await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'][14] || {});
+        const c = await page.evaluate(() => { const song = window.App.ui.app.store.state.song; return window.App.core.cellBySample(song, song.patterns[0].channels['1A'][14] || {}); });
         return c.sample === 1 && c.volume === 9;
       },
     },

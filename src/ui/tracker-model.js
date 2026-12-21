@@ -984,6 +984,8 @@
           delete cell.placedAt;
           if (cell.sample !== undefined && !hasSample(cell.sample)) { delete cell.sample; result.dropped += 1; result.noInstrument += 1; }
           if (cell.ornament !== undefined && !(cell.ornament < limits.ornaments)) { delete cell.ornament; result.dropped += 1; result.noOrnament += 1; }
+          // A block names its instruments by `sample`; pasted, the cell names it as the song does (FMT-033).
+          if (cell.sample !== undefined && limits.song && App.core.setCellInstrument) App.core.setCellInstrument(limits.song, cell, cell.sample);
           if (!Object.keys(cell).length) cell = null;
         }
         var list = pattern.channels[at.channel + c];

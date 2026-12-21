@@ -42,7 +42,10 @@ const names = (s) => s.samples.map((x) => x.name);
 const ids = (s) => s.samples.map((x, i) => core.instrumentIdAt(s, i));
 // Every cell of every block (channels, extra columns, the virtual channel), the kits, the
 // palette and the parts: what an edit that only reorders the list must leave as it was.
-const references = (s) => copy({ patterns: s.patterns, subsongs: s.subsongs || null, kits: s.kits || null, palette: s.palette || null });
+// The instruments' own sounds in the list (list: true) are left out: a paste lists the instruments it
+// adds, every song made in the app listing its instruments (FMT-033).
+const { named, soundsBesideInstruments } = require('../../helpers/instrument-ids.js');
+const references = (s) => copy({ patterns: s.patterns, subsongs: s.subsongs || null, kits: s.kits || null, palette: s.palette ? Object.assign({}, s.palette, { sounds: soundsBesideInstruments(s) }) : null });
 
 // Four instruments in cells: two channels, an extra column, the virtual
 // channel, a kit, a second song; A's second note names no instrument.
@@ -115,6 +118,10 @@ describe('Move, Nudge and Paste change only the list\'s order: no cell changes',
     expect(names(s)).toEqual(['a', 'new', 'two', 'b', 'c', 'd']);
     expect(ids(s)).toEqual([0, 4, 5, 1, 2, 3]);
     expect(references(s)).toEqual(refs);
+    // Each copy is listed under an id of the song's own; the instruments listed before keep theirs.
+    const listedBefore = cellsSong().palette.sounds.filter((e) => e.list === true);
+    listedBefore.forEach((e) => expect(core.instrumentEntryOf(s, e.sample)).toEqual(e));
+    [4, 5].forEach((id) => expect(core.instrumentEntryOf(s, id)).not.toBe(null));
     sameAll(s, want, 'pasted');
     // After a delete the free id is the one the deleted held.
     const t = cellsSong();
@@ -152,7 +159,7 @@ describe('the first instrument: a column that played it without naming it keeps 
     expect(r.unsure).toBe(0);
     expect(names(s)).toEqual(['b', 'c', 'a', 'd']);
     expect(ids(s)).toEqual([1, 2, 0, 3]);
-    expect(s.patterns[0].channels['1C'][1]).toEqual({ note: 40, sample: 0 });
+    expect(s.patterns[0].channels['1C'][1]).toEqual(Object.assign({ note: 40 }, named(App, s, 0)));
     expect(s.patterns[0].channels['1C'][5]).toEqual({ note: 43 });
     // A names b (id 1) on its first note: unchanged; its second note carries b.
     expect(s.patterns[0].channels['1A'][0]).toEqual({ note: 60, sample: 1 });
@@ -167,7 +174,7 @@ describe('the first instrument: a column that played it without naming it keeps 
     const r = core.insertItems(s, 'instruments', 0, [inst('top', 2)]);
     expect(r.unsure).toBe(0);
     expect(ids(s)).toEqual([4, 0, 1, 2, 3]);
-    expect(s.patterns[0].channels['1C'][1]).toEqual({ note: 40, sample: 0 });
+    expect(s.patterns[0].channels['1C'][1]).toEqual(Object.assign({ note: 40 }, named(App, s, 0)));
     sameAll(s, want, 'pasted at the top');
   });
 
@@ -180,7 +187,7 @@ describe('the first instrument: a column that played it without naming it keeps 
     s.loopPosition = 0;
     const r = core.moveItems(s, 'instruments', [1], 0);
     expect(r.unsure).toBe(1);
-    expect(s.patterns[0].channels['1A'][0]).toEqual({ note: 60, sample: 0 });
+    expect(s.patterns[0].channels['1A'][0]).toEqual(Object.assign({ note: 60 }, named(App, s, 0)));
     expect(s.patterns[0].channels['1A'][8]).toEqual({ note: 64, sample: 1 });
   });
 });

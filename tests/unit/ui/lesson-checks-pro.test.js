@@ -54,11 +54,12 @@ describe('the tracker\'s checks (section 8)', () => {
     const spec = { kind: 'instrument', need: 1 };
     expect(C.check(spec, at(song, start)).done).toBe(false);
     const first = song.patterns[0].channels['1A'][noteRows(song, 0)[0]];
-    expect(first.sample).toBe(0);
-    first.sample = 0;
+    // Read and written through the one reader and writer: the lesson song names its instruments by id (FMT-033).
+    expect(core.cellInstrument(song, first)).toBe(0);
+    core.setCellInstrument(song, first, 0);
     expect(C.check(spec, at(song, start)).done).toBe(false);
     const was = copy(song);
-    song.patterns[0].channels['1A'][noteRows(song, 0)[3]].sample = 2;
+    core.setCellInstrument(song, song.patterns[0].channels['1A'][noteRows(song, 0)[3]], 2);
     expect(C.check(spec, at(song, start)).done).toBe(true);
     expect(core.validateSong(song).errors).toEqual([]);
     expect(C.check(spec, at(was, start)).done).toBe(false);

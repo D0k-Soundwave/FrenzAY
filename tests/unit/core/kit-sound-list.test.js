@@ -44,6 +44,10 @@ function listed(machine, kitId) {
 }
 const frames = (s) => JSON.stringify(core.sequenceSong(s).chips);
 const kitEntries = (s) => s.palette.sounds.filter((e) => e.kit !== undefined);
+// The list's sounds beside the instruments' own (every song made in the app lists its instruments).
+const { soundsBesideInstruments: beside } = require('../../helpers/instrument-ids.js');
+// The kit's drum `k` of the list, by its place among the kit's drums.
+const drumAt = (s, k) => s.palette.sounds.indexOf(kitEntries(s)[k]);
 
 describe('the kit\'s drums are sounds of the song\'s list', () => {
   it('are held in the list with the kit\'s id as a label, the kit a row of song.kits, and read as the kit', () => {
@@ -107,7 +111,7 @@ describe('choosing another kit swaps the drums in place (sound-ids.md section 2)
     core.paletteAdd(s, { id: 'pal', name: 'pal', kind: 'tone', sound: { volume: 'FED|C', fade: 1 } });
     App.ui.drumModel.useKit(s, 'rockKit');
     expect(core.paletteOf(s).map((e) => e.id)).toEqual(['pal']);
-    expect(s.palette.sounds.filter((e) => e.kit === undefined).map((e) => e.id)).toEqual(['pal']);
+    expect(beside(s).filter((e) => e.kit === undefined).map((e) => e.id)).toEqual(['pal']);
   });
 
   it('a song built by hand is written into the list at its first change', () => {
@@ -122,7 +126,7 @@ describe('choosing another kit swaps the drums in place (sound-ids.md section 2)
     const s = listed('ZX128');
     core.setPartSound(s, 'drums', undefined);
     expect(s.kits).toEqual([]);
-    expect(s.palette.sounds).toEqual([]);
+    expect(beside(s)).toEqual([]);
   });
 
   it('a kit named by its id in a song built by hand is held as that kit\'s copy', () => {
@@ -141,6 +145,8 @@ describe('a Pro kit (song.kits) holds its drums in the list too', () => {
     const s = core.createSong({ rows: 16, target: { machine: 'ZX128' } });
     const line = (volume) => ({ tone: true, noise: false, env: false, volume, pitch: 0, noiseOffset: 0, volumeSlide: 0 });
     s.samples = [{ name: 'a', loop: 0, frames: [line(15)] }, { name: 'b', loop: 0, frames: [line(9)] }];
+    // Both instruments listed, as the app lists every instrument it holds.
+    core.listInstruments(s);
     core.setKit(s, { id: 'k', name: 'Kit', drums: [{ name: 'boom', sample: 1 }, { name: 'tss', sample: 0 }] });
     return s;
   };
@@ -148,8 +154,10 @@ describe('a Pro kit (song.kits) holds its drums in the list too', () => {
     const s = pro();
     expect(s.kits).toEqual([{ id: 'k', name: 'Kit' }]);
     expect(s.palette.sounds).toEqual([
-      { id: '#1', name: 'boom', kind: 'instrument', kit: 'k', sample: 1 },
-      { id: '#2', name: 'tss', kind: 'instrument', kit: 'k', sample: 0 },
+      { id: '#1', kind: 'instrument', sample: 0, list: true },
+      { id: '#2', kind: 'instrument', sample: 1, list: true },
+      { id: '#3', name: 'boom', kind: 'instrument', kit: 'k', sample: 1 },
+      { id: '#4', name: 'tss', kind: 'instrument', kit: 'k', sample: 0 },
     ]);
     expect(core.kitsOf(s)).toEqual([{ id: 'k', name: 'Kit', drums: [{ name: 'boom', sample: 1 }, { name: 'tss', sample: 0 }] }]);
     expect(core.paletteOf(s)).toEqual([]);
@@ -158,15 +166,15 @@ describe('a Pro kit (song.kits) holds its drums in the list too', () => {
   it('given again keeps its drums\' ids in order; taken away, goes', () => {
     const s = pro();
     core.setKit(s, { id: 'k', name: 'Kit 2', drums: [{ name: 'tss', sample: 0 }] });
-    expect(s.palette.sounds).toEqual([{ id: '#1', name: 'tss', kind: 'instrument', kit: 'k', sample: 0 }]);
+    expect(beside(s)).toEqual([{ id: '#3', name: 'tss', kind: 'instrument', kit: 'k', sample: 0 }]);
     expect(s.kits).toEqual([{ id: 'k', name: 'Kit 2' }]);
     core.removeKit(s, 'k');
     expect(s.kits).toEqual([]);
-    expect(s.palette.sounds).toEqual([]);
+    expect(beside(s)).toEqual([]);
   });
   it('a drum naming no instrument is refused', () => {
     const s = pro();
-    s.palette.sounds[0].sample = 7;
+    s.palette.sounds[drumAt(s, 0)].sample = 7;
     expect(core.validateSong(s).ok).toBe(false);
   });
 });
@@ -179,21 +187,21 @@ describe('the song check', () => {
     expect(errors, words).toContain(words);
   };
   it('refuses a drum twice, a drum of no kit, a kit row holding drums, a drum name on another sound, the kit kept twice, an empty kit, two kits for the part', () => {
-    refused((s) => { s.palette.sounds[1].id = 'kick'; }, 'is used more than once');
-    refused((s) => { s.palette.sounds[0].kit = 'nokit'; }, 'there is no kit nokit');
+    refused((s) => { kitEntries(s)[1].id = 'kick'; }, 'is used more than once');
+    refused((s) => { kitEntries(s)[0].kit = 'nokit'; }, 'there is no kit nokit');
     refused((s) => { s.kits[0].drums = []; }, 'kits[0].drums');
-    refused((s) => { delete s.palette.sounds[0].kit; }, 'is a kit drum\'s id');
+    refused((s) => { delete kitEntries(s)[0].kit; }, 'is a kit drum\'s id');
     refused((s) => { s.partSounds = { drums: core.kitCopy(App.presets.kits.rockKit, s.target.clock) }; }, 'kept twice');
-    refused((s) => { s.palette.sounds = []; }, 'must hold at least one drum');
+    refused((s) => { s.palette.sounds = s.palette.sounds.filter((e) => e.list === true); }, 'must hold at least one drum');
     refused((s) => { s.kits.push({ id: 'other', name: 'Other', part: 'drums', main: [] }); }, 'one kit');
-    refused((s) => { s.palette.sounds[0].kind = 'tone'; }, 'a drum of the Drums part\'s kit');
-    refused((s) => { s.palette.sounds[0].colour = 1; }, 'a kit\'s drum has none');
+    refused((s) => { kitEntries(s)[0].kind = 'tone'; }, 'a drum of the Drums part\'s kit');
+    refused((s) => { kitEntries(s)[0].colour = 1; }, 'a kit\'s drum has none');
     refused((s) => { s.kits[0].main = ['nothing']; }, 'kits[0].main');
-    refused((s) => { s.palette.sounds[0].id = 'thud'; }, 'must be a drum');
+    refused((s) => { kitEntries(s)[0].id = 'thud'; }, 'must be a drum');
   });
   it('a set-up holds no kit\'s drum', () => {
     const s = listed('ZX128');
-    const e = clone(s.palette.sounds[0]);
+    const e = clone(kitEntries(s)[0]);
     e.id = 'x';
     const read = core.paletteFile.read(JSON.stringify({ mark: core.paletteFile.MARK, version: 1, name: '', sounds: [e] }));
     expect(read.ok).toBe(false);
@@ -204,6 +212,7 @@ describe('the project file (layout 22; 21 brought it) holds the kit in the list 
   it('a song built by hand is saved with its kit in the list, opens, and plays the same frames on both machines', () => {
     for (const m of MACHINES) {
       const s = apart(m);
+      const was = JSON.stringify(s);
       const w = core.writeProject(s);
       expect(w.ok).toBe(true);
       const file = JSON.parse(w.text);
@@ -211,7 +220,7 @@ describe('the project file (layout 22; 21 brought it) holds the kit in the list 
       expect(file.song.partSounds).toBe(undefined);
       expect(file.song.kits.map((k) => k.id)).toEqual(['synthwaveKit']);
       // The song in memory is not changed by saving it.
-      expect(s.palette).toBe(undefined);
+      expect(JSON.stringify(s)).toBe(was);
       expect(!!s.partSounds.drums).toBe(true);
       const back = core.readProject(w.text);
       expect(back.ok).toBe(true);

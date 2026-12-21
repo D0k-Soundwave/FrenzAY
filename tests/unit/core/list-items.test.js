@@ -13,6 +13,7 @@
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const { songWith } = require('../../helpers/compact-songs.js');
 const { pt3, appFrames, same } = require('../../helpers/golden-songs.js');
+const { named } = require('../../helpers/instrument-ids.js');
 
 const App = load('src/ui/export-model.js');
 load('src/ui/frame.js');
@@ -175,10 +176,10 @@ describe('the first instrument: notes that name no instrument play it', () => {
     const r = core.moveItems(s, 'instruments', [0], 1);
     expect(r.unsure).toBe(0);
     expect(s.samples.map((x) => x.id)).toEqual([1, 0]);
-    expect(cellsOf(s, 'A')[0]).toEqual({ note: 60, sample: 0 });
+    expect(cellsOf(s, 'A')[0]).toEqual(Object.assign({ note: 60 }, named(App, s, 0)));
     expect(cellsOf(s, 'A')[4]).toEqual({ note: 62 });
     expect(cellsOf(s, 'A')[8].sample).toBe(1);
-    expect(cellsOf(s, 'B')[3]).toEqual({ note: 50, sample: 0 });
+    expect(cellsOf(s, 'B')[3]).toEqual(Object.assign({ note: 50 }, named(App, s, 0)));
     sameFrames(frames(s), before, 'first instrument moved');
   });
 
@@ -187,7 +188,7 @@ describe('the first instrument: notes that name no instrument play it', () => {
     const s = songWith(core, { A: { 0: { note: 60 }, 8: { note: 64, sample: 1 } } }, { rows: 16, speed: 2, samples: [inst('b', 9)], loop: 0 });
     const r = core.moveItems(s, 'instruments', [1], 0);
     expect(r.unsure).toBe(1);
-    expect(cellsOf(s, 'A')[0]).toEqual({ note: 60, sample: 0 });
+    expect(cellsOf(s, 'A')[0]).toEqual(Object.assign({ note: 60 }, named(App, s, 0)));
   });
 });
 

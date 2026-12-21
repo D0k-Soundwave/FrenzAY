@@ -21,6 +21,9 @@ const PLAIN = { volume: 'FEDCBA98|7', fade: 2 };
 const SOFT = { volume: 'A987|6', fade: 1 };
 const MACHINES = ['ZX128', 'PENTAGON'];
 const at = (settings) => SF.store(settings, 1773400);
+// The list's sounds beside the instruments' own: a song made in the app lists its instrument first,
+// as #1, so a part's sound takes the next id (D0k, 21 December 2026).
+const { soundsBesideInstruments: beside } = require('../../helpers/instrument-ids.js');
 
 // A song in parts whose Tune and Bass sounds are kept apart, as a song
 // built by hand keeps them (song.partSounds).
@@ -51,12 +54,12 @@ describe('a part\'s sound is a sound of the song\'s list, with an id of its own'
     const s = listed('ZX128');
     expect(s.partSounds).toBe(undefined);
     const tune = core.partSoundEntry(s, 'tune');
-    expect(tune.id).toBe('#1');
+    expect(tune.id).toBe('#2');
     expect(tune.part).toBe('tune');
     expect(tune.from).toBe('lib-tune');
     expect(tune.kind).toBe('tone');
     expect(tune.thicken).toBe(true);
-    expect(core.partSoundEntry(s, 'bass').id).toBe('#2');
+    expect(core.partSoundEntry(s, 'bass').id).toBe('#3');
     expect(core.partSoundsOf(s)).toEqual(apart('ZX128').partSounds);
     expect(core.partSoundOf(s, 'tune').sound).toEqual(PLAIN);
     expect(core.validateSong(s).errors).toEqual([]);
@@ -70,7 +73,7 @@ describe('a part\'s sound is a sound of the song\'s list, with an id of its own'
     const s = listed('ZX128');
     core.paletteAdd(s, { id: 'pal', name: 'pal', kind: 'tone', sound: SOFT });
     expect(core.paletteOf(s).map((e) => e.id)).toEqual(['pal']);
-    expect(core.paletteRemove(s, '#1')).toBe('none');
+    expect(core.paletteRemove(s, '#2')).toBe('none');
     const file = JSON.parse(core.paletteFile.write(s, 'x').text);
     expect(file.sounds.map((e) => e.id)).toEqual(['pal']);
     const lone = listed('ZX128');
@@ -79,8 +82,8 @@ describe('a part\'s sound is a sound of the song\'s list, with an id of its own'
 
   it('a sound given to the palette under an id a part\'s sound holds takes an id of its own', () => {
     const s = listed('ZX128');
-    const id = core.paletteAdd(s, { id: '#1', name: 'other', kind: 'tone', sound: SOFT });
-    expect(id).toBe('#3');
+    const id = core.paletteAdd(s, { id: '#2', name: 'other', kind: 'tone', sound: SOFT });
+    expect(id).toBe('#4');
     expect(core.partSoundEntry(s, 'tune').from).toBe('lib-tune');
     expect(core.validateSong(s).errors).toEqual([]);
   });
@@ -89,18 +92,19 @@ describe('a part\'s sound is a sound of the song\'s list, with an id of its own'
 describe('choosing another sound for the part swaps it in place (sound-ids.md section 2)', () => {
   it('keeps its id, so a cell naming it plays the new sound', () => {
     const s = listed('ZX128');
-    expect(core.cellSoundOf(s, { id: '#1' }, 60).sound).toEqual(PLAIN);
+    expect(core.cellSoundOf(s, { id: '#2' }, 60).sound).toEqual(PLAIN);
     const id = core.setPartSound(s, 'tune', { id: 'lib-other', name: 'Other', sound: at(SOFT) });
-    expect(id).toBe('#1');
+    expect(id).toBe('#2');
     expect(core.partSoundEntry(s, 'tune').from).toBe('lib-other');
-    expect(core.cellSoundOf(s, { id: '#1' }, 60).sound).toEqual(SOFT);
-    expect(s.palette.sounds.length).toBe(2);
+    expect(core.cellSoundOf(s, { id: '#2' }, 60).sound).toEqual(SOFT);
+    expect(beside(s).length).toBe(2);
+    expect(s.palette.sounds.length).toBe(3);
   });
 
   it('the Sounds stage\'s choice writes the list and keeps the id', () => {
     const s = listed('ZX128');
     App.ui.soundsModel.useSound(s, 'tune', { id: 'lib-other', name: 'Other', sound: SOFT });
-    expect(core.partSoundEntry(s, 'tune').id).toBe('#1');
+    expect(core.partSoundEntry(s, 'tune').id).toBe('#2');
     expect(core.partSoundOf(s, 'tune').id).toBe('lib-other');
     expect(s.partSounds).toBe(undefined);
   });
@@ -109,7 +113,7 @@ describe('choosing another sound for the part swaps it in place (sound-ids.md se
     const s = apart('ZX128');
     core.setPartSound(s, 'bass', { id: 'lib-other', name: 'Other', sound: at(SOFT) });
     expect(Object.keys(s.partSounds)).toEqual(['tune']);
-    expect(core.partSoundEntry(s, 'bass').id).toBe('#1');
+    expect(core.partSoundEntry(s, 'bass').id).toBe('#2');
     expect(core.partSoundsOf(s).tune.id).toBe('lib-tune');
   });
 
@@ -117,33 +121,33 @@ describe('choosing another sound for the part swaps it in place (sound-ids.md se
     const s = listed('ZX128');
     core.setPartSound(s, 'bass', undefined);
     expect(core.partSoundEntry(s, 'bass')).toBe(null);
-    expect(s.palette.sounds.map((e) => e.id)).toEqual(['#1']);
-    s.patterns[0].parts.bass[0].sound = '#1';
+    expect(beside(s).map((e) => e.id)).toEqual(['#2']);
+    s.patterns[0].parts.bass[0].sound = '#2';
     core.setPartSound(s, 'tune', undefined);
-    expect(s.palette.sounds).toEqual([Object.assign({ id: '#1', name: 'Tune sound', kind: 'tone', from: 'lib-tune', sound: s.palette.sounds[0].sound, thicken: true, out: true })]);
+    expect(beside(s)).toEqual([Object.assign({ id: '#2', name: 'Tune sound', kind: 'tone', from: 'lib-tune', sound: beside(s)[0].sound, thicken: true, out: true })]);
   });
 });
 
 describe('the song check', () => {
   it('refuses two sounds for one part, a part\'s sound kept twice, and a part\'s sound that is not a tone or names no source', () => {
     const two = listed('ZX128');
-    two.palette.sounds[1].part = 'tune';
+    beside(two)[1].part = 'tune';
     expect(core.validateSong(two).errors.join()).toContain('the tune has one sound');
     const twice = listed('ZX128');
     twice.partSounds = { tune: apart('ZX128').partSounds.tune };
     expect(core.validateSong(twice).errors.join()).toContain('kept twice');
     const drum = listed('ZX128');
-    drum.palette.sounds[0].kind = 'instrument';
-    drum.palette.sounds[0].sample = 0;
+    beside(drum)[0].kind = 'instrument';
+    beside(drum)[0].sample = 0;
     expect(core.validateSong(drum).ok).toBe(false);
     const nosource = listed('ZX128');
-    delete nosource.palette.sounds[0].from;
+    delete beside(nosource)[0].from;
     expect(core.validateSong(nosource).errors.join()).toContain('.from');
     const nopart = listed('ZX128');
-    nopart.palette.sounds[0].part = 'drums';
+    beside(nopart)[0].part = 'drums';
     expect(core.validateSong(nopart).errors.join()).toContain('there is no such part');
     const label = listed('ZX128');
-    delete label.palette.sounds[0].part;
+    delete beside(label)[0].part;
     expect(core.validateSong(label).errors.join()).toContain('only a part\'s sound has from');
   });
 });
@@ -152,14 +156,15 @@ describe('the project file (layout 22; 20 brought it) holds the parts\' sounds i
   it('a song built by hand is saved with them in the list, opens, and plays the same frames on both machines', () => {
     for (const m of MACHINES) {
       const s = apart(m);
+      const was = JSON.stringify(s);
       const w = core.writeProject(s);
       expect(w.ok).toBe(true);
       const file = JSON.parse(w.text);
       expect(file.version).toBe(22);
       expect(file.song.partSounds === undefined || Object.keys(file.song.partSounds).every((k) => k === 'drums')).toBe(true);
-      expect(file.song.palette.sounds.filter((e) => e.part).map((e) => [e.id, e.part])).toEqual([['#1', 'tune'], ['#2', 'bass']]);
+      expect(file.song.palette.sounds.filter((e) => e.part).map((e) => [e.id, e.part])).toEqual([['#2', 'tune'], ['#3', 'bass']]);
       // The song in memory is not changed by saving it.
-      expect(s.palette).toBe(undefined);
+      expect(JSON.stringify(s)).toBe(was);
       const back = core.readProject(w.text);
       expect(back.ok).toBe(true);
       expect(frames(back.song)).toBe(frames(apart(m)));

@@ -177,10 +177,12 @@ describe('the song check: ids all or none, each once, and every reference names 
     const e = errorsOf(s).join(' | ');
     expect(e).toContain("channels.1A[8].sample: there is no sample 3");
     expect(e).toContain('extra.1A[0][2].sample');
-    expect(e).toContain('palette.sounds[0].sample');
+    // The kit's drum stands after the instrument's own sound in the list.
+    const k = s.palette.sounds.findIndex((x) => x.kit !== undefined);
+    expect(e).toContain('palette.sounds[' + k + '].sample');
     s.patterns[0].channels['1A'][8].sample = 7;
     s.patterns[0].extra['1A'][0][2].sample = 7;
-    s.palette.sounds[0].sample = 7;
+    s.palette.sounds[k].sample = 7;
     expect(errorsOf(s)).toEqual([]);
     const p = byId(partsSong(), [0, 2]);
     expect(errorsOf(p).join(' ')).toContain('there is no instrument 1');

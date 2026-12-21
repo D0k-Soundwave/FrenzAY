@@ -192,9 +192,12 @@
     n.cells = n.cells.filter(function (c) { return Object.keys(c).length > 1; });
     if (!n.cells.length) delete n.cells;
   }
+  // An instrument (`sample`) is written in the form the song names it in (FMT-033).
   function setCellField(song, n, step, field, value) {
     var c = cellOf(n, step);
-    if (value === undefined || value === null) delete c[field]; else c[field] = copyOf(value);
+    if (field === 'sample') {
+      if (value === undefined || value === null) core.clearCellInstrument(song, c); else core.setCellInstrument(song, c, value);
+    } else if (value === undefined || value === null) delete c[field]; else c[field] = copyOf(value);
     tidyCells(n);
   }
 
@@ -286,7 +289,7 @@
       var e = core.paletteEntry ? core.paletteEntry(song, before.sound) : null;
       if (e && e.kind !== 'drum') made.sound = before.sound;
     }
-    if (opts.sample !== undefined && opts.sample !== null) made.cells = [{ at: 0, sample: opts.sample }];
+    if (opts.sample !== undefined && opts.sample !== null) { made.cells = [{ at: 0 }]; core.setCellInstrument(song, made.cells[0], opts.sample); }
     if (opts.volume !== undefined) made.loudness = opts.volume;
     list.push(made);
     out.changed.push(changedNote(song, pi, part, made));
@@ -510,7 +513,7 @@
     switch (e.kind) {
       case 'note': {
         var c = Object.assign({}, cell || {}, { note: e.note });
-        if (opts.sample !== undefined && c.sample === undefined) c.sample = opts.sample;
+        if (opts.sample !== undefined && core.cellInstrument(song, c) === undefined) core.setCellInstrument(song, c, opts.sample);
         if (opts.volume !== undefined && c.volume === undefined) c.volume = opts.volume;
         put(row, c);
         return;
@@ -535,7 +538,12 @@
         out.changed.push({ cell: [e.channel === undefined ? channel : e.channel, e.row === undefined ? row : e.row] });
         return;
       }
-      case 'sound': withField('sample', e.sample); return;
+      case 'sound': {
+        var named = Object.assign({}, cell || {});
+        if (e.sample === undefined || e.sample === null) core.clearCellInstrument(song, named); else core.setCellInstrument(song, named, e.sample);
+        put(row, named);
+        return;
+      }
       case 'volume': withField('volume', e.volume); return;
       case 'effect': withField('effects', e.effects && e.effects.length ? e.effects : null); return;
       case 'noise': withField('noise', e.noise); return;
@@ -639,7 +647,11 @@
     delete own.volume;
     if (volume !== undefined) out.loudness = volume;
     var first = { at: 0 };
-    first.sample = own.sample !== undefined ? own.sample : n.sample !== undefined ? n.sample : Math.max(0, core.instrumentIdAt(song, 0));
+    var ownInstrument = core.cellInstrument(song, own);
+    core.clearCellInstrument(song, own);
+    first.sample = ownInstrument !== undefined ? ownInstrument : n.sample !== undefined ? n.sample : Math.max(0, core.instrumentIdAt(song, 0));
+    // Named as the song names its instruments (FMT-033).
+    core.setCellInstrument(song, first, first.sample);
     if (own.ornament === undefined && n.ornament !== undefined && n.ornament !== 0) first.ornament = n.ornament;
     Object.keys(own).forEach(function (k) { first[k] = own[k]; });
     var cells = [first];
@@ -733,7 +745,9 @@
     for (var r = 0; r < row; r++) {
       var c = list[r];
       if (!c) continue;
-      ['sample', 'ornament', 'volume'].forEach(function (k) { if (c[k] !== undefined) st[k] = c[k]; });
+      var id = core.cellInstrument(song, c);
+      if (id !== undefined) st.sample = id;
+      ['ornament', 'volume'].forEach(function (k) { if (c[k] !== undefined) st[k] = c[k]; });
     }
     return st;
   }
@@ -757,8 +771,11 @@
           var put = copyOf(cell) || null;
           if (put && clip.from === 'parts' && typeof put.note === 'number') {
             var st = inForce(song, cellsOf(p, c), r);
-            ['sample', 'ornament', 'volume'].forEach(function (k) { if (put[k] === st[k]) delete put[k]; });
+            if (core.cellInstrument(song, put) === st.sample) core.clearCellInstrument(song, put);
+            ['ornament', 'volume'].forEach(function (k) { if (put[k] === st[k]) delete put[k]; });
           }
+          // An instrument the clip names by `sample` is written as the song names it (FMT-033).
+          if (put && put.sample !== undefined) core.setCellInstrument(song, put, put.sample);
           cellsOf(p, c)[r] = put;
           out.changed.push({ cell: [c, r] });
         });
@@ -933,7 +950,8 @@
   var PART_TAG = { tune: 'T1', chords: 'C1', bass: 'B1', counter: 'L1', drums: 'D1' };
   function soundTag(song, part, n) {
     var own = n && Array.isArray(n.cells) && n.cells[0] && n.cells[0].at === 0 ? n.cells[0] : null;
-    if (own && typeof own.sample === 'number') return { sample: own.sample };
+    var ownInstrument = own ? core.cellInstrument(song, own) : undefined;
+    if (typeof ownInstrument === 'number') return { sample: ownInstrument };
     if (n && n.sound !== undefined && typeof n.sound !== 'object') {
       var e = core.paletteEntry ? core.paletteEntry(song, n.sound) : null;
       if (e && e.kind === 'instrument' && typeof e.sample === 'number') return { sample: e.sample };

@@ -45,4 +45,35 @@ function formCheck(App, song) {
   return { listed, sampleCells, idCells, errors: core.validateSong(song).errors.slice(0, 3), firstDiffer };
 }
 
-module.exports = { formCheck, bySample };
+// How a cell of `song` names the instrument `id`: { sound: n } where the song lists it in its one
+// sounds list (every song made in the app does, FMT-033), else { sample: id } (a song built by hand
+// in the earlier form). For a test's expected cell: Object.assign({ note: 60 }, named(App, song, 0)).
+function named(App, song, id) {
+  const e = App.core.instrumentEntryOf(song, id);
+  return e ? { sound: App.core.instrumentRef(e) } : { sample: id };
+}
+
+// What a cell holds of how it names its instrument (its `sample` and `sound`, where it has them),
+// to compare with named(): expect(ref(cell)).toEqual(named(App, song, 1)).
+function ref(cell) {
+  const out = {};
+  if (cell && cell.sample !== undefined) out.sample = cell.sample;
+  if (cell && cell.sound !== undefined) out.sound = cell.sound;
+  return out;
+}
+
+// The song's one sounds list without the instruments' own sounds (list: true): the sounds a test
+// about parts, kits or the palette reads, in their order.
+function soundsBesideInstruments(song) {
+  return (song.palette && Array.isArray(song.palette.sounds) ? song.palette.sounds : []).filter((e) => !(e && e.list === true));
+}
+
+// Takes every instrument out of `song` with their own sounds in the list (a song with no
+// instrument, as a test builds one). Changes `song` and gives it back.
+function withoutInstruments(song) {
+  song.samples = [];
+  if (song.palette && Array.isArray(song.palette.sounds)) song.palette.sounds = song.palette.sounds.filter((e) => !(e && e.list === true));
+  return song;
+}
+
+module.exports = { formCheck, bySample, named, ref, soundsBesideInstruments, withoutInstruments };

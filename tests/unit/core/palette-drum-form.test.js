@@ -27,6 +27,8 @@ const MADE = [
   { level: 5, hz: null, noise: 9 }
 ];
 const A = '1A';
+// Where the drum `thud` stands in the song's one sounds list (after the instruments' own sounds).
+const at = (s) => s.palette.sounds.findIndex((e) => e.id === 'thud');
 
 // A song with a palette drum `thud` added as made, and a Simple hit and a cell hit naming it.
 function paletteSong(machine) {
@@ -67,11 +69,11 @@ describe('a palette drum in the one sound form', () => {
     const s = paletteSong('ZX128');
     expect(core.validateSong(s).errors).toEqual([]);
     const old = clone(s);
-    old.palette.sounds[0].drum = { role: 'kick', frames: clone(MADE) };
-    expect(core.validateSong(old).errors.join()).toContain('palette.sounds[0].drum');
+    old.palette.sounds[at(s)].drum = { role: 'kick', frames: clone(MADE) };
+    expect(core.validateSong(old).errors.join()).toContain('palette.sounds[' + at(s) + '].drum');
     const other = clone(s);
     other.target = core.createSong({ target: { machine: 'PENTAGON' } }).target;
-    expect(core.validateSong(other).errors.join()).toContain('palette.sounds[0].drum.sound');
+    expect(core.validateSong(other).errors.join()).toContain('palette.sounds[' + at(s) + '].drum.sound');
   });
   it('a hit naming it, in a part or a cell, plays the same frames as before, on both machines', () => {
     ['ZX128', 'PENTAGON'].forEach((m) => {
@@ -105,7 +107,7 @@ describe('a palette drum in the one sound form', () => {
     const w = core.writeProject(s);
     expect(w.ok).toBe(true);
     const file = JSON.parse(w.text);
-    expect(file.song.palette.sounds[0].drum).toEqual(s.palette.sounds[0].drum);
+    expect(file.song.palette.sounds[at(file.song)].drum).toEqual(core.paletteEntry(s, 'thud').drum);
     const back = core.readProject(w.text);
     expect(back.ok).toBe(true);
     expect(played(back.song)).toBe(played(s));
@@ -115,7 +117,7 @@ describe('a palette drum in the one sound form', () => {
     const f = core.paletteFile.write(s, 'kit');
     const r = core.paletteFile.read(f.text);
     expect(r.ok).toBe(true);
-    expect(r.sounds[0].drum).toEqual(s.palette.sounds[0].drum);
+    expect(r.sounds[0].drum).toEqual(core.paletteEntry(s, 'thud').drum);
     const pen = core.createSong({ target: { machine: 'PENTAGON' } });
     core.paletteLoad(pen, r.sounds, 'kit');
     expect(core.paletteEntry(pen, 'thud').drum.sound).toEqual(SF.storeDrum(MADE, CPEN));

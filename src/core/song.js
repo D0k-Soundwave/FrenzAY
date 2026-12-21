@@ -321,6 +321,9 @@
       }
     };
 
+    // Every song lists its instruments in the one sounds list from the
+    // start, so its cells name them by id (FMT-032, FMT-033).
+    core.listInstruments(song);
     var check = validateSong(song);
     if (!check.ok) throw new RangeError('cannot make that song: ' + check.errors[0]);
     return song;
@@ -633,7 +636,7 @@
       // The block's own planner switches, over the song's (10 December 2026).
       if (p.planner !== undefined) validatePlanner(p.planner, w + '.planner', false, bad);
       // The notes of the four parts, in steps (Simple view; docs/02-architecture.md, "Parts in a block").
-      if (p.parts !== undefined) validateParts(p.parts, w + '.parts', p.rows, bad, { samples: hasSample, ornaments: ornaments.length, moves: moveCount, entry: function (id) { return core.paletteEntry ? core.paletteEntry(song, id) : null; } });
+      if (p.parts !== undefined) validateParts(p.parts, w + '.parts', p.rows, bad, { samples: hasSample, ornaments: ornaments.length, moves: moveCount, entry: function (id) { return core.paletteEntry ? core.paletteEntry(song, id) : null; }, instrumentOfRef: function (n) { var e = namedInstrumentEntry(song, { sound: n }); return e ? e.sample : undefined; } });
       // The block's chord track: one chord a bar (Simple slice 4b; "Parts in a block").
       if (p.chords !== undefined) validateChords(p.chords, w + '.chords', p.rows, song, bad);
       // The cells, held by address (FMT-030): one list for each of the
@@ -1270,6 +1273,15 @@
       else last = c.at;
       var cell = {};
       Object.keys(c).forEach(function (k) { if (k !== 'at') cell[k] = c[k]; });
+      // Its instrument named by id (`sound`: the number of the instrument's own sound in the one
+      // list, FMT-033, D0k 21 December 2026), read as the instrument it names; no other sound.
+      if (typeof cell.sound === 'number') {
+        var listed = cx.instrumentOfRef ? cx.instrumentOfRef(cell.sound) : undefined;
+        if (listed === undefined) bad(cw + '.sound', 'there is no instrument listed as #' + cell.sound);
+        else if (cell.sample !== undefined) bad(cw + '.sample', 'is named by the sound: not written beside it');
+        else cell.sample = listed;
+        delete cell.sound;
+      }
       if (cell.note !== undefined) bad(cw + '.note', "is the part note's own");
       if (c.at === 0 && cell.volume !== undefined) bad(cw + '.volume', hit ? "is the hit's level on its own step" : "is the note's loudness on its own step");
       if (c.at !== 0 && (cell.keepSlide !== undefined || cell.placedAt !== undefined)) bad(cw, "the keep-slide and placement marks go on the note's own step");
@@ -2192,6 +2204,10 @@
         if (isObject(p.extra)) Object.keys(p.extra).forEach(function (a) {
           if (Array.isArray(p.extra[a])) p.extra[a].forEach(function (l) { if (Array.isArray(l)) l.forEach(function (c) { if (isObject(c)) fn(c); }); });
         });
+        // A part note's own cells name their instrument as a column's cells do (FMT-032, D0k 21 December 2026).
+        if (isObject(p.parts)) Object.keys(p.parts).forEach(function (k) {
+          if (Array.isArray(p.parts[k])) p.parts[k].forEach(function (n) { if (isObject(n) && Array.isArray(n.cells)) n.cells.forEach(function (c) { if (isObject(c)) fn(c); }); });
+        });
       });
     });
   }
@@ -2212,6 +2228,16 @@
   };
   // True where the cell's `sound` names an instrument by id.
   core.namesInstrumentById = function (song, cell) { return !!namedInstrumentEntry(song, cell); };
+  // The cell naming its instrument by `sample` (the instrument's id) in the
+  // place its `sound` stood: a copy where it names one by id, else the cell
+  // itself. For the code that plays a part note's cells as a column's.
+  core.cellBySample = function (song, cell) {
+    var e = namedInstrumentEntry(song, cell);
+    if (!e) return cell;
+    var out = Object.assign({}, cell);
+    renameKey(out, 'sound', 'sample', e.sample);
+    return out;
+  };
   // The instrument's own sound in the one list (list: true) for the
   // instrument `id`, or null.
   function instrumentEntryOf(song, id) {

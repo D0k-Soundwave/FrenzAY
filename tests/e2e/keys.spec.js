@@ -65,7 +65,7 @@ test('the comma and I are the C above; Shift with a note key is an octave higher
 test('K takes the note away and leaves the instrument and volume', async ({ page }) => {
   await page.keyboard.press('k');
   await expect(note(page, 0, 0)).toHaveText('···');
-  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'][0])).toEqual({ sample: 0, volume: 15 });
+  expect(await page.evaluate(() => { const song = window.App.ui.app.store.state.song; return window.App.core.cellBySample(song, song.patterns[0].channels['1A'][0]); })).toEqual({ sample: 0, volume: 15 });
 });
 
 test('Delete empties the chosen rows as one step; Ctrl+Delete empties the row in every channel', async ({ page }) => {

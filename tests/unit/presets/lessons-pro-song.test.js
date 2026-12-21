@@ -68,7 +68,8 @@ describe('the Pro lesson song: in cells, the Four-chord pop tune and chords', ()
     expect(song.positions).toEqual([0, 1]);
     expect(song.loopPosition).toBe(0);
     song.patterns.forEach((p) => {
-      const used = App.core.positionCells(p).map((ch) => ch.filter(isNote)[0].sample);
+      // Read through the accessor: the song lists its instruments and its cells name them by id (FMT-033).
+      const used = App.core.positionCells(p).map((ch) => App.core.cellInstrument(song, ch.filter(isNote)[0]));
       used.forEach((s) => expect(s >= 0 && s < song.samples.length).toBe(true));
       expect(new Set(used).size >= 2).toBe(true);
     });

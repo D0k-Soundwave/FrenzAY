@@ -389,9 +389,12 @@
   // so a palette instrument on a note plays exactly as the same instrument
   // in a cell; null for a note with neither. `sample`: an instrument the
   // note's own step plays where nothing names one (a drum hit's drum).
+  // A cell naming its instrument by id is played as naming it by `sample`
+  // (core.cellBySample), as a column's cell is.
   function cellsOf(song, n, sample) {
     var inst = sample !== undefined ? sample : instrumentOf(song, n);
     var list = Array.isArray(n.cells) ? n.cells : null;
+    if (list && core.cellBySample && list.some(function (c) { return core.namesInstrumentById(song, c); })) list = list.map(function (c) { return core.cellBySample(song, c); });
     if (inst === null) return list;
     if (!list && sample !== undefined) return null;
     list = list ? list.slice() : [];
@@ -409,7 +412,7 @@
   function namesInstrument(song, n) {
     if (instrumentOf(song, n) !== null) return true;
     var c = Array.isArray(n.cells) ? n.cells[0] : null;
-    return !!c && c.at === 0 && c.sample !== undefined;
+    return !!c && c.at === 0 && core.cellInstrument(song, c) !== undefined;
   }
   // A note's one-effect fields as its own step's cell holds them (the
   // effect column's forms, every-view.md 2.3).

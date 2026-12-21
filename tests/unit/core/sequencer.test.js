@@ -5,6 +5,7 @@
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const { readFileSync, readdirSync } = require('node:fs');
+const { withoutInstruments } = require('../../helpers/instrument-ids.js');
 const App = load('src/core/sequencer.js');
 const { createSong, renderRegisterFrames, sequenceSong, scaleVolume, CLOCKS } = App.core;
 
@@ -614,8 +615,7 @@ describe('a song with no instruments', () => {
   // imports as one, and a user may delete them all). A note then has
   // nothing to play with.
   const bare = () => {
-    const s = createSong({ rows: 4, speed: 2 });
-    s.samples = [];
+    const s = withoutInstruments(createSong({ rows: 4, speed: 2 }));
     s.patterns[0].channels['1A'][0] = { note: 60, volume: 15 };
     s.patterns[0].channels['1B'][1] = { note: 64, effects: [{ type: 'samplePosition', line: 3 }] };
     expect(App.core.validateSong(s).errors).toEqual([]);
@@ -630,7 +630,7 @@ describe('a song with no instruments', () => {
 
   it('the same note sounds once the song has an instrument', () => {
     const s = bare();
-    s.samples = [{ name: '', loop: 0, frames: [frame({})] }];
+    App.core.instrumentAdd(s, { name: '', loop: 0, frames: [frame({})] });
     expect(sequenceSong(s).frames[0][8]).toBe(15);
   });
 });

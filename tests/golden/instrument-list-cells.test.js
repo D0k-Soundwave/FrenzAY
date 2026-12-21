@@ -13,6 +13,7 @@
 const { describe, it, expect, load } = require('../helpers/harness.js');
 const G = require('../helpers/foundation-guard.js');
 const guard = require('../helpers/plan-guard.js');
+const { bySample } = require('../helpers/instrument-ids.js');
 
 const App = guard.app();
 if (!App.core.deleteItems) load('src/core/list-items.js');
@@ -47,7 +48,9 @@ const OTHERS = guard.songs().filter(([id]) => !shippedIds.has(id) && !id.startsW
 
 describe('instruments named by id: what the cells hold reads the same', () => {
   it('a cell names its instrument by sample or by the id of its sound in the list, and is given one in the form the song lists it', () => {
-    const s = core.createSong({ rows: 8 });
+    // A song in the earlier form (built by hand, its instruments not listed): a song made in the app lists them.
+    expect(core.listsInstruments(core.createSong({ rows: 8 }))).toBe(true);
+    const s = bySample(App, core.createSong({ rows: 8 }));
     const id0 = core.instrumentIdAt(s, 0);
     const col = s.patterns[0].channels[Object.keys(s.patterns[0].channels)[0]];
     col[0] = { note: 60, sample: id0, volume: 12 };
@@ -70,7 +73,7 @@ describe('instruments named by id: what the cells hold reads the same', () => {
     core.clearCellInstrument(s, col[2]);
     expect(col[2]).toEqual({ note: 62 });
     // A song that does not list them keeps `sample`.
-    const t = core.createSong({ rows: 8 });
+    const t = bySample(App, core.createSong({ rows: 8 }));
     const c2 = { note: 60, sound: { id: 'nope' } };
     const c3 = { note: 60 };
     core.setCellInstrument(t, c3, 0);

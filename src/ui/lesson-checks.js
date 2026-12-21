@@ -356,7 +356,9 @@
       // ---- the Pro lessons (section 8): the tracker
       case 'cells': return counted(cellsWhere(song, start, spec.channel, function (now, was) { return !same(now, was); }), need);
       case 'instrument': return counted(cellsWhere(song, start, undefined, function (now, was) {
-        return !!now && now.sample !== undefined && now.sample !== (was ? was.sample : undefined);
+        // Read through the one reader: a cell names its instrument by id or by `sample` (FMT-033).
+        var inst = now ? App.core.cellInstrument(song, now) : undefined;
+        return inst !== undefined && inst !== (was ? App.core.cellInstrument(start, was) : undefined);
       }), need);
       case 'volume': return counted(cellsWhere(song, start, undefined, function (now, was) {
         return !!now && now.volume !== undefined && now.volume !== (was ? was.volume : undefined);

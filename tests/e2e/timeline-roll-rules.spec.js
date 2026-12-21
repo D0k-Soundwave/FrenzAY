@@ -52,7 +52,8 @@ test.afterEach(async ({}, testInfo) => { if (testInfo.errors_) expect(testInfo.e
 const item = (page, id) => page.locator(`[data-ia-view="timeline-roll"] [data-ia-item="${id}"]`);
 const probe = (page) => page.evaluate(() => window.App.ui.interact.probe('timeline-roll'));
 const chosen = async (page) => (await probe(page)).chosen.slice().sort();
-const cells = (page, ch) => page.evaluate((c) => window.App.core.positionCells(window.App.ui.app.store.pattern())[c].map((x) => x && JSON.stringify(x)), ch);
+// Each cell as JSON, naming its instrument by `sample` (core.cellBySample: the song lists its instruments, FMT-033).
+const cells = (page, ch) => page.evaluate((c) => window.App.core.positionCells(window.App.ui.app.store.pattern())[c].map((x) => x && JSON.stringify(window.App.core.cellBySample(window.App.ui.app.store.state.song, x))), ch);
 const undo = (page) => page.evaluate(() => window.App.ui.app.store.undo());
 // A pitch row's height in the roll.
 const lane = (page) => page.evaluate(() => {

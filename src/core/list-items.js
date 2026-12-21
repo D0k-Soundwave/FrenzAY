@@ -216,10 +216,10 @@
   function partNoteUses(song, n) {
     var out = [];
     var cells = Array.isArray(n.cells) ? n.cells : [];
-    var own = cells.filter(function (c) { return c && c.at === 0 && c.sample !== undefined; })[0];
-    var start = own ? own.sample : paletteSample(song, n.sound);
+    var own = cells.filter(function (c) { return c && c.at === 0 && core.cellInstrument(song, c) !== undefined; })[0];
+    var start = own ? core.cellInstrument(song, own) : paletteSample(song, n.sound);
     if (typeof start === 'number') out.push({ at: 0, id: start });
-    cells.forEach(function (c) { if (c && c.at > 0 && typeof c.sample === 'number') out.push({ at: c.at, id: c.sample }); });
+    cells.forEach(function (c) { var id = c && c.at > 0 ? core.cellInstrument(song, c) : undefined; if (typeof id === 'number') out.push({ at: c.at, id: id }); });
     return out;
   }
 

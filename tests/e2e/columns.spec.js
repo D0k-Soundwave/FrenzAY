@@ -100,7 +100,8 @@ test('the row\'s own columns follow a change made in a channel', async ({ page }
   await expect(wide(page, 0, 'period')).toHaveText('00FC');
 });
 
-const cellAt = (page, row, channel) => page.evaluate(([r, c]) => window.App.core.positionCells(window.App.ui.app.store.state.song.patterns[0])[c][r], [row, channel]);
+// A cell naming its instrument by `sample` (core.cellBySample: the song lists its instruments, FMT-033).
+const cellAt = (page, row, channel) => page.evaluate(([r, c]) => { const song = window.App.ui.app.store.state.song; return window.App.core.cellBySample(song, window.App.core.positionCells(song.patterns[0])[c][r]); }, [row, channel]);
 const hint = (page) => page.locator('.status-hint');
 
 // Left from channel A's note first reached the noise. The event marker
@@ -390,7 +391,7 @@ test('the instrument is typed as it is shown: 02 is the second instrument', asyn
   await part(page, 5, 0, 'instrument').click();
   await page.keyboard.press('2');
   await expect(part(page, 5, 0, 'instrument')).toHaveText('02');
-  expect(await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'][5])).toEqual({ sample: 1 });
+  expect(await page.evaluate(() => { const song = window.App.ui.app.store.state.song; return window.App.core.cellBySample(song, song.patterns[0].channels['1A'][5]); })).toEqual({ sample: 1 });
   await page.keyboard.press('0');                          // 20: the song has no such instrument, and none numbered 00
   await expect(part(page, 5, 0, 'instrument')).toHaveText('02');
 });

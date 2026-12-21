@@ -79,7 +79,7 @@ describe('a song holds its sounds as the written lane form (FMT-032)', () => {
     const file = JSON.parse(w.text);
     expect(file.version).toBe(22);
     expect(core.partSoundsOf(file.song).bass.sound).toEqual(s.partSounds.bass.sound);
-    expect(file.song.palette.sounds[0].sound.lanes.volume).toBe('FEDCBA98|7');
+    expect(core.paletteEntry(file.song, 'plain').sound.lanes.volume).toBe('FEDCBA98|7');
     const back = core.readProject(w.text);
     expect(back.ok).toBe(true);
     // The parts' sounds in the song's sounds list (layout 20), as the file holds them.

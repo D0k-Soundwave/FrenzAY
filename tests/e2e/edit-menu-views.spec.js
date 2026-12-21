@@ -178,7 +178,7 @@ test.describe('between projects (EDT-026)', () => {
     await expect(page.locator('#cell-0-0')).toBeVisible();
     const state = () => page.evaluate(() => {
       const s = window.App.ui.app.store;
-      return { samples: s.state.song.samples.length, cell: s.pattern().channels['1B'][2], undo: s.history().undo };
+      return { samples: s.state.song.samples.length, cell: window.App.core.cellBySample(s.state.song, s.pattern().channels['1B'][2]), undo: s.history().undo };
     });
     const paste = () => page.evaluate(() => {
       const s = window.App.ui.app.store, g = document.querySelector('.tracker');
@@ -250,7 +250,7 @@ test.describe('between kinds (EDT-026)', () => {
     });
     await expect(page.locator('#cell-2-0')).toBeVisible();
     await page.evaluate(() => document.querySelector('.tracker').pasteKept(false));
-    const cells = await page.evaluate(() => { const s = window.App.ui.app.store; return { col: s.pattern().channels['1A'].map((c, i) => [i, c && c.sample]).filter((x) => x[1] !== null && x[1] !== undefined), samples: s.state.song.samples.length }; });
+    const cells = await page.evaluate(() => { const s = window.App.ui.app.store; return { col: s.pattern().channels['1A'].map((c, i) => [i, c && window.App.core.cellInstrument(s.state.song, c)]).filter((x) => x[1] !== null && x[1] !== undefined), samples: s.state.song.samples.length }; });
     expect(cells.col.map((x) => x[0])).toEqual([2, 6, 10]);
     expect(cells.col[0][1]).toBe(cells.col[2][1]);
     expect(cells.samples).toBe(3);

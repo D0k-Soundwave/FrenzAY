@@ -7,6 +7,7 @@ const { describe, it, expect, load, gridOf } = require('../../helpers/harness.js
 const App = load('src/ui/frame.js');
 load('src/ui/tracker.js');
 load('src/conversion/chip-switch.js');
+const { named, ref } = require('../../helpers/instrument-ids.js');
 const { createStore, tracker, pasteAtCursor } = App.ui;
 const { createSong, validateSong } = App.core;
 
@@ -124,14 +125,14 @@ describe('pasting from another project through the store', () => {
     store.set({ editMode: true, row: 2, channel: 0, anchor: null });
     pasteAtCursor(store, block, { from: { token: 'elsewhere:1', origin } });
     expect(store.state.song.samples.length).toBe(2);
-    expect(store.pattern().channels['1A'][2].sample).toBe(1);
+    expect(ref(store.pattern().channels['1A'][2])).toEqual(named(App, store.state.song, 1));
     expect(store.history().undo).toBe(1);
     store.undo();
     expect(store.state.song.samples.length).toBe(1);
     // The same project: the numbers stand as copied.
     pasteAtCursor(store, block, { from: { token: store.projectToken(), origin } });
     expect(store.state.song.samples.length).toBe(1);
-    expect(store.pattern().channels['1A'][2].sample).toBe(0);   // the one it could not name: the first instrument, as the first note of its column
+    expect(ref(store.pattern().channels['1A'][2])).toEqual(named(App, store.state.song, 0));   // the one it could not name: the first instrument, as the first note of its column
   });
 });
 

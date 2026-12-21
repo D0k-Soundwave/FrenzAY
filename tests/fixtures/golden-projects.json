@@ -7,7 +7,7 @@
   ],
   "file": {
    "mark": "ay-song-project",
-   "version": 22,
+   "version": 23,
    "savedWith": "",
    "song": {
     "formatVersion": 1,
@@ -304,183 +304,228 @@
     "samples": [
      {
       "name": "plain",
-      "loop": 0,
-      "frames": [
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 15,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+      "lanes": {
+       "volume": {
+        "steps": [
+         15
+        ],
+        "loop": 0
+       },
+       "switches": {
+        "steps": [
+         {
+          "tone": true
+         }
+        ],
+        "loop": 0
+       },
+       "pitch": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
+       },
+       "noise": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
+       },
+       "buzz": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
        }
-      ]
+      },
+      "labels": {
+       "editor": "table"
+      }
      },
      {
       "name": "buzz",
-      "loop": 0,
-      "frames": [
-       {
-        "tone": false,
-        "noise": false,
-        "env": true,
-        "volume": 15,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+      "lanes": {
+       "volume": {
+        "steps": [
+         15
+        ],
+        "loop": 0
+       },
+       "switches": {
+        "steps": [
+         {
+          "buzz": true
+         }
+        ],
+        "loop": 0
+       },
+       "pitch": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
+       },
+       "noise": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
+       },
+       "buzz": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
        }
-      ]
+      },
+      "labels": {
+       "editor": "table"
+      }
      },
      {
       "name": "long fade",
-      "loop": 15,
-      "frames": [
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 15,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+      "lanes": {
+       "volume": {
+        "steps": [
+         15,
+         14,
+         13,
+         12,
+         11,
+         10,
+         9,
+         8,
+         7,
+         6,
+         5,
+         4,
+         3,
+         2,
+         1,
+         0
+        ],
+        "loop": 15
        },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 14,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+       "switches": {
+        "steps": [
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         }
+        ],
+        "loop": 15
        },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 13,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+       "pitch": {
+        "steps": [
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {}
+        ],
+        "loop": 15
        },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 12,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+       "noise": {
+        "steps": [
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {}
+        ],
+        "loop": 15
        },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 11,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
-       },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 10,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
-       },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 9,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
-       },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 8,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
-       },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 7,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
-       },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 6,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
-       },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 5,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
-       },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 4,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
-       },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 3,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
-       },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 2,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
-       },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 1,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
-       },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 0,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+       "buzz": {
+        "steps": [
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {}
+        ],
+        "loop": 15
        }
-      ]
+      },
+      "labels": {
+       "editor": "table"
+      }
      }
     ],
     "ornaments": [
@@ -518,7 +563,7 @@
   ],
   "file": {
    "mark": "ay-song-project",
-   "version": 22,
+   "version": 23,
    "savedWith": "",
    "song": {
     "formatVersion": 1,
@@ -770,48 +815,124 @@
     "samples": [
      {
       "name": "buzz",
-      "loop": 0,
-      "frames": [
-       {
-        "tone": false,
-        "noise": false,
-        "env": true,
-        "volume": 15,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+      "lanes": {
+       "volume": {
+        "steps": [
+         15
+        ],
+        "loop": 0
+       },
+       "switches": {
+        "steps": [
+         {
+          "buzz": true
+         }
+        ],
+        "loop": 0
+       },
+       "pitch": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
+       },
+       "noise": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
+       },
+       "buzz": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
        }
-      ]
+      },
+      "labels": {
+       "editor": "table"
+      }
      },
      {
       "name": "tone and buzz",
-      "loop": 0,
-      "frames": [
-       {
-        "tone": true,
-        "noise": false,
-        "env": true,
-        "volume": 15,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+      "lanes": {
+       "volume": {
+        "steps": [
+         15
+        ],
+        "loop": 0
+       },
+       "switches": {
+        "steps": [
+         {
+          "tone": true,
+          "buzz": true
+         }
+        ],
+        "loop": 0
+       },
+       "pitch": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
+       },
+       "noise": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
+       },
+       "buzz": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
        }
-      ]
+      },
+      "labels": {
+       "editor": "table"
+      }
      },
      {
       "name": "plain",
-      "loop": 0,
-      "frames": [
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 15,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+      "lanes": {
+       "volume": {
+        "steps": [
+         15
+        ],
+        "loop": 0
+       },
+       "switches": {
+        "steps": [
+         {
+          "tone": true
+         }
+        ],
+        "loop": 0
+       },
+       "pitch": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
+       },
+       "noise": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
+       },
+       "buzz": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
        }
-      ]
+      },
+      "labels": {
+       "editor": "table"
+      }
      }
     ],
     "ornaments": [
@@ -840,7 +961,7 @@
   ],
   "file": {
    "mark": "ay-song-project",
-   "version": 22,
+   "version": 23,
    "savedWith": "",
    "song": {
     "formatVersion": 1,
@@ -1070,174 +1191,238 @@
     "samples": [
      {
       "name": "kick",
-      "loop": 5,
-      "frames": [
-       {
-        "tone": true,
-        "noise": true,
-        "env": false,
-        "volume": 15,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+      "lanes": {
+       "volume": {
+        "steps": [
+         15,
+         14,
+         12,
+         9,
+         5,
+         0
+        ],
+        "loop": 5
        },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 14,
-        "pitch": 60,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+       "switches": {
+        "steps": [
+         {
+          "tone": true,
+          "noise": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {}
+        ],
+        "loop": 5
        },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 12,
-        "pitch": 140,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+       "pitch": {
+        "steps": [
+         {},
+         {
+          "period": 60
+         },
+         {
+          "period": 140
+         },
+         {
+          "period": 240
+         },
+         {
+          "period": 360
+         },
+         {}
+        ],
+        "loop": 5
        },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 9,
-        "pitch": 240,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+       "noise": {
+        "steps": [
+         {},
+         {},
+         {},
+         {},
+         {},
+         {}
+        ],
+        "loop": 5
        },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 5,
-        "pitch": 360,
-        "noiseOffset": 0,
-        "volumeSlide": 0
-       },
-       {
-        "tone": false,
-        "noise": false,
-        "env": false,
-        "volume": 0,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+       "buzz": {
+        "steps": [
+         {},
+         {},
+         {},
+         {},
+         {},
+         {}
+        ],
+        "loop": 5
        }
-      ]
+      },
+      "labels": {
+       "editor": "table"
+      }
      },
      {
       "name": "snare",
-      "loop": 7,
-      "frames": [
-       {
-        "tone": true,
-        "noise": true,
-        "env": false,
-        "volume": 15,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+      "lanes": {
+       "volume": {
+        "steps": [
+         15,
+         13,
+         10,
+         8,
+         6,
+         4,
+         2,
+         0
+        ],
+        "loop": 7
        },
-       {
-        "tone": true,
-        "noise": true,
-        "env": false,
-        "volume": 13,
-        "pitch": 0,
-        "noiseOffset": 2,
-        "volumeSlide": 0
+       "switches": {
+        "steps": [
+         {
+          "tone": true,
+          "noise": true
+         },
+         {
+          "tone": true,
+          "noise": true
+         },
+         {
+          "noise": true
+         },
+         {
+          "noise": true
+         },
+         {
+          "noise": true
+         },
+         {
+          "noise": true
+         },
+         {
+          "noise": true
+         },
+         {}
+        ],
+        "loop": 7
        },
-       {
-        "tone": false,
-        "noise": true,
-        "env": false,
-        "volume": 10,
-        "pitch": 0,
-        "noiseOffset": 4,
-        "volumeSlide": 0
+       "pitch": {
+        "steps": [
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {}
+        ],
+        "loop": 7
        },
-       {
-        "tone": false,
-        "noise": true,
-        "env": false,
-        "volume": 8,
-        "pitch": 0,
-        "noiseOffset": 4,
-        "volumeSlide": 0
+       "noise": {
+        "steps": [
+         {},
+         {
+          "offset": 2
+         },
+         {
+          "offset": 4
+         },
+         {
+          "offset": 4
+         },
+         {
+          "offset": 6
+         },
+         {
+          "offset": 6
+         },
+         {
+          "offset": 8
+         },
+         {}
+        ],
+        "loop": 7
        },
-       {
-        "tone": false,
-        "noise": true,
-        "env": false,
-        "volume": 6,
-        "pitch": 0,
-        "noiseOffset": 6,
-        "volumeSlide": 0
-       },
-       {
-        "tone": false,
-        "noise": true,
-        "env": false,
-        "volume": 4,
-        "pitch": 0,
-        "noiseOffset": 6,
-        "volumeSlide": 0
-       },
-       {
-        "tone": false,
-        "noise": true,
-        "env": false,
-        "volume": 2,
-        "pitch": 0,
-        "noiseOffset": 8,
-        "volumeSlide": 0
-       },
-       {
-        "tone": false,
-        "noise": false,
-        "env": false,
-        "volume": 0,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+       "buzz": {
+        "steps": [
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {}
+        ],
+        "loop": 7
        }
-      ]
+      },
+      "labels": {
+       "editor": "table"
+      }
      },
      {
       "name": "hat",
-      "loop": 2,
-      "frames": [
-       {
-        "tone": false,
-        "noise": true,
-        "env": false,
-        "volume": 12,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+      "lanes": {
+       "volume": {
+        "steps": [
+         12,
+         6,
+         0
+        ],
+        "loop": 2
        },
-       {
-        "tone": false,
-        "noise": true,
-        "env": false,
-        "volume": 6,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+       "switches": {
+        "steps": [
+         {
+          "noise": true
+         },
+         {
+          "noise": true
+         },
+         {}
+        ],
+        "loop": 2
        },
-       {
-        "tone": false,
-        "noise": false,
-        "env": false,
-        "volume": 0,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+       "pitch": {
+        "steps": [
+         {},
+         {},
+         {}
+        ],
+        "loop": 2
+       },
+       "noise": {
+        "steps": [
+         {},
+         {},
+         {}
+        ],
+        "loop": 2
+       },
+       "buzz": {
+        "steps": [
+         {},
+         {},
+         {}
+        ],
+        "loop": 2
        }
-      ]
+      },
+      "labels": {
+       "editor": "table"
+      }
      }
     ],
     "ornaments": [
@@ -1266,7 +1451,7 @@
   ],
   "file": {
    "mark": "ay-song-project",
-   "version": 22,
+   "version": 23,
    "savedWith": "",
    "song": {
     "formatVersion": 1,
@@ -1493,60 +1678,104 @@
     "samples": [
      {
       "name": "plain",
-      "loop": 0,
-      "frames": [
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 15,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+      "lanes": {
+       "volume": {
+        "steps": [
+         15
+        ],
+        "loop": 0
+       },
+       "switches": {
+        "steps": [
+         {
+          "tone": true
+         }
+        ],
+        "loop": 0
+       },
+       "pitch": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
+       },
+       "noise": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
+       },
+       "buzz": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
        }
-      ]
+      },
+      "labels": {
+       "editor": "table"
+      }
      },
      {
       "name": "tremolo",
-      "loop": 1,
-      "frames": [
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 15,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+      "lanes": {
+       "volume": {
+        "steps": [
+         15,
+         13,
+         11,
+         13
+        ],
+        "loop": 1
        },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 13,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+       "switches": {
+        "steps": [
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         }
+        ],
+        "loop": 1
        },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 11,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+       "pitch": {
+        "steps": [
+         {},
+         {},
+         {},
+         {}
+        ],
+        "loop": 1
        },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 13,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+       "noise": {
+        "steps": [
+         {},
+         {},
+         {},
+         {}
+        ],
+        "loop": 1
+       },
+       "buzz": {
+        "steps": [
+         {},
+         {},
+         {},
+         {}
+        ],
+        "loop": 1
        }
-      ]
+      },
+      "labels": {
+       "editor": "table"
+      }
      }
     ],
     "ornaments": [
@@ -1612,7 +1841,7 @@
   ],
   "file": {
    "mark": "ay-song-project",
-   "version": 22,
+   "version": 23,
    "savedWith": "",
    "song": {
     "formatVersion": 1,
@@ -1843,96 +2072,132 @@
     "samples": [
      {
       "name": "plain",
-      "loop": 0,
-      "frames": [
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 15,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+      "lanes": {
+       "volume": {
+        "steps": [
+         15
+        ],
+        "loop": 0
+       },
+       "switches": {
+        "steps": [
+         {
+          "tone": true
+         }
+        ],
+        "loop": 0
+       },
+       "pitch": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
+       },
+       "noise": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
+       },
+       "buzz": {
+        "steps": [
+         {}
+        ],
+        "loop": 0
        }
-      ]
+      },
+      "labels": {
+       "editor": "table"
+      }
      },
      {
       "name": "pluck",
-      "loop": 7,
-      "frames": [
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 15,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+      "lanes": {
+       "volume": {
+        "steps": [
+         15,
+         13,
+         11,
+         9,
+         7,
+         5,
+         3,
+         0
+        ],
+        "loop": 7
        },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 13,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+       "switches": {
+        "steps": [
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         },
+         {
+          "tone": true
+         }
+        ],
+        "loop": 7
        },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 11,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+       "pitch": {
+        "steps": [
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {}
+        ],
+        "loop": 7
        },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 9,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+       "noise": {
+        "steps": [
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {}
+        ],
+        "loop": 7
        },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 7,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
-       },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 5,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
-       },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 3,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
-       },
-       {
-        "tone": true,
-        "noise": false,
-        "env": false,
-        "volume": 0,
-        "pitch": 0,
-        "noiseOffset": 0,
-        "volumeSlide": 0
+       "buzz": {
+        "steps": [
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {},
+         {}
+        ],
+        "loop": 7
        }
-      ]
+      },
+      "labels": {
+       "editor": "table"
+      }
      }
     ],
     "ornaments": [

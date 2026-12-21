@@ -1,6 +1,6 @@
 {
  "mark": "ay-song-project",
- "version": 22,
+ "version": 23,
  "savedWith": "",
  "song": {
   "formatVersion": 1,
@@ -2259,18 +2259,43 @@
   "samples": [
    {
     "name": "",
-    "loop": 0,
-    "frames": [
-     {
-      "tone": true,
-      "noise": false,
-      "env": false,
-      "volume": 15,
-      "pitch": 0,
-      "noiseOffset": 0,
-      "volumeSlide": 0
+    "lanes": {
+     "volume": {
+      "steps": [
+       15
+      ],
+      "loop": 0
+     },
+     "switches": {
+      "steps": [
+       {
+        "tone": true
+       }
+      ],
+      "loop": 0
+     },
+     "pitch": {
+      "steps": [
+       {}
+      ],
+      "loop": 0
+     },
+     "noise": {
+      "steps": [
+       {}
+      ],
+      "loop": 0
+     },
+     "buzz": {
+      "steps": [
+       {}
+      ],
+      "loop": 0
      }
-    ]
+    },
+    "labels": {
+     "editor": "table"
+    }
    }
   ],
   "ornaments": [

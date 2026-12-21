@@ -152,6 +152,36 @@ describe('the song check refuses bad labels with a plain reason', () => {
   });
 });
 
+describe('the block\'s chord list (FMT-034)', () => {
+  const withChords = () => {
+    const s = labelled();
+    L.writeCell(s, 0, { address: '1C', column: 0, row: 8 }, { note: 64, sample: 0 }, { id: 'n3', role: 'head' }, { part: 'chords' });
+    s.patterns[0].labels.chords = [{ row: 0, length: 8, notes: [60, 64, 67] }, { row: 8, length: 8, notes: [64, 67, 71], id: 'n3' }];
+    return s;
+  };
+  it('a chord list with and without a record passes the song check and comes back from a file unchanged', () => {
+    const s = withChords();
+    expect(errorsOf(s)).toEqual([]);
+    expect(roundTrip(s).song.patterns[0].labels).toEqual(s.patterns[0].labels);
+  });
+  it('is refused when damaged, with a plain reason', () => {
+    const bad = (change) => { const s = withChords(); change(s.patterns[0].labels.chords); return errorsOf(s).join('; '); };
+    expect(bad((c) => { c[1].row = 0; })).toMatch(/chords\[1\]\.row: has a chord already/);
+    expect(bad((c) => { c.reverse(); })).toMatch(/chords\[1\]\.row: must come after the chord before it/);
+    expect(bad((c) => { c[0].notes = [64, 60]; })).toMatch(/chords\[0\]\.notes: must be the chord's notes, lowest first/);
+    expect(bad((c) => { c[0].id = 'n1'; })).toMatch(/chords\[0\]\.id: names n1, which is no Chords record of the block/);
+    expect(bad((c) => { c[0].root = 0; })).toMatch(/chords\[0\]: unknown field root/);
+  });
+  it('a chord whose record goes keeps its place without it, and the labels stay while the list holds a chord', () => {
+    const s = withChords();
+    L.writeCell(s, 0, { address: '1C', column: 0, row: 8 }, null, null);
+    expect(s.patterns[0].labels.chords[1].id).toBe(undefined);
+    ['1A.0.0', '1A.0.4', '1B.0.4'].forEach((k) => { const a = L.parseKey(k); L.writeCell(s, 0, a, null, null); });
+    expect(s.patterns[0].labels.chords.length).toBe(2);
+    expect(errorsOf(s)).toEqual([]);
+  });
+});
+
 describe('the cell writer', () => {
   it('writes the cell and its label in one step', () => {
     const song = songOf(1);

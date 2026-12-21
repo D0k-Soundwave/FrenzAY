@@ -5,7 +5,7 @@
 // second copy of the notes. What plays is the cells; a label never plays.
 //
 // The model (docs/02-architecture.md, "Labels"; docs/04-file-formats.md):
-//   pattern.labels  optional: { cells: { key: { id, role } }, notes: { id: record } }
+//   pattern.labels  optional: { cells: { key: { id, role } }, notes: { id: record }, chords? }
 //     key     '<address>.<column>.<row>': '1A.0.12' is chip 1, channel A,
 //             the channel's own cells, row 12; '2B.1.12' extra column 1 of
 //             chip 2's channel B; 'v1.0.12' the virtual part. The address is
@@ -17,6 +17,9 @@
 //     record  { part, length?, tone?, echo?, fix?, keep? }: a drum's
 //             record holds only part: 'drums', its drum, level and roll
 //             being the cell's hit (FMT-035)
+//   chords  optional, the block's chord list: [{ row, length, notes, id? }]
+//             by step, the notes as the planner takes them, id the record
+//             of the chord's cells (none where no cell holds the chord)
 //   song.labels     optional: { parts: { part: { name?, home? } } }, home an
 //                   address (1A ... or v1) of the song
 // A record id names a record of its block; the app gives a copied block
@@ -40,6 +43,7 @@
   var KEY = /^([1-9][0-9]*[A-Z]|[a-z][1-9][0-9]*)\.([0-9]+)\.([0-9]+)$/;
   var ROLES = Object.freeze(['head', 'rest', 'drum', 'echo', 'thicken']);
   var RECORD_FIELDS = Object.freeze(['part', 'length', 'tone', 'echo', 'fix', 'keep']);
+  var CHORD_FIELDS = Object.freeze(['row', 'length', 'notes', 'id']);
   var ID = /^[a-z][a-z0-9]{0,15}$/;
   // The letters of sources that are no chip channel (FMT-030):
   // v the virtual part (built); s the sampled drum track, b the beeper and
@@ -102,7 +106,7 @@
     var L = pattern.labels;
     if (L === undefined) return;
     if (!isObject(L)) { bad(w, 'must be { cells, notes }'); return; }
-    Object.keys(L).forEach(function (k) { if (k !== 'cells' && k !== 'notes') bad(w, 'unknown field ' + k); });
+    Object.keys(L).forEach(function (k) { if (k !== 'cells' && k !== 'notes' && k !== 'chords') bad(w, 'unknown field ' + k); });
     var cells = isObject(L.cells) ? L.cells : {};
     var notes = isObject(L.notes) ? L.notes : {};
     if (!isObject(L.cells)) bad(w + '.cells', 'must be an object of labels by cell');
@@ -123,6 +127,7 @@
       if (typeof lab.id !== 'string' || !has(notes, lab.id)) bad(cw + '.id', 'names ' + String(lab.id) + ', which is no record of the block');
       else named[lab.id] = true;
     });
+    if (L.chords !== undefined) chordProblems(L.chords, notes, pattern, w + '.chords', bad);
     Object.keys(notes).forEach(function (id) {
       var nw = w + '.notes.' + id;
       if (!ID.test(id)) bad(nw, 'is no record id: a small letter, then up to 15 small letters or digits');
@@ -131,6 +136,26 @@
     });
   }
 
+  // The block's chord list (FMT-034): [{ row, length, notes, id? }] by
+  // step, each chord's notes as the planner takes them (lowest first), id
+  // the record of its cells where any cell holds it (a chord the planner
+  // shares out whole has none).
+  function chordProblems(list, notes, pattern, w, bad) {
+    if (!Array.isArray(list)) { bad(w, 'must be a list of chords'); return; }
+    var rowsSeen = {};
+    list.forEach(function (c, i) {
+      var cw = w + '[' + i + ']';
+      if (!isObject(c)) { bad(cw, 'must be { row, length, notes }'); return; }
+      Object.keys(c).forEach(function (k) { if (CHORD_FIELDS.indexOf(k) === -1) bad(cw, 'unknown field ' + k); });
+      if (!small.isInt(c.row, 0, pattern.rows - 1)) bad(cw + '.row', 'must be a row of the block');
+      else if (has(rowsSeen, c.row)) bad(cw + '.row', 'has a chord already');
+      else if (i > 0 && isObject(list[i - 1]) && list[i - 1].row > c.row) bad(cw + '.row', 'must come after the chord before it');
+      rowsSeen[c.row] = true;
+      if (!small.isInt(c.length, 1, 65535)) bad(cw + '.length', 'must be 1 to 65535 rows');
+      if (!Array.isArray(c.notes) || !c.notes.length || !c.notes.every(function (n, k) { return small.isInt(n, 0, 127) && (k === 0 || n > c.notes[k - 1]); })) bad(cw + '.notes', 'must be the chord\'s notes, lowest first, each 0 to 127 once');
+      if (c.id !== undefined && !(has(notes, c.id) && isObject(notes[c.id]) && notes[c.id].part === 'chords')) bad(cw + '.id', 'names ' + String(c.id) + ', which is no Chords record of the block');
+    });
+  }
   function songProblems(song, bad) {
     var L = song.labels;
     if (L === undefined) return;
@@ -191,7 +216,9 @@
     var named = {};
     Object.keys(L.cells).forEach(function (k) { named[L.cells[k].id] = true; });
     if (isObject(L.notes)) Object.keys(L.notes).forEach(function (id) { if (!has(named, id)) delete L.notes[id]; });
-    if (!Object.keys(L.cells).length) delete holder.labels;
+    // A chord whose record has gone keeps its place in the chord list without it.
+    if (Array.isArray(L.chords)) L.chords.forEach(function (c) { if (isObject(c) && c.id !== undefined && !(isObject(L.notes) && has(L.notes, c.id))) delete c.id; });
+    if (!Object.keys(L.cells).length && !(Array.isArray(L.chords) && L.chords.length)) delete holder.labels;
   }
 
   // Takes the labels off every cell for which gone(at) is true (cells that

@@ -42,13 +42,14 @@ function featureSong(machine) {
   parts.bass = parts.bass.map((n, i) => (i === 2 ? { ...n, portamento: { delay: 1, step: 40 } } : n));
   const marks = (sound, f) => sound.volume.replace('|', '').split('').map((c, i) => f(i, sound.volume.indexOf('|')));
   const tune = s.partSounds.tune;
-  const tsnd = { ...tune.sound };
+  const tsnd = { ...core.soundForm.settingsOf(tune.sound) };
   tsnd.volumeSlide = marks(tsnd, (i, loop) => (loop >= 0 && i >= loop && i % 2 === 0 ? -1 : 0));
   s.partSounds.tune = { ...tune, sound: tsnd };
   const chords = s.partSounds.chords;
-  const csnd = { ...chords.sound };
+  const csnd = { ...core.soundForm.settingsOf(chords.sound) };
   csnd.toneOffsets = marks(csnd, (i, loop) => (i === Math.max(0, loop) ? { by: 1, accumulates: true } : { by: i % 2 ? -2 : 0 }));
   s.partSounds.chords = { ...chords, sound: csnd };
+  require('../helpers/song-held.js').held(core, s);
   const check = core.validateSong(s);
   if (!check.ok) throw new Error('not a song: ' + check.errors[0]);
   return s;
@@ -88,8 +89,8 @@ describe('a Simple song with portamento in steps, a volume slide and accumulatin
       // Each of the three is heard on its own: taken away, the frames change.
       const less = (f) => { const x = JSON.parse(JSON.stringify(song)); f(x); return JSON.stringify(appFrames(x)) === JSON.stringify(want); };
       expect(less((x) => { x.patterns[0].parts.tune.forEach((n) => delete n.portamento); x.patterns[0].parts.bass.forEach((n) => delete n.portamento); })).toBe(false);
-      expect(less((x) => delete x.partSounds.tune.sound.volumeSlide)).toBe(false);
-      expect(less((x) => delete x.partSounds.chords.sound.toneOffsets)).toBe(false);
+      expect(less((x) => require('../helpers/song-held.js').changeSound(core, x, 'tune', (st) => { delete st.volumeSlide; }))).toBe(false);
+      expect(less((x) => require('../helpers/song-held.js').changeSound(core, x, 'chords', (st) => { delete st.toneOffsets; }))).toBe(false);
       // The compact form, by the player's rules, and its song of cells.
       const fit = F.fitCompactSong(song);
       expect(fit.ok).toBe(true);

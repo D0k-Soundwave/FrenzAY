@@ -17,6 +17,7 @@ function band() {
     chords: [{ row: 0, length: 8, note: 60 }, { row: 0, length: 8, note: 64 }],
     drums: [{ row: 4, drum: 'kick' }, { row: 12, drum: 'snare' }],
   };
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 const choice = (files) => model.cleanChoice({ target: 'ZX128', files, own: true, wav: { bits: 16, loop: 'once' } });
@@ -73,6 +74,7 @@ describe('the WAV and the stems made in render threads', () => {
     const cells = core.createSong({ title: 'Cells', rows: 8, speed: 3 });
     cells.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
     cells.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+    require('../../helpers/song-held.js').held(core, cells);
     const g = fakeWindow({ cpus: 4 });
     const got = await model.makeFilesAsync(cells, c, { untitled: 'x', window: g.window });
     expect(got).toEqual(model.makeFiles(cells, c, { untitled: 'x' }));

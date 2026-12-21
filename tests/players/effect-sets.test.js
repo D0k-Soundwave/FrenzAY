@@ -21,7 +21,7 @@ const F = App.formats;
 const core = App.core;
 
 const MODEL = { ZX128: '128k', PENTAGON: 'pentagon' };
-const fixture = (name) => JSON.parse(readFileSync(`tests/golden/fixtures/${name}.song.json`, 'utf8'));
+const fixture = (name) => require('../helpers/song-held.js').held(global.App.core, JSON.parse(readFileSync(`tests/golden/fixtures/${name}.song.json`, 'utf8')));
 const pt3 = (file) => F.importPT3(readFileSync('tests/golden/pt3/' + file)).song;
 
 const EFFECTS = [

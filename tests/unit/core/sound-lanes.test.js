@@ -53,7 +53,7 @@ describe('a lane sound in the song model (sound-lanes.md 2, 5)', () => {
     const good = songWith(core, { A: { 0: { note: 60, sample: 1 } } }, { samples: [smp] });
     const back = core.readProject(core.writeProject(good).text);
     expect(back.ok).toBe(true);
-    expect(back.song.samples[1]).toEqual(smp);
+    expect(core.instrumentForm.editable(back.song.samples[1])).toEqual(smp);
   });
 });
 
@@ -191,7 +191,7 @@ describe('table sounds and lane sounds (sound-lanes.md 1, 5; 18.5)', () => {
     const fits = laneSound({ volume: { steps: [{ volume: 15 }, { volume: 7 }], loop: 0 } });
     const song = songWith(core, { A: { 0: { note: 60, sample: 1 } } }, { samples: [fits] });
     expect(core.pt3Compatibility(song).compatible).toBe(true);
-    expect(core.lanesAsTables(song).samples[1].frames.length).toBe(2);
+    expect(core.instrumentForm.editable(core.lanesAsTables(song).samples[1]).frames.length).toBe(2);
     const not = songWith(core, { A: { 0: { note: 60, sample: 1 } } }, { samples: [laneSound({ shape: { steps: [8], hold: true } })] });
     expect(core.pt3Compatibility(not).compatible).toBe(false);
     expect(core.lanesAsTables(not)).toBe(null);

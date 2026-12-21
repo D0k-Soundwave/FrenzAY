@@ -38,6 +38,7 @@ function cells(a, b) {
   s.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
   (a || []).forEach((n, i) => { s.patterns[0].channels['1A'][i] = cell(n); });
   (b || []).forEach((n, i) => { s.patterns[0].channels['1B'][i] = cell(n); });
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 // A song of parts: the Tune and the Bass, a note a step.
@@ -49,6 +50,7 @@ function parts(tune, bass) {
     bass: (bass || []).map((note, row) => ({ row, length: 1, note })),
     drums: [{ row: 0, drum: 'kick' }]
   };
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 // The error in cents of a note at a detune, worked out here from the chip's

@@ -11,6 +11,7 @@
 // project file with it is written in layout 8. A song without it plays as
 // before.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load, gridOf } = require('../../helpers/harness.js');
 const App = load('src/formats/pt3.js');
 for (const f of ['src/formats/pt3-fit.js', 'src/formats/stream.js', 'src/players/index.js', 'src/players/stream-bin.js', 'src/players/compact-bin.js',
@@ -34,6 +35,7 @@ function song(keep, extra) {
   a[8] = { note: 55, effects: [slide] };
   a[12] = Object.assign({ note: 50 }, keep ? { keepSlide: true } : {});
   if (extra) extra(s);
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 
@@ -68,11 +70,11 @@ describe('keep the slide: editing a cell that holds it', () => {
     const s = song(true);
     t.editCell(gridOf(s.patterns[0]), 0, 4, { note: null });
     expect(s.patterns[0].channels['1A'][4].keepSlide).toBe(undefined);
-    expect(core.validateSong(s, { firstNotes: false }).ok).toBe(true);
+    expect(core.validateSong(heldSong(s), { firstNotes: false }).ok).toBe(true);
     const s2 = song(true);
     t.editCell(gridOf(s2.patterns[0]), 0, 4, { note: 'off' });
     expect(s2.patterns[0].channels['1A'][4].keepSlide).toBe(undefined);
-    expect(core.validateSong(s2, { firstNotes: false }).ok).toBe(true);
+    expect(core.validateSong(heldSong(s2), { firstNotes: false }).ok).toBe(true);
     const s3 = song(true);
     t.editCell(gridOf(s3.patterns[0]), 0, 4, { note: 53 });
     expect(s3.patterns[0].channels['1A'][4].keepSlide).toBe(true);
@@ -98,7 +100,7 @@ describe('keep the slide: the sequencer', () => {
   it('on a song without it, every frame is as before (the cell without the field)', () => {
     const s = song(true);
     s.patterns[0].channels['1A'].forEach((c) => { if (c) delete c.keepSlide; });
-    expect(core.sequenceSong(s).frames).toEqual(plain);
+    expect(core.sequenceSong(heldSong(s)).frames).toEqual(plain);
   });
 });
 
@@ -111,12 +113,12 @@ describe('keep the slide: held as copies of the sound', () => {
     expect(held).not.toBe(null);
     expect(core.hasKeptSlides(held)).toBe(false);
     expect(held.samples.length).toBe(2);
-    expect(held.samples[1].frames[0].pitch).toBe(24);
+    expect(core.instrumentForm.editable(held.samples[1]).frames[0].pitch).toBe(24);
     const a = held.patterns[held.positions[0]].channels['1A'];
     expect(a[4].sample).toBe(1);
     expect(a[8].sample).toBe(0);
     expect(a[12].sample).toBe(1);
-    expect(core.sequenceSong(held).frames).toEqual(core.sequenceSong(s).frames);
+    expect(core.sequenceSong(heldSong(held)).frames).toEqual(core.sequenceSong(heldSong(s)).frames);
   });
   it('a song without one is given back as it is', () => {
     const s = song(false);
@@ -132,7 +134,7 @@ describe('keep the slide: held as copies of the sound', () => {
     const held = core.keptSlidesAsSounds(s);
     expect(held).not.toBe(null);
     expect(core.hasKeptSlides(held)).toBe(false);
-    expect(core.sequenceSong(held).frames).toEqual(core.sequenceSong(s).frames);
+    expect(core.sequenceSong(heldSong(held)).frames).toEqual(core.sequenceSong(heldSong(s)).frames);
   });
   it('where a copy cannot play the same, null (a sound whose pitch accumulates)', () => {
     const s = song(true, (x) => { x.samples[0].frames = [{ tone: true, noise: false, env: false, volume: 15, pitch: 1, noiseOffset: 0, volumeSlide: 0, pitchAccumulates: true }]; });
@@ -160,9 +162,9 @@ describe('keep the slide: the exports', () => {
     const back = formats.importPT3(out.bytes).song;
     expect(core.hasKeptSlides(back)).toBe(false);
     const plainOut = formats.exportPT3(song(false));
-    const got = core.sequenceSong(back).frames;
+    const got = core.sequenceSong(heldSong(back)).frames;
     const plain = core.sequenceSong(formats.importPT3(plainOut.bytes).song).frames;
-    const want = core.sequenceSong(s).frames;
+    const want = core.sequenceSong(heldSong(s)).frames;
     const was = core.sequenceSong(song(false)).frames;
     for (let i = 0; i < 32; i++) expect(tone(got[i]) - tone(plain[i]), 'frame ' + i).toBe(tone(want[i]) - tone(was[i]));
     for (let i = 0; i < 32; i++) expect(Array.from(got[i]).slice(6), 'frame ' + i).toEqual(Array.from(want[i]).slice(6));

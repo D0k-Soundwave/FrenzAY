@@ -135,6 +135,7 @@
       var own = JSON.parse(JSON.stringify(source.sample));
       delete own.id;
       song.samples = [song.samples[0], own];
+      core.storeInstruments(song);
       var cell = { note: note, sample: 1, volume: 15 };
       if (source.ornament) { song.ornaments = [song.ornaments[0], JSON.parse(JSON.stringify(source.ornament))]; cell.ornament = 1; }
       // Every row a frame where it fits (a pattern holds 256 rows), else a few frames a row.

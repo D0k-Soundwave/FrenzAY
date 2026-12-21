@@ -557,35 +557,36 @@
       if (typeof smp.name !== 'string') bad(w + '.name', 'must be text');
       // An instrument held as stored (FMT-032, core.instrumentForm): its
       // form's lanes and the label naming its editor.
-      if (core.instrumentForm.isStored(smp)) {
-        core.instrumentForm.storedErrors(smp).forEach(function (e) { bad(w + e.at, e.why); });
-        return;
+      var heldStored = core.instrumentForm.isStored(smp);
+      if (heldStored) core.instrumentForm.storedErrors(smp).forEach(function (e) { bad(w + e.at, e.why); });
+      // Its lines are checked as the editors hold them, as stored its form checks them; the rest is checked for both.
+      if (!heldStored) {
+        // A sound made of lanes (SND-027, sound-lanes.js) holds lanes in
+        // place of frames and a loop.
+        if (smp.lanes !== undefined) {
+          if (smp.frames !== undefined || smp.loop !== undefined) bad(w, 'holds lanes or frames, not both');
+          core.laneErrors(smp.lanes).forEach(function (e) { bad(w + '.lanes' + e.at, e.why); });
+        } else if (!Array.isArray(smp.frames) || smp.frames.length === 0) { bad(w + '.frames', 'needs at least one frame'); return; }
+        if (smp.lanes === undefined && !isInt(smp.loop, 0, smp.frames.length - 1)) bad(w + '.loop', 'must point at one of its frames');
+        (smp.lanes === undefined ? smp.frames : []).forEach(function (f, fi) {
+          var fw = w + '.frames[' + fi + ']';
+          if (!isObject(f)) { bad(fw, 'must be an object'); return; }
+          Object.keys(f).forEach(function (key) {
+            if (FRAME_FIELDS.indexOf(key) === -1) bad(fw, 'unknown field ' + key);
+          });
+          ['tone', 'noise', 'env'].forEach(function (key) {
+            if (typeof f[key] !== 'boolean') bad(fw + '.' + key, 'must be true or false');
+          });
+          if (!isInt(f.volume, 0, 15)) bad(fw + '.volume', 'must be 0 to 15');
+          if (!isInt(f.pitch, -32768, 32767)) bad(fw + '.pitch', 'must be a whole number');
+          if (!isInt(f.noiseOffset, -16, 15)) bad(fw + '.noiseOffset', 'must be -16 to 15');
+          if (f.envOffset !== undefined && !isInt(f.envOffset, -16, 15)) bad(fw + '.envOffset', 'must be -16 to 15');
+          if ([-1, 0, 1].indexOf(f.volumeSlide) === -1) bad(fw + '.volumeSlide', 'must be -1, 0 or 1');
+          ['pitchAccumulates', 'offsetAccumulates'].forEach(function (key) {
+            if (f[key] !== undefined && typeof f[key] !== 'boolean') bad(fw + '.' + key, 'must be true or false');
+          });
+        });
       }
-      // A sound made of lanes (SND-027, sound-lanes.js) holds lanes in
-      // place of frames and a loop.
-      if (smp.lanes !== undefined) {
-        if (smp.frames !== undefined || smp.loop !== undefined) bad(w, 'holds lanes or frames, not both');
-        core.laneErrors(smp.lanes).forEach(function (e) { bad(w + '.lanes' + e.at, e.why); });
-      } else if (!Array.isArray(smp.frames) || smp.frames.length === 0) { bad(w + '.frames', 'needs at least one frame'); return; }
-      if (smp.lanes === undefined && !isInt(smp.loop, 0, smp.frames.length - 1)) bad(w + '.loop', 'must point at one of its frames');
-      (smp.lanes === undefined ? smp.frames : []).forEach(function (f, fi) {
-        var fw = w + '.frames[' + fi + ']';
-        if (!isObject(f)) { bad(fw, 'must be an object'); return; }
-        Object.keys(f).forEach(function (key) {
-          if (FRAME_FIELDS.indexOf(key) === -1) bad(fw, 'unknown field ' + key);
-        });
-        ['tone', 'noise', 'env'].forEach(function (key) {
-          if (typeof f[key] !== 'boolean') bad(fw + '.' + key, 'must be true or false');
-        });
-        if (!isInt(f.volume, 0, 15)) bad(fw + '.volume', 'must be 0 to 15');
-        if (!isInt(f.pitch, -32768, 32767)) bad(fw + '.pitch', 'must be a whole number');
-        if (!isInt(f.noiseOffset, -16, 15)) bad(fw + '.noiseOffset', 'must be -16 to 15');
-        if (f.envOffset !== undefined && !isInt(f.envOffset, -16, 15)) bad(fw + '.envOffset', 'must be -16 to 15');
-        if ([-1, 0, 1].indexOf(f.volumeSlide) === -1) bad(fw + '.volumeSlide', 'must be -1, 0 or 1');
-        ['pitchAccumulates', 'offsetAccumulates'].forEach(function (key) {
-          if (f[key] !== undefined && typeof f[key] !== 'boolean') bad(fw + '.' + key, 'must be true or false');
-        });
-      });
       // Library details (optional)
       if (smp.family !== undefined && typeof smp.family !== 'string') bad(w + '.family', 'must be text');
       if (smp.liteId !== undefined && typeof smp.liteId !== 'string') bad(w + '.liteId', 'must be text');
@@ -2319,7 +2320,12 @@
     var list = instrumentList(song);
     var first = instrumentNextId(list);
     var ids = list.some(function (s) { return s && s.id !== undefined; });
-    return { samples: list.concat(extra.map(function (x, k) { return ids ? Object.assign({}, x, { id: first + k }) : x; })), first: first };
+    var F = core.instrumentForm;
+    // Held stored, as every instrument of a song is (the song check refuses the editors' shape).
+    return { samples: list.concat(extra.map(function (x, k) {
+      var y = ids ? Object.assign({}, x, { id: first + k }) : x;
+      return F.isStored(y) ? y : F.toStored(y);
+    })), first: first };
   };
   core.createSong = createSong;
   core.validateSong = validateSong;

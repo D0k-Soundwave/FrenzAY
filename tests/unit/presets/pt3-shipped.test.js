@@ -21,6 +21,7 @@
 // by EXP-012 of 17 December 2026; its expectations are in the git history
 // of this file.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const fs = require('node:fs');
 const path = require('node:path');
 const { describe, it, expect, load } = require('../../helpers/harness.js');
@@ -205,6 +206,7 @@ describe('a song written in Pro\'s tracker cells with what PT3 holds is written 
       { name: 'c', loop: 0, frames: [f({ env: true, volume: 15 }), f({ env: true, volume: 15, pitch: 4 })] }
     ];
     s.ornaments = [{ name: '', loop: 0, steps: [0] }, { name: 'arp', loop: 0, steps: [0, 4, 7] }];
+    require('../../helpers/song-held.js').held(global.App.core, s);
     return s;
   };
   const songsOfCells = {
@@ -217,6 +219,7 @@ describe('a song written in Pro\'s tracker cells with what PT3 holds is written 
       a[1][2] = { note: 48, sample: 1, volume: 13 };
       a[1][10] = { note: 'off' };
       a[2][0] = { note: 72, sample: 2, volume: 14, envelope: { shape: 8, period: 300 } };
+      require('../../helpers/song-held.js').held(global.App.core, s);
       return s;
     },
     'slide, portamento, on/off and a speed change': () => {
@@ -243,7 +246,7 @@ describe('a song written in Pro\'s tracker cells with what PT3 holds is written 
     for (const machine of MACHINES) {
       it(`${name}, on the ${word(machine)}: offered, written, every frame as the app`, () => {
         const song = make();
-        expect(core.validateSong(song).errors).toEqual([]);
+        expect(core.validateSong(heldSong(song)).errors).toEqual([]);
         expect(core.pt3Marks(song).ok).toBe(true);
         const cut = core.loopCut(model.songFor(song, machine));
         const r = F.exportPT3(cut);

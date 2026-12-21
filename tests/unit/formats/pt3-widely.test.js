@@ -73,6 +73,7 @@ function tuneSong(notes, periods) {
   ['tune', 'chords', 'bass'].forEach((p) => { s.partSounds[p] = { id: was[p].id, name: was[p].name, sound: JSON.parse(JSON.stringify(was[p].sound)) }; });
   s.partSounds.drums = was.drums.kit;
   if (periods) s.tuning = { kind: 'table', name: 'Test tuning', firstNote: 24, periods: periods.slice() };
+  require('../../helpers/song-held.js').held(global.App.core, s);
   expect(core.validateSong(s)).toEqual({ ok: true, errors: [] });
   return s;
 }

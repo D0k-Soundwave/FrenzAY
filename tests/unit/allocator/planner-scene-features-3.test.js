@@ -9,6 +9,7 @@
 // gives the registers the feature touches frame for frame as the planner
 // does for the same notes, on the 128K and on the Pentagon.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 load('src/allocator/planner.js');
 const App = load('src/formats/pt3.js');
@@ -71,7 +72,7 @@ function sequenced(bytes, machine, length) {
   song.target.clock = core.CLOCKS[machine];
   song.tuning = { kind: 'machine' };
   delete song.volumeTable;
-  const frames = core.sequenceSong(song).frames;
+  const frames = core.sequenceSong(heldSong(song)).frames;
   expect(frames.length >= length).toBe(true);
   return frames.slice(0, length);
 }
@@ -127,8 +128,8 @@ describe('a glide on a block\'s first note from the part\'s last note in the blo
     block2.parts = { tune: [{ row: 0, length: 8, note: 64, portamento: { delay: 3, step: 7 } }, { row: 8, length: 8, note: 67 }] };
     s.patterns.push(block2);
     s.positions = [0, 1, 0];
-    expect(core.validateSong(s).ok).toBe(true);
-    const frames = core.sequenceSong(s).frames;
+    expect(core.validateSong(heldSong(s)).ok).toBe(true);
+    const frames = core.sequenceSong(heldSong(s)).frames;
     // The same notes as one block: the glides from the note before.
     const whole = planned('ZX128', 96, { sound, notes: [
       { note: 62, on: 0, off: 16 }, { note: 60, on: 16, off: 32, toneSlide: { delay: 2, step: 3 } },

@@ -11,7 +11,7 @@ const App = load('src/core/song.js');
 const { createSong, validateSong, stereoOf, pt3Compatibility, CLOCKS, NOTE_MIN, NOTE_MAX, PT3_LIMITS } = App.core;
 
 const FIXTURES = 'tests/golden/fixtures';
-const fixture = (name) => JSON.parse(readFileSync(`${FIXTURES}/${name}.song.json`, 'utf8'));
+const fixture = (name) => require('../../helpers/song-held.js').held(global.App.core, JSON.parse(readFileSync(`${FIXTURES}/${name}.song.json`, 'utf8')));
 const fixtureNames = readdirSync(FIXTURES).filter((f) => f.endsWith('.song.json')).map((f) => f.replace('.song.json', ''));
 const plainFrame = () => ({ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 });
 // A valid song changed in one way; true if validateSong then rejects it.

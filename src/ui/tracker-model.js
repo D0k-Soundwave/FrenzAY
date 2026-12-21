@@ -1056,6 +1056,7 @@
     var fillS = scratch.samples[0];
     scratch.samples = [];
     for (var i = 0; i <= most(origin.samples); i++) scratch.samples.push(origin.samples[i] ? copyOf(origin.samples[i]) : copyOf(fillS));
+    App.core.storeInstruments(scratch);
     var fillO = (scratch.ornaments || [])[0];
     if (scratch.ornaments && fillO) {
       scratch.ornaments = [];

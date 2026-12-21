@@ -75,6 +75,7 @@ function longSong(seed, n) {
     for (let r = 0; r < 64; r++) list[r] = { note: 24 + Math.floor(next() * 90), volume: 1 + Math.floor(next() * 15), noise: Math.floor(next() * 32) };
   }));
   song.parts = [{ id: 'p1', name: 'x', priority: 0 }];
+  require('../../helpers/song-held.js').held(global.App.core, song);
   return song;
 }
 let realTapes = null;

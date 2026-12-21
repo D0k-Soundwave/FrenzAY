@@ -22,7 +22,7 @@ H.load('src/ui/store.js');
 const core = App.core;
 const MACHINES = ['ZX128', 'PENTAGON'];
 const copy = (v) => JSON.parse(JSON.stringify(v));
-const valid = (s) => { const c = core.validateSong(s, { firstNotes: false }); if (!c.ok) throw new Error(c.errors[0]); return true; };
+const valid = (s) => { require('../../helpers/song-held.js').held(core, s); const c = core.validateSong(s, { firstNotes: false }); if (!c.ok) throw new Error(c.errors[0]); return true; };
 const line = (volume, o) => Object.assign({ tone: true, noise: false, env: false, volume, pitch: 0, noiseOffset: 0, volumeSlide: 0 }, o || {});
 const inst = (name, volume, o) => ({ name, loop: 0, frames: [line(volume, o)] });
 
@@ -30,6 +30,7 @@ function frames(song, machine) {
   const s = copy(song);
   s.target.machine = machine;
   if (core.onMachine) core.onMachine(s, machine);
+  require('../../helpers/song-held.js').held(core, s);
   return core.sequenceSong(s).frames;
 }
 function sameFrames(a, b, what) {
@@ -66,6 +67,7 @@ function cellsSong() {
   core.addSubsong(s, { title: 'Two', rows: 8 });
   s.subsongs[0].patterns[0].channels['1C'][0] = { note: 55, sample: 3 };
   valid(s);
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 
@@ -81,6 +83,7 @@ function partsSong() {
     bass: [{ row: 2, length: 8, note: 36, cells: [{ at: 0, sample: 2 }, { at: 4, volume: 10 }] }],
   };
   valid(s);
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 

@@ -7,6 +7,7 @@
 // sound, Find a sound, what is heard on hover, and the parts that play a
 // Lite version because another buzz sound has the buzz.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const App = load('src/ui/sounds-model.js');
 const core = App.core;
@@ -24,7 +25,7 @@ describe('a sound used for a part (docs/02-architecture.md, "Parts in a block")'
     expect(model.useSound(song, 'tune', VIOLIN)).toBe(true);
     // Held as its written lane form at the song's clock, its settings as labels (FMT-032).
     expect(core.partSoundsOf(song).tune).toEqual({ id: 'violin', name: 'Violin', sound: core.soundForm.store(VIOLIN.sound, song.target.clock) });
-    expect(core.validateSong(song).errors).toEqual([]);
+    expect(core.validateSong(heldSong(song)).errors).toEqual([]);
     expect(core.partSoundOf(song, 'tune')).toEqual({ id: 'violin', name: 'Violin', sound: VIOLIN.sound });
     // The same again changes nothing.
     expect(model.useSound(song, 'tune', VIOLIN)).toBe(false);
@@ -44,13 +45,13 @@ describe('a sound used for a part (docs/02-architecture.md, "Parts in a block")'
 
   it('validateSong takes a chosen sound and refuses a bad one', () => {
     const song = core.createSong({ rows: 16 });
-    const bad = (v) => { song.partSounds = { tune: v }; return core.validateSong(song).ok === false; };
+    const bad = (v) => { song.partSounds = { tune: v }; return core.validateSong(heldSong(song)).ok === false; };
     expect(bad({ id: 'violin', name: 'Violin', sound: { volume: 'Z' } })).toBe(true);
     expect(bad({ id: 'violin', sound: VIOLIN.sound })).toBe(true);
     expect(bad({ id: 'violin', name: 'Violin', sound: VIOLIN.sound, shape: { punch: 'a' } })).toBe(true);
     expect(bad({ id: 'violin', name: 'Violin', sound: VIOLIN.sound, shape: { punch: 1 }, chord: 'major', chordSpeed: 2 })).toBe(false);
     song.partSounds = { drums: { id: 'rock' } };
-    expect(core.validateSong(song).ok).toBe(false);
+    expect(core.validateSong(heldSong(song)).ok).toBe(false);
   });
 
   it('the planner plays the part with the chosen sound', () => {

@@ -4,6 +4,7 @@
 // (so the reader is not only checked against our own writer), exact bytes
 // from the writer, the six real songs, round trips, and damaged files.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const { readFileSync, readdirSync } = require('node:fs');
 const { createHash } = require('node:crypto');
@@ -345,6 +346,7 @@ describe('writing a PT3', () => {
     b[2] = { note: 72, sample: 1, ornament: 1, noise: 5, envelope: { shape: 10, period: 300 },
       effects: [{ type: 'slide', delay: 2, step: -4 }, { type: 'portamento', delay: 1, step: 20 }] };
     b[3] = { envelope: 'off', effects: [{ type: 'speed', frames: 3 }] };
+    require('../../helpers/song-held.js').held(global.App.core, s);
     return s;
   };
   const bytes = writePT3(song());
@@ -481,6 +483,7 @@ describe('writing a PT3', () => {
   const songOf = (notes) => {
     const s = createSong({ rows: notes.length });
     notes.forEach((note, row) => { s.patterns[0].channels['1A'][row] = row === 0 ? { note, sample: 0 } : { note }; });
+    require('../../helpers/song-held.js').held(global.App.core, s);
     return s;
   };
 
@@ -568,7 +571,7 @@ describe('writing a PT3', () => {
           expect(back.tuning).toEqual(song.tuning);
           expect(back.volumeTable).toEqual(song.volumeTable);
           expect(back.patterns).toEqual(song.patterns);
-          expect(asLists(renderRegisterFrames(back))).toEqual(asLists(renderRegisterFrames(song)));
+          expect(asLists(renderRegisterFrames(heldSong(back)))).toEqual(asLists(renderRegisterFrames(heldSong(song))));
         });
       }
     }
@@ -582,7 +585,7 @@ describe('writing a PT3', () => {
     it('a song made in the app is written as 3.6', () => {
       const s = createSong({ rows: 2 });
       s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
-      expect(String.fromCharCode(...writePT3(s).slice(0, 14))).toBe('ProTracker 3.6');
+      expect(String.fromCharCode(...writePT3(heldSong(s)).slice(0, 14))).toBe('ProTracker 3.6');
       expect(String.fromCharCode(...writePT3(createSong()).slice(0, 14))).toBe('ProTracker 3.6');
     });
 
@@ -622,7 +625,7 @@ describe('writing a PT3', () => {
 
   it('keeps the note table number a song was imported with', () => {
     const imported = parsePT3(assemble({ table: 2, patterns: [[EMPTY(1), EMPTY(1), EMPTY(1)]], samples: { 1: PLAIN } }));
-    expect(writePT3(imported)[0x63]).toBe(2);
+    expect(writePT3(heldSong(imported))[0x63]).toBe(2);
   });
 
   it('shortens long titles, replaces other alphabets with "?", and says so', () => {
@@ -645,7 +648,7 @@ describe('writing a PT3', () => {
     expect(r.ok).toBe(false);
     expect(r.reasons).toEqual([{ id: 'limit.chips', values: { n: 3 } }]);
     expect(r.bytes).toBe(undefined);
-    expect(() => writePT3(next)).toThrow('PT3');
+    expect(() => writePT3(heldSong(next))).toThrow('PT3');
     const wild = createSong({ rows: 2 });
     wild.patterns[0].channels['1A'][0] = { note: 60, effects: [{ type: 'slide', delay: 300, step: 1 }] };
     expect(exportPT3(wild).ok).toBe(false);
@@ -668,7 +671,7 @@ describe('writing a PT3', () => {
     expect(shared.ok).toBe(true);
     expect(shared.report.path).toBe('cells');
     expect(shared.bytes.length <= 65535).toBe(true);
-    const a = renderRegisterFrames(s);
+    const a = renderRegisterFrames(heldSong(s));
     const b = renderRegisterFrames(parsePT3(shared.bytes));
     expect(b.length).toBe(a.length);
     for (let i = 0; i < a.length; i++) for (let k = 6; k < 14; k++) if (b[i][k] !== a[i][k]) throw new Error(`frame ${i} register ${k}`);
@@ -689,7 +692,7 @@ describe('line spacing (specification section 17.1)', () => {
     songs.push(busy);
     let streams = 0;
     for (const song of songs) {
-      const bytes = writePT3(song);
+      const bytes = writePT3(heldSong(song));
       const word = (at) => bytes[at] | (bytes[at + 1] << 8);
       for (let n = 0; n < song.patterns.length; n++) {
         for (let c = 0; c < 3; c++) {
@@ -702,7 +705,7 @@ describe('line spacing (specification section 17.1)', () => {
     }
     expect(streams).toBe(5 * 3 + 2 * 3);
     // spacing 1 is written too: the first entry of the busy pattern lasts one line
-    const bytes = writePT3(busy);
+    const bytes = writePT3(heldSong(busy));
     const word = (at) => bytes[at] | (bytes[at + 1] << 8);
     const a = word(word(0x67) + 6);                               // pattern 1, channel A
     expect(Array.from(bytes.slice(a, a + 2))).toEqual([0xb1, 0x01]);
@@ -809,7 +812,7 @@ describe('round trips', () => {
     // Its instruments named by place, as the fixture names them (the song names them by id, FMT-033).
     expect(App.core.instrumentsByPlace(back).patterns).toEqual(song.patterns);
     expect(back.tuning.periods).toEqual(song.tuning.periods);
-    expect(asLists(renderRegisterFrames(back))).toEqual(asLists(renderRegisterFrames(song)));
+    expect(asLists(renderRegisterFrames(heldSong(back)))).toEqual(asLists(renderRegisterFrames(heldSong(song))));
   });
 
   it.each(names)('the fixture song %s: once it is a PT3 song, out to PT3 and back plays identically', (name) => {
@@ -821,7 +824,7 @@ describe('round trips', () => {
     const second = parsePT3(writePT3(first.song));
     expect(second.patterns).toEqual(first.song.patterns);
     expect(second.tuning).toEqual(first.song.tuning);
-    expect(asLists(renderRegisterFrames(second))).toEqual(asLists(renderRegisterFrames(first.song)));
+    expect(asLists(renderRegisterFrames(heldSong(second)))).toEqual(asLists(renderRegisterFrames(first.song)));
   });
 
   it.each(names)('the fixture song %s: a second trip changes nothing', (name) => {
@@ -833,8 +836,8 @@ describe('round trips', () => {
   it.each(names)('the fixture song %s, in the app\'s tuning: after a trip through PT3 only the tone periods differ', (name) => {
     const song = appTuned(name);
     expect(exportPT3(song).tuning).toMatchObject({ table: 1, shift: 2 });
-    const a = renderRegisterFrames(song);
-    const b = renderRegisterFrames(parsePT3(writePT3(song)));
+    const a = renderRegisterFrames(heldSong(song));
+    const b = renderRegisterFrames(parsePT3(writePT3(heldSong(song))));
     expect(b.length).toBe(a.length);
     for (let i = 0; i < a.length; i++) {
       for (let r = 6; r < 14; r++) expect(b[i][r], `frame ${i} register ${r}`).toBe(a[i][r]);
@@ -847,7 +850,7 @@ describe('round trips', () => {
     for (const name of ['envelope-bass', 'tones']) {
       const song = appTuned(name);
       const out = exportPT3(song);
-      const a = renderRegisterFrames(song);
+      const a = renderRegisterFrames(heldSong(song));
       const b = renderRegisterFrames(parsePT3(out.bytes));
       let largest = 0;
       let compared = 0;
@@ -910,7 +913,7 @@ describe('the six real songs', () => {
 
   it.each(files)('%s plays for as long as its rows and speeds say, with only values the chip has', (f) => {
     const song = parsePT3(read(f));
-    const q = sequenceSong(song);
+    const q = sequenceSong(heldSong(song));
     const first = q.loop.carried ? q.loopFrame : q.frames.length;
     // Lower bound: every row lasts at least one frame. Most rows last `speed`.
     const rows = song.positions.reduce((n, p) => n + song.patterns[p].rows, 0);
@@ -929,11 +932,11 @@ describe('the six real songs', () => {
     // Each block whole (bars: false): the same patterns come back.
     const back = parsePT3(exportPT3(song, { bars: false }).bytes);
     expect(back.patterns).toEqual(song.patterns);
-    expect(asLists(renderRegisterFrames(back))).toEqual(asLists(renderRegisterFrames(song)));
+    expect(asLists(renderRegisterFrames(heldSong(back)))).toEqual(asLists(renderRegisterFrames(heldSong(song))));
     // With repeated bars stored once (EXP-008): the same frames.
-    const barred = parsePT3(writePT3(song));
-    expect(asLists(renderRegisterFrames(barred))).toEqual(asLists(renderRegisterFrames(song)));
-    expect(writePT3(song)[0x63]).toBe(expected[f].table);
+    const barred = parsePT3(writePT3(heldSong(song)));
+    expect(asLists(renderRegisterFrames(heldSong(barred)))).toEqual(asLists(renderRegisterFrames(heldSong(song))));
+    expect(writePT3(heldSong(song))[0x63]).toBe(expected[f].table);
   });
 });
 

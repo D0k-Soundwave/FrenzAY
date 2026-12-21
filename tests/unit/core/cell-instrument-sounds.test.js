@@ -8,6 +8,7 @@
 // every PT3 and STC test song, its cells naming their instruments by id in place of `sample`, plays
 // the same register frames on the 128K and the Pentagon.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const fs = require('fs');
 const path = require('path');
 const { describe, it, expect, REPO_ROOT } = require('../../helpers/harness.js');
@@ -37,8 +38,6 @@ function bySample(song) {
     });
   })));
   s.palette.sounds = s.palette.sounds.filter((e) => e.list !== true);
-  // Every instrument as the editors hold it: an imported one is held in the stored shape (FMT-032).
-  s.samples = s.samples.map((x) => (core.instrumentForm.isStored(x) ? core.instrumentForm.fromStored(x) : x));
   return { song: s, changed };
 }
 // How many cells name an instrument by `sample`.
@@ -51,7 +50,7 @@ function sampleCells(song) {
 const frames = (song, machine) => {
   const s = clone(song);
   s.target = Object.assign({}, s.target, { machine });
-  return core.renderRegisterFrames(core.soundForm.songAtClock ? core.soundForm.songAtClock(s) : s).map((r) => Array.from(r).join(','));
+  return core.renderRegisterFrames(require('../../helpers/song-held.js').held(core, s)).map((r) => Array.from(r).join(','));
 };
 
 function songsOf(dir, parse) {
@@ -69,13 +68,13 @@ describe('a cell naming an instrument by its id holds what the instrument takes 
     const col = s.patterns[0].channels[Object.keys(s.patterns[0].channels)[0]];
     col[0] = { note: 60, sound: { id: 'lead' }, envelope: { shape: 10, period: 200 }, ornament: 0, noise: 3, keepSlide: true, effects: [{ type: 'vibrato', frames: 1, depth: 9 }] };
     col[4] = { sound: { id: 'lead' } };
-    const errors = core.validateSong(s).errors;
+    const errors = core.validateSong(heldSong(s)).errors;
     expect(errors).toEqual([]);
     // Not an instrument as well, nor a note end naming it.
     col[0] = { note: 60, sound: { id: 'lead' }, sample: 0 };
-    expect(core.validateSong(s).errors.length).toBe(1);
+    expect(core.validateSong(heldSong(s)).errors.length).toBe(1);
     col[0] = { note: 'off', sound: { id: 'lead' } };
-    expect(core.validateSong(s).errors.length).toBe(1);
+    expect(core.validateSong(heldSong(s)).errors.length).toBe(1);
   });
 
   it('there are test songs to prove it on', () => {
@@ -90,7 +89,7 @@ describe('a cell naming an instrument by its id holds what the instrument takes 
       expect(song.samples.every((x) => core.instrumentForm.isStored(x))).toBe(true);
       const { song: plain, changed } = bySample(song);
       expect(changed).toBeGreaterThan(0);
-      expect(core.validateSong(song).errors.slice(0, 3)).toEqual([]);
+      expect(core.validateSong(heldSong(song)).errors.slice(0, 3)).toEqual([]);
       for (const m of MACHINES) {
         const a = frames(plain, m);
         const b = frames(song, m);
@@ -101,10 +100,10 @@ describe('a cell naming an instrument by its id holds what the instrument takes 
     });
     if (name.indexOf('pt3/') === 0) {
       it(name + ': out to PT3 and back, byte for byte the same file and the same song, its instruments named by the same ids', () => {
-        const bytes = F.writePT3(song);
+        const bytes = F.writePT3(heldSong(song));
         expect(Array.from(F.writePT3(bySample(song).song))).toEqual(Array.from(bytes));
         const back = F.parsePT3(bytes);
-        expect(Array.from(F.writePT3(back))).toEqual(Array.from(bytes));
+        expect(Array.from(F.writePT3(heldSong(back)))).toEqual(Array.from(bytes));
         expect(back.palette).toEqual(song.palette);
         expect(sampleCells(back)).toBe(0);
       });

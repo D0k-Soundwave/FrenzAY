@@ -318,6 +318,7 @@
     song.tuning = JSON.parse(JSON.stringify(from.tuning || { kind: 'machine' }));
     song.speed = s.speed;
     song.samples = s.samples.length ? s.samples : song.samples;
+    core.storeInstruments(song);
     song.ornaments = s.ornaments;
     // Each position its own pattern, with its rows' event markers, then
     // patterns the same stored once.

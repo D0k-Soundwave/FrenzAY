@@ -146,6 +146,7 @@
       const next = i + 1 < notes.length ? notes[i + 1].row : rows;
       if (n.rows && end < next && end < rows) cells[end] = { note: 'off' };
     });
+    App.core.storeInstruments(song);
     const played = sequenceSong(song).frames.slice(0, frames).map((f) => Array.prototype.slice.call(f));
     while (played.length < frames) { const last = played[played.length - 1].slice(); last[8] = 0; last[13] = 0xff; played.push(last); }
     return played;

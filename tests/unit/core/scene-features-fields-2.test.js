@@ -13,6 +13,7 @@
 // The song keeps them, a project file round-trips them (layout 8), and
 // the block's plan hands them to the planner.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const App = load('src/allocator/fixes.js');
 const core = App.core;
@@ -22,9 +23,10 @@ function songWith(parts, o) {
   const s = core.createSong({ rows: opts.rows || 16 });
   s.speed = opts.speed || 6;
   s.patterns[0].parts = parts;
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
-const valid = (s) => core.validateSong(s).ok;
+const valid = (s) => core.validateSong(heldSong(s)).ok;
 const tune = (extra) => songWith({ tune: [{ row: 0, length: 4, note: 60 }, Object.assign({ row: 4, length: 4, note: 64 }, extra)] });
 
 describe('the portamento', () => {
@@ -97,11 +99,11 @@ describe('the volume slide and the accumulating pitch in a sound', () => {
     a.partSounds = { tune: { id: 'mine', name: 'Mine', sound: { volume: 'F', volumeSlide: [-1] } } };
     const b = tune({});
     b.partSounds = { bass: { id: 'mine', name: 'Mine', sound: { volume: 'F', buzz: { shape: 8 }, lite: { volume: 'F', toneOffsets: [{ by: 1, accumulates: true }] } } } };
-    [a, b].forEach((x) => expect(JSON.parse(core.writeProject(x).text).version).toBe(core.PROJECT_VERSION));
+    [a, b].forEach((x) => expect(JSON.parse(core.writeProject(heldSong(x)).text).version).toBe(core.PROJECT_VERSION));
     // A song with a sound holding neither keeps its earlier layout.
     const c = tune({});
     c.partSounds = { tune: { id: 'mine', name: 'Mine', sound: { volume: 'F' } } };
-    expect(JSON.parse(core.writeProject(c).text).version).toBe(core.PROJECT_VERSION);
+    expect(JSON.parse(core.writeProject(heldSong(c)).text).version).toBe(core.PROJECT_VERSION);
   });
 
   it('the block\'s plan hands the part\'s sound, with them, to the planner', () => {

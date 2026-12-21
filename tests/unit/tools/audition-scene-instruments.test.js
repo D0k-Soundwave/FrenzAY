@@ -8,6 +8,7 @@
 // solo from those bytes sounds only its channel; and that the page loads
 // every file it names by a relative path that exists, from the folder.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const fs = require('node:fs');
 const path = require('node:path');
 const { describe, it, expect, load } = require('../../helpers/harness.js');
@@ -74,7 +75,7 @@ describe('instrument audition tool: the page data', () => {
     firsts.forEach((s) => {
       if (!read[s.play.song]) {
         const song = App.formats.importPT3(Buffer.from(made.songs[s.play.song].bytes, 'base64')).song;
-        read[s.play.song] = { song: song, played: App.core.sequenceSong(song) };
+        read[s.play.song] = { song: song, played: App.core.sequenceSong(heldSong(song)) };
       }
       const r = read[s.play.song];
       const frames = P.partFrames(r.song, r.played, s.window, true);

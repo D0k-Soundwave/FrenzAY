@@ -7,6 +7,7 @@
 // changes; a vibrato is kept as its setting and worked out per note at the
 // machine's frame rate.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect } = require('../../helpers/harness.js');
 const S = require('../../helpers/sound-frames.js');
 
@@ -108,15 +109,15 @@ describe('the sequencer plays the lane form by one path', () => {
     const g = tones.find((x) => x.key === 'library metallicHit note ' + x.note && x.lengths.length > 3);
     expect(!!g && !!F.fromSettings(g.sound, CLOCK_128).form).toBe(true);
     const song128 = S.songOf(S.caseOf(g, 48), 'ZX128');
-    const on128 = core.sequenceSong(song128).frames.map((r) => S.heard(r));
+    const on128 = core.sequenceSong(heldSong(song128)).frames.map((r) => S.heard(r));
     // The machine changed as the app changes it (its clock, its tempo kept).
     const song = core.onMachine(song128, 'PENTAGON');
-    const moved = core.sequenceSong(song).frames.map((r) => S.heard(r));
+    const moved = core.sequenceSong(heldSong(song)).frames.map((r) => S.heard(r));
     // The same moved song by the planner's path, as before the lane form.
     const of = F.of;
     let byPlanner;
     F.of = () => null;
-    try { byPlanner = core.sequenceSong(song).frames.map((r) => S.heard(r)); } finally { F.of = of; }
+    try { byPlanner = core.sequenceSong(heldSong(song)).frames.map((r) => S.heard(r)); } finally { F.of = of; }
     expect(moved).toEqual(byPlanner);
     const tone = (x) => Number(x[0].split(',')[0]);
     expect(tone(moved)).toBe(core.periodForFrequency(lib.metallicHit.sound.hz, CLOCK_PENTAGON));
@@ -137,12 +138,12 @@ function byBoth(song) {
   let calls = 0;
   core.soundRunFrames = function () { calls++; return real.apply(this, arguments); };
   let raw;
-  try { raw = core.sequenceSong(song).frames; } finally { core.soundRunFrames = real; }
+  try { raw = core.sequenceSong(heldSong(song)).frames; } finally { core.soundRunFrames = real; }
   const lanes = raw.map(S.heard).join(';');
   const of = F.of;
   let planner;
   F.of = () => null;
-  try { planner = core.sequenceSong(song).frames.map(S.heard).join(';'); } finally { F.of = of; }
+  try { planner = core.sequenceSong(heldSong(song)).frames.map(S.heard).join(';'); } finally { F.of = of; }
   return { calls, same: lanes === planner, buzz: raw.some((r) => (r[8] & 0x10) !== 0) };
 }
 // The buzz, its Lite version and the gate in the lanes (FMT-032): the
@@ -210,6 +211,7 @@ describe('the buzz, its Lite version and the gate in the lanes', () => {
     s.palette = { name: '', sounds: [{ id: 's', name: 's', kind: 'tone', sound: JSON.parse(JSON.stringify(sound)) }] };
     const list = core.positionCells(s.patterns[0])[0];
     cells.forEach(([row, cell]) => { list[row] = cell; });
+    require('../../helpers/song-held.js').held(global.App.core, s);
     return s;
   }
   it('holds 55 such sounds of the library and every made-up one, each valid on both machines', () => {
@@ -238,7 +240,7 @@ describe('the buzz, its Lite version and the gate in the lanes', () => {
           if (lite && !hasLite) return;
           const song = songOf(machine, c.sound, [[0, { note, sound: lite ? { id: 's', lite: true } : { id: 's' } }], [len, { note: 'release' }]], len + 80);
           // (a way of a range with no Lite version of its own has none to name)
-          if (lite && core.validateSong(song).errors.length) return;
+          if (lite && core.validateSong(heldSong(song)).errors.length) return;
           const r = byBoth(song);
           n++;
           calls += r.calls;
@@ -259,7 +261,7 @@ describe('the buzz, its Lite version and the gate in the lanes', () => {
       [[3, 9], [12, 20], [30, 31]].forEach(([b, off]) => {
         const song = songOf(machine, c.sound, [[0, { note: mid, sound: { id: 's' } }], [b, { note: Math.min(c.range[1], mid + 5), sound: { id: 's' }, volume: 9 }],
           [off, { note: 'release' }], [off + 2, { note: Math.max(c.range[0], mid - 3), sound: c.sound.lite ? { id: 's', lite: true } : { id: 's' } }], [off + 60, { note: 'release' }]], off + 120);
-        if (core.validateSong(song).errors.length) return;
+        if (core.validateSong(heldSong(song)).errors.length) return;
         const r = byBoth(song);
         if ((!r.same || r.calls) && bad.length < 5) bad.push(machine + ' ' + c.id + ' run ' + b + ', ' + off);
       });
@@ -268,7 +270,7 @@ describe('the buzz, its Lite version and the gate in the lanes', () => {
   });
   it('a buzz in seconds follows the machine: the song moved to the Pentagon plays the Pentagon\'s buzz period, as the planner does', () => {
     const song128 = songOf('ZX128', lib.reverseSwell.sound, [[0, { note: 60, sound: { id: 's' } }], [100, { note: 'release' }]], 120);
-    const period = (song) => { const x = core.sequenceSong(song).frames[5]; return x[11] | (x[12] << 8); };
+    const period = (song) => { const x = core.sequenceSong(heldSong(song)).frames[5]; return x[11] | (x[12] << 8); };
     const song = core.onMachine(song128, 'PENTAGON');
     const r = byBoth(song);
     expect(r.same).toBe(true);
@@ -312,6 +314,7 @@ describe('the vibrato, kept as its setting and worked out per note', () => {
     s.palette = { name: '', sounds: [{ id: 's', name: 's', kind: 'tone', sound: JSON.parse(JSON.stringify(sound)) }] };
     const list = core.positionCells(s.patterns[0])[0];
     cells.forEach(([row, cell]) => { list[row] = cell; });
+    require('../../helpers/song-held.js').held(global.App.core, s);
     return s;
   }
   it('keeps the vibrato as its setting on the sound, its range and its Lite version, valid on both machines', () => {
@@ -367,13 +370,13 @@ describe('the vibrato, kept as its setting and worked out per note', () => {
           const sp = len === 267 ? 3 : 1;
           const song = songOf(machine, c.sound, [[0, { note, sound: lite ? { id: 's', lite: true } : { id: 's' } }], [len / sp, { note: 'release' }]], len / sp + 80, sp);
           if (lite && !liteAt(c.sound, note)) return;
-          expect(core.validateSong(song).errors).toEqual([]);
+          expect(core.validateSong(heldSong(song)).errors).toEqual([]);
           const r = byBoth(song);
           n++;
           calls += r.calls;
           if (!r.same && bad.length < 5) bad.push(machine + ' ' + c.id + ' note ' + note + ' held ' + len + (lite ? ' (Lite)' : ''));
           if (len === 133 && !lite && note === c.range[0]) {
-            const tones = new Set(core.sequenceSong(song).frames.slice(0, 120).map((x) => x[0] | (x[1] << 8)));
+            const tones = new Set(core.sequenceSong(heldSong(song)).frames.slice(0, 120).map((x) => x[0] | (x[1] << 8)));
             if (tones.size > 2) moving++;
           }
         }));
@@ -394,7 +397,7 @@ describe('the vibrato, kept as its setting and worked out per note', () => {
         [30, { hit: { id: 'snare', level: 2 } }], [45, { hit: { id: 'kick', carryOn: true } }], [60, { hit: { id: 'hat', whole: true } }],
         [80, { note: 'release' }], [82, { note: Math.max(c.range[0], mid - 3), sound: liteAt(c.sound, Math.max(c.range[0], mid - 3)) ? { id: 's', lite: true } : { id: 's' } }], [140, { note: 'release' }]], 220);
       song.partSounds = { drums: core.kitCopy(App.presets.kits[kits[ci % kits.length]], song.target.clock) };
-      expect(core.validateSong(song).errors).toEqual([]);
+      expect(core.validateSong(heldSong(song)).errors).toEqual([]);
       const r = byBoth(song);
       if ((!r.same || r.calls) && bad.length < 5) bad.push(machine + ' ' + c.id);
     }));
@@ -407,7 +410,7 @@ describe('the vibrato, kept as its setting and worked out per note', () => {
     const r = byBoth(song);
     expect(r.same).toBe(true);
     expect(r.calls).toBe(0);
-    const tone = (sg, f) => { const x = core.sequenceSong(sg).frames[f]; return x[0] | (x[1] << 8); };
+    const tone = (sg, f) => { const x = core.sequenceSong(heldSong(sg)).frames[f]; return x[0] | (x[1] << 8); };
     const rate = (m) => core.frameRate(core.plannedMachine(m));
     expect(rate('PENTAGON') === rate('ZX128')).toBe(false);
     const want = (clock, m, f) => core.periodForFrequency(core.noteToFrequency(note + F.vibratoCents(lib.vibratoLead.sound.vibrato, f, rate(m)) / 100), clock);
@@ -450,6 +453,7 @@ describe('drums\' turns in a run played from the lanes', () => {
     s.palette = { name: '', sounds: [{ id: 's', name: 's', kind: 'tone', sound: JSON.parse(JSON.stringify(sound)) }, { id: 'i', name: 'i', kind: 'instrument', sample: 1 }] };
     const list = core.positionCells(s.patterns[0])[0];
     cells.forEach(([row, cell]) => { list[row] = cell; });
+    require('../../helpers/song-held.js').held(global.App.core, s);
     return s;
   }
   const DRUMS = ['kick', 'snare', 'hat', 'clap', 'crash', 'openHat', 'lowTom', 'rim', 'noiseSnare', 'metal'];
@@ -482,7 +486,7 @@ describe('drums\' turns in a run played from the lanes', () => {
           [38, { note: mid, sound: ref(false) }],
           [44, { note: 'release' }]
         ], 1 + (v % 3));
-        expect(core.validateSong(song).errors).toEqual([]);
+        expect(core.validateSong(heldSong(song)).errors).toEqual([]);
         const x = byBoth(song);
         n++;
         calls += x.calls;
@@ -529,8 +533,8 @@ describe('one loudness scaling', () => {
     for (let r = 0; r < 16; r++) for (let c = 0; c < 3; c++) cells[c][r] = null;
     song.speed = 1;
     cells[0][0] = { note: 60, sound: { id: 'k' }, volume: 6 };
-    expect(core.validateSong(song).errors).toEqual([]);
-    return { table: song.volumeTable.levels, got: core.sequenceSong(song).frames.slice(0, count).map((r) => r[8]) };
+    expect(core.validateSong(heldSong(song)).errors).toEqual([]);
+    return { table: song.volumeTable.levels, got: core.sequenceSong(heldSong(song)).frames.slice(0, count).map((r) => r[8]) };
   }
   it('a vibrato sound, and a sound the planner still plays (a glide), read the same table', () => {
     const levels = [15, 14, 13, 12, 11, 10, 9];
@@ -554,8 +558,8 @@ describe('one loudness scaling', () => {
     for (let r = 0; r < 16; r++) for (let c = 0; c < 3; c++) cells[c][r] = null;
     song.speed = 1;
     cells[0][0] = { note: 60, sound: { id: 'k' }, volume: 6 };
-    expect(core.validateSong(song).errors).toEqual([]);
-    const got = core.sequenceSong(song).frames.slice(0, levels.length).map((r) => r[8]);
+    expect(core.validateSong(heldSong(song)).errors).toEqual([]);
+    const got = core.sequenceSong(heldSong(song)).frames.slice(0, levels.length).map((r) => r[8]);
     expect(got).toEqual(levels.map((l) => table[6][l]));
     // The table differs from the plain rule at these levels, so the test tells them apart.
     expect(levels.some((l) => table[6][l] !== Math.round(6 * l / 15))).toBe(true);

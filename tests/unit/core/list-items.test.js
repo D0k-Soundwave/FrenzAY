@@ -10,6 +10,7 @@
 // REQ: EDT-021, EDT-022, EDT-013, EXP-012, UIX-023, FMT-033 (docs/design/interaction.md
 // 1.2 and 1.4, Delete and Cut).
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const { songWith } = require('../../helpers/compact-songs.js');
 const { pt3, appFrames, same } = require('../../helpers/golden-songs.js');
@@ -28,8 +29,8 @@ const inst = (name, volume) => ({ name, loop: 0, frames: [line(volume)] });
 const arp = (name, steps) => ({ name, loop: 0, steps });
 const mv = (name, steps) => ({ name, steps, loop: 0 });
 const fx = (type, n) => ({ type, frames: 1, move: n });
-const valid = (song) => { const c = core.validateSong(song, { firstNotes: false }); if (!c.ok) throw new Error(c.errors[0]); return true; };
-const frames = (song) => core.sequenceSong(song).frames;
+const valid = (song) => { const c = core.validateSong(heldSong(song), { firstNotes: false }); if (!c.ok) throw new Error(c.errors[0]); return true; };
+const frames = (song) => core.sequenceSong(heldSong(song)).frames;
 function sameFrames(a, b, what) {
   if (a.length !== b.length) throw new Error(what + ': ' + a.length + ' frames, before ' + b.length);
   for (let i = 0; i < b.length; i++) for (let r = 0; r < 14; r++) if (a[i][r] !== b[i][r]) throw new Error(`${what}: frame ${i} reg ${r}`);

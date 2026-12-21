@@ -3,6 +3,7 @@
 // each rule of how a song plays, checked against register values worked out
 // by hand from the specification (the working is in the comments).
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const { readFileSync, readdirSync } = require('node:fs');
 const { withoutInstruments } = require('../../helpers/instrument-ids.js');
@@ -21,6 +22,7 @@ function make(cells, o = {}) {
   if (o.ornaments) s.ornaments = [s.ornaments[0], ...o.ornaments];
   for (const [ch, row, cell] of cells) App.core.positionCells(s.patterns[0])[ch][row] = cell;
   if (o.change) o.change(s);
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 const tone = (f, ch = 0) => f[ch * 2] | (f[ch * 2 + 1] << 8);
@@ -59,7 +61,7 @@ describe('timing', () => {
     s.patterns.push({ rows: 2, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => [null, null])) });
     s.positions = [0, 1, 0];
     s.loopPosition = 1;
-    const r = sequenceSong(s);
+    const r = sequenceSong(heldSong(s));
     expect(r.frames.length).toBe(12 + 6 + 12);
     expect(r.loopFrame).toBe(12);
     expect(r.rows.length).toBe(4 + 2 + 4);
@@ -77,10 +79,10 @@ describe('timing', () => {
   });
 
   it('gives the same frames every time and does not change the song', () => {
-    const s = JSON.parse(readFileSync('tests/golden/fixtures/effects.song.json', 'utf8'));
+    const s = require('../../helpers/song-held.js').held(global.App.core, JSON.parse(readFileSync('tests/golden/fixtures/effects.song.json', 'utf8')));
     const before = JSON.stringify(s);
-    const a = renderRegisterFrames(s).map((f) => Array.from(f));
-    const b = renderRegisterFrames(s).map((f) => Array.from(f));
+    const a = renderRegisterFrames(heldSong(s)).map((f) => Array.from(f));
+    const b = renderRegisterFrames(heldSong(s)).map((f) => Array.from(f));
     expect(a).toEqual(b);
     expect(JSON.stringify(s)).toBe(before);
   });
@@ -113,13 +115,13 @@ describe('looping: sound carries over the loop point (pt3-spec section 15)', () 
 
   it('the second copy really is what repeats: playing on gives it again', () => {
     const s = make([[0, 2, { note: 69 }], [1, 0, { note: 60 }], [1, 3, { note: 'off' }]], { rows: 4, speed: 2 });
-    const r = sequenceSong(s);
+    const r = sequenceSong(heldSong(s));
     expect(r.loop.carried).toBe(true);
     // Write the song out twice as long by hand (positions 0, 0, 0) and compare.
     const long = JSON.parse(JSON.stringify(s));
     long.positions = [0, 0, 0];
     long.loopPosition = 2;
-    const three = sequenceSong(long);
+    const three = sequenceSong(heldSong(long));
     expect(same(three.frames.slice(0, 16), r.frames)).toBe(true);
     expect(same(three.frames.slice(16, 24), r.frames.slice(8, 16))).toBe(true);
   });
@@ -131,7 +133,7 @@ describe('looping: sound carries over the loop point (pt3-spec section 15)', () 
     s.loopPosition = 1;
     // Position 0 starts the note; position 1 (the loop) is empty, so the
     // note just carries on: every time through the loop is the same.
-    const r = sequenceSong(s);
+    const r = sequenceSong(heldSong(s));
     expect(r.loop).toEqual({ carried: false, settles: true });
     expect(r.frames.length).toBe(8);
     expect(r.loopFrame).toBe(4);
@@ -153,7 +155,7 @@ describe('looping: sound carries over the loop point (pt3-spec section 15)', () 
     s.patterns.push({ rows: 2, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => [null, null])) });
     s.positions = [0, 1];
     s.loopPosition = 1;
-    const r = sequenceSong(s);
+    const r = sequenceSong(heldSong(s));
     expect(r.loop).toEqual({ carried: true, settles: false });
     // Still gives the nearest thing: once through, then the loop a second time.
     expect(tones(r.frames)).toEqual([252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263]);
@@ -162,12 +164,12 @@ describe('looping: sound carries over the loop point (pt3-spec section 15)', () 
 
   it('renderRegisterFrames gives the same frames as sequenceSong, second copy included', () => {
     const s = make([[0, 2, { note: 69 }]], { rows: 4, speed: 2 });
-    expect(same(renderRegisterFrames(s), sequenceSong(s).frames)).toBe(true);
+    expect(same(renderRegisterFrames(heldSong(s)), sequenceSong(heldSong(s)).frames)).toBe(true);
   });
 
   it('the fixture songs all settle', () => {
     for (const f of readdirSync('tests/golden/fixtures').filter((x) => x.endsWith('.song.json'))) {
-      const r = sequenceSong(JSON.parse(readFileSync('tests/golden/fixtures/' + f, 'utf8')));
+      const r = sequenceSong(heldSong(JSON.parse(readFileSync('tests/golden/fixtures/' + f, 'utf8'))));
       expect(r.loop.settles, f).toBe(true);
     }
   });
@@ -243,9 +245,9 @@ describe('volume', () => {
     const s = createSong({ rows: 1, speed: 1 });
     s.samples = [{ name: '', loop: 0, frames: [frame({ volume: 4 })] }];
     s.patterns[0].channels['1A'][0] = { note: 60, volume: 2 };
-    expect(renderRegisterFrames(s)[0][8]).toBe(1);             // 2 x 4 / 15 = 0.53
+    expect(renderRegisterFrames(heldSong(s))[0][8]).toBe(1);             // 2 x 4 / 15 = 0.53
     s.volumeTable = { name: 'test', levels: Array.from({ length: 16 }, (_, cv) => Array.from({ length: 16 }, (_, lv) => (cv === 2 && lv === 4 ? 9 : 0))) };
-    expect(renderRegisterFrames(s)[0][8]).toBe(9);
+    expect(renderRegisterFrames(heldSong(s))[0][8]).toBe(9);
   });
 
   it('a volume command stays for later notes on that channel', () => {
@@ -482,7 +484,7 @@ describe('noise', () => {
     s.patterns.push({ rows: 2, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => [null, null])) });
     s.positions = [0, 1];
     // The note carries on into the second pattern; only the base is reset.
-    expect(renderRegisterFrames(s).map((f) => f[6])).toEqual([10, 10, 2, 2]);
+    expect(renderRegisterFrames(heldSong(s)).map((f) => f[6])).toEqual([10, 10, 2, 2]);
   });
 });
 
@@ -585,27 +587,27 @@ describe('tuning and chips', () => {
     s.samples = [{ name: '', loop: 0, frames: [frame({ env: true, noise: true, noiseOffset: 1 })] }];
     s.patterns[0].channels['1A'][0] = { note: 69, noise: 3 };                                   // chip 0, channel A
     s.patterns[0].channels['2B'][0] = { note: 60, envelope: { shape: 10, period: 77 } };        // chip 1, channel B
-    const all = sequenceSong(s);
+    const all = sequenceSong(heldSong(s));
     expect(all.chips.length).toBe(3);
-    const [c0, c1, c2] = [0, 1, 2].map((chipIndex) => renderRegisterFrames(s, { chipIndex })[0]);
+    const [c0, c1, c2] = [0, 1, 2].map((chipIndex) => renderRegisterFrames(heldSong(s), { chipIndex })[0]);
     expect([tone(c0, 0), c0[6], c0[13], envelope(c0)]).toEqual([252, 4, NO_WRITE, 0]);
     expect([tone(c1, 1), c1[6], c1[13], envelope(c1), vol(c1, 1)]).toEqual([424, 1, 10, 77, 31]);
     expect(Array.from(c2)).toEqual([0, 0, 0, 0, 0, 0, 0, 0x00, 0, 0, 0, 0, 0, NO_WRITE]);
-    expect(Array.from(renderRegisterFrames(s)[0])).toEqual(Array.from(c0));
+    expect(Array.from(renderRegisterFrames(heldSong(s))[0])).toEqual(Array.from(c0));
   });
 
   it('a speed change on any chip applies to the whole song', () => {
     const s = createSong({ rows: 2, speed: 2, target: { machine: 'NEXT' } });
     s.patterns[0].channels['3B'][0] = { effects: [{ type: 'speed', frames: 5 }] };
-    for (const chipIndex of [0, 1, 2]) expect(renderRegisterFrames(s, { chipIndex }).length).toBe(10);
+    for (const chipIndex of [0, 1, 2]) expect(renderRegisterFrames(heldSong(s), { chipIndex }).length).toBe(10);
   });
 
   it('refuses a chip the song does not have, and a song that is not valid', () => {
     const s = createSong();
-    expect(() => renderRegisterFrames(s, { chipIndex: 1 })).toThrow(RangeError);
-    expect(() => renderRegisterFrames(s, { chipIndex: -1 })).toThrow(RangeError);
+    expect(() => renderRegisterFrames(heldSong(s), { chipIndex: 1 })).toThrow(RangeError);
+    expect(() => renderRegisterFrames(heldSong(s), { chipIndex: -1 })).toThrow(RangeError);
     s.speed = 0;
-    expect(() => renderRegisterFrames(s)).toThrow(RangeError);
+    expect(() => renderRegisterFrames(heldSong(s))).toThrow(RangeError);
     expect(() => sequenceSong(null)).toThrow(RangeError);
   });
 });
@@ -618,7 +620,7 @@ describe('a song with no instruments', () => {
     const s = withoutInstruments(createSong({ rows: 4, speed: 2 }));
     s.patterns[0].channels['1A'][0] = { note: 60, volume: 15 };
     s.patterns[0].channels['1B'][1] = { note: 64, effects: [{ type: 'samplePosition', line: 3 }] };
-    expect(App.core.validateSong(s).errors).toEqual([]);
+    expect(App.core.validateSong(heldSong(s)).errors).toEqual([]);
     return s;
   };
 
@@ -631,7 +633,7 @@ describe('a song with no instruments', () => {
   it('the same note sounds once the song has an instrument', () => {
     const s = bare();
     App.core.instrumentAdd(s, { name: '', loop: 0, frames: [frame({})] });
-    expect(sequenceSong(s).frames[0][8]).toBe(15);
+    expect(sequenceSong(heldSong(s)).frames[0][8]).toBe(15);
   });
 });
 
@@ -644,9 +646,9 @@ describe('a song too long to hold', () => {
     // 80 positions of 256 rows at speed 255: 5,222,400 frames [C: 80 x 256 x 255].
     const s = createSong({ rows: 256, speed: 255 });
     s.positions = new Array(80).fill(0);
-    expect(App.core.validateSong(s).errors).toEqual([]);
+    expect(App.core.validateSong(heldSong(s)).errors).toEqual([]);
     const started = Date.now();
-    expect(() => sequenceSong(s)).toThrow(/too long/);
+    expect(() => sequenceSong(heldSong(s))).toThrow(/too long/);
     expect(Date.now() - started).toBeLessThan(2000);           // refused from the song's lengths, not by trying
   });
 
@@ -654,18 +656,18 @@ describe('a song too long to hold', () => {
     const s = createSong({ rows: 256, speed: 1 });
     s.positions = new Array(80).fill(0);
     s.patterns[0].channels['1A'][0] = { effects: [{ type: 'speed', frames: 255 }] };
-    expect(() => sequenceSong(s)).toThrow(/too long/);
+    expect(() => sequenceSong(heldSong(s))).toThrow(/too long/);
   });
 
   it('a long but ordinary song still plays', () => {
     const s = createSong({ rows: 64, speed: 6 });
     s.positions = new Array(255).fill(0);
-    expect(sequenceSong(s).frames.length).toBe(97920);         // [C: 255 x 64 x 6]
+    expect(sequenceSong(heldSong(s)).frames.length).toBe(97920);         // [C: 255 x 64 x 6]
   });
 });
 
 describe('the fixture songs', () => {
-  const read = (name) => JSON.parse(readFileSync(`tests/golden/fixtures/${name}.song.json`, 'utf8'));
+  const read = (name) => require('../../helpers/song-held.js').held(global.App.core, JSON.parse(readFileSync(`tests/golden/fixtures/${name}.song.json`, 'utf8')));
   const names = readdirSync('tests/golden/fixtures').filter((f) => f.endsWith('.song.json')).map((f) => f.replace('.song.json', ''));
 
   it.each(names)('%s plays, and every register value is one the chip has', (name) => {
@@ -721,7 +723,7 @@ describe('the fixture songs', () => {
 describe('with the sound engine', () => {
   it('a sequenced song renders to sound of the right length that is not silence', () => {
     const { renderOffline } = load('src/engine/render.js').engine;
-    const frames = firstPass(sequenceSong(JSON.parse(readFileSync('tests/golden/fixtures/tones.song.json', 'utf8'))));
+    const frames = firstPass(sequenceSong(require('../../helpers/song-held.js').held(global.App.core, JSON.parse(readFileSync('tests/golden/fixtures/tones.song.json', 'utf8')))));
     const { left } = renderOffline(frames, { clock: 1773400, sampleRate: 44100, rate: 50, stereo: 'MONO' });
     expect(left.length).toBe(Math.round(96 * 44100 / 50));
     let peak = 0;
@@ -735,7 +737,7 @@ describe('with the sound engine', () => {
     const options = { clock: 1773400, sampleRate: 44100, rate: 50, stereo: 'ABC' };
     let changed = 0;
     for (const name of ['tones', 'noise-drums', 'envelope-bass']) {
-      const frames = firstPass(sequenceSong(JSON.parse(readFileSync(`tests/golden/fixtures/${name}.song.json`, 'utf8'))));
+      const frames = firstPass(sequenceSong(require('../../helpers/song-held.js').held(global.App.core, JSON.parse(readFileSync(`tests/golden/fixtures/${name}.song.json`, 'utf8')))));
       const bitsSet = frames.map((f) => {
         const g = Uint8Array.from(f);
         for (let ch = 0; ch < 3; ch++) if (g[8 + ch] === 0) g[7] |= (1 << ch) | (8 << ch);
@@ -776,7 +778,7 @@ describe('how long a song plays', () => {
     // A note still sounding at the end carries into the loop, so the
     // sequencer plays the loop a second time (16 frames in all): 8 count.
     const s = make([[0, 2, { note: 69 }]], { rows: 4, speed: 2 });
-    expect(sequenceSong(s).frames.length).toBe(16);
+    expect(sequenceSong(heldSong(s)).frames.length).toBe(16);
     expect(playingSeconds(s) * frameRate('ZX128')).toBeCloseTo(8, 9);
   });
   it('uses the Pentagon frame rate on a Pentagon', () => {
@@ -791,7 +793,7 @@ describe('event markers (EXP-009, docs/design/game-extras.md section 3)', () => 
     const s = make([[0, 4, { effects: [{ type: 'speed', frames: 3 }] }]], {
       change: (x) => { x.patterns[0].events = [{ row: 0, value: 1 }, { row: 5, value: 0xff }, { row: 7, value: 9 }]; },
     });
-    const r = sequenceSong(s);
+    const r = sequenceSong(heldSong(s));
     expect(r.events.slice(0, 3)).toEqual([{ frame: 0, value: 1 }, { frame: 11, value: 255 }, { frame: 17, value: 9 }]);
     // The speed change carries over the loop, so the loop is played a second time, events and all.
     expect(r.loop.carried).toBe(true);
@@ -807,7 +809,7 @@ describe('event markers (EXP-009, docs/design/game-extras.md section 3)', () => 
         x.loopPosition = 1;
       },
     });
-    const r = sequenceSong(s);
+    const r = sequenceSong(heldSong(s));
     const at = r.events.map((e) => e.frame);
     expect(at.slice(0, 2)).toEqual([4, 20]);
     for (const e of r.events) expect(r.rows.some((x) => x.frame === e.frame && x.row === 2 && x.pattern === 1)).toBe(true);

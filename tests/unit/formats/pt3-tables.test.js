@@ -111,7 +111,7 @@ describe('note tables', () => {
 
   it.each(PROBES.filter((p) => p.kind === 'notes'))('the probe $name, played by the app, reads back as the specification\'s table', (p) => {
     // The whole chain: header bytes, reader, tuning, sequencer, and the probe reader.
-    const base = JSON.parse(readFileSync('tests/golden/fixtures/tones.song.json', 'utf8'));
+    const base = require('../../helpers/song-held.js').held(global.App.core, JSON.parse(readFileSync('tests/golden/fixtures/tones.song.json', 'utf8')));
     const played = core.sequenceSong(formats.parsePT3(noteProbe(formats, base, p.table, p.version)));
     const frames = played.loop.carried ? played.frames.slice(0, played.loopFrame) : played.frames;
     const read = readNoteProbe(frames);
@@ -167,7 +167,7 @@ describe('volume tables', () => {
   });
 
   it.each(PROBES.filter((p) => p.kind === 'volume'))('the probe $name, played by the app, reads back as the specification\'s table', (p) => {
-    const base = JSON.parse(readFileSync('tests/golden/fixtures/tones.song.json', 'utf8'));
+    const base = require('../../helpers/song-held.js').held(global.App.core, JSON.parse(readFileSync('tests/golden/fixtures/tones.song.json', 'utf8')));
     const played = core.sequenceSong(formats.parsePT3(volumeProbe(formats, base, p.version)));
     const frames = played.loop.carried ? played.frames.slice(0, played.loopFrame) : played.frames;
     const read = readVolumeProbe(frames);

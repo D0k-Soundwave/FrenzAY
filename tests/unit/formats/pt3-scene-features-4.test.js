@@ -18,6 +18,7 @@ function song(tuneSound, notes, speed) {
   s.speed = speed || 4;
   s.partSounds = { tune: { id: 'mine', name: 'Mine', sound: tuneSound } };
   s.patterns[0].parts = { tune: notes };
+  require('../../helpers/song-held.js').held(global.App.core, s);
   expect(core.validateSong(s).ok).toBe(true);
   return s;
 }

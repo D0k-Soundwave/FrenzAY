@@ -9,6 +9,7 @@
 // it is written and played exactly as before (layout 3 and the same frames);
 // one that does is written in layout 12.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 ['src/ui/simple-model.js', 'src/ui/roll-model.js', 'src/ui/write-tools-model.js', 'src/ui/drum-model.js',
   'src/presets/part-sounds.js', 'src/presets/sound-library.js', 'src/ui/sounds-model.js', 'src/presets/beats.js'].forEach((f) => load(f));
@@ -35,9 +36,10 @@ function baseSong() {
     chords: [57, 60, 64].map((note) => ({ row: 0, length: 8, note })),
     drums: [{ row: 0, drum: 'kick' }, { row: 4, drum: 'snare' }, { row: 8, drum: 'kick' }]
   };
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
-const frames = (s) => core.sequenceSong(s).frames;
+const frames = (s) => core.sequenceSong(heldSong(s)).frames;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 describe('a song that uses none of it', () => {
@@ -59,7 +61,7 @@ describe('the palette', () => {
     expect(core.paletteAdd(s, toneEntry(A))).toBe(a);
     expect(core.paletteOf(s).map((e) => e.id)).toEqual([a, b]);
     expect(core.paletteEntry(s, a).colour).not.toBe(core.paletteEntry(s, b).colour);
-    expect(core.validateSong(s).ok).toBe(true);
+    expect(core.validateSong(heldSong(s)).ok).toBe(true);
   });
   it('takes a sound no note uses out, and keeps one a note uses (it leaves the palette, not the song)', () => {
     const s = baseSong();
@@ -70,7 +72,7 @@ describe('the palette', () => {
     expect(core.paletteRemove(s, b)).toBe('kept');
     expect(core.paletteOf(s).length).toBe(0);
     expect(!!core.paletteEntry(s, b).sound).toBe(true);
-    expect(core.validateSong(s).ok).toBe(true);
+    expect(core.validateSong(heldSong(s)).ok).toBe(true);
     // add it again: it is back in the palette
     expect(core.paletteAdd(s, toneEntry(B))).toBe(b);
     expect(core.paletteOf(s).length).toBe(1);
@@ -87,7 +89,7 @@ describe('the palette', () => {
     expect(read.name).toBe('Neon set-up');
     core.paletteLoad(other, read.sounds);
     expect(core.paletteOf(other).map((e) => e.name)).toEqual(core.paletteOf(s).map((e) => e.name));
-    expect(core.validateSong(other).ok).toBe(true);
+    expect(core.validateSong(heldSong(other)).ok).toBe(true);
   });
   it('refuses a file that is not a set-up, or holds a broken sound', () => {
     expect(core.paletteFile.read('not json').ok).toBe(false);
@@ -103,7 +105,7 @@ describe('a note with its own sound', () => {
     const id = core.paletteAdd(s, toneEntry(A));
     const before = frames(s);
     expect(core.setNoteSound(s, 0, [{ part: 'tune', index: 1 }], id).changed).toBe(1);
-    expect(core.validateSong(s).ok).toBe(true);
+    expect(core.validateSong(heldSong(s)).ok).toBe(true);
     const plan = core.blockPlan(s, 0, 6);
     expect(plan.parts.tune.notes[1].sound).toEqual(lib[A].sound);
     expect('sound' in plan.parts.tune.notes[0]).toBe(false);
@@ -175,11 +177,11 @@ describe('the song checks and the project file', () => {
   it('refuses a note naming a sound the palette does not hold, or of the wrong kind', () => {
     const s = baseSong();
     s.patterns[0].parts.tune[0].sound = 'nothing';
-    expect(core.validateSong(s).ok).toBe(false);
+    expect(core.validateSong(heldSong(s)).ok).toBe(false);
     const t = baseSong();
     const drum = core.paletteAdd(t, drumEntry(t, 'snare'));
     t.patterns[0].parts.tune[0].sound = drum;
-    expect(core.validateSong(t).ok).toBe(false);
+    expect(core.validateSong(heldSong(t)).ok).toBe(false);
   });
   it('is written in layout 12 and opens again exactly', () => {
     const s = baseSong();

@@ -93,6 +93,7 @@ function noteProbe(formats, base, table, version) {
       new Array(NOTE_ROWS).fill(null),
     ]),
   }));
+  global.App.core.storeInstruments(song);
   return stamp(formats.writePT3(song), table, version);
 }
 
@@ -117,6 +118,7 @@ function volumeProbe(formats, base, version) {
       new Array(CHANNEL_VOLUMES).fill(null),
     ]),
   }];
+  global.App.core.storeInstruments(song);
   return stamp(formats.writePT3(song), 1, version);
 }
 

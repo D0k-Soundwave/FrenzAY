@@ -7,6 +7,7 @@
 // played by our own sequencer in the machine's own tuning, on the 128K and
 // on the Pentagon.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 load('src/allocator/planner.js');
 const App = load('src/formats/pt3.js');
@@ -66,7 +67,7 @@ function sequenced(bytes, machine, length) {
   song.target.clock = core.CLOCKS[machine];
   song.tuning = { kind: 'machine' };
   delete song.volumeTable;
-  const frames = core.sequenceSong(song).frames;
+  const frames = core.sequenceSong(heldSong(song)).frames;
   expect(frames.length >= length).toBe(true);
   return frames.slice(0, length);
 }
@@ -142,7 +143,7 @@ describe('a plan made block by block works out the glide\'s note before from the
     s.patterns.push(block2);
     s.positions = order;
     if (loopPosition !== undefined) s.loopPosition = loopPosition;
-    expect(core.validateSong(s).ok).toBe(true);
+    expect(core.validateSong(heldSong(s)).ok).toBe(true);
     return s;
   }
   const lostGlides = (r) => r.report.decisions.filter((d) => d.what === 'lost' && d.feature === 'portamento');
@@ -152,7 +153,7 @@ describe('a plan made block by block works out the glide\'s note before from the
     expect(input.parts.tune.before).toEqual(allocator.plan(core.blockPlan(s, 0, core.songPace(s))).ends.tune);
     const r = allocator.plan(input);
     expect(lostGlides(r)).toEqual([]);
-    const frames = core.sequenceSong(s).frames;
+    const frames = core.sequenceSong(heldSong(s)).frames;
     expect(r.frames.map((f) => [f[0], f[1], f[8]])).toEqual(frames.slice(32, 64).map((f) => [f[0], f[1], f[8]]));
   });
   it('the song\'s first block glides from the block the loop ends in; where the loop never comes back to it, it has none and is listed', () => {
@@ -165,7 +166,7 @@ describe('a plan made block by block works out the glide\'s note before from the
   });
   it('playing the song still takes the note before from the order played: the first pass plays its own note', () => {
     const s = song([0, 1]);
-    const frames = core.sequenceSong(s).frames;
+    const frames = core.sequenceSong(heldSong(s)).frames;
     const first = allocator.plan({ machine: 'ZX128', length: 16, parts: { tune: { sound, notes: [{ note: 62, on: 0, off: 16 }] } } }).frames;
     expect(frames.slice(0, 16).map((f) => [f[0], f[1], f[8]])).toEqual(first.map((f) => [f[0], f[1], f[8]]));
   });

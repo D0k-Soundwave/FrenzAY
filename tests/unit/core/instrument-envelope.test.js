@@ -8,6 +8,7 @@
 // still wins. The cell-writing exporters write it into the cells, so what
 // is heard is what exports. REQ: ENG-008, SND-001, FMT-016.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const App = load('src/core/sequencer.js');
 load('src/core/project.js');
@@ -29,12 +30,13 @@ function make(cells, o = {}) {
   s.samples = o.samples || [plain(), buzz({ shape: 10, followsNote: true })];
   for (const [ch, row, cell] of cells) App.core.positionCells(s.patterns[0])[ch][row] = cell;
   if (o.change) o.change(s);
-  const check = validateSong(s, { firstNotes: false });
+  require('../../helpers/song-held.js').held(global.App.core, s);
+  const check = validateSong(heldSong(s), { firstNotes: false });
   if (!check.ok) throw new Error('test song is not valid: ' + check.errors[0]);
   return s;
 }
 const copy = (x) => JSON.parse(JSON.stringify(x));
-const framesOf = (song) => sequenceSong(song).chips.map((c) => c.map((f) => Array.from(f)));
+const framesOf = (song) => sequenceSong(heldSong(song)).chips.map((c) => c.map((f) => Array.from(f)));
 // The period that plays `shape` at the note: a triangle's (10, 14) half a
 // saw's. (Once envelopePeriodForNote for every shape, which put the
 // triangle of these tests an octave under its note.)
@@ -70,7 +72,7 @@ describe('a note played with the instrument', () => {
     const hand = make([[0, 0, { note: 48, sample: 1, volume: 15, envelope: { shape: 10, period: tuned(song, 48) } }],
       [0, 4, { note: 55, envelope: { shape: 10, period: tuned(song, 55) } }]]);
     expect(framesOf(song)).toEqual(framesOf(hand));
-    const f = sequenceSong(song).frames;
+    const f = sequenceSong(heldSong(song)).frames;
     expect(f[0][13]).toBe(10);
     expect(f[0][11] | (f[0][12] << 8)).toBe(tuned(song, 48));
     expect(f[8][11] | (f[8][12] << 8)).toBe(tuned(song, 55));
@@ -78,14 +80,14 @@ describe('a note played with the instrument', () => {
   });
   it('with Follows note off, every note has the same fixed period', () => {
     const song = make([[0, 0, { note: 48, sample: 1 }], [0, 4, { note: 60 }]], { samples: [plain(), buzz({ shape: 12, followsNote: false })] });
-    const f = sequenceSong(song).frames;
+    const f = sequenceSong(heldSong(song)).frames;
     expect(f[0][11] | (f[0][12] << 8)).toBe(core.INSTRUMENT_ENVELOPE_PERIOD);
     expect(f[8][11] | (f[8][12] << 8)).toBe(core.INSTRUMENT_ENVELOPE_PERIOD);
     expect(core.INSTRUMENT_ENVELOPE_PERIOD).toBe(256);
   });
   it("with Follows note off, the instrument's own period is played, for every note", () => {
     const song = make([[0, 0, { note: 48, sample: 1 }], [0, 4, { note: 60 }]], { samples: [plain(), buzz({ shape: 12, followsNote: false, period: 1234 })] });
-    const f = sequenceSong(song).frames;
+    const f = sequenceSong(heldSong(song)).frames;
     expect(f[0][11] | (f[0][12] << 8)).toBe(1234);
     expect(f[8][11] | (f[8][12] << 8)).toBe(1234);
     expect(f[0][13]).toBe(12);
@@ -93,12 +95,12 @@ describe('a note played with the instrument', () => {
   });
   it("with Follows note on, the period is tuned to the note and the instrument's own period is not used", () => {
     const song = make([[0, 0, { note: 48, sample: 1 }]], { samples: [plain(), buzz({ shape: 10, followsNote: true, period: 1234 })] });
-    const f = sequenceSong(song).frames;
+    const f = sequenceSong(heldSong(song)).frames;
     expect(f[0][11] | (f[0][12] << 8)).toBe(tuned(song, 48));
   });
   it('shape 15 is played as shape 4, the same envelope on the chip, which a cell can hold', () => {
     const song = make([[0, 0, { note: 48, sample: 1 }]], { samples: [plain(), buzz({ shape: 15, followsNote: true })] });
-    expect(sequenceSong(song).frames[0][13]).toBe(4);
+    expect(sequenceSong(heldSong(song)).frames[0][13]).toBe(4);
     expect(core.instrumentEnvelopeOf(song, 1, 48)).toEqual({ shape: 4, period: tuned(song, 48, 15) });
   });
   it('shape 15 and shape 4 sound the same: the engine gives the same output for every frame', () => {
@@ -115,7 +117,7 @@ describe('a note played with the instrument', () => {
   });
   it('a cell\'s own envelope wins, and so does a cell that turns the envelope off', () => {
     const own = make([[0, 0, { note: 48, sample: 1, envelope: { shape: 14, period: 99 } }], [0, 4, { note: 50, envelope: 'off' }]]);
-    const f = sequenceSong(own).frames;
+    const f = sequenceSong(heldSong(own)).frames;
     expect(f[0][13]).toBe(14);
     expect(f[0][11]).toBe(99);
     expect(f[8][8] & 0x10).toBe(0);
@@ -130,15 +132,15 @@ describe('a note played with the instrument', () => {
     const song = make([[1, 0, { note: 48, sample: 1 }]], {
       change: (s) => { s.patterns.push(copy(s.patterns[0])); s.patterns[1].channels['1B'][0] = { note: 52 }; s.positions = [0, 1]; }
     });
-    const rows = sequenceSong(song).rows;
+    const rows = sequenceSong(heldSong(song)).rows;
     const at = rows.find((r) => r.position === 1 && r.row === 0).frame;
-    const f = sequenceSong(song).frames[at];
+    const f = sequenceSong(heldSong(song)).frames[at];
     expect(f[13]).toBe(10);
     expect(f[11] | (f[12] << 8)).toBe(tuned(song, 52));
   });
   it('a note off, an instrument change alone and an empty row do not start it', () => {
     const song = make([[0, 0, { note: 48, sample: 0 }], [0, 2, { sample: 1 }], [0, 4, { note: 'off' }]]);
-    const f = sequenceSong(song).frames;
+    const f = sequenceSong(heldSong(song)).frames;
     for (const fr of f) expect(fr[13]).toBe(0xff);
   });
 });
@@ -153,7 +155,7 @@ describe('writing the instrument envelope into the cells', () => {
     expect(low.patterns[0].channels['1A'][3].envelope).toEqual({ shape: 10, period: tuned(song, 55) });
     expect(low.patterns[0].channels['1B'][1].envelope).toBe(undefined);
     expect(low.patterns[0].channels['1C'][2].envelope).toBe('off');
-    expect(validateSong(low).ok).toBe(true);
+    expect(validateSong(heldSong(low)).ok).toBe(true);
     expect(framesOf(low)).toEqual(framesOf(song));
     // Done once is done: the cells now have their own.
     expect(core.withInstrumentEnvelopes(low)).toEqual(low);
@@ -163,7 +165,7 @@ describe('writing the instrument envelope into the cells', () => {
     const low = core.withInstrumentEnvelopes(song);
     expect(low.patterns[0].channels['1A'][0].envelope).toEqual({ shape: 12, period: 777 });
     expect(low.patterns[0].channels['1A'][4].envelope).toEqual({ shape: 12, period: 777 });
-    expect(validateSong(low).ok).toBe(true);
+    expect(validateSong(heldSong(low)).ok).toBe(true);
     expect(framesOf(low)).toEqual(framesOf(song));
   });
   it('gives back the same song when no instrument has an envelope to give', () => {
@@ -203,10 +205,10 @@ describe('writing the instrument envelope into the cells', () => {
     const low = core.withInstrumentEnvelopes(song);
     expect(low.positions.length).toBe(3);
     expect(low.loopPosition).toBe(2);
-    const p = sequenceSong(song), q = sequenceSong(low);
+    const p = sequenceSong(heldSong(song)), q = sequenceSong(heldSong(low));
     const looped = (r) => r.frames.concat(r.frames.slice(r.loopFrame), r.frames.slice(r.loopFrame)).map((f) => Array.from(f));
     expect(looped(q)).toEqual(looped(p).slice(0, looped(q).length));
-    expect(validateSong(low).ok).toBe(true);
+    expect(validateSong(heldSong(low)).ok).toBe(true);
   });
 });
 

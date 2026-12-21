@@ -6,6 +6,7 @@
 // layout 10 file's restartEvery other than true or false is read as false,
 // and refused from layout 11.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const App = load('src/core/project.js');
 const core = App.core;
@@ -14,7 +15,8 @@ const LITE = { volume: 'DCBA9|8' };
 function songWith(sound, part) {
   const s = core.createSong({ rows: 16, target: { machine: 'ZX128' } });
   s.partSounds = { [part || 'tune']: { id: 'mine', name: 'Mine', sound } };
-  const check = core.validateSong(s);
+  require('../../helpers/song-held.js').held(global.App.core, s);
+  const check = core.validateSong(heldSong(s));
   if (!check.ok) throw new Error('not a song: ' + check.errors[0]);
   return s;
 }
@@ -37,7 +39,7 @@ describe('layout 11: a song holding one of the new ways', () => {
       expect(layout(s), 'way ' + i).toBe(core.PROJECT_VERSION);
       const back = core.readProject(core.writeProject(s).text);
       expect(back.ok, 'way ' + i).toBe(true);
-      expect(core.partSoundsOf(back.song).tune.sound).toEqual(w);
+      expect(core.soundForm.settingsOf(core.partSoundsOf(back.song).tune.sound)).toEqual(w);
     });
     expect(layout(songWith({ volume: 'F8|0', levelOnly: { all: true } }, 'counter')) >= 11).toBe(true);
   });

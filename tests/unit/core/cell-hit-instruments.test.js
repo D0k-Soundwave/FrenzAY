@@ -64,6 +64,7 @@ function blank(machine, rows, speed) {
     { id: 'plain', name: 'plain', kind: 'tone', sound: { volume: 'FEDCBA98|7', fade: 2, noise: { period: 3, frames: [0, 1] } } },
     { id: 'thud', name: 'thud', kind: 'drum', drum: core.soundForm.storedDrumAt({ role: 'kick', frames: [{ hz: 90, noise: 2, level: 15 }, { hz: 80, noise: null, level: 13 }, { hz: 70, noise: null, level: 11 }, { hz: null, noise: 4, level: 9 }] }, s.target.clock) }
   ] };
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 // The block of parts: `parts` as Simple writes them; `planner` the song's planner settings.

@@ -13,6 +13,7 @@
 // the audio thread runs, stepped frame by frame; the real browsers are
 // covered by tests/e2e/heard-while-playing.spec.js.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 load('src/ui/frame.js');
 load('src/ui/simple-model.js');
@@ -106,7 +107,7 @@ function rig(song) {
 // pattern, its row and its frame within the row, and the count heard.
 function place(r, request) {
   const s = r.store.state;
-  const seq = sequenceSong(s.song, { listen: s.partListening });
+  const seq = sequenceSong(heldSong(JSON.parse(JSON.stringify(s.song))), { listen: s.partListening });
   const plan = model.plan(seq, request);
   const last = r.heard.filter(Boolean).pop();
   const at = plan.source(last.frame);
@@ -118,7 +119,7 @@ function place(r, request) {
 // The frames the player holds are the song's own, planned for the request.
 function expectFramesAreTheSong(r, request) {
   const s = r.store.state;
-  const want = model.plan(sequenceSong(s.song, { listen: s.partListening }), request);
+  const want = model.plan(sequenceSong(heldSong(JSON.parse(JSON.stringify(s.song))), { listen: s.partListening }), request);
   const mixer = r.live().mixer;
   expect(mixer.chipFrames.length).toBe(want.chips.length);
   mixer.chipFrames.forEach((frames, c) => {
@@ -135,7 +136,7 @@ const SONG = { what: 'song', position: 0, row: 0 };
 // The Game loop starter, playing from the top; `frames` into the song.
 async function playingStarter(frames) {
   const song = startModel.buildStarter(App.presets.styles.list[0].id);
-  expect(validateSong(song).errors).toEqual([]);
+  expect(validateSong(heldSong(song)).errors).toEqual([]);
   const r = rig(song);
   expect(await r.transport.play()).toBe(true);
   r.advance(frames);
@@ -200,10 +201,11 @@ describe('the frame handed over is the frame at the same place (transport-model 
     s.patterns[0].channels['1A'][0] = { note: 60, sample: 0, volume: 15 };
     s.positions = [0, 1, 0];
     s.loopPosition = 1;
+    require('../../helpers/song-held.js').held(global.App.core, s);
     return s;
   };
   const view = (song, request) => {
-    const sequence = sequenceSong(song);
+    const sequence = sequenceSong(heldSong(song));
     return { sequence, plan: model.plan(sequence, request), positions: song.positions };
   };
 

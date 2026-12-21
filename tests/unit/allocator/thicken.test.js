@@ -8,6 +8,7 @@
 // the channel is needed again, and it is kept only when it is heard for at
 // least half the note (the Echo's rule 3.2).
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const App = load('src/allocator/planner.js');
 const { rng } = require('../../helpers/frames.js');
@@ -253,7 +254,7 @@ describe('the song carries the mark to the planner', () => {
     expect(core.blockPlan(song, 0, song.speed).parts.chords.thicken).toBe(undefined);
     song.partSounds.chords.thicken = true;
     expect(core.blockPlan(song, 0, song.speed).parts.chords.thicken).toEqual({ cents: 10 });
-    expect(core.validateSong(song).ok).toBe(true);
+    expect(core.validateSong(heldSong(song)).ok).toBe(true);
   });
 });
 

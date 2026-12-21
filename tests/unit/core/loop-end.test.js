@@ -24,6 +24,7 @@ function song3() {
   s.patterns = [0, 1, 2].map((b) => ({ rows: 4, channels: App.core.songChips.cellsFrom([0, 1, 2].map((c) => [0, 1, 2, 3].map((r) => (c === 0 ? { note: 48 + 4 * b + r, sample: 0 } : null)))) }));
   s.positions = [0, 1, 2];
   s.loopPosition = 0;
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 const toneA = (f) => f[0] | (f[1] << 8);

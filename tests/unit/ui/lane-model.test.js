@@ -20,6 +20,7 @@ function songWith(blocks, o) {
   const was = App.presets.earlierPartSounds;
   s.partSounds = { drums: was.drums.kit };
   ['tune', 'chords', 'bass'].forEach((p) => { s.partSounds[p] = { id: was[p].id, name: was[p].name, sound: JSON.parse(JSON.stringify(was[p].sound)) }; });
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 const band = () => ({

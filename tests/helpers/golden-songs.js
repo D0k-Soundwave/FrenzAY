@@ -12,7 +12,7 @@ const ROOT = path.resolve(__dirname, '..', '..');
 
 // A recorded song fixture by name (tests/golden/fixtures).
 function fixture(name) {
-  return JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/golden/fixtures', name + '.song.json'), 'utf8'));
+  return require('./song-held.js').held(global.App.core, JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/golden/fixtures', name + '.song.json'), 'utf8')));
 }
 
 // A PT3 test file (tests/golden/pt3) read into a song.

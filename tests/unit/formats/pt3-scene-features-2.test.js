@@ -10,6 +10,7 @@
 //     file, read back and played, gives every frame as the app, the glides
 //     as effect 2 and the sounds' marks as the sample bits.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 load('src/allocator/planner.js');
 const App = load('src/formats/pt3-fit.js');
@@ -79,7 +80,7 @@ describe("a PT3 file's portamento, volume slide and accumulating pitch come in a
     expect(out.ok).toBe(true);
     const again = formats.importPT3(out.bytes).song;
     expect(cellsOf(again).map((c) => c.effects || [])).toEqual(cellsOf(r.song).map((c) => c.effects || []));
-    expect(core.sequenceSong(again).frames.slice(0, 64)).toEqual(core.sequenceSong(r.song).frames.slice(0, 64));
+    expect(core.sequenceSong(heldSong(again)).frames.slice(0, 64)).toEqual(core.sequenceSong(r.song).frames.slice(0, 64));
   });
 });
 
@@ -97,15 +98,15 @@ describe("a Simple song's portamento, volume slide and accumulating pitch go out
         { row: 12, length: 4, note: 62, portamento: last || { delay: 1, step: 9 } }
       ]
     };
-    expect(core.validateSong(s).ok).toBe(true);
+    expect(core.validateSong(heldSong(s)).ok).toBe(true);
     return s;
   }
   const written = (s) => {
     const r = formats.fitPT3(s);
     expect(r.ok).toBe(true);
     const back = formats.importPT3(r.bytes).song;
-    const want = core.sequenceSong(s).frames;
-    const got = core.sequenceSong(back).frames;
+    const want = core.sequenceSong(heldSong(s)).frames;
+    const got = core.sequenceSong(heldSong(back)).frames;
     expect(formats.comparePT3Frames(want, got, r.tuning ? r.tuning.largestCents : 0).exact).toBe(want.length);
     const cells = back.patterns.flatMap((p) => p.channels['1A']).filter((c) => c && c.note !== undefined && c.note !== 'off');
     return { r, back, cells };

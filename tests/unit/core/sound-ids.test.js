@@ -66,6 +66,7 @@ function cellsSong() {
   s.patterns[0].channels.v1 = new Array(16).fill(null);
   s.patterns[0].channels.v1[3] = { note: 67, sample: 2 };
   core.setKit(s, { id: 'k', name: 'kit', drums: [{ name: 'boom', sample: 3 }, { name: 'tss', sample: 1 }] });
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 
@@ -80,6 +81,7 @@ function partsSong() {
     tune: [{ row: 0, length: 8, note: 60, sound: 'p' }],
     bass: [{ row: 2, length: 8, note: 36, cells: [{ at: 0, sample: 2 }, { at: 4, volume: 10 }] }],
   };
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 

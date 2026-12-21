@@ -21,7 +21,7 @@ describe('golden register streams', () => {
     it(f, async () => {
       const { sequenceSong } = load('src/core/sequencer.js').core;
       const { readPSG } = load('src/formats/psg.js').formats;
-      const song = JSON.parse(readFileSync(join(dir, f), 'utf8'));
+      const song = require('../helpers/song-held.js').held(global.App.core, JSON.parse(readFileSync(join(dir, f), 'utf8')));
       // The expected stream is recorded from a reference player (see the README
       // in the fixtures folder). Until it exists this test cannot run.
       const expected = readPSG(readFileSync(needsRecorded(dir + '/' + f.replace('.song.json', '.psg'))));

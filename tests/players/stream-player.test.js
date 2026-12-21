@@ -23,7 +23,7 @@ const L = player.labels;
 const FIXTURES = ['tones', 'noise-drums', 'envelope-bass', 'ornaments', 'effects'];
 const MACHINES = { '128k': { machine: 'ZX128', clock: 1773400 }, pentagon: { machine: 'PENTAGON', clock: 1750000 } };
 const fixture = (name, model) => {
-  const song = JSON.parse(readFileSync(`tests/golden/fixtures/${name}.song.json`, 'utf8'));
+  const song = require('../helpers/song-held.js').held(global.App.core, JSON.parse(readFileSync(`tests/golden/fixtures/${name}.song.json`, 'utf8')));
   if (model) Object.assign(song.target, { machine: MACHINES[model].machine, clock: App.core.CLOCKS[MACHINES[model].machine] });
   return song;
 };

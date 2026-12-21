@@ -3,6 +3,7 @@
 // there that is identical is used, not added again; a block written for another chip clock is retuned
 // through the chip switch's rule; the text of a copied block carries the sounds to another window.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load, gridOf } = require('../../helpers/harness.js');
 const App = load('src/ui/frame.js');
 load('src/ui/tracker.js');
@@ -19,7 +20,8 @@ function source(clock) {
   s.samples.push(bright(s.samples[0]));
   s.patterns[0].channels['1A'][0] = { note: 60, sample: 1 };
   s.patterns[0].channels['1A'][1] = { note: 62, sample: 0 };
-  expect(validateSong(s).errors).toEqual([]);
+  require('../../helpers/song-held.js').held(global.App.core, s);
+  expect(validateSong(heldSong(s)).errors).toEqual([]);
   return s;
 }
 const blockOf = (s) => tracker.copyBlock(gridOf(s.patterns[0]), { row: 0, channel: 0 }, { row: 1, channel: 0 });
@@ -37,7 +39,7 @@ describe('carryBlock', () => {
     expect(dest.samples.length).toBe(2);
     expect(r.block.channels[0][0].sample).toBe(1);
     expect(r.block.channels[0][1].sample).toBe(0);
-    expect(validateSong(dest).errors).toEqual([]);
+    expect(validateSong(heldSong(dest)).errors).toEqual([]);
   });
 
   it('uses an identical sound already there, whatever it is called and wherever it stands', () => {
@@ -66,7 +68,9 @@ describe('carryBlock', () => {
 
   it('retunes a block written for another clock, so each note keeps its pitch', () => {
     const from = source(1750000);
-    from.samples[1].frames[0].pitch = 40;
+    const lines = App.core.instrumentForm.editable(from.samples[1]);
+    lines.frames[0].pitch = 40;
+    from.samples[1] = App.core.instrumentForm.withLines(from.samples[1], lines.frames, lines.loop);
     from.patterns[0].channels['1A'][0].envelope = { shape: 8, period: 1000 };
     const block = blockOf(from);
     const origin = tracker.soundsOfBlock(from, block);
@@ -154,7 +158,7 @@ describe('drum hits and tracker cells', () => {
     expect(cells[0].sample).not.toBe(cells[4].sample);
     expect(cells[0].volume).toBe(15);
     expect(cells[8].volume).toBe(10);
-    expect(validateSong(song).errors).toEqual([]);
+    expect(validateSong(heldSong(song)).errors).toEqual([]);
     const again = tracker.hitsBlock(song, hits, kit);
     expect(again.added).toBe(0);
   });

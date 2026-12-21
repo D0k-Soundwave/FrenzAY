@@ -42,6 +42,7 @@ function cellSong() {
   const s = core.createSong({ title: 'Cells', rows: 8, speed: 3 });
   s.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
   s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 // The samples of a float WAV (the data chunk found by its tag).

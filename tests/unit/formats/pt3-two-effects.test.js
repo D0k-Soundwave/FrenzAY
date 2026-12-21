@@ -13,7 +13,7 @@ const { readPSG } = load('src/formats/psg.js').formats;
 
 const dir = 'tests/fixtures/pt3/';
 const word = (bytes, at) => bytes[at] | (bytes[at + 1] << 8);
-const tones = () => JSON.parse(readFileSync('tests/golden/fixtures/tones.song.json', 'utf8'));
+const tones = () => require('../../helpers/song-held.js').held(global.App.core, JSON.parse(readFileSync('tests/golden/fixtures/tones.song.json', 'utf8')));
 
 // The song played once, compared with a recording of the same file.
 function framesDiffering(song, recording) {
@@ -36,6 +36,7 @@ function probeSong(rowZero, rowSixteen) {
   const A = song.patterns[0].channels['1A'];
   A[0] = { note: 48, sample: 0, volume: 15, effects: rowZero };
   A[16] = { note: 52, sample: 0, volume: 15, effects: rowSixteen };
+  require('../../helpers/song-held.js').held(global.App.core, song);
   expect(validateSong(song).ok).toBe(true);
   return song;
 }

@@ -11,6 +11,7 @@
 // lane sounds) are not marked: the fit decides. Replaces the offer of
 // 10 December 2026 ("PT3 only for songs written for PT3", reason.written-*).
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const App = load('src/formats/pt3-fit.js');
 const { formats: F, core } = App;
@@ -19,6 +20,7 @@ const cellSong = () => {
   const s = core.createSong({ title: 'Cells' });
   s.patterns[0].channels['1A'][0] = { note: 60, sample: 0, volume: 15 };
   s.patterns[0].channels['1A'][4] = { note: 64, sample: 0, volume: 15 };
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 };
 const withParts = () => {
@@ -62,7 +64,7 @@ describe('the offer is the fit\'s answer', () => {
   it('a song with a vibrato is fitted like any other (pt3-spec.md 16.4 step 6): offered here, written exactly', () => {
     const moved = cellSong();
     moved.patterns[0].channels['1A'][0].effects = [{ type: 'vibrato', frames: 4, depth: 2 }];
-    expect(core.validateSong(moved).ok).toBe(true);
+    expect(core.validateSong(heldSong(moved)).ok).toBe(true);
     const r = F.exportPT3(moved);
     expect(r.offered).toBe(true);
     expect(played(moved, r)).toBe(true);
@@ -153,7 +155,7 @@ describe('the live check: the limits PT3\'s cells cannot hold as written, where 
     const song = cellSong();
     const frames = [];
     for (let i = 0; i < 70; i++) frames.push({ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 });
-    song.samples[0] = { name: '', frames, loop: 0 };
+    song.samples[0] = core.instrumentForm.toStored({ name: '', frames, loop: 0 });
     const m = core.pt3Marks(song);
     expect(m.sounds['sample:0'].map((f) => f.id)).toEqual(['sample-length']);
     expect(m.sounds['sample:0'][0].values).toEqual({ n: 70, max: 64 });

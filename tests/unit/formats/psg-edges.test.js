@@ -251,7 +251,7 @@ describe('round trips', () => {
 
   const fixtures = readdirSync('tests/golden/fixtures').filter((x) => x.endsWith('.song.json'));
   it.each(fixtures)('the fixture song %s: sequenced, written as PSG and read back, every frame is the same', (name) => {
-    const frames = sequenceSong(JSON.parse(readFileSync('tests/golden/fixtures/' + name, 'utf8'))).frames;
+    const frames = sequenceSong(require('../../helpers/song-held.js').held(global.App.core, JSON.parse(readFileSync('tests/golden/fixtures/' + name, 'utf8')))).frames;
     const bytes = writePSG(frames);
     expect(asLists(readPSG(bytes))).toEqual(asLists(frames));
     // Writing only what changes keeps it small: well under 14 bytes a frame.

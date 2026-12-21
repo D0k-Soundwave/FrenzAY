@@ -14,7 +14,7 @@ const { platform } = App;
 
 const FIXTURES = 'tests/golden/fixtures';
 const fixtureNames = readdirSync(FIXTURES).filter((f) => f.endsWith('.song.json')).map((f) => f.replace('.song.json', ''));
-const fixture = (name) => JSON.parse(readFileSync(`${FIXTURES}/${name}.song.json`, 'utf8'));
+const fixture = (name) => require('../../helpers/song-held.js').held(global.App.core, JSON.parse(readFileSync(`${FIXTURES}/${name}.song.json`, 'utf8')));
 const plainFrame = () => ({ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 });
 
 // A song that uses every part of the model, to prove nothing is lost.
@@ -36,6 +36,7 @@ function fullSong() {
   s.sections = [{ name: 'A', from: 0, to: 0 }];
   s.sources = [{ file: 'tune.mid', method: 'midi' }];
   s.futureField = { kept: true };                      // something a later version might add
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 

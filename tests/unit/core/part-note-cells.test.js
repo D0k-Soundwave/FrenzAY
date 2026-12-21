@@ -30,6 +30,7 @@ function base() {
   s.ornaments.push({ name: '', loop: 0, steps: [0, 4, 7] });
   s.ornaments.push({ name: '', loop: 1, steps: [0, 12, -12, 0] });
   s.moves = [{ name: 'wobble', steps: [0, 3, 6, 3, 0, -3], loop: 0 }];
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 

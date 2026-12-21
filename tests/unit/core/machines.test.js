@@ -6,6 +6,7 @@
 // chip count and sample ports (ENG-013); adding a machine is adding a row,
 // and it then appears in every list.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const App = load('src/ui/export-model.js');
 load('src/ui/settings-model.js');
@@ -91,6 +92,7 @@ describe('the song, the planner, Share and the .asm header read the table too', 
     const s = core.createSong({ rows: 8, speed: 3, target: { machine } });
     s.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
     s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+    require('../../helpers/song-held.js').held(global.App.core, s);
     return s;
   };
   const header = (s) => App.formats.writeGameAsm(App.formats.buildGame(s, {}), { t }).split('\n').find((l) => /Made for the/.test(l));
@@ -101,7 +103,7 @@ describe('the song, the planner, Share and the .asm header read the table too', 
     try {
       const s = song('TESTBOX');
       expect([s.target.machine, s.target.clock, s.target.chips]).toEqual(['TESTBOX', 1773400, 1]);
-      expect(core.validateSong(s).ok).toBe(true);
+      expect(core.validateSong(heldSong(s)).ok).toBe(true);
       expect(core.blockPlan(s, 0, 3).machine).toBe(machines.listed()[0].id);
       expect(share.machineOf(s)).toBe('TESTBOX');
       expect(share.steps('TESTBOX')).toEqual(share.steps(machines.listed()[0].id));

@@ -40,6 +40,7 @@ function partsSong(o) {
     chords: [0, 16].map((row) => Object.assign({ row, length: 16, note: 55 }, loud(opts.chords))),
     bass: [0, 8, 16, 24].map((row) => Object.assign({ row, length: 8, note: 36 }, loud(opts.bass)))
   };
+  require('../../helpers/song-held.js').held(global.App.core, song);
   return song;
 }
 function cellsSong() {
@@ -48,6 +49,7 @@ function cellsSong() {
   ch[0][0] = { note: 60, sample: 0, volume: 15 };
   ch[1][4] = { note: 64, sample: 0, volume: 9 };
   ch[2][8] = { note: 40, sample: 0, volume: 12 };
+  require('../../helpers/song-held.js').held(global.App.core, song);
   return song;
 }
 // Every value a set of steps yields, run straight through (no thread answers).
@@ -98,6 +100,7 @@ describe('how loud each part is, from the register frames', () => {
 
 describe('the comparison set: the songs the MIDI and MOD imports hand to the balance', () => {
   const songs = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'fixtures', 'balance', 'import-songs.json'), 'utf8'));
+  songs.midi.concat(songs.mod).forEach((s) => require('../../helpers/song-held.js').held(global.App.core, s));
   it('holds the MIDI and the MOD test songs', () => {
     expect(songs.midi.length >= 25).toBe(true);
     expect(songs.mod.length >= 2).toBe(true);

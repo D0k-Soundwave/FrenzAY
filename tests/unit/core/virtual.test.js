@@ -33,6 +33,7 @@ function songOf(cells, o) {
     for (const [r, cell] of Object.entries(cells.D)) list[Number(r)] = cell;
   }
   if (o && o.stereo) song.target.stereo = o.stereo;
+  require('../../helpers/song-held.js').held(global.App.core, song);
   return song;
 }
 // A held note: the plain instrument 0 loops forever at its level.

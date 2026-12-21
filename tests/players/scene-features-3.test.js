@@ -48,7 +48,8 @@ function featureSong(machine) {
   const bass = s.partSounds.bass;
   // Its buzz walks up two periods each turn of a three-frame loop, with a
   // wobble of one either side (its levels are the buzz's, as before).
-  s.partSounds.bass = { ...bass, sound: { ...bass.sound, volume: 'F|FF', noiseBuzzOffsets: [{ by: 1 }, { by: 2, accumulates: true }, { by: -1 }] } };
+  s.partSounds.bass = { ...bass, sound: { ...core.soundForm.settingsOf(bass.sound), volume: 'F|FF', noiseBuzzOffsets: [{ by: 1 }, { by: 2, accumulates: true }, { by: -1 }] } };
+  require('../helpers/song-held.js').held(core, s);
   const check = core.validateSong(s);
   if (!check.ok) throw new Error('not a song: ' + check.errors[0]);
   return s;
@@ -74,6 +75,7 @@ function playsTap(song, machine, form) {
     while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
   }
   same(run.frames.slice(first), want, `${form || 'kept'} .tap on the ${machine}`);
+  require('../helpers/song-held.js').held(global.App.core, r);
   return r;
 }
 
@@ -93,7 +95,7 @@ describe('a Simple song with base noise, a buzz slide, on/off, a sound and a cho
       expect(less((x) => p0(x).tune.forEach((n) => delete n.soundFrom)), 'sound from').toBe(false);
       expect(less((x) => p0(x).chords.forEach((n) => delete n.patternFrom)), 'pattern from').toBe(false);
       expect(less((x) => p0(x).bass.forEach((n) => delete n.buzzSlide)), 'buzz slide').toBe(false);
-      expect(less((x) => delete x.partSounds.bass.sound.noiseBuzzOffsets), 'buzz offsets').toBe(false);
+      expect(less((x) => require('../helpers/song-held.js').changeSound(core, x, 'bass', (st) => { delete st.noiseBuzzOffsets; })), 'buzz offsets').toBe(false);
       expect(less((x) => x.patterns[1].parts.tune.forEach((n) => delete n.portamento)), 'glide from the block before').toBe(false);
       // The compact form, by the player's rules, and its song of cells.
       const fit = F.fitCompactSong(song);
@@ -143,6 +145,7 @@ describe('a glide on the loop\'s first note: the first time through it has no no
     s.patterns.push(b2);
     s.positions = [0, 1];
     s.loopPosition = 0;
+    require('../helpers/song-held.js').held(core, s);
     expect(core.validateSong(s).ok).toBe(true);
     const played = core.sequenceSong(s);
     expect(played.loopFrame).toBe(64);

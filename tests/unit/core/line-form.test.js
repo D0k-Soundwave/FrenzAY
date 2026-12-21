@@ -12,6 +12,7 @@
 // The whole songs play frame for frame as recorded by the foundation guard
 // (tests/golden/foundation-guard*.test.js).
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const fs = require('node:fs');
 const path = require('node:path');
 const { describe, it, expect, load } = require('../../helpers/harness.js');
@@ -71,6 +72,7 @@ function formLines(form, n, withShape) {
   const pos = IF.positions();
   const out = [];
   for (let k = 0; k < n; k++) { const f = IF.frame(form, pos); out.push(withShape ? [asRead(f.line), f.shape, f.restart] : asRead(f.line)); }
+  require('../../helpers/song-held.js').held(global.App.core, out);
   return out;
 }
 
@@ -210,26 +212,27 @@ describe('the sequencer plays instruments from the form', () => {
     const song = core.createSong({ rows: rows || 8, speed: 1 });
     song.samples = samples;
     cells.forEach(([ch, row, cell]) => { song.patterns[0].channels[ch][row] = cell; });
+    require('../../helpers/song-held.js').held(global.App.core, song);
     return song;
   }
   it('an on/off effect\'s silent frames do not move the lanes: the sound goes on from where it stopped', () => {
     const frames = [15, 14, 13, 12, 11, 10, 9, 8].map((v) => line(v));
     const song = songWith([{ name: 'ramp', loop: 7, frames: frames }], [['1A', 0, { note: 60, sample: 0, effects: [{ type: 'onOff', on: 2, off: 2 }] }]]);
-    const r = core.renderRegisterFrames(song).slice(0, 8).map((f) => f[8]);
+    const r = core.renderRegisterFrames(heldSong(song)).slice(0, 8).map((f) => f[8]);
     expect(r).toEqual([15, 14, 0, 0, 13, 12, 0, 0]);
   });
   it('a sound changed under a held note goes on from the same line in every lane', () => {
     const a = { name: 'a', loop: 0, frames: [15, 14, 13, 12, 11, 10].map((v) => line(v)) };
     const b = { name: 'b', loop: 0, frames: [9, 8, 7, 6, 5, 4].map((v) => line(v)) };
     const song = songWith([a, b], [['1A', 0, { note: 60, sample: 0 }], ['1A', 3, { sample: 1 }]]);
-    expect(core.renderRegisterFrames(song).slice(0, 6).map((f) => f[8])).toEqual([15, 14, 13, 6, 5, 4]);
+    expect(core.renderRegisterFrames(heldSong(song)).slice(0, 6).map((f) => f[8])).toEqual([15, 14, 13, 6, 5, 4]);
   });
   it('the buzz a channel would have takes the frame\'s whole buzz total, as the register does (pt3-spec 7 step 5)', () => {
     // Channel A: no buzz, a buzz offset of +8 on its line (noise off). Channel B: the buzz from its cell.
     const offset = { name: 'offset', loop: 0, frames: [line(15, { envOffset: 8 })] };
     const buzz = { name: 'buzz', loop: 0, frames: [line(15, { env: true })] };
     const song = songWith([offset, buzz], [['1A', 0, { note: 60, sample: 0 }], ['1B', 0, { note: 60, sample: 1, envelope: { shape: 8, period: 100 } }]], 2);
-    const seq = core.sequenceSong(song);
+    const seq = core.sequenceSong(heldSong(song));
     const regs = seq.chips[0];
     const want = seq.wants[1][1].envelope;
     expect(regs[1][11] | (regs[1][12] << 8)).toBe(108);

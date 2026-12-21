@@ -38,6 +38,7 @@ function song() {
   s.patterns = [p];
   s.positions = [0];
   s.loopPosition = 0;
+  require('../../helpers/song-held.js').held(global.App.core, s);
   expect(core.validateSong(s).errors).toEqual([]);
   return s;
 }

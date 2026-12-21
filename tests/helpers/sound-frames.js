@@ -143,6 +143,7 @@ function heard(r) {
 function play(c, machine) {
   const A = app();
   const song = songOf(c, machine);
+  require('./song-held.js').held(A.core, song);
   const v = A.core.validateSong(song);
   if (v.errors.length) throw new Error(c.key + ' ' + c.length + ': ' + v.errors.join('; '));
   return A.core.sequenceSong(song).frames.map((r, i) => {

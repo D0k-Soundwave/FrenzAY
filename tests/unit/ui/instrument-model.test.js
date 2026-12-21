@@ -4,6 +4,7 @@
 // an instrument is used, the Test note, and that every instrument made here is
 // one the song model accepts.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const App = load('src/core/sequencer.js');
 load('src/ui/frame.js');
@@ -99,7 +100,7 @@ describe('settings', () => {
     expect(t.envelope).toEqual({ shape: 8, followsNote: false });
     const song = core.createSong({});
     song.samples = [s, t];
-    expect(core.validateSong(song).ok).toBe(true);
+    expect(core.validateSong(heldSong(song)).ok).toBe(true);
   });
   it("the buzz pitch is the instrument's own envelope period, 256 until set, kept by the other settings", () => {
     const s = plain(1);
@@ -122,7 +123,7 @@ describe('settings', () => {
     const song = core.createSong({});
     m.setEnvPeriod(s, 4000);
     song.samples = [s];
-    expect(core.validateSong(song).ok).toBe(true);
+    expect(core.validateSong(heldSong(song)).ok).toBe(true);
     s.frames[0].env = true;
     expect(m.testCell(song, s, 0, 48).envelope).toEqual({ shape: 12, period: 4000 });
   });
@@ -236,7 +237,7 @@ describe('the Test note', () => {
     const song = core.createSong({});
     const s = chips.make('buzzBass');
     song.samples = [s];
-    const frames = core.sequenceSong(Object.assign({}, song, { patterns: [{ rows: 1, channels: App.core.songChips.cellsFrom([[m.testCell(song, s, 0, 48)], [null], [null]]) }], positions: [0], speed: 8 })).chips[0];
+    const frames = core.sequenceSong(heldSong(Object.assign({}, song, { patterns: [{ rows: 1, channels: App.core.songChips.cellsFrom([[m.testCell(song, s, 0, 48)], [null], [null]]) }], positions: [0], speed: 8 }))).chips[0];
     expect(frames.length > 0).toBe(true);
   });
 });
@@ -247,7 +248,7 @@ describe('the Start from sounds', () => {
     chips.ids.forEach((id) => {
       const song = core.createSong({});
       song.samples = [chips.make(id)];
-      const r = core.validateSong(song);
+      const r = core.validateSong(heldSong(song));
       expect(r.ok, id + ' ' + (r.errors || [])[0]).toBe(true);
     });
   });

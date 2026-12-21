@@ -9,6 +9,7 @@
 // song renders in stereo at the 128K's own frame rate; and that the
 // alignment of two recordings finds a known delay.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const R = require('../../helpers/recordings.js');
 
@@ -108,7 +109,7 @@ describe('recording conversion tool: a recording made into a song', () => {
     const quiet = T.withoutDrums(out.song);
     expect(quiet.patterns.every((p) => p.parts.drums.length === 0)).toBe(true);
     expect(out.song.patterns.some((p) => p.parts.drums.length > 0)).toBe(true);
-    expect(core.validateSong(quiet).ok).toBe(true);
+    expect(core.validateSong(heldSong(quiet)).ok).toBe(true);
   });
   it('keeps one part alone', () => {
     const only = T.onlyPart(out.song, 'tune');

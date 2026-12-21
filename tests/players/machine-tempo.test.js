@@ -51,6 +51,7 @@ function positionFrames(played) {
     if (!out.length || row.position !== out[out.length - 1].position || row.row === 0) out.push({ position: row.position, frames: 0 });
     out[out.length - 1].frames += end - row.frame;
   });
+  require('../helpers/song-held.js').held(global.App.core, out);
   return out;
 }
 

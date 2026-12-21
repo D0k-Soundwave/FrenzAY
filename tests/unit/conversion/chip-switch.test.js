@@ -15,6 +15,7 @@
 //   1,773,400 Hz (128K), 1,750,000 Hz (Pentagon), 2,000,000 Hz (Atari ST)
 //     [P: docs/03-hardware-reference.md, src/core/tuning.js].
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 load('src/allocator/planner.js');
 load('src/presets/part-sounds.js');
@@ -46,6 +47,7 @@ function proSong(o) {
   // grows with the slide: they are compared step by step, not by ear.
   if (o && o.still) [ch[0][4], ch[0][8], ch[1][8]].forEach((cell) => delete cell.effects);
   if (o && o.table) song.tuning = { kind: 'table', name: 'own', firstNote: 24, periods: Array.from(core.buildNoteTable(CLOCKS.ZX128, { firstMidi: 24, count: 96 })) };
+  require('../../helpers/song-held.js').held(global.App.core, song);
   return song;
 }
 
@@ -53,7 +55,7 @@ function proSong(o) {
 // as frequencies, and the levels, for comparing two clocks.
 function heard(song) {
   const clock = song.target.clock;
-  return core.renderRegisterFrames(song).map((f) => {
+  return core.renderRegisterFrames(heldSong(song)).map((f) => {
     const tone = [0, 1, 2].map((c) => (f[2 * c] | (f[2 * c + 1] << 8)) || 1);
     const env = (f[11] | (f[12] << 8)) || 1;
     return {
@@ -71,7 +73,7 @@ describe('the chip switch', () => {
   it('AY to YM at the same clock changes the chip and nothing else, and the old song is left as it was', () => {
     const song = proSong();
     const before = copy(song);
-    const r = C.switchChip(song, { chipType: 'YM' });
+    const r = C.switchChip(heldSong(song), { chipType: 'YM' });
     expect(song).toEqual(before);
     expect(r.song.target.chipType).toEqual(['YM']);
     const rest = copy(r.song);
@@ -87,17 +89,17 @@ describe('the chip switch', () => {
 
   it('a chip for each chip of the song, or one for all', () => {
     const song = core.createSong({ target: { machine: 'ZX128', chips: 2 } });
-    expect(C.switchChip(song, { chipType: 'YM' }).song.target.chipType).toEqual(['YM', 'YM']);
-    expect(C.switchChip(song, { chipType: ['AY', 'YM'] }).song.target.chipType).toEqual(['AY', 'YM']);
-    expect(() => C.switchChip(song, { chipType: ['YM'] })).toThrow(RangeError);
-    expect(() => C.switchChip(song, { chipType: 'SN' })).toThrow(RangeError);
-    expect(() => C.switchChip(song, { clock: 0 })).toThrow(RangeError);
-    expect(() => C.switchChip(song, { clock: 1773400.5 })).toThrow(RangeError);
+    expect(C.switchChip(heldSong(song), { chipType: 'YM' }).song.target.chipType).toEqual(['YM', 'YM']);
+    expect(C.switchChip(heldSong(song), { chipType: ['AY', 'YM'] }).song.target.chipType).toEqual(['AY', 'YM']);
+    expect(() => C.switchChip(heldSong(song), { chipType: ['YM'] })).toThrow(RangeError);
+    expect(() => C.switchChip(heldSong(song), { chipType: 'SN' })).toThrow(RangeError);
+    expect(() => C.switchChip(heldSong(song), { clock: 0 })).toThrow(RangeError);
+    expect(() => C.switchChip(heldSong(song), { clock: 1773400.5 })).toThrow(RangeError);
   });
 
   it('nothing asked, nothing changed', () => {
     const song = proSong();
-    const r = C.switchChip(song, {});
+    const r = C.switchChip(heldSong(song), {});
     expect(r.song).toEqual(song);
     expect(r.report).toEqual({ changed: [], approximated: [], dropped: [] });
   });
@@ -108,7 +110,7 @@ describe('the retune', () => {
     it('a song moved from the ' + from + ' clock to the ' + to + ' clock sounds at the same pitches, frame by frame', () => {
       const song = proSong({ still: true });
       song.target.clock = CLOCKS[from];
-      const r = C.switchChip(song, { clock: CLOCKS[to] });
+      const r = C.switchChip(heldSong(song), { clock: CLOCKS[to] });
       expect(r.song.target.clock).toBe(CLOCKS[to]);
       expect(core.validateSong(r.song).errors).toEqual([]);
       const a = heard(song);
@@ -136,7 +138,7 @@ describe('the retune', () => {
 
   it('the song\'s own note table is retuned, and the largest difference left is reported', () => {
     const song = proSong({ table: true });
-    const r = C.switchChip(song, { clock: CLOCKS.ATARI_ST });
+    const r = C.switchChip(heldSong(song), { clock: CLOCKS.ATARI_ST });
     const ratio = CLOCKS.ATARI_ST / CLOCKS.ZX128;
     r.song.tuning.periods.forEach((p, i) => expect(p).toBe(Math.min(4095, Math.round(song.tuning.periods[i] * ratio))));
     expect(r.song.tuning.firstNote).toBe(24);
@@ -155,7 +157,7 @@ describe('the retune', () => {
     const song = proSong({ table: true });
     // A note this low at 1.7734 MHz needs more than 4095 at 2 MHz.
     song.tuning.periods[0] = 4000;
-    const r = C.switchChip(song, { clock: CLOCKS.ATARI_ST });
+    const r = C.switchChip(heldSong(song), { clock: CLOCKS.ATARI_ST });
     const held = r.report.approximated.filter((x) => x.what === 'held');
     expect(held.length).toBeGreaterThan(0);
     held.forEach((x) => {
@@ -176,7 +178,7 @@ describe('the retune', () => {
     core.addSubsong(song, { title: 'two' });
     song.subsongs[0].patterns[0].channels['1A'][0] = { note: 50, sample: 0, envelope: { shape: 12, period: 400 } };
     song.partSounds = { bass: { id: 'x', name: 'x', sound: { volume: 'F', noise: { period: 20, all: true }, buzz: { shape: 8, detune: 10, toneDetune: -8, drift: { by: 4, every: 2 } }, lite: { volume: 'F' } } } };
-    const r = C.switchChip(song, { clock: CLOCKS.ATARI_ST });
+    const r = C.switchChip(heldSong(song), { clock: CLOCKS.ATARI_ST });
     const k = CLOCKS.ATARI_ST / CLOCKS.ZX128;
     const s = r.song;
     const ch = App.core.positionCells(s.patterns[0]);
@@ -186,16 +188,17 @@ describe('the retune', () => {
     expect(ch[0][4].effects[0].step).toBe(Math.round(-3 * k));
     expect(ch[0][8].effects[0].step).toBe(Math.round(20 * k));
     expect(ch[1][8].effects[0].step).toBe(Math.round(2 * k));
-    expect(s.samples[1].frames[0].pitch).toBe(Math.round(6 * k));
-    expect(s.samples[1].frames[1].pitch).toBe(Math.round(-6 * k));
-    expect(s.samples[1].frames[0].noiseOffset).toBe(Math.round(3 * k));
+    const smp1 = core.instrumentForm.editable(s.samples[1]);
+    expect(smp1.frames[0].pitch).toBe(Math.round(6 * k));
+    expect(smp1.frames[1].pitch).toBe(Math.round(-6 * k));
+    expect(smp1.frames[0].noiseOffset).toBe(Math.round(3 * k));
     expect(s.subsongs[0].patterns[0].channels['1A'][0].envelope.period).toBe(Math.round(400 * k));
     const b = core.soundForm.settingsOf(s.partSounds.bass.sound);
     expect(b.noise.period).toBe(Math.round(20 * k));
     expect(b.buzz.detune).toBe(Math.round(10 * k));
     expect(b.buzz.toneDetune).toBe(Math.round(-8 * k));
     expect(b.buzz.drift.by).toBe(Math.round(4 * k));
-    expect(core.validateSong(s).errors).toEqual([]);
+    expect(core.validateSong(heldSong(s)).errors).toEqual([]);
     const kinds = r.report.changed.filter((x) => x.what === 'retuned').map((x) => x.kind).sort();
     expect(kinds).toEqual(['envelope', 'noise', 'sample', 'slide', 'sound']);
   });
@@ -203,7 +206,7 @@ describe('the retune', () => {
   it('the sound effects of the project are moved too: the tone and hiss periods of each frame (SND-006)', () => {
     const song = proSong();
     song.effects = [{ id: 'jump', name: 'Jump', frames: [{ volume: 15, tone: 400 }, { volume: 12, tone: 4000, noise: 20 }, { volume: 8 }] }];
-    const r = C.switchChip(song, { clock: CLOCKS.ATARI_ST });
+    const r = C.switchChip(heldSong(song), { clock: CLOCKS.ATARI_ST });
     const k = CLOCKS.ATARI_ST / CLOCKS.ZX128;
     const f = r.song.effects[0].frames;
     expect(f[0].tone).toBe(Math.round(400 * k));
@@ -218,7 +221,7 @@ describe('the retune', () => {
   it('a small move never takes an offset to nothing: a step of 1 stays 1', () => {
     const song = proSong();
     song.patterns[0].channels['1A'][4].effects[0].step = -1;
-    const r = C.switchChip(song, { clock: CLOCKS.PENTAGON });
+    const r = C.switchChip(heldSong(song), { clock: CLOCKS.PENTAGON });
     expect(r.song.patterns[0].channels['1A'][4].effects[0].step).toBe(-1);
   });
 
@@ -237,7 +240,7 @@ describe('the retune', () => {
     // A glide in a later row slides the note above it.
     ch[2][0] = { note: 96, sample: 0 };
     ch[2][4] = { effects: [{ type: 'portamento', delay: 2, step: 1 }] };
-    const r = C.switchChip(song, { clock: CLOCKS.ATARI_ST });
+    const r = C.switchChip(heldSong(song), { clock: CLOCKS.ATARI_ST });
     const slides = r.report.approximated.filter((x) => x.what === 'slide');
     expect(slides.map((x) => x.where)).toEqual(['patterns[0].channels[0][0].effects[0].step', 'patterns[0].channels[2][4].effects[0].step']);
     expect(slides[0]).toMatchObject({ from: 1, to: 1 });
@@ -245,7 +248,7 @@ describe('the retune', () => {
     // A glide every two frames moves half as many cents a frame.
     expect(Math.abs(slides[1].cents - slides[0].cents / 2) < 0.2).toBe(true);
     // Without the retune nothing is moved, so nothing is listed.
-    expect(C.switchChip(song, { clock: CLOCKS.ATARI_ST, retune: false }).report.approximated).toEqual([]);
+    expect(C.switchChip(heldSong(song), { clock: CLOCKS.ATARI_ST, retune: false }).report.approximated).toEqual([]);
     // A slide with no note sounding is not heard and not listed.
     const lone = core.createSong({ target: { machine: 'ZX128' }, rows: 16 });
     lone.patterns[0].channels['1A'][0] = { effects: [{ type: 'slide', delay: 1, step: 1 }] };
@@ -254,7 +257,7 @@ describe('the retune', () => {
 
   it('without the retune the periods are kept, and the report says how far they move', () => {
     const song = proSong({ table: true });
-    const r = C.switchChip(song, { clock: CLOCKS.ATARI_ST, retune: false });
+    const r = C.switchChip(heldSong(song), { clock: CLOCKS.ATARI_ST, retune: false });
     const rest = copy(r.song);
     rest.target.clock = CLOCKS.ZX128;
     expect(rest).toEqual(song);
@@ -267,7 +270,7 @@ describe('the retune', () => {
     const song = proSong();
     const a = heard(song);
     for (const retune of [true, false]) {
-      const b = heard(C.switchChip(song, { clock: CLOCKS.ATARI_ST, retune }).song);
+      const b = heard(C.switchChip(heldSong(song), { clock: CLOCKS.ATARI_ST, retune }).song);
       // The first frame of channel C: a plain note, no offsets.
       expect(cents(a[0].tone[2], b[0].tone[2]) <= within(b[0].tonePeriod[2]), String(retune)).toBe(true);
     }
@@ -276,7 +279,7 @@ describe('the retune', () => {
   it('a song of Simple parts keeps its pitches: the planner\'s notes follow the clock', () => {
     const song = core.createSong({ target: { machine: 'ZX128' }, rows: 16 });
     song.patterns[0].parts = { tune: [{ row: 0, length: 8, note: 64 }], bass: [{ row: 0, length: 16, note: 40 }], drums: [{ row: 0, drum: 'kick' }, { row: 8, drum: 'snare' }] };
-    const r = C.switchChip(song, { clock: CLOCKS.PENTAGON });
+    const r = C.switchChip(heldSong(song), { clock: CLOCKS.PENTAGON });
     expect(core.validateSong(r.song).errors).toEqual([]);
     const a = heard(song);
     const b = heard(r.song);
@@ -297,7 +300,7 @@ describe('the retune', () => {
     song.patterns[0].channels['1C'][4] = { effects: [{ type: 'vibrato', frames: 2, depth: 40 }] };
     song.patterns[0].channels['1C'][8] = { effects: [{ type: 'buzzVibrato', frames: 1, depth: 1 }] };
     const k = CLOCKS.PENTAGON / CLOCKS.ZX128;
-    const r = C.switchChip(song, { clock: CLOCKS.PENTAGON });
+    const r = C.switchChip(heldSong(song), { clock: CLOCKS.PENTAGON });
     const want = (d) => (d === 0 ? 0 : Math.round(d * k) || (d > 0 ? 1 : -1));
     expect(r.song.moves[0].steps).toEqual(song.moves[0].steps.map(want));
     expect(r.song.moves[0].steps[3]).toBe(1);
@@ -337,7 +340,7 @@ describe('the retune', () => {
 
   it('a vibrato, a note move, a buzz move and a lane offset keep their width within a period after 128K to Pentagon to 128K, and AY to YM leaves them as they are', () => {
     const song = moveSong();
-    const there = C.switchChip(song, { clock: CLOCKS.PENTAGON });
+    const there = C.switchChip(heldSong(song), { clock: CLOCKS.PENTAGON });
     const back = C.switchChip(there.song, { clock: CLOCKS.ZX128 });
     const was = swings(song);
     const now = swings(back.song);
@@ -345,7 +348,7 @@ describe('the retune', () => {
     was.forEach((w, i) => expect(Math.abs(now[i] - w) <= (i < 2 ? 2 : 1), 'swing ' + i + ': ' + w + ' -> ' + now[i]).toBe(true));
     // The swings really moved on the way (the Pentagon's periods are smaller).
     expect(swings(there.song)).not.toEqual(was);
-    const ym = C.switchChip(song, { chipType: 'YM' });
+    const ym = C.switchChip(heldSong(song), { chipType: 'YM' });
     expect(swings(ym.song)).toEqual(was);
     expect(ym.song.moves).toEqual(song.moves);
     expect(core.validateSong(back.song).errors).toEqual([]);
@@ -360,10 +363,10 @@ describe('the retune', () => {
     core.addSubsong(song, { title: 'two' });
     song.subsongs[0].patterns[0].parts = { tune: [{ row: 0, length: 4, note: 60, move: { note: { frames: 1, depth: 1 } } }] };
     song.partSounds = { tune: { id: 'x', name: 'x', sound: { volume: 'F', move: { note: { frames: 2, depth: 100 } }, lite: { volume: 'F', move: { buzz: { frames: 2, steps: [0, 60], hold: true } } }, ranges: [{ from: 0, to: 127, sound: { volume: 'F', move: { note: { frames: 1, depth: 10 } } } }] } } };
-    expect(core.validateSong(song).errors).toEqual([]);
+    expect(core.validateSong(heldSong(song)).errors).toEqual([]);
     const k = CLOCKS.PENTAGON / CLOCKS.ZX128;
     const want = (d) => (d === 0 ? 0 : Math.round(d * k) || (d > 0 ? 1 : -1));
-    const r = C.switchChip(song, { clock: CLOCKS.PENTAGON });
+    const r = C.switchChip(heldSong(song), { clock: CLOCKS.PENTAGON });
     expect(core.validateSong(r.song).errors).toEqual([]);
     const t = r.song.patterns[0].parts.tune[0].move;
     expect(t.note.depth).toBe(want(40));

@@ -13,6 +13,7 @@
 // 128K and the Pentagon; the nearest drum still plays a drum a kit lacks.
 // REQ: FMT-033, FMT-032, ENG-010, ENG-011.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect } = require('../../helpers/harness.js');
 const G = require('../../helpers/plan-guard.js');
 
@@ -34,6 +35,7 @@ function apart(machine, kitId) {
     tune: [{ row: 0, length: 4, note: 60 }],
     drums: [{ row: 0, drum: 'kick' }, { row: 4, drum: 'snare' }, { row: 8, drum: 'hat' }, { row: 12, drum: 'lowTom' }],
   };
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 // The same song with its kit in the list, as the app keeps it.
@@ -42,7 +44,7 @@ function listed(machine, kitId) {
   core.setPartSounds(s, core.partSoundsOf(s));
   return s;
 }
-const frames = (s) => JSON.stringify(core.sequenceSong(s).chips);
+const frames = (s) => JSON.stringify(core.sequenceSong(heldSong(s)).chips);
 const kitEntries = (s) => s.palette.sounds.filter((e) => e.kit !== undefined);
 // The list's sounds beside the instruments' own (every song made in the app lists its instruments).
 const { soundsBesideInstruments: beside } = require('../../helpers/instrument-ids.js');
@@ -63,7 +65,7 @@ describe('the kit\'s drums are sounds of the song\'s list', () => {
     });
     expect(core.partSoundsOf(s).drums).toEqual(copy);
     expect(core.kitOf(s)).toEqual(core.kitOf(apart('ZX128')));
-    expect(core.validateSong(s).errors).toEqual([]);
+    expect(core.validateSong(heldSong(s)).errors).toEqual([]);
   });
 
   it('plays frame for frame as the song with its kit kept apart, on both machines, the missing drum as the nearest', () => {
@@ -103,7 +105,7 @@ describe('choosing another kit swaps the drums in place (sound-ids.md section 2)
     expect(core.cellHitOf(s, { id: 'kick' })).toEqual(core.cellHitOf(rock, { id: 'kick' }));
     expect(core.cellHitOf(s, { id: 'lowTom' })).toEqual(core.cellHitOf(rock, { id: 'lowTom' }));
     expect(frames(s)).toBe(frames(rock));
-    expect(core.validateSong(s).errors).toEqual([]);
+    expect(core.validateSong(heldSong(s)).errors).toEqual([]);
   });
 
   it('keeps the palette\'s own sounds where they are', () => {
@@ -148,6 +150,7 @@ describe('a Pro kit (song.kits) holds its drums in the list too', () => {
     // Both instruments listed, as the app lists every instrument it holds.
     core.listInstruments(s);
     core.setKit(s, { id: 'k', name: 'Kit', drums: [{ name: 'boom', sample: 1 }, { name: 'tss', sample: 0 }] });
+    require('../../helpers/song-held.js').held(global.App.core, s);
     return s;
   };
   it('each drum an instrument of the list with an id of the song\'s own and the kit\'s label', () => {
@@ -161,7 +164,7 @@ describe('a Pro kit (song.kits) holds its drums in the list too', () => {
     ]);
     expect(core.kitsOf(s)).toEqual([{ id: 'k', name: 'Kit', drums: [{ name: 'boom', sample: 1 }, { name: 'tss', sample: 0 }] }]);
     expect(core.paletteOf(s)).toEqual([]);
-    expect(core.validateSong(s).errors).toEqual([]);
+    expect(core.validateSong(heldSong(s)).errors).toEqual([]);
   });
   it('given again keeps its drums\' ids in order; taken away, goes', () => {
     const s = pro();
@@ -175,7 +178,7 @@ describe('a Pro kit (song.kits) holds its drums in the list too', () => {
   it('a drum naming no instrument is refused', () => {
     const s = pro();
     s.palette.sounds[drumAt(s, 0)].sample = 7;
-    expect(core.validateSong(s).ok).toBe(false);
+    expect(core.validateSong(heldSong(s)).ok).toBe(false);
   });
 });
 
@@ -183,7 +186,7 @@ describe('the song check', () => {
   const refused = (change, words) => {
     const s = listed('ZX128');
     change(s);
-    const errors = core.validateSong(s).errors.join(' | ');
+    const errors = core.validateSong(heldSong(s)).errors.join(' | ');
     expect(errors, words).toContain(words);
   };
   it('refuses a drum twice, a drum of no kit, a kit row holding drums, a drum name on another sound, the kit kept twice, an empty kit, two kits for the part', () => {
@@ -246,7 +249,7 @@ describe('the machine changed: the kit\'s drums in the list are written again at
     const s = listed('ZX128');
     s.target = core.createSong({ target: { machine: 'PENTAGON' } }).target;
     SF.songAtClock(s);
-    expect(core.validateSong(s).errors).toEqual([]);
+    expect(core.validateSong(heldSong(s)).errors).toEqual([]);
     expect(frames(s)).toBe(frames(listed('PENTAGON')));
   });
 });

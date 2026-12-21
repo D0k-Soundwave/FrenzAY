@@ -145,7 +145,7 @@ describe('Simple test songs: the compact form holds them, and the export keeps t
         same(b.frames, a.frames, 'song of cells');
         expect(b.loopFrame).toBe(a.loopFrame);
         expect(fit.song.samples.length <= 256 && fit.song.ornaments.length <= 256).toBe(true);
-        for (const s of fit.song.samples) expect(s.frames.length).toBeLessThanOrEqual(64);
+        for (const s of fit.song.samples) expect(core.instrumentForm.linesOf(s).frames.length).toBeLessThanOrEqual(64);
         // The compact form, by the player's rules.
         const built = F.buildCompact(song, { target: machine });
         expect(built.ok).toBe(true);
@@ -366,7 +366,7 @@ describe('a song of cells is stored byte for byte as before', () => {
   for (const [name, want] of Object.entries(PINNED)) {
     it(name, () => {
       const song = name.endsWith('.pt3') ? F.importPT3(fs.readFileSync('tests/golden/pt3/' + name)).song
-        : JSON.parse(fs.readFileSync(`tests/golden/fixtures/${name}.song.json`, 'utf8'));
+        : require('../helpers/song-held.js').held(global.App.core, JSON.parse(fs.readFileSync(`tests/golden/fixtures/${name}.song.json`, 'utf8')));
       expect(F.compactNeedsFit(song)).toBe(false);
       MACHINES.forEach((machine, m) => {
         const b = F.buildCompact(song, { target: machine });

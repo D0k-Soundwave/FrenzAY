@@ -65,6 +65,7 @@ function simpleSong(App, o) {
   for (const [part, move] of Object.entries(opts.soundMoves || {})) {
     s.partSounds[part] = { ...s.partSounds[part], sound: { ...s.partSounds[part].sound, move } };
   }
+  require('./song-held.js').held(core, s);
   const check = core.validateSong(s);
   if (!check.ok) throw new Error('not a song: ' + check.errors[0]);
   return s;

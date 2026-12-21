@@ -22,6 +22,7 @@ function tune() {
     s.patterns[0].channels['1A'][2 * i] = { note, sample: 0 };
     s.patterns[0].channels['1B'][2 * i] = { note: note - 5, sample: 1 };
   });
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 const HEAR = { text: 'Hear the PT3 version', amber: false, hear: 'pt3', help: 'export.ready' };

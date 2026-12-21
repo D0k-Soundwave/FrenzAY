@@ -26,10 +26,6 @@ function bySample(App, song) {
     c.sample = id;
   });
   if (s.palette && Array.isArray(s.palette.sounds)) s.palette.sounds = s.palette.sounds.filter((e) => e.list !== true);
-  // Every instrument as the editors hold it (a table's frames, a lane sound's lanes): an imported
-  // instrument is held in the stored shape (core.instrumentForm.toStored, FMT-032).
-  const F = core.instrumentForm;
-  s.samples = s.samples.map((x) => (F && F.isStored(x) ? F.fromStored(x) : x));
   return s;
 }
 
@@ -42,7 +38,7 @@ function formCheck(App, song) {
   const plain = bySample(App, song);
   const firstDiffer = {};
   for (const machine of ['ZX128', 'PENTAGON']) {
-    const on = (s) => { const t = clone(s); t.target = Object.assign({}, t.target, { machine }); return core.renderRegisterFrames(core.soundForm.songAtClock(t)).map((r) => Array.from(r).join(',')); };
+    const on = (s) => { const t = clone(s); t.target = Object.assign({}, t.target, { machine }); return core.renderRegisterFrames(require('./song-held.js').held(core, t)).map((r) => Array.from(r).join(',')); };
     const a = on(plain);
     const b = on(song);
     firstDiffer[machine] = a.length !== b.length ? Math.min(a.length, b.length) : a.findIndex((x, i) => x !== b[i]);

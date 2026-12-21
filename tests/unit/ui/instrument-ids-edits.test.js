@@ -9,6 +9,7 @@
 // change to a sound keeps its slot's id.
 // REQ: FMT-033, EDT-026, SND-029.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load, gridOf } = require('../../helpers/harness.js');
 const G = require('../../helpers/plan-guard.js');
 const App = G.app();
@@ -17,7 +18,7 @@ const App = G.app();
 const core = App.core;
 const tracker = App.ui.tracker;
 const copy = (v) => JSON.parse(JSON.stringify(v));
-const errorsOf = (s) => core.validateSong(s, { firstNotes: false }).errors;
+const errorsOf = (s) => core.validateSong(heldSong(s), { firstNotes: false }).errors;
 const line = (volume, o) => Object.assign({ tone: true, noise: false, env: false, volume, pitch: 0, noiseOffset: 0, volumeSlide: 0 }, o || {});
 const inst = (name, volume) => ({ name, loop: 0, frames: [line(volume)] });
 const ids = (s) => s.samples.map((x, i) => core.instrumentIdAt(s, i));
@@ -30,6 +31,7 @@ function idSong() {
   core.deleteItems(s, 'instruments', [2]);
   expect(ids(s)).toEqual([3, 0, 2]);
   expect(errorsOf(s)).toEqual([]);
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 

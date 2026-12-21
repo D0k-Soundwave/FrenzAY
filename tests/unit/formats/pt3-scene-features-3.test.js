@@ -10,6 +10,7 @@
 //     back and played, gives every frame as the app, each feature as its
 //     own command, effect or sample bit where the fit finds it so.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 load('src/allocator/planner.js');
 const App = load('src/formats/pt3-fit.js');
@@ -79,7 +80,7 @@ describe("a PT3 file's base noise, buzz slide, on/off, positions and offsets com
     expect(out.ok).toBe(true);
     const again = formats.importPT3(out.bytes).song;
     expect(cellsOf(again).map((c) => [c.noise, c.effects || []])).toEqual(cellsOf(r.song).map((c) => [c.noise, c.effects || []]));
-    expect(core.sequenceSong(again).frames.slice(0, 60)).toEqual(core.sequenceSong(r.song).frames.slice(0, 60));
+    expect(core.sequenceSong(heldSong(again)).frames.slice(0, 60)).toEqual(core.sequenceSong(r.song).frames.slice(0, 60));
   });
 });
 
@@ -91,15 +92,15 @@ describe("a Simple song's base noise, buzz slide, on/off and offsets go out to P
     s.partSounds = { tune: { id: 'mine', name: 'Mine', sound: tuneSound } };
     s.patterns[0].parts = { tune: notes };
     if (bass) { s.partSounds.bass = { id: 'buzz', name: 'Buzz', sound: bass.sound }; s.patterns[0].parts.bass = bass.notes; }
-    expect(core.validateSong(s).ok).toBe(true);
+    expect(core.validateSong(heldSong(s)).ok).toBe(true);
     return s;
   }
   const written = (s) => {
     const r = formats.fitPT3(s);
     expect(r.ok).toBe(true);
     const back = formats.importPT3(r.bytes).song;
-    const want = core.sequenceSong(s).frames;
-    const got = core.sequenceSong(back).frames;
+    const want = core.sequenceSong(heldSong(s)).frames;
+    const got = core.sequenceSong(heldSong(back)).frames;
     expect(formats.comparePT3Frames(want, got, r.tuning ? r.tuning.largestCents : 0).exact).toBe(want.length);
     const cells = back.patterns.flatMap((p) => App.core.positionCells(p).flat()).filter((c) => c && c.note !== undefined && c.note !== 'off');
     return { r, back, cells };

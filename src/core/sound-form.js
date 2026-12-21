@@ -912,7 +912,8 @@
   // song is written so).
   function store(settings, clock) {
     var made = fromSettings(settings, clock);
-    return made.form ? write(made.form) : JSON.parse(JSON.stringify(settings));
+    // A form that does not pass the form's own check (a buzz longer than a period holds) stays as its settings.
+    return made.form && !errors(made.form).length ? write(made.form) : JSON.parse(JSON.stringify(settings));
   }
   // The stored sound written again at another chip clock (the song's
   // machine changed): its lanes from its labels, as a fixed pitch in Hz and
@@ -929,14 +930,19 @@
   // when it is valid. A written form must read, pass the form's check (errors)
   // and hold the lanes its labels write at that clock, so the planner (which
   // reads the labels) and the sequencer (which reads the lanes) play one
-  // sound. A sound held as its settings is checked as settings: the app
-  // writes every sound the form holds as its lanes, and refusing settings
-  // where the form holds them waits for the songs built by hand in the tests
-  // to be given the form. `settingsErrors` checks the settings
-  // (core.soundErrors).
+  // sound. A sound held as its settings where the form holds them is refused
+  // (songAtClock writes it as its lanes); one the form cannot hold (a buzz
+  // longer than a period holds) is checked as settings. `settingsErrors`
+  // checks the settings (core.soundErrors).
   function storedErrors(x, clock, settingsErrors) {
     if (!isObject(x)) return ['must be a sound'];
-    if (!isStored(x)) return settingsErrors(x);
+    if (!isStored(x)) {
+      var own = settingsErrors(x);
+      if (own.length) return own;
+      // Held as settings where the form holds them: refused (FMT-032).
+      var form = of(x, clock);
+      return form && !errors(form).length ? ['must be held as its lanes, written at the song\'s chip clock (core.soundForm.songAtClock)'] : [];
+    }
     var f;
     try { f = read(x); } catch (e) { return [e.message]; }
     var bad = errors(f).map(function (e) { return e.at + ' ' + e.why; });

@@ -115,6 +115,7 @@ function convertOne(App, samples, rate, theme, proposed, title) {
   if (!r.ok) return r;
   const song = r.song;
   song.partSounds = Object.assign({}, song.partSounds, partSoundsFor(App, theme, proposed));
+  App.core.soundForm.songAtClock(song);
   const check = App.core.validateSong(song);
   if (!check.ok) throw new Error(theme + ': the song is not valid: ' + check.errors[0]);
   const project = App.core.writeProject(song);

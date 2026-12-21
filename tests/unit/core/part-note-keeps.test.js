@@ -12,6 +12,7 @@
 // cells into a block of parts brings everything, and pasted back gives the
 // cells identical.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect } = require('../../helpers/harness.js');
 const G = require('../../helpers/plan-guard.js');
 
@@ -29,6 +30,7 @@ function base() {
   s.ornaments.push({ name: '', loop: 0, steps: [0, 4, 7] });
   s.ornaments.push({ name: '', loop: 1, steps: [0, 12, -12, 0] });
   s.moves = [{ name: 'wobble', steps: [0, 3, 6, 3, 0, -3], loop: 0 }];
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 // The channel's registers as heard, frame by frame.
@@ -126,6 +128,7 @@ function cellsTwin(s, part, c, cells) {
       ch[2].ornament = t.ornaments.length - 1;
     }
   }
+  require('../../helpers/song-held.js').held(global.App.core, t);
   return t;
 }
 
@@ -134,10 +137,10 @@ describe('ruling 1: a part note taking a cell field keeps everything else and ga
     const part = partOf(name);
     it(name + ': without a field it plays as it always did, the same as its own sound as an instrument in a cell', () => {
       const s = songOf(name);
-      expect(core.validateSong(s).errors).toEqual([]);
+      expect(core.validateSong(heldSong(s)).errors).toEqual([]);
       const c = channelOf(s, part);
       expect(c >= 0).toBe(true);
-      const a = heard(core.sequenceSong(s).frames, c);
+      const a = heard(core.sequenceSong(heldSong(s)).frames, c);
       expect(a.some((x) => x !== 'silent')).toBe(true);
       expect(a).toEqual(heard(core.sequenceSong(cellsTwin(s, part, c, [])).frames, c));
     });
@@ -148,10 +151,10 @@ describe('ruling 1: a part note taking a cell field keeps everything else and ga
       for (const [field, cells] of Object.entries(FIELDS)) {
         const s = clone(s0);
         s.patterns[0].parts[part][0].cells = clone(cells);
-        expect(core.validateSong(s).errors, field).toEqual([]);
+        expect(core.validateSong(heldSong(s)).errors, field).toEqual([]);
         const twin = cellsTwin(s0, part, c, cells);
-        const a = heard(core.sequenceSong(s).frames, c);
-        const b = heard(core.sequenceSong(twin).frames, c);
+        const a = heard(core.sequenceSong(heldSong(s)).frames, c);
+        const b = heard(core.sequenceSong(heldSong(twin)).frames, c);
         if (JSON.stringify(a) !== JSON.stringify(b)) wrong.push(field + ' @' + a.findIndex((x, i) => x !== b[i]) + ' ' + a[a.findIndex((x, i) => x !== b[i])] + ' / ' + b[a.findIndex((x, i) => x !== b[i])]);
       }
       expect(wrong).toEqual([]);
@@ -180,7 +183,7 @@ describe('ruling 1: a part note taking a cell field keeps everything else and ga
           const c = channelOf(s, part);
           const before = clone(s.patterns[0].parts[part][0]);
           const r = P.edit(s, 0, { channel: c, row }, e);
-          expect(core.validateSong(s).errors).toEqual([]);
+          expect(core.validateSong(heldSong(s)).errors).toEqual([]);
           expect(r.dropped, part + ' ' + e.kind).toBe(undefined);
           const after = s.patterns[0].parts[part][0];
           // Everything it held is still there; only the field named changed.
@@ -221,7 +224,7 @@ describe('ruling 3: paste between a block of cells and a block of parts brings e
     const clip = P.copy(from, 0, sel(0, 15, 0, 0));
     const s = partsSong();
     P.paste(s, 1, { channel: 0, row: 0 }, clip);
-    expect(core.validateSong(s).errors).toEqual([]);
+    expect(core.validateSong(heldSong(s)).errors).toEqual([]);
     const tuneNotes = s.patterns[1].parts.tune;
     expect(tuneNotes.map((n) => [n.row, n.length, n.note])).toEqual([[0, 4, 72], [4, 2, 74], [8, 4, 76]]);
     expect(tuneNotes[0].loudness).toBe(12);
@@ -239,7 +242,7 @@ describe('ruling 3: paste between a block of cells and a block of parts brings e
     const twin = cellsSong();
     twin.patterns[0].channels = App.core.songChips.cellsFrom([twin.patterns[0].channels['1A'], [], []].map((l) => Array.from({ length: ROWS }, (_, i) => l[i] || null)));
     if (c !== 0) { twin.patterns[0].channels[App.core.songChips.addressOf(c)] = twin.patterns[0].channels['1A']; twin.patterns[0].channels['1A'] = Array.from({ length: ROWS }, () => null); }
-    expect(heard(core.sequenceSong(only).frames, c)).toEqual(heard(core.sequenceSong(twin).frames, c));
+    expect(heard(core.sequenceSong(heldSong(only)).frames, c)).toEqual(heard(core.sequenceSong(heldSong(twin)).frames, c));
   });
   it('and pasted back the other way gives the original cells identical', () => {
     const from = cellsSong();

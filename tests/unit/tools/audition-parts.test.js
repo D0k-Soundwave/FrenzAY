@@ -9,6 +9,7 @@
 // page's table says; and the Compare ranking finds the order in about
 // n log n picks, keeps its place when stopped, and folds near copies.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const fs = require('node:fs');
 const path = require('node:path');
 const { describe, it, expect, load } = require('../../helpers/harness.js');
@@ -41,6 +42,7 @@ function sceneSong(patterns, on) {
     song.patterns.push(pat);
     song.positions.push(p);
   }
+  require('../../helpers/song-held.js').held(global.App.core, song);
   return song;
 }
 
@@ -79,7 +81,7 @@ describe('instrument audition tool: its own part', () => {
 
   it('plays solo only its channel and only while its sample sounds; the others\' registers stay silent', () => {
     const song = sceneSong(6, [10, 11, 12, 13, 14, 15, 16]);
-    const played = App.core.sequenceSong(song);
+    const played = App.core.sequenceSong(heldSong(song));
     const w = P.partWindow(song, 1);
     const solo = P.partFrames(song, played, w, true);
     const whole = P.partFrames(song, played, w, false);
@@ -106,7 +108,7 @@ describe('instrument audition tool: its own part', () => {
     const song = sceneSong(1, []);
     song.patterns[0].channels['1C'][0] = { note: 40, sample: 3, envelope: { shape: 10, period: 300 } };
     song.samples[3] = held(11, { noise: true, tone: false, env: true, noiseOffset: 5 });
-    const played = App.core.sequenceSong(song);
+    const played = App.core.sequenceSong(heldSong(song));
     const w = P.partWindow(song, 3);
     expect(w.channel).toBe(2);
     const solo = P.partFrames(song, played, w, true);
@@ -121,7 +123,7 @@ describe('instrument audition tool: its own part', () => {
   it('cuts the solo channel where another sample plays on it', () => {
     const song = sceneSong(1, [0, 1, 2, 3]);
     song.patterns[0].channels['1B'][8] = { note: 70, sample: 4 };
-    const played = App.core.sequenceSong(song);
+    const played = App.core.sequenceSong(heldSong(song));
     const w = P.partWindow(song, 1);
     const solo = P.partFrames(song, played, w, true);
     // Row 8 is sample 4's (frames 16 to 23); row 12 is sample 1's again.

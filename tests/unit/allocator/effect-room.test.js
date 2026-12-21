@@ -32,6 +32,7 @@ function cells(spec) {
       if (to < 32) App.core.positionCells(p)[c][to] = { note: 'off' };
     });
   });
+  require('../../helpers/song-held.js').held(global.App.core, song);
   return song;
 }
 

@@ -14,6 +14,7 @@
 // period at level 0 too (docs/02-architecture.md, "A cell naming a song sound"). The project file
 // holds such a cell from layout 14; every other song is written as before.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect } = require('../../helpers/harness.js');
 const G = require('../../helpers/plan-guard.js');
 
@@ -55,6 +56,7 @@ function blank(machine) {
   const s = core.createSong({ rows: ROWS, target: { machine } });
   s.speed = 3;
   s.loops = false;
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 // The block of parts: `parts` as Simple writes them; the palette holds a
@@ -100,10 +102,10 @@ function asHeard(r, tone) {
 }
 // Both songs played: the first frame that differs, or null; and whether channel c sounds at all.
 function compare(a, b, c, tone) {
-  expect(core.validateSong(a).errors).toEqual([]);
-  expect(core.validateSong(b).errors).toEqual([]);
-  const x = core.sequenceSong(a);
-  const y = core.sequenceSong(b);
+  expect(core.validateSong(heldSong(a)).errors).toEqual([]);
+  expect(core.validateSong(heldSong(b)).errors).toEqual([]);
+  const x = core.sequenceSong(heldSong(a));
+  const y = core.sequenceSong(heldSong(b));
   expect(y.frames.length).toBe(x.frames.length);
   expect(y.loopFrame).toBe(x.loopFrame);
   const p = x.frames.map((r) => asHeard(r, tone));
@@ -219,7 +221,7 @@ describe('the song model checks a cell naming a sound (validateSong)', () => {
     expect(errs({ note: 60, sound: { id: 'plain', lite: false } }).length).toBe(1);
     const s = cellsSong('ZX128', { 0: { 2: { note: 60, sound: { id: 'thud' } } } });
     s.palette.sounds.push({ id: 'thud', name: 'thud', kind: 'drum', drum: core.soundForm.storedDrumAt({ role: 'kick', frames: [{ hz: 100, noise: null, level: 15 }] }, s.target.clock) });
-    expect(core.validateSong(s).errors.length).toBe(1);
+    expect(core.validateSong(heldSong(s)).errors.length).toBe(1);
   });
   it('refuses beside a sound what the sound decides: an instrument, ornament, buzz, base noise, the keep-slide mark, effects other than a speed', () => {
     for (const extra of [{ sample: 0 }, { ornament: 0 }, { envelope: 'off' }, { noise: 3 }, { keepSlide: true }, { effects: [{ type: 'vibrato', frames: 1, depth: 9 }] }]) {
@@ -228,7 +230,7 @@ describe('the song model checks a cell naming a sound (validateSong)', () => {
   });
   it('a part note\'s own cells never name a sound (the note names its own)', () => {
     const s = partsSong('ZX128', tune('plain', 60, { cells: [{ at: 1, sound: { id: 'plain' } }] }));
-    expect(core.validateSong(s).errors.length).toBe(1);
+    expect(core.validateSong(heldSong(s)).errors.length).toBe(1);
   });
 });
 
@@ -247,7 +249,7 @@ describe('layout 14: the project file holds a cell naming a sound', () => {
     const back = core.readProject(w.text);
     expect(back.ok).toBe(true);
     expect(back.song.patterns[0].channels['1A'][2]).toEqual({ note: 60, sound: { id: 'vibrato' } });
-    expect(core.sequenceSong(back.song).frames.map(asHeard)).toEqual(core.sequenceSong(s).frames.map(asHeard));
+    expect(core.sequenceSong(back.song).frames.map(asHeard)).toEqual(core.sequenceSong(heldSong(s)).frames.map(asHeard));
   });
   it('a song without one is written in its layout as before', () => {
     const s = cellsSong('ZX128', { 0: { 2: { note: 60, sample: 0 } } });

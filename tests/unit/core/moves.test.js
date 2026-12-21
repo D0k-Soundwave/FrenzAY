@@ -5,6 +5,7 @@
 // a move on the note or on the buzz period, frame by frame. REQ: EDT-021,
 // EXP-012.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const { songWith } = require('../../helpers/compact-songs.js');
 
@@ -23,11 +24,11 @@ function songOf(cells, moves, o) {
     const k = 'ABC'.indexOf(ch);
     for (const [r, cell] of Object.entries(rows)) App.core.positionCells(song.patterns[0])[k][Number(r)] = cell;
   }
-  const check = core.validateSong(song, { firstNotes: false });
+  const check = core.validateSong(heldSong(song), { firstNotes: false });
   if (!check.ok) throw new Error('test song is not valid: ' + check.errors[0]);
   return song;
 }
-const frames = (song) => core.sequenceSong(song).frames;
+const frames = (song) => core.sequenceSong(heldSong(song)).frames;
 const move = (steps, loop) => (loop === 'hold' ? { name: 'm', steps, hold: true } : { name: 'm', steps, loop: loop || 0 });
 const fx = (type, frames, n) => ({ type, frames, [type === 'move' || type === 'buzzMove' ? 'move' : 'depth']: n });
 // The tone period of channel A with no move, frame by frame.
@@ -52,7 +53,7 @@ function curve(steps, loop, per, n) {
 describe('the Moves list and the four effects in the song model (pro-grid.md 6)', () => {
   it('a song may hold a Moves list: each move 1 to 64 steps of offsets, with a loop step or a hold', () => {
     const song = songOf({ A: { 0: { note: 60, effects: [fx('move', 2, 1)] } } }, [move([0, 5, -5], 1), move([300, -32768, 32767], 'hold')]);
-    expect(core.validateSong(song, { firstNotes: false }).ok).toBe(true);
+    expect(core.validateSong(heldSong(song), { firstNotes: false }).ok).toBe(true);
     const bad = (moves) => core.moveErrors(moves).map((e) => e.at);
     expect(bad([move([], 0)])).toEqual(['[0].steps']);
     expect(bad([move(new Array(65).fill(0), 0)])).toEqual(['[0].steps']);
@@ -69,7 +70,7 @@ describe('the Moves list and the four effects in the song model (pro-grid.md 6)'
     const ok = (effect, moves) => {
       const song = songOf({}, moves);
       song.patterns[0].channels['1A'][0] = { note: 60, sample: 0, effects: [effect] };
-      return core.validateSong(song).ok;
+      return core.validateSong(heldSong(song)).ok;
     };
     for (const type of ['vibrato', 'buzzVibrato']) {
       expect(ok(fx(type, 1, 0))).toBe(true);
@@ -215,8 +216,8 @@ describe('how a move plays, frame by frame (compact-player-spec.md 19.3)', () =>
     song.patterns[1].channels['1A'][1] = { effects: [fx('move', 1, 1)] };
     song.positions = [0, 1];
     song.loopPosition = 0;
-    expect(core.validateSong(song, { firstNotes: false }).ok).toBe(true);
-    const r = core.sequenceSong(song);
+    expect(core.validateSong(heldSong(song), { firstNotes: false }).ok).toBe(true);
+    const r = core.sequenceSong(heldSong(song));
     const base = r.frames[0];
     const d = r.frames.map((f) => tone(f) - tone(base));
     expect(d.slice(0, 8)).toEqual([0, 0, 0, 0, 0, 4, 8, 4]);
@@ -224,7 +225,7 @@ describe('how a move plays, frame by frame (compact-player-spec.md 19.3)', () =>
     expect(r.frames.length).toBe(8);
     // Looping to the second position: the move starts there each time.
     song.loopPosition = 1;
-    const again = core.sequenceSong(song);
+    const again = core.sequenceSong(heldSong(song));
     expect(again.loop.carried).toBe(false);
   });
 });

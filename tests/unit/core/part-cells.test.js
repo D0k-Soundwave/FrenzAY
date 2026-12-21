@@ -7,6 +7,7 @@
 // nothing else in the song; nothing is refused for being the wrong kind of
 // note (3.4): every edit leaves a song the checks accept.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect } = require('../../helpers/harness.js');
 const G = require('../../helpers/plan-guard.js');
 
@@ -27,6 +28,7 @@ function partsSong(extra) {
     chords: [{ row: 0, length: 8, note: 60 }, { row: 0, length: 8, note: 64 }, { row: 0, length: 8, note: 67 }],
     bass: [{ row: 0, length: 4, note: 36 }, { row: 8, length: 8, note: 38 }]
   }, extra || {});
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 function cellsSong() {
@@ -38,6 +40,7 @@ function cellsSong() {
   ch[1][0] = { note: 60, sample: 0 };
   ch[2][0] = { note: 36, sample: 0 };
   ch[2][4] = { note: 'off' };
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 const clone = (s) => JSON.parse(JSON.stringify(s));
@@ -58,7 +61,7 @@ function run(song, fn) {
   const before = clone(song);
   const s = clone(song);
   const r = fn(s);
-  expect(core.validateSong(s).errors).toEqual([]);
+  expect(core.validateSong(heldSong(s)).errors).toEqual([]);
   return { song: s, r, paths: diff(before, s), before };
 }
 const only = (paths, prefixes) => paths.every((p) => prefixes.some((x) => p === x || p.startsWith(x + '.')));
@@ -197,6 +200,7 @@ describe('the edits, one by one (3.3), on a block of parts and on a block of cel
     expect(a.paths).toEqual(['.patterns.0.parts.tune.1.cells']);
     const s0 = partsSong();
     s0.palette = { name: '', sounds: [{ id: 'lead', name: 'Lead', kind: 'tone', sound: core.partSoundOf(s0, 'tune').sound }] };
+    heldSong(s0);
     const b = run(s0, (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'sound', sound: 'lead' }));
     expect(b.paths).toEqual(['.patterns.0.parts.tune.1.sound']);
     const c = run(partsSong(), (s) => P.edit(s, 0, { channel: 0, row: 4 }, { kind: 'sound', drum: 'snare' }));

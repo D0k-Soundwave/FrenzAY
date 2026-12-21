@@ -71,7 +71,7 @@ function frames(song) {
   const A = app();
   const out = {};
   for (const machine of MACHINES) {
-    const f = G.framesOf(A.core.sequenceSong(A.ui.exportModel.songFor(song, machine)));
+    const f = G.framesOf(A.core.sequenceSong(require('./song-held.js').held(A.core, A.ui.exportModel.songFor(song, machine))));
     out[machine] = `${f.count}/${f.loop}/${f.outro}/${f.sha}`;
   }
   return out;
@@ -126,7 +126,7 @@ function goldenSongs() {
   const A = app();
   const fx = path.join(ROOT, 'tests', 'golden', 'fixtures');
   const out = fs.readdirSync(fx).filter((n) => n.endsWith('.song.json')).sort()
-    .map((n) => ['golden ' + n.replace(/\.song\.json$/, ''), JSON.parse(fs.readFileSync(path.join(fx, n), 'utf8'))]);
+    .map((n) => ['golden ' + n.replace(/\.song\.json$/, ''), require('./song-held.js').held(app().core, JSON.parse(fs.readFileSync(path.join(fx, n), 'utf8')))]);
   const pt = path.join(ROOT, 'tests', 'golden', 'pt3');
   fs.readdirSync(pt).filter((n) => n.endsWith('.pt3')).sort()
     .forEach((n) => out.push(['golden ' + n, A.formats.importPT3(fs.readFileSync(path.join(pt, n))).song]));

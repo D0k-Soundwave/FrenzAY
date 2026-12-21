@@ -74,7 +74,7 @@ describe.skipIf(!hasPlayers)('exported files (active from M5)', () => {
     const z80 = require('../helpers/z80-harness.js');
     const { readFileSync } = require('node:fs');
     const name = App.identity.name;
-        const fixture = (file) => JSON.parse(readFileSync('tests/golden/fixtures/' + file + '.song.json', 'utf8'));
+        const fixture = (file) => require('../helpers/song-held.js').held(global.App.core, JSON.parse(readFileSync('tests/golden/fixtures/' + file + '.song.json', 'utf8')));
     // A stream long enough for memory banks: notes that never repeat.
     const long = App.core.createSong({ title: 'x', rows: 64, speed: 1 });
     let seed = 3;

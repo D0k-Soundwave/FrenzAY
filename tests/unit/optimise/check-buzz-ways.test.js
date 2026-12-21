@@ -5,6 +5,7 @@
 // level its shape holds after it, not as level 15 on every frame; a
 // one-shot longer than the longest the song's machine plays is named.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const App = load('src/optimise/check.js');
 load('src/optimise/balance.js');
@@ -19,7 +20,8 @@ function songWith(tuneSound, machine, name) {
   s.speed = 3;
   s.patterns[0].parts = { tune: [{ row: 0, length: 16, note: 60 }], chords: [{ row: 0, length: 16, note: 64 }], bass: [{ row: 0, length: 16, note: 36 }] };
   s.partSounds = { tune: { id: 'mine', name: name || 'Mine', sound: tuneSound }, chords: { id: 'pad', name: 'Pad', sound: { volume: 'F' } }, bass: { id: 'bass', name: 'Bass', sound: { volume: 'F' } } };
-  const check = core.validateSong(s);
+  require('../../helpers/song-held.js').held(global.App.core, s);
+  const check = core.validateSong(heldSong(s));
   if (!check.ok) throw new Error('not a song: ' + check.errors[0]);
   return s;
 }

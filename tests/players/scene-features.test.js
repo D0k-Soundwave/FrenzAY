@@ -47,9 +47,10 @@ function featureSong(machine) {
   parts.bass = parts.bass.map((n, i) => (i === 1 ? { ...n, toneSlide: { delay: 4, step: 1 } } : n));
   s.partLoudness = { bass: 10 };
   const chords = s.partSounds.chords;
-  const snd = { ...chords.sound, toneSlide: { delay: 3, step: -1 } };
+  const snd = { ...core.soundForm.settingsOf(chords.sound), toneSlide: { delay: 3, step: -1 } };
   delete snd.slide;
   s.partSounds.chords = { ...chords, sound: snd };
+  require('../helpers/song-held.js').held(core, s);
   const check = core.validateSong(s);
   if (!check.ok) throw new Error('not a song: ' + check.errors[0]);
   return s;

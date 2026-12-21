@@ -24,6 +24,7 @@ function songWith(core, cells, options) {
   };
   if (Array.isArray(cells)) cells.forEach((c, p) => put(p, c));
   else put(0, cells);
+  require('./song-held.js').held(core, song);
   const check = core.validateSong(song, { firstNotes: false });
   if (!check.ok) throw new Error('test song is not valid: ' + check.errors[0]);
   return song;

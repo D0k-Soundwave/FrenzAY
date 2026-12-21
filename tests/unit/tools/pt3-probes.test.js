@@ -4,6 +4,7 @@
 // into the specification, so they are tested: played through the app, whose
 // tables are known, each probe must read back as exactly those tables.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const { readFileSync } = require('node:fs');
 const { PROBES, noteProbe, volumeProbe, readNoteProbe, readVolumeProbe, FRAMES_PER_NOTE } = require('../../../scripts/pt3-probes.js');
@@ -12,7 +13,7 @@ load('src/formats/psg.js');
 const App = load('src/formats/pt3.js');
 const { formats, core } = App;
 
-const base = JSON.parse(readFileSync('tests/golden/fixtures/tones.song.json', 'utf8'));
+const base = require('../../helpers/song-held.js').held(global.App.core, JSON.parse(readFileSync('tests/golden/fixtures/tones.song.json', 'utf8')));
 const firstPass = (q) => (q.loop.carried ? q.frames.slice(0, q.loopFrame) : q.frames);
 const play = (bytes) => firstPass(core.sequenceSong(formats.parsePT3(bytes)));
 const copy = (frames) => frames.map((f) => Uint8Array.from(f));
@@ -67,7 +68,7 @@ describe('the note probe', () => {
     // The same probe with every period changed: the reading follows the player, not the file.
     const other = formats.parsePT3(bytes);
     other.tuning.periods = other.tuning.periods.map((v, i) => v + 96 - i);
-    const r = readNoteProbe(firstPass(core.sequenceSong(other)));
+    const r = readNoteProbe(firstPass(core.sequenceSong(heldSong(other))));
     expect(r.problems).toEqual([]);
     expect(r.periods).toEqual(other.tuning.periods);
   });

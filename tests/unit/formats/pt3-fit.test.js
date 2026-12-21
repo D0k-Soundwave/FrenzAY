@@ -210,6 +210,7 @@ function simpleSong(o) {
   s.partSounds = s.partSounds || {};
   ['tune', 'chords', 'bass'].forEach((p) => { if (!s.partSounds[p]) s.partSounds[p] = { id: was[p].id, name: was[p].name, sound: JSON.parse(JSON.stringify(was[p].sound)) }; });
   if (!s.partSounds.drums) s.partSounds.drums = was.drums.kit;
+  require('../../helpers/song-held.js').held(global.App.core, s);
   expect(core.validateSong(s)).toEqual({ ok: true, errors: [] });
   return s;
 }
@@ -369,7 +370,7 @@ describe('a song of cells PT3 can hold is written byte for byte as before (the p
   };
   for (const [name, want] of Object.entries(PINNED)) {
     it(`${name}: the same bytes, by the cells path`, () => {
-      const song = name.endsWith('.pt3') ? formats.parsePT3(fs.readFileSync('tests/golden/pt3/' + name)) : JSON.parse(fs.readFileSync(`tests/golden/fixtures/${name}.song.json`, 'utf8'));
+      const song = name.endsWith('.pt3') ? formats.parsePT3(fs.readFileSync('tests/golden/pt3/' + name)) : require('../../helpers/song-held.js').held(global.App.core, JSON.parse(fs.readFileSync(`tests/golden/fixtures/${name}.song.json`, 'utf8')));
       // Each block whole and every stream written (bars: false): the bytes as before.
       const r = formats.exportPT3Any(song, { bars: false });
       expect(hash(r.bytes)).toBe(want);
@@ -394,6 +395,7 @@ function manyPositions() {
   s.speed = 3;
   s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
   s.positions = new Array(300).fill(0);
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 // 90 short patterns, each its own note.
@@ -406,6 +408,7 @@ function manyPatterns() {
     return pat;
   });
   s.positions = s.patterns.map((_, p) => p);
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 // 33 notes, a line each with a silent line after it, each its own pitch on
@@ -459,6 +462,7 @@ function manyOrnaments() {
     }
     for (let i = 0; i < 6; i++) frames.push([0, 0, 0, 0, 0, 0, 0, 0x3f, 0, 0, 0, 0, 0, 0xff]);
   }
+  require('../../helpers/song-held.js').held(global.App.core, frames);
   return frames;
 }
 

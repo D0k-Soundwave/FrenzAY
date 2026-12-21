@@ -16,6 +16,7 @@ function tune(title) {
   s.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
   s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
   s.patterns[0].channels['1B'][4] = { note: 67, sample: 0 };
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 // A song PT3 cannot hold: another player rate (the fit's reason).

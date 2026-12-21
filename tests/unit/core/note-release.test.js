@@ -14,6 +14,7 @@
 // end, as the sound's fade did before release came. Simple writes release
 // where its notes end, so every fade sounds as it did.
 'use strict';
+const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect } = require('../../helpers/harness.js');
 const G = require('../../helpers/plan-guard.js');
 
@@ -38,6 +39,7 @@ function blank(machine, rows, speed) {
   const s = core.createSong({ rows: rows || ROWS, target: { machine } });
   s.speed = speed || SPEED;
   s.loops = false;
+  require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
 function withPalette(s) {
@@ -66,8 +68,8 @@ function asHeard(r) {
   return x.join(',');
 }
 function framesOf(s) {
-  expect(core.validateSong(s).errors).toEqual([]);
-  return core.sequenceSong(s).frames;
+  expect(core.validateSong(heldSong(s)).errors).toEqual([]);
+  return core.sequenceSong(heldSong(s)).frames;
 }
 const level = (r, c = 0) => r[8 + c] & 0x0f;
 const levels = (frames, c = 0) => frames.map((r) => level(r, c));
@@ -77,7 +79,7 @@ const at = (row) => row * SPEED;
 describe('the song check holds a note end as off or release', () => {
   const errs = (cell) => {
     const s = cellsSong('ZX128', { 2: { note: 60, sound: { id: 'plain' } }, 8: cell });
-    return core.validateSong(s).errors;
+    return core.validateSong(heldSong(s)).errors;
   };
   it('takes release with the sound\'s fade, its own step 1 to 15 or a whole length 1 to 65,535 frames', () => {
     for (const c of [{ note: 'release' }, { note: 'release', release: 1 }, { note: 'release', release: 15 },
@@ -94,7 +96,7 @@ describe('the song check holds a note end as off or release', () => {
   });
   it('refuses a release in a part note\'s own cells (a part note ends by its length)', () => {
     const s = partsSong('ZX128', [{ row: 2, length: 6, note: 60, sound: 'plain', cells: [{ at: 3, note: 'release' }] }]);
-    expect(core.validateSong(s).errors.length > 0).toBe(true);
+    expect(core.validateSong(heldSong(s)).errors.length > 0).toBe(true);
   });
   it('core.isNoteEnd reads off and release as a note end, and nothing else', () => {
     expect(core.isNoteEnd('off')).toBe(true);
@@ -191,6 +193,7 @@ for (const machine of MACHINES) {
       s.samples = [clone(SAMPLE)];
       core.positionCells(s.patterns[0])[0][0] = { note: 60, sample: 0 };
       if (end) core.positionCells(s.patterns[0])[0][4] = end;
+      require('../../helpers/song-held.js').held(global.App.core, s);
       return s;
     };
     const play = (end, rows) => framesOf(song(end, rows));

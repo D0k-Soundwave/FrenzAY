@@ -154,7 +154,7 @@ describe('reading files saved by a real program', () => {
 
   it.each(names)('%s.ref.ym: version, clock, rate, texts and wrapping are read', (name) => {
     const r = importYM(readFileSync(`tests/fixtures/ym/${name}.ref.ym`));
-    const song = JSON.parse(readFileSync(`tests/golden/fixtures/${name}.song.json`, 'utf8'));
+    const song = require('../../helpers/song-held.js').held(global.App.core, JSON.parse(readFileSync(`tests/golden/fixtures/${name}.song.json`, 'utf8')));
     expect(r).toMatchObject({
       version: 'YM6!', clock: 1773400, rate: 50, loopFrame: 0, interleaved: true,
       title: song.title, author: song.author,

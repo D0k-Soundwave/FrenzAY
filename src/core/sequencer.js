@@ -126,7 +126,7 @@
       }
       return out;
     }
-    function startState() { var cur = []; for (var c = 0; c < count; c++) cur.push(firstInstrument(song)); return cur; }
+    function startState() { var cur = []; for (var c = 0; c < count; c++) cur.push(NO_SOUND); return cur; }
 
     var s = JSON.parse(JSON.stringify(song));
     var n = s.positions.length;
@@ -231,17 +231,14 @@
     };
   }
 
-  // The instrument a column plays until a cell names one: the first of the
-  // song's list, by its id (FMT-033; 0 for a list without ids or none).
-  function firstInstrument(song) {
-    var id = core.instrumentIdAt(song, 0);
-    return id < 0 ? 0 : id;
-  }
-  function newChannel(first) {
+  // A column holds no sound until a cell names one (FMT-033): its sample is -1, which no
+  // instrument has, so a note before the first naming one is silent.
+  var NO_SOUND = -1;
+  function newChannel() {
     return {
       note: core.NOTE_MIN,
       sounding: false,
-      sample: first || 0,
+      sample: NO_SOUND,
       ornament: 0,
       ornamentPos: 0,
       // the instrument's six lane positions (core.instrumentForm)
@@ -277,9 +274,9 @@
     };
   }
 
-  function newChip(first) {
+  function newChip() {
     return {
-      channels: [newChannel(first), newChannel(first), newChannel(first)],
+      channels: [newChannel(), newChannel(), newChannel()],
       baseNoise: 0,
       frameNoiseOffset: 0,
       // each channel's rank in the song's noise order, and the rank of the
@@ -315,7 +312,7 @@
       var at = core.songChips.indexOf(chipIndex, k);
       var n = core.extraCount ? core.extraCount(song, at) : 0;
       chip.extra[k] = [];
-      for (var j = 0; j < n; j++) chip.extra[k].push(newChannel(firstInstrument(song)));
+      for (var j = 0; j < n; j++) chip.extra[k].push(newChannel());
       chip.columnMute[k] = n ? core.columnMutes(listen, at, n) : null;
     }
     return chip;
@@ -1327,8 +1324,8 @@
   function sequenceOnce(song, options) {
     var listen = options && options.listen ? core.listenOf(options.listen) : null;
     var keptSlides = options && Array.isArray(options.keptSlides) ? options.keptSlides : null;
-    // The first instrument is still the default of a column that names none, so a song that
-    // leaves one is played (the song check elsewhere refuses it).
+    // A column that names no sound is silent (the song check elsewhere refuses it), so a song
+    // that leaves one is still played.
     var check = core.validateSong(song, { firstNotes: false });
     if (!check.ok) throw new RangeError('cannot play that song: ' + check.errors[0]);
     // Refused from its lengths, before any frame is made.
@@ -1362,7 +1359,7 @@
     var period = periodLookup(song);
     var chipCount = core.songChips.chipCount(song);
     var chips = [];
-    for (var c = 0; c < chipCount; c++) chips.push(withColumns(newChip(firstInstrument(song)), song, c, listen));
+    for (var c = 0; c < chipCount; c++) chips.push(withColumns(newChip(), song, c, listen));
     // The song's channel number for each chip's channels (core.songChips)
     // and the chip the planner's parts play on.
     var CHANNELS = core.songChips.CHANNELS;
@@ -1861,7 +1858,7 @@
   // (D0k, 16 December 2026), in place of the column's own.
   function cellColumn(song, notes, length, base) {
     var period = periodLookup(song);
-    var chip = newChip(firstInstrument(song));
+    var chip = newChip();
     var ch = chip.channels[0];
     var state = { pace: core.songPace ? core.songPace(song) : song.speed };
     var out = notes.map(function (n) { return n.played ? [] : null; });

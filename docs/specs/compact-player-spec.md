@@ -1,10 +1,12 @@
 # Compact player: data format and player behaviour
 
-Version 1.14 (XAY) · 20 December 2026 (section 22: release corrected to the app) · 20 December 2026 (section 23: notes played over other notes) · 18 December 2026 (section 22: release) · 9 December 2026 (section 20: noise order) · section 21, room kept for later items, 13 December 2026 · spec writer · roadmap M5.1 · requirements EXP-001, EXP-004, EXP-005, EXP-008, FMT-003, FMT-006, LIC-005, NFR-005, ENG-010, ENG-011, ENG-016, ENG-017.
+Version 1.15 (XAY) · 21 December 2026 (section 23.1: over-note hand-back blend) · 20 December 2026 (section 22: release corrected to the app) · 20 December 2026 (section 23: notes played over other notes) · 18 December 2026 (section 22: release) · 9 December 2026 (section 20: noise order) · section 21, room kept for later items, 13 December 2026 · spec writer · roadmap M5.1 · requirements EXP-001, EXP-004, EXP-005, EXP-008, FMT-003, FMT-006, LIC-005, NFR-005, ENG-010, ENG-011, ENG-016, ENG-017.
 
 **Room kept for later items (13 December 2026):** section 21. It reserves codes and bits only; no song data, player or file changes, and the version stays 1.10.
 
 **Name (D0k, 25 November 2026):** from version 1.5 this form is **XAY** ("expanded AY"), file extension `.xay`, when it is saved as a file of its own.
+
+**Changes in 1.15 (21 December 2026):** section 23.1 point 7, the hand-back blend of an over note (3 frames; none over a buzz line). No data, player or file change.
 
 **Changes in 1.14 (20 December 2026):** section 22.2 corrected to the app: the start level is taken before the channel volume; the release frame itself steps down; the whole-length fade rounds up so the note is silent exactly on frame D; the buzz stops where the hold ends; a song sound's release ends at its block's end. Songs with no release are unchanged.
 
@@ -694,6 +696,7 @@ Requirement FMT-037 (D0k, 18 to 20 December 2026; storage CH 809, no mark stored
 4. At the loop, state is kept (10.2 point 5) except moves, which reset (19.3 point 4) in every column.
 5. Drum hits keep their own rules. A game sound effect covers the channel as 16.1 says, and the music, every column included, runs on underneath it: no rule here.
 6. An over note stays on its channel in every export. The offer to move a clash to a free channel is the app's edit of the song, made by the user's choice; the player never moves a note.
+7. **The hand-back blend** (D0k, 21 December 2026, CH 839, chosen by ear from the listening page). When an over note's written length ends and the channel goes back to what is under it (not a silent frame inside the note), the hand-back takes 3 frames. On the k-th of those frames (k = 1, 2, 3) the over note's level is its last held level times (4 - k) / 4 and the line's level is its own level that frame times k / 4, both rounded as the release fades round (22.2); the louder of the two is heard, with its own pitch, noise and mixer bits (a tie goes to the line). After the 3 frames the line plays as itself. The over note's own release is not played. If the line under it has the buzz on at the hand-back, there is no blend: the hand-back is as before (D0k's picks on the buzz rows). Over a silent line the over note fades out over the same 3 frames. Nothing is stored for it; the exporter writes the heard frames as 23.2 says, so the player holds no code for it [M: size study of 21 December 2026, 0 player bytes, the seven listening-page songs 2 bytes smaller together].
 
 ### 23.2 How the exporter writes it
 

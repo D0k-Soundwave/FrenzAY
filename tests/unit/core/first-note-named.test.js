@@ -135,13 +135,18 @@ describe('an edit keeps a column\'s first note naming its sound', () => {
     lists(s, 0)[0][2] = null;
     expect(JSON.stringify(s)).toBe(was);
   });
-  it('the notes it writes are on both machines the same frames as the song played with the default', () => {
+  it('the notes it writes are on both machines the same frames as the song with those notes naming the first instrument by hand', () => {
     ['ZX128', 'PENTAGON'].forEach((m) => {
       const s = core.createSong({ rows: 16, target: { machine: m } });
       s.loops = false;
       lists(s, 0)[0][0] = { note: 60 };
       lists(s, 0)[1][2] = { note: 64, volume: 12 };
-      const was = frames(s);
+      const by = JSON.parse(JSON.stringify(s));
+      const first = core.instrumentIdAt(by, 0);
+      lists(by, 0)[0][0] = Object.assign({ note: 60 }, named(App, by, first));
+      lists(by, 0)[1][2] = Object.assign({ note: 64, volume: 12 }, named(App, by, first));
+      const was = frames(by);
+      expect(frames(s)).not.toEqual(was);   // a column holds no sound until a cell names one
       expect(core.nameFirstNotes(s).length).toBe(2);
       expect(frames(s)).toEqual(was);
       expect(core.validateSong(s).ok).toBe(true);

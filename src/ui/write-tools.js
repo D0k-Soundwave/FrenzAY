@@ -423,26 +423,17 @@
     function now() { return win.performance.now(); }
     function stepsNow() { return t0 === null ? 0 : (now() - t0) / tools.stepMs(song()); }
 
+    // The one shared start (interact.js): it does nothing while "Use a MIDI keyboard" is off.
     function stopMidi() {
-      if (midi) { midi.inputs.forEach(function (input) { input.onmidimessage = null; }); midi = null; }
+      if (midi) { midi(); midi = null; }
     }
     function listenMidi() {
-      var nav = win.navigator;
-      if (!nav || typeof nav.requestMIDIAccess !== 'function') return;
-      Promise.resolve(nav.requestMIDIAccess()).then(function (access) {
-        if (store.state.recording === null) return;
-        var inputs = [];
-        access.inputs.forEach(function (input) {
-          inputs.push(input);
-          input.onmidimessage = function (e) {
-            var d = e.data || [];
-            var kind = d[0] & 0xf0;
-            if (kind === 0x90 && d[2] > 0) noteOn(d[1]);
-            else if (kind === 0x80 || kind === 0x90) noteOff(d[1]);
-          };
-        });
-        midi = { inputs: inputs };
-      }, function () { /* no MIDI keyboard to use */ });
+      stopMidi();
+      midi = ui.interact.startMidi(store, win, function (d) {
+        var kind = d[0] & 0xf0;
+        if (kind === 0x90 && d[2] > 0) noteOn(d[1]);
+        else if (kind === 0x80 || kind === 0x90) noteOff(d[1]);
+      });
     }
 
     function noteOn(note) {

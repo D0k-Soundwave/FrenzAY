@@ -677,6 +677,50 @@
   // Settings switch is off. Playing the keys yourself is not this: it always sounds.
   function hearing() { return !storeRef || storeRef.state.hearAsYouGo !== false; }
 
+  // ---- a MIDI keyboard (EDT-007): the one place the app asks the browser for MIDI. The setting
+  // "Use a MIDI keyboard" (store `useMidi`) is off at first, and while it is off nothing here touches
+  // navigator.requestMIDIAccess, so no screen asks for permission by opening (QAL-001). The browser is
+  // asked once for a page; the keys, Record and the small keyboard of My sounds share the answer.
+  var midiAccess = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function midiOn(store) { return !!store && !!store.state && store.state.useMidi === true; }
+  function midiAsked(win) {
+    var nav = win && win.navigator;
+    if (!nav || typeof nav.requestMIDIAccess !== 'function' || !midiAccess) return null;
+    var kept = midiAccess.get(win);
+    if (!kept) {
+      kept = Promise.resolve(nav.requestMIDIAccess());
+      midiAccess.set(win, kept);
+      // A refusal is not kept: the setting turned on again asks again.
+      kept.then(null, function () { midiAccess.delete(win); });
+    }
+    return kept;
+  }
+  // Turning the setting on asks once, at once, so the browser's question comes from the user's own choice.
+  function askMidi(store, win) {
+    var p = midiOn(store) ? midiAsked(win) : null;
+    if (p) p.then(null, function () { /* no MIDI keyboard to use */ });
+  }
+  // Listens to every connected MIDI input and gives `onMessage(data)` each message. Returns the function
+  // that lets go; it does nothing at all while the setting is off.
+  function startMidi(store, win, onMessage) {
+    var live = { stopped: false, inputs: [] };
+    function stop() {
+      live.stopped = true;
+      live.inputs.forEach(function (input) { input.onmidimessage = null; });
+      live.inputs = [];
+    }
+    var asked = midiOn(store) ? midiAsked(win) : null;
+    if (!asked) return stop;
+    asked.then(function (access) {
+      if (live.stopped) return;
+      access.inputs.forEach(function (input) {
+        live.inputs.push(input);
+        input.onmidimessage = function (e) { onMessage(e.data || []); };
+      });
+    }, function () { /* no MIDI keyboard to use */ });
+    return stop;
+  }
+
   // ---- the grid (1.12): Snap, shared by every view (the store's `snap`): Step, Beat, Bar, Off.
   // Off moves by the finest place the view has (a step), as Alt held does.
   var SNAPS = ['step', 'beat', 'bar', 'off'];
@@ -1316,7 +1360,7 @@
     useHintLine: useHintLine, hintFor: hintFor,
     beginDrag: beginDrag, dragging: dragging, install: install, useStore: useStore, chooseOn: chooseOn, chooseSwitch: chooseSwitch,
     useTransport: useTransport, playFrom: playFrom,
-    setNumber: setNumber, normalOf: normalOf, hearing: hearing, snapSize: snapSize, snapTools: snapTools, SNAPS: SNAPS,
+    setNumber: setNumber, normalOf: normalOf, hearing: hearing, startMidi: startMidi, askMidi: askMidi, snapSize: snapSize, snapTools: snapTools, SNAPS: SNAPS,
     setPlace: setPlace, playSpan: playSpan, choiceSpan: choiceSpan, playRows: playRows,
     attachZoom: attachZoom, viewInUse: viewInUse, canFitChoice: canFitChoice, zoomTools: zoomTools, zoomBy: zoomBy, fit: fit, fitChoice: fitChoice, zoomOf: zoomOf, refreshZoomTools: refreshZoomTools, soundTool: soundTool, openItemMenu: openItemMenu, attachMenus: attachMenus, closeMenu: closeMenu, menuOpen: menuOpen,
     // The rule-by-view probe the browser tests read (tests/e2e/interaction-rules-responsive.spec.js).

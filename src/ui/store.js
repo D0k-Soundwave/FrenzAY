@@ -150,6 +150,8 @@
       drumLevel: null,      // the loudness Alt+click took for the drum hits to come (interaction.md 1.10), or normal
       // Hearing what you do (interaction.md 1.9): an item placed or changed is heard at once (Settings).
       hearAsYouGo: true,
+      // A MIDI keyboard (EDT-007): off at first; while it is off the app never asks the browser for MIDI.
+      useMidi: false,
       note: null,
       noteLength: 4,
       // The bar of the current block whose chord the chord panel shows

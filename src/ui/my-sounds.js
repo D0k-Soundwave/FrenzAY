@@ -782,25 +782,16 @@
     }
     doc.addEventListener('keydown', onKey, true);
     // A connected MIDI keyboard plays the sound while the keys are open.
+    // The one shared start (interact.js): it does nothing while "Use a MIDI keyboard" is off.
     var midi = null;
     function listenMidi() {
-      var nav = window.navigator;
-      if (midi || !nav || typeof nav.requestMIDIAccess !== 'function') return;
-      midi = { inputs: [] };
-      var mine = midi;
-      Promise.resolve(nav.requestMIDIAccess()).then(function (access) {
-        if (midi !== mine) return;
-        access.inputs.forEach(function (input) {
-          mine.inputs.push(input);
-          input.onmidimessage = function (e) {
-            var d = e.data || [];
-            if ((d[0] & 0xf0) === 0x90 && d[2] > 0) playNote(d[1]);
-          };
-        });
-      }, function () { /* no MIDI keyboard to use */ });
+      if (midi) return;
+      midi = ui.interact.startMidi(store, window, function (d) {
+        if ((d[0] & 0xf0) === 0x90 && d[2] > 0) playNote(d[1]);
+      });
     }
     function stopMidi() {
-      if (midi) midi.inputs.forEach(function (input) { input.onmidimessage = null; });
+      if (midi) midi();
       midi = null;
     }
     function openKeys(item) {

@@ -248,7 +248,14 @@
             'aria-label': t('keys.reset-for', { action: t(a.name) }), on: { click: function () { stopRecording(); keep(kb.reset(map, a.id), ''); } } })
         ]);
       });
+      // Use a MIDI keyboard (EDT-007): off at first; while off, the app never asks the browser for MIDI.
+      var midiOn = options.midi ? !!options.midi.value : false;
+      var midiRow = options.midi ? row('placeholder.settings.midi', 'placeholder.settings.midi.help', h(doc, 'button', {
+        class: 'switch settings-switch', type: 'button', role: 'switch', 'aria-checked': String(midiOn), 'aria-label': t('placeholder.settings.midi'),
+        on: { click: function () { options.midi.value = !midiOn; options.midi.change(!midiOn); draw(); } }
+      }, [h(doc, 'span', { class: 'switch-knob', 'aria-hidden': 'true' })])) : null;
       return [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.keys') }),
+        midiRow,
         h(doc, 'p', { class: 'settings-help', text: t('keys.intro') }),
         h(doc, 'div', { class: 'settings-key-bar' }, [
           h(doc, 'button', { class: 'button settings-keys-reset-all', type: 'button', disabled: !Object.keys(map).length, text: t('keys.reset-all'),

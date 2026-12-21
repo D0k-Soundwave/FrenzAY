@@ -201,6 +201,7 @@ test('Play it: a MIDI keyboard plays the sound, and nothing is written into the 
     window.__midiInput = input;
     const inputs = new Map([['in-1', input]]);
     navigator.requestMIDIAccess = () => Promise.resolve({ inputs, onstatechange: null });
+    window.App.ui.app.store.set({ useMidi: true });
   });
   await openMine(page);
   await row(page, 'Glass lead').locator('.mine-row-name').click();

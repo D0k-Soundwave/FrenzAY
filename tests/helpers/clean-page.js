@@ -200,12 +200,8 @@ function expectMessage(entry) {
 
 // Messages the app itself makes today and that wait for a ruling are named
 // here once, so each test that meets one says so with one word.
-const KNOWN = Object.freeze({
-  midiAsk: Object.freeze({
-    browser: 'chromium', kind: 'DevTools issue', pattern: /NoSysexWebMIDIWithoutPermission/,
-    why: 'the app asks for MIDI access when the keys panel or Record opens; Chromium lists a request without sysex as deprecated (a ruling is needed on when to ask)',
-  }),
-});
+// None today: the MIDI ask is gone (EDT-007, the setting "Use a MIDI keyboard" is off at first).
+const KNOWN = Object.freeze({});
 
 // Waits until the page has no request in flight for `quiet` ms (the app's
 // loader is idle: a lazy load is never cut short by the next step).

@@ -6,7 +6,7 @@
 // tap tempo, the metronome, and Record with a count-in, Keep my timing and
 // Replace or Add.
 'use strict';
-const { test, expect, expectMessage, KNOWN } = require('../helpers/clean-page.js');
+const { test, expect } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];
@@ -259,7 +259,6 @@ async function waitDone(page) {
 }
 
 test('Record counts one bar in with clicks, then writes the keys played, tidied to the Snap grid', async ({ page }) => {
-  expectMessage(KNOWN.midiAsk);
   await setSong(page, [], { rows: 16 });
   await page.evaluate(() => window.App.ui.app.transport.prepare());
   await page.evaluate(() => {
@@ -292,7 +291,6 @@ test('Record counts one bar in with clicks, then writes the keys played, tidied 
 });
 
 test('the Record button stops a recording early, and what was played is kept', async ({ page }) => {
-  expectMessage(KNOWN.midiAsk);
   await setSong(page, [], { rows: 32 });
   await startRecording(page);
   await waitRow(page, 2);
@@ -307,7 +305,6 @@ test('the Record button stops a recording early, and what was played is kept', a
 });
 
 test('Replace or Add is asked once, when the part already has notes in the block', async ({ page }) => {
-  expectMessage(KNOWN.midiAsk);
   await setSong(page, [{ row: 0, length: 2, note: 72 }], { rows: 16 });
   await startRecording(page);
   const ask = page.getByRole('dialog', { name: 'This part already has notes here.' });
@@ -329,7 +326,6 @@ test('Replace or Add is asked once, when the part already has notes in the block
 });
 
 test('Add keeps the notes that were there', async ({ page }) => {
-  expectMessage(KNOWN.midiAsk);
   await setSong(page, [{ row: 0, length: 2, note: 72 }], { rows: 16 });
   await startRecording(page);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
@@ -342,7 +338,6 @@ test('Add keeps the notes that were there', async ({ page }) => {
 });
 
 test('Keep my timing: the step played is the step written; off, it lands on the Snap grid', async ({ page }) => {
-  expectMessage(KNOWN.midiAsk);
   await setSong(page, [], { rows: 16 });
   await page.evaluate(() => window.App.ui.app.store.set({ snap: 'beat' }));
   await page.getByRole('button', { name: 'Keep my timing' }).click();
@@ -377,6 +372,7 @@ test('a MIDI keyboard records too, and the keys beside the roll work as a touch 
     const input = { onmidimessage: null };
     window.__midi = input;
     navigator.requestMIDIAccess = () => Promise.resolve({ inputs: new Map([['a', input]]) });
+    window.App.ui.app.store.set({ useMidi: true });
   });
   await startRecording(page);
   await waitRow(page, 4);
@@ -429,7 +425,6 @@ test('with the pencil in hand and nothing chosen the status line is the board\'s
 });
 
 test('while recording the Record button is lit and the status line says so; the count-in has its own line', async ({ page }) => {
-  expectMessage(KNOWN.midiAsk);
   await setSong(page, [], { rows: 32 });
   await startRecording(page);
   await expect(page.locator('.status-hint')).toHaveText(/^Count-in · \d$/);

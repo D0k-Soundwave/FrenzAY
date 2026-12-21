@@ -8,6 +8,9 @@
   var ui = App.ui = App.ui || {};
 
   ui.addStrings('en', {
+    // Stand-ins until the design side words them.
+    'placeholder.settings.midi': 'Use a MIDI keyboard',
+    'placeholder.settings.midi.help': 'Off until you turn it on. When it is on, the keys, Record and the small keyboard listen to a MIDI keyboard, and your browser may ask first.',
     'keys.intro': 'Change the keys Pro view uses. A key you choose is kept in this browser. Simple view keeps its own keys.',
     'keys.change': 'Change',
     'keys.change-for': 'Change the key for {action}',

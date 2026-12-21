@@ -303,6 +303,8 @@
           game: { value: store.state.gameKb, change: function (v) { store.set({ gameKb: v }); } },
           // Look: Hear things as I place and change them (interaction.md 1.9).
           hear: { value: store.state.hearAsYouGo !== false, change: function (on) { store.set({ hearAsYouGo: on }); } },
+          // Keyboard and MIDI: Use a MIDI keyboard (EDT-007); turning it on asks the browser once.
+          midi: { value: store.state.useMidi === true, change: function (on) { store.set({ useMidi: on }); App.ui.interact.askMidi(store, window); } },
           // Saving: Start completely fresh.
           fresh: startFresh,
           // Look: How you like to work, the first-start choice again (UIX-026).
@@ -940,6 +942,15 @@
         if (changed.indexOf('hearAsYouGo') === -1) return;
         if (quick && quick.set) quick.set('hearAsYouGo', state.hearAsYouGo);
         if (settings) settings.set('hearAsYouGo', state.hearAsYouGo).then(null, function () { /* kept for this visit only */ });
+      });
+      // A MIDI keyboard (EDT-007): off at first, then as the user left it in Settings.
+      var savedMidi = quick && quick.get ? quick.get('useMidi') : null;
+      if (typeof savedMidi === 'boolean') store.set({ useMidi: savedMidi });
+      later.push(placeLater('useMidi', function (v) { return typeof v === 'boolean'; }));
+      store.subscribe(function (state, changed) {
+        if (changed.indexOf('useMidi') === -1) return;
+        if (quick && quick.set) quick.set('useMidi', state.useMidi);
+        if (settings) settings.set('useMidi', state.useMidi).then(null, function () { /* kept for this visit only */ });
       });
       App.ui.tracker.bindDisplay(store, settings, quick).forEach(function (k) { later.push(placeLater(k.key, k.valid)); });
       // What the quick copies put in place above is not a change made by the user.

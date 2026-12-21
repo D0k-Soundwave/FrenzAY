@@ -116,7 +116,7 @@
         f({ volume: 5, pitch: 360 }), f({ tone: false, volume: 0 })] },
       { name: '', loop: 3, frames: [f({ tone: false, noise: true, volume: 11 }), f({ tone: false, noise: true, volume: 6 }),
         f({ tone: false, noise: true, volume: 3 }), f({ tone: false, volume: 0 })] }
-    ];
+    ]; core.storeInstruments(song);
     song.ornaments.push({ name: '', loop: 0, steps: [0, 4, 7] }, { name: '', loop: 0, steps: [0, 3, 7] });
     var a = song.patterns[0].channels['1A'];
     var b = song.patterns[0].channels['1B'];

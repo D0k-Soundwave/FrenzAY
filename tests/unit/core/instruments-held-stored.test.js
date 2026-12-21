@@ -101,3 +101,31 @@ describe('the project file at layout 23 holds every instrument as stored, as in 
     expect(r.version).toBe(22);
   });
 });
+
+// The song check reads a stored instrument's own fields as it reads them in the editors'
+// shape: its envelope, its library details, its range and its meta, beside its lanes.
+describe('the song check reads every field of a stored instrument, not its lanes alone', () => {
+  const bad = [
+    ['envelope', { shape: 0, followsNote: true }], ['envelope', { shape: 8 }], ['envelope', { shape: 8, followsNote: false, period: 65536 }],
+    ['envelope', { shape: 8, followsNote: true, extra: 1 }], ['envelope', 'on'],
+    ['family', 3], ['liteId', false], ['usesBuzz', 'yes'], ['usesNoise', 1], ['fixedPitch', null],
+    ['range', { low: 60, high: 40 }], ['range', { low: 40 }], ['range', 'low'],
+    ['meta', 'text'], ['name', 7]
+  ];
+  for (const [field, value] of bad) {
+    it(field + ' ' + JSON.stringify(value) + ' is refused on a stored instrument', () => {
+      const song = core.createSong();
+      expect(IF.isStored(song.samples[0])).toBe(true);
+      song.samples[0][field] = value;
+      const r = core.validateSong(song);
+      expect(r.ok).toBe(false);
+      expect(r.errors.some((e) => e.indexOf('samples[0].' + field) !== -1), r.errors.join('; ')).toBe(true);
+    });
+  }
+  it('the same fields, valid, pass on a stored instrument', () => {
+    const song = core.createSong();
+    Object.assign(song.samples[0], { envelope: { shape: 10, followsNote: false, period: 300 }, family: 'bass', liteId: 'b1',
+      usesBuzz: true, usesNoise: false, fixedPitch: false, range: { low: 36, high: 72 }, meta: { by: 'test' } });
+    expect(core.validateSong(song).errors).toEqual([]);
+  });
+});

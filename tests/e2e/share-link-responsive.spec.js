@@ -2,8 +2,9 @@
 // REQ: UIX-032. Share as a link on the desktop and the tablet (boards desktop-166 to 168, tablet-138 to 140): the
 // Share stage's Send it as a link card, and the Open a shared link box that reads a pasted link offline. The phone's
 // pages are tested with the phone's own (versions-share-pages-phone.spec.js).
+/* global MutationObserver */
 'use strict';
-const { test, expect } = require('../helpers/clean-page.js');
+const { test, expect, checkPage } = require('../helpers/clean-page.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];
@@ -39,7 +40,27 @@ test('the Share stage holds Send it as a link: the link is made on the press, co
   expect(requests.length).toBe(before);
 });
 
-test('Open a shared link reads a pasted link, says what it is, and opens it as a new song', async ({ page }) => {
+test('when the browser refuses the clipboard, the old way of copying uses a field with a name (no field of the page lacks an id and a name)', async ({ page }) => {
+  const layout = await page.evaluate(() => document.getElementById('app').getAttribute('data-layout'));
+  test.skip(layout === 'phone', 'the phone has its own pages');
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('refused')) } });
+    window.__unnamed = [];
+    new MutationObserver((records) => records.forEach((r) => r.addedNodes.forEach((n) => {
+      const fields = n.nodeType === 1 ? [n, ...n.querySelectorAll('input, select, textarea')] : [];
+      fields.forEach((f) => { if (/^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName) && !f.id && !f.getAttribute('name')) window.__unnamed.push(f.tagName); });
+    }))).observe(document.documentElement, { childList: true, subtree: true });
+  });
+  await page.getByRole('navigation', { name: 'Workspace' }).getByRole('button').filter({ hasText: 'Share' }).click();
+  const card = page.getByRole('group', { name: 'Send it as a link' });
+  await expect(card).toBeVisible({ timeout: 20000 });
+  await card.getByRole('button', { name: 'Copy a link to this song' }).click();
+  await expect(card.locator('.share-link-shown')).toContainText('#s=');
+  await expect(card.locator('.share-link-said')).toContainText(/Link copied|select the link/);
+  expect(await page.evaluate(() => window.__unnamed)).toEqual([]);
+});
+
+test('Open a shared link reads a pasted link, says what it is, and opens it as a new song', async ({ page, cleanPage }) => {
   const layout = await page.evaluate(() => document.getElementById('app').getAttribute('data-layout'));
   test.skip(layout === 'phone', 'the phone has its own pages');
   const link = await page.evaluate(() => window.App.platform.shareLink.make(window.App.ui.app.store.state.song, 'https://example.test/app/').then((r) => r.link));
@@ -48,6 +69,8 @@ test('Open a shared link reads a pasted link, says what it is, and opens it as a
   await page.getByRole('button', { name: 'Open a shared link...' }).click();
   const dialog = page.getByRole('dialog', { name: 'Open a shared link' });
   await expect(dialog).toBeVisible();
+  // Its label is tied to its field (a label tied to no field is a browser issue).
+  await checkPage(cleanPage, page);
   await expect(dialog.getByRole('button', { name: 'Open as a new song' })).toBeDisabled();
   await dialog.getByRole('textbox').fill('https://example.test/app/#s=@@@');
   await expect(dialog).toContainText('damaged');

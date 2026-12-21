@@ -18,9 +18,9 @@
     return Promise.resolve(oldWay(doc, text));
   }
   function oldWay(doc, text) {
-    var box = doc.createElement('textarea');
+    // Made by the app's own helper, which names every field (a field with no id or name is a browser issue).
+    var box = ui.h(doc, 'textarea', { class: 'copy-fallback', readonly: true });
     box.value = text;
-    box.setAttribute('readonly', '');
     box.style.cssText = 'position:fixed;left:-1000px;top:0;opacity:0';
     doc.body.appendChild(box);
     box.select();
@@ -66,7 +66,7 @@
       escape: function (close) { silence(); close(); },
       build: function (close) {
         var found = null;
-        var field = h(doc, 'input', { class: 'field open-link-field', type: 'text', spellcheck: 'false', autocomplete: 'off', placeholder: t('link.open.placeholder'), 'aria-label': t('link.open.paste-here'),
+        var field = h(doc, 'input', { id: 'open-link-field', class: 'field open-link-field', type: 'text', spellcheck: 'false', autocomplete: 'off', placeholder: t('link.open.placeholder'), 'aria-label': t('link.open.paste-here'),
           'data-help': 'link.open', on: { input: function () { read(); } } });
         var said = h(doc, 'div', { class: 'open-link-said', role: 'status', 'aria-live': 'polite' });
         var go = h(doc, 'button', { class: 'button primary big open-link-go', type: 'button', disabled: true, 'data-help': 'link.open', text: t('link.open.go'),
@@ -108,7 +108,7 @@
         } } });
         return [
           h(doc, 'p', { class: 'dialog-text', text: t('link.open.body') }),
-          h(doc, 'label', { class: 'export-label', text: t('link.open.paste-here') }),
+          h(doc, 'label', { class: 'export-label', for: 'open-link-field', text: t('link.open.paste-here') }),
           h(doc, 'div', { class: 'open-link-row' }, [field, paste]),
           said,
           h(doc, 'div', { class: 'dialog-heading', text: t('link.open.next') }),

@@ -43,13 +43,13 @@ function keepProject(name, set) {
 
 // What a set keeps of a project's tests: `testMatch` and `grep` for the
 // project, or nothing to change. Only the release set narrows: the laptop
-// size runs the responsive files, Edge the smoke test, and every web project
+// size runs the responsive files, Edge the smoke test and the page check, and every web project
 // the @platform tests (the touch sizes from their responsive files and the
 // two files that prove the platform itself).
 function narrow(name, set, responsive) {
   if (set !== 'release') return {};
   if (name === 'folder-laptop') return { testMatch: responsive };
-  if (name === 'folder-edge') return { testMatch: /smoke\.spec\.js/ };
+  if (name === 'folder-edge') return { testMatch: /(smoke|clean-console-responsive|clean-console-wide-responsive)\.spec\.js/ };
   if (name.startsWith('web-')) {
     const touch = /-(tablet|phone)-/.test(name);
     return {
@@ -60,4 +60,11 @@ function narrow(name, set, responsive) {
   return {};
 }
 
-module.exports = { SETS, PACED, PLATFORM, PACED_PLATFORM, keepProject, narrow };
+// The page check (QAL-001; clean-console-responsive.spec.js) looks again at these two desktop sizes in the
+// installed Chrome and the installed Edge, the browsers whose Issues panel is the one people see.
+const PAGE_CHECK = Object.freeze({
+  sizes: Object.freeze([Object.freeze({ width: 1280, height: 800 }), Object.freeze({ width: 1920, height: 1080 })]),
+  projects: /^(folder|web)-(chrome|edge)$/,
+});
+
+module.exports = { PAGE_CHECK, SETS, PACED, PLATFORM, PACED_PLATFORM, keepProject, narrow };

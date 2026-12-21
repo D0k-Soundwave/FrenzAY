@@ -19,6 +19,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { test, expect, markStep, checkPage, idle } = require('../helpers/clean-page.js');
+const { PAGE_CHECK } = require('../helpers/e2e-sets.js');
 
 const MENU_NAMES = ['File', 'Edit', 'View', 'Song', 'Pattern', 'Blocks', 'Sounds', 'Instrument', 'Tools', 'Help'];
 // Items left out of the crawl, with why: Open, Print and Record hand over to
@@ -186,5 +187,23 @@ for (const view of ['simple', 'pro']) {
     for (const x of notReached) testInfo.annotations.push({ type: 'not reached', description: x });
     // Every step was taken: a screen the crawl could not open is not proved clean.
     expect(notReached).toEqual([]);
+  });
+}
+
+// The same walk again at the two desktop sizes people most often have, in the installed Chrome and Edge
+// (QAL-001; D0k, 21 December 2026): their Issues panel is the one he reads.
+for (const size of PAGE_CHECK.sizes) {
+  test.describe(`at ${size.width} x ${size.height}`, () => {
+    test.use({ viewport: size });
+    for (const view of ['simple', 'pro']) {
+      test(`${view} view at ${size.width} x ${size.height}: no console errors, warnings, failed requests or DevTools issues on any screen`, async ({ page, cleanPage }, testInfo) => {
+        test.skip(!PAGE_CHECK.projects.test(testInfo.project.name), 'looked at in the installed Chrome and Edge only');
+        test.setTimeout(600000);
+        const notReached = [];
+        await crawl(page, cleanPage, view, notReached);
+        for (const x of notReached) testInfo.annotations.push({ type: 'not reached', description: x });
+        expect(notReached).toEqual([]);
+      });
+    }
   });
 }

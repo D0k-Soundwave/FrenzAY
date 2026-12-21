@@ -16,6 +16,7 @@ for (const o of ['folder', 'web']) {
   for (const n of ['chromium', 'firefox', 'laptop', 'chrome', 'edge', 'brave', 'tablet-landscape',
     'tablet-wide-landscape', 'phone-landscape']) ALL.push(`${o}-${n}`);
 }
+const { PAGE_CHECK } = require('../../helpers/e2e-sets.js');
 const pick = (set) => ALL.filter((n) => keepProject(n, set));
 
 describe('browser test sets', () => {
@@ -49,6 +50,9 @@ describe('browser test sets', () => {
     expect(narrow('folder-laptop', 'release', RESPONSIVE).testMatch).toBe(RESPONSIVE);
     expect(narrow('folder-edge', 'release', RESPONSIVE).testMatch.test('smoke.spec.js')).toBe(true);
     expect(narrow('folder-edge', 'release', RESPONSIVE).testMatch.test('saving.spec.js')).toBe(false);
+    // The page check (QAL-001) runs in the installed Edge as in the installed Chrome.
+    expect(narrow('folder-edge', 'release', RESPONSIVE).testMatch.test('clean-console-responsive.spec.js')).toBe(true);
+    expect(narrow('folder-edge', 'release', RESPONSIVE).testMatch.test('clean-console-wide-responsive.spec.js')).toBe(true);
     for (const w of ['web-chrome', 'web-firefox', 'web-tablet-landscape', 'web-phone-landscape']) {
       const n = narrow(w, 'release', RESPONSIVE);
       expect(n.grep.test('a test @platform')).toBe(true);
@@ -101,3 +105,12 @@ describe('the matrix tool and the watch list', () => {
     }
   });
 });
+
+describe('the page check (QAL-001) in the installed Chrome and Edge', () => {
+  it('also looks at 1280 x 800 and 1920 x 1080, in the installed Chrome and Edge only', () => {
+    expect(PAGE_CHECK.sizes).toEqual([{ width: 1280, height: 800 }, { width: 1920, height: 1080 }]);
+    for (const n of ['folder-chrome', 'web-chrome', 'folder-edge', 'web-edge']) expect(PAGE_CHECK.projects.test(n)).toBe(true);
+    for (const n of ['folder-chromium', 'folder-firefox', 'folder-brave', 'folder-laptop', 'folder-phone-landscape']) expect(PAGE_CHECK.projects.test(n)).toBe(false);
+  });
+});
+

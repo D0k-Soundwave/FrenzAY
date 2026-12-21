@@ -360,7 +360,7 @@ describe('mixed restart rules in one run: each frame follows the last hit\'s rul
       mixed(machine, [{ row: 1, length: 13, note: 59, sound: 'vibrato' }], [[3, 'hat', 'c'], [6, 'snare', '', 4], [10, 'hat', 'c']], 6);
     });
   }
-  // A roll's quick hits over a note that is releasing (DSK-784 item 2): the
+  // A roll's quick hits over a note that is releasing: the
   // release carries on under carryOn as a held note does; a note started
   // again after a drum while it releases plays as today (the rule is made
   // in its own job). Both against the planner's frames.

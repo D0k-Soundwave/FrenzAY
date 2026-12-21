@@ -124,12 +124,13 @@ describe('reading a file assembled by hand from the specification', () => {
   });
 
   it('reads every bit of a sample line', () => {
-    expect(r.song.samples[0]).toEqual({ name: '', loop: 1, frames: [
+    // Read as the editors hold it (an imported instrument is held as lanes, FMT-032).
+    expect(App.core.instrumentForm.editable(r.song.samples[0])).toEqual({ name: '', loop: 1, frames: [
       { tone: true, noise: true, env: true, volume: 13, pitch: -2, noiseOffset: -3, volumeSlide: 1, pitchAccumulates: true },
       { tone: false, noise: false, env: false, volume: 7, pitch: 258, noiseOffset: 0, volumeSlide: 0, envOffset: 5, offsetAccumulates: true },
     ] });
-    expect(r.song.samples[1]).toEqual({ name: '', loop: 0, frames: [frame({})] });
-    expect(r.song.samples[2].frames[0].volumeSlide).toBe(-1);
+    expect(App.core.instrumentForm.editable(r.song.samples[1])).toEqual({ name: '', loop: 0, frames: [frame({})] });
+    expect(App.core.instrumentForm.tableLines(r.song.samples[2]).frames[0].volumeSlide).toBe(-1);
   });
 
   it('reads ornaments as signed semitones, and keeps ornament 0 empty', () => {
@@ -307,7 +308,7 @@ describe('versions, signatures and note tables', () => {
     expect(r.song.loopPosition).toBe(0);
     expect(r.report.warnings.length).toBe(2);
     const loopy = importPT3(tiny({ samples: { 1: [7, 1, 0x01, 0x8f, 0, 0] }, ornaments: { 1: [9, 2, 0, 3] }, patterns: [[[0xb1, 0x01, 0x41, 0x50, 0x00], EMPTY(1), EMPTY(1)]] }));
-    expect(loopy.song.samples[0].loop).toBe(0);
+    expect(App.core.instrumentForm.tableLines(loopy.song.samples[0]).loop).toBe(0);
     expect(loopy.song.ornaments[1].loop).toBe(1);
     expect(loopy.report.warnings.length).toBe(2);
   });
@@ -401,7 +402,7 @@ describe('writing a PT3', () => {
     for (const ch of App.core.positionCells(s.patterns[0])) for (const cell of ch) if (cell && typeof cell.note === 'number') cell.note += 2;
     expect(back.patterns).toEqual(s.patterns);
     expect(back.ornaments).toEqual(s.ornaments);
-    expect(back.samples[1].frames[0]).toEqual({ tone: true, noise: true, env: true, volume: 13, pitch: -2, noiseOffset: -3, volumeSlide: 1, pitchAccumulates: true });
+    expect(App.core.instrumentForm.tableLines(back.samples[1]).frames[0]).toEqual({ tone: true, noise: true, env: true, volume: 13, pitch: -2, noiseOffset: -3, volumeSlide: 1, pitchAccumulates: true });
     expect([back.title, back.author, back.speed, back.positions, back.loopPosition]).toEqual(['Writer', 'Me', 5, [0, 0], 1]);
   });
 

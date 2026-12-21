@@ -64,7 +64,8 @@ describe('STC: header, tuning and positions', () => {
 describe('STC: samples', () => {
   const lines = Array.from({ length: 32 }, (_, i) => line(i % 16, 0x123, i % 2 === 0, i, i === 3, i !== 4));
   const withRepeat = Object.assign({}, basic, { samples: [{ number: 1, lines: lines, repeat: 5, length: 4 }] });
-  const smp = importSTC(build(withRepeat)).song.samples[0];
+  // The instrument's table lines (an imported instrument is held as lanes, FMT-032).
+  const smp = App.core.instrumentForm.tableLines(importSTC(build(withRepeat)).song.samples[0]);
 
   it('reads a line: volume, noise period, tone and noise switches', () => {
     expect(smp.frames[4].volume).toBe(4);
@@ -77,7 +78,7 @@ describe('STC: samples', () => {
   it('a noise period of 16 to 31 still reaches the chip as itself', () => {
     expect(smp.frames[20].noiseOffset & 0x1f).toBe(0);   // noise off on line 20: no offset kept
     const all = Array.from({ length: 32 }, (_, i) => line(15, 0, false, i, false, false));
-    const s = importSTC(build(Object.assign({}, basic, { samples: [{ number: 1, lines: all, repeat: 0, length: 0 }] }))).song.samples[0];
+    const s = App.core.instrumentForm.tableLines(importSTC(build(Object.assign({}, basic, { samples: [{ number: 1, lines: all, repeat: 0, length: 0 }] }))).song.samples[0]);
     for (let i = 0; i < 32; i++) expect(s.frames[i].noiseOffset & 0x1f).toBe(i);
   });
   it('reads the 12-bit pitch shift, added to the period when bit 5 is set and taken from it when clear', () => {
@@ -90,14 +91,14 @@ describe('STC: samples', () => {
     for (let k = 0; k < 4; k++) expect(smp.frames[32 + k]).toEqual(smp.frames[4 + k]);
   });
   it('a repeat that runs past line 32 carries on from line 0', () => {
-    const s = importSTC(build(Object.assign({}, basic, { samples: [{ number: 1, lines: lines, repeat: 31, length: 4 }] }))).song.samples[0];
+    const s = App.core.instrumentForm.tableLines(importSTC(build(Object.assign({}, basic, { samples: [{ number: 1, lines: lines, repeat: 31, length: 4 }] }))).song.samples[0]);
     expect(s.frames.length).toBe(36);
     expect(s.frames[32]).toEqual(s.frames[30]);
     expect(s.frames[33]).toEqual(s.frames[31]);
     expect(s.frames[34]).toEqual(s.frames[0]);
   });
   it('a repeat position of 0 leaves the channel silent after the last line', () => {
-    const s = importSTC(build(basic)).song.samples[0];
+    const s = App.core.instrumentForm.tableLines(importSTC(build(basic)).song.samples[0]);
     expect(s.frames.length).toBe(33);
     expect(s.loop).toBe(32);
     expect(s.frames[32].volume).toBe(0);
@@ -114,8 +115,8 @@ describe('STC: samples', () => {
       patterns: [{ number: 1, channels: [[0x63, 12, 0x61, 12, 0xff], [0x81, 0x81, 0xff], [0x81, 0x81, 0xff]] }]
     });
     const s = importSTC(build(two)).song;
-    expect(s.samples[0].frames.length).toBe(36);
-    expect(s.samples[2].frames[0].volume).toBe(15);
+    expect(App.core.instrumentForm.tableLines(s.samples[0]).frames.length).toBe(36);
+    expect(App.core.instrumentForm.tableLines(s.samples[2]).frames[0].volume).toBe(15);
     // Named by id in the song's one sounds list (FMT-033).
     expect(App.core.cellInstrument(s, s.patterns[0].channels['1A'][0])).toBe(2);
     expect(App.core.cellInstrument(s, s.patterns[0].channels['1A'][1])).toBe(0);

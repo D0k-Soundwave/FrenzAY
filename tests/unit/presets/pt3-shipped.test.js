@@ -179,7 +179,10 @@ describe('PT3 import and export: a real PT3 file comes back as the same song, ev
     const imported = F.importPT3(bytes);
     F.keepPT3(bytes, imported.song);
     const song = JSON.parse(JSON.stringify(imported.song));
-    song.samples[0].frames[0].volume = song.samples[0].frames[0].volume === 15 ? 14 : 15;
+    // The edit through the instrument's own lines (an imported instrument is held as lanes, FMT-032).
+    const lines = core.instrumentForm.tableLines(song.samples[0]);
+    const frames = lines.frames.map((f, i) => (i === 0 ? Object.assign({}, f, { volume: f.volume === 15 ? 14 : 15 }) : f));
+    song.samples[0] = core.instrumentForm.withLines(song.samples[0], frames, lines.loop);
     const cut = core.loopCut(model.songFor(song, 'PENTAGON'));
     const r = F.exportPT3(cut);
     expect(r.ok).toBe(true);

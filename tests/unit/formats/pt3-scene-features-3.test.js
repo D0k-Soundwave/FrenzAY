@@ -67,7 +67,7 @@ describe("a PT3 file's base noise, buzz slide, on/off, positions and offsets com
   });
 
   it("the sample keeps its five-bit offsets and their accumulate bits, on the noise or the envelope as its noise switch says", () => {
-    const used = r.song.samples.filter((s) => s.frames && s.frames.length === 4);
+    const used = r.song.samples.map((s) => core.instrumentForm.tableLines(s)).filter((s) => s && s.frames.length === 4);
     expect(used.length).toBe(1);
     const f = used[0].frames;
     expect(f.map((x) => (x.noise ? x.noiseOffset : x.envOffset))).toEqual([3, -2, 5, 1]);
@@ -108,7 +108,7 @@ describe("a Simple song's base noise, buzz slide, on/off and offsets go out to P
 
   it('the base noise as the noise command and the noise offsets as the sample\'s offsets and accumulate bits', () => {
     const { r, back } = written(song(noisy, [{ row: 0, length: 4, note: 60, baseNoise: 5 }, { row: 4, length: 4, note: 62 }, { row: 8, length: 8, note: 64, baseNoise: 20 }]));
-    const lines = back.samples.flatMap((x) => x.frames || []);
+    const lines = back.samples.flatMap((x) => (core.instrumentForm.tableLines(x) || { frames: [] }).frames);
     expect(lines.some((l) => l.noise && l.offsetAccumulates)).toBe(true);
     expect(r.report.features).toContain('offsetAcc');
     expect(r.report.features).toContain('noiseBase');
@@ -138,7 +138,7 @@ describe("a Simple song's base noise, buzz slide, on/off and offsets go out to P
   it("a buzz sound's walking offsets as the sample's envelope offsets with their accumulate bits; with a buzz slide on top, every frame as the app", () => {
     const { r, back } = written(buzzSong(true, false));
     expect(r.report.features).toContain('offsetAcc');
-    const lines = back.samples.flatMap((x) => x.frames || []);
+    const lines = back.samples.flatMap((x) => (core.instrumentForm.tableLines(x) || { frames: [] }).frames);
     expect(lines.some((l) => !l.noise && l.envOffset && l.offsetAccumulates)).toBe(true);
     written(buzzSong(true, true));
   });

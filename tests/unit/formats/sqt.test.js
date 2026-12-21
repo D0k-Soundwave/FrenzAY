@@ -72,9 +72,9 @@ describe('SQT: a hand-built song', () => {
     expect(App.core.cellInstrument(r.song, cell)).toBe(0);
   });
   it('keeps the sample: 32 lines, a loop at line 32 ending in silence', () => {
-    expect(r.song.samples[0].frames.length).toBe(33);
-    expect(r.song.samples[0].loop).toBe(32);
-    expect(r.song.samples[0].frames[0].volume).toBe(15);
+    expect(App.core.instrumentForm.tableLines(r.song.samples[0]).frames.length).toBe(33);
+    expect(App.core.instrumentForm.tableLines(r.song.samples[0]).loop).toBe(32);
+    expect(App.core.instrumentForm.tableLines(r.song.samples[0]).frames[0].volume).toBe(15);
   });
   it('plays every frame as the ported player does', () => {
     const f = r.report.frames;

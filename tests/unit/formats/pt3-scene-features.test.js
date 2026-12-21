@@ -58,7 +58,7 @@ describe('a PT3 file\'s channel volume and tone slides come in as fields, not fr
   });
 
   it('the sample is the file\'s one sample, its lines as written: no slide or volume baked in', () => {
-    const used = r.song.samples.filter((s) => s.frames && s.frames.some((f) => f.volume > 0));
+    const used = r.song.samples.map((s) => core.instrumentForm.tableLines(s)).filter((s) => s && s.frames.some((f) => f.volume > 0));
     expect(used.length).toBe(1);
     expect(used[0].frames.map((f) => f.volume)).toEqual([15, 13, 11, 9]);
     expect(used[0].frames.every((f) => f.pitch === 0 && !f.pitchAccumulates)).toBe(true);

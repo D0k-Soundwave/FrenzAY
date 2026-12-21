@@ -79,7 +79,7 @@ const cellsWith = (song, key) => {
   song.patterns.forEach((p) => App.core.positionCells(p).forEach((list, c) => list.forEach((cell) => { if (cell && cell[key] !== undefined) out.push({ c, value: cell[key] }); })));
   return out;
 };
-const linesOf = (song) => [].concat(...song.samples.map((s) => s.frames));
+const linesOf = (song) => [].concat(...song.samples.map((s) => core.instrumentForm.tableLines(s).frames));
 
 describe('channel volume (C1-CF): one sample for a sound at several levels', () => {
   // Line volumes 15, 14, 12, 10, 8 at channel volume 8 give 8, 7, 6, 5, 4

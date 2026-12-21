@@ -64,7 +64,7 @@ describe("a PT3 file's portamento, volume slide and accumulating pitch come in a
   });
 
   it("the sample is the file's one sample, its volume slide and accumulating marks as written", () => {
-    const used = r.song.samples.filter((s) => s.frames && s.frames.some((f) => f.volume > 0));
+    const used = r.song.samples.map((s) => core.instrumentForm.tableLines(s)).filter((s) => s && s.frames.some((f) => f.volume > 0));
     expect(used.length).toBe(1);
     const f = used[0].frames;
     expect(f.map((x) => x.volume)).toEqual([15, 14, 13, 12]);
@@ -133,14 +133,14 @@ describe("a Simple song's portamento, volume slide and accumulating pitch go out
     const { r, back, cells } = written(song('PENTAGON', { volume: 'FE|DC', toneOffsets: [{ by: 0 }, { by: 1 }, { by: -1, accumulates: true }, { by: 0 }], volumeSlide: [0, -1, -1, 0] }));
     const glides = cells.filter((c) => (c.effects || []).some((fx) => fx.type === 'portamento'));
     expect(glides.map((c) => c.note)).toEqual([64, 62]);
-    expect(back.samples.flatMap((x) => x.frames || []).some((l) => l.pitchAccumulates)).toBe(true);
+    expect(back.samples.flatMap((x) => (core.instrumentForm.tableLines(x) || { frames: [] }).frames).some((l) => l.pitchAccumulates)).toBe(true);
     expect(r.report.features).toContain('portamento');
     expect(r.report.features).toContain('toneAcc');
   });
 
   it("a sound's volume slide plays every frame as the app, written as the sample's volume slide bits, with a walking pitch and glides on its notes", () => {
     const { r, back } = written(song('PENTAGON', { volume: 'FE|DC', volumeSlide: [0, -1, -1, 0], toneOffsets: [{ by: 0 }, { by: 1 }, { by: -1, accumulates: true }, { by: 0 }] }));
-    const lines = back.samples.flatMap((x) => x.frames || []);
+    const lines = back.samples.flatMap((x) => (core.instrumentForm.tableLines(x) || { frames: [] }).frames);
     expect(lines.some((l) => l.volumeSlide)).toBe(true);
     expect(r.report.features).toContain('volumeSlide');
   });
@@ -149,7 +149,7 @@ describe("a Simple song's portamento, volume slide and accumulating pitch go out
     const s = song('PENTAGON', { volume: 'F|EDC', toneOffsets: [{ by: 0 }, { by: 1, accumulates: true }, { by: 0 }, { by: 0 }] });
     s.patterns[0].parts.tune.forEach((n) => delete n.portamento);
     const { r, back } = written(s);
-    const lines = back.samples.flatMap((x) => x.frames || []);
+    const lines = back.samples.flatMap((x) => (core.instrumentForm.tableLines(x) || { frames: [] }).frames);
     expect(lines.some((l) => l.pitchAccumulates)).toBe(true);
     expect(r.report.features).toContain('toneAcc');
   });

@@ -68,8 +68,8 @@ describe('STP: a hand-built song', () => {
     const cell = r.song.patterns[0].channels['1A'][0];
     expect(cell.note).toBe(48);
     expect(App.core.cellInstrument(r.song, cell)).toBe(0);
-    expect(r.song.samples[0].frames.length).toBe(17);
-    expect(r.song.samples[0].loop).toBe(16);
+    expect(App.core.instrumentForm.tableLines(r.song.samples[0]).frames.length).toBe(17);
+    expect(App.core.instrumentForm.tableLines(r.song.samples[0]).loop).toBe(16);
   });
   it('plays every frame as the ported player does', () => {
     expect(r.report.frames.same).toBe(r.report.frames.frames);

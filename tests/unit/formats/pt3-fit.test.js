@@ -120,7 +120,7 @@ function playsExactly(result, want, machine) {
   const s = r.song;
   expect(s.samples.length).toBeLessThanOrEqual(31);
   expect(s.ornaments.length).toBeLessThanOrEqual(16);
-  for (const x of s.samples) expect(x.frames.length).toBeLessThanOrEqual(64);
+  for (const x of s.samples) expect(core.instrumentForm.linesOf(x).frames.length).toBeLessThanOrEqual(64);
   for (const x of s.ornaments) expect(x.steps.length).toBeLessThanOrEqual(64);
   expect(s.patterns.length).toBeLessThanOrEqual(85);
   expect(s.positions.length).toBeLessThanOrEqual(255);

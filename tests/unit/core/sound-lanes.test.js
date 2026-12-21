@@ -210,6 +210,6 @@ describe('PT3 export of a lane sound (sound-lanes.md 5)', () => {
     expect(Buffer.from(out.bytes).equals(Buffer.from(table.bytes))).toBe(true);
     const back = F.importPT3(out.bytes);
     expect(back.ok).toBe(true);
-    expect(back.song.samples[1].frames.length).toBe(3);     // 15 0, 11 3, 7 0, then from 11 3 again
+    expect(core.instrumentForm.tableLines(back.song.samples[1]).frames.length).toBe(3);     // 15 0, 11 3, 7 0, then from 11 3 again
   });
 });

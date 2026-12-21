@@ -168,7 +168,7 @@ test.describe('between projects (EDT-026)', () => {
       const App = window.App, s = App.ui.app.store;
       await App.load('pro');
       const song = App.core.createSong({ rows: 16, speed: 6 });
-      const bright = JSON.parse(JSON.stringify(song.samples[0]));
+      const bright = JSON.parse(JSON.stringify(App.core.instrumentForm.editable(song.samples[0])));
       bright.name = 'Bright'; bright.frames[0].volume = 9;
       song.samples.push(bright);
       song.patterns[0].channels['1A'][0] = { note: 60, sample: 1 };

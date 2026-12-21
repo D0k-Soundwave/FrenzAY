@@ -26,7 +26,8 @@ test.beforeEach(async ({ page }, testInfo) => {
 test.afterEach(async ({}, testInfo) => { expect(testInfo.errors_).toEqual([]); });
 
 const studio = (page) => page.locator('section.studio');
-const sample = (page, i = 0) => page.evaluate((n) => JSON.parse(JSON.stringify(window.App.ui.app.store.state.song.samples[n])), i);
+// An instrument of the song as the editors hold it (the song holds it stored, FMT-032).
+const sample = (page, i = 0) => page.evaluate((n) => JSON.parse(JSON.stringify(window.App.core.instrumentForm.editable(window.App.ui.app.store.state.song.samples[n]))), i);
 const volumes = async (page) => (await sample(page)).frames.map((f) => f.volume);
 
 async function openStudio(page) {

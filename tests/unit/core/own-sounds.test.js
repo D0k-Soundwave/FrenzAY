@@ -155,7 +155,7 @@ describe('a song holds its own copy of every sound and kit it uses', () => {
     // (one-shot-buzz spec 8.2, 13 December 2026); it was 10.
     // 13 since a part note holds cells (UIX-026, 16 December 2026); it was 12.
     // 14 since a tracker cell may name a song sound (18 December 2026); it was 13.
-    expect(core.PROJECT_VERSION).toBe(22);
+    expect(core.PROJECT_VERSION).toBe(23);
     const bad = copy(file);
     // A level past 15 on the drum's first frame (its written volume lane, layout 18).
     // The kit's drums are held in the song's sounds list (FMT-033, layout 21).

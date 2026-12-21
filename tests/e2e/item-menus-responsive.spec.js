@@ -834,14 +834,14 @@ test.describe('Copy lane and Paste lane', () => {
     await rightClick(page, page.locator('[data-ia-view="sound-lanes"] [data-ia-item="volume:0"]'));
     await menu(page).locator('[data-ia-cmd="lane.paste"]').click();
     // A sound is kept in its smaller form, lanes or table (SND-027): a table here, as the lanes now fit one exactly.
-    await expect.poll(() => page.evaluate(() => { const x = window.App.ui.app.store.state.song.samples[1]; return x.lanes ? x.lanes.volume.steps.map((s) => s.volume) : x.frames.map((f) => f.volume); })).toEqual([15, 13, 11, 9, 7]);
+    await expect.poll(() => page.evaluate(() => { const x = window.App.core.instrumentForm.editable(window.App.ui.app.store.state.song.samples[1]); return x.lanes ? x.lanes.volume.steps.map((s) => s.volume) : x.frames.map((f) => f.volume); })).toEqual([15, 13, 11, 9, 7]);
     expect(await page.evaluate(() => window.App.ui.app.store.history().undo)).toBe(undo + 1);
   });
   test('the Draw view: Copy lane then Paste lane on another sound\'s loudness, one undo step', async ({ page }) => {
     await openSoundEditor(page);
     await page.evaluate(() => {
       const s = window.App.ui.app.store, song = s.state.song;
-      const other = JSON.parse(JSON.stringify(song.samples[0]));
+      const other = JSON.parse(JSON.stringify(window.App.core.instrumentForm.editable(song.samples[0])));
       other.name = 'Other';
       other.frames.forEach((f) => { f.volume = 2; });
       song.samples.push(other);
@@ -854,7 +854,7 @@ test.describe('Copy lane and Paste lane', () => {
     const undo = await page.evaluate(() => window.App.ui.app.store.history().undo);
     await rightClick(page, page.locator('[data-ia-view="sound-editors"] svg[data-lane="volume"] [data-ia-item="s1"]'));
     await menu(page).locator('[data-ia-cmd="lane.paste"]').click();
-    await expect.poll(() => page.evaluate(() => window.App.ui.app.store.state.song.samples[1].frames.map((f) => f.volume))).toEqual([15, 13, 11, 9, 7, 5, 3, 1]);
+    await expect.poll(() => page.evaluate(() => window.App.core.instrumentForm.editable(window.App.ui.app.store.state.song.samples[1]).frames.map((f) => f.volume))).toEqual([15, 13, 11, 9, 7, 5, 3, 1]);
     expect(await page.evaluate(() => window.App.ui.app.store.history().undo)).toBe(undo + 1);
   });
 });

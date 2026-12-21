@@ -571,7 +571,8 @@ test('Pro: Use it writes the whole drawing into the instrument, a line for every
   const loud = await page.evaluate(() => document.querySelector('.draw-wave').drawWave.draft().loud);
   await dialog.locator('.draw-use').click();
   await expect(dialog).toHaveCount(0);
-  const s = await page.evaluate(() => JSON.parse(JSON.stringify(window.App.ui.app.store.state.song.samples[0])));
+  // As the editors hold it (the song holds it stored, FMT-032).
+  const s = await page.evaluate(() => JSON.parse(JSON.stringify(window.App.core.instrumentForm.editable(window.App.ui.app.store.state.song.samples[0]))));
   // The Pluck it opens as: 40 steps, the first two with hiss and a rise in pitch, the loudness falling to nothing.
   expect(s.frames).toHaveLength(40);
   expect(s.frames[0]).toMatchObject({ tone: true, noise: true, env: false, volume: 15 });

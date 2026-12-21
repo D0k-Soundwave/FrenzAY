@@ -76,7 +76,7 @@ describe('a project file keeps them', () => {
     // 11 since the ways a song sound holds (one-shot-buzz spec 8.2, 13 December 2026); it was 10.
     // 13 since a part note holds cells (UIX-026, 16 December 2026); it was 12.
     // 14 since a tracker cell may name a song sound (18 December 2026); it was 13.
-    expect(core.PROJECT_VERSION).toBe(22);
+    expect(core.PROJECT_VERSION).toBe(23);
     const plain = tune({ loudness: 8 });
     expect(JSON.parse(core.writeProject(plain).text).version).toBe(core.PROJECT_VERSION);
     const s = tune({ toneSlide: { delay: 2, step: -5 }, loudness: 9 });

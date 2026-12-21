@@ -11,7 +11,8 @@ const { named, ref } = require('../../helpers/instrument-ids.js');
 const { createStore, tracker, pasteAtCursor } = App.ui;
 const { createSong, validateSong } = App.core;
 
-const bright = (s) => { const x = JSON.parse(JSON.stringify(s)); x.name = 'Bright'; x.frames[0].volume = 11; return x; };
+// The first instrument as the editors hold it (a new song holds it stored, FMT-032), made brighter.
+const bright = (s) => { const x = JSON.parse(JSON.stringify(App.core.instrumentForm.editable(s))); x.name = 'Bright'; x.frames[0].volume = 11; return x; };
 
 function source(clock) {
   const s = createSong({ rows: 8, target: clock ? { clock, chips: 1 } : undefined });
@@ -56,7 +57,7 @@ describe('carryBlock', () => {
     const from = source();
     const block = blockOf(from);
     const dest = createSong({ rows: 8 });
-    while (dest.samples.length < 31) { const x = JSON.parse(JSON.stringify(dest.samples[0])); x.frames[0].volume = 1 + dest.samples.length % 14; x.frames[0].pitch = dest.samples.length; dest.samples.push(x); }
+    while (dest.samples.length < 31) { const x = JSON.parse(JSON.stringify(App.core.instrumentForm.editable(dest.samples[0]))); x.frames[0].volume = 1 + dest.samples.length % 14; x.frames[0].pitch = dest.samples.length; dest.samples.push(x); }
     const r = tracker.carryBlock(dest, block, tracker.soundsOfBlock(from, block));
     expect(r.left).toBe(1);
     expect(r.block.channels[0][0].sample).toBe(undefined);
@@ -75,7 +76,7 @@ describe('carryBlock', () => {
     const was = block.channels[0][0].envelope.period;
     const now = r.block.channels[0][0].envelope.period;
     expect(now).toBe(Math.round(was * 1773400 / 1750000));
-    expect(dest.samples.some((x) => x.frames[0].pitch !== 40 && x.name === 'Bright')).toBe(true);
+    expect(dest.samples.some((x) => App.core.instrumentForm.editable(x).frames[0].pitch !== 40 && x.name === 'Bright')).toBe(true);
     // The block as given is untouched.
     expect(block.channels[0][0].envelope.period).toBe(was);
   });

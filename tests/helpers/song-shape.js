@@ -65,6 +65,23 @@ function checkSongShape(song) {
   samples.forEach((s, i) => {
     const w = `samples[${i}]`;
     if (typeof s.name !== 'string') bad(w, 'needs a name');
+    // Held as stored (docs/04-file-formats.md, layout 23): its lanes and the editor it belongs to,
+    // no lines; a table is five lanes (volume, switches, pitch, noise, buzz) of one length and loop.
+    if (s.labels !== undefined) {
+      if (s.frames !== undefined || s.loop !== undefined) bad(w, 'a stored instrument holds lanes, not lines');
+      if (!s.labels || !['table', 'lanes'].includes(s.labels.editor)) { bad(w, 'labels.editor must be table or lanes'); return; }
+      if (!s.lanes || typeof s.lanes !== 'object') { bad(w, 'needs its lanes'); return; }
+      if (s.labels.editor !== 'table') return;
+      const five = ['volume', 'switches', 'pitch', 'noise', 'buzz'].map((k) => s.lanes[k]);
+      if (five.some((l) => !l || !Array.isArray(l.steps) || l.steps.length === 0)) { bad(w, 'a table holds five lanes'); return; }
+      if (five.some((l) => l.steps.length !== five[0].steps.length || l.loop !== five[0].loop)) bad(w, 'a table\'s lanes share one length and loop');
+      if (!isInt(five[0].loop, 0, five[0].steps.length - 1)) bad(w, 'loop must point at a step');
+      s.lanes.volume.steps.forEach((v, vi) => {
+        const lv = typeof v === 'number' ? v : v && v.level;
+        if (!isInt(lv, 0, 15)) bad(`${w}.lanes.volume.steps[${vi}]`, 'volume must be 0 to 15');
+      });
+      return;
+    }
     if (!Array.isArray(s.frames) || s.frames.length === 0) { bad(w, 'needs at least one frame'); return; }
     if (!isInt(s.loop, 0, s.frames.length - 1)) bad(w, 'loop must point at a frame');
     s.frames.forEach((f, fi) => {

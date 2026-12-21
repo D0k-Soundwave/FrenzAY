@@ -303,6 +303,8 @@
     // Every instrument in the song's one sounds list under an id of its own,
     // every cell naming its instrument by that id (FMT-033).
     core.listInstruments(song);
+    // Every instrument held in the stored shape: its lanes and the editor it belongs to (FMT-032).
+    core.storeInstruments(song);
 
     var check = core.validateSong(song);
     if (!check.ok) throw new ImportError('The PT3 file holds something the app cannot use: ' + check.errors[0]);

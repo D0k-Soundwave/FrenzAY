@@ -38,7 +38,7 @@ test.beforeEach(async ({ page }, testInfo) => {
 test.afterEach(async ({}, testInfo) => { expect(testInfo.errors_).toEqual([]); });
 
 const studio = (page) => page.locator('section.studio');
-const sample = (page) => page.evaluate(() => { const s = window.App.ui.app.store.state; return JSON.parse(JSON.stringify(s.song.samples[s.instrument])); });
+const sample = (page) => page.evaluate(() => { const s = window.App.ui.app.store.state; return JSON.parse(JSON.stringify(window.App.core.instrumentForm.editable(s.song.samples[s.instrument]))); });
 const rect = (page, sel) => page.locator(sel).first().evaluate((e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, bottom: b.bottom, right: b.right }; });
 
 // A finger: touch points sent straight to the page, as a screen does.

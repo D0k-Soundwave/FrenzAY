@@ -193,9 +193,9 @@ test('Sound: the Volume lane takes the width, and a finger and a pen both draw o
   await lane.scrollIntoViewIfNeeded();
   const box = await lane.boundingBox();
   expect(box.width).toBeGreaterThanOrEqual(page.viewportSize().width * 0.5);
-  const bars = await page.evaluate(() => { const s = window.App.ui.app.store.state; return window.App.ui.instrumentModel.barCount(s.song.samples[s.instrument]); });
+  const bars = await page.evaluate(() => { const s = window.App.ui.app.store.state; return window.App.ui.instrumentModel.barCount(window.App.core.instrumentForm.editable(s.song.samples[s.instrument])); });
   const at = (bar, f) => ({ x: box.x + box.width * (bar + 0.5) / bars, y: box.y + box.height * f });
-  const vol = () => page.evaluate(() => { const s = window.App.ui.app.store.state; return s.song.samples[s.instrument].frames.map((f) => f.volume); });
+  const vol = () => page.evaluate(() => { const s = window.App.ui.app.store.state; return window.App.core.instrumentForm.editable(s.song.samples[s.instrument]).frames.map((f) => f.volume); });
   await finger(page, line(at(1, 0.95), at(4, 0.95), 6));
   let v = await vol();
   expect(v[1]).toBeLessThanOrEqual(2);

@@ -226,7 +226,7 @@ for (const machine of MACHINES) {
       const s = cellsSong(machine, { 0: { note: 62, sound: { id: 'plain' } }, 2: { note: 'release' }, 4: { note: 64, sound: { id: 'plain' } },
         6: { note: 'release', release: 5 }, 8: { note: 60, sound: { id: 'vibrato' } }, 10: { note: 'release', releaseFrames: 9 }, 12: { note: 65, sound: { id: 'plain' } }, 14: { note: 'off' } });
       const w = core.writeProject(s);
-      expect(JSON.parse(w.text).version).toBe(22);
+      expect(JSON.parse(w.text).version).toBe(23);
       const r = core.readProject(w.text);
       expect(r.ok).toBe(true);
       const list = core.positionCells(r.song.patterns[0])[0];

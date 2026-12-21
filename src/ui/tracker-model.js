@@ -1031,11 +1031,18 @@
   }
 
   // Two sounds are the same when everything but their names (and an instrument's id) is.
-  function sameSound(a, b) {
-    var x = copyOf(a), y = copyOf(b);
-    delete x.name; delete y.name;
-    delete x.id; delete y.id;
-    return JSON.stringify(x) === JSON.stringify(y);
+  // An instrument is compared as stored (FMT-032), so one held as the editors hold it and the same one
+  // held as stored are the same sound; its name and id do not count.
+  function sameSound(a, b) { return soundKey(a) === soundKey(b); }
+  function soundKey(s) {
+    var IF = App.core && App.core.instrumentForm;
+    var x = copyOf(s);
+    if (IF && (x.frames !== undefined || x.lanes !== undefined)) x = IF.toStored(x);
+    delete x.name;
+    delete x.id;
+    var out = {};
+    Object.keys(x).sort().forEach(function (k) { out[k] = x[k]; });
+    return JSON.stringify(out);
   }
 
   // Moves the sounds of a block written for another clock to this song's clock through the chip switch's

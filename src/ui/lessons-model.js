@@ -185,8 +185,10 @@
     });
     song.positions = d.order.map(function (name) { return index[name]; });
     song.loopPosition = d.order.indexOf(d.loop);
-    // Every instrument listed in the one sounds list, the cells naming them by id (FMT-033).
+    // Every instrument listed in the one sounds list, the cells naming them by id (FMT-033),
+    // and held in the stored shape (FMT-032).
     App.core.listInstruments(song);
+    App.core.storeInstruments(song);
     return song;
   }
 

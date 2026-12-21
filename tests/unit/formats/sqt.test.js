@@ -65,6 +65,8 @@ describe('SQT: a hand-built song', () => {
     const got = require('../../helpers/instrument-ids.js').formCheck(App, r.song);
     expect(got).toEqual({ listed: true, sampleCells: 0, idCells: got.idCells, errors: [], firstDiffer: { ZX128: -1, PENTAGON: -1 } });
     expect(got.idCells).toBeGreaterThan(0);
+    // Every instrument held in the stored shape: its lanes and the editor it belongs to (FMT-032).
+    expect(r.song.samples.every((x) => App.core.instrumentForm.isStored(x))).toBe(true);
   });
   it('writes the note as a cell with its sample', () => {
     const cell = r.song.patterns[r.song.positions[0]].channels['1A'][0];

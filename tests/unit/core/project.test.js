@@ -48,8 +48,8 @@ describe('writing a project', () => {
     expect(Object.keys(file)).toEqual(['mark', 'version', 'savedWith', 'song']);
     expect(file.mark).toBe(PROJECT_MARK);
     // every song is written in the one layout of release 1, the address form (FMT-029, FMT-030)
-    expect(file.version).toBe(22);
-    expect(PROJECT_VERSION).toBe(22);
+    expect(file.version).toBe(23);
+    expect(PROJECT_VERSION).toBe(23);
     expect(file.savedWith).toBe(`${identity.name} ${App.version}`);
     // the song, with each block's channels named by chip and letter (FMT-030)
     const addressed = JSON.parse(JSON.stringify(song));
@@ -383,7 +383,7 @@ describe('layout 16 (instruments by permanent id, FMT-033)', () => {
     song.samples[1].id = 0;
     song.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
     const text = writeProject(song).text;
-    expect(JSON.parse(text).version).toBe(22);
+    expect(JSON.parse(text).version).toBe(23);
     const back = readProject(text);
     expect(back.ok).toBe(true);
     expect(back.song).toEqual(song);

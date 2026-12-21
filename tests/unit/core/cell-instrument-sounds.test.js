@@ -37,6 +37,8 @@ function bySample(song) {
     });
   })));
   s.palette.sounds = s.palette.sounds.filter((e) => e.list !== true);
+  // Every instrument as the editors hold it: an imported one is held in the stored shape (FMT-032).
+  s.samples = s.samples.map((x) => (core.instrumentForm.isStored(x) ? core.instrumentForm.fromStored(x) : x));
   return { song: s, changed };
 }
 // How many cells name an instrument by `sample`.
@@ -84,6 +86,8 @@ describe('a cell naming an instrument by its id holds what the instrument takes 
     it(name + ': imported, every instrument is in the one sounds list and every cell names its instrument by id; it passes the song check and plays the same frames on the 128K and the Pentagon as with the cells naming them by sample', () => {
       expect(song.samples.every((x, place) => core.instrumentEntryOf(song, core.instrumentIdAt(song, place)))).toBe(true);
       expect(sampleCells(song)).toBe(0);
+      // Every instrument held in the stored shape: its lanes and the editor it belongs to (FMT-032).
+      expect(song.samples.every((x) => core.instrumentForm.isStored(x))).toBe(true);
       const { song: plain, changed } = bySample(song);
       expect(changed).toBeGreaterThan(0);
       expect(core.validateSong(song).errors.slice(0, 3)).toEqual([]);

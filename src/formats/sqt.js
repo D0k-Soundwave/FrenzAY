@@ -352,6 +352,8 @@
     // Every instrument in the song's one sounds list under an id of its own,
     // every cell naming its instrument by that id (FMT-033).
     App.core.listInstruments(song);
+    // Every instrument held in the stored shape: its lanes and the editor it belongs to (FMT-032).
+    App.core.storeInstruments(song);
 
     return {
       ok: true,

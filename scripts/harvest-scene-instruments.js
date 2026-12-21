@@ -231,7 +231,8 @@ function harvest(App, songsDir) {
     counts.unusedSamples += song.samples.length - Object.keys(use).length;
     Object.keys(use).map(Number).sort((a, b) => a - b).forEach((si) => {
       const u = use[si];
-      const sample = song.samples[si];
+      // As the editors hold it (an imported instrument is held stored, FMT-032).
+      const sample = song.samples[si] && App.core.instrumentForm.editable(song.samples[si]);
       if (!sample) return;
       counts.samplesTaken += 1;
       const oi = Number(most(u.ornaments));

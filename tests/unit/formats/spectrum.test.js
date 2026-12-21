@@ -106,7 +106,7 @@ describe('the fallback (section 12)', () => {
 
   it('every reason the compact form gives has an id, and its values', () => {
     const many = songWith(core, { A: { 0: { note: 60 } } });
-    many.samples[0].frames = Array.from({ length: 65 }, () => ({ tone: true, noise: false, env: false, volume: 9, pitch: 0, noiseOffset: 0, volumeSlide: 0 }));
+    many.samples[0] = core.instrumentForm.withLines(many.samples[0], Array.from({ length: 65 }, () => ({ tone: true, noise: false, env: false, volume: 9, pitch: 0, noiseOffset: 0, volumeSlide: 0 })), 0);
     const m = App.formats.buildCompact(many, { target: 'ZX128' });
     expect(m.reasonId).toBe('sound-long');
     expect(m.reasonValues).toEqual({ n: 0 });
@@ -117,7 +117,7 @@ describe('the fallback (section 12)', () => {
     const song = core.createSong({ rows: 64, speed: 1 });
     // Every row a different note on every channel, with a different
     // instrument line each frame: nothing for the packer to repeat.
-    song.samples[0].frames = Array.from({ length: 64 }, (_, i) => ({ tone: true, noise: i % 3 === 0, env: false, volume: 15 - (i % 16), pitch: i * 3, noiseOffset: i % 7, volumeSlide: 0 }));
+    song.samples[0] = core.instrumentForm.withLines(song.samples[0], Array.from({ length: 64 }, (_, i) => ({ tone: true, noise: i % 3 === 0, env: false, volume: 15 - (i % 16), pitch: i * 3, noiseOffset: i % 7, volumeSlide: 0 })), 0);
     for (let p = 1; p < 60; p++) song.patterns.push(JSON.parse(JSON.stringify(song.patterns[0])));
     song.positions = Array.from({ length: 60 }, (_, i) => i);
     const { rng } = require('../../helpers/frames.js');
@@ -136,7 +136,7 @@ describe('the fallback (section 12)', () => {
 
   it('a song needing more than the five banks is refused with export.too-long, saying what it needs', () => {
     const song = core.createSong({ rows: 64, speed: 1 });
-    song.samples[0].frames = Array.from({ length: 64 }, (_, i) => ({ tone: true, noise: i % 3 === 0, env: false, volume: 15 - (i % 16), pitch: i * 3, noiseOffset: i % 7, volumeSlide: 0 }));
+    song.samples[0] = core.instrumentForm.withLines(song.samples[0], Array.from({ length: 64 }, (_, i) => ({ tone: true, noise: i % 3 === 0, env: false, volume: 15 - (i % 16), pitch: i * 3, noiseOffset: i % 7, volumeSlide: 0 })), 0);
     for (let p = 1; p < 250; p++) song.patterns.push(JSON.parse(JSON.stringify(song.patterns[0])));
     song.positions = Array.from({ length: 250 }, (_, i) => i);
     const { rng } = require('../../helpers/frames.js');

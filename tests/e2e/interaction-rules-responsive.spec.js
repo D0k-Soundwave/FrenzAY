@@ -1084,7 +1084,7 @@ test.describe('a run between the Draw view and the Lanes view', () => {
     await expect(page.locator('[data-ia-view="sound-editors"] [data-ia-item="s3"]').first()).toBeVisible();
     const u = await undos(page);
     await run(page, 'sound-editors', ['s1'], 'paste');
-    const frames = () => page.evaluate(() => window.App.ui.app.store.state.song.samples[1].frames.map((f) => [f.volume, f.pitch]));
+    const frames = () => page.evaluate(() => window.App.core.instrumentForm.editable(window.App.ui.app.store.state.song.samples[1]).frames.map((f) => [f.volume, f.pitch]));
     expect(await frames(page)).toEqual([[12, 3], [10, 3], [15, 3], [13, 3], [8, 3], [6, 3]]);
     expect(await undos(page)).toBe(u + 1);
     await page.evaluate(() => window.App.ui.app.store.set({ instrument: 0 }));
@@ -1222,7 +1222,7 @@ test.describe('sound editors', () => {
   test('Up and Down make the chosen bars louder or softer by one, one undo step each; Esc lets them go', async ({ page }, info) => {
     test.skip(isTouch(info), 'mouse and keys: desktop projects');
     await openSoundEditor(page);
-    const vols = () => page.evaluate(() => window.App.ui.app.store.state.song.samples[0].frames.map((f) => f.volume));
+    const vols = () => page.evaluate(() => window.App.core.instrumentForm.editable(window.App.ui.app.store.state.song.samples[0]).frames.map((f) => f.volume));
     await item(page, 'sound-editors', 's1').click();
     await item(page, 'sound-editors', 's2').click({ modifiers: ['Shift'] });
     const u = await undos(page);
@@ -1238,7 +1238,7 @@ test.describe('sound editors', () => {
 });
 
 test.describe('sound lanes', () => {
-  const vols = (page) => page.evaluate(() => { const r = window.App.ui.app.store.state.song.samples[0]; return r.lanes ? r.lanes.volume.steps.map((x) => x.volume) : r.frames.map((f) => f.volume); });
+  const vols = (page) => page.evaluate(() => { const r = window.App.core.instrumentForm.editable(window.App.ui.app.store.state.song.samples[0]); return r.lanes ? r.lanes.volume.steps.map((x) => x.volume) : r.frames.map((f) => f.volume); });
   test('Lanes view: a plain click still draws; Shift+drag chooses a run of one lane; Up and Down change its values by one; Ctrl+A the whole lane; Esc', async ({ page }, info) => {
     test.skip(isTouch(info), 'mouse and keys: desktop projects');
     await openLanes(page);

@@ -167,6 +167,8 @@ describe('STC: channel data', () => {
     const got = require('../../helpers/instrument-ids.js').formCheck(App, r.song);
     expect(got).toEqual({ listed: true, sampleCells: 0, idCells: got.idCells, errors: [], firstDiffer: { ZX128: -1, PENTAGON: -1 } });
     expect(got.idCells).toBeGreaterThan(0);
+    // Every instrument held in the stored shape: its lanes and the editor it belongs to (FMT-032).
+    expect(r.song.samples.every((x) => App.core.instrumentForm.isStored(x))).toBe(true);
   });
   it('a note byte plays the note (0 is C-1) with the sample chosen before it, and ends the row', () => {
     expect(cells[0].note).toBe(24 + 12);

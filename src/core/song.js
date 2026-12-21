@@ -322,8 +322,10 @@
     };
 
     // Every song lists its instruments in the one sounds list from the
-    // start, so its cells name them by id (FMT-032, FMT-033).
+    // start, so its cells name them by id (FMT-032, FMT-033), and holds
+    // each in the stored shape (FMT-032, layout 23).
     core.listInstruments(song);
+    core.storeInstruments(song);
     var check = validateSong(song);
     if (!check.ok) throw new RangeError('cannot make that song: ' + check.errors[0]);
     return song;
@@ -2099,13 +2101,16 @@
   core.instrumentFreeId = instrumentFreeId;
   // Puts a copy of `sample` at the end of the song's list under the lowest
   // free id (a list without ids stays without: the id is its place) and
-  // gives the id back. Changes `song`; call it inside an edit.
+  // gives the id back. The copy is held in the stored shape, as every
+  // instrument a song holds is (FMT-032). Changes `song`; call it inside an
+  // edit.
   core.instrumentAdd = function (song, sample) {
     if (!Array.isArray(song.samples)) song.samples = [];
     var ids = song.samples.some(function (s) { return s && s.id !== undefined; });
     var id = instrumentFreeId(song);
     var made = JSON.parse(JSON.stringify(sample));
     delete made.id;
+    if (!core.instrumentForm.isStored(made)) made = core.instrumentForm.toStored(made);
     if (ids) made.id = id;
     song.samples.push(made);
     // A song that lists its instruments in the one sounds list lists this one too (FMT-033).
@@ -2286,6 +2291,20 @@
       var e = instrumentEntryOf(song, c.sample);
       if (e && c.sound === undefined) renameKey(c, 'sample', 'sound', listRef(e));
     });
+    return song;
+  };
+  // Holds every instrument of the song in the stored shape
+  // (core.instrumentForm.toStored: the instrument's other fields, its lanes
+  // and labels: { editor }), an instrument already so held left as it is.
+  // Every reader and writer takes either shape (core.instrumentForm), so it
+  // plays every frame and exports every byte as before. The last step of
+  // every maker of a song (a new song, the lesson song) and of every
+  // Pro-instrument importer, so memory and the project file hold one
+  // stored form (FMT-032, layout 23; D0k 21 December 2026). Changes `song`.
+  core.storeInstruments = function (song) {
+    var F = core.instrumentForm;
+    if (!Array.isArray(song.samples)) return song;
+    song.samples = song.samples.map(function (s) { return isObject(s) && !F.isStored(s) ? F.toStored(s) : s; });
     return song;
   };
   function listFreeId(song) {

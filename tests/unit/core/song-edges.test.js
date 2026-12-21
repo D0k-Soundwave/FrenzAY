@@ -15,7 +15,11 @@ const fixture = (name) => JSON.parse(readFileSync(`${FIXTURES}/${name}.song.json
 const fixtureNames = readdirSync(FIXTURES).filter((f) => f.endsWith('.song.json')).map((f) => f.replace('.song.json', ''));
 const plainFrame = () => ({ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 });
 // A valid song changed in one way; true if validateSong then rejects it.
-const rejects = (change) => { const s = createSong(); change(s); return !validateSong(s).ok; };
+// A new song with its instruments as the editors hold them, so a change to an instrument's lines is
+// checked as such (a new song holds them stored, FMT-032; the song check takes either).
+const { asEditorsHold } = require('../../helpers/instrument-ids.js');
+const handBuilt = () => asEditorsHold(App, createSong());
+const rejects = (change) => { const s = handBuilt(); change(s); return !validateSong(s).ok; };
 
 describe('the stereo width is part of the song (ENG-004)', () => {
   it('a new song is at full width, and a width can be asked for', () => {
@@ -56,7 +60,10 @@ describe('createSong defaults', () => {
     expect(s.patterns[0].rows).toBe(64);
     expect(App.core.positionCells(s.patterns[0]).length).toBe(3);
     for (const ch of App.core.positionCells(s.patterns[0])) expect(ch).toEqual(Array(64).fill(null));
-    expect(s.samples).toEqual([{ name: '', loop: 0, frames: [plainFrame()] }]);
+    // Held as stored (FMT-032, layout 23): the plain sample's lanes and the editor it belongs to.
+    expect(s.samples.map((x) => App.core.instrumentForm.editable(x))).toEqual([{ name: '', loop: 0, frames: [plainFrame()] }]);
+    expect(s.samples[0].labels).toEqual({ editor: 'table' });
+    expect(s.samples[0].frames).toBe(undefined);
     expect(s.ornaments).toEqual([{ name: '', loop: 0, steps: [0] }]);
   });
 
@@ -108,9 +115,9 @@ describe('createSong defaults', () => {
     const a = createSong();
     const b = createSong();
     a.patterns[0].channels['1A'][0] = { note: 60 };
-    a.samples[0].frames[0].volume = 3;
+    a.samples[0].lanes.volume.steps[0] = 3;
     expect(b.patterns[0].channels['1A'][0]).toBe(null);
-    expect(b.samples[0].frames[0].volume).toBe(15);
+    expect(b.samples[0].lanes.volume.steps[0]).toBe(15);
   });
 
   it('is plain data: it survives being saved as text and read back', () => {
@@ -346,7 +353,7 @@ describe('effect numbers are held to what each effect can mean', () => {
 });
 
 describe('pt3Compatibility (EDT-005)', () => {
-  const issuesFor = (change) => { const s = createSong(); change(s); App.core.nameFirstNotes(s); return pt3Compatibility(s); };
+  const issuesFor = (change) => { const s = handBuilt(); change(s); App.core.nameFirstNotes(s); return pt3Compatibility(s); };
   const pattern = (rows) => ({ rows, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => Array(rows).fill(null))) });
 
   it.each(fixtureNames)('the fixture song %s can be held by PT3', (name) => {

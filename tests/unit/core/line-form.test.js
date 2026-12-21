@@ -27,10 +27,11 @@ const ROOT = path.resolve(__dirname, '..', '..', '..');
 // Every instrument: [where, instrument].
 function instruments() {
   const out = [];
-  guard.songs().forEach(([id, song]) => song.samples.forEach((s, i) => out.push([id + ' #' + i, s])));
+  // Each as the editors hold it (a song holds its instruments stored, FMT-032, layout 23).
+  guard.songs().forEach(([id, song]) => song.samples.forEach((s, i) => out.push([id + ' #' + i, App.core.instrumentForm.editable(s)])));
   const dir = path.join(ROOT, 'docs', 'specs', 'test-songs', 'pt3');
   fs.readdirSync(dir).filter((f) => f.endsWith('.pt3')).sort().forEach((f) => {
-    App.formats.importPT3(fs.readFileSync(path.join(dir, f))).song.samples.forEach((s, i) => out.push(['test song ' + f + ' #' + i, s]));
+    App.formats.importPT3(fs.readFileSync(path.join(dir, f))).song.samples.forEach((s, i) => out.push(['test song ' + f + ' #' + i, App.core.instrumentForm.editable(s)]));
   });
   const chips = App.presets.instrumentChips;
   chips.ids.forEach((id) => out.push(['chip ' + id, chips.make(id)]));

@@ -36,7 +36,7 @@ async function openSong(page, opts) {
     const song = App.core.createSong({ rows: 32, speed: 6 });
     song.title = 'Tab test';
     song.key = { fifths: 0, mode: 'minor' };
-    ['Lead square', 'Buzz bass', 'Drum kit'].forEach((name, i) => { song.samples[i + 1] = Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name }); });
+    ['Lead square', 'Buzz bass', 'Drum kit'].forEach((name, i) => { song.samples[i + 1] = Object.assign(JSON.parse(JSON.stringify(App.core.instrumentForm.editable(song.samples[0]))), { name }); });
     // With `kit`, the drum kit has hiss in its lines, as a kit of the library does.
     if (o.kit) song.samples[3].frames.forEach((f) => { f.noise = true; });
     song.patterns.push(JSON.parse(JSON.stringify(song.patterns[0])));

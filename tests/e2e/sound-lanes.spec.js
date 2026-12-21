@@ -26,7 +26,8 @@ test.beforeEach(async ({ page }, testInfo) => {
 test.afterEach(async ({}, testInfo) => { expect(testInfo.errors_).toEqual([]); });
 
 const studio = (page) => page.locator('section.studio');
-const sound = (page, i = 0) => page.evaluate((n) => JSON.parse(JSON.stringify(window.App.ui.app.store.state.song.samples[n])), i);
+// An instrument of the song as the editors hold it (the song holds it stored, FMT-032).
+const sound = (page, i = 0) => page.evaluate((n) => JSON.parse(JSON.stringify(window.App.core.instrumentForm.editable(window.App.ui.app.store.state.song.samples[n]))), i);
 const moves = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.App.ui.app.store.state.song.moves || [])));
 const row = (page, lane) => studio(page).locator('.sl-row[data-lane="' + lane + '"]');
 const text = (page, lane) => row(page, lane).locator('.sl-text');
@@ -180,7 +181,7 @@ test('a lane sound has no Speed; a table sound keeps it; a table sound edited as
   await lane.fill(value.replace(/\b\d+\b/, '7'));
   const smp = await sound(page, 1);
   const length = await page.evaluate(() => {
-    const x = window.App.ui.app.store.state.song.samples[1];
+    const x = window.App.core.instrumentForm.editable(window.App.ui.app.store.state.song.samples[1]);
     return window.App.core.isLaneSound(x) ? window.App.core.lanesToTable(x.lanes).frames.length : x.frames.length;
   });
   expect(smp.name).toBe('Lead square');

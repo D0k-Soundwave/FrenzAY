@@ -152,7 +152,7 @@ describe('the song check', () => {
   });
 });
 
-describe('the project file (layout 22; 20 brought it) holds the parts\' sounds in the list only', () => {
+describe('the project file (layout 23; 20 brought it) holds the parts\' sounds in the list only', () => {
   it('a song built by hand is saved with them in the list, opens, and plays the same frames on both machines', () => {
     for (const m of MACHINES) {
       const s = apart(m);
@@ -160,7 +160,7 @@ describe('the project file (layout 22; 20 brought it) holds the parts\' sounds i
       const w = core.writeProject(s);
       expect(w.ok).toBe(true);
       const file = JSON.parse(w.text);
-      expect(file.version).toBe(22);
+      expect(file.version).toBe(23);
       expect(file.song.partSounds === undefined || Object.keys(file.song.partSounds).every((k) => k === 'drums')).toBe(true);
       expect(file.song.palette.sounds.filter((e) => e.part).map((e) => [e.id, e.part])).toEqual([['#2', 'tune'], ['#3', 'bass']]);
       // The song in memory is not changed by saving it.

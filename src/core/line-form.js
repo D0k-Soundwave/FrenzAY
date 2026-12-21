@@ -55,7 +55,7 @@
 //   core.instrumentForm.toStored(instrument) -> the instrument as a song
 //     stores it: its other fields, its form's `lanes` and `labels:
 //     { editor: 'table' | 'lanes' }`, the editor it belongs to (nothing else
-//     added); fromStored(stored) -> the instrument as the editors and the
+//     added; one already stored is given back as it is); fromStored(stored) -> the instrument as the editors and the
 //     song check hold it today (a table's `frames` and `loop`, or a lane
 //     sound's `lanes`), playing every frame the same; storedErrors(stored)
 //     -> [{ at, why }], empty when it reads back exactly
@@ -309,6 +309,8 @@
   var EDITORS = ['table', 'lanes'];
 
   function toStored(instrument) {
+    // One already stored is given back as it is (a copy), never stored twice.
+    if (isStored(instrument)) return JSON.parse(JSON.stringify(instrument));
     var out = {};
     Object.keys(instrument).forEach(function (k) {
       if (k !== 'frames' && k !== 'loop' && k !== 'lanes') out[k] = instrument[k];

@@ -2,7 +2,8 @@
 // For the importers' tests (FMT-033): an imported song lists every instrument in its one
 // sounds list and names it by id in every cell. formCheck(App, song) checks that, and that the song
 // passes the song check and plays every register of every frame on the 128K and the Pentagon as the
-// same song with its cells naming the instruments by `sample` (the form imports wrote before).
+// same song with its cells naming the instruments by `sample` and its instruments as the editors hold
+// them (the form imports wrote before).
 // -> { listed, sampleCells, idCells, errors, firstDiffer: { ZX128, PENTAGON } (-1: none) }
 'use strict';
 
@@ -25,6 +26,10 @@ function bySample(App, song) {
     c.sample = id;
   });
   if (s.palette && Array.isArray(s.palette.sounds)) s.palette.sounds = s.palette.sounds.filter((e) => e.list !== true);
+  // Every instrument as the editors hold it (a table's frames, a lane sound's lanes): an imported
+  // instrument is held in the stored shape (core.instrumentForm.toStored, FMT-032).
+  const F = core.instrumentForm;
+  s.samples = s.samples.map((x) => (F && F.isStored(x) ? F.fromStored(x) : x));
   return s;
 }
 
@@ -76,4 +81,13 @@ function withoutInstruments(song) {
   return song;
 }
 
-module.exports = { formCheck, bySample, named, ref, soundsBesideInstruments, withoutInstruments };
+// Every instrument of `song` as the editors hold it (a table's frames and loop, a lane sound's lanes),
+// for a test that builds a song by hand and writes an instrument's lines itself: a song made in the
+// app holds them stored (FMT-032, layout 23), and the song check takes either. Changes `song` and
+// gives it back.
+function asEditorsHold(App, song) {
+  song.samples = song.samples.map((x) => App.core.instrumentForm.editable(x));
+  return song;
+}
+
+module.exports = { formCheck, bySample, named, ref, soundsBesideInstruments, withoutInstruments, asEditorsHold };

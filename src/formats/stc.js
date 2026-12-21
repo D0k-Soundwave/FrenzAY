@@ -472,6 +472,8 @@
     // Every instrument in the song's one sounds list under an id of its own,
     // every cell naming its instrument by that id (FMT-033).
     core.listInstruments(song);
+    // Every instrument held in the stored shape: its lanes and the editor it belongs to (FMT-032).
+    core.storeInstruments(song);
     var valid = core.validateSong(song);
     if (!valid.ok) throw new ReadError('invalid', 'The STC file holds something the app cannot use: ' + valid.errors[0]);
 

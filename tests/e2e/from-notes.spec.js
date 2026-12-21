@@ -75,7 +75,7 @@ test('Same on every note keeps the periods in the instrument; Follows the note g
   const ornaments = await state(page, () => window.App.ui.app.store.state.song.ornaments.length);
   await dialog(page).getByRole('button', { name: 'Make' }).click();
   expect(await state(page, () => window.App.ui.app.store.state.song.ornaments.length)).toBe(ornaments);
-  expect(await state(page, () => window.App.ui.app.store.state.song.samples.slice(-1)[0].frames.some((f) => f.pitch !== 0))).toBe(true);
+  expect(await state(page, () => window.App.core.instrumentForm.editable(window.App.ui.app.store.state.song.samples.slice(-1)[0]).frames.some((f) => f.pitch !== 0))).toBe(true);
 });
 
 test('Keep in My sounds also puts the sound in My sounds', async ({ page }) => {

@@ -50,7 +50,7 @@ async function openSong(page, o) {
     song.title = opts.title === undefined ? 'Print test' : opts.title;
     song.author = opts.author === undefined ? '' : opts.author;
     song.key = { fifths: 0, mode: 'minor' };
-    ['Lead square', 'Buzz bass', 'Drum kit'].forEach((name, i) => { song.samples[i + 1] = Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name }); });
+    ['Lead square', 'Buzz bass', 'Drum kit'].forEach((name, i) => { song.samples[i + 1] = Object.assign(JSON.parse(JSON.stringify(App.core.instrumentForm.editable(song.samples[0]))), { name }); });
     // The kit has hiss in its lines, as a kit of the library does: Tab does not tab it.
     song.samples[3].frames.forEach((fr) => { fr.noise = true; });
     song.patterns.push(JSON.parse(JSON.stringify(song.patterns[0])));

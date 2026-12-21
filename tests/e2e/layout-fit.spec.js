@@ -3,7 +3,7 @@
 // Fits every screen: at 1280 x 800, 1366 x 768, 1920 x 1080, 2560 x 1440 and a 1024 x 768 tablet with the touch
 // keyboard open, in Pro and in Simple, the work area has its minimum, every panel edge can be reached, and the page
 // shows no console error or Issues entry (the page watcher, QAL-001). Dragged sizes are kept in the app's settings
-// only: never in a saved project. The rows this job touches are measured for exact alignment (DSK-837).
+// only: never in a saved project. The rows this job touches are measured for exact alignment (layout.md section 8).
 // Review pictures are saved where reviewDir() says (REVIEW_PICTURES=docs: docs/design/review/jl1).
 'use strict';
 const fs = require('node:fs');

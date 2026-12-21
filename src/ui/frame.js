@@ -3372,10 +3372,12 @@
     var FOLDED = { left: 'rail', right: 'collapsed', bottom: 'collapsed' };
     var OPEN = { left: 'docked', right: 'docked', bottom: 'dock' };
     function sizesKept() { return choices && choices.sizes && cls ? choices.sizes.sizes(cls) : {}; }
-    // Whether the tablet's touch keyboard is on the screen now (layout.md 6.1).
+    // Whether the tablet's touch keyboard is on the screen now (layout.md 6.1): open, and in the Pro editor while
+    // that is shown (on Arrange, Sounds and Chords the editor is hidden and the keyboard with it).
     function keysOpen() {
       var d = root.querySelector('.touch-dock');
-      return cls === 'tablet' && store.state.view === 'pro' && !!d && !d.hidden;
+      var ed = d && d.closest ? d.closest('.editor-pro') : null;
+      return cls === 'tablet' && store.state.view === 'pro' && !!d && !d.hidden && !(ed && ed.hidden);
     }
     var sheetsFor = null;      // the layout whose style sheets have been asked for
     var phonePages = null;     // the phone's music page and its pages, once built

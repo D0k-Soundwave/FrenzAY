@@ -181,8 +181,9 @@
 /* The keyboard dock on a tablet (layout.md 6.2): 136 px high, so the tracker keeps its 8 rows on a 768 high screen;
    its four side buttons (Rest, Delete, Choose, Hide) sit two by two, each at least 44 px. */
 #app[data-layout="tablet"][data-view="pro"] .touch-dock { height: 136px; }
-/* With the keyboard open the closed mixer is its bar alone, for the same room (as in Tab). */
-#app[data-layout="tablet"][data-view="pro"]:has(.touch-dock:not([hidden])) .dock.collapsed .dock-grabber { display: none; }
+/* With the keyboard on the screen the closed mixer is its bar alone, for the same room (as in Tab). The keyboard is
+   on the screen only while the Pro editor is: on Arrange, Sounds and Chords the grabber stays. */
+#app[data-layout="tablet"][data-view="pro"]:has(.editor-pro:not([hidden]) > .touch-dock:not([hidden])) .dock.collapsed .dock-grabber { display: none; }
 #app[data-layout="tablet"][data-view="pro"] .touch-side-col {
   width: 232px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px;
 }

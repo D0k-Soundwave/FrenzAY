@@ -431,9 +431,12 @@
 #app .tracker-head:has(.tracker-room) { height: 58px; }
 #app[data-layout="tablet"] .tracker-head:has(.tracker-room) { height: auto; min-height: 0; }
 #app[data-layout="tablet"] .tracker-ch { padding-top: 4px; padding-bottom: 4px; }
-#app[data-layout="tablet"] .tracker-ch-sub { flex: 1 0 auto; }
-/* Letter, side, mute and solo share one line, the room bar under them (layout.md 6.3). */
-#app[data-layout="tablet"] .tracker-ch { align-items: center; }
+/* Letter, side, mute and solo share one line, the room bar under them (layout.md 6.3). The instrument's name gives
+   way first (it shortens with an ellipsis) and the head's gaps are 4 px, so the line still fits a 168 px head (Pro
+   on a 1024 wide tablet with the project panel open and an extra column); a head too narrow for it puts the buttons
+   on a line under the letter. */
+#app[data-layout="tablet"] .tracker-ch-sub { flex: 1 1 0; min-width: 0; }
+#app[data-layout="tablet"] .tracker-ch { align-items: center; column-gap: 4px; }
 #app[data-layout="tablet"] .tracker-ch-buttons { display: flex; flex: 0 0 auto; gap: 6px; order: 7; }
 /* A virtual place with no room shows only its words; one that is open or lands keeps its fields and its label
    at the right, never cut. */

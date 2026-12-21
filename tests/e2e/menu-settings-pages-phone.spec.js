@@ -33,6 +33,7 @@ async function start(page, testInfo, view) {
       bass: [{ row: 0, length: 8, note: 45 }],
       drums: [{ row: 0, drum: 'kick' }, { row: 4, drum: 'snare' }]
     };
+    core.soundForm.songAtClock(s);
     App.ui.app.store.setSong(s);
     App.ui.app.store.set({ view: v, stage: 'write', start: false });
   }, view || 'simple');

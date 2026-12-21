@@ -35,6 +35,7 @@ test.beforeEach(async ({ page }, testInfo) => {
       drums: [{ row: 0, drum: 'kick' }, { row: 4, drum: 'snare' }]
     };
     App.ui.beatModel.all().slice(0, 4).forEach((e) => core.paletteBeatAdd(s, e.beat.id));
+    core.soundForm.songAtClock(s);
     App.ui.app.store.setSong(s);
     App.ui.app.store.set({ view: 'simple', stage: 'write', start: false });
   });

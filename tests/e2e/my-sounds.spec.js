@@ -178,6 +178,7 @@ test('Bring in sounds: a song made in the app and a sound file; the sheet groups
     const core = window.App.core;
     const song = core.createSong({ rows: 32 });
     song.partSounds = { tune: { id: 'x', name: 'Bright', sound: { volume: 'F|C' } }, bass: { id: 'y', name: 'Low', sound: { volume: 'F|E' } } };
+    core.soundForm.songAtClock(song);
     const project = core.writeProject(song).text;
     const sounds = window.App.ui.mySoundsModel.writeSoundFile([
       { name: 'Glass lead copy', category: 'lead', sound: { volume: 'F|C' } },

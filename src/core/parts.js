@@ -704,8 +704,8 @@
       }
       if (song.target.clock !== core.machines.chipClock(input.machine)) input.clock = song.target.clock;
       if (core.detuneOf(song)) input.detune = core.detuneOf(song);
-      // The song's own volume table, read as an instrument's notes read it.
-      if (song.volumeTable) input.levels = song.volumeTable.levels;
+      // The song's own volume table, read as every other note reads it (core.channelLevel).
+      if (song.volumeTable) input.levels = core.levelTable(song);
       return keptPlan(input);
     };
     // The rules in force on each frame: the last hit's from its frame on.
@@ -901,6 +901,8 @@
     if (song.target.clock !== core.machines.chipClock(input.machine)) input.clock = song.target.clock;
     // The song's detune (OPT-001): every note's pitch moved by it.
     if (core.detuneOf(song)) input.detune = core.detuneOf(song);
+    // The song's own volume table, read through the one loudness scaling (core.channelLevel).
+    if (song.volumeTable) input.levels = core.levelTable(song);
 
     ['tune', 'bass'].forEach(function (name) {
       if (!parts[name] || !parts[name].length) return;

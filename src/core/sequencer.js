@@ -201,6 +201,17 @@
     return song.volumeTable ? song.volumeTable.levels[channelVolume][lineVolume] : scaleVolume(channelVolume, lineVolume);
   }
   core.channelLevel = channelLevel;
+  // The scaling as a table for the planner: 16 rows (a channel's volume) of 16 levels (a sound's), each
+  // worked out by channelLevel, so a block of parts scales as a block of cells does.
+  core.levelTable = function (song) {
+    var rows = [];
+    for (var v = 0; v < 16; v++) {
+      var row = [];
+      for (var l = 0; l < 16; l++) row.push(channelLevel(song, v, l));
+      rows.push(row);
+    }
+    return rows;
+  };
 
   // The tone period for each note the song can hold. Returns a function from
   // a note number to a period; notes outside the table are held to its ends.

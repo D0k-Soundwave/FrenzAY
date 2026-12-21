@@ -270,9 +270,9 @@ describe('the smallest choice (sections 1 and 11)', () => {
   it('keeps no unused sound, ornament, pattern, note or volume row, and each track once', () => {
     const unused = sound([{ volume: 3 }]);
     const song = songWith(core, [
-      { A: { 0: { note: 60, volume: 12 } }, B: { 0: { note: 60, volume: 12 } } },
+      { A: { 0: { note: 60, volume: 12, sample: 0 } }, B: { 0: { note: 60, volume: 12, sample: 0 } } },
       { A: { 0: { note: 64 } } },
-      { A: { 0: { note: 60, volume: 12 } }, B: { 0: { note: 60, volume: 12 } } },
+      { A: { 0: { note: 60, volume: 12, sample: 0 } }, B: { 0: { note: 60, volume: 12, sample: 0 } } },
     ], { patterns: 3, positions: [0, 2], samples: [unused], ornaments: [{ name: '', loop: 0, steps: [5] }] });
     const { built } = check(song, 'ZX128', '128k');
     const r = built.report;

@@ -85,6 +85,7 @@ describe.skipIf(!hasPlayers)('exported files (active from M5)', () => {
       for (let r = 0; r < 64; r++) list[r] = { note: 24 + rnd(90), volume: 1 + rnd(15), noise: rnd(32) };
     }));
     long.parts = [{ id: 'p1', name: 'x', priority: 0 }];
+    require('../helpers/song-held.js').held(App.core, long);
     const cases = [['stream', fixture('tones'), null], ['full', pt3('proper_summer.pt3'), 'full'], ['lite', pt3('moonlight.pt3'), 'lite'],
       ['banks', long, null]];
     const seen = [];

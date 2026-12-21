@@ -133,6 +133,7 @@ describe('the program in the .tap (stream-player-spec.md section 8)', () => {
       for (let r = 0; r < 64; r++) list[r] = { note: 24 + Math.floor(next() * 90), volume: 1 + Math.floor(next() * 15), noise: Math.floor(next() * 32) };
     }));
     song.parts = [{ id: 'p1', name: 'x', priority: 0 }];   // so the stream form is used
+    require('../helpers/song-held.js').held(core, song);
     const r = exportTap(song, { target: 'ZX128' });
     expect(r.form).toBe('stream');
     expect(r.spectrum.banks.length).toBeGreaterThan(1);

@@ -184,11 +184,11 @@ describe('the first instrument: notes that name no instrument play it', () => {
     sameFrames(frames(s), before, 'first instrument moved');
   });
 
-  it('says how many such cells are also played with another instrument in force (the loop)', () => {
-    // A: the note at row 0 names none; the loop comes back to it with b in force.
+  it('counts no cell as unsure when the first note of the column already names its sound (the loop comes back to it)', () => {
+    // A: the note at row 0 is named by the song's holding; the loop comes back to it with b in force.
     const s = songWith(core, { A: { 0: { note: 60 }, 8: { note: 64, sample: 1 } } }, { rows: 16, speed: 2, samples: [inst('b', 9)], loop: 0 });
     const r = core.moveItems(s, 'instruments', [1], 0);
-    expect(r.unsure).toBe(1);
+    expect(r.unsure).toBe(0);
     expect(cellsOf(s, 'A')[0]).toEqual(Object.assign({ note: 60 }, named(App, s, 0)));
   });
 });

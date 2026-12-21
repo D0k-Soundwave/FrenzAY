@@ -347,7 +347,7 @@ describe('extra columns go with their pattern', () => {
     expect(song.patterns[0].extra['1A'][0][4]).toEqual({ note: 40 });
     expect(core.validateSong(heldSong(song), { firstNotes: false }).ok).toBe(true);
     expect(ops.halve(song, 0)).toBe(true);
-    expect(song.patterns[0].extra['1A'][0][2]).toEqual({ note: 40 });
+    expect(song.patterns[0].extra['1A'][0][2].note).toBe(40);   // the held song names the column's first sound
     expect(ops.setLength(song, 0, 4)).toBe(true);
     expect(song.patterns[0].extra['1A'][0].length).toBe(4);
     expect(core.validateSong(heldSong(song), { firstNotes: false }).ok).toBe(true);

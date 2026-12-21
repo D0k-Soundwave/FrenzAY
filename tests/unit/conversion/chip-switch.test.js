@@ -188,7 +188,7 @@ describe('the retune', () => {
     expect(ch[0][4].effects[0].step).toBe(Math.round(-3 * k));
     expect(ch[0][8].effects[0].step).toBe(Math.round(20 * k));
     expect(ch[1][8].effects[0].step).toBe(Math.round(2 * k));
-    const smp1 = core.instrumentForm.editable(s.samples[1]);
+    const smp1 = core.instrumentForm.editable(core.instrumentOf(s, 1));
     expect(smp1.frames[0].pitch).toBe(Math.round(6 * k));
     expect(smp1.frames[1].pitch).toBe(Math.round(-6 * k));
     expect(smp1.frames[0].noiseOffset).toBe(Math.round(3 * k));

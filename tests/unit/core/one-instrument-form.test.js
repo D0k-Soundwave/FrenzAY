@@ -89,7 +89,7 @@ describe('a part note\'s own cells name their instrument by id', () => {
     core.listInstruments(s);
     expect(s.patterns[0].parts.tune[0].cells.every((c) => c.sample === undefined && typeof c.sound === 'number')).toBe(true);
     const out = core.instrumentsByPlace(s);
-    expect(out.patterns[0].parts.tune[0].cells).toEqual([{ at: 0, sample: 1 }, { at: 3, sample: 2 }]);
+    expect(out.patterns[0].parts.tune[0].cells).toEqual([{ at: 0, sample: core.instrumentPlace(s, 1) }, { at: 3, sample: core.instrumentPlace(s, 2) }]);
   });
   it('the song check refuses a number naming no instrument, and one beside `sample`', () => {
     const none = partsSong('ZX128');
@@ -102,8 +102,8 @@ describe('a part note\'s own cells name their instrument by id', () => {
   it('Delete of an instrument a part note\'s cell names by id ends the note there, as by `sample`', () => {
     const s = partsSong('ZX128');
     const plain = partsBySample(s);
-    core.deleteItems(s, 'instruments', [2]);
-    core.deleteItems(plain, 'instruments', [2]);
+    core.deleteItems(s, 'instruments', [core.instrumentPlace(s, 2)]);
+    core.deleteItems(plain, 'instruments', [core.instrumentPlace(plain, 2)]);
     expect(s.patterns[0].parts.tune[0].length).toBe(3);
     expect(plain.patterns[0].parts.tune[0].length).toBe(3);
     expect(frames(s)).toBe(frames(plain));

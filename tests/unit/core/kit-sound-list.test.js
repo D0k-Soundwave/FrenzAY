@@ -29,7 +29,7 @@ const MACHINES = ['ZX128', 'PENTAGON'];
 function apart(machine, kitId) {
   const s = core.createSong({ rows: 16, target: { machine } });
   s.speed = 3;
-  s.loops = false;
+  core.setPlaysOnce(s, true);
   s.partSounds = { drums: core.kitCopy(App.presets.kits[kitId || 'synthwaveKit'], s.target.clock) };
   s.patterns[0].parts = {
     tune: [{ row: 0, length: 4, note: 60 }],

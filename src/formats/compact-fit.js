@@ -346,7 +346,8 @@
     });
     song.patterns = patterns;
     song.positions = positions;
-    song.loopPosition = s.loopPosition;
+    // A song with no loop point keeps none (core.playsOnce).
+    if (App.core.playsOnce(s)) delete song.loopPosition; else song.loopPosition = s.loopPosition;
     return song;
   }
 

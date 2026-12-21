@@ -38,7 +38,7 @@ for (let level = 1; level <= 15; level++) SOUNDS['flat' + level] = { volume: lev
 function blank(machine, rows, speed) {
   const s = core.createSong({ rows: rows || ROWS, target: { machine } });
   s.speed = speed || SPEED;
-  s.loops = false;
+  core.setPlaysOnce(s, true);
   require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }
@@ -189,7 +189,7 @@ for (const machine of MACHINES) {
     const song = (end, rows) => {
       const s = core.createSong({ rows: rows || 16, target: { machine } });
       s.speed = 2;
-      s.loops = false;
+      core.setPlaysOnce(s, true);
       s.samples = [clone(SAMPLE)];
       core.positionCells(s.patterns[0])[0][0] = { note: 60, sample: 0 };
       if (end) core.positionCells(s.patterns[0])[0][4] = end;

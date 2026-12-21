@@ -55,7 +55,7 @@ const LANE_SAMPLE = {
 function blank(machine) {
   const s = core.createSong({ rows: ROWS, target: { machine } });
   s.speed = 3;
-  s.loops = false;
+  core.setPlaysOnce(s, true);
   require('../../helpers/song-held.js').held(global.App.core, s);
   return s;
 }

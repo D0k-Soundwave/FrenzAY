@@ -243,7 +243,7 @@
     for (var c = 0; c < channels; c++) lists.push([c === channel ? played : null]);
     one.patterns = [{ rows: 1, channels: App.core.songChips.cellsFrom(lists) }];
     one.positions = [0];
-    one.loopPosition = 0;
+    if (!App.core.playsOnce(one)) one.loopPosition = 0;   // a copy of a song with no loop point keeps none
     delete one.loopRow;
     delete one.loopEnd;
     one.speed = NOTE_FRAMES;
@@ -283,7 +283,7 @@
       }
       one.patterns = [{ rows: rows, channels: App.core.songChips.cellsFrom(lists) }];
       one.positions = [0];
-      one.loopPosition = 0;
+      if (!App.core.playsOnce(one)) one.loopPosition = 0;   // a copy of a song with no loop point keeps none
       delete one.loopRow; delete one.loopEnd; delete one.sections; delete one.chordTrack;
       var wantCell = Math.min(PART_NOTE_FRAMES, Math.max(NOTE_FRAMES, (n.length + 1) * perRow));
       return sequenceSong(one, carry).chips.map(function (frames) { return frames.slice(0, wantCell); });
@@ -297,7 +297,7 @@
     parts[part] = [note];
     one.patterns = [{ rows: rows, channels: App.core.songChips.cellsFrom(lists), parts: parts }];
     one.positions = [0];
-    one.loopPosition = 0;
+    if (!App.core.playsOnce(one)) one.loopPosition = 0;   // a copy of a song with no loop point keeps none
     delete one.loopRow;
     delete one.loopEnd;
     delete one.sections;
@@ -326,7 +326,7 @@
     for (var c = 0; c < channels; c++) { var list = []; for (var r = 0; r < steps; r++) list.push(null); lists.push(list); }
     one.patterns = [{ rows: steps, channels: App.core.songChips.cellsFrom(lists), parts: { drums: hits.map(function (h) { var x = { row: h.row, drum: h.drum }; if (h.level !== undefined) x.level = h.level; if (h.roll !== undefined) x.roll = h.roll; if (h.sound !== undefined) x.sound = h.sound; return x; }) } }];
     one.positions = [0];
-    one.loopPosition = 0;
+    if (!App.core.playsOnce(one)) one.loopPosition = 0;   // a copy of a song with no loop point keeps none
     delete one.loopRow;
     delete one.loopEnd;
     delete one.sections;
@@ -362,7 +362,7 @@
     });
     one.patterns = [{ rows: steps, channels: App.core.songChips.cellsFrom(lists), parts: mine }];
     one.positions = [0];
-    one.loopPosition = 0;
+    if (!App.core.playsOnce(one)) one.loopPosition = 0;   // a copy of a song with no loop point keeps none
     delete one.loopRow;
     delete one.loopEnd;
     delete one.sections;

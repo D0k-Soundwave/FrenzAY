@@ -8,12 +8,22 @@
 // row null for the block's end; left out or null for the song's end, which
 // is where an older project's loop ends). An end at the song's end follows
 // the song's end as blocks are added; any other end stays where it was put.
+// A song with no loop point (loopPosition left out, and so loopRow and
+// loopEnd too) plays to its end once and stops (EXP-014): there is no
+// separate play-once setting. Where a number is needed it plays and is
+// written from its first position, as a song looping there would be, with
+// no loop back.
+//
+//   core.playsOnce(song)         -> true for a song with no loop point
+//   core.setPlaysOnce(song, once) -> once: the loop point is taken away (loopPosition, loopRow, loopEnd);
+//                                   else a song with none is given one, the whole song (loopPosition 0)
 //
 //   core.loopOf(song)            -> { start: { position, row }, end: { position, row }, atSongEnd }
 //                                   end.row: the rows of that position played (its block's length at an edge).
 //                                   A place that no longer exists reads as the song's end or the block's start.
 //   core.setLoopStart(song, position, row)  -> { ok: true } or { ok: false, why }
 //   core.setLoopEnd(song, position, row)    -> the same; row null (or the block's length) for the block's end
+//                                   Either gives a song with no loop point one (a loop starts at its start).
 //                                   why: 'end-before-start' (the end would not come after the start),
 //                                   'no-such-place' (not a row of the song). The song is changed only when ok.
 //   core.loopPieces(song)        -> null when the loop starts on a block's first row and ends at the
@@ -38,6 +48,18 @@
   }
   // True if place (p, r) comes after place (q, s).
   function after(p, r, q, s) { return p > q || (p === q && r > s); }
+
+  function playsOnce(song) { return song.loopPosition === undefined; }
+
+  function setPlaysOnce(song, once) {
+    if (once) {
+      delete song.loopPosition;
+      delete song.loopRow;
+      delete song.loopEnd;
+    } else if (playsOnce(song)) {
+      song.loopPosition = 0;
+    }
+  }
 
   function loopOf(song) {
     var n = song.positions.length;
@@ -73,6 +95,7 @@
     // The song's end is kept as "the song's end", so that it follows the song as blocks are added.
     if (position === song.positions.length - 1 && r === rows) delete song.loopEnd;
     else song.loopEnd = { position: position, row: r === rows ? null : r };
+    if (playsOnce(song)) song.loopPosition = start.position;
     return { ok: true };
   }
 
@@ -119,6 +142,7 @@
   }
 
   function loopPieces(song) {
+    if (playsOnce(song)) return null;
     var L = loopOf(song);
     if (L.start.row === 0 && L.atSongEnd) return null;
     var s = {};
@@ -168,6 +192,8 @@
     return s;
   }
 
+  core.playsOnce = playsOnce;
+  core.setPlaysOnce = setPlaysOnce;
   core.loopOf = loopOf;
   core.setLoopStart = setLoopStart;
   core.setLoopEnd = setLoopEnd;

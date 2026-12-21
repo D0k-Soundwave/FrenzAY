@@ -22,7 +22,7 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
 function partsSong(machine) {
   const s = core.createSong({ rows: 16, target: { machine } });
   s.speed = 2;
-  s.loops = false;
+  core.setPlaysOnce(s, true);
   const a = core.instrumentAdd(s, { name: 'a', loop: 0, frames: [line(13, { pitch: 3 })] });
   const b = core.instrumentAdd(s, { name: 'b', loop: 0, frames: [line(9, { noise: true, noiseOffset: 2 })] });
   const first = { at: 0 };

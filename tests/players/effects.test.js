@@ -384,7 +384,7 @@ describe('16.7 points 3 and 4: one effect after another, Stop and Start', () => 
   it('a song that has ended still plays every effect, over silence, until its end (D0k, 20 December 2026)', () => {
     for (const machine of MACHINES) {
       const s = withEffects(fixture('effects'), machine);
-      s.loops = false;
+      core.setPlaysOnce(s, true);
       expect(core.validateSong(s).ok).toBe(true);
       const r = buildGame(s, { target: machine, address: 32768 });
       expect(r.ok).toBe(true);

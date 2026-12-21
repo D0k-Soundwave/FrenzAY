@@ -100,7 +100,7 @@ for (const [id, , , loops] of SIX) {
     await expect.poll(() => state(page, 'start')).toBe(false);
     const got = await page.evaluate(() => {
       const App = window.App, s = App.ui.app.store.state.song;
-      return { loops: s.loops, profile: s.meta.profile, seconds: App.core.songTimes(s).seconds, blocks: s.patterns.length };
+      return { loops: !App.core.playsOnce(s), profile: s.meta.profile, seconds: App.core.songTimes(s).seconds, blocks: s.patterns.length };
     });
     const want = await page.evaluate((i) => { const d = window.App.ui.startModel.purposeOf(i); return { seconds: d.seconds, profile: d.profile === 'game' ? 'game-safe' : 'showcase' }; }, id);
     expect(got.loops).toBe(loops === 'Loops');

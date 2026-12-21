@@ -691,7 +691,7 @@
       title: song.title || '',
       author: song.author || '',
       speed: song.speed,
-      loopPosition: song.loopPosition
+      loopPosition: core.loopOf(song).start.position
     };
   }
   function sameTables(a, b) {
@@ -804,7 +804,8 @@
       say('plain-letters', null, 'PT3 holds plain English letters only; other characters in the title or author are written as "?".');
     }
     out[0x64] = song.speed & 0xff;
-    out[0x66] = song.loopPosition & 0xff;
+    // PT3 always loops: a song with no loop point loops to its first position (core.loopOf).
+    out[0x66] = core.loopOf(song).start.position & 0xff;
     if (mine.positions === was.positions && e.filePatterns === e.song.patterns.length) {
       for (var p = 0xc9; p < posEnd; p++) out.push(b[p]);
     } else {
@@ -879,7 +880,7 @@
     if (!back.ok) return null;
     // Read back, its cells name the instruments by id (FMT-033): compared as the writer meets them, by place.
     var got = piecesOf(core.instrumentsByPlace(back.song));
-    if (back.song.speed !== song.speed || back.song.loopPosition !== song.loopPosition) return null;
+    if (back.song.speed !== song.speed || back.song.loopPosition !== core.loopOf(song).start.position) return null;
     if (back.song.positions.length !== song.positions.length) return null;
     for (var n = 0; n < mine.samples.length; n++) if (got.samples[n] !== mine.samples[n]) return null;
     for (n = 0; n < mine.ornaments.length; n++) if (got.ornaments[n] !== mine.ornaments[n]) return null;
@@ -1037,7 +1038,8 @@
     put(tableNumber);
     put(song.speed);
     put(song.positions.length);
-    put(song.loopPosition);
+    // PT3 always loops: a song with no loop point loops to its first position (core.loopOf).
+    put(core.loopOf(song).start.position);
     var patternTableAt = out.length;
     putWord(0);                                   // filled in below
     var samplePointersAt = out.length;

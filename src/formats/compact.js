@@ -1422,18 +1422,20 @@
     var core = App.core;
     var pace = core.songPace(t);
     var atLoop = null;
+    // The loop's start: the first position for a song with no loop point (core.loopOf).
+    var loopAt = core.loopOf(t).start.position;
     for (var i = 0; i < t.positions.length; i++) {
-      if (i === t.loopPosition) atLoop = pace;
+      if (i === loopAt) atLoop = pace;
       pace = core.blockPace(t, t.positions[i], pace).end;
     }
     if (core.loopPace(t, pace, atLoop) === pace) return t;
-    var pi = t.positions[t.loopPosition];
+    var pi = t.positions[loopAt];
     var p = t.patterns[pi];
     if (!p.rows || core.songChips.someCells(p, function (l) { return !!(l[0] && l[0].effects && l[0].effects.some(function (e) { return e.type === 'speed'; })); })) return t;
-    if (t.positions.some(function (x, n) { return x === pi && n !== t.loopPosition; })) {
+    if (t.positions.some(function (x, n) { return x === pi && n !== loopAt; })) {
       p = JSON.parse(JSON.stringify(p));
       t.patterns.push(p);
-      t.positions[t.loopPosition] = t.patterns.length - 1;
+      t.positions[loopAt] = t.patterns.length - 1;
     }
     var cell = core.songChips.cellsAt(p, CHIP[0])[0] || {};
     cell.effects = (cell.effects || []).concat([core.paceEffect(atLoop)]);
@@ -1475,7 +1477,7 @@
       var fit = formats.fitCompactSong(s);
       if (!fit.ok) return refused(why(fit.reasonId, fit.reasonValues, fit.reason));
       s = fit.song;
-      if (unfitted.loops === false) s.loops = false;  // a song set to play once stays so
+      if (App.core.playsOnce(unfitted)) App.core.setPlaysOnce(s, true);  // a song with no loop point keeps none
       // The song of cells may hold other blocks: it keeps the tempo runs
       // fitted to the song's own blocks (EDT-020, section 17.2.1).
       if (!(s.tempoBlocks > 0)) s.tempoBlocks = App.core.blockLength(unfitted);

@@ -34,7 +34,7 @@ const at = (s) => s.palette.sounds.findIndex((e) => e.id === 'thud');
 function paletteSong(machine) {
   const s = core.createSong({ rows: 32, target: { machine: machine } });
   s.speed = 3;
-  s.loops = false;
+  core.setPlaysOnce(s, true);
   core.paletteAdd(s, { id: 'thud', name: 'Thud', kind: 'drum', drum: { role: 'kick', frames: clone(MADE) } });
   s.patterns[0].parts = { drums: [{ row: 0, drum: 'kick', sound: 'thud' }, { row: 4, drum: 'snare' }, { row: 8, drum: 'kick', sound: 'thud', level: 1 }] };
   return s;
@@ -42,7 +42,7 @@ function paletteSong(machine) {
 function cellSong(machine) {
   const s = core.createSong({ rows: 16, target: { machine: machine } });
   s.speed = 3;
-  s.loops = false;
+  core.setPlaysOnce(s, true);
   core.paletteAdd(s, { id: 'thud', name: 'Thud', kind: 'drum', drum: { role: 'kick', frames: clone(MADE) } });
   s.patterns[0].cells = { [A]: { 2: { note: 'off', hit: { id: 'thud' } }, 9: { note: 'off', hit: { id: 'thud', level: 3 } } } };
   return s;

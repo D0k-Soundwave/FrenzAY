@@ -505,12 +505,18 @@
       song.positions.forEach(function (p, i) {
         if (!isInt(p, 0, patterns.length - 1)) bad('positions[' + i + ']', 'there is no pattern ' + p);
       });
-      if (!isInt(song.loopPosition, 0, song.positions.length - 1)) bad('loopPosition', 'must be one of the positions');
-      // The loop's start row and its end (EXP-014; core.loopOf). A place
-      // that no longer exists reads as the song's end or the block's
-      // start; an end at or before the start is refused.
+      // The loop point (EXP-014; core.loopOf): left out, the song plays once
+      // and stops (core.playsOnce), and holds no loop row or end either.
+      var noLoop = song.loopPosition === undefined;
+      if (!noLoop && !isInt(song.loopPosition, 0, song.positions.length - 1)) bad('loopPosition', 'must be one of the positions');
+      if (noLoop && song.loopRow !== undefined) bad('loopRow', 'needs a loop point (loopPosition)');
+      if (noLoop && song.loopEnd !== undefined && song.loopEnd !== null) bad('loopEnd', 'needs a loop point (loopPosition)');
+      // There is no separate play-once setting: a song that plays once has no loop point.
+      if (song.loops !== undefined) bad('loops', 'is not kept: a song that plays once has no loop point (loopPosition left out)');
+      // The loop's start row and its end. A place that no longer exists
+      // reads as the song's end or the block's start; an end at or before
+      // the start is refused.
       if (song.loopRow !== undefined && !isInt(song.loopRow, 0, 255)) bad('loopRow', 'must be a row, 0 to 255');
-      if (song.loops !== undefined && typeof song.loops !== 'boolean') bad('loops', 'must be true or false');
       var le = song.loopEnd;
       if (le !== undefined && le !== null) {
         if (!isObject(le) || Object.keys(le).length !== 2 || !isInt(le.position, 0, 65535) || !(le.row === null || isInt(le.row, 1, 256))) {

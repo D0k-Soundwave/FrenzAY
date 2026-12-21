@@ -33,7 +33,7 @@ const MADE = [
 function kitSong(machine, kitId) {
   const s = core.createSong({ rows: 32, target: { machine: machine } });
   s.speed = 3;
-  s.loops = false;
+  core.setPlaysOnce(s, true);
   s.partSounds = { drums: core.kitCopy(App.presets.kits[kitId || 'rockKit'], s.target.clock) };
   s.patterns[0].parts = { drums: [{ row: 0, drum: 'kick' }, { row: 4, drum: 'snare' }, { row: 8, drum: 'hat' }, { row: 12, drum: 'lowTom', level: 3 }, { row: 16, drum: 'rim', level: 1 }] };
   return s;

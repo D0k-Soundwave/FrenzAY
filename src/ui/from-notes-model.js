@@ -205,7 +205,7 @@
     channels[0][0] = cell;
     trial.patterns = [{ rows: rows, channels: core.songChips.cellsFrom(channels) }];
     trial.positions = [0];
-    trial.loopPosition = 0;
+    if (!core.playsOnce(trial)) trial.loopPosition = 0;   // a copy of a song with no loop point keeps none
     trial.speed = speed;
     delete trial.loopRow; delete trial.loopEnd; delete trial.sections; delete trial.chordTrack;
     return core.sequenceSong(trial).chips.map(function (f) { return f.slice(0, total); });

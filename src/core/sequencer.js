@@ -132,9 +132,10 @@
     var n = s.positions.length;
     var cur = startState();
     var first = needsOf(s, 0, n, cur);
-    var again = needsOf(s, s.loopPosition, n, cur);
     var needs = first;
-    if (again.some(function (x, i) { return x !== first[s.loopPosition + i]; })) {
+    // A song with no loop point (core.playsOnce) is never played a second time.
+    var again = core.playsOnce(s) ? first : needsOf(s, s.loopPosition, n, cur);
+    if (!core.playsOnce(s) && again.some(function (x, i) { return x !== first[s.loopPosition + i]; })) {
       // The second time round the loop takes other instruments: the loop
       // is written twice and the loop goes to the second copy. Its third
       // time starts as its second did, so the copy plays the same each time.
@@ -1333,6 +1334,12 @@
     // that leaves one is still played.
     var check = core.validateSong(song, { firstNotes: false });
     if (!check.ok) throw new RangeError('cannot play that song: ' + check.errors[0]);
+    // A song with no loop point (core.playsOnce, EXP-014) is played from its
+    // first frame to its last, with no loop back: the frames are the song
+    // once through and playsOnce says so. Inside, where the loop's start is
+    // read, it reads the first position, as for a song looping there.
+    var once = core.playsOnce(song);
+    if (once) song = Object.assign({}, song, { loopPosition: 0 });
     // Refused from its lengths, before any frame is made.
     if (mostFrames(song) > MOST_FRAMES) {
       throw new RangeError('cannot play that song: it is too long (more than ' + MOST_FRAMES + ' frames)');
@@ -1661,9 +1668,7 @@
       return { chips: out, rows: rows, events: events, lanes: lanes, voices: voices, wants: wants, heard: heard, length: frame, shared: shared, loopAt: loopAt };
     }
 
-    // A song set to play once (song.loops false, EXP-014) is played from its first frame to its last, with no loop
-    // back: the frames are the song once through and playsOnce says so.
-    var once = song.loops === false;
+    // A song that plays once (above) is played to its last position.
     var first = playFrom(0, once ? song.positions.length : undefined, true);
     var loopFrame = first.loopAt === null ? 0 : first.loopAt;
     // The song's loop back to its loop position stops every move

@@ -207,7 +207,7 @@ describe('the buzz, its Lite version and the gate in the lanes', () => {
   function songOf(machine, sound, cells, rows) {
     const s = core.createSong({ rows, target: { machine } });
     s.speed = 1;
-    s.loops = false;
+    core.setPlaysOnce(s, true);
     s.palette = { name: '', sounds: [{ id: 's', name: 's', kind: 'tone', sound: JSON.parse(JSON.stringify(sound)) }] };
     const list = core.positionCells(s.patterns[0])[0];
     cells.forEach(([row, cell]) => { list[row] = cell; });
@@ -310,7 +310,7 @@ describe('the vibrato, kept as its setting and worked out per note', () => {
   function songOf(machine, sound, cells, rows, speed) {
     const s = core.createSong({ rows, target: { machine } });
     s.speed = speed || 1;
-    s.loops = false;
+    core.setPlaysOnce(s, true);
     s.palette = { name: '', sounds: [{ id: 's', name: 's', kind: 'tone', sound: JSON.parse(JSON.stringify(sound)) }] };
     const list = core.positionCells(s.patterns[0])[0];
     cells.forEach(([row, cell]) => { list[row] = cell; });
@@ -447,7 +447,7 @@ describe('drums\' turns in a run played from the lanes', () => {
   function songOf(machine, kit, sound, cells, speed) {
     const s = core.createSong({ rows: 64, target: { machine } });
     s.speed = speed;
-    s.loops = false;
+    core.setPlaysOnce(s, true);
     s.samples.push(JSON.parse(JSON.stringify(SAMPLE)));
     s.partSounds = { drums: core.kitCopy(App.presets.kits[kit], s.target.clock) };
     s.palette = { name: '', sounds: [{ id: 's', name: 's', kind: 'tone', sound: JSON.parse(JSON.stringify(sound)) }, { id: 'i', name: 'i', kind: 'instrument', sample: 1 }] };

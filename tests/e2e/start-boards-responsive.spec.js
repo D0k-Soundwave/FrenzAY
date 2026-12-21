@@ -75,11 +75,11 @@ test('the loop tick: a song set to play once is unticked, and one tick turns the
   const kind = await layout(page);
   test.skip(kind === 'phone', 'the song panel is the larger sizes');
   await page.evaluate(() => {
-    window.App.ui.app.store.edit((song) => { song.loops = false; return true; });
+    window.App.ui.app.store.edit((song) => { window.App.core.setPlaysOnce(song, true); return true; });
   });
   const tick = page.locator('.song-loops-tick');
   await expect(tick).not.toBeChecked();
   await tick.check();
-  await expect.poll(() => page.evaluate(() => window.App.ui.app.store.state.song.loops)).toBe(undefined);
+  await expect.poll(() => page.evaluate(() => window.App.core.playsOnce(window.App.ui.app.store.state.song))).toBe(false);
   await expect(tick).toBeChecked();
 });

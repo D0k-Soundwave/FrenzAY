@@ -30,7 +30,7 @@ const { soundsBesideInstruments: beside } = require('../../helpers/instrument-id
 function apart(machine) {
   const s = core.createSong({ rows: 16, target: { machine } });
   s.speed = 3;
-  s.loops = false;
+  core.setPlaysOnce(s, true);
   s.partSounds = {
     tune: { id: 'lib-tune', name: 'Tune sound', sound: SF.store(PLAIN, s.target.clock), thicken: true },
     bass: { id: 'made', name: 'Bass sound', sound: SF.store(SOFT, s.target.clock), chord: 'major' },

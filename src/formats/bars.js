@@ -164,7 +164,8 @@
     out = JSON.parse(JSON.stringify(out));
     out.patterns = patterns;
     out.positions = positions;
-    out.loopPosition = loopPosition;
+    // A song with no loop point keeps none (core.playsOnce).
+    if (!App.core.playsOnce(song)) out.loopPosition = loopPosition;
     // The tempo runs stay fitted to the song's own blocks (EDT-020).
     if (!(out.tempoBlocks > 0)) out.tempoBlocks = core.blockLength(song);
     if (!samePlay(core.sequenceSong(out), core.sequenceSong(song))) return null;

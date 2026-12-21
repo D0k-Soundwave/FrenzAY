@@ -225,10 +225,12 @@
     var prev = null;
     var ok = true;
     var atLoop = null;
+    // A song with no loop point is read from its first position, as one looping there (core.playsOnce).
+    var loopAt = core.playsOnce(song) ? 0 : song.loopPosition;
     var play = function (from) {
       for (var i = from; i < song.positions.length && ok; i++) {
         var pi = song.positions[i];
-        if (i === song.loopPosition) {
+        if (i === loopAt) {
           if (atLoop === null) atLoop = pace; else pace = loopPace(song, pace, atLoop);
         }
         var bp = core.blockPace(song, pi, pace);
@@ -246,7 +248,7 @@
       var at = pace.speeds.join(',') + '@' + pace.at + '@' + prev;
       if (starts[at]) break;
       starts[at] = true;
-      play(song.loopPosition);
+      play(loopAt);
     }
     if (!ok) return null;
     var s = JSON.parse(JSON.stringify(song));

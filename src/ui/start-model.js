@@ -846,8 +846,8 @@
 
   // ---- starters by purpose (UIX-033; boards desktop-169, tablet-141, phone-286; presets/purpose-starters.js)
   //
-  // A purpose starter is a tune of its own that also sets the song's length, whether it loops (song.loops: false for a
-  // tune that plays once), a fitting tempo and the profile: 'game' is the game-safe export, 'alone' the showcase one.
+  // A purpose starter is a tune of its own that also sets the song's length, whether it loops (a tune that plays once
+  // has no loop point, core.playsOnce), a fitting tempo and the profile: 'game' is the game-safe export, 'alone' the showcase one.
   function purposeOf(id) {
     var p = App.presets.purposeStarters;
     var list = (p && p.list) || [];
@@ -858,7 +858,8 @@
     var def = purposeOf(id);
     if (!def) throw new Error('there is no starter ' + id);
     var song = buildStarterTune(def);
-    song.loops = def.loops;
+    // A starter that plays once (def.loops false: its card's tag) has no loop point (EXP-014).
+    App.core.setPlaysOnce(song, !def.loops);
     song.meta.profile = def.profile === 'game' ? 'game-safe' : 'showcase';
     return song;
   }

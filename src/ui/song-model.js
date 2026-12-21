@@ -112,7 +112,8 @@
       });
     }
     song.positions = positions;
-    song.loopPosition = loop;
+    // A song with no loop point keeps none (core.playsOnce).
+    if (oldLoop !== undefined) song.loopPosition = loop;
     // Each entry stays its own block: where it meets another of its pattern, its start is marked
     // (a drag moves the block dragged and changes nothing else; D0k, 5 December 2026).
     var marks = [];
@@ -395,7 +396,8 @@
   }
 
   // The block the song goes back to after its end.
-  function repeatsFrom(song) { return blockAt(song, song.loopPosition); }
+  // A song with no loop point reads its first block (core.loopOf).
+  function repeatsFrom(song) { return blockAt(song, App.core.loopOf(song).start.position); }
 
   // The song goes back to the start of block `index`.
   function setRepeatsFrom(song, index) {

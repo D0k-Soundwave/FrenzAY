@@ -165,6 +165,17 @@
         { version: data.version, beforeRelease: true, wording: BEFORE_RELEASE });
     }
     if (!isObject(data.song)) return fail('The project file holds no song.');
+    // A layout 23 file saved while a song could say `loops` (true: it loops;
+    // false: it and every song of its project play once, their loop points
+    // unused) reads as the songs with their loop points, or with none
+    // (EXP-014): each plays as it did.
+    if (typeof data.song.loops === 'boolean') {
+      if (data.song.loops === false && core.setPlaysOnce) {
+        core.setPlaysOnce(data.song, true);
+        if (Array.isArray(data.song.subsongs)) data.song.subsongs.forEach(function (x) { if (isObject(x)) core.setPlaysOnce(x, true); });
+      }
+      delete data.song.loops;
+    }
     // A song using sound lanes, moves, extra columns or the virtual channel
     // is read once their code has loaded (readProjectReady loads it first).
     if (!core.featureCodeLoaded() && core.usesFeatureCode(data.song)) {

@@ -23,7 +23,7 @@ const GLIDE = { volume: 'EDC|B', fade: 2, glide: 4 };
 function song(machine) {
   const s = core.createSong({ rows: 16, target: { machine: machine || 'ZX128' } });
   s.speed = 3;
-  s.loops = false;
+  core.setPlaysOnce(s, true);
   return s;
 }
 function withTones(s, tones) {

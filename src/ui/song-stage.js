@@ -134,7 +134,7 @@
     var loopTick = h(doc, 'input', { type: 'checkbox', class: 'song-loops-tick', 'aria-label': t('loop.song-loops'), 'data-help': 'loop.song-loops' });
     loopTick.addEventListener('change', function () {
       var on = loopTick.checked;
-      edit(function (s) { if (on) delete s.loops; else s.loops = false; });
+      edit(function (s) { App.core.setPlaysOnce(s, !on); });
     });
     var panel = h(doc, 'aside', { class: 'song-panel', 'aria-label': t('song.this-song') }, [
       h(doc, 'div', { class: 'song-card' }, [
@@ -715,7 +715,7 @@
       ui.clear(endSelect);
       list.forEach(function (b, i) { endSelect.appendChild(h(doc, 'option', { value: String(i), text: model.blockName(s, b) })); });
       endSelect.value = String(model.loopEndsAfter(s));
-      loopTick.checked = s.loops !== false;
+      loopTick.checked = !App.core.playsOnce(s);
       // The loop's edges marked on the blocks: where it starts and where it ends.
       var loopFrom = model.repeatsFrom(s), loopTo = model.loopEndsAfter(s);
       Array.prototype.forEach.call(blockTrack.children, function (tile, i) {

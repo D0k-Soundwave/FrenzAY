@@ -55,7 +55,7 @@ const ARP = { name: 'arp', loop: 0, steps: [0, 4, 7] };
 function blank(machine, rows, speed) {
   const s = core.createSong({ rows: rows || ROWS, target: { machine } });
   s.speed = speed || 3;
-  s.loops = false;
+  core.setPlaysOnce(s, true);
   s.samples.push(clone(LANE_SAMPLE), clone(PLUCK_SAMPLE));
   s.ornaments.push(clone(ARP));
   s.palette = { name: '', sounds: [

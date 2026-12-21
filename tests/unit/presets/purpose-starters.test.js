@@ -42,7 +42,7 @@ describe('starters by purpose: each sets length, loop, tempo and profile', () =>
       const times = core.songTimes(song);
       expect(Math.abs(times.seconds - seconds) <= 0.5).toBe(true);
       expect(d.seconds).toBe(seconds);
-      expect(song.loops).toBe(loops);
+      expect(core.playsOnce(song)).toBe(!loops);
       expect(d.loops).toBe(loops);
       expect(song.meta.profile).toBe(meta);
       expect(d.profile).toBe(profile);

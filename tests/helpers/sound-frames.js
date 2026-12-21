@@ -88,7 +88,7 @@ function blank(machine, rows) {
   const A = app();
   const s = A.core.createSong({ rows: rows, target: { machine: machine } });
   s.speed = 1;
-  s.loops = false;
+  A.core.setPlaysOnce(s, true);
   return s;
 }
 function songOf(c, machine) {

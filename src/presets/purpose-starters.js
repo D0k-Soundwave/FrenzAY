@@ -10,7 +10,8 @@
 // Length is the bars of the order at the tempo: seconds = bars x 4 x 60 /
 // tempo [C]: 96 bpm 12 bars = 30.0 s; 144 bpm 3 bars = 5.0 s; 128 bpm 48
 // bars = 90.0 s; 96 bpm 18 bars = 45.0 s; 144 bpm 24 bars = 40.0 s; 120 bpm
-// 3 bars = 6.0 s. A tune that plays once has loops: false (song.loops).
+// 3 bars = 6.0 s. A tune that plays once has loops: false, the tag on its
+// card; its song has no loop point (EXP-014, core.playsOnce).
 'use strict';
 (function () {
   var App = window.App = window.App || {};

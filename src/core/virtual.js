@@ -151,7 +151,8 @@
     var copy = {};
     Object.keys(song).forEach(function (k) { copy[k] = song[k]; });
     copy.positions = [patternIndex];
-    copy.loopPosition = 0;
+    // A song with no loop point keeps none (core.playsOnce).
+    if (!core.playsOnce(song)) copy.loopPosition = 0;
     delete copy.loopEnd;
     return copy;
   }

@@ -19,7 +19,7 @@ const TONE = { volume: 'FEDCBA98|7', fade: 2 };
 function song(machine) {
   const s = core.createSong({ rows: 16, target: { machine: machine || 'ZX128' } });
   s.speed = 3;
-  s.loops = false;
+  core.setPlaysOnce(s, true);
   s.palette = { name: '', sounds: [
     { id: 'plain', name: 'plain', kind: 'tone', sound: clone(TONE) },
     { id: 'piano', name: 'piano', kind: 'instrument', sample: 0 }

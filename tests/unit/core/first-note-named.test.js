@@ -22,7 +22,7 @@ function song2() {
   const s = core.createSong({ rows: 16, target: { machine: 'ZX128' } });
   s.samples.push(clone(s.samples[0]));
   s.samples[1].name = 'second';
-  s.loops = false;
+  core.setPlaysOnce(s, true);
   return s;
 }
 const edit = (song, change) => core.keepFirstSounds(song, () => {
@@ -138,7 +138,7 @@ describe('an edit keeps a column\'s first note naming its sound', () => {
   it('the notes it writes are on both machines the same frames as the song with those notes naming the first instrument by hand', () => {
     ['ZX128', 'PENTAGON'].forEach((m) => {
       const s = core.createSong({ rows: 16, target: { machine: m } });
-      s.loops = false;
+      core.setPlaysOnce(s, true);
       lists(s, 0)[0][0] = { note: 60 };
       lists(s, 0)[1][2] = { note: 64, volume: 12 };
       const by = JSON.parse(JSON.stringify(s));

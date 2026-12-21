@@ -26,7 +26,7 @@ async function open(page) {
   await page.evaluate(async () => {
     await window.App.load('instrument');
     const song = window.App.core.createSong({ rows: 16 });
-    song.samples = [window.App.presets.instrumentChips.make('pluck')];
+    song.samples = [window.App.presets.instrumentChips.make('pluck')]; window.App.core.storeInstruments(song);
     song.ornaments.push({ name: 'Minor 7th', loop: 0, steps: [0, 3, 7, 10] });
     song.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
     song.patterns[0].channels['1A'][4] = { note: 64, sample: 0 };

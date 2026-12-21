@@ -14,7 +14,8 @@ const core = App.core;
 const MODEL = { ZX128: '128k', PENTAGON: 'pentagon' };
 const FIXTURES = ['tones', 'noise-drums', 'envelope-bass', 'ornaments', 'effects'];
 const PT3 = readdirSync('tests/golden/pt3').filter((f) => f.endsWith('.pt3')).sort();
-const fixture = (name) => JSON.parse(readFileSync(`tests/golden/fixtures/${name}.song.json`, 'utf8'));
+// Held as the app holds a song: every instrument stored (song-held.js).
+const fixture = (name) => require('./song-held.js').held(core, JSON.parse(readFileSync(`tests/golden/fixtures/${name}.song.json`, 'utf8')));
 const pt3 = (file) => F.importPT3(readFileSync('tests/golden/pt3/' + file)).song;
 const SONGS = FIXTURES.map((n) => [n, fixture(n)]).concat(PT3.map((f) => [f, pt3(f)]));
 

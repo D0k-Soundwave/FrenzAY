@@ -245,7 +245,7 @@ describe('the frame handed over is the frame at the same place (transport-model 
 
   it('a song that plays its rows twice before it settles: each visit of a row goes to the same visit', () => {
     const s = createSong({ rows: 16, speed: 6 });
-    s.samples = [{ name: 'Lead', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
+    s.samples = [{ name: 'Lead', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }]; global.App.core.storeInstruments(s);
     const lists = [0, 1, 2].map(() => new Array(16).fill(null));
     lists[0][0] = { note: 69, sample: 0, volume: 13 };
     lists[1][8] = { note: 72, sample: 0, volume: 15 };
@@ -294,7 +294,7 @@ describe('every kind of change while playing is heard within one frame, at the s
   it('a note typed in the Pro grid, with the pattern going round (Loop on)', async () => {
     const s = createSong({ rows: 16, speed: 6 });
     const line = () => ({ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 });
-    s.samples = [{ name: 'Lead', loop: 0, frames: [line()] }];
+    s.samples = [{ name: 'Lead', loop: 0, frames: [line()] }]; global.App.core.storeInstruments(s);
     const lists = [0, 1, 2].map(() => new Array(16).fill(null));
     lists[0][0] = { note: 69, sample: 0, volume: 13 };
     s.patterns = [{ rows: 16, channels: App.core.songChips.cellsFrom(lists) }];

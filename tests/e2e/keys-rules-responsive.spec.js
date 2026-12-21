@@ -86,7 +86,7 @@ async function pro(page, fn, arg) {
     const base = song.patterns[0];
     song.patterns = [0, 1, 2].map((i) => { const p = JSON.parse(JSON.stringify(base)); p.name = 'B' + i; p.channels['1A'][0] = { note: 60 + i, sample: 0 }; p.channels['1A'][4] = { note: 64, sample: 0 }; p.channels['1A'][8] = { note: 67, sample: 0 }; p.parts = { tune: [{ row: 0, length: 4, note: 72 + i }] }; return p; });
     song.positions = [0, 1, 2];
-    song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i }));
+    song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i })); window.App.core.storeInstruments(song);
     song.ornaments = [song.ornaments[0]].concat([0, 1, 2].map((i) => ({ name: 'A' + i, loop: 0, steps: [0, 3 + i, 7] })));
     song.moves = [0, 1, 2].map((i) => ({ name: 'M' + i, steps: [0, 2 + i, 0], loop: 0 }));
     s.setSong(song);
@@ -119,7 +119,7 @@ const OPEN = {
   'project-arpeggios': async (page) => { await pro(page, 's.set({ panels: { left: "docked" }, instrument: 0 });'); await openSection(page, 'arpeggios'); },
   'project-moves': async (page) => { await pro(page, 's.set({ panels: { left: "docked" }, instrument: 0 });'); await openSection(page, 'moves'); },
   'sound-editors': (page) => pro(page, 'await App.load("instrument"); s.set({ instrument: 0, stage: "sound", library: false });'),
-  'sound-lanes': (page) => pro(page, 'await App.load("instrument"); const song = JSON.parse(JSON.stringify(s.state.song)); song.samples = [{ name: "Lanes", lanes: { volume: { steps: [15, 13, 11, 9, 7].map((v) => ({ volume: v })), loop: 4 }, switches: { steps: [{ tone: true }], hold: true }, pitch: { steps: [0, 2, 4], loop: 0 } } }]; s.setSong(song); s.set({ instrument: 0, stage: "sound", library: false, move: null });'),
+  'sound-lanes': (page) => pro(page, 'await App.load("instrument"); const song = JSON.parse(JSON.stringify(s.state.song)); song.samples = [{ name: "Lanes", lanes: { volume: { steps: [15, 13, 11, 9, 7].map((v) => ({ volume: v })), loop: 4 }, switches: { steps: [{ tone: true }], hold: true }, pitch: { steps: [0, 2, 4], loop: 0 } } }]; window.App.core.storeInstruments(song); s.setSong(song); s.set({ instrument: 0, stage: "sound", library: false, move: null });'),
   'song-parts': (page) => pro(page, 's.set({ view: "simple", stage: "song" });'),
   // Three sounds of the user's own, kept in this browser (the question about keeping them already answered).
   'my-sounds': async (page) => {

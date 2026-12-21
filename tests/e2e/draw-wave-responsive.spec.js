@@ -49,7 +49,7 @@ async function openPro(page, chip) {
   await page.evaluate(async (c) => {
     await window.App.load('instrument');
     const song = window.App.core.createSong({ rows: 32, target: c === 'YM' ? { chipType: 'YM' } : undefined });
-    song.samples = [window.App.presets.instrumentChips.make('pluck')];
+    song.samples = [window.App.presets.instrumentChips.make('pluck')]; window.App.core.storeInstruments(song);
     window.App.ui.app.store.setSong(song);
     window.App.ui.app.store.set({ view: 'pro', instrument: 0, stage: 'write' });
   }, chip || 'AY');

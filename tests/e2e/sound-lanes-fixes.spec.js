@@ -23,7 +23,7 @@ test.beforeEach(async ({ page }, testInfo) => {
 test.afterEach(async ({}, testInfo) => { expect(testInfo.errors_).toEqual([]); });
 
 const studio = (page) => page.locator('section.studio');
-const sound = (page, i = 0) => page.evaluate((n) => JSON.parse(JSON.stringify(window.App.ui.app.store.state.song.samples[n])), i);
+const sound = (page, i = 0) => page.evaluate((n) => JSON.parse(JSON.stringify(window.App.core.instrumentForm.editable(window.App.ui.app.store.state.song.samples[n]))), i);
 const moves = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.App.ui.app.store.state.song.moves || [])));
 const row = (page, lane) => studio(page).locator('.sl-row[data-lane="' + lane + '"]');
 const text = (page, lane) => row(page, lane).locator('.sl-text');
@@ -44,7 +44,7 @@ async function open(page, o = {}) {
         buzz: lane([0, 2, 2, 2, -2, -2, -2], 1),
         shape: lane([10, null, null, null, null, null, 14, null, null, null, null, null], 0)
       } }
-    ];
+    ]; window.App.core.storeInstruments(song);
     song.moves = [{ name: 'Wobble', steps: [0, 1, 2, 1, 0, -1, -2, -1], loop: 0 }, { name: 'Dive', steps: [0, -1, -2, -4], hold: true }];
     song.patterns[0].channels['1B'][0] = { note: 60, sample: 0 };
     song.patterns[0].channels['1B'][4] = { note: 62, sample: 0, effects: [{ type: 'buzzMove', frames: 3, move: 2 }] };

@@ -23,7 +23,7 @@ const app = App.identity.name;
 
 function tune(title) {
   const s = core.createSong({ title: title === undefined ? 'Neon Harbour' : title, rows: 8, speed: 3 });
-  s.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
+  s.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }]; global.App.core.storeInstruments(s);
   s.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
   s.patterns[0].channels['1B'][4] = { note: 67, sample: 0 };
   require('../../helpers/song-held.js').held(global.App.core, s);
@@ -170,7 +170,7 @@ describe('the .tap tile\'s Address and Song address, in Pro view (game-export.md
   it('a song the compact form cannot hold has no song apart: said, and the stream form is used', () => {
     const song = core.createSong({ title: 'Long sound', rows: 8, speed: 3 });
     const line = { tone: true, noise: false, env: false, volume: 12, pitch: 0, noiseOffset: 0, volumeSlide: 0 };
-    song.samples = [{ name: '', loop: 64, frames: Array.from({ length: 65 }, () => Object.assign({}, line)) }];
+    song.samples = [{ name: '', loop: 64, frames: Array.from({ length: 65 }, () => Object.assign({}, line)) }]; global.App.core.storeInstruments(song);
     song.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
     const sp = F.buildSpectrum(song, { target: 'ZX128', songAddress: 40000 });
     expect(sp.form).toBe('stream');

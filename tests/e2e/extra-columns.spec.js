@@ -32,7 +32,7 @@ async function kickOverBass(page) {
     const App = window.App;
     const s = App.ui.app.store;
     s.edit((sg) => {
-      sg.samples.push({ name: 'Kick', loop: 3, frames: [15, 13, 10, 0].map((v) => ({ tone: true, noise: false, env: false, volume: v, pitch: 0, noiseOffset: 0, volumeSlide: 0 })) });
+      sg.samples.push({ name: 'Kick', loop: 3, frames: [15, 13, 10, 0].map((v) => ({ tone: true, noise: false, env: false, volume: v, pitch: 0, noiseOffset: 0, volumeSlide: 0 })) }); window.App.core.storeInstruments(sg);
       if (!App.core.extraCount(sg, 0)) App.core.addColumn(sg, 0);
       const p = sg.patterns[sg.positions[0]];
       const a2 = App.core.ensureColumnList(sg, p, 0, 1);

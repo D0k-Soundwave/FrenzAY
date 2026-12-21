@@ -142,7 +142,7 @@ function gridView(layout) {
         const App = window.App, s = App.ui.app.store;
         s.set({ view: 'pro' });
         const song = App.core.createSong({ rows: 16 });
-        song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i }));
+        song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i })); window.App.core.storeInstruments(song);
         song.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
         song.patterns[0].channels['1A'][4] = { note: 64, sample: 1, volume: 9 };
         song.patterns[0].channels['1A'][8] = { note: 67, sample: 0 };
@@ -201,7 +201,7 @@ function scoreView(name, mode, region) {
         const App = window.App, s = App.ui.app.store;
         const song = App.core.createSong({ rows: 32, speed: 6 });
         song.key = { fifths: 0, mode: 'major' };
-        song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i }));
+        song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i })); window.App.core.storeInstruments(song);
         [0, 4, 8].forEach((r, i) => { song.patterns[0].channels['1A'][r] = { note: [72, 71, 69][i], sample: i === 1 ? 1 : 0 }; song.patterns[0].channels['1A'][r + 2] = { note: 'off' }; });
         s.setSong(song);
         await App.load('pro');
@@ -238,13 +238,13 @@ function soundView(lanes) {
         await App.load('instrument');
         const song = App.core.createSong({ rows: 16 });
         if (ln) {
-          song.samples = [{ name: 'Lanes', lanes: { volume: { steps: [15, 13, 11, 9, 7].map((v) => ({ volume: v })), loop: 4 }, switches: { steps: [{ tone: true }], hold: true }, pitch: { steps: [0, 2, 4], loop: 0 } } }];
+          song.samples = [{ name: 'Lanes', lanes: { volume: { steps: [15, 13, 11, 9, 7].map((v) => ({ volume: v })), loop: 4 }, switches: { steps: [{ tone: true }], hold: true }, pitch: { steps: [0, 2, 4], loop: 0 } } }]; window.App.core.storeInstruments(song);
         } else {
           const made = App.presets.instrumentChips.make('pluck');
           made.frames = [15, 13, 11, 9, 7, 5, 3, 1].map((v) => Object.assign(JSON.parse(JSON.stringify(made.frames[0])), { volume: v }));
           made.loop = 7;
           if (made.meta) delete made.meta.step;
-          song.samples = [made];
+          song.samples = [made]; window.App.core.storeInstruments(song);
         }
         s.setSong(song);
         s.set({ instrument: 0, stage: 'sound', library: false, move: null, moveFor: null });
@@ -340,7 +340,7 @@ const VIEWS = {
       await page.evaluate(async (lay) => {
         const App = window.App, s = App.ui.app.store;
         const song = App.core.createSong({ rows: 32, speed: 6 });
-        song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i }));
+        song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i })); window.App.core.storeInstruments(song);
         [0, 4, 8].forEach((r, i) => { song.patterns[0].channels['1A'][r] = { note: [72, 71, 69][i], sample: i === 1 ? 1 : 0 }; song.patterns[0].channels['1A'][r + 2] = { note: 'off' }; });
         s.setSong(song);
         await App.load('pro');
@@ -386,7 +386,7 @@ const VIEWS = {
       await page.evaluate(async (lay) => {
         const App = window.App, s = App.ui.app.store;
         const song = App.core.createSong({ rows: 32, speed: 6 });
-        song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i }));
+        song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i })); window.App.core.storeInstruments(song);
         [0, 4, 8].forEach((r, i) => { song.patterns[0].channels['1A'][r] = { note: [72, 71, 69][i], sample: i === 1 ? 1 : 0 }; song.patterns[0].channels['1A'][r + 2] = { note: 'off' }; });
         s.setSong(song);
         await App.load('pro');
@@ -513,7 +513,7 @@ const VIEWS = {
         const App = window.App, s = App.ui.app.store;
         s.set({ view: 'pro' });
         const song = App.core.createSong({ rows: 16 });
-        song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i }));
+        song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i })); window.App.core.storeInstruments(song);
         s.setSong(song);
         await App.load('pro');
         s.set({ panels: { left: 'docked' }, instrument: 0 });

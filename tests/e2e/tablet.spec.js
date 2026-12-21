@@ -618,7 +618,7 @@ test.describe('Pro mixer sheet', () => {
     await page.evaluate(() => {
       const App = window.App;
       const song = App.core.createSong({ rows: 16, speed: 6 });
-      song.samples = [{ name: 'Lead', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
+      song.samples = [{ name: 'Lead', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }]; window.App.core.storeInstruments(song);
       const lists = [0, 1, 2].map(() => new Array(16).fill(null));
       lists[0][0] = { note: 69, sample: 0, volume: 13 };
       song.patterns[0].channels = window.App.core.songChips.cellsFrom(lists.map((l) => l));

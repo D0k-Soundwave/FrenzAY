@@ -37,9 +37,9 @@ async function boardSong(page) {
     App.ui.app.store.edit((sg) => {
       const held = (n, s) => ({ note: n, sample: s, volume: 15 });
       sg.samples[0].name = 'Buzz bass';
-      sg.samples.push({ name: 'Lead square', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 13, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] });
-      sg.samples.push({ name: 'Kit', loop: 3, frames: [15, 12, 8, 0].map((v) => ({ tone: true, noise: true, env: false, volume: v, pitch: 0, noiseOffset: 0, volumeSlide: 0 })) });
-      sg.samples.push({ name: 'Echo lead', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 11, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] });
+      sg.samples.push({ name: 'Lead square', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 13, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }); window.App.core.storeInstruments(sg);
+      sg.samples.push({ name: 'Kit', loop: 3, frames: [15, 12, 8, 0].map((v) => ({ tone: true, noise: true, env: false, volume: v, pitch: 0, noiseOffset: 0, volumeSlide: 0 })) }); window.App.core.storeInstruments(sg);
+      sg.samples.push({ name: 'Echo lead', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 11, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }); window.App.core.storeInstruments(sg);
       const p = sg.patterns[sg.positions[0]];
       for (let r = 0; r < p.rows; r += 8) p.channels['1A'][r] = held(33, 0);
       for (let r = 0; r < p.rows; r += 8) { p.channels['1B'][r] = held(57, 1); p.channels['1B'][r + 2] = { note: 'off' }; }

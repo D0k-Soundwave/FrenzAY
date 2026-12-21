@@ -24,7 +24,7 @@ async function openArpSteps(page) {
     await App.load('instrument');
     await App.load('chords');
     const song = App.core.createSong({ rows: 16 });
-    song.samples = [App.presets.instrumentChips.make('pluck')];
+    song.samples = [App.presets.instrumentChips.make('pluck')]; window.App.core.storeInstruments(song);
     song.ornaments.push({ name: 'Run', loop: 0, steps: [0, 4, 7, 12, 7, 4] });
     s.setSong(song);
     s.set({ view: 'pro', stage: 'chords', instrument: 0, arpeggio: 1 });

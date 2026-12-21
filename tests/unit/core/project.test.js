@@ -184,7 +184,7 @@ describe('reading a project', () => {
       () => ({ note: 60, sample: 0, ornament: 0, volume: 15, noise: 1, envelope: { shape: 8, period: 100 }, effects: [{ type: 'slide', delay: 1, step: -4 }] })))) });
     s.patterns = Array.from({ length: PT3_LIMITS.patterns }, pattern);
     s.positions = Array(PT3_LIMITS.positions).fill(0);
-    s.samples = Array.from({ length: PT3_LIMITS.samples }, () => ({ name: '', loop: 0, frames: Array.from({ length: PT3_LIMITS.sampleLength }, plainFrame) }));
+    s.samples = Array.from({ length: PT3_LIMITS.samples }, () => App.core.instrumentForm.toStored({ name: '', loop: 0, frames: Array.from({ length: PT3_LIMITS.sampleLength }, plainFrame) }));
     const w = writeProject(s);
     expect(w.ok).toBe(true);
     const megabytes = w.bytes.length / (1024 * 1024);
@@ -367,7 +367,7 @@ describe('layout 3 (lane sounds)', () => {
   });
   it('keeps a lane sound and the Moves list through saving and opening', () => {
     const song = createSong();
-    song.samples.push({ name: 'lanes', lanes: { pitch: { steps: [0, 2, 0, -2], loop: 0 }, shape: { steps: [8, null], loop: 0 } } });
+    song.samples.push(App.core.instrumentForm.toStored({ name: 'lanes', lanes: { pitch: { steps: [0, 2, 0, -2], loop: 0 }, shape: { steps: [8, null], loop: 0 } } }));
     song.moves = [{ name: 'Wobble', steps: [0, 1, 0, -1], loop: 0 }];
     const back = readProject(writeProject(song).bytes);
     expect(back.ok).toBe(true);

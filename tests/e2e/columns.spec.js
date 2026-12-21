@@ -24,7 +24,7 @@ async function openSong(page) {
   await page.evaluate(() => {
     const App = window.App;
     const song = App.core.createSong({ rows: 8 });
-    song.samples.push(JSON.parse(JSON.stringify(song.samples[0])));
+    song.samples.push(JSON.parse(JSON.stringify(song.samples[0]))); window.App.core.storeInstruments(song);
     song.ornaments.push({ name: '', loop: 0, steps: [0, 4, 7] }, { name: '', loop: 0, steps: [0, 12] });
     const ch = window.App.core.positionCells(song.patterns[0]);
     // The design's example row: C-4 01 E 2 F 1105.

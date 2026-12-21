@@ -38,9 +38,9 @@ async function boardSong(page) {
     App.ui.app.store.edit((sg) => {
       const held = (n, s) => ({ note: n, sample: s, volume: 15 });
       sg.samples[0].name = 'Bass';
-      sg.samples.push({ name: 'Lead', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 13, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] });
-      sg.samples.push({ name: 'Drums', loop: 3, frames: [15, 12, 8, 0].map((v) => ({ tone: true, noise: true, env: false, volume: v, pitch: 0, noiseOffset: 0, volumeSlide: 0 })) });
-      sg.samples.push({ name: 'Echo', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 9, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] });
+      sg.samples.push({ name: 'Lead', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 13, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }); window.App.core.storeInstruments(sg);
+      sg.samples.push({ name: 'Drums', loop: 3, frames: [15, 12, 8, 0].map((v) => ({ tone: true, noise: true, env: false, volume: v, pitch: 0, noiseOffset: 0, volumeSlide: 0 })) }); window.App.core.storeInstruments(sg);
+      sg.samples.push({ name: 'Echo', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 9, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }); window.App.core.storeInstruments(sg);
       const base = sg.patterns[sg.positions[0]];
       base.rows = 32;
       ['channels'].forEach(() => { base.channels = window.App.core.songChips.cellsFrom(window.App.core.positionCells(base).map(() => Array.from({ length: 32 }, () => null))); });

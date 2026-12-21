@@ -226,7 +226,7 @@ describe('where moves are stored (19.1), and the move code only where a move is 
 
   it('moves with lane sounds: the lane code and the move code side by side', () => {
     const song = theSong([[0, 'A', 0, fx('move', 2, 1)], [0, 'C', 3, fx('buzzMove', 1, 2)]]);
-    song.samples[2] = { name: 'lanes', lanes: { volume: { steps: [{ volume: 15 }, { volume: 11 }, { volume: 13 }], loop: 1 }, pitch: { steps: [0, 2, -2, 1, 3], loop: 0 }, shape: { steps: [null, null, 12], loop: 0 } } };
+    song.samples[2] = { name: 'lanes', lanes: { volume: { steps: [{ volume: 15 }, { volume: 11 }, { volume: 13 }], loop: 1 }, pitch: { steps: [0, 2, -2, 1, 3], loop: 0 }, shape: { steps: [null, null, 12], loop: 0 } } }; global.App.core.storeInstruments(song);
     for (const machine of ['ZX128', 'PENTAGON']) {
       const s = onMachine(song, machine);
       const r = run(s, machine);

@@ -225,7 +225,7 @@ async function openProjectList(page, section, last) {
     const App = window.App, s = App.ui.app.store;
     s.set({ start: false, view: 'pro' });
     const song = App.core.createSong({ rows: 16 });
-    song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i }));
+    song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i })); window.App.core.storeInstruments(song);
     song.ornaments = [song.ornaments[0]].concat([0, 1, 2].map((i) => ({ name: 'A' + i, loop: 0, steps: [0, 3 + i, 7] })));
     song.moves = [0, 1, 2].map((i) => ({ name: 'M' + i, steps: [0, 2 + i, 0], loop: 0 }));
     s.setSong(song);
@@ -252,7 +252,7 @@ async function openSoundEditor(page) {
     made.frames = [15, 13, 11, 9, 7, 5, 3, 1].map((v) => Object.assign(JSON.parse(JSON.stringify(made.frames[0])), { volume: v }));
     made.loop = 7;
     if (made.meta) delete made.meta.step;
-    song.samples = [made];
+    song.samples = [made]; window.App.core.storeInstruments(song);
     s.setSong(song);
     s.set({ instrument: 0, stage: 'sound', library: false });
   });
@@ -292,7 +292,7 @@ async function openLanes(page, move) {
       volume: { steps: [15, 13, 11, 9, 7].map((v) => ({ volume: v })), loop: 4 },
       switches: { steps: [{ tone: true }], hold: true },
       pitch: { steps: [0, 2, 4], loop: 0 }
-    } }];
+    } }]; window.App.core.storeInstruments(song);
     song.moves = [{ name: 'Wobble', steps: [0, 1, 2, 3, 4], loop: 0 }];
     s.setSong(song);
     s.set({ instrument: 0, stage: 'sound', library: false, move: mv ? 0 : null, moveFor: mv ? 0 : null });
@@ -574,7 +574,7 @@ const VIEWS = {
         const App = window.App, s = App.ui.app.store;
         s.set({ start: false, view: 'pro' });
         const song = App.core.createSong({ rows: 16 });
-        song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i }));
+        song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i })); window.App.core.storeInstruments(song);
         s.setSong(song);
         await App.load('pro');
         s.set({ panels: { left: 'docked' }, instrument: 0 });
@@ -1053,7 +1053,7 @@ test.describe('a run between the Draw view and the Lanes view', () => {
       made.frames = [12, 10, 8, 6].map((v) => Object.assign(JSON.parse(JSON.stringify(made.frames[0])), { volume: v, pitch: 3 }));
       made.loop = 3;
       if (made.meta) delete made.meta.step;
-      song.samples.push(made);
+      song.samples.push(made); window.App.core.storeInstruments(song);
       s.setSong(song);
     });
   }
@@ -1070,9 +1070,9 @@ test.describe('a run between the Draw view and the Lanes view', () => {
     await expect(page.locator('[data-ia-view="sound-lanes"] [data-ia-item="volume:4"]')).toBeVisible();
     const u = await undos(page);
     await run(page, 'sound-lanes', ['volume:1'], 'paste');
-    expect(await page.evaluate(() => window.App.ui.app.store.state.song.samples[0].lanes.volume.steps.map((x) => x.volume))).toEqual([15, 13, 10, 8, 11, 9, 7]);
+    expect(await page.evaluate(() => window.App.core.instrumentForm.soundLanes(window.App.ui.app.store.state.song.samples[0]).volume.steps.map((x) => x.volume))).toEqual([15, 13, 10, 8, 11, 9, 7]);
     // The pitch lane is not touched: a Draw view's pitch counts differently.
-    expect(await page.evaluate(() => window.App.ui.app.store.state.song.samples[0].lanes.pitch.steps)).toEqual([0, 2, 4]);
+    expect(await page.evaluate(() => window.App.core.instrumentForm.soundLanes(window.App.ui.app.store.state.song.samples[0]).pitch.steps)).toEqual([0, 2, 4]);
     expect(await undos(page)).toBe(u + 1);
   });
 

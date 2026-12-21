@@ -33,7 +33,7 @@ test.beforeEach(async ({ page }, testInfo) => {
     const song = window.App.core.createSong({ rows: 32 });
     await window.App.load('instrument');
     const chips = window.App.presets.instrumentChips;
-    song.samples = ['pluck', 'buzzBass', 'kick'].map((id) => chips.make(id));
+    song.samples = ['pluck', 'buzzBass', 'kick'].map((id) => chips.make(id)); window.App.core.storeInstruments(song);
     song.samples[0].name = 'Lead';
     song.samples[1].name = 'Bass';
     song.samples[2].name = 'Drums';

@@ -24,7 +24,7 @@ const room = App.allocator.effectRoom;
 // to row, volume] it sounds over, silent elsewhere.
 function cells(spec) {
   const song = core.createSong({ target: { machine: 'ZX128' }, rows: 32, speed: 3 });
-  song.samples = [{ name: 'plain', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
+  song.samples = [{ name: 'plain', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }]; global.App.core.storeInstruments(song);
   const p = song.patterns[0];
   spec.forEach((runs, c) => {
     runs.forEach(([from, to, volume]) => {
@@ -70,7 +70,7 @@ describe('the channel an effect may take, frame by frame (VCH-011)', () => {
     // the chip plays the envelope itself. A and B play plain notes quieter
     // than a full channel.
     const song = cells([[[0, 32, 8]], [[0, 32, 8]], []]);
-    song.samples.push({ name: 'buzz', loop: 0, frames: [{ tone: false, noise: false, env: true, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] });
+    song.samples.push({ name: 'buzz', loop: 0, frames: [{ tone: false, noise: false, env: true, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }); global.App.core.storeInstruments(song);
     song.patterns[0].channels['1C'][0] = { note: 36, sample: 1, volume: 15, envelope: { shape: 8, period: 40 } };
     const played = core.sequenceSong(song).frames[0];
     expect(played[7] & 0x24).toBe(0x24);
@@ -85,7 +85,7 @@ describe('the channel an effect may take, frame by frame (VCH-011)', () => {
     const song = cells([[[0, 32, 15]], [[0, 32, 8]], [[0, 32, 15]]]);
     const fade = [];
     for (let v = 15; v >= 2; v--) fade.push({ tone: true, noise: false, env: false, volume: v, pitch: 0, noiseOffset: 0, volumeSlide: 0 });
-    song.samples.push({ name: 'fade', loop: fade.length - 1, frames: fade });
+    song.samples.push({ name: 'fade', loop: fade.length - 1, frames: fade }); global.App.core.storeInstruments(song);
     song.patterns[0].channels['1A'][0].sample = 1;
     expect(core.validateSong(song).errors).toEqual([]);
     const played = core.sequenceSong(song).frames;
@@ -98,7 +98,7 @@ describe('the channel an effect may take, frame by frame (VCH-011)', () => {
     const song = cells([[[0, 16, 15], [16, 32, 4]], [[0, 32, 8]], [[0, 32, 15]]]);
     const fade = [];
     for (let v = 15; v >= 2; v--) fade.push({ tone: true, noise: false, env: false, volume: v, pitch: 0, noiseOffset: 0, volumeSlide: 0 });
-    song.samples.push({ name: 'fade', loop: fade.length - 1, frames: fade });
+    song.samples.push({ name: 'fade', loop: fade.length - 1, frames: fade }); global.App.core.storeInstruments(song);
     song.patterns[0].channels['1A'][0].sample = 1;
     const voices = core.sequenceSong(song).voices;
     expect([voices[0][0].age, voices[47][0].age, voices[48][0].age]).toEqual([0, 47, 0]);

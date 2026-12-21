@@ -39,6 +39,7 @@ async function openSong(page, opts) {
     ['Lead square', 'Buzz bass', 'Drum kit'].forEach((name, i) => { song.samples[i + 1] = Object.assign(JSON.parse(JSON.stringify(App.core.instrumentForm.editable(song.samples[0]))), { name }); });
     // With `kit`, the drum kit has hiss in its lines, as a kit of the library does.
     if (o.kit) song.samples[3].frames.forEach((f) => { f.noise = true; });
+    App.core.storeInstruments(song);
     song.patterns.push(JSON.parse(JSON.stringify(song.patterns[0])));
     song.positions = [0, 1];
     const tune = [69, 72, 76, 74, 72, 71, 69, 67];

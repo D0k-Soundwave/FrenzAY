@@ -14,12 +14,12 @@ const FIXTURES = 'tests/golden/fixtures';
 const fixture = (name) => require('../../helpers/song-held.js').held(global.App.core, JSON.parse(readFileSync(`${FIXTURES}/${name}.song.json`, 'utf8')));
 const fixtureNames = readdirSync(FIXTURES).filter((f) => f.endsWith('.song.json')).map((f) => f.replace('.song.json', ''));
 const plainFrame = () => ({ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 });
-// A valid song changed in one way; true if validateSong then rejects it.
-// A new song with its instruments as the editors hold them, so a change to an instrument's lines is
-// checked as such (a new song holds them stored, FMT-032; the song check takes either).
-const { asEditorsHold } = require('../../helpers/instrument-ids.js');
-const handBuilt = () => asEditorsHold(App, createSong());
-const rejects = (change) => { const s = handBuilt(); change(s); return !validateSong(s).ok; };
+// A valid song changed in one way; true if validateSong then rejects it. A new song holds its
+// instruments stored (FMT-032, layout 23): an instrument's lines are its lanes.
+const rejects = (change) => { const s = createSong(); change(s); return !validateSong(s).ok; };
+// The errors of a new song changed in one way: a fault in an instrument is named at its place.
+const faultsOf = (change) => { const s = createSong(); change(s); return validateSong(s).errors; };
+const lanesOf = (s) => s.samples[0].lanes;
 
 describe('the stereo width is part of the song (ENG-004)', () => {
   it('a new song is at full width, and a width can be asked for', () => {
@@ -220,17 +220,29 @@ describe('validateSong', () => {
   });
 
   it('rejects each kind of fault in a sample or an ornament', () => {
-    expect(rejects((s) => { s.samples[0].frames = []; })).toBe(true);
-    expect(rejects((s) => { s.samples[0].loop = 1; })).toBe(true);
-    expect(rejects((s) => { s.samples[0].name = null; })).toBe(true);
-    expect(rejects((s) => { s.samples[0].frames[0].tone = 1; })).toBe(true);
-    expect(rejects((s) => { s.samples[0].frames[0].volume = 16; })).toBe(true);
-    expect(rejects((s) => { s.samples[0].frames[0].noiseOffset = 16; })).toBe(true);
-    expect(rejects((s) => { s.samples[0].frames[0].envOffset = -17; })).toBe(true);
-    expect(rejects((s) => { s.samples[0].frames[0].volumeSlide = 2; })).toBe(true);
-    expect(rejects((s) => { s.samples[0].frames[0].pitchAccumulates = 1; })).toBe(true);
-    expect(rejects((s) => { s.samples[0].frames[0].loud = true; })).toBe(true);
-    expect(rejects((s) => { delete s.samples[0].frames[0].pitch; })).toBe(true);
+    // An instrument's lines are held as its lanes (FMT-032): each fault a table line could hold is
+    // a fault in a lane step, named at its place.
+    const at = (change, where) => {
+      const e = faultsOf(change);
+      expect(e.some((x) => x.indexOf(where) === 0), where + ' in: ' + e.join('; ')).toBe(true);
+    };
+    at((s) => { lanesOf(s).volume.steps = []; }, 'samples[0].lanes.volume.steps');
+    at((s) => { lanesOf(s).volume.loop = 1; }, 'samples[0].lanes.volume.loop');
+    at((s) => { s.samples[0].name = null; }, 'samples[0].name');
+    at((s) => { lanesOf(s).switches.steps[0] = { tone: 1 }; }, 'samples[0].lanes.switches.steps[0]');
+    at((s) => { lanesOf(s).volume.steps[0] = 16; }, 'samples[0].lanes.volume.steps[0]');
+    at((s) => { lanesOf(s).noise.steps[0] = { offset: 16 }; }, 'samples[0].lanes.noise.steps[0]');
+    at((s) => { lanesOf(s).buzz.steps[0] = { offset: -17 }; }, 'samples[0].lanes.buzz.steps[0]');
+    at((s) => { lanesOf(s).volume.steps[0] = { level: 15, slide: 2 }; }, 'samples[0].lanes.volume.steps[0]');
+    at((s) => { lanesOf(s).pitch.steps[0] = { keep: 1 }; }, 'samples[0].lanes.pitch.steps[0]');
+    at((s) => { lanesOf(s).switches.steps[0].loud = true; }, 'samples[0].lanes.switches.steps[0]');
+    at((s) => { delete lanesOf(s).pitch; }, 'samples[0].lanes');
+    at((s) => { s.samples[0].frames = []; }, 'samples[0].frames');
+    at((s) => { s.samples[0].loop = 0; }, 'samples[0].loop');
+    // An instrument as the editors hold it (a table's frames and loop, a lane sound's lanes) is not
+    // a song's: memory and the file hold every instrument stored.
+    at((s) => { s.samples[0] = App.core.instrumentForm.fromStored(s.samples[0]); }, 'samples[0]: must be held as stored');
+    at((s) => { s.samples[0] = { name: 'Lanes', lanes: { volume: { steps: [{ volume: 9 }], hold: true } } }; }, 'samples[0]: must be held as stored');
     expect(rejects((s) => { s.samples[0].range = { low: 70, high: 60 }; })).toBe(true);
     expect(rejects((s) => { s.samples[0].usesBuzz = 'yes'; })).toBe(true);
     expect(rejects((s) => { s.ornaments = []; })).toBe(true);
@@ -242,11 +254,11 @@ describe('validateSong', () => {
 
   it('accepts the library details and the PT3 round-trip fields on a sample', () => {
     const s = createSong();
-    s.samples[0] = {
+    s.samples[0] = App.core.instrumentForm.toStored({
       name: 'Bass', loop: 0, family: 'bass', range: { low: 28, high: 60 }, liteId: 'bass-lite',
       usesBuzz: true, usesNoise: false, fixedPitch: false, meta: { simple: { punch: 5 } },
       frames: [{ ...plainFrame(), envOffset: -3, pitchAccumulates: true, offsetAccumulates: false }],
-    };
+    });
     expect(validateSong(s).errors).toEqual([]);
   });
 
@@ -353,7 +365,8 @@ describe('effect numbers are held to what each effect can mean', () => {
 });
 
 describe('pt3Compatibility (EDT-005)', () => {
-  const issuesFor = (change) => { const s = handBuilt(); change(s); App.core.nameFirstNotes(s); return pt3Compatibility(s); };
+  // A new song changed in one way, its instruments held stored again (song-held.js), as PT3 sees it.
+  const issuesFor = (change) => { const s = createSong(); change(s); require('../../helpers/song-held.js').held(App.core, s); App.core.nameFirstNotes(s); return pt3Compatibility(s); };
   const pattern = (rows) => ({ rows, channels: App.core.songChips.cellsFrom([0, 1, 2].map(() => Array(rows).fill(null))) });
 
   it.each(fixtureNames)('the fixture song %s can be held by PT3', (name) => {
@@ -371,7 +384,7 @@ describe('pt3Compatibility (EDT-005)', () => {
     one(issuesFor((s) => { s.positions = Array(PT3_LIMITS.positions + 1).fill(0); }), /positions/);
     one(issuesFor((s) => { s.samples = Array.from({ length: PT3_LIMITS.samples + 1 }, () => ({ name: '', loop: 0, frames: [plainFrame()] })); }), /samples/);
     one(issuesFor((s) => { for (let i = 0; i < PT3_LIMITS.ornaments; i++) s.ornaments.push({ name: '', loop: 0, steps: [0, 7] }); }), /ornaments/);
-    one(issuesFor((s) => { s.samples[0].frames = Array.from({ length: PT3_LIMITS.sampleLength + 1 }, plainFrame); }), /Sample 0/);
+    one(issuesFor((s) => { s.samples[0] = App.core.instrumentForm.withLines(s.samples[0], Array.from({ length: PT3_LIMITS.sampleLength + 1 }, plainFrame), 0); }), /Sample 0/);
     one(issuesFor((s) => { s.ornaments.push({ name: '', loop: 0, steps: Array(PT3_LIMITS.ornamentLength + 1).fill(0) }); }), /Ornament 1/);
     one(issuesFor((s) => { s.patterns[0] = pattern(PT3_LIMITS.rows + 1); }), /rows/);
     one(issuesFor((s) => { s.patterns[0].channels['1A'][0] = { note: 21 }; }), /lowest note/);

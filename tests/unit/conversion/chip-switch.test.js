@@ -304,7 +304,7 @@ describe('the retune', () => {
     const want = (d) => (d === 0 ? 0 : Math.round(d * k) || (d > 0 ? 1 : -1));
     expect(r.song.moves[0].steps).toEqual(song.moves[0].steps.map(want));
     expect(r.song.moves[0].steps[3]).toBe(1);
-    const lanes = r.song.samples[song.samples.length - 1].lanes;
+    const lanes = core.instrumentForm.soundLanes(r.song.samples[song.samples.length - 1]);
     expect(lanes.pitch.steps).toEqual([0, 20, -20].map(want));
     expect(lanes.noise.steps).toEqual([1, 4].map(want));
     expect(lanes.buzz.steps).toEqual([0, 8, -8].map(want));
@@ -334,7 +334,7 @@ describe('the retune', () => {
     const ch = App.core.positionCells(song.patterns[0]);
     [4, 6].forEach((r) => out.push(ch[2][r].effects[0].depth * 2));
     song.moves.forEach((m) => out.push(width(m.steps)));
-    out.push(width(song.samples[song.samples.length - 1].lanes.pitch.steps));
+    out.push(width(core.instrumentForm.soundLanes(song.samples[song.samples.length - 1]).pitch.steps));
     return out;
   }
 

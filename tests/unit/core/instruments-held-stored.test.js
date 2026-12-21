@@ -129,3 +129,30 @@ describe('the song check reads every field of a stored instrument, not its lanes
     expect(core.validateSong(song).errors).toEqual([]);
   });
 });
+
+// The lane editor leaves out a lane that is one held default step, the volume lane too
+// (a held 15), so a lane sound may have no volume lane; stored, it leaves it out as well.
+describe('a lane sound with no volume lane is held as stored', () => {
+  const laneSound = () => ({ name: 'No volume lane', lanes: { pitch: { steps: [0, 2, 4], loop: 0 }, switches: { steps: [{ tone: true }, { tone: true, noise: true }], loop: 1 } } });
+  const songOf = (sample) => {
+    const song = core.createSong({ rows: 8, speed: 2 });
+    song.samples.push(sample);
+    core.positionCells(song.patterns[0])[0][0] = { note: 48, sample: 1, volume: 15 };
+    return song;
+  };
+  it('stores, passes the song check and reads back as the lane editor made it', () => {
+    const stored = IF.toStored(laneSound());
+    expect(stored.lanes.volume).toBe(undefined);
+    expect(IF.storedErrors(stored)).toEqual([]);
+    expect(IF.fromStored(stored).lanes).toEqual(laneSound().lanes);
+    expect(core.validateSong(songOf(stored)).errors).toEqual([]);
+  });
+  it('plays every frame as the same sound with its held 15 written out, and gives the lane sound\'s own table lines', () => {
+    const written = laneSound();
+    written.lanes.volume = { steps: [{ volume: 15 }], hold: true };
+    const after = songOf(IF.toStored(laneSound()));
+    const frames = (s) => core.sequenceSong(s).frames.map((f) => Array.from(f));
+    expect(frames(after)).toEqual(frames(songOf(IF.toStored(written))));
+    expect(IF.linesOf(after.samples[1])).toEqual(core.lanesToTable(laneSound().lanes));
+  });
+});

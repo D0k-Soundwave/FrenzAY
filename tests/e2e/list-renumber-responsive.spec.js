@@ -29,7 +29,7 @@ async function open(page, section) {
     s.set({ start: false, view: 'pro' });
     const song = App.core.createSong({ rows: 16, speed: 3 });
     const line = (v) => ({ tone: true, noise: false, env: false, volume: v, pitch: 0, noiseOffset: 0, volumeSlide: 0 });
-    song.samples = [15, 11, 7].map((v, i) => ({ name: 'S' + i, loop: 0, frames: [line(v), line(v - 2)] }));
+    song.samples = [15, 11, 7].map((v, i) => ({ name: 'S' + i, loop: 0, frames: [line(v), line(v - 2)] })); window.App.core.storeInstruments(song);
     song.ornaments = [song.ornaments[0]].concat([0, 1, 2].map((i) => ({ name: 'A' + i, loop: 0, steps: [0, 3 + i, 7] })));
     song.moves = [0, 1, 2].map((i) => ({ name: 'M' + i, steps: [0, 2 + i, 0], loop: 0 }));
     const p = song.patterns[0];
@@ -184,13 +184,13 @@ test('the last instrument\'s Remove is shown unavailable; an instrument dragged 
   await open(page, 'instruments');
   await page.evaluate(() => {
     const s = window.App.ui.app.store;
-    s.edit((sg) => { sg.samples = sg.samples.slice(0, 1); sg.patterns[0].extra = { '1A': [new Array(16).fill(null)], '1B': [], '1C': [] }; window.App.core.positionCells(sg.patterns[0]).forEach((c) => c.forEach((x) => { if (x) x.sample = 0; })); return true; });
+    s.edit((sg) => { sg.samples = sg.samples.slice(0, 1); window.App.core.storeInstruments(sg); sg.patterns[0].extra = { '1A': [new Array(16).fill(null)], '1B': [], '1C': [] }; window.App.core.positionCells(sg.patterns[0]).forEach((c) => c.forEach((x) => { if (x) x.sample = 0; })); return true; });
   });
   await item(page, LISTS.instruments, 0).click({ button: 'right' });
   await expect(menu(page).locator('[data-ia-cmd="remove"]')).toBeDisabled();
   await expect(menu(page).locator('[data-ia-cmd="cut"]')).toBeDisabled();
   await page.keyboard.press('Escape');
-  await page.evaluate(() => { const s = window.App.ui.app.store; s.edit((sg) => { sg.samples.push(JSON.parse(JSON.stringify(sg.samples[0]))); sg.samples[1].name = 'S1'; return true; }); });
+  await page.evaluate(() => { const s = window.App.ui.app.store; s.edit((sg) => { sg.samples.push(JSON.parse(JSON.stringify(sg.samples[0]))); window.App.core.storeInstruments(sg); sg.samples[1].name = 'S1'; return true; }); });
   await item(page, LISTS.instruments, 1).dragTo(page.locator('.tracker-ch[data-channel="2"]'));
   expect(await page.evaluate(() => [window.App.ui.app.store.state.channel, window.App.ui.app.store.state.instrument])).toEqual([2, 1]);
 });

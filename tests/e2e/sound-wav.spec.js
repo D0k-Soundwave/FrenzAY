@@ -21,7 +21,7 @@ test.beforeEach(async ({ page }, testInfo) => {
   ])));
   await page.evaluate(() => {
     const song = window.App.core.createSong({ title: 'Neon Harbour', rows: 32 });
-    song.samples.push({ name: 'Lead square', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 12, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] });
+    song.samples.push({ name: 'Lead square', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 12, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }); window.App.core.storeInstruments(song);
     window.App.ui.app.store.setSong(song);
     window.App.ui.app.store.set({ start: false });
   });

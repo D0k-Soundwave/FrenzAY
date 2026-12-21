@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }, testInfo) => {
   await page.evaluate(async () => {
     await window.App.load('instrument');
     const song = window.App.core.createSong({ rows: 16 });
-    song.samples = [window.App.presets.instrumentChips.make('pluck')];
+    song.samples = [window.App.presets.instrumentChips.make('pluck')]; window.App.core.storeInstruments(song);
     song.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
     window.App.ui.app.store.setSong(song);
     window.App.ui.app.store.set({ start: false, view: 'pro', stage: 'write', instrument: 0, arpeggio: 1 });

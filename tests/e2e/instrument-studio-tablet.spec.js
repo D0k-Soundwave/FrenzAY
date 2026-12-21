@@ -26,7 +26,7 @@ test.beforeEach(async ({ page }, testInfo) => {
     await window.App.load('instrument');
     const song = window.App.core.createSong({ rows: 32 });
     const chips = window.App.presets.instrumentChips;
-    song.samples = ['pluck', 'buzzBass', 'kick'].map((id) => chips.make(id));
+    song.samples = ['pluck', 'buzzBass', 'kick'].map((id) => chips.make(id)); window.App.core.storeInstruments(song);
     song.samples[1].name = 'Buzz bass';
     window.App.ui.app.store.setSong(song);
     window.App.ui.app.store.set({ view: 'pro', instrument: 1, stage: 'write' });
@@ -52,7 +52,7 @@ async function finger(page, points) {
 }
 async function laneAt(page, lane, bar, fraction) {
   const box = await studio(page).locator('.lane-svg.lane-' + lane).boundingBox();
-  const bars = await page.evaluate(() => { const s = window.App.ui.app.store.state; return window.App.ui.instrumentModel.barCount(s.song.samples[s.instrument]); });
+  const bars = await page.evaluate(() => { const s = window.App.ui.app.store.state; return window.App.ui.instrumentModel.barCount(window.App.core.instrumentForm.editable(s.song.samples[s.instrument])); });
   return { x: box.x + box.width * (bar + 0.5) / bars, y: box.y + box.height * fraction };
 }
 

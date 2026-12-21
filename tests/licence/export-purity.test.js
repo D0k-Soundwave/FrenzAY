@@ -156,7 +156,7 @@ describe.skipIf(!hasPlayers)('exported files (active from M5)', () => {
     const { createSong } = App.core;
     const name = App.identity.name;
     const song = createSong({ title: 'x', rows: 8 });
-    song.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
+    song.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }]; global.App.core.storeInstruments(song);
     song.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
     for (const target of ['ZX128', 'PENTAGON']) {
       for (const player of ['smallest', 'quickest']) {

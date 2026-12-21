@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }, testInfo) => {
     const App = window.App, s = App.ui.app.store;
     const song = App.core.createSong({ rows: 32, speed: 6 });
     const one = song.samples[0];
-    song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(one)), { name: 'S' + i }));
+    song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(one)), { name: 'S' + i })); window.App.core.storeInstruments(song);
     const p = song.patterns[0];
     p.channels['1A'][0] = { note: 60, sample: 2, volume: 12 };
     p.channels['1A'][4] = { note: 'off' };

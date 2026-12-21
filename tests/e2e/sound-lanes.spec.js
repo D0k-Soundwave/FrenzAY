@@ -51,7 +51,7 @@ async function open(page, o = {}) {
       } },
       chips.make('pluck'),
       { name: 'Small', lanes: { volume: lane([{ volume: 15 }, { volume: 8 }], 0) } }
-    ];
+    ]; window.App.core.storeInstruments(song);
     song.samples[1].name = 'Lead square';
     song.moves = [{ name: 'Wobble', steps: [0, 1, 2, 1, 0, -1, -2, -1], loop: 0 }, { name: 'Dive', steps: [0, -1, -2, -4], hold: true }];
     song.patterns[0].channels['1B'][0] = { note: 60, sample: 0 };

@@ -35,7 +35,7 @@ async function openSong(page) {
       { name: 'Lead', loop: 0, frames: [line(true, false, false)] },
       { name: 'Drums', loop: 0, frames: [line(false, true, false)] },
       { name: 'Bass', loop: 0, frames: [line(true, false, true)] }
-    ];
+    ]; window.App.core.storeInstruments(song);
     const lists = [0, 1, 2].map(() => new Array(16).fill(null));
     lists[0][0] = { note: 69, sample: 0, volume: 13 };
     lists[1][0] = { note: 57, sample: 1, noise: 5 };

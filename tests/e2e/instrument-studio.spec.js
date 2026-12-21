@@ -39,6 +39,7 @@ async function openStudio(page) {
     song.samples[0].name = 'Lead square';
     song.samples[0].frames = song.samples[0].frames.slice(0, 8);
     song.samples[0].loop = 7;
+    window.App.core.storeInstruments(song);
     song.patterns[0].channels['1B'][0] = { note: 60, sample: 1 };
     song.patterns[1] = JSON.parse(JSON.stringify(song.patterns[0]));
     song.patterns[1].channels['1C'][4] = { note: 62, sample: 1 };
@@ -51,7 +52,7 @@ async function openStudio(page) {
 // The place on a lane of a bar and a height (0 top, 1 bottom).
 async function laneAt(page, lane, bar, fraction) {
   const box = await studio(page).locator('.lane-svg.lane-' + lane).boundingBox();
-  const bars = await page.evaluate(() => window.App.ui.instrumentModel.barCount(window.App.ui.app.store.state.song.samples[window.App.ui.app.store.state.instrument]));
+  const bars = await page.evaluate(() => window.App.ui.instrumentModel.barCount(window.App.core.instrumentForm.editable(window.App.ui.app.store.state.song.samples[window.App.ui.app.store.state.instrument])));
   return { x: box.x + box.width * (bar + 0.5) / bars, y: box.y + box.height * fraction };
 }
 
@@ -121,7 +122,7 @@ test('Shift-drag draws a straight line and Alt-click sets the loop', async ({ pa
 test('the loop shows both ends on every lane, with the frames between them shaded', async ({ page }) => {
   await openStudio(page);
   const s = await sample(page);
-  const bars = await page.evaluate(() => window.App.ui.instrumentModel.barCount(window.App.ui.app.store.state.song.samples[0]));
+  const bars = await page.evaluate(() => window.App.ui.instrumentModel.barCount(window.App.core.instrumentForm.editable(window.App.ui.app.store.state.song.samples[0])));
   for (const lane of ['volume', 'pitch', 'noise', 'mix']) {
     const svg = studio(page).locator('.lane-svg.lane-' + lane);
     const lines = await svg.locator('.loop-line').evaluateAll((els) => els.map((e) => Number(e.getAttribute('x1'))).sort((a, b) => a - b));

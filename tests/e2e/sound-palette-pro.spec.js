@@ -20,8 +20,8 @@ test.beforeEach(async ({ page }, testInfo) => {
     const core = App.core;
     const s = core.createSong({ rows: 32 });
     s.samples[0].name = 'Lead square';
-    s.samples.push({ name: 'Echo lead', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 9, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] });
-    s.samples.push({ name: 'Soft pad', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 6, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] });
+    s.samples.push({ name: 'Echo lead', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 9, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }); window.App.core.storeInstruments(s);
+    s.samples.push({ name: 'Soft pad', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 6, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }); window.App.core.storeInstruments(s);
     [0, 4, 8].forEach((r) => { s.patterns[0].channels['1A'][r] = { note: 60 + r, sample: 0 }; });
     core.paletteAdd(s, { id: 'sample:0', name: '01 Lead square', kind: 'instrument', sample: 0 });
     core.paletteAdd(s, { id: 'sample:1', name: '02 Echo lead', kind: 'instrument', sample: 1 });

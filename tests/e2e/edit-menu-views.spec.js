@@ -170,7 +170,7 @@ test.describe('between projects (EDT-026)', () => {
       const song = App.core.createSong({ rows: 16, speed: 6 });
       const bright = JSON.parse(JSON.stringify(App.core.instrumentForm.editable(song.samples[0])));
       bright.name = 'Bright'; bright.frames[0].volume = 9;
-      song.samples.push(bright);
+      song.samples.push(bright); window.App.core.storeInstruments(song);
       song.patterns[0].channels['1A'][0] = { note: 60, sample: 1 };
       s.setSong(song);
       s.set({ view: 'pro', proLayout: 'standard', displayMode: 'tracker', editMode: true, position: 0, row: 0, channel: 0, anchor: null });

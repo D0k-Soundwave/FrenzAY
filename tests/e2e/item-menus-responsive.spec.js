@@ -123,7 +123,7 @@ async function openProjectList(page, section, last) {
     const App = window.App, s = App.ui.app.store;
     s.set({ start: false, view: 'pro' });
     const song = App.core.createSong({ rows: 16 });
-    song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i }));
+    song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i })); window.App.core.storeInstruments(song);
     song.ornaments = [song.ornaments[0]].concat([0, 1, 2].map((i) => ({ name: 'A' + i, loop: 0, steps: [0, 3 + i, 7] })));
     song.moves = [0, 1, 2].map((i) => ({ name: 'M' + i, steps: [0, 2 + i, 0], loop: 0 }));
     s.setSong(song);
@@ -150,7 +150,7 @@ async function openSoundEditor(page) {
     made.frames = [15, 13, 11, 9, 7, 5, 3, 1].map((v) => Object.assign(JSON.parse(JSON.stringify(made.frames[0])), { volume: v }));
     made.loop = 7;
     if (made.meta) delete made.meta.step;
-    song.samples = [made];
+    song.samples = [made]; window.App.core.storeInstruments(song);
     s.setSong(song);
     s.set({ instrument: 0, stage: 'sound', library: false });
   });
@@ -249,7 +249,7 @@ const VIEWS = {
         await App.load('pro');
         await App.load('instrument');
         const song = App.core.createSong({ rows: 16 });
-        song.samples = [{ name: 'Lanes', lanes: { volume: { steps: [15, 13, 11, 9, 7].map((v) => ({ volume: v })), loop: 4 }, pitch: { steps: [0, 2, 4], loop: 0 } } }];
+        song.samples = [{ name: 'Lanes', lanes: { volume: { steps: [15, 13, 11, 9, 7].map((v) => ({ volume: v })), loop: 4 }, pitch: { steps: [0, 2, 4], loop: 0 } } }]; window.App.core.storeInstruments(song);
         s.setSong(song);
         s.set({ instrument: 0, stage: 'sound', library: false });
       });
@@ -541,7 +541,7 @@ const VIEWS = {
         const App = window.App, s = App.ui.app.store;
         s.set({ start: false, view: 'pro' });
         const song = App.core.createSong({ rows: 16 });
-        song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i }));
+        song.samples = [0, 1, 2].map((i) => Object.assign(JSON.parse(JSON.stringify(song.samples[0])), { name: 'S' + i })); window.App.core.storeInstruments(song);
         s.setSong(song);
         await App.load('pro');
         s.set({ panels: { left: 'docked' }, instrument: 0 });
@@ -823,7 +823,7 @@ test.describe('Copy lane and Paste lane', () => {
       const s = window.App.ui.app.store, song = s.state.song;
       // Four steps, the loop on the last: on touch the loop and length handles (44 px, interaction.md section 3) lie
       // over the steps at the lane's end, so the first step is left free to press.
-      song.samples.push({ name: 'Other', lanes: { volume: { steps: [3, 3, 3, 3].map((v) => ({ volume: v })), loop: 3 }, pitch: { steps: [0], loop: 0 } } });
+      song.samples.push({ name: 'Other', lanes: { volume: { steps: [3, 3, 3, 3].map((v) => ({ volume: v })), loop: 3 }, pitch: { steps: [0], loop: 0 } } }); window.App.core.storeInstruments(song);
       s.setSong(song);
       s.set({ instrument: 0 });
     });
@@ -844,7 +844,7 @@ test.describe('Copy lane and Paste lane', () => {
       const other = JSON.parse(JSON.stringify(window.App.core.instrumentForm.editable(song.samples[0])));
       other.name = 'Other';
       other.frames.forEach((f) => { f.volume = 2; });
-      song.samples.push(other);
+      song.samples.push(other); window.App.core.storeInstruments(song);
       s.setSong(song);
       s.set({ instrument: 0 });
     });

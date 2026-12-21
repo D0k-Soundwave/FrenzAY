@@ -261,6 +261,9 @@
       volumeTable: vol.table, speed: mod.tempo, positions: positions, loopPosition: order.loop,
       patterns: patterns, samples: samples, ornaments: ornaments, createdWith: 'Sound Tracker Pro'
     });
+    // Every instrument held in the stored shape: its lanes and the editor it
+    // belongs to (FMT-032), before the song check, which takes no other.
+    core.storeInstruments(song);
     var valid = core.validateSong(song);
     if (!valid.ok) return { ok: false, error: 'The STP file holds something the app cannot use: ' + valid.errors[0] };
     // Copies until our own sequencer finds the loop settles too (zx-import.js,
@@ -284,8 +287,6 @@
     // Every instrument in the song's one sounds list under an id of its own,
     // every cell naming its instrument by that id (FMT-033).
     App.core.listInstruments(song);
-    // Every instrument held in the stored shape: its lanes and the editor it belongs to (FMT-032).
-    App.core.storeInstruments(song);
 
     return {
       ok: true,

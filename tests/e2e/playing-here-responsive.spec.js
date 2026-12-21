@@ -28,8 +28,8 @@ async function loadSong(page) {
     const song = window.App.core.createSong({ rows: 16, speed: 6 });
     const line = (o) => Object.assign({ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }, o || {});
     song.samples[0].name = 'Plain';
-    song.samples.push({ name: 'Lead', loop: 0, frames: [line()] });
-    song.samples.push({ name: 'Snare', loop: 0, frames: [line({ tone: false, noise: true })] });
+    song.samples.push({ name: 'Lead', loop: 0, frames: [line()] }); window.App.core.storeInstruments(song);
+    song.samples.push({ name: 'Snare', loop: 0, frames: [line({ tone: false, noise: true })] }); window.App.core.storeInstruments(song);
     song.ornaments.push({ name: 'Arp', loop: 0, steps: [0, 4, 7] });
     const p = song.patterns[0];
     p.channels['1A'][0] = { note: 60, sample: 1, ornament: 1, volume: 6 };

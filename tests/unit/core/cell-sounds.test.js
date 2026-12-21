@@ -62,7 +62,7 @@ function blank(machine) {
 // The block of parts: `parts` as Simple writes them; the palette holds a
 // tone for each of SOUNDS and the instrument of lanes.
 function withPalette(s) {
-  s.samples.push(clone(LANE_SAMPLE));
+  s.samples.push(core.instrumentForm.toStored(clone(LANE_SAMPLE)));
   s.palette = { name: '', sounds: Object.keys(SOUNDS).map((id) => ({ id, name: id, kind: 'tone', sound: clone(SOUNDS[id]) }))
     .concat([{ id: 'lanes', name: 'lanes', kind: 'instrument', sample: s.samples.length - 1 }]) };
   return s;

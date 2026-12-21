@@ -58,7 +58,7 @@ function positionFrames(played) {
 describe('every song keeps its tempo on every machine, songs set by speed included (EDT-020, ENG-012)', () => {
   it('a song of plain speeds moved to the Pentagon: each speed becomes the 128K tempo, fitted by the true-tempo rule', () => {
     const song = core.createSong({ title: 'Speeds', rows: 16, speed: 6 });
-    song.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
+    song.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }]; global.App.core.storeInstruments(song);
     song.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
     song.patterns[0].channels['1A'][8] = { note: 64, sample: 0, effects: [{ type: 'speed', frames: 4 }] };
     const p = core.onMachine(song, 'PENTAGON');

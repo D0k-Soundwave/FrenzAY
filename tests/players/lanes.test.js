@@ -201,8 +201,8 @@ describe('the exporter stores each lane sound smallest first (18.4)', () => {
 
   it('a song with no lane sound keeps the 1.7 data, the .xay mark #15 and a player without lane code', () => {
     const plain = theSong({}, {});
-    plain.samples[1] = sound([{ volume: 15 }, { volume: 12 }], 1);
-    plain.samples[2] = sound([{ volume: 14 }, { volume: 10 }, { volume: 6 }], 2);
+    plain.samples[1] = sound([{ volume: 15 }, { volume: 12 }], 1); global.App.core.storeInstruments(plain);
+    plain.samples[2] = sound([{ volume: 14 }, { volume: 10 }, { volume: 6 }], 2); global.App.core.storeInstruments(plain);
     const r = run(plain, 'ZX128');
     expect(r.built.report.lanes).toBe(false);
     expect(r.uses.lanes).toBe(false);

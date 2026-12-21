@@ -53,6 +53,7 @@ async function openSong(page, o) {
     ['Lead square', 'Buzz bass', 'Drum kit'].forEach((name, i) => { song.samples[i + 1] = Object.assign(JSON.parse(JSON.stringify(App.core.instrumentForm.editable(song.samples[0]))), { name }); });
     // The kit has hiss in its lines, as a kit of the library does: Tab does not tab it.
     song.samples[3].frames.forEach((fr) => { fr.noise = true; });
+    App.core.storeInstruments(song);
     song.patterns.push(JSON.parse(JSON.stringify(song.patterns[0])));
     song.positions = [0, 1];
     const tune = [69, 72, 76, 74, 72, 71, 69, 67];

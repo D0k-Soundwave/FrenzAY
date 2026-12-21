@@ -37,7 +37,9 @@
 //     and loop) or its lanes (a lane sound, sound-lanes.js)
 //   core.instrumentForm.fromTable(frames, loop) -> the form of a table
 //   core.instrumentForm.fromLanes(lanes) -> the form of a lane sound's lanes
-//   core.instrumentForm.errors(form) -> [{ at, why }], empty when valid
+//   core.instrumentForm.errors(form) -> [{ at, why }], empty when valid (a
+//     volume lane needed, but in a stored lane sound, which may leave it
+//     out as the lane editor does: it plays 15)
 //   core.instrumentForm.positions() -> a channel's six lane positions at a
 //     note's start
 //   core.instrumentForm.frame(form, positions) -> { line, shape, restart }:
@@ -192,14 +194,16 @@
     return s.keep === undefined || s.keep === true ? null : 'keep must be true, or left out';
   }
 
-  function errors(form) {
+  // laneSound: a lane sound may leave its volume lane out, as the lane
+  // editor leaves out a lane that is one held default step (a held 15).
+  function errors(form, laneSound) {
     var out = [];
     var bad = function (at, why) { out.push({ at: at, why: why }); };
     if (!isObject(form)) { bad('', 'must be an instrument'); return out; }
     Object.keys(form).forEach(function (k) { if (k !== 'lanes') bad('.' + k, 'is not a field of an instrument'); });
     var lanes = form.lanes;
     if (!isObject(lanes)) { bad('.lanes', 'must be an object of lanes'); return out; }
-    if (!lanes.volume) bad('.lanes.volume', 'is needed');
+    if (!lanes.volume && !laneSound) bad('.lanes.volume', 'is needed');
     Object.keys(lanes).forEach(function (name) {
       var lane = lanes[name];
       var at = '.lanes.' + name;
@@ -389,7 +393,7 @@
     var lb = stored.labels;
     if (!isObject(lb) || Object.keys(lb).some(function (k) { return k !== 'editor'; })) bad('.labels', 'must be { editor }');
     else if (EDITORS.indexOf(lb.editor) === -1) bad('.labels.editor', 'must be table or lanes');
-    errors({ lanes: stored.lanes }).forEach(function (e) { out.push(e); });
+    errors({ lanes: stored.lanes }, isObject(lb) && lb.editor === 'lanes').forEach(function (e) { out.push(e); });
     if (out.length) return out;
     var lanes = stored.lanes;
     if (lb.editor === 'lanes') {

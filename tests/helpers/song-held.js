@@ -5,19 +5,8 @@
 // held otherwise. Changes `song` and gives it back; every frame it plays is the same.
 'use strict';
 
-// An instrument the stored shape cannot hold (a lane sound with no volume lane) is left as the
-// editors hold it: the song check still takes that shape.
-function storeWhereHeld(core, song) {
-  const F = core.instrumentForm;
-  song.samples = song.samples.map((x) => {
-    if (F.isStored(x)) return x;
-    const stored = F.toStored(x);
-    return F.storedErrors(stored).length ? x : stored;
-  });
-}
-
 function held(core, song) {
-  if (Array.isArray(song.samples)) storeWhereHeld(core, song);
+  if (Array.isArray(song.samples)) core.storeInstruments(song);
   if (core.soundForm) core.soundForm.songAtClock(song);
   return song;
 }

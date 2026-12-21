@@ -355,7 +355,7 @@ const VIEWS = {
         made.frames = [15, 13, 11, 9, 7, 5, 3, 1].map((v) => Object.assign(JSON.parse(JSON.stringify(made.frames[0])), { volume: v }));
         made.loop = 7;
         if (made.meta) delete made.meta.step;
-        song.samples = [made];
+        song.samples = [made]; window.App.core.storeInstruments(song);
         s.setSong(song);
         s.set({ instrument: 0, stage: 'sound', library: false });
       });
@@ -382,7 +382,7 @@ const VIEWS = {
           volume: { steps: [15, 13, 11, 9, 7].map((v) => ({ volume: v })), loop: 4 },
           switches: { steps: [{ tone: true }], hold: true },
           pitch: { steps: [0, 2, 4], loop: 0 },
-        } }];
+        } }]; window.App.core.storeInstruments(song);
         s.setSong(song);
         s.set({ instrument: 0, stage: 'sound', library: false, move: null, moveFor: null });
       });

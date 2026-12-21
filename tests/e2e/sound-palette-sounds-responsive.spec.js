@@ -81,7 +81,7 @@ test('a sound notes already use stays in the song when it is taken out of the pa
     const back = core.readProject(text.text);
     return { ok: back.ok, layout: JSON.parse(text.text).version, sound: back.song.patterns[0].parts.tune[0].sound, held: core.paletteEntry(back.song, 'violin').kind };
   });
-  expect(kept).toEqual({ ok: true, layout: 22, sound: 'violin', held: 'tone' });
+  expect(kept).toEqual({ ok: true, layout: 23, sound: 'violin', held: 'tone' });
   await wrap(page, 'violin').locator('.spal-card-button').click();
   expect(await palette(page)).toEqual([]);
   expect(await page.evaluate(() => window.App.core.paletteEntry(window.App.ui.app.store.state.song, 'violin').out)).toBe(true);

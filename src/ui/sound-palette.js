@@ -62,6 +62,8 @@
     el = h(doc, 'div', { class: 'spal-tip', role: 'status', 'aria-live': 'polite', hidden: '' }, [
       h(doc, 'div', { class: 'spal-tip-hearing' }), h(doc, 'div', { class: 'spal-tip-title' }), h(doc, 'div', { class: 'spal-tip-body' })]);
     hostOf(doc).appendChild(el);
+    // The shared keep-on-screen rule (UIX-003), asked for once and applied each time the tip is placed.
+    el.fit = ui.keepOnScreen(el);
     return el;
   }
   function showTip(doc, x, y, title, body, hearing) {
@@ -72,10 +74,9 @@
     var hear = tip.querySelector('.spal-tip-hearing');
     hear.textContent = hearing || '';
     hear.hidden = !hearing;
-    var w = doc.documentElement.clientWidth || 800;
-    var left = Math.min(Math.max(8, x - 20), Math.max(8, w - 300));
-    tip.style.left = left + 'px';
+    tip.style.left = (x - 20) + 'px';
     tip.style.top = (y + 26) + 'px';
+    tip.fit();
   }
   function hideTip(doc) {
     var tip = doc.querySelector('.spal-tip');

@@ -13,8 +13,10 @@
   // one taller than the screen scrolls inside. place, when given, puts the
   // element where its anchor now is; it runs again with the rule each time
   // the screen turns or is resized, until the element leaves the page.
+  // limit, when given, answers the tallest the element may be (a box that opens under something and scrolls inside
+  // the room below it); without it the whole screen less its air.
   var AIR = 8;
-  function keepOnScreen(el, place) {
+  function keepOnScreen(el, place, limit) {
     var win = el.ownerDocument.defaultView;
     function fit() {
       if (!el.isConnected) return;
@@ -23,7 +25,7 @@
       el.style.maxHeight = '';
       var b = el.getBoundingClientRect();
       if (!b.width && !b.height) return;
-      var room = win.innerHeight - 2 * AIR;
+      var room = limit ? limit() : win.innerHeight - 2 * AIR;
       // Taller than the screen less its air: it scrolls inside, or the air would push its foot off the screen.
       if (b.height > room) {
         // max-height holds the content alone where the box's padding and border lie outside it.

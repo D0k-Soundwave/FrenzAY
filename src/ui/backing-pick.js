@@ -145,10 +145,10 @@
     var box = root.querySelector('.dialog.backing-selector');
     if (!box || !box.parentNode) return;
     var backdrop = box.parentNode;
-    var win = doc.defaultView;
+    var room = 0;      // the height left under its row, for the shared keep-on-screen rule
     backdrop.classList.add('backing-anchored');
     function place() {
-      if (!box.isConnected) { win.removeEventListener('resize', place); return; }
+      if (!box.isConnected) return;
       var vw = doc.documentElement.clientWidth, vh = doc.documentElement.clientHeight;
       var row = Array.prototype.filter.call(root.querySelectorAll('.chord-row'), function (r) {
         return r.getClientRects().length && !r.closest('.chords-sheet') && !r.closest('.dialog-backdrop');
@@ -158,7 +158,7 @@
         var r = row.getBoundingClientRect();
         top = r.bottom + 4;
         var w = box.offsetWidth;
-        left = Math.max(8, Math.min(vw - w - 8, Math.round(r.left + (r.width - w) / 2)));
+        left = Math.round(r.left + (r.width - w) / 2);
         box.style.left = left + 'px';
         box.style.right = '';
       } else {
@@ -174,10 +174,12 @@
         box.style.right = right + 'px';
       }
       box.style.top = Math.round(top) + 'px';
-      box.style.maxHeight = Math.max(160, vh - Math.round(top) - 6) + 'px';
+      room = Math.max(160, vh - Math.round(top) - 6);
+      box.style.maxHeight = room + 'px';
     }
+    // Placed under its row now and on every resize; the shared rule keeps it on the screen (UIX-003).
     place();
-    win.addEventListener('resize', place);
+    ui.keepOnScreen(box, place, function () { return room; });
   }
 
   ui.backingPick = { openSelector: openSelector, seeWhatMoved: seeWhatMoved };

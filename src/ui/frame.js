@@ -54,6 +54,7 @@
     var doc = root.ownerDocument;
     var h = ui.h, t = ui.t, model = ui.tracker, hex = model.hex;
     var updates = [];     // run after every change of the store
+    var edges = [];       // the resize edges of the panels (layout.md section 4)
     var proEl = null;     // the Pro Write area, once built
     var modeChips = null; // the phone's display-mode chips, once built
     // The item menus' Play rows and the Choose switch (interaction.md 1.5).
@@ -1092,7 +1093,7 @@
           win.setTimeout(function () { var f = projectFind.querySelector('input'); if (f) f.focus(); }, 0);
         } })
       ]);
-      var panel = h(doc, 'aside', { class: 'project', 'aria-label': t('project.panel') }, [full, rail]);
+      var panel = h(doc, 'aside', { class: 'project', 'aria-label': t('project.panel') }, [full, rail, edgeFor('left')]);
       updates.push(function (state) { panel.classList.toggle('collapsed', state.panels.left !== 'docked'); });
       return panel;
     }
@@ -2355,7 +2356,7 @@
       var historySlot = h(doc, 'div', { class: 'history-slot', role: 'document' });
       // The Polish stage's sound check stands in the same place.
       var polishSlot = h(doc, 'div', { class: 'polish-slot', role: 'document' });
-      var panel = h(doc, 'aside', { class: 'inspector', 'aria-label': t('inspector.panel') }, [full, historySlot, polishSlot, rail]);
+      var panel = h(doc, 'aside', { class: 'inspector', 'aria-label': t('inspector.panel') }, [full, historySlot, polishSlot, rail, edgeFor('right')]);
       var historyMounted = false;
       updates.push(function (state) {
         panel.classList.toggle('collapsed', state.panels.right !== 'docked');
@@ -2657,7 +2658,8 @@
         h(doc, 'div', { class: 'dock-bar' }, [tabs, mini, h(doc, 'span', { class: 'grow' }), toggle]),
         strips,
         keysHost,
-        registersHost
+        registersHost,
+        edgeFor('bottom')
       ]);
       showTab = function () {
         var keys = dockTab === 'keyboard';
@@ -3363,12 +3365,69 @@
     // What the user chose is kept per layout class and comes back on the
     // next visit (UIX-010): `choices` is from createPanelChoices().
     var cls = null;
+    var scale = 1;             // the gentle growth of a large window (layout.md 1.6)
+    var fit = null;            // what ui.fitPanels said last: the panels, their shown sizes and the work area
+    var pinned = {};           // panels the user set in this layout class: the fit leaves them as set
+    var PANEL_NAMES = ['left', 'right', 'bottom'];
+    var FOLDED = { left: 'rail', right: 'collapsed', bottom: 'collapsed' };
+    var OPEN = { left: 'docked', right: 'docked', bottom: 'dock' };
+    function sizesKept() { return choices && choices.sizes && cls ? choices.sizes.sizes(cls) : {}; }
+    // Whether the tablet's touch keyboard is on the screen now (layout.md 6.1).
+    function keysOpen() {
+      var d = root.querySelector('.touch-dock');
+      return cls === 'tablet' && store.state.view === 'pro' && !!d && !d.hidden;
+    }
     var sheetsFor = null;      // the layout whose style sheets have been asked for
     var phonePages = null;     // the phone's music page and its pages, once built
     var phonePagesLoading = false;
     var placing = false;      // the layout is setting the panels, not the user
     var shown = null;         // the panels as last seen, to tell which one changed
     function panelsNow() { var p = store.state.panels; return { left: p.left, right: p.right, bottom: p.bottom }; }
+
+    // The sizes drawn: one custom property each, set only where a size is kept or the window is large, so the
+    // style sheets' own sizes stay the first ones everywhere else (never the screen's size, layout.md 1.1).
+    function setSize(panel, px) {
+      var name = { left: '--w-project', right: '--w-inspector', bottom: '--h-dock' }[panel];
+      if (px === null) root.style.removeProperty(name); else root.style.setProperty(name, px + 'px');
+    }
+    function showSizes() {
+      if (!fit) return;
+      var kept = sizesKept();
+      PANEL_NAMES.forEach(function (p) {
+        var big = p === 'right' && win.innerWidth / scale >= ui.SCALE.fromWidth && cls === 'desktop';
+        if (cls === 'desktop' && (kept[p] !== undefined || big)) setSize(p, fit.sizes[p]); else setSize(p, null);
+      });
+      edges.forEach(function (e) { e.refresh(); });
+    }
+    // The edge of one panel (layout.md section 4), from the shared ui.panelEdge.
+    function edgeFor(panel) {
+      var limits = ui.PANEL_LIMITS[panel];
+      function env() { return { width: win.innerWidth / scale, height: win.innerHeight / scale, view: store.state.view }; }
+      function size() { return fit && store.state.panels[panel] === OPEN[panel] ? fit.sizes[panel] : limits.min; }
+      function chosen(v) {
+        if (v === 'folded') { store.set({ panels: (function (o) { o[panel] = FOLDED[panel]; return o; })({}) }); return; }
+        if (store.state.panels[panel] !== OPEN[panel]) store.set({ panels: (function (o) { o[panel] = OPEN[panel]; return o; })({}) });
+        if (choices && choices.sizes) choices.sizes.set(cls, panel, v);
+        measure();
+      }
+      var el = ui.panelEdge(doc, win, {
+        panel: panel, label: t('panel.edge.' + panel), scale: function () { return scale; },
+        size: size,
+        min: function () { return limits.min; },
+        max: function () { return ui.clampPanelSize(panel, 100000, env()); },
+        // While dragging only the panel moves; the choice is made when the pointer is let go.
+        live: function (v) { setSize(panel, v === 'folded' ? (panel === 'bottom' ? 60 : 48) : v); },
+        commit: chosen,
+        reset: function () { if (choices && choices.sizes) choices.sizes.set(cls, panel, null); measure(); },
+        fold: function () {
+          var o = {};
+          o[panel] = store.state.panels[panel] === OPEN[panel] ? FOLDED[panel] : OPEN[panel];
+          store.set({ panels: o });
+        }
+      });
+      edges.push(el);
+      return el;
+    }
 
     // again: set the panels from the layout even if the class is the same,
     // for when the saved choices have arrived.
@@ -3379,6 +3438,11 @@
         overrides: choices ? choices.overrides() : undefined
       });
       root.setAttribute('data-layout', layout.cls);
+      // The window's own size decides, never the screen's (layout.md 1.1). On a large window the interface grows
+      // gently by itself (1.6); every size below is in the scaled page's own pixels.
+      scale = ui.autoScale(win.innerWidth, win.innerHeight);
+      if (scale === 1) root.style.removeProperty('zoom'); else root.style.zoom = String(scale);
+      root.setAttribute('data-scale', String(scale));
       // A window that became a tablet or a phone after the page opened fetches the sheets the page left out.
       if (layout.cls !== 'desktop' && App.load && layout.cls !== sheetsFor) {
         sheetsFor = layout.cls;
@@ -3403,25 +3467,63 @@
       }
       turnScreen.hidden = !layout.upright;
       store.set({ layoutClass: layout.cls, orientation: layout.orientation, touch: !!coarse });
-      if (layout.cls !== cls || again === true) {
-        cls = layout.cls;
+      var classChanged = layout.cls !== cls;
+      if (classChanged) { pinned = {}; }
+      cls = layout.cls;
+      // The space priority and the sizes (layout.md sections 2 and 4). A panel the user set stays as set.
+      var own = (choices && choices.overrides()[cls]) || {};
+      var pin = { left: !!(own.left || pinned.left), right: !!(own.right || pinned.right), bottom: !!(own.bottom || pinned.bottom) };
+      fit = ui.fitPanels({
+        width: win.innerWidth / scale, height: win.innerHeight / scale, cls: cls, view: store.state.view, touchKeys: keysOpen(),
+        panels: layout.panels, sizes: sizesKept(), pinned: pin
+      });
+      var want = {};
+      PANEL_NAMES.forEach(function (p) { want[p] = classChanged || again === true || !pin[p] ? fit.panels[p] : store.state.panels[p]; });
+      var differs = PANEL_NAMES.some(function (p) { return want[p] !== store.state.panels[p]; });
+      if (differs) {
         placing = true;
-        try { store.set({ panels: layout.panels }); } finally { placing = false; }
-        shown = panelsNow();
+        try { store.set({ panels: want }); } finally { placing = false; }
       }
+      shown = panelsNow();
+      showSizes();
       return layout;
     }
     store.subscribe(function (state, changed) {
       if (placing || changed.indexOf('panels') === -1) return;
       var before = shown;
       shown = panelsNow();
+      PANEL_NAMES.forEach(function (p) { if (before && before[p] !== shown[p]) pinned[p] = true; });
       if (choices && before && cls) choices.choose(cls, before, shown);
+      showSizes();
     });
     if (win.addEventListener) win.addEventListener('resize', function () { measure(); });
+
+    // On a tablet the touch keyboard and the mixer are never both open when that would leave the tracker under its
+    // 8 rows (layout.md 6.1): opening one puts the other away, and the one put away shows on its bar.
+    function bothFit() {
+      var r = ui.fitPanels({ width: win.innerWidth / scale, height: win.innerHeight / scale, cls: 'tablet', view: 'pro', touchKeys: true,
+        panels: { left: 'drawer', right: 'drawer', bottom: 'dock' }, sizes: {}, pinned: {} });
+      return r.panels.bottom === 'dock';
+    }
+    store.subscribe(function (state, changed) {
+      if (changed.indexOf('panels') === -1 || cls !== 'tablet' || state.panels.bottom !== 'dock' || !keysOpen() || bothFit()) return;
+      var hide = root.querySelector('.touch-dock .touch-hide');
+      if (hide) hide.click();
+    });
+    root.addEventListener('click', function (e) {
+      if (!e.target.closest || !e.target.closest('.touch-keys-show') || cls !== 'tablet') return;
+      if (store.state.panels.bottom === 'dock' && keysOpen() && !bothFit()) store.set({ panels: { bottom: 'collapsed' } });
+    });
     measure();
 
     return {
       measure: measure,
+      // Settings > Reset panel sizes: every panel of this kind of screen back to its first size (layout.md section 5).
+      resetSizes: function () {
+        var done = choices && choices.sizes ? choices.sizes.reset(cls) : Promise.resolve(false);
+        measure();
+        return done;
+      },
       // A sounds file opened or dropped goes to My sounds (import-export.md 12.1).
       // file: { name, bytes }.
       soundsGiven: function (file) { bringInSounds([file]); },

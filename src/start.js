@@ -297,6 +297,8 @@
           // Look: the time each view shows first, and how strong background items are (UIX-030).
           time: { value: store.state.timeDefault, change: function (v) { store.set({ timeDefault: v }); } },
           background: { value: store.state.backgroundLevel, change: function (v) { store.set({ backgroundLevel: v }); } },
+          // Look: Reset panel sizes, for this kind of screen (layout.md section 5).
+          panelSizes: { reset: function () { var a = App.ui.app; return a && a.frame && a.frame.resetSizes ? a.frame.resetSizes() : false; } },
           // Look: how long hover help waits before it opens (D0k, 20 December 2026).
           hoverWait: { value: store.state.hoverWait, change: function (v) { store.set({ hoverWait: v }); } },
           // Files: the biggest tune that fits a game, a guide for the Fits in my game meter (UIX-035).

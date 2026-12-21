@@ -88,6 +88,7 @@
       'src/ui/icons.js',
       'src/ui/dom.js',
       'src/ui/interact.js',
+      'src/ui/panel-edges.js',
       'src/ui/show-more.js',
       'src/ui/mixer-model.js',
       'src/ui/store.js',

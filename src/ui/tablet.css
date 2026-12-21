@@ -178,6 +178,15 @@
 /* For the same room, the closed mixer there is its bar alone: the chevron still pulls it up. */
 #app[data-layout][data-view="pro"][data-display-mode="tab"] .dock.collapsed .dock-grabber { display: none; }
 
+/* The keyboard dock on a tablet (layout.md 6.2): 136 px high, so the tracker keeps its 8 rows on a 768 high screen;
+   its four side buttons (Rest, Delete, Choose, Hide) sit two by two, each at least 44 px. */
+#app[data-layout="tablet"][data-view="pro"] .touch-dock { height: 136px; }
+/* With the keyboard open the closed mixer is its bar alone, for the same room (as in Tab). */
+#app[data-layout="tablet"][data-view="pro"]:has(.touch-dock:not([hidden])) .dock.collapsed .dock-grabber { display: none; }
+#app[data-layout="tablet"][data-view="pro"] .touch-side-col {
+  width: 232px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px;
+}
+#app[data-layout="tablet"][data-view="pro"] .touch-side-col > * { min-width: 0; min-height: 44px; }
 /* The inspector floats over the right of the work area; shut, it is gone. */
 #app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .work-row { position: relative; }
 #app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .inspector {

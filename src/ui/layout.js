@@ -142,6 +142,8 @@
     var chosen = {};            // made this visit: they win over what was saved
     var all = {};               // saved and chosen together: what layoutFor is given
     var lastSave = Promise.resolve(true);
+    // The sizes of the panels, kept beside the folds (layout.md section 5), loaded with them.
+    var sizes = createPanelSizes(settings, quick);
 
     function layoutsIn(value) {
       return value && typeof value === 'object' && value.version === SETTING_VERSION ? value.layouts : null;
@@ -178,6 +180,8 @@
     return {
       // For layoutFor's `overrides`.
       overrides: function () { return cleanPanelChoices(all); },
+      // The panel sizes, from createPanelSizes().
+      sizes: sizes,
       // The user changed panels in layout `cls`: before and after are the
       // three panel modes. Each panel that differs is recorded for that
       // layout only, so the others keep following the layout's own rule.
@@ -198,6 +202,8 @@
       // Reads the saved choices. Resolves the overrides; never rejects.
       load: function () {
         if (!settings) return Promise.resolve(cleanPanelChoices(all));
+        // The sizes are read alongside, so the order of this read and the user's first choice is unchanged.
+        var sizesRead = sizes.load();
         return Promise.resolve().then(function () { return settings.get(SETTING); }).then(function (value) {
           // The settings proper are the record: what they hold replaces
           // what the quick copy said. If they hold nothing, the quick copy
@@ -211,9 +217,188 @@
           // without them: save again so both are kept.
           if (Object.keys(chosen).length) save();
           return cleanPanelChoices(all);
-        }, function () { return cleanPanelChoices(all); });
+        }, function () { return cleanPanelChoices(all); }).then(function (r) { return sizesRead.then(function () { return r; }); });
       },
       // The promise of the last save: true if kept.
+      saved: function () { return lastSave; }
+    };
+  }
+
+  // ---- fitting the window (UIX-039; docs/design/layout.md sections 1, 2, 4)
+
+  // The gentle growth of a large window (layout.md 1.6, Text size Automatic only): nothing below 2200 x 1200 CSS px,
+  // then step by step (a third of the way each) to 115% at 2560 x 1440. [A: the figures are the design's, not measured.]
+  var SCALE = Object.freeze({ fromWidth: 2200, fromHeight: 1200, toWidth: 2560, toHeight: 1440, max: 1.15, steps: 3 });
+  function autoScale(width, height) {
+    if (!(width > SCALE.fromWidth) || !(height > SCALE.fromHeight)) return 1;
+    var t = Math.min((width - SCALE.fromWidth) / (SCALE.toWidth - SCALE.fromWidth),
+      (height - SCALE.fromHeight) / (SCALE.toHeight - SCALE.fromHeight), 1);
+    var step = Math.ceil(t * SCALE.steps - 1e-9);
+    return Math.round((1 + (SCALE.max - 1) * step / SCALE.steps) * 1000) / 1000;
+  }
+
+  // Panel sizes in CSS px (layout.md section 4). `auto` is the first size; below `min` a panel snaps to folded.
+  // The bottom dock is from 120 px up to 45% of the window height. [A: design figures]
+  var PANEL_LIMITS = Object.freeze({
+    left: Object.freeze({ min: 180, max: 400, auto: 236 }),
+    right: Object.freeze({ min: 240, max: 480, auto: 286, autoSimple: 300, autoLarge: 400 }),
+    bottom: Object.freeze({ min: 120, maxFraction: 0.45, auto: 176 })
+  });
+  // The width of a folded side panel: its rail (tokens.css --w-project-rail).
+  var RAIL = 48;
+  // The height of the rows that never give way: menu bar 34, play bar 56, stage tabs 38, toolbar 46, status 28
+  // (tokens.css, Pro, desktop) = 202 [C: 34 + 56 + 38 + 46 + 28].
+  var CHROME_HEIGHT = 202;
+  // The tracker header and ruler above the rows [A]; the dock's own bar when it is folded [A: 34 + 26 grabber].
+  var WORK_HEAD = 60;
+  var DOCK_BAR = 60;
+  // What the work area is always given (layout.md section 2).
+  var MINIMUM = Object.freeze({ rowsDesktop: 12, rowsTouch: 8, rowHeightDesktop: 20, rowHeightTouch: 28, width: 640 });
+
+  function largest(panel, env) {
+    var lim = PANEL_LIMITS[panel];
+    if (panel === 'bottom') return Math.max(lim.min, Math.floor(env.height * lim.maxFraction));
+    return lim.max;
+  }
+  // The first size of a panel on this window.
+  function autoPanelSize(panel, env) {
+    var lim = PANEL_LIMITS[panel];
+    if (panel === 'right') {
+      if (env.width >= SCALE.fromWidth) return lim.autoLarge;
+      return env.view === 'simple' ? lim.autoSimple : lim.auto;
+    }
+    return lim.auto;
+  }
+  // A size asked for (a drag, a key, a saved one), made safe: a number between the panel's smallest and largest,
+  // or 'folded' when it was dragged below the smallest (layout.md 4.5). Anything else is the automatic size.
+  function clampPanelSize(panel, size, env) {
+    if (!PANEL_LIMITS[panel]) return null;
+    if (typeof size !== 'number' || !isFinite(size)) return autoPanelSize(panel, env);
+    var lim = PANEL_LIMITS[panel];
+    if (size < lim.min - 24) return 'folded';
+    return Math.round(Math.max(lim.min, Math.min(size, largest(panel, env))));
+  }
+
+  // The panels that fit this window, by the priority of layout.md section 2: the work area always gets its minimum
+  // first; the bottom dock folds first, then the project panel, then the inspector. A panel the user opened on
+  // purpose (pinned) stays open and the work area scrolls instead.
+  // env: { width, height, cls, view, touchKeys, panels: {left,right,bottom}, sizes: {left,right,bottom} (any may
+  //   be missing), pinned: {left,right,bottom} }
+  // Returns { panels, sizes, work: { width, height }, rows, fits }: the work area is what is left, and `rows` the tracker
+  // rows it shows.
+  function fitPanels(env) {
+    var e = env || {};
+    var width = e.width, height = e.height;
+    var touch = e.cls === 'tablet' || e.cls === 'phone';
+    var panels = { left: e.panels.left, right: e.panels.right, bottom: e.panels.bottom };
+    var pinned = e.pinned || {};
+    var sizes = {};
+    ['left', 'right', 'bottom'].forEach(function (p) {
+      var asked = e.sizes && e.sizes[p] !== undefined ? clampPanelSize(p, e.sizes[p], e) : autoPanelSize(p, e);
+      sizes[p] = asked === 'folded' ? PANEL_LIMITS[p].min : asked;
+      if (asked === 'folded' && !pinned[p]) {
+        panels[p] = p === 'bottom' ? 'collapsed' : (p === 'left' ? 'rail' : 'collapsed');
+      }
+    });
+    var rowHeight = touch ? MINIMUM.rowHeightTouch : MINIMUM.rowHeightDesktop;
+    var rows = touch ? MINIMUM.rowsTouch : MINIMUM.rowsDesktop;
+    var needHeight = rows * rowHeight + WORK_HEAD;
+    // On a tablet the touch keyboard is its own strip of 136 px (layout.md 6.2).
+    var keys = touch && e.touchKeys ? 136 : 0;
+    function measure() {
+      var left = touch ? 0 : (panels.left === 'docked' ? sizes.left : RAIL);
+      var right = touch ? 0 : (panels.right === 'docked' ? sizes.right : RAIL);
+      var bottom = panels.bottom === 'dock' ? Math.min(sizes.bottom, Math.floor(height * PANEL_LIMITS.bottom.maxFraction)) : DOCK_BAR;
+      return { width: width - left - right, height: height - CHROME_HEIGHT - keys - bottom };
+    }
+    var work = measure();
+    // A remembered size that leaves the work area too little is shown smaller; the remembered one is not touched
+    // (layout.md 4.6), so it is back when the window grows.
+    if (!touch && work.width < MINIMUM.width) {
+      ['right', 'left'].forEach(function (p) {
+        var over = MINIMUM.width - measure().width;
+        if (over > 0 && panels[p] === 'docked') sizes[p] = Math.max(PANEL_LIMITS[p].min, sizes[p] - over);
+      });
+      work = measure();
+    }
+    // 1. the bottom dock folds to its bar; on a tablet it also folds for the keyboard (6.1)
+    if (work.height < needHeight && panels.bottom === 'dock' && !pinned.bottom) { panels.bottom = 'collapsed'; work = measure(); }
+    if (!touch) {
+      // 2. the project panel folds to its rail; 3. the inspector folds, to be opened by its button
+      if (work.width < MINIMUM.width && panels.left === 'docked' && !pinned.left) { panels.left = 'rail'; work = measure(); }
+      if (work.width < MINIMUM.width && panels.right === 'docked' && !pinned.right) { panels.right = 'collapsed'; work = measure(); }
+    }
+    return {
+      panels: panels, sizes: sizes, work: work, rows: Math.max(0, Math.floor((work.height - WORK_HEAD) / rowHeight)),
+      fits: work.height >= needHeight && (touch || work.width >= MINIMUM.width)
+    };
+  }
+
+  // ---- panel sizes remembered between visits (layout.md section 5; UIX-040)
+  // Kept beside the folded panels, in the app's settings, per layout class; never in a song, a project or an export.
+  // { version: 1, layouts: { desktop: { left: 300, right: 320 }, ... } }: pixel sizes only; folds stay in 'panels'.
+  var SIZES_SETTING = 'panelSizes';
+
+  function cleanPanelSizes(value) {
+    var out = {};
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
+    CLASSES.forEach(function (cls) {
+      var own = value[cls];
+      if (!own || typeof own !== 'object' || Array.isArray(own)) return;
+      PANELS.forEach(function (panel) {
+        var n = own[panel];
+        if (typeof n === 'number' && isFinite(n) && n >= 0 && n <= 4000) {
+          out[cls] = out[cls] || {};
+          out[cls][panel] = Math.round(n);
+        }
+      });
+    });
+    return out;
+  }
+
+  // settings, quick: as for createPanelChoices.
+  function createPanelSizes(settings, quick) {
+    var all = {};
+    var touched = false;
+    var lastSave = Promise.resolve(true);
+    function inside(value) {
+      return value && typeof value === 'object' && value.version === SETTING_VERSION ? cleanPanelSizes(value.layouts) : null;
+    }
+    if (quick) { try { all = inside(quick.get(SIZES_SETTING)) || {}; } catch { all = {}; } }
+    function save() {
+      var value = { version: SETTING_VERSION, layouts: cleanPanelSizes(all) };
+      var quickKept = false;
+      if (quick) { try { quickKept = quick.set(SIZES_SETTING, value) === true; } catch { quickKept = false; } }
+      lastSave = lastSave.then(function () {
+        if (!settings) return quickKept;
+        return Promise.resolve().then(function () { return settings.set(SIZES_SETTING, value); })
+          .then(function (kept) { return kept !== false || quickKept; }, function () { return quickKept; });
+      });
+      return lastSave;
+    }
+    return {
+      // For fitPanels' `sizes`, for one layout class.
+      sizes: function (cls) { return Object.assign({}, all[cls]); },
+      // The user set a size (a number) or went back to the automatic one (null) for one panel of one class.
+      set: function (cls, panel, size) {
+        if (CLASSES.indexOf(cls) === -1 || PANELS.indexOf(panel) === -1) return Promise.resolve(false);
+        touched = true;
+        all[cls] = all[cls] || {};
+        if (typeof size === 'number' && isFinite(size)) all[cls][panel] = Math.round(size);
+        else delete all[cls][panel];
+        if (!Object.keys(all[cls]).length) delete all[cls];
+        return save();
+      },
+      // "Reset panel sizes": every panel of this class back to its first size.
+      reset: function (cls) { touched = true; delete all[cls]; return save(); },
+      load: function () {
+        if (!settings) return Promise.resolve(cleanPanelSizes(all));
+        return Promise.resolve().then(function () { return settings.get(SIZES_SETTING); }).then(function (value) {
+          var saved = inside(value);
+          if (saved && !touched) all = saved;
+          return cleanPanelSizes(all);
+        }, function () { return cleanPanelSizes(all); });
+      },
       saved: function () { return lastSave; }
     };
   }
@@ -277,6 +462,15 @@
     };
   }
 
+  ui.autoScale = autoScale;
+  ui.SCALE = SCALE;
+  ui.PANEL_LIMITS = PANEL_LIMITS;
+  ui.MINIMUM = MINIMUM;
+  ui.autoPanelSize = autoPanelSize;
+  ui.clampPanelSize = clampPanelSize;
+  ui.fitPanels = fitPanels;
+  ui.cleanPanelSizes = cleanPanelSizes;
+  ui.createPanelSizes = createPanelSizes;
   ui.BREAKPOINTS = BREAKPOINTS;
   ui.DEFAULT_VIEW = DEFAULT_VIEW;
   ui.createViewChoice = createViewChoice;

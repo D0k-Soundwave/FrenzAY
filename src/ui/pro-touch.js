@@ -36,12 +36,8 @@
       store.set({ anchor: null, row: Number(cellEl.getAttribute('data-row')), channel: Number(cellEl.getAttribute('data-channel')), field: 'note' });
     }
 
-    // The menu opens under the cell; if that runs off the screen, it moves back in.
-    function keepOnScreen(el) {
-      var b = el.getBoundingClientRect();
-      if (b.bottom > win.innerHeight) { el.style.top = Math.max(0, Math.round(win.innerHeight - b.height - 4)) + 'px'; }
-      if (b.right > win.innerWidth) { el.style.left = Math.max(0, Math.round(win.innerWidth - b.width - 4)) + 'px'; }
-    }
+    // The menu opens under the cell; if that runs off the screen, the shared rule moves it back in (UIX-003).
+    function keepOnScreen(el) { ui.keepOnScreen(el); }
 
     function openList(anchor, label, heading, entries) {
       closeMenu();

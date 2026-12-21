@@ -531,6 +531,12 @@
     // The name a screen reader gives the whole bottom area; its hover title
     // is mixer.dock (help text C.8).
     'dock.label': 'Bottom panel',
+    // The edges of the resizable panels (layout.md section 4)
+    'panel.resize': 'Panel edge',
+    'panel.resize.help': 'Drag to resize. Double-click for the automatic size.',
+    'panel.edge.left': 'Project panel width',
+    'panel.edge.right': 'Inspector width',
+    'panel.edge.bottom': 'Bottom panel height',
     'mixer.collapse': 'Collapse dock',
     'mixer.expand': 'Expand dock',
     'mixer.tab.mixer': 'Mixer',

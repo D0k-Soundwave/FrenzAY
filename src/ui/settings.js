@@ -170,7 +170,14 @@
         class: 'switch settings-switch', type: 'button', role: 'switch', 'aria-checked': String(hearOn), 'aria-label': t('hear.setting'),
         on: { click: function () { options.hear.value = !hearOn; options.hear.change(!hearOn); draw(); } }
       }, [h(doc, 'span', { class: 'switch-knob', 'aria-hidden': 'true' })])) : null;
-      return only ? [way, hear, colours].concat(timeRows, [level, hover], [buzz]) : [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.look') }), way, hear, colours].concat(timeRows, [level, hover], [buzz,
+      // Reset panel sizes (layout.md section 5): the sizes kept for this kind of screen go back to their first ones.
+      var reset = null;
+      if (options.panelSizes && want('panels')) {
+        var resetButton = h(doc, 'button', { class: 'button settings-panel-reset', type: 'button', text: t('settings.panel-reset.button'),
+          on: { click: function () { options.panelSizes.reset(); } } });
+        reset = row('settings.panel-reset', 'settings.panel-reset.help', resetButton);
+      }
+      return only ? [way, hear, colours].concat(timeRows, [level, hover], [buzz, reset]) : [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.look') }), way, hear, colours].concat(timeRows, [level, hover], [buzz, reset,
         h(doc, 'p', { class: 'settings-kept', text: t('settings.kept') })]);
     }
 

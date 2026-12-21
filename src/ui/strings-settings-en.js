@@ -41,6 +41,10 @@
     // Hover help appears after (D0k, 20 December 2026, his words); the value's unit a stand-in until the help text has it.
     'settings.hover-wait': 'Hover help appears after',
     'settings.hover-wait.value': '{n} s',
+    // Reset panel sizes (D0k, 21 December 2026, UIX-039; the words are the design's)
+    'settings.panel-reset': 'Reset panel sizes',
+    'settings.panel-reset.help': 'Puts every panel back to its first size on this kind of screen.',
+    'settings.panel-reset.button': 'Reset',
     // Start completely fresh (D0k, 15 December 2026): stand-in wording until the help text has it
     'settings.fresh': 'Start completely fresh',
     'settings.fresh.help': 'Clears everything {app} keeps in this browser and starts again as on a first visit.',

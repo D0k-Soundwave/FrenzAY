@@ -160,6 +160,7 @@
 
 /* ---- project panel (left) */
 #app .project {
+  position: relative;
   width: var(--w-project);
   flex: none;
   display: flex;
@@ -428,10 +429,12 @@
 #app .tracker-room .room-mark { position: static; height: 6px; }
 #app .tracker-room .room-mark.virtual { background: transparent; border-top: 0; border-bottom: 2px dashed var(--part-4); box-sizing: border-box; }
 #app .tracker-head:has(.tracker-room) { height: 58px; }
-#app[data-layout="tablet"] .tracker-head:has(.tracker-room) { height: auto; min-height: 92px; }
+#app[data-layout="tablet"] .tracker-head:has(.tracker-room) { height: auto; min-height: 0; }
 #app[data-layout="tablet"] .tracker-ch { padding-top: 4px; padding-bottom: 4px; }
 #app[data-layout="tablet"] .tracker-ch-sub { flex: 1 0 auto; }
-#app[data-layout="tablet"] .tracker-ch-buttons { display: flex; flex: 0 0 100%; gap: 6px; order: 7; }
+/* Letter, side, mute and solo share one line, the room bar under them (layout.md 6.3). */
+#app[data-layout="tablet"] .tracker-ch { align-items: center; }
+#app[data-layout="tablet"] .tracker-ch-buttons { display: flex; flex: 0 0 auto; gap: 6px; order: 7; }
 /* A virtual place with no room shows only its words; one that is open or lands keeps its fields and its label
    at the right, never cut. */
 #app .tracker-cell.virtual-blocked > .f:not(.f-lands) { display: none; }
@@ -522,6 +525,7 @@
 
 /* ---- inspector (right) */
 #app .inspector {
+  position: relative;
   width: var(--w-inspector);
   flex: none;
   display: flex;
@@ -593,7 +597,8 @@
 
 /* ---- mixer dock (bottom) */
 #app .dock {
-  height: 176px;
+  position: relative;
+  height: var(--h-dock, 176px);
   flex: none;
   display: flex;
   flex-direction: column;
@@ -1156,3 +1161,16 @@
 #app .turn-screen[data-turn="tablet"] .turn-brand .logo { width: 48px; height: 48px; }
 #app .turn-screen[data-turn="tablet"] .turn-name { font-size: 34px; }
 #app .turn-screen[data-turn="tablet"] .turn-line { font-size: 22px; max-width: 560px; }
+
+/* ---- resize edges of the panels (layout.md section 4): a thin line, 12 px wide to grab with a mouse. Desktop only;
+   the tablet's drawers and the phone's sheets keep their own stops. */
+#app .panel-edge { display: none; position: absolute; z-index: 6; touch-action: none; }
+#app[data-layout="desktop"] .panel-edge { display: block; }
+#app .panel-edge::after { content: ""; position: absolute; background: transparent; transition: background var(--t-fast, 120ms) linear; }
+#app .panel-edge:hover::after, #app .panel-edge:focus-visible::after, #app .panel-edge.dragging::after { background: var(--accent); }
+#app .panel-edge:focus-visible { outline: none; }
+#app .panel-edge-left { top: 0; bottom: 0; right: -6px; width: 12px; cursor: col-resize; }
+#app .panel-edge-right { top: 0; bottom: 0; left: -6px; width: 12px; cursor: col-resize; }
+#app .panel-edge-left::after, #app .panel-edge-right::after { top: 0; bottom: 0; left: 5px; width: 2px; }
+#app .panel-edge-bottom { left: 0; right: 0; top: -6px; height: 12px; cursor: row-resize; }
+#app .panel-edge-bottom::after { left: 0; right: 0; top: 5px; height: 2px; }

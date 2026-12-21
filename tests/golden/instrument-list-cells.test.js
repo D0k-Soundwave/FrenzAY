@@ -2,7 +2,8 @@
 // REQ: FMT-033, FMT-032, EXP-008, EXP-012. Imports keep everything (D0k, 20 December 2026): a song's
 // instruments in its one sounds list, each with a permanent id of the song's own (`{ id: '#n', kind:
 // 'instrument', sample, list: true }`, core.listInstruments), and its cells naming them by that id
-// (`sound: { id }`) in place of `sample`, beside everything else the cell holds. Such a cell plays, is
+// (`sound: n`, the number of the id '#n', the shortest form that keeps the id, D0k 21 December 2026)
+// in place of `sample`, beside everything else the cell holds. Such a cell plays, is
 // read and exports as an instrument cell: every song the guards hold, so written, plays the same
 // register frames on the 128K and the Pentagon and makes the same .pt3, .psg, .ym, .vgm and .musicxml
 // (or the same refusal), and the real PT3 files and the guard's quick songs every Spectrum export (xay,
@@ -57,7 +58,7 @@ describe('instruments named by id: what the cells hold reads the same', () => {
     const e = core.instrumentEntryOf(s, id0);
     expect(e).toEqual({ id: '#1', kind: 'instrument', sample: id0, list: true });
     // The cell names it by id, in the place `sample` stood.
-    expect(col[0]).toEqual({ note: 60, sound: { id: '#1' }, volume: 12 });
+    expect(col[0]).toEqual({ note: 60, sound: 1, volume: 12 });
     expect(Object.keys(col[0])).toEqual(['note', 'sound', 'volume']);
     expect(core.cellInstrument(s, col[0])).toBe(id0);
     expect(core.namesInstrumentById(s, col[0])).toBe(true);
@@ -65,7 +66,7 @@ describe('instruments named by id: what the cells hold reads the same', () => {
     // Given an instrument, a cell of a song that lists them names it by id; taken off, nothing is left.
     col[2] = { note: 62 };
     core.setCellInstrument(s, col[2], id0);
-    expect(col[2]).toEqual({ note: 62, sound: { id: '#1' } });
+    expect(col[2]).toEqual({ note: 62, sound: 1 });
     core.clearCellInstrument(s, col[2]);
     expect(col[2]).toEqual({ note: 62 });
     // A song that does not list them keeps `sample`.
@@ -76,6 +77,32 @@ describe('instruments named by id: what the cells hold reads the same', () => {
     expect(c3).toEqual({ note: 60, sample: 0 });
     // A cell naming another sound is not one naming an instrument.
     expect(core.cellInstrument(t, c2)).toBe(undefined);
+  });
+
+  it('a listed instrument is named by its number alone: one form, the song check refusing the others', () => {
+    const s = core.createSong({ rows: 8 });
+    const col = s.patterns[0].channels[Object.keys(s.patterns[0].channels)[0]];
+    col[0] = { note: 60, sample: 0 };
+    core.listInstruments(s);
+    expect(col[0]).toEqual({ note: 60, sound: 1 });
+    expect(JSON.stringify(col[0])).toBe('{"note":60,"sound":1}');
+    expect(core.validateSong(s).errors).toEqual([]);
+    // The object form for a listed instrument is not written: one form.
+    const obj = clone(s); obj.patterns[0].channels[Object.keys(obj.patterns[0].channels)[0]][0] = { note: 60, sound: { id: '#1' } };
+    expect(core.validateSong(obj).errors.join('\n')).toContain('named by its number');
+    // A number names an instrument's own list sound, and only one the song has.
+    const none = clone(s); none.patterns[0].channels[Object.keys(none.patterns[0].channels)[0]][0] = { note: 60, sound: 7 };
+    expect(core.validateSong(none).ok).toBe(false);
+    const half = clone(s); half.patterns[0].channels[Object.keys(half.patterns[0].channels)[0]][0] = { note: 60, sound: 1.5 };
+    expect(core.validateSong(half).ok).toBe(false);
+    // The project file holds the cell as memory does, and reads it back the same.
+    const w = core.writeProject(s);
+    expect(w.ok).toBe(true);
+    expect(w.text).toContain('{"note":60,"sound":1}');
+    const r = core.readProject(w.text);
+    expect(r.ok).toBe(true);
+    expect(r.song.patterns[0].channels[Object.keys(r.song.patterns[0].channels)[0]][0]).toEqual({ note: 60, sound: 1 });
+    expect(core.cellInstrument(r.song, col[0])).toBe(core.instrumentIdAt(s, 0));
   });
 
   it('the export form names each instrument by its place, and the cell machine plays and exports such a cell', () => {

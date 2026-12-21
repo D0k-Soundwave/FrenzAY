@@ -578,6 +578,11 @@
   function cellSoundOf(song, ref, note) {
     var isObj = core.small.isObject;
     var form = 'must be { id }, with lite: true for its Lite version';
+    // An instrument's own sound in the list, named by the number of its id (FMT-033).
+    if (typeof ref === 'number') {
+      var own = core.listEntryOf(song, '#' + ref);
+      return isObj(own) && own.list === true && own.kind === 'instrument' && typeof own.sample === 'number' ? { sample: own.sample } : { error: 'there is no instrument listed as #' + ref };
+    }
     if (!isObj(ref) || typeof ref.id !== 'string' || !ref.id || Object.keys(ref).some(function (k) { return k !== 'id' && k !== 'lite'; })) return { error: form };
     if (ref.lite !== undefined && ref.lite !== true) return { error: 'lite must be true, or left out' };
     var named = songSoundOf(song, ref.id);

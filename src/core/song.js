@@ -478,7 +478,13 @@
         return h.error || null;
       }
       var form = cellSoundFormError(cell.sound);
-      if (form || !core.cellSoundOf) return form;
+      if (form) return form;
+      if (typeof cell.sound === 'number' && !namedInstrumentEntry(song, cell)) return 'there is no instrument listed as #' + cell.sound;
+      if (isObject(cell.sound) && !cell.sound.lite) {
+        var at = entryOfId(song, cell.sound.id);
+        if (isObject(at) && at.list === true) return 'an instrument\'s own sound is named by its number: ' + listRef(at);
+      }
+      if (!core.cellSoundOf) return null;
       var x = core.cellSoundOf(song, cell.sound, typeof cell.note === 'number' ? cell.note : 60);
       if (x.error) return x.error;
       if (x.sample !== undefined && instrumentPlace(song, x.sample) === -1) return 'there is no instrument ' + x.sample;
@@ -1389,6 +1395,8 @@
   // -> why not, or null
   function cellSoundFormError(ref) {
     var form = 'must be { id }, with lite: true for its Lite version';
+    // An instrument's own sound in the list is named by the number of its id alone (FMT-033).
+    if (typeof ref === 'number') return isInt(ref, 1, Number.MAX_SAFE_INTEGER) ? null : 'a number names an instrument\'s own sound by its id: a whole number from 1';
     if (!isObject(ref) || Object.keys(ref).some(function (k) { return k !== 'id' && k !== 'lite'; })) return form;
     if (typeof ref.id !== 'string' || !ref.id) return 'id must name a sound of the song';
     if (ref.lite !== undefined && ref.lite !== true) return 'lite must be true, or left out';
@@ -2146,11 +2154,22 @@
   }
   core.listEntryOf = entryOfId;
   // The instrument entry a cell's `sound` names, or null.
+  // An instrument's own sound in the list is named by the number of its id
+  // alone (`sound: 12` for '#12', the shortest form that keeps the id, D0k
+  // 21 December 2026); any other sound by { id }.
   function namedInstrumentEntry(song, cell) {
-    if (!isObject(cell) || !isObject(cell.sound) || typeof cell.sound.id !== 'string' || cell.sound.lite !== undefined) return null;
+    if (!isObject(cell)) return null;
+    if (typeof cell.sound === 'number') {
+      var own = entryOfId(song, '#' + cell.sound);
+      return isObject(own) && own.list === true && own.kind === 'instrument' && typeof own.sample === 'number' ? own : null;
+    }
+    if (!isObject(cell.sound) || typeof cell.sound.id !== 'string' || cell.sound.lite !== undefined) return null;
     var e = entryOfId(song, cell.sound.id);
     return isObject(e) && e.kind === 'instrument' && typeof e.sample === 'number' ? e : null;
   }
+  // How a cell names the instrument's own list sound `e`: the number of its id.
+  function listRef(e) { return +e.id.slice(1); }
+  core.instrumentRef = listRef;
   // Puts `value` under `to` where `from` stood in the object, the other keys
   // in their order. Changes `o`.
   function renameKey(o, from, to, value) {
@@ -2210,7 +2229,7 @@
     if (!byId && cell.sound !== undefined) { cell.sample = id; return; }
     var e = instrumentEntryOf(song, id);
     var from = byId ? 'sound' : 'sample';
-    if (e) renameKey(cell, from, 'sound', { id: e.id }); else renameKey(cell, from, 'sample', id);
+    if (e) renameKey(cell, from, 'sound', listRef(e)); else renameKey(cell, from, 'sample', id);
   };
   // Takes the instrument the cell names off it. Changes `cell`.
   core.clearCellInstrument = function (song, cell) {
@@ -2239,7 +2258,7 @@
     eachChannelCell(song, function (c) {
       if (typeof c.sample !== 'number') return;
       var e = instrumentEntryOf(song, c.sample);
-      if (e && c.sound === undefined) renameKey(c, 'sample', 'sound', { id: e.id });
+      if (e && c.sound === undefined) renameKey(c, 'sample', 'sound', listRef(e));
     });
     return song;
   };

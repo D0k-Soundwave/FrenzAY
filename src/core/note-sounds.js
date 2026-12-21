@@ -408,6 +408,8 @@
       if (!song) bad(at + '.list', 'a set-up holds no instrument of a song');
       if (e.list !== true) bad(at + '.list', 'must be true when present');
       if (e.kind !== 'instrument') bad(at + '.kind', 'an instrument\'s own sound is an instrument');
+      // Its cells name it by the number of its id alone, so the id is '#' and a number.
+      if (typeof e.id !== 'string' || !/^#[1-9][0-9]*$/.test(e.id)) bad(at + '.id', 'an instrument\'s own sound has an id of \'#\' and a number');
       ['name', 'colour', 'out', 'part', 'kit', 'from'].forEach(function (k) { if (e[k] !== undefined) bad(at + '.' + k, 'an instrument\'s own sound has none'); });
     } else if (typeof e.name !== 'string' || !e.name) bad(at + '.name', 'must be text');
     // A part's sound (the song's own, never a set-up's): its part, where it came from, its labels.

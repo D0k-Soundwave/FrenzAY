@@ -503,8 +503,8 @@
     "sha": "2cf7e8d0f6dba8d09fd90e97a38c9077dc956903c83143c5cde20214d6f85a41"
    },
    "project": {
-    "length": 104161,
-    "sha": "070ccac360b36304af3fa0f8ad91c0429d1ae668124cd8a7fa2587695fd92585"
+    "length": 97251,
+    "sha": "b7013a57f75d89d27747760090194acbbc6157736d0d59b6f6c418acfc468367"
    }
   },
   "pt3 moonlight.pt3": {
@@ -514,8 +514,8 @@
     "sha": "4041bc94ccc91ded6717cc280544903790986610250e4b43f643df6da6066efc"
    },
    "project": {
-    "length": 69955,
-    "sha": "ddd94fafb0bb490a73b430cc02e2be4bc5455dc1a4df14709a911636c45974df"
+    "length": 64085,
+    "sha": "ee8883011844606caad20a15822f6bb150409ce9c1f54ea50e85e15fd877ead3"
    }
   },
   "pt3 proper_summer.pt3": {
@@ -525,8 +525,8 @@
     "sha": "e89391f5afc44b077c366657da2c99224ea0d7381b5310a09be083b8b7e5d345"
    },
    "project": {
-    "length": 114399,
-    "sha": "0a9aa1d0feba5a50046cc86b722b5d9040382aef9d332f5df270a6829f2e6772"
+    "length": 104509,
+    "sha": "3a29535463c7f36ee303999b3122bdcaf9940629ff70d07e1a6e508696b26433"
    }
   },
   "pt3 summer.pt3": {
@@ -536,8 +536,8 @@
     "sha": "c32b7c59b92c8211092727d680ad65cee526dd67d5341daf9bec82297004b0b0"
    },
    "project": {
-    "length": 87088,
-    "sha": "fd5b5dac567684284fe3930543557ad7bf7e4d8f17aa79c5a7f451549e0dc07e"
+    "length": 78138,
+    "sha": "a0f9a1f6a0147a0db6686155c84db0336b7ad85fd2db00648bcf4b6c238e5783"
    }
   },
   "pt3 timeup.pt3": {
@@ -547,8 +547,8 @@
     "sha": "559bad74a6e0e3a6cfcdfabea91e79ecb067fe339e454ca7ddfe243d6a6f71ca"
    },
    "project": {
-    "length": 98445,
-    "sha": "0034356b9c43ace7dbb65f8342c53a2d785dcda5adfadb24e7eb7f4a83ea7c37"
+    "length": 90035,
+    "sha": "dc71869fe091a360da94fa68da467f6ff53021af316616b11c08f9fd53614000"
    }
   },
   "pt3 under_the_sun.pt3": {
@@ -558,8 +558,8 @@
     "sha": "ae7cd61c196e854a2d844ff03e31ac217574cbc0303e7038c834debcd1cdb1d6"
    },
    "project": {
-    "length": 54121,
-    "sha": "9e673a3c763b2244aacf70a779c3047b026a6fd0a5238c5853422c6ea22e6f5a"
+    "length": 50231,
+    "sha": "8d53c619a9854876a0222dee5a7a98a9767220cfd7eb6f37eb096ea42ee8181c"
    }
   }
  }

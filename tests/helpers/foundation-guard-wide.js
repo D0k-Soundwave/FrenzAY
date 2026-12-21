@@ -247,7 +247,7 @@ function record() {
 }
 
 module.exports = {
-  MACHINES, app, frames, lessonIds, changesOf, measureLesson, beatList, measureBeat, goldenSongs, simpleSongs, allSongs,
+  MACHINES, app, frames, lessonIds, changesOf, lessonSongAfter, measureLesson, beatList, measureBeat, goldenSongs, simpleSongs, allSongs,
   measureFile, keptFiles, playKept, measureInputs, canon, readBaseline, BASELINE
 };
 

@@ -99,7 +99,7 @@ describe('reading a file assembled by hand from the specification', () => {
     expect(r.song).toMatchObject({ title: 'Hand made', author: 'Nobody', speed: 4, positions: [0, 0], loopPosition: 1 });
     expect(r.report).toMatchObject({ savedBy: 'Pro Tracker 3.6', version: 6, noteTable: 1, noteTableSet: 'both',
       patterns: 1, samples: 3, ornaments: 2, misalignedChannels: 0, warnings: [] });
-    expect(validateSong(r.song, { firstNotes: false }).ok).toBe(true);
+    expect(validateSong(r.song).ok).toBe(true);
   });
 
   it('reads every pattern command and every effect', () => {
@@ -211,7 +211,7 @@ describe('versions, signatures and note tables', () => {
       expect(r.song.volumeTable.name).toBe('PT3 volume table, older (before 3.5)');
       expect(r.song.volumeTable.source).toEqual({ format: 'pt3', version });
       expect(r.song.volumeTable.levels[2]).toEqual([0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2]);   // specification 18.2
-      expect(validateSong(r.song, { firstNotes: false }).ok).toBe(true);
+      expect(validateSong(r.song).ok).toBe(true);
     }
     for (const o of [{ version: 5 }, { version: 6 }, { version: 7 }, { vortex: true }]) {
       const r = importPT3(tiny(o));
@@ -761,7 +761,7 @@ describe('line spacing (specification section 17.1)', () => {
     expect(r.report.splitPatterns).toBe(1);
     expect(r.report.warnings).toContain('1 pattern plays two ways depending on what came before it, so it is kept as two patterns.');
     expect(r.report.loopDiffers).toBe(false);
-    expect(validateSong(r.song, { firstNotes: false }).ok).toBe(true);
+    expect(validateSong(r.song).ok).toBe(true);
     // Two such patterns: the plural.
     const two = importPT3(file({ positions: [1, 2, 0, 1, 2], loop: 3, patterns: [setter, relying, relying] }));
     expect(two.report.splitPatterns).toBe(2);
@@ -899,7 +899,7 @@ describe('the six real songs', () => {
     expect(r.song.positions.length).toBe(e.positions);
     expect(r.song.loopPosition).toBe(e.loop);
     expect(r.report).toMatchObject({ savedBy: e.savedBy, noteTable: e.table, noteTableSet: e.table === 1 ? 'both' : 'new' });
-    expect(validateSong(r.song, { firstNotes: false }).ok).toBe(true);
+    expect(validateSong(r.song).ok).toBe(true);
     expect(pt3Compatibility(r.song).compatible).toBe(true);
     // Every note table is known: there is nothing to report.
     expect(r.report.warnings).toEqual([]);
@@ -947,7 +947,7 @@ describe('damaged files', () => {
     for (let length = 0; length < real.length; length += 37) {
       const r = importPT3(real.slice(0, length));
       expect(typeof r.ok).toBe('boolean');
-      if (r.ok) expect(validateSong(r.song, { firstNotes: false }).ok).toBe(true);
+      if (r.ok) expect(validateSong(r.song).ok).toBe(true);
       else expect(typeof r.error).toBe('string');
     }
   });
@@ -962,7 +962,7 @@ describe('damaged files', () => {
       const r = importPT3(copy);
       if (r.ok) {
         opened += 1;
-        expect(validateSong(r.song, { firstNotes: false }).ok).toBe(true);
+        expect(validateSong(r.song).ok).toBe(true);
         expect(() => renderRegisterFrames(r.song)).not.toThrow();
       } else {
         expect(typeof r.error).toBe('string');

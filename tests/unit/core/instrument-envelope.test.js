@@ -31,7 +31,7 @@ function make(cells, o = {}) {
   for (const [ch, row, cell] of cells) App.core.positionCells(s.patterns[0])[ch][row] = cell;
   if (o.change) o.change(s);
   require('../../helpers/song-held.js').held(global.App.core, s);
-  const check = validateSong(heldSong(s), { firstNotes: false });
+  const check = validateSong(heldSong(s));
   if (!check.ok) throw new Error('test song is not valid: ' + check.errors[0]);
   return s;
 }

@@ -18,7 +18,7 @@ const App = G.app();
 const core = App.core;
 const tracker = App.ui.tracker;
 const copy = (v) => JSON.parse(JSON.stringify(v));
-const errorsOf = (s) => core.validateSong(heldSong(s), { firstNotes: false }).errors;
+const errorsOf = (s) => core.validateSong(heldSong(s)).errors;
 const line = (volume, o) => Object.assign({ tone: true, noise: false, env: false, volume, pitch: 0, noiseOffset: 0, volumeSlide: 0 }, o || {});
 const inst = (name, volume) => ({ name, loop: 0, frames: [line(volume)] });
 const ids = (s) => s.samples.map((x, i) => core.instrumentIdAt(s, i));

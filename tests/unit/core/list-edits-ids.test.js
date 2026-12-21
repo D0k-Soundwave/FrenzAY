@@ -22,7 +22,7 @@ H.load('src/ui/store.js');
 const core = App.core;
 const MACHINES = ['ZX128', 'PENTAGON'];
 const copy = (v) => JSON.parse(JSON.stringify(v));
-const valid = (s) => { require('../../helpers/song-held.js').held(core, s); const c = core.validateSong(s, { firstNotes: false }); if (!c.ok) throw new Error(c.errors[0]); return true; };
+const valid = (s) => { require('../../helpers/song-held.js').held(core, s); const c = core.validateSong(s); if (!c.ok) throw new Error(c.errors[0]); return true; };
 const line = (volume, o) => Object.assign({ tone: true, noise: false, env: false, volume, pitch: 0, noiseOffset: 0, volumeSlide: 0 }, o || {});
 const inst = (name, volume, o) => ({ name, loop: 0, frames: [line(volume, o)] });
 

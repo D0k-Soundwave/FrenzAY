@@ -49,7 +49,7 @@ function theSong(order, o) {
     samples: [hiss([{ noiseOffset: 5 }]), hiss([{ noiseOffset: 9, volume: 12 }, { noiseOffset: 9, volume: 10 }]),
       hiss([{ noiseOffset: 1, offsetAccumulates: true }, { noiseOffset: 2, offsetAccumulates: true }])] });
   if (order !== undefined) s.noiseOrder = order;
-  const check = core.validateSong(s, { firstNotes: false });
+  const check = core.validateSong(s);
   if (!check.ok) throw new Error('test song is not valid: ' + check.errors[0]);
   return onMachine(s, opts.machine || 'ZX128');
 }

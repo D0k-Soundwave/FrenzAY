@@ -37,7 +37,7 @@ describe('the stereo width is part of the song (ENG-004)', () => {
   it('a song saved without a width is still a song, and is at full width', () => {
     const s = createSong({ target: { stereo: 'ABC' } });
     delete s.target.stereoWidth;
-    expect(validateSong(s, { firstNotes: false }).ok).toBe(true);
+    expect(validateSong(s).ok).toBe(true);
     expect(stereoOf(s)).toEqual({ stereo: 'ABC', stereoWidth: 1 });
     expect(stereoOf(createSong({ target: { stereoWidth: 0.25 } }))).toEqual({ stereo: 'ACB', stereoWidth: 0.25 });
   });
@@ -124,7 +124,7 @@ describe('createSong defaults', () => {
     const s = createSong({ title: 'Round trip', target: { machine: 'NEXT' } });
     const back = JSON.parse(JSON.stringify(s));
     expect(back).toEqual(s);
-    expect(validateSong(back, { firstNotes: false }).ok).toBe(true);
+    expect(validateSong(back).ok).toBe(true);
   });
 
   it('passes the independent shape check written from the architecture document', () => {

@@ -106,9 +106,13 @@
 /* The room map's key stays on its row on a tablet, with How it fits as a button at its end (board tablet-22). */
 #app[data-layout="tablet"] .room-legend { gap: var(--sp-3); padding: 2px 12px; }
 #app[data-layout="tablet"] .write-bar .grow { flex: 1; }
-/* The four part chips, each with its eye, are wider than the tablet leaves them [M: 548 px against
-   about 463 at 768 wide]: the row scrolls sideways inside the bar, so the menu stays on the screen. */
-#app[data-layout="tablet"] .write-bar .part-chips { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; gap: var(--sp-2); }
+/* The four part chips, each with its eye, never scroll sideways: short of room they compact, and the zoom controls,
+   Choose and Loop move into the bar's menu in that order (layout.md 6 item 4; src/ui/fold-orders.js). */
+#app[data-layout="tablet"] .write-bar .part-chips { flex: 4 1 auto; justify-content: flex-end; gap: var(--sp-2); }
+/* The Backing button takes what the chips leave (down to its label and Change), so the bar never needs to scroll. */
+#app[data-layout="tablet"] .write-bar .backing-line.backing-in-bar { flex: 1 1 116px; width: auto; min-width: 116px; max-width: 300px; contain: inline-size; }
+/* The last step of the chips' compacting (the colour dot and the name) also narrows their padding (12 to 4 px). */
+#app[data-layout="tablet"] .write-bar.fold-dot .part-chip { padding: 0 4px; }
 #app[data-layout="tablet"] .write-bar .part-chip-group { flex: none; }
 #app[data-layout="tablet"] .part-chip { min-height: 44px; height: 44px; padding: 0 12px; border-radius: var(--r-pill); font-size: var(--fs-lg); }
 #app[data-layout="tablet"] .part-eye { width: 44px; height: 44px; }

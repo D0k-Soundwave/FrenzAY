@@ -252,7 +252,6 @@
     // On a tablet or phone the tools, Snap, Selected note and New block sit in
     // this menu at the end of the bar, with the room map's key.
     var moreWrite = h(doc, 'button', { class: 'button write-more touch-only', type: 'button', 'aria-label': t('touch.write-more'), title: t('touch.write-more'), 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'data-help': 'touch.more' }, [ui.icon(doc, 'more', 18)]);
-    var writeMenu = null;
     // What the Write stage adds to a touch layout's menus: the tools, Snap,
     // New block and the room map's key, as { cls, text, run, role, on }.
     // On a tablet they are in the Write bar's own menu, with Selected note;
@@ -274,11 +273,11 @@
       if (!cells()) list.push({ cls: 'write-room-key', text: t('touch.room-key'), run: function () { openRoomKey(anchor); } });
       return list;
     }
+    // The same menu opens from the engine on a tablet: what the bar had no room for, then these entries.
     moreWrite.addEventListener('click', function () {
-      if (writeMenu && writeMenu.isOpen()) { writeMenu.close(true); return; }
-      writeMenu = ui.popover(moreWrite, {
-        role: 'menu', label: t('touch.write-more'), align: 'right', cls: 'menu-list more-list',
-        build: function (close) {
+      barFold.openMenu(moreWrite, {
+        label: t('touch.write-more'), cls: 'more-list write-folded',
+        extra: function (close) {
           return writeEntries(moreWrite, true).map(function (e) {
             var attrs = { class: 'menu-item ' + e.cls, type: 'button', role: e.role || 'menuitem', on: { click: function () { close(false); e.run(); } } };
             if (e.on !== undefined) attrs['aria-checked'] = String(e.on);
@@ -286,8 +285,6 @@
           });
         }
       });
-      var first = writeMenu.el.querySelector('.menu-item');
-      if (first) first.focus();
     });
     // The room map's key as a small card over the roll.
     var roomKey = null;
@@ -332,7 +329,7 @@
       prevBar,
       nextBar,
       fold(h(doc, 'div', { class: 'segments tools', role: 'radiogroup', 'aria-label': t('write.tools') }, [draw, pick, rubber]), 'tools'),
-      ui.interact.chooseSwitch(doc, store),
+      fold(ui.interact.chooseSwitch(doc, store), 'choose'),
       fold(ui.interact.snapTools(doc, store), 'snap'),
       sheetToggle,
       fold(ui.interact.zoomTools(doc, 'simple-roll'), 'zoom'),
@@ -340,11 +337,15 @@
       fold(h(doc, 'div', { class: 'part-chips', role: 'group', 'aria-label': t('part.chips') }, PARTS.map(chipGroup)), 'chips'),
       fold(newBlock, 'new-block'),
       fold(foldMore, 'more'),
-      moreWrite
+      fold(moreWrite, 'more')
     ]);
-    var barFold = ui.foldRow(doc, bar, 'simple-write-bar', {
-      more: foldMore, tools: function () { return false; },
-      active: function () { return store.state.layoutClass === 'desktop'; }
+    // A desktop folds by the desktop order; a tablet by its own (layout.md 6 item 4), into the tablet's menu; a
+    // phone's bar is its own (the top bar's More).
+    var barFold = ui.foldRow(doc, bar, function () { return store.state.layoutClass === 'tablet' ? 'simple-write-bar-tablet' : 'simple-write-bar'; }, {
+      id: 'simple-write-bar',
+      more: function () { return store.state.layoutClass === 'tablet' ? moreWrite : store.state.layoutClass === 'desktop' ? foldMore : null; },
+      tools: function () { return store.state.layoutClass === 'tablet'; },
+      active: function () { return store.state.layoutClass !== 'phone'; }
     });
     foldMore.addEventListener('click', function () { barFold.openMenu(foldMore, { label: t('fold.more'), cls: 'write-folded' }); });
 
@@ -678,7 +679,7 @@
     handleDrag(endH, 'end');
     // On the Write bar after the bar arrows (Done beside Loop, shown sideways only).
     bar.insertBefore(doneBar, nextBar.nextSibling);
-    bar.insertBefore(loopButton, doneBar);
+    bar.insertBefore(fold(loopButton, 'loop'), doneBar);
     var rows = [];             // the roll's rows, highest first
     var rowOf = {};            // note -> index in rows
     var map = null;            // the room map drawn

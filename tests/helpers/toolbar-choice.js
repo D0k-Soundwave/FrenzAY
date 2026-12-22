@@ -17,7 +17,7 @@ const ROWS = [
 async function openMore(page, r) {
   const menu = page.locator(r.menu);
   if (!(await menu.count())) {
-    await page.locator(`${r.row} [data-fold~="more"]`).first().click();
+    await page.locator(`${r.row} [data-fold~="more"]:visible`).first().click();
     await menu.waitFor();
   }
   return menu;

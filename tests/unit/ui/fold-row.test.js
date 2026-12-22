@@ -33,7 +33,7 @@ describe('the written orders are data (layout.md 3)', () => {
     Object.keys(ORDERS).forEach((name) => {
       const row = ORDERS[name];
       expect(typeof row.row).toBe('string');
-      expect(['layout.md 3', 'proposed']).toContain(row.source);
+      expect(['layout.md 3', 'layout.md 6', 'proposed']).toContain(row.source);
       expect(typeof row.built).toBe('boolean');
       const ids = row.items.map((x) => x.id);
       expect(new Set(ids).size).toBe(ids.length);
@@ -42,7 +42,7 @@ describe('the written orders are data (layout.md 3)', () => {
   });
   it('the Pro editor toolbar, the Simple Write bar and the Simple drum header are built; every other row is a "not built yet" entry', () => {
     const built = Object.keys(ORDERS).filter((n) => ORDERS[n].built);
-    expect(built.sort()).toEqual(['pro-toolbar', 'simple-drum-header', 'simple-write-bar']);
+    expect(built.sort()).toEqual(['pro-toolbar', 'simple-drum-header', 'simple-write-bar', 'simple-write-bar-tablet']);
   });
   it('every row measured as overflowing has an entry, and the survey names only rows with an entry', () => {
     Object.keys(orders.FOLD_SURVEY).forEach((n) => expect(!!ORDERS[n]).toBe(true));

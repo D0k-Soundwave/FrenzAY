@@ -47,6 +47,21 @@ const setLoop = (page, start, end) => page.evaluate(([a, b]) => {
   st.edit((s) => { s.loopPosition = a[0]; if (a[1]) s.loopRow = a[1]; else delete s.loopRow; s.loopEnd = { position: b[0], row: b[1] }; return true; });
 }, [start, end]);
 const loopButton = (page) => page.locator('.write-bar .loop-button');
+// layout.md 6 item 4: short of room the bar moves Loop into the tablet's menu (last of zoom, Choose, Loop), where its
+// copy acts on the real button. loopControl() is the button on the bar if it is there, else its copy in that menu.
+async function loopControl(page) {
+  const b = loopButton(page);
+  if (await b.isVisible()) return b;
+  if (!(await page.locator('.write-folded').count())) {
+    await page.locator('.write-bar [data-fold~="more"]:visible').click();
+    await page.waitForSelector('.write-folded');
+  }
+  return page.locator('.write-folded .loop-button');
+}
+async function pressLoop(page) {
+  await (await loopControl(page)).click();
+  if (await page.locator('.write-folded').count()) await page.keyboard.press('Escape');
+}
 const done = (page) => page.locator('.loop-done:visible');
 const ruler = (page) => page.locator('.loop-ruler');
 const handle = (page, which) => page.locator('.loop-ruler .loop-handle.' + which);
@@ -63,23 +78,29 @@ async function drag(page, from, toX) {
 }
 
 test('the Loop button sits after the bar arrows; on, the chord row gives way to the ruler and Done; Done brings it back', async ({ page }) => {
-  const button = loopButton(page);
+  const inBar = await loopButton(page).isVisible();
+  const button = await loopControl(page);
   await expect(button).toBeVisible();
   await expect(button).toHaveText('Loop');
-  await expect(button).toHaveAttribute('data-help-tip', 'Set where the loop starts and ends');
+  // The copy in the menu carries the same hover-help id as the button (the tip text is set on the one on the bar).
+  if (inBar) await expect(button).toHaveAttribute('data-help-tip', 'Set where the loop starts and ends');
+  else await expect(button).toHaveAttribute('data-help', 'loop.menu');
   await expect(button).toHaveAttribute('aria-pressed', 'false');
-  const lb = await button.boundingBox();
-  const next = await page.locator('.write-bar .bar-nav').nth(1).boundingBox();
-  expect(lb.x).toBeGreaterThan(next.x + next.width - 1);
-  expect(lb.height).toBeGreaterThanOrEqual(44);
-  expect(lb.width).toBeGreaterThanOrEqual(44);
+  if (inBar) {
+    const lb = await button.boundingBox();
+    const next = await page.locator('.write-bar .bar-nav').nth(1).boundingBox();
+    expect(lb.x).toBeGreaterThan(next.x + next.width - 1);
+    expect(lb.height).toBeGreaterThanOrEqual(44);
+    expect(lb.width).toBeGreaterThanOrEqual(44);
+  }
   // the chord row is shown once the backing is changed (EDT-027)
   await page.evaluate(() => window.App.ui.app.store.set({ backingOpen: true }));
   await expect(page.locator('.chord-row')).toBeVisible();
   await expect(ruler(page)).toBeHidden();
 
-  await button.click();
-  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await (await loopControl(page)).click();
+  if (!inBar) await page.keyboard.press('Escape');
+  await expect(loopButton(page)).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.chord-row')).toBeHidden();
   await expect(ruler(page)).toBeVisible();
   await expect(page.locator('.loop-line')).toBeVisible();
@@ -90,10 +111,12 @@ test('the Loop button sits after the bar arrows; on, the chord row gives way to 
   const db = await done(page).boundingBox();
   expect(db.height).toBeGreaterThanOrEqual(44);
   // Done beside Loop on the Write bar.
-  const nb = await button.boundingBox();
-  expect(Math.abs(db.y - nb.y)).toBeLessThan(4);
-  expect(db.x).toBeGreaterThan(nb.x + nb.width - 1);
-  expect(db.x - (nb.x + nb.width)).toBeLessThan(24);
+  if (inBar) {
+    const nb = await button.boundingBox();
+    expect(Math.abs(db.y - nb.y)).toBeLessThan(4);
+    expect(db.x).toBeGreaterThan(nb.x + nb.width - 1);
+    expect(db.x - (nb.x + nb.width)).toBeLessThan(24);
+  }
   // The ruler: "Bar 1" over the note names, 16 steps lined up with the roll's columns, 44 px tall.
   await expect(page.locator('.loop-ruler-bar')).toHaveText('Bar 1');
   await expect(steps(page)).toHaveCount(16);
@@ -122,7 +145,7 @@ test('the Loop button sits after the bar arrows; on, the chord row gives way to 
   await expect(page.locator('.write-main .room-legend')).toBeHidden();
 
   await done(page).click();
-  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await expect(loopButton(page)).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('.chord-row')).toBeVisible();
   await expect(page.locator('.write-main .room-legend')).toBeVisible();
   await expect(ruler(page)).toBeHidden();
@@ -150,7 +173,7 @@ test('sideways with the loop set: the board\'s seven note rows, G5 to A4, each w
     window.App.ui.app.store.set({ position: 0, row: 0 });
   });
   await page.locator('.write-bar .bar-nav').nth(1).click();
-  await loopButton(page).click();
+  await pressLoop(page);
   await expect(ruler(page)).toBeVisible();
   const roll = await page.locator('.roll').boundingBox();
   const drums = await page.locator('.write-main .drum-grid').first().boundingBox();
@@ -167,7 +190,7 @@ test('sideways with the loop set: the board\'s seven note rows, G5 to A4, each w
 });
 
 test('the handles: Start on its step\'s left edge, End parked at the right edge with an arrow when it ends in another block; both slide by drag and snap to steps', async ({ page }) => {
-  await loopButton(page).click();
+  await pressLoop(page);
   const start = handle(page, 'start');
   const end = handle(page, 'end');
   await expect(start).toHaveText('Start');
@@ -222,7 +245,7 @@ test('the handles: Start on its step\'s left edge, End parked at the right edge 
 
 test('a tap on a step moves the nearer handle; arrow keys move a handle one step', async ({ page }) => {
   await setLoop(page, [0, 4], [0, 12]);
-  await loopButton(page).click();
+  await pressLoop(page);
   await steps(page).nth(2).click();
   expect((await loopOf(page)).start).toEqual({ position: 0, row: 2 });
   await steps(page).nth(13).click();
@@ -240,7 +263,7 @@ test('a tap on a step moves the nearer handle; arrow keys move a handle one step
 test('the bar arrows move the ruler with the roll; a start in an earlier block waits at the left edge; two blocks of one name are told apart', async ({ page }) => {
   await setLoop(page, [0, 0], [1, null]);
   await page.evaluate(() => window.App.ui.app.store.set({ position: 1, row: 0 }));
-  await loopButton(page).click();
+  await pressLoop(page);
   await expect(page.locator('.loop-ruler-bar')).toHaveText('Bar 1');
   await expect(page.locator('.loop-line-text')).toHaveText('Loop: the start of Verse 1 to bar 2 step 16');
   const start = handle(page, 'start');

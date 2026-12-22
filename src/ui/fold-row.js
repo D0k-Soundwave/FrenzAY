@@ -14,7 +14,8 @@
 //     folded })` says whether the row is too wide in that state. Compaction goes first (all levels), then
 //     items leave from the last of the order, each tried in turn, never one that is kept.
 //   App.ui.foldRow(doc, row, name, options) -> { fit(), sections(), folded(), state(), moreButton }
-//     name: a key of App.ui.FOLD_ORDERS (the entry must be built: true)
+//     name: a key of App.ui.FOLD_ORDERS (the entry must be built: true), or a function returning one, read at each
+//       fit (then options.id names the engine, and options.more may be a function too)
 //     options.more: the row's More button (data-fold "more"); it is shown while something is folded and
 //       while options.tools() is true, and hidden otherwise (never greyed)
 //     options.tools: function () -> bool, true while the button has a menu of its own (the pattern tools)
@@ -123,11 +124,18 @@
 
   function foldRow(doc, row, name, options) {
     var o = options || {};
-    var spec = ui.FOLD_ORDERS && ui.FOLD_ORDERS[name];
-    if (!spec || !spec.built) throw new Error('foldRow: no built row ' + name);
+    var spec, order, more;
+    // The row's order and More button come from the layout in force when `name` and `options.more` are functions
+    // (the Simple Write bar has one order on a desktop and another on a tablet); they are read at each fit.
+    function pick() {
+      var key = typeof name === 'function' ? name() : name;
+      var sp = ui.FOLD_ORDERS && ui.FOLD_ORDERS[key];
+      if (!sp || !sp.built) throw new Error('foldRow: no built row ' + key);
+      if (spec && spec !== sp) reset();
+      spec = sp; order = sp.items;
+      more = (typeof o.more === 'function' ? o.more() : o.more) || null;
+    }
     var win = doc.defaultView;
-    var more = o.more || null;
-    var order = spec.items;
     var state = { level: 0, folded: [], fits: true };
     var shown = [];             // the folded items' elements that were on the row when it was fitted
     var fitting = false;
@@ -161,6 +169,7 @@
 
     function fit() {
       if (fitting) return;
+      pick();
       watchApp();
       if (!row.getClientRects().length || !row.clientWidth) return;
       if (o.active && !o.active()) {
@@ -267,6 +276,7 @@
       watch: function (popover) { open = popover; }
     };
 
+    pick();
     if (win.ResizeObserver) new win.ResizeObserver(function () { fit(); }).observe(row);
     // The app's own marks (display, layout, view, scale) change what the row holds without touching the row.
     var watchedApp = null;
@@ -282,7 +292,7 @@
     win.addEventListener('resize', fit);
     if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(fit);
     engines.push(made);
-    ui.foldEngines[name] = made;
+    ui.foldEngines[typeof name === 'function' ? o.id : name] = made;
     fit();
     return made;
   }

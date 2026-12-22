@@ -63,6 +63,19 @@
         item('more', '[data-fold~="more"]', null, true)
       ]
     },
+    // layout.md 6 item 4 (22 December 2026): on a tablet the part chips never scroll sideways. Short of room the zoom
+    // controls move into the tablet's own menu first (pinch zooms on a tablet), then Choose, then Loop; the chips
+    // shrink as on a desktop and never leave. The tablet's other bar items (tools, Snap, New block, Selected note)
+    // already live in that menu.
+    'simple-write-bar-tablet': {
+      row: '.write-bar', source: 'layout.md 6', built: true, levels: ['editing', 'letter', 'dot'],
+      items: [
+        item('block', '[data-fold~="block"]', null, true), item('chips', '[data-fold~="chips"]', null, true),
+        item('loop', '[data-fold~="loop"]', null), item('choose', '[data-fold~="choose"]', null),
+        item('zoom', '[data-fold~="zoom"]', 'fold.zoom'),
+        item('more', '[data-fold~="more"]', null, true)
+      ]
+    },
     // layout.md 3: Drums with its channel; Beats; Change kit; Hide drums; Show more; key items (Room by a trick, No
     // room); the help line. Desktop layout only. The help line also ends with an ellipsis before it folds.
     'simple-drum-header': {

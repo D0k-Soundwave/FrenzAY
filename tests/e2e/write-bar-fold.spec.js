@@ -165,3 +165,47 @@ test.describe('the Simple Write bar is fitted again at once (desktop)', () => {
     expect(seen.has(0)).toBe(true);
   });
 });
+
+// layout.md 6 item 4 (22 December 2026): on a tablet the part chips never scroll sideways. Short of room the zoom
+// controls move into the tablet's own menu first, then Choose, then Loop; the chips shrink as on a desktop.
+for (const size of SIZES.filter((s) => s.touch && !s.phone)) {
+  test.describe(`Simple Write bar on a tablet at ${size.id}`, () => {
+    test.use(useFor(size));
+    test.skip(({ browserName }) => browserName !== 'chromium', 'the sizes are set by the test itself; one engine is enough');
+    const ORDER = ['zoom', 'choose', 'loop'];
+
+    test('the chips never scroll sideways, the bar fits, and what left is zoom, then Choose, then Loop', async ({ page }) => {
+      await open(page);
+      const m = await measure(page);
+      expect(m.layout).toBe('tablet');
+      expect(m.over).toBeLessThanOrEqual(0.5);
+      expect(m.outside).toEqual([]);
+      expect(m.fits).toBe(true);
+      expect(m.spread, m.detail.join(' | ')).toBe(0);
+      expect(m.chips).toBe(4);
+      const box = await page.evaluate(() => { const c = document.querySelector('.write-bar .part-chips'); return { over: c.scrollWidth - c.clientWidth, overflowX: getComputedStyle(c).overflowX }; });
+      expect(box.over).toBeLessThanOrEqual(0.5);
+      expect(box.overflowX).toBe('visible');
+      expect(m.folded).toEqual(ORDER.slice(0, m.folded.length));
+    });
+
+    test('every folded control is in the tablet menu and works from it', async ({ page }) => {
+      await open(page);
+      const m = await measure(page);
+      const openMenu = async () => { if (!(await page.locator('.write-folded').count())) { await page.click(`${ROW} .write-more`); await page.waitForSelector('.write-folded'); } };
+      await openMenu();
+      for (const id of m.folded) await expect(page.locator(`.write-folded [data-fold-section="${id}"]`), id).toHaveCount(1);
+      // The menu's own entries are still there.
+      await expect(page.locator('.write-folded .write-new-block')).toHaveCount(1);
+      if (m.folded.includes('loop')) {
+        await page.click('.write-folded [data-fold-section="loop"] button');
+        expect(await page.evaluate(() => !!window.App.ui.app.store.state.loopSetting)).toBe(true);
+      }
+      if (m.folded.includes('zoom')) {
+        const copies = await page.locator('.write-folded [data-fold-section="zoom"] button').count();
+        const originals = await page.evaluate(() => document.querySelectorAll('.write-bar .ia-zoom-tools button').length);
+        expect(copies).toBe(originals);
+      }
+    });
+  });
+}

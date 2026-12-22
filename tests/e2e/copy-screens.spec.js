@@ -288,11 +288,11 @@ test('the status line says how to pick a note until one is picked, then says wha
   await expect(status).toHaveText('Describe it and Shape it change the sound · Use it when you like it');
 });
 
-test('Play is the filled green button at rest and Record has its red dot', async ({ page }) => {
+test('Play is the filled green button at rest and the Keys box has its Record choice with a red dot', async ({ page }) => {
   const play = page.locator('.transport [data-help="transport.play"]');
   expect(await play.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(111, 208, 140)');
-  const rec = page.locator('.transport .recording-anchor');
-  expect(await rec.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(242, 139, 130)');
+  const dot = page.locator('.transport .keys-record .keys-dot');
+  expect(await dot.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(242, 139, 130)');
 });
 
 test('the selected mark keeps its label in view: nothing paints over it', async ({ page }) => {

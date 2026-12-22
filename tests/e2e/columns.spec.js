@@ -7,6 +7,7 @@
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
+const { chooseKeys } = require('../helpers/keys-choice.js');
 
 // These are Pro view's screens; Simple is the default for a new user.
 startInPro(test);
@@ -42,6 +43,7 @@ async function openSong(page) {
     // These tests read the period in numbers; the note names have their own tests below.
     App.ui.app.store.set({ envPeriod: 'hex' });
   });
+  await chooseKeys(page, 'write');
   await grid(page).focus();
 }
 

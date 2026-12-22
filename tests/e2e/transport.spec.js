@@ -6,6 +6,7 @@
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
+const { chooseKeys } = require('../helpers/keys-choice.js');
 const { loudest } = require('../helpers/loudest.js');
 
 // These are Pro view's screens; Simple is the default for a new user.
@@ -39,6 +40,7 @@ async function openSong(page) {
     song.positions = [0, 1];
     App.ui.app.store.setSong(song);
   });
+  await chooseKeys(page, 'write');
 }
 
 test.beforeEach(async ({ page }, testInfo) => {
@@ -170,7 +172,7 @@ test('Enter plays the pattern from the cursor\'s row, with sound, until a key is
   await expect(cell(page, 4, 0)).toHaveClass(/cursor/);
 });
 
-test('a note is heard as it is typed, and with edit mode off it is heard but not written', async ({ page }) => {
+test('a note is heard as it is typed, and with Try out chosen it is heard but not written', async ({ page }) => {
   await cell(page, 1, 2).locator('.f-note').click();
   await page.keyboard.press('q');
   await expect(cell(page, 1, 2)).toHaveText(/^C-5/);
@@ -178,7 +180,7 @@ test('a note is heard as it is typed, and with edit mode off it is heard but not
   // Half a second later it has ended by itself.
   await page.waitForTimeout(700);
   expect(await loudest(page, 150)).toBeLessThan(0.005);
-  await page.getByRole('button', { name: 'Edit mode on' }).click();
+  await chooseKeys(page, 'try');
   await grid(page).focus();
   await page.keyboard.press('w');
   expect(await loudest(page, 300)).toBeGreaterThan(SOUNDS);

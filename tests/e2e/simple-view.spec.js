@@ -103,9 +103,11 @@ test('the Simple top bar: Find anything, Help and the View switch; Where, Tempo,
   await expect(menubar.getByRole('radiogroup', { name: 'Interface level' })).toBeVisible();
   await expect(page.locator('.stages .view-switch')).toBeHidden();
   const bar = transportBar(page);
-  for (const name of ['Undo (Ctrl+Z)', 'Redo (Ctrl+Y)', 'Stop', 'Play (Space)', 'Record', 'Repeat this block', 'Metronome']) {
+  for (const name of ['Undo (Ctrl+Z)', 'Redo (Ctrl+Y)', 'Stop', 'Play (Space)', 'Repeat this block', 'Metronome']) {
     await expect(bar.getByRole('button', { name, exact: true })).toBeVisible();
   }
+  // Simple's Record button is the Record choice of the Keys box (UIX-042).
+  await expect(bar.getByRole('radio', { name: 'Record', exact: true })).toBeVisible();
   await expect(bar.getByRole('button', { name: 'Repeat this block' })).toHaveAttribute('data-help', 'simple.repeat');
   await expect(page.locator('.simple-where .readout-label')).toHaveText('Where');
   await expect(page.locator('.simple-where .readout-value')).toHaveText('Block 1 · bar 1');

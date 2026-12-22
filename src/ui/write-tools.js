@@ -551,7 +551,8 @@
 
     function ask() {
       var hostBox = o.host.getBoundingClientRect();
-      var anchor = o.anchor.getBoundingClientRect();
+      // On a phone the Keys box shows one button, so the Record choice itself has no box: the question stands under the Keys box.
+      var anchor = (o.anchor.getClientRects().length ? o.anchor : (o.host.querySelector('.keys-box') || o.anchor)).getBoundingClientRect();
       question = h(doc, 'div', { class: 'record-ask', role: 'dialog', 'aria-label': t('record.ask') }, [
         h(doc, 'p', { text: t('record.ask') }),
         h(doc, 'div', { class: 'tempo-actions' }, [
@@ -585,7 +586,7 @@
       if (e.key === 'Escape' && (store.state.recording === 'count' || store.state.recording === 'asking')) abort();
     });
     doc.addEventListener('pointerdown', function (e) {
-      if (question && !question.contains(e.target) && e.target !== o.anchor && !o.anchor.contains(e.target)) abort();
+      if (question && !question.contains(e.target) && e.target !== o.anchor && !o.anchor.contains(e.target) && !(e.target.closest && e.target.closest('.keys-box, .keys-menu'))) abort();
     });
 
     return {

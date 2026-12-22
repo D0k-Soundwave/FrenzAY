@@ -335,31 +335,77 @@
       return lock;
     }
 
+    // The Keys selector (UIX-042, layout.md 10): what the keys do, one labelled box after Play in Simple and Pro.
+    // Try out and Write are the store's choice (keys; Write is what was called Edit mode); Record is the recorder's own
+    // state (Simple only until Pro's Record is built: no choice is shown that cannot act). The choice is app state:
+    // never in a song, a project file or an export. A phone shows the current choice as one button that opens the choices.
+    var KEYS = ['try', 'write', 'record'];
+    function keysCurrent(state) { return state.recording !== null ? 'record' : state.keys; }
+    function keysChoose(which) {
+      if (which === 'record') { recorder.toggle(); return; }
+      if (store.state.recording !== null) recorder.toggle();
+      store.set({ keys: which });
+    }
+    function keysSelector() {
+      var buttons = {};
+      var group = h(doc, 'div', { class: 'segments keys-group', role: 'radiogroup', 'aria-label': t('keys.box') });
+      KEYS.forEach(function (k) {
+        var attrs = {
+          class: 'segment keys-choice keys-' + k + (k === 'record' ? ' simple-only recording-anchor' : ''), type: 'button', role: 'radio', 'aria-checked': 'false',
+          'data-keys': k, 'data-help': 'keys.' + k, on: { click: function () { keysChoose(k); } }
+        };
+        var kids = k === 'try' ? [] : [h(doc, 'span', { class: 'keys-dot', 'aria-hidden': 'true' })];
+        kids.push(h(doc, 'span', { text: t('keys.' + k) }));
+        buttons[k] = h(doc, 'button', attrs, kids);
+        group.appendChild(buttons[k]);
+      });
+      var label = h(doc, 'span', { class: 'keys-label', text: t('keys.box') });
+      var current = h(doc, 'button', { class: 'segment keys-current', type: 'button', 'aria-haspopup': 'menu', 'data-help': 'keys.box' });
+      var pop = null;
+      current.addEventListener('click', function () {
+        if (pop && pop.isOpen()) { pop.close(true); return; }
+        pop = ui.popover(current, {
+          role: 'menu', label: t('keys.box'), cls: 'menu-list keys-menu', align: 'left',
+          build: function (close) {
+            return KEYS.filter(function (k) { return k !== 'record' || store.state.view === 'simple'; }).map(function (k) {
+              return h(doc, 'button', {
+                class: 'menu-item keys-menu-' + k, type: 'button', role: 'menuitemradio', 'aria-checked': String(keysCurrent(store.state) === k), 'data-help': 'keys.' + k,
+                on: { click: function () { close(false); keysChoose(k); } }
+              }, [h(doc, 'span', { class: 'menu-label', text: t('keys.' + k) })]);
+            });
+          }
+        });
+      });
+      updates.push(function (state) {
+        var now = keysCurrent(state);
+        KEYS.forEach(function (k) {
+          buttons[k].setAttribute('aria-checked', String(now === k));
+          buttons[k].classList.toggle('recording-on', k === 'record' && now === 'record');
+          if (k === 'record') {
+            // As the Record button did: while it is going its name is Stop recording.
+            var rec = state.recording === 'on' || state.recording === 'count';
+            if (rec) { buttons[k].setAttribute('aria-label', t('record.stop')); ui.setTip(buttons[k], t('record.stop')); } else { buttons[k].removeAttribute('aria-label'); buttons[k].removeAttribute('title'); }
+          }
+        });
+        current.textContent = t('keys.' + now);
+        current.setAttribute('data-keys', now);
+        current.setAttribute('aria-label', t('keys.box') + ': ' + t('keys.' + now));
+      });
+      return h(doc, 'div', { class: 'keys-box', role: 'group', 'aria-label': t('keys.box') }, [label, group, current]);
+    }
+
     function transportBar() {
-      var edit = iconButton('record', '', { cls: 'lg pro-only', size: 16, help: 'transport.edit-mode', click: function () { store.set({ editMode: !store.state.editMode }); } });
-      var record = iconButton('record', t('simple.record'), { cls: 'lg simple-only recording-anchor', size: 16, help: 'simple.record', click: function () { recorder.toggle(); } });
+      var keysBox = keysSelector();
       var countIn = h(doc, 'span', { class: 'count-in simple-only', role: 'status', hidden: true });
       var metronome = h(doc, 'button', {
         class: 'pill simple-only metronome', type: 'button', 'aria-pressed': 'false', 'data-help': 'simple.metronome', text: t('simple.metronome'),
         on: { click: function () { store.set({ metronome: !store.state.metronome }); if (store.state.metronome) click(true); } }
       });
       updates.push(function (state) {
-        var label = t(state.recording === 'on' || state.recording === 'count' ? 'record.stop' : 'simple.record');
-        record.setAttribute('aria-label', label);
-        ui.setTip(record, label);
-        record.setAttribute('aria-pressed', String(state.recording === 'on' || state.recording === 'count'));
-        record.classList.toggle('recording-on', state.recording === 'on' || state.recording === 'count');
         countIn.hidden = state.recording !== 'count';
         countIn.textContent = state.recording === 'count' ? t('record.count', { n: Math.max(1, state.countBeat) }) : '';
         metronome.setAttribute('aria-pressed', String(state.metronome));
         metronome.classList.toggle('on', state.metronome);
-      });
-      updates.push(function (state) {
-        var label = t(state.editMode ? 'transport.edit-mode.on' : 'transport.edit-mode.off');
-        edit.setAttribute('aria-label', label);
-        ui.setTip(edit, label);
-        edit.setAttribute('aria-pressed', String(state.editMode));
-        edit.classList.toggle('danger-on', state.editMode);
       });
       var chipValue = h(doc, 'span', { class: 'chip-value' });
       var channelsLabel = h(doc, 'span', { class: 'channels-label' });
@@ -430,8 +476,7 @@
         h(doc, 'span', { class: 'gap' }),
         stop,
         play,
-        edit,
-        record,
+        keysBox,
         loop,
         follow,
         h(doc, 'span', { class: 'gap' }),
@@ -2755,7 +2800,7 @@
 
     // ---- status bar
     function statusBar() {
-      var editMode = h(doc, 'span', { class: 'status-edit', 'data-help': 'status.edit-mode' }, [h(doc, 'span', { class: 'status-dot' }), h(doc, 'span', { text: t('status.edit-mode') })]);
+      var keysSay = h(doc, 'span', { class: 'status-keys', 'data-help': 'status.keys' }, [h(doc, 'span', { class: 'status-dot' }), h(doc, 'span', { class: 'status-keys-text' })]);
       var theme = h(doc, 'button', {
         class: 'status-button', type: 'button', 'data-help': 'status.theme',
         on: { click: function () { store.set({ theme: ui.THEMES[(ui.THEMES.indexOf(store.state.theme) + 1) % ui.THEMES.length] }); } }
@@ -2789,10 +2834,11 @@
         figuresTimer = win.setTimeout(figures, 4000);
       });
       theme.classList.add('pro-only');
-      editMode.classList.add('pro-only');
       updates.push(function (state) {
         var target = state.song.target;
-        editMode.hidden = !state.editMode;
+        var kNow = keysCurrent(state);
+        keysSay.setAttribute('data-keys', kNow);
+        keysSay.lastChild.textContent = t('status.keys.' + kNow);
         theme.textContent = t('status.theme', { name: t('theme.' + state.theme) });
         clock.textContent = t('status.clock', { chip: target.chipType[0], clock: (target.clock / 1e6).toFixed(4), rate: model.rateText(state.song) });
       });
@@ -2859,7 +2905,7 @@
         h(doc, 'span', { class: 'grow' }),
         // The clash fixes line (slice 9), where board desktop-19 has it.
         fixes.line,
-        editMode, theme, clock, playerTime, songSize,
+        keysSay, theme, clock, playerTime, songSize,
         h(doc, 'span', { class: 'status-help simple-only', text: t('simple.status-help') })
       ]);
       return footer;
@@ -3112,6 +3158,14 @@
       entry.focus();
     }, true);
 
+    // One key changes what the keys do, Try out then Write then Try out (UIX-042; F9, user-settable in Pro's key list like the
+    // rest). Record is chosen in the Keys box: a key press never starts a recording. It works in Simple too.
+    win.addEventListener('keydown', function (event) {
+      if (event.key !== 'F9' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || root.querySelector('.dialog-backdrop')) return;
+      if (event.target && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+      event.preventDefault();
+      keysChoose(store.state.keys === 'write' ? 'try' : 'write');
+    });
     // The stage keys F2 to F7 in Pro; on the
     // stage the computer keyboard plays the keys and Select's Delete and Enter work.
     win.addEventListener('keydown', function (event) {
@@ -3183,7 +3237,11 @@
               }
               list.push(item('more-tempo', t('simple.tempo'), press('.simple-tempo')));
               list.push(item('more-key', t('simple.key'), press('.simple-key')));
-              list.push(item('more-record', t('simple.record'), press('.recording-anchor')));
+              KEYS.forEach(function (k) {
+                var b = item('more-keys-' + k, t('keys.box') + ': ' + t('keys.' + k), function () { keysChoose(k); }, keysCurrent(store.state) === k);
+                b.setAttribute('role', 'menuitemradio');
+                list.push(b);
+              });
               list.push(item('more-redo', t('top.redo'), function () { store.redo(); }));
               list.push(item('more-stop', t('transport.stop'), press('.transport > [data-help="transport.stop"]')));
               list.push(item('more-pro', t('top.view.pro'), function () { store.set({ view: 'pro' }); }));
@@ -3249,7 +3307,11 @@
             var list = [];
             list.push(item('more-project', t('panel.project'), function () { store.set({ panels: { left: store.state.panels.left === 'docked' ? 'drawer' : 'docked' } }); }));
             list.push(item('more-stop', t('transport.stop'), press(control('transport.stop'))));
-            list.push(item('more-edit', t('status.edit-mode'), function () { store.set({ editMode: !store.state.editMode }); }, state.editMode));
+            KEYS.filter(function (k) { return k !== 'record'; }).forEach(function (k) {
+              var b = item('more-keys-' + k, t('keys.box') + ': ' + t('keys.' + k), function () { keysChoose(k); }, keysCurrent(state) === k);
+              b.setAttribute('role', 'menuitemradio');
+              list.push(b);
+            });
             var loopButton = control('transport.loop'), followButton = control('transport.follow');
             list.push(item('more-loop', t('transport.loop'), press(loopButton), pressed(loopButton)));
             list.push(item('more-follow', t('transport.follow'), press(followButton), pressed(followButton)));

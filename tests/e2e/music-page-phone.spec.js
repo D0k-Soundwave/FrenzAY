@@ -55,7 +55,7 @@ test('the top bar holds Menu, the song and where, tempo, Fits in my game, Undo, 
     return {
       top: { h: top.height, right: top.right },
       menu: q('.topbar .menu-button'), title: q('.topbar .song-title'), where: q('.topbar .pp-where'), tempo: q('.topbar .pp-tempo'), fits: q('.topbar .pp-fits'),
-      undo: q('.topbar [data-help="top.undo"]'), stop: q('.topbar [data-help="transport.stop"]'), play: q('.topbar [data-help="transport.play"]'), rec: q('.topbar .recording-anchor'),
+      undo: q('.topbar [data-help="top.undo"]'), stop: q('.topbar [data-help="transport.stop"]'), play: q('.topbar [data-help="transport.play"]'), rec: q('.topbar .keys-box'),
       flip: q('.topbar .pp-flip'), more: q('.topbar .more-button')
     };
   });

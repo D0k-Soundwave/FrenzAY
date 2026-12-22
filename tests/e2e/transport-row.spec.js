@@ -33,7 +33,7 @@ async function fits(page) {
   expect(got.right, 'a control runs past the row').toBeLessThanOrEqual(got.edge + 1);
 }
 
-for (const [width, height] of [[1440, 900], [1024, 768], [900, 700], [768, 600]]) {
+for (const [width, height] of [[1920, 1080], [1440, 900], [1024, 768], [900, 700], [768, 600]]) {
   test('Pro view at ' + width + ' px: the transport row fits, with Octave and Step shared only where it must', async ({ page }, testInfo) => {
     await start(page, testInfo, width, height, 'pro');
     await fits(page);
@@ -44,8 +44,8 @@ for (const [width, height] of [[1440, 900], [1024, 768], [900, 700], [768, 600]]
     }
     // The 1024 px window is the one the review found cut (about 1123 px of content).
     if (width <= 1024) expect(collapsed).toBe(true);
-    // A touch window's 44 px boxes and the room kept for Play at (src/ui/fold-orders.js) take the room at 1440 px.
-    if (width === 1440 && !(await page.evaluate(() => matchMedia('(pointer: coarse)').matches))) expect(collapsed).toBe(false);
+    // The Keys box and the room kept for Play at (src/ui/fold-orders.js) take the room below 1920 px; a touch window's 44 px boxes take more.
+    if (width === 1920 && !(await page.evaluate(() => matchMedia('(pointer: coarse)').matches))) expect(collapsed).toBe(false);
   });
 }
 

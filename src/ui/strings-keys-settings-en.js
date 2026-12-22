@@ -54,6 +54,7 @@
     'keys.action.stop': 'Stop',
     'keys.action.undo': 'Undo',
     'keys.action.redo': 'Redo',
+    'keys.action.keys-cycle': 'Change what the keys do: Try out or Write',
     'keys.action.project-panel': 'Show or hide the project panel',
     'keys.action.mixer-panel': 'Show or hide the mixer'
   });

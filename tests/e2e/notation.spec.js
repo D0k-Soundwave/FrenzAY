@@ -10,6 +10,7 @@
 'use strict';
 const path = require('node:path');
 const { test, expect } = require('../helpers/clean-page.js');
+const { chooseKeys } = require('../helpers/keys-choice.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 
@@ -332,6 +333,7 @@ test('note entry in Notation: letters, lengths, dot, sharp and flat, octave, res
   await openSong(page, { empty: true });
   await page.evaluate(() => window.App.ui.app.store.set({ displayMode: 'notation', position: 0, row: 0, channel: 0 }));
   await expect(page.locator('.score-host svg')).toBeVisible();
+  await chooseKeys(page, 'write');
   await score(page).focus();
   const col = () => page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'].slice(0, 20).map((c) => (c && c.note !== undefined ? c.note : null)));
   await page.keyboard.press('3');
@@ -380,6 +382,7 @@ test('note entry with the mouse: a click on a staff places a note of the chosen 
   await openSong(page);
   await page.evaluate(() => window.App.ui.app.store.set({ displayMode: 'notation', position: 0, row: 0, channel: 0 }));
   await expect(page.locator('.score-host svg')).toBeVisible();
+  await chooseKeys(page, 'write');
   await page.getByRole('button', { name: 'Half note (2)' }).click();
   // Over the third beat of bar 1 on A's staff, on its top line (F5), clear of the note there.
   const at = await page.evaluate(() => {
@@ -409,6 +412,7 @@ test('a song written in parts: its staves named by part, notes typed into the Tu
   await openPartsSong(page);
   await page.evaluate(() => window.App.ui.app.store.set({ displayMode: 'notation' }));
   await expect(page.locator('.score-host svg')).toBeVisible();
+  await chooseKeys(page, 'write');
   const names = await page.locator('.score-host .vf-staff-name text').allTextContents();
   expect(names).toContain('Tune');
   expect(names).toContain('Drums');

@@ -67,7 +67,8 @@
       songOpen: 0,          // the song of the project open: its fields are the project's own now (songs-model.js); 0 for the first
       octave: 4,
       step: 1,              // rows the cursor moves down after a note is typed
-      editMode: true,       // typing writes into the song
+      keys: 'try',          // what the keys do (UIX-042): 'try' (they only sound) or 'write'; Record is the recorder's own state. App state, never in a song; each visit starts on 'try'
+      editMode: false,      // typing writes into the song: true exactly while keys is 'write' (kept in step by set)
       // The view chosen (createViewChoice); Pro until the piano roll is
       // built (simple-build-plan.md slice 3), then layout.defaultView.
       view: o.view === 'simple' ? 'simple' : 'pro',
@@ -315,6 +316,15 @@
     // patch: the fields to change. Listeners hear which ones did.
     function set(patch) {
       var changed = [];
+      // The Keys choice and Edit mode are one thing: either named in a patch sets both (UIX-042).
+      if ('keys' in patch || 'editMode' in patch) {
+        var own = {};
+        Object.keys(patch).forEach(function (k) { own[k] = patch[k]; });
+        if ('keys' in own && ['try', 'write'].indexOf(own.keys) === -1) throw new RangeError('no such keys choice: ' + own.keys);
+        if ('keys' in own) own.editMode = own.keys === 'write';
+        else own.keys = own.editMode ? 'write' : 'try';
+        patch = own;
+      }
       Object.keys(patch).forEach(function (key) {
         if (!(key in state)) throw new RangeError('no such setting: ' + key);
         var value = patch[key];

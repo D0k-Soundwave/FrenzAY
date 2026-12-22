@@ -53,14 +53,14 @@
 #app[data-layout="phone"][data-view="simple"] .transport > [data-help="top.undo"] { grid-column: 4; grid-row: 1 / span 2; }
 #app[data-layout="phone"][data-view="simple"] .transport > [data-help="transport.stop"] { grid-column: 5; grid-row: 1 / span 2; display: none; }
 #app[data-layout="phone"][data-view="simple"] .transport > [data-help="transport.play"] { grid-column: 6; grid-row: 1 / span 2; width: 56px; height: 48px; }
-#app[data-layout="phone"][data-view="simple"] .transport > .recording-anchor { grid-column: 7; grid-row: 1 / span 2; display: none; }
+#app[data-layout="phone"][data-view="simple"] .transport > .keys-box { grid-column: 7; grid-row: 1 / span 2; display: none; }
 #app[data-layout="phone"][data-view="simple"] .transport > .count-in { grid-column: 7; grid-row: 1 / span 2; }
 #app[data-layout="phone"][data-view="simple"] .more-button { grid-column: 8; grid-row: 1 / span 2; padding: 0; }
 #app[data-layout="phone"][data-view="simple"] .top-button { height: 44px; min-width: 44px; justify-content: center; }
 #app[data-layout="phone"][data-view="simple"] .transport .icon-button { margin: 0; }
 /* Held sideways there is room for Stop and Record in the bar. */
 #app[data-layout="phone"][data-orientation="landscape"][data-view="simple"] .transport > [data-help="transport.stop"],
-#app[data-layout="phone"][data-orientation="landscape"][data-view="simple"] .transport > .recording-anchor { display: inline-flex; }
+#app[data-layout="phone"][data-orientation="landscape"][data-view="simple"] .transport > .keys-box { display: inline-flex; }
 #app[data-layout="phone"][data-orientation="landscape"][data-view="simple"] > .topbar { padding: 2px 12px; }
 
 /* ---- the four stages: along the foot, or a rail down the left. */
@@ -434,7 +434,7 @@
 #app[data-layout="phone"][data-orientation="landscape"][data-view="simple"] .transport > [data-help="top.undo"] { grid-column: 5; }
 #app[data-layout="phone"][data-orientation="landscape"][data-view="simple"] .transport > [data-help="transport.stop"] { grid-column: 6; }
 #app[data-layout="phone"][data-orientation="landscape"][data-view="simple"] .transport > [data-help="transport.play"] { grid-column: 7; }
-#app[data-layout="phone"][data-orientation="landscape"][data-view="simple"] .transport > .recording-anchor,
+#app[data-layout="phone"][data-orientation="landscape"][data-view="simple"] .transport > .keys-box,
 #app[data-layout="phone"][data-orientation="landscape"][data-view="simple"] .transport > .count-in { grid-column: 8; }
 #app[data-layout="phone"][data-orientation="landscape"][data-view="simple"] .more-button { grid-column: 9; }
 
@@ -838,8 +838,8 @@
 }
 #app[data-layout="phone"][data-orientation="landscape"]:is([data-view="simple"], [data-view="pro"]):not([data-start="true"]) .transport > [data-help="transport.stop"] { display: inline-flex; grid-column: 7; grid-row: 1 / span 2; }
 #app[data-layout="phone"][data-orientation="landscape"]:is([data-view="simple"], [data-view="pro"]):not([data-start="true"]) .transport > [data-help="transport.play"] { display: inline-flex; grid-column: 8; grid-row: 1 / span 2; width: 64px; height: 44px; }
-#app[data-layout="phone"][data-orientation="landscape"][data-view="simple"]:not([data-start="true"]) .transport > .recording-anchor,
-#app[data-layout="phone"][data-orientation="landscape"]:is([data-view="pro"]):not([data-start="true"]) .transport > [data-help="transport.edit-mode"] { display: inline-flex; grid-column: 9; grid-row: 1 / span 2; }
+#app[data-layout="phone"][data-orientation="landscape"][data-view="simple"]:not([data-start="true"]) .transport > .keys-box,
+#app[data-layout="phone"][data-orientation="landscape"]:is([data-view="pro"]):not([data-start="true"]) .transport > .keys-box { display: inline-flex; grid-column: 9; grid-row: 1 / span 2; }
 
 /* ---- the time strip and the chips row (boards phone-201, phone-305) */
 #app[data-layout="phone"][data-view="simple"] .write-bar { padding: 3px 6px; gap: 6px; min-height: 50px; box-sizing: border-box; }

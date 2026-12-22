@@ -81,6 +81,25 @@
   overflow: hidden;
 }
 #app .transport .gap { width: 6px; flex: none; }
+/* The Keys selector (UIX-042; board desktop-194): a box as high as the readouts, its label inside on the left, then the choices.
+   Write is amber and Record has a red dot; the words stay (UIX-012). */
+#app .keys-box {
+  height: var(--h-control-lg); flex: none; display: flex; align-items: center; gap: 6px; padding: 0 4px 0 10px;
+  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-well); box-sizing: border-box;
+}
+#app .keys-label { font-size: var(--fs-xs); color: var(--text-dim); white-space: nowrap; }
+#app .keys-box .segments { border: 0; background: transparent; padding: 0; }
+#app .keys-box .segment { display: inline-flex; align-items: center; gap: 6px; min-height: calc(var(--h-control-lg) - 10px); }
+#app .keys-dot { display: none; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+#app .keys-box .keys-write .keys-dot, #app .keys-box .keys-record .keys-dot { display: inline-block; }
+#app .keys-box .keys-write .keys-dot { background: var(--accent); }
+#app .keys-box .keys-record .keys-dot { background: var(--danger); }
+#app .keys-box .keys-write[aria-checked="true"] { color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--bg-card); }
+#app .keys-box .keys-record[aria-checked="true"] { color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); background: var(--bg-card); }
+#app .keys-current { display: none; }
+#app:is([data-layout="phone"], [data-layout="tablet"]) .keys-box :is(.keys-group, .keys-label) { display: none; }
+#app:is([data-layout="phone"], [data-layout="tablet"]) .keys-box { padding: 0 4px; min-height: 44px; }
+#app:is([data-layout="phone"], [data-layout="tablet"]) .keys-current { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; }
 #app .readout {
   height: var(--h-control-lg);
   flex: none;
@@ -708,7 +727,10 @@
 #app .status-pointer { display: none; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: var(--lh-text); }
 #app .status[data-pointer="true"]:not([data-notice="true"]) .status-pointer { display: inline; }
 #app .status[data-pointer="true"]:not([data-notice="true"]) .status-hint { display: none; }
-#app .status-edit { display: inline-flex; align-items: center; gap: 5px; }
+#app .status-keys { display: inline-flex; align-items: center; gap: 5px; }
+#app .status-keys[data-keys="try"] .status-dot { background: var(--text-dim); }
+#app .status-keys[data-keys="write"] .status-dot { background: var(--accent); }
+#app .status-keys[data-keys="record"] .status-dot { background: var(--danger); }
 #app .status-dot { width: 7px; height: 7px; border-radius: var(--r-pill); background: var(--danger); }
 #app .status-button { padding: 0 var(--sp-1); height: 100%; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text-muted); font-size: var(--fs-sm); }
 #app .status-save { flex: none; margin-left: var(--sp-2); color: var(--accent); font-weight: 600; }
@@ -1211,3 +1233,6 @@
 #app .pattern-tools .fold-section + .fold-section, #app .pattern-tools .fold-section:last-of-type { border-bottom: 1px solid var(--line); }
 #app .pattern-tools .fold-heading { flex: 0 0 100%; font-size: var(--fs-sm); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
 #app .pattern-tools .fold-copy.grow { display: none; }
+/* On a phone the bar's room is tight: the one Keys button keeps its words but gives up its padding. */
+#app[data-layout="phone"] .keys-box { padding: 0; border: 0; background: transparent; }
+#app[data-layout="phone"] .keys-current { padding: 0 8px; border: 1px solid var(--line); background: var(--bg-well); border-radius: var(--r-md); }

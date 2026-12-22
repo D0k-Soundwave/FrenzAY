@@ -25,7 +25,7 @@ const box = (page, sel) => page.locator(sel).first().boundingBox();
 test('the top bar holds Menu, the song and where, tempo, Fits in my game, Undo, Stop, Play and Record; More ends the bar', async ({ page }) => {
   const top = await box(page, '.topbar');
   expect(top.height).toBeLessThan(80);
-  const rec = await box(page, '.topbar .recording-anchor');
+  const rec = await box(page, '.topbar .keys-box');
   expect(rec.x + rec.width).toBeLessThanOrEqual(page.viewportSize().width);
   for (const sel of ['.simple-tempo', '.simple-key', '.simple-made-for', '.menubar .view-switch']) await expect(page.locator(sel).first()).toBeHidden();
   await expect(page.locator('.pp-where')).toBeVisible();
@@ -34,7 +34,8 @@ test('the top bar holds Menu, the song and where, tempo, Fits in my game, Undo, 
   await expect(page.locator('.pp-fits')).toBeVisible();
   await openMore(page);
   const menu = page.getByRole('menu', { name: 'More' });
-  for (const name of ['Tempo', 'Key', 'Record']) await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible();
+  for (const name of ['Tempo', 'Key']) await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible();
+  for (const name of ['Keys: Try out', 'Keys: Write', 'Keys: Record']) await expect(menu.getByRole('menuitemradio', { name, exact: true })).toBeVisible();
 });
 
 test('the eight edge buttons are a column down the right, in place of the four stages down the left', async ({ page }) => {

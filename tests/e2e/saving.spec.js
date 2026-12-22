@@ -43,6 +43,7 @@ const kept = (page) => page.evaluate(() => window.App.platform.ready().then((a) 
 // Types a C on the first row of the first channel.
 async function typeNote(page) {
   await page.evaluate(() => window.App.ui.app.store.set({ row: 0, channel: 0, field: 'note' }));
+  await page.evaluate(() => window.App.ui.app.store.set({ keys: 'write' }));
   await grid(page).focus();
   await page.keyboard.press('z');
 }
@@ -146,6 +147,7 @@ test('a note typed and the page reloaded at once, with no wait, is offered back'
   await open(page);
   for (let round = 0; round < 3; round++) {
     await page.evaluate(() => window.App.ui.app.store.set({ row: 0, channel: 0, field: 'note' }));
+    await page.evaluate(() => window.App.ui.app.store.set({ keys: 'write' }));
     await grid(page).focus();
     // A different note each round (C, D, E), so an older copy cannot pass.
     await page.keyboard.press(['z', 'x', 'c'][round]);
@@ -169,6 +171,7 @@ test('a note typed and the page reloaded at once is offered back when the browse
   await open(page);
   for (let round = 0; round < 3; round++) {
     await page.evaluate(() => window.App.ui.app.store.set({ row: 0, channel: 0, field: 'note' }));
+    await page.evaluate(() => window.App.ui.app.store.set({ keys: 'write' }));
     await grid(page).focus();
     await page.keyboard.press(['z', 'x', 'c'][round]);
     const typed = await firstNote(page);
@@ -206,6 +209,8 @@ test('the restore offer comes over the Pro frame, and the keys of the grid do no
   await page.evaluate(() => window.App.ui.app.ready);
   await expect(dialog(page, 'Restore your work')).toBeVisible();
   await expect(page.getByRole('grid', { name: /pattern/i })).toBeVisible();
+  // Keys start on Try out at each visit: Write is set in the app's state, so the key tried here would write if it reached the grid.
+  await page.evaluate(() => window.App.ui.app.store.set({ keys: 'write' }));
   await page.keyboard.press('x');
   expect(await firstNote(page)).toBe(null);
 });

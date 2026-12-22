@@ -5,6 +5,7 @@
 // from the layout's own panels next time.
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
+const { chooseKeys } = require('../helpers/keys-choice.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 
@@ -119,6 +120,7 @@ test('when the browser will keep nothing, panels still fold and open, and the ne
   await expect(inspector(page)).toHaveClass(/collapsed/);
   expect(await panels(page)).toEqual({ ...start, right: 'collapsed' });
   // Typing still works: nothing else was held up.
+  await chooseKeys(page, 'write');
   await page.getByRole('grid').focus();
   await page.keyboard.press('z');
   await expect(page.locator('#cell-0-0 .f-note')).toHaveText('C-4');

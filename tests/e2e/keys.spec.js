@@ -6,6 +6,7 @@
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
+const { chooseKeys } = require('../helpers/keys-choice.js');
 
 // These are Pro view's screens; Simple is the default for a new user.
 startInPro(test);
@@ -36,6 +37,7 @@ async function openSong(page) {
     ch[1][6] = { note: 50, sample: 0 };
     App.ui.app.store.setSong(song);
   });
+  await chooseKeys(page, 'write');
   await grid(page).focus();
 }
 

@@ -231,7 +231,7 @@ const shown = (page, sel) => page.locator(sel).evaluateAll((els) => els.filter((
 test('the top bar is one row as board phone-203: Menu, the song with where under it, the display-mode chips, undo, Stop, Play, Record and More', async ({ page }) => {
   const bar = await rect(page, '#app > .topbar');
   expect(bar.h).toBeLessThanOrEqual(64);
-  for (const sel of ['.topbar .menu-button', '.topbar .song-title', '.topbar .pp-where', '.topbar .mode-chips', '.topbar [data-help="top.undo"]', '.topbar [data-help="transport.stop"]', '.topbar [data-help="transport.play"]', '.topbar [data-help="transport.edit-mode"]', '.topbar .pro-more']) {
+  for (const sel of ['.topbar .menu-button', '.topbar .song-title', '.topbar .pp-where', '.topbar .mode-chips', '.topbar [data-help="top.undo"]', '.topbar [data-help="transport.stop"]', '.topbar [data-help="transport.play"]', '.topbar .keys-box', '.topbar .pro-more']) {
     const b = await rect(page, sel);
     expect(b.w, sel).toBeGreaterThan(0);
     expect(b.y, sel).toBeGreaterThanOrEqual(bar.y - 1);
@@ -249,12 +249,12 @@ test('the top bar is one row as board phone-203: Menu, the song with where under
   expect(await page.evaluate(() => { const t = document.querySelector('#app > .topbar'); return t.scrollWidth - t.clientWidth; })).toBeLessThanOrEqual(1);
 });
 
-test('More in the top bar holds the project panel, Stop, Edit mode, Loop, Follow, the position, the Layout and the Order', async ({ page }) => {
+test('More in the top bar holds the project panel, Stop, Keys, Loop, Follow, the position, the Layout and the Order', async ({ page }) => {
   await topMore(page).click();
   const menu = moreMenu(page);
   await expect(menu).toBeVisible();
-  for (const name of ['Project', 'Stop', 'Edit mode', 'Loop pattern', 'Follow playback', 'Timeline', 'Classic', 'Standard', 'Chip order', 'Simple']) {
-    await expect(menu.getByRole(/^(Timeline|Classic|Standard|Chip order)$/.test(name) ? 'menuitemradio' : /^(Edit mode|Loop pattern|Follow playback)$/.test(name) ? 'menuitemcheckbox' : 'menuitem', { name, exact: true }), name).toBeVisible();
+  for (const name of ['Project', 'Stop', 'Keys: Try out', 'Keys: Write', 'Loop pattern', 'Follow playback', 'Timeline', 'Classic', 'Standard', 'Chip order', 'Simple']) {
+    await expect(menu.getByRole(/^(Timeline|Classic|Standard|Chip order|Keys: .*)$/.test(name) ? 'menuitemradio' : /^(Loop pattern|Follow playback)$/.test(name) ? 'menuitemcheckbox' : 'menuitem', { name, exact: true }), name).toBeVisible();
   }
   await expect(menu.locator('.more-position')).toContainText('Position');
   // Each does what its control does, and shows its state.

@@ -5,6 +5,7 @@
 // turning it on asks once, is kept, and lets Record listen to the keyboard.
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
+const { chooseKeys } = require('../helpers/keys-choice.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 
 // Counts every ask for MIDI access; each ask answers with one input.
@@ -42,9 +43,9 @@ test('off at first: the keys, Record and the small keyboard never ask the browse
   await countAsks(page);
   await open(page);
   expect(await page.evaluate(() => window.App.ui.app.store.state.useMidi)).toBe(false);
-  await page.getByRole('button', { name: 'Record' }).click();
+  await chooseKeys(page, 'record');
   await page.waitForFunction(() => window.App.ui.app.store.state.recording === 'on', null, { timeout: 15000 });
-  await page.getByRole('button', { name: 'Record' }).click();
+  await chooseKeys(page, 'record');
   await page.waitForFunction(() => window.App.ui.app.store.state.recording === null, null, { timeout: 15000 });
   expect(await asks(page)).toBe(0);
 });
@@ -62,10 +63,10 @@ test('the switch in Settings is off at first, turning it on asks once and is kep
   await expect.poll(() => page.evaluate(() => window.App.platform.ready().then((a) => a.getSetting('useMidi')))).toBe(true);
   await d.getByRole('button', { name: 'Close' }).click();
   await page.evaluate(() => window.App.ui.app.store.set({ view: 'simple', displayMode: 'roll' }));
-  await page.getByRole('button', { name: 'Record' }).click();
+  await chooseKeys(page, 'record');
   await expect.poll(() => page.evaluate(() => typeof window.__input.onmidimessage), { timeout: 15000 }).toBe('function');
   expect(await asks(page)).toBe(1);
-  await page.getByRole('button', { name: 'Record' }).click();
+  await chooseKeys(page, 'record');
   await page.waitForFunction(() => window.App.ui.app.store.state.recording === null, null, { timeout: 15000 });
   // Kept for the next visit.
   await page.reload();

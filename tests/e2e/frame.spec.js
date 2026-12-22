@@ -4,6 +4,7 @@
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
+const { chooseKeys } = require('../helpers/keys-choice.js');
 
 // These are Pro view's screens; Simple is the default for a new user.
 startInPro(test);
@@ -51,6 +52,8 @@ test('a new song shows one empty pattern of 64 rows and three channels', async (
 });
 
 test('each band is as high as the design says, with its dividing line beside it', async ({ page }) => {
+  // The full-width bar: the Keys box takes room, so a narrower window shares Octave and Step and the position drops its label.
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await page.evaluate(() => window.App.ui.app.store.set({ panels: { left: 'docked', right: 'docked', bottom: 'dock' } }));
   const box = async (selector) => { const b = await page.locator(selector).first().boundingBox(); return [Math.round(b.y), Math.round(b.height)]; };
   expect(await box('.menubar')).toEqual([0, 35]);            // 34 and its line
@@ -128,6 +131,7 @@ test('panels fold and open by button and by Ctrl+B and Ctrl+J', async ({ page })
 });
 
 test('typing notes: Q writes C-5 with the instrument, the cursor steps down, A stops, Delete clears', async ({ page }) => {
+  await chooseKeys(page, 'write');
   await grid(page).click();
   await cell(page, 0, 0).locator('.f-note').click();
   await page.keyboard.press('q');
@@ -152,6 +156,7 @@ test('typing notes: Q writes C-5 with the instrument, the cursor steps down, A s
 });
 
 test('the cursor moves with the arrow keys and Tab, and the inspector follows it', async ({ page }) => {
+  await chooseKeys(page, 'write');
   await grid(page).focus();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
@@ -177,9 +182,10 @@ test('the cursor moves with the arrow keys and Tab, and the inspector follows it
   expect(await page.evaluate(() => document.activeElement.getAttribute('role'))).not.toBe('grid');
 });
 
-test('with edit mode off, typing changes nothing', async ({ page }) => {
-  await page.getByRole('button', { name: 'Edit mode on' }).click();
-  await expect(page.getByRole('button', { name: 'Edit mode off' })).toHaveAttribute('aria-pressed', 'false');
+test('with Try out chosen, typing changes nothing', async ({ page }) => {
+  await chooseKeys(page, 'write');
+  await chooseKeys(page, 'try');
+  await expect(page.getByRole('radio', { name: 'Try out' })).toHaveAttribute('aria-checked', 'true');
   await grid(page).focus();
   await page.keyboard.press('q');
   await expect(cell(page, 0, 0).locator('.f-note')).toHaveClass(/empty/);

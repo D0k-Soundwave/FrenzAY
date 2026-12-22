@@ -7,6 +7,7 @@
 // Replace or Add.
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
+const { chooseKeys } = require('../helpers/keys-choice.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];
@@ -249,7 +250,7 @@ test('the Metronome button clicks on each beat while music plays, and is never p
 });
 
 async function startRecording(page) {
-  await page.getByRole('button', { name: 'Record' }).click();
+  await chooseKeys(page, 'record');
 }
 async function waitRow(page, row) {
   await page.waitForFunction((r) => { const s = window.App.ui.app.store.state; return s.recording === 'on' && s.playRow !== null && s.playRow >= r; }, row, { polling: 10, timeout: 15000 });
@@ -268,7 +269,7 @@ test('Record counts one bar in with clicks, then writes the keys played, tidied 
     ctx.createOscillator = () => { window.__clicks += 1; return make(); };
   });
   await startRecording(page);
-  await expect(page.getByRole('button', { name: 'Stop recording' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('radio', { name: 'Stop recording' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('.count-in')).toContainText('Count-in');
   await waitRow(page, 0);
   // Four clicks made the count-in.
@@ -296,7 +297,7 @@ test('the Record button stops a recording early, and what was played is kept', a
   await waitRow(page, 2);
   await page.keyboard.down('x');
   await waitRow(page, 5);
-  await page.getByRole('button', { name: 'Stop recording' }).click();
+  await page.getByRole('radio', { name: 'Stop recording' }).click();
   await waitDone(page);
   await page.keyboard.up('x');
   const tune = (await parts(page)).tune;
@@ -430,7 +431,7 @@ test('while recording the Record button is lit and the status line says so; the 
   await expect(page.locator('.status-hint')).toHaveText(/^Count-in · \d$/);
   await waitRow(page, 2);
   await expect(page.locator('.status-hint')).toHaveText('Recording Tune · play the keyboard');
-  const stop = page.getByRole('button', { name: 'Stop recording' });
+  const stop = page.getByRole('radio', { name: 'Stop recording' });
   await expect(stop).toHaveClass(/recording-on/);
   const look = await stop.evaluate((el) => { const c = getComputedStyle(el); return { color: c.color, shadow: c.boxShadow }; });
   expect(look.shadow).not.toBe('none');

@@ -2,6 +2,7 @@
 // REQ: PLT-002, EDT-002, LIC-004. Runs in Chromium and Firefox.
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
+const { chooseKeys } = require('../helpers/keys-choice.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 const { waitingFor } = require('../helpers/waiting.js');
@@ -29,6 +30,7 @@ test('a new song can be played and stopped', async ({ page }) => {
 test('typing a note in the pattern editor adds it', async ({ page }) => {
   await page.goto('index.html');
   const grid = page.getByRole('grid', { name: /pattern/i });
+  await chooseKeys(page, 'write');
   // A click puts the cursor on the part of the cell clicked. Clicking the
   // middle of the grid used to land on a part that could not be typed in,
   // which sent the cursor to the note; now every part but the effect is

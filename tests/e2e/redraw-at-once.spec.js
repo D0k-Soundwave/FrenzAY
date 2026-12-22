@@ -9,6 +9,7 @@
 // are blocked, as the planner answers, not clickable-then-refused.
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
+const { chooseKeys } = require('../helpers/keys-choice.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];
@@ -141,6 +142,7 @@ test('Pro: the project panel lists and the pattern grid show a removal at once',
     s.edit((song) => { const p = song.patterns[song.positions[s.state.position]]; p.parts = {}; p.channels['1A'][0] = { note: 60, sample: 0, volume: 15 }; return true; }, { pattern: s.patternIndex(), channel: 0, row: 0 });
     s.set({ row: 0, channel: 0, field: 'note' });
   });
+  await chooseKeys(page, 'write');
   await page.getByRole('grid', { name: /pattern/i }).focus();
   await expect(page.locator('#cell-0-0 .f-note')).toHaveText('C-4');
   await page.keyboard.press('Delete');

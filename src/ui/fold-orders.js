@@ -182,13 +182,13 @@
     // ellipsis and shows in full on hover. Items with built: false are not built yet: Play at, Scroll and the song
     // progress bar are a later job's (they change playback); their entries hold the room they need (`width`, in CSS
     // px, { one, four } for Play at: its one button, and its four choices from `fourFrom` px of window) so the later
-    // job adds them by data. Until Keys is built, its place is held by the Edit mode and Record buttons.
+    // job adds them by data.
     'play-bar': {
       row: '.transport', source: 'layout.md 3', built: true,
       levels: ['meter', 'octave-step', 'chip-name', 'channels', 'keys-word', 'speed-hz', 'close'],
       items: [
         item('stop', '[data-help="transport.stop"]', null, true), item('play', '[data-help="transport.play"]', null, true),
-        item('keys', '.keys-box, [data-help="transport.edit"], .recording-anchor', null, true),
+        item('keys', '.keys-box', null, true),
         item('play-at', '.play-at', null, true, false, { built: false, width: { one: 96, four: 228 }, fourFrom: 1600, widthFrom: 'boards desktop-190 (366 to 461 px) and desktop-192 (421 to 649 px) [M: PNG pixels, 22 December 2026]' }),
         item('position', '.readout.position', null, true), item('tempo', '.readout.tempo, .simple-tempo', null, true),
         item('speed', '.readout.speed', null, true), item('octave-step', '.readout.octave, .readout.step, .readout.compact', null, true),

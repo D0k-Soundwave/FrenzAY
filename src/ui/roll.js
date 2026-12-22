@@ -1708,7 +1708,13 @@
         }
         return;
       }
-      // The roll itself. With notes chosen the arrows are theirs (the shared layer's, 1.4).
+      // The roll itself. The note keys follow the Keys choice (UIX-042).
+      if (store.state.recording === null && !e.repeat) {
+        var typedKey = ui.tracker.plainKey ? ui.tracker.plainKey(key, e.code) : String(key).toLowerCase();
+        var typedNote = typedKey.length === 1 ? ui.writeTools.noteForKey(typedKey, store.state.octave, e.shiftKey) : null;
+        if (typedNote !== null) { e.preventDefault(); keyNote(typedNote); return; }
+      }
+      // With notes chosen the arrows are theirs (the shared layer's, 1.4).
       if (e.shiftKey) return;
       if ((dx || dy) && ui.writeTools.chosen(store.state).length) return;
       if (dx || dy) {
@@ -1736,13 +1742,16 @@
       var cell = rows[kb.idx].note;
       var hit = visibleNotes().filter(function (c) { return c.x.note === cell && c.x.row <= kb.row && kb.row < c.x.row + c.x.length; })[0];
       if (hit) { var found = noteEl(hit.part, hit.index); if (found) found.focus(); return; }
-      // Nothing there: add a note, if the part being edited may have one at this place.
+      addAtCursor(cell, true);
+    });
+    // Nothing there: add a note at the cursor, if the part being edited may have one at this place. Returns true when it did.
+    function addAtCursor(cell, focusIt) {
       if (store.state.part === 'drums') store.set({ part: store.state.lastPart || 'tune' });
       var addPart = store.state.part;
       var len = Math.max(1, Math.min(store.state.noteLength, stepsNow() - kb.row));
-      if (map && map.at(kb.row, cell).state === 'none') {
+      if (map && map.at(kb.row, cell) && map.at(kb.row, cell).state === 'none') {
         store.set({ notice: t('room.notice', { part: partName(addPart), note: model.noteName(cell, song().key) }) });
-        return;
+        return false;
       }
       var added = { row: kb.row, length: len, note: cell };
       var made = -1;
@@ -1756,9 +1765,20 @@
       if (hidden[addPart]) { var copy = {}; Object.keys(hidden).forEach(function (k) { if (k !== addPart) copy[k] = true; }); patch.hiddenParts = copy; }
       store.set(patch);
       sound(addPart, added);
-      var fresh = noteEl(addPart, made);
-      if (fresh) fresh.focus();
-    });
+      if (focusIt) { var fresh = noteEl(addPart, made); if (fresh) fresh.focus(); }
+      return true;
+    }
+    // The Keys choice (UIX-042) for the computer's note keys with the roll focused: Try out plays the note, Write puts it
+    // at the cursor (the same note as Enter adds there) and moves the cursor on by Step. Recording has its own keys.
+    function keyNote(note) {
+      if (kb.idx === null) kb.idx = rowOf[firstNote()] || 0;
+      if (store.state.keys !== 'write') { playKey(store.state.part === 'drums' ? (store.state.lastPart || 'tune') : store.state.part, { note: note, length: 1 }); return; }
+      if (rowOf[note] === undefined) { store.set({ notice: t('room.notice', { part: partName(store.state.part === 'drums' ? (store.state.lastPart || 'tune') : store.state.part), note: model.noteName(note, song().key) }) }); return; }
+      kb.idx = rowOf[note];
+      var wrote = addAtCursor(note, false);
+      if (wrote) kb.row = Math.min(stepsNow() - 1, kb.row + Math.max(1, store.state.step));
+      showCursor();
+    }
 
     // ---- the interaction standard's shared layer (interact.js; interaction.md 1.1 to 1.4)
     var ia = ui.interact;

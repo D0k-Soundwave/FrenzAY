@@ -32,7 +32,7 @@
 #app[data-layout="tablet"][data-view="simple"] .transport > [data-help="top.redo"] { order: 4; }
 #app[data-layout="tablet"][data-view="simple"] .transport > [data-help="transport.stop"] { order: 5; }
 #app[data-layout="tablet"][data-view="simple"] .transport > [data-help="transport.play"] { order: 6; }
-#app[data-layout="tablet"][data-view="simple"] .transport > .recording-anchor { order: 7; }
+#app[data-layout="tablet"][data-view="simple"] .transport > .keys-box { order: 7; }
 #app[data-layout="tablet"][data-view="simple"] .transport > .count-in { order: 7; }
 #app[data-layout="tablet"][data-view="simple"] .transport > .simple-where { order: 8; }
 #app[data-layout="tablet"][data-view="simple"] .transport > .simple-tempo { order: 9; }

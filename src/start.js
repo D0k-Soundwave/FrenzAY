@@ -301,8 +301,7 @@
           // Look: how long hover help waits before it opens (D0k, 20 December 2026).
           hoverWait: { value: store.state.hoverWait, change: function (v) { store.set({ hoverWait: v }); } },
           // Look: Text size (UIX-043), in force at once over the whole app, no Apply.
-          textSize: { value: store.state.textSize, change: function (v) { store.set({ textSize: v }); },
-            fit: function () { var a = App.ui.app; return a && a.frame && a.frame.textFit ? a.frame.textFit() : null; } },
+          textSize: { value: store.state.textSize, change: function (v) { store.set({ textSize: v }); } },
           // Files: the biggest tune that fits a game, a guide for the Fits in my game meter (UIX-035).
           game: { value: store.state.gameKb, change: function (v) { store.set({ gameKb: v }); } },
           // Look: Hear things as I place and change them (interaction.md 1.9).
@@ -932,6 +931,23 @@
           if (settings) settings.set(k[0], state[k[0]]).then(null, function () { /* kept for this visit only */ });
         });
       });
+      // The Keys choice (UIX-042, UIX-040; ruling of 22 December 2026): kept on this device, never in a song; each
+      // visit opens on what was used last, Try out on the very first. Record is never what a visit opens on (a
+      // recording never starts by itself): Record chosen last is kept as Write.
+      (function () {
+        var valid = function (v) { return v === 'try' || v === 'write'; };
+        var savedKeys = quick && quick.get ? quick.get('keys') : null;
+        if (valid(savedKeys)) store.set({ keys: savedKeys });
+        later.push(placeLater('keys', valid));
+        var keep = function (v) {
+          if (quick && quick.set) quick.set('keys', v);
+          if (settings) settings.set('keys', v).then(null, function () { /* kept for this visit only */ });
+        };
+        store.subscribe(function (state, changed) {
+          if (changed.indexOf('keys') !== -1) keep(state.keys);
+          if (changed.indexOf('recording') !== -1 && state.recording !== null) keep('write');
+        });
+      })();
       // Follow (UIX-015): on when the app first starts, then as the user left it. A pause by a
       // hand scroll is not a choice and is not kept.
       var savedFollow = quick && quick.get ? quick.get('follow') : null;

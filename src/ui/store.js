@@ -67,7 +67,7 @@
       songOpen: 0,          // the song of the project open: its fields are the project's own now (songs-model.js); 0 for the first
       octave: 4,
       step: 1,              // rows the cursor moves down after a note is typed
-      keys: 'try',          // what the keys do (UIX-042): 'try' (they only sound) or 'write'; Record is the recorder's own state. App state, never in a song; each visit starts on 'try'
+      keys: 'try',          // what the keys do (UIX-042): 'try' (they only sound) or 'write'; Record is the recorder's own state. App state, never in a song; kept on this device (start.js), Try out on the very first visit
       editMode: false,      // typing writes into the song: true exactly while keys is 'write' (kept in step by set)
       // The view chosen (createViewChoice); Pro until the piano roll is
       // built (simple-build-plan.md slice 3), then layout.defaultView.

@@ -97,9 +97,13 @@
 #app .keys-box .keys-write[aria-checked="true"] { color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--bg-card); }
 #app .keys-box .keys-record[aria-checked="true"] { color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); background: var(--bg-card); }
 #app .keys-current { display: none; }
-#app:is([data-layout="phone"], [data-layout="tablet"]) .keys-box :is(.keys-group, .keys-label) { display: none; }
+/* A phone shows the current choice as one button that opens all three (layout.md 10.3); a tablet shows the whole box
+   (board desktop-194; ruling of 22 December 2026), its choices finger-sized. */
+#app[data-layout="phone"] .keys-box :is(.keys-group, .keys-label) { display: none; }
 #app:is([data-layout="phone"], [data-layout="tablet"]) .keys-box { padding: 0 4px; min-height: 44px; }
-#app:is([data-layout="phone"], [data-layout="tablet"]) .keys-current { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; }
+#app[data-layout="tablet"] .keys-box { padding-left: 10px; }
+#app[data-layout="tablet"] .keys-box .segment { min-height: 44px; min-width: 44px; }
+#app[data-layout="phone"] .keys-current { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; }
 #app .readout {
   height: var(--h-control-lg);
   flex: none;

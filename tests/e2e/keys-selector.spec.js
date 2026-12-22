@@ -2,7 +2,9 @@
 // REQ: UIX-042, UIX-040, UIX-037, UIX-012, EDT-007. The Keys selector (docs/design/layout.md section 10, board
 // desktop-194): one labelled box after Play in Simple and Pro. Try out (keys only sound), Write (keys write notes at
 // the cursor and move on by Step), Record (Simple's own recording; Pro's Record is a later part, so Pro shows no
-// choice that cannot act). App state: each visit starts on Try out, never in a song, a project file or an export.
+// choice that cannot act). App state, never in a song, a project file or an export: kept on this device, each visit
+// opens on what was used last (Try out on the very first; Record chosen last opens on Write: a recording never starts
+// by itself; ruling of 22 December 2026). A phone shows the current choice as one button; a tablet the whole box.
 // What the old controls did that the new one still does: Pro's Edit mode button turned writing on and off, said so
 // by its state and in the status bar; Simple's Record button started and stopped a recording, was named Stop
 // recording while it ran, and was lit.
@@ -26,7 +28,7 @@ async function open(page, view) {
 test.describe('Pro', () => {
   startInPro(test);
 
-  test('the box is labelled Keys, after Play, and offers only Try out and Write; each visit starts on Try out', async ({ page }) => {
+  test('the box is labelled Keys, after Play, and offers only Try out and Write; the first visit starts on Try out', async ({ page }) => {
     await open(page, 'pro');
     await expect(page.locator('.keys-box .keys-label')).toHaveText('Keys');
     expect(await names(page)).toEqual(['Try out', 'Write']);
@@ -60,13 +62,20 @@ test.describe('Pro', () => {
     await expect(page.locator('.status-keys')).toContainText('Keys only sound');
   });
 
-  test('the choice is app state: a project file holds nothing of it, and a new visit starts on Try out', async ({ page }) => {
+  test('the choice is app state: a project file holds nothing of it, and a new visit opens on what was used last', async ({ page }) => {
     await open(page, 'pro');
     await chooseKeys(page, 'write');
     const text = await page.evaluate(() => window.App.core.writeProject(window.App.ui.app.store.state.song).text);
     expect(text).not.toMatch(/"keys"|editMode|keysChoice/);
     await page.reload();
     await page.evaluate(() => window.App.ui.app.ready);
+    await page.waitForFunction(() => window.App.ui.app.store.state.keys === 'write');
+    expect(await state(page, 'editMode')).toBe(true);
+    await chooseKeys(page, 'try');
+    await page.reload();
+    await page.evaluate(() => window.App.ui.app.ready);
+    // Given time for the settings kept on the device to arrive: it stays on Try out.
+    await page.waitForTimeout(300);
     expect(await state(page, 'keys')).toBe('try');
   });
 
@@ -123,10 +132,32 @@ test.describe('Simple', () => {
   });
 });
 
+test('Record chosen last: the next visit opens on Write, with no recording going', async ({ page }) => {
+  await open(page, 'simple');
+  await chooseKeys(page, 'record');
+  // A part with notes asks first, as it always has: Add.
+  if (await page.locator('.record-add').isVisible()) await page.locator('.record-add').click();
+  await page.waitForFunction(() => ['count', 'on'].includes(window.App.ui.app.store.state.recording));
+  await page.reload();
+  await page.evaluate(() => window.App.ui.app.ready);
+  await page.waitForFunction(() => window.App.ui.app.store.state.keys === 'write');
+  expect(await state(page, 'recording')).toBe(null);
+});
+
+test('on a tablet the whole box shows, Try out, Write and Record (board desktop-194)', async ({ page }) => {
+  await page.goto('index.html');
+  await page.evaluate(() => window.App.ui.app.ready);
+  test.skip(await page.evaluate(() => document.getElementById('app').dataset.layout) !== 'tablet', 'tablets only');
+  await page.evaluate(() => window.App.ui.app.store.set({ start: false, view: 'simple', stage: 'write' }));
+  await expect(page.locator('.keys-box .keys-current')).toBeHidden();
+  expect(await names(page)).toEqual(['Try out', 'Write', 'Record']);
+  for (const b of await page.locator('.keys-box .keys-choice').all()) expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44);
+});
+
 test('on a phone the box shows the current choice as one button, and a tap opens the choices', async ({ page }) => {
   await page.goto('index.html');
   await page.evaluate(() => window.App.ui.app.ready);
-  test.skip(await page.evaluate(() => document.getElementById('app').dataset.layout) === 'desktop', 'touch layouts only');
+  test.skip(await page.evaluate(() => document.getElementById('app').dataset.layout) !== 'phone', 'phones only (a tablet shows the whole box)');
   await page.evaluate(() => window.App.ui.app.store.set({ start: false, view: 'simple', stage: 'write' }));
   const one = page.locator('.keys-box .keys-current');
   await expect(one).toBeVisible();

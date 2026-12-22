@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// REQ: UIX-042, UIX-040. The Keys choice (Try out or Write) and Edit mode are one thing in the store: a visit starts on
-// Try out; naming either one in a patch sets both, so every reader of editMode is unchanged; a choice that does not
-// exist is refused. The choice is app state: it is not part of the song the store holds.
+// REQ: UIX-042, UIX-040. The Keys choice (Try out or Write) and Edit mode are one thing in the store: the very first
+// visit starts on Try out (start.js then puts back the choice kept on the device); naming either one in a patch sets
+// both, so every reader of editMode is unchanged; a choice that does not exist is refused. The choice is app state: it is not part of the song the store holds.
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const App = load('src/ui/store.js');
@@ -9,7 +9,7 @@ const { createStore } = App.ui;
 const { createSong } = App.core;
 
 describe('the Keys choice and Edit mode are one', () => {
-  it('a visit starts on Try out, with writing off', () => {
+  it('the very first visit starts on Try out, with writing off', () => {
     const store = createStore({ song: createSong({ rows: 8 }) });
     expect(store.state.keys).toBe('try');
     expect(store.state.editMode).toBe(false);

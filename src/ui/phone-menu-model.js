@@ -95,7 +95,7 @@
     { id: 'about', icon: 'help', page: 'set-about' }
   ]);
   var PARTS = {
-    'set-look': [['look', ['way', 'hear', 'theme', 'text', 'buzz']], ['look', ['time']]],
+    'set-look': [['look', ['way', 'hear', 'theme', 'buzz']], ['look', ['time']]],
     'set-background': [['look', ['background']], ['files', ['game']]],
     'set-files': [['files', ['form', 'files', 'made', 'ask']]],
     'set-sound': [['sound', []], ['keys', []], ['saving', []]]

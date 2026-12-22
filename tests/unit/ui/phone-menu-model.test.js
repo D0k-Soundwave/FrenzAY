@@ -110,7 +110,7 @@ describe('the Settings pages (boards phone-280 to phone-285)', () => {
     expect(new Set(m.SETTINGS.map((s) => s.page)).size).toBe(5);
   });
   it('say which parts of the Settings dialog each page shows', () => {
-    expect(m.settingsParts('set-look')).toEqual([['look', ['way', 'hear', 'theme', 'text', 'buzz']], ['look', ['time']]]);
+    expect(m.settingsParts('set-look')).toEqual([['look', ['way', 'hear', 'theme', 'buzz']], ['look', ['time']]]);
     expect(m.settingsParts('set-background')).toEqual([['look', ['background']], ['files', ['game']]]);
     expect(m.settingsParts('set-files')).toEqual([['files', ['form', 'files', 'made', 'ask']]]);
     expect(m.settingsParts('set-sound')).toEqual([['sound', []], ['keys', []], ['saving', []]]);

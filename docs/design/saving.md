@@ -17,7 +17,7 @@ Nobody should lose work, and a beginner should never be asked "Save changes?". S
 | | Kept on this computer | Saved to a file |
 |---|---|---|
 | What | Automatic copies in the browser's own storage (PLT-008) | A project file (FMT-016) the user saves |
-| When | 2 s after the last change, and at least every 10 s while changes keep coming [A]. At once when the tab is hidden or the page is about to close | When the user saves |
+| When | About every 5 minutes while there are unsaved changes (D0k, 22 December 2026), and never when nothing changed. At once when the tab is hidden, the page is about to close, or another song is opened. One write per save, never the whole project on every edit | When the user saves |
 | Where | This browser on this computer only | Wherever the user puts it |
 | Can be lost by | Clearing browser data, a private window closing, another browser or computer | Only by the user |
 | Listed under | "Carry on" on the Start screen; File, Open recent | The user's own folders |

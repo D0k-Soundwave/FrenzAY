@@ -18,7 +18,8 @@
 //       `written` names the records (by id) in the shape
 //       core.partColumns.piecesOf reads
 //   core.planCells.write(song, pi, made) -> { unsaid: [{ key, why, ... }] }
-//       made: { input, written, starts, plan? }: plans the block (or takes
+//       made: { input, written, starts, plan?, rolls? } (rolls: each hit's
+//       roll as written, by its written name, as fromParts and input give): plans the block (or takes
 //       the plan given) and writes its labelled cells piece by piece
 //       (core.partColumns.piecesOf) through core.labels.writeCell; `unsaid`
 //       lists each written thing the cells cannot say yet, and why
@@ -95,7 +96,17 @@
     var input = w.input;
     MELODIC.forEach(function (role) { if (input.parts[role]) delete input.parts[role].before; });
     if (before) Object.keys(before).forEach(function (role) { if (input.parts[role] && before[role]) input.parts[role].before = before[role]; });
-    return { input: input, written: w.written };
+    return { input: input, written: w.written, rolls: rollsOf(song.patterns[pi]) };
+  }
+  // The roll each written hit holds, as written (FMT-035): { index: count },
+  // a hit of pattern.parts.drums by its index. A roll is written as written,
+  // not as the quick hits a step plays: the cell machine fits it to its step
+  // (core.rollFrames), so a short step needs no other cells (ruled 22 December 2026).
+  function rollsOf(pattern) {
+    var out = {};
+    var list = pattern && pattern.parts && Array.isArray(pattern.parts.drums) ? pattern.parts.drums : [];
+    list.forEach(function (h, i) { if (h && typeof h.roll === 'number' && h.roll > 1) out[i] = h.roll; });
+    return out;
   }
 
   // The block's labelled cells, by record: { id: { record, cells: [{ address,
@@ -179,6 +190,7 @@
       written.chords = chordList.map(function (c) { return { row: c.row, indexes: [c.id || null] }; });
     }
     // The hits: every labelled cell's `hit`, by row; a roll's quick hits after them.
+    var asWritten = {};
     if (got.hits.length) {
       var kit = core.kitOf(song);
       var named = {};
@@ -199,7 +211,7 @@
         var name = x.role === 'drum' ? x.id : core.labels.keyOf(x.address, x.column, x.row);
         hits.push(y);
         wr.push({ index: name, roll: false });
-        if (h.roll) rolls.push({ hit: y, row: x.row, roll: h.roll, name: name, index: hits.length - 1 });
+        if (h.roll) { rolls.push({ hit: y, row: x.row, roll: h.roll, name: name, index: hits.length - 1 }); asWritten[name] = h.roll; }
       });
       rolls.forEach(function (r) {
         var from = at(r.row);
@@ -218,7 +230,7 @@
     ['tune', 'bass', 'chords', 'drums'].forEach(function (k) { if (parts[k]) base.parts[k] = parts[k]; });
     MELODIC.forEach(function (role) { if (base.parts[role]) delete base.parts[role].before; });
     if (before) Object.keys(before).forEach(function (role) { if (base.parts[role] && before[role]) base.parts[role].before = before[role]; });
-    return { input: base, written: written };
+    return { input: base, written: written, rolls: asWritten };
   }
 
   // ------------------------------------------------------------ the writer
@@ -339,7 +351,8 @@
         var level = levelOf(hit.loudness);
         if (level === null) { say(d.key, 'a hit at a loudness no level gives', { channel: ch, row: row }); return; }
         if (level !== 2) h.level = level;
-        var rolls = (w.drums || []).filter(function (x) { return x.roll && String(x.index) === String(d.source.index); }).length;
+        // The roll as written (made.rolls), else as many hits as the step plays.
+        var rolls = made.rolls && has(made.rolls, String(d.source.index)) ? made.rolls[d.source.index] - 1 : (w.drums || []).filter(function (x) { return x.roll && String(x.index) === String(d.source.index); }).length;
         if (rolls) h.roll = rolls + 1;
         cell.hit = h;
         label = { key: hk, role: 'drum' };
@@ -510,6 +523,10 @@
   // first new copy's block number) and {m} (the block's), core.blockNumber's.
   // opts.contexts: the positions to plan at ([{ position, pace, before }]),
   // else every position the block or its copies play (contextsOf).
+  // opts.write(song, pi, ctx) -> the pattern a position needs (writtenAt
+  // by default): no cell the writer writes today differs by position (a roll
+  // is written as written, a glide plays from the column's note before), so
+  // the copy rules are held by tests through it until one does.
   // `cannot`: positions played twice at different paces that need two results.
   function place(song, pi, opts) {
     var family = [pi].concat(copiesOf(song, pi));
@@ -527,7 +544,7 @@
     var groupOf = {};
     var cannot = [];
     contexts.forEach(function (ctx) {
-      var p = writtenAt(song, pi, ctx);
+      var p = (opts && opts.write ? opts.write : writtenAt)(song, pi, ctx);
       var k = resultKey(p);
       if (!has(byKey, k)) { byKey[k] = groups.length; groups.push({ key: k, pattern: p, positions: [] }); }
       var g = byKey[k];
@@ -572,5 +589,5 @@
     return { copies: fresh, removed: removed, cannot: cannot, status: fresh.length ? { id: 'every-view.copied', block: fresh[0], n: core.blockNumber(song, fresh[0]), m: core.blockNumber(song, pi) } : null };
   }
 
-  core.planCells = Object.freeze({ fromParts: fromParts, input: input, write: write, recordsOf: recordsOf, place: place, contextsOf: contextsOf, copiesOf: copiesOf, resultKey: resultKey });
+  core.planCells = Object.freeze({ fromParts: fromParts, input: input, write: write, recordsOf: recordsOf, place: place, contextsOf: contextsOf, copiesOf: copiesOf, resultKey: resultKey, writtenAt: writtenAt });
 })();

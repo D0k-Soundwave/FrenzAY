@@ -490,12 +490,6 @@
     }
     return JSON.stringify(x);
   }
-  // Takes block `index` out of the song: the positions and copy marks after it move down one.
-  function dropBlock(song, index) {
-    song.patterns.splice(index, 1);
-    song.positions = song.positions.map(function (p) { return p > index ? p - 1 : p; });
-    song.patterns.forEach(function (p) { if (p && p.labels && typeof p.labels.copyOf === 'number' && p.labels.copyOf > index) p.labels.copyOf -= 1; });
-  }
   // place(song, pi, opts?) -> { copies: [block indexes made], removed: [block
   // indexes taken out], cannot: [positions], status: null | { id, block, n, m } }
   // status: the status line's id ('every-view.copied') with its {n} (the
@@ -558,7 +552,7 @@
     // A copy no position plays any more is taken out (the last first, so the numbers before it hold).
     var removed = copies.filter(function (c) { return !claimed[c] && song.positions.indexOf(c) < 0; }).sort(function (a, b) { return b - a; });
     removed.forEach(function (c) {
-      dropBlock(song, c);
+      core.dropBlock(song, c);
       fresh = fresh.map(function (f) { return f > c ? f - 1 : f; });
     });
     return { copies: fresh, removed: removed, cannot: cannot, status: fresh.length ? { id: 'every-view.copied', block: fresh[0], n: core.blockNumber(song, fresh[0]), m: core.blockNumber(song, pi) } : null };

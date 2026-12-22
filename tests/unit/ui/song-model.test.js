@@ -281,6 +281,44 @@ describe('taking a block out', () => {
   });
 });
 
+describe('taking a block out: one core rule (core.dropBlock, NFR-011)', () => {
+  // A block the planner copied for the positions it plays differently names the
+  // block it copies (labels.copyOf, FMT-034); taking blocks out keeps the marks right.
+  const marked = (order, copies) => {
+    const s = songOf(order);
+    Object.keys(copies).forEach((c) => { s.patterns[c].labels = { cells: {}, notes: {}, copyOf: copies[c] }; });
+    return s;
+  };
+  const marks = (s) => s.patterns.map((p) => (p.labels && p.labels.copyOf !== undefined ? p.labels.copyOf : null));
+  it('the Song stage takes a pattern out through the core rule, so a copy after it still names its block', () => {
+    const s = marked('ABCD', { 3: 0 });
+    expect(m.remove(s, 1)).toBe(true);
+    expect(order(s)).toBe('ABC');
+    expect(marks(s)).toEqual([null, null, 0]);
+    valid(s);
+  });
+  it('a copy before the block taken out keeps its mark, and a copy of a later block moves down with it', () => {
+    const s = marked('ABCD', { 1: 0, 3: 2 });
+    m.remove(s, 0);
+    // Pattern 0 is gone: its copy becomes a block of its own; pattern 2's copy now names pattern 1.
+    expect(marks(s)).toEqual([null, null, 1]);
+    valid(s);
+  });
+  it('when the copied block goes, its first copy takes its place and the other copies name that one', () => {
+    const s = marked('ABCD', { 2: 0, 3: 0 });
+    m.remove(s, 0);
+    expect(marks(s)).toEqual([null, null, 1]);
+    valid(s);
+  });
+  it('the core rule alone: the order and the marks after the block move down one', () => {
+    const s = marked('ABCD', { 3: 1 });
+    s.positions = [0, 1, 3, 3];
+    App.core.dropBlock(s, 2);
+    expect(s.positions).toEqual([0, 1, 2, 2]);
+    expect(marks(s)).toEqual([null, null, 1]);
+  });
+});
+
 describe('Repeats from', () => {
   it('is the block the song goes back to, set to the start of a block', () => {
     const s = songOf('ABBC', 2);

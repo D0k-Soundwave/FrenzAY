@@ -2018,6 +2018,23 @@
     song.blockStarts = song.blockStarts.map(function (p) { return p > after ? p + by : p; }).filter(function (p) { return p >= 1; });
     if (!song.blockStarts.length) delete song.blockStarts;
   };
+  // Takes pattern `index` out of the song (NFR-011: the one rule, for the Song
+  // stage and for edit-time planning): the order's numbers after it move down
+  // one, and so do the copy marks (labels.copyOf, FMT-034). A copy of the
+  // block taken out loses its block: its first copy takes the block's place
+  // (its mark goes) and the other copies name that one. The caller makes sure
+  // no position plays it (or moves those positions first).
+  core.dropBlock = function (song, index) {
+    var copyOf = function (p) { return p && p.labels && typeof p.labels.copyOf === 'number' ? p.labels.copyOf : null; };
+    var heir = null;
+    song.patterns.forEach(function (p, i) {
+      if (copyOf(p) !== index) return;
+      if (heir === null) { heir = i; delete p.labels.copyOf; } else p.labels.copyOf = heir;
+    });
+    song.patterns.splice(index, 1);
+    song.positions = song.positions.map(function (p) { return p > index ? p - 1 : p; });
+    song.patterns.forEach(function (p) { var c = copyOf(p); if (c !== null && c > index) p.labels.copyOf = c - 1; });
+  };
   // The number in a block's default name ("Block n") for pattern p, from 1. An imported song
   // (one carrying its importReport) counts its patterns in the order they are first played, so
   // Block 1 is the first heard and patterns never played come after, in pattern order; a song

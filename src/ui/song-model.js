@@ -387,8 +387,7 @@
       // pattern going keep the number they showed, as their name. An imported
       // song's numbers count the order played (core.blockNumber), so they follow it.
       if (!song.importReport) song.patterns.forEach(function (p, i) { if (i > gone.pattern && !p.name) p.name = ui.t('simple.block-default', { n: i + 1 }); });
-      song.patterns.splice(gone.pattern, 1);
-      song.positions = song.positions.map(function (p) { return p > gone.pattern ? p - 1 : p; });
+      App.core.dropBlock(song, gone.pattern);
     }
     // Two blocks of one pattern that now meet stay two blocks (rebuild
     // marks the second); positions are not renumbered, so the mark holds.

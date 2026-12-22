@@ -901,10 +901,7 @@
       var x0 = Math.min(boxing.x0, e.clientX), x1 = Math.max(boxing.x0, e.clientX);
       var y0 = Math.min(boxing.y0, e.clientY), y1 = Math.max(boxing.y0, e.clientY);
       if (!boxEl.parentNode) lanes.appendChild(boxEl);
-      boxEl.style.left = (x0 - boxing.left) + 'px';
-      boxEl.style.top = (y0 - boxing.top) + 'px';
-      boxEl.style.width = (x1 - x0) + 'px';
-      boxEl.style.height = Math.max(4, y1 - y0) + 'px';
+      ui.placeBox(boxEl, boxing, x0, y0, x1, y1, { minHeight: 4 });
       var inside = [];
       clipEls.forEach(function (c) {
         var b = c.el.getBoundingClientRect();

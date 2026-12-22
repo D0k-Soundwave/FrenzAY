@@ -497,8 +497,7 @@
       }
       e.stopImmediatePropagation();
       var x0 = Math.min(hd.x, e.clientX), x1 = Math.max(hd.x, e.clientX), y0 = Math.min(hd.y, e.clientY), y1 = Math.max(hd.y, e.clientY);
-      hd.box.style.left = x0 + 'px'; hd.box.style.top = y0 + 'px';
-      hd.box.style.width = (x1 - x0) + 'px'; hd.box.style.height = (y1 - y0) + 'px';
+      ui.placeBox(hd.box, { left: 0, top: 0 }, x0, y0, x1, y1);
       hd.view.choose(boxPick(hd.before, itemsIn(hd.view.root, x0, y0, x1, y1), hd.add));
     }, true);
     function lift(e) {

@@ -104,7 +104,7 @@
       h(doc, 'span', { class: 'spal-dot' }), h(doc, 'span', { text: entry.name })]);
     hostOf(doc).appendChild(ghost);
     var s = { entry: entry, ghost: ghost, over: null, key: null, shownKey: '' };
-    function place(ev) { ghost.style.left = (ev.clientX + 12) + 'px'; ghost.style.top = (ev.clientY + 4) + 'px'; }
+    function place(ev) { var z = ui.zoomOf(ghost); ghost.style.left = ((ev.clientX + 12) / z) + 'px'; ghost.style.top = ((ev.clientY + 4) / z) + 'px'; }
     place(e);
     s.move = function (ev) {
       place(ev);

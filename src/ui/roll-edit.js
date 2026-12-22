@@ -465,8 +465,7 @@
       var b = grid.getBoundingClientRect();
       var x0 = Math.min(press.x, e.clientX), x1 = Math.max(press.x, e.clientX), y0 = Math.min(press.y, e.clientY), y1 = Math.max(press.y, e.clientY);
       if (!boxEl.parentNode) grid.appendChild(boxEl);
-      boxEl.style.left = (x0 - b.left) + 'px'; boxEl.style.top = (y0 - b.top) + 'px';
-      boxEl.style.width = (x1 - x0) + 'px'; boxEl.style.height = (y1 - y0) + 'px';
+      ui.placeBox(boxEl, b, x0, y0, x1, y1);
       var inside = [];
       bars.forEach(function (bar) {
         var r = bar.element.getBoundingClientRect();

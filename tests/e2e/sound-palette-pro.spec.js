@@ -87,3 +87,22 @@ test('a sound dragged onto a cell gives it, and letting go elsewhere changes not
   await page.mouse.up();
   expect(await samples(page)).toEqual([0, 0, 2]);
 });
+
+test.describe('on a large window grown to 115% (layout.md 1.6)', () => {
+  test.use({ viewport: { width: 2560, height: 1440 } });
+  test.skip(({ browserName }) => browserName !== 'chromium', 'one engine is enough');
+  test('the drag preview follows the pointer, 12 px right and 4 px down', async ({ page }) => {
+    const card = await palette(page);
+    const from = await card.locator('.spal-item', { hasText: 'Soft pad' }).locator('.spal-pick').boundingBox();
+    const x = from.x + 20, y = from.y + from.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 30, y, { steps: 4 });
+    const at = { x: x - 60, y: y + 40 };
+    await page.mouse.move(at.x, at.y, { steps: 4 });
+    const g = await page.locator('.spal-ghost').boundingBox();
+    expect(Math.abs(g.x - (at.x + 12))).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(g.y - (at.y + 4))).toBeLessThanOrEqual(1.5);
+    await page.mouse.up();
+  });
+});

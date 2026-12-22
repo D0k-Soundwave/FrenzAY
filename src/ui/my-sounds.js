@@ -630,10 +630,7 @@
       var y0 = Math.min(box.y0, e.clientY), y1 = Math.max(box.y0, e.clientY);
       var sb = scroll.getBoundingClientRect();
       if (!boxEl.parentNode) scroll.appendChild(boxEl);
-      boxEl.style.left = (x0 - sb.left + scroll.scrollLeft) + 'px';
-      boxEl.style.top = (y0 - sb.top + scroll.scrollTop) + 'px';
-      boxEl.style.width = (x1 - x0) + 'px';
-      boxEl.style.height = (y1 - y0) + 'px';
+      ui.placeBox(boxEl, sb, x0, y0, x1, y1, { scrollLeft: scroll.scrollLeft, scrollTop: scroll.scrollTop });
       var inside = [];
       Array.prototype.forEach.call(groups.querySelectorAll('[data-ia-item]'), function (el) {
         var b = el.getBoundingClientRect();

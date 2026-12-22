@@ -23,6 +23,17 @@
     var z = node && node.currentCSSZoom;
     return typeof z === 'number' && z > 0 ? z : 1;
   }
+  // The one way a drag box (marquee) is written in the app's own pixels: its corners are window places (pointer
+  // positions), at is the window place of the box's host, and each length is divided by the scale the box is drawn
+  // at. o.scrollLeft and o.scrollTop (the host's scroll, already in the app's pixels) are added; o.minHeight is the
+  // least height. Call it with the box already on the page.
+  function placeBox(el, at, x0, y0, x1, y1, o) {
+    var z = zoomOf(el), x = o || {};
+    el.style.left = ((x0 - at.left) / z + (x.scrollLeft || 0)) + 'px';
+    el.style.top = ((y0 - at.top) / z + (x.scrollTop || 0)) + 'px';
+    el.style.width = ((x1 - x0) / z) + 'px';
+    el.style.height = Math.max(x.minHeight || 0, (y1 - y0) / z) + 'px';
+  }
   function keepOnScreen(el, place, limit) {
     var win = el.ownerDocument.defaultView;
     function fit() {
@@ -194,5 +205,6 @@
   ui.popover = popover;
   ui.keepOnScreen = keepOnScreen;
   ui.zoomOf = zoomOf;
+  ui.placeBox = placeBox;
   ui.attachSavePanel = attachSavePanel;
 })();

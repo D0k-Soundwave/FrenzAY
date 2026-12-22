@@ -441,7 +441,7 @@
     blockTrack.addEventListener('pointerdown', function (e) {
       if (e.button !== 0 || e.pointerType === 'touch' || e.target !== blockTrack) return;
       var r = blockTrack.getBoundingClientRect();
-      boxing = { x0: e.clientX, y0: e.clientY, add: e.shiftKey, before: chosenIds(), left: r.left - blockTrack.scrollLeft, top: r.top };
+      boxing = { x0: e.clientX, y0: e.clientY, add: e.shiftKey, before: chosenIds(), left: r.left, top: r.top, scroll: blockTrack.scrollLeft };
       if (blockTrack.setPointerCapture) { try { blockTrack.setPointerCapture(e.pointerId); } catch { /* not captured */ } }
       e.preventDefault();
     });
@@ -450,10 +450,7 @@
       var x0 = Math.min(boxing.x0, e.clientX), x1 = Math.max(boxing.x0, e.clientX);
       var y0 = Math.min(boxing.y0, e.clientY), y1 = Math.max(boxing.y0, e.clientY);
       if (!boxEl.parentNode) blockTrack.appendChild(boxEl);
-      boxEl.style.left = (x0 - boxing.left) + 'px';
-      boxEl.style.top = (y0 - boxing.top) + 'px';
-      boxEl.style.width = (x1 - x0) + 'px';
-      boxEl.style.height = Math.max(4, y1 - y0) + 'px';
+      ui.placeBox(boxEl, boxing, x0, y0, x1, y1, { scrollLeft: boxing.scroll, minHeight: 4 });
       var inside = [];
       Array.prototype.forEach.call(blockTrack.querySelectorAll('.song-block'), function (tile, i) {
         var b = tile.getBoundingClientRect();

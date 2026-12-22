@@ -118,8 +118,10 @@ describe('panel sizes setting (layout.md section 5)', () => {
 
 describe('the tablet drawers and the keyboard dock (layout.md 4 and 6.2)', () => {
   const tablet = { width: 1024, height: 768, cls: 'tablet', view: 'pro' };
-  it('a tablet drawer is 280 px up to 60% of the width, and starts at its size of today', () => {
-    expect(ui.clampPanelSize('left', 270, tablet)).toBe(280);
+  it('a tablet drawer is 280 px (the project drawer 264, its first width) up to 60% of the width, and starts at its size of today', () => {
+    expect(ui.clampPanelSize('left', 270, tablet)).toBe(270);
+    expect(ui.clampPanelSize('left', 250, tablet)).toBe(264);
+    expect(ui.clampPanelSize('right', 270, tablet)).toBe(280);
     expect(ui.clampPanelSize('right', 900, tablet)).toBe(614);          // 60% of 1024, rounded down
     expect(ui.clampPanelSize('left', 100, tablet)).toBe('folded');
     expect(ui.autoPanelSize('left', tablet)).toBe(264);
@@ -166,6 +168,7 @@ describe('splitSize: the edge between two parts of the work area (layout.md sect
 describe('panelRange (what an edge offers)', () => {
   it('names the smallest, largest and first size for the screen type', () => {
     expect(ui.panelRange('left', { width: 1920, height: 1080, cls: 'desktop', view: 'pro' })).toEqual({ min: 180, max: 400, auto: 236 });
+    expect(ui.panelRange('left', { width: 1180, height: 820, cls: 'tablet', view: 'pro' })).toEqual({ min: 264, max: 708, auto: 264 });
     expect(ui.panelRange('right', { width: 1180, height: 820, cls: 'tablet', view: 'pro' })).toEqual({ min: 280, max: 708, auto: 320 });
     expect(ui.panelRange('keys', { width: 1024, height: 768, cls: 'tablet', view: 'pro' })).toEqual({ min: 120, max: 345, auto: 136 });
     expect(ui.panelRange('drums', { width: 1024, height: 768 })).toBe(null);

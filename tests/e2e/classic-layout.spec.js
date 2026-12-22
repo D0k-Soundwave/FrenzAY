@@ -293,7 +293,7 @@ test('the status bar says what Classic is, with the order', async ({ page }) => 
   await expect(hint).not.toContainText('Classic layout');
 });
 
-test('tablet heads take three lines as the boards: name and instrument, the listen buttons, the room bar; the instrument is not cut', async ({ page }) => {
+test('tablet heads take one line as board desktop-193: letter, side, instrument and listen buttons together, the room bar under; a cut instrument keeps its full name in the hover card', async ({ page }) => {
   for (const [w, h] of [[1024, 768]]) {
     await classic(page, w, h);
     expect(await page.evaluate(() => document.getElementById('app').dataset.layout)).toBe('tablet');
@@ -303,11 +303,13 @@ test('tablet heads take three lines as the boards: name and instrument, the list
     const sb = await box(sub);
     const btn = await box(head.locator('.listen-mute'));
     const bar = await box(head.locator('.tracker-room'));
-    expect(btn.t, w + ' buttons under the name').toBeGreaterThanOrEqual(name.b - 1);
-    expect(btn.t, w + ' buttons under the instrument').toBeGreaterThanOrEqual(sb.b - 1);
-    expect(bar.t, w + ' bar under the buttons').toBeGreaterThanOrEqual(btn.b - 1);
-    expect(await sub.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), w + ' instrument not cut').toBe(true);
+    expect(btn.t, w + ' buttons on the name line').toBeLessThan(name.b);
+    expect(sb.t, w + ' instrument on the name line').toBeLessThan(name.b);
+    expect(bar.t, w + ' bar under the line').toBeGreaterThanOrEqual(Math.max(name.b, sb.b, btn.b) - 1);
+    // The name shortens with an ellipsis where it must; the head's hover card has it whole.
+    await expect(sub).toHaveCSS('text-overflow', 'ellipsis');
     await expect(sub).toHaveText('Lead square');
+    expect(await head.getAttribute('data-help-tip'), w + ' full name in the hover card').toBe('Lead square');
   }
 });
 

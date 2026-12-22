@@ -46,7 +46,8 @@
 
     var cls;
     if (coarse && height < PHONE_LANDSCAPE_HEIGHT) cls = 'phone';
-    else if (width >= BREAKPOINTS.desktop) cls = 'desktop';
+    // A touch screen is a tablet however wide it is (layout.md 1.4: tablet, 768 to 1279 wide, or touch).
+    else if (width >= BREAKPOINTS.desktop && !coarse) cls = 'desktop';
     else if (width >= BREAKPOINTS.tablet) cls = 'tablet';
     else cls = 'phone';
 
@@ -247,10 +248,11 @@
     keys: Object.freeze({ min: 120, maxFraction: 0.45, auto: 136 })
   });
   // A tablet's side panels are drawers over the work area: 280 px up to 60% of the width; at first the size they
-  // have always had (tablet.css: the project panel 264, the inspector 320). [A: design figures]
+  // have always had (tablet.css: the project panel 264, the inspector 320). The project drawer's smallest is its first width, 264
+  // (D0k, 22 December 2026). [A: design figures]
   var DRAWER_LIMITS = Object.freeze({ min: 280, maxFraction: 0.6, autoLeft: 264, autoRight: 320 });
   function drawer(panel, env) { return (panel === 'left' || panel === 'right') && env && (env.cls === 'tablet' || env.cls === 'phone'); }
-  function smallest(panel, env) { return drawer(panel, env) ? DRAWER_LIMITS.min : PANEL_LIMITS[panel].min; }
+  function smallest(panel, env) { return drawer(panel, env) ? (panel === 'left' ? DRAWER_LIMITS.autoLeft : DRAWER_LIMITS.min) : PANEL_LIMITS[panel].min; }
   // The width of a folded side panel: its rail (tokens.css --w-project-rail).
   var RAIL = 48;
   // The height of the rows that never give way: menu bar 34, play bar 56, stage tabs 38, toolbar 46, status 28

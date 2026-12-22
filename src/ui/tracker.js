@@ -417,7 +417,7 @@
         var most = model.mostUsedSample(pattern, gc, song);
         var sample = most === null ? null : App.core.instrumentOf(song, most);
         var sub = sample ? (sample.name || t('unnamed-instrument', { nn: model.hex(model.placeOf(song, most) + 1, 2) })) : '';
-        cells.push(placed(h(doc, 'div', {
+        cells.push(placed(ui.setTip(h(doc, 'div', {
           class: 'tracker-ch', role: 'columnheader', 'data-help': 'tracker.channel-head', 'data-channel': gc, 'data-bracket': letter,
           'data-side': sides[channel] || '',
           style: '--part: var(--part-' + PART_OF_CHANNEL[channel % 9] + ')',
@@ -447,7 +447,7 @@
           // The same mute and solo as the mixer dock's strips (EDT-004).
           h(doc, 'span', { class: 'tracker-ch-buttons' }, [listenButton('mute', channel, letter), listenButton('solo', channel, letter)]),
           roomBar(song, pattern, room, channel, letter)
-        ]), gc));
+        ]), sub || null), gc));
       });
       var headRow = h(doc, 'div', { class: 'tracker-head', role: 'row' }, cells);
       // The time column's heading, in the room left of the row numbers (UIX-030).

@@ -125,10 +125,7 @@
         var y0 = Math.min(box.y0, e.clientY), y1 = Math.max(box.y0, e.clientY);
         var lb = list.getBoundingClientRect();
         if (!boxEl.parentNode) list.appendChild(boxEl);
-        boxEl.style.left = (x0 - lb.left + list.scrollLeft) + 'px';
-        boxEl.style.top = (y0 - lb.top + list.scrollTop) + 'px';
-        boxEl.style.width = (x1 - x0) + 'px';
-        boxEl.style.height = Math.max(4, y1 - y0) + 'px';
+        ui.placeBox(boxEl, lb, x0, y0, x1, y1, { scrollLeft: list.scrollLeft, scrollTop: list.scrollTop, minHeight: 4 });
         var inside = [];
         items().forEach(function (el) {
           var b = el.getBoundingClientRect();

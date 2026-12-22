@@ -389,6 +389,28 @@ test.describe('pop-ups on a large window grown to 115% (2560 x 1440, layout.md 1
     expect(c.left).toBeGreaterThanOrEqual(0);
   });
 
+  test('a drag box (the shared placeBox) lies between the two pointer places', async ({ page }) => {
+    await open(page, 'pro');
+    const r = await page.evaluate(() => {
+      const host = document.querySelector('.tracker');
+      const box = document.createElement('div');
+      box.style.position = 'absolute';
+      host.style.position = 'relative';
+      host.appendChild(box);
+      const hb = host.getBoundingClientRect();
+      const x0 = Math.round(hb.left + 100), y0 = Math.round(hb.top + 80);
+      window.App.ui.placeBox(box, hb, x0, y0, x0 + 230, y0 + 115);
+      const q = box.getBoundingClientRect();
+      const out = { dl: q.left - x0, dt: q.top - y0, w: q.width, h: q.height };
+      box.remove();
+      return out;
+    });
+    expect(Math.abs(r.dl)).toBeLessThanOrEqual(1);
+    expect(Math.abs(r.dt)).toBeLessThanOrEqual(1);
+    expect(Math.abs(r.w - 230)).toBeLessThanOrEqual(1);
+    expect(Math.abs(r.h - 115)).toBeLessThanOrEqual(1);
+  });
+
   test('a menu of the menu bar opens under its button', async ({ page }) => {
     await open(page, 'pro');
     const button = page.locator('.menubar button.menu').nth(1);

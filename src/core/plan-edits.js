@@ -23,14 +23,26 @@
 //           note, then its length: two calls, two Undo steps)
 //         | { kind: 'move', row, channel, note } (onto another channel the
 //           record's part becomes that channel's home part)
-//     opts: { lastPart, drum (the instrument column names a kit drum), volume }
+//         | { kind: 'sound', sound (list id) | drum (kit drum: the note becomes
+//           a hit) | sample (song instrument, null: taken off) }
+//         | { kind: 'volume', volume } | { kind: 'effect', effects }
+//         | { kind: 'noise', noise } | { kind: 'envelope', envelope }
+//         | { kind: 'ornament', ornament } (on a chord: open 'chord-selector')
+//     opts: { lastPart, drum (the instrument column names a kit drum), volume,
+//             sample (the instrument carried when typing) }
+//   App.core.planEdits.fade(song, patternIndex, sel, from, to) -> result: Fade
+//       in or out over the records whose heads are heard in the selection
 //   App.core.planEdits.write(song, patternIndex, op | [op], opts) -> result: the
 //       rolls' edits (core.partColumns.write's: add, move, length, delete; a
 //       move may carry `length`), a list decided on one intent, written once
 //     result: { kind: 'labels', notice, landed, becomes, added, removed, changed, status, copies }
 //       notice   the status line's short name (as core.partCells.edit's:
 //                'delete-rest', 'delete-echo', 'delete-thicken', 'nothing-sounding',
-//                'no-home', 'landed', 'not-heard', 'hit-length', 'move-not-head'), or null
+//                'no-home', 'landed', 'not-heard', 'hit-length', 'move-not-head',
+//                'sound-not-head', 'hit-sound', 'volume-<role>', 'nothing-sounding';
+//                'needs-made-instrument': a field only an instrument takes from
+//                its cell, on a note playing a tone sound: nothing written), or null
+//       open     'chord-selector' (ornament on a chord), else absent
 //       landed   a note typed, moved or lengthened: { part, id (its record), row,
 //                channel (where it is heard, or null), typed }
 //       becomes  a move onto another channel: the part it now belongs to, or null
@@ -48,7 +60,12 @@
   var core = App.core = App.core || {};
 
   var clone = function (x) { return JSON.parse(JSON.stringify(x)); };
-  var EDITS = ['note', 'off', 'delete', 'length', 'move'];
+  var EDITS = ['note', 'off', 'delete', 'length', 'move', 'sound', 'volume', 'effect', 'noise', 'envelope', 'ornament'];
+  // A note's own fields beside its sound that no cell holds beside a tone
+  // sound (the song check allows a speed and a portamento only): a note
+  // holding them plays its sound as an instrument under them, the
+  // planner-made instrument (one-format.md 3.1), not written yet.
+  var OWN_ONLY = ['toneSlide', 'onOff', 'buzzSlide', 'soundFrom', 'patternFrom', 'baseNoise', 'move', 'moves'];
   var ROLL_EDITS = ['add', 'move', 'length', 'delete'];
 
   function isLabelled(song, pi) {
@@ -83,12 +100,22 @@
     return { song: s, ids: ids };
   }
 
-  // Own options: a carried instrument (opts.sample) is the sound edit's (a
-  // cell's `sample`), not typing's: a note typed here names its part's sound.
-  function ownOpts(opts) {
-    var o = {};
-    Object.keys(opts || {}).forEach(function (k) { if (k !== 'sample') o[k] = opts[k]; });
-    return o;
+  // What of a block's intent its cells cannot say yet, as text by thing:
+  // a Tune or Bass note holding cells that name no song instrument on its
+  // own step, or a note's own field beside its tone sound (OWN_ONLY); a
+  // chord or a hit holding cells. An edit that would add one writes nothing.
+  function unsaid(song, parts) {
+    var out = [];
+    Object.keys(parts).forEach(function (part) {
+      (parts[part] || []).forEach(function (n) {
+        var cells = Array.isArray(n.cells) ? n.cells : null;
+        var e = n.sound !== undefined ? core.listEntryOf(song, n.sound) : null;
+        var inst = (cells && cells[0] && cells[0].at === 0 && core.cellInstrument(song, cells[0]) !== undefined) || (e && e.kind === 'instrument');
+        var bad = part === 'tune' || part === 'bass' ? (cells && !inst) || (!inst && OWN_ONLY.some(function (k) { return n[k] !== undefined; })) : !!cells;
+        if (bad) out.push(part + ':' + n.row);
+      });
+    });
+    return out;
   }
 
   // The one path every edit takes: `decide(scratch)` makes the edit on the
@@ -101,12 +128,20 @@
   function run(song, pi, decide) {
     if (!isLabelled(song, pi)) throw new Error('not a labelled block: ' + pi);
     var x = scratchOf(song, pi);
+    var had = unsaid(song, x.song.patterns[pi].parts);
     var steps = decide(x.song);
     var last = function (f) { for (var i = steps.length - 1; i >= 0; i--) if (steps[i][f]) return steps[i][f]; return null; };
     var out = { kind: 'labels', notice: last('notice'), landed: null, becomes: last('becomes'), added: [], removed: [], changed: [], status: null, copies: [] };
     // Nothing changed (a rest piece, an echo or a thicken layer; nothing
     // sounding; a hit's length): nothing is written.
+    var open = last('open');
+    if (open) out.open = open;
     if (!steps.some(function (r) { return r.changed.length; })) return out;
+    // What the cells cannot say yet (a tone sound's note given cells or a
+    // field only an instrument takes from its cell): nothing is written, and
+    // the status line names it, until the planner-made instrument is built.
+    // Counted, so an edit of a thing already unsaid (an imported note's own move) still writes.
+    if (unsaid(song, x.song.patterns[pi].parts).length > had.length) { out.notice = 'needs-made-instrument'; return out; }
     var parts = x.song.patterns[pi].parts;
     var given = { parts: {}, ids: {} };
     Object.keys(parts).forEach(function (part) {
@@ -128,12 +163,12 @@
       if (own.name !== undefined) p.name = own.name;
       song.patterns[pi] = p;
     }
-    var now = recordTexts(song.patterns[pi]);
-    Object.keys(now).forEach(function (id) {
+    var after = recordTexts(song.patterns[pi]);
+    Object.keys(after).forEach(function (id) {
       if (!Object.prototype.hasOwnProperty.call(was, id)) out.added.push(id);
-      else if (was[id] !== now[id]) out.changed.push(id);
+      else if (was[id] !== after[id]) out.changed.push(id);
     });
-    Object.keys(was).forEach(function (id) { if (!Object.prototype.hasOwnProperty.call(now, id)) out.removed.push(id); });
+    Object.keys(was).forEach(function (id) { if (!Object.prototype.hasOwnProperty.call(after, id)) out.removed.push(id); });
     var l = last('landed');
     if (l) {
       var lab = l.channel === null ? null : core.labels.labelAt(song.patterns[pi], { address: core.songChips.addressOf(l.channel), column: 0, row: l.row });
@@ -145,8 +180,15 @@
   function edit(song, pi, where, e, opts) {
     if (!isLabelled(song, pi)) throw new Error('not a labelled block: ' + pi);
     if (!e || EDITS.indexOf(e.kind) === -1) throw new Error('no such edit on a labelled block: ' + (e && e.kind));
-    var o = ownOpts(opts);
-    return run(song, pi, function (s) { return [core.partCells.edit(s, pi, where, e, o)]; });
+    return run(song, pi, function (s) { return [core.partCells.edit(s, pi, where, e, opts || {})]; });
+  }
+
+  // Fade in or out (one-format.md 5.1): the loudness stepped from `from` to
+  // `to` over the records whose heads are heard in the selection (sel: {
+  // rows: [first, last], channels: [first, last] }), as on a block of parts
+  // (core.partCells.fade). One call, one Undo step.
+  function fade(song, pi, sel, from, to) {
+    return run(song, pi, function (s) { return [core.partCells.fade(s, pi, sel, from, to)]; });
   }
 
   // The rolls' edits (Pro piano roll, Timeline roll: draw, drag, change
@@ -159,7 +201,7 @@
     if (!isLabelled(song, pi)) throw new Error('not a labelled block: ' + pi);
     var list = Array.isArray(ops) ? ops : [ops];
     list.forEach(function (op) { if (!op || ROLL_EDITS.indexOf(op.kind) === -1) throw new Error('no such roll edit on a labelled block: ' + (op && op.kind)); });
-    var o = ownOpts(opts);
+    var o = opts || {};
     return run(song, pi, function (s) {
       var steps = [];
       list.forEach(function (op) {
@@ -174,5 +216,5 @@
     });
   }
 
-  core.planEdits = Object.freeze({ isLabelled: isLabelled, edit: edit, write: write });
+  core.planEdits = Object.freeze({ isLabelled: isLabelled, edit: edit, write: write, fade: fade });
 })();

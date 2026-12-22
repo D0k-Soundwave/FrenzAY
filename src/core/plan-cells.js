@@ -24,8 +24,9 @@
 //   core.planCells.writtenAt(song, pi, ctx, intent?) -> the pattern written
 //       for one position, from the intent where given (its record ids kept)
 //   core.planCells.write(song, pi, made) -> { unsaid: [{ key, why, ... }] }
-//       made: { input, written, starts, plan?, rolls? } (rolls: each hit's
-//       roll as written, by its written name, as fromParts and input give): plans the block (or takes
+//       made: { input, written, starts, plan?, rolls?, held? } (rolls: each hit's
+//       roll as written, by its written name, as fromParts and input give;
+//       held: each Tune and Bass note's cells and own tone, the same way): plans the block (or takes
 //       the plan given) and writes its labelled cells piece by piece
 //       (core.partColumns.piecesOf) through core.labels.writeCell; `unsaid`
 //       lists each written thing the cells cannot say yet, and why
@@ -40,6 +41,11 @@
 //   a note's glide from the note before effects: [{ type: 'portamento', delay, step }] (SND-028)
 //   a note's written end                { note: 'release' } (the part's
 //                                       fade from the note's level, FMT-036)
+//   a note playing a song instrument    { note, <instrument>, volume, and
+//                                       what its own step's cell holds }; its
+//                                       later cells as rest cells, its end a
+//                                       note off (as core.cellColumn plays it);
+//                                       its own tone in its record's `tone`
 // A cell's label names the note's record (head or rest), or for a hit alone
 // the drum's record ({ part: 'drums' }, role drum); a hit beside a note is
 // the Drums part's by its `hit` alone (its drum, level and roll are the
@@ -66,6 +72,7 @@
   };
   var ID = /^[a-z][a-z0-9]{0,15}$/;
   var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  var clone = function (x) { return JSON.parse(JSON.stringify(x)); };
 
   // The list id of a part's sound (the one sounds list, FMT-033), or null.
   function partSoundId(song, part) {
@@ -102,7 +109,48 @@
     var input = w.input;
     MELODIC.forEach(function (role) { if (input.parts[role]) delete input.parts[role].before; });
     if (before) Object.keys(before).forEach(function (role) { if (input.parts[role] && before[role]) input.parts[role].before = before[role]; });
-    return { input: input, written: w.written, rolls: rollsOf(song.patterns[pi]) };
+    return { input: input, written: w.written, rolls: rollsOf(song.patterns[pi]), held: heldOf(song, song.patterns[pi]) };
+  }
+  // The cells each Tune and Bass note holds (UIX-026: a part note takes in
+  // its cells what a cell holds), as written: { part: { index: { cells,
+  // tone } } }, a note of pattern.parts[part] by its index; `cells` with the
+  // instrument its palette sound names on its own step where its own cell
+  // names none (as the parts path plays it), `tone` its own palette tone.
+  function heldOf(song, pattern) {
+    var out = {};
+    MELODIC.forEach(function (name) {
+      var list = pattern && pattern.parts && Array.isArray(pattern.parts[name]) ? pattern.parts[name] : [];
+      list.forEach(function (n, i) {
+        var e = n && n.sound !== undefined ? core.listEntryOf(song, n.sound) : null;
+        var inst = e && e.kind === 'instrument' && typeof e.sample === 'number' ? e.sample : null;
+        if (!n || (!Array.isArray(n.cells) && inst === null)) return;
+        var cells = Array.isArray(n.cells) ? clone(n.cells) : [];
+        if (inst !== null) {
+          if (!cells.length || cells[0].at !== 0) cells.unshift({ at: 0 });
+          if (core.cellInstrument(song, cells[0]) === undefined) core.setCellInstrument(song, cells[0], inst);
+        }
+        var x = { cells: cells };
+        if (e && e.kind === 'tone') x.tone = n.sound;
+        (out[name] = out[name] || {})[i] = x;
+      });
+    });
+    return out;
+  }
+  // Whether a note's held cells name a song instrument on its own step: it
+  // plays as a tracker cell of that instrument plays (core.cellColumn), so
+  // its cells say it exactly. A note holding cells over its own tone sound
+  // plays that sound as an instrument under them (core.soundUnder): the
+  // planner-made instrument, not written yet.
+  function namesInstrument(song, held) {
+    return !!held && held.cells.length > 0 && held.cells[0].at === 0 && core.cellInstrument(song, held.cells[0]) !== undefined;
+  }
+  // The fields of a cell a note's held cell holds (not its pitch, end,
+  // loudness, drum's turn or late start: the record and the plan say those).
+  var NOT_HELD = ['at', 'note', 'volume', 'hit', 'delay', 'release', 'releaseFrames'];
+  function heldFields(cell, keepVolume) {
+    var out = {};
+    Object.keys(cell || {}).forEach(function (k) { if (NOT_HELD.indexOf(k) === -1 || (keepVolume && k === 'volume')) out[k] = clone(cell[k]); });
+    return out;
   }
   // The roll each written hit holds, as written (FMT-035): { index: count },
   // a hit of pattern.parts.drums by its index. A roll is written as written,
@@ -138,6 +186,12 @@
     hits.sort(function (a, b) { return a.row - b.row || place(a) - place(b); });
     return { records: out, hits: hits };
   }
+  // Whether a record's head cell names a song instrument (a note playing
+  // it as a tracker cell does, its fields in its cells).
+  function isInstrumentRecord(song, r) {
+    var h = r.cells.filter(function (c) { return c.role === 'head'; })[0];
+    return !!h && !!h.cell && typeof h.cell.note === 'number' && core.cellInstrument(song, h.cell) !== undefined;
+  }
   var headOf = function (r) { return r.cells.filter(function (c) { return c.role === 'head'; })[0] || null; };
   var endOf = function (r) { return r.cells.filter(function (c) { return c.cell && core.isNoteEnd(c.cell.note); }).pop() || null; };
 
@@ -156,6 +210,7 @@
     var ids = Object.keys(recs);
     var written = {};
     var parts = {};
+    var asParts = null;
     MELODIC.forEach(function (name) {
       var notes = [];
       var names = [];
@@ -178,6 +233,19 @@
         names.push(id);
       });
       if (!notes.length) return;
+      // A part with a note playing a song instrument (its cells name one) is
+      // read as the parts path reads the same notes (core.blockPlanWritten
+      // on the block's intent): the frames its cells play go with it.
+      if (names.some(function (id) { return isInstrumentRecord(song, recs[id]); })) {
+        if (!asParts) {
+          var sh = core.blockCopy(song, pi);
+          sh.patterns[pi].parts = intent(song, pi).parts;
+          asParts = core.blockPlanWritten(sh, pi, pace).input;
+        }
+        parts[name] = asParts.parts[name];
+        written[name] = names;
+        return;
+      }
       parts[name] = { sound: core.partSoundOf(song, name).sound, notes: notes };
       if (partLoudness(song, name) !== 15) parts[name].loudness = partLoudness(song, name);
       written[name] = names;
@@ -236,7 +304,20 @@
     ['tune', 'bass', 'chords', 'drums'].forEach(function (k) { if (parts[k]) base.parts[k] = parts[k]; });
     MELODIC.forEach(function (role) { if (base.parts[role]) delete base.parts[role].before; });
     if (before) Object.keys(before).forEach(function (role) { if (base.parts[role] && before[role]) base.parts[role].before = before[role]; });
-    return { input: base, written: written, rolls: asWritten };
+    // The cells of each note playing a song instrument, by record id (fromParts' held).
+    var heldNow = {};
+    if (asParts) {
+      var it = intent(song, pi);
+      MELODIC.forEach(function (name) {
+        (it.parts[name] || []).forEach(function (n, i) {
+          if (!n.cells || !it.ids[name][i]) return;
+          var x = { cells: n.cells };
+          if (n.sound !== undefined) x.tone = n.sound;
+          (heldNow[name] = heldNow[name] || {})[it.ids[name][i]] = x;
+        });
+      });
+    }
+    return { input: base, written: written, rolls: asWritten, held: heldNow };
   }
 
   // The written intent of a labelled block, in the shape of a block of
@@ -273,6 +354,20 @@
         var e = sid !== undefined && sid !== partSoundId(song, name) ? core.listEntryOf(song, sid) : null;
         if (e && e.kind === 'tone') n.sound = sid;
         if (head.cell.volume !== undefined && head.cell.volume !== partLoudness(song, name)) n.loudness = head.cell.volume;
+        if (isInstrumentRecord(song, r)) {
+          // A note playing a song instrument: its own step's cell and the
+          // later cells of its record are the note's cells; its own tone
+          // (not shown as the cell's sound) is the record's.
+          n.cells = [Object.assign({ at: 0 }, heldFields(head.cell))];
+          r.cells.forEach(function (c) {
+            if (c.role !== 'rest' || !c.cell || c.row <= head.row || c.row >= head.row + n.length) return;
+            var x = heldFields(c.cell, true);
+            if (Object.keys(x).length) n.cells.push(Object.assign({ at: c.row - head.row }, x));
+          });
+          if (typeof r.record.tone === 'string') n.sound = r.record.tone;
+          put(name, n, id);
+          return;
+        }
         var porta = portaOf(head.cell);
         if (porta) n.portamento = porta;
         put(name, n, id);
@@ -315,6 +410,12 @@
     var rolls = {};
     Object.keys(made.rolls || {}).forEach(function (i) { rolls[idOf('drums', Number(i))] = made.rolls[i]; });
     made.rolls = rolls;
+    var held = {};
+    Object.keys(made.held || {}).forEach(function (part) {
+      held[part] = {};
+      Object.keys(made.held[part]).forEach(function (i) { held[part][idOf(part, Number(i))] = made.held[part][i]; });
+    });
+    made.held = held;
     return made;
   }
 
@@ -409,6 +510,11 @@
     var cellsAt = {};
     var labelsAt = {};
     var volumeNow = [null, null, null];
+    // The cells a Tune or Bass note holds (made.held, by its written name),
+    // the later cells of notes playing a song instrument, and those notes' keys.
+    var heldOfKey = function (k) { var h = made.held && made.held[k.part]; return h && has(h, String(k.name)) ? h[k.name] : null; };
+    var laterCells = [];
+    var playedKeys = {};
     Object.keys(byPlace).sort(function (a, b) {
       var x = a.split(':').map(Number);
       var y = b.split(':').map(Number);
@@ -448,9 +554,25 @@
         var part = n.source.part;
         if (n.role === 'head') {
           if (rowOf(thing.on) !== row) say(n.key, 'heard first on a later step than written', { channel: ch, row: row });
-          NOTE_ONLY.forEach(function (f) { if (thing[f] !== undefined) say(n.key, 'a note\'s own ' + f + ' (no cell form beside a sound yet)', { channel: ch, row: row }); });
+          NOTE_ONLY.forEach(function (f) { if (thing[f] !== undefined && !(f === 'played' && heldOfKey(nk))) say(n.key, 'a note\'s own ' + f + ' (no cell form beside a sound yet)', { channel: ch, row: row }); });
         }
-        if (n.role === 'head' || !d) {
+        var held = part !== 'chords' ? heldOfKey(nk) : null;
+        if (held && !namesInstrument(song, held)) say(n.key, 'a note\'s own cells over its own sound (the planner-made instrument, not written yet)', { channel: ch, row: row });
+        if (held && namesInstrument(song, held) && (n.role === 'head' || !d)) {
+          // A note playing a song instrument: its own step's cell as it holds
+          // it (the instrument, ornament, buzz, noise, effects), at its
+          // loudness (core.cellColumn: 1 at the least), and its later cells
+          // as its rest cells (a sounding note's later cell, one-format.md 5.1).
+          if (n.role !== 'head') say(n.key, 'a later piece of a note, started again on its own', { channel: ch, row: row, from: n.from });
+          Object.assign(cell, heldFields(held.cells[0]));
+          cell.note = n.note;
+          cell.volume = Math.max(1, thing.loudness !== undefined ? thing.loudness : partLoudness(song, part));
+          volumeNow[ch] = cell.volume;
+          if (d && n.from !== d.to) say(n.key, 'a note starting after a gap behind the drum\'s turn', { channel: ch, row: row });
+          if (!d && n.from !== stepAt) cell.delay = n.from - stepAt;
+          if (n.role === 'head') held.cells.slice(1).forEach(function (c) { laterCells.push({ channel: ch, row: row + c.at, cell: heldFields(c, true), key: nk }); });
+          playedKeys[nk.key] = true;
+        } else if (n.role === 'head' || !d) {
           var sid = partSoundId(song, part);
           if (!sid) { say(n.key, 'its part\'s sound is not in the song\'s sounds list', { channel: ch, row: row }); return; }
           // A chord's cell holds its lowest note heard on the channel: the
@@ -484,6 +606,18 @@
     // another piece plays on that channel at the thing's end (the next note
     // of its part cut it, as a moved or lengthened note can be), a release
     // would end that piece: none is written, and the record keeps the length.
+    // A note playing a song instrument: its later cells, on the steps where
+    // it is still heard on its channel and nothing else starts.
+    laterCells.forEach(function (x) {
+      var f = starts[x.row];
+      var place = x.channel + ':' + x.row;
+      var mine = x.row < pattern.rows && pieces.some(function (q) { return q.key === x.key.key && q.channel === x.channel && q.from <= f && f < q.to; });
+      if (!mine) { say(x.key.key, 'a later cell of a note on a step it is not heard on its channel', { channel: x.channel, row: x.row }); return; }
+      if (cellsAt[place]) { say(x.key.key, 'a later cell of a note on a step where another piece starts', { channel: x.channel, row: x.row }); return; }
+      if (!Object.keys(x.cell).length) return;
+      cellsAt[place] = x.cell;
+      labelsAt[place] = { key: x.key, role: 'rest' };
+    });
     var lastPiece = {};
     pieces.forEach(function (p) { if (p.key && byKey[p.key] && p.source.part !== 'drums' && (!lastPiece[p.key] || p.to >= lastPiece[p.key].to)) lastPiece[p.key] = p; });
     var playsAt = function (ch, key, f) { return pieces.some(function (q) { return q.channel === ch && q.key !== key && q.from <= f && f < q.to; }); };
@@ -493,7 +627,8 @@
       if (starts.indexOf(k.thing.off) < 0) { say(k.key, 'a note ending off a step\'s first frame'); return; }
       var place = p.channel + ':' + rowOf(k.thing.off);
       if (cellsAt[place]) return;
-      cellsAt[place] = { note: 'release' };
+      // A note playing a song instrument ends as a tracker column's does (core.cellColumn): a note off.
+      cellsAt[place] = { note: playedKeys[k.key] ? 'off' : 'release' };
       labelsAt[place] = { key: k, role: 'rest' };
     });
     // Written cell by cell through the one writer.
@@ -512,6 +647,9 @@
         if (!k.id || !has(L.notes, k.id)) return;
         var rec = L.notes[k.id];
         notes[k.id] = rec;
+        // A note playing a song instrument keeps its own tone in its record (not shown as its cell's sound).
+        var hk2 = heldOfKey(k);
+        if (playedKeys[k.key] && hk2 && typeof hk2.tone === 'string') rec.tone = hk2.tone;
         if (k.part === 'drums' || k.part === 'chords') return;
         var head = headOf(got[k.id]);
         if (!head) { say(k.key, 'heard only after a drum\'s turn: no head cell'); return; }
@@ -549,7 +687,6 @@
   // block's own result again plays the block; a copy no position plays is
   // removed. Pure, on the song: a screen calls it inside the one store.edit
   // of the edit, so it is the same Undo step.
-  var clone = function (x) { return JSON.parse(JSON.stringify(x)); };
   function copiesOf(song, pi) {
     var out = [];
     song.patterns.forEach(function (p, i) { if (i !== pi && p && p.labels && p.labels.copyOf === pi) out.push(i); });

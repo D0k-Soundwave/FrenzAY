@@ -100,6 +100,11 @@
       if (tag === 'button') {
         node.addEventListener('click', function () { src.click(); sync(); });
         pairs.push({ src: src, node: node, attrs: true });
+      } else if (isRoot && tag !== 'input' && tag !== 'select') {
+        // A readout that opens its own box when pressed (Tempo, Key): its copy presses it too, by pointer or by key.
+        node.setAttribute('tabindex', '0');
+        node.addEventListener('click', function (e) { if (e.target === node || !e.target.closest('button')) { src.click(); sync(); } });
+        node.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); src.click(); sync(); } });
       }
       var kids = Array.prototype.slice.call(src.childNodes);
       var textOnly = kids.every(function (k) { return k.nodeType === 3; });

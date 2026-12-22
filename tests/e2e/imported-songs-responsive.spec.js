@@ -13,6 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const { test, expect } = require('../helpers/clean-page.js');
+const { pressInBar } = require('../helpers/fold-reach.js');
 
 const SUMMER = fs.readFileSync(path.join(__dirname, '..', 'golden', 'pt3', 'summer.pt3'));
 // Review pictures go where REVIEW_DIR says, else into the git-ignored capture-out folder.
@@ -210,14 +211,15 @@ test('on a phone, Notation and Tab draw an imported song: its own channels, as t
 
 test('a key never read from the file shows as not set, until one is chosen', async ({ page }, info) => {
   await openImported(page);
-  const keyText = page.locator('.simple-key');
+  // On a tablet Key may be in the top bar's More (the whole Keys box shows there): read through its text.
+  const keyText = page.locator('#app .transport .simple-key');
   await expect(keyText).toContainText('Not set');
   await expect(keyText).not.toContainText('major');
   await set(page, { stage: 'song' });
   await expect(page.locator('.song-key')).toHaveText('Not set');
   await set(page, { stage: 'write' });
   test.skip(/phone/.test(info.project.name), 'choosing a key is tested where the readout opens the chooser');
-  await keyText.click();
+  await pressInBar(page, '.simple-key');
   const chooser = page.locator('.key-chooser');
   await expect(chooser.locator('.key-choice[aria-pressed="true"]')).toHaveCount(0);
   await chooser.locator('.key-choice', { hasText: 'C major' }).click();
@@ -367,7 +369,7 @@ test('the Tempo box shows the imported tempo as read and offers every tempo the 
   expect(range).toEqual({ lowest: 3, highest: 732 });
   // On a phone Tempo is in the More menu; the box opens under it.
   if (/phone/.test(info.project.name)) await page.evaluate(() => window.App.ui.tempoBox.openAt({ position: 0, row: 0, anchor: document.querySelector('.more-button') }));
-  else await page.locator('.simple-tempo').click();
+  else await pressInBar(page, '.simple-tempo');
   const box = page.locator('.tempo-box');
   await expect(box.locator('.tempo-value')).toHaveText(read + ' bpm');
   await expect(box.locator('.tempo-slider')).toHaveAttribute('min', '3');

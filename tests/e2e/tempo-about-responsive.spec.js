@@ -4,6 +4,7 @@
 // live (its tempo, its machine); a tempo that plays exactly says "{n} bpm" and keeps its own help.
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
+const { pressInBar } = require('../helpers/fold-reach.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];
@@ -87,6 +88,6 @@ for (const view of ['simple', 'pro']) {
 test('the Tempo box in Simple shows the same words', async ({ page }) => {
   test.skip(await page.evaluate(() => document.getElementById('app').dataset.layout === 'phone'), 'on a phone the Tempo box opens from More');
   await setSong(page, { rows: 7, bpm: 130, view: 'simple' });
-  await page.locator('#app .simple-tempo').first().click();
+  await pressInBar(page, '.simple-tempo');
   await expect(page.locator('#app .tempo-value')).toHaveText('About 130 bpm');
 });

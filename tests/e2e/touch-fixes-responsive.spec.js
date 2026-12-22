@@ -8,6 +8,7 @@
 // Touch projects only (tablet and phone sizes, Chromium's own touch input); the desktop projects skip.
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
+const { pressInBar } = require('../helpers/fold-reach.js');
 const { openChordsSheet } = require('../helpers/phone-nav.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
@@ -129,7 +130,7 @@ test('the Song block menu opens whole on screen for every block, by long press a
 test('resizing the screen sideways: the Tempo box (tablet) and the Menu hub page (phone) stay inside the screen and the page does not scroll sideways', async ({ page }, testInfo) => {
   const view = page.viewportSize();
   if (testInfo.layout_ === 'tablet') {
-    await page.locator('.simple-tempo').first().tap(T);
+    await pressInBar(page, '.simple-tempo', 'tap');
     await page.getByRole('dialog', { name: 'Tempo' }).waitFor(T);
   } else {
     // A phone: the Menu hub page (board phone-215) is the open page; it stays inside the screen.

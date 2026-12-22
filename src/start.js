@@ -301,6 +301,8 @@
           panelSizes: { reset: function () { var a = App.ui.app; return a && a.frame && a.frame.resetSizes ? a.frame.resetSizes() : false; } },
           // Look: how long hover help waits before it opens (D0k, 20 December 2026).
           hoverWait: { value: store.state.hoverWait, change: function (v) { store.set({ hoverWait: v }); } },
+          // Look: Text size (UIX-043), in force at once over the whole app, no Apply.
+          textSize: { value: store.state.textSize, change: function (v) { store.set({ textSize: v }); } },
           // Files: the biggest tune that fits a game, a guide for the Fits in my game meter (UIX-035).
           game: { value: store.state.gameKb, change: function (v) { store.set({ gameKb: v }); } },
           // Look: Hear things as I place and change them (interaction.md 1.9).

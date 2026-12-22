@@ -60,3 +60,7 @@
 #app .settings-level-preview { display: inline-flex; gap: 8px; }
 #app .settings-level-note { display: inline-block; padding: 2px 10px; border-radius: 3px; background: var(--part-1); color: var(--text-on-part); font: 600 var(--fs-xs) var(--font-mono); }
 #app .settings-level-note.other { background: var(--part-2); }
+/* Text size (board desktop-195): the size it gives now, and a line of text and a grid cell at that size. */
+#app .settings-text-preview { display: flex; align-items: baseline; gap: 12px; margin: 10px 0 0; }
+#app .settings-text-sample { font-size: var(--fs-h3); color: var(--text); }
+#app .settings-text-cell { font-family: var(--font-mono); font-size: var(--fs-lg); color: var(--text-2); }

@@ -3558,6 +3558,14 @@
       if (store.state.panels.bottom === 'dock' && keysOpen() && !bothFit()) store.set({ panels: { bottom: 'collapsed' } });
     });
     measure();
+    // A desktop window can be made narrow at any time. So that the first picture of the tablet layout already has
+    // its rules (UIX-039: no picture of a row too wide), the tablet sheet is linked once start-up is over and the
+    // browser is idle: every rule in it is for [data-layout="tablet"] or "phone", so a desktop draws nothing from
+    // it, and it is not part of the start-up (NFR-002, NFR-008: the first screen never waits for it).
+    settleWrite().then(function () {
+      var later = win.requestIdleCallback ? function (f) { win.requestIdleCallback(f, { timeout: 2000 }); } : function (f) { win.setTimeout(f, 200); };
+      later(function () { if (App.load) App.load('tablet').catch(function () { /* asked again when the window becomes a tablet */ }); });
+    }, function () { /* nothing to do: the sheet comes when the window becomes a tablet */ });
 
     return {
       measure: measure,

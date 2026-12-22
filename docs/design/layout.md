@@ -83,6 +83,7 @@ How resizing works:
 1. On a tablet the touch keyboard dock and the mixer are never both open when that would leave the tracker or roll under its minimum. Opening one folds the other, and the folded one shows on its bar.
 2. The keyboard dock's height is resizable like the bottom dock; its automatic height on a 768 high tablet is 136 px [A]. Its side buttons (Rest, Delete, Choose, Hide) sit two by two so all four show at that height.
 3. Tracker channel headers on a tablet keep the letter, side and the mute and solo buttons on one line, with the room bar under them.
+4. The Simple Write bar on a tablet (22 December 2026): the part chips never scroll sideways. When the bar is short of room, its controls move into the tablet's own menu in this order: the zoom controls first (pinch zooms on a tablet), then Choose, then Loop; the chips shrink as on a desktop.
 4. Everything in sections 1 to 5 applies on a phone held sideways too: rows compact, then fold into More.
 
 ## 7. Simple and Pro

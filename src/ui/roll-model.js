@@ -89,17 +89,27 @@
     return copy;
   }
 
+  // A labelled block (core.planEdits.isLabelled: labels, no parts; UIX-037,
+  // foundation 1.8) is asked about as Pro's edits on it decide and plan it:
+  // its written intent held as parts in a copy of the song
+  // (core.planEdits.asParts), planned from the edits' own input
+  // (core.planEdits.inputOf). A block of parts is asked as before.
+  function isLabelled(song, patternIndex) { return !!core.planEdits && core.planEdits.isLabelled(song, patternIndex); }
+  function inputOf(song, patternIndex, labelled) {
+    return labelled ? core.planEdits.inputOf(song, patternIndex) : core.blockPlan(song, patternIndex, core.songPace(song));
+  }
+
   // What the planner does with one more Chords note at (row, note, length):
   // the frames of its window the Chords are heard on their channel, and
   // whether it shares a note with the Tune or the Bass or takes turns with
   // the drums there.
-  function probe(base, patternIndex, row, note, length, work) {
+  function probe(base, patternIndex, row, note, length, work, labelled) {
     var song = core.blockCopy(base, patternIndex);
     var pattern = song.patterns[patternIndex];
     var parts = pattern.parts;
     var len = Math.min(length, pattern.rows - row);
     parts.chords = (parts.chords || []).concat([{ row: row, length: len, note: note }]);
-    var input = core.blockPlan(song, patternIndex, core.songPace(song));
+    var input = inputOf(song, patternIndex, labelled);
     // The map's Tune and Bass work, shared by all its probes.
     if (work) input.share = work;
     var r = App.allocator.plan(input);
@@ -118,7 +128,7 @@
     if (shared) ways.push('shared');
     if (turns) ways.push('turns');
     var state = heard === 0 && !shared ? 'none' : (ways.length ? 'trick' : 'room');
-    return Object.freeze({ state: state, ways: Object.freeze(ways), heard: heard, thick: layered(input, r, 'chords', from) });
+    return Object.freeze({ state: state, ways: Object.freeze(ways), heard: heard, thick: thickOf(labelled, input, r, 'chords', from) });
   }
 
   // Thicken when there is room (SND-019): whether the planner gave the note
@@ -132,6 +142,9 @@
     else index = list.length - 1;
     return r.report.decisions.some(function (d) { return d.part === part && d.what === 'thickened' && d.note === index; });
   }
+  // In a labelled block the second layer is not offered: its cells do not
+  // play it yet (the writer leaves it with the cross-part decisions).
+  function thickOf(labelled, input, r, part, on) { return labelled ? false : layered(input, r, part, on); }
   var marked = function (song, part) {
     var v = core.partSoundsOf(song)[part];
     return !!(v && typeof v === 'object' && v.thicken === true);
@@ -139,16 +152,16 @@
 
   // One more Tune or Bass note at (row, note, length): its room is its own
   // channel; with Thicken, whether it gets its layer.
-  function probeLayer(base, patternIndex, part, row, note, length, work) {
+  function probeLayer(base, patternIndex, part, row, note, length, work, labelled) {
     var song = core.blockCopy(base, patternIndex);
     var pattern = song.patterns[patternIndex];
     var parts = pattern.parts;
     var len = Math.min(length, pattern.rows - row);
     parts[part] = (parts[part] || []).concat([{ row: row, length: len, note: note }]);
-    var input = core.blockPlan(song, patternIndex, core.songPace(song));
+    var input = inputOf(song, patternIndex, labelled);
     if (work) input.share = work;
     var r = App.allocator.plan(input);
-    return Object.freeze({ state: 'room', ways: Object.freeze([]), thick: layered(input, r, part, core.rowStarts(song, patternIndex, core.songPace(song))[row]) });
+    return Object.freeze({ state: 'room', ways: Object.freeze([]), thick: thickOf(labelled, input, r, part, core.rowStarts(song, patternIndex, core.songPace(song))[row]) });
   }
 
   // The answers already worked out, by the block's mark (core.blockKey,
@@ -164,8 +177,8 @@
     if (!shares.has(answers)) shares.set(answers, App.allocator.share());
     return shares.get(answers);
   }
-  function answersFor(base, patternIndex, part, length) {
-    var mark = part + ':' + length + ':' + core.blockKey(base, patternIndex);
+  function answersFor(base, patternIndex, part, length, labelled) {
+    var mark = (labelled ? 'labelled:' : '') + part + ':' + length + ':' + core.blockKey(base, patternIndex);
     var answers = kept.get(mark);
     if (answers) { kept.delete(mark); kept.set(mark, answers); return answers; }
     answers = {};
@@ -181,13 +194,17 @@
   // The Tune, the Bass and the Drums always have room: each keeps a channel
   // (planner-rules.md 1). The Chords give way to the drums and to the
   // notes the Tune and the Bass already play, so their map is the planner's.
-  // options.leave: { part, index }, a note not to count (being moved).
+  // options.leave: { part, index }, a note not to count (being moved); in a
+  // labelled block the index is in core.planCells.intent's list of the part.
+  // A labelled block's map is its edit-time plan's (core.planEdits.asParts),
+  // so a place it offers, written by core.planEdits and played, is heard.
   // With Thicken on the part's sound (SND-019), each answer also says
   // whether the note gets its second layer there (`thick`), the planner's
   // own answer.
   function roomMap(song, patternIndex, part, length, options) {
     if (part !== 'chords' && (part === 'drums' || !marked(song, part))) return { part: part, at: function () { return ROOM; } };
-    var base = without(song, patternIndex, options && options.leave);
+    var labelled = isLabelled(song, patternIndex);
+    var base = without(labelled ? core.planEdits.asParts(song, patternIndex) : song, patternIndex, options && options.leave);
     var parts = partsOf(base, patternIndex);
     if (part !== 'chords') {
       // A Tune or Bass note changes the rest only through the chord notes it
@@ -195,12 +212,12 @@
       // of the block plays it.
       var chordClass = {};
       (parts.chords || []).forEach(function (n) { chordClass[mod12(n.note)] = true; });
-      var layers = answersFor(base, patternIndex, part, length);
+      var layers = answersFor(base, patternIndex, part, length, labelled);
       return {
         part: part,
         at: function (row, note) {
           var key = row + ':' + (chordClass[mod12(note)] ? mod12(note) : 'free');
-          if (!layers[key]) layers[key] = probeLayer(base, patternIndex, part, row, note, length, shareFor(layers));
+          if (!layers[key]) layers[key] = probeLayer(base, patternIndex, part, row, note, length, shareFor(layers), labelled);
           return layers[key];
         }
       };
@@ -211,7 +228,7 @@
     var playing = {};
     ['tune', 'bass'].forEach(function (name) { (parts[name] || []).forEach(function (n) { playing[mod12(n.note)] = true; }); });
     var free = -1;
-    var cache = answersFor(base, patternIndex, part, length);
+    var cache = answersFor(base, patternIndex, part, length, labelled);
     function bucket(row, note) {
       var pc = mod12(note);
       var own = (parts.chords || []).some(function (n) { return n.row === row && mod12(n.note) === pc; });
@@ -234,7 +251,7 @@
         if (!cache[key]) {
           var n = note;
           if (b === 'free') { free = freeNote(row); n = free < 0 ? note : free; }
-          cache[key] = probe(base, patternIndex, row, n, length, shareFor(cache));
+          cache[key] = probe(base, patternIndex, row, n, length, shareFor(cache), labelled);
         }
         return cache[key];
       }

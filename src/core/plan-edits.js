@@ -16,6 +16,10 @@
 //
 //   App.core.planEdits.isLabelled(song, patternIndex) -> whether the block is a
 //       labelled block (labels, no parts): the block these edits are for
+//   App.core.planEdits.asParts(song, patternIndex) -> a copy of the song whose
+//       labelled block holds its intent as parts (never stored), and
+//   App.core.planEdits.inputOf(copy, patternIndex) -> the planner input these
+//       edits plan it from: what the room maps ask (UIX-037)
 //   App.core.planEdits.edit(song, patternIndex, { channel, row }, edit, opts) -> result
 //     edit: { kind: 'note', note } (type a note) | { kind: 'off' } (rest or
 //           note off) | { kind: 'delete', note? } (note: Shift, one chord note)
@@ -383,8 +387,23 @@
     return run(song, pi, function (s) { return [core.partCells.interpolate(s, pi, sel, field)]; });
   }
 
+  // ---- the room these edits have (UIX-037; foundation 1.8) -------------
+  // The room maps (ui.rollModel.roomMap, ui.drumModel.roomMap) ask the
+  // planner about a labelled block as these edits decide and plan it: its
+  // written intent held as parts in a copy of the song (scratchOf), planned
+  // from the edits' own input (core.planCells.fromParts, no `before`: a
+  // written note's glide is its head cell's), so a place the map offers is
+  // one these edits write where it is heard.
+  function asParts(song, pi) {
+    if (!isLabelled(song, pi)) throw new Error('not a labelled block: ' + pi);
+    return scratchOf(song, pi).song;
+  }
+  function inputOf(scratch, pi) {
+    return core.planCells.fromParts(scratch, pi, core.songPace(scratch), null).input;
+  }
+
   core.planEdits = Object.freeze({
-    isLabelled: isLabelled, edit: edit, write: write, fade: fade,
+    isLabelled: isLabelled, asParts: asParts, inputOf: inputOf, edit: edit, write: write, fade: fade,
     copy: copy, paste: paste, insertRow: insertRow, deleteRow: deleteRow, transpose: transpose, interpolate: interpolate
   });
 })();

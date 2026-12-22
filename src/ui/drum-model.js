@@ -302,7 +302,11 @@
   // empty box). The Drums take turns with the Chords (way 3), so a hit
   // over a held chord is room by a trick; a hit the planner leaves not
   // heard at all, the one hiss held by a hit before it, is no room.
-  function probe(base, patternIndex, drum, step, work) {
+  // labelled: the block is a labelled block's intent held as parts
+  // (core.planEdits.asParts), planned from the edits' own input. rollAs: the
+  // hit asked about with that roll (1: none) instead of the box's own, and
+  // the answer then says whether every quick hit is heard (`plays`).
+  function probe(base, patternIndex, drum, step, work, labelled, rollAs) {
     var song = core.blockCopy(base, patternIndex);
     var kit = core.kitOf(song);
     var parts = song.patterns[patternIndex].parts;
@@ -316,9 +320,10 @@
     var x = { row: step, drum: drum };
     if (level !== NORMAL) x.level = level;
     // A box with a roll is asked about with its roll.
+    if (rollAs !== undefined) roll = rollAs > 1 ? rollAs : 0;
     if (roll) x.roll = roll;
     parts.drums.push(x);
-    var input = core.blockPlan(song, patternIndex, core.songPace(song));
+    var input = labelled ? core.planEdits.inputOf(song, patternIndex) : core.blockPlan(song, patternIndex, core.songPace(song));
     // The block's Tune and Bass work, shared by all its boxes' probes.
     if (work) input.share = work;
     var r = App.allocator.plan(input);
@@ -350,7 +355,13 @@
       }
       if (onTaken && !elsewhere) { state = 'none'; ways = []; }
     }
-    return Object.freeze({ state: state, ways: Object.freeze(ways), heard: me.heard, sounding: me.sounding });
+    if (rollAs === undefined) return Object.freeze({ state: state, ways: Object.freeze(ways), heard: me.heard, sounding: me.sounding });
+    // A roll plays where the step has a frame for each quick hit
+    // (core.rollFrames gives fewer on a shorter step) and each is heard.
+    var quick = [];
+    input.parts.drums.hits.forEach(function (h, i) { if (h.rollOf === index) quick.push(r.report.hits[i]); });
+    var plays = state !== 'none' && quick.length === Math.max(1, roll) - 1 && quick.every(function (q) { return q.heard > 0; });
+    return Object.freeze({ state: state, plays: plays });
   }
 
   // The answers already worked out, by block mark (core.blockKey): a box's
@@ -367,8 +378,8 @@
     if (!shares.has(answers)) shares.set(answers, App.allocator.share());
     return shares.get(answers);
   }
-  function answersFor(song, patternIndex) {
-    var mark = core.blockKey(song, patternIndex);
+  function answersFor(song, patternIndex, labelled) {
+    var mark = (labelled ? 'labelled:' : '') + core.blockKey(song, patternIndex);
     var answers = kept.get(mark);
     if (answers) { kept.delete(mark); kept.set(mark, answers); return answers; }
     answers = {};
@@ -384,17 +395,38 @@
   // A block with no Tune, Chords or Bass notes holds nothing to take turns
   // with and nothing to hold the hiss, so its answer is room everywhere
   // except where drums clash with each other, and the planner says so.
+  //
+  // A labelled block (core.planEdits.isLabelled; UIX-037, foundation 1.8)
+  // is asked about as Pro's edits on it decide and plan it (its intent held
+  // as parts, core.planEdits.asParts), so a box it offers, written by
+  // core.planEdits and played, is heard; its map also gives rolls(drum,
+  // step): the roll counts (core.ROLL_HITS) the step's frames play there,
+  // every quick hit heard (no roll of 4 at speed 2). A block of parts is
+  // asked as before.
   function roomMap(song, patternIndex) {
-    var cache = answersFor(song, patternIndex);
-    return {
+    var labelled = !!core.planEdits && core.planEdits.isLabelled(song, patternIndex);
+    var base = labelled ? core.planEdits.asParts(song, patternIndex) : song;
+    var cache = answersFor(base, patternIndex, labelled);
+    var map = {
       // The answer if it is already worked out, else null (asks the planner nothing).
       peek: function (drum, step) { return cache[drum + ':' + step] || null; },
       at: function (drum, step) {
         var key = drum + ':' + step;
-        if (!cache[key]) cache[key] = probe(song, patternIndex, drum, step, shareFor(cache));
+        if (!cache[key]) cache[key] = probe(base, patternIndex, drum, step, shareFor(cache), labelled);
         return cache[key];
       }
     };
+    if (labelled) {
+      map.rolls = function (drum, step) {
+        if (map.at(drum, step).state === 'none') return [];
+        return core.ROLL_HITS.filter(function (n) {
+          var key = drum + ':' + step + ':roll' + n;
+          if (!cache[key]) cache[key] = probe(base, patternIndex, drum, step, shareFor(cache), labelled, n);
+          return cache[key].plays;
+        });
+      };
+    }
+    return map;
   }
 
   // The smallest changes that make room for a hit where there is none, as

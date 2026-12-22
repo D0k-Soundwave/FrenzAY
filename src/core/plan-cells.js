@@ -47,7 +47,7 @@
   // Note fields the planner takes that a cell naming a sound cannot hold yet
   // (the song check allows only a speed beside a sound; the glide from the
   // note before is written with the cross-block decisions).
-  var NOTE_ONLY = ['move', 'moves', 'toneSlide', 'portamento', 'onOff', 'buzzSlide', 'baseNoise', 'soundFrom', 'patternFrom', 'played', 'sound'];
+  var NOTE_ONLY = ['move', 'moves', 'toneSlide', 'portamento', 'onOff', 'buzzSlide', 'baseNoise', 'soundFrom', 'patternFrom', 'played'];
   var ID = /^[a-z][a-z0-9]{0,15}$/;
   var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
 
@@ -55,6 +55,17 @@
   function partSoundId(song, part) {
     var all = song && song.palette && Array.isArray(song.palette.sounds) ? song.palette.sounds : [];
     for (var i = 0; i < all.length; i++) if (all[i] && all[i].part === part && typeof all[i].id === 'string') return all[i].id;
+    return null;
+  }
+  // The list id of the tone sound whose settings a note's own sound is
+  // (EDT-027: the planner is handed the palette sound's settings), or null.
+  function toneIdOf(song, settings) {
+    var all = song && song.palette && Array.isArray(song.palette.sounds) ? song.palette.sounds : [];
+    var want = JSON.stringify(settings);
+    for (var i = 0; i < all.length; i++) {
+      var e = all[i];
+      if (e && e.kind === 'tone' && e.part === undefined && typeof e.id === 'string' && JSON.stringify(core.soundForm.settingsOf(e.sound)) === want) return e.id;
+    }
     return null;
   }
   // A part's own channel volume (song.partLoudness), 15 where it has none.
@@ -130,6 +141,10 @@
         var end = endOf(r);
         var length = r.record.length !== undefined ? r.record.length : end ? end.row - head.row : pattern.rows - head.row;
         var n = { note: head.cell.note, on: at(head.row), off: at(head.row + length) };
+        // A note naming a sound of the list other than its part's plays it (its own sound, EDT-027).
+        var sid = head.cell.sound && typeof head.cell.sound === 'object' ? head.cell.sound.id : undefined;
+        var e = sid !== undefined && sid !== partSoundId(song, name) ? core.listEntryOf(song, sid) : null;
+        if (e && e.kind === 'tone') n.sound = core.soundForm.settingsOf(e.sound);
         if (head.cell.volume !== undefined && head.cell.volume !== partLoudness(song, name)) n.loudness = head.cell.volume;
         notes.push(n);
         names.push(id);
@@ -335,7 +350,10 @@
             if (turned.length > 1) say(n.key, 'a chord of ' + turned.length + ' notes turned on one channel: a cell beside a sound holds one note', { channel: ch, row: row });
             else if (inp.parts.chords.sound && inp.parts.chords.sound.arp) say(n.key, 'a chord whose sound turns a chord pattern: the cell plays the pattern on its one note', { channel: ch, row: row });
           }
-          cell.sound = { id: sid };
+          // A note's own sound (EDT-027) is named by its id in the list.
+          var own = part !== 'chords' && nk.thing.sound !== undefined ? toneIdOf(song, nk.thing.sound) : null;
+          if (part !== 'chords' && nk.thing.sound !== undefined && !own) say(n.key, 'a note\'s own sound that is not in the song\'s sounds list', { channel: ch, row: row });
+          cell.sound = { id: own || sid };
           var lite = (plan.report && plan.report.decisions || []).some(function (x) { return x.what === 'lite' && x.channel === ch && x.frames[1] >= n.from && x.frames[0] < n.to; });
           if (lite) cell.sound.lite = true;
           var vol = thing.loudness !== undefined ? thing.loudness : partLoudness(song, part);
@@ -406,5 +424,143 @@
     return { unsaid: unsaid };
   }
 
-  core.planCells = Object.freeze({ fromParts: fromParts, input: input, write: write, recordsOf: recordsOf });
+  // ------------------------------------------------- copies at positions
+  // A block the planner writes differently at some of the order positions
+  // it plays (one-format.md 3.3; docs/02-architecture.md, "A block at several positions"): the block keeps what its
+  // first position needs; each other result is one copy, the next free
+  // block number, `labels.copyOf` naming the block it copies, played at
+  // every position that needs that result; a position that needs the
+  // block's own result again plays the block; a copy no position plays is
+  // removed. Pure, on the song: a screen calls it inside the one store.edit
+  // of the edit, so it is the same Undo step.
+  var clone = function (x) { return JSON.parse(JSON.stringify(x)); };
+  function copiesOf(song, pi) {
+    var out = [];
+    song.patterns.forEach(function (p, i) { if (i !== pi && p && p.labels && p.labels.copyOf === pi) out.push(i); });
+    return out;
+  }
+  // The pace each position playing one of the blocks `family` starts at,
+  // as the sequencer plays the song (a block played again by the loop keeps
+  // its first visit's, as core.paceAt reads it; core.paceAt's trace is kept
+  // by the song object, so a song changed in place by the edit is walked
+  // again here). -> [{ position, pace, before }]
+  function contextsOf(song, family) {
+    var out = [];
+    var seen = {};
+    core.sequenceSong(song, { watch: function (kind, info) {
+      if (kind !== 'block' || family.indexOf(info.pattern) < 0 || seen[info.position]) return;
+      seen[info.position] = true;
+      out.push({ position: info.position, pace: clone(core.paceOf(info.pace)), before: null });
+    } });
+    return out.sort(function (a, b) { return a.position - b.position; });
+  }
+  // Block pi written as labelled cells for one position (its pace and
+  // `before`), in a copy of the song: from its parts while it has them,
+  // else from its own cells and labels. -> the written pattern
+  function writtenAt(song, pi, ctx) {
+    var s = {};
+    Object.keys(song).forEach(function (k) { s[k] = song[k]; });
+    s.patterns = song.patterns.slice();
+    s.patterns[pi] = clone(song.patterns[pi]);
+    var p = s.patterns[pi];
+    var made = core.hasPartNotes(p) ? fromParts(s, pi, ctx.pace, ctx.before) : input(s, pi, ctx.pace, ctx.before);
+    made.starts = core.rowStarts(s, pi, ctx.pace);
+    write(s, pi, made);
+    delete p.parts;
+    if (p.labels) delete p.labels.copyOf;
+    return p;
+  }
+  // A written pattern as text, its record ids renamed in their order (so a
+  // copy, whose ids are its own, compares equal to the result it holds).
+  function resultKey(p) {
+    var x = clone(p);
+    delete x.name;
+    var L = x.labels;
+    if (L) {
+      delete L.copyOf;
+      var map = {};
+      Object.keys(L.notes || {}).forEach(function (id, i) { map[id] = 'r' + i; });
+      var notes = {};
+      Object.keys(L.notes || {}).forEach(function (id) { notes[map[id]] = L.notes[id]; });
+      L.notes = notes;
+      var cells = {};
+      Object.keys(L.cells || {}).sort().forEach(function (k) { cells[k] = { id: map[L.cells[k].id] || L.cells[k].id, role: L.cells[k].role }; });
+      L.cells = cells;
+      (L.chords || []).forEach(function (c) { if (c.id !== undefined) c.id = map[c.id] || c.id; });
+    }
+    return JSON.stringify(x);
+  }
+  // Takes block `index` out of the song: the positions and copy marks after it move down one.
+  function dropBlock(song, index) {
+    song.patterns.splice(index, 1);
+    song.positions = song.positions.map(function (p) { return p > index ? p - 1 : p; });
+    song.patterns.forEach(function (p) { if (p && p.labels && typeof p.labels.copyOf === 'number' && p.labels.copyOf > index) p.labels.copyOf -= 1; });
+  }
+  // place(song, pi, opts?) -> { copies: [block indexes made], removed: [block
+  // indexes taken out], cannot: [positions], status: null | { id, block } }
+  // opts.contexts: the positions to plan at ([{ position, pace, before }]),
+  // else every position the block or its copies play (contextsOf).
+  // `cannot`: positions played twice at different paces that need two results.
+  function place(song, pi, opts) {
+    var family = [pi].concat(copiesOf(song, pi));
+    var contexts = opts && opts.contexts ? opts.contexts : contextsOf(song, family);
+    if (!contexts.length) return { copies: [], removed: [], cannot: [], status: null };
+    // The sounds a cell names by id, given their copies in the song first (as write does), so
+    // every position's writing reads the one song.
+    var first = core.hasPartNotes(song.patterns[pi]) ? fromParts(song, pi, contexts[0].pace, contexts[0].before).input : null;
+    if (first && MELODIC.concat(['chords']).some(function (k) { return first.parts[k] && !partSoundId(song, k); })) {
+      var made = core.withCopies(song);
+      if (made) core.setPartSounds(song, made);
+    }
+    var groups = [];
+    var byKey = {};
+    var groupOf = {};
+    var cannot = [];
+    contexts.forEach(function (ctx) {
+      var p = writtenAt(song, pi, ctx);
+      var k = resultKey(p);
+      if (!has(byKey, k)) { byKey[k] = groups.length; groups.push({ key: k, pattern: p, positions: [] }); }
+      var g = byKey[k];
+      if (has(groupOf, ctx.position) && groupOf[ctx.position] !== g) { cannot.push(ctx.position); return; }
+      groupOf[ctx.position] = g;
+      if (groups[g].positions.indexOf(ctx.position) < 0) groups[g].positions.push(ctx.position);
+    });
+    // The block holds the first position's result, its name kept.
+    var own = song.patterns[pi];
+    var kept = groups[0].pattern;
+    if (own.name !== undefined) kept.name = own.name;
+    song.patterns[pi] = kept;
+    // Each other result: a copy that already holds it, else a copy not
+    // needed for its own result (rewritten), else a new one at the end.
+    var copies = family.slice(1);
+    var claimed = {};
+    var blockOf = [pi];
+    var fresh = [];
+    var claim = function (g, at) { claimed[at] = true; blockOf[g] = at; };
+    groups.forEach(function (g, gi) {
+      if (gi === 0) return;
+      for (var i = 0; i < copies.length; i++) if (!claimed[copies[i]] && resultKey(song.patterns[copies[i]]) === g.key) { claim(gi, copies[i]); return; }
+    });
+    groups.forEach(function (g, gi) {
+      if (gi === 0 || blockOf[gi] !== undefined) return;
+      var made = clone(g.pattern);
+      if (!made.labels) made.labels = { cells: {}, notes: {} };
+      core.labels.ownIds(song, made);
+      made.labels.copyOf = pi;
+      for (var i = 0; i < copies.length; i++) if (!claimed[copies[i]]) { song.patterns[copies[i]] = made; claim(gi, copies[i]); return; }
+      song.patterns.push(made);
+      claim(gi, song.patterns.length - 1);
+      fresh.push(song.patterns.length - 1);
+    });
+    Object.keys(groupOf).forEach(function (pos) { song.positions[Number(pos)] = blockOf[groupOf[pos]]; });
+    // A copy no position plays any more is taken out (the last first, so the numbers before it hold).
+    var removed = copies.filter(function (c) { return !claimed[c] && song.positions.indexOf(c) < 0; }).sort(function (a, b) { return b - a; });
+    removed.forEach(function (c) {
+      dropBlock(song, c);
+      fresh = fresh.map(function (f) { return f > c ? f - 1 : f; });
+    });
+    return { copies: fresh, removed: removed, cannot: cannot, status: fresh.length ? { id: 'placeholder.planCells.copied', block: fresh[0] } : null };
+  }
+
+  core.planCells = Object.freeze({ fromParts: fromParts, input: input, write: write, recordsOf: recordsOf, place: place, contextsOf: contextsOf, copiesOf: copiesOf, resultKey: resultKey });
 })();

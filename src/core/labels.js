@@ -20,6 +20,9 @@
 //   chords  optional, the block's chord list: [{ row, length, notes, id? }]
 //             by step, the notes as the planner takes them, id the record
 //             of the chord's cells (none where no cell holds the chord)
+//   copyOf  optional: the number of the block this block is the planner's
+//             copy of, for the order positions that need other cells than
+//             that block's (core.planCells.place)
 //   song.labels     optional: { parts: { part: { name?, home? } } }, home an
 //                   address (1A ... or v1) of the song
 // A record id names a record of its block; the app gives a copied block
@@ -106,7 +109,13 @@
     var L = pattern.labels;
     if (L === undefined) return;
     if (!isObject(L)) { bad(w, 'must be { cells, notes }'); return; }
-    Object.keys(L).forEach(function (k) { if (k !== 'cells' && k !== 'notes' && k !== 'chords') bad(w, 'unknown field ' + k); });
+    Object.keys(L).forEach(function (k) { if (k !== 'cells' && k !== 'notes' && k !== 'chords' && k !== 'copyOf') bad(w, 'unknown field ' + k); });
+    // A block the planner wrote for some of the positions of another (core.planCells.place): the number of that block.
+    if (L.copyOf !== undefined) {
+      var of = song.patterns ? song.patterns[L.copyOf] : undefined;
+      if (typeof L.copyOf !== 'number' || L.copyOf % 1 !== 0 || !of || of === pattern) bad(w + '.copyOf', 'must name another block of the song by its number');
+      else if (of.labels && of.labels.copyOf !== undefined) bad(w + '.copyOf', 'names a copy: a copy names the block it copies');
+    }
     var cells = isObject(L.cells) ? L.cells : {};
     var notes = isObject(L.notes) ? L.notes : {};
     if (!isObject(L.cells)) bad(w + '.cells', 'must be an object of labels by cell');
@@ -270,6 +279,8 @@
       var lab = L.cells[k];
       if (has(map, lab.id)) L.cells[k] = { id: map[lab.id], role: lab.role };
     });
+    // The chord list names its chords' records too.
+    if (Array.isArray(L.chords)) L.chords.forEach(function (c) { if (c && has(map, c.id)) c.id = map[c.id]; });
     L.notes = notes;
     return pattern;
   }

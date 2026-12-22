@@ -45,6 +45,16 @@
     }
     return (sound.frames || []).some(function (f) { return f.env; });
   }
+  // Whether any step of the instrument sounds the noise: its switches lane,
+  // in either shape, as soundUsesBuzz reads the buzz.
+  function soundUsesNoise(sound) {
+    if (!sound) return false;
+    if (sound.lanes !== undefined) {
+      var sw = sound.lanes.switches;
+      return !!sw && sw.steps.some(function (s) { return !!s.noise; });
+    }
+    return (sound.frames || []).some(function (f) { return f.noise; });
+  }
   function lanePositions() { return [0, 0, 0, 0, 0, 0]; }
 
   // ---- moves (the rest in moves.js): the four effects and their targets,
@@ -210,6 +220,7 @@
 
   core.isLaneSound = isLaneSound;
   core.soundUsesBuzz = soundUsesBuzz;
+  core.soundUsesNoise = soundUsesNoise;
   core.lanePositions = lanePositions;
   core.MOVE_EFFECTS = MOVE_EFFECTS;
   core.moveStep = moveStep;

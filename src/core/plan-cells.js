@@ -73,6 +73,7 @@
   var ID = /^[a-z][a-z0-9]{0,15}$/;
   var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
   var clone = function (x) { return JSON.parse(JSON.stringify(x)); };
+  var isSpeed = function (f) { return !!f && f.type === 'speed'; };
 
   // The list id of a part's sound (the one sounds list, FMT-033), or null.
   function partSoundId(song, part) {
@@ -147,10 +148,31 @@
   // The fields of a cell a note's held cell holds (not its pitch, end,
   // loudness, drum's turn or late start: the record and the plan say those).
   var NOT_HELD = ['at', 'note', 'volume', 'hit', 'delay', 'release', 'releaseFrames'];
+  // A speed effect is the step's tempo cell (it stays on its step), never a note's.
   function heldFields(cell, keepVolume) {
     var out = {};
     Object.keys(cell || {}).forEach(function (k) { if (NOT_HELD.indexOf(k) === -1 || (keepVolume && k === 'volume')) out[k] = clone(cell[k]); });
+    if (Array.isArray(out.effects)) {
+      out.effects = out.effects.filter(function (f) { return !isSpeed(f); });
+      if (!out.effects.length) delete out.effects;
+    }
     return out;
+  }
+  // A note's held cells without the noise or the envelope its instrument in
+  // force does not use (ruled 22 December 2026): the planner writes such a
+  // register only where a channel uses it, so nothing is heard either way,
+  // and the cells are smaller.
+  function usedOnly(song, held) {
+    var inst;
+    var cells = held.cells.map(function (c) {
+      var id = core.cellInstrument(song, c);
+      if (id !== undefined) inst = core.instrumentOf(song, id);
+      var x = Object.assign({}, c);
+      if (inst && x.noise !== undefined && !core.soundUsesNoise(inst)) delete x.noise;
+      if (inst && x.envelope !== undefined && !core.soundUsesBuzz(inst)) delete x.envelope;
+      return x;
+    });
+    return Object.assign({}, held, { cells: cells });
   }
   // The roll each written hit holds, as written (FMT-035): { index: count },
   // a hit of pattern.parts.drums by its index. A roll is written as written,
@@ -445,10 +467,23 @@
       var copies = core.withCopies(song);
       if (copies) core.setPartSounds(song, copies);
     }
+    // A step's tempo (a speed effect on a channel's cell) stays on its step:
+    // a cell written there keeps it beside what it holds, and where none is
+    // written it stays a tempo cell (the song check allows a speed beside a sound).
+    var speeds = {};
+    core.songChips.cellAddresses(pattern).forEach(function (a, ch) {
+      core.songChips.cellsAt(pattern, a).forEach(function (c, row) {
+        var sp = c && Array.isArray(c.effects) ? c.effects.filter(isSpeed) : [];
+        if (sp.length) speeds[ch + ':' + row] = clone(sp);
+      });
+    });
     // The block's labelled cells go first: the plan writes them again.
     if (pattern.labels && pattern.labels.cells) Object.keys(pattern.labels.cells).forEach(function (key) {
       var a = core.labels.parseKey(key);
-      if (a) core.labels.writeCell(song, pi, a, null, null);
+      if (!a) return;
+      core.labels.writeCell(song, pi, a, null, null);
+      var ch = a.column === 0 ? core.songChips.indexOfAddress(a.address) : -1;
+      if (ch >= 0 && speeds[ch + ':' + a.row]) core.labels.writeCell(song, pi, a, { effects: clone(speeds[ch + ':' + a.row]) }, null);
     });
     if (pattern.labels) delete pattern.labels.chords;
 
@@ -512,7 +547,13 @@
     var volumeNow = [null, null, null];
     // The cells a Tune or Bass note holds (made.held, by its written name),
     // the later cells of notes playing a song instrument, and those notes' keys.
-    var heldOfKey = function (k) { var h = made.held && made.held[k.part]; return h && has(h, String(k.name)) ? h[k.name] : null; };
+    var heldUsed = {};
+    var heldOfKey = function (k) {
+      var h = made.held && made.held[k.part];
+      if (!h || !has(h, String(k.name))) return null;
+      if (!has(heldUsed, k.key)) heldUsed[k.key] = namesInstrument(song, h[k.name]) ? usedOnly(song, h[k.name]) : h[k.name];
+      return heldUsed[k.key];
+    };
     var laterCells = [];
     var playedKeys = {};
     Object.keys(byPlace).sort(function (a, b) {
@@ -635,6 +676,7 @@
     Object.keys(cellsAt).forEach(function (place) {
       var x = place.split(':').map(Number);
       var lab = labelsAt[place];
+      if (speeds[place]) cellsAt[place].effects = (cellsAt[place].effects || []).concat(speeds[place]);
       var label = lab ? { id: idOf(lab.key), role: lab.role } : null;
       core.labels.writeCell(song, pi, { address: core.songChips.addressOf(x[0]), column: 0, row: x[1] }, cellsAt[place], label, lab ? { part: lab.key.part } : null);
     });

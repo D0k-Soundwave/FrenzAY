@@ -40,6 +40,7 @@
 //     insertRow / deleteRow(song, patternIndex, row, channel (null: the whole row)) -> result
 //     transpose(song, patternIndex, sel, semitones) -> result
 //     fade(song, patternIndex, sel, from, to) -> result (loudness stepped over the notes chosen)
+//     interpolate(song, patternIndex, sel, 'volume' | 'effect') -> result (a block of parts; evenly between the end heads)
 //     swapChannels(song, a, b, patternIndex) -> result (a song of parts: every block, `everyBlock: true`)
 //
 // Pure: no page.
@@ -796,7 +797,8 @@
       var row = where.row + x.note.row;
       if (row >= p.rows) return;
       var ch = Math.min(2, where.channel + x.channel);
-      var part = clip.from === 'parts' && x.part ? x.part : homePart(song, pi, ch, opts.lastPart);
+      // A note copied from a block of parts or a labelled block goes to its own part.
+      var part = (clip.from === 'parts' || clip.from === 'labels') && x.part ? x.part : homePart(song, pi, ch, opts.lastPart);
       var list = listOf(song, pi, part);
       var n = copyOf(x.note);
       n.row = row;
@@ -906,6 +908,47 @@
       var rowsWith = [];
       for (var r = sel.rows[0]; r <= sel.rows[1]; r++) if (cellsOf(p, c)[r] && typeof cellsOf(p, c)[r].note === 'number') rowsWith.push(r);
       rowsWith.forEach(function (r2, i) { cellsOf(p, c)[r2].volume = step(i, rowsWith.length); out.changed.push({ cell: [c, r2] }); });
+    }
+    return out;
+  }
+
+  // Interpolate (interaction.md 1.4; 3.3's Interpolate row) on a block of
+  // parts, over the written notes whose heads are heard in the selection, in
+  // order of start (three heads at least; the first and the last are the
+  // ends): 'volume' the loudness evenly from the first head's to the last's
+  // (Fade's rule); 'effect' the numbers of the ends' first effects, when
+  // both have one of the same kind, evenly on each head between, set through
+  // the effect column (edit). The drums take neither. A block of cells is
+  // the tracker's own (tracker-model.js interpolateBlock): nothing here.
+  function interpolate(song, pi, sel, field) {
+    var kind = core.blockKind(song, pi);
+    var out = result(kind);
+    if (kind !== 'parts') return out;
+    var chosen = chosenNotes(song, pi, sel).filter(function (x) { return x.part !== 'drums'; });
+    var heads = [];
+    chosen.forEach(function (x) { if (heads.indexOf(x.note.row) === -1) heads.push(x.note.row); });
+    heads.sort(function (a, b) { return a - b; });
+    if (heads.length < 3) return out;
+    var at = function (row) { return chosen.filter(function (x) { return x.note.row === row; })[0]; };
+    var first = at(heads[0]);
+    var last = at(heads[heads.length - 1]);
+    if (field === 'volume') {
+      var loud = function (x) { return x.note.loudness !== undefined ? x.note.loudness : core.partLoudnessOf(song, x.part); };
+      return fade(song, pi, sel, loud(first), loud(last));
+    }
+    if (field !== 'effect') throw new Error('no such field to interpolate: ' + field);
+    var e0 = effectsOfNote(first.note)[0];
+    var e1 = effectsOfNote(last.note)[0];
+    if (!e0 || !e1 || e0.type !== e1.type) return out;
+    var keys = Object.keys(e0).filter(function (k) { return k !== 'type' && typeof e0[k] === 'number' && typeof e1[k] === 'number'; });
+    if (!keys.length) return out;
+    for (var i = 1; i < heads.length - 1; i++) {
+      var fx = { type: e0.type };
+      Object.keys(e0).forEach(function (k) { if (k !== 'type') fx[k] = keys.indexOf(k) >= 0 ? Math.round(e0[k] + (e1[k] - e0[k]) * i / (heads.length - 1)) : copyOf(e0[k]); });
+      var x = at(heads[i]);
+      var r = edit(song, pi, { channel: x.channel, row: heads[i] }, { kind: 'effect', effects: [fx] }, {});
+      r.changed.forEach(function (c) { out.changed.push(c); });
+      if (r.notice) out.notice = r.notice;
     }
     return out;
   }
@@ -1096,7 +1139,7 @@
   core.partCells = Object.freeze({
     homes: homes, homePart: homePart, at: at, edit: edit,
     copy: copy, paste: paste, insertRow: insertRow, deleteRow: deleteRow,
-    transpose: transpose, fade: fade, swapChannels: swapChannels, drawn: drawn
+    transpose: transpose, fade: fade, interpolate: interpolate, swapChannels: swapChannels, drawn: drawn
   });
   // The rolls' edits beside the heard pieces (part-columns.js).
   core.partColumns = Object.freeze(Object.assign({}, core.partColumns, { write: write }));

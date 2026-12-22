@@ -784,6 +784,8 @@
     });
   }
   core.hasNoteReleases = hasNoteReleases;
+  // A part's own channel volume, 15 where it has none (the loudness of its notes that have none).
+  core.partLoudnessOf = partLoudnessOf;
   core.songSoundOf = songSoundOf;
   core.cellSoundOf = cellSoundOf;
   core.cellHitOf = cellHitOf;

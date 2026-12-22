@@ -420,7 +420,7 @@ for (const m of C.MACHINES) {
       const pr = pair(m, TUNE);
       expect(core.planEdits.isLabelled(pr.parts, 0)).toBe(false);
       expect(() => core.planEdits.edit(clone(pr.parts), 0, { channel: 0, row: 4 }, { kind: 'note', note: 67 })).toThrow();
-      // Paste is the second half's second piece, not built here.
+      // Paste is no edit kind: it is its own call (core.planEdits.paste).
       expect(() => core.planEdits.edit(clone(pr.labelled), 0, { channel: 0, row: 4 }, { kind: 'paste' })).toThrow();
       expect(() => core.planEdits.fade(clone(pr.parts), 0, { rows: [0, 15], channels: [0, 2] }, 3, 12)).toThrow();
       expect(() => core.planEdits.write(clone(pr.labelled), 0, [{ kind: 'paste' }])).toThrow();

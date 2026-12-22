@@ -32,6 +32,15 @@
 //             sample (the instrument carried when typing) }
 //   App.core.planEdits.fade(song, patternIndex, sel, from, to) -> result: Fade
 //       in or out over the records whose heads are heard in the selection
+//   Block operations (sel: { rows: [first, last], channels: [first, last] }):
+//   App.core.planEdits.copy(song, patternIndex, sel) -> clip: the cells as
+//       stored and the labels they carry, with each note's part and record
+//   App.core.planEdits.paste(song, patternIndex, { channel, row }, clip, { magic }) -> result
+//       (a labelled clip into a tracker block: core.partCells.paste, no labels)
+//   App.core.planEdits.insertRow / deleteRow(song, patternIndex, row, channel?) -> result
+//       (no channel: the whole row; the chord list stays: 'chords-stay')
+//   App.core.planEdits.transpose(song, patternIndex, sel, semitones) -> result
+//   App.core.planEdits.interpolate(song, patternIndex, sel, 'volume' | 'effect') -> result
 //   App.core.planEdits.write(song, patternIndex, op | [op], opts) -> result: the
 //       rolls' edits (core.partColumns.write's: add, move, length, delete; a
 //       move may carry `length`), a list decided on one intent, written once
@@ -67,6 +76,10 @@
   // planner-made instrument (one-format.md 3.1), not written yet.
   var OWN_ONLY = ['toneSlide', 'onOff', 'buzzSlide', 'soundFrom', 'patternFrom', 'baseNoise', 'move', 'moves'];
   var ROLL_EDITS = ['add', 'move', 'length', 'delete'];
+  // The field a pasted thing carries its new record id in, in the copy of
+  // the song the edit is decided in only (never stored, never written).
+  var PASTED = 'pastedRecord';
+  var isSpeed = function (f) { return !!f && f.type === 'speed'; };
 
   function isLabelled(song, pi) {
     var p = song && song.patterns ? song.patterns[pi] : null;
@@ -125,7 +138,10 @@
   // id. Every cell is written through core.labels.writeCell
   // (core.planCells.write), so a cell an edit empties loses its label in
   // the same step and a record left with no cell goes with it (FMT-030).
-  function run(song, pi, decide) {
+  // `prepare(song)`, where given, changes the block's own cells before it is
+  // written again (the tempo cells a whole-row edit or a paste moves or
+  // writes, with the labels of the cells it moves: core.labels.move).
+  function run(song, pi, decide, prepare) {
     if (!isLabelled(song, pi)) throw new Error('not a labelled block: ' + pi);
     var x = scratchOf(song, pi);
     var had = unsaid(song, x.song.patterns[pi].parts);
@@ -146,10 +162,18 @@
     var given = { parts: {}, ids: {} };
     Object.keys(parts).forEach(function (part) {
       if (!parts[part].length) return;
-      given.parts[part] = parts[part];
-      given.ids[part] = parts[part].map(function (t) { return x.ids.get(t) || null; });
+      // A pasted thing carries the record id it was given (PASTED), kept
+      // by the writer, and is written without it.
+      given.ids[part] = parts[part].map(function (t) { return x.ids.get(t) || (typeof t[PASTED] === 'string' ? t[PASTED] : null); });
+      given.parts[part] = parts[part].map(function (t) {
+        if (t[PASTED] === undefined) return t;
+        var c = clone(t);
+        delete c[PASTED];
+        return c;
+      });
     });
     var was = recordTexts(song.patterns[pi]);
+    if (prepare) prepare(song);
     var write = function (s, at, ctx) { return core.planCells.writtenAt(s, at, ctx, given); };
     var contexts = core.planCells.contextsOf(song, [pi].concat(core.planCells.copiesOf(song, pi)));
     if (contexts.length) {
@@ -216,5 +240,151 @@
     });
   }
 
-  core.planEdits = Object.freeze({ isLabelled: isLabelled, edit: edit, write: write, fade: fade });
+  // ---- block operations (one-format.md 5.1; every-view.md 3.3) ----------
+  // sel: { rows: [first, last], channels: [first, last] }, as core.partCells'.
+
+  // Copy (one-format.md 5.1): the cells as stored and the labels they carry,
+  // with the notes form a paste into a labelled block or a block of parts
+  // takes (core.partCells.copy's on the block's intent: each note with its
+  // part, and the record it is). Changes nothing.
+  //   -> { kind: 'labels', from: 'labels', cells: [channel][row], notes: [{ part,
+  //        channel, note, record? }], tempo: [{ channel, row, effects }],
+  //        labels: { cells: { '<channel>.<row>': { id, role } }, notes: { id: record }, chords? } }
+  //   (channels and rows from the selection's first)
+  function copy(song, pi, sel) {
+    if (!isLabelled(song, pi)) throw new Error('not a labelled block: ' + pi);
+    var p = song.patterns[pi];
+    var x = scratchOf(song, pi);
+    var made = core.partCells.copy(x.song, pi, sel);
+    var parts = x.song.patterns[pi].parts;
+    var thingKey = function (part, n) { return part + ':' + n.row + ':' + (part === 'drums' ? n.drum : n.note); };
+    var idOf = {};
+    Object.keys(parts).forEach(function (part) { parts[part].forEach(function (t) { var id = x.ids.get(t); if (id) idOf[thingKey(part, t)] = id; }); });
+    var notes = made.notes.map(function (y) {
+      var at = Object.assign({}, y.note, { row: y.note.row + sel.rows[0] });
+      var id = idOf[thingKey(y.part, at)];
+      return id ? { part: y.part, channel: y.channel, note: y.note, record: id } : y;
+    });
+    var cells = [];
+    var tempo = [];
+    var labels = { cells: {}, notes: {} };
+    for (var c = sel.channels[0]; c <= sel.channels[1]; c++) {
+      var list = core.songChips.cellsOfChannel(p, c);
+      var address = core.songChips.addressOf(c);
+      var col = [];
+      for (var r = sel.rows[0]; r <= sel.rows[1]; r++) {
+        col.push(list[r] ? clone(list[r]) : null);
+        var sp = list[r] && Array.isArray(list[r].effects) ? list[r].effects.filter(isSpeed) : [];
+        if (sp.length) tempo.push({ channel: c - sel.channels[0], row: r - sel.rows[0], effects: clone(sp) });
+        var lab = core.labels.labelAt(p, { address: address, column: 0, row: r });
+        if (!lab) continue;
+        labels.cells[(c - sel.channels[0]) + '.' + (r - sel.rows[0])] = { id: lab.id, role: lab.role };
+        labels.notes[lab.id] = clone(p.labels.notes[lab.id]);
+      }
+      cells.push(col);
+    }
+    var chords = (p.labels.chords || []).filter(function (e) { return e.row >= sel.rows[0] && e.row <= sel.rows[1]; }).map(function (e) {
+      var out = clone(e);
+      out.row -= sel.rows[0];
+      return out;
+    });
+    if (chords.length) labels.chords = chords;
+    return { kind: 'labels', from: 'labels', cells: cells, notes: notes, tempo: tempo, labels: labels };
+  }
+
+  // Paste into a labelled block (one-format.md 5.1): the clip's notes go to
+  // their own parts where it was copied from a labelled block or a block of
+  // parts, else to the home part of the channel each lands on (core.partCells.paste's
+  // rules on the block's intent, magic paste keeping the notes already there,
+  // opts.magic); a copied record is given a new id (core.labels.ownIds); the
+  // clip's tempo cells are written on the channel each lands on; the block's
+  // cells are written again by the plan. Pasted into a tracker block, a
+  // clip is core.partCells.paste's: the cells as stored, no labels.
+  function paste(song, pi, where, clip, opts) {
+    if (!isLabelled(song, pi)) throw new Error('not a labelled block: ' + pi);
+    var fresh = {};
+    var copied = clip.labels && clip.labels.notes ? Object.keys(clip.labels.notes) : [];
+    if (copied.length) {
+      var holder = { labels: { cells: clone(clip.labels.cells || {}), notes: clone(clip.labels.notes) } };
+      core.labels.ownIds(song, holder);
+      var now = Object.keys(holder.labels.notes);
+      copied.forEach(function (id, i) { fresh[id] = now[i]; });
+    }
+    var notes = (clip.notes || []).map(function (y) {
+      var n = clone(y.note);
+      if (y.record && fresh[y.record]) n[PASTED] = fresh[y.record];
+      return { part: y.part, channel: y.channel, note: n };
+    });
+    var shaped = { kind: clip.kind, from: clip.from === 'cells' ? 'cells' : 'parts', cells: clip.cells, notes: notes, tempo: clip.tempo || [] };
+    return run(song, pi, function (s) { return [core.partCells.paste(s, pi, where, shaped, opts || {})]; }, function (s) {
+      var p = s.patterns[pi];
+      // The tempo the clip's cells held, as a block of parts takes it (a written cell keeps it).
+      shaped.tempo.forEach(function (t) {
+        var r = where.row + t.row;
+        var ch = Math.min(2, where.channel + t.channel);
+        if (r >= p.rows) return;
+        var list = core.songChips.cellsOfChannel(p, ch);
+        var cell = list[r] ? clone(list[r]) : {};
+        cell.effects = (cell.effects || []).filter(function (f) { return !isSpeed(f); }).concat(clone(t.effects));
+        list[r] = cell;
+      });
+    });
+  }
+
+  // Insert (by 1) or delete (by -1) a row (one-format.md 5.1): on one
+  // channel the records of the parts whose home it is, from the row on; the
+  // whole row (channel null) every record, the tempo cells and the labels of
+  // the cells moved (core.labels.move). A note sounding across the row is a
+  // step longer or shorter (core.partCells' rules). The chord list moves by
+  // whole bars only: a row leaves it as it is, and the status line says so
+  // ('chords-stay').
+  function shift(song, pi, row, channel, by) {
+    var whole = channel === undefined || channel === null;
+    return run(song, pi, function (s) {
+      var p = s.patterns[pi];
+      var chords = p.parts.chords || [];
+      var held = chords.map(function (n) { return JSON.stringify(n); });
+      var r = by > 0 ? core.partCells.insertRow(s, pi, row, whole ? null : channel) : core.partCells.deleteRow(s, pi, row, whole ? null : channel);
+      if (chords.length && (p.parts.chords !== chords || chords.some(function (n, i) { return JSON.stringify(n) !== held[i]; }))) {
+        chords.forEach(function (n, i) {
+          Object.keys(n).forEach(function (k) { delete n[k]; });
+          Object.assign(n, JSON.parse(held[i]));
+        });
+        p.parts.chords = chords;
+        r.notice = 'chords-stay';
+      }
+      return [r];
+    }, whole ? function (s) {
+      // The cells move as a tracker block's do (core.partCells' rule for a
+      // block of cells), their labels with them.
+      var p = s.patterns[pi];
+      if (core.blockKind(s, pi) === 'cells') core.partCells[by > 0 ? 'insertRow' : 'deleteRow'](s, pi, row, null);
+      var main = [0, 1, 2].map(function (c) { return core.songChips.addressOf(c); });
+      core.labels.move(p, function (at) {
+        if (at.column !== 0 || main.indexOf(at.address) < 0 || at.row < row) return at;
+        if (by < 0 && at.row === row) return null;
+        var to = at.row + by;
+        return to < p.rows ? { address: at.address, column: 0, row: to } : null;
+      });
+    } : null);
+  }
+  function insertRow(song, pi, row, channel) { return shift(song, pi, row, channel, 1); }
+  function deleteRow(song, pi, row, channel) { return shift(song, pi, row, channel, -1); }
+
+  // Transpose (EDT-009): the pitches of the records whose heads are heard in
+  // the selection (a hit kept), as on a block of parts; re-planned.
+  function transpose(song, pi, sel, semitones) {
+    return run(song, pi, function (s) { return [core.partCells.transpose(s, pi, sel, semitones)]; });
+  }
+  // Interpolate (interaction.md 1.4): 'volume' the records' loudness, 'effect'
+  // the effect column's fields, evenly between the first and last heads in
+  // the selection (core.partCells.interpolate's rule); re-planned.
+  function interpolate(song, pi, sel, field) {
+    return run(song, pi, function (s) { return [core.partCells.interpolate(s, pi, sel, field)]; });
+  }
+
+  core.planEdits = Object.freeze({
+    isLabelled: isLabelled, edit: edit, write: write, fade: fade,
+    copy: copy, paste: paste, insertRow: insertRow, deleteRow: deleteRow, transpose: transpose, interpolate: interpolate
+  });
 })();

@@ -31,6 +31,7 @@
 //     plays this frame (again: a held step played again), positions moved on
 //   core.laneIsDefault(name, lane) -> true where every step is the default
 //   core.soundUsesBuzz(sound) -> true where a line or a step lets the buzz sound (features.js)
+//   core.soundUsesNoise(sound) -> true where a line or a step lets the noise sound (features.js)
 //   core.tableToLanes(sound) -> the lanes playing every frame of a table
 //     sound as it does, or null (a lane's keep marks differ between lines)
 //   core.lanesToTable(lanes) -> { frames, loop }: the table sound playing

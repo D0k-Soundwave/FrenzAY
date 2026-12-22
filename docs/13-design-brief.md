@@ -7,7 +7,7 @@ For the implementer and the mockup designer. This brief defines what the interfa
 2. **Fast for experts:** full keyboard workflow, tracker conventions, dense information when wanted.
 3. **Show the sound:** waveforms, scopes and lanes make the AY's behaviour visible.
 4. **Honest about limits:** when hardware limits bite (3 channels, shared envelope/noise), the UI explains and offers a fix.
-5. **Same experience everywhere, scaled to the device:** identical UI in every browser and in the installed web app, with tablet and phone layouts of the same components (see `docs/14-responsive-ui.md`).
+5. **Same experience everywhere, scaled to the device:** identical UI in every browser, from the folder and from a web address, with tablet and phone layouts of the same components (see `docs/14-responsive-ui.md`).
 
 ## 2. Users and key tasks
 | User | Top tasks |

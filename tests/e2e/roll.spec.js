@@ -11,6 +11,7 @@ const { PLATFORM } = require('../helpers/e2e-sets.js');
 const identity = require('../helpers/identity.js');
 const proWords = require('../helpers/pro-words.js');
 const { loudest } = require('../helpers/loudest.js');
+const { reach, putAway } = require('../helpers/toolbar-choice.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];
@@ -67,8 +68,12 @@ test('a new user starts in Simple view at the Start screen, then on Write with t
   await expect(page.locator('.block-title')).toHaveText('Verse 1');
   await expect(page.locator('.block-bars')).toHaveText('4 bars');
   await expect(page.locator('.part-chip .chip-name')).toHaveText(['Tune', 'Chords', 'Bass', 'Drums']);
-  // Snap is the shared choice of every view (interaction.md 1.12): Step, Beat, Bar, Off.
-  expect(await page.getByRole('combobox', { name: 'Snap' }).locator('option').allTextContents()).toEqual(['Step', 'Beat', 'Bar', 'Off']);
+  // Snap is the shared choice of every view (interaction.md 1.12): Step, Beat, Bar, Off. On the bar, or in its More
+  // where the bar has no room for it (layout.md 3.1).
+  const snap = (await reach(page, '[data-ia-snap]')).getByRole('combobox', { name: 'Snap' });
+  await expect(snap).toBeVisible();
+  expect(await snap.locator('option').allTextContents()).toEqual(['Step', 'Beat', 'Bar', 'Off']);
+  await putAway(page);
   await expect(page.getByRole('button', { name: 'New block' })).toBeVisible();
   await expect(panel(page)).toBeVisible();
   await expect(page.locator('.room-legend')).toContainText('Room by a trick');
@@ -120,7 +125,8 @@ test('a note is moved by dragging it, lengthened by its end, and deleted with th
 
 test('Snap Beat lines new notes up with each beat', async ({ page }) => {
   await setSong(page, twoBars);
-  await page.getByRole('combobox', { name: 'Snap' }).selectOption('beat');
+  await (await reach(page, '[data-ia-snap]')).getByRole('combobox', { name: 'Snap' }).selectOption('beat');
+  await putAway(page);
   await clickAt(page, 6, 69);
   expect((await parts(page)).tune[0].row).toBe(4);
 });

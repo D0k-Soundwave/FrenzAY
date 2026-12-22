@@ -1,38 +1,69 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A test tool, not part of the app. The Pro editor toolbar folds the choices it has no room for into its More menu
-// (layout.md section 3; src/ui/fold-row.js), so a test that wants "the Layout choice Timeline" finds it on the
-// toolbar at one window size and in More at another. choice() gives the control wherever it is now: the one in the
-// toolbar if that is on the screen, else the copy in More (opened if it is not), which acts on the real one.
+// A test tool, not part of the app. A row of controls folds the items it has no room for into its More menu
+// (layout.md section 3; src/ui/fold-row.js), so a test that wants "the Layout choice Timeline" or "Snap" finds it on
+// its row at one window size and in More at another. Folding happens only when the row does not fit, so which one
+// a test meets depends on its window size and the browser's text widths. choice() and reach() give the control
+// wherever it is now: the one on the row if that is on the screen, else the copy in its row's More (opened if it is
+// not), which acts on the real one.
 'use strict';
 
+// The rows that fold today, with the More menu each opens (src/ui/fold-orders.js, built: true).
+const ROWS = [
+  { row: '.editor-pro > .toolbar', menu: '.pattern-tools' },
+  { row: '.write-bar', menu: '.write-folded' },
+  { row: '.drum-head', menu: '.write-folded' },
+];
+
+async function openMore(page, r) {
+  const menu = page.locator(r.menu);
+  if (!(await menu.count())) {
+    await page.locator(`${r.row} [data-fold~="more"]`).first().click();
+    await menu.waitFor();
+  }
+  return menu;
+}
+
+// The Pro editor toolbar's control.
 async function choice(page, selector) {
   const inRow = page.locator('.editor-pro > .toolbar ' + selector).first();
   if (await inRow.isVisible()) return inRow;
-  const menu = page.locator('.pattern-tools');
-  if (!(await menu.count())) {
-    await page.locator('.editor-pro > .toolbar [data-fold~="more"]').click();
-    await menu.waitFor();
-  }
-  return menu.locator(selector).first();
+  return (await openMore(page, ROWS[0])).locator(selector).first();
 }
 
-// Presses a choice and puts More away again, as a user does before going on with the work area.
+// Any row's control: the one on the screen, else the copy in More of the row that holds it.
+async function reach(page, selector) {
+  const shown = page.locator(selector + ':visible').first();
+  if (await shown.count()) return shown;
+  for (const r of ROWS) {
+    if (!(await page.locator(r.row).first().isVisible())) continue;
+    if (!(await page.locator(`${r.row} ${selector}`).count())) continue;
+    return (await openMore(page, r)).locator(selector).first();
+  }
+  throw new Error(`reach: no row holds ${selector}`);
+}
+
+// Puts an open More away again, as a user does before going on with the work area.
+async function putAway(page) {
+  for (const r of ROWS) if (await page.locator(r.menu).count()) { await page.keyboard.press('Escape'); return; }
+}
+
+// Presses a choice and puts More away again.
 async function clickChoice(page, selector) {
   await (await choice(page, selector)).click();
-  if (await page.locator('.pattern-tools').count()) await page.keyboard.press('Escape');
+  await putAway(page);
 }
 
-// Zoom to the choice shows only while it can act (UIX-037), and it is the first item the toolbar folds: the button
-// on the row if it is there, else the copy in More.
+// Zoom to the choice shows only while it can act (UIX-037), and it is the first item its row folds: the button on
+// the row if it is there, else the copy in that row's More.
 async function zoomChoice(page, name) {
   const inRow = page.locator(`[data-ia-zoom="${name}"] .ia-zoom-choice`);
   if (await inRow.isVisible()) return inRow;
-  const menu = page.locator('.pattern-tools');
-  if (!(await menu.count())) {
-    await page.locator('.editor-pro > .toolbar [data-fold~="more"]').click();
-    await menu.waitFor();
+  for (const r of ROWS) {
+    if (!(await page.locator(r.row).first().isVisible())) continue;
+    if (!(await page.locator(`${r.row} [data-ia-zoom="${name}"]`).count())) continue;
+    return (await openMore(page, r)).locator('.ia-zoom-choice').first();
   }
-  return menu.locator('.ia-zoom-choice').first();
+  return (await openMore(page, ROWS[0])).locator('.ia-zoom-choice').first();
 }
 
-module.exports = { choice, clickChoice, zoomChoice };
+module.exports = { choice, clickChoice, zoomChoice, reach, putAway };

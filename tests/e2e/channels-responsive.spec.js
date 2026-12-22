@@ -36,6 +36,13 @@ const channelOf = (page, part) => chip(page, part).locator('.chip-channel').text
 
 test('Simple Write: each part chip shows its channel from the planner, letter and side', async ({ page }) => {
   await openMixed(page, null);
+  // The chips drop the side, then the letter, only where the Write bar has no room for them (layout.md 3.1; at
+  // 1440 x 900 they need 1505 px in 1127 [M: 22 December 2026]). The full chip is read where the bar holds it: the window at 1920 x 1080,
+  // where nothing compacts (write-bar-fold.spec.js checks the compacted chips at every size).
+  if (await page.locator('.write-bar.fold-letter, .write-bar.fold-dot').count()) {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await expect(page.locator('.write-bar.fold-editing')).toHaveCount(0);
+  }
   const want = await page.evaluate(() => {
     const App = window.App, s = App.ui.app.store;
     const m = App.ui.channelModel.forBlock(s.state.song, s.patternIndex());

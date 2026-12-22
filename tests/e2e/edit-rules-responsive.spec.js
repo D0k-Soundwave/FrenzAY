@@ -21,7 +21,7 @@
 // December 2026). Mouse and key tests on desktop.
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
-const { choice } = require('../helpers/toolbar-choice.js');
+const { choice, reach, putAway } = require('../helpers/toolbar-choice.js');
 
 const none = (why) => ({ none: why });
 const TESTS = ['numbers', 'hear', 'pickup', 'rubout', 'rubber', 'snap'];
@@ -301,7 +301,8 @@ const VIEWS = {
     items: (page) => page.locator('[data-ia-view="simple-roll"] [data-ia-item^="tune:"]').count(),
     item: (page, i) => page.locator(`[data-ia-view="simple-roll"] [data-ia-item="tune:${i}"]`),
     rubberTool: (page) => page.locator('.write-tools [data-tool="rubber"]:visible, .write-bar [data-tool="rubber"]:visible').first(),
-    snapTools: (page) => page.locator('[data-ia-snap]:visible').first(),
+    // On the Write bar, or in its More where the bar has no room for it (layout.md 3.1).
+    snapTools: (page) => reach(page, '[data-ia-snap]'),
     // Drags the note at row 4 by six steps to the right: on the grid it lands on.
     async snapDrag(page, alt) {
       const el = page.locator('[data-ia-view="simple-roll"] [data-ia-item="tune:1"]');
@@ -458,7 +459,8 @@ const VIEWS = {
     items: (page) => page.locator('[data-ia-view="drum-grid"] [data-ia-item^="kick:"]').count(),
     item: (page, i) => page.locator(`[data-ia-view="drum-grid"] [data-ia-item="kick:${i * 4}"]`),
     rubberTool: (page) => page.locator('.write-tools [data-tool="rubber"]:visible, .write-bar [data-tool="rubber"]:visible').first(),
-    snapTools: (page) => page.locator('[data-ia-snap]:visible').first(),
+    // On the Write bar, or in its More where the bar has no room for it (layout.md 3.1).
+    snapTools: (page) => reach(page, '[data-ia-snap]'),
     snapTo: 12,
     // With the Select tool a press on the hit at step 4 chooses it and a drag moves it seven steps to the right
     // (on the beat grid: two beats, to step 12).
@@ -632,18 +634,21 @@ const RUN = {
     await expect.poll(() => v.items(page), 'the Rubber removes what it crosses').toBe(n - 3);
   },
   async snap(page, v) {
-    const tools = v.snapTools(page);
-    const box = tools.getByRole('combobox', { name: 'Snap' });
+    // Found again each time: a copy in More is gone once More is put away for the drag.
+    const snapBox = async () => (await v.snapTools(page)).getByRole('combobox', { name: 'Snap' });
+    const box = await snapBox();
     await expect(box).toBeVisible();
     expect(await box.locator('option').allTextContents()).toEqual(['Step', 'Beat', 'Bar', 'Off']);
     await box.selectOption('beat');
     expect(await state(page, 'snap')).toBe('beat');
+    await putAway(page);
     const rows = await v.snapDrag(page);
     for (const r of rows) expect(r % 4, 'the moved item lands on a beat').toBe(0);
     expect(rows).toContain(v.snapTo || 8);
     // Alt held: freely, step by step.
-    await box.selectOption('off');
+    await (await snapBox()).selectOption('off');
     expect(await state(page, 'snap')).toBe('off');
+    await putAway(page);
   },
 };
 

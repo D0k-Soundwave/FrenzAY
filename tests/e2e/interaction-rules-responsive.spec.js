@@ -15,6 +15,7 @@
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
 const { openArpSteps, openSfx, openSongsList } = require('../helpers/edit-views.js');
+const { reach, putAway } = require('../helpers/toolbar-choice.js');
 
 const notYet = (why) => ({ notYet: why });
 // A rule with nothing to act on in that view (a fixed list has nothing to move): no test, the reason kept.
@@ -1364,19 +1365,10 @@ for (const [name, row] of Object.entries(TABLE)) {
         const tapStart = async (id) => { if (VIEWS[name].reveal) await VIEWS[name].reveal(page, id); const el = item(page, name, id); const b = await el.boundingBox(); await el.tap({ position: { x: Math.min(8, b.width / 4), y: b.height / 2 } }); };
         await tapStart(a);
         expect(await chosen(page, name)).toEqual([a]);
-        // layout.md 6.4: short of room the tablet's Write bar folds Choose into its menu, whose copy acts on the
-        // real switch; the switch is the one on the bar if it is there, else the copy in that menu.
+        // layout.md 6.4: short of room a row folds Choose into its More, whose copy acts on the real switch; the
+        // shared helper gives the switch on the row if it is there, else the copy in that row's More.
         const chooseSel = VIEWS[name].choose || '.ia-choose';
-        const pressChoose = async () => {
-          const sw = page.locator(`${chooseSel}:visible`).first();
-          if (await sw.count()) { await sw.tap(); return; }
-          const more = page.locator('.write-bar [data-fold~="more"]:visible').first();
-          if (!(await more.count())) throw new Error('no Choose switch on this view\'s tool row');
-          await more.tap();
-          await page.waitForSelector('.write-folded');
-          await page.locator(`.write-folded ${chooseSel}`).first().tap();
-          if (await page.locator('.write-folded').count()) await page.keyboard.press('Escape');
-        };
+        const pressChoose = async () => { await (await reach(page, chooseSel)).tap(); await putAway(page); };
         await pressChoose();
         await tapStart(c);
         const now = await chosen(page, name);

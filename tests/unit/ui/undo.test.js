@@ -222,6 +222,7 @@ describe('how much undo keeps', () => {
 describe('moving notes higher and lower from the grid', () => {
   it('with no rows chosen it moves the note under the cursor, one note or one octave', () => {
     const store = createStore({ song: song() });
+    store.set({ keys: 'write' });                             // the keys write (UIX-042: each visit starts on Try out)
     expect(transposeChosen(store, 1, 'note').moved).toBe(1);
     expect(store.pattern().channels['1A'][0].note).toBe(61);
     transposeChosen(store, -1, 'octave');
@@ -232,6 +233,7 @@ describe('moving notes higher and lower from the grid', () => {
 
   it('with rows chosen it moves every note in the block, as one undo step', () => {
     const store = createStore({ song: song() });
+    store.set({ keys: 'write' });                             // the keys write (UIX-042: each visit starts on Try out)
     const before = text(store);
     store.set({ anchor: { row: 0, channel: 0 }, row: 3, channel: 1 });
     expect(transposeChosen(store, 2, 'note').moved).toBe(3);
@@ -250,6 +252,7 @@ describe('moving notes higher and lower from the grid', () => {
     const s = song();
     s.scaleLock = true;
     const store = createStore({ song: s });
+    store.set({ keys: 'write' });                             // the keys write (UIX-042: each visit starts on Try out)
     store.set({ anchor: { row: 0, channel: 0 }, row: 7, channel: 0 });
     transposeChosen(store, 1, 'note');
     expect(store.pattern().channels['1A'][0].note).toBe(62);       // C to D
@@ -261,6 +264,7 @@ describe('moving notes higher and lower from the grid', () => {
     s.patterns[0].channels['1A'][4] = { note: 119, sample: 0 };
     s.patterns[0].channels['1A'][5] = { note: 118, sample: 0 };
     const store = createStore({ song: s });
+    store.set({ keys: 'write' });                             // the keys write (UIX-042: each visit starts on Try out)
     store.set({ anchor: { row: 0, channel: 0 }, row: 7, channel: 0 });
     const r = transposeChosen(store, 1, 'note');
     expect(r.outOfRange.length).toBe(1);
@@ -277,6 +281,7 @@ describe('moving notes higher and lower from the grid', () => {
 
   it('where nothing moved there is no undo step', () => {
     const store = createStore({ song: song() });
+    store.set({ keys: 'write' });                             // the keys write (UIX-042: each visit starts on Try out)
     store.set({ row: 6 });                                      // an empty cell
     expect(transposeChosen(store, 1, 'note').moved).toBe(0);
     expect(store.canUndo()).toBe(false);

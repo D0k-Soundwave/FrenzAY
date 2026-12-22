@@ -119,6 +119,7 @@ describe('paste and merge', () => {
 
   it('through the store it is one undo step', () => {
     const store = createStore({ song: song() });
+    store.set({ keys: 'write' });                           // the keys write (UIX-042: each visit starts on Try out)
     store.set({ row: 1, channel: 1, anchor: { row: 2, channel: 1 } });
     const block = copyChosen(store);                      // B rows 1 and 2: a note, then nothing
     store.set({ anchor: null, row: 4, channel: 0 });

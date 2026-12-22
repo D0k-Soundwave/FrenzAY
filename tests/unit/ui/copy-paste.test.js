@@ -162,6 +162,7 @@ describe('copy, cut and paste through the store', () => {
 
   it('copy takes the chosen block and changes nothing', () => {
     const store = createStore({ song: song() });
+    store.set({ keys: 'write' });                             // the keys write (UIX-042: each visit starts on Try out)
     const before = JSON.stringify(store.state.song);
     choose(store, at(0, 0), at(1, 1));
     const block = copyChosen(store);
@@ -173,6 +174,7 @@ describe('copy, cut and paste through the store', () => {
 
   it('with no rows chosen, copy and cut take the cell under the cursor', () => {
     const store = createStore({ song: song() });
+    store.set({ keys: 'write' });                             // the keys write (UIX-042: each visit starts on Try out)
     store.set({ row: 1, channel: 0 });
     expect(copyChosen(store)).toEqual({ rows: 1, channels: [[{ note: 62, sample: 1, ornament: 1 }]] });
     expect(cutChosen(store)).toEqual({ rows: 1, channels: [[{ note: 62, sample: 1, ornament: 1 }]] });
@@ -181,6 +183,7 @@ describe('copy, cut and paste through the store', () => {
 
   it('cut empties the block as one undo step and gives back what it held', () => {
     const store = createStore({ song: song() });
+    store.set({ keys: 'write' });                             // the keys write (UIX-042: each visit starts on Try out)
     const before = JSON.stringify(store.state.song);
     choose(store, at(0, 0), at(2, 1));
     const block = cutChosen(store);
@@ -195,6 +198,7 @@ describe('copy, cut and paste through the store', () => {
 
   it('cutting empty cells is not a step', () => {
     const store = createStore({ song: song() });
+    store.set({ keys: 'write' });                             // the keys write (UIX-042: each visit starts on Try out)
     choose(store, at(4, 0), at(6, 0));
     expect(cutChosen(store).rows).toBe(3);
     expect(store.canUndo()).toBe(false);
@@ -202,6 +206,7 @@ describe('copy, cut and paste through the store', () => {
 
   it('paste writes the block at the cursor as one undo step', () => {
     const store = createStore({ song: song() });
+    store.set({ keys: 'write' });                             // the keys write (UIX-042: each visit starts on Try out)
     choose(store, at(0, 0), at(2, 1));
     const block = copyChosen(store);
     const before = JSON.stringify(store.state.song);
@@ -225,6 +230,7 @@ describe('copy, cut and paste through the store', () => {
     const ways = [[at(3, 1), at(5, 2)], [at(5, 2), at(3, 1)], [at(3, 2), at(5, 1)], [at(5, 1), at(3, 2)]];
     for (const [anchor, cursor] of ways) {
       const store = createStore({ song: song() });
+      store.set({ keys: 'write' });                             // the keys write (UIX-042: each visit starts on Try out)
       choose(store, anchor, cursor);
       pasteAtCursor(store, block);
       expect(cells(store.state.song, 1).slice(3, 6)).toEqual([{ note: 70 }, { note: 71 }, null]);
@@ -238,6 +244,7 @@ describe('copy, cut and paste through the store', () => {
 
   it('with rows chosen, what does not fit is measured from the top of the chosen block', () => {
     const store = createStore({ song: song() });
+    store.set({ keys: 'write' });                             // the keys write (UIX-042: each visit starts on Try out)
     const block = { rows: 3, channels: [[{ note: 70 }, { note: 71 }, { note: 72 }]] };
     choose(store, at(6, 0), at(7, 0));
     expect(pasteAtCursor(store, block).rowsLeftOut).toBe(1);
@@ -246,6 +253,7 @@ describe('copy, cut and paste through the store', () => {
 
   it('cut then paste moves the rows, and two undos bring the song back', () => {
     const store = createStore({ song: song() });
+    store.set({ keys: 'write' });                             // the keys write (UIX-042: each visit starts on Try out)
     const before = JSON.stringify(store.state.song);
     choose(store, at(0, 0), at(1, 0));
     const block = cutChosen(store);
@@ -259,6 +267,7 @@ describe('copy, cut and paste through the store', () => {
 
   it('a paste that does not all fit says so in the status bar; one that fits clears the message', () => {
     const store = createStore({ song: song() });
+    store.set({ keys: 'write' });                             // the keys write (UIX-042: each visit starts on Try out)
     choose(store, at(0, 0), at(2, 0));
     const block = copyChosen(store);
     store.set({ anchor: null, row: 7, channel: 0 });
@@ -271,6 +280,7 @@ describe('copy, cut and paste through the store', () => {
 
   it('a paste that had to leave out instruments says so', () => {
     const store = createStore({ song: song() });
+    store.set({ keys: 'write' });                             // the keys write (UIX-042: each visit starts on Try out)
     pasteAtCursor(store, { rows: 1, channels: [[{ note: 60, sample: 20 }]] });
     expect(cells(store.state.song, 0)[0]).toEqual(Object.assign({ note: 60 }, named(App, store.state.song, 0)));
     expect(store.state.notice).toBe('1 pasted note uses an instrument this song does not have. It is pasted without an instrument.');
@@ -299,6 +309,7 @@ describe('copy, cut and paste through the store', () => {
 
   it('a paste cut short both ways, with instruments and ornaments missing, says the first and counts the rest', () => {
     const store = createStore({ song: song() });
+    store.set({ keys: 'write' });                             // the keys write (UIX-042: each visit starts on Try out)
     store.set({ row: 7, channel: 2 });
     const cell = { note: 60, sample: 20, ornament: 9 };
     pasteAtCursor(store, { rows: 2, channels: [[cell, cell], [cell, cell]] });
@@ -307,6 +318,7 @@ describe('copy, cut and paste through the store', () => {
 
   it('when two sentences apply, the more important is shown: channels before instruments, instruments before ornaments', () => {
     const store = createStore({ song: song() });
+    store.set({ keys: 'write' });                             // the keys write (UIX-042: each visit starts on Try out)
     store.set({ row: 0, channel: 2 });
     const lost = { note: 60, sample: 20, ornament: 9 };
     pasteAtCursor(store, { rows: 1, channels: [[lost], [lost]] });
@@ -321,6 +333,7 @@ describe('copy, cut and paste through the store', () => {
 
   it('with edit mode off, copy works and cut and paste change nothing', () => {
     const store = createStore({ song: song() });
+    store.set({ keys: 'write' });                             // the keys write (UIX-042: each visit starts on Try out)
     store.set({ editMode: false });
     const before = JSON.stringify(store.state.song);
     choose(store, at(0, 0), at(1, 0));
@@ -335,6 +348,7 @@ describe('copy, cut and paste through the store', () => {
 
   it('pasting nothing does nothing', () => {
     const store = createStore({ song: song() });
+    store.set({ keys: 'write' });                             // the keys write (UIX-042: each visit starts on Try out)
     expect(pasteAtCursor(store, null)).toBe(null);
     expect(store.canUndo()).toBe(false);
   });
@@ -414,6 +428,7 @@ describe('event markers in copy, cut and paste', () => {
 
   it('through the store: a cut of channel A\'s cell takes the row\'s marker, and one undo puts both back', () => {
     const store = createStore({ song: marked() });
+    store.set({ keys: 'write' });                             // the keys write (UIX-042: each visit starts on Try out)
     const before = JSON.stringify(store.state.song);
     store.set({ row: 1, channel: 0 });
     expect(cutChosen(store)).toEqual({ rows: 1, channels: [[{ note: 62, sample: 1, ornament: 1 }]], events: [{ row: 0, value: 0x0a }] });

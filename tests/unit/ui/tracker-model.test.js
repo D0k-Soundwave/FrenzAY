@@ -899,9 +899,9 @@ describe('the screen files', () => {
 describe('the store', () => {
   const store = () => createStore({ song: createSong({ rows: 16 }), layout: layoutFor({ width: 1440, height: 900 }) });
 
-  it('starts at the top of the first pattern, in edit mode, with the first instrument', () => {
+  it('starts at the top of the first pattern, with the keys on Try out (UIX-042), with the first instrument', () => {
     const s = store().state;
-    expect(s).toMatchObject({ position: 0, row: 0, channel: 0, field: 'note', octave: 4, step: 1, editMode: true, instrument: 0, theme: 'dark' });
+    expect(s).toMatchObject({ position: 0, row: 0, channel: 0, field: 'note', octave: 4, step: 1, keys: 'try', editMode: false, instrument: 0, theme: 'dark' });
     expect(s.panels).toEqual({ left: 'docked', right: 'docked', bottom: 'dock' });
   });
 

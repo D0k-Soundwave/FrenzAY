@@ -12,6 +12,7 @@ Status: **D0k's decisions of 16 and 17 December 2026** (requirements UIX-026, AR
 6. Every song the app ships (example and demo songs, starters, lessons, the beats library) is remade with the new engine in the one format so that it meets every current rule, and so is every song added later (D0k, 18 December 2026). Files saved before release 1 are test versions and are not loaded; from release 1 on, every file the app saves loads in every later version (D0k, 18 December 2026; FMT-029).
 7. The two-kind model (blocks of parts beside blocks of cells, `pattern.parts`) is replaced. The every-view work (sources of each sound, notes holding every cell field) carries over as the way Simple shows tracker data.
 8. **Only what can play is shown** (D0k, 18 December 2026; UIX-037): Only what can play is shown: in every view, for every kind of sound (notes, chords, drums, rolls, echoes, tricks), a place or choice is offered only where something put there will genuinely play; places and choices that would not play are not present at all (not greyed). Where a channel is free, a new note or chord is offered there; where the channels are taken, a trick (for example a drum taking turns, a shared buzz) is offered only where it really fits; a roll count is offered only where the step's frames can play it.
+9. **The tracker shows everything stored in the song** (D0k, 22 December 2026): every cell the song holds is shown in the tracker, with nothing hidden, whichever view wrote it. D0k: "Absolutely, thats kinda the point of all of this bullcrap".
 
 ## 2. Our formats
 

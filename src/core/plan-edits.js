@@ -450,7 +450,7 @@
     var o = opts || {};
     var list = [];
     song.patterns.forEach(function (p, i) {
-      if (isLabelled(song, i) && p.labels.copyOf === undefined) list.push({ pattern: p, given: core.planCells.intent(song, i), was: recordTexts(p) });
+      if (isLabelled(song, i) && p.labels.copyOf === undefined && (!o.only || o.only(song, i))) list.push({ pattern: p, given: core.planCells.intent(song, i), was: recordTexts(p) });
     });
     var changed = change(song);
     var result = { kind: 'labels', changed: changed, blocks: [] };
@@ -487,6 +487,55 @@
       if (bpm === undefined) delete s.bpm; else s.bpm = bpm;
       return true;
     });
+  }
+  // Change kit (one-format.md 5.2: every block): the Drums part's kit
+  // becomes `k` (a kit's id, or core.kitCopy's shape: core.setPartSound's
+  // 'drums'), every labelled block planned again with it. A hit keeps the
+  // drum it names; one the kit lacks plays the kit's nearest
+  // (core.resolveDrum), as on a block of parts, until J5r.
+  function kit(song, k) {
+    var text = function (s) { return JSON.stringify([s.kits, s.partSounds, s.palette && s.palette.sounds]); };
+    return everyBlock(song, function (s) {
+      var before = text(s);
+      core.setPartSound(s, 'drums', k);
+      return text(s) !== before;
+    });
+  }
+  // Whether a cell of block pi names the sound of the list `id`, or plays
+  // it: a cell's sound, its instrument, or its hit's drum (a drum of the
+  // song's own by its id; a kit drum as the kit plays it, its nearest where
+  // the kit lacks it).
+  function namesSound(song, pi, id) {
+    var e = core.listEntryOf(song, id);
+    var sample = e && e.kind === 'instrument' ? e.sample : undefined;
+    var kitNow = null;
+    var drumOf = function (hid) {
+      var own = core.listEntryOf(song, hid);
+      if (own && own.kind === 'drum' && own.kit === undefined) return hid;
+      if (core.PART_DRUMS.indexOf(hid) === -1) return hid;
+      if (!kitNow) kitNow = core.kitOf(song);
+      return core.resolveDrum(kitNow, hid);
+    };
+    return core.songWalk.columnsOf(song.patterns[pi]).some(function (col) {
+      return col.list.some(function (c) {
+        if (!c) return false;
+        if (c.sound && c.sound.id === id) return true;
+        if (sample !== undefined && core.cellInstrument(song, c) === sample) return true;
+        return !!c.hit && typeof c.hit.id === 'string' && drumOf(c.hit.id) === id;
+      });
+    });
+  }
+  // A sound of the one list edited (one-format.md 5.2: the Sounds stage, My
+  // sounds, Copy a sound, Draw a wave; the editor writes its lanes):
+  // `change(song)` makes the edit to the sound `id` (it keeps its id,
+  // FMT-033); the labelled blocks whose cells name it are planned again, and
+  // every other block stays as it is, byte for byte.
+  function sound(song, id, change) {
+    return everyBlock(song, function (s) {
+      var before = JSON.stringify(core.listEntryOf(s, id) || null);
+      change(s);
+      return JSON.stringify(core.listEntryOf(s, id) || null) !== before;
+    }, { only: function (s, pi) { return namesSound(s, pi, id); } });
   }
   function hasLabelled(song) {
     return (song.patterns || []).some(function (p, i) { return isLabelled(song, i); });
@@ -537,6 +586,6 @@
   core.planEdits = Object.freeze({
     isLabelled: isLabelled, asParts: asParts, inputOf: inputOf, madeOf: madeOf, turnsSaid: turnsSaid, edit: edit, write: write, fade: fade,
     copy: copy, paste: paste, insertRow: insertRow, deleteRow: deleteRow, transpose: transpose, interpolate: interpolate,
-    songJob: songJob, everyBlock: everyBlock, tempo: tempo, swapChannels: swapChannels
+    songJob: songJob, everyBlock: everyBlock, tempo: tempo, swapChannels: swapChannels, kit: kit, sound: sound, namesSound: namesSound
   });
 })();

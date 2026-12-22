@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// REQ: UIX-024, VCH-010, EDT-020, EDT-023, EDT-028, FMT-031, FMT-038, FMT-039, NFR-011.
-// Song-wide edits on labelled blocks, the first piece (one-format.md 5.2): one
-// pace source, one runner, Tempo and Swap channels.
+// REQ: UIX-024, VCH-010, EDT-020, EDT-021, EDT-023, EDT-028, FMT-031, FMT-033, FMT-038, FMT-039, SND-034, NFR-011.
+// Song-wide edits on labelled blocks (one-format.md 5.2): one pace source, one
+// runner, Tempo, Swap channels, a kit change, a sound of the one list, the
+// Moves list and the ornaments at 255.
 // - One pace source: core.positionPaces (the order, the loop and the speed
 //   cells, no note played) gives every position the pace the sequencer starts
 //   it at on the song's first play, on every guard song on the 128K and the
@@ -22,6 +23,15 @@
 // - Ornaments: a rewrite reuses the song's ornaments (no two the same), an
 //   ornament the song had keeps its number and stays when no cell names it any
 //   more, and a chord in turn needing a 17th ornament is written as one (FMT-039).
+//   At 255 a new one takes the place of the lowest-numbered ornament no cell
+//   names (two chords of one writing never the same place), every named one
+//   keeping its number; with every one named the writer says there is no room.
+// - A kit change: every labelled block planned again, as the song of parts
+//   given the kit and written from scratch; a hit keeps the drum it names, one
+//   the kit lacks plays the nearest, and the first kit again gives the song back.
+// - A sound of the one list (a part's sound, a palette sound): the blocks whose
+//   cells name it planned again as from scratch, every other block byte for byte.
+// - The Moves list: editing an entry changes no cell; the cell naming it plays it.
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const B = require('../../helpers/block-fixture.js');
@@ -311,6 +321,229 @@ for (const m of C.MACHINES) {
       expect(core.validateSong(L).errors).toEqual([]);
       for (let i = 1; i < 16; i++) expect(L.ornaments[i]).toEqual(P.ornaments[i]);
       expect(core.SONG_LIMITS.ornaments).toBe(255);
+    });
+    it('at 255, a chord in turn needing a new ornament takes the place of the lowest one no cell names: every used ornament keeps its number, and the song plays as with room' + on, () => {
+      // Two chords in turn in one block: the writing needs k new ornaments (k from the roomy song).
+      const block = { tune: [{ row: 0, length: 16, note: 76, sound: 'plain' }], bass: [{ row: 0, length: 16, note: 45 }], chords: [60, 64, 67].map((note) => ({ row: 0, length: 8, note })).concat([62, 65, 69].map((note) => ({ row: 8, length: 8, note }))) };
+      const used = 100;
+      // The user's own, none starting on 0, so no chord's steps reuse one.
+      const mine = (i) => ({ name: 'mine ' + i, loop: 0, steps: [(i % 40) + 1, -((i % 37) + 1), (i % 29) + 2] });
+      const base = (list) => {
+        // Blocks 1 to 6 are plain cells, their cells naming the ornaments `list`.
+        const P = partsSong(m, [block, {}, {}, {}, {}, {}, {}], [0, 1, 2, 3, 4, 5, 6]);
+        for (let i = 1; i < used + 1; i++) P.ornaments.push(mine(i));
+        let at = 0;
+        for (let b = 1; b <= 6; b++) {
+          delete P.patterns[b].parts;
+          for (let ch = 0; ch < 3; ch++) for (let row = 0; row < 16; row++) {
+            const k = list[at++];
+            if (k !== undefined) core.songChips.cellsOfChannel(P.patterns[b], ch)[row] = { note: 60, sample: 0, volume: 15, ornament: k };
+          }
+        }
+        return P;
+      };
+      const firsts = Array.from({ length: used }, (x, i) => i + 1);
+      const roomy = base(firsts);
+      const R = labelled(roomy, [0]);
+      const k = R.ornaments.length - (used + 1);
+      expect(k >= 2).toBe(true);
+      expect(core.validateSong(R).errors).toEqual([]);
+      // The full song: ornaments 1 to 100 and 101 + k to 254 named by cells, k free between them.
+      const later = Array.from({ length: 254 - used - k }, (x, i) => used + k + 1 + i);
+      const full = base(firsts.concat(later));
+      for (let i = used + 1; i < 255; i++) full.ornaments.push(mine(i));
+      expect(full.ornaments.length).toBe(255);
+      const F = labelled(full, [0]);
+      expect(F.ornaments.length).toBe(255);
+      expect(core.validateSong(F).errors).toEqual([]);
+      // Every ornament a cell named before keeps its number and its steps.
+      firsts.concat(later).forEach((i) => expect(F.ornaments[i]).toEqual(full.ornaments[i]));
+      // The chords took the free places, as the roomy song put them at its end.
+      for (let i = used + 1; i <= used + k; i++) expect(F.ornaments[i]).toEqual(R.ornaments[i]);
+      expect(JSON.stringify(F.patterns[0])).toBe(JSON.stringify(R.patterns[0]));
+      const named = core.songWalk.ornamentsNamed(F);
+      for (let i = 1; i < 255; i++) expect(named[i], 'ornament ' + i).toBe(true);
+      // Through an edit too: a tempo change on the full song writes every chord again.
+      const X = clone(F);
+      core.planEdits.tempo(X, { speed: 5 });
+      const Y = clone(R);
+      core.planEdits.tempo(Y, { speed: 5 });
+      expect(core.validateSong(X).errors).toEqual([]);
+      firsts.concat(later).forEach((i) => expect(X.ornaments[i]).toEqual(full.ornaments[i]));
+      expect(X.patterns[0].labels.chords.length).toBe(2);
+      // The chord block's cells the same as the roomy song's, each ornament by its steps
+      // (the roomy song's new ones go at its end, the full song's in the free places).
+      const byStep = (s) => { const p = clone(s.patterns[0]); core.songChips.forEachCells(p, (list) => list.forEach((c) => { if (c && c.ornament) c.ornament = JSON.stringify([s.ornaments[c.ornament].loop, s.ornaments[c.ornament].steps]); })); return JSON.stringify(p); };
+      expect(byStep(X)).toBe(byStep(Y));
+    });
+    it('at 255 with every ornament named by a cell, the writer says the chord has no room; with one free, it writes it' + on, () => {
+      const P = partsSong(m, [CHORD([60, 64, 67]), {}, {}, {}, {}, {}, {}], [0, 1, 2, 3, 4, 5, 6]);
+      for (let i = 1; i < 255; i++) P.ornaments.push({ name: 'mine ' + i, loop: 0, steps: [(i % 40) + 1, -((i % 37) + 1), (i % 29) + 2] });
+      let n = 1;
+      for (let b = 1; b <= 6; b++) {
+        delete P.patterns[b].parts;
+        for (let ch = 0; ch < 3; ch++) for (let row = 0; row < 16; row++) if (n < 255) core.songChips.cellsOfChannel(P.patterns[b], ch)[row] = { note: 60, sample: 0, volume: 15, ornament: n++ };
+      }
+      // Every part's sound given its copy in the list first, as a save does (core.withCopies).
+      const copies = core.withCopies(P);
+      if (copies) core.setPartSounds(P, copies);
+      const said = (song) => {
+        const pace = core.songPace(song);
+        const made = core.planCells.fromParts(song, 0, pace, null);
+        made.starts = core.rowStarts(song, 0, pace);
+        made.dry = true;
+        return !core.planCells.write(song, 0, made).unsaid.some((u) => /no room/.test(u.why));
+      };
+      expect(said(P)).toBe(false);
+      const one = clone(P);
+      // Ornament 200's cell emptied: no cell names it.
+      core.songWalk.eachCell(one, (c) => { if (c.ornament === 200) delete c.ornament; });
+      expect(said(one)).toBe(true);
+      const before = clone(one.ornaments);
+      const L = labelled(one, [0]);
+      expect(L.ornaments.length).toBe(255);
+      L.ornaments.forEach((o, i) => { if (i !== 200) expect(o).toEqual(before[i]); });
+      expect(L.ornaments[200]).not.toEqual(before[200]);
+      expect(core.songWalk.ornamentsNamed(L)[200]).toBe(true);
+    });
+  });
+
+  describe('song-wide edits: a kit change (every block)' + on, () => {
+    // Synthwave has no low tom and no crash: they play the high tom and the open hat (core.resolveDrum).
+    const DRUMS = { tune: [{ row: 0, length: 16, note: 72 }], bass: [{ row: 0, length: 16, note: 36 }], drums: [{ row: 0, drum: 'kick' }, { row: 4, drum: 'lowTom' }, { row: 8, drum: 'hat', level: 1 }, { row: 12, drum: 'crash', level: 3 }] };
+    const hitsOf = (song, pi) => {
+      const out = [];
+      core.songChips.forEachCells(song.patterns[pi], (list) => list.forEach((c) => { if (c && c.hit) out.push(c.hit.id); }));
+      return out.sort();
+    };
+    it('every labelled block planned again with the new kit, as the song of parts given the kit and written from scratch; a drum the kit lacks plays its nearest and keeps its name' + on, () => {
+      const P = partsSong(m, [DRUMS, TUNE(3), FULL], [0, 1, 2, 0]);
+      // Every part's sound given its copy in the list first, as a save does, so the lists' order compares.
+      const copies = core.withCopies(P);
+      if (copies) core.setPartSounds(P, copies);
+      const L = labelled(P);
+      const X = clone(L);
+      const r = core.planEdits.kit(X, 'synthwaveKit');
+      expect(r.kind).toBe('labels');
+      expect(r.changed).toBe(true);
+      expect(r.blocks.map((b) => b.block)).toEqual([0, 1, 2]);
+      expect(core.validateSong(X).errors).toEqual([]);
+      expect(core.kitOf(X).id).toBe('synthwaveKit');
+      const Q = clone(P);
+      core.setPartSound(Q, 'drums', 'synthwaveKit');
+      const want = labelled(Q);
+      expect(canon(X)).toBe(canon(want));
+      samePlay(want, X);
+      // The low tom and the crash keep their names in the cells, and play the kit's nearest.
+      expect(hitsOf(X, 0)).toEqual(['crash', 'hat', 'kick', 'lowTom']);
+      const kit = core.kitOf(X);
+      expect(kit.drums.some((d) => d.id === 'lowTom' || d.id === 'crash')).toBe(false);
+      const N = clone(P);
+      N.patterns[0].parts.drums.forEach((h) => { h.drum = core.resolveDrum(kit, h.drum); });
+      core.setPartSound(N, 'drums', 'synthwaveKit');
+      samePlay(labelled(N), X);
+      // The first kit again: the rhythm is the one written, every drum its own again.
+      const Y = clone(X);
+      core.planEdits.kit(Y, 'rockKit');
+      const Q2 = clone(P);
+      core.setPartSound(Q2, 'drums', 'rockKit');
+      expect(canon(Y)).toBe(canon(labelled(Q2)));
+      samePlay(L, Y);
+    });
+    it('the same kit again writes nothing, a block of parts is not touched, and one store step: Undo puts the song back' + on, () => {
+      const P = partsSong(m, [DRUMS, FULL], [0, 1]);
+      const L = labelled(P, [0]);
+      const X = clone(L);
+      const r = core.planEdits.kit(X, 'chipKit');
+      expect(r.blocks.map((b) => b.block)).toEqual([0]);
+      expect(JSON.stringify(X.patterns[1])).toBe(JSON.stringify(L.patterns[1]));
+      const again = clone(X);
+      const r2 = core.planEdits.kit(again, 'chipKit');
+      expect(r2.changed).toBe(false);
+      expect(r2.blocks).toEqual([]);
+      expect(JSON.stringify(again)).toBe(JSON.stringify(X));
+      const store = App.ui.createStore({ song: clone(L) });
+      const before = JSON.stringify(store.state.song);
+      expect(store.edit((song) => { core.planEdits.kit(song, 'chipKit'); return true; }, null)).toBe(true);
+      expect(JSON.stringify(store.state.song)).toBe(JSON.stringify(X));
+      expect(store.undo()).toBe(true);
+      expect(JSON.stringify(store.state.song)).toBe(before);
+    });
+  });
+
+  describe('song-wide edits: a sound in the one list' + on, () => {
+    // Block 0: the Bass alone; 1: Tune notes in the palette sound 'plain'; 2: both and the drums; 3: the Tune in its part's sound.
+    const BASS = { bass: [{ row: 0, length: 8, note: 36 }, { row: 8, length: 8, note: 43 }] };
+    const OWN = { tune: [{ row: 0, length: 8, note: 67 }, { row: 8, length: 8, note: 71 }] };
+    const song = () => {
+      const P = partsSong(m, [BASS, TUNE(3), FULL, OWN], [0, 1, 2, 3, 2]);
+      // Every part's sound given its copy in the list first, as a save does (core.withCopies).
+      const copies = core.withCopies(P);
+      if (copies) core.setPartSounds(P, copies);
+      return P;
+    };
+    const other = (s, from) => ({ id: 'lib', name: 'Other', sound: core.soundForm.store(core.soundForm.settingsOf(core.listEntryOf(s, from).sound), s.target.clock) });
+    const cases = [
+      // A part's sound (the Sounds stage, My sounds, Copy a sound): the entry keeps its id.
+      ['the Bass part\'s sound', (s) => core.partSoundEntry(s, 'bass').id, (s) => { core.setPartSound(s, 'bass', other(s, 'hissy')); }, [0, 2]],
+      // A sound of the list itself (Draw a wave, the sound editor writing its lanes).
+      ['the palette sound a note names', () => 'plain', (s) => { core.listEntryOf(s, 'plain').sound = clone(core.listEntryOf(s, 'hissy').sound); }, [1, 2]],
+      ['the Tune part\'s sound', (s) => core.partSoundEntry(s, 'tune').id, (s) => { core.setPartSound(s, 'tune', other(s, 'oneShot')); }, [3]]
+    ];
+    cases.forEach(([name, idOf, change, reached]) => {
+      it(name + ': the blocks whose cells name it planned again, as the song of parts given the change and written from scratch; every other block byte for byte unchanged' + on, () => {
+        const P = song();
+        const L = labelled(P);
+        const id = idOf(L);
+        const X = clone(L);
+        const r = core.planEdits.sound(X, id, change);
+        expect(r.kind).toBe('labels');
+        expect(r.changed).toBe(true);
+        expect(r.blocks.map((b) => b.block)).toEqual(reached);
+        expect(core.validateSong(X).errors).toEqual([]);
+        L.patterns.forEach((p, pi) => { if (reached.indexOf(pi) < 0) expect(JSON.stringify(X.patterns[pi]), 'block ' + pi).toBe(JSON.stringify(p)); });
+        const Q = clone(P);
+        change(Q);
+        const want = labelled(Q);
+        expect(canon(X)).toBe(canon(want));
+        samePlay(want, X);
+      });
+    });
+    it('a sound left as it was writes nothing; a sound no cell names reaches no block; one store step' + on, () => {
+      const L = labelled(song());
+      const X = clone(L);
+      const r = core.planEdits.sound(X, 'plain', () => true);
+      expect(r.changed).toBe(false);
+      expect(r.blocks).toEqual([]);
+      expect(JSON.stringify(X)).toBe(JSON.stringify(L));
+      const r2 = core.planEdits.sound(X, 'layer', (s) => { core.listEntryOf(s, 'layer').sound = clone(core.listEntryOf(s, 'hissy').sound); });
+      expect(r2.changed).toBe(true);
+      expect(r2.blocks).toEqual([]);
+      expect(JSON.stringify(X.patterns)).toBe(JSON.stringify(L.patterns));
+      const store = App.ui.createStore({ song: clone(L) });
+      const before = JSON.stringify(store.state.song);
+      expect(store.edit((s) => { core.planEdits.sound(s, 'plain', (t) => { core.listEntryOf(t, 'plain').sound = clone(core.listEntryOf(t, 'hissy').sound); }); return true; }, null)).toBe(true);
+      expect(store.undo()).toBe(true);
+      expect(JSON.stringify(store.state.song)).toBe(before);
+    });
+  });
+
+  describe('the Moves list (EDT-021): a cell names a move by its number, so editing an entry changes no cell' + on, () => {
+    it('an entry edited: every block, labelled or not, byte for byte as it was, and the cell naming it plays the new move' + on, () => {
+      const P = partsSong(m, [FULL, TUNE(2)], [0, 1]);
+      const L = labelled(P, [0]);
+      delete L.patterns[1].parts;
+      core.songChips.cellsOfChannel(L.patterns[1], 0)[0] = { note: 60, sample: 0, volume: 15, effects: [{ type: 'move', frames: 1, move: 1 }] };
+      L.moves = [{ name: '', steps: [0, 2, 4, 2, 0, -2, -4, -2], loop: 0 }];
+      expect(core.validateSong(L).errors).toEqual([]);
+      const X = clone(L);
+      // As the Moves list's editor writes an entry (one store step on song.moves).
+      X.moves[0].steps = [0, 6, 12, 6, 0, -6, -12, -6];
+      expect(JSON.stringify(X.patterns)).toBe(JSON.stringify(L.patterns));
+      expect(core.validateSong(X).errors).toEqual([]);
+      const was = C.textOf(C.play(clone(L)));
+      const now = C.textOf(C.play(clone(X)));
+      expect(now.some((v, i) => v !== was[i])).toBe(true);
     });
   });
 }

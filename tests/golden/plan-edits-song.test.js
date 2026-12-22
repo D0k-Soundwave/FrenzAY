@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// REQ: UIX-024, VCH-010, EDT-020, EDT-023, FMT-031. Song-wide edits on every
+// REQ: UIX-024, VCH-010, EDT-020, EDT-023, FMT-031, FMT-033, SND-034. Song-wide edits on every
 // guard song (one-format.md 5.2): each song of the block fixture
 // (tests/helpers/block-fixture.js: shipped songs, starters, Start songs,
 // lessons and their steps, golden and Simple songs) held on the 128K and the
 // Pentagon, every block of parts written as labelled cells
-// (core.planCells.place, block by block). Then Tempo (one frame a step slower,
-// a plain speed) and Swap channels (the first and the third) are each made on
-// it (core.planEdits.tempo, swapChannels), and the same change is made on the
+// (core.planCells.place, block by block), every part's sound given its copy
+// in the list first, as a save does. Then Tempo (one frame a step slower, a
+// plain speed), Swap channels (the first and the third), a kit change (to
+// Synthwave, whose kit lacks most drums, so the nearest plays; Rock for a
+// Synthwave song) and the Tune part's sound (given the Bass part's) are each
+// made on it (core.planEdits.tempo, swapChannels, kit, sound), and the same change is made on the
 // song of parts and written as labelled cells from scratch. Every block whose
 // planner input rebuilds equal from its cells and labels (J6a's idempotence,
 // compared where the input rebuilds equal: 268 of 320 fixture blocks at J6a; the
@@ -15,7 +18,8 @@
 // rewrite may reuse another ornament already in the song that plays every
 // heard frame the same (FMT-038), which the unit tests (plan-edits-song)
 // hold frame for frame. The song check passes after every edit, and the
-// ornaments the edit added are no two the same.
+// ornaments the edit added are no two the same. The sound edit leaves every
+// block whose cells do not name the sound byte for byte as it was.
 'use strict';
 const { describe, it, expect } = require('../helpers/harness.js');
 const B = require('../helpers/block-fixture.js');
@@ -50,9 +54,15 @@ function steady(P, L) {
   });
   return out;
 }
+const kitFor = (s) => (core.kitOf(s).id === 'synthwaveKit' ? 'rockKit' : 'synthwaveKit');
+const tuneId = (s) => { const e = core.partSoundEntry(s, 'tune'); return e ? e.id : null; };
+const bassSound = (s) => ({ id: 'bass-as-tune', name: 'Bass as tune', sound: clone(core.partSoundEntry(s, 'bass').sound) });
+const hasBoth = (s) => !!core.partSoundEntry(s, 'tune') && !!core.partSoundEntry(s, 'bass');
 const EDITS = [
   ['Tempo', (s) => core.planEdits.tempo(s, { speed: s.speed + 1 }), (s) => { s.speed += 1; delete s.bpm; }],
-  ['Swap channels', (s) => core.planEdits.swapChannels(s, 0, 2), (s) => { core.partCells.swapChannels(s, 0, 2); }]
+  ['Swap channels', (s) => core.planEdits.swapChannels(s, 0, 2), (s) => { core.partCells.swapChannels(s, 0, 2); }],
+  ['Kit', (s) => core.planEdits.kit(s, kitFor(s)), (s) => { core.setPartSound(s, 'drums', kitFor(s)); }],
+  ['Tune sound', (s) => core.planEdits.sound(s, tuneId(s), (x) => { core.setPartSound(x, 'tune', bassSound(x)); }), (s) => { core.setPartSound(s, 'tune', bassSound(s)); }, hasBoth]
 ];
 
 describe('song-wide edits on every guard song: the same as the song of parts given the change and written from scratch', () => {
@@ -61,16 +71,25 @@ describe('song-wide edits on every guard song: the same as the song of parts giv
     B.songs().forEach(([id, song0]) => {
       B.MACHINES.forEach((machine) => {
         const P = held(core, A.ui.exportModel.songFor(song0, machine));
+        const copies = core.withCopies(P);
+        if (copies) core.setPartSounds(P, copies);
         if (!P.patterns.some((p, pi) => core.blockKind(P, pi) === 'parts')) return;
         const L = labelled(P);
         if (!L.patterns.some((p, pi) => core.planEdits.isLabelled(L, pi))) return;
         tally.songs += 1;
         const ok = steady(P, L);
-        EDITS.forEach(([name, edit, change]) => {
+        EDITS.forEach(([name, edit, change, when]) => {
+          if (when && !when(L)) return;
           const label = id + ' | ' + machine + ' | ' + name;
           const X = clone(L);
           const listBefore = X.ornaments.length;
-          edit(X);
+          const r = edit(X);
+          tally[name] = (tally[name] || 0) + 1;
+          // Blocks a sound edit does not reach stay byte for byte (one-format.md 5.2).
+          if (name === 'Tune sound') L.patterns.forEach((p, pi) => {
+            if (r.blocks.some((b) => b.block === pi) || X.patterns[pi] === undefined) return;
+            if (core.planEdits.isLabelled(L, pi) && !core.planEdits.namesSound(L, pi, tuneId(L))) { tally.untouched = (tally.untouched || 0) + 1; expect(JSON.stringify(X.patterns[pi]), label + ' block ' + pi + ' not reached').toBe(JSON.stringify(p)); }
+          });
           expect(core.validateSong(X).errors, label).toEqual([]);
           const seen = new Set();
           X.ornaments.forEach((o, i) => {
@@ -91,9 +110,11 @@ describe('song-wide edits on every guard song: the same as the song of parts giv
         });
       });
     });
-    console.log('  song-wide edits: ' + tally.songs + ' songs, ' + tally.compared + ' block edits compared, ' + tally.notSteady + ' not compared (not written again unchanged)');
-    // 64 compared, 576 counted [M: 22 December 2026]: the input compared strictly, with no allowance for
+    console.log('  song-wide edits: ' + JSON.stringify(tally));
+    // 128 compared (32 for each edit), 1,152 counted, 60 blocks the sound edit does not reach [M: 22 December 2026;
+    // before the kit and sound edits: 64 and 576, Tempo and Swap alone]: the input compared strictly, with no allowance for
     // pieces not heard anywhere (J6a's 268 of 320 leaves them out first); a fall is a block lost.
-    expect(tally.compared >= 64, JSON.stringify(tally)).toBe(true);
+    expect(tally.compared >= 128, JSON.stringify(tally)).toBe(true);
+    expect(tally.untouched >= 60, JSON.stringify(tally)).toBe(true);
   });
 });

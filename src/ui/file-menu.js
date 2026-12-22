@@ -110,7 +110,9 @@
     }
     el = ui.h(doc, 'div', { class: 'popover ' + (options.cls || ''), role: options.role, 'aria-label': options.label, tabindex: '-1' }, options.build(close));
     function place() {
-      var box = anchor.getBoundingClientRect();
+      // A control folded into its row's More opens from More's own place (layout.md 3: it works from More).
+      var shownAt = anchor.getClientRects().length ? anchor : root.querySelector('.fold-more[aria-expanded="true"]') || anchor;
+      var box = shownAt.getBoundingClientRect();
       // Window pixels to the app's own: the box is fixed inside the app, which a large window grows (layout.md 1.6).
       var z = zoomOf(root);
       el.style.top = ''; el.style.bottom = ''; el.style.left = ''; el.style.right = '';

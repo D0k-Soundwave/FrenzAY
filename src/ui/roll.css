@@ -585,6 +585,9 @@
    the word "editing" goes, then the channel tag to its letter, then to the colour dot and the part's name. */
 #app .write-bar.fold-editing .part-chip.editing::after { content: none; }
 #app .write-bar.fold-letter .chip-channel-side { display: none; }
+/* Where even the chips at their smallest and everything folded cannot fit (a large Text size on a small window), the
+   chips, which never fold (layout.md 3), take a second line rather than run past the edge: nothing is cut off. */
+#app .write-bar.fold-shrink { flex-wrap: wrap; row-gap: 6px; }
 #app .write-bar.fold-letter .part-chip .chip-channel { padding: 1px 4px; }
 #app .write-bar.fold-dot .part-chip .chip-channel { display: none; }
 #app .write-bar .write-fold-more { padding: 0 8px; }

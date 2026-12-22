@@ -44,23 +44,17 @@ describe('appScale: the scale the app is drawn at', () => {
   });
 });
 
-// Only what fits is offered (rulings R3 and R4, 22 December 2026, UIX-037): a size above Normal is drawn only where
-// every bar fits by its fold rules on this screen; else the app falls back, step by step, to the largest that fits,
-// without changing the stored choice. Normal and Smaller are always offered: every screen type is checked at Normal.
-describe('the sizes tried, largest first, and the sizes offered (only what fits, UIX-037)', () => {
-  it('a size falls back through the sizes of the table below it, down to Normal, never below', () => {
-    expect(ui.scaleSteps(1.3)).toEqual([1.3, 1.15, 1]);
-    expect(ui.scaleSteps(1.15)).toEqual([1.15, 1]);
-    expect(ui.scaleSteps(1.1)).toEqual([1.1, 1]);
-    expect(ui.scaleSteps(1.05)).toEqual([1.05, 1]);
-    expect(ui.scaleSteps(1)).toEqual([1]);
-    expect(ui.scaleSteps(0.9)).toEqual([0.9]);
+// Every size is offered and drawn as chosen (D0k's ruling of 22 December 2026, replacing "only what fits"): nothing
+// is dropped because it does not fit; the bars fold further into More instead (layout.md 3). So there is no list of
+// sizes tried or offered, and the frame draws the scale appScale gives, nothing smaller.
+describe('every size is offered and drawn as chosen', () => {
+  it('there is no fall-back list of sizes and no list of sizes offered', () => {
+    expect(ui.scaleSteps).toBe(undefined);
+    expect(ui.textSizesOffered).toBe(undefined);
   });
-  it('the sizes offered: Automatic, Smaller and Normal always; Larger and Largest only up to the largest that fits', () => {
-    expect(ui.textSizesOffered(1)).toEqual(['auto', 'smaller', 'normal']);
-    expect(ui.textSizesOffered(1.15)).toEqual(['auto', 'smaller', 'normal', 'larger']);
-    expect(ui.textSizesOffered(1.3)).toEqual(['auto', 'smaller', 'normal', 'larger', 'largest']);
-    expect(ui.textSizesOffered(1.2)).toEqual(['auto', 'smaller', 'normal', 'larger']);
+  it('the frame tries no other size: it has no fit check that changes the scale', () => {
+    const frame = fs.readFileSync(path.join(__dirname, '../../../src/ui/frame.js'), 'utf8');
+    expect(/textFit|fitsHere|scaleSteps/.test(frame)).toBe(false);
   });
 });
 
@@ -112,7 +106,8 @@ describe('one route for every length (UIX-043: text and what holds it grow toget
     const base = fs.readFileSync(path.join(dir, 'base.css'), 'utf8');
     expect(base).toMatch(/#app \{[^}]*container: app \/ size;/);
     const queries = sheets.reduce((n, f) => n + (fs.readFileSync(f, 'utf8').match(/@container app \(/g) || []).length, 0);
-    expect(queries).toBe(22);
+    // 21 since the tablet's Simple top bar stopped wrapping below 960 px (its play bar folds into More instead).
+    expect(queries).toBe(21);
   });
   it('the scale is set in one place: the app root\'s zoom and --app-zoom, from appScale', () => {
     const frame = fs.readFileSync(path.join(dir, 'frame.js'), 'utf8');

@@ -8,7 +8,7 @@
 #app .timebar-head { flex: none; width: 84px; box-sizing: border-box; padding: 0 6px; overflow: hidden; display: flex; flex-direction: column; background: var(--bg-panel); border-right: 1px solid var(--line); z-index: 2; }
 #app .timebar-title { height: 30px; line-height: 30px; font-size: var(--fs-sm); color: var(--text-muted); }
 #app .timebar-names { display: flex; flex-direction: column; margin-top: 0; }
-#app .timebar-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-2xs); font-weight: 600; }
+#app .timebar-name { display: block; white-space: nowrap; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; font-size: var(--fs-2xs); font-weight: 600; }
 #app .timebar-names { padding-top: var(--timebar-top, 30px); }
 #app .timebar-clip { position: relative; flex: 1; min-width: 0; overflow: hidden; cursor: pointer; }
 #app .timebar-in { position: relative; min-height: calc(var(--timebar-top, 30px) + var(--timebar-lanes, 4) * var(--timebar-lane, 11px) + 2px); }

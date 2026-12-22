@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A test tool, not part of the app. The bars of the Write screen measured as each bar's own check measures them
 // (play-bar-fold, toolbar-fold, write-bar-fold and layout-fit's menu bar), and the controls left past the window
-// (layout.md 3.1, 3.4, 8.2). One place for the Text size check and any later size check.
+// (layout.md 3.1, 3.4, 8.2), and text cut off. One place for the Text size check and any later size check.
 //
 // Centres (layout.md 3.4, exact alignment): at Normal (the app root not zoomed) centres are compared to a hundredth
 // of a pixel and must be equal. Under a zoom (a Text size other than Normal, or Automatic's growth) the browser lays
@@ -100,4 +100,42 @@ const cutOff = (page) => page.evaluate(() => {
   return out;
 });
 
-module.exports = { GRID, BARS, measureBars, oneLine, barFaults, cutOff };
+// Text that is cut off (ruling of 22 December 2026: clipped text counts as not fitting): an element shown in the app
+// whose own words run past its box while the box clips them (overflow not visible), and no scroll area holds them.
+// The one shortening the design asks for is left out: words that end with dots and show in full on hover (the song
+// title, layout.md 3), which carry their whole text as their hover words (data-help-tip).
+// within: a selector of the areas looked in (default: the whole app).
+const clippedText = (page, within) => page.evaluate((sel) => {
+  const out = [];
+  const seen = new Set();
+  document.querySelectorAll(sel ? sel.split(',').map((x) => x.trim() + ' *').join(', ') : '#app *').forEach((e) => {
+    if (seen.has(e)) return;
+    seen.add(e);
+    if (!e.getClientRects().length) return;
+    const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim());
+    if (!own) return;
+    const cs = getComputedStyle(e);
+    if (cs.visibility === 'hidden') return;
+    if (cs.overflowX === 'visible' && cs.overflowY === 'visible') return;
+    if (/(auto|scroll)/.test(cs.overflowX + cs.overflowY)) return;
+    const wide = cs.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1;
+    const tall = cs.overflowY !== 'visible' && e.scrollHeight > e.clientHeight + 1;
+    if (!wide && !tall) return;
+    const full = (e.textContent || '').trim();
+    const tipOf = (x) => (x && (x.getAttribute('data-help-tip') || x.getAttribute('title'))) || '';
+    const hover = tipOf(e) || tipOf(e.closest('[data-help-tip], [title]'));
+    if (cs.textOverflow === 'ellipsis' && hover && hover.indexOf(full) !== -1) return;
+    for (let p = e.parentElement; p && p.id !== 'app'; p = p.parentElement) {
+      const ps = getComputedStyle(p);
+      if (/(auto|scroll)/.test(ps.overflowX + ps.overflowY) && (p.scrollWidth > p.clientWidth + 1 || p.scrollHeight > p.clientHeight + 1)) return;
+    }
+    out.push((e.getAttribute('data-help') || e.className || e.tagName.toLowerCase()) + ' "' + full.slice(0, 30) + '" ' + e.scrollWidth + '>' + e.clientWidth + (tall ? ' tall ' + e.scrollHeight + '>' + e.clientHeight : ''));
+  });
+  return out;
+}, within || null);
+// The bars that fold (the play bar, the menu bar, the Pro toolbar, the drum header) and the status bar: where words
+// cut off must fold (or end with dots and show whole on hover, as the song title does). The Simple Write bar's
+// Backing line has its own way of giving room (src/ui/backing.js) and is measured apart.
+const BAR_AREAS = '#app .transport, #app .menubar, .editor-pro > .toolbar, #app .drum-head, #app .status';
+
+module.exports = { GRID, BARS, BAR_AREAS, measureBars, oneLine, barFaults, cutOff, clippedText };

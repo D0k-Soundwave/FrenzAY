@@ -174,15 +174,19 @@
         item('search', '.search', null), item('title', '.song-title', null), item('saved', '.keeping', null)
       ]
     },
-    // The play bar (layout.md 3, the transport paragraph). Nothing in it leaves into More: Play, Stop and Keys stay
-    // longest, then Position and Tempo; as space runs short the `levels` apply in this order, each a class on the
-    // row (src/ui/frame.css): the level meter hides, Octave and Step share one box, the chip box shows its short
-    // name, the channels meter hides (both meters stay in the mixer), the word "Keys" inside its box hides, the
-    // Speed readout drops its rate in Hz (still in its hover help); last, the boxes close up (smaller gaps and padding, no touch target below 44 px). The song title (the menu bar) shortens with an
-    // ellipsis and shows in full on hover. Items with built: false are not built yet: Play at, Scroll and the song
-    // progress bar are a later job's (they change playback); their entries hold the room they need (`width`, in CSS
-    // px, { one, four } for Play at: its one button, and its four choices from `fourFrom` px of window) so the later
-    // job adds them by data.
+    // The play bar (layout.md 3, the transport paragraph). Play, Stop and Keys stay longest, then Position and Tempo.
+    // As space runs short the `levels` apply first, in this order, each a class on the row (src/ui/frame.css): the
+    // level meter hides, Octave and Step share one box, the chip box shows its short name, the channels meter hides
+    // (both meters stay in the mixer), the word "Keys" inside its box hides, the Speed readout drops its rate in Hz
+    // (still in its hover help); last, the boxes close up (smaller gaps and padding, no touch target below 44 px).
+    // Then, where a Text size still needs room (ruling of 22 December 2026: every size on every screen), items leave
+    // into the bar's More from the end of the order: the chip box, Octave and Step, Speed, redo, undo, Follow, Loop,
+    // Tempo and Position, in that order [A: the order after the written levels is read from the board's left-to-
+    // right groups, play controls kept longest; the design side may reorder it]. The song title (the menu bar)
+    // shortens with an ellipsis and shows in full on hover. Items with built: false are not built yet: Play at,
+    // Scroll and the song progress bar are a later job's (they change playback); their entries hold the room they
+    // need (`width`, in CSS px, { one, four } for Play at: its one button, and its four choices from `fourFrom` px of
+    // window) so the later job adds them by data.
     'play-bar': {
       row: '.transport', source: 'layout.md 3', built: true,
       levels: ['meter', 'octave-step', 'chip-name', 'channels', 'keys-word', 'speed-hz', 'close'],
@@ -190,18 +194,21 @@
         item('stop', '[data-help="transport.stop"]', null, true), item('play', '[data-help="transport.play"]', null, true),
         item('keys', '.keys-box', null, true),
         item('play-at', '.play-at', null, true, false, { built: false, width: { one: 96, four: 228 }, fourFrom: 1600, widthFrom: 'boards desktop-190 (366 to 461 px) and desktop-192 (421 to 649 px) [M: PNG pixels, 22 December 2026]' }),
-        item('position', '.readout.position', null, true), item('tempo', '.readout.tempo, .simple-tempo', null, true),
-        item('speed', '.readout.speed', null, true), item('octave-step', '.readout.octave, .readout.step, .readout.compact', null, true),
-        item('chip', '.chip-button', null, true), item('channels', '.channels', null, true), item('meter', '.level', null, true),
+        item('position', '.readout.position', null), item('tempo', '.readout.tempo', null),
+        item('loop', '[data-fold~="loop"]', null), item('follow', '[data-fold~="follow"]', null),
+        item('undo', '[data-fold~="undo"]', null), item('redo', '[data-fold~="redo"]', null),
+        item('speed', '.readout.speed', null), item('octave-step', '.readout.octave, .readout.step, .readout.compact', null),
+        item('chip', '.chip-button', null), item('channels', '.channels', null, true), item('meter', '.level', null, true),
         item('scroll', '.play-scroll', null, true, false, { built: false, width: null, widthFrom: 'layout.md 3 gives no place for Scroll yet' }),
-        item('progress', '.play-progress', null, true, false, { built: false, width: null, widthFrom: 'no board draws the song progress bar' })
+        item('progress', '.play-progress', null, true, false, { built: false, width: null, widthFrom: 'no board draws the song progress bar' }),
+        item('more', '[data-fold~="more"]', null, true)
       ]
     },
-    // Simple's play bar (board desktop-191; layout.md 3; ruling of 22 December 2026: no second line). The same row
-    // as Pro's, with Simple's own items. "Made for" leaves into the bar's More first, before anything compacts (it is
-    // also in Share); then the play bar's levels that Simple holds, in their written order: the word "Keys" in its
-    // box hides, then the gaps close up. Everything else stays. Play at sits right of Metronome (layout.md 3), not
-    // built yet.
+    // Simple's play bar (board desktop-191; layout.md 3; no second line). The same row as Pro's, with Simple's own
+    // items. First the play bar's levels that Simple holds, in their written order: the word "Keys" in its box hides,
+    // then the gaps close up. Then items leave into the bar's More from the end of the order: Made for first (it is
+    // also in Share), then Metronome, Key, redo, undo, Loop, Tempo and Where [A: read from board desktop-191's
+    // right-to-left order, play controls kept longest]. Play at sits right of Metronome (layout.md 3), not built yet.
     'play-bar-simple': {
       row: '.transport', source: 'layout.md 3', built: true,
       levels: ['keys-word', 'close'],
@@ -209,11 +216,11 @@
         item('stop', '[data-help="transport.stop"]', null, true), item('play', '[data-help="transport.play"]', null, true),
         item('keys', '.keys-box', null, true),
         item('play-at', '.play-at', null, true, false, { built: false, width: { one: 96, four: 228 }, fourFrom: 1600, widthFrom: 'boards desktop-190 (366 to 461 px) and desktop-192 (421 to 649 px) [M: PNG pixels, 22 December 2026]' }),
-        item('position', '.simple-where', null, true), item('tempo', '.simple-tempo', null, true),
-        item('undo', '[data-help="top.undo"]', null, true), item('redo', '[data-help="top.redo"]', null, true),
-        item('loop', '[data-help="transport.loop"]', null, true), item('key', '.simple-key', null, true),
-        item('metronome', '.metronome', null, true),
-        item('made-for', '.simple-made-for', null, false, false, { early: true })
+        item('position', '.simple-where', null), item('tempo', '.simple-tempo', null),
+        item('loop', '[data-fold~="loop"]', null), item('undo', '[data-fold~="undo"]', null), item('redo', '[data-fold~="redo"]', null),
+        item('key', '.simple-key', null), item('metronome', '.metronome', null),
+        item('made-for', '.simple-made-for', null),
+        item('more', '[data-fold~="more"]', null, true)
       ]
     }
   };

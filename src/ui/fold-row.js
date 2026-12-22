@@ -5,14 +5,15 @@
 // `levels` in turn: a class "fold-<name>" on the row, drawn by fold-row.css), then items leave from the lowest end
 // into More, one by one, until the row fits. More lists them in their usual groups with the same names, shortcuts
 // and hover help (each one is a copy that acts on the real control, so nothing is cut off and nothing is
-// unreachable). It is worked out again at once on any resize, zoom, Text size or change of what the row holds,
-// before the next picture is drawn, and never moves the focus off a control that stays.
+// unreachable). It is worked out again on any resize, zoom, Text size or change of the row's or an item's width or of
+// the items it holds, before the next picture is drawn (and never for a text rewritten at the same width), and never
+// moves the focus off a control that stays.
 //
 //   App.ui.foldPlan({ order, levels, present, overflows }) -> { level, folded, fits }
 //     the choice itself, with no page in it: `order` lists the items first-stays-longest as { id, keep };
 //     `present` the ids that are on the row; `levels` how many compactions there are; `overflows({ level,
-//     folded })` says whether the row is too wide in that state. Items marked `early` leave first; then
-//     compaction (all levels); then items leave from the last of the order, each tried in turn, never one that is kept.
+//     folded })` says whether the row is too wide in that state. First compaction (all levels); then items leave
+//     from the last of the order, each tried in turn, never one that is kept.
 //   App.ui.foldRow(doc, row, name, options) -> { fit(), sections(), folded(), state(), moreButton }
 //     name: a key of App.ui.FOLD_ORDERS (the entry must be built: true), or a function returning one, read at each
 //       fit (then options.id names the engine, and options.more may be a function too)
@@ -22,6 +23,8 @@
 //     options.tools: function () -> bool, true while the button has a menu of its own (the pattern tools)
 //     options.reserve: function () -> px of room kept free for items not built yet (counted in the fit, never drawn)
 //     options.onFit: function (state) called after each fit, with { level, folded, fits }
+//     options.box: function () -> element whose width the row must fit (default: the row itself). A row drawn inside
+//       a larger bar (Simple's play bar on a tablet is part of the top bar) fits that bar's width.
 //     options.active: function () -> bool, false while the row is left to its own layout (a touch layout has its
 //       own More menu); the row is then shown whole and More hidden
 //   App.ui.foldMark(el, id) -> el   marks a control as an item of a row (data-fold)
@@ -43,12 +46,6 @@
     o.present.forEach(function (id) { present[id] = true; });
     var folded = [];
     if (!o.overflows({ level: 0, folded: [] })) return { level: 0, folded: [], fits: true };
-    // Items marked early leave first, before the row compacts (Simple's play bar: Made for, layout.md 3).
-    for (var e = order.length - 1; e >= 0; e--) {
-      if (!order[e].early || order[e].keep || !present[order[e].id]) continue;
-      folded.push(order[e].id);
-      if (!o.overflows({ level: 0, folded: folded.slice() })) return { level: 0, folded: folded, fits: true };
-    }
     var level = 1;
     for (; level <= levels; level++) {
       if (!o.overflows({ level: level, folded: folded.slice() })) return { level: level, folded: folded, fits: true };
@@ -56,7 +53,7 @@
     level = levels;
     for (var i = order.length - 1; i >= 0; i--) {
       var it = order[i];
-      if (it.keep || it.early || !present[it.id]) continue;
+      if (it.keep || !present[it.id]) continue;
       folded.push(it.id);
       if (!o.overflows({ level: level, folded: folded.slice() })) return { level: level, folded: folded, fits: true };
     }
@@ -185,8 +182,28 @@
       }
     }
     // options.reserve() is room kept for items a later job builds (the entry's `built: false` items with a width).
+    // Words cut off inside the row count as not fitting (ruling of 22 December 2026): a text marked data-fold-clip
+    // (a help line or a readout that ends with dots when short of room) shown and narrower than its words.
+    function clipped() {
+      return Array.prototype.some.call(row.querySelectorAll('[data-fold-clip]'), function (e) {
+        return e.getClientRects().length > 0 && e.scrollWidth > e.clientWidth + 1;
+      });
+    }
+    function boxOf() { return (o.box && o.box()) || row; }
     function overflows() {
-      if (row.scrollWidth > row.clientWidth + ROOM) return true;
+      var b = boxOf();
+      if (b.scrollWidth > b.clientWidth + ROOM) return true;
+      // A row inside a larger box (options.box): any of its controls past that box's edge.
+      if (b !== row) {
+        var br = b.getBoundingClientRect();
+        var out = Array.prototype.some.call(row.children, function (c) {
+          if (!c.getClientRects().length) return false;
+          var r = c.getBoundingClientRect();
+          return r.width > 0 && (r.right > br.right + ROOM || r.left < br.left - ROOM);
+        });
+        if (out) return true;
+      }
+      if (clipped()) return true;
       if (!o.reserve) return false;
       // The room kept must be free: what the row's spring (.grow) has left over.
       var spare = 0;
@@ -194,11 +211,46 @@
       return o.reserve() > spare + ROOM;
     }
 
+    // What the row was fitted to: the width of the row and of each of its children when the fit ended. A size the
+    // observer reports that is the same as this is the fit's own work (or nothing at all) and asks for no fit.
+    var sizes = new Map();
+    var watched = new Set();
+    function sizeOf(e) { return e.getBoundingClientRect().width; }
+    function remember() {
+      sizes.clear();
+      sizes.set(row, sizeOf(row));
+      var b = boxOf();
+      if (b !== row) {
+        // The larger box and what else it holds (a child drawn as display: contents gives its own children): a name
+        // or a control beside the row that grows takes the row's room.
+        var others = [b];
+        (function walk(el) {
+          Array.prototype.forEach.call(el.children, function (c) {
+            if (c === row) return;
+            if (win.getComputedStyle(c).display === 'contents') walk(c); else others.push(c);
+          });
+        })(b);
+        others.forEach(function (c) {
+          sizes.set(c, sizeOf(c));
+          if (sizer && !watched.has(c)) { watched.add(c); sizer.observe(c); }
+        });
+      }
+      Array.prototype.forEach.call(row.children, function (c) {
+        sizes.set(c, sizeOf(c));
+        if (sizer && !watched.has(c)) { watched.add(c); sizer.observe(c); }
+      });
+    }
     function fit() {
       if (fitting) return;
+      // A row that had nothing to fit (no box of its own now) remembers no sizes: the next size it is told of fits it.
+      var fitted = false;
+      try { fitted = fitNow(); } finally { if (!fitting) { if (fitted) remember(); else sizes.clear(); } }
+    }
+    function fitNow() {
       pick();
       watchApp();
-      if (!row.getClientRects().length || !row.clientWidth) {
+      var b = boxOf();
+      if (!b.getClientRects().length || !b.clientWidth) {
         // A row with no box of its own (hidden, or display: contents) has nothing to fit: what an earlier fit set is
         // taken off, and its More, with nothing in it, is not shown.
         if (more) more.classList.add('fold-idle');
@@ -208,7 +260,7 @@
           state = { level: 0, folded: [], fits: true };
           if (o.onFit) o.onFit(state);
         }
-        return;
+        return false;
       }
       if (o.active && !o.active()) {
         reset();
@@ -216,7 +268,7 @@
         shown = [];
         state = { level: 0, folded: [], fits: true };
         if (o.onFit) o.onFit(state);
-        return;
+        return false;
       }
       fitting = true;
       var active = doc.activeElement;
@@ -243,9 +295,8 @@
         if (active && active !== doc.body && !active.getClientRects().length && row.contains(active) && more && more.getClientRects().length) more.focus();
         if (changed && open) open.refresh();
         if (o.onFit) o.onFit(state);
-        // A row that cannot fit even folded tells the frame, which then draws a smaller Text size (UIX-037).
-        if (!plan.fits && ui.rowShort) ui.rowShort();
       } finally { fitting = false; }
+      return true;
     }
     // ---- what More lists: each folded item in its usual group, in the row's order
     // A control inside an item that is another item of the row (Zoom to the choice, in the zoom group) is
@@ -319,22 +370,54 @@
     };
 
     pick();
-    if (win.ResizeObserver) new win.ResizeObserver(function () { fit(); }).observe(row);
+    // A row is fitted again only when what it holds can have changed width (optimisation review A1): the row's own
+    // width or one of its children's (a window resize, a zoom, a readout or name that grew), the children it holds,
+    // a `hidden` or `disabled` that really changed, or the app's marks (display, layout, view, Text size). A readout
+    // rewritten at the same width as the music plays asks for nothing. The ResizeObserver is told after the browser's
+    // own layout, so watching costs no layout of its own; a Text size or window change also fits every row at once
+    // in the same task (ui.refitRows, from the frame).
+    var sizer = win.ResizeObserver ? new win.ResizeObserver(function (entries) {
+      if (fitting) return;
+      var moved = entries.some(function (e) {
+        var was = sizes.get(e.target);
+        return was === undefined || Math.abs(was - sizeOf(e.target)) > 0.01;
+      });
+      if (moved) fit();
+    }) : null;
+    if (sizer) { sizer.observe(row); watched.add(row); }
+    // A change of a value that is written again unchanged is not a change.
+    function real(list) {
+      return list.some(function (m) { return m.type !== 'attributes' || m.oldValue !== m.target.getAttribute(m.attributeName); });
+    }
     // The app's own marks (display, layout, view, scale) change what the row holds without touching the row.
     var watchedApp = null;
     function watchApp() {
       var app = row.closest('#app');
       if (!app || app === watchedApp || !win.MutationObserver) return;
       watchedApp = app;
-      new win.MutationObserver(function () { fit(); }).observe(app, { attributes: true, attributeFilter: ['data-display', 'data-pro-layout', 'data-layout', 'data-view', 'data-scale', 'data-stage', 'data-text-size'] });
+      new win.MutationObserver(function (list) { if (real(list)) fit(); }).observe(app, { attributes: true, attributeOldValue: true, attributeFilter: ['data-display', 'data-pro-layout', 'data-layout', 'data-view', 'data-scale', 'data-stage', 'data-text-size'] });
     }
     if (win.MutationObserver) {
-      new win.MutationObserver(function () { fit(); }).observe(row, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'disabled'] });
+      // The children the row holds (not the text inside them), and an item shown, hidden, switched on or off.
+      new win.MutationObserver(function (list) { if (real(list)) fit(); }).observe(row, { childList: true });
+      new win.MutationObserver(function (list) { if (real(list)) fit(); }).observe(row, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['hidden', 'disabled'] });
+      // Words that may be cut (data-fold-clip) are read once when they change; the row is fitted only if they no
+      // longer show whole (a squeezed box keeps its width while its words grow, so its size tells nothing).
+      new win.MutationObserver(function (list) {
+        if (fitting) return;
+        var hit = list.some(function (m) {
+          var el = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+          return !!(el && el.closest && el.closest('[data-fold-clip]'));
+        });
+        if (hit && clipped()) fit();
+      }).observe(row, { subtree: true, childList: true, characterData: true });
     }
     // options.menu: a class for More's menu; the row's More button then opens it (a row with tools of its own opens its own).
     if (o.menu && more) more.addEventListener('click', function () { made.openMenu(more, { label: ui.t('fold.more'), cls: o.menu }); });
-    win.addEventListener('resize', fit);
     if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(fit);
+    // A font face loads the first time its words are drawn (the readouts' mono face), later than fonts.ready: every
+    // word it draws changes width with no size the row is told of first, so the row is fitted again.
+    if (doc.fonts && doc.fonts.addEventListener) doc.fonts.addEventListener('loadingdone', function () { fit(); });
     engines.push(made);
     ui.foldEngines[typeof name === 'function' ? o.id : name] = made;
     fit();

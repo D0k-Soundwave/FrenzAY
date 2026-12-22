@@ -40,7 +40,8 @@
     function steps() { return store.pattern().rows; }
 
     // ---- the head: Drums, the kit, Show more, Beats and Change kit
-    var hint = h(doc, 'span', { class: 'drum-hint' });
+    // Its words are never cut off: the header folds it into More first (data-fold-clip, layout.md 3).
+    var hint = h(doc, 'span', { class: 'drum-hint', 'data-fold-clip': '' });
     var beatsLabel = h(doc, 'span', { class: 'label' });
     var beatsButton = h(doc, 'button', {
       class: 'button drum-beats', type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'data-help': 'simple.beats',

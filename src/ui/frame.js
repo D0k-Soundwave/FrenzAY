@@ -264,12 +264,21 @@
     function tempoHere(state) { return ui.writeTools.tempoHere(state); }
 
     var speedRate = h(doc, 'span', { class: 'speed-rate' });
+    // A readout whose words end with dots where the bar is short (Where on a tablet): the bar folds other items into
+    // its More rather than leave them cut (data-fold-clip; ruling of 22 December 2026).
+    function clipFolds(box) { box.querySelector('.readout-value').setAttribute('data-fold-clip', ''); return box; }
     function readout(labelKey, help, value, cls, extra, spec) {
       var v = h(doc, 'span', { class: 'readout-value' });
       var box = h(doc, 'div', { class: 'readout ' + (cls || help.split('.')[1]), 'data-help': help }, [h(doc, 'span', { class: 'readout-label', text: t(labelKey) }), v]);
+      var shownText = null;
       updates.push(function (state) {
-        v.textContent = value(state);
-        if (extra) v.appendChild(extra);
+        // Written only when it changed: the bar is updated on every row played (optimisation review A1).
+        var text = value(state);
+        if (text !== shownText || (extra && extra.parentNode !== v)) {
+          v.textContent = text;
+          if (extra) v.appendChild(extra);
+          shownText = text;
+        }
         if (extra === speedRate) {
           speedRate.textContent = t('transport.speed.rate', { rate: model.rateText(state.song) });
           box.setAttribute('data-help-values', JSON.stringify({ hz: model.rateText(state.song) }));
@@ -397,9 +406,10 @@
     var playMore = null;          // the play bar's More (Simple: Made for folds into it)
     function transportBar() {
       var keysBox = keysSelector();
-      // Simple's play bar folds Made for into this More (layout.md 3; shown only while something is folded).
-      playMore = ui.foldMoreButton(doc);
-      playMore.classList.add('simple-only', 'play-more', 'fold-idle');
+      // The play bar's More (layout.md 3): what the bar has no room for at the Text size chosen; shown only while
+      // something is folded.
+      playMore = ui.foldMark(ui.foldMoreButton(doc), 'more');
+      playMore.classList.add('play-more', 'fold-idle');
       var countIn = h(doc, 'span', { class: 'count-in simple-only', role: 'status', hidden: true });
       var metronome = h(doc, 'button', {
         class: 'pill simple-only metronome', type: 'button', 'aria-pressed': 'false', 'data-help': 'simple.metronome', text: t('simple.metronome'),
@@ -475,14 +485,14 @@
         ui.setTip(stop, label);
       });
       return h(doc, 'div', { class: 'transport', role: 'toolbar', 'aria-label': t('transport.label') }, [
-        undo,
-        redo,
+        ui.foldMark(undo, 'undo'),
+        ui.foldMark(redo, 'redo'),
         h(doc, 'span', { class: 'gap' }),
         stop,
         play,
         keysBox,
-        loop,
-        follow,
+        ui.foldMark(loop, 'loop'),
+        ui.foldMark(follow, 'follow'),
         h(doc, 'span', { class: 'gap' }),
         readout('transport.position', 'transport.position', function (state) {
           // Where the music is while it plays; otherwise where the cursor is.
@@ -503,7 +513,7 @@
         readout('transport.octave', 'transport.octave', function (state) { return String(state.octave); }, 'octave pro-only', null, function (state) { return 'octave:' + state.octave; }),
         readout('transport.step', 'transport.step', function (state) { return String(state.step); }, 'step pro-only', null, function (state) { return 'step:' + state.step; }),
         compactReadout(),
-        readout('simple.where', 'simple.where', simpleWhere, 'simple-where simple-only'),
+        clipFolds(readout('simple.where', 'simple.where', simpleWhere, 'simple-where simple-only')),
         tempoAboutHelp(readout('simple.tempo', 'simple.tempo', function (state) { return model.tempoText(state.song, paceHere(state), tempoHere(state)); }, 'simple-tempo simple-only', null,
           function (state) { return tempoSpec(state.song, tempoHere(state), false); }),
           paceHere),
@@ -2512,7 +2522,8 @@
         foot.push(h(doc, 'span', { class: 'tne', 'data-help': 'mixer.tne', title: t('mixer.tne') }, [lights.t, lights.n, lights.e]));
         foot.push(h(doc, 'span', { class: 'grow' }));
       } else {
-        foot.push(h(doc, 'span', { class: 'strip-note', text: t('mixer.shared') }));
+        // Where the strip is narrow its words end with dots and show whole on hover (layout.md 3, as the song title).
+        foot.push(ui.setTip(h(doc, 'span', { class: 'strip-note', text: t('mixer.shared') }), t('mixer.shared')));
       }
       foot.push(listenButton('mute', which, channel ? t('mixer.mute', { ch: label }) : t('mixer.mute-' + which), channel ? 'mixer.mute' : 'mixer.mute-' + which));
       foot.push(listenButton('solo', which, channel ? t('mixer.solo', { ch: label }) : t('mixer.solo-' + which), channel ? 'mixer.solo' : 'mixer.solo-' + which));
@@ -2895,7 +2906,9 @@
         if (onChordsStage(state) && chords.stage) simpleHint = chords.stage.hint(state);
         if (onPolishStage(state) && polish.stage) simpleHint = polish.stage.hint(state);
         var ownHint = (onStudioStage(state) && studio.stage) || (onPolishStage(state) && polish.stage) || (onChordsStage(state) && chords.stage) || (onLibrary(state) && sounds.stage);
-        hint.textContent = state.notice || moveEffectHint(state) || classicHint(state) || timelineHint(state) || (state.view === 'simple' || ownHint ? simpleHint : t(ui.statusHintId ? ui.statusHintId(state.displayMode) : 'status.hint.write-tracker'));
+        var hintText = state.notice || moveEffectHint(state) || classicHint(state) || timelineHint(state) || (state.view === 'simple' || ownHint ? simpleHint : t(ui.statusHintId ? ui.statusHintId(state.displayMode) : 'status.hint.write-tracker'));
+        // Where the bar is short its words end with dots and show whole on hover (layout.md 3, as the song title).
+        if (hint.textContent !== hintText) { hint.textContent = hintText; ui.setTip(hint, hintText); }
         var action = state.noticeAction;
         var shown = !!(action && state.notice && state.notice === action.notice);
         saveFile.hidden = !shown;
@@ -3095,20 +3108,30 @@
     }
     // The play bar folds by its written order (UIX-039; src/ui/fold-orders.js 'play-bar'): the level meter hides,
     // Octave and Step share one box, the chip box shows its short name, the channels meter hides, the word "Keys"
-    // in its box hides and the Speed readout drops its rate. Nothing leaves into More: Play, Stop and Keys stay,
-    // then Position and Tempo. The row's state sets data-transport on the app (the search box shortens with it).
+    // in its box hides and the Speed readout drops its rate; then items leave into the bar's More, Play, Stop and
+    // Keys staying longest. The row's state sets data-transport on the app (the search box shortens with it).
     (function () {
       var rowEl = root.querySelector('.transport');
       if (!rowEl) return;
-      // Simple has its own order (board desktop-191): Made for leaves into the bar's More first, then the word "Keys"
-      // hides and the gaps close up; no second line (layout.md 3). Lengths are the app's own pixels (Text size).
+      // Simple has its own order (board desktop-191): the word "Keys" hides and the gaps close up, then Made for and
+      // the rest leave into the bar's More; no second line (layout.md 3). Lengths are the app's own pixels (Text size).
       var playName = function () { return store.state.view === 'pro' ? 'play-bar' : 'play-bar-simple'; };
       var playFold = ui.foldRow(doc, rowEl, playName, {
         id: 'play-bar',
-        more: function () { return store.state.view === 'pro' ? null : playMore; },
+        more: playMore,
         tools: function () { return false; },
+        // On a tablet Simple's play bar is part of the top bar (tablet.css): it fits the top bar's width.
+        box: function () {
+          if (store.state.layoutClass === 'tablet' && store.state.view === 'simple') return rowEl.closest('.topbar');
+          return rowEl;
+        },
         reserve: function () { return ui.reservedWidth(playName(), win.innerWidth / (scale || 1)); },
-        onFit: function (st) { root.setAttribute('data-transport', store.state.view === 'pro' && st.level >= 2 ? 'tight' : 'full'); }
+        onFit: function (st) {
+          root.setAttribute('data-transport', store.state.view === 'pro' && st.level >= 2 ? 'tight' : 'full');
+          // Everything that may fold has folded and the bar still cannot fit (a tablet at Largest): it takes a second
+          // line rather than leave a control past the window (tablet.css).
+          root.setAttribute('data-play-fits', String(st.fits));
+        }
       });
       if (playMore) playMore.addEventListener('click', function () { playFold.openMenu(playMore, { label: t('fold.more'), cls: 'write-folded' }); });
     })();
@@ -3481,10 +3504,6 @@
     // next visit (UIX-010): `choices` is from createPanelChoices().
     var cls = null;
     var scale = 1;             // the gentle growth of a large window (layout.md 1.6)
-    var wanted = 1;            // the scale the Text size asks for (it is drawn only where it fits)
-    var fitMax = null;         // the largest scale that fits on this screen, once worked out (textFit)
-    var lastLayout = null;
-    var measuring = false;      // true while sizes are tried (a row that cannot fit then asks nothing)
     var fit = null;            // what ui.fitPanels said last: the panels, their shown sizes and the work area
     var pinned = {};           // panels the user set in this layout class: the fit leaves them as set
     var PANEL_NAMES = ['left', 'right', 'bottom'];
@@ -3575,7 +3594,8 @@
       // A window that became a tablet or a phone after the page opened fetches the sheets the page left out.
       if (layout.cls !== 'desktop' && App.load && layout.cls !== sheetsFor) {
         sheetsFor = layout.cls;
-        App.load(layout.cls).catch(function () { sheetsFor = null; });
+        // Its sheets change what every row holds: the rows are fitted again once they are in.
+        App.load(layout.cls).then(function () { if (ui.refitRows) ui.refitRows(); }, function () { sheetsFor = null; });
         // The phone's music page, edge buttons and pages (UIX-021): built once, after the phone's own sheets.
         if (layout.cls === 'phone' && !phonePages && !phonePagesLoading) {
           phonePagesLoading = true;
@@ -3599,20 +3619,11 @@
       var classChanged = layout.cls !== cls;
       if (classChanged) { pinned = {}; }
       cls = layout.cls;
-      lastLayout = layout;
-      // Only what fits is offered (UIX-037, layout.md 1.5): the scale wanted (the Text size chosen, or Automatic's)
-      // is drawn only if every bar then fits by its fold rules on this screen; else the next size down, to Normal.
-      // All in this task, so nothing is drawn between; the stored choice is never changed.
-      wanted = ui.appScale(store.state.textSize, win.innerWidth, win.innerHeight);
-      var steps = ui.scaleSteps(wanted);
-      measuring = true;
-      try {
-        for (var i = 0; i < steps.length; i++) {
-          placeAt(steps[i], layout, classChanged, again);
-          if (steps.length === 1 || i === steps.length - 1 || fitsHere()) break;
-        }
-      } finally { measuring = false; }
-      fitMax = null;
+      // The Text size chosen is drawn as chosen, every size on every screen (UIX-043; ruling of 22 December 2026): the
+      // rows then fold further by their written orders (layout.md 3), refitted here in the same task, so nothing is
+      // drawn between the new size and the rows that fit it.
+      placeAt(ui.appScale(store.state.textSize, win.innerWidth, win.innerHeight), layout, classChanged, again);
+      if (ui.refitRows) ui.refitRows();
       return layout;
     }
     // The app drawn at scale `at`, its panels placed by the space priority and the sizes (layout.md sections 2
@@ -3639,54 +3650,25 @@
       showSizes();
       if (ui.showSizeEdges) ui.showSizeEdges();
     }
-    // Every bar fits by its fold rules (no row is left wider than its room once all it may fold has folded) and no
-    // control lies past the window outside a scrolling area (layout.md 3.1, 8.2). Read now, in the app's state.
-    function fitsHere() {
-      if (ui.refitRows) ui.refitRows();
-      var engines = ui.foldEngines || {};
-      for (var k in engines) {
-        if (Object.prototype.hasOwnProperty.call(engines, k) && !engines[k].state().fits) return false;
-      }
-      return !ui.controlsOutside || ui.controlsOutside(root, win).length === 0;
-    }
-    // The largest scale that fits on this screen now (Settings offers the Text sizes up to it). Tried from Largest
-    // down in this task, then the app is placed again as it was; kept until the next measure.
-    function textFit() {
-      if (fitMax === null) {
-        var layout = lastLayout;
-        if (!layout) return { fitMax: 1, scale: scale, wanted: wanted };
-        var top = ui.TEXT_SIZES.reduce(function (m, x) { return x.factor !== null && x.factor > m ? x.factor : m; }, 1);
-        var steps = ui.scaleSteps(Math.max(top, wanted));
-        var found = 1;
-        measuring = true;
-        try {
-          for (var i = 0; i < steps.length - 1; i++) {
-            placeAt(steps[i], layout, false, false);
-            if (fitsHere()) { found = steps[i]; break; }
-          }
-        } finally { measuring = false; }
-        measure();
-        fitMax = found;
-      }
-      return { fitMax: fitMax, scale: scale, wanted: wanted };
-    }
     // A Text size chosen changes the whole app in the same frame (UIX-043): the scale, then the panels and the rows'
     // folds by their rules, before the browser draws again.
     store.subscribe(function (state, changed) {
       if (changed.indexOf('textSize') !== -1) measure();
     });
-    // Above Normal, what fits is worked out again (before the next picture) when the screen shown changes, and when
-    // a row finds it cannot fit (a song with more parts): the size steps down, or back up to the one chosen.
-    var soon = false;
-    function measureSoon() {
-      if (soon || !(wanted > 1)) return;
-      soon = true;
-      Promise.resolve().then(function () { soon = false; measure(); });
-    }
+    // A change of the screen shown (stage, view, Start, the library) changes what every bar holds, in ways no row's
+    // own size need show (a squeezed name whose words then no longer fit): every row is fitted again before the next
+    // picture, once the screen's own drawing in this task is done.
+    var refitSoon = false;
     store.subscribe(function (state, changed) {
-      if (['stage', 'view', 'start', 'library'].some(function (k) { return changed.indexOf(k) !== -1; })) measureSoon();
+      if (refitSoon || !['stage', 'view', 'start', 'library'].some(function (k) { return changed.indexOf(k) !== -1; })) return;
+      refitSoon = true;
+      win.requestAnimationFrame(function () { refitSoon = false; if (ui.refitRows) ui.refitRows(); });
     });
-    ui.rowShort = function () { if (!measuring && scale > 1) measureSoon(); };
+    // Start-up ends in steps (the page's own load, the Write files): every row is fitted again after each, before the
+    // next picture.
+    function refitLater() { win.requestAnimationFrame(function () { if (ui.refitRows) ui.refitRows(); }); }
+    if (doc.readyState !== 'complete') win.addEventListener('load', refitLater, { once: true });
+    settleWrite().then(refitLater, function () { /* nothing to fit again */ });
     store.subscribe(function (state, changed) {
       if (placing || changed.indexOf('panels') === -1) return;
       var before = shown;
@@ -3725,9 +3707,6 @@
 
     return {
       measure: measure,
-      // Text size (UIX-043): { fitMax, scale, wanted }, the largest scale that fits on this screen, the one drawn
-      // and the one the choice asks for. Settings offers the sizes up to fitMax (ui.textSizesOffered).
-      textFit: textFit,
       // Settings > Reset panel sizes: every panel of this kind of screen back to its first size (layout.md section 5).
       resetSizes: function () {
         var done = choices && choices.sizes ? choices.sizes.reset(cls) : Promise.resolve(false);

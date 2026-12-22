@@ -37,13 +37,20 @@ for (const [width, height] of [[1920, 1080], [1440, 900], [1024, 768], [900, 700
   test('Pro view at ' + width + ' px: the transport row fits, with Octave and Step shared only where it must', async ({ page }, testInfo) => {
     await start(page, testInfo, width, height, 'pro');
     await fits(page);
-    for (const name of ['position', 'tempo', 'speed']) await expect(page.locator('#app .transport .readout.' + name)).toBeVisible();
+    // Position and Tempo leave last; Speed and the Octave and Step box may have left into the bar's More on a narrow
+    // window (layout.md 3: items leave before any second line), where More lists them.
+    const folded = await page.evaluate(() => window.App.ui.foldEngines['play-bar'].state().folded);
+    for (const name of ['position', 'tempo']) await expect(page.locator('#app .transport .readout.' + name)).toBeVisible();
+    await expect(page.locator('#app .transport .readout.speed')).toBeVisible({ visible: folded.indexOf('speed') === -1 });
+    if (folded.length) await expect(page.locator('#app .transport .play-more')).toBeVisible();
     const collapsed = await compact(page).isVisible();
-    for (const name of ['octave', 'step']) {
-      await expect(page.locator('#app .transport .readout.' + name)).toBeVisible({ visible: !collapsed });
+    if (folded.indexOf('octave-step') === -1) {
+      for (const name of ['octave', 'step']) {
+        await expect(page.locator('#app .transport .readout.' + name)).toBeVisible({ visible: !collapsed });
+      }
     }
     // The 1024 px window is the one the review found cut (about 1123 px of content).
-    if (width <= 1024) expect(collapsed).toBe(true);
+    if (width <= 1024) expect(collapsed || folded.indexOf('octave-step') !== -1).toBe(true);
     // The Keys box and the room kept for Play at (src/ui/fold-orders.js) take the room below 1920 px; a touch window's 44 px boxes take more.
     if (width === 1920 && !(await page.evaluate(() => matchMedia('(pointer: coarse)').matches))) expect(collapsed).toBe(false);
   });

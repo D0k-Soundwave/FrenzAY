@@ -38,6 +38,10 @@
 #app[data-layout="tablet"][data-view="simple"] .transport > .simple-tempo { order: 9; }
 #app[data-layout="tablet"][data-view="simple"] .transport > .simple-key { order: 10; }
 #app[data-layout="tablet"][data-view="simple"] .transport > .simple-made-for { order: 12; display: none; }
+#app[data-layout="tablet"][data-view="simple"] .transport > .play-more { order: 13; }
+/* Where even everything folded cannot fit (Largest on a 1024 px tablet), the top bar takes a second line: nothing is
+   past the window (ruling of 22 December 2026: such a size is still offered, and listed). */
+#app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"][data-play-fits="false"] > .topbar { flex-wrap: wrap; }
 #app[data-layout="tablet"][data-view="simple"] .menubar .view-switch { order: 14; margin-left: auto; }
 #app[data-layout="tablet"][data-view="simple"] .more-button { order: 15; }
 #app[data-layout="tablet"][data-view="simple"] .transport .icon-button.lg { width: 48px; height: 48px; }
@@ -55,16 +59,14 @@
   #app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"] .transport .grow { display: none; }
 }
 
-/* Sideways the bar never breaks into a second row, however long Where reads
-   (a starter song's "Verse 1 · bar 1"): Where gives way first, cut with dots. Narrower than 960 px the bar wraps
-   as it did, since the controls alone need more than the width. */
-@container app (min-width: 960px) {
+/* Sideways the bar never breaks into a second row, however long Where reads (a starter song's "Verse 1 · bar 1"),
+   at any width or Text size: when Where's words would be cut, or a control would pass the edge, the play bar's fold
+   engine moves its items into the bar's More (src/ui/fold-orders.js 'play-bar-simple'; ruling of 22 December 2026). */
 #app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"] > .topbar { flex-wrap: nowrap; }
 #app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"] .transport > .simple-where { flex: 0 1 auto; min-width: 0; }
 #app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"] .transport > .simple-where .readout-value { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"] .transport > .simple-tempo,
 #app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"] .transport > .simple-key { flex: none; }
-}
 
 /* ---- stage tabs: four large touch tabs across the width. */
 #app[data-layout="tablet"][data-view="simple"] .stages { padding-left: 0; border-top: 1px solid var(--line); }
@@ -97,6 +99,7 @@
    the part chips at the right with the menu button last. Draw and Select,
    Snap, Selected note and New block live in that menu. */
 #app[data-layout="tablet"] .write-bar { flex-wrap: nowrap; gap: var(--sp-2); padding: 8px 12px; }
+#app[data-layout="tablet"] .write-bar.fold-shrink { flex-wrap: wrap; row-gap: 6px; }
 #app[data-layout="tablet"] .write-bar .tools,
 #app[data-layout="tablet"] .write-bar .snap-label,
 #app[data-layout="tablet"] .write-bar .ia-snap,

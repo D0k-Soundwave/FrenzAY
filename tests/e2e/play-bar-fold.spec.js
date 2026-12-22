@@ -85,7 +85,11 @@ test.describe('the pieces of the written order', () => {
     await page.waitForTimeout(300);
     const m = await page.evaluate(() => ({
       level: window.App.ui.foldEngines['play-bar'].state().level,
-      chip: document.querySelector('.chip-button .chip-value').innerText.trim(),
+      // The chip box may also have left into the bar's More by now (every Text size on every screen, ruling of 22
+      // December 2026): its long part is hidden by the level either way, and its short name is the machine.
+      chip: document.querySelector('.chip-button .chip-machine').textContent.trim(),
+      long: getComputedStyle(document.querySelector('.chip-button .chip-long')).display,
+      rowLevel: document.querySelector('#app .transport').classList.contains('fold-chip-name'),
       speed: document.querySelector('.transport .readout.speed .readout-value').innerText.trim(),
       spec: document.querySelector('.transport .readout.speed').getAttribute('data-help-spec'),
       box: document.querySelector('.transport .readout.compact .readout-value').textContent.trim(),
@@ -93,6 +97,8 @@ test.describe('the pieces of the written order', () => {
     }));
     expect(m.level).toBeGreaterThanOrEqual(6);
     expect(m.chip).toBe('128K');
+    expect(m.rowLevel).toBe(true);
+    expect(m.long).toBe('none');
     expect(m.speed).toMatch(/^\d+$/);
     expect(m.spec).toMatch(/^speed:\d+$/);
     expect(m.box).toBe(m.state.join(' \u00b7 '));

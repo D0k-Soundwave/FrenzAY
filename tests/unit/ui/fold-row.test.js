@@ -114,8 +114,12 @@ describe('the play bar order (layout.md 3, the transport paragraph)', () => {
     at.forEach((n) => expect(n).toBeGreaterThan(-1));
     for (let i = 1; i < at.length; i++) expect(at[i]).toBeGreaterThan(at[i - 1]);
   });
-  it('nothing in it folds into More: every item stays, Play and Stop and Keys first, then Position and Tempo', () => {
-    bar.items.forEach((x) => expect(x.keep).toBe(true));
+  // Every Text size on every screen (ruling of 22 December 2026): after the levels, items leave into the bar's More;
+  // Play, Stop and Keys never leave (the meters only hide, by their levels; More itself stays).
+  it('after its levels it folds into More; Play, Stop and Keys stay, then Position and Tempo leave last', () => {
+    expect(bar.items.filter((x) => x.keep && x.built !== false).map((x) => x.id)).toEqual(['stop', 'play', 'keys', 'channels', 'meter', 'more']);
+    const leaving = bar.items.filter((x) => !x.keep).map((x) => x.id);
+    expect(leaving.slice(0, 2)).toEqual(['position', 'tempo']);
     const index = (id) => bar.items.findIndex((x) => x.id === id);
     ['stop', 'play', 'keys', 'play-at', 'position', 'tempo'].forEach((id, i, a) => { if (i) expect(index(id)).toBeGreaterThan(index(a[i - 1])); });
   });
@@ -133,9 +137,9 @@ describe('the play bar order (layout.md 3, the transport paragraph)', () => {
   });
 });
 
-// Simple's play bar (ruling R2, 22 December 2026, layout.md 3): no second line. It folds like Pro's: "Made for"
-// leaves into More first, before anything compacts; then the play bar's written order, as far as Simple holds it
-// (the word "Keys" in its box hides, then the gaps close up). Everything else stays.
+// Simple's play bar (layout.md 3): no second line. It folds like Pro's: first the play bar's written levels, as far as
+// Simple holds them (the word "Keys" in its box hides, then the gaps close up; at Normal that is still the first
+// thing to go, ruling of 22 December 2026), then items leave into More from the end, Made for first.
 describe('Simple\'s play bar order (layout.md 3; no second line)', () => {
   const bar = ORDERS['play-bar-simple'];
   const pro = ORDERS['play-bar'];
@@ -145,14 +149,15 @@ describe('Simple\'s play bar order (layout.md 3; no second line)', () => {
     expect(bar.levels).toEqual(pro.levels.filter((l) => ['keys-word', 'close'].indexOf(l) !== -1));
     expect(bar.levels).toEqual(['keys-word', 'close']);
   });
-  it('Made for is the one item that leaves, and it leaves first, before any level', () => {
+  it('Made for leaves first, after the levels; Play, Stop and Keys never leave; Where and Tempo leave last', () => {
     const leaves = bar.items.filter((x) => !x.keep).map((x) => x.id);
-    expect(leaves).toEqual(['made-for']);
-    expect(bar.items.find((x) => x.id === 'made-for').early).toBe(true);
-    expect(bar.items[bar.items.length - 1].id).toBe('made-for');
+    expect(leaves[leaves.length - 1]).toBe('made-for');
+    expect(leaves.slice(0, 2)).toEqual(['position', 'tempo']);
+    expect(bar.items.filter((x) => x.keep && x.built !== false).map((x) => x.id)).toEqual(['stop', 'play', 'keys', 'more']);
+    bar.items.forEach((x) => expect(x.early).toBe(undefined));
   });
   it('holds board 191\'s items: undo, redo, stop, play, Keys, loop, Where, Tempo, Key, Metronome, Play at, Made for', () => {
-    expect(bar.items.map((x) => x.id)).toEqual(['stop', 'play', 'keys', 'play-at', 'position', 'tempo', 'undo', 'redo', 'loop', 'key', 'metronome', 'made-for']);
+    expect(bar.items.map((x) => x.id)).toEqual(['stop', 'play', 'keys', 'play-at', 'position', 'tempo', 'loop', 'undo', 'redo', 'key', 'metronome', 'made-for', 'more']);
     const index = (id) => bar.items.findIndex((x) => x.id === id);
     ['stop', 'play', 'keys', 'play-at', 'position', 'tempo'].forEach((id, i, a) => { if (i) expect(index(id)).toBeGreaterThan(index(a[i - 1])); });
     expect(bar.items.find((x) => x.id === 'play-at').built).toBe(false);
@@ -201,16 +206,13 @@ describe('foldPlan (the choice of what compacts and what leaves)', () => {
       before = r;
     }
   });
-  it('an early item leaves before the row compacts; the levels follow, then the rest of the order', () => {
+  it('every level applies before any item leaves', () => {
     const m = model(widths, kept, [40, 30], 0);
-    m.order = m.order.map((x) => (x.id === 'display' ? Object.assign({}, x, { early: true }) : x));
     const all = Object.values(widths).reduce((a, b) => a + b, 0);
     m.overflows = model(widths, kept, [40, 30], all - 30).overflows;
-    expect(plan.foldPlan(m)).toEqual({ level: 0, folded: ['display'], fits: true });
-    m.overflows = model(widths, kept, [40, 30], all - 300 - 40).overflows;
-    expect(plan.foldPlan(m)).toEqual({ level: 1, folded: ['display'], fits: true });
-    m.overflows = model(widths, kept, [40, 30], all - 300 - 71).overflows;
-    expect(plan.foldPlan(m)).toEqual({ level: 2, folded: ['display', 'spread'], fits: true });
+    expect(plan.foldPlan(m)).toEqual({ level: 1, folded: [], fits: true });
+    m.overflows = model(widths, kept, [40, 30], all - 71).overflows;
+    expect(plan.foldPlan(m).level).toBe(2);
   });
   it('an item that is not on the row (hidden by the app) is skipped, not counted as folded', () => {
     const m = model(widths, kept, [], 700);

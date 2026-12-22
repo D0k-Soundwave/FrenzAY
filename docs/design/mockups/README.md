@@ -292,3 +292,5 @@ Board sources for these are in docs/design/canvas under the same names as drawn 
 - desktop-211 the whole menu table, most likely first (v4-211, with menu-table.md for JL4): approved under D0k's advance approval of 20 December 2026 (CH 835), zoom-checked (no top bar).
 - Standard end screen for tapes and cards (EXP-015), the detailed cassette with the chrome wordmark, 256 x 192, version 44: approved by D0k, 21 December 2026.
 - App icon, .FrenzAY file icon and browser-tab icon: the end-screen cassette as a realistic 3D render on a transparent background, one set for all three, 1024 to 16 px: approved by D0k, 22 December 2026.
+
+- desktop-212 (labels on any part of the song, Pro) and desktop-213 (labels, Simple): approved by D0k 22 December 2026 ("the boards look great"), with the 13 ready-made kinds as drawn (FMT-041).

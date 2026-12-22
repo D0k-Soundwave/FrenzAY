@@ -19,17 +19,27 @@
 //   App.core.planEdits.edit(song, patternIndex, { channel, row }, edit, opts) -> result
 //     edit: { kind: 'note', note } (type a note) | { kind: 'off' } (rest or
 //           note off) | { kind: 'delete', note? } (note: Shift, one chord note)
+//         | { kind: 'length', rows } (change length; a key held and dragged is a
+//           note, then its length: two calls, two Undo steps)
+//         | { kind: 'move', row, channel, note } (onto another channel the
+//           record's part becomes that channel's home part)
 //     opts: { lastPart, drum (the instrument column names a kit drum), volume }
-//     result: { kind: 'labels', notice, landed, added, removed, changed, status, copies }
+//   App.core.planEdits.write(song, patternIndex, op | [op], opts) -> result: the
+//       rolls' edits (core.partColumns.write's: add, move, length, delete; a
+//       move may carry `length`), a list decided on one intent, written once
+//     result: { kind: 'labels', notice, landed, becomes, added, removed, changed, status, copies }
 //       notice   the status line's short name (as core.partCells.edit's:
 //                'delete-rest', 'delete-echo', 'delete-thicken', 'nothing-sounding',
-//                'no-home', 'landed', 'not-heard'), or null
-//       landed   a note typed: { part, id (its record), row, channel (where it is
-//                heard, or null), typed }
+//                'no-home', 'landed', 'not-heard', 'hit-length', 'move-not-head'), or null
+//       landed   a note typed, moved or lengthened: { part, id (its record), row,
+//                channel (where it is heard, or null), typed }
+//       becomes  a move onto another channel: the part it now belongs to, or null
 //       added, removed, changed  record ids of the block (changed: its cells or
 //                record differ, re-planning included)
 //       status, copies  core.planCells.place's (a copy made for a position)
-// The caller wraps the call in one store.edit, so it is one undo step.
+// The caller wraps the call in one store.edit, so it is one undo step. Every
+// edit takes the one path (run): a cell an edit empties loses its label in the
+// same step, and a record left with no cell goes with it (core.labels.writeCell).
 //
 // Pure: no page.
 'use strict';
@@ -38,7 +48,8 @@
   var core = App.core = App.core || {};
 
   var clone = function (x) { return JSON.parse(JSON.stringify(x)); };
-  var EDITS = ['note', 'off', 'delete'];
+  var EDITS = ['note', 'off', 'delete', 'length', 'move'];
+  var ROLL_EDITS = ['add', 'move', 'length', 'delete'];
 
   function isLabelled(song, pi) {
     var p = song && song.patterns ? song.patterns[pi] : null;
@@ -72,19 +83,30 @@
     return { song: s, ids: ids };
   }
 
-  function edit(song, pi, where, e, opts) {
-    if (!isLabelled(song, pi)) throw new Error('not a labelled block: ' + pi);
-    if (!e || EDITS.indexOf(e.kind) === -1) throw new Error('no such edit on a labelled block: ' + (e && e.kind));
-    // A carried instrument (opts.sample) is the sound edit's (a cell's
-    // `sample`), not typing's: a note typed here names its part's sound.
+  // Own options: a carried instrument (opts.sample) is the sound edit's (a
+  // cell's `sample`), not typing's: a note typed here names its part's sound.
+  function ownOpts(opts) {
     var o = {};
     Object.keys(opts || {}).forEach(function (k) { if (k !== 'sample') o[k] = opts[k]; });
+    return o;
+  }
+
+  // The one path every edit takes: `decide(scratch)` makes the edit on the
+  // block's intent held as parts in a copy of the song (core.partCells'
+  // rules) and gives each step's result; the block is then written again
+  // from that intent at every position it plays, every record keeping its
+  // id. Every cell is written through core.labels.writeCell
+  // (core.planCells.write), so a cell an edit empties loses its label in
+  // the same step and a record left with no cell goes with it (FMT-030).
+  function run(song, pi, decide) {
+    if (!isLabelled(song, pi)) throw new Error('not a labelled block: ' + pi);
     var x = scratchOf(song, pi);
-    var r = core.partCells.edit(x.song, pi, where, e, o);
-    var out = { kind: 'labels', notice: r.notice, landed: null, added: [], removed: [], changed: [], status: null, copies: [] };
+    var steps = decide(x.song);
+    var last = function (f) { for (var i = steps.length - 1; i >= 0; i--) if (steps[i][f]) return steps[i][f]; return null; };
+    var out = { kind: 'labels', notice: last('notice'), landed: null, becomes: last('becomes'), added: [], removed: [], changed: [], status: null, copies: [] };
     // Nothing changed (a rest piece, an echo or a thicken layer; nothing
-    // sounding): nothing is written.
-    if (!r.changed.length) return out;
+    // sounding; a hit's length): nothing is written.
+    if (!steps.some(function (r) { return r.changed.length; })) return out;
     var parts = x.song.patterns[pi].parts;
     var given = { parts: {}, ids: {} };
     Object.keys(parts).forEach(function (part) {
@@ -112,12 +134,45 @@
       else if (was[id] !== now[id]) out.changed.push(id);
     });
     Object.keys(was).forEach(function (id) { if (!Object.prototype.hasOwnProperty.call(now, id)) out.removed.push(id); });
-    if (r.landed) {
-      var lab = r.landed.channel === null ? null : core.labels.labelAt(song.patterns[pi], { address: core.songChips.addressOf(r.landed.channel), column: 0, row: r.landed.row });
-      out.landed = { part: r.landed.part, id: lab ? lab.id : null, row: r.landed.row, channel: r.landed.channel, typed: r.landed.typed };
+    var l = last('landed');
+    if (l) {
+      var lab = l.channel === null ? null : core.labels.labelAt(song.patterns[pi], { address: core.songChips.addressOf(l.channel), column: 0, row: l.row });
+      out.landed = { part: l.part, id: lab ? lab.id : null, row: l.row, channel: l.channel, typed: l.typed };
     }
     return out;
   }
 
-  core.planEdits = Object.freeze({ isLabelled: isLabelled, edit: edit });
+  function edit(song, pi, where, e, opts) {
+    if (!isLabelled(song, pi)) throw new Error('not a labelled block: ' + pi);
+    if (!e || EDITS.indexOf(e.kind) === -1) throw new Error('no such edit on a labelled block: ' + (e && e.kind));
+    var o = ownOpts(opts);
+    return run(song, pi, function (s) { return [core.partCells.edit(s, pi, where, e, o)]; });
+  }
+
+  // The rolls' edits (Pro piano roll, Timeline roll: draw, drag, change
+  // length, nudge, a block moved), a list in the order the roll makes them
+  // (core.partColumns.write's edits), decided one after another on the one
+  // intent and written once: one call, one Undo step. A move that also
+  // changes the note's length carries `length`, set after the move on the
+  // channel it landed on, as the roll does for a block of parts.
+  function write(song, pi, ops, opts) {
+    if (!isLabelled(song, pi)) throw new Error('not a labelled block: ' + pi);
+    var list = Array.isArray(ops) ? ops : [ops];
+    list.forEach(function (op) { if (!op || ROLL_EDITS.indexOf(op.kind) === -1) throw new Error('no such roll edit on a labelled block: ' + (op && op.kind)); });
+    var o = ownOpts(opts);
+    return run(song, pi, function (s) {
+      var steps = [];
+      list.forEach(function (op) {
+        var r = core.partColumns.write(s, pi, op, o);
+        steps.push(r);
+        if (op.kind === 'move' && op.length) {
+          var ch = r.landed && r.landed.channel !== null ? r.landed.channel : op.to.channel;
+          steps.push(core.partColumns.write(s, pi, { kind: 'length', channel: ch, row: op.to.row, length: op.length }, o));
+        }
+      });
+      return steps;
+    });
+  }
+
+  core.planEdits = Object.freeze({ isLabelled: isLabelled, edit: edit, write: write });
 })();

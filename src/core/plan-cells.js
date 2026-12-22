@@ -480,12 +480,16 @@
       labelsAt[k] = label;
     });
     // Each Tune, Bass and Chords thing's written end, on its last piece's
-    // channel, where nothing else starts on that step: a release.
+    // channel, where nothing else starts on that step: a release. Where
+    // another piece plays on that channel at the thing's end (the next note
+    // of its part cut it, as a moved or lengthened note can be), a release
+    // would end that piece: none is written, and the record keeps the length.
     var lastPiece = {};
     pieces.forEach(function (p) { if (p.key && byKey[p.key] && p.source.part !== 'drums' && (!lastPiece[p.key] || p.to >= lastPiece[p.key].to)) lastPiece[p.key] = p; });
+    var playsAt = function (ch, key, f) { return pieces.some(function (q) { return q.channel === ch && q.key !== key && q.from <= f && f < q.to; }); };
     keys.forEach(function (k) {
       var p = lastPiece[k.key];
-      if (!p || k.thing.off >= last) return;
+      if (!p || k.thing.off >= last || (p.cut && playsAt(p.channel, k.key, k.thing.off))) return;
       if (starts.indexOf(k.thing.off) < 0) { say(k.key, 'a note ending off a step\'s first frame'); return; }
       var place = p.channel + ':' + rowOf(k.thing.off);
       if (cellsAt[place]) return;

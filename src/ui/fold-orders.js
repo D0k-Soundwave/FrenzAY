@@ -72,11 +72,14 @@
     // layout.md 6 item 4 (22 December 2026): on a tablet the part chips never scroll sideways. Short of room the zoom
     // controls move into the tablet's own menu first (pinch zooms on a tablet), then Choose, then Loop; the chips
     // shrink as on a desktop and never leave. The tablet's other bar items (tools, Snap, New block, Selected note)
-    // already live in that menu.
+    // already live in that menu. Last of all, where even then the bar cannot fit on one line (Loop on, with Done, at
+    // 1024 px), the Backing button leaves into that menu too, so nothing passes the edge (layout.md 3.1) and the roll
+    // keeps its rows; board tablet-42 draws no Backing in the bar [draft order, for the design side to confirm].
     'simple-write-bar-tablet': {
       row: '.write-bar', source: 'layout.md 6', built: true, levels: ['editing', 'letter', 'dot'],
       items: [
         item('block', '[data-fold~="block"]', null, true), item('chips', '[data-fold~="chips"]', null, true),
+        item('backing', '[data-fold~="backing"]', null),
         item('loop', '[data-fold~="loop"]', null), item('choose', '[data-fold~="choose"]', null),
         item('zoom', '[data-fold~="zoom"]', 'fold.zoom'),
         item('more', '[data-fold~="more"]', null, true)
@@ -221,6 +224,35 @@
         item('key', '.simple-key', null), item('metronome', '.metronome', null),
         item('made-for', '.simple-made-for', null),
         item('more', '[data-fold~="more"]', null, true)
+      ]
+    },
+    // A tablet's Simple play bar (ruling of 22 December 2026): Undo and Redo stay on the bar (anything of real value to
+    // a beginner is never hidden in Simple). Where leaves first, then Tempo, then Key, into the tablet's own More;
+    // Repeat, Metronome and Made for live in that More already. If the bar still cannot fit, the top bar takes a
+    // second line (tablet.css, data-play-fits), nothing cut off.
+    'play-bar-simple-tablet': {
+      row: '.transport', source: 'layout.md 3', built: true,
+      levels: ['keys-word', 'close'],
+      items: [
+        item('stop', '[data-help="transport.stop"]', null, true), item('play', '[data-help="transport.play"]', null, true),
+        item('keys', '.keys-box', null, true),
+        item('play-at', '.play-at', null, true, false, { built: false, width: { one: 96, four: 228 }, fourFrom: 1600, widthFrom: 'boards desktop-190 (366 to 461 px) and desktop-192 (421 to 649 px) [M: PNG pixels, 22 December 2026]' }),
+        item('undo', '[data-fold~="undo"]', null, true), item('redo', '[data-fold~="redo"]', null, true),
+        item('loop', '[data-fold~="loop"]', null), item('metronome', '.metronome', null), item('made-for', '.simple-made-for', null),
+        item('key', '.simple-key', null), item('tempo', '.simple-tempo', null), item('position', '.simple-where', null),
+        item('more', '[data-fold~="more"]', null, true)
+      ]
+    },
+    // A phone's play controls share its top bar (layout.md 10.3): Undo, Stop, Play and the Keys button, all kept.
+    // Held sideways in Pro, at a large Text size, they and the display chips cannot share one line: the bar then takes
+    // a second line, the display chips under the rest, nothing cut off (ruling of 22 December 2026; phone.css). The
+    // row fits the top bar's width; nothing leaves into a More.
+    'play-bar-phone': {
+      row: '.transport', source: 'layout.md 3', built: true, levels: [],
+      items: [
+        item('undo', '[data-fold~="undo"]', null, true),
+        item('stop', '[data-help="transport.stop"]', null, true), item('play', '[data-help="transport.play"]', null, true),
+        item('keys', '.keys-box', null, true)
       ]
     }
   };

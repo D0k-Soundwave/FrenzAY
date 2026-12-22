@@ -21,9 +21,8 @@ const SIZE_IDS = ['auto', 'smaller', 'normal', 'larger', 'largest'];
 // the case is listed for the design side). Each names what is cut and why nothing more can fold [M: this check,
 // 22 December 2026]. The list only shrinks.
 const CANNOT_FIT = {
-  'pro phone-844x390 larger': 'the phone\'s top bar keeps its display chips, Stop, Play and Keys; the Keys button passes the window by its own width',
-  'pro phone-844x390 largest': 'as at Larger; Play passes the window too',
-  'pro phone-932x430 largest': 'as on the 844 x 390 phone at Larger',
+  // Empty: the phone held sideways in Pro at Larger and Largest now takes a second line in its top bar, the display
+  // chips under the play controls (ruling of 22 December 2026), so nothing passes the window.
 };
 const FACTOR = { smaller: 0.9, normal: 1, larger: 1.15, largest: 1.3 };
 // The sized tests set the window themselves, so one project runs them: the desktop Chromium of the folder (Chrome in
@@ -127,8 +126,8 @@ test.describe('every size is drawn as chosen (a phone on its side)', () => {
     const f = await drawnNow(page);
     expect(f.stored).toBe('largest');
     expect(f.drawn).toBe(1.3);
-    // Listed: on this phone at Largest the Keys button passes the window (CANNOT_FIT); nothing else may.
-    expect((await cutOff(page)).filter((c) => !/^keys\.box /.test(c))).toEqual([]);
+    // Nothing passes the window: the top bar takes a second line, the display chips under the play controls.
+    expect(await cutOff(page)).toEqual([]);
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.waitForTimeout(300);
     expect((await drawnNow(page)).drawn).toBe(1.3);

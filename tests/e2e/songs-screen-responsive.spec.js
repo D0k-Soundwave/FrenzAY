@@ -9,6 +9,7 @@ const path = require('node:path');
 const { test, expect } = require('../helpers/clean-page.js');
 const { openEdge } = require('../helpers/phone-nav.js');
 const { reviewDir } = require('../helpers/review-dir.js');
+const { reach } = require('../helpers/toolbar-choice.js');
 const { KEY: VIEW_KEY } = require('../helpers/start-in-pro.js');
 
 const REVIEW = reviewDir();
@@ -40,7 +41,7 @@ async function openScreen(page, view) {
     await page.evaluate(() => window.App.ui.app.store.set({ songsScreen: true }));
   } else {
     await page.evaluate(() => window.App.ui.app.store.set({ view: 'simple', stage: 'song' }));
-    await page.locator('.song-songs').click();
+    await (await reach(page, '.song-songs')).click();
   }
   await expect(page.locator('.songs-stage')).toBeVisible();
 }
@@ -80,7 +81,7 @@ for (const view of ['simple', 'pro']) {
           return;
         }
         await page.evaluate(() => window.App.ui.app.store.set({ stage: 'song' }));
-        await page.locator('.song-songs').click();
+        await (await reach(page, '.song-songs')).click();
       }
       await expect(page.locator('.songs-title')).toHaveText('Songs in this project');
       await expect(rows(page)).toHaveCount(4);

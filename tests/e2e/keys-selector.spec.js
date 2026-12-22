@@ -32,6 +32,8 @@ test.describe('Pro', () => {
     await open(page, 'pro');
     await expect(page.locator('.keys-box .keys-label')).toHaveText('Keys');
     expect(await names(page)).toEqual(['Try out', 'Write']);
+    // The phone's one button is not shown beside the choices: each choice is in the box once.
+    await expect(page.locator('.keys-box .keys-current')).toBeHidden();
     expect(await state(page, 'keys')).toBe('try');
     expect(await state(page, 'editMode')).toBe(false);
     await expect(page.getByRole('radio', { name: 'Try out' })).toHaveAttribute('aria-checked', 'true');
@@ -103,6 +105,7 @@ test.describe('Simple', () => {
   test('three choices: Try out, Write and Record; the roll\'s keys sound, write at the cursor, and Record keeps its own path', async ({ page }) => {
     await open(page, 'simple');
     expect(await names(page)).toEqual(['Try out', 'Write', 'Record']);
+    await expect(page.locator('.keys-box .keys-current')).toBeHidden();
     expect(await state(page, 'keys')).toBe('try');
     await expect(page.locator('.status-keys')).toContainText('Keys only sound');
     const notes = () => page.evaluate(() => { const s = window.App.ui.app.store; const p = s.state.song.patterns[s.patternIndex()]; return JSON.stringify(p.parts || p.channels); });

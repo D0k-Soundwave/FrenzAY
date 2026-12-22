@@ -3126,16 +3126,23 @@
       var rowEl = root.querySelector('.transport');
       if (!rowEl) return;
       // Simple has its own order (board desktop-191): the word "Keys" hides and the gaps close up, then Made for and
-      // the rest leave into the bar's More; no second line (layout.md 3). Lengths are the app's own pixels (Text size).
-      var playName = function () { return store.state.view === 'pro' ? 'play-bar' : 'play-bar-simple'; };
+      // the rest leave into the bar's More; no second line (layout.md 3). A tablet's Simple bar keeps Undo and Redo and
+      // folds Where, Tempo and Key first (its own order). Lengths are the app's own pixels (Text size).
+      var playName = function () {
+        if (store.state.layoutClass === 'phone') return 'play-bar-phone';
+        return store.state.view === 'pro' ? 'play-bar' : store.state.layoutClass === 'tablet' ? 'play-bar-simple-tablet' : 'play-bar-simple';
+      };
       var playFold = ui.foldRow(doc, rowEl, playName, {
         id: 'play-bar',
         // A tablet's Simple top bar has one More, its own, which also lists what the play bar folded.
         more: function () { return store.state.layoutClass === 'tablet' && store.state.view === 'simple' ? root.querySelector('.more-button') : playMore; },
         tools: function () { return store.state.layoutClass === 'tablet' && store.state.view === 'simple'; },
         // On a tablet Simple's play bar is part of the top bar (tablet.css): it fits the top bar's width.
+        // A phone held sideways has its play controls in its top bar too (phone.css): they fit that bar's width, and
+        // where they cannot (Pro at a large Text size) the bar takes a second line.
         box: function () {
           if (store.state.layoutClass === 'tablet' && store.state.view === 'simple') return rowEl.closest('.topbar');
+          if (store.state.layoutClass === 'phone' && store.state.orientation === 'landscape') return rowEl.closest('.topbar');
           return rowEl;
         },
         reserve: function () { return ui.reservedWidth(playName(), win.innerWidth / (scale || 1)); },

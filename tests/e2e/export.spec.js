@@ -338,7 +338,12 @@ test('the choice of the last export is remembered, from one visit to the next', 
   await expect.poll(() => downloads.length, { message: 'both files downloaded' }).toBe(2);
   await expect(status(page)).toHaveText('2 files sent to your downloads.');
   // The restore offer after the reload needs the song kept on this computer:
-  // wait until the autosave holds it, with its name, before reloading.
+  // wait until the autosave holds it, with its name, before reloading. The copy is written about every 5 minutes, or
+  // at once when the tab is hidden (PLT-008): the tab is hidden, as when the user switches away.
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    document.dispatchEvent(new window.Event('visibilitychange'));
+  });
   await expect.poll(() => page.evaluate(() => window.App.platform.ready().then((a) => a.listRecent().then((list) => (list.length
     ? a.loadAutosave(list[0].songId).then((r) => window.App.core.readProject(r.text).song.title)
     : null)))), { timeout: 10000 }).toBe('Neon Harbour');

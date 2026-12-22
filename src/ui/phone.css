@@ -813,6 +813,15 @@
 #app[data-layout="phone"][data-orientation="landscape"]:is([data-view="simple"], [data-view="pro"]):not([data-start="true"]) .menubar > .song-title {
   display: block; grid-column: 2; grid-row: 1; align-self: end; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: var(--fs-lg);
 }
+/* Pro held sideways at a large Text size: the play controls and the display chips cannot share one line (the play
+   bar's engine, fold-orders.js 'play-bar-phone', marks it fold-shrink). The bar takes a second line, the display chips
+   under the rest, so nothing passes the window's edge (layout.md 3.1; ruling of 22 December 2026). */
+#app[data-layout="phone"][data-orientation="landscape"][data-view="pro"]:not([data-start="true"]) > .topbar:has(> .transport.fold-shrink) {
+  height: auto; grid-template-rows: 1fr 1fr auto; row-gap: 4px; padding-bottom: 4px;
+}
+#app[data-layout="phone"][data-orientation="landscape"][data-view="pro"]:not([data-start="true"]) > .topbar:has(> .transport.fold-shrink) > .mode-chips {
+  grid-column: 1 / -1; grid-row: 3; justify-self: start; margin: 0;
+}
 #app[data-layout="phone"] .pp-where { display: none; }
 #app[data-layout="phone"][data-orientation="landscape"]:is([data-view="simple"], [data-view="pro"]):not([data-start="true"]) .pp-where {
   display: block; grid-column: 2; grid-row: 2; align-self: start; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); color: var(--text-muted);

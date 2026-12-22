@@ -5,6 +5,7 @@
 // a test meets depends on its window size and the browser's text widths. choice() and reach() give the control
 // wherever it is now: the one on the row if that is on the screen, else the copy in its row's More (opened if it is
 // not), which acts on the real one.
+/* global window */
 'use strict';
 
 // The rows that fold today, with the More menu each opens (src/ui/fold-orders.js, built: true).
@@ -41,7 +42,13 @@ async function reach(page, selector) {
   for (const r of ROWS) {
     if (!(await page.locator(r.row).first().isVisible())) continue;
     if (!(await page.locator(`${r.row} ${selector}`).count())) continue;
-    return (await openMore(page, r)).locator(selector).first();
+    const copy = (await openMore(page, r)).locator(selector).first();
+    // A mouse press on a touch screen gives the controls their mouse sizes, so the row fits again and the control
+    // may be back on it: then More has no copy, and the one on the row is the one to press.
+    await page.evaluate(() => new Promise((done) => window.requestAnimationFrame(() => window.requestAnimationFrame(done))));
+    if (await copy.count()) return copy;
+    await putAway(page);
+    return page.locator(selector + ':visible').first();
   }
   throw new Error(`reach: no row holds ${selector}`);
 }

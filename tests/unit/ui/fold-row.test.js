@@ -42,7 +42,7 @@ describe('the written orders are data (layout.md 3)', () => {
   });
   it('the rows the engine folds are built; the rows fixed by their own layout say so; one row is a "not built yet" entry', () => {
     const folded = Object.keys(ORDERS).filter((n) => ORDERS[n].built && ORDERS[n].engine !== false);
-    expect(folded.sort()).toEqual(['play-bar', 'play-bar-simple', 'pro-arrange-head', 'pro-notation-bar', 'pro-sound-chips', 'pro-tab-bar', 'pro-toolbar', 'simple-drum-header', 'simple-song-head', 'simple-write-bar', 'simple-write-bar-tablet']);
+    expect(folded.sort()).toEqual(['play-bar', 'play-bar-phone', 'play-bar-simple', 'play-bar-simple-tablet', 'pro-arrange-head', 'pro-notation-bar', 'pro-sound-chips', 'pro-tab-bar', 'pro-toolbar', 'simple-drum-header', 'simple-song-head', 'simple-write-bar', 'simple-write-bar-tablet']);
     const own = Object.keys(ORDERS).filter((n) => ORDERS[n].engine === false);
     expect(own.sort()).toEqual(['menu-bar', 'pro-export-tiles', 'share-link-actions']);
     own.forEach((n) => expect(typeof ORDERS[n].how).toBe('string'));
@@ -165,6 +165,26 @@ describe('Simple\'s play bar order (layout.md 3; no second line)', () => {
   it('reserves Play at\'s room as Pro\'s bar does', () => {
     expect(plan.reservedWidth('play-bar-simple', 1599)).toBe(96 + 8);
     expect(plan.reservedWidth('play-bar-simple', 1600)).toBe(228 + 8);
+  });
+});
+
+// A tablet's Simple play bar (ruling of 22 December 2026): Undo and Redo stay on the bar, as anything of real value to a
+// beginner is never hidden in Simple; Where, Tempo and Key leave first, in that order; if it still cannot fit, the
+// top bar takes a second line (tablet.css, data-play-fits).
+describe('a tablet\'s Simple play bar order', () => {
+  const bar = ORDERS['play-bar-simple-tablet'];
+  it('is built on the same row, with Simple\'s levels', () => {
+    expect(bar.built).toBe(true);
+    expect(bar.row).toBe(ORDERS['play-bar-simple'].row);
+    expect(bar.levels).toEqual(ORDERS['play-bar-simple'].levels);
+  });
+  it('keeps Stop, Play, Keys, Undo and Redo; Where leaves first, then Tempo, then Key', () => {
+    expect(bar.items.filter((x) => x.keep && x.built !== false).map((x) => x.id)).toEqual(['stop', 'play', 'keys', 'undo', 'redo', 'more']);
+    const leaves = bar.items.filter((x) => !x.keep).map((x) => x.id).reverse();
+    expect(leaves.slice(0, 3)).toEqual(['position', 'tempo', 'key']);
+  });
+  it('holds the same items as the desktop order', () => {
+    expect(bar.items.map((x) => x.id).sort()).toEqual(ORDERS['play-bar-simple'].items.map((x) => x.id).sort());
   });
 });
 

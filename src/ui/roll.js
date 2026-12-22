@@ -2037,6 +2037,8 @@
       openSelector: function (bar, half) { if (backing) backing.openSelector(bar, half); }
     });
     backing = ui.createBacking(doc, store, { chords: chords, root: function () { return doc.getElementById('app') || doc.body; } });
+    // In the tablet's Write bar the Backing button is an item of the row, the last to leave (fold-orders.js).
+    ui.foldMark(backing.line, 'backing');
     // ---- the tempo changes of the block, flags above the roll (simple-mode.md 2.3)
     var flags = ui.createTempoFlags(doc, store);
     var leftNow = 0, viewNow = 0, gridNow = 0;   // the roll's scroll and sizes, kept for following

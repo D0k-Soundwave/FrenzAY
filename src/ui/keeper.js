@@ -127,10 +127,13 @@
     }
 
     // Writes the song as it stands now. Resolves when the copy is written
-    // or refused. Never rejects.
+    // or refused. Never rejects. With nothing new waiting it resolves when the
+    // copy being written now is done (a song opened as a copy is written at
+    // once, so a flush right after it waits for that write).
+    var lastWrite = Promise.resolve();
     function write() {
       stopTimer();
-      if (!waiting) return Promise.resolve();
+      if (!waiting) return lastWrite;
       var id = songId;
       var forSong = song;
       waiting = false;
@@ -140,7 +143,7 @@
       var toBackup = backup;
       var failed = function (e) { return { ok: false, error: (e && e.message) || String(e) }; };
       var backedUp = null;
-      return o.io().then(function (io) {
+      lastWrite = o.io().then(function (io) {
         return io.autosaveSong(id, forSong).then(null, failed).then(function (result) {
           if (!toBackup) return result;
           // And the backup file, through its handle: never a dialog.
@@ -167,6 +170,7 @@
           if (result.ok && !waiting && writing === 0 && o.forget) o.forget(id);
           publish();
         });
+      return lastWrite;
     }
 
     function changed() {

@@ -5,6 +5,7 @@
 /* global window */
 'use strict';
 const { expect } = require('@playwright/test');
+const { reach } = require('./toolbar-choice.js');
 
 async function ready(page) {
   await page.goto('index.html');
@@ -66,7 +67,8 @@ async function openSongsList(page) {
     s.clearHistory();
     s.set({ view: 'simple', stage: 'song' });
   });
-  await page.locator('.song-songs').click();
+  // The Songs button folds into the song head's More where the row is short (a phone held sideways).
+  await (await reach(page, '.song-songs')).click();
   await expect(page.locator('[data-ia-view="songs-list"] [data-ia-item="s3"]')).toBeVisible();
 }
 

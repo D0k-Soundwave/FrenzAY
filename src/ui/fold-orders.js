@@ -14,6 +14,7 @@
 //       select: where the item's elements are, inside the row (the built row marks them data-fold=<id>)
 //       group: the string id of the heading its choices have in the More menu (null: none)
 //       keep: never leaves the row (it is still counted)
+//       built: false marks an item a later job builds (it has no element yet); width: the room it will need
 //       enabled: shown only while it can act (a disabled one is left out of the row and of More, UIX-037)
 //
 // The overflow survey these come from was taken at 14 sizes on 16 screens [M: browser run, 22 December 2026]: the
@@ -23,7 +24,11 @@
   var App = window.App = window.App || {};
   var ui = App.ui = App.ui || {};
 
-  var item = function (id, select, group, keep, enabled) { return { id: id, select: select, group: group || null, keep: !!keep, enabled: !!enabled }; };
+  var item = function (id, select, group, keep, enabled, more) {
+    var it = { id: id, select: select, group: group || null, keep: !!keep, enabled: !!enabled, built: true };
+    if (more) Object.keys(more).forEach(function (k) { it[k] = more[k]; });
+    return it;
+  };
 
   var ORDERS = {
     // layout.md 3 gives this order. The Layout and Order choices carry their words beside them.
@@ -130,8 +135,29 @@
         item('search', '> .search', null), item('title', '> .song-title', null), item('saved', '> .keeping', null)
       ]
     },
-    // The play bar (layout.md 3, play bar paragraph) is the next part's.
-    'play-bar': { row: '.transport', source: 'layout.md 3', built: false, levels: [], items: [] }
+    // The play bar (layout.md 3, the transport paragraph). Nothing in it leaves into More: Play, Stop and Keys stay
+    // longest, then Position and Tempo; as space runs short the `levels` apply in this order, each a class on the
+    // row (src/ui/frame.css): the level meter hides, Octave and Step share one box, the chip box shows its short
+    // name, the channels meter hides (both meters stay in the mixer), the word "Keys" inside its box hides, the
+    // Speed readout drops its rate in Hz (still in its hover help); last, the boxes close up (smaller gaps and padding, no touch target below 44 px). The song title (the menu bar) shortens with an
+    // ellipsis and shows in full on hover. Items with built: false are not built yet: Play at, Scroll and the song
+    // progress bar are a later job's (they change playback); their entries hold the room they need (`width`, in CSS
+    // px, { one, four } for Play at: its one button, and its four choices from `fourFrom` px of window) so the later
+    // job adds them by data. Until Keys is built, its place is held by the Edit mode and Record buttons.
+    'play-bar': {
+      row: '.transport', source: 'layout.md 3', built: true,
+      levels: ['meter', 'octave-step', 'chip-name', 'channels', 'keys-word', 'speed-hz', 'close'],
+      items: [
+        item('stop', '[data-help="transport.stop"]', null, true), item('play', '[data-help="transport.play"]', null, true),
+        item('keys', '.keys-box, [data-help="transport.edit"], .recording-anchor', null, true),
+        item('play-at', '.play-at', null, true, false, { built: false, width: { one: 96, four: 228 }, fourFrom: 1600, widthFrom: 'boards desktop-190 (366 to 461 px) and desktop-192 (421 to 649 px) [M: PNG pixels, 22 December 2026]' }),
+        item('position', '.readout.position', null, true), item('tempo', '.readout.tempo, .simple-tempo', null, true),
+        item('speed', '.readout.speed', null, true), item('octave-step', '.readout.octave, .readout.step, .readout.compact', null, true),
+        item('chip', '.chip-button', null, true), item('channels', '.channels', null, true), item('meter', '.level', null, true),
+        item('scroll', '.play-scroll', null, true, false, { built: false, width: null, widthFrom: 'layout.md 3 gives no place for Scroll yet' }),
+        item('progress', '.play-progress', null, true, false, { built: false, width: null, widthFrom: 'no board draws the song progress bar' })
+      ]
+    }
   };
 
   // The rows whose overflow was measured at some size, with the size and the widths [M: survey, 22 December 2026].

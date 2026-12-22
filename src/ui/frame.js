@@ -121,7 +121,8 @@
     // ---- menu bar
     function menuBar() {
       var title = h(doc, 'span', { class: 'song-title', 'data-help': 'top.song-title' });
-      updates.push(function (state) { title.textContent = state.song.title || t('song'); });
+      // The name shortens with an ellipsis where the bar is short of room, and shows whole on hover (layout.md 3).
+      updates.push(function (state) { title.textContent = state.song.title || t('song'); ui.setTip(title, title.textContent); });
       // Where the work is, as a line under the song's name in Pro on a phone
       // (board phone-02's pattern and row, phone-03's instrument); the style
       // sheet shows it only there.
@@ -262,30 +263,35 @@
     function paceHere(state) { return ui.writeTools.paceHere(state); }
     function tempoHere(state) { return ui.writeTools.tempoHere(state); }
 
+    var speedRate = h(doc, 'span', { class: 'speed-rate' });
     function readout(labelKey, help, value, cls, extra, spec) {
       var v = h(doc, 'span', { class: 'readout-value' });
       var box = h(doc, 'div', { class: 'readout ' + (cls || help.split('.')[1]), 'data-help': help }, [h(doc, 'span', { class: 'readout-label', text: t(labelKey) }), v]);
       updates.push(function (state) {
         v.textContent = value(state);
         if (extra) v.appendChild(extra);
+        if (extra === speedRate) {
+          speedRate.textContent = t('transport.speed.rate', { rate: model.rateText(state.song) });
+          box.setAttribute('data-help-values', JSON.stringify({ rate: model.rateText(state.song) }));
+        }
         if (spec) box.setAttribute('data-help-spec', spec(state));
       });
       return box;
     }
 
-    // Speed, Octave and Step in one small box for where the row has no room for the three
-    // (menus.md "Always reachable" 7): "6 · 4 · 1", their names in its hover and its name, a click
-    // opens all three. The frame shows it, and hides the three, from the space (placeTransport).
+    // Octave and Step in one small box for where the row has no room for the two (layout.md 3, the play bar:
+    // "4 · 1", their names in its hover and its name, a click opens both). The row's fold level shows it and hides
+    // the two (src/ui/fold-orders.js 'play-bar').
     function compactReadout() {
       var v = h(doc, 'span', { class: 'readout-value' });
-      var box = h(doc, 'button', { class: 'readout compact pro-only', type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'data-help': 'transport.compact' },
-        [h(doc, 'span', { class: 'readout-label', text: t('transport.speed') }), v]);
+      var box = h(doc, 'button', { class: 'readout compact pro-only', type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'data-help': 'placeholder.transport.octave-step' },
+        [h(doc, 'span', { class: 'readout-label', text: t('transport.octave') }), v]);
       var open = null;
-      function parts(state) { return [state.song.speed, state.octave, state.step]; }
+      function parts(state) { return [state.octave, state.step]; }
       updates.push(function (state) {
-        v.textContent = parts(state).join(' · ');
-        box.setAttribute('aria-label', t('transport.compact', { speed: state.song.speed, octave: state.octave, step: state.step }));
-        box.setAttribute('data-help-values', JSON.stringify({ speed: state.song.speed, octave: state.octave, step: state.step }));
+        v.textContent = parts(state).join(' \u00b7 ');
+        box.setAttribute('aria-label', t('placeholder.transport.octave-step', { octave: state.octave, step: state.step }));
+        box.setAttribute('data-help-values', JSON.stringify({ octave: state.octave, step: state.step }));
       });
       box.addEventListener('click', function () {
         if (open && open.isOpen()) { open.close(false); return; }
@@ -293,8 +299,7 @@
         open = ui.popover(box, {
           role: 'dialog', label: t('transport.compact.title'), cls: 'compact-pop',
           build: function () {
-            return [['transport.speed', t('transport.speed.value', { speed: state.song.speed, rate: model.rateText(state.song) })],
-              ['transport.octave', String(state.octave)], ['transport.step', String(state.step)]].map(function (r) {
+            return [['transport.octave', String(state.octave)], ['transport.step', String(state.step)]].map(function (r) {
               return h(doc, 'div', { class: 'compact-row', 'data-help': r[0] }, [h(doc, 'span', { class: 'readout-label', text: t(r[0]) }), h(doc, 'span', { class: 'readout-value', text: r[1] })]);
             });
           }
@@ -362,7 +367,16 @@
       var level = h(doc, 'div', { class: 'level pro-only', role: 'img', 'aria-label': t('top.level') });
       updates.push(function (state) {
         var target = state.song.target;
-        chipValue.textContent = t('top.chip.value', { chip: t('chip.' + target.chipType[0]), machine: t('machine.' + target.machine) });
+        // The chip's type, the separator and the machine are each their own span: short of room the box shows the
+        // machine's short name alone (layout.md 3, the play bar).
+        var chipName = t('chip.' + target.chipType[0]), machineName = t('machine.' + target.machine);
+        var chipFull = t('top.chip.value', { chip: chipName, machine: machineName });
+        var at = chipFull.indexOf(chipName), mAt = chipFull.lastIndexOf(machineName);
+        ui.clear(chipValue);
+        if (at === 0 && mAt > chipName.length - 1) {
+          chipValue.appendChild(h(doc, 'span', { class: 'chip-long', text: chipFull.slice(0, mAt) }));
+          chipValue.appendChild(h(doc, 'span', { class: 'chip-machine', text: chipFull.slice(mAt) }));
+        } else chipValue.textContent = chipFull;
         var real = App.core.songChips.channelCount(state.song);
         var extra = (state.song.parts || []).length;
         channelsLabel.textContent = extra ? t('transport.channels.virtual', { real: real, virtual: extra }) : t('transport.channels', { real: real });
@@ -432,10 +446,9 @@
           positionSub.textContent = t('transport.position.value', { pos: hex(position, 2), pattern: hex(state.song.positions[position], 2), row: hex(row, 2) });
           return '';
         }, 'position pro-only', positionBoth),
-        readout('transport.speed', 'transport.speed', function (state) {
-          // The machine's real frame rate, as the status bar shows it (ENG-011).
-          return t('transport.speed.value', { speed: state.song.speed, rate: model.rateText(state.song) });
-        }, 'speed pro-only', null, function (state) { return 'speed:' + state.song.speed; }),
+        // The machine's real frame rate, as the status bar shows it (ENG-011), in its own span: short of room the
+        // bar drops it (still in the hover help, which is made from the speed).
+        readout('transport.speed', 'transport.speed', function (state) { return String(state.song.speed); }, 'speed pro-only', speedRate, function (state) { return 'speed:' + state.song.speed; }),
         tempoAboutHelp(readout('transport.tempo', 'transport.tempo', function (state) { return model.tempoText(state.song, paceHere(state), tempoHere(state)); }, 'tempo pro-only', null, function (state) { return tempoSpec(state.song, tempoHere(state), true, paceHere(state)); }),
           paceHere),
         readout('transport.octave', 'transport.octave', function (state) { return String(state.octave); }, 'octave pro-only', null, function (state) { return 'octave:' + state.octave; }),
@@ -3021,29 +3034,17 @@
       // Fonts and the stage change the widths of what is beside the menus.
       if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(placeMenus);
     }
-    // The transport row in Pro view: where its content runs past its box, Speed, Octave and Step
-    // give way to the one compact box (Position and Tempo stay whole). Measured from the space.
-    function placeTransport() {
+    // The play bar folds by its written order (UIX-039; src/ui/fold-orders.js 'play-bar'): the level meter hides,
+    // Octave and Step share one box, the chip box shows its short name, the channels meter hides, the word "Keys"
+    // in its box hides and the Speed readout drops its rate. Nothing leaves into More: Play, Stop and Keys stay,
+    // then Position and Tempo. The row's state sets data-transport on the app (the search box shortens with it).
+    (function () {
       var rowEl = root.querySelector('.transport');
       if (!rowEl) return;
-      // Tiers: the three collapse; then the chip and channel boxes lose their small labels; last, the
-      // row scrolls sideways so that nothing is cut off without a way to reach it.
-      var tiers = ['full', 'compact', 'tight', 'scroll'];
-      var at = 'full';
-      root.setAttribute('data-transport', at);
-      if (store.state.view !== 'pro') return;
-      for (var i = 1; i < tiers.length && rowEl.scrollWidth > rowEl.clientWidth + 1; i += 1) {
-        at = tiers[i];
-        root.setAttribute('data-transport', at);
-      }
-    }
-    (function () {
-      var later = function () { Promise.resolve().then(placeTransport); };
-      store.subscribe(function (state, changed) { if (!changed || changed.indexOf('view') !== -1 || changed.indexOf('start') !== -1 || changed.indexOf('song') !== -1 || changed.indexOf('octave') !== -1 || changed.indexOf('step') !== -1) later(); });
-      win.addEventListener('resize', function () { win.requestAnimationFrame(placeTransport); });
-      if (win.ResizeObserver) new win.ResizeObserver(function () { win.requestAnimationFrame(placeTransport); }).observe(root);
-      placeTransport();
-      if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(placeTransport);
+      ui.foldRow(doc, rowEl, 'play-bar', {
+        reserve: function () { return ui.reservedWidth('play-bar', win.innerWidth); },
+        onFit: function (st) { root.setAttribute('data-transport', store.state.view === 'pro' && st.level >= 2 ? 'tight' : 'full'); }
+      });
     })();
     // Which menu control is on screen: the bar's first button, or the Menu button.
     function menuEntry() {

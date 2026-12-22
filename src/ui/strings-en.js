@@ -396,6 +396,7 @@
     'transport.position.value': '{pos} · P{pattern} · {row}',
     'transport.speed': 'Speed',
     'transport.speed.value': '{speed} · {rate}Hz',
+    'transport.speed.rate': ' · {rate}Hz',
     'transport.tempo': 'Tempo',
     'transport.tempo.value': '{bpm} bpm',
     // Help text BO: where a tempo cannot be played exactly; the hover help is the same id's .help.
@@ -690,7 +691,9 @@
     'proroll.effect': 'Effect...',
     'proroll.sound': 'Sound and ornament...',
     'transport.compact': 'Speed {speed}, Octave {octave}, Step {step}',
-    'transport.compact.title': 'Speed, Octave and Step',
+    'placeholder.transport.octave-step': 'Octave {octave}, Step {step}',
+    'placeholder.transport.octave-step.help': 'Octave and step, shared to fit the bar. Click to change either.',
+    'transport.compact.title': 'Octave and Step',
     'touch.keys-show': 'Keyboard',
     'touch.keys-hint': 'Tap to play \u00b7 tap and hold to add a long note',
     'simple.record': 'Record',

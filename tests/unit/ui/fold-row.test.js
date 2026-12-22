@@ -42,7 +42,7 @@ describe('the written orders are data (layout.md 3)', () => {
   });
   it('the Pro editor toolbar, the Simple Write bar and the Simple drum header are built; every other row is a "not built yet" entry', () => {
     const built = Object.keys(ORDERS).filter((n) => ORDERS[n].built);
-    expect(built.sort()).toEqual(['pro-toolbar', 'simple-drum-header', 'simple-write-bar', 'simple-write-bar-tablet']);
+    expect(built.sort()).toEqual(['play-bar', 'pro-toolbar', 'simple-drum-header', 'simple-write-bar', 'simple-write-bar-tablet']);
   });
   it('every row measured as overflowing has an entry, and the survey names only rows with an entry', () => {
     Object.keys(orders.FOLD_SURVEY).forEach((n) => expect(!!ORDERS[n]).toBe(true));
@@ -92,6 +92,37 @@ function model(widths, kept, saving, room) {
   };
   return { order, present: order.map((x) => x.id), levels: saving.length, overflows };
 }
+
+describe('the play bar order (layout.md 3, the transport paragraph)', () => {
+  const bar = ORDERS['play-bar'];
+  it('is built, and its levels are the written order: meter, Octave and Step, chip name, channels, the word Keys, Speed rate', () => {
+    expect(bar.built).toBe(true);
+    expect(bar.levels.slice(0, 6)).toEqual(['meter', 'octave-step', 'chip-name', 'channels', 'keys-word', 'speed-hz']);
+    const doc = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'docs', 'design', 'layout.md'), 'utf8');
+    const line = doc.split('\n').find((l) => l.indexOf('**Transport and title bars') !== -1);
+    const words = ['level meter hides', 'Octave and Step share one box', 'short name', 'channels meter hides', 'word "Keys"', 'Speed readout drops'];
+    const at = words.map((w) => line.indexOf(w));
+    at.forEach((n) => expect(n).toBeGreaterThan(-1));
+    for (let i = 1; i < at.length; i++) expect(at[i]).toBeGreaterThan(at[i - 1]);
+  });
+  it('nothing in it folds into More: every item stays, Play and Stop and Keys first, then Position and Tempo', () => {
+    bar.items.forEach((x) => expect(x.keep).toBe(true));
+    const index = (id) => bar.items.findIndex((x) => x.id === id);
+    ['stop', 'play', 'keys', 'play-at', 'position', 'tempo'].forEach((id, i, a) => { if (i) expect(index(id)).toBeGreaterThan(index(a[i - 1])); });
+  });
+  it('Play at, Scroll and the song progress bar are "not built yet" entries; Play at holds its widths from the boards', () => {
+    const open = bar.items.filter((x) => x.built === false).map((x) => x.id);
+    expect(open).toEqual(['play-at', 'scroll', 'progress']);
+    const playAt = bar.items.find((x) => x.id === 'play-at');
+    expect(playAt.width).toEqual({ one: 96, four: 228 });
+    expect(playAt.fourFrom).toBe(1600);
+  });
+  it('reserves the room of what is not built: one button below 1600 px, the four choices from 1600, each with the row gap', () => {
+    expect(plan.reservedWidth('play-bar', 1599)).toBe(96 + 8);
+    expect(plan.reservedWidth('play-bar', 1600)).toBe(228 + 8);
+    expect(plan.reservedWidth('pro-toolbar', 1600)).toBe(0);
+  });
+});
 
 describe('foldPlan (the choice of what compacts and what leaves)', () => {
   const widths = { title: 100, display: 300, new: 80, columns: 200, zoom: 150, snap: 100, layout: 220, order: 160, spread: 250, more: 28 };

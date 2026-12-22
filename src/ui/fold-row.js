@@ -19,6 +19,8 @@
 //     options.more: the row's More button (data-fold "more"); it is shown while something is folded and
 //       while options.tools() is true, and hidden otherwise (never greyed)
 //     options.tools: function () -> bool, true while the button has a menu of its own (the pattern tools)
+//     options.reserve: function () -> px of room kept free for items not built yet (counted in the fit, never drawn)
+//     options.onFit: function (state) called after each fit, with { level, folded, fits }
 //     options.active: function () -> bool, false while the row is left to its own layout (a touch layout has its
 //       own More menu); the row is then shown whole and More hidden
 //   App.ui.foldMark(el, id) -> el   marks a control as an item of a row (data-fold)
@@ -165,18 +167,36 @@
         more.classList.toggle('fold-idle', !needed);
       }
     }
-    function overflows() { return row.scrollWidth > row.clientWidth + ROOM; }
+    // options.reserve() is room kept for items a later job builds (the entry's `built: false` items with a width).
+    function overflows() {
+      if (row.scrollWidth > row.clientWidth + ROOM) return true;
+      if (!o.reserve) return false;
+      // The room kept must be free: what the row's spring (.grow) has left over.
+      var spare = 0;
+      Array.prototype.forEach.call(row.children, function (c) { if (c.classList.contains('grow')) spare += c.getBoundingClientRect().width; });
+      return o.reserve() > spare + ROOM;
+    }
 
     function fit() {
       if (fitting) return;
       pick();
       watchApp();
-      if (!row.getClientRects().length || !row.clientWidth) return;
+      if (!row.getClientRects().length || !row.clientWidth) {
+        // A row with no box of its own (hidden, or display: contents) has nothing to fit: what an earlier fit set is taken off.
+        if (state.level || state.folded.length) {
+          reset();
+          shown = [];
+          state = { level: 0, folded: [], fits: true };
+          if (o.onFit) o.onFit(state);
+        }
+        return;
+      }
       if (o.active && !o.active()) {
         reset();
         if (more) more.classList.add('fold-idle');
         shown = [];
         state = { level: 0, folded: [], fits: true };
+        if (o.onFit) o.onFit(state);
         return;
       }
       fitting = true;
@@ -203,6 +223,7 @@
         // The control the user is on stays on it; if it was folded, More takes the focus.
         if (active && active !== doc.body && !active.getClientRects().length && row.contains(active) && more && more.getClientRects().length) more.focus();
         if (changed && open) open.refresh();
+        if (o.onFit) o.onFit(state);
       } finally { fitting = false; }
     }
     // ---- what More lists: each folded item in its usual group, in the row's order
@@ -304,6 +325,18 @@
     return el;
   }
 
+  // The room a row keeps for its items that are not built yet (fold-orders.js, built: false with a width), in CSS px
+  // for a window `windowWidth` wide, with the row's gap before each.
+  ui.reservedWidth = function (name, windowWidth) {
+    var spec = ui.FOLD_ORDERS && ui.FOLD_ORDERS[name];
+    var total = 0;
+    ((spec && spec.items) || []).forEach(function (it) {
+      if (it.built !== false || !it.width) return;
+      var w = typeof it.width === 'number' ? it.width : (it.fourFrom && windowWidth >= it.fourFrom ? it.width.four : it.width.one);
+      total += w + 8;
+    });
+    return total;
+  };
   ui.foldMark = foldMark;
   ui.foldPlan = foldPlan;
   ui.foldRow = foldRow;

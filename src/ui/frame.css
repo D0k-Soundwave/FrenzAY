@@ -46,8 +46,8 @@
 #app .search-text { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #app .search-short { display: none; flex: 1; text-align: left; white-space: nowrap; }
 /* Where the row is tight the Pro placeholder shortens, so it stays on one line. */
-#app:is([data-transport="compact"], [data-transport="tight"], [data-transport="scroll"]) .search-short { display: inline; }
-#app:is([data-transport="compact"], [data-transport="tight"], [data-transport="scroll"]) .search-text { display: none; }
+#app[data-transport="tight"] .search-short { display: inline; }
+#app[data-transport="tight"] .search-text { display: none; }
 #app .search kbd {
   padding: 0 5px;
   border: 1px solid var(--line-control);
@@ -104,25 +104,32 @@
 #app .readout.position .readout-sub { font-size: var(--fs-md); color: var(--text-muted); }
 /* Where the transport row is short of room, bar.beat takes the label's line, so the box keeps the
    width it had before the bar was added. */
-#app:is([data-transport="compact"], [data-transport="tight"], [data-transport="scroll"]) .readout.position .readout-label { display: none; }
-#app:is([data-transport="compact"], [data-transport="tight"], [data-transport="scroll"]) .readout.position .readout-both { display: flex; flex-direction: column; gap: 2px; }
-#app:is([data-transport="compact"], [data-transport="tight"], [data-transport="scroll"]) .readout.position .readout-bar { font-family: var(--font-ui); font-size: var(--fs-xs); line-height: 1.2; color: var(--text-dim); }
-#app:is([data-transport="compact"], [data-transport="tight"], [data-transport="scroll"]) .readout.position .readout-sub { font-size: var(--fs-xl); line-height: 1.2; color: inherit; }
+#app .transport.fold-octave-step .readout.position .readout-label { display: none; }
+#app .transport.fold-octave-step .readout.position .readout-both { display: flex; flex-direction: column; gap: 2px; }
+#app .transport.fold-octave-step .readout.position .readout-bar { font-family: var(--font-ui); font-size: var(--fs-xs); line-height: 1.2; color: var(--text-dim); }
+#app .transport.fold-octave-step .readout.position .readout-sub { font-size: var(--fs-xl); line-height: 1.2; color: inherit; }
 #app .readout.speed { min-width: 86px; }
 #app .readout.tempo { min-width: 82px; }
 #app .readout.octave { min-width: 56px; }
 #app .readout.step { min-width: 48px; }
-/* Speed, Octave and Step collapse into one box where the row is short of room (placeTransport). */
-#app .readout.compact { cursor: pointer; font: inherit; color: inherit; text-align: left; min-width: 76px; }
+/* The play bar's levels (src/ui/fold-orders.js 'play-bar'; the engine puts one class a step on the row). */
+#app .readout.compact { cursor: pointer; font: inherit; color: inherit; text-align: left; min-width: 0; padding: 0 8px; display: none; }
 #app .readout.compact[aria-expanded="true"] { background: var(--bg-on); }
-#app .readout.compact { min-width: 0; padding: 0 8px; }
 #app .readout.compact .readout-label { display: none; }
 #app .readout.compact .readout-value { font-size: var(--fs-lg); }
-#app:not([data-transport="compact"]):not([data-transport="tight"]):not([data-transport="scroll"]) .readout.compact { display: none; }
-#app:is([data-transport="compact"], [data-transport="tight"], [data-transport="scroll"]) :is(.readout.speed, .readout.octave, .readout.step) { display: none; }
-#app:is([data-transport="tight"], [data-transport="scroll"]) .chip-text .readout-label, #app:is([data-transport="tight"], [data-transport="scroll"]) .channels-label { display: none; }
-#app:is([data-transport="tight"], [data-transport="scroll"]) .channels { width: 56px; }
-#app[data-transport="scroll"] .transport { overflow-x: auto; }
+#app .transport.fold-meter .level { display: none; }
+#app[data-view="pro"] .transport.fold-octave-step .readout.compact { display: flex; }
+#app[data-view="pro"] .transport.fold-octave-step :is(.readout.octave, .readout.step) { display: none; }
+/* Where even the closed-up row is too wide (a window narrower than the 14 sizes), it takes a second line rather than
+   run past the edge, so nothing is cut off. */
+#app .transport.fold-shrink { flex-wrap: wrap; overflow: visible; height: auto; min-height: var(--h-transport); row-gap: 4px; padding-top: 4px; padding-bottom: 4px; }
+#app .transport.fold-chip-name .chip-long { display: none; }
+#app .transport.fold-channels .channels { display: none; }
+#app .transport.fold-keys-word .keys-label { display: none; }
+#app .transport.fold-speed-hz .speed-rate { display: none; }
+#app .transport.fold-close { gap: 3px; padding: 0 6px; }
+#app .transport.fold-close .gap { width: 2px; }
+#app .transport.fold-close .readout { padding: 0 6px; min-width: 0; }
 #app .compact-pop { display: flex; flex-direction: column; gap: 6px; min-width: 150px; }
 #app .compact-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 2px 6px; }
 #app .readout-label { font-size: var(--fs-xs); color: var(--text-dim); }
@@ -990,10 +997,6 @@
   #app[data-view="pro"] .app-name, #app[data-view="pro"] .search .search-text, #app[data-view="pro"] .search kbd, #app[data-view="pro"] .keeping-text { display: none; }
   #app[data-view="pro"] .search { flex: none; padding: 0 var(--sp-2); width: auto; }
 }
-/* Where the row is tight, the chip box gives up width to its own text: shortened with an ellipsis. */
-#app:is([data-transport="tight"], [data-transport="scroll"]) .chip-button { flex: 0 1 auto; min-width: 0; max-width: 120px; }
-#app:is([data-transport="tight"], [data-transport="scroll"]) .chip-text { min-width: 0; overflow: hidden; }
-#app:is([data-transport="tight"], [data-transport="scroll"]) .chip-value { overflow: hidden; text-overflow: ellipsis; }
 
 /* The top bar's Key and Tempo readouts, the count-in and the metronome
    button: drawn with the frame, so their rules are here, not with the roll. */

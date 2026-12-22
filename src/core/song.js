@@ -233,7 +233,7 @@
     sampleLength: 64, ornamentLength: 64, rows: 100, speedMin: 1, speedMax: 255,
     noteMin: 24, noteMax: 119
   });
-  // What a song holds of its own (the song, .FrenzAY, .xay and the compact
+  // What a song holds of its own (the song, its project file, .xay and the compact
   // player): up to 255 ornaments, the empty one included (FMT-039; ornaments
   // 16 and up by the compact player's two-byte command). PT3 keeps its own
   // (PT3 above, its export's findings).

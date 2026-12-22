@@ -115,3 +115,59 @@ describe('panel sizes setting (layout.md section 5)', () => {
     expect(sizes.sizes('desktop')).toEqual({ left: 250 });
   });
 });
+
+describe('the tablet drawers and the keyboard dock (layout.md 4 and 6.2)', () => {
+  const tablet = { width: 1024, height: 768, cls: 'tablet', view: 'pro' };
+  it('a tablet drawer is 280 px up to 60% of the width, and starts at its size of today', () => {
+    expect(ui.clampPanelSize('left', 270, tablet)).toBe(280);
+    expect(ui.clampPanelSize('right', 900, tablet)).toBe(614);          // 60% of 1024, rounded down
+    expect(ui.clampPanelSize('left', 100, tablet)).toBe('folded');
+    expect(ui.autoPanelSize('left', tablet)).toBe(264);
+    expect(ui.autoPanelSize('right', tablet)).toBe(320);
+    // A desktop's side panels keep their own range.
+    expect(ui.clampPanelSize('left', 900, { width: 1024, height: 768, cls: 'desktop' })).toBe(400);
+  });
+  it('the keyboard dock is 136 px at first, 120 px up to 45% of the height, and folds below its smallest', () => {
+    expect(ui.autoPanelSize('keys', tablet)).toBe(136);
+    expect(ui.clampPanelSize('keys', 300, tablet)).toBe(300);
+    expect(ui.clampPanelSize('keys', 500, tablet)).toBe(345);            // 45% of 768, rounded down
+    expect(ui.clampPanelSize('keys', 110, tablet)).toBe(120);
+    expect(ui.clampPanelSize('keys', 90, tablet)).toBe('folded');
+  });
+  it('a taller keyboard leaves the tracker fewer rows, and the mixer folds for it sooner', () => {
+    const base = Object.assign({}, tablet, { touchKeys: true, panels: { left: 'drawer', right: 'drawer', bottom: 'sheet' } });
+    const usual = ui.fitPanels(base);
+    const tall = ui.fitPanels(Object.assign({}, base, { sizes: { keys: 220 } }));
+    expect(usual.work.height - tall.work.height).toBe(84);
+  });
+  it('the keyboard height, the drawers and the two splits are kept per screen type with the other sizes', async () => {
+    const m = {};
+    const sizes = ui.createPanelSizes({ get: (k) => Promise.resolve(m[k]), set: (k, v) => { m[k] = v; return Promise.resolve(true); } });
+    await sizes.set('tablet', 'keys', 180);
+    await sizes.set('tablet', 'left', 320);
+    await sizes.set('desktop', 'drums', 210);
+    await sizes.set('desktop', 'split', 300);
+    expect(m.panelSizes).toEqual({ version: 1, layouts: { tablet: { keys: 180, left: 320 }, desktop: { drums: 210, split: 300 } } });
+    expect(ui.cleanPanelSizes({ tablet: { keys: 180, other: 5 } })).toEqual({ tablet: { keys: 180 } });
+  });
+});
+
+describe('splitSize: the edge between two parts of the work area (layout.md section 4)', () => {
+  it('keeps each part its smallest, folds nothing, and gives null (the automatic size) for no number', () => {
+    expect(ui.splitSize(300, { total: 600, minLower: 120, minUpper: 240 })).toBe(300);
+    expect(ui.splitSize(500, { total: 600, minLower: 120, minUpper: 240 })).toBe(360);
+    expect(ui.splitSize(50, { total: 600, minLower: 120, minUpper: 240 })).toBe(120);
+    expect(ui.splitSize(undefined, { total: 600, minLower: 120, minUpper: 240 })).toBe(null);
+    // Too little room for both: the upper part keeps its smallest first, the lower one gives way.
+    expect(ui.splitSize(200, { total: 300, minLower: 120, minUpper: 240 })).toBe(60);
+  });
+});
+
+describe('panelRange (what an edge offers)', () => {
+  it('names the smallest, largest and first size for the screen type', () => {
+    expect(ui.panelRange('left', { width: 1920, height: 1080, cls: 'desktop', view: 'pro' })).toEqual({ min: 180, max: 400, auto: 236 });
+    expect(ui.panelRange('right', { width: 1180, height: 820, cls: 'tablet', view: 'pro' })).toEqual({ min: 280, max: 708, auto: 320 });
+    expect(ui.panelRange('keys', { width: 1024, height: 768, cls: 'tablet', view: 'pro' })).toEqual({ min: 120, max: 345, auto: 136 });
+    expect(ui.panelRange('drums', { width: 1024, height: 768 })).toBe(null);
+  });
+});

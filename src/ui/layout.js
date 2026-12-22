@@ -242,8 +242,15 @@
   var PANEL_LIMITS = Object.freeze({
     left: Object.freeze({ min: 180, max: 400, auto: 236 }),
     right: Object.freeze({ min: 240, max: 480, auto: 286, autoSimple: 300, autoLarge: 400 }),
-    bottom: Object.freeze({ min: 120, maxFraction: 0.45, auto: 176 })
+    bottom: Object.freeze({ min: 120, maxFraction: 0.45, auto: 176 }),
+    // The tablet's touch keyboard dock (6.2): resizable like the bottom dock, 136 px at first. [A: design figures]
+    keys: Object.freeze({ min: 120, maxFraction: 0.45, auto: 136 })
   });
+  // A tablet's side panels are drawers over the work area: 280 px up to 60% of the width; at first the size they
+  // have always had (tablet.css: the project panel 264, the inspector 320). [A: design figures]
+  var DRAWER_LIMITS = Object.freeze({ min: 280, maxFraction: 0.6, autoLeft: 264, autoRight: 320 });
+  function drawer(panel, env) { return (panel === 'left' || panel === 'right') && env && (env.cls === 'tablet' || env.cls === 'phone'); }
+  function smallest(panel, env) { return drawer(panel, env) ? DRAWER_LIMITS.min : PANEL_LIMITS[panel].min; }
   // The width of a folded side panel: its rail (tokens.css --w-project-rail).
   var RAIL = 48;
   // The height of the rows that never give way: menu bar 34, play bar 56, stage tabs 38, toolbar 46, status 28
@@ -257,12 +264,14 @@
 
   function largest(panel, env) {
     var lim = PANEL_LIMITS[panel];
-    if (panel === 'bottom') return Math.max(lim.min, Math.floor(env.height * lim.maxFraction));
+    if (drawer(panel, env)) return Math.max(DRAWER_LIMITS.min, Math.floor(env.width * DRAWER_LIMITS.maxFraction));
+    if (lim.maxFraction) return Math.max(lim.min, Math.floor(env.height * lim.maxFraction));
     return lim.max;
   }
   // The first size of a panel on this window.
   function autoPanelSize(panel, env) {
     var lim = PANEL_LIMITS[panel];
+    if (drawer(panel, env)) return panel === 'left' ? DRAWER_LIMITS.autoLeft : DRAWER_LIMITS.autoRight;
     if (panel === 'right') {
       if (env.width >= SCALE.fromWidth) return lim.autoLarge;
       return env.view === 'simple' ? lim.autoSimple : lim.auto;
@@ -274,9 +283,25 @@
   function clampPanelSize(panel, size, env) {
     if (!PANEL_LIMITS[panel]) return null;
     if (typeof size !== 'number' || !isFinite(size)) return autoPanelSize(panel, env);
-    var lim = PANEL_LIMITS[panel];
-    if (size < lim.min - 24) return 'folded';
-    return Math.round(Math.max(lim.min, Math.min(size, largest(panel, env))));
+    var min = smallest(panel, env);
+    if (size < min - 24) return 'folded';
+    return Math.round(Math.max(min, Math.min(size, largest(panel, env))));
+  }
+
+  // The range of a panel's size on this window: { min, max, auto } (what its edge says to a screen reader).
+  function panelRange(panel, env) {
+    if (!PANEL_LIMITS[panel]) return null;
+    return { min: smallest(panel, env), max: largest(panel, env), auto: autoPanelSize(panel, env) };
+  }
+
+  // The edge between two parts of the work area (layout.md section 4: the Simple roll and its drum boxes, the two
+  // panes of Split): `size` is the lower part's height asked for; o: { total (the two parts together), minLower,
+  // minUpper }. Each part keeps its smallest; where there is not room for both, the upper part (the roll, the first
+  // pane) keeps its smallest first. Nothing folds. A size that is not a number gives null: the automatic size.
+  function splitSize(size, o) {
+    if (typeof size !== 'number' || !isFinite(size)) return null;
+    var most = Math.max(0, o.total - o.minUpper);
+    return Math.round(Math.max(Math.min(o.minLower, most), Math.min(size, most)));
   }
 
   // The panels that fit this window, by the priority of layout.md section 2: the work area always gets its minimum
@@ -295,7 +320,7 @@
     var sizes = {};
     ['left', 'right', 'bottom'].forEach(function (p) {
       var asked = e.sizes && e.sizes[p] !== undefined ? clampPanelSize(p, e.sizes[p], e) : autoPanelSize(p, e);
-      sizes[p] = asked === 'folded' ? PANEL_LIMITS[p].min : asked;
+      sizes[p] = asked === 'folded' ? smallest(p, e) : asked;
       if (asked === 'folded' && !pinned[p]) {
         panels[p] = p === 'bottom' ? 'collapsed' : (p === 'left' ? 'rail' : 'collapsed');
       }
@@ -303,8 +328,9 @@
     var rowHeight = touch ? MINIMUM.rowHeightTouch : MINIMUM.rowHeightDesktop;
     var rows = touch ? MINIMUM.rowsTouch : MINIMUM.rowsDesktop;
     var needHeight = rows * rowHeight + WORK_HEAD;
-    // On a tablet the touch keyboard is its own strip of 136 px (layout.md 6.2).
-    var keys = touch && e.touchKeys ? 136 : 0;
+    // On a tablet the touch keyboard is its own strip, 136 px unless its edge was dragged (layout.md 6.2).
+    var keysAsked = e.sizes && e.sizes.keys !== undefined ? clampPanelSize('keys', e.sizes.keys, e) : PANEL_LIMITS.keys.auto;
+    var keys = touch && e.touchKeys ? (keysAsked === 'folded' ? 0 : keysAsked) : 0;
     function measure() {
       var left = touch ? 0 : (panels.left === 'docked' ? sizes.left : RAIL);
       var right = touch ? 0 : (panels.right === 'docked' ? sizes.right : RAIL);
@@ -338,6 +364,9 @@
   // Kept beside the folded panels, in the app's settings, per layout class; never in a song, a project or an export.
   // { version: 1, layouts: { desktop: { left: 300, right: 320 }, ... } }: pixel sizes only; folds stay in 'panels'.
   var SIZES_SETTING = 'panelSizes';
+  // Besides the three panels: the tablet's keyboard dock, the Simple roll's drum boxes and the Split display's
+  // lower pane (layout.md sections 4 and 6.2).
+  var SIZED = PANELS.concat(['keys', 'drums', 'split']);
 
   function cleanPanelSizes(value) {
     var out = {};
@@ -345,7 +374,7 @@
     CLASSES.forEach(function (cls) {
       var own = value[cls];
       if (!own || typeof own !== 'object' || Array.isArray(own)) return;
-      PANELS.forEach(function (panel) {
+      SIZED.forEach(function (panel) {
         var n = own[panel];
         if (typeof n === 'number' && isFinite(n) && n >= 0 && n <= 4000) {
           out[cls] = out[cls] || {};
@@ -381,7 +410,7 @@
       sizes: function (cls) { return Object.assign({}, all[cls]); },
       // The user set a size (a number) or went back to the automatic one (null) for one panel of one class.
       set: function (cls, panel, size) {
-        if (CLASSES.indexOf(cls) === -1 || PANELS.indexOf(panel) === -1) return Promise.resolve(false);
+        if (CLASSES.indexOf(cls) === -1 || SIZED.indexOf(panel) === -1) return Promise.resolve(false);
         touched = true;
         all[cls] = all[cls] || {};
         if (typeof size === 'number' && isFinite(size)) all[cls][panel] = Math.round(size);
@@ -468,6 +497,8 @@
   ui.MINIMUM = MINIMUM;
   ui.autoPanelSize = autoPanelSize;
   ui.clampPanelSize = clampPanelSize;
+  ui.splitSize = splitSize;
+  ui.panelRange = panelRange;
   ui.fitPanels = fitPanels;
   ui.cleanPanelSizes = cleanPanelSizes;
   ui.createPanelSizes = createPanelSizes;

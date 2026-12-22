@@ -55,6 +55,8 @@
     var h = ui.h, t = ui.t, model = ui.tracker, hex = model.hex;
     var updates = [];     // run after every change of the store
     var edges = [];       // the resize edges of the panels (layout.md section 4)
+    // The sizes of the parts that are not the three panels (keyboard dock, drum boxes, Split) are kept with theirs.
+    if (choices && choices.sizes && ui.keepSizesIn) ui.keepSizesIn(choices.sizes);
     var proEl = null;     // the Pro Write area, once built
     var modeChips = null; // the phone's display-mode chips, once built
     // The item menus' Play rows and the Choose switch (interaction.md 1.5).
@@ -1383,6 +1385,22 @@
         updates.push(function (state, changed) { if (state.view === 'pro') proBar.update(state, changed); });
         proBar.redraw();
         [modes.element, touch.show, touch.dock].forEach(function (el) { pro.appendChild(el); });
+        // The keyboard dock's own height (layout.md 6.2): an edge along its top, on a tablet; dragged below its
+        // smallest it folds the keyboard away, as Hide does. A new height re-fits the panels (the mixer may fold).
+        var keysEdge = ui.sizeEdge(doc, win, store, {
+          name: 'keys', label: t('panel.edge.keys'),
+          range: function () {
+            if (cls !== 'tablet' || !keysOpen()) return null;
+            var r = ui.panelRange('keys', { width: win.innerWidth / scale, height: win.innerHeight / scale, cls: cls });
+            return { min: r.min, max: r.max };
+          },
+          now: function () { return touch.dock.offsetHeight; },
+          show: function (px) { if (px === null) root.style.removeProperty('--h-keys'); else root.style.setProperty('--h-keys', px + 'px'); },
+          changed: function () { measure(); },
+          fold: function () { var hide = touch.dock.querySelector('.touch-hide'); if (hide) hide.click(); }
+        });
+        touch.dock.appendChild(keysEdge);
+        keysEdge.show();
         // A phone's channel tabs (UIX-013); the style sheet shows them only there.
         pro.insertBefore(touch.channels, pro.firstChild);
       };
@@ -3388,26 +3406,33 @@
 
     // The sizes drawn: one custom property each, set only where a size is kept or the window is large, so the
     // style sheets' own sizes stay the first ones everywhere else (never the screen's size, layout.md 1.1).
+    // A tablet's side panels are drawers over the work area, sized by their own properties (tablet.css).
+    var SIZE_NAMES = { left: '--w-project', right: '--w-inspector', bottom: '--h-dock' };
+    var DRAWER_NAMES = { left: '--w-drawer-left', right: '--w-drawer-right' };
     function setSize(panel, px) {
-      var name = { left: '--w-project', right: '--w-inspector', bottom: '--h-dock' }[panel];
-      if (px === null) root.style.removeProperty(name); else root.style.setProperty(name, px + 'px');
+      [SIZE_NAMES[panel], DRAWER_NAMES[panel]].forEach(function (name) { if (name) root.style.removeProperty(name); });
+      var name = cls === 'tablet' && DRAWER_NAMES[panel] ? DRAWER_NAMES[panel] : SIZE_NAMES[panel];
+      if (px !== null) root.style.setProperty(name, px + 'px');
     }
     function showSizes() {
       if (!fit) return;
       var kept = sizesKept();
       PANEL_NAMES.forEach(function (p) {
         var big = p === 'right' && win.innerWidth / scale >= ui.SCALE.fromWidth && cls === 'desktop';
-        if (cls === 'desktop' && (kept[p] !== undefined || big)) setSize(p, fit.sizes[p]); else setSize(p, null);
+        var drawer = cls === 'tablet' && DRAWER_NAMES[p];
+        if ((cls === 'desktop' || drawer) && (kept[p] !== undefined || big)) setSize(p, fit.sizes[p]); else setSize(p, null);
       });
       edges.forEach(function (e) { e.refresh(); });
     }
     // The edge of one panel (layout.md section 4), from the shared ui.panelEdge.
     function edgeFor(panel) {
-      var limits = ui.PANEL_LIMITS[panel];
-      function env() { return { width: win.innerWidth / scale, height: win.innerHeight / scale, view: store.state.view }; }
-      function size() { return fit && store.state.panels[panel] === OPEN[panel] ? fit.sizes[panel] : limits.min; }
+      function env() { return { width: win.innerWidth / scale, height: win.innerHeight / scale, view: store.state.view, cls: cls }; }
+      function range() { return ui.panelRange(panel, env()); }
+      function size() { return fit && store.state.panels[panel] === OPEN[panel] ? fit.sizes[panel] : range().min; }
+      // A tablet's project drawer is shut as 'drawer' (its Close button), the inspector as on a desktop.
+      function folded() { return cls === 'tablet' && panel === 'left' ? 'drawer' : FOLDED[panel]; }
       function chosen(v) {
-        if (v === 'folded') { store.set({ panels: (function (o) { o[panel] = FOLDED[panel]; return o; })({}) }); return; }
+        if (v === 'folded') { store.set({ panels: (function (o) { o[panel] = folded(); return o; })({}) }); return; }
         if (store.state.panels[panel] !== OPEN[panel]) store.set({ panels: (function (o) { o[panel] = OPEN[panel]; return o; })({}) });
         if (choices && choices.sizes) choices.sizes.set(cls, panel, v);
         measure();
@@ -3415,15 +3440,15 @@
       var el = ui.panelEdge(doc, win, {
         panel: panel, label: t('panel.edge.' + panel), scale: function () { return scale; },
         size: size,
-        min: function () { return limits.min; },
-        max: function () { return ui.clampPanelSize(panel, 100000, env()); },
+        min: function () { return range().min; },
+        max: function () { return range().max; },
         // While dragging only the panel moves; the choice is made when the pointer is let go.
-        live: function (v) { setSize(panel, v === 'folded' ? (panel === 'bottom' ? 60 : 48) : v); },
+        live: function (v) { setSize(panel, v === 'folded' ? (panel === 'bottom' ? 60 : (cls === 'tablet' ? range().min : 48)) : v); },
         commit: chosen,
         reset: function () { if (choices && choices.sizes) choices.sizes.set(cls, panel, null); measure(); },
         fold: function () {
           var o = {};
-          o[panel] = store.state.panels[panel] === OPEN[panel] ? FOLDED[panel] : OPEN[panel];
+          o[panel] = store.state.panels[panel] === OPEN[panel] ? folded() : OPEN[panel];
           store.set({ panels: o });
         }
       });
@@ -3488,6 +3513,7 @@
       }
       shown = panelsNow();
       showSizes();
+      if (ui.showSizeEdges) ui.showSizeEdges();
       return layout;
     }
     store.subscribe(function (state, changed) {
@@ -3504,7 +3530,7 @@
     // 8 rows (layout.md 6.1): opening one puts the other away, and the one put away shows on its bar.
     function bothFit() {
       var r = ui.fitPanels({ width: win.innerWidth / scale, height: win.innerHeight / scale, cls: 'tablet', view: 'pro', touchKeys: true,
-        panels: { left: 'drawer', right: 'drawer', bottom: 'dock' }, sizes: {}, pinned: {} });
+        panels: { left: 'drawer', right: 'drawer', bottom: 'dock' }, sizes: { keys: sizesKept().keys }, pinned: {} });
       return r.panels.bottom === 'dock';
     }
     store.subscribe(function (state, changed) {

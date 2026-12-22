@@ -180,7 +180,17 @@
 
 /* The keyboard dock on a tablet (layout.md 6.2): 136 px high, so the tracker keeps its 8 rows on a 768 high screen;
    its four side buttons (Rest, Delete, Choose, Hide) sit two by two, each at least 44 px. */
-#app[data-layout="tablet"][data-view="pro"] .touch-dock { height: 136px; }
+#app[data-layout="tablet"][data-view="pro"] .touch-dock { height: var(--h-keys, 136px); position: relative; }
+/* Its height is set by the edge along its top (6.2); the drawers' widths by their open edges (section 4). Each edge is
+   44 px to a finger, the line in its middle; the keyboard's lies over the dock's hint line, clear of the keys. */
+#app[data-layout="tablet"][data-view="pro"] .touch-dock .panel-edge-keys { display: block; top: -16px; height: 44px; }
+#app[data-layout="tablet"][data-view="pro"] .touch-dock .panel-edge-keys::after { top: 15px; }
+#app[data-layout="tablet"][data-view="pro"] .project .panel-edge-left { display: block; right: -22px; width: 44px; }
+#app[data-layout="tablet"][data-view="pro"] .inspector .panel-edge-right { display: block; left: -22px; width: 44px; }
+#app[data-layout="tablet"][data-view="pro"] .project .panel-edge-left::after,
+#app[data-layout="tablet"][data-view="pro"] .inspector .panel-edge-right::after { left: 21px; }
+#app[data-layout="tablet"] .panel-edge-on-bottom { top: -22px; height: 44px; }
+#app[data-layout="tablet"] .panel-edge-on-bottom::after { top: 21px; }
 /* With the keyboard on the screen the closed mixer is its bar alone, for the same room (as in Tab). The keyboard is
    on the screen only while the Pro editor is: on Arrange, Sounds and Chords the grabber stays. */
 #app[data-layout="tablet"][data-view="pro"]:has(.editor-pro:not([hidden]) > .touch-dock:not([hidden])) .dock.collapsed .dock-grabber { display: none; }
@@ -191,7 +201,7 @@
 /* The inspector floats over the right of the work area; shut, it is gone. */
 #app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .work-row { position: relative; }
 #app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .inspector {
-  position: absolute; top: 0; right: 0; bottom: 0; z-index: 5; width: min(320px, 100%);
+  position: absolute; top: 0; right: 0; bottom: 0; z-index: 5; width: min(var(--w-drawer-right, 320px), 100%);
   box-shadow: var(--shadow-pop);
 }
 #app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .inspector.collapsed { display: none; }

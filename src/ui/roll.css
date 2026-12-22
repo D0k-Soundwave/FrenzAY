@@ -156,7 +156,13 @@
 /* The drum grid under the roll (slice 4, board desktop-19): the names in a
    column as wide as the roll's keys, the boxes in a strip as wide as the
    roll's grid, moved with its sideways scroll so the steps line up. */
-#app .drum-grid { flex: none; border-top: 1px solid var(--line); background: var(--bg-panel); padding-bottom: 6px; }
+#app .drum-grid { position: relative; flex: none; border-top: 1px solid var(--line); background: var(--bg-panel); padding-bottom: 6px; }
+/* Given a height by the edge along its top (layout.md section 4), the boxes' lanes scroll inside it. */
+#app .drum-grid.sized { display: flex; flex-direction: column; box-sizing: border-box; }
+#app .drum-grid.sized > * { flex: none; }
+#app .drum-grid.sized > .drum-rows { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+#app .drum-grid.sized > .panel-edge { position: absolute; }
+#app .write.part-page[data-page="drums"] .panel-edge-drums, #app .write.imported .panel-edge-drums { display: none; }
 #app .drum-head { display: flex; align-items: center; gap: var(--sp-3); padding: 8px 12px 6px 10px; }
 #app .drum-title { font: 600 var(--fs-md) var(--font-ui); color: var(--text); }
 #app .drum-kitinfo { display: none; }

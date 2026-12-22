@@ -51,6 +51,8 @@
   }
 
   function createWriteStage(doc, store, options) {
+    // The roll's least height: 10 note rows of 24 px (layout.md section 2) [A: the design's figure].
+    var ROLL_ROWS_MIN = 240;
     var h = ui.h, t = ui.t, model = ui.rollModel, core = App.core;
     var o = options || {};
     // A note placed, chosen or changed is heard unless Settings says not (interaction.md 1.9);
@@ -2348,6 +2350,29 @@
     bar.insertBefore(pageBreak, newBlock);
 
     var main = h(doc, 'div', { class: 'write-main' }, [bar, pageNote, legend, flags.row, backing.line, backing.head, chords.row, loopLine, loopRuler, ruler, rollBar.element, scroller, cornerChoose, drums.element, drumLine, phoneNote, backing.report, pageCards]);
+
+    // ---- the edge between the roll and its drum boxes (layout.md section 4): the drum boxes' height, kept with the
+    // panel sizes; the roll keeps its 10 note rows and the boxes 3 lanes (section 2), more lanes scroll inside the
+    // grid. Not on a phone, and not on the Drums page, where the boxes are the page.
+    if (ui.sizeEdge) {
+      var drumsEdge = ui.sizeEdge(doc, doc.defaultView, store, {
+        name: 'drums', label: t('panel.edge.drums'),
+        range: function () {
+          var grid = drums.element, rows = grid.querySelector('.drum-rows');
+          if (store.state.view !== 'simple' || store.state.layoutClass === 'phone' || !rows || !grid.offsetHeight || !scroller.offsetHeight) return null;
+          if (element.classList.contains('part-page') && element.getAttribute('data-page') === 'drums') return null;
+          var lane = rows.querySelector('.drum-row');
+          var lower = grid.offsetHeight - rows.offsetHeight + 3 * (lane ? lane.offsetHeight : 26);
+          return { min: lower, max: Math.max(lower, grid.offsetHeight + scroller.offsetHeight - ROLL_ROWS_MIN) };
+        },
+        now: function () { return drums.element.offsetHeight; },
+        show: function (px) {
+          drums.element.classList.toggle('sized', px !== null);
+          drums.element.style.height = px === null ? '' : px + 'px';
+        }
+      });
+      drums.element.appendChild(drumsEdge);
+    }
 
     // ---- the Selected note panel
     var noteName = h(doc, 'span', { class: 'note-name' });

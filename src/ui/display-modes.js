@@ -30,6 +30,9 @@
   var ui = App.ui = App.ui || {};
 
   var DISPLAY_MODES = ['tracker', 'roll', 'notation', 'tab', 'split'];
+  // The smallest height of each Split pane, in CSS px [A: layout.md section 4 gives 320 for panes side by side; the
+  // panes here are one over the other, and two of 320 do not fit a 768 high window, so this is a stand-in].
+  var SPLIT_PANE_MIN = 120;
   var PANE_MODES = ['tracker', 'roll', 'notation', 'tab'];
   // Alt and a main-row digit: Chrome and Edge keep Ctrl and a digit for
   // their tabs (docs/15-notation-and-tab.md section 1).
@@ -205,7 +208,24 @@
     var bottomBody = h(doc, 'div', { class: 'pane-body' });
     var top = h(doc, 'section', { class: 'mode-pane split-pane', 'aria-label': t('split.top') }, [topHead.element, topBody]);
     var bottom = h(doc, 'section', { class: 'mode-pane split-pane', 'aria-label': t('split.bottom') }, [bottomHead.element, bottomBody]);
-    var split = h(doc, 'div', { class: 'split', hidden: true }, [top, h(doc, 'div', { class: 'split-handle', 'aria-hidden': 'true' }), bottom]);
+    var handle = h(doc, 'div', { class: 'split-handle' });
+    var split = h(doc, 'div', { class: 'split', hidden: true }, [top, handle, bottom]);
+    // The edge between the two panes (layout.md section 4): dragged, moved by keys, double-clicked for half and half;
+    // its size (the lower pane's height) is kept with the panel sizes. Each pane keeps its smallest.
+    if (ui.sizeEdge) {
+      var splitEdge = ui.sizeEdge(doc, doc.defaultView, store, {
+        name: 'split', label: t('panel.edge.split'),
+        range: function () {
+          var total = split.hidden ? 0 : split.clientHeight - handle.offsetHeight;
+          if (!(total > 0)) return null;
+          var most = Math.max(SPLIT_PANE_MIN, total - SPLIT_PANE_MIN);
+          return { min: Math.min(SPLIT_PANE_MIN, most), max: most };
+        },
+        now: function () { return bottom.offsetHeight; },
+        show: function (px) { bottom.style.flex = px === null ? '' : '0 0 ' + px + 'px'; }
+      });
+      handle.appendChild(splitEdge);
+    }
     var element = h(doc, 'div', { class: 'display-modes' }, [main, split]);
 
     // Puts the view for `mode` into `body`, alone.
@@ -226,6 +246,7 @@
       if (app) app.setAttribute('data-display', mode);
       split.hidden = !isSplit;
       main.hidden = isSplit;
+      if (isSplit && splitEdge) splitEdge.show();
       link.hidden = !isSplit;
       follow.hidden = mode !== 'tab';
       if (rollZoom) rollZoom.hidden = mode !== 'roll' || state.proLayout === 'timeline';

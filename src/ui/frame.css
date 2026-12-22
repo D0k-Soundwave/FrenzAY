@@ -1092,7 +1092,7 @@
 #app .project-toggle, #app .project-tablet-head, #app .section-count, #app .section-chevron { display: none; }
 #app .section-fold { cursor: default; }
 #app[data-layout="tablet"][data-view="pro"] .project-toggle { display: inline-flex; min-width: 44px; height: 44px; align-items: center; justify-content: center; }
-#app[data-layout="tablet"] .project { width: 264px; }
+#app[data-layout="tablet"] .project { width: var(--w-drawer-left, 264px); }
 #app[data-layout="tablet"] .project.collapsed { display: none; }
 #app[data-layout="tablet"] .project .project-tablet-head { display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 12px 0 16px; flex: none; border-bottom: 1px solid var(--line); }
 #app[data-layout="tablet"] .project .panel-title { font: 600 var(--fs-lg) var(--font-ui); color: var(--text); }
@@ -1165,10 +1165,12 @@
 #app .turn-screen[data-turn="tablet"] .turn-name { font-size: 34px; }
 #app .turn-screen[data-turn="tablet"] .turn-line { font-size: 22px; max-width: 560px; }
 
-/* ---- resize edges of the panels (layout.md section 4): a thin line, 12 px wide to grab with a mouse. Desktop only;
-   the tablet's drawers and the phone's sheets keep their own stops. */
+/* ---- resize edges (layout.md sections 4 and 6.2): a thin line, 12 px wide to grab with a mouse and 44 px with a
+   finger. On a desktop the three panels, the Simple roll's drum boxes and the Split panes; on a tablet also the
+   drawers and the keyboard dock. The phone's sheets keep their own stops. */
 #app .panel-edge { display: none; position: absolute; z-index: 6; touch-action: none; }
-#app[data-layout="desktop"] .panel-edge { display: block; }
+#app[data-layout="desktop"] .panel-edge-left, #app[data-layout="desktop"] .panel-edge-right,
+#app[data-layout="desktop"] .panel-edge-bottom { display: block; }
 #app .panel-edge::after { content: ""; position: absolute; background: transparent; transition: background var(--t-fast, 120ms) linear; }
 #app .panel-edge:hover::after, #app .panel-edge:focus-visible::after, #app .panel-edge.dragging::after { background: var(--accent); }
 #app .panel-edge:focus-visible { outline: none; }
@@ -1177,3 +1179,8 @@
 #app .panel-edge-left::after, #app .panel-edge-right::after { top: 0; bottom: 0; left: 5px; width: 2px; }
 #app .panel-edge-bottom { left: 0; right: 0; top: -6px; height: 12px; cursor: row-resize; }
 #app .panel-edge-bottom::after { left: 0; right: 0; top: 5px; height: 2px; }
+/* An edge lying along the top of what it sizes (the keyboard dock, the drum boxes, the lower Split pane). */
+#app .panel-edge-on-bottom { left: 0; right: 0; top: -6px; height: 12px; cursor: row-resize; }
+#app .panel-edge-on-bottom::after { left: 0; right: 0; top: 5px; height: 2px; }
+#app:is([data-layout="desktop"], [data-layout="tablet"]) .panel-edge-drums,
+#app:is([data-layout="desktop"], [data-layout="tablet"]) .panel-edge-split { display: block; }

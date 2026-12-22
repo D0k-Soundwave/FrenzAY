@@ -5,7 +5,9 @@
 // which panel it is and what to do with a size.
 //
 //   App.ui.panelEdge(doc, win, o) -> element
-//   o: { panel: 'left' | 'right' | 'bottom', label, size() -> px now, min() -> px, max() -> px,
+//   o: { panel: the name of what it sizes ('left', 'right', 'bottom', 'keys', 'drums', 'split'),
+//        side: 'left' | 'right' | 'bottom', where the edge lies on it (the panel's own name when left out; a part
+//        under its edge, as the bottom dock, is 'bottom'), label, size() -> px now, min() -> px, max() -> px,
 //        live(px | 'folded')  while dragging, commit(px | 'folded') when let go or after a key,
 //        reset() the automatic size, fold() Enter folds or unfolds,
 //        scale() the interface scale, for pointer distances (1 if left out) }
@@ -20,11 +22,12 @@
   var SNAP = 24;
 
   function panelEdge(doc, win, o) {
-    var vertical = o.panel !== 'bottom';          // the line itself runs up and down
+    var side = o.side || o.panel;
+    var vertical = side !== 'bottom';             // the line itself runs up and down
     // A side panel on the left grows as the edge moves right; the right one and the bottom grow as it moves away.
-    var sign = o.panel === 'left' ? 1 : -1;
+    var sign = side === 'left' ? 1 : -1;
     var el = ui.h(doc, 'div', {
-      class: 'panel-edge panel-edge-' + o.panel, role: 'separator', tabindex: '0',
+      class: 'panel-edge panel-edge-' + o.panel + (side !== o.panel ? ' panel-edge-on-' + side : ''), role: 'separator', tabindex: '0',
       'aria-orientation': vertical ? 'vertical' : 'horizontal', 'aria-label': o.label, 'data-help': 'panel.resize'
     });
 
@@ -70,8 +73,8 @@
     el.addEventListener('dblclick', function (e) { e.preventDefault(); o.reset(); aria(); });
     el.addEventListener('focus', aria);
     el.addEventListener('keydown', function (e) {
-      var grow = vertical ? (o.panel === 'left' ? 'ArrowRight' : 'ArrowLeft') : 'ArrowUp';
-      var shrink = vertical ? (o.panel === 'left' ? 'ArrowLeft' : 'ArrowRight') : 'ArrowDown';
+      var grow = vertical ? (side === 'left' ? 'ArrowRight' : 'ArrowLeft') : 'ArrowUp';
+      var shrink = vertical ? (side === 'left' ? 'ArrowLeft' : 'ArrowRight') : 'ArrowDown';
       var to;
       if (e.key === grow) to = clamp(o.size() + KEY_STEP);
       else if (e.key === shrink) to = clamp(o.size() - KEY_STEP);
@@ -87,5 +90,61 @@
     return el;
   }
 
+  // ---- the edge of a part that is not one of the frame's three panels (layout.md sections 4 and 6.2): the
+  // tablet's keyboard dock, the Simple roll's drum boxes, the Split display's lower pane. Its size is kept with the
+  // panel sizes (the app settings, per screen type; never in a song) and shown again whenever the frame measures
+  // the window, smaller where the window is too small for it, the kept size untouched (4.6).
+  //   App.ui.sizeEdge(doc, win, store, o) -> element (a panelEdge; el.show() puts the kept size on screen again)
+  //   o: { name: 'keys' | 'drums' | 'split', label, range() -> { min, max } or null while the part is not shown,
+  //        now() -> px shown now, show(px | null) sets the size (null: the automatic one),
+  //        changed() optional, after the user set a size, fold() optional: dragged below its smallest, or Enter
+//        (without it, it stops at its smallest) }
+  //   App.ui.keepSizesIn(sizes)  the frame hands over the kept sizes (createPanelSizes) once
+  //   App.ui.showSizeEdges()     the frame asks every such edge to show its size again (after it measured)
+  var kept = null;
+  var sized = [];
+  function sizeEdge(doc, win, store, o) {
+    function cls() { return store.state.layoutClass; }
+    function keptSize() { var all = kept && cls() ? kept.sizes(cls()) : {}; return all[o.name]; }
+    function range() { return o.range() || { min: 0, max: 0 }; }
+    function within(px) { var r = range(); return Math.round(Math.max(r.min, Math.min(px, r.max))); }
+    function show() {
+      var r = o.range();
+      if (!r) return;
+      var k = keptSize();
+      o.show(typeof k === 'number' ? within(k) : null);
+      el.refresh();
+    }
+    function set(px) {
+      if (kept && cls()) kept.set(cls(), o.name, px);
+      show();
+      if (o.changed) o.changed();
+    }
+    var el = panelEdge(doc, win, {
+      panel: o.name, side: 'bottom', label: o.label,
+      size: function () { return o.now(); },
+      min: function () { return range().min; },
+      max: function () { return range().max; },
+      live: function (v) { o.show(v === 'folded' ? range().min : v); },
+      commit: function (v) {
+        if (v === 'folded') { if (o.fold) { o.show(null); o.fold(); } else set(range().min); return; }
+        set(v);
+      },
+      reset: function () { set(null); },
+      fold: function () { if (o.fold) o.fold(); },
+      scale: function () { var z = el.currentCSSZoom; return typeof z === 'number' && z > 0 ? z : 1; }
+    });
+    el.show = show;
+    sized.push({ el: el, show: show });
+    return el;
+  }
+  function keepSizesIn(sizes) { kept = sizes; }
+  function showSizeEdges() {
+    sized.forEach(function (s) { s.show(); });
+  }
+
   ui.panelEdge = panelEdge;
+  ui.sizeEdge = sizeEdge;
+  ui.keepSizesIn = keepSizesIn;
+  ui.showSizeEdges = showSizeEdges;
 })();

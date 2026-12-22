@@ -13,7 +13,9 @@
 //   from it, its cells are the same.
 // - Where leaving out what the planner never plays changes the block's plan,
 //   the block is not said whole and is counted so.
-// - Any block whose rebuilt input equals the recorded one writes the same cells again.
+// - Any block whose rebuilt input equals the recorded one writes the same cells again,
+//   and writes the same cells, labels and record ids from its written intent
+//   (core.planCells.intent, what Pro's edits decide on: core.planEdits).
 // - What the cells cannot say yet is counted per block and held to
 //   tests/golden/block-fixture/unsaid.json (re-record: node tests/helpers/plan-cells-check.js record).
 'use strict';
@@ -42,6 +44,9 @@ describe('edit-time planning, one block: the plan written as labelled cells', ()
   });
   it('a block whose rebuilt input is the recorded one writes the same cells again', () => {
     results.filter((r) => r.inputSame).forEach((r) => expect(r.idempotent, `${r.id} ${r.machine} block ${r.pattern}`).toBe(true));
+  });
+  it('a block whose rebuilt input is the recorded one writes the same cells, labels and record ids from its written intent (what Pro\'s edits decide on)', () => {
+    results.filter((r) => r.inputSame).forEach((r) => expect(r.intentSame, `${r.id} ${r.machine} block ${r.pattern}`).toBe(true));
   });
   it('what the cells cannot say yet is counted as recorded, block by block', () => {
     expect(C.counts(results)).toEqual(kept);

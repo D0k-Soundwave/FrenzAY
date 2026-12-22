@@ -6,7 +6,9 @@
 // the Pentagon. For each block: the song check's answer, what the cells cannot
 // say yet (core.planCells.write's `unsaid`), whether the input rebuilt from the
 // cells and labels (core.planCells.input) equals the recorded one, whether
-// writing the rebuilt input again gives the same cells, and, at every position
+// writing the rebuilt input again gives the same cells, whether the block's
+// written intent (core.planCells.intent, what Pro's edits decide on) writes the
+// same cells and gives the same input again, and, at every position
 // the block plays at, whether the written song plays the recorded frames (every
 // register of every chip, a silent channel's two mixer bits and tone period
 // aside: the level-0 allowance).
@@ -116,6 +118,14 @@ function check() {
         rebuilt.starts = made.starts;
         core.planCells.write(again, pi, rebuilt);
         const idempotent = JSON.stringify(again.patterns[pi]) === JSON.stringify(song.patterns[pi]);
+        // The written intent (core.planCells.intent: what Pro's edits decide on, core.planEdits)
+        // written again at the same pace gives the same cells, labels and record ids, and the
+        // same input as the one rebuilt from the cells.
+        const given = core.planCells.intent(song, pi);
+        const fromIntent = core.planCells.writtenAt(song, pi, { pace, before }, given);
+        const shell = clone(song);
+        shell.patterns[pi].parts = clone(given.parts);
+        const intentSame = JSON.stringify(fromIntent) === JSON.stringify(song.patterns[pi]) && canonInput(core.planCells.fromParts(shell, pi, pace, before).input) === canonInput(rebuilt.input);
         const heard = core.sequenceSong(song);
         const plays = positions.map((p) => {
           const want = B.unpack(fixture.frames[p.frames]);
@@ -125,7 +135,7 @@ function check() {
           }
           return { position: p.position, sameInput: p.input === p0.input, firstWrong: -1 };
         });
-        out.push({ id, machine, pattern: pi, reasons, unheard: gone.length, unheardInert, said: !res.unsaid.some((u) => !NOT_HEARD.test(u.why)) && unheardInert, errors, inputSame, idempotent, plays,
+        out.push({ id, machine, pattern: pi, reasons, unheard: gone.length, unheardInert, said: !res.unsaid.some((u) => !NOT_HEARD.test(u.why)) && unheardInert, errors, inputSame, idempotent, intentSame, plays,
           positions: positions.length, inputs: new Set(positions.map((p) => p.input)).size });
       });
     });

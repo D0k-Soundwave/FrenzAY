@@ -17,6 +17,12 @@
 //       chord list (labels.chords), the hits from the labelled cells' `hit`;
 //       `written` names the records (by id) in the shape
 //       core.partColumns.piecesOf reads
+//   core.planCells.intent(song, pi) -> { parts, ids }
+//       the block's written intent in the shape of a block of parts (rows
+//       and lengths), with each thing's record id: what Pro's edits on a
+//       labelled block decide on (core.planEdits); never stored
+//   core.planCells.writtenAt(song, pi, ctx, intent?) -> the pattern written
+//       for one position, from the intent where given (its record ids kept)
 //   core.planCells.write(song, pi, made) -> { unsaid: [{ key, why, ... }] }
 //       made: { input, written, starts, plan?, rolls? } (rolls: each hit's
 //       roll as written, by its written name, as fromParts and input give): plans the block (or takes
@@ -231,6 +237,85 @@
     MELODIC.forEach(function (role) { if (base.parts[role]) delete base.parts[role].before; });
     if (before) Object.keys(before).forEach(function (role) { if (base.parts[role] && before[role]) base.parts[role].before = before[role]; });
     return { input: base, written: written, rolls: asWritten };
+  }
+
+  // The written intent of a labelled block, in the shape of a block of
+  // parts (pattern.parts: rows and lengths, as core.blockPlanWritten reads
+  // them), so the edits of a block of parts (core.partCells) decide on it
+  // as they decide on parts (core.planEdits). Read from the cells and labels
+  // as input() reads them: a note from its record and head cell (pitch,
+  // step, its own sound where it is not its part's, its loudness where it
+  // is not its part's, its glide); a chord from the chord list (one note a
+  // pitch, the loudness its cell's); a hit from each labelled cell's `hit`
+  // (its drum, level and roll; a drum of the song's own list as its sound).
+  // -> { parts: { tune?, bass?, chords?, drums? }, ids: { part: [record id
+  // or null, by place in parts[part]] } }. Never stored: pattern.parts is
+  // not written.
+  function intent(song, pi) {
+    var pattern = song.patterns[pi];
+    var got = recordsOf(pattern);
+    var recs = got.records;
+    var parts = {};
+    var ids = {};
+    var put = function (part, x, id) {
+      (parts[part] = parts[part] || []).push(x);
+      (ids[part] = ids[part] || []).push(id === undefined ? null : id);
+    };
+    MELODIC.forEach(function (name) {
+      Object.keys(recs).forEach(function (id) {
+        var r = recs[id];
+        if (r.record.part !== name) return;
+        var head = headOf(r);
+        if (!head || !head.cell) return;
+        var end = endOf(r);
+        var n = { row: head.row, length: r.record.length !== undefined ? r.record.length : end ? end.row - head.row : pattern.rows - head.row, note: head.cell.note };
+        var sid = head.cell.sound && typeof head.cell.sound === 'object' ? head.cell.sound.id : undefined;
+        var e = sid !== undefined && sid !== partSoundId(song, name) ? core.listEntryOf(song, sid) : null;
+        if (e && e.kind === 'tone') n.sound = sid;
+        if (head.cell.volume !== undefined && head.cell.volume !== partLoudness(song, name)) n.loudness = head.cell.volume;
+        var porta = portaOf(head.cell);
+        if (porta) n.portamento = porta;
+        put(name, n, id);
+      });
+    });
+    var chordList = pattern.labels && Array.isArray(pattern.labels.chords) ? pattern.labels.chords : [];
+    chordList.forEach(function (c) {
+      var head = c.id && recs[c.id] ? headOf(recs[c.id]) : null;
+      var loud = head && head.cell ? head.cell.volume : undefined;
+      c.notes.forEach(function (note) {
+        var n = { row: c.row, length: c.length, note: note };
+        if (loud !== undefined && loud !== partLoudness(song, 'chords')) n.loudness = loud;
+        put('chords', n, c.id);
+      });
+    });
+    got.hits.forEach(function (x) {
+      var h = x.cell.hit;
+      var own = core.listEntryOf(song, h.id);
+      var d = { row: x.row, drum: h.id };
+      if (own && own.kind === 'drum' && own.kit === undefined) d.sound = h.id;
+      if (h.level !== undefined && h.level !== 2) d.level = h.level;
+      if (h.roll) d.roll = h.roll;
+      put('drums', d, x.role === 'drum' ? x.id : null);
+    });
+    return { parts: parts, ids: ids };
+  }
+  // A block of parts' input with its written names given as the record ids
+  // of an intent (by place in its parts lists), so the writer keeps every
+  // record's id; a thing with no id keeps its place, and the writer gives it
+  // the next free id.
+  function named(made, ids) {
+    var w = made.written;
+    var idOf = function (part, i) { var x = ids[part] && ids[part][i]; return typeof x === 'string' ? x : i; };
+    MELODIC.forEach(function (name) { if (w[name]) w[name] = w[name].map(function (i) { return idOf(name, i); }); });
+    if (w.chords) w.chords = w.chords.map(function (c) {
+      var id = c.indexes.map(function (i) { return idOf('chords', i); }).filter(function (x) { return typeof x === 'string'; })[0];
+      return id ? { row: c.row, indexes: [id] } : c;
+    });
+    if (w.drums) w.drums = w.drums.map(function (d) { return { index: idOf('drums', d.index), roll: d.roll }; });
+    var rolls = {};
+    Object.keys(made.rolls || {}).forEach(function (i) { rolls[idOf('drums', Number(i))] = made.rolls[i]; });
+    made.rolls = rolls;
+    return made;
   }
 
   // ------------------------------------------------------------ the writer
@@ -482,15 +567,18 @@
     return out.sort(function (a, b) { return a.position - b.position; });
   }
   // Block pi written as labelled cells for one position (its pace and
-  // `before`), in a copy of the song: from its parts while it has them,
-  // else from its own cells and labels. -> the written pattern
-  function writtenAt(song, pi, ctx) {
+  // `before`), in a copy of the song: from `given` (an intent: { parts,
+  // ids }, intent()'s shape, as an edit leaves it) where given, else from
+  // its parts while it has them, else from its own cells and labels.
+  // -> the written pattern
+  function writtenAt(song, pi, ctx, given) {
     var s = {};
     Object.keys(song).forEach(function (k) { s[k] = song[k]; });
     s.patterns = song.patterns.slice();
     s.patterns[pi] = clone(song.patterns[pi]);
     var p = s.patterns[pi];
-    var made = core.hasPartNotes(p) ? fromParts(s, pi, ctx.pace, ctx.before) : input(s, pi, ctx.pace, ctx.before);
+    if (given) p.parts = clone(given.parts);
+    var made = given ? named(fromParts(s, pi, ctx.pace, ctx.before), given.ids) : core.hasPartNotes(p) ? fromParts(s, pi, ctx.pace, ctx.before) : input(s, pi, ctx.pace, ctx.before);
     made.starts = core.rowStarts(s, pi, ctx.pace);
     write(s, pi, made);
     delete p.parts;
@@ -589,5 +677,5 @@
     return { copies: fresh, removed: removed, cannot: cannot, status: fresh.length ? { id: 'every-view.copied', block: fresh[0], n: core.blockNumber(song, fresh[0]), m: core.blockNumber(song, pi) } : null };
   }
 
-  core.planCells = Object.freeze({ fromParts: fromParts, input: input, write: write, recordsOf: recordsOf, place: place, contextsOf: contextsOf, copiesOf: copiesOf, resultKey: resultKey, writtenAt: writtenAt });
+  core.planCells = Object.freeze({ fromParts: fromParts, input: input, intent: intent, write: write, recordsOf: recordsOf, place: place, contextsOf: contextsOf, copiesOf: copiesOf, resultKey: resultKey, writtenAt: writtenAt });
 })();

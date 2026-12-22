@@ -50,6 +50,7 @@
       'src/core/part-columns.js',
       'src/core/part-cells.js',
       'src/core/plan-cells.js',
+      'src/core/plan-edits.js',
       'src/core/note-sounds.js',
       'src/core/transpose.js',
       'src/core/loop.js',

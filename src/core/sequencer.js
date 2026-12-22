@@ -507,7 +507,8 @@
         ch.moveNote = null;
         ch.moveBuzz = null;
       }
-      if (cell.effects) cell.effects.forEach(function (fx) { applyEffect(fx, ch, chip, state, song, period); });
+      // A portamento beside a sound is the run's to play (soundRunOf): the glide from the note before.
+      if (cell.effects) cell.effects.forEach(function (fx) { if (fx.type !== 'portamento') applyEffect(fx, ch, chip, state, song, period); });
       return true;
     }
     // Any other note ends the run (a note end only ends its note's hold: a
@@ -911,7 +912,13 @@
   // without its hits), as it takes a part note's in an instrument
   // (core.blockPlan), so the drum takes its turn and the note goes on by the
   // hit's rules, never cut.
-  function soundRunOf(song, list, row, starts, volume, patternIndex, asCells) {
+  // A note naming a sound with a portamento (SND-028) glides from the note
+  // before on the column, as the planner glides a part note (scene-plan.js
+  // portaState): the note before in the run, else `before` (the column's last
+  // note before the run, { note, on (its first frame, counted from the run's
+  // start, 0 or before), toneSlide, porta }, or null: then it plays its own
+  // note); the run gives back its last note as the next run's (`last`).
+  function soundRunOf(song, list, row, starts, volume, patternIndex, asCells, before) {
     var at = function (r) { return starts[r] + lateOf(list[r], starts[r + 1] - starts[r]); };
     var at0 = at(row);
     var notes = [];
@@ -937,7 +944,15 @@
       // sound's release or the cell's own, each from its frame (noteEnds).
       if (core.isNoteEnd(c.note) && last) (last.ends = last.ends || []).push(noteEndOf(c, here));
       if (typeof c.note === 'number') last = null;
-      if (named && named.sound !== undefined) { open = { on: here, note: c.note, loudness: v, sound: named.sound }; if (named.form) open.form = named.form; if (named.lite) open.lite = named.lite; notes.push(open); last = open; }
+      if (named && named.sound !== undefined) {
+        open = { on: here, note: c.note, loudness: v, sound: named.sound };
+        if (named.form) open.form = named.form;
+        if (named.lite) open.lite = named.lite;
+        var porta = Array.isArray(c.effects) ? c.effects.filter(function (fx) { return fx && fx.type === 'portamento'; })[0] : null;
+        if (porta) open.portamento = { delay: porta.delay, step: Math.abs(porta.step) };
+        notes.push(open);
+        last = open;
+      }
       if (named && named.drum !== undefined) hits.push({ on: here, drum: named.drum, loudness: v, whole: false, carryOn: false });
       if (asCells && typeof c.note === 'number' && c.hit !== undefined && !(named && (named.sound !== undefined || named.drum !== undefined))) {
         open = { on: here, note: c.note, loudness: v };
@@ -972,8 +987,32 @@
     // from the lanes (laneRunFrames); the rest still by the planner (a glide
     // from the note before).
     var forms = laneFormsOf(song, notes);
-    var frames = forms ? laneRunFrames(song, notes, length, forms, hits) : core.soundRunFrames(song, notes, length, hits);
-    return { frames: frames, at: 0, from: row, end: end, pattern: patternIndex, buzz: frames.some(function (x) { return (x[1] & 0x10) !== 0; }) };
+    var glide = glidesOf(song, notes, before);
+    var frames = forms ? laneRunFrames(song, notes, length, forms, hits, glide) : core.soundRunFrames(song, notes, length, hits, before);
+    var lastNote = notes.length ? notes[notes.length - 1] : null;
+    var ends = lastNote ? { note: lastNote.note, on: lastNote.on, toneSlide: null, porta: glide && lastNote.portamento ? glide.state(notes.length - 1) : null } : null;
+    return { frames: frames, at: 0, from: row, end: end, pattern: patternIndex, last: ends, buzz: frames.some(function (x) { return (x[1] & 0x10) !== 0; }) };
+  }
+  // The glides of a run's notes (SND-028), by the planner's own rule
+  // (allocator.scenePlan.portaState and portaAt), the periods with the song's
+  // detune at its clock: { state(k), at(k, a) (the note the channel plays and
+  // the amount slid at age a of note k's glide, or null) }, or null where no
+  // note of the run glides.
+  function glidesOf(song, notes, before) {
+    var SP = App.allocator && App.allocator.scenePlan;
+    if (!SP || !notes.some(function (n) { return !!n.portamento; })) return null;
+    var clock = song.target.clock;
+    var detune = core.detuneOf(song);
+    var periodOf = function (ctx, note, cents) { return notePeriod(note, cents || 0, detune, clock); };
+    var run = { notes: notes, before: before || null };
+    var noteBefore = function (ctx, q, i) {
+      var n = q.notes[i];
+      return { note: n.note, on: n.on, toneSlide: null, porta: n.portamento ? SP.portaState(null, q, i, noteBefore, periodOf) : null };
+    };
+    return {
+      state: function (k) { return SP.portaState(null, run, k, noteBefore, periodOf); },
+      at: function (k, a) { return notes[k].portamento ? SP.portaAt(null, run, k, a, noteBefore, periodOf) : null; }
+    };
   }
   // The lane form of each note's sound (core.soundForm), for the song's chip
   // clock, and of the Lite version a note names (a cell's lite: true):
@@ -1010,7 +1049,7 @@
   // sound on the others. x[6], the shape in force, is the last shape
   // written in the run.
   var ruleKey = function (h) { return (h.whole ? 'w' : '') + (h.carryOn ? 'c' : ''); };
-  function laneRunFrames(song, notes, length, forms, hits) {
+  function laneRunFrames(song, notes, length, forms, hits, glide) {
     var keys = {};
     var rulesAt = new Array(length);
     var first = hits.length ? ruleKey(hits[0]) : '';
@@ -1026,8 +1065,8 @@
     var own = {};
     var standIn = {};
     Object.keys(keys).forEach(function (key) {
-      own[key] = turnFrames(song, notes, length, forms.own, hits, key);
-      if (liteForms) standIn[key] = turnFrames(song, notes, length, liteForms, hits, key);
+      own[key] = turnFrames(song, notes, length, forms.own, hits, key, glide);
+      if (liteForms) standIn[key] = turnFrames(song, notes, length, liteForms, hits, key, glide);
     });
     var out = new Array(length);
     var i = -1;
@@ -1116,7 +1155,10 @@
   function endFade(e, from, k, release) {
     return e.cut ? 0 : releasedLevel(from, k, e.step || release, e.frames || 0);
   }
-  function laneAsk(song, n, w, gate, a, held, detune, rate) {
+  // `porta` (or null): the note's glide at this age ({ note, amount }): the
+  // tone is heard from that note with the amount added (12 bits), the buzz
+  // keeps the written note, as the planner plays a portamento.
+  function laneAsk(song, n, w, gate, a, held, detune, rate, porta) {
     var clock = song.target.clock;
     var lanes = w.lanes;
     var step = core.soundForm.step;
@@ -1126,19 +1168,25 @@
     // The vibrato's cents at this age and the machine's frame rate, before
     // the lane's own cents (the slide), as the planner adds them.
     var vib = w.vibrato ? core.soundForm.vibratoCents(w.vibrato, a, rate) : 0;
-    var pitch = function () { return p.fixedPeriod !== undefined ? p.fixedPeriod : notePeriod(n.note + (p.semitones || 0), vib + (p.cents || 0), detune, clock); };
+    var pitchOf = function (note) { return p.fixedPeriod !== undefined ? p.fixedPeriod : notePeriod(note + (p.semitones || 0), vib + (p.cents || 0), detune, clock); };
+    var pitch = function () { return pitchOf(n.note); };
+    var gliding = !!porta;
+    var heardPitch = function () { return gliding && porta.note !== n.note ? pitchOf(porta.note) : pitch(); };
+    var slid = function (t) { return t !== null && gliding ? (t + porta.amount) & 0xfff : t; };
     var noise = sw.noise ? (lanes.noise ? step(lanes.noise, a) : 0) : null;
     if (bz && bz.shape !== undefined) {
       var b = w.buzz;
-      var heard = pitch();
+      var heard = gliding ? heardPitch() : pitch();
+      var written = gliding ? pitch() : heard;
       var shape = bz.shape;
       var period = b.fixedPeriod !== undefined && (core.isOneShotShape(shape) || !core.isOneShotShape(b.shape)) ? b.fixedPeriod
-        : core.buzzPeriodForNote(b.atNote ? notePeriod(n.note, vib, detune, clock) : heard, shape, b.ratio || 1);
+        : core.buzzPeriodForNote(b.atNote ? notePeriod(n.note, vib, detune, clock) : written, shape, b.ratio || 1);
       period += (b.detune || 0) + (bz.add || 0);
       if (b.sweep) { var half = held / 2; period = Math.round(period * (1 + b.sweep * (a < half ? a / half : (held - a) / half))); }
       period = Math.max(1, Math.min(65535, period));
       var t = bz.tone ? Math.max(1, heard + (b.toneDetune || 0)) : null;
       if (gate) t = Math.max(1, Math.min(4095, Math.round((core.isTriangleShape(b.shape) ? 32 : 16) * period / gate.n)));
+      t = slid(t);
       return { tone: t, noise: noise, level: 15, env: { period: period, shape: shape, restart: !!bz.restart, last: !!b.endLow && a === held - 1 } };
     }
     var level;
@@ -1147,7 +1195,7 @@
     var loud = n.loudness === undefined || n.loudness === null ? 15 : n.loudness;
     var reg = channelLevel(song, loud, level);
     if (reg <= 0 || sw.mute) return null;
-    return { tone: sw.tone ? pitch() : null, noise: noise, level: reg, env: null, levelOnly: !!sw.levelOnly };
+    return { tone: sw.tone ? slid(heardPitch()) : null, noise: noise, level: reg, env: null, levelOnly: !!sw.levelOnly };
   }
   // The ask of a note the cells play (played: its frames as the cells play
   // them) at frame f of the run: the registers the cells give, as they are,
@@ -1177,7 +1225,10 @@
   // it, where it changes and where the buzz comes back after a frame
   // without it (a note the cells play writes it only where its cells do);
   // a buzz marked endLow ends at the low point of its wave (lowEndOf).
-  function turnFrames(song, notes, length, forms, hits, rules) {
+  // A note's glide (`glide`, glidesOf) plays from its written start only: a
+  // note started again after a drum's turn plays its own note, as the
+  // planner plays it.
+  function turnFrames(song, notes, length, forms, hits, rules, glide) {
     var clock = song.target.clock;
     var rate = core.frameRate(core.plannedMachine(song.target.machine));
     var detune = core.detuneOf(song);
@@ -1198,7 +1249,8 @@
       var start = f - a;
       if (start >= n.off) return null;
       if (n.played) return playedAsk(n, f);
-      return laneAsk(song, n, ways[k], gates[k], a, n.off - start, detune, rate);
+      var porta = glide && a === f - n.on ? glide.at(k, a) : null;
+      return laneAsk(song, n, ways[k], gates[k], a, n.off - start, detune, rate, porta);
     };
     var out = new Array(length);
     var tone = 0;
@@ -1436,6 +1488,33 @@
     // a part whose first note glides, so every other block plans as before;
     // a block of cells ends it.
     var carry = {};
+    // The frames played so far in this call, every stretch counted (a glide's
+    // note before is placed on it: a column's glideFrom, SND-028).
+    var heardFrame = 0;
+    // A note an instrument plays (no sound run) is the column's note before
+    // for a glide after it.
+    function heardNote(st, cell, ran) {
+      if (!ran && cell && typeof cell.note === 'number') st.glideFrom = { note: cell.note, at: heardFrame, toneSlide: null, porta: null };
+    }
+    // After a block of parts: each of the parts chip's channels takes as its
+    // note before the Tune's or the Bass's last note (the planner's `ends`)
+    // where that note was last heard on it, so a block of cells after it
+    // glides from it as the planner's next block would; the others none.
+    function glidesAfterParts(plan, length, blockStart) {
+      var lead = chips[partsChip];
+      for (var k = 0; k < CHANNELS; k++) lead.channels[k].glideFrom = null;
+      Object.keys(plan.ends || {}).forEach(function (role) {
+        var e = plan.ends[role];
+        var from = length + e.on;
+        for (var f = length - 1; f >= Math.max(0, from); f--) {
+          var vs = plan.voices && plan.voices[f];
+          var on = vs ? vs.findIndex(function (v) { return !!v && !v.layer && v.note === e.note; }) : -1;
+          if (on < 0) continue;
+          lead.channels[on].glideFrom = { note: e.note, at: blockStart + from, toneSlide: e.toneSlide || null, porta: e.porta || null };
+          return;
+        }
+      });
+    }
     function firstGlides(pattern) {
       var out = [];
       ['tune', 'bass'].forEach(function (role) {
@@ -1475,7 +1554,11 @@
       var asCells = { held: held, note: st.note, frames: function (at, from, end, length) {
         return cellRunFrames(st, chip, list, at, from, end, length, held ? null : buzz);
       } };
-      st.soundRun = soundRunOf(song, list, row, starts, st.volume, patternIndex, asCells);
+      var from = st.glideFrom ? { note: st.glideFrom.note, on: Math.min(0, st.glideFrom.at - heardFrame), toneSlide: st.glideFrom.toneSlide, porta: st.glideFrom.porta } : null;
+      st.soundRun = soundRunOf(song, list, row, starts, st.volume, patternIndex, asCells, from);
+      // The run's last note is the column's note before for a glide after it.
+      var ended = st.soundRun.last;
+      if (ended) st.glideFrom = { note: ended.note, at: heardFrame + ended.on, toneSlide: ended.toneSlide, porta: ended.porta };
       if (st.soundRun.buzz) { chip.envelopeSlideAmount = 0; chip.envelopeSlideCounter = 0; }
     }
 
@@ -1587,7 +1670,7 @@
             over.forEach(function (ok) {
               lead.extra[ok].forEach(function (st, j) {
                 var list = core.columnList(pattern, channelAt[partsChip][ok], j + 1);
-                var read = function (cell) { if (applyCell(cell, st, lead, state, song, period)) startRun(st, lead, list, step, overStarts, patternIndex); };
+                var read = function (cell) { var ran = applyCell(cell, st, lead, state, song, period); if (ran) startRun(st, lead, list, step, overStarts, patternIndex); heardNote(st, cell, ran); };
                 if (list && list[step] && list[step].delay !== undefined) lateOver.push({ cell: list[step], read: read.bind(null, latePart(list[step])) });
                 else if (list && list[step]) read(list[step]);
               });
@@ -1611,10 +1694,12 @@
               at += 1;
               for (i = 0; i < chipCount; i++) if (i !== partsChip) out[i].push(new Uint8Array(silent));
               frame += 1;
+              heardFrame += 1;
             }
           }
           state.pace = paced.end;
           cellVoice = [null, null, null];
+          glidesAfterParts(plan, planned.length, heardFrame - planned.length);
           continue;
         }
         carry = {};
@@ -1630,7 +1715,9 @@
           // step, its speed now (a speed sets the step's length).
           var late = [];
           var readMain = function (cell, i, k) {
-            if (applyCell(cell, chips[i].channels[k], chips[i], state, song, period)) startRun(chips[i].channels[k], chips[i], core.songChips.cellsOfChannel(pattern, channelAt[i][k]), row, cellStarts, patternIndex);
+            var ran = applyCell(cell, chips[i].channels[k], chips[i], state, song, period);
+            if (ran) startRun(chips[i].channels[k], chips[i], core.songChips.cellsOfChannel(pattern, channelAt[i][k]), row, cellStarts, patternIndex);
+            heardNote(chips[i].channels[k], cell, ran);
             // Each note keeping the slide, with the amount it kept and its
             // sound, for core.keptSlidesAsSounds (scene.js).
             if (keptSlides && cell.keepSlide === true) {
@@ -1641,7 +1728,9 @@
             if (i === partsChip && cell.note !== undefined) cellVoice[k] = core.isNoteEnd(cell.note) ? null : { age: 0, note: cell.note };
           };
           var readExtra = function (cell, i, k, j, list) {
-            if (applyCell(cell, chips[i].extra[k][j], chips[i], state, song, period)) startRun(chips[i].extra[k][j], chips[i], list, row, cellStarts, patternIndex);
+            var ran = applyCell(cell, chips[i].extra[k][j], chips[i], state, song, period);
+            if (ran) startRun(chips[i].extra[k][j], chips[i], list, row, cellStarts, patternIndex);
+            heardNote(chips[i].extra[k][j], cell, ran);
           };
           for (i = 0; i < chipCount; i++) {
             for (var k = 0; k < CHANNELS; k++) {
@@ -1673,6 +1762,7 @@
             wants.push(chips[partsChip].wants.slice());
             if (withExtra) heard.push(heardNow());
             frame += 1;
+            heardFrame += 1;
           }
         }
       }

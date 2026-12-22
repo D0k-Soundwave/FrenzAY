@@ -1455,7 +1455,8 @@
         } else {
           if (typeof cell.note !== 'number') bad(w + '.sound', 'goes with a note: the note plays in it');
           SOUND_DECIDES.forEach(function (k) { if (cell[k] !== undefined) bad(w + '.' + k, 'is the sound\'s own: not written beside a sound'); });
-          if (Array.isArray(cell.effects) && cell.effects.some(function (fx) { return !isObject(fx) || fx.type !== 'speed'; })) bad(w + '.effects', 'only a speed goes beside a sound');
+          // A portamento (SND-028) is the glide from the note before on the column, played by the sound run.
+          if (Array.isArray(cell.effects) && cell.effects.some(function (fx) { return !isObject(fx) || (fx.type !== 'speed' && fx.type !== 'portamento'); })) bad(w + '.effects', 'only a speed or a portamento goes beside a sound');
         }
         var why = typeof soundCheck === 'function' ? soundCheck(cell) : cellSoundFormError(cell.sound);
         if (why) bad(w + '.sound', why);

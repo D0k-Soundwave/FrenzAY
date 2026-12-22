@@ -674,7 +674,10 @@
   // to the next hit, come from the plan with its own two rules.
   var TURN_ORDER = ['chords', 'bass', 'drums', 'tune'];
   var ruleKey = function (h) { return (h.whole ? 'w' : '') + (h.carryOn ? 'c' : ''); };
-  function soundRunFrames(song, notes, length, hits) {
+  // `before` (optional, SND-028): the column's note before the run, as the
+  // planner's part takes it ({ note, on, toneSlide, porta }); a note's
+  // `portamento` glides from the note before it, as a part note's does.
+  function soundRunFrames(song, notes, length, hits, before) {
     if (!App.allocator || !App.allocator.plan) throw new Error('the planner is not loaded');
     hits = Array.isArray(hits) ? hits : [];
     var planOf = function (lite, rules) {
@@ -686,8 +689,11 @@
         var first = notes.filter(function (n) { return !n.played; })[0];
         input.parts.tune = { sound: first ? first.sound : partSoundOf(song, 'tune').sound, notes: notes.map(function (n) {
           if (n.played) return { on: n.on, off: n.off, note: n.note, loudness: n.loudness, played: n.played };
-          return { on: n.on, off: n.off, note: n.note, loudness: n.loudness, sound: lite && n.lite ? n.lite : n.sound };
+          var x = { on: n.on, off: n.off, note: n.note, loudness: n.loudness, sound: lite && n.lite ? n.lite : n.sound };
+          if (n.portamento) x.portamento = n.portamento;
+          return x;
         }) };
+        if (before && notes.some(function (n) { return !!n.portamento; })) input.parts.tune.before = before;
         if (lite && first && first.lite) input.parts.tune.sound = first.lite;
       }
       if (hits.length) {

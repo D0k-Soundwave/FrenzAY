@@ -226,8 +226,8 @@ test('Notation and Split keep the toolbar and inspector to the boards\' items, a
   await expect(toolbar.locator('.toggles')).toBeHidden();
   // The pattern tools do not apply to a score: More is on the row only for what the row has folded, and then it
   // lists no pattern tool (layout.md section 3).
-  if (await toolbar.locator('[data-help="write.pattern.more"]').isVisible()) {
-    await toolbar.locator('[data-help="write.pattern.more"]').click();
+  if (await toolbar.locator('[data-help="fold.more"]').isVisible()) {
+    await toolbar.locator('[data-help="fold.more"]').click();
     await expect(page.locator('.pattern-tools')).toBeVisible();
     await expect(page.locator('.pattern-tools').getByRole('menuitem', { name: 'Copy pattern' })).toHaveCount(0);
     await page.keyboard.press('Escape');

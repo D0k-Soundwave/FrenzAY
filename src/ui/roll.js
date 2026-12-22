@@ -323,20 +323,30 @@
       chordControlText.appendChild(h(doc, 'span', { class: 'cc-feel', text: feel ? t('touch.chord-bar', { feel: t('chord.feel.' + feel), n: at + 1 }) : t('touch.chord-bar-plain', { n: at + 1 }) }));
     }
 
+    // The desktop bar folds what it has no room for into More (UIX-039; src/ui/fold-orders.js 'simple-write-bar').
+    // A touch layout keeps its own menu (moreWrite), so the fold's More is never shown there.
+    var foldMore = h(doc, 'button', { class: 'button fold-more write-fold-more', type: 'button', 'aria-haspopup': 'menu', 'aria-label': t('fold.more'), title: t('fold.more'), 'data-help': 'fold.more' }, [ui.icon(doc, 'more', 18)]);
+    var fold = ui.foldMark;
     var bar = h(doc, 'div', { class: 'write-bar' }, [
-      titleBox,
+      fold(titleBox, 'block'),
       prevBar,
       nextBar,
-      h(doc, 'div', { class: 'segments tools', role: 'radiogroup', 'aria-label': t('write.tools') }, [draw, pick, rubber]),
+      fold(h(doc, 'div', { class: 'segments tools', role: 'radiogroup', 'aria-label': t('write.tools') }, [draw, pick, rubber]), 'tools'),
       ui.interact.chooseSwitch(doc, store),
-      ui.interact.snapTools(doc, store),
+      fold(ui.interact.snapTools(doc, store), 'snap'),
       sheetToggle,
-      ui.interact.zoomTools(doc, 'simple-roll'),
+      fold(ui.interact.zoomTools(doc, 'simple-roll'), 'zoom'),
       h(doc, 'span', { class: 'grow' }),
-      h(doc, 'div', { class: 'part-chips', role: 'group', 'aria-label': t('part.chips') }, PARTS.map(chipGroup)),
-      newBlock,
+      fold(h(doc, 'div', { class: 'part-chips', role: 'group', 'aria-label': t('part.chips') }, PARTS.map(chipGroup)), 'chips'),
+      fold(newBlock, 'new-block'),
+      fold(foldMore, 'more'),
       moreWrite
     ]);
+    var barFold = ui.foldRow(doc, bar, 'simple-write-bar', {
+      more: foldMore, tools: function () { return false; },
+      active: function () { return store.state.layoutClass === 'desktop'; }
+    });
+    foldMore.addEventListener('click', function () { barFold.openMenu(foldMore, { label: t('fold.more'), cls: 'write-folded' }); });
 
     function addBlock() {
       var at = store.state.position;
@@ -2052,6 +2062,7 @@
     var cellChips = h(doc, 'div', { class: 'part-chips cell-chips', role: 'group', 'aria-label': t('part.chips') });
     var cellChipsFor = '';
     var partChipsEl = bar.querySelector('.part-chips');
+    ui.foldMark(cellChips, 'chips');
     partChipsEl.parentNode.insertBefore(cellChips, partChipsEl.nextSibling);
     function drawCellChips(state) {
       var c = cells();

@@ -580,3 +580,17 @@
 #app[data-layout] .write.part-page[data-page="drums"] .write-main > .roll-corner-choose.ia-choose { display: none; }
 /* On a tablet the palette's edge tab stands over the grid's right edge: the head's buttons end before it. */
 #app[data-layout="tablet"] .write.part-page[data-page="drums"] .drum-head { padding-right: 56px; }
+
+/* ---- the Write bar folds into More (UIX-039; src/ui/fold-row.js). The part chips compact first and never fold:
+   the word "editing" goes, then the channel tag to its letter, then to the colour dot and the part's name. */
+#app .write-bar.fold-editing .part-chip.editing::after { content: none; }
+#app .write-bar.fold-letter .chip-channel-side { display: none; }
+#app .write-bar.fold-letter .part-chip .chip-channel { padding: 1px 4px; }
+#app .write-bar.fold-dot .part-chip .chip-channel { display: none; }
+#app .write-bar .write-fold-more { padding: 0 8px; }
+#app:not([data-layout="desktop"]) .write-bar .write-fold-more { display: none !important; }
+#app .write-folded .fold-section { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); }
+#app .write-folded .fold-section + .fold-section { border-top: 1px solid var(--line); }
+#app .write-folded .fold-heading { flex: 0 0 100%; font-size: var(--fs-sm); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+#app:not([data-layout="desktop"]) .drum-head .drum-fold-more { display: none !important; }
+#app .drum-head .drum-fold-more { padding: 0 8px; }

@@ -359,7 +359,7 @@ test('Pro view: the view toolbar clips no control, in every layout and with More
     expect(got.firstLeft, layout).toBeGreaterThanOrEqual(0);
   }
   await page.evaluate(() => window.App.ui.app.store.set({ proLayout: 'standard' }));
-  const more = page.locator('.editor-pro .toolbar [data-help="write.pattern.more"]');
+  const more = page.locator('.editor-pro .toolbar [data-help="fold.more"]');
   await more.scrollIntoViewIfNeeded();
   await more.click();
   await expect(page.locator('.pattern-tools')).toBeVisible();

@@ -91,7 +91,7 @@
 /* ---- Write: one bar of the block at a time, with Previous and Next bar. */
 #app[data-layout="tablet"] .block-bars { display: none; }
 #app[data-layout="tablet"] .block-bar-of { color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; }
-#app[data-layout="tablet"] .bar-nav { width: 48px; height: 48px; padding: 0; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-control); color: var(--text); align-items: center; justify-content: center; }
+#app[data-layout="tablet"] .bar-nav { width: 44px; height: 44px; padding: 0; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-control); color: var(--text); align-items: center; justify-content: center; }
 #app[data-layout="tablet"] .bar-nav:disabled { color: var(--text-dim); }
 /* One line, as on the boards: the block, bar n of m, previous and next, and
    the part chips at the right with the menu button last. Draw and Select,
@@ -110,11 +110,11 @@
    about 463 at 768 wide]: the row scrolls sideways inside the bar, so the menu stays on the screen. */
 #app[data-layout="tablet"] .write-bar .part-chips { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; gap: var(--sp-2); }
 #app[data-layout="tablet"] .write-bar .part-chip-group { flex: none; }
-#app[data-layout="tablet"] .part-chip { min-height: 48px; padding: 0 12px; border-radius: var(--r-pill); font-size: var(--fs-lg); }
-#app[data-layout="tablet"] .part-eye { width: 44px; height: 48px; }
+#app[data-layout="tablet"] .part-chip { min-height: 44px; height: 44px; padding: 0 12px; border-radius: var(--r-pill); font-size: var(--fs-lg); }
+#app[data-layout="tablet"] .part-eye { width: 44px; height: 44px; }
 /* The chip being edited is shown by its border; the word would not fit. */
 #app[data-layout="tablet"] .part-chip.editing::after { content: none; }
-#app[data-layout="tablet"] .write-more, #app[data-layout="tablet"] .drum-more-button { width: 48px; height: 48px; padding: 0; justify-content: center; flex: none; }
+#app[data-layout="tablet"] .write-more, #app[data-layout="tablet"] .drum-more-button { width: 44px; height: 44px; padding: 0; justify-content: center; flex: none; }
 #app[data-layout="tablet"] .roll-keys { touch-action: pan-y; }
 /* The note names as wide as the boards draw them (tablet-41 to tablet-44):
    72 px. */

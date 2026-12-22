@@ -153,7 +153,7 @@ test('the project panel: Search filters, the two Adds add, and the toolbar New a
   expect(await page.locator('.project-full .list-item:visible').count()).toBeGreaterThan(1);
   // More pattern tools.
   const rows = await state(page, () => window.App.ui.app.store.pattern().rows);
-  await page.getByRole('button', { name: 'More pattern tools' }).click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Double the pattern' }).click();
   await expect.poll(() => state(page, () => window.App.ui.app.store.pattern().rows)).toBe(rows * 2);
 });

@@ -97,19 +97,29 @@
     ]);
     // The channel the planner plays the Drums on in this block (UIX-027, board desktop-66).
     var drumChannel = h(doc, 'span', { class: 'drum-channel', 'data-ch': '', 'data-help': 'channel.part' });
+    // The head folds what it has no room for into More (UIX-039; src/ui/fold-orders.js 'simple-drum-header'); only
+    // on a desktop layout, a touch layout has its own menu (dots).
+    var fold = ui.foldMark;
+    var foldMore = h(doc, 'button', { class: 'button fold-more drum-fold-more', type: 'button', 'aria-haspopup': 'menu', 'aria-label': t('fold.more'), title: t('fold.more'), 'data-help': 'fold.more' }, [ui.icon(doc, 'more', 18)]);
     var head = h(doc, 'div', { class: 'drum-head', 'data-help': 'simple.drums' }, [
-      h(doc, 'strong', { class: 'drum-title', text: t('part.drums') }),
-      drumChannel,
+      fold(h(doc, 'strong', { class: 'drum-title', text: t('part.drums') }), 'title'),
+      fold(drumChannel, 'title'),
       h(doc, 'span', { class: 'drum-kitinfo' }, [kitName, kitSub]),
-      hint,
-      drumKey,
+      fold(hint, 'help-line'),
+      fold(drumKey, 'key'),
       h(doc, 'span', { class: 'grow' }),
-      showMore.element,
-      beatsButton,
-      kitButton,
-      foldButton,
+      fold(showMore.element, 'show-more'),
+      fold(beatsButton, 'beats'),
+      fold(kitButton, 'kit'),
+      fold(foldButton, 'hide'),
+      fold(foldMore, 'more'),
       dots
     ]);
+    var headFold = ui.foldRow(doc, head, 'simple-drum-header', {
+      more: foldMore, tools: function () { return false; },
+      active: function () { return store.state.layoutClass === 'desktop'; }
+    });
+    foldMore.addEventListener('click', function () { headFold.openMenu(foldMore, { label: t('fold.more'), cls: 'write-folded' }); });
 
     // ---- the rows
     var rowsBox = h(doc, 'div', { class: 'drum-rows', role: 'group', 'data-help': 'simple.drum-box' });

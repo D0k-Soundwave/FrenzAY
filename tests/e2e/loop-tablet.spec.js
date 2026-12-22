@@ -298,7 +298,7 @@ for (const layout of ['standard', 'classic']) {
       await expect(page.getByRole('menuitem', { name: /Loop/ })).toHaveCount(0);
     });
     await page.keyboard.press('Escape');
-    const more = page.locator('.editor-pro .toolbar [data-help="write.pattern.more"]');
+    const more = page.locator('.editor-pro .toolbar [data-help="fold.more"]');
     const pick = async (row, name) => {
       await page.evaluate((r) => window.App.ui.app.store.set({ row: r }), row);
       await more.click();

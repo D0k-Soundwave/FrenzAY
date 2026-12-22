@@ -50,21 +50,28 @@
     },
 
     // Not built yet: each below is the visual order, last item first (it leaves first).
+    // layout.md 3: block name and time; part chips; New block; the tools; zoom; Snap; Zoom to the choice. The chips
+    // never fold (choosing the part is the heart of Simple): they compact first, in three steps. Only the desktop
+    // layout folds; a touch layout has its own More menu for the same items.
     'simple-write-bar': {
-      row: '.write-bar', source: 'layout.md 3', built: false, levels: [],
+      row: '.write-bar', source: 'layout.md 3', built: true, levels: ['editing', 'letter', 'dot'],
       items: [
-        item('block', '> .block-head', null, true), item('chips', '.part-chips', null, true), item('new-block', '> [data-help="simple.new-block"]', null),
-        item('tools', '> .segments', null), item('zoom', '> .ia-zoom-tools', 'fold.zoom'), item('snap', '> .ia-snap', 'snap.label'),
-        item('zoom-choice', '.ia-zoom-choice', 'fold.zoom')
+        item('block', '[data-fold~="block"]', null, true), item('chips', '[data-fold~="chips"]', null, true),
+        item('new-block', '[data-fold~="new-block"]', null), item('tools', '[data-fold~="tools"]', 'write.tools'),
+        item('zoom', '[data-fold~="zoom"]', 'fold.zoom'), item('snap', '[data-fold~="snap"]', 'snap.label'),
+        item('zoom-choice', '[data-fold~="zoom"] .ia-zoom-choice', 'fold.zoom', false, true),
+        item('more', '[data-fold~="more"]', null, true)
       ]
     },
-    'simple-part-chips': {
-      row: '.part-chips', source: 'layout.md 3', built: false, levels: ['editing', 'letter', 'dot'],
-      items: [item('chips', '> .part-chip-group', null, true)]
-    },
+    // layout.md 3: Drums with its channel; Beats; Change kit; Hide drums; Show more; key items (Room by a trick, No
+    // room); the help line. Desktop layout only. The help line also ends with an ellipsis before it folds.
     'simple-drum-header': {
-      row: '.backing-line', source: 'layout.md 3', built: false, levels: [],
-      items: [item('drums', '> .drum-title', null, true), item('beats', '> .drum-beats', null), item('kit', '> .drum-kit', null), item('hide', '> .drum-hide', null), item('show-more', '> .show-more', null), item('help-line', '> .drum-help', null)]
+      row: '.drum-head', source: 'layout.md 3', built: true, levels: [],
+      items: [
+        item('title', '[data-fold~="title"]', null, true), item('beats', '[data-fold~="beats"]', null), item('kit', '[data-fold~="kit"]', null),
+        item('hide', '[data-fold~="hide"]', null), item('show-more', '[data-fold~="show-more"]', null), item('key', '[data-fold~="key"]', null),
+        item('help-line', '[data-fold~="help-line"]', null), item('more', '[data-fold~="more"]', null, true)
+      ]
     },
     'simple-sound-families': {
       row: '.sound-families', source: 'proposed', built: false, levels: [],
@@ -117,8 +124,7 @@
   // The rows whose overflow was measured at some size, with the size and the widths [M: survey, 22 December 2026].
   var SURVEY = {
     'pro-toolbar': 'overflows at 12 of 14 sizes (1693 px of items in 944 at 1280 x 720)',
-    'simple-write-bar': 'overflows at 6 of 14 sizes (1596 in 967 at 1280 x 720)',
-    'simple-part-chips': 'overflows at 4 of 14 sizes (706 in 125 at 960 x 540)',
+    'simple-write-bar': 'overflows at 6 of 14 sizes (1596 in 967 at 1280 x 720); its part chips at 4 of 14 (706 in 125 at 960 x 540)',
     'simple-sound-families': 'overflows at 6 of 14 sizes (1975 in 640 at 960 x 540)',
     'simple-song-head': 'overflows at 3 of 14 sizes (964 in 960 at 960 x 540)',
     'pro-sound-chips': 'overflows at 10 of 14 sizes (541 in 275 at 1280 x 720)',

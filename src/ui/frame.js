@@ -113,10 +113,7 @@
     function withClass(el, cls) { el.classList.add(cls); return el; }
     // Marks a control as an item of a row that folds into More (src/ui/fold-orders.js).
     function foldItem(el, id) {
-      if (!el) return el;
-      var kept = el.getAttribute('data-fold');
-      el.setAttribute('data-fold', kept ? kept + ' ' + id : id);
-      return el;
+      return ui.foldMark(el, id);
     }
 
     function partColour(channel) { return 'var(--part-' + ui.PART_OF_CHANNEL[channel % 9] + ')'; }
@@ -1222,13 +1219,10 @@
         var st = store.state;
         return st.proLayout !== 'timeline' && ['notation', 'split', 'tab'].indexOf(st.displayMode) === -1;
       }
-      var moreTools = iconButton('more', t('write.pattern.more'), { cls: 'md', help: 'write.pattern.more', click: function () {
+      var moreTools = iconButton('more', t('fold.more'), { cls: 'md', help: 'fold.more', click: function () {
         if (!commands || !commands.menuBar) return;
         commands.menuBar().then(function (menus) {
-          var open = doc.querySelector('.pattern-tools');
-          if (open) { open.parentNode.removeChild(open); if (proFold) proFold.watch(null); return; }
-          var buildMenu = function (close) {
-              var folded = proFold ? proFold.sections() : [];
+          var buildExtra = function (close) {
               var list = !patternToolsApply() ? [] : ['pattern.copy', 'pattern.rename', 'pattern.length', 'pattern.double', 'pattern.halve', 'edit.tidy'].map(function (id) {
                 var on = menus.state(id).usable;
                 return h(doc, 'button', { class: 'menu-item', type: 'button', role: 'menuitem', disabled: !on, text: t('menu.item.' + id),
@@ -1245,27 +1239,9 @@
                   }));
                 });
               }
-              return folded.concat(list);
+              return list;
           };
-          var pop = ui.popover(moreTools, {
-            role: 'menu', label: t('write.pattern.more'), cls: 'menu-list pattern-tools', scroll: true, align: 'right',
-            onClose: function () { if (proFold) proFold.watch(null); },
-            build: buildMenu
-          });
-          if (proFold) {
-            // The row fitted again while this is open (a layout chosen from here): the list is drawn again.
-            proFold.watch({ refresh: function () {
-              if (!pop.isOpen()) return;
-              var held = pop.el.contains(doc.activeElement);
-              ui.clear(pop.el);
-              buildMenu(pop.close).forEach(function (n) { pop.el.appendChild(n); });
-              // The control pressed was drawn again: the menu itself keeps the focus, so Escape still closes it.
-              if (held) pop.el.focus();
-              if (!pop.el.children.length) pop.close(true);
-            } });
-          }
-          var first = pop.el.querySelector('button:not([disabled])');
-          if (first) first.focus();
+          proFold.openMenu(moreTools, { label: t('fold.more'), cls: 'pattern-tools', extra: buildExtra });
         });
       } });
       // The Pro layout and the grid's order (UIX-025, UIX-026; boards

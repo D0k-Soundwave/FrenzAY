@@ -18,6 +18,11 @@
 //     options.more: the row's More button (data-fold "more"); it is shown while something is folded and
 //       while options.tools() is true, and hidden otherwise (never greyed)
 //     options.tools: function () -> bool, true while the button has a menu of its own (the pattern tools)
+//     options.active: function () -> bool, false while the row is left to its own layout (a touch layout has its
+//       own More menu); the row is then shown whole and More hidden
+//   App.ui.foldMark(el, id) -> el   marks a control as an item of a row (data-fold)
+//     .openMenu(button, { label, cls, extra(close) -> nodes }) opens More: the folded items, then the row's own
+//     .sections() -> the folded items' groups as nodes
 //   App.ui.foldEngines: the rows folded now, by name (the tests read state() from it)
 //   App.ui.refitRows() -> fits every row again (a Text size or zoom change calls it)
 //   App.ui.mirrorOf(doc, el, skip) -> { node, sync() } a copy of a control that acts on the real one
@@ -158,6 +163,13 @@
       if (fitting) return;
       watchApp();
       if (!row.getClientRects().length || !row.clientWidth) return;
+      if (o.active && !o.active()) {
+        reset();
+        if (more) more.classList.add('fold-idle');
+        shown = [];
+        state = { level: 0, folded: [], fits: true };
+        return;
+      }
       fitting = true;
       var active = doc.activeElement;
       try {
@@ -223,8 +235,34 @@
       return out;
     }
 
+    // ---- More's menu: what folded in its groups, then what the row adds of its own (options.extra(close) ->
+    // nodes). Pressed again it closes. It is drawn again if the row fits again while it is open.
+    var menu = null;
+    function openMenu(button, mo) {
+      if (menu && menu.isOpen()) { menu.close(true); return menu; }
+      function build(close) { return sections().concat(mo.extra ? mo.extra(close) : []); }
+      var pop = ui.popover(button, {
+        role: 'menu', label: mo.label, cls: 'menu-list fold-menu' + (mo.cls ? ' ' + mo.cls : ''), scroll: true, align: 'right',
+        onClose: function () { open = null; },
+        build: build
+      });
+      menu = pop;
+      open = { refresh: function () {
+        if (!pop.isOpen()) return;
+        var held = pop.el.contains(doc.activeElement);
+        ui.clear(pop.el);
+        build(pop.close).forEach(function (n) { pop.el.appendChild(n); });
+        // The control pressed was drawn again: the menu itself keeps the focus, so Escape still closes it.
+        if (held) pop.el.focus();
+        if (!pop.el.children.length) pop.close(true);
+      } };
+      var first = pop.el.querySelector('button:not([disabled]), select');
+      if (first) first.focus();
+      return pop;
+    }
+
     var made = {
-      fit: fit, sections: sections, folded: function () { return state.folded.slice(); }, state: function () { return state; },
+      fit: fit, sections: sections, openMenu: openMenu, folded: function () { return state.folded.slice(); }, state: function () { return state; },
       moreButton: more,
       watch: function (popover) { open = popover; }
     };
@@ -249,6 +287,14 @@
     return made;
   }
 
+  function foldMark(el, id) {
+    if (!el) return el;
+    var kept = el.getAttribute('data-fold');
+    el.setAttribute('data-fold', kept ? kept + ' ' + id : id);
+    return el;
+  }
+
+  ui.foldMark = foldMark;
   ui.foldPlan = foldPlan;
   ui.foldRow = foldRow;
   ui.mirrorOf = mirrorOf;

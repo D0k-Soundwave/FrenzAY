@@ -40,13 +40,13 @@ describe('the written orders are data (layout.md 3)', () => {
       row.items.forEach((x) => expect(typeof x.select).toBe('string'));
     });
   });
-  it('only the Pro editor toolbar is built so far; every other row is a "not built yet" entry', () => {
+  it('the Pro editor toolbar, the Simple Write bar and the Simple drum header are built; every other row is a "not built yet" entry', () => {
     const built = Object.keys(ORDERS).filter((n) => ORDERS[n].built);
-    expect(built).toEqual(['pro-toolbar']);
+    expect(built.sort()).toEqual(['pro-toolbar', 'simple-drum-header', 'simple-write-bar']);
   });
   it('every row measured as overflowing has an entry, and the survey names only rows with an entry', () => {
     Object.keys(orders.FOLD_SURVEY).forEach((n) => expect(!!ORDERS[n]).toBe(true));
-    ['pro-toolbar', 'simple-write-bar', 'simple-part-chips', 'simple-song-head', 'pro-sound-chips', 'pro-notation-bar', 'menu-bar'].forEach((n) => expect(!!orders.FOLD_SURVEY[n]).toBe(true));
+    ['pro-toolbar', 'simple-write-bar', 'simple-song-head', 'pro-sound-chips', 'pro-notation-bar', 'menu-bar'].forEach((n) => expect(!!orders.FOLD_SURVEY[n]).toBe(true));
   });
   it('the proposed orders keep a heading as the first item, never folded (the row says what it is)', () => {
     Object.keys(ORDERS).filter((n) => ORDERS[n].source === 'proposed').forEach((n) => {
@@ -55,10 +55,30 @@ describe('the written orders are data (layout.md 3)', () => {
       expect(items[0].keep).toBe(true);
     });
   });
-  it('the Simple part chips never fold: they compact (editing, letter, dot) and each one is kept', () => {
-    const chips = ORDERS['simple-part-chips'];
-    expect(chips.levels).toEqual(['editing', 'letter', 'dot']);
-    chips.items.forEach((x) => expect(x.keep).toBe(true));
+  it('the Simple Write bar follows layout.md: block, part chips, New block, tools, zoom, Snap, Zoom to the choice', () => {
+    const doc = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'docs', 'design', 'layout.md'), 'utf8');
+    const line = doc.split('\n').find((l) => l.indexOf('**Simple Write toolbar:**') !== -1);
+    expect(!!line).toBe(true);
+    const words = ['block name and time', 'part chips', 'New block', 'tools', 'zoom;', 'Snap;', 'Zoom to the choice'];
+    const at = words.map((w) => line.indexOf(w));
+    at.forEach((n) => expect(n).toBeGreaterThan(-1));
+    for (let i = 1; i < at.length; i++) expect(at[i]).toBeGreaterThan(at[i - 1]);
+    const bar = ORDERS['simple-write-bar'];
+    const ids = ['block', 'chips', 'new-block', 'tools', 'zoom', 'snap', 'zoom-choice'];
+    const index = (id) => bar.items.findIndex((x) => x.id === id);
+    for (let i = 1; i < ids.length; i++) expect(index(ids[i])).toBeGreaterThan(index(ids[i - 1]));
+  });
+  it('the Simple part chips never fold: the bar compacts them (editing, letter, dot) before anything leaves, and they are kept', () => {
+    const bar = ORDERS['simple-write-bar'];
+    expect(bar.built).toBe(true);
+    expect(bar.levels).toEqual(['editing', 'letter', 'dot']);
+    expect(bar.items.filter((x) => x.keep).map((x) => x.id)).toEqual(['block', 'chips', 'more']);
+    expect(ORDERS['simple-part-chips']).toBe(undefined);
+  });
+  it('the Simple drum header follows layout.md: Drums with its channel, Beats, Change kit, Hide drums, Show more, key, help line', () => {
+    const head = ORDERS['simple-drum-header'];
+    expect(head.items.map((x) => x.id)).toEqual(['title', 'beats', 'kit', 'hide', 'show-more', 'key', 'help-line', 'more']);
+    expect(head.items.filter((x) => x.keep).map((x) => x.id)).toEqual(['title', 'more']);
   });
 });
 

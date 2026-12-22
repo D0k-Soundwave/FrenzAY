@@ -1498,21 +1498,29 @@
     }
     // After a block of parts: each of the parts chip's channels takes as its
     // note before the Tune's or the Bass's last note (the planner's `ends`)
-    // where that note was last heard on it, so a block of cells after it
-    // glides from it as the planner's next block would; the others none.
+    // where that note was last heard (plan.sources), so a block of cells
+    // after it glides from it as the planner's next block would; the others none.
     function glidesAfterParts(plan, length, blockStart) {
       var lead = chips[partsChip];
       for (var k = 0; k < CHANNELS; k++) lead.channels[k].glideFrom = null;
+      var src = plan.sources;
+      if (!src) return;
       Object.keys(plan.ends || {}).forEach(function (role) {
         var e = plan.ends[role];
-        var from = length + e.on;
-        for (var f = length - 1; f >= Math.max(0, from); f--) {
-          var vs = plan.voices && plan.voices[f];
-          var on = vs ? vs.findIndex(function (v) { return !!v && !v.layer && v.note === e.note; }) : -1;
-          if (on < 0) continue;
-          lead.channels[on].glideFrom = { note: e.note, at: blockStart + from, toneSlide: e.toneSlide || null, porta: e.porta || null };
-          return;
+        // The part's last note is its highest-numbered note heard (the planner numbers them in order).
+        var most = -1;
+        var on = -1;
+        for (var f = 0; f < length; f++) {
+          var row = src[f];
+          if (!row) continue;
+          for (var c = 0; c < CHANNELS; c++) {
+            var key = row[c];
+            if (typeof key !== 'string' || key.indexOf(role + ':') !== 0) continue;
+            var i = Number(key.slice(role.length + 1));
+            if (i >= most) { most = i; on = c; }
+          }
         }
+        if (on >= 0) lead.channels[on].glideFrom = { note: e.note, at: blockStart + length + e.on, toneSlide: e.toneSlide || null, porta: e.porta || null };
       });
     }
     function firstGlides(pattern) {

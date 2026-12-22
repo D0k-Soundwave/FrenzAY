@@ -105,6 +105,21 @@ describe('a block at several positions: one copy for each other result', () => {
       expect(r.copies).toEqual([]);
       expect(r.removed).toEqual([]);
     });
+    it('a block whose first note glides, at the song\'s start and after another block: one set of cells plays both, no copy' + on, () => {
+      // At the song's start the glide has no note before and plays the note's own pitch; after block 1
+      // it glides from block 1's last note. The cell's portamento does both (the column's note before).
+      const parts = C.blank(m, 8, 4, 2, [0, 1, 0]);
+      parts.patterns[0].parts = { tune: [{ row: 0, length: 4, note: 69, sound: 'plain', portamento: { delay: 1, step: 6 } }, { row: 4, length: 4, note: 64, sound: 'plain' }] };
+      parts.patterns[1].parts = { tune: [{ row: 0, length: 8, note: 57, sound: 'plain' }] };
+      C.held(parts);
+      const s = clone(parts);
+      const r = core.planCells.place(s, 0);
+      expect(r.copies).toEqual([]);
+      expect(s.positions).toEqual([0, 1, 0]);
+      expect(core.positionCells(s.patterns[0]).some((col) => col[0] && col[0].effects && col[0].effects[0].type === 'portamento')).toBe(true);
+      expect(core.validateSong(s).errors).toEqual([]);
+      samePlay(parts, s);
+    });
     it('one store step: Undo puts the order and the blocks back' + on, () => {
       const parts = songOf(m, [0, 1, 0], [1]);
       const store = App.ui.createStore({ song: clone(parts) });

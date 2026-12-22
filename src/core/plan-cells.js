@@ -30,6 +30,7 @@
 //   a drum's turn alone                 { note: 'off', hit }  (FMT-035)
 //   a late start                        `delay` frames into the step
 //   a note playing its Lite version     sound: { id, lite: true }
+//   a note's glide from the note before effects: [{ type: 'portamento', delay, step }] (SND-028)
 //   a note's written end                { note: 'release' } (the part's
 //                                       fade from the note's level, FMT-036)
 // A cell's label names the note's record (head or rest), or for a hit alone
@@ -45,9 +46,17 @@
 
   var MELODIC = ['tune', 'bass'];
   // Note fields the planner takes that a cell naming a sound cannot hold yet
-  // (the song check allows only a speed beside a sound; the glide from the
-  // note before is written with the cross-block decisions).
-  var NOTE_ONLY = ['move', 'moves', 'toneSlide', 'portamento', 'onOff', 'buzzSlide', 'baseNoise', 'soundFrom', 'patternFrom', 'played'];
+  // (the song check allows only a speed and a portamento beside a sound).
+  var NOTE_ONLY = ['move', 'moves', 'toneSlide', 'onOff', 'buzzSlide', 'baseNoise', 'soundFrom', 'patternFrom', 'played'];
+  // A note's portamento (SND-028) as its head cell's effect: the glide from
+  // the note before on its column, which the sound run plays as the planner
+  // plays it (from the note before in the block, or the last note of the
+  // block before; at the song's start, with none, the note's own pitch).
+  var portaEffect = function (x) { return { type: 'portamento', delay: x.delay, step: x.step }; };
+  var portaOf = function (cell) {
+    var fx = cell && Array.isArray(cell.effects) ? cell.effects.filter(function (e) { return e && e.type === 'portamento'; })[0] : null;
+    return fx ? { delay: fx.delay, step: fx.step } : null;
+  };
   var ID = /^[a-z][a-z0-9]{0,15}$/;
   var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
 
@@ -146,6 +155,8 @@
         var e = sid !== undefined && sid !== partSoundId(song, name) ? core.listEntryOf(song, sid) : null;
         if (e && e.kind === 'tone') n.sound = core.soundForm.settingsOf(e.sound);
         if (head.cell.volume !== undefined && head.cell.volume !== partLoudness(song, name)) n.loudness = head.cell.volume;
+        var porta = portaOf(head.cell);
+        if (porta) n.portamento = porta;
         notes.push(n);
         names.push(id);
       });
@@ -267,6 +278,8 @@
     // one noise, decision no-hiss) or out of tune: no cell field says it yet.
     (plan.report && plan.report.decisions || []).forEach(function (d) {
       if (d.what !== 'no-hiss' && d.what !== 'out-of-tune' && d.what !== 'lost') return;
+      // A glide with no note before plays the note's own pitch: so does its cell, with no note before on its column.
+      if (d.what === 'lost' && d.feature === 'portamento' && d.why === 'no-note-before') return;
       var list = w[d.part];
       var name = list && d.note !== undefined ? (d.part === 'chords' ? list[d.note] && list[d.note].row : list[d.note]) : undefined;
       say(name === undefined ? d.part : d.part + ':' + name, d.what === 'no-hiss' ? 'played without its hiss (another part holds the noise)' : d.what === 'lost' ? 'a feature its Lite version does not play' : 'played out of tune', { frames: d.frames });
@@ -359,6 +372,7 @@
           var vol = thing.loudness !== undefined ? thing.loudness : partLoudness(song, part);
           if (n.role === 'head' || vol !== volumeNow[ch]) { cell.volume = vol; volumeNow[ch] = vol; }
           if (d && n.from !== d.to) say(n.key, 'a note starting after a gap behind the drum\'s turn', { channel: ch, row: row });
+          if (n.role === 'head' && thing.portamento) cell.effects = [portaEffect(thing.portamento)];
           if (!d && n.from !== stepAt) cell.delay = n.from - stepAt;
           if (n.role !== 'head') say(n.key, 'a later piece of a note, started again on its own', { channel: ch, row: row, from: n.from });
         }

@@ -6,10 +6,14 @@
 // it slid, from the last note of the block before (a block of parts or of
 // cells), and at the song's start, with no note before, the note's own pitch.
 // The song check takes a portamento beside a sound, and no other effect but a
-// speed.
+// speed. Every block of the block fixture with a glide (the demo tune's), written
+// by core.planCells.write, plays the recorded frames on each channel a glide is
+// written on.
 'use strict';
 const { describe, it, expect } = require('../../helpers/harness.js');
 const C = require('../../helpers/cell-cases.js');
+const B = require('../../helpers/block-fixture.js');
+const { held } = require('../../helpers/song-held.js');
 
 const App = C.app();
 const core = App.core;
@@ -103,5 +107,48 @@ describe('a cell naming a sound plays its portamento as the planner plays a part
     const bad = clone(s);
     core.positionCells(bad.patterns[0])[0][8].effects = [{ type: 'slide', delay: 1, step: 2 }];
     expect(core.validateSong(C.held(bad)).errors.join(' ')).toContain('only a speed or a portamento goes beside a sound');
+  });
+  it('every block of the block fixture with a glide, written as cells, plays the recorded frames on each channel a glide is written on, at every position', () => {
+    const songs = new Map(B.songs());
+    const fixture = B.read();
+    const bytes = (h) => h.match(/../g).map((x) => parseInt(x, 16));
+    let checked = 0;
+    Object.keys(fixture.songs).forEach((id) => {
+      B.MACHINES.forEach((machine) => {
+        const seen = new Set();
+        fixture.songs[id][machine].forEach((p0) => {
+          if (seen.has(p0.pattern)) return;
+          seen.add(p0.pattern);
+          if (!/portamento/.test(fixture.inputs[p0.input])) return;
+          const on = held(core, App.ui.exportModel.songFor(songs.get(id), machine));
+          const pace = JSON.parse(p0.pace);
+          const made = core.planCells.fromParts(on, p0.pattern, pace, JSON.parse(p0.before));
+          made.starts = core.rowStarts(on, p0.pattern, pace);
+          const song = clone(on);
+          core.planCells.write(song, p0.pattern, made);
+          delete song.patterns[p0.pattern].parts;
+          const glided = core.positionCells(song.patterns[p0.pattern]).map((col, k) => (col.some((c) => c && Array.isArray(c.effects) && c.effects.some((fx) => fx.type === 'portamento')) ? k : -1)).filter((k) => k >= 0);
+          expect(glided.length > 0, id + ' ' + machine + ' block ' + p0.pattern).toBe(true);
+          const heard = core.sequenceSong(song).chips[0];
+          fixture.songs[id][machine].filter((p) => p.pattern === p0.pattern).forEach((p) => {
+            const want = B.unpack(fixture.frames[p.frames]);
+            let wrong = null;
+            for (let i = 0; i < p.count && !wrong; i++) {
+              const g = Array.from(heard[p.from + i]);
+              const w = bytes(want[i].split('/')[0]);
+              glided.forEach((k) => {
+                const vol = (x) => x[8 + k] & 0x1f;
+                const same = vol(g) === vol(w) && (vol(w) === 0 || (g[2 * k] === w[2 * k] && g[2 * k + 1] === w[2 * k + 1] && ((g[7] >> k) & 9) === ((w[7] >> k) & 9)));
+                if (!same && !wrong) wrong = { position: p.position, frame: i, channel: k };
+              });
+            }
+            expect(wrong, id + ' ' + machine + ' block ' + p0.pattern).toBe(null);
+            checked += 1;
+          });
+        });
+      });
+    });
+    // The demo tune's two blocks in the shipped starter, Start and its lesson, on both machines [M, 22 December 2026].
+    expect(checked).toBe(12);
   });
 });

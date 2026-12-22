@@ -50,7 +50,8 @@ describe('a block at several positions: one copy for each other result', () => {
       const s = clone(parts);
       const r = core.planCells.place(s, 0);
       expect(r.copies).toEqual([2]);
-      expect(r.status).toEqual({ id: 'placeholder.planCells.copied', block: 2 });
+      expect(r.status).toEqual({ id: 'every-view.copied', block: 2, n: 3, m: 1 });
+      expect(App.ui.t(r.status.id, r.status)).toBe('Made block 3, a copy of block 1, for the places it plays differently.');
       expect(s.positions).toEqual([0, 1, 2]);
       expect(s.patterns[2].labels.copyOf).toBe(0);
       expect(s.patterns[0].parts).toBe(undefined);

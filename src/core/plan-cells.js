@@ -497,7 +497,9 @@
     song.patterns.forEach(function (p) { if (p && p.labels && typeof p.labels.copyOf === 'number' && p.labels.copyOf > index) p.labels.copyOf -= 1; });
   }
   // place(song, pi, opts?) -> { copies: [block indexes made], removed: [block
-  // indexes taken out], cannot: [positions], status: null | { id, block } }
+  // indexes taken out], cannot: [positions], status: null | { id, block, n, m } }
+  // status: the status line's id ('every-view.copied') with its {n} (the
+  // first new copy's block number) and {m} (the block's), core.blockNumber's.
   // opts.contexts: the positions to plan at ([{ position, pace, before }]),
   // else every position the block or its copies play (contextsOf).
   // `cannot`: positions played twice at different paces that need two results.
@@ -559,7 +561,7 @@
       dropBlock(song, c);
       fresh = fresh.map(function (f) { return f > c ? f - 1 : f; });
     });
-    return { copies: fresh, removed: removed, cannot: cannot, status: fresh.length ? { id: 'placeholder.planCells.copied', block: fresh[0] } : null };
+    return { copies: fresh, removed: removed, cannot: cannot, status: fresh.length ? { id: 'every-view.copied', block: fresh[0], n: core.blockNumber(song, fresh[0]), m: core.blockNumber(song, pi) } : null };
   }
 
   core.planCells = Object.freeze({ fromParts: fromParts, input: input, write: write, recordsOf: recordsOf, place: place, contextsOf: contextsOf, copiesOf: copiesOf, resultKey: resultKey });

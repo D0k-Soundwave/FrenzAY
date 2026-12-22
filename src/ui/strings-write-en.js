@@ -29,6 +29,8 @@
     'every-view.delete-rest': 'Heard on {channel}, part {part} (wording to come: delete-rest)',
     'every-view.delete-echo': 'Heard on {channel}, part {part} (wording to come: delete-echo)',
     'every-view.delete-thicken': 'Heard on {channel}, part {part} (wording to come: delete-thicken)',
+    // A block the planner writes differently at some of its order positions (one-format.md 3.3): final words.
+    'every-view.copied': 'Made block {n}, a copy of block {m}, for the places it plays differently.',
     // Pro's grid on a block of parts (every-view.md 2.3). Stand-in wording, marked, until the help text gives it;
     // the drum short names are three letters wide (the note column).
     'every-view.drum-short.kick': 'KCK',

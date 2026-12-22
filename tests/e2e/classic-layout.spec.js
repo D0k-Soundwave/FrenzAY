@@ -13,6 +13,7 @@ const path = require('path');
 const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
+const { choice, clickChoice } = require('../helpers/toolbar-choice.js');
 
 startInPro(test);
 
@@ -78,7 +79,7 @@ test('As heard puts the columns left to right as the spread plays them, on the t
   await open(page);
   const x = (n) => heads(page).nth(n).evaluate((el) => el.getBoundingClientRect().left);
   expect(await x(1)).toBeLessThan(await x(2));
-  await page.locator('.toolbar [data-order="heard"]').click();
+  await clickChoice(page, '[data-order="heard"]');
   expect(await state(page, 'gridOrder')).toBe('heard');
   // ACB: A, C, B: C (head 2) now left of B (head 1)
   expect(await x(2)).toBeLessThan(await x(1));
@@ -115,12 +116,12 @@ test('the Layout switch: Timeline offered; Classic shows hex, chip order and the
   const layouts = page.locator('.toolbar [data-layout]');
   await expect(layouts).toHaveText(['Timeline', 'Classic', 'Standard']);
   // Timeline is built now (timeline-layout.spec.js): offered, not disabled.
-  await expect(page.locator('.toolbar [data-layout="timeline"]')).not.toHaveAttribute('aria-disabled', 'true');
+  await expect(await choice(page, '[data-layout="timeline"]')).not.toHaveAttribute('aria-disabled', 'true');
   // The song has virtual notes, so D shows in Standard too; Classic is the layout for it.
-  await page.locator('.toolbar [data-layout="classic"]').click();
+  await clickChoice(page, '[data-layout="classic"]');
   expect(await state(page, 'proLayout')).toBe('classic');
   expect(await state(page, 'radix')).toBe('hex');
-  await expect(page.locator('.toolbar [data-order="heard"]')).toHaveAttribute('aria-disabled', 'true');
+  await expect(await choice(page, '[data-order="heard"]')).toHaveAttribute('aria-disabled', 'true');
   const d = page.locator('.tracker-ch-virtual');
   await expect(d).toContainText('Virtual');
   await expect(d).toContainText(/Open \d+ . blocked \d+/);
@@ -154,7 +155,7 @@ test('switching layout keeps the cursor and the chosen rows, never stops playbac
   await page.evaluate(() => window.App.ui.app.store.set({ loop: true }));
   await page.evaluate(() => window.App.ui.app.transport.toggle());
   await expect.poll(() => state(page, 'playing')).toBe(true);
-  await page.locator('.toolbar [data-layout="classic"]').click();
+  await clickChoice(page, '[data-layout="classic"]');
   expect(await state(page, 'playing')).toBe(true);
   expect(await state(page, 'row')).toBe(5);
   expect(await state(page, 'channel')).toBe(1);
@@ -289,7 +290,7 @@ test('the status bar says what Classic is, with the order', async ({ page }) => 
   await classic(page, 1440, 900);
   const hint = page.locator('.status-hint');
   await expect(hint).toHaveText('Classic layout · Chip order · the virtual channel shows where an extra sound can go and which channel it lands on');
-  await page.locator('.toolbar [data-layout="standard"]').click();
+  await clickChoice(page, '[data-layout="standard"]');
   await expect(hint).not.toContainText('Classic layout');
 });
 

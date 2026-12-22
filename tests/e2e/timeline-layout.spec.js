@@ -13,6 +13,7 @@ const path = require('path');
 const { test, expect } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
+const { choice, clickChoice } = require('../helpers/toolbar-choice.js');
 
 startInPro(test);
 
@@ -65,20 +66,20 @@ async function boardSong(page) {
   });
 }
 async function toTimeline(page) {
-  await page.locator('.toolbar [data-layout="timeline"]').click();
+  await clickChoice(page, '[data-layout="timeline"]');
   await expect(page.locator('.timeline')).toBeVisible();
 }
 
 test('the Layout switch offers Timeline on the toolbar, the View menu and command search', async ({ page }) => {
   await open(page);
-  const tl = page.locator('.toolbar [data-layout="timeline"]');
+  const tl = await choice(page, '[data-layout="timeline"]');
   await expect(tl).not.toHaveAttribute('aria-disabled', 'true');
   await tl.click();
   expect(await state(page, 'proLayout')).toBe('timeline');
   await expect(page.locator('.timeline')).toBeVisible();
   await expect(page.locator('.tracker')).toBeHidden();
-  await expect(tl).toHaveAttribute('aria-checked', 'true');
-  await page.locator('.toolbar [data-layout="standard"]').click();
+  await expect(await choice(page, '[data-layout="timeline"]')).toHaveAttribute('aria-checked', 'true');
+  await clickChoice(page, '[data-layout="standard"]');
   await expect(page.locator('.timeline')).toBeHidden();
   await expect(page.locator('.tracker')).toBeVisible();
   // command search (built from the View menu's own table)
@@ -101,7 +102,7 @@ test('tracks: the chip\'s channels and the virtual channel, in the grid\'s order
   await expect(tracks.nth(0)).toContainText('Left');
   await expect(tracks.nth(1)).toContainText('Lead');
   await expect(tracks.nth(3)).toContainText('Virtual');
-  await page.locator('.toolbar [data-order="heard"]').click();
+  await clickChoice(page, '[data-order="heard"]');
   await expect(tracks.locator('.timeline-track-letter')).toHaveText(['A', 'C', 'B', 'D']);
   // mute B: the mixer's own setting, heard at once
   await page.locator('.timeline-track[data-track="B"] [data-act="mute"]').click();
@@ -297,7 +298,7 @@ test('position as bar.beat beside position - pattern - row; bpm beside speed', a
   await expect(pos).toContainText('02');
   await expect(page.locator('.transport .tempo')).toContainText('bpm');
   // bar.beat is shown in every layout (pro-grid.md 9.5, ruled 5 December 2026): Standard keeps it.
-  await page.locator('.toolbar [data-layout="standard"]').click();
+  await clickChoice(page, '[data-layout="standard"]');
   await expect(pos).toContainText('Bar 5.4');
   await expect(pos).toContainText('02 · P02 · 0C');
 });
@@ -318,10 +319,10 @@ test('switching to and from Timeline keeps song, cursor, selection and loop and 
   expect(await state(page, 'row')).toBe(5);
   expect(await state(page, 'channel')).toBe(1);
   expect(await state(page, 'anchor')).toEqual({ row: 2, channel: 0 });
-  await page.locator('.toolbar [data-layout="classic"]').click();
+  await clickChoice(page, '[data-layout="classic"]');
   expect(await state(page, 'playing')).toBe(true);
   expect(await page.evaluate(() => JSON.stringify(window.App.ui.app.store.state.song))).toBe(song);
-  await page.locator('.toolbar [data-layout="timeline"]').click();
+  await clickChoice(page, '[data-layout="timeline"]');
   await page.evaluate(() => window.App.ui.app.transport.toggle());
   await page.reload();
   await page.evaluate(() => window.App.ui.app.ready);

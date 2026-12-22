@@ -9,6 +9,7 @@
 const path = require('node:path');
 const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
+const { clickChoice } = require('../helpers/toolbar-choice.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 
 startInPro(test);
@@ -137,7 +138,7 @@ test('the Pro roll\'s strip follows the song\'s spread live', async ({ page }) =
 
 test('the Timeline\'s track heads and Echo letters carry their channel and its hover words, and follow the spread', async ({ page }) => {
   await boardSong(page);
-  await page.locator('.toolbar [data-layout="timeline"]').click();
+  await clickChoice(page, '[data-layout="timeline"]');
   await expect(page.locator('.timeline')).toBeVisible();
   const head = page.locator('.timeline-track[data-track="B"] .timeline-track-name');
   await expect(head).toContainText('B · Right');
@@ -172,7 +173,7 @@ for (const spread of ['ABC', 'ACB', 'MONO']) {
     expect(side).toEqual(want);
     const spreadWords = await strip(page).locator('.proroll-spread').textContent();
 
-    await page.locator('.toolbar [data-layout="timeline"]').click();
+    await clickChoice(page, '[data-layout="timeline"]');
     await expect(page.locator('.timeline')).toBeVisible();
     for (const letter of ['A', 'B', 'C']) {
       const head = page.locator('.timeline-track[data-track="' + letter + '"] .timeline-track-name');

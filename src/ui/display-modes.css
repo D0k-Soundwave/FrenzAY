@@ -57,10 +57,7 @@
    their own inspector cards. */
 #app[data-view="pro"][data-display="notation"] .editor-pro .toolbar .toggles,
 #app[data-view="pro"][data-display="split"] .editor-pro .toolbar .toggles,
-#app[data-view="pro"][data-display="tab"] .editor-pro .toolbar .toggles,
-#app[data-view="pro"][data-display="notation"] .editor-pro .toolbar [data-help="write.pattern.more"],
-#app[data-view="pro"][data-display="split"] .editor-pro .toolbar [data-help="write.pattern.more"],
-#app[data-view="pro"][data-display="tab"] .editor-pro .toolbar [data-help="write.pattern.more"] { display: none; }
+#app[data-view="pro"][data-display="tab"] .editor-pro .toolbar .toggles { display: none; }
 #app .notation-cards { display: none; }
 #app[data-view="pro"][data-display="notation"] .inspector .panel-scroll > :not(.notation-cards),
 #app[data-view="pro"][data-display="split"] .inspector .panel-scroll > :not(.notation-cards),

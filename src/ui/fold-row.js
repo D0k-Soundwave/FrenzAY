@@ -1,0 +1,256 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The folding of a row of controls (UIX-039; docs/design/layout.md section 3; boards desktop-190 to 193).
+// One piece, data-driven, for every row that can run out of width. The row's items and their written priority
+// order are data (src/ui/fold-orders.js). When the row is too narrow it first compacts (each level of the row's
+// `levels` in turn: a class "fold-<name>" on the row, drawn by fold-row.css), then items leave from the lowest end
+// into More, one by one, until the row fits. More lists them in their usual groups with the same names, shortcuts
+// and hover help (each one is a copy that acts on the real control, so nothing is cut off and nothing is
+// unreachable). It is worked out again at once on any resize, zoom, Text size or change of what the row holds,
+// before the next picture is drawn, and never moves the focus off a control that stays.
+//
+//   App.ui.foldPlan({ order, levels, present, overflows }) -> { level, folded, fits }
+//     the choice itself, with no page in it: `order` lists the items first-stays-longest as { id, keep };
+//     `present` the ids that are on the row; `levels` how many compactions there are; `overflows({ level,
+//     folded })` says whether the row is too wide in that state. Compaction goes first (all levels), then
+//     items leave from the last of the order, each tried in turn, never one that is kept.
+//   App.ui.foldRow(doc, row, name, options) -> { fit(), sections(), folded(), state(), moreButton }
+//     name: a key of App.ui.FOLD_ORDERS (the entry must be built: true)
+//     options.more: the row's More button (data-fold "more"); it is shown while something is folded and
+//       while options.tools() is true, and hidden otherwise (never greyed)
+//     options.tools: function () -> bool, true while the button has a menu of its own (the pattern tools)
+//   App.ui.foldEngines: the rows folded now, by name (the tests read state() from it)
+//   App.ui.refitRows() -> fits every row again (a Text size or zoom change calls it)
+//   App.ui.mirrorOf(doc, el, skip) -> { node, sync() } a copy of a control that acts on the real one
+'use strict';
+(function () {
+  var App = window.App = window.App || {};
+  var ui = App.ui = App.ui || {};
+
+  var ROOM = 0.5;     // px of slack in the width test (box edges fall on half pixels at 115%)
+
+  function foldPlan(o) {
+    var order = o.order, levels = o.levels || 0;
+    var present = {};
+    o.present.forEach(function (id) { present[id] = true; });
+    var level = 0;
+    for (; level <= levels; level++) {
+      if (!o.overflows({ level: level, folded: [] })) return { level: level, folded: [], fits: true };
+    }
+    level = levels;
+    var folded = [];
+    for (var i = order.length - 1; i >= 0; i--) {
+      var it = order[i];
+      if (it.keep || !present[it.id]) continue;
+      folded.push(it.id);
+      if (!o.overflows({ level: level, folded: folded.slice() })) return { level: level, folded: folded, fits: true };
+    }
+    return { level: level, folded: folded, fits: false };
+  }
+
+  // ---- a copy of a control for More: acts on the real one, shows its state
+  var STATE_ATTRS = ['aria-checked', 'aria-pressed', 'aria-disabled', 'aria-expanded', 'disabled', 'title', 'aria-label'];
+  var KEPT_ATTRS = ['class', 'role', 'type', 'data-help', 'data-keys', 'aria-keyshortcuts', 'aria-label', 'title', 'data-mode', 'data-layout', 'data-order', 'data-ia-snap', 'data-ia-zoom'];
+
+  function mirrorOf(doc, el, skip) {
+    var pairs = [];
+    function copy(src, isRoot) {
+      var node;
+      if (src.nodeType === 3) return doc.createTextNode(src.nodeValue);
+      if (src.nodeType !== 1) return null;
+      if (skip && skip(src)) return null;
+      // The item itself is hidden (it is folded); what it holds that the app itself hides is left out.
+      if (!isRoot && (src.hasAttribute('hidden') || doc.defaultView.getComputedStyle(src).display === 'none')) return null;
+      var tag = src.tagName.toLowerCase();
+      node = doc.createElement(tag);
+      KEPT_ATTRS.forEach(function (a) { if (src.hasAttribute(a)) node.setAttribute(a, src.getAttribute(a)); });
+      node.classList.remove('fold-gone', 'fold-idle');
+      if (tag === 'select') {
+        Array.prototype.forEach.call(src.options, function (opt) {
+          var o = doc.createElement('option');
+          o.value = opt.value; o.textContent = opt.textContent;
+          node.appendChild(o);
+        });
+        node.addEventListener('change', function () {
+          src.value = node.value;
+          src.dispatchEvent(new doc.defaultView.Event('change', { bubbles: true }));
+          sync();
+        });
+        pairs.push({ src: src, node: node, value: true });
+        return node;
+      }
+      if (tag === 'button') {
+        node.addEventListener('click', function () { src.click(); sync(); });
+        pairs.push({ src: src, node: node, attrs: true });
+      }
+      var kids = Array.prototype.slice.call(src.childNodes);
+      var textOnly = kids.every(function (k) { return k.nodeType === 3; });
+      if (textOnly) {
+        node.textContent = src.textContent;
+        if (tag !== 'button') pairs.push({ src: src, node: node, text: true });
+        else pairs.push({ src: src, node: node, text: true });
+        return node;
+      }
+      kids.forEach(function (k) { var c = copy(k); if (c) node.appendChild(c); });
+      return node;
+    }
+    function sync() {
+      pairs.forEach(function (p) {
+        if (p.value) { p.node.value = p.src.value; return; }
+        if (p.attrs) {
+          STATE_ATTRS.forEach(function (a) {
+            if (p.src.hasAttribute(a)) p.node.setAttribute(a, p.src.getAttribute(a)); else p.node.removeAttribute(a);
+          });
+        }
+        if (p.text && p.node.textContent !== p.src.textContent) p.node.textContent = p.src.textContent;
+      });
+    }
+    var node = copy(el, true);
+    if (node && node.nodeType === 1) {
+      // A copy lives in a menu: no gaps of the row, no flex growth (fold-row.css draws it).
+      node.classList.add('fold-copy');
+    }
+    sync();
+    return { node: node, sync: sync };
+  }
+
+  var engines = [];
+  ui.foldEngines = ui.foldEngines || {};
+
+  function foldRow(doc, row, name, options) {
+    var o = options || {};
+    var spec = ui.FOLD_ORDERS && ui.FOLD_ORDERS[name];
+    if (!spec || !spec.built) throw new Error('foldRow: no built row ' + name);
+    var win = doc.defaultView;
+    var more = o.more || null;
+    var order = spec.items;
+    var state = { level: 0, folded: [], fits: true };
+    var shown = [];             // the folded items' elements that were on the row when it was fitted
+    var fitting = false;
+    var open = null;            // { refresh } while More is open
+
+    function resolve(item) {
+      return Array.prototype.slice.call(row.querySelectorAll(item.select));
+    }
+    // Everything the engine set, taken off.
+    function reset() {
+      Array.prototype.forEach.call(row.querySelectorAll('.fold-gone, .fold-idle'), function (e) { e.classList.remove('fold-gone', 'fold-idle'); });
+      spec.levels.forEach(function (l) { row.classList.remove('fold-' + l); });
+      row.classList.remove('fold-shrink');
+    }
+    function apply(s, items) {
+      reset();
+      for (var l = 0; l < s.level && l < spec.levels.length; l++) row.classList.add('fold-' + spec.levels[l]);
+      items.forEach(function (x) {
+        if (s.folded.indexOf(x.item.id) !== -1) x.els.forEach(function (e) { e.classList.add('fold-gone'); });
+      });
+      // A choice that cannot act is not shown at all, in the row or in More (UIX-037).
+      order.forEach(function (item) {
+        if (item.enabled) resolve(item).forEach(function (e) { if (e.disabled) e.classList.add('fold-idle'); });
+      });
+      if (more) {
+        var needed = s.folded.length > 0 || (o.tools ? !!o.tools() : true);
+        more.classList.toggle('fold-idle', !needed);
+      }
+    }
+    function overflows() { return row.scrollWidth > row.clientWidth + ROOM; }
+
+    function fit() {
+      if (fitting) return;
+      watchApp();
+      if (!row.getClientRects().length || !row.clientWidth) return;
+      fitting = true;
+      var active = doc.activeElement;
+      try {
+        reset();
+        if (more) more.classList.remove('fold-idle');
+        var items = [];
+        order.forEach(function (item) {
+          var els = resolve(item).filter(function (e) { return e.getClientRects().length > 0 && !(item.enabled && e.disabled); });
+          if (els.length) items.push({ item: item, els: els });
+        });
+        var plan = foldPlan({
+          order: order, levels: spec.levels.length, present: items.map(function (x) { return x.item.id; }),
+          overflows: function (s) { apply(s, items); return overflows(); }
+        });
+        apply(plan, items);
+        // Everything that can leave has left and the row is still wider than the window: the kept items give way
+        // last, the pattern name with an ellipsis.
+        row.classList.toggle('fold-shrink', !plan.fits);
+        shown = items.filter(function (x) { return plan.folded.indexOf(x.item.id) !== -1; });
+        var changed = JSON.stringify([plan.level, plan.folded]) !== JSON.stringify([state.level, state.folded]);
+        state = { level: plan.level, folded: plan.folded, fits: plan.fits };
+        // The control the user is on stays on it; if it was folded, More takes the focus.
+        if (active && active !== doc.body && !active.getClientRects().length && row.contains(active) && more && more.getClientRects().length) more.focus();
+        if (changed && open) open.refresh();
+      } finally { fitting = false; }
+    }
+    // ---- what More lists: each folded item in its usual group, in the row's order
+    // A control inside an item that is another item of the row (Zoom to the choice, in the zoom group) is
+    // listed with its own item, not twice.
+    function claimedByOther(item) {
+      var others = order.filter(function (x) { return x !== item; });
+      return function (node) { return others.some(function (x) { return node.matches(x.select); }); };
+    }
+    function sections() {
+      var list = shown.slice().sort(function (a, b) {
+        var pa = a.els[0], pb = b.els[0];
+        return pa === pb ? 0 : (pa.compareDocumentPosition(pb) & 4) ? -1 : 1;
+      });
+      var heads = {};
+      var out = [];
+      list.forEach(function (x) {
+        var key = x.item.group || ('item-' + x.item.id);
+        var box = heads[key];
+        if (!box) {
+          box = heads[key] = ui.h(doc, 'div', { class: 'fold-section', 'data-fold-section': x.item.id });
+          if (x.item.group) box.appendChild(ui.h(doc, 'div', { class: 'fold-heading', text: ui.t(x.item.group) }));
+          out.push(box);
+        }
+        var skip = claimedByOther(x.item);
+        var syncs = [];
+        x.els.forEach(function (e) {
+          if (e.classList.contains('toolbar-label')) return;
+          var m = mirrorOf(doc, e, skip);
+          if (!m.node) return;
+          syncs.push(m.sync);
+          box.appendChild(m.node);
+        });
+        box.__sync = syncs;
+      });
+      out.forEach(function (box) {
+        box.addEventListener('click', function () { out.forEach(function (b) { (b.__sync || []).forEach(function (s) { s(); }); }); });
+      });
+      return out;
+    }
+
+    var made = {
+      fit: fit, sections: sections, folded: function () { return state.folded.slice(); }, state: function () { return state; },
+      moreButton: more,
+      watch: function (popover) { open = popover; }
+    };
+
+    if (win.ResizeObserver) new win.ResizeObserver(function () { fit(); }).observe(row);
+    // The app's own marks (display, layout, view, scale) change what the row holds without touching the row.
+    var watchedApp = null;
+    function watchApp() {
+      var app = row.closest('#app');
+      if (!app || app === watchedApp || !win.MutationObserver) return;
+      watchedApp = app;
+      new win.MutationObserver(function () { fit(); }).observe(app, { attributes: true, attributeFilter: ['data-display', 'data-pro-layout', 'data-layout', 'data-view', 'data-scale', 'data-stage', 'data-text-size'] });
+    }
+    if (win.MutationObserver) {
+      new win.MutationObserver(function () { fit(); }).observe(row, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'disabled'] });
+    }
+    win.addEventListener('resize', fit);
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(fit);
+    engines.push(made);
+    ui.foldEngines[name] = made;
+    fit();
+    return made;
+  }
+
+  ui.foldPlan = foldPlan;
+  ui.foldRow = foldRow;
+  ui.mirrorOf = mirrorOf;
+  ui.refitRows = function () { engines.forEach(function (e) { e.fit(); }); };
+})();

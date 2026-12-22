@@ -85,7 +85,7 @@
 
   // A small window that opens under a control and closes on Escape, on a
   // click outside it, or when one of its commands is chosen.
-  // options: { role, label, align: 'left'|'right', cls, fill, build(close) -> [elements] }
+  // options: { role, label, align: 'left'|'right', cls, fill, scroll, build(close) -> [elements] }
   // fill: a sheet that takes the whole screen height itself (the phone Menu sheet).
   function popover(anchor, options) {
     var doc = anchor.ownerDocument;
@@ -129,7 +129,10 @@
       if (event.key === 'Escape') { event.preventDefault(); close(true); }
     });
     root.appendChild(el);
-    if (!options.fill) keepOnScreen(el, place);
+    // scroll: true keeps a tall menu inside the room under its anchor and scrolls it there, so it never lies over the
+    // button that opened it (the toolbar's More, whose list can be long on a small screen).
+    var room = options.scroll && !options.above ? function () { return Math.max(120, win.innerHeight - anchor.getBoundingClientRect().bottom - 8); } : null;
+    if (!options.fill) keepOnScreen(el, place, room);
     doc.addEventListener('mousedown', outside, true);
     anchor.setAttribute('aria-expanded', 'true');
     el.focus();

@@ -843,6 +843,8 @@
     'tool.rubber': 'Rubber',
     'tool.rubber.help': 'Click or drag across things to remove them.',
     'snap.label': 'Snap',
+    'fold.zoom': 'Zoom',
+    'fold.spread': 'Spread',
     'snap.step': 'Step',
     'snap.beat': 'Beat',
     'snap.bar': 'Bar',

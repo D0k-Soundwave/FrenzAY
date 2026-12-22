@@ -224,7 +224,14 @@ test('Notation and Split keep the toolbar and inspector to the boards\' items, a
   await page.evaluate(() => window.App.ui.app.store.set({ displayMode: 'notation', position: 0, row: 12, channel: 0 }));
   await expect(page.locator('.score-host svg')).toBeVisible();
   await expect(toolbar.locator('.toggles')).toBeHidden();
-  await expect(toolbar.locator('[data-help="write.pattern.more"]')).toBeHidden();
+  // The pattern tools do not apply to a score: More is on the row only for what the row has folded, and then it
+  // lists no pattern tool (layout.md section 3).
+  if (await toolbar.locator('[data-help="write.pattern.more"]').isVisible()) {
+    await toolbar.locator('[data-help="write.pattern.more"]').click();
+    await expect(page.locator('.pattern-tools')).toBeVisible();
+    await expect(page.locator('.pattern-tools').getByRole('menuitem', { name: 'Copy pattern' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+  }
   await expect(toolbar.locator('[data-help="write.pattern.new"]')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Link selection' })).toBeHidden();
   await expect(page.locator('.notation-bar .notation-follow')).toBeVisible();

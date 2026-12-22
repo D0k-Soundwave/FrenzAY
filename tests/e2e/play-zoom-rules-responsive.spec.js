@@ -21,6 +21,7 @@
 // December 2026). Mouse and key tests on desktop; buttons and pinch sideways.
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
+const { zoomChoice } = require('../helpers/toolbar-choice.js');
 
 const notYet = (why) => ({ notYet: why });
 const none = (why) => ({ none: why });
@@ -469,6 +470,14 @@ test('the table has every view of the standard and every test', async () => {
 
 const isTouch = (info) => !!info.project.use.hasTouch;
 
+// The Pro tool row folds what it has no room for into More (layout.md section 3), so these views are measured in a
+// wide window where the tools they press are on the row; the folding itself is tested in toolbar-fold.spec.js.
+test.beforeEach(async ({ page }, info) => {
+  const proTools = info.titlePath.some((t) => /^(tracker|classic|pro-roll|timeline-roll|timeline-tracks)$/.test(t) || /Pro tool row/.test(t));
+  if (proTools && !info.project.use.hasTouch) await page.setViewportSize({ width: 1920, height: 1080 });
+});
+
+
 async function openMenu(page, v) {
   const el = v.item(page);
   await el.click({ button: 'right' });
@@ -575,9 +584,10 @@ const RUN = {
     await expect.poll(async () => { const s = await scroller(page, name); return s.size <= s.client + 2; }, 'Fit fits the whole block').toBe(true);
   },
   async 'to-choice'(page, v, name) {
-    const btn = page.locator(`[data-ia-zoom="${name}"] .ia-zoom-choice`);
     await page.keyboard.press('Escape');
     if (v.choose) await v.choose(page); else await v.item(page).click();
+    // It is the first item the Pro tool row folds, so it may be in More (toolbar-choice.js).
+    const btn = name === 'timeline-tracks' ? page.locator(`[data-ia-zoom="${name}"] .ia-zoom-choice`) : await zoomChoice(page, name);
     // The Timeline tracks have no button of their own (their tool row leaves it out): the View menu's
     // "Zoom to the choice" acts on the view in use. The other views press their button.
     const viaMenu = name === 'timeline-tracks';

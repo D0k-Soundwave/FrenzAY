@@ -111,6 +111,13 @@
 
     // The Layout and Order switches go to More on a phone: the style sheet hides what carries this class.
     function withClass(el, cls) { el.classList.add(cls); return el; }
+    // Marks a control as an item of a row that folds into More (src/ui/fold-orders.js).
+    function foldItem(el, id) {
+      if (!el) return el;
+      var kept = el.getAttribute('data-fold');
+      el.setAttribute('data-fold', kept ? kept + ' ' + id : id);
+      return el;
+    }
 
     function partColour(channel) { return 'var(--part-' + ui.PART_OF_CHANNEL[channel % 9] + ')'; }
 
@@ -1193,7 +1200,7 @@
 
     // ---- the editor area: pattern toolbar and grid
     function editor() {
-      var title = h(doc, 'span', { class: 'pattern-title', 'data-help': 'tracker.pattern' });
+      var title = foldItem(h(doc, 'span', { class: 'pattern-title', 'data-help': 'tracker.pattern' }), 'title');
       updates.push(function () { var name = store.pattern().name; title.textContent = t('write.pattern', { pattern: hex(store.patternIndex(), 2) }) + (name ? ' \u00b7 ' + name : ''); });
       // Three on/off buttons. Notes (the note and its instrument) are
       // always shown, so that one stays on and says it cannot be changed.
@@ -1208,15 +1215,21 @@
         return b;
       });
       // More pattern tools: the rest of the Pattern menu that works on the pattern as a whole.
+      var proFold = null;
+      // The pattern tools apply to the grid's layouts and displays that show a pattern as cells; in the Timeline
+      // and in the score displays only what the row folded is in this menu.
+      function patternToolsApply() {
+        var st = store.state;
+        return st.proLayout !== 'timeline' && ['notation', 'split', 'tab'].indexOf(st.displayMode) === -1;
+      }
       var moreTools = iconButton('more', t('write.pattern.more'), { cls: 'md', help: 'write.pattern.more', click: function () {
         if (!commands || !commands.menuBar) return;
         commands.menuBar().then(function (menus) {
           var open = doc.querySelector('.pattern-tools');
-          if (open) { open.parentNode.removeChild(open); return; }
-          var pop = ui.popover(moreTools, {
-            role: 'menu', label: t('write.pattern.more'), cls: 'menu-list pattern-tools',
-            build: function (close) {
-              var list = ['pattern.copy', 'pattern.rename', 'pattern.length', 'pattern.double', 'pattern.halve', 'edit.tidy'].map(function (id) {
+          if (open) { open.parentNode.removeChild(open); if (proFold) proFold.watch(null); return; }
+          var buildMenu = function (close) {
+              var folded = proFold ? proFold.sections() : [];
+              var list = !patternToolsApply() ? [] : ['pattern.copy', 'pattern.rename', 'pattern.length', 'pattern.double', 'pattern.halve', 'edit.tidy'].map(function (id) {
                 var on = menus.state(id).usable;
                 return h(doc, 'button', { class: 'menu-item', type: 'button', role: 'menuitem', disabled: !on, text: t('menu.item.' + id),
                   on: { click: function () { close(false); menus.run(id); } } });
@@ -1232,9 +1245,25 @@
                   }));
                 });
               }
-              return list;
-            }
+              return folded.concat(list);
+          };
+          var pop = ui.popover(moreTools, {
+            role: 'menu', label: t('write.pattern.more'), cls: 'menu-list pattern-tools', scroll: true, align: 'right',
+            onClose: function () { if (proFold) proFold.watch(null); },
+            build: buildMenu
           });
+          if (proFold) {
+            // The row fitted again while this is open (a layout chosen from here): the list is drawn again.
+            proFold.watch({ refresh: function () {
+              if (!pop.isOpen()) return;
+              var held = pop.el.contains(doc.activeElement);
+              ui.clear(pop.el);
+              buildMenu(pop.close).forEach(function (n) { pop.el.appendChild(n); });
+              // The control pressed was drawn again: the menu itself keeps the focus, so Escape still closes it.
+              if (held) pop.el.focus();
+              if (!pop.el.children.length) pop.close(true);
+            } });
+          }
           var first = pop.el.querySelector('button:not([disabled])');
           if (first) first.focus();
         });
@@ -1263,26 +1292,34 @@
       });
       var spread = h(doc, 'span', { class: 'spread-note', 'data-help': 'spread' });
       updates.push(function (state) { spread.textContent = t('spread.' + ((state.song.target && state.song.target.stereo) || 'ACB')); });
+      var newButton = foldItem(h(doc, 'button', { class: 'button not-timeline', type: 'button', 'aria-label': t('write.pattern.new'), 'data-help': 'write.pattern.new', on: { click: function () { runMenu('pattern.new'); } } }, [ui.icon(doc, 'plus', 14), h(doc, 'span', { text: t('write.pattern.new') })]), 'new');
+      var layoutLabel = foldItem(h(doc, 'span', { class: 'toolbar-label layout-switch', text: t('layout.label') }), 'layout');
+      var layoutSwitch = foldItem(withClass(segments(t('layout.label'), layoutButtons), 'layout-switch'), 'layout');
+      var orderLabel = foldItem(h(doc, 'span', { class: 'toolbar-label layout-switch', text: t('order.label') }), 'order');
+      var orderSwitch = foldItem(withClass(segments(t('order.label'), orderButtons), 'layout-switch'), 'order');
+      var displaySwitch = foldItem(notTimeline(modeSegments(t('write.mode.label'), MODES.map(function (name) {
+        var b = segment(t('write.mode.' + name), name === 'tracker', {
+          help: 'write.mode.' + name,
+          click: function () { store.set({ displayMode: name }); }
+        });
+        updates.push(function (state) { b.setAttribute('aria-checked', String(state.displayMode === name)); });
+        return b;
+      }))), 'display');
+      var columnsBox = foldItem(h(doc, 'div', { class: 'segments toggles not-timeline', role: 'group', 'aria-label': t('write.cols.label') }, columnButtons), 'columns');
+      foldItem(spread, 'spread');
+      foldItem(moreTools, 'more');
+      moreTools.classList.add('fold-more');
       var toolbar = h(doc, 'div', { class: 'toolbar' }, [
         title,
-        h(doc, 'span', { class: 'toolbar-label layout-switch', text: t('layout.label') }),
-        withClass(segments(t('layout.label'), layoutButtons), 'layout-switch'),
-        h(doc, 'span', { class: 'toolbar-label layout-switch', text: t('order.label') }),
-        withClass(segments(t('order.label'), orderButtons), 'layout-switch'),
-        notTimeline(modeSegments(t('write.mode.label'), MODES.map(function (name) {
-          var b = segment(t('write.mode.' + name), name === 'tracker', {
-            help: 'write.mode.' + name,
-            click: function () { store.set({ displayMode: name }); }
-          });
-          updates.push(function (state) { b.setAttribute('aria-checked', String(state.displayMode === name)); });
-          return b;
-        }))),
+        layoutLabel, layoutSwitch, orderLabel, orderSwitch,
+        displaySwitch,
         h(doc, 'span', { class: 'grow' }),
         spread,
-        h(doc, 'div', { class: 'segments toggles not-timeline', role: 'group', 'aria-label': t('write.cols.label') }, columnButtons),
-        h(doc, 'button', { class: 'button not-timeline', type: 'button', 'data-help': 'write.pattern.new', on: { click: function () { runMenu('pattern.new'); } } }, [ui.icon(doc, 'plus', 14), h(doc, 'span', { text: t('write.pattern.new') })]),
-        notTimeline(moreTools)
+        columnsBox,
+        newButton,
+        moreTools
       ]);
+      proFold = ui.foldRow(doc, toolbar, 'pro-toolbar', { more: moreTools, tools: patternToolsApply });
       // The grid and the touch pieces load when Pro is first opened or a Pro
       // song is restored (the pro group); Simple never needs them.
       var pro = h(doc, 'div', { class: 'editor-pro pro-only' }, [toolbar]);
@@ -1299,8 +1336,8 @@
             touchDock: proTouch ? proTouch.dock : null
           });
           pro.appendChild(tl.element);
-          toolbar.insertBefore(tl.keysButton, toolbar.querySelector('.grow').nextSibling.nextSibling);
-          if (tl.zoomTools) toolbar.insertBefore(tl.zoomTools, toolbar.querySelector('.grow'));
+          toolbar.insertBefore(foldItem(tl.keysButton, 'timeline-keys'), toolbar.querySelector('.grow').nextSibling.nextSibling);
+          if (tl.zoomTools) toolbar.insertBefore(foldItem(tl.zoomTools, 'zoom'), toolbar.querySelector('.grow'));
           var scroll = root.querySelector('.inspector .panel-scroll');
           if (scroll) scroll.insertBefore(tl.cards, scroll.firstChild);
           timeline = tl;
@@ -1325,7 +1362,7 @@
           toggleInspector: function () { store.set({ panels: { right: store.state.panels.right === 'docked' ? 'collapsed' : 'docked' } }); }
         });
         proTouch = touch;
-        toolbar.insertBefore(touch.inspectorButton, toolbar.querySelector('.grow').nextSibling);
+        toolbar.insertBefore(foldItem(touch.inspectorButton, 'inspector'), toolbar.querySelector('.grow').nextSibling);
         // What is playing here (EDT-025): a tab beside the Inspector on a desktop; a sheet, opened by a button
         // of the toolbar, on a tablet and a phone.
         var here = ui.createPlayingHere(doc, store);
@@ -1333,17 +1370,17 @@
         var inspectorFull = root.querySelector('.inspector-full');
         if (inspectorFull) { inspectorFull.insertBefore(here.tabs, inspectorFull.firstChild); inspectorFull.appendChild(here.panel); }
         root.appendChild(here.sheet);
-        toolbar.insertBefore(here.button, touch.inspectorButton.nextSibling);
+        toolbar.insertBefore(foldItem(here.button, 'playing-here'), touch.inspectorButton.nextSibling);
         here.update(store.state, null);
         // The grid's zoom buttons (interaction.md 1.7), before the gap: the pair, Fit, Zoom to the choice.
         if (trackerGrid.zoomTools) {
-          Object.keys(trackerGrid.zoomTools).forEach(function (n) { toolbar.insertBefore(trackerGrid.zoomTools[n], toolbar.querySelector('.grow')); });
+          Object.keys(trackerGrid.zoomTools).forEach(function (n) { toolbar.insertBefore(foldItem(trackerGrid.zoomTools[n], 'zoom'), toolbar.querySelector('.grow')); });
           updates.push(function (state) { if (state.view === 'pro') trackerGrid.showZoom(state); });
           trackerGrid.showZoom(store.state);
         }
         // Snap (interaction.md 1.12), shared by every view: the grid's moves of a chosen block, the Pro roll's
         // and the Timeline roll's notes.
-        toolbar.insertBefore(ui.interact.snapTools(doc, store, { cls: 'pro-snap' }), toolbar.querySelector('.grow'));
+        toolbar.insertBefore(foldItem(ui.interact.snapTools(doc, store, { cls: 'pro-snap' }), 'snap'), toolbar.querySelector('.grow'));
         updates.push(function (state) { touch.inspectorButton.setAttribute('aria-expanded', String(state.panels.right === 'docked')); });
         // The display modes (M4.8): the grid, the piano roll, the score or two of them split.
         var modes = ui.createDisplayModes(doc, store, {
@@ -1351,10 +1388,10 @@
           onNote: function (cell, channel, place) { transport.sound(cell, channel, place); },
           onFailed: function (e) { store.set({ notice: t('notation.load-failed', { reason: e && e.message ? e.message : String(e) }) }); }
         });
-        toolbar.insertBefore(modes.link, toolbar.querySelector('.grow').nextSibling);
-        toolbar.insertBefore(modes.follow, toolbar.querySelector('[data-help="write.pattern.new"]'));
+        toolbar.insertBefore(foldItem(modes.link, 'display-extras'), toolbar.querySelector('.grow').nextSibling);
+        toolbar.insertBefore(foldItem(modes.follow, 'display-extras'), toolbar.querySelector('[data-help="write.pattern.new"]'));
         // The Piano roll's zoom buttons, before the gap as the grid's (interaction.md 1.7).
-        if (modes.rollZoom) toolbar.insertBefore(modes.rollZoom, toolbar.querySelector('.grow'));
+        if (modes.rollZoom) toolbar.insertBefore(foldItem(modes.rollZoom, 'zoom'), toolbar.querySelector('.grow'));
         // Notation and Split bring their own inspector cards (display-modes.css shows them).
         root.querySelector('.inspector .panel-scroll').appendChild(modes.cards);
         // The sound palette at the right of the grid (SND-034, EDT-027).
@@ -1369,6 +1406,7 @@
         // playing position; a click opens the lanes under it.
         var proBar = ui.createTimeBar(doc, store, { scope: 'song', kind: 'channels', label: 'timebar.label.song', head: 'timebar.time', blocks: true, fold: true });
         proBar.element.classList.add('timebar-pro');
+        foldItem(proBar.slim, 'timebar');
         var slimLine = h(doc, 'div', { class: 'timebar-slim-line' }, [proBar.slim]);
         pro.insertBefore(slimLine, toolbar.nextSibling);
         pro.insertBefore(proBar.element, slimLine.nextSibling);

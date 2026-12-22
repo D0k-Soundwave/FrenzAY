@@ -176,6 +176,14 @@ test('the table has every view of the standard and every test', async () => {
 });
 
 const isTouch = (info) => !!info.project.use.hasTouch;
+
+// The Pro tool row folds what it has no room for into More (layout.md section 3), so these views are measured in a
+// wide window where the tools they press are on the row; the folding itself is tested in toolbar-fold.spec.js.
+test.beforeEach(async ({ page }, info) => {
+  const proTools = info.titlePath.some((t) => /^(tracker|classic|pro-roll|timeline-roll|timeline-tracks)$/.test(t) || /Pro tool row/.test(t));
+  if (proTools && !info.project.use.hasTouch) await page.setViewportSize({ width: 1920, height: 1080 });
+});
+
 const loadMenus = (page) => page.evaluate(() => window.App.load('menus'));
 const DESKTOP_ONLY = ['card', 'hint', 'keyboard'];
 

@@ -454,7 +454,7 @@
 #app .tracker.has-virtual.hide-effects .tracker-head,
 #app .tracker.has-virtual.hide-effects .tracker-row { grid-template-columns: 48px repeat(var(--channels, 4), minmax(150px, 1fr)); }
 #app .toolbar .toolbar-label { font-size: var(--fs-sm); color: var(--text-dim); }
-#app .toolbar .spread-note { font-size: var(--fs-sm); color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#app .toolbar .spread-note { font-size: var(--fs-sm); color: var(--text-dim); white-space: nowrap; flex: none; }
 #app .tracker-row {
   height: var(--row-tracker);
   align-items: center;
@@ -1174,6 +1174,10 @@
 #app .panel-edge::after { content: ""; position: absolute; background: transparent; transition: background var(--t-fast, 120ms) linear; }
 #app .panel-edge:hover::after, #app .panel-edge:focus-visible::after, #app .panel-edge.dragging::after { background: var(--accent); }
 #app .panel-edge:focus-visible { outline: none; }
+/* The grab handle boards desktop-190 and 193 draw on each resizable edge: a short rounded bar in the accent colour,
+   across the middle of the edge's length (32 px long, 4 px thick), so the edge can be seen before it is touched. */
+#app .panel-edge::before { content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 4px; height: 32px; border-radius: 2px; background: var(--accent); opacity: 0.85; pointer-events: none; }
+#app .panel-edge:not(.panel-edge-left):not(.panel-edge-right)::before { width: 32px; height: 4px; }
 #app .panel-edge-left { top: 0; bottom: 0; right: -6px; width: 12px; cursor: col-resize; }
 #app .panel-edge-right { top: 0; bottom: 0; left: -6px; width: 12px; cursor: col-resize; }
 #app .panel-edge-left::after, #app .panel-edge-right::after { top: 0; bottom: 0; left: 5px; width: 2px; }
@@ -1184,3 +1188,18 @@
 #app .panel-edge-on-bottom::after { left: 0; right: 0; top: 5px; height: 2px; }
 #app:is([data-layout="desktop"], [data-layout="tablet"]) .panel-edge-drums,
 #app:is([data-layout="desktop"], [data-layout="tablet"]) .panel-edge-split { display: block; }
+
+/* ---- rows that fold into More (UIX-039, layout.md section 3; src/ui/fold-row.js, fold-orders.js) */
+#app .fold-gone, #app .fold-idle { display: none !important; }
+/* First the row compacts: the words beside the Layout and Order choices go (the choices keep their names), then
+   New keeps its icon alone (its name is its hover help). Targets stay as they are (UIX-002). */
+#app .fold-labels .toolbar-label { display: none; }
+#app .fold-icons [data-fold~="new"] > span { display: none; }
+/* The pattern name gives way last, with an ellipsis, its full name on hover. */
+#app .editor-pro > .toolbar > [data-fold~="title"] { flex: none; }
+#app .editor-pro > .toolbar.fold-shrink > [data-fold~="title"] { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* More: each folded item in its group, as board desktop-190 draws it. */
+#app .pattern-tools .fold-section { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); }
+#app .pattern-tools .fold-section + .fold-section, #app .pattern-tools .fold-section:last-of-type { border-bottom: 1px solid var(--line); }
+#app .pattern-tools .fold-heading { flex: 0 0 100%; font-size: var(--fs-sm); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+#app .pattern-tools .fold-copy.grow { display: none; }

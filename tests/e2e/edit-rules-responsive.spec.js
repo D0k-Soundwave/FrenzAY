@@ -21,6 +21,7 @@
 // December 2026). Mouse and key tests on desktop.
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
+const { choice } = require('../helpers/toolbar-choice.js');
 
 const none = (why) => ({ none: why });
 const TESTS = ['numbers', 'hear', 'pickup', 'rubout', 'rubber', 'snap'];
@@ -536,6 +537,14 @@ test('the table has every view of the standard and every test', async () => {
 
 const isTouch = (info) => !!info.project.use.hasTouch;
 
+// The Pro tool row folds what it has no room for into More (layout.md section 3), so these views are measured in a
+// wide window where the tools they press are on the row; the folding itself is tested in toolbar-fold.spec.js.
+test.beforeEach(async ({ page }, info) => {
+  const proTools = info.titlePath.some((t) => /^(tracker|classic|pro-roll|timeline-roll|timeline-tracks)$/.test(t) || /Pro tool row/.test(t));
+  if (proTools && !info.project.use.hasTouch) await page.setViewportSize({ width: 1920, height: 1080 });
+});
+
+
 const RUN = {
   async numbers(page, v) {
     const el = await v.number(page);
@@ -670,9 +679,16 @@ test('the Pro tool row hides Snap in the score views, and shows it with the trac
   }
   // With the tracker it is back (a phone's Pro screen has no tool row of its own).
   await page.evaluate(() => window.App.ui.app.store.set({ displayMode: 'tracker' }));
-  if (!phone) await expect(snap).toBeVisible();
+  // On the row, or in More where the row has no room for it (layout.md section 3).
+  const offered = async () => {
+    // On a tablet the inspector's drawer lies over the right of the row while it is open.
+    if ((await state(page, 'layoutClass')) === 'tablet') await page.evaluate(() => window.App.ui.app.store.set({ panels: { right: 'collapsed' } }));
+    await expect(await choice(page, '[data-ia-snap]')).toBeVisible();
+    if (await page.locator('.pattern-tools').count()) await page.keyboard.press('Escape');
+  };
+  if (!phone) await offered();
   await page.evaluate(() => window.App.ui.app.store.set({ displayMode: 'roll' }));
-  if (!phone) await expect(snap).toBeVisible();
+  if (!phone) await offered();
 });
 
 // The Settings switch turns hearing off (1.9): a note placed is then not heard.

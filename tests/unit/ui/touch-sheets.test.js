@@ -15,19 +15,21 @@ describe('the group of sheets the first screen asks for', () => {
   const sizes = [];
   for (const width of [320, 390, 599, 600, 767, 768, 820, 1024, 1100, 1279, 1280, 1366, 1440, 1920]) {
     for (const height of [360, 430, 499, 500, 600, 800, 900]) {
-      for (const coarse of [false, true]) sizes.push({ width, height, coarse });
+      for (const coarse of [false, true]) for (const anyFine of [false, true]) sizes.push({ width, height, coarse, anyFine });
     }
   }
 
   it('is the layout\'s own group for every window size', () => {
     for (const s of sizes) {
-      const cls = App.ui.layoutFor({ width: s.width, height: s.height, pointer: s.coarse ? 'coarse' : 'fine' }).cls;
-      expect(App.touchGroupFor(s.width, s.height, s.coarse), JSON.stringify(s)).toBe(cls === 'desktop' ? '' : cls);
+      const cls = App.ui.layoutFor({ width: s.width, height: s.height, pointer: s.coarse ? 'coarse' : 'fine', anyFine: s.anyFine }).cls;
+      expect(App.touchGroupFor(s.width, s.height, s.coarse, s.anyFine), JSON.stringify(s)).toBe(cls === 'desktop' ? '' : cls);
     }
   });
 
   it('names no sheet on a desktop screen, the tablet sheet on a tablet and both on a phone', () => {
     expect(App.touchGroupFor(1440, 900, false)).toBe('');
+    expect(App.touchGroupFor(1440, 900, true, true)).toBe('');
+    expect(App.touchGroupFor(1366, 1024, true, false)).toBe('tablet');
     expect(App.ui.touchSheets('desktop')).toEqual([]);
     expect(App.ui.touchSheets('tablet')).toEqual(['src/ui/tablet.css']);
     expect(App.ui.touchSheets('phone')).toEqual(['src/ui/tablet.css', 'src/ui/phone.css']);

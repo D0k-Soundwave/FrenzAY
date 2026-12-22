@@ -104,9 +104,9 @@ describe('layoutFor', () => {
     expect(layoutFor({ width: 1300, height: 400, pointer: 'fine' }).cls).toBe('desktop');
   });
 
-  it('a touch screen at desktop width is laid out as a tablet, with 44 px targets (layout.md 1.4: tablet, 768 to 1279, or touch)', () => {
-    const l = layoutFor({ width: 1440, height: 900, pointer: 'coarse' });
-    expect(l.cls).toBe('tablet');
+  it('a touch laptop (a fine pointer too) at desktop width keeps the desktop, with 44 px targets', () => {
+    const l = layoutFor({ width: 1440, height: 900, pointer: 'coarse', anyFine: true });
+    expect(l.cls).toBe('desktop');
     expect(l.minTarget).toBe(44);
   });
 

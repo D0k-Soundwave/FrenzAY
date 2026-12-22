@@ -370,19 +370,20 @@
   // starts in ('' on a desktop screen). The same rule as layoutFor in src/ui/layout.js (a test checks the two
   // agree). This file runs first of the deferred scripts, so the sheets are linked in the head before the
   // interface is built, and the browser holds the first picture until they have loaded.
-  App.touchGroupFor = function (w, h, coarse) {
+  App.touchGroupFor = function (w, h, coarse, anyFine) {
     // Sideways only: a screen taller than wide is measured as it is when turned (layoutFor).
     var width = w > h ? w : h;
     var height = w > h ? h : w;
     var phone = (coarse && height < 500) || width < 768;
     if (phone) return 'phone';
-    return width < 1280 ? 'tablet' : '';
+    return width < 1280 || (coarse && !anyFine) ? 'tablet' : '';
   };
   (function () {
     var w = window;
     if (!w.document || !w.document.head || !(w.innerWidth > 0)) return;
     var coarse = !!(w.matchMedia && w.matchMedia('(pointer: coarse)').matches);
-    var group = App.touchGroupFor(w.innerWidth, w.innerHeight, coarse);
+    var anyFine = !!(w.matchMedia && w.matchMedia('(any-pointer: fine)').matches);
+    var group = App.touchGroupFor(w.innerWidth, w.innerHeight, coarse, anyFine);
     if (group) App.load(group).catch(function () { /* the frame asks again when it measures */ });
   })();
 

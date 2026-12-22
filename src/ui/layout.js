@@ -29,7 +29,7 @@
   // tablet 600, so 500 lies between them.
   var PHONE_LANDSCAPE_HEIGHT = 500;
 
-  // env: { width, height, pointer: 'fine' | 'coarse', overrides }
+  // env: { width, height, pointer: 'fine' | 'coarse', anyFine (true when any pointer of the device is fine), overrides }
   //   overrides  what the user chose for panels, per layout class:
   //              { desktop: { left: 'rail' }, ... }
   // Returns { cls, orientation ('landscape' always), upright, turn, panels: { left, right, bottom }, nav,
@@ -38,6 +38,7 @@
     var e = env || {};
     if (!(e.width > 0) || !(e.height > 0)) throw new RangeError('width and height must be above zero');
     var coarse = e.pointer === 'coarse';
+    var touchOnly = coarse && !e.anyFine;
     // Sideways only (UIX-021): a screen taller than it is wide is shown the turn screen over the same app, and the
     // layout under it is the one the screen has when turned, so turning back changes nothing.
     var upright = !(e.width > e.height);
@@ -46,8 +47,8 @@
 
     var cls;
     if (coarse && height < PHONE_LANDSCAPE_HEIGHT) cls = 'phone';
-    // A touch screen is a tablet however wide it is (layout.md 1.4: tablet, 768 to 1279 wide, or touch).
-    else if (width >= BREAKPOINTS.desktop && !coarse) cls = 'desktop';
+    // A touch-only screen is a tablet however wide it is (layout.md 1.4: tablet, 768 to 1279 wide, or touch).
+    else if (width >= BREAKPOINTS.desktop && !touchOnly) cls = 'desktop';
     else if (width >= BREAKPOINTS.tablet) cls = 'tablet';
     else cls = 'phone';
 

@@ -191,6 +191,10 @@
 #app[data-layout="tablet"][data-view="pro"] .inspector .panel-edge-right::after { left: 21px; }
 #app[data-layout="tablet"] .panel-edge-on-bottom { top: -22px; height: 44px; }
 #app[data-layout="tablet"] .panel-edge-on-bottom::after { top: 21px; }
+/* The drum boxes' edge lies wholly inside the grid, over the title end of its head and clear of the head's buttons: a
+   finger-high edge centred on the roll's foot would take the touch drags that scroll the roll's last rows (UIX-021). */
+#app[data-layout="tablet"] .panel-edge-drums.panel-edge-on-bottom { top: 0; right: auto; width: 30%; }
+#app[data-layout="tablet"] .panel-edge-drums.panel-edge-on-bottom::after { top: 0; }
 /* With the keyboard on the screen the closed mixer is its bar alone, for the same room (as in Tab). The keyboard is
    on the screen only while the Pro editor is: on Arrange, Sounds and Chords the grabber stays. */
 #app[data-layout="tablet"][data-view="pro"]:has(.editor-pro:not([hidden]) > .touch-dock:not([hidden])) .dock.collapsed .dock-grabber { display: none; }

@@ -3462,6 +3462,7 @@
       var coarse = win.matchMedia && win.matchMedia('(pointer: coarse)').matches;
       var layout = ui.layoutFor({
         width: win.innerWidth, height: win.innerHeight, pointer: coarse ? 'coarse' : 'fine',
+        anyFine: !!(win.matchMedia && win.matchMedia('(any-pointer: fine)').matches),
         overrides: choices ? choices.overrides() : undefined
       });
       root.setAttribute('data-layout', layout.cls);

@@ -57,9 +57,9 @@ Priority orders (first stays longest):
 | Project panel (Pro) | left | 180 to 400 px [A], or the 48 px rail | 236 px (tokens) |
 | Inspector | right | 240 to 480 px [A] | 286 px Pro, 300 px Simple (tokens); 400 px on large screens (section 1.6) [A] |
 | Bottom dock (mixer, keyboard, registers) | bottom | its bar, or 120 px up to 45% of the window height [A] | as today |
-| Simple roll and drum boxes | between them | each keeps its minimum (section 2) | roll 60%, drums 40% [A] |
-| Split display (tracker beside a roll) | between them | each at least 320 px [A] | half and half |
-| Tablet drawers | the drawer's open edge | 280 px up to 60% of the width [A] | as today |
+| Simple roll and drum boxes | between them | each keeps its minimum (section 2) | the drum boxes at their natural height, the roll the rest (as before; 22 December 2026) |
+| Split display (the two panes one above the other) | between them | each at least 120 px [A] | half and half |
+| Tablet drawers | the drawer's open edge | the drawer's first width (264 px for the project drawer [M]) up to 60% of the width [A] | as today |
 
 Phone sheets keep their fixed stops (half and full) and are not dragged to a size.
 

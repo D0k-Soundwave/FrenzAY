@@ -357,3 +357,46 @@ test.describe('the edges inside the work area (desktop 1920 x 1080)', () => {
     });
   });
 });
+
+test.describe('pop-ups on a large window grown to 115% (2560 x 1440, layout.md 1.6)', () => {
+  test.use({ viewport: { width: 2560, height: 1440 } });
+  test.skip(({ browserName }) => browserName !== 'chromium', 'one engine is enough');
+  startInPro(test);
+
+  const shownMenu = (page) => page.evaluate(() => {
+    const e = [...document.querySelectorAll('[role=menu]')].find((q) => q.getClientRects().length);
+    if (!e) return null;
+    const r = e.getBoundingClientRect();
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  });
+
+  test('a menu opened at the pointer opens where it was pressed, and a menu near the edge stays on the screen', async ({ page }) => {
+    await open(page, 'pro');
+    expect(await page.evaluate(() => document.getElementById('app').getAttribute('data-scale'))).toBe('1.15');
+    const cell = await page.locator('.tracker .tracker-cell').first().boundingBox();
+    const x = Math.round(cell.x + cell.width / 2), y = Math.round(cell.y + cell.height / 2);
+    await page.mouse.click(x, y, { button: 'right' });
+    const m = await shownMenu(page);
+    expect(Math.abs(m.left - (x + 2 * 1.15))).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(m.top - (y + 2 * 1.15))).toBeLessThanOrEqual(1.5);
+    await page.keyboard.press('Escape');
+    // The last channel's head: its menu ends inside the window, 8 px of air at the most kept.
+    const head = await page.locator('.tracker .tracker-ch').last().boundingBox();
+    await page.mouse.click(head.x + head.width - 4, head.y + head.height / 2, { button: 'right' });
+    const c = await shownMenu(page);
+    expect(c.right).toBeLessThanOrEqual(2560);
+    expect(c.bottom).toBeLessThanOrEqual(1440);
+    expect(c.left).toBeGreaterThanOrEqual(0);
+  });
+
+  test('a menu of the menu bar opens under its button', async ({ page }) => {
+    await open(page, 'pro');
+    const button = page.locator('.menubar button.menu').nth(1);
+    const b = await button.boundingBox();
+    await button.click();
+    await expect(page.locator('.popover[role=menu]')).toBeVisible();   // the menus load on first use
+    const m = await shownMenu(page);
+    expect(Math.abs(m.left - b.x)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(m.top - (b.y + b.height + 4 * 1.15))).toBeLessThanOrEqual(1.5);
+  });
+});

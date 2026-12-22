@@ -16,6 +16,13 @@
   // limit, when given, answers the tallest the element may be (a box that opens under something and scrolls inside
   // the room below it); without it the whole screen less its air.
   var AIR = 8;
+  // The scale a node is drawn at (layout.md 1.6: a large window grows the app by CSS zoom). Boxes and pointer
+  // places are in the window's pixels; a length written into a style inside the app is grown again by the scale,
+  // so it is divided by it first. 1 where the browser does not say.
+  function zoomOf(node) {
+    var z = node && node.currentCSSZoom;
+    return typeof z === 'number' && z > 0 ? z : 1;
+  }
   function keepOnScreen(el, place, limit) {
     var win = el.ownerDocument.defaultView;
     function fit() {
@@ -25,13 +32,14 @@
       el.style.maxHeight = '';
       var b = el.getBoundingClientRect();
       if (!b.width && !b.height) return;
+      var z = zoomOf(el);
       var room = limit ? limit() : win.innerHeight - 2 * AIR;
       // Taller than the screen less its air: it scrolls inside, or the air would push its foot off the screen.
       if (b.height > room) {
         // max-height holds the content alone where the box's padding and border lie outside it.
         var edges = cs.boxSizing === 'border-box' ? 0
           : ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce(function (n, k) { return n + (parseFloat(cs[k]) || 0); }, 0);
-        el.style.maxHeight = (room - edges) + 'px';
+        el.style.maxHeight = (room / z - edges) + 'px';
         el.style.overflowY = 'auto';
         b = el.getBoundingClientRect();
       }
@@ -42,14 +50,14 @@
       if (Math.abs(left - b.left) < 0.5 && Math.abs(top - b.top) < 0.5) return;
       var dx = left - b.left, dy = top - b.top;
       if (cs.position === 'fixed') {
-        el.style.left = Math.round(b.left + dx) + 'px'; el.style.top = Math.round(b.top + dy) + 'px';
+        el.style.left = Math.round((b.left + dx) / z) + 'px'; el.style.top = Math.round((b.top + dy) / z) + 'px';
         el.style.right = 'auto'; el.style.bottom = 'auto';
       } else {
-        // Absolute: the offsets are from the parent that positions it.
+        // Absolute: the offsets are from the parent that positions it (its border and scroll in its own pixels).
         var op = el.offsetParent || el.parentNode;
         var o = op.getBoundingClientRect();
-        el.style.left = Math.round(b.left + dx - o.left - (op.clientLeft || 0) + (op.scrollLeft || 0)) + 'px';
-        el.style.top = Math.round(b.top + dy - o.top - (op.clientTop || 0) + (op.scrollTop || 0)) + 'px';
+        el.style.left = Math.round((b.left + dx - o.left) / z - (op.clientLeft || 0) + (op.scrollLeft || 0)) + 'px';
+        el.style.top = Math.round((b.top + dy - o.top) / z - (op.clientTop || 0) + (op.scrollTop || 0)) + 'px';
         el.style.right = 'auto'; el.style.bottom = 'auto';
       }
     }
@@ -92,14 +100,16 @@
     el = ui.h(doc, 'div', { class: 'popover ' + (options.cls || ''), role: options.role, 'aria-label': options.label, tabindex: '-1' }, options.build(close));
     function place() {
       var box = anchor.getBoundingClientRect();
+      // Window pixels to the app's own: the box is fixed inside the app, which a large window grows (layout.md 1.6).
+      var z = zoomOf(root);
       el.style.top = ''; el.style.bottom = ''; el.style.left = ''; el.style.right = '';
       // at: { x, y } opens it at a point (a right click on a wide surface: where it was pressed).
-      if (options.at) { el.style.top = Math.round(options.at.y + 2) + 'px'; el.style.left = Math.round(options.at.x + 2) + 'px'; return; }
+      if (options.at) { el.style.top = Math.round(options.at.y / z + 2) + 'px'; el.style.left = Math.round(options.at.x / z + 2) + 'px'; return; }
       // above: true opens it over the anchor, for a button at the foot of the screen.
-      if (options.above) el.style.bottom = Math.round(win.innerHeight - box.top + 4) + 'px';
-      else el.style.top = Math.round(box.bottom + 4) + 'px';
-      if (options.align === 'right') el.style.right = Math.round(win.innerWidth - box.right) + 'px';
-      else el.style.left = Math.round(box.left) + 'px';
+      if (options.above) el.style.bottom = Math.round((win.innerHeight - box.top) / z + 4) + 'px';
+      else el.style.top = Math.round(box.bottom / z + 4) + 'px';
+      if (options.align === 'right') el.style.right = Math.round((win.innerWidth - box.right) / z) + 'px';
+      else el.style.left = Math.round(box.left / z) + 'px';
     }
     place();
     el.addEventListener('keydown', function (event) {
@@ -183,5 +193,6 @@
   ui.keepingWords = keepingWords;
   ui.popover = popover;
   ui.keepOnScreen = keepOnScreen;
+  ui.zoomOf = zoomOf;
   ui.attachSavePanel = attachSavePanel;
 })();

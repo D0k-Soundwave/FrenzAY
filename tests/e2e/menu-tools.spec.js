@@ -272,8 +272,9 @@ test('View: the display choices list Tab and the line says Alt+1 to 5', async ({
   await expect.poll(() => run(page, () => window.App.ui.app.store.state.displayMode)).toBe('tab');
 });
 
-test('The indicator settles to Autosaved a moment after a change', PLATFORM, async ({ page }) => {
+test('The indicator settles to Autosaved once the copy is written (every 5 minutes, or when the tab is hidden)', PLATFORM, async ({ page }) => {
   await typeTwoNotes(page);
+  await run(page, () => window.App.ui.app.keeper.flush());
   await expect(page.locator('.keeping')).toHaveText('Autosaved', { timeout: 8000 });
 });
 

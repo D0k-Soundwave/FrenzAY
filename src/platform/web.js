@@ -60,7 +60,7 @@
   // is written at once, in that same moment; the next start moves the song
   // into its kept copies (settleLeaving). One song at a time: the newest
   // hand-over replaces the one before.
-  // The database keeps a second copy, written as the song changes
+  // The database keeps a second copy, written in the same moment
   // (keepLeavingCopy): Chromium, from the folder, sometimes starts the
   // reloaded page without a value its page before had written to the quick
   // storage [M, 13 December 2026, CI runner, a bare page in a new browser
@@ -224,7 +224,7 @@
           songOpenElsewhere: tabs.elsewhere,
 
           // --- the hand-over's copy in the database (keepLeaving): written
-          // as the song changes, so that it is there even when the quick
+          // as the page goes, so that it is there even when the quick
           // storage loses its own. Resolve true when written; never reject.
           keepLeavingCopy: function (record) {
             if (!validLeaving(record)) return Promise.resolve(false);

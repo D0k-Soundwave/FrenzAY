@@ -35,6 +35,7 @@ function fakeClock() {
     },
   };
 }
+const EVERY = 5 * 60 * 1000;
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 // Stands in for the project file layer: records each autosave.
@@ -67,7 +68,7 @@ function setup(options) {
   const keeper = createKeeper(store, {
     io: () => Promise.resolve(io), clock, newId: () => 'song' + (++n),
     persistent: o.persistent === undefined ? true : o.persistent,
-    leave: o.leave, handOver: o.handOver, forget: o.forget,
+    leave: o.leave, forget: o.forget,
   });
   return { clock, io, store, keeper };
 }
@@ -79,9 +80,11 @@ const typeNote = (store, row) => {
 };
 
 describe('keeping the open song', () => {
-  it('waits 2 seconds after the last change, and at most 10 seconds while changes keep coming', () => {
-    expect(KEEPING.quiet).toBe(2000);
-    expect(KEEPING.longest).toBe(10000);
+  // REQ: PLT-008 (D0k, 22 December 2026): about every 5 minutes while there are unsaved changes.
+  it('writes about every 5 minutes while changes are unsaved', () => {
+    expect(KEEPING.every).toBe(5 * 60 * 1000);
+    expect(KEEPING.quiet).toBe(undefined);
+    expect(KEEPING.handOver).toBe(undefined);
   });
 
   it('a new song has nothing unsaved and nothing waiting, and the top bar says it is kept', () => {
@@ -91,12 +94,12 @@ describe('keeping the open song', () => {
     expect(store.state.keeping).toBe('kept');
   });
 
-  it('a change is waiting and shows "saving"; it is written 2 seconds after the last change, and then shows "kept"', async () => {
+  it('a change is waiting and shows "saving"; it is written 5 minutes after the change, and then shows "kept"', async () => {
     const { keeper, store, io, clock } = setup();
     typeNote(store);
     expect(keeper.info()).toMatchObject({ unsaved: true, waiting: true });
     expect(store.state.keeping).toBe('saving');
-    await clock.advance(1999);
+    await clock.advance(EVERY - 1);
     expect(io.writes.length).toBe(0);
     await clock.advance(1);
     expect(io.writes.length).toBe(1);
@@ -106,12 +109,16 @@ describe('keeping the open song', () => {
     expect(store.state.keeping).toBe('kept');
   });
 
-  it('while changes keep coming a copy is still written within 10 seconds of the first', async () => {
+  it('an edit then 5 minutes gives one write, however many edits come; no edit gives none', async () => {
     const { store, io, clock } = setup();
-    for (let s = 0; s < 9; s++) { typeNote(store, s % 8); await clock.advance(1000); }
+    await clock.advance(3 * EVERY);
     expect(io.writes.length).toBe(0);
-    typeNote(store, 1);
-    await clock.advance(1000);
+    for (let s = 0; s < 30; s++) { typeNote(store, s % 8); await clock.advance(5000); }
+    expect(io.writes.length).toBe(0);
+    await clock.advance(EVERY);
+    expect(io.writes.length).toBe(1);
+    // Nothing changed since: nothing more is written.
+    await clock.advance(3 * EVERY);
     expect(io.writes.length).toBe(1);
   });
 
@@ -119,14 +126,14 @@ describe('keeping the open song', () => {
     const { store, io, clock, keeper } = setup();
     typeNote(store, 0);
     const release = io.holdNext();
-    await clock.advance(2000);
+    await clock.advance(EVERY);
     expect(store.state.keeping).toBe('saving');
     typeNote(store, 1);
     release();
     await settle();
     expect(io.writes.length).toBe(1);
     expect(keeper.info().waiting).toBe(true);
-    await clock.advance(2000);
+    await clock.advance(EVERY);
     expect(io.writes.length).toBe(2);
     expect(io.writes[1].text).toBe(JSON.stringify(store.state.song));
     expect(keeper.info().waiting).toBe(false);
@@ -139,7 +146,7 @@ describe('keeping the open song', () => {
     expect(io.writes.length).toBe(1);
     expect(keeper.info().waiting).toBe(false);
     // Nothing more is written when the timer would have run.
-    await clock.advance(10000);
+    await clock.advance(EVERY);
     expect(io.writes.length).toBe(1);
     // With nothing waiting, flush writes nothing.
     await keeper.flush();
@@ -171,7 +178,7 @@ describe('keeping the open song', () => {
     const { store, keeper, io, clock } = setup({ leave: (songId, song) => left.push({ songId, song }) });
     typeNote(store);
     const release = io.holdNext();
-    await clock.advance(KEEPING.quiet);
+    await clock.advance(EVERY);
     expect(keeper.info().writing).toBe(true);
     expect(keeper.info().waiting).toBe(false);
     keeper.leaving();
@@ -185,40 +192,22 @@ describe('keeping the open song', () => {
     expect(left.length).toBe(1);
   });
 
-  // A page that goes may not run, or not finish, its last moment: measured
-  // 7 December 2026, the next start found no hand-over and no copy after a
-  // note typed and the page reloaded at once (2 of about 1,000 in Chrome).
-  // So the waiting song is handed over as it changes too.
-  it('a change hands the song over at once, then at most every quarter second while changes keep coming', async () => {
+  it('a change hands nothing over by itself: only leaving does', async () => {
     const handed = [];
-    const { store, keeper, clock } = setup({ handOver: (songId, song) => handed.push({ songId, song, at: clock.now() }) });
-    typeNote(store);
-    expect(handed.length).toBe(1);
-    expect(handed[0].songId).toBe('song1');
-    expect(handed[0].song).toBe(store.state.song);
-    // Three more changes inside the quarter second: one more hand-over, at its end.
-    await clock.advance(50);
-    typeNote(store);
-    await clock.advance(50);
+    const { store, keeper } = setup({ leave: (songId, song) => handed.push({ songId, song }) });
     typeNote(store);
     typeNote(store, 1);
+    expect(handed.length).toBe(0);
+    keeper.leaving();
     expect(handed.length).toBe(1);
-    await clock.advance(KEEPING.handOver);
-    expect(handed.map((h) => h.at)).toEqual([0, KEEPING.handOver]);
-    expect(KEEPING.handOver).toBe(250);
-    // After a pause, at once again.
-    await clock.advance(KEEPING.handOver);
-    keeper.flush();
-    typeNote(store);
-    expect(handed.length).toBe(3);
   });
 
   it('once a copy is written and nothing waits, or the song is saved, its hand-over is forgotten; not while a change still waits', async () => {
     const forgot = [];
-    const { store, keeper, io, clock } = setup({ handOver: () => {}, forget: (songId) => forgot.push(songId) });
+    const { store, keeper, io, clock } = setup({ forget: (songId) => forgot.push(songId) });
     typeNote(store);
     const release = io.holdNext();
-    await clock.advance(KEEPING.quiet);
+    await clock.advance(EVERY);
     // A change comes while the copy is written: still waiting, not forgotten.
     typeNote(store);
     release();
@@ -234,7 +223,7 @@ describe('keeping the open song', () => {
 
   it('a refused copy keeps the hand-over', async () => {
     const forgot = [];
-    const { store, keeper } = setup({ refuse: true, handOver: () => {}, forget: (songId) => forgot.push(songId) });
+    const { store, keeper } = setup({ refuse: true, forget: (songId) => forgot.push(songId) });
     typeNote(store);
     await keeper.flush();
     expect(forgot).toEqual([]);
@@ -243,12 +232,12 @@ describe('keeping the open song', () => {
   it('undo and redo are changes; moving the cursor is not', async () => {
     const { store, io, clock } = setup();
     store.set({ row: 3 });
-    await clock.advance(5000);
+    await clock.advance(EVERY);
     expect(io.writes.length).toBe(0);
     typeNote(store);
-    await clock.advance(2000);
+    await clock.advance(EVERY);
     store.undo();
-    await clock.advance(2000);
+    await clock.advance(EVERY);
     expect(io.writes.length).toBe(2);
     expect(io.writes[1].text).toBe(JSON.stringify(store.state.song));
   });
@@ -258,7 +247,7 @@ describe('keeping the open song', () => {
     expect(store.state.keeping).toBe('kept');
     typeNote(store);
     expect(store.state.keeping).toBe('not-kept');
-    await clock.advance(2000);
+    await clock.advance(EVERY);
     expect(store.state.keeping).toBe('not-kept');
   });
 
@@ -273,7 +262,7 @@ describe('keeping the open song', () => {
   it('a copy the browser refuses shows "not kept" and stays waiting', async () => {
     const { store, clock, keeper } = setup({ refuse: true });
     typeNote(store);
-    await clock.advance(2000);
+    await clock.advance(EVERY);
     expect(store.state.keeping).toBe('not-kept');
     expect(keeper.info()).toMatchObject({ waiting: true, notKept: true });
   });
@@ -281,13 +270,24 @@ describe('keeping the open song', () => {
   it('another song put in the store starts afresh under a new id', async () => {
     const { store, keeper, io, clock } = setup();
     typeNote(store);
-    await clock.advance(2000);
+    // Opening another song keeps the one left at once.
     store.setSong(createSong({ rows: 8 }));
+    await settle();
+    expect(io.writes.map((w) => w.songId)).toEqual(['song1']);
     expect(keeper.info()).toMatchObject({ songId: 'song2', unsaved: false, waiting: false, file: null });
     expect(store.state.keeping).toBe('kept');
     typeNote(store);
-    await clock.advance(2000);
+    await clock.advance(EVERY);
     expect(io.writes.map((w) => w.songId)).toEqual(['song1', 'song2']);
+  });
+
+  it('a song put in as new here (a copy of another tab\'s song) is kept at once', async () => {
+    const { store, keeper, io } = setup();
+    keeper.adopt(createSong({ rows: 8 }), { keepNow: true });
+    await settle();
+    expect(io.writes.length).toBe(1);
+    expect(keeper.info().waiting).toBe(false);
+    expect(store.state.keeping).toBe('kept');
   });
 
   it('a song id never holds the character the copies use to separate their names', () => {
@@ -306,7 +306,7 @@ describe('a save without the project file (saved.partial)', () => {
   it('a song saved only as other types shows the partial state, with the types, until a project file is saved', async () => {
     const { store, clock, keeper } = setup();
     typeNote(store);
-    await clock.advance(2000);
+    await clock.advance(EVERY);
     keeper.savedOthers(['wav', 'pt3'], store.revision());
     expect(store.state.keeping).toBe('partial');
     expect(store.state.savedTypes).toEqual(['wav', 'pt3']);
@@ -319,19 +319,19 @@ describe('a save without the project file (saved.partial)', () => {
   it('a project file up to date stays Saved after another type is saved; a change after that is partial', async () => {
     const { store, clock, keeper } = setup();
     typeNote(store);
-    await clock.advance(2000);
+    await clock.advance(EVERY);
     keeper.saved({ name: 'x' + App.identity.fileExtension, handle: null, how: 'download' }, store.revision());
     keeper.savedOthers(['wav'], store.revision());
     expect(store.state.keeping).toBe('saved');
     typeNote(store);
-    await clock.advance(2000);
+    await clock.advance(EVERY);
     expect(store.state.keeping).toBe('partial');
   });
   it('a change after a project save alone is kept as before (Autosaved), and another song starts afresh', async () => {
     const { store, clock, keeper } = setup();
     keeper.saved({ name: 'x' + App.identity.fileExtension, handle: null, how: 'download' }, store.revision());
     typeNote(store);
-    await clock.advance(2000);
+    await clock.advance(EVERY);
     expect(store.state.keeping).toBe('kept');
     keeper.savedOthers(['wav'], store.revision());
     store.setSong(createSong({ rows: 8 }));

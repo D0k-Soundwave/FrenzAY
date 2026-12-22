@@ -15,15 +15,11 @@
   var ui = App.ui = App.ui || {};
 
   var KEEPING = Object.freeze({
-    // A copy is written this long after the last change [A, saving.md 2]...
-    quiet: 2000,
-    // ...and at least this often while changes keep coming [A, saving.md 2].
-    longest: 10000,
-    // The waiting song is also handed over as it changes (options.handOver):
-    // at once on a change after a pause, then at most this often while
-    // changes keep coming, so a drag over many frames writes it a few times
-    // a second, not at every frame [A].
-    handOver: 250
+    // While changes are unsaved, one copy is written this often, counted from
+    // the first change not yet in a copy; none when nothing changed (D0k,
+    // 22 December 2026, saving.md 2). Written at once instead when the tab is
+    // hidden, the page goes or another song is opened.
+    every: 5 * 60 * 1000
   });
 
   // A new id for the songs of this visit: copies belong to the open
@@ -47,11 +43,6 @@
   //               that other tabs see it is open here (saving.md 11)
   //   leave:      function (songId, song), called at once by leaving() with
   //               a song still waiting to be kept, as the page goes
-  //   handOver:   function (songId, song), the same hand-over made as the
-  //               song changes (KEEPING.handOver): a page that goes may not
-  //               run, or not finish, its last moment (measured
-  //               7 December 2026: the next start found no hand-over and
-  //               no copy, 2 of about 1,000 reloads in Chrome)
   //   forget:     function (songId), called once a copy of the song is
   //               written and nothing waits: its hand-over is no longer needed
   // }
@@ -77,7 +68,7 @@
     var backup = null;
     var backupFailed = false; // the last rewrite of it was refused
     var firstAt = null;       // when the change that is waiting first came
-    var lastAt = null;        // when the last change came
+        // when the last change came
     var timer = null;
     var seen = store.revision();
     var listeners = [];
@@ -127,9 +118,11 @@
       if (timer !== null) { clock.clearTimeout(timer); timer = null; }
     }
 
+    // One timer, set by the first change not yet in a copy and left alone by
+    // the changes after it: one write per interval, however many edits.
     function schedule() {
-      stopTimer();
-      var due = Math.min(lastAt + KEEPING.quiet, firstAt + KEEPING.longest);
+      if (timer !== null) return;
+      var due = firstAt + KEEPING.every;
       timer = clock.setTimeout(function () { timer = null; write(); }, Math.max(0, due - clock.now()));
     }
 
@@ -158,14 +151,17 @@
         });
       }).then(null, failed)
         .then(function (result) {
-          writing -= 1;
           // Another song came in while this one was written: it is not ours to report.
           if (id !== songId) return;
+          writing -= 1;
           if (backedUp !== null && toBackup === backup) backupFailed = !backedUp;
           notKept = !result.ok;
           if (!result.ok && !backedUp && !waiting) {
-            // Still not kept: it waits for the next change or the next flush.
+            // Still not kept: it waits for the next change or the next flush,
+            // and is tried again after another interval.
             waiting = true;
+            firstAt = clock.now();
+            schedule();
           }
           // Kept, and nothing newer waits: the hand-over is not needed.
           if (result.ok && !waiting && writing === 0 && o.forget) o.forget(id);
@@ -173,36 +169,12 @@
         });
     }
 
-    // The waiting song handed over as it changes (options.handOver).
-    var handedAt = null;
-    var handTimer = null;
-    function stopHandOver() {
-      if (handTimer !== null) { clock.clearTimeout(handTimer); handTimer = null; }
-    }
-    function handOverNow() {
-      stopHandOver();
-      handedAt = clock.now();
-      o.handOver(songId, song);
-    }
-    function handOverSoon() {
-      if (!o.handOver) return;
-      var since = handedAt === null ? Infinity : clock.now() - handedAt;
-      if (since >= KEEPING.handOver) { handOverNow(); return; }
-      if (handTimer !== null) return;
-      handTimer = clock.setTimeout(function () {
-        handTimer = null;
-        if (waiting) handOverNow();
-      }, KEEPING.handOver - since);
-    }
-
     function changed() {
       var at = clock.now();
       unsaved = true;
       if (!waiting) firstAt = at;
       waiting = true;
-      lastAt = at;
       schedule();
-      handOverSoon();
       publish();
     }
 
@@ -211,14 +183,14 @@
     function fresh(details) {
       var d = details || {};
       stopTimer();
-      stopHandOver();
-      handedAt = null;
       song = store.state.song;
       songId = d.songId || makeId();
       file = d.file || null;
       others = [];
       unsaved = !!d.unsaved;
       waiting = false;
+      // A copy of the song left is still being written: it is not this song's.
+      writing = 0;
       notKept = false;
       // A backup file belongs to the song it was chosen for.
       backup = null;
@@ -227,14 +199,14 @@
       seen = store.revision();
       holdOpen();
       // A song that is new here (a copy opened from another tab's song)
-      // is kept at once, as after a change.
-      if (d.keepNow) { changed(); return; }
+      // is kept at once.
+      if (d.keepNow) { changed(); write(); return; }
       publish();
     }
 
     store.subscribe(function (state, what) {
       if (what.indexOf('song') === -1) return;
-      if (state.song !== song) { fresh(); return; }
+      if (state.song !== song) { write(); fresh(); return; }
       var now = store.revision();
       if (now === seen) return;
       seen = now;
@@ -279,7 +251,6 @@
           waiting = false;
           firstAt = null;
           notKept = false;
-          stopHandOver();
           if (o.forget) o.forget(songId);
         }
         publish();
@@ -293,7 +264,8 @@
       // Puts a song in the store with what is known of it:
       // { songId, file: { name, handle, how }, unsaved, keepNow }.
       adopt: function (newSong, details) {
-        stopTimer();
+        // The song being left is kept at once (its write takes it as it is now).
+        write();
         song = newSong;
         store.setSong(newSong);
         fresh(details);

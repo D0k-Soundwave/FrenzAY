@@ -18,7 +18,9 @@
     var quick = function () {
       try { return win.localStorage; } catch { return null; }
     };
-    // Handed to the page's quick storage at once; the next start keeps it
+    // Handed over only as the page goes (hidden tab, pagehide): never at each
+    // edit, which wrote the whole project twice per typed note (saving.md 2).
+    // To the page's quick storage at once; the next start keeps it
     // (src/platform/web.js, keepLeaving).
     // And to the database as well, which Chromium keeps where it sometimes
     // loses the quick storage's value (src/platform/web.js, keepLeaving).
@@ -45,9 +47,6 @@
       // Handed to the page's quick storage at once as the page goes; the
       // next start keeps it (src/platform/web.js, keepLeaving).
       leave: handOver,
-      // The same as the song changes: the page may not live to run its
-      // last moment (src/ui/keeper.js, handOver).
-      handOver: handOver,
       forget: function (id) {
         App.platform.forgetLeaving(quick(), id);
         App.platform.ready().then(function (adapter) { if (adapter.forgetLeavingCopy) adapter.forgetLeavingCopy(id); }).then(null, function () { /* taken out at the next start */ });

@@ -50,13 +50,6 @@
     function getState(songId) { return storage.get(store, STATE + songId); }
     function putState(record) { return storage.set(store, STATE + record.songId, record); }
 
-    function trim(songId) {
-      return copyKeysFor(songId).then(function (keys) {
-        var extra = keys.slice(0, Math.max(0, keys.length - keep));
-        return Promise.all(extra.map(function (k) { return storage.remove(store, k); }));
-      });
-    }
-
     // The newest copy and the one before it, without their text.
     function lastTwo(songId) {
       return copyKeysFor(songId).then(function (keys) {
@@ -84,39 +77,64 @@
         var record = { songId: songId, title: String(title || ''), time: time, first: first, seq: seq, text: text };
         return storage.set(store, copyKey(songId, seq), record);
       };
-      return Promise.all([getState(songId), lastTwo(songId)]).then(function (got) {
-        var state = got[0];
-        var newest = got[1].newest;
-        var seq = ((state && state.seq) || 0) + 1;
-        var first = time;
-        // Spacing 0 keeps every autosave as a copy of its own.
-        if (newest && spacing > 0) {
-          var started = newest.first === undefined ? newest.time : newest.first;
-          var since = got[1].before ? got[1].before.time : started;
-          if (time - since <= spacing) {
-            // Not yet far enough from the copy before it: rewrite it.
-            seq = newest.seq;
-            first = started;
-          }
+      // The state record is the index (optimisation review, S3): the copies' numbers, the
+      // newest's first time and the time of the one before it, so an
+      // autosave reads one small record and scans no keys. A record without
+      // the index (kept by an earlier version) is read the long way once.
+      var indexed = function (state) {
+        if (state && Array.isArray(state.seqs) && typeof state.newestFirst === 'number') {
+          return Promise.resolve({ seqs: state.seqs.slice(), newestFirst: state.newestFirst, newestTime: typeof state.newestTime === 'number' ? state.newestTime : state.newestFirst, beforeTime: typeof state.beforeTime === 'number' ? state.beforeTime : null });
         }
-        return write(seq, first).catch(function () {
-          // Probably full: drop this song's oldest copy and try once more.
-          // Only when another copy remains: a song's one copy is never
-          // given up for a write that may fail again, or the user would be
-          // left with nothing at the moment storage is failing.
+        return lastTwo(songId).then(function (two) {
           return copyKeysFor(songId).then(function (keys) {
-            var others = keys.filter(function (k) { return k !== copyKey(songId, seq); });
-            if (keys.length < 2 || !others.length) throw new Error('storage refused the autosave');
-            return storage.remove(store, others[0]).then(function () { return write(seq, first); });
+            var seqs = keys.map(function (k) { return parseInt(k.slice(k.lastIndexOf(':') + 1), 10); });
+            var n = two.newest;
+            return { seqs: seqs, newestFirst: n ? (n.first === undefined ? n.time : n.first) : null, newestTime: n ? n.time : null, beforeTime: two.before ? two.before.time : null };
           });
-        }).then(function () {
-          var record = { songId: songId, title: String(title || ''), time: time, seq: Math.max(seq, (state && state.seq) || 0) };
-          if (state && state.savedAt !== undefined) record.savedAt = state.savedAt;
-          if (state && state.declinedAt !== undefined) record.declinedAt = state.declinedAt;
-          return putState(record);
-        }).then(function () { return trim(songId); })
-          .then(function () { return copyKeysFor(songId); })
-          .then(function (keys) { return { ok: true, kept: keys.length, time: time }; });
+        });
+      };
+      return getState(songId).then(function (state) {
+        return indexed(state).then(function (index) {
+          var seqs = index.seqs;
+          var newestSeq = seqs.length ? Math.max.apply(null, seqs) : null;
+          var seq = ((state && state.seq) || 0) + 1;
+          var first = time;
+          var beforeTime = index.beforeTime;
+          // Spacing 0 keeps every autosave as a copy of its own.
+          if (newestSeq !== null && spacing > 0) {
+            var since = beforeTime !== null ? beforeTime : index.newestFirst;
+            if (time - since <= spacing) {
+              // Not yet far enough from the copy before it: rewrite it.
+              seq = newestSeq;
+              first = index.newestFirst;
+            }
+          }
+          if (seq !== newestSeq) beforeTime = newestSeq !== null ? index.newestTime : null;
+          return write(seq, first).catch(function () {
+            // Probably full: drop this song's oldest copy and try once more.
+            // Only when another copy remains: a song's one copy is never
+            // given up for a write that may fail again, or the user would be
+            // left with nothing at the moment storage is failing.
+            return copyKeysFor(songId).then(function (keys) {
+              var others = keys.filter(function (k) { return k !== copyKey(songId, seq); });
+              if (keys.length < 2 || !others.length) throw new Error('storage refused the autosave');
+              var gone = parseInt(others[0].slice(others[0].lastIndexOf(':') + 1), 10);
+              seqs = seqs.filter(function (q) { return q !== gone; });
+              return storage.remove(store, others[0]).then(function () { return write(seq, first); });
+            });
+          }).then(function () {
+            if (seqs.indexOf(seq) === -1) seqs.push(seq);
+            seqs.sort(function (x, y) { return x - y; });
+            var extra = seqs.slice(0, Math.max(0, seqs.length - keep));
+            seqs = seqs.slice(extra.length);
+            var record = { songId: songId, title: String(title || ''), time: time, seq: Math.max(seq, (state && state.seq) || 0), seqs: seqs, newestFirst: first, beforeTime: beforeTime, newestTime: time };
+            if (state && state.savedAt !== undefined) record.savedAt = state.savedAt;
+            if (state && state.declinedAt !== undefined) record.declinedAt = state.declinedAt;
+            return putState(record).then(function () {
+              return Promise.all(extra.map(function (q) { return storage.remove(store, copyKey(songId, q)); }));
+            }).then(function () { return { ok: true, kept: seqs.length, time: time }; });
+          });
+        });
       }).catch(function (e) {
         return { ok: false, error: (e && e.message) || String(e) };
       });
@@ -150,7 +168,8 @@
         return Promise.all(stateKeys.map(function (k) { return storage.get(store, k); }));
       }).then(function (states) {
         return Promise.all(states.filter(Boolean).map(function (s) {
-          return copyKeysFor(s.songId).then(function (keys) {
+          var counted = Array.isArray(s.seqs) ? Promise.resolve({ length: s.seqs.length }) : copyKeysFor(s.songId);
+          return counted.then(function (keys) {
             // Offered when the newest copy is newer than the last save of
             // any kind, and newer than the last time the offer was refused.
             var after = Math.max(s.savedAt === undefined ? -Infinity : s.savedAt, s.declinedAt === undefined ? -Infinity : s.declinedAt);

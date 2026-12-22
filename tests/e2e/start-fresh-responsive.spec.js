@@ -63,11 +63,12 @@ async function leaveOldState(page) {
   }, OLD);
   await page.evaluate(() => window.App.ui.app.store.set({ theme: 'light' }));
   await page.evaluate((mark) => window.App.ui.app.store.edit((song) => { song.title = mark; return true; }), OLD);
+  // The automatic copy is written about every 5 minutes (PLT-008): written now.
+  await page.evaluate(() => window.App.ui.app.keeper.flush());
   await expect.poll(async () => JSON.stringify(await kept(page)).indexOf(OLD) !== -1 && JSON.stringify((await kept(page)).db).indexOf(OLD) !== -1, { timeout: 15000 }).toBe(true);
-  // The app's own copy written: the hand-over made as the song changed is
-  // taken out about 2 s after the last change (keeper.js, KEEPING.quiet), so
-  // a record of the kept state read before then would race the app's own
-  // autosave, not Start fresh.
+  // The app's own copy written: the hand-over made as the page goes is taken
+  // out once the copy is written, so a record of the kept state read before
+  // then would race the app's own autosave, not Start fresh.
   await expect.poll(() => page.evaluate(() => localStorage.getItem(window.App.platform.STORAGE_NAMES.keyPrefix + 'leaving')), { timeout: 15000 }).toBe(null);
 }
 

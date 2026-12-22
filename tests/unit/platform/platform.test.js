@@ -147,6 +147,23 @@ describe('recovery copies', () => {
     expect(await recovery.pending()).toEqual([{ songId: 'song-1', title: 'My Tune', time: 2000, copies: 1 }]);
   });
 
+  // Optimisation review S3: a copy's number and times live in the song's one small record, so an autosave reads it
+  // and scans no keys, however many songs and copies are kept.
+  it('an autosave and the start list scan no keys once a song is indexed', async () => {
+    const { storage, recovery } = await make({ keep: 3 });
+    await recovery.autosave('song-1', 'A', '{"v":1}');
+    await recovery.autosave('song-2', 'B', '{"v":2}');
+    let scans = 0;
+    const keys = storage.keys;
+    storage.keys = (...a) => { scans += 1; return keys.apply(storage, a); };
+    for (let i = 0; i < 5; i += 1) await recovery.autosave('song-1', 'A', '{"v":' + (10 + i) + '}');
+    expect(scans).toBe(0);
+    expect((await recovery.list('song-1')).length).toBe(3);
+    scans = 0;
+    expect((await recovery.recent()).map((r) => [r.songId, r.copies]).sort()).toEqual([['song-1', 3], ['song-2', 1]]);
+    expect(scans).toBe(1);
+  });
+
   it('survives a restart: a new recovery object over the same storage still offers it', async () => {
     const { storage, recovery } = await make();
     await recovery.autosave('song-1', 'My Tune', '{"v":1}');

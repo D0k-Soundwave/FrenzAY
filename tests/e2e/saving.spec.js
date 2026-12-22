@@ -58,11 +58,17 @@ test('a new song is shown as kept, beside its name', PLATFORM, async ({ page }) 
   expect(await kept(page)).toEqual([]);
 });
 
-test('a typed note is kept on this computer a moment later, and the indicator says so', PLATFORM, async ({ page }) => {
+// PLT-008 (D0k, 22 December 2026): the automatic copy is written about every 5 minutes while there are
+// unsaved changes, one write per save; fake timers move the page's clock.
+test('a typed note is kept on this computer 5 minutes later, in one write, and the indicator says so', PLATFORM, async ({ page }) => {
+  await page.clock.install();
   await open(page);
   await typeNote(page);
   await expect(indicator(page)).toHaveAttribute('data-state', 'saving');
   await expect(indicator(page)).toHaveText('Saving…');
+  await page.clock.fastForward(4 * 60 * 1000);
+  expect(await kept(page)).toEqual([]);
+  await page.clock.fastForward(61 * 1000);
   await expect(indicator(page)).toHaveAttribute('data-state', 'kept', { timeout: 5000 });
   const list = await kept(page);
   expect(list.length).toBe(1);
@@ -71,6 +77,23 @@ test('a typed note is kept on this computer a moment later, and the indicator sa
   const typed = await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'][0]);
   expect(typed.note).toBeGreaterThan(0);
   expect(song.patterns[0].channels['1A'][0]).toEqual(typed);
+  // Nothing changed since: another 5 minutes writes nothing (the copy keeps its time).
+  const time = list[0].time;
+  await page.clock.fastForward(6 * 60 * 1000);
+  expect((await kept(page))[0].time).toBe(time);
+});
+
+// A typed note then a closed or reloaded page, with no hidden event of the test's own: the page's own
+// pagehide hands the last change over, and the next start offers it back exactly.
+test('a page reloaded right after a typed note keeps that note', PLATFORM, async ({ page }) => {
+  await open(page);
+  await typeNote(page);
+  const typed = await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'][0]);
+  await page.reload();
+  await page.evaluate(() => window.App.ui.app.ready);
+  await expect(dialog(page, 'Restore your work')).toBeVisible();
+  await dialog(page, 'Restore your work').getByRole('button', { name: /^Restore/ }).first().click();
+  await expect.poll(() => firstNote(page)).toEqual(typed);
 });
 
 // It measures time (kept within a second), so it is paced: one browser at a time.
@@ -81,7 +104,7 @@ test('when the tab is hidden a waiting change is kept at once', PACED_PLATFORM, 
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
     document.dispatchEvent(new window.Event('visibilitychange'));
   });
-  // Well inside the 2 seconds the autosave would otherwise wait.
+  // Well inside the 5 minutes the autosave would otherwise wait.
   await expect.poll(() => kept(page).then((l) => l.length), { timeout: 1000 }).toBe(1);
 });
 
@@ -565,6 +588,7 @@ test('the indicator opens the save panel: what the state means, and what can be 
   await expect(saved).toBeHidden();
   // After a change the panel says Autosaved, and Save can be used again.
   await typeNote(page);
+  await hideTab(page);
   await expect(indicator(page)).toHaveText('Autosaved', { timeout: 5000 });
   await indicator(page).click();
   await expect(page.getByRole('dialog', { name: 'Autosaved' }).getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
@@ -614,6 +638,7 @@ test('the leave warning is armed only while a copy is waiting', PLATFORM, async 
   expect(await asksOnLeave(page)).toBe(false);
   await typeNote(page);
   expect(await asksOnLeave(page)).toBe(true);
+  await hideTab(page);
   await expect(indicator(page)).toHaveText('Autosaved', { timeout: 5000 });
   // Not just because the song has no file.
   expect(await asksOnLeave(page)).toBe(false);
@@ -731,6 +756,8 @@ test('Keep a backup file… asks once, then rewrites the file as you work; the s
   expect(await page.evaluate(() => [window.files.asked, window.files.written.length])).toEqual([['Lava Caves' + EXT], 1]);
   // Another change (the same note again would change nothing).
   await nameSong(page, 'Lava Caves II');
+  // The copy is written about every 5 minutes (PLT-008), or at once as the tab is hidden.
+  await page.evaluate(() => window.App.ui.app.keeper.flush());
   await expect.poll(() => page.evaluate(() => window.files.written.length), { timeout: 5000 }).toBe(2);
   expect(await page.evaluate(() => window.files.asked.length)).toBe(1);
   const song = await page.evaluate(() => window.App.core.readProject(new Uint8Array(window.files.written[1].bytes)).song.title);

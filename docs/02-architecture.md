@@ -929,8 +929,8 @@ getSettingRecord(key)           // -> { value, at } or null: the setting with th
 // settled (App.ui.app.ready), not the very first picture. The audition page (scripts/audition-scene-instruments.js) keeps its picks
 // the same way.
 // App.platform.keepLeaving(localStorage, { songId, title, time, text }) -> true when written: the waiting
-// song handed to the page's quick storage at once as the page goes (saving.md 2), and as it changes
-// (the keeper's handOver option: at once after a pause, then at most every 250 ms). The adapter, as it
+// song handed to the page's quick storage at once as the page goes (saving.md 2), and only then: no longer
+// at each change (the keeper's handOver option is gone, PLT-008, 22 December 2026). The adapter, as it
 // is made, moves it into that song's copies unless a newer copy is kept; if that copy cannot be written
 // the hand-over is put back for the next start.
 // App.platform.forgetLeaving(localStorage, songId) -> true when taken out: the keeper's forget option,
@@ -1166,7 +1166,7 @@ keeper.leaving()                   // the page is going: a waiting change is han
 keeper.setPersistent(bool)         // the storage has answered whether the browser keeps anything
 keeper.adopt(song, { songId, file, unsaved, keepNow })   // put a song in the store with what is known of it;
                                    // keepNow: write a copy of it at once, as after a change
-App.ui.KEEPING                     // { quiet: 2000, longest: 10000 } ms: a copy 2 s after the last change, at least every 10 s
+App.ui.KEEPING                     // { every: 300000 } ms: one copy about every 5 minutes while changes are unsaved, counted from the first change not yet in a copy; none when nothing changed; at once as the tab is hidden, the page goes or another song is opened (the keeper's flush, leaving and adopt)
 
 // song-files.js
 files = App.ui.createSongFiles(store, keeper, { adapter, io, clock, ask, confirmNew, load })   // adapter(), io(): promises of the platform adapter and project IO;

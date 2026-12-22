@@ -129,7 +129,12 @@
     var printButton = ui.print.button(doc, store);
     // The Choose switch (touch only, interaction.md section 3): every tap on a note adds it.
     var chooseSw = o.fit ? null : ui.interact.chooseSwitch(doc, store);
-    var bar = h(doc, 'div', { class: 'notation-bar', hidden: !!o.fit }, [entryBar, h(doc, 'span', { class: 'grow' }), chooseSw, follow, printButton, timing]);
+    // The bar folds what it has no room for into More, the last item first (UIX-039; src/ui/fold-orders.js 'pro-notation-bar').
+    var fold = ui.foldMark;
+    var foldMore = ui.foldMoreButton(doc);
+    var bar = h(doc, 'div', { class: 'notation-bar', hidden: !!o.fit }, [fold(entryBar, 'entry'), h(doc, 'span', { class: 'grow' }), fold(chooseSw, 'choose'), fold(follow, 'follow'),
+      fold(printButton, 'print'), fold(timing, 'timing'), fold(foldMore, 'more')]);
+    if (!o.fit) ui.foldRow(doc, bar, 'pro-notation-bar', { more: foldMore, tools: function () { return false; }, menu: 'write-folded' });
     var host = h(doc, 'div', { class: 'score-host' });
     var playhead = h(doc, 'div', { class: 'score-playhead', hidden: true });
     var ring = h(doc, 'div', { class: 'score-ring', hidden: true });
@@ -143,7 +148,7 @@
       drawn: function () { return drawn; }, score: function () { return score; },
       redraw: function () { made.key = null; update(store.state); }
     });
-    if (time.tools) bar.insertBefore(time.tools, follow);
+    if (time.tools) bar.insertBefore(fold(time.tools, 'zoom'), follow);
 
     // ---- the touch pad (phone board phone-07): the lengths and a rest in a
     // row, the octave's keys under it; on a tablet the duration bar above is

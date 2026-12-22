@@ -61,12 +61,15 @@ test('the board line holds the name, the tools, the starting sounds and Test; th
   const wide = page.viewportSize().width >= 1000;
   // Upright, the starting sounds do not fit beside the name and wrap to a line of their own.
   if (wide) expect(head.h).toBeLessThanOrEqual(128);
-  for (const sel of ['.studio-name', '.studio-tool[data-tool="draw"]', '.studio-tool[data-tool="line"]', '.studio-chips .chip[data-chip="pluck"]', '.studio-chips .chip[data-chip="pad"]', '.studio-test']) {
+  for (const sel of ['.studio-name', '.studio-tool[data-tool="draw"]', '.studio-tool[data-tool="line"]', '.studio-chips', '.studio-test']) {
     const r = await rect(page, sel);
     expect(r.y).toBeGreaterThanOrEqual(head.y - 1);
     if (wide) expect(r.bottom).toBeLessThanOrEqual(head.y + 66);
     expect(r.right).toBeLessThanOrEqual(page.viewportSize().width + 1);
   }
+  // Every starting sound is on the row or in its More (src/ui/fold-orders.js 'pro-sound-chips').
+  const onRow = await page.locator('.studio-chips .chip:visible').count();
+  expect(onRow + (await page.evaluate(() => window.App.ui.foldEngines['pro-sound-chips'].state().folded.length))).toBe(9);
 });
 
 test('everything a finger must hit is at least 44 px', async ({ page }) => {

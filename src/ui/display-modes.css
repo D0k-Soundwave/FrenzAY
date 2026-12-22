@@ -132,7 +132,8 @@
 #app .score-slash { color: var(--text-muted); }
 
 /* Tab (M4.18; boards desktop-16-tab and tablet-05-tab-fretboard) */
-#app .tab-bar { flex-wrap: wrap; }
+/* The bar never wraps to a second line: what has no room folds into More (UIX-039). */
+#app .tab-bar { flex-wrap: nowrap; }
 #app .tab-type-hint { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); }
 #app .key-chip { padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; color: var(--text-2); font-size: var(--fs-xs); }
 #app .tab-board-open[hidden] { display: none; }

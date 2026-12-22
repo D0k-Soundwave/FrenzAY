@@ -6,7 +6,8 @@
 //     row: the selector of the row's element
 //     source: 'layout.md 3' (the design note gives the order) or 'proposed' (read from the row's visual order,
 //       last item first, only for rows that overflow at some of the 14 window sizes of layout.md 8.1)
-//     built: true when src/ui/fold-row.js folds the row today; false is a "not built yet" entry (a later job
+//     built: true when src/ui/fold-row.js folds the row today (engine: false: the row needs no More, its own layout
+//       fits it at every size; `how` says how); false is a "not built yet" entry (a later job
 //       builds it from this order, and the size check then covers it)
 //     levels: the ways the row compacts before an item leaves, in order, each a class "fold-<name>" on the row
 //       (src/ui/fold-row.css); every one keeps the targets at 28 px (mouse) and 44 px (touch), UIX-002
@@ -91,48 +92,86 @@
         item('help-line', '[data-fold~="help-line"]', null), item('more', '[data-fold~="more"]', null, true)
       ]
     },
+    // Not built yet, and a ruling is asked: on a tablet and a phone the families are one scrolling strip of chips by
+    // the boards (a scroll area, which layout.md 8.2 allows); on a desktop they are a list down the side and never
+    // overflow. Folding the chips into More would change what the boards draw.
     'simple-sound-families': {
       row: '.sound-families', source: 'proposed', built: false, levels: [],
-      items: [item('make', '> .make-open', null, true), item('families', '.family-list > .sound-family', null)]
+      items: [item('make', '.make-open', null, true), item('families', '.family-list > .sound-family', null)]
     },
+    // The heading, then Summary; Choose; zoom; Add block; Copy block; Songs. The heading never leaves; the
+    // summary shortens with an ellipsis before it leaves, so it goes last of those that leave.
     'simple-song-head': {
-      row: '.song-head', source: 'proposed', built: false, levels: [],
+      row: '.song-head', source: 'proposed', built: true, levels: [],
       items: [
-        item('heading', '> .song-heading', null, true), item('summary', '> .song-summary', null), item('choose', '> [data-help="tool.choose"]', null),
-        item('zoom', '> .ia-zoom-tools', 'fold.zoom'), item('add', '> [data-help="simple.add-block"]', null),
-        item('copy', '> [data-help="simple.copy-block"]', null), item('songs', '> [data-help="songs.screen"]', null)
+        item('heading', '[data-fold~="heading"]', null, true), item('summary', '[data-fold~="summary"]', null),
+        item('choose', '[data-fold~="choose"]', null), item('zoom', '[data-fold~="zoom"]', 'fold.zoom'),
+        item('add', '[data-fold~="add"]', null), item('copy', '[data-fold~="copy"]', null), item('songs', '[data-fold~="songs"]', null),
+        item('zoom-choice', '[data-fold~="zoom"] .ia-zoom-choice', 'fold.zoom', false, true),
+        item('more', '[data-fold~="more"]', null, true)
       ]
     },
+    // The Sound stage's "Start from" presets, in the order they are drawn; the last chip leaves first. Their section
+    // in More has the row's own words as its heading.
     'pro-sound-chips': {
-      row: '.studio-chips', source: 'proposed', built: false, levels: [],
-      items: [item('label', '> .studio-chips-label', null, true), item('presets', '> .chip', null)]
+      row: '.studio-chips', source: 'proposed', built: true, levels: [],
+      items: [item('label', '[data-fold~="label"]', null, true)].concat(
+        ['pluck', 'buzzBass', 'kick', 'snare', 'hat', 'tom', 'clap', 'flute', 'pad'].map(function (id) { return item('chip-' + id, '[data-fold~="chip-' + id + '"]', 'sound.start-from'); }),
+        [item('more', '[data-fold~="more"]', null, true)])
     },
+    // Arrange's head: the title stays; Add section, Duplicate, Give room, Choose, zoom (the last leaves first).
     'pro-arrange-head': {
-      row: '.lanes-head', source: 'proposed', built: false, levels: [],
+      row: '.lanes-head', source: 'proposed', built: true, levels: [],
       items: [
-        item('title', '> .lanes-title', null, true), item('add-section', '.lanes-tools > [data-help="arrange.add-section"]', null),
-        item('duplicate', '.lanes-tools > [data-help="arrange.duplicate"]', null), item('give-room', '.lanes-tools > .lane-give-room', null),
-        item('choose', '.lanes-tools > [data-help="tool.choose"]', null), item('zoom', '.lanes-tools > .ia-zoom-tools', 'fold.zoom')
+        item('title', '[data-fold~="title"]', null, true), item('add-section', '[data-fold~="add-section"]', null),
+        item('duplicate', '[data-fold~="duplicate"]', null), item('give-room', '[data-fold~="give-room"]', null),
+        item('choose', '[data-fold~="choose"]', null), item('zoom', '[data-fold~="zoom"]', 'fold.zoom'),
+        item('zoom-choice', '[data-fold~="zoom"] .ia-zoom-choice', 'fold.zoom', false, true),
+        item('more', '[data-fold~="more"]', null, true)
       ]
     },
+    // The notation bar: the entry (lengths, rest, tie...) stays; Choose, Follow, Print, then the timing readout leaves first.
     'pro-notation-bar': {
-      row: '.notation-bar', source: 'proposed', built: false, levels: [],
+      row: '.notation-bar:not(.tab-bar)', source: 'proposed', built: true, levels: [],
       items: [
-        item('entry', '> .entry-bar', null, true), item('zoom', '> .ia-zoom-tools', 'fold.zoom'), item('follow', '> [data-help="notation.follow"]', null),
-        item('print', '> [data-help="notation.print"]', null), item('timing', '> .notation-timing', null)
+        item('entry', '[data-fold~="entry"]', null, true), item('zoom', '[data-fold~="zoom"]', 'fold.zoom'), item('choose', '[data-fold~="choose"]', null),
+        item('follow', '[data-fold~="follow"]', null), item('print', '[data-fold~="print"]', null),
+        item('timing', '[data-fold~="timing"]', null), item('zoom-choice', '[data-fold~="zoom"] .ia-zoom-choice', 'fold.zoom', false, true),
+        item('more', '[data-fold~="more"]', null, true)
       ]
     },
+    // The tab bar (the notation bar's twin in the Tab display): lengths and the Show choice stay; the fretboard
+    // button, Choose, Print, the hint line, then the timing readout leave, the last first.
+    'pro-tab-bar': {
+      row: '.notation-bar.tab-bar', source: 'proposed', built: true, levels: [],
+      items: [
+        item('lengths', '[data-fold~="lengths"]', null, true), item('show', '[data-fold~="show"]', null),
+        item('zoom', '[data-fold~="zoom"]', 'fold.zoom'), item('board', '[data-fold~="board"]', null), item('choose', '[data-fold~="choose"]', null),
+        item('print', '[data-fold~="print"]', null), item('hint', '[data-fold~="hint"]', null),
+        item('timing', '[data-fold~="timing"]', null), item('zoom-choice', '[data-fold~="zoom"] .ia-zoom-choice', 'fold.zoom', false, true),
+        item('more', '[data-fold~="more"]', null, true)
+      ]
+    },
+    // Rows that are fixed by their own layout and need no More (engine: false): the survey's overflow came from a
+    // cell that did not give way. The tiles are a grid with as many columns as fit (a cell is at least 200 px, then
+    // fewer columns); the Share link's two buttons wrap their words in their card. Tested at the 14 sizes
+    // (tests/e2e/row-fold.spec.js): nothing past the edge.
     'pro-export-tiles': {
-      row: '.export-files', source: 'proposed', built: false, levels: [], items: [item('tiles', '> .tile', null, true)]
+      row: '.export-files', source: 'proposed', built: true, engine: false, how: 'a grid of as many columns as fit', levels: [],
+      items: [item('tiles', '.tile', null, true)]
     },
     'share-link-actions': {
-      row: '.share-link-actions', source: 'proposed', built: false, levels: [], items: [item('actions', '> button', null, true)]
+      row: '.share-link-actions', source: 'proposed', built: true, engine: false, how: 'the buttons wrap their words', levels: [],
+      items: [item('actions', 'button', null, true)]
     },
+    // The menu bar overflowed at one size in the survey (1030 px in 1024); measured again after the play bar's
+    // work no size overflows (the song title shortens with an ellipsis, the play bar's own levels act first), so it
+    // needs no More [M: 14 sizes, Simple and Pro, a long title, 22 December 2026]; the test holds it.
     'menu-bar': {
-      row: '.menubar', source: 'proposed', built: false, levels: [],
+      row: '.menubar', source: 'proposed', built: true, engine: false, how: 'the song title shortens with an ellipsis', levels: [],
       items: [
-        item('project', '> .top-button', null, true), item('logo', '> .app-name', null, true), item('menus', '> .menus', null, true),
-        item('search', '> .search', null), item('title', '> .song-title', null), item('saved', '> .keeping', null)
+        item('project', '.top-button', null, true), item('logo', '.app-name', null, true), item('menus', '.menus', null, true),
+        item('search', '.search', null), item('title', '.song-title', null), item('saved', '.keeping', null)
       ]
     },
     // The play bar (layout.md 3, the transport paragraph). Nothing in it leaves into More: Play, Stop and Keys stay

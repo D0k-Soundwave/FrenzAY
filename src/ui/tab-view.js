@@ -135,10 +135,14 @@
     // fretboard's row has none (display-modes.css).
     var chooseSw = o.fit ? null : ui.interact.chooseSwitch(doc, store);
     var chooseBar = o.fit ? null : ui.interact.chooseSwitch(doc, store);
+    // The bar folds what it has no room for into More, the last item first (UIX-039; src/ui/fold-orders.js 'pro-tab-bar').
+    var fold = ui.foldMark;
+    var foldMore = ui.foldMoreButton(doc);
     var bar = h(doc, 'div', { class: 'notation-bar tab-bar', hidden: !!o.fit }, [
-      lengths, h(doc, 'span', { class: 'value-label', text: t('tab.show.label') }), showGroup, hint, boardOpen,
-      h(doc, 'span', { class: 'grow' }), chooseBar, printButton, timing
+      fold(lengths, 'lengths'), fold(h(doc, 'span', { class: 'value-label', text: t('tab.show.label') }), 'show'), fold(showGroup, 'show'), fold(hint, 'hint'), fold(boardOpen, 'board'),
+      h(doc, 'span', { class: 'grow' }), fold(chooseBar, 'choose'), fold(printButton, 'print'), fold(timing, 'timing'), fold(foldMore, 'more')
     ]);
+    if (!o.fit) ui.foldRow(doc, bar, 'pro-tab-bar', { more: foldMore, tools: function () { return false; }, menu: 'write-folded' });
     var host = h(doc, 'div', { class: 'score-host tab-host' });
     var playhead = h(doc, 'div', { class: 'score-playhead', hidden: true });
     var cursor = h(doc, 'div', { class: 'tab-cursor', hidden: true });
@@ -152,7 +156,7 @@
       redraw: function () { made.key = null; lastCursor = null; update(store.state); }
     });
     // Beside the typing hint, so on a tablet the row of lengths keeps them and the score its height.
-    if (time.tools) bar.insertBefore(time.tools, boardOpen);
+    if (time.tools) bar.insertBefore(fold(time.tools, 'zoom'), boardOpen);
     // A hand scroll while the song plays pauses Follow (UIX-015).
     if (o.pauseFollow) ui.onHandScroll(scroller, o.pauseFollow);
     var board = createFretboard();

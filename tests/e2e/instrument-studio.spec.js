@@ -10,6 +10,7 @@ const path = require('node:path');
 const { test, expect } = require('../helpers/clean-page.js');
 const { reviewDir } = require('../helpers/review-dir.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
+const { chip, putAway } = require('../helpers/toolbar-choice.js');
 
 startInPro(test);
 
@@ -180,7 +181,8 @@ test('the Mix lane switches the tone, noise and envelope of a bar', async ({ pag
 test('Start from replaces the lines and keeps the name; Undo brings them back', async ({ page }) => {
   await openStudio(page);
   const before = await sample(page);
-  await studio(page).getByRole('button', { name: 'Flute', exact: true }).click();
+  await (await chip(page, 'Flute')).click();
+  await putAway(page);
   const flute = await sample(page);
   expect(flute.name).toBe('Lead square');
   expect(flute.frames.length).toBe(12);
@@ -199,7 +201,8 @@ test('in a list whose ids are not its places: Start from keeps the slot\'s id; a
   const ids = () => page.evaluate(() => { const sg = window.App.ui.app.store.state.song; return sg.samples.map((x, i) => window.App.core.instrumentIdAt(sg, i)); });
   expect(await ids()).toEqual([2, 0]);
   await expect(studio(page).locator('.studio-title')).toContainText('Lead square');
-  await studio(page).getByRole('button', { name: 'Flute', exact: true }).click();
+  await (await chip(page, 'Flute')).click();
+  await putAway(page);
   expect((await sample(page, 1)).frames.length).toBe(12);
   expect(await ids()).toEqual([2, 0]);
   expect(await page.evaluate(() => window.App.core.validateSong(window.App.ui.app.store.state.song).ok)).toBe(true);

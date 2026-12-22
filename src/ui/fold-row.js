@@ -18,6 +18,7 @@
 //       fit (then options.id names the engine, and options.more may be a function too)
 //     options.more: the row's More button (data-fold "more"); it is shown while something is folded and
 //       while options.tools() is true, and hidden otherwise (never greyed)
+//     options.menu: a class for More's menu; the More button then opens it (the row has no tools of its own)
 //     options.tools: function () -> bool, true while the button has a menu of its own (the pattern tools)
 //     options.reserve: function () -> px of room kept free for items not built yet (counted in the fit, never drawn)
 //     options.onFit: function (state) called after each fit, with { level, folded, fits }
@@ -86,6 +87,12 @@
         pairs.push({ src: src, node: node, value: true });
         return node;
       }
+      if (tag === 'input' && src.type === 'checkbox') {
+        node.type = 'checkbox';
+        node.addEventListener('click', function () { src.click(); sync(); });
+        pairs.push({ src: src, node: node, checked: true });
+        return node;
+      }
       if (tag === 'button') {
         node.addEventListener('click', function () { src.click(); sync(); });
         pairs.push({ src: src, node: node, attrs: true });
@@ -104,6 +111,7 @@
     function sync() {
       pairs.forEach(function (p) {
         if (p.value) { p.node.value = p.src.value; return; }
+        if (p.checked) { p.node.checked = p.src.checked; p.node.disabled = p.src.disabled; return; }
         if (p.attrs) {
           STATE_ATTRS.forEach(function (a) {
             if (p.src.hasAttribute(a)) p.node.setAttribute(a, p.src.getAttribute(a)); else p.node.removeAttribute(a);
@@ -126,6 +134,8 @@
 
   function foldRow(doc, row, name, options) {
     var o = options || {};
+    // A document with no window (the unit tests' stand-in page) has no widths to fit: the row stays whole.
+    if (!doc.defaultView) return { fit: function () {}, sections: function () { return []; }, openMenu: function () {}, folded: function () { return []; }, state: function () { return { level: 0, folded: [], fits: true }; }, moreButton: null };
     var spec, order, more;
     // The row's order and More button come from the layout in force when `name` and `options.more` are functions
     // (the Simple Write bar has one order on a desktop and another on a tablet); they are read at each fit.
@@ -310,6 +320,8 @@
     if (win.MutationObserver) {
       new win.MutationObserver(function () { fit(); }).observe(row, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'disabled'] });
     }
+    // options.menu: a class for More's menu; the row's More button then opens it (a row with tools of its own opens its own).
+    if (o.menu && more) more.addEventListener('click', function () { made.openMenu(more, { label: ui.t('fold.more'), cls: o.menu }); });
     win.addEventListener('resize', fit);
     if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(fit);
     engines.push(made);
@@ -336,6 +348,13 @@
       total += w + 8;
     });
     return total;
+  };
+  // The More button of a row (one look for every row): the dots, its name and hover help from the registry.
+  ui.foldMoreButton = function (doc) {
+    return ui.h(doc, 'button', {
+      class: 'button fold-more row-fold-more', type: 'button', 'aria-haspopup': 'menu', 'aria-label': ui.t('fold.more'),
+      title: ui.t('fold.more'), 'data-help': 'fold.more'
+    }, [ui.icon(doc, 'more', 18)]);
   };
   ui.foldMark = foldMark;
   ui.foldPlan = foldPlan;

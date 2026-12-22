@@ -39,7 +39,14 @@
     var giveRoomLabel = h(doc, 'label', { class: 'lane-give-room', 'data-help': 'lane.give-room' }, [giveRoom, h(doc, 'span', { text: t('lane.give-room') })]);
     // The Choose switch (touch only, interaction.md section 3): every tap adds a box's position.
     var chooseSw = ui.interact.chooseSwitch(doc, store);
-    var head = h(doc, 'div', { class: 'lanes-head' }, [title, h(doc, 'span', { class: 'lanes-tools' }, [addSection, duplicate, giveRoomLabel, chooseSw, ui.interact.zoomTools(doc, 'arrange')])]);
+    // The head folds what it has no room for into More, the last item first (UIX-039; src/ui/fold-orders.js 'pro-arrange-head').
+    var fold = ui.foldMark;
+    var foldMore = ui.foldMoreButton(doc);
+    var head = h(doc, 'div', { class: 'lanes-head' }, [fold(title, 'title'), h(doc, 'span', { class: 'lanes-tools' }, [
+      fold(addSection, 'add-section'), fold(duplicate, 'duplicate'), fold(giveRoomLabel, 'give-room'), fold(chooseSw, 'choose'),
+      fold(ui.interact.zoomTools(doc, 'arrange'), 'zoom'), fold(foldMore, 'more')
+    ])]);
+    ui.foldRow(doc, head, 'pro-arrange-head', { more: foldMore, tools: function () { return false; }, menu: 'write-folded' });
     var playhead = h(doc, 'span', { class: 'lane-playhead', 'aria-hidden': 'true', hidden: true });
     var board = h(doc, 'div', { class: 'lanes-board', role: 'table', 'aria-label': t('lane.title') });
     var scroll = h(doc, 'div', { class: 'lanes-scroll' }, [board]);

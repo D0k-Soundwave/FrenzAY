@@ -226,8 +226,13 @@
         class: 'chip', type: 'button', 'data-chip': id, 'data-help': 'sound.preset.' + CHIP_IDS[id], 'aria-pressed': 'false',
         text: chipName(id), on: { click: function () { startFrom(id); } }
       });
-      chipRow.appendChild(chipButtons[id]);
+      chipRow.appendChild(ui.foldMark(chipButtons[id], 'chip-' + id));
     });
+    // The row folds the chips it has no room for into More, the last first (UIX-039; src/ui/fold-orders.js 'pro-sound-chips').
+    var chipMore = ui.foldMoreButton(doc);
+    chipRow.appendChild(ui.foldMark(chipMore, 'more'));
+    ui.foldMark(chipRow.firstChild, 'label');
+    ui.foldRow(doc, chipRow, 'pro-sound-chips', { more: chipMore, tools: function () { return false; }, menu: 'write-folded' });
     var testButton = h(doc, 'button', { class: 'button primary studio-test', type: 'button', 'data-help': 'sound.test', on: { click: function () { hear(); } } });
     var drawOpen = h(doc, 'button', { class: 'button draw-open', type: 'button', 'data-help': 'sounds.make.draw', text: t('draw.title'), on: { click: function () { openDraw(); } } });
     // Table / Lanes: two views of the same sound (sound-lanes.md 7.1); one is shown disabled, with its reason, where the sound cannot be written that way.

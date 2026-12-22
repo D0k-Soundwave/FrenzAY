@@ -40,9 +40,18 @@ describe('the written orders are data (layout.md 3)', () => {
       row.items.forEach((x) => expect(typeof x.select).toBe('string'));
     });
   });
-  it('the Pro editor toolbar, the Simple Write bar and the Simple drum header are built; every other row is a "not built yet" entry', () => {
-    const built = Object.keys(ORDERS).filter((n) => ORDERS[n].built);
-    expect(built.sort()).toEqual(['play-bar', 'pro-toolbar', 'simple-drum-header', 'simple-write-bar', 'simple-write-bar-tablet']);
+  it('the rows the engine folds are built; the rows fixed by their own layout say so; one row is a "not built yet" entry', () => {
+    const folded = Object.keys(ORDERS).filter((n) => ORDERS[n].built && ORDERS[n].engine !== false);
+    expect(folded.sort()).toEqual(['play-bar', 'pro-arrange-head', 'pro-notation-bar', 'pro-sound-chips', 'pro-tab-bar', 'pro-toolbar', 'simple-drum-header', 'simple-song-head', 'simple-write-bar', 'simple-write-bar-tablet']);
+    const own = Object.keys(ORDERS).filter((n) => ORDERS[n].engine === false);
+    expect(own.sort()).toEqual(['menu-bar', 'pro-export-tiles', 'share-link-actions']);
+    own.forEach((n) => expect(typeof ORDERS[n].how).toBe('string'));
+    expect(Object.keys(ORDERS).filter((n) => !ORDERS[n].built)).toEqual(['simple-sound-families']);
+  });
+  it('the Start from chips of the Sound stage are the preset chips, in order, and the notation bars have a zoom item', () => {
+    const chips = ORDERS['pro-sound-chips'].items.filter((x) => /^chip-/.test(x.id)).map((x) => x.id.slice(5));
+    expect(chips).toEqual(['pluck', 'buzzBass', 'kick', 'snare', 'hat', 'tom', 'clap', 'flute', 'pad']);
+    ['pro-notation-bar', 'pro-tab-bar', 'pro-arrange-head', 'simple-song-head'].forEach((n) => expect(ORDERS[n].items.map((x) => x.id)).toContain('zoom'));
   });
   it('every row measured as overflowing has an entry, and the survey names only rows with an entry', () => {
     Object.keys(orders.FOLD_SURVEY).forEach((n) => expect(!!ORDERS[n]).toBe(true));

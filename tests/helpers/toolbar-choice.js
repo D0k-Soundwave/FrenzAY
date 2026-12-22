@@ -12,6 +12,10 @@ const ROWS = [
   { row: '.editor-pro > .toolbar', menu: '.pattern-tools' },
   { row: '.write-bar', menu: '.write-folded' },
   { row: '.drum-head', menu: '.write-folded' },
+  { row: '.song-head', menu: '.write-folded' },
+  { row: '.lanes-head', menu: '.write-folded' },
+  { row: '.notation-bar', menu: '.write-folded' },
+  { row: '.studio-chips', menu: '.write-folded' },
 ];
 
 async function openMore(page, r) {
@@ -66,4 +70,13 @@ async function zoomChoice(page, name) {
   return (await openMore(page, ROWS[0])).locator('.ia-zoom-choice').first();
 }
 
-module.exports = { choice, clickChoice, zoomChoice, reach, putAway };
+// A "Start from" chip of the Sound stage by its name: the chip on the row if it is shown, else its copy in the row's More
+// (the last chips are the first to fold). Press it, then putAway().
+async function chip(page, name) {
+  const inRow = page.locator('.studio-chips button.chip', { hasText: new RegExp('^' + name + '$') }).first();
+  if (await inRow.isVisible()) return inRow;
+  const r = ROWS.find((x) => x.row === '.studio-chips');
+  return (await openMore(page, r)).getByRole('button', { name, exact: true });
+}
+
+module.exports = { choice, clickChoice, zoomChoice, reach, putAway, chip };

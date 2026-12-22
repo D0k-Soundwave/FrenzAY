@@ -1201,6 +1201,11 @@
 /* The pattern name gives way last, with an ellipsis, its full name on hover. */
 #app .editor-pro > .toolbar > [data-fold~="title"] { flex: none; }
 #app .editor-pro > .toolbar.fold-shrink > [data-fold~="title"] { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* The More button every row shares (ui.foldMoreButton) and its menu (a row opens it with a class of its own). */
+#app .row-fold-more { padding: 0 8px; }
+#app .fold-menu .fold-section { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); }
+#app .fold-menu .fold-section + .fold-section { border-top: 1px solid var(--line); }
+#app .fold-menu .fold-heading { flex: 0 0 100%; font-size: var(--fs-sm); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
 /* More: each folded item in its group, as board desktop-190 draws it. */
 #app .pattern-tools .fold-section { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); }
 #app .pattern-tools .fold-section + .fold-section, #app .pattern-tools .fold-section:last-of-type { border-bottom: 1px solid var(--line); }

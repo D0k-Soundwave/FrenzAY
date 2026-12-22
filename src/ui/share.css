@@ -89,6 +89,8 @@
 .open-link-next { margin: 4px 0 8px 18px; padding: 0; }
 .share-link-shown { display: block; overflow-wrap: anywhere; font-family: var(--font-mono, monospace); padding: 8px; border: 1px solid var(--line); border-radius: 8px; margin: 6px 0; }
 .share-link-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+/* A button is never wider than its card: its words wrap instead (UIX-039). */
+#app .share-link-actions > .button { flex: 0 1 auto; min-width: 0; max-width: 100%; white-space: normal; line-height: 1.2; padding-top: 4px; padding-bottom: 4px; }
 .share-link-private { display: flex; gap: 6px; align-items: center; }
 .share-link-long { font-size: 0.8rem; color: var(--text-dim); margin: 4px 0 0; }
 .share-lower { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); gap: 12px; align-items: start; }

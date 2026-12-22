@@ -57,14 +57,20 @@
     // The way in to the project's other songs (EDT-013; the Songs in this project screen, songs.js).
     var songsButton = h(doc, 'button', { class: 'button song-songs', type: 'button', 'data-help': 'songs.screen', on: { click: function () { store.set({ songsScreen: true }); } } },
       [h(doc, 'span', { text: t('songs.title') })]);
+    // The heading folds what it has no room for into More, the last item first (UIX-039; src/ui/fold-orders.js
+    // 'simple-song-head').
+    var fold = ui.foldMark;
+    var foldMore = ui.foldMoreButton(doc);
     var head = h(doc, 'div', { class: 'song-head' }, [
-      h(doc, 'h2', { class: 'song-heading', text: t('simple.stage.song') }),
-      summary,
+      fold(h(doc, 'h2', { class: 'song-heading', text: t('simple.stage.song') }), 'heading'),
+      fold(summary, 'summary'),
       h(doc, 'span', { class: 'grow' }),
-      ui.interact.chooseSwitch(doc, store),
-      ui.interact.zoomTools(doc, 'song-blocks'),
-      addButton, copyButton, songsButton
+      fold(ui.interact.chooseSwitch(doc, store), 'choose'),
+      fold(ui.interact.zoomTools(doc, 'song-blocks'), 'zoom'),
+      fold(addButton, 'add'), fold(copyButton, 'copy'), fold(songsButton, 'songs'),
+      fold(foldMore, 'more')
     ]);
+    ui.foldRow(doc, head, 'simple-song-head', { more: foldMore, tools: function () { return false; }, menu: 'write-folded' });
 
     // ---- the row of blocks and the parts under it
     var blockTrack = h(doc, 'div', { class: 'song-track song-blocks', role: 'group', 'aria-label': t('song.blocks') });

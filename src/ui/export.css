@@ -28,7 +28,8 @@
 #app .tile-title { font-size: var(--fs-xl); font-weight: 600; }
 #app .tile-sub { font-size: var(--fs-md); color: var(--text-muted); }
 #app .export-group-name { margin: 12px 0 7px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-2); }
-#app .export-files { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+/* As many columns as fit (UIX-039): a tile is never wider than its cell; a narrow window gets fewer columns. */
+#app .export-files { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 7px; }
 #app .tile.file { min-height: 46px; padding: 0 12px; align-items: center; gap: 10px; cursor: pointer; }
 #app .tile.file.on { border-color: var(--line-on); background: var(--bg-on); }
 #app .tile.file.coming { cursor: default; border-color: var(--line); background: transparent; }

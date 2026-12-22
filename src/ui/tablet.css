@@ -221,7 +221,7 @@
   display: flex; flex: none; justify-content: center; align-items: center; height: 26px; cursor: pointer; touch-action: manipulation;
 }
 #app[data-layout="tablet"] .dock, #app[data-layout="phone"] .dock {
-  height: auto; max-height: min(320px, 46vh); border-radius: 16px 16px 0 0; overflow: hidden;
+  height: auto; max-height: min(320px, calc(var(--win-h) * 0.46)); border-radius: 16px 16px 0 0; overflow: hidden;
 }
 #app[data-layout="tablet"] .dock .dock-bar, #app[data-layout="phone"] .dock .dock-bar { height: 52px; padding: 0 8px 0 12px; }
 #app[data-layout="tablet"] .dock-bar .icon-button, #app[data-layout="phone"] .dock-bar .icon-button { width: 44px; height: 44px; }
@@ -249,7 +249,7 @@
 #app[data-layout="phone"] .strip:not([data-help="mixer.strip"]) .strip-thumb { display: none; }
 
 /* A phone: a row for each channel, down the sheet. */
-#app[data-layout="phone"] .dock { max-height: min(72vh, 560px); }
+#app[data-layout="phone"] .dock { max-height: min(calc(var(--win-h) * 0.72), 560px); }
 #app[data-layout="phone"] .strips { flex-direction: column; }
 #app[data-layout="phone"] .strip {
   flex: none; display: grid; grid-template-columns: 1fr auto auto; align-items: center; column-gap: 8px; row-gap: 6px;
@@ -268,7 +268,7 @@
 /* A phone's sheet lies over the work from the foot, so a short screen sideways
    still shows it whole; put away, it is the bar in the flow. */
 #app[data-layout="phone"] .dock:not(.collapsed) {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; max-height: min(72vh, 560px); box-shadow: var(--shadow-pop);
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; max-height: min(calc(var(--win-h) * 0.72), 560px); box-shadow: var(--shadow-pop);
 }
 
 /* Notation on a tablet: the duration bar is the touch entry, every button

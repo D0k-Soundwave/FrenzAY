@@ -2,7 +2,7 @@
 /* Make a sound from these and Save this sound as a WAV (SND-029, SND-030; boards desktop-73 to
    desktop-76, tablet-52 to tablet-55, phone-50 to phone-53). Loaded with the soundTools group. */
 
-#app .fromnotes, #app .soundwav { width: min(480px, calc(100vw - 2 * var(--sp-4))); }
+#app .fromnotes, #app .soundwav { width: min(480px, calc(var(--win-w) - 2 * var(--sp-4))); }
 #app .dialog-sub { margin: 0 0 var(--sp-2); color: var(--text-muted); font-size: var(--fs-sm); }
 
 /* ---- Make a sound from these */
@@ -47,7 +47,7 @@
 #app .hear-it[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--playing); }
 
 /* ---- a phone held sideways (phone-50 to phone-53): the sheet spreads into two columns */
-#app[data-layout="phone"] .fromnotes, #app[data-layout="phone"] .soundwav { width: calc(100vw - 2 * var(--sp-3)); }
+#app[data-layout="phone"] .fromnotes, #app[data-layout="phone"] .soundwav { width: calc(var(--win-w) - 2 * var(--sp-3)); }
 #app[data-layout="phone"] .fromnotes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
 #app[data-layout="phone"] .fromnotes-lane { height: 44px; }
 #app[data-layout="phone"] .fromnotes-right { margin-top: 0; }

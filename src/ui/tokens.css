@@ -8,6 +8,15 @@
    few sizes. */
 
 #app {
+  /* The window's own size in the app's pixels (layout.md 1.5, UIX-043). The app is drawn at a scale (Text size,
+     and the gentle growth of a large window) by the root's zoom, which the browser also applies to 100vw and 100vh
+     inside it; these give the window's lengths unzoomed. --app-zoom is set by the frame with the zoom. Every style
+     sheet uses these, never a window unit of its own. */
+  --app-zoom: 1;
+  --win-w: calc(100vw / var(--app-zoom));
+  --win-h: calc(100vh / var(--app-zoom));
+  --win-dh: calc(100dvh / var(--app-zoom));
+
   /* Draw a wave (SND-025): the colours of its strips and tags */
   --draw-buzz: #52c7a0; --draw-pitch: #4a90e2; --draw-hiss: #9aa0ad; --draw-square: #c9cfdb; --draw-cannot: #e0556a;
   --draw-shade: rgba(0, 0, 0, 0.6); --draw-hatch: rgba(82, 199, 160, 0.28); --draw-deep: #0f1411; --draw-tag: #0f1a17; --draw-on-buzz: #07120e; --draw-hover: rgba(255, 255, 255, 0.08);

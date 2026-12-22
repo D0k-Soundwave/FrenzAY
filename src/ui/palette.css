@@ -3,7 +3,7 @@
    desktop-10-command-search-history.png). Tokens only. */
 
 #app .dialog-backdrop.palette-backdrop { align-items: flex-start; padding-top: 90px; }
-#app .palette { box-sizing: border-box; width: 620px; max-width: calc(100vw - 32px); max-height: calc(100vh - 140px); display: flex; flex-direction: column; border: 1px solid var(--line-control); border-radius: var(--r-lg); background: var(--bg-card); box-shadow: var(--shadow-dialog); overflow: hidden; }
+#app .palette { box-sizing: border-box; width: 620px; max-width: calc(var(--win-w) - 32px); max-height: calc(var(--win-h) - 140px); display: flex; flex-direction: column; border: 1px solid var(--line-control); border-radius: var(--r-lg); background: var(--bg-card); box-shadow: var(--shadow-dialog); overflow: hidden; }
 #app .palette-head { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); color: var(--text-muted); }
 #app .palette-head .palette-field { flex: 1; min-width: 0; min-height: 32px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text); font: var(--fs-lg) var(--font-ui); outline: 0; }
 #app .palette-head .palette-field:focus, #app .palette-head .palette-field:focus-visible { border: 0; background: none; box-shadow: none; outline: 0; }
@@ -34,5 +34,5 @@
 #app .history-step.undone .history-change, #app .history-step.undone .history-time { color: var(--text-muted); text-decoration: line-through; }
 #app .history-snapshot { align-self: stretch; justify-content: center; }
 #app .history-heading { color: var(--text-muted); font: var(--fs-sm) var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; }
-#app .dialog.history { width: 420px; max-width: calc(100vw - 32px); }
-#app .history-dialog { display: flex; flex-direction: column; max-height: 70vh; }
+#app .dialog.history { width: 420px; max-width: calc(var(--win-w) - 32px); }
+#app .history-dialog { display: flex; flex-direction: column; max-height: calc(var(--win-h) * 0.7); }

@@ -109,7 +109,7 @@
   position: fixed; left: 0 !important; right: 0; bottom: 0; top: auto !important; width: auto; max-height: 80%; overflow-y: auto; box-sizing: border-box;
   border-radius: var(--r-lg) var(--r-lg) 0 0; z-index: var(--z-overlay);
 }
-#app[data-layout="phone"] .popover { max-width: calc(100vw - 16px); }
+#app[data-layout="phone"] .popover { max-width: calc(var(--win-w) - 16px); }
 
 /* ---- Write: the part chips are the first line, whole, with no menu button
    (the Write menu is in the top bar's More menu). */
@@ -185,7 +185,7 @@
 #app[data-layout="phone"] .write-main { position: relative; }
 /* The chord menu in two columns, every row 44 px (board phone-44). */
 #app[data-layout="phone"] .popover.ia-menu-two {
-  display: flex; flex-direction: row; gap: 4px; min-width: 0; width: min(400px, calc(100vw - 16px)); max-height: calc(100vh - 8px); overflow-y: auto; box-sizing: border-box; padding: 4px;
+  display: flex; flex-direction: row; gap: 4px; min-width: 0; width: min(400px, calc(var(--win-w) - 16px)); max-height: calc(var(--win-h) - 8px); overflow-y: auto; box-sizing: border-box; padding: 4px;
   top: 4px !important; bottom: auto !important; left: 50% !important; right: auto !important; transform: translateX(-50%);
 }
 #app[data-layout="phone"] .popover.ia-menu-two .menu-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
@@ -312,7 +312,7 @@
 #app[data-start="true"][data-layout="phone"][data-view="simple"] .transport { display: none; }
 
 /* The More menu has up to twenty items: it scrolls inside the screen. */
-#app[data-layout="phone"] .popover.more-list { max-height: calc(100vh - 72px); overflow-y: auto; }
+#app[data-layout="phone"] .popover.more-list { max-height: calc(var(--win-h) - 72px); overflow-y: auto; }
 
 /* ---- a tip is one line: its title, Next, and a menu with Skip tips. */
 #app[data-layout="phone"][data-view="simple"] .tip-card {
@@ -328,7 +328,7 @@
 /* Away from the first page a tip is one small line over the roll's bottom-right corner, not a row of its own
    (board phone-22: the roll keeps its 6 note rows); it gives way to the chords sheet. */
 #app[data-layout="phone"][data-view="simple"]:not([data-start="true"]) > .tip-card {
-  position: fixed; left: auto; top: auto; right: 8px; bottom: 8px; z-index: 6; width: auto; max-width: min(480px, calc(100vw - 100px)); height: 44px; padding: 0 0 0 10px;
+  position: fixed; left: auto; top: auto; right: 8px; bottom: 8px; z-index: 6; width: auto; max-width: min(480px, calc(var(--win-w) - 100px)); height: 44px; padding: 0 0 0 10px;
   border-width: 1px; border-radius: var(--r-md); box-shadow: var(--shadow-pop); pointer-events: auto;
 }
 #app[data-layout="phone"][data-view="simple"]:not([data-start="true"]) > .tip-card .lesson-step { font-size: var(--fs-sm); }
@@ -386,7 +386,7 @@
 /* No room, on a phone: why and the fixes in a sheet at the foot, above the stage bar (the edge buttons, 80 px, down the right sideways),
    the fixes side by side with Close full width under them (boards phone-29, phone-30). */
 #app[data-layout="phone"] .room-why {
-  position: fixed; left: 0; right: 0; bottom: var(--h-stages); top: auto; width: auto; max-height: 60vh; overflow-y: auto;
+  position: fixed; left: 0; right: 0; bottom: var(--h-stages); top: auto; width: auto; max-height: calc(var(--win-h) * 0.6); overflow-y: auto;
   flex-direction: row; flex-wrap: wrap; align-items: stretch;
   border-radius: var(--r-lg) var(--r-lg) 0 0; padding: var(--sp-4); gap: var(--sp-3); z-index: calc(var(--z-pop) + 1);
 }
@@ -400,7 +400,7 @@
    part, then the row. The row is never part of the scrolling, so nothing can
    lie under it at any scroll position. */
 #app[data-layout="phone"] .dialog-backdrop { align-items: center; padding: var(--sp-2); }
-#app[data-layout="phone"] .dialog { max-height: calc(100dvh - 2 * var(--sp-2)); box-sizing: border-box; }
+#app[data-layout="phone"] .dialog { max-height: calc(var(--win-dh) - 2 * var(--sp-2)); box-sizing: border-box; }
 #app[data-layout="phone"] .dialog:has(> .dialog-scroll) { display: flex; flex-direction: column; overflow: hidden; }
 #app[data-layout="phone"] .dialog > .dialog-head, #app[data-layout="phone"] .dialog > .dialog-buttons { flex: none; }
 #app[data-layout="phone"] .dialog > .dialog-buttons { margin-top: 0; padding-top: var(--sp-2); background: var(--bg-panel); }
@@ -957,7 +957,7 @@
 #app[data-layout="phone"][data-orientation="landscape"]:is([data-pp="list"], [data-pp="note"], [data-pp="tidy"], [data-pp="fits"]):not([data-start="true"]) .work-row,
 #app[data-layout="phone"][data-orientation="landscape"]:is([data-pp="list"], [data-pp="note"], [data-pp="tidy"], [data-pp="fits"]):not([data-start="true"]) .dock { display: none; }
 /* A tip lies left of the edge column and gives way to a page (boards phone-204, phone-302). */
-#app[data-layout="phone"][data-orientation="landscape"][data-view="simple"]:not([data-start="true"]) > .tip-card { right: 88px; max-width: min(480px, calc(100vw - 180px)); }
+#app[data-layout="phone"][data-orientation="landscape"][data-view="simple"]:not([data-start="true"]) > .tip-card { right: 88px; max-width: min(480px, calc(var(--win-w) - 180px)); }
 #app[data-layout="phone"][data-orientation="landscape"][data-pp]:not([data-pp=""]) > .tip-card { display: none; }
 
 /* ---- Drums (board phone-202): Beat and Kit cards beside the chips, one grid of every row, no head, no second strip */

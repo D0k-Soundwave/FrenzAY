@@ -87,7 +87,7 @@
 #app .draw-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 #app .draw-play[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 #app .draw-wave[data-working="true"] .draw-answer { opacity: 0.6; }
-#app .draw-dialog { width: min(1100px, calc(100vw - 32px)); max-width: none; }
+#app .draw-dialog { width: min(1100px, calc(var(--win-w) - 32px)); max-width: none; }
 /* Touch: every button is 44 px tall; the strips stay wide enough to hit a block. */
 #app[data-layout="tablet"] .draw-wave :is(.segment, .button, .field, .draw-card, .draw-other, .draw-menu-item),
 #app[data-layout="phone"] .draw-wave :is(.segment, .button, .field, .draw-card, .draw-other, .draw-menu-item) { min-height: 44px; }
@@ -188,7 +188,7 @@
 #app .draw-wave[data-size="phone"] .draw-title-row .segment { padding: 0 8px; min-width: 0; }
 #app .draw-wave[data-size="phone"] .draw-title-row .draw-back { min-width: 36px; }
 /* The Pro dialog: as tall as the window allows; the panel's body scrolls and its bottom bar stays in sight. */
-#app .draw-dialog { display: flex; flex-direction: column; max-height: calc(100vh - 24px); }
+#app .draw-dialog { display: flex; flex-direction: column; max-height: calc(var(--win-h) - 24px); }
 #app .draw-dialog > .draw-wave { flex: 1 1 auto; min-height: 0; }
 /* Tablet: the cards are the board's size (about 132 wide, small type), so the strips and the bar fit under them. */
 #app .draw-wave[data-size="tablet"] .draw-card { min-height: 44px; padding: 3px 4px; gap: 4px; }

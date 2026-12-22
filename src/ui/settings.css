@@ -2,9 +2,9 @@
 /* Settings (board desktop-32-settings-files.png), loaded with Settings the
    first time it is opened (NFR-008). Tokens from tokens.css only. */
 #app .dialog-backdrop:has(.dialog.settings) { align-items: center; padding-top: var(--sp-4); }
-#app .dialog.settings { width: 900px; max-width: calc(100vw - 32px); padding: 0; }
+#app .dialog.settings { width: 900px; max-width: calc(var(--win-w) - 32px); padding: 0; }
 #app .dialog.settings .dialog-head { margin: 0; padding: 18px 22px; border-bottom: 1px solid var(--line); }
-#app .settings-body { display: flex; align-items: stretch; min-height: 560px; max-height: calc(100vh - 140px); }
+#app .settings-body { display: flex; align-items: stretch; min-height: min(560px, calc(var(--win-h) - 140px)); max-height: calc(var(--win-h) - 140px); }
 #app .settings-nav { flex: none; width: 210px; padding: 12px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
 #app .settings-section { min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--r-md); background: none; color: var(--text); font: inherit;
   font-size: var(--fs-lg); text-align: left; cursor: pointer; }

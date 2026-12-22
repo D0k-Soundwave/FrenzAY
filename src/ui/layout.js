@@ -239,6 +239,26 @@
     return Math.round((1 + (SCALE.max - 1) * step / SCALE.steps) * 1000) / 1000;
   }
 
+  // Text size (layout.md 1.5, UIX-043, board desktop-195): Settings > Look, a table of constants. Automatic (the
+  // default) is Normal with the gentle growth above; a chosen size is kept as chosen on any window. [A: the factors
+  // are D0k's (UIX-043), tagged assumed in layout.md until the design side retags them.] The scale is the app root's
+  // zoom, so every length grows by it together: text and the buttons, rows and fields that hold it.
+  var TEXT_SIZES = Object.freeze([
+    Object.freeze({ id: 'auto', factor: null }),
+    Object.freeze({ id: 'smaller', factor: 0.9 }),
+    Object.freeze({ id: 'normal', factor: 1 }),
+    Object.freeze({ id: 'larger', factor: 1.15 }),
+    Object.freeze({ id: 'largest', factor: 1.3 })
+  ]);
+  var TEXT_SIZE_DEFAULT = 'auto';
+  // The scale the app is drawn at for a Text size and a window (CSS px); anything not in the table is Automatic.
+  function appScale(textSize, width, height) {
+    for (var i = 0; i < TEXT_SIZES.length; i++) {
+      if (TEXT_SIZES[i].id === textSize && TEXT_SIZES[i].factor !== null) return TEXT_SIZES[i].factor;
+    }
+    return autoScale(width, height);
+  }
+
   // Panel sizes in CSS px (layout.md section 4). `auto` is the first size; below `min` a panel snaps to folded.
   // The bottom dock is from 120 px up to 45% of the window height. [A: design figures]
   var PANEL_LIMITS = Object.freeze({
@@ -495,6 +515,9 @@
   }
 
   ui.autoScale = autoScale;
+  ui.TEXT_SIZES = TEXT_SIZES;
+  ui.TEXT_SIZE_DEFAULT = TEXT_SIZE_DEFAULT;
+  ui.appScale = appScale;
   ui.SCALE = SCALE;
   ui.PANEL_LIMITS = PANEL_LIMITS;
   ui.MINIMUM = MINIMUM;

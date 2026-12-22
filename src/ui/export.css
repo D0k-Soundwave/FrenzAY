@@ -12,7 +12,7 @@
    and each column scrolls inside the dialog (UIX-023; 1366 x 768 and
    1440 x 900 with every file ticked). Phones have their own rules below. */
 #app:not([data-layout="phone"]) .dialog.export { display: flex; flex-direction: column; box-sizing: border-box;
-  max-height: calc(100vh - 2 * var(--sp-4)); max-height: calc(100dvh - 2 * var(--sp-4)); }
+  max-height: calc(var(--win-h) - 2 * var(--sp-4)); max-height: calc(var(--win-dh) - 2 * var(--sp-4)); }
 #app:not([data-layout="phone"]) .dialog.export .dialog-head { flex: none; }
 #app:not([data-layout="phone"]) .dialog.export .export-body { flex: 1 1 auto; min-height: 0; }
 #app:not([data-layout="phone"]) .dialog.export .export-main { overflow-y: auto; overscroll-behavior: contain; }

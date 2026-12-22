@@ -90,6 +90,9 @@
       // How long, in whole seconds from 1 to 10, the pointer rests on an item before its hover help opens
       // (Settings, D0k, 20 December 2026): 3 by default.
       hoverWait: 3,
+      // Text size (UIX-043, Settings > Look): an id of ui.TEXT_SIZES (layout.js), Automatic by default. App state
+      // kept on the device, never in a song.
+      textSize: 'auto',
       gridOrder: 'chip',
       noteNames: 'tracker',  // 'tracker' (C-4) or 'music' (C4) (View menu)
       envPeriod: 'note',     // the Pro grid's envelope period as a 'note' where it is one, or always 'hex' (Settings)
@@ -333,6 +336,7 @@
         if (key === 'timeFirst' && value !== null && ['seconds', 'bars'].indexOf(value) === -1) throw new RangeError('no such time order: ' + value);
         if (key === 'timeDefault' && !(value && ['seconds', 'bars'].indexOf(value.simple) !== -1 && ['seconds', 'bars'].indexOf(value.pro) !== -1)) throw new RangeError('no such time default');
         if (key === 'gameKb' && !(typeof value === 'number' && value >= 1 && value <= 48 && Math.floor(value) === value)) throw new RangeError('no such game size: ' + value);
+        if (key === 'textSize' && !(ui.TEXT_SIZES || []).some(function (x) { return x.id === value; })) throw new RangeError('no such text size: ' + value);
         if (key === 'hoverWait' && !(typeof value === 'number' && value >= 1 && value <= 10 && Math.floor(value) === value)) throw new RangeError('no such hover wait: ' + value);
         if (key === 'backgroundLevel' && !(typeof value === 'number' && value >= 10 && value <= 100)) throw new RangeError('no such level: ' + value);
         if (key === 'virtualListening' && ['none', 'mute', 'solo'].indexOf(value) === -1) throw new RangeError('no such listening: ' + value);

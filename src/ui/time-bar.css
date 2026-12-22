@@ -42,7 +42,7 @@
 #app .roll-note.too-short .roll-note-len { display: none; }
 
 /* The time setting in the View menu */
-#app .view-pop { position: absolute; z-index: 40; right: 8px; top: 48px; width: 330px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 14px 16px; background: var(--bg-card); border: 1px solid var(--line-on); border-radius: 8px; color: var(--text); box-shadow: var(--shadow-pop); }
+#app .view-pop { position: absolute; z-index: 40; right: 8px; top: 48px; width: 330px; max-width: calc(var(--win-w) - 16px); box-sizing: border-box; padding: 14px 16px; background: var(--bg-card); border: 1px solid var(--line-on); border-radius: 8px; color: var(--text); box-shadow: var(--shadow-pop); }
 #app .view-pop h3 { margin: 0 0 8px; font-size: var(--fs-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
 #app .view-pop-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-size: var(--fs-lg); }
 #app .view-pop-title { margin: 8px 0 2px; font-weight: 700; }
@@ -126,13 +126,13 @@
   #app[data-layout="desktop"] .write-main > .roll-ruler { position: relative; z-index: 3; height: 15px; margin-bottom: -15px; background: transparent; border-bottom: 0; }
   #app[data-layout="desktop"] .write-main > .roll-ruler .roll-ruler-step { font-size: var(--fs-xs); line-height: 15px; color: var(--text); }
   #app[data-layout="desktop"][data-view="simple"] .write-main > .room-legend {
-    position: fixed; z-index: 5; right: 176px; bottom: 0; height: calc(var(--h-status) - 1px); max-width: 48vw; box-sizing: border-box;
+    position: fixed; z-index: 5; right: 176px; bottom: 0; height: calc(var(--h-status) - 1px); max-width: calc(var(--win-w) * 0.48); box-sizing: border-box;
     justify-content: flex-end; gap: var(--sp-3); padding: 0 var(--sp-2); border: 0; overflow: hidden; white-space: nowrap;
     font-size: var(--fs-xs); background: var(--bg-chrome);
   }
   #app[data-layout="desktop"][data-view="simple"] .write-main > .room-legend .grow { display: none; }
   #app[data-layout="desktop"][data-view="simple"] .write-main > .room-legend .room-swatch { width: 16px; height: 11px; }
-  #app[data-layout="desktop"][data-view="simple"]:has(.write-host:not([hidden]) .write-main > .room-legend) .status :is(.status-hint, .status-pointer) { max-width: calc(52vw - 196px); }
+  #app[data-layout="desktop"][data-view="simple"]:has(.write-host:not([hidden]) .write-main > .room-legend) .status :is(.status-hint, .status-pointer) { max-width: calc(calc(var(--win-w) * 0.52) - 196px); }
 }
 #app .song-length-both { display: inline-flex; align-items: baseline; gap: 6px; }
 #app .song-length-second { color: var(--text-muted); font-size: var(--fs-sm); }

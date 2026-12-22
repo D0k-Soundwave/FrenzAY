@@ -13,7 +13,7 @@
 #app .backing-head .button, #app .backing-report .button { min-height: 32px; }
 #app .backing-menu-host { position: relative; display: inline-block; }
 #app .backing-channel::after { content: ""; display: inline-block; margin-left: 8px; width: 6px; height: 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
-#app .backing-menu { position: absolute; z-index: 30; top: calc(100% + 4px); right: 0; width: 340px; max-width: calc(100vw - 24px); display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-pop); text-align: left; white-space: normal; }
+#app .backing-menu { position: absolute; z-index: 30; top: calc(100% + 4px); right: 0; width: 340px; max-width: calc(var(--win-w) - 24px); display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-pop); text-align: left; white-space: normal; }
 #app .backing-menu-title { padding: 2px 6px 6px; color: var(--text-muted); font: 600 var(--fs-xs) var(--font-ui); text-transform: uppercase; letter-spacing: 0.06em; }
 #app .backing-choice { display: flex; align-items: flex-start; gap: 10px; padding: 8px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text); font: var(--fs-sm) var(--font-ui); text-align: left; cursor: pointer; min-height: 44px; }
 #app .backing-choice:hover, #app .backing-choice:focus-visible { background: var(--bg-control); }
@@ -28,7 +28,7 @@
 #app .chord-every { margin-bottom: 6px; }
 #app .backing-moved-list { margin: 0 0 8px; padding-left: 18px; }
 /* The full chord selector */
-#app .dialog.backing-selector { width: min(760px, calc(100vw - 24px)); max-width: none; }
+#app .dialog.backing-selector { width: min(760px, calc(var(--win-w) - 24px)); max-width: none; }
 #app .backing-pick { display: flex; flex-direction: column; gap: 8px; }
 #app .backing-pick-hint, #app .backing-pick-for { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
 #app .backing-pick-sub { color: var(--text-muted); font: 600 var(--fs-xs) var(--font-ui); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 4px; }
@@ -55,7 +55,7 @@
 #app .dialog-backdrop.backing-anchored { display: block; padding: 0; background: transparent; overflow: hidden; }
 #app .backing-anchored .dialog.backing-selector { position: absolute; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; padding: 14px 16px 12px; border-color: var(--accent); box-shadow: var(--shadow-pop); }
 #app .backing-anchored .dialog.backing-selector .dialog-head { margin-bottom: 4px; }
-#app[data-layout="tablet"] .backing-anchored .dialog.backing-selector { width: calc(100vw - 84px); }
+#app[data-layout="tablet"] .backing-anchored .dialog.backing-selector { width: calc(var(--win-w) - 84px); }
 #app[data-layout="phone"] .backing-anchored .dialog.backing-selector { width: auto; max-width: none; }
 #app .backing-pick-play { display: inline-flex; align-items: center; gap: 6px; }
 /* A phone keeps its chord control and sheet; the line and the header would cost the roll its rows. */

@@ -728,10 +728,12 @@
       if (!hint.parentNode) root.appendChild(hint);
       var mine = mineArea(event);
       var b = mine ? mine.getBoundingClientRect() : null;
-      hint.style.left = b ? b.left + 'px' : '0';
-      hint.style.top = b ? b.top + 'px' : '0';
-      hint.style.width = b ? b.width + 'px' : '100vw';
-      hint.style.height = b ? b.height + 'px' : '100vh';
+      // Window places are divided by the scale the app is drawn at (Text size, layout.md 1.5): the hint is inside it.
+      var z = App.ui.zoomOf ? App.ui.zoomOf(hint) : 1;
+      hint.style.left = b ? (b.left / z) + 'px' : '0';
+      hint.style.top = b ? (b.top / z) + 'px' : '0';
+      hint.style.width = b ? (b.width / z) + 'px' : 'var(--win-w)';
+      hint.style.height = b ? (b.height / z) + 'px' : 'var(--win-h)';
       var words = App.ui.t(mine ? 'drop.hint.sounds' : 'drop.hint', null, store.state.view);
       if (hintText.textContent !== words) hintText.textContent = words;
     };
@@ -916,7 +918,9 @@
         ['timeDefault', function (v) { return !!v && (v.simple === 'seconds' || v.simple === 'bars') && (v.pro === 'seconds' || v.pro === 'bars'); }],
         ['backgroundLevel', function (v) { return typeof v === 'number' && v >= 10 && v <= 100; }],
         ['gameKb', function (v) { return typeof v === 'number' && v >= 1 && v <= 48 && Math.floor(v) === v; }],
-        ['hoverWait', function (v) { return typeof v === 'number' && v >= 1 && v <= 10 && Math.floor(v) === v; }]].forEach(function (k) {
+        ['hoverWait', function (v) { return typeof v === 'number' && v >= 1 && v <= 10 && Math.floor(v) === v; }],
+        // Text size (UIX-043): kept as the user set it, on this device.
+        ['textSize', function (v) { return App.ui.TEXT_SIZES.some(function (s) { return s.id === v; }); }]].forEach(function (k) {
         var saved = quick && quick.get ? quick.get(k[0]) : null;
         if (k[1](saved)) { var patch = {}; patch[k[0]] = saved; store.set(patch); }
         later.push(placeLater(k[0], k[1]));

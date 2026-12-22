@@ -2,7 +2,7 @@
 /* The About screen (docs/design/about.md), loaded with it the first time it
    is opened (NFR-008). Tokens from tokens.css only. */
 #app .dialog-backdrop:has(.dialog.about) { align-items: center; padding: var(--sp-4); overflow: hidden; }
-#app .dialog.about { width: 640px; max-width: calc(100vw - 32px); max-height: 90vh; display: flex; flex-direction: column; box-sizing: border-box; }
+#app .dialog.about { width: 640px; max-width: calc(var(--win-w) - 32px); max-height: calc(var(--win-h) * 0.9); display: flex; flex-direction: column; box-sizing: border-box; }
 #app .dialog.about .dialog-head, #app .dialog.about .dialog-buttons { flex: none; }
 #app .about-body { flex: 1; min-height: 0; overflow: auto; padding: 4px 2px 8px; outline: none; }
 #app .about-head { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-2) 0 var(--sp-3); }
@@ -29,5 +29,5 @@
   font-family: var(--font-mono); font-size: var(--fs-sm); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* Tablets and phones: a full sheet. */
 #app[data-layout="tablet"] .dialog-backdrop:has(.dialog.about), #app[data-layout="phone"] .dialog-backdrop:has(.dialog.about) { padding: 0; }
-#app[data-layout="tablet"] .dialog.about, #app[data-layout="phone"] .dialog.about { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+#app[data-layout="tablet"] .dialog.about, #app[data-layout="phone"] .dialog.about { width: var(--win-w); max-width: var(--win-w); height: var(--win-dh); max-height: var(--win-dh); border-radius: 0; }
 #app[data-layout="phone"] .about-component { flex-wrap: wrap; padding: var(--sp-2) 0; }

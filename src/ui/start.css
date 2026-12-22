@@ -86,7 +86,7 @@
 /* The lesson card and the tips (board desktop-23): a card at the top right
    of the work area. */
 #app .lesson-card {
-  position: fixed; z-index: var(--z-overlay); top: 150px; right: 12px; width: 310px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+  position: fixed; z-index: var(--z-overlay); top: 150px; right: 12px; width: 310px; max-width: calc(var(--win-w) - 24px); box-sizing: border-box; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
   border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-pop);
 }
 /* The lesson's name and step stay on one line; the dots go under them when the line is full. */
@@ -116,7 +116,7 @@
    the top bar and the chips row (the lesson card sets its top and height
    from them), over the roll, its words scrolling inside it, buttons 44 px. */
 #app[data-layout="phone"] .lesson-card:not(.tip-card) {
-  top: 8px; bottom: auto; left: auto; right: 8px; width: 320px; max-height: calc(100vh - 16px); overflow-y: auto; padding: 10px 12px; gap: 6px;
+  top: 8px; bottom: auto; left: auto; right: 8px; width: 320px; max-height: calc(var(--win-h) - 16px); overflow-y: auto; padding: 10px 12px; gap: 6px;
 }
 #app[data-layout="phone"] .lesson-card:not(.tip-card) .lesson-title { font-size: var(--fs-lg, 16px); }
 #app[data-layout="phone"] .lesson-card:not(.tip-card) .lesson-buttons .button { min-height: 44px; }
@@ -152,7 +152,7 @@ body:has([role="dialog"], [role="menu"]:not(.tip-menu)) #app .tip-card { display
 /* ---- The margin notes of an example song (songs.md 17): a strip at the
    right of the stage; a linked control is lit for two seconds. */
 #app .margin-notes {
-  position: fixed; z-index: var(--z-overlay); right: 12px; bottom: 44px; width: 300px; max-width: calc(100vw - 24px); box-sizing: border-box;
+  position: fixed; z-index: var(--z-overlay); right: 12px; bottom: 44px; width: 300px; max-width: calc(var(--win-w) - 24px); box-sizing: border-box;
   padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
   border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); box-shadow: var(--shadow-pop);
 }
@@ -172,8 +172,8 @@ body:has([role="dialog"], [role="menu"]:not(.tip-menu)) #app .tip-card { display
 }
 
 /* The lessons list (lessons.md section 7): one row a lesson, its name and its marks. */
-#app .lessons-list { width: 440px; max-width: calc(100vw - 24px); }
-#app .lessons-scroll { max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 2px; }
+#app .lessons-list { width: 440px; max-width: calc(var(--win-w) - 24px); }
+#app .lessons-scroll { max-height: calc(var(--win-h) * 0.6); overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 2px; }
 #app .lessons-heading { margin: 10px 0 4px; font: 600 var(--fs-sm) var(--font-ui); color: var(--text-2); }
 #app .lessons-heading:first-child { margin-top: 0; }
 #app .lessons-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r-sm, 4px); background: var(--bg-card); color: var(--text); font: inherit; text-align: left; cursor: pointer; }

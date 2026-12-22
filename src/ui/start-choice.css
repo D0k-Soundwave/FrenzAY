@@ -29,7 +29,7 @@
 #app[data-layout="phone"] .dialog-buttons.start-choice-foot .button { min-height: 44px; min-width: 56px; }
 #app[data-layout="tablet"] .dialog.start-choice { width: 940px; }
 /* A phone held sideways (board phone-57, 844 x 390): the three cards stay side by side, the box takes the screen's width. */
-#app[data-layout="phone"] .dialog.start-choice { width: calc(100vw - 16px); max-width: none; padding: 14px 16px 12px; }
+#app[data-layout="phone"] .dialog.start-choice { width: calc(var(--win-w) - 16px); max-width: none; padding: 14px 16px 12px; }
 #app[data-layout="phone"] .dialog.start-choice .dialog-title { font-size: 19px; }
 #app[data-layout="phone"] .start-choice-body { margin: 0 0 10px; font-size: var(--fs-md); line-height: 1.4; }
 #app[data-layout="phone"] .start-choice-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }

@@ -3543,11 +3543,15 @@
         overrides: choices ? choices.overrides() : undefined
       });
       root.setAttribute('data-layout', layout.cls);
-      // The window's own size decides, never the screen's (layout.md 1.1). On a large window the interface grows
-      // gently by itself (1.6); every size below is in the scaled page's own pixels.
-      scale = ui.autoScale(win.innerWidth, win.innerHeight);
+      // The window's own size decides, never the screen's (layout.md 1.1). The app is drawn at the Text size chosen
+      // (1.5, UIX-043); on Automatic a large window grows gently by itself (1.6). One route: the root's zoom, so text
+      // and the buttons, rows and fields that hold it grow together; --app-zoom lets the style sheets give the
+      // window's own lengths (tokens --win-w, --win-h) in the scaled page's pixels. Every size below is in those.
+      scale = ui.appScale(store.state.textSize, win.innerWidth, win.innerHeight);
       if (scale === 1) root.style.removeProperty('zoom'); else root.style.zoom = String(scale);
+      root.style.setProperty('--app-zoom', String(scale));
       root.setAttribute('data-scale', String(scale));
+      root.setAttribute('data-text-size', store.state.textSize);
       // A window that became a tablet or a phone after the page opened fetches the sheets the page left out.
       if (layout.cls !== 'desktop' && App.load && layout.cls !== sheetsFor) {
         sheetsFor = layout.cls;
@@ -3594,6 +3598,11 @@
       if (ui.showSizeEdges) ui.showSizeEdges();
       return layout;
     }
+    // A Text size chosen changes the whole app in the same frame (UIX-043): the scale, then the panels and the rows'
+    // folds by their rules, before the browser draws again.
+    store.subscribe(function (state, changed) {
+      if (changed.indexOf('textSize') !== -1) measure();
+    });
     store.subscribe(function (state, changed) {
       if (placing || changed.indexOf('panels') === -1) return;
       var before = shown;

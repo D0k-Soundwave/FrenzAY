@@ -73,7 +73,7 @@
 #app .mine-key-letter { position: absolute; bottom: 4px; left: 0; right: 0; color: var(--key-white-line); font-size: var(--fs-xs); text-align: center; }
 
 /* The Sounds found sheet */
-#app .dialog.sounds-found { width: min(720px, 94vw); max-height: 90vh; display: flex; flex-direction: column; }
+#app .dialog.sounds-found { width: min(720px, calc(var(--win-w) * 0.94)); max-height: calc(var(--win-h) * 0.9); display: flex; flex-direction: column; }
 #app .found-list { overflow-y: auto; min-height: 0; flex: 1; padding: 0 2px; }
 #app .found-same { margin: 0 0 8px; color: var(--text-2); font-size: var(--fs-sm); }
 #app .found-same[hidden] { display: none; }

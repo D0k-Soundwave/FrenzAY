@@ -44,6 +44,26 @@ describe('appScale: the scale the app is drawn at', () => {
   });
 });
 
+// Only what fits is offered (rulings R3 and R4, 22 December 2026, UIX-037): a size above Normal is drawn only where
+// every bar fits by its fold rules on this screen; else the app falls back, step by step, to the largest that fits,
+// without changing the stored choice. Normal and Smaller are always offered: every screen type is checked at Normal.
+describe('the sizes tried, largest first, and the sizes offered (only what fits, UIX-037)', () => {
+  it('a size falls back through the sizes of the table below it, down to Normal, never below', () => {
+    expect(ui.scaleSteps(1.3)).toEqual([1.3, 1.15, 1]);
+    expect(ui.scaleSteps(1.15)).toEqual([1.15, 1]);
+    expect(ui.scaleSteps(1.1)).toEqual([1.1, 1]);
+    expect(ui.scaleSteps(1.05)).toEqual([1.05, 1]);
+    expect(ui.scaleSteps(1)).toEqual([1]);
+    expect(ui.scaleSteps(0.9)).toEqual([0.9]);
+  });
+  it('the sizes offered: Automatic, Smaller and Normal always; Larger and Largest only up to the largest that fits', () => {
+    expect(ui.textSizesOffered(1)).toEqual(['auto', 'smaller', 'normal']);
+    expect(ui.textSizesOffered(1.15)).toEqual(['auto', 'smaller', 'normal', 'larger']);
+    expect(ui.textSizesOffered(1.3)).toEqual(['auto', 'smaller', 'normal', 'larger', 'largest']);
+    expect(ui.textSizesOffered(1.2)).toEqual(['auto', 'smaller', 'normal', 'larger']);
+  });
+});
+
 describe('the store keeps the choice (UIX-040: app state, never in a song)', () => {
   it('starts on Automatic and takes only the sizes of the table', () => {
     const store = ui.createStore({ song: App.core.createSong({ rows: 16 }) });
@@ -80,6 +100,19 @@ describe('one route for every length (UIX-043: text and what holds it grow toget
     expect(tokens).toContain('--win-h: calc(100vh / var(--app-zoom));');
     expect(tokens).toContain('--win-dh: calc(100dvh / var(--app-zoom));');
     expect(tokens).toContain('--app-zoom: 1;');
+  });
+  it('no style rule switches on the window\'s real size: width and height rules are container queries on the app root', () => {
+    const bad = [];
+    for (const f of sheets) {
+      const text = fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+      const hits = text.match(/@media[^{]*\((?:min-|max-)?(?:width|height)\b[^{]*\{/g);
+      if (hits) bad.push(f + ': ' + hits.join(', '));
+    }
+    expect(bad).toEqual([]);
+    const base = fs.readFileSync(path.join(dir, 'base.css'), 'utf8');
+    expect(base).toMatch(/#app \{[^}]*container: app \/ size;/);
+    const queries = sheets.reduce((n, f) => n + (fs.readFileSync(f, 'utf8').match(/@container app \(/g) || []).length, 0);
+    expect(queries).toBe(22);
   });
   it('the scale is set in one place: the app root\'s zoom and --app-zoom, from appScale', () => {
     const frame = fs.readFileSync(path.join(dir, 'frame.js'), 'utf8');

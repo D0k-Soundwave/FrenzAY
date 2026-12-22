@@ -42,7 +42,7 @@ describe('the written orders are data (layout.md 3)', () => {
   });
   it('the rows the engine folds are built; the rows fixed by their own layout say so; one row is a "not built yet" entry', () => {
     const folded = Object.keys(ORDERS).filter((n) => ORDERS[n].built && ORDERS[n].engine !== false);
-    expect(folded.sort()).toEqual(['play-bar', 'pro-arrange-head', 'pro-notation-bar', 'pro-sound-chips', 'pro-tab-bar', 'pro-toolbar', 'simple-drum-header', 'simple-song-head', 'simple-write-bar', 'simple-write-bar-tablet']);
+    expect(folded.sort()).toEqual(['play-bar', 'play-bar-simple', 'pro-arrange-head', 'pro-notation-bar', 'pro-sound-chips', 'pro-tab-bar', 'pro-toolbar', 'simple-drum-header', 'simple-song-head', 'simple-write-bar', 'simple-write-bar-tablet']);
     const own = Object.keys(ORDERS).filter((n) => ORDERS[n].engine === false);
     expect(own.sort()).toEqual(['menu-bar', 'pro-export-tiles', 'share-link-actions']);
     own.forEach((n) => expect(typeof ORDERS[n].how).toBe('string'));
@@ -133,6 +133,36 @@ describe('the play bar order (layout.md 3, the transport paragraph)', () => {
   });
 });
 
+// Simple's play bar (ruling R2, 22 December 2026, layout.md 3): no second line. It folds like Pro's: "Made for"
+// leaves into More first, before anything compacts; then the play bar's written order, as far as Simple holds it
+// (the word "Keys" in its box hides, then the gaps close up). Everything else stays.
+describe('Simple\'s play bar order (layout.md 3; no second line)', () => {
+  const bar = ORDERS['play-bar-simple'];
+  const pro = ORDERS['play-bar'];
+  it('is built, on the same row as Pro\'s, with the play bar\'s levels that Simple holds, in the written order', () => {
+    expect(bar.built).toBe(true);
+    expect(bar.row).toBe(pro.row);
+    expect(bar.levels).toEqual(pro.levels.filter((l) => ['keys-word', 'close'].indexOf(l) !== -1));
+    expect(bar.levels).toEqual(['keys-word', 'close']);
+  });
+  it('Made for is the one item that leaves, and it leaves first, before any level', () => {
+    const leaves = bar.items.filter((x) => !x.keep).map((x) => x.id);
+    expect(leaves).toEqual(['made-for']);
+    expect(bar.items.find((x) => x.id === 'made-for').early).toBe(true);
+    expect(bar.items[bar.items.length - 1].id).toBe('made-for');
+  });
+  it('holds board 191\'s items: undo, redo, stop, play, Keys, loop, Where, Tempo, Key, Metronome, Play at, Made for', () => {
+    expect(bar.items.map((x) => x.id)).toEqual(['stop', 'play', 'keys', 'play-at', 'position', 'tempo', 'undo', 'redo', 'loop', 'key', 'metronome', 'made-for']);
+    const index = (id) => bar.items.findIndex((x) => x.id === id);
+    ['stop', 'play', 'keys', 'play-at', 'position', 'tempo'].forEach((id, i, a) => { if (i) expect(index(id)).toBeGreaterThan(index(a[i - 1])); });
+    expect(bar.items.find((x) => x.id === 'play-at').built).toBe(false);
+  });
+  it('reserves Play at\'s room as Pro\'s bar does', () => {
+    expect(plan.reservedWidth('play-bar-simple', 1599)).toBe(96 + 8);
+    expect(plan.reservedWidth('play-bar-simple', 1600)).toBe(228 + 8);
+  });
+});
+
 describe('foldPlan (the choice of what compacts and what leaves)', () => {
   const widths = { title: 100, display: 300, new: 80, columns: 200, zoom: 150, snap: 100, layout: 220, order: 160, spread: 250, more: 28 };
   const kept = ['title', 'more'];
@@ -170,6 +200,17 @@ describe('foldPlan (the choice of what compacts and what leaves)', () => {
       }
       before = r;
     }
+  });
+  it('an early item leaves before the row compacts; the levels follow, then the rest of the order', () => {
+    const m = model(widths, kept, [40, 30], 0);
+    m.order = m.order.map((x) => (x.id === 'display' ? Object.assign({}, x, { early: true }) : x));
+    const all = Object.values(widths).reduce((a, b) => a + b, 0);
+    m.overflows = model(widths, kept, [40, 30], all - 30).overflows;
+    expect(plan.foldPlan(m)).toEqual({ level: 0, folded: ['display'], fits: true });
+    m.overflows = model(widths, kept, [40, 30], all - 300 - 40).overflows;
+    expect(plan.foldPlan(m)).toEqual({ level: 1, folded: ['display'], fits: true });
+    m.overflows = model(widths, kept, [40, 30], all - 300 - 71).overflows;
+    expect(plan.foldPlan(m)).toEqual({ level: 2, folded: ['display', 'spread'], fits: true });
   });
   it('an item that is not on the row (hidden by the app) is skipped, not counted as folded', () => {
     const m = model(widths, kept, [], 700);

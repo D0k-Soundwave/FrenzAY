@@ -994,7 +994,7 @@
 #app .menu-button svg { flex: none; }
 #app .menubar.measuring > :not(.song-title) { flex-shrink: 0; }
 #app .song-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 399px) {
+@container app (max-width: 399px) {
   #app .menu-button .menu-button-text { display: none; }
   #app .menu-button { padding: 0 10px; }
 }
@@ -1015,7 +1015,7 @@
 #app .menu-pro-text { margin: 0 0 12px; font-size: var(--fs-md); line-height: 1.5; color: var(--text-2); }
 /* Where the bar gives way to the Menu button, what is left of the bar's row shrinks to fit. */
 #app .search { flex: 0 1 260px; min-width: 32px; overflow: hidden; }
-@media (max-width: 520px) {
+@container app (max-width: 520px) {
   #app[data-view="pro"] .app-name, #app[data-view="pro"] .search .search-text, #app[data-view="pro"] .search kbd, #app[data-view="pro"] .keeping-text { display: none; }
   #app[data-view="pro"] .search { flex: none; padding: 0 var(--sp-2); width: auto; }
 }

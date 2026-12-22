@@ -328,7 +328,7 @@
 #app .note-multi-time { display: contents; }
 #app .note-multi-time[hidden] { display: none; }
 /* A short screen: the heading names the part, and Starts and Length share a row. */
-@media (max-height: 800px) {
+@container app (max-height: 800px) {
   #app .note-panel.multi > .note-multi-sound .note-line[data-help="roll.selected.part"] { display: none; }
   #app .note-multi-time { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   #app .note-multi-time .note-field { min-width: 0; }
@@ -377,7 +377,7 @@
 #app .tempo-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); }
 
 /* On a laptop screen the tools stack tighter, so four chosen notes still show every card without scrolling. */
-@media (max-height: 800px) {
+@container app (max-height: 800px) {
   #app .note-panel:has(.write-tools) { padding: 8px 12px; gap: 8px; }
   #app .write-tools { gap: 8px; }
   #app .tool-card.note-card { padding: 8px 12px; gap: 6px; }

@@ -34,6 +34,12 @@
     'settings.pc': 'PC',
     'look.theme': 'Colours',
     'look.theme-help': 'Dark, Light, High contrast or Retro colours. Every one keeps the text easy to read.',
+    // Text size (UIX-043): board desktop-195's words
+    'settings.text-size': 'Text size · Automatic / Smaller / Normal / Larger / Largest',
+    'settings.text-size.help': 'Makes all the text in the app smaller or larger. Buttons, rows and fields grow with it, and the screen rearranges to fit. Automatic is Normal, growing a little on large screens.',
+    'settings.text-size.preview': 'Aa {size}: {n}%',
+    'settings.text-size.cell': 'C-5 T1 F',
+    'settings.text-size.kept': 'Kept on this device only, never in a song.',
     'settings.env-period': 'Show buzz periods as · Notes / Numbers',
     'settings.env-period.help': 'In the Pro grid, a buzz period that matches a note shows as that note. Numbers shows every period as a number.',
     'settings.empty': 'Nothing to set here yet.',

@@ -50,7 +50,7 @@
 
 /* Sideways on a 1024 px tablet the bar is full: the song's name gives way to a
    short one (cut with dots) and the spacer goes, so the bar stays one row. */
-@media (max-width: 1100px) {
+@container app (max-width: 1100px) {
   #app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"] .song-title { max-width: 72px; }
   #app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"] .transport .grow { display: none; }
 }
@@ -58,7 +58,7 @@
 /* Sideways the bar never breaks into a second row, however long Where reads
    (a starter song's "Verse 1 · bar 1"): Where gives way first, cut with dots. Narrower than 960 px the bar wraps
    as it did, since the controls alone need more than the width. */
-@media (min-width: 960px) {
+@container app (min-width: 960px) {
 #app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"] > .topbar { flex-wrap: nowrap; }
 #app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"] .transport > .simple-where { flex: 0 1 auto; min-width: 0; }
 #app[data-layout="tablet"][data-orientation="landscape"][data-view="simple"] .transport > .simple-where .readout-value { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -24,4 +24,4 @@
 .shared-action-sub { font-size: 0.8rem; color: var(--text-dim); }
 .shared-private { display: flex; align-items: center; gap: 8px; margin: 16px 0 4px; }
 .shared-said { min-height: 1.2em; color: var(--text-dim); }
-@media (max-height: 460px) { .shared-main { padding: 8px 12px; } .shared-play { width: 56px; height: 56px; } .shared-lane { margin: 3px 0; } }
+@container app (max-height: 460px) { .shared-main { padding: 8px 12px; } .shared-play { width: 56px; height: 56px; } .shared-lane { margin: 3px 0; } }

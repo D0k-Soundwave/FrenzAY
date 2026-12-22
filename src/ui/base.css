@@ -8,6 +8,9 @@ html, body {
 }
 
 #app {
+  /* The style rules that switch on the window's size ask the app root instead (@container app), so they follow the
+     Text size: the root is drawn at its zoom, and a container query measures it in the app's own pixels (UIX-043). */
+  container: app / size;
   height: 100%;
   min-height: 0;
   display: flex;

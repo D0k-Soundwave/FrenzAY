@@ -11,8 +11,8 @@
 //   App.ui.foldPlan({ order, levels, present, overflows }) -> { level, folded, fits }
 //     the choice itself, with no page in it: `order` lists the items first-stays-longest as { id, keep };
 //     `present` the ids that are on the row; `levels` how many compactions there are; `overflows({ level,
-//     folded })` says whether the row is too wide in that state. Compaction goes first (all levels), then
-//     items leave from the last of the order, each tried in turn, never one that is kept.
+//     folded })` says whether the row is too wide in that state. Items marked `early` leave first; then
+//     compaction (all levels); then items leave from the last of the order, each tried in turn, never one that is kept.
 //   App.ui.foldRow(doc, row, name, options) -> { fit(), sections(), folded(), state(), moreButton }
 //     name: a key of App.ui.FOLD_ORDERS (the entry must be built: true), or a function returning one, read at each
 //       fit (then options.id names the engine, and options.more may be a function too)
@@ -41,15 +41,22 @@
     var order = o.order, levels = o.levels || 0;
     var present = {};
     o.present.forEach(function (id) { present[id] = true; });
-    var level = 0;
+    var folded = [];
+    if (!o.overflows({ level: 0, folded: [] })) return { level: 0, folded: [], fits: true };
+    // Items marked early leave first, before the row compacts (Simple's play bar: Made for, layout.md 3).
+    for (var e = order.length - 1; e >= 0; e--) {
+      if (!order[e].early || order[e].keep || !present[order[e].id]) continue;
+      folded.push(order[e].id);
+      if (!o.overflows({ level: 0, folded: folded.slice() })) return { level: 0, folded: folded, fits: true };
+    }
+    var level = 1;
     for (; level <= levels; level++) {
-      if (!o.overflows({ level: level, folded: [] })) return { level: level, folded: [], fits: true };
+      if (!o.overflows({ level: level, folded: folded.slice() })) return { level: level, folded: folded, fits: true };
     }
     level = levels;
-    var folded = [];
     for (var i = order.length - 1; i >= 0; i--) {
       var it = order[i];
-      if (it.keep || !present[it.id]) continue;
+      if (it.keep || it.early || !present[it.id]) continue;
       folded.push(it.id);
       if (!o.overflows({ level: level, folded: folded.slice() })) return { level: level, folded: folded, fits: true };
     }
@@ -192,7 +199,9 @@
       pick();
       watchApp();
       if (!row.getClientRects().length || !row.clientWidth) {
-        // A row with no box of its own (hidden, or display: contents) has nothing to fit: what an earlier fit set is taken off.
+        // A row with no box of its own (hidden, or display: contents) has nothing to fit: what an earlier fit set is
+        // taken off, and its More, with nothing in it, is not shown.
+        if (more) more.classList.add('fold-idle');
         if (state.level || state.folded.length) {
           reset();
           shown = [];
@@ -234,6 +243,8 @@
         if (active && active !== doc.body && !active.getClientRects().length && row.contains(active) && more && more.getClientRects().length) more.focus();
         if (changed && open) open.refresh();
         if (o.onFit) o.onFit(state);
+        // A row that cannot fit even folded tells the frame, which then draws a smaller Text size (UIX-037).
+        if (!plan.fits && ui.rowShort) ui.rowShort();
       } finally { fitting = false; }
     }
     // ---- what More lists: each folded item in its usual group, in the row's order

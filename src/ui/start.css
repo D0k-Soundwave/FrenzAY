@@ -76,7 +76,7 @@
 
 /* Windows narrower than a tablet: one column, two cards across. (Phones and tablets have their own rules below
    and in phone.css, tablet.css.) */
-@media (max-width: 860px) {
+@container app (max-width: 860px) {
   #app:not([data-layout="phone"]):not([data-layout="tablet"]) .start-columns { flex-direction: column; }
   #app:not([data-layout="phone"]):not([data-layout="tablet"]) .start-side { width: 100%; }
   #app .start-demo { flex-wrap: wrap; }
@@ -109,7 +109,7 @@
 #app .lesson-cannot { margin: 0; padding: 6px 8px; border-radius: var(--r-sm, 4px); background: var(--bg-well); color: var(--text); line-height: 1.45; }
 #app .lesson-skill, #app .lesson-guide { margin: 0; color: var(--text); line-height: 1.45; }
 #app .lesson-guide { color: var(--text-2); font-size: var(--fs-sm); }
-@media (max-width: 860px) {
+@container app (max-width: 860px) {
   #app .lesson-card { top: auto; bottom: 56px; right: 12px; left: 12px; width: auto; }
 }
 /* A phone held sideways (no board yet): the card stands at the right, below
@@ -166,7 +166,7 @@ body:has([role="dialog"], [role="menu"]:not(.tip-menu)) #app .tip-card { display
 }
 #app .margin-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #app .margin-lit { outline: 3px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 30%, transparent); }
-@media (max-width: 860px) {
+@container app (max-width: 860px) {
   #app .margin-notes { left: 12px; right: 12px; bottom: 56px; width: auto; }
   #app .margin-notes.margin-closed { left: auto; }
 }

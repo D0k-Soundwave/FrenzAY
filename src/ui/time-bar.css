@@ -110,7 +110,7 @@
 
 /* A short screen keeps the roll's height: lighter strips, the one over the drum boxes a single ruler line
    (the boards show the time bar in every view) */
-@media (max-height: 800px) {
+@container app (max-height: 800px) {
   #app .timebar.timebar-drums .timebar-in { min-height: 15px; }
   #app .timebar.timebar-drums .timebar-names { padding-top: 0; }
   /* the lane names keep to the thin lanes they name */
@@ -121,7 +121,7 @@
 /* A short desktop screen gives the roll back its height and keeps the lanes: the bar-number ruler lies
    over the strip's seconds line (the strip shows seconds and bars), and the room key is one compact line
    in the status bar, beside the help words. */
-@media (max-height: 800px) {
+@container app (max-height: 800px) {
   #app[data-layout="desktop"] .write-main > .timebar { --timebar-fold: 1; }
   #app[data-layout="desktop"] .write-main > .roll-ruler { position: relative; z-index: 3; height: 15px; margin-bottom: -15px; background: transparent; border-bottom: 0; }
   #app[data-layout="desktop"] .write-main > .roll-ruler .roll-ruler-step { font-size: var(--fs-xs); line-height: 15px; color: var(--text); }
@@ -179,7 +179,7 @@
 /* Where the bar-number ruler lies over the strip (a tablet in Simple, a short desktop) and bars lead, the
    strip's top line shows the bars: the ruler keeps its place under the finger and pointer, its numbers unseen. */
 #app[data-layout="tablet"][data-view="simple"] .write-main:has(> .timebar[data-leads="bars"]) > .roll-ruler .roll-ruler-step { color: transparent; }
-@media (max-height: 800px) {
+@container app (max-height: 800px) {
   #app[data-layout="desktop"] .write-main:has(> .timebar[data-leads="bars"]) > .roll-ruler .roll-ruler-step { color: transparent; }
 }
 

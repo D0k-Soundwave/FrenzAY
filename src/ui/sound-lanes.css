@@ -30,7 +30,7 @@
    SHORT_DESKTOP; 1366 x 768 is the laptop size tested): the six rows, the ruler and the syntax line fit above
    the closed dock with the strips at 85% and the gaps halved [C: at 1366 x 768 the rows ran 87 px past the
    dock; 250 px of strips x 0.15 = 37 px, plus 10 px of gaps x 6 rows = 60 px, 97 px in all]. */
-@media (max-height: 799px) {
+@container app (max-height: 799px) {
   #app[data-layout="desktop"] .sl-rows { --sl-scale: 0.85; }
   #app[data-layout="desktop"] .sl-strip { margin-top: 4px; }
   #app[data-layout="desktop"] .sl-controls { margin-top: 2px; margin-bottom: 4px; }

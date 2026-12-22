@@ -105,6 +105,34 @@
       var current = model.cleanTheme(theme.value);
       var colours = !want('theme') ? null : row('look.theme', 'look.theme-help',
         choices('look.theme', model.themeChoices(), current, function (v) { theme.value = v; theme.change(v); draw(); }));
+      // Text size (UIX-043, board desktop-195): in force at once over the whole app, the Settings window with it; no
+      // Apply. Only what fits is offered (UIX-037): the sizes at which every bar of this screen fits by its fold rules
+      // (options.textSize.fit, the frame's measure); a stored size that does not fit here is drawn at the largest
+      // that does, and that one is shown chosen, the stored choice kept. Under it, the size it gives now and a line
+      // of text and a grid cell at that size.
+      var text = null;
+      if (options.textSize && ui.TEXT_SIZES && want('text')) {
+        var win = doc.defaultView;
+        var stored = ui.TEXT_SIZES.some(function (x) { return x.id === options.textSize.value; }) ? options.textSize.value : ui.TEXT_SIZE_DEFAULT;
+        var fitNow = options.textSize.fit ? options.textSize.fit() : null;
+        var drawn = fitNow ? fitNow.scale : ui.appScale(stored, win ? win.innerWidth : 0, win ? win.innerHeight : 0);
+        var offered = ui.textSizesOffered(fitNow ? fitNow.fitMax : Infinity);
+        var sizeNow = stored;
+        if (offered.indexOf(stored) === -1) {
+          sizeNow = 'normal';
+          ui.TEXT_SIZES.forEach(function (x) { if (x.factor === drawn && offered.indexOf(x.id) !== -1) sizeNow = x.id; });
+        }
+        var sizeIds = ui.TEXT_SIZES.map(function (x) { return x.id; });
+        var sizeName = named('settings.text-size', sizeIds)[sizeIds.indexOf(sizeNow)].name;
+        var percent = Math.round(drawn * 100);
+        text = row('settings.text-size', 'settings.text-size.help',
+          choices('settings.text-size', named('settings.text-size', sizeIds).filter(function (c) { return offered.indexOf(c.id) !== -1; }), sizeNow,
+            function (v) { options.textSize.value = v; options.textSize.change(v); draw(); }),
+          [h(doc, 'p', { class: 'settings-text-preview' }, [
+            h(doc, 'span', { class: 'settings-text-sample', text: t('settings.text-size.preview', { size: sizeName, n: percent }) }),
+            h(doc, 'span', { class: 'settings-text-cell', text: t('settings.text-size.cell') })
+          ]), h(doc, 'p', { class: 'settings-note', text: t('settings.text-size.kept') })]);
+      }
       var buzz = options.envPeriod && want('buzz') ? row('settings.env-period', 'settings.env-period.help',
         choices('settings.env-period', named('settings.env-period', ['note', 'hex']), options.envPeriod.value,
           function (v) { options.envPeriod.value = v; options.envPeriod.change(v); draw(); })) : null;
@@ -177,7 +205,7 @@
           on: { click: function () { options.panelSizes.reset(); } } });
         reset = row('settings.panel-reset', 'settings.panel-reset.help', resetButton);
       }
-      return only ? [way, hear, colours].concat(timeRows, [level, hover], [buzz, reset]) : [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.look') }), way, hear, colours].concat(timeRows, [level, hover], [buzz, reset,
+      return only ? [way, hear, colours, text].concat(timeRows, [level, hover], [buzz, reset]) : [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.look') }), way, hear, colours, text].concat(timeRows, [level, hover], [buzz, reset,
         h(doc, 'p', { class: 'settings-kept', text: t('settings.kept') })]);
     }
 

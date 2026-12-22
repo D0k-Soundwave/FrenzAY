@@ -394,8 +394,12 @@
       return h(doc, 'div', { class: 'keys-box', role: 'group', 'aria-label': t('keys.box') }, [label, group, current]);
     }
 
+    var playMore = null;          // the play bar's More (Simple: Made for folds into it)
     function transportBar() {
       var keysBox = keysSelector();
+      // Simple's play bar folds Made for into this More (layout.md 3; shown only while something is folded).
+      playMore = ui.foldMoreButton(doc);
+      playMore.classList.add('simple-only', 'play-more', 'fold-idle');
       var countIn = h(doc, 'span', { class: 'count-in simple-only', role: 'status', hidden: true });
       var metronome = h(doc, 'button', {
         class: 'pill simple-only metronome', type: 'button', 'aria-pressed': 'false', 'data-help': 'simple.metronome', text: t('simple.metronome'),
@@ -514,7 +518,8 @@
         ]),
         h(doc, 'div', { class: 'channels pro-only', 'data-help': 'transport.channels' }, [channelsLabel, channelsBars]),
         level,
-        readout('simple.made-for', 'simple.made-for', simpleMachine, 'simple-made-for simple-only')
+        readout('simple.made-for', 'simple.made-for', simpleMachine, 'simple-made-for simple-only'),
+        playMore
       ]);
     }
 
@@ -3087,10 +3092,17 @@
     (function () {
       var rowEl = root.querySelector('.transport');
       if (!rowEl) return;
-      ui.foldRow(doc, rowEl, 'play-bar', {
-        reserve: function () { return ui.reservedWidth('play-bar', win.innerWidth); },
+      // Simple has its own order (board desktop-191): Made for leaves into the bar's More first, then the word "Keys"
+      // hides and the gaps close up; no second line (layout.md 3). Lengths are the app's own pixels (Text size).
+      var playName = function () { return store.state.view === 'pro' ? 'play-bar' : 'play-bar-simple'; };
+      var playFold = ui.foldRow(doc, rowEl, playName, {
+        id: 'play-bar',
+        more: function () { return store.state.view === 'pro' ? null : playMore; },
+        tools: function () { return false; },
+        reserve: function () { return ui.reservedWidth(playName(), win.innerWidth / (scale || 1)); },
         onFit: function (st) { root.setAttribute('data-transport', store.state.view === 'pro' && st.level >= 2 ? 'tight' : 'full'); }
       });
+      if (playMore) playMore.addEventListener('click', function () { playFold.openMenu(playMore, { label: t('fold.more'), cls: 'write-folded' }); });
     })();
     // Which menu control is on screen: the bar's first button, or the Menu button.
     function menuEntry() {
@@ -3461,6 +3473,10 @@
     // next visit (UIX-010): `choices` is from createPanelChoices().
     var cls = null;
     var scale = 1;             // the gentle growth of a large window (layout.md 1.6)
+    var wanted = 1;            // the scale the Text size asks for (it is drawn only where it fits)
+    var fitMax = null;         // the largest scale that fits on this screen, once worked out (textFit)
+    var lastLayout = null;
+    var measuring = false;      // true while sizes are tried (a row that cannot fit then asks nothing)
     var fit = null;            // what ui.fitPanels said last: the panels, their shown sizes and the work area
     var pinned = {};           // panels the user set in this layout class: the fit leaves them as set
     var PANEL_NAMES = ['left', 'right', 'bottom'];
@@ -3547,10 +3563,6 @@
       // (1.5, UIX-043); on Automatic a large window grows gently by itself (1.6). One route: the root's zoom, so text
       // and the buttons, rows and fields that hold it grow together; --app-zoom lets the style sheets give the
       // window's own lengths (tokens --win-w, --win-h) in the scaled page's pixels. Every size below is in those.
-      scale = ui.appScale(store.state.textSize, win.innerWidth, win.innerHeight);
-      if (scale === 1) root.style.removeProperty('zoom'); else root.style.zoom = String(scale);
-      root.style.setProperty('--app-zoom', String(scale));
-      root.setAttribute('data-scale', String(scale));
       root.setAttribute('data-text-size', store.state.textSize);
       // A window that became a tablet or a phone after the page opened fetches the sheets the page left out.
       if (layout.cls !== 'desktop' && App.load && layout.cls !== sheetsFor) {
@@ -3579,7 +3591,29 @@
       var classChanged = layout.cls !== cls;
       if (classChanged) { pinned = {}; }
       cls = layout.cls;
-      // The space priority and the sizes (layout.md sections 2 and 4). A panel the user set stays as set.
+      lastLayout = layout;
+      // Only what fits is offered (UIX-037, layout.md 1.5): the scale wanted (the Text size chosen, or Automatic's)
+      // is drawn only if every bar then fits by its fold rules on this screen; else the next size down, to Normal.
+      // All in this task, so nothing is drawn between; the stored choice is never changed.
+      wanted = ui.appScale(store.state.textSize, win.innerWidth, win.innerHeight);
+      var steps = ui.scaleSteps(wanted);
+      measuring = true;
+      try {
+        for (var i = 0; i < steps.length; i++) {
+          placeAt(steps[i], layout, classChanged, again);
+          if (steps.length === 1 || i === steps.length - 1 || fitsHere()) break;
+        }
+      } finally { measuring = false; }
+      fitMax = null;
+      return layout;
+    }
+    // The app drawn at scale `at`, its panels placed by the space priority and the sizes (layout.md sections 2
+    // and 4). A panel the user set stays as set.
+    function placeAt(at, layout, classChanged, again) {
+      scale = at;
+      if (scale === 1) root.style.removeProperty('zoom'); else root.style.zoom = String(scale);
+      root.style.setProperty('--app-zoom', String(scale));
+      root.setAttribute('data-scale', String(scale));
       var own = (choices && choices.overrides()[cls]) || {};
       var pin = { left: !!(own.left || pinned.left), right: !!(own.right || pinned.right), bottom: !!(own.bottom || pinned.bottom) };
       fit = ui.fitPanels({
@@ -3596,13 +3630,55 @@
       shown = panelsNow();
       showSizes();
       if (ui.showSizeEdges) ui.showSizeEdges();
-      return layout;
+    }
+    // Every bar fits by its fold rules (no row is left wider than its room once all it may fold has folded) and no
+    // control lies past the window outside a scrolling area (layout.md 3.1, 8.2). Read now, in the app's state.
+    function fitsHere() {
+      if (ui.refitRows) ui.refitRows();
+      var engines = ui.foldEngines || {};
+      for (var k in engines) {
+        if (Object.prototype.hasOwnProperty.call(engines, k) && !engines[k].state().fits) return false;
+      }
+      return !ui.controlsOutside || ui.controlsOutside(root, win).length === 0;
+    }
+    // The largest scale that fits on this screen now (Settings offers the Text sizes up to it). Tried from Largest
+    // down in this task, then the app is placed again as it was; kept until the next measure.
+    function textFit() {
+      if (fitMax === null) {
+        var layout = lastLayout;
+        if (!layout) return { fitMax: 1, scale: scale, wanted: wanted };
+        var top = ui.TEXT_SIZES.reduce(function (m, x) { return x.factor !== null && x.factor > m ? x.factor : m; }, 1);
+        var steps = ui.scaleSteps(Math.max(top, wanted));
+        var found = 1;
+        measuring = true;
+        try {
+          for (var i = 0; i < steps.length - 1; i++) {
+            placeAt(steps[i], layout, false, false);
+            if (fitsHere()) { found = steps[i]; break; }
+          }
+        } finally { measuring = false; }
+        measure();
+        fitMax = found;
+      }
+      return { fitMax: fitMax, scale: scale, wanted: wanted };
     }
     // A Text size chosen changes the whole app in the same frame (UIX-043): the scale, then the panels and the rows'
     // folds by their rules, before the browser draws again.
     store.subscribe(function (state, changed) {
       if (changed.indexOf('textSize') !== -1) measure();
     });
+    // Above Normal, what fits is worked out again (before the next picture) when the screen shown changes, and when
+    // a row finds it cannot fit (a song with more parts): the size steps down, or back up to the one chosen.
+    var soon = false;
+    function measureSoon() {
+      if (soon || !(wanted > 1)) return;
+      soon = true;
+      Promise.resolve().then(function () { soon = false; measure(); });
+    }
+    store.subscribe(function (state, changed) {
+      if (['stage', 'view', 'start', 'library'].some(function (k) { return changed.indexOf(k) !== -1; })) measureSoon();
+    });
+    ui.rowShort = function () { if (!measuring && scale > 1) measureSoon(); };
     store.subscribe(function (state, changed) {
       if (placing || changed.indexOf('panels') === -1) return;
       var before = shown;
@@ -3641,6 +3717,9 @@
 
     return {
       measure: measure,
+      // Text size (UIX-043): { fitMax, scale, wanted }, the largest scale that fits on this screen, the one drawn
+      // and the one the choice asks for. Settings offers the sizes up to fitMax (ui.textSizesOffered).
+      textFit: textFit,
       // Settings > Reset panel sizes: every panel of this kind of screen back to its first size (layout.md section 5).
       resetSizes: function () {
         var done = choices && choices.sizes ? choices.sizes.reset(cls) : Promise.resolve(false);

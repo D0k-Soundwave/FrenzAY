@@ -114,7 +114,7 @@
 #app .key.lit { background: var(--key-lit); color: var(--text-on-accent); }
 #app .key-letter { font: 600 var(--fs-xs) var(--font-mono); padding-bottom: 6px; pointer-events: none; }
 
-@media (max-width: 1100px) { #app .studio-panel { width: 240px; } #app .lane-label { width: 100px; } }
+@container app (max-width: 1100px) { #app .studio-panel { width: 240px; } #app .lane-label { width: 100px; } }
 
 /* ---- On a tablet (board tablet-03): the head in one line, the lanes drawn
    with a finger, the settings as cards under them (the stage scrolls), and the
@@ -153,7 +153,7 @@
 }
 #app:is([data-layout="tablet"], [data-layout="phone"]) .studio[data-keys="off"] .studio-touch-keys { display: none; }
 #app:is([data-layout="tablet"], [data-layout="phone"]) .studio[data-keys="off"] .studio-keys-show { display: inline-flex; align-self: flex-start; align-items: center; margin: 4px 12px; min-height: 44px; }
-@media (max-width: 999px) { #app:is([data-layout="tablet"], [data-layout="phone"]) .studio-chips { flex-wrap: wrap; flex-basis: 100%; overflow: visible; } }
+@container app (max-width: 999px) { #app:is([data-layout="tablet"], [data-layout="phone"]) .studio-chips { flex-wrap: wrap; flex-basis: 100%; overflow: visible; } }
 /* Zoom along the frames (interaction standard 1.7): the lanes widen in a scroller; their names stay at its left. */
 #app .studio-lanes-scroll { overflow-x: auto; overflow-y: hidden; }
 #app .studio-lanes-scroll .lane-label,

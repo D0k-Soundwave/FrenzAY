@@ -196,6 +196,25 @@
         item('scroll', '.play-scroll', null, true, false, { built: false, width: null, widthFrom: 'layout.md 3 gives no place for Scroll yet' }),
         item('progress', '.play-progress', null, true, false, { built: false, width: null, widthFrom: 'no board draws the song progress bar' })
       ]
+    },
+    // Simple's play bar (board desktop-191; layout.md 3; ruling of 22 December 2026: no second line). The same row
+    // as Pro's, with Simple's own items. "Made for" leaves into the bar's More first, before anything compacts (it is
+    // also in Share); then the play bar's levels that Simple holds, in their written order: the word "Keys" in its
+    // box hides, then the gaps close up. Everything else stays. Play at sits right of Metronome (layout.md 3), not
+    // built yet.
+    'play-bar-simple': {
+      row: '.transport', source: 'layout.md 3', built: true,
+      levels: ['keys-word', 'close'],
+      items: [
+        item('stop', '[data-help="transport.stop"]', null, true), item('play', '[data-help="transport.play"]', null, true),
+        item('keys', '.keys-box', null, true),
+        item('play-at', '.play-at', null, true, false, { built: false, width: { one: 96, four: 228 }, fourFrom: 1600, widthFrom: 'boards desktop-190 (366 to 461 px) and desktop-192 (421 to 649 px) [M: PNG pixels, 22 December 2026]' }),
+        item('position', '.simple-where', null, true), item('tempo', '.simple-tempo', null, true),
+        item('undo', '[data-help="top.undo"]', null, true), item('redo', '[data-help="top.redo"]', null, true),
+        item('loop', '[data-help="transport.loop"]', null, true), item('key', '.simple-key', null, true),
+        item('metronome', '.metronome', null, true),
+        item('made-for', '.simple-made-for', null, false, false, { early: true })
+      ]
     }
   };
 

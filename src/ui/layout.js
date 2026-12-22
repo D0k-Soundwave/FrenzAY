@@ -258,6 +258,60 @@
     }
     return autoScale(width, height);
   }
+  // Only what fits is offered (UIX-037; rulings of 22 December 2026 on layout.md 1.5): a scale above Normal is drawn
+  // only where every bar fits by its fold rules on this screen. scaleSteps(wanted): the scales tried, largest first:
+  // the one wanted, then each size of the table below it, down to Normal (every screen type is checked at Normal).
+  function scaleSteps(wanted) {
+    if (!(wanted > 1)) return [wanted];
+    var out = [wanted];
+    TEXT_SIZES.map(function (s) { return s.factor; }).filter(function (f) { return f !== null && f > 1 && f < wanted; })
+      .sort(function (a, b) { return b - a; }).forEach(function (f) { out.push(f); });
+    out.push(1);
+    return out;
+  }
+  // The sizes Settings offers when the largest scale that fits on this screen is `fitMax`: Automatic, Smaller and
+  // Normal always; a larger size only up to fitMax. A size that cannot fit is not shown at all, never greyed.
+  function textSizesOffered(fitMax) {
+    return TEXT_SIZES.filter(function (s) { return s.factor === null || s.factor <= 1 || s.factor <= fitMax + 1e-9; })
+      .map(function (s) { return s.id; });
+  }
+
+  // The controls that are cut off (layout.md 3.1, 8.2): past the app's box (the window), or past the edge of a
+  // box that clips them and does not scroll (a bar too narrow for what it holds). A list of their names, empty when
+  // everything is reachable. A scrolling area (an ancestor that clips and holds more than it shows) keeps what it
+  // holds reachable. A control in a closed More or a folded row is not shown, so not counted. Measured against the
+  // app root's box, not the window's width: a touch page that overflows widens the window.
+  var CONTROLS = 'button, input, select, [role="slider"], .readout';
+  var BARS = '[role="toolbar"], [role="banner"], .topbar, .menubar, .toolbar';
+  function controlsOutside(root, win) {
+    var box = root.getBoundingClientRect();
+    var out = [];
+    function inside(r, q) { return r.left >= q.left - 0.5 && r.right <= q.right + 0.5 && r.top >= q.top - 0.5 && r.bottom <= q.bottom + 0.5; }
+    // 'scroll': the first clipping box it is not inside scrolls; 'cut': it does not; '' : every clipping box holds it.
+    // A bar (a toolbar, the top bar, the menu bar) never scrolls (layout.md 3): what it clips is cut off.
+    function clipped(e, r) {
+      for (var p = e.parentElement; p && p !== root; p = p.parentElement) {
+        var cs = win.getComputedStyle(p);
+        if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+        if (cs.display === 'contents') continue;
+        if (inside(r, p.getBoundingClientRect())) continue;
+        if (p.matches(BARS)) return 'cut';
+        return p.scrollWidth > p.clientWidth + 1 || p.scrollHeight > p.clientHeight + 1 ? 'scroll' : 'cut';
+      }
+      return '';
+    }
+    Array.prototype.forEach.call(root.querySelectorAll(CONTROLS), function (e) {
+      if (!e.getClientRects().length) return;
+      var r = e.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return;
+      if (win.getComputedStyle(e).visibility === 'hidden') return;
+      var how = clipped(e, r);
+      if (how === 'scroll') return;
+      if (how === '' && inside(r, box)) return;
+      out.push(e.getAttribute('data-help') || e.getAttribute('aria-label') || e.className);
+    });
+    return out;
+  }
 
   // Panel sizes in CSS px (layout.md section 4). `auto` is the first size; below `min` a panel snaps to folded.
   // The bottom dock is from 120 px up to 45% of the window height. [A: design figures]
@@ -518,6 +572,9 @@
   ui.TEXT_SIZES = TEXT_SIZES;
   ui.TEXT_SIZE_DEFAULT = TEXT_SIZE_DEFAULT;
   ui.appScale = appScale;
+  ui.scaleSteps = scaleSteps;
+  ui.controlsOutside = controlsOutside;
+  ui.textSizesOffered = textSizesOffered;
   ui.SCALE = SCALE;
   ui.PANEL_LIMITS = PANEL_LIMITS;
   ui.MINIMUM = MINIMUM;

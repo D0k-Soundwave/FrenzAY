@@ -61,7 +61,7 @@
 #app .cell-own-sound::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 2px; border-radius: 50%; background: var(--sound); vertical-align: middle; }
 #app .sound-palette.spal-pro { margin: 8px; }
 
-@media (max-width: 700px) {
+@container app (max-width: 700px) {
   #app .spal-pick { min-height: 44px; }
   #app .spal-play { min-height: 36px; }
   #app .spal-buttons .button { min-height: 44px; }
@@ -120,11 +120,11 @@
 #app .spal-option-text { margin: 4px 0 0 24px; color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.4; }
 #app .spal-empty-button { align-self: flex-start; min-height: 32px; padding: 0 2px; border: 0; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
 #app .spal-empty-button:hover { text-decoration: underline; }
-@media (max-width: 700px) {
+@container app (max-width: 700px) {
   #app .spal-switch, #app .spal-options-button { min-height: 44px; }
 }
 /* On a short screen the card spends no room on its help line or its gaps, so the tools panel above it still fits. */
-@media (max-height: 800px) {
+@container app (max-height: 800px) {
   #app .spal-tabbed { gap: 6px; padding-top: 8px; padding-bottom: 8px; }
   #app .spal-tabbed > .spal-hint { display: none; }
 }

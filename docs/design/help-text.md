@@ -267,7 +267,7 @@ Build note: on the stage tabs the function keys select stages, but F1 also opens
 | `write.cols.volumes` | Volumes | Show or hide the volume column. | | volume |
 | `write.cols.effects` | Effects | Show or hide the effect column. | | effect |
 | `write.pattern.new` | New | Adds a new, empty pattern after this one in the song order. | | pattern, position |
-| `write.pattern.more` | More pattern tools | Copy, clear, transpose, double or halve this pattern. | | transpose, pattern |
+| `fold.more` | More | Tools that do not fit here, and the pattern tools. | | transpose, pattern |
 
 ### C.6 Inspector (right)
 

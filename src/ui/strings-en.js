@@ -452,9 +452,7 @@
     'write.cols.volumes': 'Volumes',
     'write.cols.effects': 'Effects',
     'write.pattern.new': 'New',
-    'write.pattern.more': 'More pattern tools',
     'fold.more': 'More',
-    'fold.more.help': 'Tools that do not fit here, and the pattern tools.',
 
     // Tracker grid
     'tracker.channel': '{ch}',

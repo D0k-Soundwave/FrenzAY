@@ -464,9 +464,9 @@
      "position"
     ]
    },
-   "write.pattern.more": {
-    "title": "More pattern tools",
-    "what": "Copy, clear, transpose, double or halve this pattern.",
+   "fold.more": {
+    "title": "More",
+    "what": "Tools that do not fit here, and the pattern tools.",
     "units": "",
     "terms": [
      "transpose",

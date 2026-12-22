@@ -49,6 +49,7 @@
       'src/core/channel-parts.js',
       'src/core/part-columns.js',
       'src/core/part-cells.js',
+      'src/core/song-walk.js',
       'src/core/plan-cells.js',
       'src/core/plan-edits.js',
       'src/core/note-sounds.js',

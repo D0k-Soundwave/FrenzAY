@@ -219,7 +219,11 @@
     return 'off';
   }
   // What a sound decides, never written beside a cell's `sound`, or beside a `hit` with no note (layout 14).
+  // An ornament is the note's, not the sound's (FMT-038): beside a sound it is
+  // the steps the note plays in turn, and on a later cell of such a note (a
+  // drum's turn included) it changes them from there.
   var SOUND_DECIDES = ['sample', 'ornament', 'envelope', 'noise', 'keepSlide'];
+  var NOTE_OWNS = ['ornament'];
   // The most frames a cell starts into its step: a step lasts at most 255 frames.
   var DELAY_MAX = 254;
 
@@ -1435,7 +1439,7 @@
         // note-off, or the note the column holds. Beside no note, nothing
         // the cell machine plays.
         if (typeof cell.note !== 'number' && cell.sound === undefined) {
-          SOUND_DECIDES.forEach(function (k) { if (k !== 'keepSlide' && cell[k] !== undefined) bad(w + '.' + k, 'is played as cells: not written beside a drum\'s turn'); });
+          SOUND_DECIDES.forEach(function (k) { if (k !== 'keepSlide' && NOTE_OWNS.indexOf(k) === -1 && cell[k] !== undefined) bad(w + '.' + k, 'is played as cells: not written beside a drum\'s turn'); });
           if (Array.isArray(cell.effects) && cell.effects.some(function (fx) { return !isObject(fx) || fx.type !== 'speed'; })) bad(w + '.effects', 'only a speed goes beside a drum\'s turn');
         }
         var hitWhy = typeof soundCheck === 'function' ? soundCheck(cell, 'hit') : cellHitFormError(cell.hit);
@@ -1454,7 +1458,7 @@
           if (cell.sample !== undefined) bad(w + '.sample', 'is named by the sound: not written beside it');
         } else {
           if (typeof cell.note !== 'number') bad(w + '.sound', 'goes with a note: the note plays in it');
-          SOUND_DECIDES.forEach(function (k) { if (cell[k] !== undefined) bad(w + '.' + k, 'is the sound\'s own: not written beside a sound'); });
+          SOUND_DECIDES.forEach(function (k) { if (NOTE_OWNS.indexOf(k) === -1 && cell[k] !== undefined) bad(w + '.' + k, 'is the sound\'s own: not written beside a sound'); });
           // A portamento (SND-028) is the glide from the note before on the column, played by the sound run.
           if (Array.isArray(cell.effects) && cell.effects.some(function (fx) { return !isObject(fx) || (fx.type !== 'speed' && fx.type !== 'portamento'); })) bad(w + '.effects', 'only a speed or a portamento goes beside a sound');
         }

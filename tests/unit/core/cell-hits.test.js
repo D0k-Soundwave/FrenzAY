@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// REQ: UIX-026, ARC-001, ENG-008, FMT-035. One song, one format (docs/design/foundation.md
+// REQ: UIX-026, ARC-001, ENG-008, FMT-035, FMT-038. One song, one format (docs/design/foundation.md
 // section 1): a tracker cell may carry a drum's turn before its note (`hit`)
 // and may start k frames into its step (`delay`), each played exactly as the
 // planner plays the same thing today, on the 128K and the Pentagon. A kit
@@ -441,10 +441,13 @@ describe('the song model checks `hit` and `delay` (validateSong)', () => {
       expect(errs(bad).length, JSON.stringify(bad)).toBe(1);
     }
   });
-  it('refuses beside a hit what the cell machine plays: an instrument, ornament, buzz, base noise, effects other than a speed', () => {
-    for (const extra of [{ sample: 0 }, { ornament: 0 }, { envelope: 'off' }, { noise: 3 }, { effects: [{ type: 'vibrato', frames: 1, depth: 9 }] }]) {
+  it('refuses beside a hit what the cell machine plays: an instrument, buzz, base noise, effects other than a speed', () => {
+    for (const extra of [{ sample: 0 }, { envelope: 'off' }, { noise: 3 }, { effects: [{ type: 'vibrato', frames: 1, depth: 9 }] }]) {
       expect(errs(Object.assign({ hit: { id: 'kick' } }, extra)).length, JSON.stringify(extra)).toBe(1);
     }
+  });
+  it('takes an ornament beside a hit: it is the held note\'s, the steps of a chord in turn from the drum\'s turn on (FMT-038)', () => {
+    expect(errs({ hit: { id: 'kick' }, ornament: 0 })).toEqual([]);
   });
   it('refuses a kit drum as a sound that is not a kit drum, with a Lite version, or without a note', () => {
     expect(errs({ note: 48, sound: { id: 'cowbell' } }).length).toBe(1);

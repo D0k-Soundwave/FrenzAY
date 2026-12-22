@@ -24,7 +24,8 @@
 //   core.planCells.writtenAt(song, pi, ctx, intent?) -> the pattern written
 //       for one position, from the intent where given (its record ids kept)
 //   core.planCells.write(song, pi, made) -> { unsaid: [{ key, why, ... }] }
-//       made: { input, written, starts, plan?, rolls?, held? } (rolls: each hit's
+//       made: { input, written, starts, plan?, rolls?, held?, dry? } (dry:
+//       nothing written, only what the cells cannot say given; rolls: each hit's
 //       roll as written, by its written name, as fromParts and input give;
 //       held: each Tune and Bass note's cells and own tone, the same way): plans the block (or takes
 //       the plan given) and writes its labelled cells piece by piece
@@ -270,6 +271,8 @@
       }
       parts[name] = { sound: core.partSoundOf(song, name).sound, notes: notes };
       if (partLoudness(song, name) !== 15) parts[name].loudness = partLoudness(song, name);
+      // Thicken's mark on the part's sound, as a block of parts gives it (SND-019).
+      if (core.thickenOf(song, name)) parts[name].thicken = core.thickenOf(song, name);
       written[name] = names;
     });
     var chordList = pattern.labels && Array.isArray(pattern.labels.chords) ? pattern.labels.chords : [];
@@ -283,6 +286,7 @@
         return x;
       }) };
       if (loudC !== 15) parts.chords.loudness = loudC;
+      if (core.thickenOf(song, 'chords')) parts.chords.thicken = core.thickenOf(song, 'chords');
       written.chords = chordList.map(function (c) { return { row: c.row, indexes: [c.id || null] }; });
     }
     // The hits: every labelled cell's `hit`, by row; a roll's quick hits after them.
@@ -441,6 +445,209 @@
     return made;
   }
 
+  // ------------------------------------------------ chords played in turn
+  // A chord the plan plays in turn on one channel (FMT-038; D0k, 22 December
+  // 2026) is written as its cell's note plus an ornament of the chord's
+  // steps, from the song's one ornaments list (the one the tracker and PT3
+  // use): the same steps reuse one ornament, and the list holds at most
+  // core.PT3_LIMITS.ornaments (the empty one included). The steps are read
+  // from the plan itself: on each frame the chord is the voice heard on its
+  // channel, the pitch it plays less the cell's note (and less the step of
+  // the sound's own chord pattern, which a chord part does not play: its
+  // notes in turn take its place), by the place the ornament has reached
+  // then (core.ornamentStep: one step a frame from the note's start, or its
+  // start again after a drum's turn). Where the steps change partway (the
+  // chord's notes left to the Tune or the Bass change, or the turn goes past
+  // the 64 steps an ornament holds and then holds one note), a later cell
+  // of the chord on the step it changes changes the ornament from there: a
+  // cell of its own where none is written, else the chord's own cell there
+  // (a drum's turn, its release). Nothing else changes.
+  var MOST_STEPS = 64;   // [P: docs/specs/pt3-spec.md section 10, core.PT3_LIMITS.ornamentLength]
+  // The shortest ornament ({ steps, loop }, at most MOST_STEPS steps) that
+  // plays `want[p]` at every place p given (a place not given may be
+  // anything), or null where none does. `from` (optional) the length to
+  // start looking at: a longer list of places is never held by a shorter one.
+  function loopFit(want, from) {
+    var places = Object.keys(want).map(Number);
+    for (var len = from || 1; len <= MOST_STEPS; len++) {
+      for (var loop = 0; loop < len; loop++) {
+        var steps = new Array(len);
+        var ok = true;
+        for (var i = 0; i < places.length && ok; i++) {
+          var p = places[i];
+          var q = p < len ? p : loop + (p - loop) % (len - loop);
+          if (steps[q] === undefined) steps[q] = want[p];
+          else if (steps[q] !== want[p]) ok = false;
+        }
+        if (!ok) continue;
+        // A place no frame reaches takes the step before it (the first given, at the start).
+        var first = 0;
+        for (var j = 0; j < len; j++) if (steps[j] !== undefined) { first = steps[j]; break; }
+        for (var k = 0; k < len; k++) if (steps[k] === undefined) steps[k] = k ? steps[k - 1] : first;
+        return { steps: steps, loop: loop, len: len };
+      }
+    }
+    return null;
+  }
+  // Whether ornament `o` ({ steps, loop }) plays `want[p]` at every place p given.
+  function playsWant(o, want) {
+    var n = o.steps.length;
+    return Object.keys(want).every(function (k) {
+      var p = Number(k);
+      var q = p < n ? p : o.loop + (p - o.loop) % (n - o.loop);
+      return o.steps[q] === want[p];
+    });
+  }
+  // The ornament of the song's list playing `x` ({ steps, loop }, the
+  // shortest that plays `want`): one with the same steps and loop, else one
+  // already there that plays `want` at every place given (a place not given
+  // is a frame the chord is not heard on its channel), else a new one at the
+  // end while the list has room; null where it has none. An ornament of no
+  // steps but 0 is 0.
+  function ornamentFor(song, x, want) {
+    if (x.steps.every(function (v) { return v === 0; })) return 0;
+    var list = song.ornaments;
+    var i;
+    for (i = 1; i < list.length; i++) {
+      var o = list[i];
+      if (o && o.loop === x.loop && o.steps.length === x.steps.length && o.steps.every(function (v, k) { return v === x.steps[k]; })) return i;
+    }
+    for (i = 1; want && i < list.length; i++) {
+      if (list[i] && Array.isArray(list[i].steps) && list[i].steps.length && playsWant(list[i], want)) return i;
+    }
+    if (list.length >= core.PT3_LIMITS.ornaments) return null;
+    list.push({ name: '', loop: x.loop, steps: x.steps.slice() });
+    return list.length - 1;
+  }
+  // The step of a sound's own chord pattern `a` frames into a note (the
+  // lane form's rule, core.soundForm), 0 for a sound with none.
+  function patternStep(s, a) {
+    var x = s && s.arp;
+    if (!x || (x.frames !== undefined && a >= x.frames)) return 0;
+    return x.steps[Math.floor(a / x.speed) % x.steps.length];
+  }
+  // The ornaments the cells of blocks `family` name: { index: true }.
+  function ornamentsOfBlocks(song, family) {
+    var out = {};
+    family.forEach(function (i) {
+      var p = song.patterns[i];
+      if (p) core.songChips.forEachCells(p, function (list) { list.forEach(function (c) { if (c && typeof c.ornament === 'number' && c.ornament > 0) out[c.ornament] = true; }); });
+    });
+    return out;
+  }
+  // The ornaments a writing leaves unnamed are taken out of the list, every
+  // later one renumbered (core.songWalk.renumberOrnaments): the ones added from `from` on,
+  // and the ones `before` named (the rewritten blocks' own, ornamentsOfBlocks)
+  // that nothing names now. An ornament of the list no writing named stays.
+  function tidyOrnaments(song, from, before) {
+    var named = core.songWalk.ornamentsNamed(song);
+    var map = [];
+    var next = 0;
+    var gone = false;
+    named.forEach(function (used, i) {
+      var drop = i > 0 && !used && (i >= from || before[i]);
+      map.push(drop ? -1 : next++);
+      if (drop) gone = true;
+    });
+    if (!gone) return;
+    core.songWalk.renumberOrnaments(song, map);
+    song.ornaments = song.ornaments.filter(function (o, i) { return map[i] !== -1; });
+  }
+  // at: the writer's work so far ({ plan, input, written, starts, pieces,
+  // cellsAt, labelsAt (by 'channel:row'), byKey, rows }); say(key, why,
+  // extra): what the cells cannot say. Each chord cell holding a note gets
+  // its ornament, and each change its cell.
+  function chordTurns(song, at, say) {
+    var inp = at.input;
+    if (!inp.parts.chords) return;
+    var plan = at.plan;
+    var starts = at.starts;
+    var sound = inp.parts.chords.sound;
+    var chordKey = {};
+    (at.written.chords || []).forEach(function (c, i) { chordKey['chords:' + i] = 'chords:' + c.row; });
+    var rowOf = function (f) {
+      for (var r = 0; r < starts.length - 1; r++) if (starts[r + 1] > f) return r;
+      return starts.length - 2;
+    };
+    var labelKey = function (place) { var l = at.labelsAt[place]; return l ? l.key.key : null; };
+    Object.keys(at.cellsAt).forEach(function (place) {
+      var cell = at.cellsAt[place];
+      var key = labelKey(place);
+      if (!key || key.indexOf('chords:') !== 0 || typeof cell.note !== 'number' || cell.sound === undefined) return;
+      var x = place.split(':').map(Number);
+      var ch = x[0];
+      var row = x[1];
+      var from = starts[row] + (cell.delay || 0);
+      // The note goes on to the next cell on its channel holding a note or
+      // a note off, or another's note end; the steps between where its
+      // ornament may change (no cell there, or the chord's own).
+      var end = at.rows;
+      var free = {};
+      for (var r = row + 1; r < at.rows; r++) {
+        var c = at.cellsAt[ch + ':' + r];
+        var own = labelKey(ch + ':' + r) === key;
+        if (c && (typeof c.note === 'number' || c.note === 'off' || (c.note !== undefined && !own))) { end = r; break; }
+        if (!c || own) free[r] = true;
+      }
+      var to = starts[end];
+      // The pitch each frame of it plays, by its age (the plan's voice).
+      var frames = [];
+      for (var f = from; f < to; f++) {
+        var src = plan.sources[f] && plan.sources[f][ch];
+        var v = plan.voices[f] && plan.voices[f][ch];
+        if (typeof src !== 'string' || chordKey[src.split('+')[0]] !== key || !v || typeof v.note !== 'number' || typeof v.age !== 'number') continue;
+        var age = Math.min(v.age, f - from);
+        frames.push({ f: f, start: f - age, want: v.note - cell.note - patternStep(sound, age) });
+      }
+      if (!frames.some(function (y) { return y.want !== 0; })) return;
+      if (sound && sound.arp && sound.ranges) { say(key, 'a chord in turn in a sound with ranges and a chord pattern', { channel: ch, row: row }); return; }
+      // Spans: from the cell, and from each later step it changes on.
+      var spans = [{ row: row, at: from, want: {}, fit: null }];
+      var fail = null;
+      var byRow = [];
+      frames.forEach(function (y) {
+        var r = rowOf(y.f);
+        if (!byRow.length || byRow[byRow.length - 1].row !== r) byRow.push({ row: r, list: [] });
+        byRow[byRow.length - 1].list.push(y);
+      });
+      var tryAdd = function (span, list) {
+        var want = Object.assign({}, span.want);
+        for (var i = 0; i < list.length; i++) {
+          var p = list[i].f - Math.max(list[i].start, span.at);
+          if (want[p] !== undefined && want[p] !== list[i].want) return null;
+          want[p] = list[i].want;
+        }
+        var fit = loopFit(want, span.fit ? span.fit.len : 1);
+        return fit ? { want: want, fit: fit } : null;
+      };
+      byRow.forEach(function (g) {
+        if (fail) return;
+        var cur = spans[spans.length - 1];
+        var got = tryAdd(cur, g.list);
+        if (!got && g.row !== cur.row && free[g.row]) {
+          cur = { row: g.row, at: starts[g.row], want: {}, fit: null };
+          spans.push(cur);
+          got = tryAdd(cur, g.list);
+        }
+        if (!got) { fail = 'a chord in turn whose steps change where no cell can change them'; return; }
+        cur.want = got.want;
+        cur.fit = got.fit;
+      });
+      if (fail) { say(key, fail, { channel: ch, row: row }); return; }
+      var given = spans.map(function (sp) { return sp.fit ? ornamentFor(song, sp.fit, sp.want) : 0; });
+      if (given.some(function (n) { return n === null; })) { say(key, 'a chord in turn with no room in the song\'s ' + core.PT3_LIMITS.ornaments + ' ornaments', { channel: ch, row: row }); return; }
+      spans.forEach(function (sp, i) {
+        if (i === 0) { if (given[0]) cell.ornament = given[0]; return; }
+        var place2 = ch + ':' + sp.row;
+        if (at.cellsAt[place2]) at.cellsAt[place2].ornament = given[i];
+        else {
+          at.cellsAt[place2] = { ornament: given[i] };
+          at.labelsAt[place2] = { key: at.byKey[key], role: 'rest' };
+        }
+      });
+    });
+  }
+
   // ------------------------------------------------------------ the writer
   function write(song, pi, made) {
     var pattern = song.patterns[pi];
@@ -463,7 +670,11 @@
     // (FMT-033): a part playing the sound the song does not hold a copy of
     // yet (a part's default) is given its copy first, as a save does
     // (core.withCopies); nothing heard changes.
-    if (MELODIC.concat(['chords']).some(function (k) { return inp.parts[k] && !partSoundId(song, k); })) {
+    // made.dry: nothing is written (the song, its block and its lists stay
+    // as they are; the ornaments are looked for in a copy of the list):
+    // only what the cells cannot say is given back (the room maps ask it).
+    var dry = made.dry === true;
+    if (!dry && MELODIC.concat(['chords']).some(function (k) { return inp.parts[k] && !partSoundId(song, k); })) {
       var copies = core.withCopies(song);
       if (copies) core.setPartSounds(song, copies);
     }
@@ -478,14 +689,14 @@
       });
     });
     // The block's labelled cells go first: the plan writes them again.
-    if (pattern.labels && pattern.labels.cells) Object.keys(pattern.labels.cells).forEach(function (key) {
+    if (!dry && pattern.labels && pattern.labels.cells) Object.keys(pattern.labels.cells).forEach(function (key) {
       var a = core.labels.parseKey(key);
       if (!a) return;
       core.labels.writeCell(song, pi, a, null, null);
       var ch = a.column === 0 ? core.songChips.indexOfAddress(a.address) : -1;
       if (ch >= 0 && speeds[ch + ':' + a.row]) core.labels.writeCell(song, pi, a, { effects: clone(speeds[ch + ':' + a.row]) }, null);
     });
-    if (pattern.labels) delete pattern.labels.chords;
+    if (!dry && pattern.labels) delete pattern.labels.chords;
 
     // Each written thing of the input by its written key (piecesOf's), in
     // the order the input lists them: { key, part, name, thing }.
@@ -619,11 +830,6 @@
           // A chord's cell holds its lowest note heard on the channel: the
           // notes the planner shares out to the Tune or the Bass (or has twice) are not.
           cell.note = part === 'chords' ? chordNote(n) : n.note;
-          if (part === 'chords' && n.role === 'head') {
-            var turned = chordPitches(n.key, ch);
-            if (turned.length > 1) say(n.key, 'a chord of ' + turned.length + ' notes turned on one channel: a cell beside a sound holds one note', { channel: ch, row: row });
-            else if (inp.parts.chords.sound && inp.parts.chords.sound.arp) say(n.key, 'a chord whose sound turns a chord pattern: the cell plays the pattern on its one note', { channel: ch, row: row });
-          }
           // A note's own sound (EDT-027) is named by its id in the list.
           var own = part !== 'chords' && nk.thing.sound !== undefined ? toneIdOf(song, nk.thing.sound) : null;
           if (part !== 'chords' && nk.thing.sound !== undefined && !own) say(n.key, 'a note\'s own sound that is not in the song\'s sounds list', { channel: ch, row: row });
@@ -641,6 +847,27 @@
       } else if (d) cell.note = 'off';
       cellsAt[k] = cell;
       labelsAt[k] = label;
+    });
+    // A later piece of a note after a drum's turn (its cell the hit alone)
+    // goes on only while the note it continues is held on its channel: where
+    // a cell before it there ends that note or starts another (a drum's turn
+    // alone writes a note off), the cells cannot say it.
+    var ended = {};
+    Object.keys(cellsAt).forEach(function (place) {
+      var cell = cellsAt[place];
+      var lab = labelsAt[place];
+      if (!lab || lab.role !== 'rest' || cell.note !== undefined || !cell.hit || ended[lab.key.key]) return;
+      var x = place.split(':').map(Number);
+      var goesOn = false;
+      for (var r = x[1] - 1; r >= 0; r--) {
+        var c = cellsAt[x[0] + ':' + r];
+        if (!c || c.note === undefined) continue;
+        goesOn = typeof c.note === 'number' && !!labelsAt[x[0] + ':' + r] && labelsAt[x[0] + ':' + r].key.key === lab.key.key;
+        break;
+      }
+      if (goesOn) return;
+      ended[lab.key.key] = true;
+      say(lab.key.key, 'a later piece of a note after a cell that ended it', { channel: x[0], row: x[1] });
     });
     // Each Tune, Bass and Chords thing's written end, on its last piece's
     // channel, where nothing else starts on that step: a release. Where
@@ -672,6 +899,10 @@
       cellsAt[place] = { note: playedKeys[k.key] ? 'off' : 'release' };
       labelsAt[place] = { key: k, role: 'rest' };
     });
+    // A chord played in turn on one channel (FMT-038): its cell's note
+    // plus an ornament of the steps the plan plays it in (chordTurns).
+    chordTurns(dry ? { ornaments: song.ornaments.slice() } : song, { plan: plan, input: inp, written: w, starts: starts, pieces: pieces, cellsAt: cellsAt, labelsAt: labelsAt, byKey: byKey, rows: pattern.rows }, say);
+    if (dry) return { unsaid: unsaid };
     // Written cell by cell through the one writer.
     Object.keys(cellsAt).forEach(function (place) {
       var x = place.split(':').map(Number);
@@ -803,6 +1034,10 @@
     var family = [pi].concat(copiesOf(song, pi));
     var contexts = opts && opts.contexts ? opts.contexts : contextsOf(song, family);
     if (!contexts.length) return { copies: [], removed: [], cannot: [], status: null };
+    // The ornaments the block and its copies name, and the list's length, so
+    // the ones the writing leaves unnamed go (tidyOrnaments).
+    var hadOrnaments = ornamentsOfBlocks(song, family);
+    var listLength = song.ornaments.length;
     // The sounds a cell names by id, given their copies in the song first (as write does), so
     // every position's writing reads the one song.
     var first = core.hasPartNotes(song.patterns[pi]) ? fromParts(song, pi, contexts[0].pace, contexts[0].before).input : null;
@@ -857,8 +1092,10 @@
       core.dropBlock(song, c);
       fresh = fresh.map(function (f) { return f > c ? f - 1 : f; });
     });
+    tidyOrnaments(song, listLength, hadOrnaments);
     return { copies: fresh, removed: removed, cannot: cannot, status: fresh.length ? { id: 'every-view.copied', block: fresh[0], n: core.blockNumber(song, fresh[0]), m: core.blockNumber(song, pi) } : null };
   }
 
-  core.planCells = Object.freeze({ fromParts: fromParts, input: input, intent: intent, write: write, recordsOf: recordsOf, place: place, contextsOf: contextsOf, copiesOf: copiesOf, resultKey: resultKey, writtenAt: writtenAt });
+  core.planCells = Object.freeze({ fromParts: fromParts, input: input, intent: intent, write: write, recordsOf: recordsOf, place: place, contextsOf: contextsOf, copiesOf: copiesOf, resultKey: resultKey, writtenAt: writtenAt,
+    ornamentsOfBlocks: ornamentsOfBlocks, tidyOrnaments: tidyOrnaments });
 })();

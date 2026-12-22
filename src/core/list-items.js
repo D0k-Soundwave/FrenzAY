@@ -29,7 +29,8 @@
 //     end), the items after renumbered: Paste and Duplicate
 //   App.core.mapIndices(map, list)          -> the new indices of list, the gone left out
 //   App.core.renumberItems(song, kind, map) -> { changed, map, unsure }
-//     map[old index] = new index, or -1 for an item deleted
+//     map[old index] = new index, or -1 for an item deleted (an arpeggio
+//     also in the part notes and their own cells, core.songWalk)
 //   App.core.keptInstrument(before, after, id) -> the id the screen holds
 //     after a change: the same while the list has it, else the one now at
 //     its place (or the last); null for an empty list
@@ -102,37 +103,12 @@
     return out.sort(function (a, b) { return a - b; });
   }
 
-  // ---- the songs of the project and their columns
+  // ---- the songs of the project and their columns (core.songWalk, the one copy)
 
-  // Each song of the project as { patterns, positions, loopPosition }: the
-  // project's own and every subsong (subsongs.js), live, not copies.
-  function songsOf(song) {
-    var out = [song];
-    if (Array.isArray(song.subsongs)) song.subsongs.forEach(function (s) { if (s && Array.isArray(s.patterns)) out.push(s); });
-    return out;
-  }
-
-  // A pattern's columns: each channel's own cells, its extra columns, the
-  // virtual channel. key names the column, the same in every pattern.
-  function columnsOf(pattern) {
-    var out = [];
-    core.songChips.forEachCells(pattern, function (list, at, ci) {
-      out.push({ key: ci + ':0', list: list });
-      var lists = pattern.extra && pattern.extra[core.songChips.addressOf(ci)];
-      if (Array.isArray(lists)) lists.forEach(function (l, k) { if (Array.isArray(l)) out.push({ key: ci + ':' + (k + 1), list: l }); });
-    });
-    var v = core.songChips.cellsAt(pattern, core.songChips.VIRTUAL);
-    if (v) out.push({ key: 'v', list: v });
-    return out;
-  }
-
-  function eachCell(song, fn) {
-    songsOf(song).forEach(function (s) {
-      (s.patterns || []).forEach(function (p) {
-        columnsOf(p).forEach(function (c) { c.list.forEach(function (cell, row) { if (cell) fn(cell, c.list, row); }); });
-      });
-    });
-  }
+  var songsOf = core.songWalk.songsOf;
+  var columnsOf = core.songWalk.columnsOf;
+  var eachCell = core.songWalk.eachCell;
+  var eachPartNote = core.songWalk.eachPartNote;
 
   function freshState(first) { return { sample: first, named: false, ornament: 0, note: null, move: { note: 0, buzz: 0 } }; }
   // The id of the instrument a column plays until a cell names one: the
@@ -191,20 +167,6 @@
     });
   }
 
-  // Every part note and drum hit of every song of the project (each block's
-  // parts): fn(note, its part's list, its index there).
-  function eachPartNote(song, fn) {
-    songsOf(song).forEach(function (s) {
-      (s.patterns || []).forEach(function (p) {
-        var ps = p && p.parts && typeof p.parts === 'object' ? p.parts : null;
-        if (!ps) return;
-        Object.keys(ps).forEach(function (k) {
-          if (!Array.isArray(ps[k])) return;
-          for (var i = ps[k].length - 1; i >= 0; i--) if (ps[k][i] && typeof ps[k][i] === 'object') fn(ps[k][i], ps[k], i);
-        });
-      });
-    });
-  }
   // The instrument a palette sound names (a palette `instrument`), or undefined.
   function paletteSample(song, id) {
     var e = id !== undefined && core.paletteEntry ? core.paletteEntry(song, id) : null;
@@ -378,13 +340,10 @@
     var identity = map.every(function (v, i) { return v === i; });
     if (identity) return { changed: false, map: map.slice(), unsure: 0 };
     if (kind === 'instruments') return reorderInstruments(song, map);
-    var gone = map.map(function (v) { return v === -1; });
 
     if (kind === 'arpeggios') {
-      eachCell(song, function (cell) {
-        if (cell.ornament === undefined) return;
-        cell.ornament = gone[cell.ornament] ? 0 : map[cell.ornament];
-      });
+      // Every cell, part note and part note's own cell (UIX-026).
+      core.songWalk.renumberOrnaments(song, map);
     } else {
       eachCell(song, function (cell) {
         (cell.effects || []).forEach(function (fx) {

@@ -677,9 +677,16 @@
   // `before` (optional, SND-028): the column's note before the run, as the
   // planner's part takes it ({ note, on, toneSlide, porta }); a note's
   // `portamento` glides from the note before it, as a part note's does.
+  // A note's `ornament` (FMT-038: [{ at, steps, loop }], soundRunOf's): each
+  // frame plays as the note plus its step there would, so the run is planned
+  // once more for each step its ornaments hold, every note with one moved by
+  // that step, and each frame of such a note taken from the plan of its step
+  // (core.ornamentStep, from the note's age the plan gives); a frame with its
+  // tone off keeps the tone period sent last, as the chip does.
   function soundRunFrames(song, notes, length, hits, before) {
     if (!App.allocator || !App.allocator.plan) throw new Error('the planner is not loaded');
     hits = Array.isArray(hits) ? hits : [];
+    var shiftBy = 0;
     var planOf = function (lite, rules) {
       var input = { machine: plannedAs(song.target.machine), length: length, parts: {} };
       if (notes.length) {
@@ -689,7 +696,7 @@
         var first = notes.filter(function (n) { return !n.played; })[0];
         input.parts.tune = { sound: first ? first.sound : partSoundOf(song, 'tune').sound, notes: notes.map(function (n) {
           if (n.played) return { on: n.on, off: n.off, note: n.note, loudness: n.loudness, played: n.played };
-          var x = { on: n.on, off: n.off, note: n.note, loudness: n.loudness, sound: lite && n.lite ? n.lite : n.sound };
+          var x = { on: n.on, off: n.off, note: n.note + (n.ornament ? shiftBy : 0), loudness: n.loudness, sound: lite && n.lite ? n.lite : n.sound };
           if (n.portamento) x.portamento = n.portamento;
           return x;
         }) };
@@ -740,13 +747,49 @@
       var end = i + 1 < notes.length ? notes[i + 1].on : length;
       for (var g = n.on; g < end; g++) liteAt[g] = !!n.lite;
     });
+    // The plans of each step the ornaments hold, by step (0 is the plan above).
+    var shifted = { 0: { plans: plans, lites: litePlans } };
+    var steps = {};
+    notes.forEach(function (n) { (n.ornament || []).forEach(function (o) { o.steps.forEach(function (x) { if (x) steps[x] = true; }); }); });
+    Object.keys(steps).forEach(function (x) {
+      shiftBy = Number(x);
+      var own = { plans: {}, lites: {} };
+      Object.keys(keys).forEach(function (k) {
+        own.plans[k] = planOf(false, k);
+        if (anyLite) own.lites[k] = planOf(true, k);
+      });
+      shifted[x] = own;
+    });
+    shiftBy = 0;
+    var noteAt = new Array(length);
+    notes.forEach(function (n, i) {
+      var end = i + 1 < notes.length ? notes[i + 1].on : length;
+      for (var g = n.on; g < end; g++) noteAt[g] = i;
+    });
+    // The step a frame of a note with an ornament plays, from the note's age
+    // on the channel the plan of no step gives it (0 where none is heard).
+    var stepAt = function (f) {
+      var i = noteAt[f];
+      if (i === undefined || !notes[i].ornament) return 0;
+      var plan = plans[rulesAt[f]];
+      var src = plan.sources && plan.sources[f];
+      for (var c = 0; src && c < 3; c++) {
+        if (typeof src[c] !== 'string' || src[c].split('+')[0] !== 'tune:' + i) continue;
+        var v = plan.voices[f] && plan.voices[f][c];
+        return v && typeof v.age === 'number' ? core.ornamentStep(notes[i].ornament, f, f - v.age) : 0;
+      }
+      return 0;
+    };
     var out = new Array(length);
     var inForce = 0;
     for (var f = 0; f < length; f++) {
-      var r = plans[rulesAt[f]].frames[f];
-      if (anyLite && liteAt[f] && (r[8] & 0x10)) r = litePlans[rulesAt[f]].frames[f];
+      var by = Object.keys(steps).length ? stepAt(f) : 0;
+      var set = shifted[by] || shifted[0];
+      var r = set.plans[rulesAt[f]].frames[f];
+      if (anyLite && liteAt[f] && (r[8] & 0x10)) r = set.lites[rulesAt[f]].frames[f];
       if (r[13] !== 0xFF) inForce = r[13];
       out[f] = [r[0] | (r[1] << 8), r[8], (r[7] & 1) | ((r[7] >> 2) & 2), r[6], r[11] | (r[12] << 8), r[13], inForce];
+      if (Object.keys(steps).length && f > 0 && (out[f][2] & 1)) out[f][0] = out[f - 1][0];
     }
     return out;
   }
@@ -786,6 +829,8 @@
   core.hasNoteReleases = hasNoteReleases;
   // A part's own channel volume, 15 where it has none (the loudness of its notes that have none).
   core.partLoudnessOf = partLoudnessOf;
+  // Thicken's mark on a part's sound as the planner takes it (true, { cents }, or null).
+  core.thickenOf = thickenOf;
   core.songSoundOf = songSoundOf;
   core.cellSoundOf = cellSoundOf;
   core.cellHitOf = cellHitOf;

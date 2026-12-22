@@ -109,7 +109,8 @@
     var parts = pattern.parts;
     var len = Math.min(length, pattern.rows - row);
     parts.chords = (parts.chords || []).concat([{ row: row, length: len, note: note }]);
-    var input = inputOf(song, patternIndex, labelled);
+    var made = labelled ? core.planEdits.madeOf(song, patternIndex) : null;
+    var input = labelled ? made.input : inputOf(song, patternIndex, false);
     // The map's Tune and Bass work, shared by all its probes.
     if (work) input.share = work;
     var r = App.allocator.plan(input);
@@ -128,6 +129,11 @@
     if (shared) ways.push('shared');
     if (turns) ways.push('turns');
     var state = heard === 0 && !shared ? 'none' : (ways.length ? 'trick' : 'room');
+    // In a labelled block a chord the plan turns on one channel plays as its
+    // cell's note and an ornament of its steps (FMT-038): where the cells
+    // cannot say that (no room in the song's ornaments, no cell free where
+    // its steps change), it is not offered.
+    if (labelled && state !== 'none' && !core.planEdits.turnsSaid(song, patternIndex, made, r, row)) state = 'none';
     return Object.freeze({ state: state, ways: Object.freeze(ways), heard: heard, thick: thickOf(labelled, input, r, 'chords', from) });
   }
 

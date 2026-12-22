@@ -474,6 +474,14 @@
     // to the chip's one buzz (its period, shape and slide) is kept for the
     // run (ch.runBuzz), which writes it where the planner does.
     var played = false;
+    // An ornament on a later cell of a note naming a sound is that note's
+    // (FMT-038; soundRunOf takes it): the column's own ornament, which a
+    // note an instrument plays goes on with, is not changed by it.
+    if (ch.soundRun && ch.soundRun.taken && ch.soundRun.taken.indexOf(cell) !== -1) {
+      cell = Object.assign({}, cell);
+      delete cell.ornament;
+      if (!Object.keys(cell).length) return false;
+    }
     if (cell.sound !== undefined && typeof cell.note === 'number') {
       var named = core.cellSoundOf(song, cell.sound, cell.note);
       if (named.sample !== undefined) {
@@ -930,6 +938,7 @@
     var endAt = starts[list.length];
     var v = volume;
     var inCells = [];
+    var taken = [];
     if (asCells && asCells.held) { open = { on: 0, note: asCells.note, loudness: v }; notes.push(open); inCells.push(open); last = open; }
     for (var r = row; r < list.length; r++) {
       var c = list[r];
@@ -948,12 +957,25 @@
         open = { on: here, note: c.note, loudness: v, sound: named.sound };
         if (named.form) open.form = named.form;
         if (named.lite) open.lite = named.lite;
+        // The note's own ornament (FMT-038): the steps it plays in turn.
+        var own = ornamentOf(song, c.ornament);
+        if (own) open.ornament = [{ at: here, steps: own.steps, loop: own.loop }];
         var porta = Array.isArray(c.effects) ? c.effects.filter(function (fx) { return fx && fx.type === 'portamento'; })[0] : null;
         if (porta) open.portamento = { delay: porta.delay, step: Math.abs(porta.step) };
         notes.push(open);
         last = open;
       }
       if (named && named.drum !== undefined) hits.push({ on: here, drum: named.drum, loudness: v, whole: false, carryOn: false });
+      // A later cell with no note (a drum's turn, a release, or the
+      // ornament alone) changes the ornament of the note naming a sound it
+      // goes on (FMT-038): from its frame, its steps from the first. The
+      // run takes it (taken), so the column's own ornament stays as it was.
+      if (c.note !== 'off' && typeof c.note !== 'number' && c.ornament !== undefined && (open || last) && !(open || last).played) {
+        var to = open || last;
+        var orn = ornamentOf(song, c.ornament);
+        (to.ornament = to.ornament || []).push(orn ? { at: here, steps: orn.steps, loop: orn.loop } : { at: here, steps: [0], loop: 0 });
+        taken.push(c);
+      }
       if (asCells && typeof c.note === 'number' && c.hit !== undefined && !(named && (named.sound !== undefined || named.drum !== undefined))) {
         open = { on: here, note: c.note, loudness: v };
         notes.push(open);
@@ -991,8 +1013,31 @@
     var frames = forms ? laneRunFrames(song, notes, length, forms, hits, glide) : core.soundRunFrames(song, notes, length, hits, before);
     var lastNote = notes.length ? notes[notes.length - 1] : null;
     var ends = lastNote ? { note: lastNote.note, on: lastNote.on, toneSlide: null, porta: glide && lastNote.portamento ? glide.state(notes.length - 1) : null } : null;
-    return { frames: frames, at: 0, from: row, end: end, pattern: patternIndex, last: ends, buzz: frames.some(function (x) { return (x[1] & 0x10) !== 0; }) };
+    return { frames: frames, at: 0, from: row, end: end, pattern: patternIndex, last: ends, taken: taken, buzz: frames.some(function (x) { return (x[1] & 0x10) !== 0; }) };
   }
+  // A song ornament by its number, or null for none (0, the empty one, or
+  // one that is not there).
+  function ornamentOf(song, n) {
+    if (typeof n !== 'number' || n <= 0 || !Array.isArray(song.ornaments)) return null;
+    var o = song.ornaments[n];
+    return o && Array.isArray(o.steps) && o.steps.length ? o : null;
+  }
+  // The semitones a run note's ornament adds `f` frames into the run, the
+  // note (re)started on frame `start` (its first frame, or the frame after
+  // a drum's turn it starts again from): the ornament in force there (the
+  // note's own, or the last later cell's that changed it), from its first
+  // step at the later of the two, on one step a frame, looping at its loop
+  // (FMT-038). 0 for a note with none.
+  function ornamentStep(spans, f, start) {
+    if (!spans) return 0;
+    var x = null;
+    for (var i = 0; i < spans.length; i++) if (spans[i].at <= f) x = spans[i];
+    if (!x) return 0;
+    var pos = f - Math.max(start, x.at);
+    var n = x.steps.length;
+    return pos < n ? x.steps[pos] : x.steps[x.loop + (pos - x.loop) % (n - x.loop)];
+  }
+  core.ornamentStep = ornamentStep;
   // The glides of a run's notes (SND-028), by the planner's own rule
   // (allocator.scenePlan.portaState and portaAt), the periods with the song's
   // detune at its clock: { state(k), at(k, a) (the note the channel plays and
@@ -1158,7 +1203,10 @@
   // `porta` (or null): the note's glide at this age ({ note, amount }): the
   // tone is heard from that note with the amount added (12 bits), the buzz
   // keeps the written note, as the planner plays a portamento.
-  function laneAsk(song, n, w, gate, a, held, detune, rate, porta) {
+  // `pitch` (optional): the note this frame plays (the note plus its
+  // ornament's step, FMT-038), else the note's own.
+  function laneAsk(song, n, w, gate, a, held, detune, rate, porta, played) {
+    var at = played === undefined ? n.note : played;
     var clock = song.target.clock;
     var lanes = w.lanes;
     var step = core.soundForm.step;
@@ -1169,9 +1217,9 @@
     // the lane's own cents (the slide), as the planner adds them.
     var vib = w.vibrato ? core.soundForm.vibratoCents(w.vibrato, a, rate) : 0;
     var pitchOf = function (note) { return p.fixedPeriod !== undefined ? p.fixedPeriod : notePeriod(note + (p.semitones || 0), vib + (p.cents || 0), detune, clock); };
-    var pitch = function () { return pitchOf(n.note); };
+    var pitch = function () { return pitchOf(at); };
     var gliding = !!porta;
-    var heardPitch = function () { return gliding && porta.note !== n.note ? pitchOf(porta.note) : pitch(); };
+    var heardPitch = function () { return gliding && porta.note !== n.note ? pitchOf(porta.note + at - n.note) : pitch(); };
     var slid = function (t) { return t !== null && gliding ? (t + porta.amount) & 0xfff : t; };
     var noise = sw.noise ? (lanes.noise ? step(lanes.noise, a) : 0) : null;
     if (bz && bz.shape !== undefined) {
@@ -1180,7 +1228,7 @@
       var written = gliding ? pitch() : heard;
       var shape = bz.shape;
       var period = b.fixedPeriod !== undefined && (core.isOneShotShape(shape) || !core.isOneShotShape(b.shape)) ? b.fixedPeriod
-        : core.buzzPeriodForNote(b.atNote ? notePeriod(n.note, vib, detune, clock) : written, shape, b.ratio || 1);
+        : core.buzzPeriodForNote(b.atNote ? notePeriod(at, vib, detune, clock) : written, shape, b.ratio || 1);
       period += (b.detune || 0) + (bz.add || 0);
       if (b.sweep) { var half = held / 2; period = Math.round(period * (1 + b.sweep * (a < half ? a / half : (held - a) / half))); }
       period = Math.max(1, Math.min(65535, period));
@@ -1234,9 +1282,21 @@
     var detune = core.detuneOf(song);
     var attackOnly = rules.indexOf('w') === -1;
     var carryOn = rules.indexOf('c') !== -1;
-    // The ways and gates of the notes, worked out once a note.
+    // The ways and gates of the notes, worked out once a note, and for a
+    // note with an ornament once a pitch it plays (FMT-038: each frame
+    // plays as the note plus the step would, its range, buzz and gate
+    // included).
     var ways = notes.map(function (n, k) { return forms[k] ? noteWay(forms[k], n.note, clock, detune) : null; });
     var gates = ways.map(function (w, k) { return w && w.buzz && w.buzz.gate ? noteGate(w.buzz, notes[k].note, clock, detune) : null; });
+    var pitched = notes.map(function () { return {}; });
+    var wayAt = function (k, note) {
+      var kept = pitched[k][note];
+      if (!kept) {
+        var w = noteWay(forms[k], note, clock, detune);
+        kept = pitched[k][note] = { way: w, gate: w.buzz && w.buzz.gate ? noteGate(w.buzz, note, clock, detune) : null };
+      }
+      return kept;
+    };
     var rank = function (h) { var r = core.DRUM_TURN_RANK[h.drum.role]; return r === undefined ? 1 : r; };
     var order = hits.map(function (h, k) { return { h: h, k: k }; });
     order.sort(function (x, y) { return x.h.on - y.h.on || rank(x.h) - rank(y.h); });
@@ -1250,6 +1310,11 @@
       if (start >= n.off) return null;
       if (n.played) return playedAsk(n, f);
       var porta = glide && a === f - n.on ? glide.at(k, a) : null;
+      var step = ornamentStep(n.ornament, f, start);
+      if (step) {
+        var at = wayAt(k, n.note + step);
+        return laneAsk(song, n, at.way, at.gate, a, n.off - start, detune, rate, porta, n.note + step);
+      }
       return laneAsk(song, n, ways[k], gates[k], a, n.off - start, detune, rate, porta);
     };
     var out = new Array(length);

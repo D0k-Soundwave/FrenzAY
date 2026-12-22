@@ -72,7 +72,10 @@ function measure(song, machine, tables) {
     const input = core.planBlockInput(s, pi, pace, listen, before);
     const entry = { pattern: pi, pace: JSON.stringify(core.paceOf(pace)), before: JSON.stringify(before || null), input: W.canon(input) };
     calls.push(entry);
-    if (at) at.entry = entry;
+    // Only the block's own plan, and the first: the song's loop plays the
+    // positions again (sequenceSong's second and third passes, which call
+    // no watch), and a call made there is another position's plan.
+    if (at && !at.entry && entry.pattern === at.pattern) at.entry = entry;
     return was.apply(core, arguments);
   };
   const blocks = [];

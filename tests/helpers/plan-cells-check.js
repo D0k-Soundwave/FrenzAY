@@ -11,7 +11,14 @@
 // same cells and gives the same input again, and, at every position
 // the block plays at, whether the written song plays the recorded frames (every
 // register of every chip, a silent channel's two mixer bits and tone period
-// aside: the level-0 allowance).
+// aside: the level-0 allowance; and the registers no channel reads: the tone
+// period of a channel whose tone is off, the noise period where no channel's
+// noise is on. A real chip keeps such a register as it was last sent: a block
+// of cells played after another block carries it on, a block of parts starts
+// from its plan's own, and neither is heard). For every chord the cells say
+// (FMT-038: a chord played in turn is its cell's note and an ornament of its
+// steps), whether its channel plays the recorded frames on every frame it is
+// heard (tone period, level and its two mixer bits, with the same allowances).
 //
 // The counts of what the cells cannot say are kept in
 // tests/golden/block-fixture/unsaid.json, so a change to them is seen. To
@@ -31,17 +38,28 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
 const hex = (r) => Array.from(r).map((b) => (b < 16 ? '0' : '') + b.toString(16)).join('');
 const bytes = (h) => { const o = []; for (let i = 0; i < h.length; i += 2) o.push(parseInt(h.slice(i, i + 2), 16)); return o; };
 
-// One chip's frame with the level-0 allowance: a silent channel's mixer bits and tone period cleared.
-function heardOf(x) {
+// One chip's frame with the level-0 allowance (a silent channel's mixer bits
+// and tone period cleared) and the registers no channel reads cleared (a
+// tone period with its tone off; the noise period where no channel's noise is on).
+function heardRegisters(x) {
   const y = x.slice();
+  let noise = false;
   for (let c = 0; c < 3; c++) {
-    if ((y[8 + c] & 0x1f) !== 0) continue;
-    y[7] &= ~(9 << c);
-    y[2 * c] = 0;
-    y[2 * c + 1] = 0;
+    if ((y[8 + c] & 0x1f) === 0) {
+      y[7] &= ~(9 << c);
+      y[2 * c] = 0;
+      y[2 * c + 1] = 0;
+      continue;
+    }
+    if ((y[7] >> c) & 1) { y[2 * c] = 0; y[2 * c + 1] = 0; }
+    if (!((y[7] >> (c + 3)) & 1)) noise = true;
   }
-  return y.join(',');
+  if (!noise) y[6] = 0;
+  return y;
 }
+const heardOf = (x) => heardRegisters(x).join(',');
+// One channel of a heard frame: its tone period, level and its two mixer bits.
+const channelOf = (y, c) => [y[2 * c], y[2 * c + 1], y[8 + c], (y[7] >> c) & 1, (y[7] >> (c + 3)) & 1].join(',');
 const frameHeard = (text) => text.split('/').map((chip) => heardOf(bytes(chip))).join('/');
 
 // An input written out for comparison: a note's loudness equal to its part's
@@ -127,6 +145,32 @@ function check() {
         shell.patterns[pi].parts = clone(given.parts);
         const intentSame = JSON.stringify(fromIntent) === JSON.stringify(song.patterns[pi]) && canonInput(core.planCells.fromParts(shell, pi, pace, before).input) === canonInput(rebuilt.input);
         const heard = core.sequenceSong(song);
+        // Each chord the cells say: its channel's frames on every frame it is heard there,
+        // at every position planned from the same input (the first chip: the parts' chip).
+        const turnReasons = /chord in turn/;
+        const notSaid = new Set(res.unsaid.filter((u) => !NOT_HEARD.test(u.why)).map((u) => u.key));
+        const plan = A.allocator.plan(made.input);
+        const pieces = core.partColumns.piecesOf(plan, made.input, made.written, made.starts).pieces.filter((x) => x.heard && x.source && x.source.part === 'chords' && x.role !== 'thicken' && x.role !== 'echo');
+        const keys = Array.from(new Set(pieces.map((x) => x.key)));
+        const chords = { said: 0, turned: 0, wrong: [], turnsUnsaid: res.unsaid.filter((u) => turnReasons.test(u.why)).length };
+        keys.forEach((key) => {
+          if (notSaid.has(key)) return;
+          chords.said++;
+          const mine = pieces.filter((x) => x.key === key);
+          const notes = new Set();
+          mine.forEach((x) => { for (let f = x.from; f < x.to; f++) { const v = plan.voices[f][x.channel]; if (v && typeof v.note === 'number') notes.add(v.note); } });
+          if (notes.size > 1) chords.turned++;
+          positions.filter((p) => p.input === p0.input).forEach((p) => {
+            const want = B.unpack(fixture.frames[p.frames]);
+            mine.forEach((x) => {
+              for (let f = x.from; f < x.to && f < p.count; f++) {
+                const got = channelOf(heardRegisters(bytes(hex(heard.chips[0][p.from + f]))), x.channel);
+                const rec = channelOf(heardRegisters(bytes(want[f].split('/')[0])), x.channel);
+                if (got !== rec) { chords.wrong.push({ key, position: p.position, channel: x.channel, frame: f, got, want: rec }); return; }
+              }
+            });
+          });
+        });
         const plays = positions.map((p) => {
           const want = B.unpack(fixture.frames[p.frames]);
           for (let i = 0; i < p.count; i++) {
@@ -136,7 +180,7 @@ function check() {
           return { position: p.position, sameInput: p.input === p0.input, firstWrong: -1 };
         });
         out.push({ id, machine, pattern: pi, reasons, unheard: gone.length, unheardInert, said: !res.unsaid.some((u) => !NOT_HEARD.test(u.why)) && unheardInert, errors, inputSame, idempotent, intentSame, plays,
-          positions: positions.length, inputs: new Set(positions.map((p) => p.input)).size });
+          positions: positions.length, inputs: new Set(positions.map((p) => p.input)).size, chords, ornaments: song.ornaments, samples: song.samples.length, samplesBefore: on.samples.length, ornamentsBefore: on.ornaments.length });
       });
     });
   });
@@ -164,7 +208,7 @@ function record() {
   console.log('recorded ' + keys.length + ' blocks');
 }
 
-module.exports = { check, counts, read, record, UNSAID, canonInput, frameHeard };
+module.exports = { check, counts, read, record, UNSAID, canonInput, frameHeard, withoutUnheard };
 
 if (require.main === module) {
   if (process.argv[2] === 'record') record();

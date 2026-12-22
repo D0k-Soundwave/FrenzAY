@@ -69,6 +69,9 @@ for (let row = 0; row < 16; row++) if (row < 10 || row > 11) busyDrums.push({ ro
 const BUSY = { tune: [{ row: 0, length: 16, note: 76, sound: 'plain' }], bass: [{ row: 0, length: 16, note: 45 }], drums: busyDrums };
 const BAND = { tune: [{ row: 0, length: 4, note: 76, sound: 'plain' }, { row: 8, length: 4, note: 74, sound: 'plain' }], bass: [{ row: 0, length: 16, note: 45 }], drums: [{ row: 4, drum: 'kick' }, { row: 12, drum: 'snare' }, { row: 9, drum: 'hat' }] };
 const HELD = { tune: [{ row: 0, length: 16, note: 76, sound: 'plain' }], bass: [{ row: 0, length: 16, note: 45 }], chords: [{ row: 8, length: 8, note: 60 }, { row: 8, length: 8, note: 64 }] };
+// A chord of three notes held under the Tune and the Bass: its E is the
+// Tune's (shared), its C and G take turns on the one channel left (FMT-038).
+const TURN = { tune: [{ row: 0, length: 16, note: 76, sound: 'plain' }], bass: [{ row: 0, length: 16, note: 45 }], chords: [{ row: 8, length: 8, note: 60 }, { row: 8, length: 8, note: 64 }, { row: 8, length: 8, note: 67 }] };
 // An echoed Tune note (its Echo is with the cross-part decisions: a labelled
 // block holds no Echo yet, so its map counts the room its cells really have).
 const ECHO = { tune: [{ row: 0, length: 2, note: 76, sound: 'plain', moves: { echo: true } }, { row: 8, length: 2, note: 74, sound: 'plain' }], bass: [{ row: 0, length: 16, note: 45 }], drums: [{ row: 4, drum: 'kick' }] };
@@ -162,6 +165,59 @@ for (const m of C.MACHINES) {
       }
       // Every kind the map answers was met.
       for (const k of ['room:', 'none:', 'trick:turns', 'trick:shared']) expect(Object.keys(seen).some((x) => x.startsWith(k)), k).toBe(true);
+    });
+  });
+
+  describe('chord in turn: a block holding a chord in turn (a note and an ornament) is offered as its block of parts is, and every place offered is heard (FMT-038)' + on, () => {
+    it('the chord in turn plays every note, is an ornament of the song\'s list and no instrument, and the map gives the block of parts\' answers at every place' + on, () => {
+      const pr = pair(m, TURN, { speed: 6 });
+      const L = pr.labelled;
+      const clock = L.target.clock;
+      const s0 = starts(L);
+      const was = play(L);
+      for (const pc of [0, 4, 7]) expect(sounding(was, s0[8], was.length, pc, clock) > 0, 'chord pitch class ' + pc).toBe(true);
+      expect(L.ornaments.length, 'the chord in turn is an ornament of the song\'s list').toBe(pr.parts.ornaments.length + 1);
+      expect(L.samples.length, 'no instrument made').toBe(pr.parts.samples.length);
+      const before = JSON.stringify(L);
+      for (const len of [1, 3]) {
+        const a = roll.roomMap(pr.parts, 0, 'chords', len);
+        const b = roll.roomMap(L, 0, 'chords', len);
+        for (let row = 0; row < 16; row++) for (const note of [57, 61, 62, 69]) {
+          const x = a.at(row, note), y = b.at(row, note);
+          expect([y.state, y.ways], 'chords row ' + row + ' note ' + note + ' length ' + len).toEqual([x.state, x.ways]);
+        }
+      }
+      expect(JSON.stringify(L)).toBe(before);
+    });
+
+    it('a Chords note pasted into the block where it is offered is heard, and nowhere else is offered' + on, () => {
+      const L = pair(m, TURN, { speed: 6 }).labelled;
+      const clock = L.target.clock;
+      const was = play(L);
+      let offered = 0;
+      for (const len of [1, 2]) {
+        const map = roll.roomMap(L, 0, 'chords', len);
+        const clip = clipOf(m, { chords: [{ row: 0, length: len, note: 62 }] }, len, 6);
+        for (let row = 0; row + len <= 16; row++) {
+          // A magic paste keeps what is there (core.partCells.paste): on the
+          // chord's own start row it adds nothing, so that row asks the paste, not the map.
+          if (row === 8) continue;
+          const a = map.at(row, 62);
+          const label = 'length ' + len + ' row ' + row + ': ' + a.state + ' ' + a.ways.join(',');
+          const { X } = pasted(L, row, clip);
+          const now = play(X);
+          const s = starts(X);
+          const to = row + len < s.length ? s[row + len] : now.length;
+          if (a.state === 'none') {
+            expect(sameFrames(now, was), label).toBe(true);
+            continue;
+          }
+          offered++;
+          expect(sounding(now, s[row], to, 2, clock) > 0, label).toBe(true);
+          expect(X.ornaments.length <= core.PT3_LIMITS.ornaments, label).toBe(true);
+        }
+      }
+      expect(offered > 0).toBe(true);
     });
   });
 

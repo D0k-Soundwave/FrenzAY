@@ -223,8 +223,10 @@ describe('the song model checks a cell naming a sound (validateSong)', () => {
     s.palette.sounds.push({ id: 'thud', name: 'thud', kind: 'drum', drum: core.soundForm.storedDrumAt({ role: 'kick', frames: [{ hz: 100, noise: null, level: 15 }] }, s.target.clock) });
     expect(core.validateSong(heldSong(s)).errors.length).toBe(1);
   });
-  it('refuses beside a sound what the sound decides: an instrument, ornament, buzz, base noise, the keep-slide mark, effects other than a speed', () => {
-    for (const extra of [{ sample: 0 }, { ornament: 0 }, { envelope: 'off' }, { noise: 3 }, { keepSlide: true }, { effects: [{ type: 'vibrato', frames: 1, depth: 9 }] }]) {
+  // An ornament is the note's own (FMT-038): taken beside a sound (tests/unit/core/cell-ornaments.test.js).
+  it('refuses beside a sound what the sound decides: an instrument, buzz, base noise, the keep-slide mark, effects other than a speed', () => {
+    expect(errs({ note: 60, sound: { id: 'plain' }, ornament: 0 })).toEqual([]);
+    for (const extra of [{ sample: 0 }, { envelope: 'off' }, { noise: 3 }, { keepSlide: true }, { effects: [{ type: 'vibrato', frames: 1, depth: 9 }] }]) {
       expect(errs(Object.assign({ note: 60, sound: { id: 'plain' } }, extra)).length, JSON.stringify(extra)).toBe(1);
     }
   });

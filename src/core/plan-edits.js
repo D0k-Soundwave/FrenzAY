@@ -19,7 +19,11 @@
 //   App.core.planEdits.asParts(song, patternIndex) -> a copy of the song whose
 //       labelled block holds its intent as parts (never stored), and
 //   App.core.planEdits.inputOf(copy, patternIndex) -> the planner input these
-//       edits plan it from: what the room maps ask (UIX-037)
+//       edits plan it from: what the room maps ask (UIX-037); madeOf(copy,
+//       patternIndex) -> that input with its written names and step starts
+//   App.core.planEdits.turnsSaid(copy, patternIndex, made, plan, row) -> whether
+//       the chord on that step, planned as `plan`, plays in turn as its cells
+//       say it (FMT-038), asked of the writer without writing
 //   App.core.planEdits.edit(song, patternIndex, { channel, row }, edit, opts) -> result
 //     edit: { kind: 'note', note } (type a note) | { kind: 'off' } (rest or
 //           note off) | { kind: 'delete', note? } (note: Shift, one chord note)
@@ -185,11 +189,15 @@
       out.status = placed.status;
       out.copies = placed.copies;
     } else {
-      // A block no order position plays is written at the song's pace.
+      // A block no order position plays is written at the song's pace (the
+      // ornaments the writing leaves unnamed go, as core.planCells.place takes them).
       var own = song.patterns[pi];
+      var ownOrnaments = core.planCells.ornamentsOfBlocks(song, [pi]);
+      var listLength = song.ornaments.length;
       var p = write(song, pi, { pace: core.songPace(song), before: null });
       if (own.name !== undefined) p.name = own.name;
       song.patterns[pi] = p;
+      core.planCells.tidyOrnaments(song, listLength, ownOrnaments);
     }
     var after = recordTexts(song.patterns[pi]);
     Object.keys(after).forEach(function (id) {
@@ -398,12 +406,27 @@
     if (!isLabelled(song, pi)) throw new Error('not a labelled block: ' + pi);
     return scratchOf(song, pi).song;
   }
-  function inputOf(scratch, pi) {
-    return core.planCells.fromParts(scratch, pi, core.songPace(scratch), null).input;
+  function madeOf(scratch, pi) {
+    var pace = core.songPace(scratch);
+    var made = core.planCells.fromParts(scratch, pi, pace, null);
+    made.starts = core.rowStarts(scratch, pi, pace);
+    return made;
+  }
+  function inputOf(scratch, pi) { return madeOf(scratch, pi).input; }
+  // Whether the chord starting on step `row`, planned as `plan` from
+  // madeOf's input, is played in turn by the cells these edits write
+  // (FMT-038): a chord the plan turns on one channel is its cell's note and
+  // an ornament of its steps, which the song's ornaments list must have room
+  // for and a cell must be free to change where the steps change. Asks the
+  // writer without writing (core.planCells.write's dry).
+  var TURN_UNSAID = /chord in turn/;
+  function turnsSaid(scratch, pi, made, plan, row) {
+    var x = Object.assign({}, made, { plan: plan, dry: true });
+    return !core.planCells.write(scratch, pi, x).unsaid.some(function (u) { return u.key === 'chords:' + row && TURN_UNSAID.test(u.why); });
   }
 
   core.planEdits = Object.freeze({
-    isLabelled: isLabelled, asParts: asParts, inputOf: inputOf, edit: edit, write: write, fade: fade,
+    isLabelled: isLabelled, asParts: asParts, inputOf: inputOf, madeOf: madeOf, turnsSaid: turnsSaid, edit: edit, write: write, fade: fade,
     copy: copy, paste: paste, insertRow: insertRow, deleteRow: deleteRow, transpose: transpose, interpolate: interpolate
   });
 })();

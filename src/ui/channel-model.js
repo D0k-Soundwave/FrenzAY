@@ -22,7 +22,8 @@
 
   // The default layout (planner-rules.md 1): the channel each part owns when the block says nothing else.
   var DEFAULT = { tune: 0, chords: 1, bass: 2, drums: 1, echo: 2 };
-  var KEPT = 24;   // [A: more blocks than are drawn between two edits]
+  // The lanes already planned, by block mark (core.blockKey): as many as the song's own size asks
+  // for (core.keptBlocks), since the time bar draws every block's lanes after every edit.
   var kept = new Map();
 
   function letterOf(channel) { return String.fromCharCode(65 + channel); }
@@ -56,7 +57,7 @@
       var r = App.allocator.plan(core.blockPlan(song, patternIndex, pace));
       made = { starts: starts, lanes: r.lanes };
     } catch { return null; }
-    if (kept.size >= KEPT) kept.delete(kept.keys().next().value);
+    if (kept.size >= core.keptBlocks(song)) kept.delete(kept.keys().next().value);
     kept.set(mark, made);
     return made;
   }

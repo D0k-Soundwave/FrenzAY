@@ -50,7 +50,7 @@
   var App = window.App = window.App || {};
   var core = App.core = App.core || {};
 
-  var KEPT = 24;   // [A: as ui.channelModel: more blocks than are drawn between two edits]
+  // As many blocks as the song's own size asks for (core.keptBlocks), as ui.channelModel keeps.
   var kept = new Map();
 
   // A planner key ('tune:3', 'thicken:chords:2', ...) as what is written.
@@ -218,7 +218,7 @@
     var r = App.allocator.plan(w.input);
     var p = piecesOf(r, w.input, w.written, starts);
     made = { kind: kind, starts: starts, length: r.frames.length, sources: p.sources, pieces: p.pieces };
-    if (kept.size >= KEPT) kept.delete(kept.keys().next().value);
+    if (kept.size >= core.keptBlocks(song)) kept.delete(kept.keys().next().value);
     kept.set(mark, made);
     return made;
   }

@@ -1249,6 +1249,25 @@
   // from a block can be kept while its mark stays the same (the room maps
   // between draws). Other blocks count only through what they change in
   // these (the tempo's run fitted to the blocks' lengths).
+  // How many blocks' answers a memory of kept answers holds for this song
+  // (NFR-011: one rule for every such memory, the fix list's, the lanes',
+  // the drum boxes' and the heard pieces'). One pass over a song asks about
+  // each block once, and about a block again at each place in the order it
+  // plays (its answer can differ with the pace it starts at), so a pass
+  // needs the larger of the two counts [C: max(blocks, places in the
+  // order)]. Twice that is kept [C: 2 x a pass]: after a change that
+  // touches every block (a sound, the tempo) the answers of the song as it
+  // was are still there, so Undo finds them. A memory sized this way holds
+  // a pass of any song the model can hold (at most 256 blocks and 255
+  // places: 512 answers [C: 2 x 256]); it lets the oldest answer go only
+  // when it holds that many, so a short song asked about meanwhile never
+  // empties a long song's answers.
+  function keptBlocks(song) {
+    var blocks = song && Array.isArray(song.patterns) ? song.patterns.length : 0;
+    var places = song && Array.isArray(song.positions) ? song.positions.length : 0;
+    return 2 * Math.max(1, blocks, places);
+  }
+
   function blockKey(song, patternIndex) {
     var pattern = song.patterns[patternIndex];
     return JSON.stringify([
@@ -1441,6 +1460,7 @@
   core.blockKind = blockKind;
   core.songKind = songKind;
   core.blockKey = blockKey;
+  core.keptBlocks = keptBlocks;
   core.blockCopy = blockCopy;
   core.rowSpeeds = rowSpeeds;
   core.blockPace = blockPace;

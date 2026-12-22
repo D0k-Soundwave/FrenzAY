@@ -367,9 +367,9 @@
   // The answers already worked out, by block mark (core.blockKey): a box's
   // answer depends on nothing else, so a block drawn again unchanged (any
   // other change to the song, a stage shown again, a box pressed and let
-  // go) asks the planner nothing. The blocks drawn last are kept, the
-  // oldest let go first.
-  var KEPT_BLOCKS = 16;   // [A: more blocks than are drawn between two edits]
+  // go) asks the planner nothing. The blocks drawn last are kept, as many
+  // as the song's own size asks for (core.keptBlocks), the one drawn
+  // longest ago let go first.
   var kept = new Map();
   // The planner's share for each block's answers (App.allocator.share).
   var shares = new WeakMap();
@@ -383,7 +383,7 @@
     var answers = kept.get(mark);
     if (answers) { kept.delete(mark); kept.set(mark, answers); return answers; }
     answers = {};
-    if (kept.size >= KEPT_BLOCKS) kept.delete(kept.keys().next().value);
+    if (kept.size >= core.keptBlocks(song)) kept.delete(kept.keys().next().value);
     kept.set(mark, answers);
     return answers;
   }

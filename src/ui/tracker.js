@@ -1589,7 +1589,18 @@
       showPlace();
     });
 
+    // Hidden in Simple view the grid draws nothing (UIX-036: Simple is Pro with less on show, so
+    // the grid stays built): a change it would draw is only noted, and the grid is drawn once,
+    // from the song as it is then, when Pro is next shown. DRAWN: what the grid draws from.
+    var DRAWN = ['song', 'proLayout', 'gridOrder', 'position', 'radix', 'noteNames', 'envPeriod', 'columns', 'channel', 'layoutClass', 'field',
+      'listening', 'partListening', 'virtualListening', 'row', 'anchor', 'playRow', 'playPosition'];
+    var missed = false;
     store.subscribe(function (state, changed, what) {
+      if (state.view !== 'pro') {
+        if (!missed) missed = changed.some(function (k) { return DRAWN.indexOf(k) !== -1; });
+        return;
+      }
+      if (missed) { missed = false; effectPlace = 0; render(); return; }
       var song = changed.indexOf('song') !== -1;
       // One cell changed: redraw that cell if its pattern is on screen.
       // Anything wider, or another pattern coming on screen: draw again.

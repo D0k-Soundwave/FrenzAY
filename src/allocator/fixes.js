@@ -439,8 +439,10 @@
   // ---- a little memory: the same block asked again gives the same answer
 
   // The answers for the last blocks asked (a song's blocks, as playback and
-  // the list ask for them), the oldest let go first.
-  var MEMO = 64;   // [A: more blocks than a song usually has]
+  // the list ask for them), as many as the song's own size asks for
+  // (core.keptBlocks: one pass over the song twice over), the one asked for
+  // longest ago let go first: a pass over the whole song touches every
+  // answer still current, so what goes is an answer the song no longer asks.
   var memo = new Map();
   function remembered(song, patternIndex, speed, options) {
     var o = options || {};
@@ -450,9 +452,10 @@
     var key = JSON.stringify([patternIndex, speed, !!o.off, undone, pattern.rows, pattern.parts, core.songChips.cellAddresses(pattern).map(function (a) {
       return core.songChips.cellsAt(pattern, a).map(function (cell) { return cell && cell.effects ? cell.effects : 0; });
     }), song.partSounds, song.palette, song.kits || null, song.planner, song.target.machine, song.rowsPerBeat, song.timeSignature]);
-    if (memo.has(key)) return memo.get(key);
+    var had = memo.get(key);
+    if (had) { memo.delete(key); memo.set(key, had); return had; }
     var value = work(song, patternIndex, speed, { undone: undone, off: o.off });
-    if (memo.size >= MEMO) memo.delete(memo.keys().next().value);
+    if (memo.size >= core.keptBlocks(song)) memo.delete(memo.keys().next().value);
     memo.set(key, value);
     return value;
   }

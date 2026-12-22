@@ -3145,12 +3145,20 @@
       anchor = from && from.getBoundingClientRect ? from : readout;
       box = h(doc, 'div', { class: 'key-chooser', role: 'dialog', 'aria-label': t('simple.key'), 'data-help': 'simple.key' });
       root.appendChild(box);
-      var r = anchor.getBoundingClientRect();
-      var rr = root.getBoundingClientRect();
-      box.style.left = (r.left - rr.left) + 'px';
-      box.style.top = (r.bottom - rr.top + 6) + 'px';
+      var boxEl = box;
+      // Placed as the Tempo box is: under its anchor, in the app's own pixels (the root's zoom, UIX-043), and kept
+      // inside the window with 8 px of air at the right; a box past the edge would widen a touch screen's page.
+      function place() {
+        var z = ui.zoomOf ? ui.zoomOf(boxEl) : 1;
+        var r = anchor.getBoundingClientRect();
+        var rr = root.getBoundingClientRect();
+        boxEl.style.left = Math.max(0, Math.min((r.left - rr.left) / z, rr.width / z - boxEl.offsetWidth - 8)) + 'px';
+        boxEl.style.top = ((r.bottom - rr.top) / z + 6) + 'px';
+      }
       readout.setAttribute('aria-expanded', 'true');
       draw();
+      place();
+      if (ui.keepOnScreen) ui.keepOnScreen(boxEl, place);
     }
     ui.keyChooser = { openAt: function (from) { close(); open(from); }, close: close };
     readout.addEventListener('click', function () { open(); });

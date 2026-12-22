@@ -329,12 +329,14 @@
       root.appendChild(box);
       var boxEl = box;
       function place() {
+        var z = ui.zoomOf ? ui.zoomOf(boxEl) : 1;
         var r = anchor.getBoundingClientRect();
         var rr = root.getBoundingClientRect();
         // Its own width, with 8 px of air at the right: a box placed past the edge would widen a touch screen's page,
-        // and the keep-on-screen rule, measuring the widened page, would then leave it there.
-        boxEl.style.left = Math.max(0, Math.min(r.left - rr.left, rr.width - boxEl.offsetWidth - 8)) + 'px';
-        boxEl.style.top = (r.bottom - rr.top + 6) + 'px';
+        // and the keep-on-screen rule, measuring the widened page, would then leave it there. Lengths are in the
+        // app's own pixels (the root's zoom, UIX-043).
+        boxEl.style.left = Math.max(0, Math.min((r.left - rr.left) / z, rr.width / z - boxEl.offsetWidth - 8)) + 'px';
+        boxEl.style.top = ((r.bottom - rr.top) / z + 6) + 'px';
         boxEl.style.right = ''; boxEl.style.bottom = '';
       }
       place();

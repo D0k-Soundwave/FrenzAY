@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // REQ: UIX-021, UIX-002, UIX-001. The phone's Write screen held sideways, to its boards (phone-22,
 // phone-42, phone-43, phone-44): the top bar is the logo, the song with "block . bar" under it, Undo,
-// Stop, Play, Record and More, with the Menu button at the far left before the logo (docs/design/menus.md
+// Stop, Play, the Keys button (UIX-042, layout.md 10.3: the current choice as one button; it took Record's place)
+// and More, with the Menu button at the far left before the logo (docs/design/menus.md
 // "Always reachable"); the display modes, zoom and How it fits are in More; the chips row is the four
 // parts, the chord, the chords sheet's button and the bars; Choose is a switch in the roll's top-left
 // corner; the room key is not a row; the ruler is 16 px or less; a tip is one small line over the
@@ -78,12 +79,12 @@ test('the roll shows 4 whole note rows of 44 px at 844 x 390 with the chords she
   expect(reach.last).toBe(true);
 });
 
-test('the top bar (board phone-201): Menu, the song with where under it, tempo, Fits in my game, Undo, Stop, Play, Record and More; no logo, no display-mode chips', async ({ page }) => {
+test('the top bar (board phone-201): Menu, the song with where under it, tempo, Fits in my game, Undo, Stop, Play, Keys and More; no logo, no display-mode chips', async ({ page }) => {
   const shown = await page.evaluate(() => [...document.querySelectorAll('#app > .topbar button, #app > .topbar [role=radiogroup]')]
     .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden')
     .map((e) => ({ x: e.getBoundingClientRect().x, name: (e.getAttribute('aria-label') || e.textContent.trim()).replace(/ \(.*\)$/, '') }))
     .sort((a, b) => a.x - b.x).map((e) => e.name));
-  expect(shown).toEqual(['Menu', expect.stringMatching(/^Tempo, \d+ bpm$/), expect.stringMatching(/^Fits in my game/), 'Undo', 'Stop', 'Play', 'Record', 'More']);
+  expect(shown).toEqual(['Menu', expect.stringMatching(/^Tempo, \d+ bpm$/), expect.stringMatching(/^Fits in my game/), 'Undo', 'Stop', 'Play', 'Keys: Try out', 'More']);
   await expect(page.locator('#app .topbar .song-title')).toBeVisible();
   await expect(page.locator('#app .topbar .pp-where')).toBeVisible();
   const title = await page.locator('#app .topbar .song-title').boundingBox();

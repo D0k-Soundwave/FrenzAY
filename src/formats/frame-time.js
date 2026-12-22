@@ -225,7 +225,10 @@
   // A trimmed build (formats.buildPlayer) may be given in place of the key:
   // it is timed by the model of the player it is trimmed from, which it
   // never takes longer than [M: tests/players/game-time.test.js].
-  function compactFrameTimes(key, data, count) {
+  // compactFrameTimesSteps, compactSlowestSteps: the same work in steps
+  // (formats.playCompactSteps), for a paced runner.
+  function compactFrameTimes(key, data, count) { return App.core.runSteps(compactFrameTimesSteps(key, data, count)); }
+  function* compactFrameTimesSteps(key, data, count) {
     var trimmed = typeof key === 'object' && key.switches;
     var build = typeof key === 'object' ? key : App.players && App.players.game && App.players.game[key];
     var player = build ? build.player : key;
@@ -253,7 +256,7 @@
     var perFrame = build && build.parts.indexOf('VOLUME') !== -1 ? PART_COST.volume[player] : 0;
     if (build && build.parts.indexOf('EFFECTS') !== -1) perFrame += PART_COST.effects;
     var out = [];
-    formats.playCompact(data, count, null, function (step) {
+    yield* formats.playCompactSteps(data, count, null, function (step) {
       if (step === 'frame') out.push(perFrame);
       if (!out.length) return;
       var t = cost[step] || 0;
@@ -266,8 +269,9 @@
 
   // The slowest frame of compact data, by the time model, over the song
   // played twice through (so its loop is played too), with MARGIN.
-  function compactSlowest(key, data, frames) {
-    var times = compactFrameTimes(key, data, frames * 2);
+  function compactSlowest(key, data, frames) { return App.core.runSteps(compactSlowestSteps(key, data, frames)); }
+  function* compactSlowestSteps(key, data, frames) {
+    var times = yield* compactFrameTimesSteps(key, data, frames * 2);
     var worst = 0;
     for (var i = 0; i < times.length; i++) if (times[i] > worst) worst = times[i];
     return worst + MARGIN;
@@ -290,7 +294,9 @@
   formats.GAME_PART_COST = PART_COST;
   formats.GAME_STREAM_SLOWEST = STREAM_SLOWEST_OF;
   formats.gameFrameTimes = compactFrameTimes;
+  formats.gameFrameTimesSteps = compactFrameTimesSteps;
   formats.gameSlowest = compactSlowest;
+  formats.gameSlowestSteps = compactSlowestSteps;
   formats.gameStreamSlowest = streamSlowest;
   formats.parseAddress = parseAddress;
   formats.isPrefix = isPrefix;

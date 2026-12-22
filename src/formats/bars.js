@@ -18,6 +18,11 @@
 //              by default each block's bar lines from its own first row
 //     null where nothing would change, a piece would be longer than a
 //     pattern holds, or the split would not play the same
+//   splitBarsPlayed(song, mode, options) -> { song (the split), played (the
+//     split as the sequencer plays it) }, or null: the same split, with the
+//     frames its check played, for a caller that goes on to use them.
+//     options.played: the song as the sequencer plays it, where the caller
+//     has it already; the check then plays only the split
 //   barRows(song) -> rows in a bar (rows a beat times beats a bar)
 //
 // Pure: no page, no sound output. Loaded on first use.
@@ -63,6 +68,10 @@
   }
 
   function splitBars(song, mode, options) {
+    var made = splitBarsPlayed(song, mode, options);
+    return made ? made.song : null;
+  }
+  function splitBarsPlayed(song, mode, options) {
     var core = App.core;
     var o = options || {};
     if (!song || !song.positions || !song.positions.length) return null;
@@ -168,8 +177,9 @@
     if (!App.core.playsOnce(song)) out.loopPosition = loopPosition;
     // The tempo runs stay fitted to the song's own blocks (EDT-020).
     if (!(out.tempoBlocks > 0)) out.tempoBlocks = core.blockLength(song);
-    if (!samePlay(core.sequenceSong(out), core.sequenceSong(song))) return null;
-    return out;
+    var played = core.sequenceSong(out);
+    if (!samePlay(played, o.played || core.sequenceSong(song))) return null;
+    return { song: out, played: played };
   }
 
   // The same frames on every chip, the same loop and the same events.
@@ -190,5 +200,6 @@
   }
 
   formats.splitBars = splitBars;
+  formats.splitBarsPlayed = splitBarsPlayed;
   formats.barRows = barRows;
 })();

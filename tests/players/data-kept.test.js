@@ -14,18 +14,20 @@ const App = load('src/formats/game.js');
 const F = App.formats;
 const pt3 = (file) => F.importPT3(readFileSync('tests/golden/pt3/' + file)).song;
 
-// Calls of buildCompact while fn runs, as the JSON of the options given.
+// Builds of the song's data while fn runs, as the JSON of the options given. The search asks for
+// each build in steps (buildCompactSteps, which buildCompact runs straight through); the frames
+// handed on with the options (played) are no part of what is asked for.
 function buildsDuring(fn) {
-  const real = F.buildCompact;
+  const real = F.buildCompactSteps;
   const calls = [];
-  F.buildCompact = function (song, options) {
-    calls.push(JSON.stringify(options));
+  F.buildCompactSteps = function (song, options) {
+    calls.push(JSON.stringify(Object.assign({}, options, { played: undefined })));
     return real.apply(this, arguments);
   };
   try {
     return { result: fn(), calls };
   } finally {
-    F.buildCompact = real;
+    F.buildCompactSteps = real;
   }
 }
 const sizes = (r) => ({ ok: r.ok, size: r.size, memory: r.memory, items: r.items, data: Array.from(r.built.data), player: Array.from(r.player.bytes) });

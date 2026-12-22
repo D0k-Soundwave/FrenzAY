@@ -181,9 +181,15 @@
           Object.keys(p.parts || {}).some(function (k) { return (p.parts[k] || []).length > 0; }) || (p.chords || []).some(Boolean);
       });
       if (!any) { fitsNow = { state: 'game', kb: 0, share: 0, bytes: 0, work: 0, mem: 0, slowestT: 0, frameT: 70908 }; drawTop(state); return; }
+      // The same paced build the Pro status bar asks for (formats.buildGamePaced): one run answers both.
+      var stale = function () { return store.state.song !== song; };
       App.load('figures').then(function () {
-        if (store.state.song !== song) return;
-        var r = App.formats.buildGame(song, { target: song.target.machine, address: 32768 });
+        if (stale()) return null;
+        return App.formats.buildGamePaced(song, { target: song.target.machine, address: 32768 }, { stop: function () { return stale() || store.state.playing; } });
+      }).then(function (r) {
+        if (stale()) return;
+        // Dropped because the song began to play: asked again once it stops.
+        if (r === null) { if (store.state.playing) scheduleFits(); return; }
         if (!r || !r.ok) return;
         var work = r.workSize || 0;
         var mem = (r.bytes || r.data.length) + work;
@@ -194,7 +200,7 @@
           bytes: r.bytes || r.data.length, work: work, mem: mem, slowestT: r.slowestT || 0, frameT: r.frameT || 70908 };
         drawTop(store.state);
         if (page && page.kind === 'fits') drawFits();
-      }, function () { /* the chip stays as it was */ });
+      }).catch(function () { /* the chip stays as it was */ });
     }
     function scheduleFits() {
       if (fitsTimer) win.clearTimeout(fitsTimer);

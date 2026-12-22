@@ -2812,25 +2812,33 @@
       });
       var clock = h(doc, 'span', { class: 'mono pro-only', 'data-help': 'status.clock' });
       // Player time and Song size (board desktop-29): what the song costs on the Spectrum, worked out
-      // by the game export's own build once the song has stopped changing for a few seconds and is not playing (about 0.5 to 1 s of the page's time on a real song) (the writers
-      // load the first time it is wanted, with no words or styles of the Export dialog).
+      // by the game export's own build once the song has stopped changing for a few seconds and is not playing (the writers
+      // load the first time it is wanted, with no words or styles of the Export dialog). The build is paced
+      // (formats.buildGamePaced: steps run by the paced runner, the page free between them), one at a time; a newer
+      // edit or Play drops it, and what it had finished is kept for the next (UIX-023).
+      // The waits [A]: 4,000 ms after the last change, and 1,500 ms between looks while the song plays.
       var playerTime = h(doc, 'span', { class: 'mono pro-only', 'data-help': 'status.player-time', hidden: true });
       var songSize = h(doc, 'span', { class: 'mono pro-only', 'data-help': 'status.song-size', hidden: true });
       var figuresTimer = null;
       function figures() {
-        // Never while the song plays: the work is one block of the page's time, so it waits for the stop.
+        // Never while the song plays: the page's time is the music's then, so it waits for the stop.
         if (store.state.playing) { figuresTimer = win.setTimeout(figures, 1500); return; }
         var song = store.state.song;
         var hasNotes = song.patterns.some(function (p) { return App.core.positionCells(p).some(function (c) { return c.some(function (x) { return x && x.note !== undefined; }); }); });
         if (!hasNotes) { playerTime.hidden = songSize.hidden = true; return; }
+        var stale = function () { return store.state.song !== song; };
         App.load('figures').then(function () {
-          if (store.state.song !== song) return;
-          var r = App.formats.buildGame(song, { target: song.target.machine, address: 32768 });
+          if (stale()) return null;
+          return App.formats.buildGamePaced(song, { target: song.target.machine, address: 32768 }, { stop: function () { return stale() || store.state.playing; } });
+        }).then(function (r) {
+          if (stale()) return;
+          // Dropped because the song began to play: asked again once it stops.
+          if (r === null) { if (store.state.playing) { if (figuresTimer) win.clearTimeout(figuresTimer); figuresTimer = win.setTimeout(figures, 1500); } return; }
           if (!r || !r.ok) { playerTime.hidden = songSize.hidden = true; return; }
           playerTime.textContent = t('status.player-time', { n: Math.max(1, Math.round(r.slowest * 100)) });
           songSize.textContent = t('status.song-size', { kb: (r.data.length / 1024).toFixed(1) });
           playerTime.hidden = songSize.hidden = false;
-        }, function () { playerTime.hidden = songSize.hidden = true; });
+        }).catch(function () { playerTime.hidden = songSize.hidden = true; });
       }
       updates.push(function (state, changed) {
         if (state.view !== 'pro') return;

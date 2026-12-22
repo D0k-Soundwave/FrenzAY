@@ -142,7 +142,8 @@
       if (!formats.packBytes || songAt !== null) return r.size;
       return Math.min(r.size, formats.packBytes(join(r.player.bytes, r.built.data)).length + 53);
     };
-    var best = formats.bestCompact(s, { target: machine, origin: tapAt === null ? undefined : tapAt, songApart: songAt !== null, fileOf: fileOf, fileFirst: !!o.fileFirst, bars: o.bars });
+    // The song as played here is handed on: the search plays it no more.
+    var best = formats.bestCompact(s, { played: { song: s, result: played }, target: machine, origin: tapAt === null ? undefined : tapAt, songApart: songAt !== null, fileOf: fileOf, fileFirst: !!o.fileFirst, bars: o.bars });
     var compact = best.ok ? best.built : best;
     var cp = null;
     var lite = false;

@@ -460,7 +460,9 @@
 
   // One way of placing the notes: the song of cells, or the reason it
   // cannot be made or does not play the song exactly.
-  function attempt(target, from, periods, way, want, slides) {
+  // In steps: the way's lines are laid out, the page is given back, and the
+  // song of cells is played for the check.
+  function* attemptSteps(target, from, periods, way, want, slides) {
     var S = steps();
     var tl = S.timeline(target);
     var env = S.envelopes(tl);
@@ -481,6 +483,7 @@
     out.patterns = song.patterns.length;
     if (song.patterns.length > MOST_PATTERNS) { out.reason = reason('differs', {}, 'it needs more than 256 patterns'); return out; }
     // The check: the song of cells, played by our sequencer, is the song.
+    yield;
     var played = core.sequenceSong(song);
     if (!sameFrames(played.frames, want.frames) || played.loopFrame !== want.loopFrame || !sameEvents(played.events, want.events)) {
       out.reason = differsAt(played.frames, want.frames, core.rateOf(from));
@@ -493,6 +496,8 @@
       return out;
     }
     out.song = song;
+    // The song of cells as played: handed on to the build of its data.
+    out.played = played;
     return out;
   }
 
@@ -508,7 +513,7 @@
     var p = formats.buildPlayer('compact', { switches: formats.compactSwitches(uses, { game: false, events: false }).concat(formats.compactItems(uses)) });
     return p.size + built.data.length + p.workSize;
   }
-  function fitTarget(given, from, want) {
+  function* fitTargetSteps(given, from, want) {
     var slides = buzzSlides(given);
     var target = rowsAtSlides(rowsAtEnvelopes(given), slides);
     var periods = [];
@@ -519,10 +524,13 @@
     var failed = null;     // the first way refused, in the order tried
     for (var mask = 0; mask < 8; mask++) {
       var way = [0, 1, 2].map(function (c) { return mask & (1 << c) ? 'lines' : 'notes'; });
-      var made = attempt(target, from, periods, way, want, slides);
+      var made = yield* attemptSteps(target, from, periods, way, want, slides);
+      yield;
       if (made.song) {
-        // The compact form's own limits and check, on the song of cells.
-        var built = formats.buildCompact(made.song, { target: from.target.machine });
+        // The compact form's own limits and check, on the song of cells,
+        // from the frames its check has just played.
+        var built = yield* formats.buildCompactSteps(made.song, { target: from.target.machine, played: { song: made.song, result: made.played } });
+        yield;
         if (built.ok) { made.bytes = built.data.length; made.memory = memoryOf(built); }
         else { made.reason = reason(built.reasonId, built.reasonValues, built.reason); made.song = null; }
       }
@@ -531,7 +539,9 @@
       if (!best || made.memory < best.memory || (made.memory === best.memory && made.bytes < best.bytes)) best = made;
     }
     if (best) {
-      return { ok: true, song: best.song, report: { fitted: true, way: best.way, ways: ways, sounds: best.sounds, ornaments: best.ornaments, folded: best.folded, patterns: best.patterns } };
+      // The song of cells as its check played it goes with the answer, off
+      // the list of its fields (the answer reads and compares as before).
+      return Object.defineProperty({ ok: true, song: best.song, report: { fitted: true, way: best.way, ways: ways, sounds: best.sounds, ornaments: best.ornaments, folded: best.folded, patterns: best.patterns } }, 'played', { value: best.played, enumerable: false });
     }
     var r = failed.reason;
     return { ok: false, reasonId: r.id, reasonValues: r.values, reason: r.text, report: { fitted: false, way: failed.way, sounds: failed.sounds } };
@@ -552,7 +562,7 @@
   // and loops to that second copy, whose lines are worked out from what the
   // end of the song leaves. Kept only where it plays exactly; else the
   // first reason stands.
-  function loopTwice(target, song, played, first) {
+  function* loopTwiceSteps(target, song, played, first) {
     var L = played.loopFrame, N = played.frames.length;
     if (!(L >= 0 && L < N)) return first;
     var shift = function (list) { return list.concat(list.filter(function (f) { return f >= L; }).map(function (f) { return f - L + N; })); };
@@ -560,7 +570,7 @@
     var t2 = { frames: frames, rowStarts: shift(target.rowStarts), slotStarts: shift(target.slotStarts.indexOf(L) === -1 ? target.slotStarts.concat([L]).sort(function (a, b) { return a - b; }) : target.slotStarts),
       loopFrame: N, lanes: target.lanes ? target.lanes.concat(target.lanes.slice(L)) : null };
     var events = played.events.concat(played.events.filter(function (e) { return e.frame >= L; }).map(function (e) { return { frame: e.frame - L + N, value: e.value }; }));
-    var r = fitTarget(t2, song, wantOf({ frames: frames, loopFrame: N, events: events }));
+    var r = yield* fitTargetSteps(t2, song, wantOf({ frames: frames, loopFrame: N, events: events }));
     if (r.ok) r.report.loopTwice = true;
     return r.ok ? r : first;
   }
@@ -586,28 +596,36 @@
     out.rowStarts = target.rowStarts.concat([z]).sort(function (x, y) { return x - y; });
     return out;
   }
-  function fitWithLoopNoise(target, from, want, first) {
+  function* fitWithLoopNoiseSteps(target, from, want, first) {
     var t = rowAtLoopNoise(target);
     if (!t) return first;
-    var r = fitTarget(t, from, want);
+    var r = yield* fitTargetSteps(t, from, want);
     return r.ok ? r : first;
   }
 
   // A song's result is kept for the next export of the same song (the last
   // 4): the exporter builds the compact form of one song many times.
+  // fitCompactSongSteps: the same work in steps (a generator, as the PT3
+  // export's is): the page is given back after each play of a song and
+  // each way tried; fitCompactSong runs them straight through. Nothing is
+  // kept until the whole fit is made, so a run dropped part way leaves
+  // nothing behind. played (optional): the song as the sequencer plays it,
+  // where the caller has just played this very song object.
   var kept = [];
-  function fitCompactSong(song) {
+  function fitCompactSong(song, played) { return core.runSteps(fitCompactSongSteps(song, played)); }
+  function* fitCompactSongSteps(song, given) {
     var key = JSON.stringify(song);
     for (var k = 0; k < kept.length; k++) if (kept[k].key === key) return kept[k].result;
     var result;
     if (song.target.chips !== 1) result = { ok: false, reasonId: 'chips', reasonValues: {}, reason: 'it uses more than one chip', report: { fitted: false } };
     else {
       var S = steps();
-      var played = core.sequenceSong(song);
-      var target = S.songTarget(song);
-      result = fitTarget(target, song, wantOf(played));
-      if (!result.ok) result = fitWithLoopNoise(target, song, wantOf(played), result);
-      if (!result.ok) result = loopTwice(target, song, played, result);
+      var played = given || core.sequenceSong(song);
+      yield;
+      var target = S.songTarget(song, played);
+      result = yield* fitTargetSteps(target, song, wantOf(played));
+      if (!result.ok) result = yield* fitWithLoopNoiseSteps(target, song, wantOf(played), result);
+      if (!result.ok) result = yield* loopTwiceSteps(target, song, played, result);
     }
     kept.unshift({ key: key, result: result });
     if (kept.length > 4) kept.pop();
@@ -634,12 +652,16 @@
     var target = { frames: list, rowStarts: rowStarts, slotStarts: slotStarts, loopFrame: o.loopFrame || 0, lanes: null };
     var from = core.createSong({ title: o.title || '', target: { machine: o.machine || core.machines.listed()[0].id } });
     var want = { frames: list, loopFrame: o.loopFrame || 0, events: [], eventAt: {} };
-    var fit = fitTarget(target, from, want);
-    if (!fit.ok) fit = fitWithLoopNoise(target, from, want, fit);
-    return fit.ok ? fit : loopTwice(target, from, { frames: list, loopFrame: o.loopFrame || 0, events: [] }, fit);
+    var run = core.runSteps;
+    var fit = run(fitTargetSteps(target, from, want));
+    if (!fit.ok) fit = run(fitWithLoopNoiseSteps(target, from, want, fit));
+    return fit.ok ? fit : run(loopTwiceSteps(target, from, { frames: list, loopFrame: o.loopFrame || 0, events: [] }, fit));
   }
 
   formats.compactNeedsFit = compactNeedsFit;
   formats.fitCompactSong = fitCompactSong;
+  formats.fitCompactSongSteps = fitCompactSongSteps;
+  // For measuring and tests: start again with no fit kept.
+  formats.forgetCompactFits = function () { kept.length = 0; };
   formats.fitCompactFrames = fitCompactFrames;
 })();

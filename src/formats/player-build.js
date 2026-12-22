@@ -419,15 +419,24 @@
   // the smallest memory first, then the smallest file.
   // store (optional): the song's kept builds (keptData below), so a try
   // that changes only the player reuses the data already built.
-  function compactWith(song, o, opts, extra, store) {
+  // In steps (compactWithSteps, searchCompactSteps, bestCompactSteps,
+  // exportXaySteps: generators, as the PT3 export's are): the page is given
+  // back between the pieces of a build and after each try; the plain
+  // functions run them straight through. o.played { song, result }: the
+  // song as the sequencer plays it, where the caller has just played it:
+  // handed to the build, so the song is played once for the whole search.
+  function* compactWithSteps(song, o, opts, extra, store) {
     // Sound effects (section 16, game build): the bank and the lists go
     // with the song data, and the player holds the Effect entry.
     var effects = o.game && o.effects ? o.effects : null;
     var dataKey = store ? JSON.stringify([o.target, !!o.lineStarts, effects ? effectsKey(effects) : null, opts]) : null;
     var built = store && Object.prototype.hasOwnProperty.call(store.builds, dataKey) ? store.builds[dataKey] : null;
     if (!built) {
-      built = formats.buildCompact(song, Object.assign({ target: o.target, lineStarts: !!o.lineStarts, effects: effects }, opts));
+      // The song's first stage (fitted, its tempo written, played) is kept
+      // beside its builds: every build of the search starts from it.
+      built = yield* formats.buildCompactSteps(song, Object.assign({ target: o.target, lineStarts: !!o.lineStarts, effects: effects, played: o.played }, opts), store ? store.stages : null);
       if (store) store.builds[dataKey] = built;
+      yield;
     }
     if (!built.ok) return built;
     var uses = formats.compactUses(built.data, built.report.form);
@@ -486,7 +495,7 @@
         return found;
       }
     }
-    var store = { song: songText, builds: {} };
+    var store = { song: songText, builds: {}, stages: {} };
     keptData.unshift(store);
     if (keptData.length > KEEP_SONGS) keptData.pop();
     return store;
@@ -495,27 +504,34 @@
   function forgetCompactData() {
     keptData.length = 0;
     kept.length = 0;
+    if (formats.forgetCompactFits) formats.forgetCompactFits();
   }
-  function bestCompact(song, options) {
+  function bestCompact(song, options) { return App.core.runSteps(bestCompactSteps(song, options)); }
+  function* bestCompactSteps(song, options) {
     var o = options || {};
     var songText = JSON.stringify(song);
     var key = JSON.stringify([songText, o.target, !!o.game, o.events, !!o.volume, o.origin, o.work, !!o.songApart, !!o.noLayouts, o.loopRegs, o.selfState, !!o.fileFirst, !!o.fileOf, !!o.lineStarts, o.bars === false, o.effects ? effectsKey(o.effects) : null]);
     for (var k = 0; k < kept.length; k++) if (kept[k].key === key) return kept[k].result;
-    var result = searchCompact(song, o, dataFor(songText));
+    var result = yield* searchCompactSteps(song, o, dataFor(songText));
     kept.unshift({ key: key, result: result });
     if (kept.length > 8) kept.pop();
     return result;
   }
-  function searchCompact(song, o, store) {
-    var plain = compactWith(song, o, {}, null, store);
+  function* searchCompactSteps(song, o, store) {
+    var plain = yield* compactWithSteps(song, o, {}, null, store);
     if (!plain.ok) return plain;
     var items = o.noLayouts ? ITEMS.filter(function (it) { return it[0] === 'endings' || it[0] === 'shifted'; }) : ITEMS.slice();
     // Bar sharing (EXP-008, D0k, 2 December 2026): plain song data, so
     // also for data exported on its own. Of its two ways (cut at every bar
     // line, or only beside bars played elsewhere) the one that comes out
     // smaller alone is the item the combinations try.
-    var barWays = o.bars === false ? [] : ['repeats', 'all'].map(function (way) { return compactWith(song, o, { bars: way }, null, store); })
-      .filter(function (r) { return r.ok && r.built.report.bars; });
+    var barWays = [];
+    if (o.bars !== false) {
+      for (var w = 0; w < 2; w++) {
+        var bw = yield* compactWithSteps(song, o, { bars: ['repeats', 'all'][w] }, null, store);
+        if (bw.ok && bw.built.report.bars) barWays.push(bw);
+      }
+    }
     if (barWays.length) {
       var barBest = barWays.reduce(function (a, b) { return (b.memory < a.memory || (b.memory === a.memory && b.size < a.size)) ? b : a; });
       items.push(['bars', { bars: barBest.built.report.bars }]);
@@ -531,14 +547,15 @@
     // The items that could help: each alone, kept where it changes the data.
     var alone = {};
     var cand = [];
-    items.forEach(function (it) {
-      var r = compactWith(song, o, it[1], null, store);
-      if (!r.ok) return;
-      alone[it[0]] = r;
-      var used = it[0] === 'bars' ? !!r.built.report.bars : it[0] === 'rule' ? r.built.report.rule : it[0] === 'numbered' ? r.built.report.form.numbered
-        : it[0] === 'counts' ? r.built.report.form.counts : (r.built.report.shared[it[0] === 'endings' ? 'continued' : 'shifted'] > 0);
-      if (used && (better(r, plain) || it[0] === 'numbered' || it[0] === 'counts')) cand.push(it[0]);
-    });
+    for (var n = 0; n < items.length; n++) {
+      var it = items[n];
+      var ra = yield* compactWithSteps(song, o, it[1], null, store);
+      if (!ra.ok) continue;
+      alone[it[0]] = ra;
+      var used = it[0] === 'bars' ? !!ra.built.report.bars : it[0] === 'rule' ? ra.built.report.rule : it[0] === 'numbered' ? ra.built.report.form.numbered
+        : it[0] === 'counts' ? ra.built.report.form.counts : (ra.built.report.shared[it[0] === 'endings' ? 'continued' : 'shifted'] > 0);
+      if (used && (better(ra, plain) || it[0] === 'numbered' || it[0] === 'counts')) cand.push(it[0]);
+    }
     // An interacting item is tried only beside one it interacts with.
     cand = cand.filter(function (n) {
       if (!INTERACTS[n]) return better(alone[n], plain);
@@ -550,14 +567,16 @@
     for (var mask = 0; mask < (1 << cand.length); mask++) {
       var picked = cand.filter(function (n, i) { return mask & (1 << i); });
       var opts = merge(items.filter(function (it) { return picked.indexOf(it[0]) !== -1; }).map(function (it) { return it[1]; }));
-      var r = mask === 0 ? plain : compactWith(song, o, opts, null, store);
+      var r = mask === 0 ? plain : yield* compactWithSteps(song, o, opts, null, store);
       tried++;
+      yield;
       if (!r.ok) continue;
       if (better(r, best)) best = r;
       if (loopOk) {
-        var looped = compactWith(song, o, opts, ['LOOPREGS'], store);
+        var looped = yield* compactWithSteps(song, o, opts, ['LOOPREGS'], store);
         tried++;
-        if (looped.ok && better(looped, best) && slowestOf(looped, o) <= limit) best = looped;
+        yield;
+        if (looped.ok && better(looped, best) && (yield* slowestOfSteps(looped, o)) <= limit) best = looped;
       }
     }
     // Player state held in its own code (15.6): never larger and never
@@ -570,11 +589,13 @@
       var tries = [looping ? ['LOOPREGS', 'SELFSTATE'] : ['SELFSTATE']];
       if (!looping && loopOk) tries.push(['LOOPREGS', 'SELFSTATE']);
       var kept0 = best;
-      tries.forEach(function (ex) {
-        var r = compactWith(song, o, kept0.opts, ex, store);
+      for (var x = 0; x < tries.length; x++) {
+        var ex = tries[x];
+        var rs = yield* compactWithSteps(song, o, kept0.opts, ex, store);
         tried++;
-        if (r.ok && better(r, best) && (ex.indexOf('LOOPREGS') === -1 || slowestOf(r, o) <= limit)) best = r;
-      });
+        yield;
+        if (rs.ok && better(rs, best) && (ex.indexOf('LOOPREGS') === -1 || (yield* slowestOfSteps(rs, o)) <= limit)) best = rs;
+      }
     }
     best.items = items.filter(function (it) {
       var op = best.opts;
@@ -583,7 +604,7 @@
     }).map(function (it) { return it[0]; });
     if (best.player.switches.indexOf('LOOPREGS') !== -1) best.items.push('loopRegs');
     if (best.player.switches.indexOf('SELFSTATE') !== -1) best.items.push('selfState');
-    best.slowestT = slowestOf(best, o);
+    best.slowestT = yield* slowestOfSteps(best, o);
     best.search = { tried: tried, items: cand };
     return best;
   }
@@ -591,11 +612,12 @@
   var LOOP_LIMIT = 0.15;
   // The slowest frame by the time model, over the song played twice through,
   // with its margin (frame-time.js).
-  function slowestOf(r, o) {
+  function* slowestOfSteps(r, o) {
     if (!formats.gameFrameTimes) return 0;
     var b = Object.assign({}, r.player, { parts: r.player.parts.slice() });
     if (o.game === false || !o.game) b.parts = b.parts.filter(function (x) { return x !== 'VOLUME'; });
-    var times = formats.gameFrameTimes(b, r.built.data, r.built.frames.length * 2);
+    var times = yield* formats.gameFrameTimesSteps(b, r.built.data, r.built.frames.length * 2);
+    yield;
     var worst = 0;
     for (var i = 0; i < times.length; i++) if (times[i] > worst) worst = times[i];
     return worst + formats.GAME_MARGIN;
@@ -609,15 +631,16 @@
   // refusal (bars: false, no bar sharing, for measuring);
   // readXay(bytes) -> { ok, version, layout: { numbered, counts, set }, data }.
   var XAY_MARK = [0x58, 0x41, 0x59];
-  function exportXay(song, options) {
+  function exportXay(song, options) { return App.core.runSteps(exportXaySteps(song, options)); }
+  function* exportXaySteps(song, options) {
     var o = options || {};
-    var best = bestCompact(song, { target: o.target || song.target.machine, bars: o.bars });
+    var best = yield* bestCompactSteps(song, { target: o.target || song.target.machine, bars: o.bars });
     if (!best.ok) return { ok: false, id: 'export.reason.' + best.reasonId, values: best.reasonValues, error: best.reason };
     // Sounds started at a line (compact-player-spec.md 15.5's ruling for
     // .xay: every saving counts): kept where the memory while playing (the
     // data, with the player made for it and its working memory) comes out
     // smaller, or the same with a smaller file (EXP-008).
-    var lined = o.lineStarts === false ? null : bestCompact(song, { target: o.target || song.target.machine, lineStarts: true, bars: o.bars });
+    var lined = o.lineStarts === false ? null : yield* bestCompactSteps(song, { target: o.target || song.target.machine, lineStarts: true, bars: o.bars });
     var lineStarts = 0;
     if (lined && lined.ok && lined.built.report.lineStarts &&
       (lined.memory < best.memory || (lined.memory === best.memory && lined.built.data.length < best.built.data.length))) {
@@ -668,6 +691,8 @@
   formats.compactSwitchesFor = compactSwitchesFor;
   formats.COMPACT_ANY_PARTS = ANY_PARTS;
   formats.bestCompact = bestCompact;
+  formats.bestCompactSteps = bestCompactSteps;
+  formats.exportXaySteps = exportXaySteps;
   formats.forgetCompactData = forgetCompactData;
   formats.exportXay = exportXay;
   formats.readXay = readXay;

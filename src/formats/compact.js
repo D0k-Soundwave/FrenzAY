@@ -28,6 +28,18 @@
 //     track as it starts ('track', its state) and each effect item read
 //     ('effect', its first byte, #E0 to #E7) and each event marker played
 //     ('event', { frame, value }: the item #E8, section 14).
+//   buildCompactSteps(song, options, kept), playCompactSteps(data, count,
+//     hook, cost, layout): the same work in steps (generators, as the PT3
+//     export's are), each giving the page back between its pieces of work
+//     where a paced runner runs it (App.analysis.runPaced); buildCompact
+//     and playCompact run them straight through.
+//     options.played  { song, result }: the song as the sequencer plays
+//       it, where the caller has just played that very song object; the
+//       build takes those frames instead of playing it again
+//     kept  an object the caller keeps for one song (the export search's
+//       kept builds, player-build.js): the song's first stage (the song on
+//       the machine, fitted, its tempo written, and played) is worked out
+//       once and kept there, read only, for every build of that song
 //
 // The exporter keeps this form only if playCompact gives exactly the frames
 // the sequencer gives (section 11, point 1: the song "fits"); otherwise the
@@ -215,7 +227,16 @@
     return t;
   }
 
-  function playCompact(data, count, hook, cost, layout) {
+  // The frames a step of playCompactSteps plays before it gives the page back:
+  // 2,048 frames take about 3 ms of the page's time alone and about 9 ms
+  // with the time model's costs counted [M: 22 December 2026, Node v24 on the
+  // development PC, the 85-block test song: 195,072 frames in 301 ms
+  // counted, 1.5 us a frame alone], well inside the 50 ms a paced runner
+  // works before it hands the page back (analysis/dsp.js CHUNK_MS), so the
+  // runner, not this count, sets how long the page waits.
+  var STRETCH = 2048;
+  function playCompact(data, count, hook, cost, layout) { return App.core.runSteps(playCompactSteps(data, count, hook, cost, layout)); }
+  function* playCompactSteps(data, count, hook, cost, layout) {
     var d = data;
     var c = cost || function () {};
     var T = tablesOf(d, layout);
@@ -607,6 +628,7 @@
     var out = [];
     startPattern();
     for (var n = 0; n < count; n++) {
+      if (n && n % STRETCH === 0) yield;
       c('frame');
       if (chip.finished) {
         c('finished');
@@ -1285,26 +1307,36 @@
   var HOLDS = Object.freeze({ chips: 1, extras: false, reasons: { chips: 'chips', extras: 'extras' } });
   function holds(heard) { return App.core.frame.canHold(HOLDS, heard); }
 
-  function buildCompact(song, options) {
+  // kept (optional): where the song's first stages are kept for the builds
+  // to come (buildSteps); left out, they are kept for this call's own
+  // builds only.
+  function buildCompact(song, options, kept) { return App.core.runSteps(buildCompactSteps(song, options, kept)); }
+  function* buildCompactSteps(song, options, kept) {
     try {
       var o = options || {};
+      var stages = kept || {};
       // The song on the machine chosen, its tempo kept (EDT-020): a song of
       // plain speeds moved to another frame rate plays tempos there.
       song = App.core.onMachine(song, o.target || song.target.machine);
-      if (o.tempoForm || !App.core.usesTempo(song)) return build(song, options);
-      var plain = build(song, Object.assign({}, o, { tempoForm: 'plain' }));
+      if (o.tempoForm || !App.core.usesTempo(song)) return yield* buildSteps(song, o, stages, 'song');
+      var plain = yield* buildSteps(song, Object.assign({}, o, { tempoForm: 'plain' }), stages, 'song');
       if (!runsTempo(song)) return plain;
-      var items = build(song, Object.assign({}, o, { tempoForm: 'items' }));
+      var items = yield* buildSteps(song, Object.assign({}, o, { tempoForm: 'items' }), stages, 'song');
       var cost = items.ok ? items.data.length + (compactUses(items.data).speedPattern ? SPEEDPAT_CODE : 0) : Infinity;
       var chosen = !plain.ok || cost < plain.data.length ? items : plain;
       if (!chosen.ok) return chosen;
       // What the tempo costs (17.2.5): the bytes over the same song at the
       // first speed of each tempo, the player code for #ED counted.
-      var whole = JSON.parse(JSON.stringify(song));
-      delete whole.bpm;
-      whole.speed = App.core.paceLength(App.core.songPace(song));
-      whole.patterns.forEach(function (p) { App.core.songChips.forEachCells(p, function (l) { l.forEach(function (c) { if (c && c.effects) c.effects.forEach(function (e) { delete e.bpm; }); }); }); });
-      var base = build(whole, o);
+      var machine = o.target || song.target.machine;
+      var whole = stages[machine + ' whole song'];
+      if (!whole) {
+        whole = JSON.parse(JSON.stringify(song));
+        delete whole.bpm;
+        whole.speed = App.core.paceLength(App.core.songPace(song));
+        whole.patterns.forEach(function (p) { App.core.songChips.forEachCells(p, function (l) { l.forEach(function (c) { if (c && c.effects) c.effects.forEach(function (e) { delete e.bpm; }); }); }); });
+        stages[machine + ' whole song'] = whole;
+      }
+      var base = yield* buildSteps(whole, o, stages, 'whole');
       chosen.report.tempoCost = base.ok ? Math.max(0, (chosen === items ? cost : plain.data.length) - base.data.length) : null;
       return chosen;
     } catch (e) {
@@ -1443,9 +1475,19 @@
     return t;
   }
 
-  function build(song, options) {
-    var o = options || {};
-    var machine = o.target || song.target.machine;
+  // A refusal given again: a copy, so no two builds hand out the same one.
+  function refusedAgain(r) { return Object.assign({}, r); }
+
+  // The song's first stage, the same for every build of it on one machine
+  // (EXP-008: the search builds the song's data many times): the song on
+  // the machine's clock, its instruments' envelopes and kept slides
+  // written, and, for a song with notes in its parts, the song of cells
+  // the planner's frames are written as. -> { s, unfitted, fitted, played
+  // (s as the sequencer plays it, filled in when first asked for) } or
+  // { refusal }. Read only once made: every build of the song starts here.
+  // o.played: the frames of the song the caller has just played, handed to
+  // the fit where the song fitted is that very object.
+  function* firstStage(song, machine, o) {
     // The note table is the sequencer's for the target chosen (section 8):
     // the song is played with that machine's clock.
     var s = song;
@@ -1473,36 +1515,86 @@
     // song is stored. Without the fitter loaded, the check below refuses it.
     var fitted = null;
     var unfitted = s;
-    if (formats.fitCompactSong && formats.compactNeedsFit(s)) {
-      var fit = formats.fitCompactSong(s);
-      if (!fit.ok) return refused(why(fit.reasonId, fit.reasonValues, fit.reason));
+    var played = null;
+    if (formats.fitCompactSongSteps && formats.compactNeedsFit(s)) {
+      var fit = yield* formats.fitCompactSongSteps(s, o.played && o.played.song === s ? o.played.result : null);
+      if (!fit.ok) return { refusal: refused(why(fit.reasonId, fit.reasonValues, fit.reason)) };
       s = fit.song;
-      if (App.core.playsOnce(unfitted)) App.core.setPlaysOnce(s, true);  // a song with no loop point keeps none
+      // The fit's check played the song of cells as the fit made it: those
+      // frames are the song's only where nothing is set on it here.
+      var asMade = true;
+      if (App.core.playsOnce(unfitted) && !App.core.playsOnce(s)) { App.core.setPlaysOnce(s, true); asMade = false; }  // a song with no loop point keeps none
       // The song of cells may hold other blocks: it keeps the tempo runs
       // fitted to the song's own blocks (EDT-020, section 17.2.1).
-      if (!(s.tempoBlocks > 0)) s.tempoBlocks = App.core.blockLength(unfitted);
+      // Only a song with a tempo reads it (core/tempo.js blockLength); a
+      // song of plain speeds plays the same with it set.
+      if (!(s.tempoBlocks > 0)) { s.tempoBlocks = App.core.blockLength(unfitted); if (App.core.usesTempo(s)) asMade = false; }
       fitted = fit.report;
+      if (asMade && fit.played) played = fit.played;
     }
-    // True tempo (section 17.2), in the way asked; the song so written must
-    // play every frame as before.
-    if (o.tempoForm) {
-      var asked = o.tempoForm === 'items' ? tempoItems(s, unfitted) : App.core.explicitSpeeds(s);
-      if (!asked) return refused(why('differs', {}, 'its tempo cannot be written ' + (o.tempoForm === 'items' ? 'as one speed pattern' : 'as plain speeds')));
-      var playedS = asked !== s ? App.core.sequenceSong(s) : null;
-      if (playedS && !sameFrames(App.core.sequenceSong(asked), playedS)) {
-        // A tempo run that goes on over the loop at another place than the
-        // loop's first row starts it (17.1 rule 3): the loop's positions
-        // written twice, the copy's first row starting the run where the
-        // song's second time through the loop does (section 11).
-        var twice = o.tempoForm === 'items' && playedS.loop.carried ? loopRunTwice(asked, s) : null;
-        var playedT = twice ? App.core.sequenceSong(twice) : null;
-        if (playedT && !playedT.loop.carried && playedT.loopFrame === playedS.loopFrame && playedT.loop.settles === playedS.loop.settles &&
-          sameFrames(playedT, { frames: playedS.frames, loopFrame: playedT.loopFrame, loop: playedT.loop })) asked = twice;
-        else return refused(why('differs', {}, 'its tempo written ' + (o.tempoForm === 'items' ? 'as one speed pattern' : 'as plain speeds') + ' would not play the same'));
-      }
-      s = asked;
+    return { s: s, unfitted: unfitted, fitted: fitted, played: played };
+  }
+  // The first stage's song as the sequencer plays it: the frames the
+  // caller has just played of this very song object where it hands them
+  // (options.played), else played here, once, and kept on the stage.
+  function playedOf(first, o) {
+    if (!first.played) first.played = o.played && o.played.song === first.s ? o.played.result : App.core.sequenceSong(first.s);
+    return first.played;
+  }
+  // The song with its tempo written the way asked (section 17.2), and that
+  // song as played: -> { s, played } or { refusal }. The song so written
+  // must play every frame as before.
+  function* tempoStage(first, o) {
+    var s = first.s;
+    if (!o.tempoForm) return { s: s, played: playedOf(first, o) };
+    var asked = o.tempoForm === 'items' ? tempoItems(s, first.unfitted) : App.core.explicitSpeeds(s);
+    if (!asked) return { refusal: refused(why('differs', {}, 'its tempo cannot be written ' + (o.tempoForm === 'items' ? 'as one speed pattern' : 'as plain speeds'))) };
+    if (asked === s) return { s: s, played: playedOf(first, o) };
+    var playedS = playedOf(first, o);
+    yield;
+    var playedAsked = App.core.sequenceSong(asked);
+    yield;
+    if (!sameFrames(playedAsked, playedS)) {
+      // A tempo run that goes on over the loop at another place than the
+      // loop's first row starts it (17.1 rule 3): the loop's positions
+      // written twice, the copy's first row starting the run where the
+      // song's second time through the loop does (section 11).
+      var twice = o.tempoForm === 'items' && playedS.loop.carried ? loopRunTwice(asked, s) : null;
+      var playedT = twice ? App.core.sequenceSong(twice) : null;
+      if (playedT && !playedT.loop.carried && playedT.loopFrame === playedS.loopFrame && playedT.loop.settles === playedS.loop.settles &&
+        sameFrames(playedT, { frames: playedS.frames, loopFrame: playedT.loopFrame, loop: playedT.loop })) { asked = twice; playedAsked = playedT; }
+      else return { refusal: refused(why('differs', {}, 'its tempo written ' + (o.tempoForm === 'items' ? 'as one speed pattern' : 'as plain speeds') + ' would not play the same')) };
     }
-    var played = App.core.sequenceSong(s);
+    return { s: asked, played: playedAsked };
+  }
+
+  // One build of the song's data, in steps. stages: where the song's first
+  // stages are kept (by the machine, which song of the caller's it is, and
+  // the tempo form), so the builds that follow start from them.
+  function* buildSteps(song, options, stages, which) {
+    var o = options || {};
+    var machine = o.target || song.target.machine;
+    var st = stages || {};
+    var firstKey = machine + ' ' + which;
+    var stage = st[firstKey];
+    if (!stage) {
+      stage = yield* firstStage(song, machine, o);
+      st[firstKey] = stage;
+      yield;
+    }
+    if (stage.refusal) return refusedAgain(stage.refusal);
+    var tempoKey = firstKey + ' tempo ' + (o.tempoForm || '');
+    var tempo = st[tempoKey];
+    if (!tempo) {
+      tempo = yield* tempoStage(stage, o);
+      st[tempoKey] = tempo;
+      yield;
+    }
+    if (tempo.refusal) return refusedAgain(tempo.refusal);
+    var s = tempo.s;
+    var played = tempo.played;
+    var fitted = stage.fitted;
+    var unfitted = stage.unfitted;
     // What the compact player cannot hold is refused with the reason
     // (core/frame.js); the song's own chip count is refused above.
     var held = holds(played);
@@ -1513,6 +1605,7 @@
     if (o.lineStarts) {
       var ls = lineStartsOf(s);
       if (ls && sameFrames(App.core.sequenceSong(ls.song), played)) { s = ls.song; lineStarts = ls.notes; }
+      yield;
     }
     // Bar sharing where asked (EXP-008, D0k, 2 December 2026): the song
     // written as patterns cut at bar lines ('all', or 'repeats': only
@@ -1521,9 +1614,12 @@
     // song with parts, those of that song. bars.js gives a split only where
     // it plays every frame and event the same; otherwise the song is kept.
     var bars = null;
-    if (o.bars && formats.splitBars) {
-      var split = formats.splitBars(s, o.bars, { barLines: barLinesOf(fitted ? unfitted : s, s) });
-      if (split) { s = split; bars = o.bars; played = App.core.sequenceSong(s); }
+    if (o.bars && formats.splitBarsPlayed) {
+      // The split is checked against the song as played here, and comes
+      // back with its own frames: neither song is played again.
+      var split = formats.splitBarsPlayed(s, o.bars, { barLines: barLinesOf(fitted ? unfitted : s, s), played: played });
+      if (split) { s = split.song; bars = o.bars; played = split.played; }
+      yield;
     }
     var positions = s.positions.slice();
     // A song set to play once ends: the header's loop position is #FF, which the player reads as the end (section 4).
@@ -1574,7 +1670,10 @@
     // goes on from its line, lanes from their steps): the tables are kept
     // only where the song then plays every frame the same.
     var tabled = laneForms(s, use.sounds);
-    if (tabled !== s && sameFrames(App.core.sequenceSong(tabled), played)) s = tabled;
+    if (tabled !== s) {
+      if (sameFrames(App.core.sequenceSong(tabled), played)) s = tabled;
+      yield;
+    }
 
     // Identical sounds and ornaments are stored once.
     var maps = { sound: {}, ornament: {}, volume: {}, speeds: function (bpm) { return App.core.tempoSpeeds(s, bpm); } };
@@ -1676,6 +1775,7 @@
     // notes are reached (section 8) and what each channel has whenever each
     // of its tracks starts; a setting that would change nothing there is
     // then left out (section 11, point 5).
+    yield;
     var enc = encodeAll(null);
     // The layouts' own limits: a track number holds up to 256 tracks, a
     // count byte up to 255. Past them the layout is not used.
@@ -1686,7 +1786,8 @@
     var lo = Infinity;
     var hi = -Infinity;
     var seen = {};
-    playCompact(firstLayout.data, want.length, function (name, v) {
+    yield;
+    yield* playCompactSteps(firstLayout.data, want.length, function (name, v) {
       if (name === 'note') { if (v < lo) lo = v; if (v > hi) hi = v; return; }
       var key = v.track + ',' + v.channel;
       var known = { sound: v.sound, ornament: v.ornament, volume: v.volume, envelopeOn: v.envelopeOn };
@@ -1702,6 +1803,7 @@
       // A track this channel never starts in play has nothing known.
       if (known) entries[pk] = known;
     });
+    yield;
     enc = encodeAll(entries);
     parts = partsOf(enc);
     parts.notes = full.periods.slice(lo, hi + 1);
@@ -1710,10 +1812,12 @@
     var built = layout(parts);
     var effects = {};
     var fired = [];
-    var frames = playCompact(built.data, want.length, function (name, v) {
+    yield;
+    var frames = yield* playCompactSteps(built.data, want.length, function (name, v) {
       if (name === 'effect') effects[v] = true;
       if (name === 'event') fired.push(v);
     });
+    yield;
     for (var i = 0; i < want.length; i++) {
       if (!sameFrame(frames[i], want[i])) {
         return Object.assign(refused(why('differs', {}, 'it needs something this form cannot hold (frame ' + i + ' would differ)')), { frame: i });
@@ -2115,13 +2219,15 @@
     return { ok: true, set: out, offsets: parsed.map(function (p) { return p.at; }), sizes: { apart: apart, shared: out.length } };
   }
 
-  formats.COMPACT = Object.freeze({ NOTE_BASE: NOTE_BASE, START_NOTE: START_NOTE, HEADER: HEADER });
+  formats.COMPACT = Object.freeze({ NOTE_BASE: NOTE_BASE, START_NOTE: START_NOTE, HEADER: HEADER, STRETCH: STRETCH });
   formats.compactUses = compactUses;
   formats.shareCompactSet = shareSet;
   formats.holds = formats.holds || {};
   formats.holds.compact = holds;
   formats.buildCompact = buildCompact;
+  formats.buildCompactSteps = buildCompactSteps;
   formats.compactLineStarts = lineStartsOf;
   formats.playCompact = playCompact;
+  formats.playCompactSteps = playCompactSteps;
   formats.compactInternals = { LANES_CODE: LANES_CODE, encodeTrack: encodeTrack, soundBytes: soundBytes, usage: usage, cellParts: cellParts, isEmptyCell: isEmptyCell };
 })();

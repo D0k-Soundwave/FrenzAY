@@ -26,6 +26,16 @@
 //                        details row's tick, docs/design/game-extras.md
 //                        section 4); event markers are put in whenever the
 //                        song has one
+//   buildGameSteps(song, options): the same work in steps (a generator, as
+//     the PT3 export's is): the page is given back after each play of a
+//     song, each way of the fit, each try of the search and each stretch of
+//     the player's model. buildGame runs them straight through.
+//   buildGamePaced(song, options, { stop }) -> a promise of buildGame's
+//     result, the steps run by the paced runner (App.analysis.runPaced),
+//     one build at a time: asked again for the same song and options while
+//     it runs, the same run answers; asked for anything else, the run
+//     before is dropped and answers null, as does a run whose stop() says
+//     so. A dropped run leaves nothing half made.
 //     refusals (the ready check's sentences, help text S.5):
 //       export.game.too-low     the address is below 24,576
 //       export.game.past-end    the block or its working memory would run
@@ -74,7 +84,6 @@
 
   var MARGIN = formats.GAME_MARGIN;
   var STREAM_SLOWEST = formats.GAME_STREAM_SLOWEST.stream;
-  var compactSlowest = formats.gameSlowest;
   var streamSlowest = formats.gameStreamSlowest;
   // ---- the forms
 
@@ -103,7 +112,7 @@
   // address, where chosen: the search lays it out there) }. Song data exported on its own
   // may use the layout items: the data is marked with its layout, and every
   // larger player reads it (compact-player-spec.md 15.11).
-  function forms(s, played, machine, address, fade, how) {
+  function* formsSteps(s, played, machine, address, fade, how) {
     var h = how || {};
     var players = App.players;
     // The players, from the player list by the form each reads.
@@ -121,7 +130,9 @@
     // A player kept in read-only memory: no state held in its own code.
     if (h.romSafe) bo.selfState = false;
     if (h.work !== null && h.work !== undefined) bo.work = h.work;
-    var best = formats.bestCompact(s, bo);
+    // The song as played here is handed on: the search plays it no more.
+    bo.played = { song: s, result: played };
+    var best = yield* formats.bestCompactSteps(s, bo);
     var compact = best.ok ? best.built : best;
     if (compact.ok) {
       var lite = !compact.report.effects.some(function (e) { return RARE.indexOf(e) !== -1; });
@@ -134,9 +145,11 @@
         key = buildKey(compactPlayer.whole, true, fade);
         lite = false;
       }
+      var slowestT = yield* formats.gameSlowestSteps(cb, compact.data, compact.frames.length);
       out.push({ key: key, build: cb, items: h.any ? [] : best.items, form: 'compact', player: lite ? 'lite' : 'full', data: compact.data, report: compact.report,
-        size: cb.size + (h.apart ? 0 : compact.data.length), slowestT: compactSlowest(cb, compact.data, compact.frames.length) });
+        size: cb.size + (h.apart ? 0 : compact.data.length), slowestT: slowestT });
     }
+    yield;
     var streamEvents = played.events.length > 0;
     var streamKey = buildKey(streamPlayer.whole, streamEvents, fade);
     var sp = players.game[streamKey];
@@ -281,7 +294,7 @@
     }
     return d;
   }
-  function bankGame(song, o) {
+  function* bankGameSteps(song, o) {
     var bank = o.bank;
     if (BANKS.indexOf(bank) === -1) return { ok: false, id: 'bank-which', values: {} };
     var stubAt = o.stubAddress === undefined || o.stubAddress === null ? DEFAULT_ADDRESS : o.stubAddress;
@@ -291,7 +304,7 @@
     if (!Number.isInteger(address) || address < BANK_FROM || (work !== null && (!Number.isInteger(work) || work < BANK_FROM))) {
       return { ok: false, id: 'bank-range', values: {} };
     }
-    var r = buildGame(song, Object.assign({}, o, { bank: null, address: address }));
+    var r = yield* buildGameSteps(song, Object.assign({}, o, { bank: null, address: address }));
     if (!r.ok || r.what === 'data') return r;
     var back = o.bankBack === undefined || o.bankBack === null ? BANK_BACK : o.bankBack;
     var d = stubDefines(r, stubAt, bank, back);
@@ -364,9 +377,10 @@
   var HOLDS = Object.freeze({ chips: 1, extras: false });
   function holds(heard) { return App.core.frame.canHold(HOLDS, heard); }
 
-  function buildGame(song, options) {
+  function buildGame(song, options) { return App.core.runSteps(buildGameSteps(song, options)); }
+  function* buildGameSteps(song, options) {
     var o = options || {};
-    if (o.bank !== undefined && o.bank !== null) return bankGame(song, o);
+    if (o.bank !== undefined && o.bank !== null) return yield* bankGameSteps(song, o);
     var machine = o.target || song.target.machine;
     // The machines the Spectrum players serve: the live rows of the one
     // table (docs/design/machines.md).
@@ -393,10 +407,12 @@
     // first chip (audit row F01).
     var held = holds(played);
     if (!held.ok) return held;
+    yield;
     var apart = songAt !== null || what !== 'both';
     var fx = effectsOf(s, played, o);
     if (fx && fx.ok === false) return fx;
-    var made = forms(s, played, machine, address, !!o.fade, { apart: apart, any: what === 'player' && o.playerFor === 'any', fileFirst: !!o.fileFirst, work: work, romSafe: !!o.romSafe,
+    if (fx) yield;
+    var made = yield* formsSteps(s, played, machine, address, !!o.fade, { apart: apart, any: what === 'player' && o.playerFor === 'any', fileFirst: !!o.fileFirst, work: work, romSafe: !!o.romSafe,
       effects: fx });
     // The least memory while playing: the player, the song (wherever it
     // goes) and the working memory; the file breaks a tie (EXP-008).
@@ -548,6 +564,28 @@
       sizes: sizes,
       report: chosen.report
     };
+  }
+
+  // One game build at a time, paced (UIX-023: the page never waits for the
+  // whole search). The run in hand is known by its song (as text) and its
+  // options.
+  var pacedRun = null;
+  function buildGamePaced(song, options, how) {
+    var h = how || {};
+    var key = JSON.stringify([song, options || {}]);
+    if (pacedRun && pacedRun.key === key) return pacedRun.promise;
+    if (pacedRun) pacedRun.dropped = true;
+    var A = App.analysis;
+    var run = { key: key, dropped: false, promise: null };
+    pacedRun = run;
+    run.promise = A.runPaced(buildGameSteps(song, options), { stop: function () { return run.dropped || !!(h.stop && h.stop()); } }).then(function (r) {
+      if (pacedRun === run) pacedRun = null;
+      return r === A.STOPPED ? null : r;
+    }, function (e) {
+      if (pacedRun === run) pacedRun = null;
+      throw e;
+    });
+    return run.promise;
   }
 
   // ---- the .asm text (section 4)
@@ -997,6 +1035,8 @@
   formats.holds = formats.holds || {};
   formats.holds.game = holds;
   formats.buildGame = buildGame;
+  formats.buildGameSteps = buildGameSteps;
+  formats.buildGamePaced = buildGamePaced;
   formats.writeGameAsm = writeGameAsm;
   formats.writeBankAsm = writeBankAsm;
   formats.gameNeeds = needsOf;

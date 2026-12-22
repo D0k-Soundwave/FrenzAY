@@ -260,6 +260,24 @@ test('the status bar shows Player time and Song size once the song has notes', a
   await expect(page.getByText(/^Song \d+(\.\d)? KB$/)).toBeVisible();
 });
 
+test('the status bar figures come from the paced build, never from one block of the page\'s time', async ({ page }) => {
+  await open(page);
+  // The export's own build, counted: the whole build in one go, and the paced one.
+  await page.evaluate(() => window.App.load('figures').then(() => {
+    const F = window.App.formats;
+    const calls = window.figureCalls_ = { whole: 0, paced: 0 };
+    const whole = F.buildGame, paced = F.buildGamePaced;
+    F.buildGame = function () { calls.whole++; return whole.apply(this, arguments); };
+    F.buildGamePaced = function () { calls.paced++; return paced.apply(this, arguments); };
+  }));
+  await typeNotes(page);
+  await expect(page.getByText(/^Player time \d+%$/)).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText(/^Song \d+(\.\d)? KB$/)).toBeVisible();
+  const calls = await page.evaluate(() => window.figureCalls_);
+  expect(calls.paced).toBeGreaterThan(0);
+  expect(calls.whole).toBe(0);
+});
+
 test('closing Check my song with Escape gives the keyboard back to the menu it came from', async ({ page }) => {
   await open(page);
   await typeNotes(page);

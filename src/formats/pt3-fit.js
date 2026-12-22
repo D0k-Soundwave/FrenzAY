@@ -175,8 +175,10 @@
   // starts, and which part sounds on each channel in each frame (from the
   // planner, for naming parts in the reasons; blocks of cells have none).
   // -> { frames, rowStarts, slotStarts, loopFrame, lanes }
-  function songTarget(song) {
-    var played = core.sequenceSong(song);
+  // played (optional): the song as the sequencer plays it, where the
+  // caller has it already.
+  function songTarget(song, played) {
+    if (!played) played = core.sequenceSong(song);
     // PT3 holds one chip (formats.holds.pt3 refuses more).
     var frames = core.songChips.framesOf(played, 0);
     var rowStarts = [];

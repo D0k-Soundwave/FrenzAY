@@ -39,7 +39,7 @@ test('Settings loads the first time it is opened: six sections, Files open, as t
   await openSettings(page);
   expect(await page.evaluate(() => window.App.loaded('settings'))).toBe(true);
   const d = dialog(page);
-  await expect(d.locator('.settings-section')).toHaveText(['Look', 'Sound', 'Keyboard and MIDI', 'Files', 'Saving', 'About']);
+  await expect(d.locator('.settings-section')).toHaveText(['Look', 'Sound', 'Keyboard and MIDI', 'Files', 'Saving', 'Help', 'About']);
   await expect(d.locator('.settings-section[aria-current="true"]')).toHaveText('Files');
   await expect(d.getByRole('radiogroup', { name: 'Spectrum song form' }).getByRole('radio')).toHaveText(['Smallest', 'Compact (XAY)', 'Stream']);
   await expect(on(d, 'Spectrum song form')).toHaveText('Smallest');
@@ -183,13 +183,14 @@ test('Close is a text button at the top right, each machine\'s files sit on one 
   await expect(d).toBeVisible();
 });
 
-// Hover help appears after (D0k, 20 December 2026): a slider in Look, 1 to 10 whole seconds, 3 at first,
-// in force at once and kept with the app settings, never in a song.
-test('Look sets how long hover help waits, 1 to 10 whole seconds, 3 at first, kept for the next visit', async ({ page }) => {
+// Hover help appears after (D0k, 20 December 2026): a slider, 1 to 10 whole seconds, 3 at first, in force at once
+// and kept with the app settings, never in a song. It is Help's Pause, with the other hover help choices (board
+// desktop-204).
+test('Help\'s Pause sets how long hover help waits, 1 to 10 whole seconds, 3 at first, kept for the next visit', async ({ page }) => {
   await open(page);
   await openSettings(page);
   const d = dialog(page);
-  await d.locator('.settings-section', { hasText: 'Look' }).click();
+  await d.locator('.settings-section', { hasText: 'Help' }).click();
   const slider = d.getByRole('slider', { name: 'Hover help appears after' });
   await expect(slider).toHaveAttribute('min', '1');
   await expect(slider).toHaveAttribute('max', '10');

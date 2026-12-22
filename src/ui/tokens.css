@@ -95,6 +95,9 @@
   --fs-h3: 18px;
   --fs-h2: 20px;
   --fs-h1: 26px;
+  /* The hover card's text (UIX-016): Settings > Help sets it on the app root, 11, 12, 14 or 16 px; 12 at first. The
+     card's other sizes are drawn from it. */
+  --fs-help: 12px;
   --lh-text: 1.45;
 
   /* 3. Space and size */

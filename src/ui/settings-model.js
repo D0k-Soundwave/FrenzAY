@@ -5,7 +5,7 @@
 // files ticked for each machine, the machine new songs are made for, and
 // whether to ask for a folder once per export or for every file. Kept on
 // this device under the setting 'filesSetting' (the export reads the same
-// value). Every machine comes from the table (core.machines).
+// value). Seven sections since Help (hover help, board desktop-204). Every machine comes from the table (core.machines).
 //
 // Pure: no page. Loaded on first use with Settings.
 'use strict';
@@ -13,7 +13,9 @@
   var App = window.App = window.App || {};
   var ui = App.ui = App.ui || {};
 
-  var SECTIONS = ['look', 'sound', 'keys', 'files', 'saving', 'about'];
+  // Help (board desktop-204) holds the hover help choices; it sits before About [draft place: board desktop-195's list
+  // has no Help, and no board draws where it goes].
+  var SECTIONS = ['look', 'sound', 'keys', 'files', 'saving', 'help', 'about'];
   var FORMS = ['smallest', 'compact', 'stream'];
   var ASK = ['once', 'each'];
   // PC: the files that play away from the Spectrum (import-export.md 3).

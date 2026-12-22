@@ -1,17 +1,18 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The hover card (docs/17-hover-help.md section 2), loaded with it the first
-   time help is asked for (NFR-008). Tokens from tokens.css only. */
+   time help is asked for (NFR-008). Tokens from tokens.css only. Its sizes are drawn from the hover text size
+   (--fs-help, Settings > Help), in the proportions of the card at 13 px: 340 px wide, the title 15, notes 12. */
 #app .help-card {
-  position: fixed; z-index: var(--z-toast); box-sizing: border-box; width: 340px; max-width: calc(var(--win-w) - 16px); max-height: calc(var(--win-h) - 16px); overflow-y: auto;
+  position: fixed; z-index: var(--z-toast); box-sizing: border-box; width: calc(var(--fs-help) * 340 / 13); max-width: calc(var(--win-w) - 16px); max-height: calc(var(--win-h) - 16px); overflow-y: auto;
   padding: var(--sp-3) var(--sp-4); background: var(--bg-card); color: var(--text); border: 1px solid var(--line-on); border-radius: var(--r-lg);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); font-size: var(--fs-md); line-height: 1.45;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); font-size: var(--fs-help); line-height: 1.45;
 }
 #app .help-card[hidden] { display: none; }
 /* Until the card holds a link, it must never stand between the pointer and what it is over. */
 #app .help-card:not(.sheet) { pointer-events: none; }
-#app .help-card.short { width: auto; max-width: 420px; padding: var(--sp-2) var(--sp-3); }
+#app .help-card.short { width: auto; max-width: calc(var(--fs-help) * 420 / 13); padding: var(--sp-2) var(--sp-3); }
 #app .help-card p { margin: 0; }
-#app .help-title { margin: 0 0 var(--sp-1); font-size: var(--fs-xl); font-weight: 600; }
+#app .help-title { margin: 0 0 var(--sp-1); font-size: calc(var(--fs-help) * 15 / 13); font-weight: 600; }
 #app .help-what { color: var(--text-2); }
 /* The item's own words (its state now, or why it is off), under the title. */
 #app .help-tip { margin-bottom: var(--sp-1); color: var(--text); }
@@ -20,11 +21,11 @@
 #app .help-key kbd { font: inherit; font-family: var(--font-mono, monospace); color: var(--text); border: 1px solid var(--line-control); border-radius: 4px; padding: 0 4px; }
 #app .help-what .help-off { color: var(--text-muted); opacity: 0.6; }
 #app .help-units { margin-top: var(--sp-2); color: var(--accent); }
-#app .help-note { margin-top: var(--sp-1); color: var(--text-muted); font-size: var(--fs-sm); }
-#app .help-words { margin: var(--sp-3) 0 var(--sp-1); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+#app .help-note { margin-top: var(--sp-1); color: var(--text-muted); font-size: calc(var(--fs-help) * 12 / 13); }
+#app .help-words { margin: var(--sp-3) 0 var(--sp-1); font-size: calc(var(--fs-help) * 11 / 13); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
 #app .help-terms { margin: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
-#app .help-term dt { font-weight: 600; font-size: var(--fs-sm); }
-#app .help-term dd { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+#app .help-term dt { font-weight: 600; font-size: calc(var(--fs-help) * 12 / 13); }
+#app .help-term dd { margin: 0; color: var(--text-muted); font-size: calc(var(--fs-help) * 12 / 13); }
 #app .help-card.sheet {
   left: 0; right: 0; bottom: 0; top: auto; width: auto; max-width: none; max-height: calc(var(--win-h) * 0.7); border-radius: var(--r-xl) var(--r-xl) 0 0;
   padding-bottom: calc(var(--sp-4) + env(safe-area-inset-bottom, 0px));

@@ -9,7 +9,9 @@
 //   Keyboard: focus shows a one-line version; F1 or ? shows the full card;
 //             Escape closes it.
 //   Touch:    a long press (500 ms) shows the card as a sheet.
-//   Setting:  Full (default), Short or Off; F1 works in all three.
+//   Settings > Help (UIX-016, board desktop-204; ui.HOVER below): Hover help shown after the pause, or only when F1
+//             is pressed (F1 then shows the card for what the mouse is over; F1 again or Escape closes it); the
+//             card Short (one line) or Full; the hover text size. F1 always shows the full card.
 //
 // An item is anything inside an element with data-help or data-help-tip (an
 // item's own words, set through ui.h's title or ui.setTip; the browser's own
@@ -43,9 +45,14 @@
 
   var ITEMS = '[data-help], [data-help-tip]';
 
-  var detail = 'full';
-  ui.setHelpDetail = function (value) { detail = value === 'short' || value === 'off' ? value : 'full'; };
-  ui.helpDetail = function () { return detail; };
+  // The Help page's choices, as a table of constants: Hover help, Card, and the hover text size in CSS px at Normal
+  // (the app's Text size grows it with everything else: 12 at Larger draws about 14 [C: 12 x 1.15 = 13.8]).
+  ui.HOVER = Object.freeze({
+    MODES: Object.freeze(['pause', 'f1']),
+    CARDS: Object.freeze(['short', 'full']),
+    SIZES: Object.freeze([11, 12, 14, 16]),
+    SIZE_DEFAULT: 12
+  });
 
   function installHelp(root, store, win) {
     var doc = win.document;
@@ -64,6 +71,9 @@
     var wanted = null;        // the item a card was asked for, until it shows
     var wantedByPointer = false; // whether the pointer resting on it asked for that card
 
+    // The card the pointer asks for, Short or Full, and whether resting the pointer asks at all (Settings > Help).
+    function cardDetail() { return store && store.state && store.state.hoverCard === 'short' ? 'short' : 'full'; }
+    function byKeyOnly() { return !!(store && store.state && store.state.hoverMode === 'f1'); }
     function hoverMs() {
       var s = store && store.state ? store.state.hoverWait : null;
       return (typeof s === 'number' && s >= 1 && s <= 10 ? s : HOVER_DEFAULT_S) * 1000;
@@ -132,7 +142,7 @@
         if (named) { try { values = JSON.parse(named); } catch { /* the plain title is used */ } }
         return ui.help.card(from.getAttribute('data-help') || '', {
           spec: spec, values: values, machine: machine(), tip: ui.tipOf(item),
-          detail: how === 'short' || detail === 'short' ? 'short' : 'full', label: labelOf(from)
+          detail: how === 'short' ? 'short' : 'full', label: labelOf(from)
         });
       };
     }
@@ -172,7 +182,7 @@
       if (wantedByPointer && wanted !== item) { wanted = null; wantedByPointer = false; }
       if (!item) { if (view && view.isOpen() && !(view.element.contains(e.target))) scheduleClose(); return; }
       win.clearTimeout(leaveTimer);
-      if (detail === 'off') return;
+      if (byKeyOnly()) return;
       if (view && view.isOpen() && view.target() === item) return;
       var quick = view && Date.now() - closedAt < QUICK_MS;
       var shown = view && view.isOpen();
@@ -180,7 +190,7 @@
         // A menu name whose items are open has no card of its own: the items
         // are the answer, and a card still open for another item goes.
         if (item.classList && item.classList.contains('menu-name') && item.getAttribute('aria-expanded') === 'true') { close(); return; }
-        open(item, 'full', true);
+        open(item, cardDetail(), true);
       }, (quick || shown) && !(item.closest && item.closest('.popover.menu-list, .popover.menu-panel')) ? 0 : hoverMs());
     }, true);
 
@@ -196,10 +206,12 @@
       var typing = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable);
       if (e.key !== 'F1' && !(e.key === '?' && !typing)) return;
       if (e.ctrlKey || e.altKey || e.metaKey) return;
-      var item = itemOf(doc.activeElement) || overItem;
+      // Only when I press F1: the card is for what the mouse is over, and F1 again closes it.
+      var item = byKeyOnly() ? (overItem || itemOf(doc.activeElement)) : (itemOf(doc.activeElement) || overItem);
       if (!item) return;
       e.preventDefault();
       e.stopPropagation();
+      if (byKeyOnly() && view && view.isOpen() && view.target() === item) { close(); return; }
       open(item, 'full');
     }, true);
 
@@ -212,7 +224,7 @@
 
     doc.addEventListener('focusin', function (e) {
       var item = itemOf(e.target);
-      if (!item || !keyboardFocus || detail === 'off') return;
+      if (!item || !keyboardFocus || byKeyOnly()) return;
       if (view && view.isOpen() && view.target() === item) return;
       open(item, 'short');
     }, true);

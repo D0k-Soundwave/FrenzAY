@@ -12,15 +12,19 @@
 #app .settings-section[aria-current="true"] { background: var(--bg-on); font-weight: 600; }
 #app .settings-pane { flex: 1; min-width: 0; padding: 14px 24px 18px; overflow: auto; }
 #app .settings-title { margin: 4px 0 8px; font-size: var(--fs-xl); font-weight: 600; }
-#app .settings-row { display: flex; gap: 18px; padding: 12px 0 14px; border-bottom: 1px solid var(--line); }
-#app .settings-what { flex: none; width: 200px; }
+/* A row's control goes under its name when the pane has no room for both side by side (a narrow window, a large Text
+   size, or Settings as a full page): the row re-lays at once, nothing past the pane's edge (layout.md 3.1). */
+#app .settings-row { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 12px 0 14px; border-bottom: 1px solid var(--line); }
+#app .settings-what { flex: 0 0 200px; }
+#app .settings-row-wide { flex-direction: column; }
+#app .settings-row-wide .settings-what { flex: none; }
 #app .settings-name { font-size: var(--fs-lg); font-weight: 600; }
 #app .settings-help { margin: 4px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--text-muted); }
-#app .settings-control { flex: 1; min-width: 0; }
-#app .settings-control .segments { display: inline-flex; }
+#app .settings-control { flex: 1 1 260px; min-width: 0; }
+#app .settings-control .segments { display: inline-flex; flex-wrap: wrap; }
 #app .settings-note { margin: 8px 0 0; font-size: var(--fs-md); color: var(--text-muted); }
 #app .settings-files { display: flex; flex-direction: column; gap: 10px; }
-#app .settings-files-row { display: flex; align-items: center; gap: 14px; flex-wrap: nowrap; }
+#app .settings-files-row { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; }
 #app .settings-machine { flex: none; width: 96px; font-size: var(--fs-md); color: var(--text-2); }
 #app .settings-file { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; font-family: var(--font-ui); font-size: var(--fs-md); white-space: nowrap; cursor: pointer; }
 /* The board's neutral boxes: outlined, with a white tick. */
@@ -64,3 +68,6 @@
 #app .settings-text-preview { display: flex; align-items: baseline; gap: 12px; margin: 10px 0 0; }
 #app .settings-text-sample { font-size: var(--fs-h3); color: var(--text); }
 #app .settings-text-cell { font-family: var(--font-mono); font-size: var(--fs-lg); color: var(--text-2); }
+/* The hover text size (boards desktop-195 and desktop-204): the four sizes, then their unit. */
+#app .settings-hover-size { display: inline-flex; align-items: center; gap: 8px; }
+#app .settings-unit { font-size: var(--fs-md); color: var(--text-muted); }

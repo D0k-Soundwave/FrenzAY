@@ -300,6 +300,11 @@
           panelSizes: { reset: function () { var a = App.ui.app; return a && a.frame && a.frame.resetSizes ? a.frame.resetSizes() : false; } },
           // Look: how long hover help waits before it opens (D0k, 20 December 2026).
           hoverWait: { value: store.state.hoverWait, change: function (v) { store.set({ hoverWait: v }); } },
+          // Help: Hover help, Card and the hover text size (UIX-016, board desktop-204); the size is shown in Look too.
+          hover: {
+            mode: store.state.hoverMode, card: store.state.hoverCard, size: store.state.hoverSize,
+            change: function (patch) { store.set(patch); }
+          },
           // Look: Text size (UIX-043), in force at once over the whole app, no Apply.
           textSize: { value: store.state.textSize, change: function (v) { store.set({ textSize: v }); } },
           // Files: the biggest tune that fits a game, a guide for the Fits in my game meter (UIX-035).
@@ -920,6 +925,10 @@
         ['backgroundLevel', function (v) { return typeof v === 'number' && v >= 10 && v <= 100; }],
         ['gameKb', function (v) { return typeof v === 'number' && v >= 1 && v <= 48 && Math.floor(v) === v; }],
         ['hoverWait', function (v) { return typeof v === 'number' && v >= 1 && v <= 10 && Math.floor(v) === v; }],
+        // Settings > Help (UIX-016): kept as the user set them, on this device.
+        ['hoverMode', function (v) { return App.ui.HOVER.MODES.indexOf(v) !== -1; }],
+        ['hoverCard', function (v) { return App.ui.HOVER.CARDS.indexOf(v) !== -1; }],
+        ['hoverSize', function (v) { return App.ui.HOVER.SIZES.indexOf(v) !== -1; }],
         // Text size (UIX-043): kept as the user set it, on this device.
         ['textSize', function (v) { return App.ui.TEXT_SIZES.some(function (s) { return s.id === v; }); }]].forEach(function (k) {
         var saved = quick && quick.get ? quick.get(k[0]) : null;

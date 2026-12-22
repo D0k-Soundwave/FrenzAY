@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Settings, drawn as board desktop-32-settings-files.png: a dialog with
-// the six sections on the left and the one chosen on the right. Files
+// the seven sections on the left and the one chosen on the right. Files
 // holds the Spectrum song form, the files to export for each machine, Made
 // for and Ask where to save (help text AG, import-export.md 3.1); Saving
 // holds whether My sounds is kept in this browser (my-sounds.md 2); the
@@ -78,6 +78,8 @@
         })));
       }));
       var files = !want('files') ? null : row('settings.default-files', 'settings.default-files-help', grid);
+      // Its ticks are wider than a control beside a label: they go under the label (the Files row at 1366 x 768).
+      if (files) files.classList.add('settings-row-wide');
       var made = !want('made') ? null : row('settings.made-for', 'settings.made-for-help',
         choices('settings.made-for', model.madeForChoices(), value.madeFor, function (v) { keep(model.set(value, { madeFor: v })); }));
       var ask = !want('ask') ? null : row('settings.ask-where', 'settings.ask-where-help',
@@ -170,20 +172,9 @@
         slider.addEventListener('input', function () { preview.lastChild.style.opacity = String(ui.timeModel.cleanLevel(Number(slider.value)) / 100); });
         level = row('settings.background', 'settings.background.help', h(doc, 'span', { class: 'settings-level-box' }, [slider, out, preview]));
       }
-      // Hover help appears after (D0k, 20 December 2026): 1 to 10 whole seconds, in force at once.
-      var hover = null;
-      if (options.hoverWait && want('hover')) {
-        var wait = typeof options.hoverWait.value === 'number' ? options.hoverWait.value : 3;
-        var waitSaid = h(doc, 'span', { class: 'settings-hover-value', text: t('settings.hover-wait.value', { n: wait }) });
-        var waitSlider = h(doc, 'input', { class: 'settings-hover', type: 'range', min: '1', max: '10', step: '1', value: String(wait),
-          'aria-label': t('settings.hover-wait'), on: { input: function () {
-            var v = Math.min(10, Math.max(1, Math.round(Number(waitSlider.value))));
-            options.hoverWait.value = v;
-            options.hoverWait.change(v);
-            waitSaid.textContent = t('settings.hover-wait.value', { n: v });
-          } } });
-        hover = row('settings.hover-wait', null, h(doc, 'span', { class: 'settings-level-box' }, [waitSlider, waitSaid]));
-      }
+      // The hover text size (board desktop-195): the one stored value Help also shows (UIX-016).
+      var hoverText = options.hover && want('hover-size') ? row('settings.hover-size', 'settings.hover-size.help', hoverSizes('settings.hover-size'),
+        [h(doc, 'p', { class: 'settings-note', text: t('settings.hover-size.also') })]) : null;
       // Hear things as I place and change them (interaction.md 1.9).
       var hearOn = options.hear ? !!options.hear.value : false;
       var hear = options.hear && want('hear') ? row('hear.setting', null, h(doc, 'button', {
@@ -197,8 +188,48 @@
           on: { click: function () { options.panelSizes.reset(); } } });
         reset = row('settings.panel-reset', 'settings.panel-reset.help', resetButton);
       }
-      return only ? [way, hear, colours, text].concat(timeRows, [level, hover], [buzz, reset]) : [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.look') }), way, hear, colours, text].concat(timeRows, [level, hover], [buzz, reset,
+      return only ? [way, hear, colours, text, hoverText].concat(timeRows, [level], [buzz, reset]) : [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.look') }), way, hear, colours, text, hoverText].concat(timeRows, [level], [buzz, reset,
         h(doc, 'p', { class: 'settings-kept', text: t('settings.kept') })]);
+    }
+
+    // The hover text size's choices, 11, 12, 14 and 16 px at Normal: one stored value, the same control in Look and in
+    // Help (UIX-016, boards desktop-195 and desktop-204).
+    function hoverSizes(nameId) {
+      var hv = options.hover;
+      return h(doc, 'span', { class: 'settings-hover-size' }, [
+        choices(nameId, ui.HOVER.SIZES.map(function (n) { return { id: n, name: String(n) }; }), hv.size, function (v) {
+          hv.size = v; hv.change({ hoverSize: v }); draw();
+        }),
+        h(doc, 'span', { class: 'settings-unit', text: t('settings.hover-size.unit') })
+      ]);
+    }
+    // Help: the hover help choices (UIX-016, board desktop-204), each in force at once and kept on this device.
+    function helpSection() {
+      var hv = options.hover;
+      var mode = row('settings.hover-mode', null, choices('settings.hover-mode', named('settings.hover-mode', ui.HOVER.MODES), hv.mode, function (v) {
+        hv.mode = v; hv.change({ hoverMode: v }); draw();
+      }));
+      // Pause: how long the pointer rests before the card opens, 1 to 10 whole seconds (D0k, 20 December 2026).
+      var pause = null;
+      if (options.hoverWait) {
+        var wait = typeof options.hoverWait.value === 'number' ? options.hoverWait.value : 3;
+        var waitSaid = h(doc, 'span', { class: 'settings-hover-value', text: t('settings.hover-wait.value', { n: wait }) });
+        var waitSlider = h(doc, 'input', { class: 'settings-hover', type: 'range', min: '1', max: '10', step: '1', value: String(wait),
+          'aria-label': t('settings.hover-wait'), on: { input: function () {
+            var v = Math.min(10, Math.max(1, Math.round(Number(waitSlider.value))));
+            options.hoverWait.value = v;
+            options.hoverWait.change(v);
+            waitSaid.textContent = t('settings.hover-wait.value', { n: v });
+          } } });
+        pause = row('settings.hover-pause', null, h(doc, 'span', { class: 'settings-level-box' }, [waitSlider, waitSaid]));
+      }
+      var card = row('settings.hover-card', null, choices('settings.hover-card', named('settings.hover-card', ui.HOVER.CARDS), hv.card, function (v) {
+        hv.card = v; hv.change({ hoverCard: v }); draw();
+      }));
+      var size = row('settings.hover-size.short', null, hoverSizes('settings.hover-size.short'));
+      return [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.help') }), mode, pause, card, size,
+        h(doc, 'p', { class: 'settings-help', text: t('settings.help.note') }),
+        h(doc, 'p', { class: 'settings-kept', text: t('settings.kept') })];
     }
 
     // Saving: My sounds kept in this browser, or only for this visit.
@@ -295,7 +326,7 @@
 
     // The parts of the section chosen, as elements.
     function sectionParts() {
-      return section === 'files' ? filesSection() : section === 'look' && theme ? lookSection() : section === 'saving' && options.mySounds ? savingSection() : section === 'keys' && options.keys && ui.keyBindings ? keysSection()
+      return section === 'files' ? filesSection() : section === 'look' && theme ? lookSection() : section === 'saving' && options.mySounds ? savingSection() : section === 'keys' && options.keys && ui.keyBindings ? keysSection() : section === 'help' && options.hover && ui.HOVER ? helpSection()
         : [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.' + section) }), h(doc, 'p', { class: 'settings-help', text: t('settings.empty') })];
     }
     function drawInto() {

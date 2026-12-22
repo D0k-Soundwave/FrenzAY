@@ -14,9 +14,9 @@ const t = App.ui.t;
 const app = App.identity.name;
 
 describe('the words (help text AG)', () => {
-  it('the title, the six sections and the Files lines, as the help text has them', () => {
+  it('the title, the seven sections (Help from board desktop-204) and the Files lines, as the help text has them', () => {
     expect(t('settings.title')).toBe('Settings');
-    expect(settings.SECTIONS.map((s) => t('settings.section.' + s))).toEqual(['Look', 'Sound', 'Keyboard and MIDI', 'Files', 'Saving', 'About']);
+    expect(settings.SECTIONS.map((s) => t('settings.section.' + s))).toEqual(['Look', 'Sound', 'Keyboard and MIDI', 'Files', 'Saving', 'Help', 'About']);
     expect(t('settings.files')).toBe('Files');
     expect(t('settings.song-form')).toBe('Spectrum song form · Smallest / Compact (XAY) / Stream');
     expect(t('settings.song-form-help')).toBe('Used for every Spectrum file you save, until you change it. You can still change it for one save in Save as.');

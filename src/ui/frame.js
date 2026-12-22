@@ -3682,6 +3682,11 @@
     store.subscribe(function (state, changed) {
       if (changed.indexOf('textSize') !== -1) measure();
     });
+    // The hover text size (Settings > Help and Look, UIX-016): the card's type token, in the app's own pixels, so the
+    // Text size's zoom grows it with everything else.
+    function hoverSize() { root.style.setProperty('--fs-help', (store.state.hoverSize || 12) + 'px'); }
+    hoverSize();
+    store.subscribe(function (state, changed) { if (changed.indexOf('hoverSize') !== -1) hoverSize(); });
     // A change of the screen shown (stage, view, Start, the library) changes what every bar holds, in ways no row's
     // own size need show (a squeezed name whose words then no longer fit): every row is fitted again before the next
     // picture, once the screen's own drawing in this task is done.

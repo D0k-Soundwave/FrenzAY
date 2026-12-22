@@ -197,6 +197,39 @@ for (const size of [SIZES[0], SIZES[9], SIZES[10], SIZES[11]]) {
   });
 }
 
+// The Settings window at every window size and every Text size (layout.md 8.1; UIX-043): Look, Files and Help. Nothing
+// past the window, no control past the pane's own right edge (the pane scrolls up and down only: a row's control
+// goes under its name where there is no room beside it), and no words cut off. A phone shows Settings as pages.
+for (const size of SIZES.filter((x) => !x.phone)) {
+  test.describe(`the Settings window at ${size.id}`, () => {
+    test.use(useFor(size));
+    startInPro(test);
+    test('every Text size, on Look, Files and Help: nothing cut off, nothing sideways', async ({ page }) => {
+      once();
+      await open(page, 'pro');
+      const faults = [];
+      for (const id of SIZE_IDS) {
+        await useSize(page, id);
+        if (!(await dialog(page).isVisible())) await openLook(page);
+        for (const section of ['Look', 'Files', 'Help']) {
+          await dialog(page).locator('.settings-section', { hasText: section }).click();
+          await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+          (await cutOff(page)).forEach((c) => faults.push(id + ' ' + section + ' past the window: ' + c));
+          const wide = await page.evaluate(() => {
+            const pane = document.querySelector('#app .settings-pane');
+            const right = pane.getBoundingClientRect().right;
+            return [...pane.querySelectorAll('button, input, label, .segments')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > right + 0.5)
+              .map((e) => e.getAttribute('data-help') || e.getAttribute('aria-label') || e.textContent.trim().slice(0, 30));
+          });
+          wide.forEach((c) => faults.push(id + ' ' + section + ' past the pane: ' + c));
+          (await clippedText(page, '#app .dialog.settings')).forEach((c) => faults.push(id + ' ' + section + ' cut words: ' + c));
+        }
+      }
+      expect(faults).toEqual([]);
+    });
+  });
+}
+
 // The check: every Text size at every window size, Pro and Simple. Every size is drawn as chosen (Automatic at its
 // own scale); every bar fits by folding, on one line; nothing is past the window and no text is cut off.
 for (const view of ['pro', 'simple']) {

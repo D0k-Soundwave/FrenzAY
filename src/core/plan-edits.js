@@ -182,35 +182,50 @@
     });
     var was = recordTexts(song.patterns[pi]);
     if (prepare) prepare(song);
-    var write = function (s, at, ctx) { return core.planCells.writtenAt(s, at, ctx, given); };
-    var contexts = core.planCells.contextsOf(song, [pi].concat(core.planCells.copiesOf(song, pi)));
-    if (contexts.length) {
-      var placed = core.planCells.place(song, pi, { contexts: contexts, write: write });
-      out.status = placed.status;
-      out.copies = placed.copies;
-    } else {
-      // A block no order position plays is written at the song's pace (the
-      // ornaments the writing leaves unnamed go, as core.planCells.place takes them).
-      var own = song.patterns[pi];
-      var ownOrnaments = core.planCells.ornamentsOfBlocks(song, [pi]);
-      var listLength = song.ornaments.length;
-      var p = write(song, pi, { pace: core.songPace(song), before: null });
-      if (own.name !== undefined) p.name = own.name;
-      song.patterns[pi] = p;
-      core.planCells.tidyOrnaments(song, listLength, ownOrnaments);
-    }
-    var after = recordTexts(song.patterns[pi]);
-    Object.keys(after).forEach(function (id) {
-      if (!Object.prototype.hasOwnProperty.call(was, id)) out.added.push(id);
-      else if (was[id] !== after[id]) out.changed.push(id);
-    });
-    Object.keys(was).forEach(function (id) { if (!Object.prototype.hasOwnProperty.call(after, id)) out.removed.push(id); });
+    var placed = writeBlock(song, pi, given, null);
+    out.status = placed.status;
+    out.copies = placed.copies;
+    recordsChanged(was, recordTexts(song.patterns[pi]), out);
     var l = last('landed');
     if (l) {
       var lab = l.channel === null ? null : core.labels.labelAt(song.patterns[pi], { address: core.songChips.addressOf(l.channel), column: 0, row: l.row });
       out.landed = { part: l.part, id: lab ? lab.id : null, row: l.row, channel: l.channel, typed: l.typed };
     }
     return out;
+  }
+
+  // The records added, changed and removed between two recordTexts, into
+  // out.added, out.changed and out.removed.
+  function recordsChanged(was, after, out) {
+    Object.keys(after).forEach(function (id) {
+      if (!Object.prototype.hasOwnProperty.call(was, id)) out.added.push(id);
+      else if (was[id] !== after[id]) out.changed.push(id);
+    });
+    Object.keys(was).forEach(function (id) { if (!Object.prototype.hasOwnProperty.call(after, id)) out.removed.push(id); });
+  }
+
+  // Block pi written again from `given` (an intent, core.planCells.intent's
+  // shape, every record keeping its id) at every position it or its copies
+  // play (core.planCells.place), from the order's paces `paces` where given
+  // (core.positionPaces, walked once for an edit that writes many blocks),
+  // else walked now; a block no position plays is written at the song's
+  // pace. The one write every edit of a labelled block ends with.
+  // -> { status, copies, removed } (core.planCells.place's)
+  function writeBlock(song, pi, given, paces) {
+    var write = function (s, at, ctx) { return core.planCells.writtenAt(s, at, ctx, given); };
+    var contexts = core.planCells.contextsOf(song, [pi].concat(core.planCells.copiesOf(song, pi)), paces || null);
+    if (contexts.length) {
+      var placed = core.planCells.place(song, pi, { contexts: contexts, write: write });
+      return { status: placed.status, copies: placed.copies, removed: placed.removed };
+    }
+    // The ornaments the writing adds and leaves unnamed go, as core.planCells.place takes them.
+    var own = song.patterns[pi];
+    var listLength = song.ornaments.length;
+    var p = write(song, pi, { pace: core.songPace(song), before: null });
+    if (own.name !== undefined) p.name = own.name;
+    song.patterns[pi] = p;
+    core.planCells.tidyOrnaments(song, listLength);
+    return { status: null, copies: [], removed: [] };
   }
 
   function edit(song, pi, where, e, opts) {
@@ -395,6 +410,100 @@
     return run(song, pi, function (s) { return [core.partCells.interpolate(s, pi, sel, field)]; });
   }
 
+  // ---- song-wide edits (one-format.md 5.2; UIX-024, VCH-010) -----------
+  // An edit of what every labelled block is planned from (the tempo, the
+  // planner's channel order) is one runner over the song's labelled blocks:
+  // each block's written intent is read once, before the change
+  // (core.planCells.intent, every record keeping its id); the change is made;
+  // the order's paces are walked once (core.positionPaces); then each block
+  // is written again from its own intent (writeBlock: at every position it
+  // or its copies play, a copy made or dropped as core.planCells.place
+  // decides). A block whose settings changed but whose decision did not is
+  // so written again from its own intent. A copy (labels.copyOf) is written
+  // with the block it copies; a block of parts or of plain cells is not
+  // touched (the parts path plans a block of parts from the song as it now
+  // is). The caller wraps the whole run in one store.edit: one Undo step.
+  //
+  //   App.core.planEdits.songJob(song, change, opts) -> job: the run in
+  //       steps, one block a step, so a later part can share the work out
+  //       between frames (one-format.md 5.4): job.blocks (how many),
+  //       job.step() -> true while blocks are left, job.result; change(song)
+  //       -> whether it changed anything (false: nothing is written).
+  //       opts.decide(given, pi, song) -> the intent block pi is written
+  //       from (given, or one decided on it), where an edit decides per block
+  //   App.core.planEdits.everyBlock(song, change, opts) -> result: the job
+  //       run to its end in one call
+  //     result: { kind: 'labels', changed (the change's answer), blocks: [{
+  //       block, added, removed, changed (record ids), status, copies }] }
+  //   App.core.planEdits.tempo(song, { speed, bpm? }) -> result: the song's
+  //       tempo (bpm: a true tempo, its first speed `speed`, as the Tempo
+  //       box's and tap tempo's ui.writeTools.trueTempo gives it; no bpm: a
+  //       plain speed, as nearestTempo gives it), every labelled block
+  //       re-planned at the paces it now plays at (FMT-031: the song keeps
+  //       its bpm and speed, its run read as today)
+  //   App.core.planEdits.swapChannels(song, a, b, pi?) -> result: Swap
+  //       channels (EDT-023) on a song with labelled blocks: the song's
+  //       planner channel order (core.partCells.swapChannels), every
+  //       labelled block re-planned; on a block of plain cells (pi), that
+  //       block's cells, as today (result.kind 'cells', as core.partCells')
+  function songJob(song, change, opts) {
+    var o = opts || {};
+    var list = [];
+    song.patterns.forEach(function (p, i) {
+      if (isLabelled(song, i) && p.labels.copyOf === undefined) list.push({ pattern: p, given: core.planCells.intent(song, i), was: recordTexts(p) });
+    });
+    var changed = change(song);
+    var result = { kind: 'labels', changed: changed, blocks: [] };
+    var paces = changed ? core.positionPaces(song) : null;
+    var next = changed ? 0 : list.length;
+    var job = { blocks: changed ? list.length : 0, result: result };
+    job.step = function () {
+      if (next >= list.length) return false;
+      var x = list[next++];
+      // Found by the block itself: a copy dropped before it renumbers the blocks after it.
+      var pi = song.patterns.indexOf(x.pattern);
+      if (pi >= 0) {
+        var given = o.decide ? o.decide(x.given, pi, song) || x.given : x.given;
+        var w = writeBlock(song, pi, given, paces);
+        var r = { block: pi, added: [], removed: [], changed: [], status: w.status, copies: w.copies };
+        recordsChanged(x.was, recordTexts(song.patterns[pi]), r);
+        result.blocks.push(r);
+      }
+      return next < list.length;
+    };
+    return job;
+  }
+  function everyBlock(song, change, opts) {
+    var job = songJob(song, change, opts);
+    while (job.step()) { /* one block a step */ }
+    return job.result;
+  }
+  function tempo(song, t) {
+    if (!t || typeof t.speed !== 'number') throw new Error('no such tempo: ' + JSON.stringify(t));
+    return everyBlock(song, function (s) {
+      var bpm = typeof t.bpm === 'number' ? t.bpm : undefined;
+      if (s.speed === t.speed && s.bpm === bpm) return false;
+      s.speed = t.speed;
+      if (bpm === undefined) delete s.bpm; else s.bpm = bpm;
+      return true;
+    });
+  }
+  function hasLabelled(song) {
+    return (song.patterns || []).some(function (p, i) { return isLabelled(song, i); });
+  }
+  function swapChannels(song, a, b, pi) {
+    if (pi !== undefined && pi !== null && !isLabelled(song, pi) && core.blockKind(song, pi) === 'cells') return core.partCells.swapChannels(song, a, b, pi);
+    if (!hasLabelled(song)) throw new Error('no labelled block in the song');
+    var swapped = null;
+    var out = everyBlock(song, function (s) {
+      swapped = core.partCells.swapChannels(s, a, b);
+      return true;
+    });
+    out.everyBlock = true;
+    out.planner = swapped.changed;
+    return out;
+  }
+
   // ---- the room these edits have (UIX-037; foundation 1.8) -------------
   // The room maps (ui.rollModel.roomMap, ui.drumModel.roomMap) ask the
   // planner about a labelled block as these edits decide and plan it: its
@@ -427,6 +536,7 @@
 
   core.planEdits = Object.freeze({
     isLabelled: isLabelled, asParts: asParts, inputOf: inputOf, madeOf: madeOf, turnsSaid: turnsSaid, edit: edit, write: write, fade: fade,
-    copy: copy, paste: paste, insertRow: insertRow, deleteRow: deleteRow, transpose: transpose, interpolate: interpolate
+    copy: copy, paste: paste, insertRow: insertRow, deleteRow: deleteRow, transpose: transpose, interpolate: interpolate,
+    songJob: songJob, everyBlock: everyBlock, tempo: tempo, swapChannels: swapChannels
   });
 })();

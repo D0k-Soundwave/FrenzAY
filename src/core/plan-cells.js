@@ -450,7 +450,8 @@
   // 2026) is written as its cell's note plus an ornament of the chord's
   // steps, from the song's one ornaments list (the one the tracker and PT3
   // use): the same steps reuse one ornament, and the list holds at most
-  // core.PT3_LIMITS.ornaments (the empty one included). The steps are read
+  // core.SONG_LIMITS.ornaments (the empty one included; FMT-039: PT3's 16
+  // is PT3's own, its export says so). The steps are read
   // from the plan itself: on each frame the chord is the voice heard on its
   // channel, the pitch it plays less the cell's note (and less the step of
   // the sound's own chord pattern, which a chord part does not play: its
@@ -515,7 +516,7 @@
     for (i = 1; want && i < list.length; i++) {
       if (list[i] && Array.isArray(list[i].steps) && list[i].steps.length && playsWant(list[i], want)) return i;
     }
-    if (list.length >= core.PT3_LIMITS.ornaments) return null;
+    if (list.length >= core.SONG_LIMITS.ornaments) return null;
     list.push({ name: '', loop: x.loop, steps: x.steps.slice() });
     return list.length - 1;
   }
@@ -526,26 +527,19 @@
     if (!x || (x.frames !== undefined && a >= x.frames)) return 0;
     return x.steps[Math.floor(a / x.speed) % x.steps.length];
   }
-  // The ornaments the cells of blocks `family` name: { index: true }.
-  function ornamentsOfBlocks(song, family) {
-    var out = {};
-    family.forEach(function (i) {
-      var p = song.patterns[i];
-      if (p) core.songChips.forEachCells(p, function (list) { list.forEach(function (c) { if (c && typeof c.ornament === 'number' && c.ornament > 0) out[c.ornament] = true; }); });
-    });
-    return out;
-  }
-  // The ornaments a writing leaves unnamed are taken out of the list, every
-  // later one renumbered (core.songWalk.renumberOrnaments): the ones added from `from` on,
-  // and the ones `before` named (the rewritten blocks' own, ornamentsOfBlocks)
-  // that nothing names now. An ornament of the list no writing named stays.
-  function tidyOrnaments(song, from, before) {
+  // The ornaments a writing added (from `from` on) and left unnamed (a
+  // position's result not kept) are taken out of the list, every later one
+  // renumbered (core.songWalk.renumberOrnaments). An ornament the song had
+  // before stays, named or not: one no cell names any more is left out
+  // only by an export (FMT-038, FMT-039), so a rewrite never renumbers the
+  // ornaments a song already has.
+  function tidyOrnaments(song, from) {
     var named = core.songWalk.ornamentsNamed(song);
     var map = [];
     var next = 0;
     var gone = false;
     named.forEach(function (used, i) {
-      var drop = i > 0 && !used && (i >= from || before[i]);
+      var drop = i > 0 && !used && i >= from;
       map.push(drop ? -1 : next++);
       if (drop) gone = true;
     });
@@ -635,7 +629,7 @@
       });
       if (fail) { say(key, fail, { channel: ch, row: row }); return; }
       var given = spans.map(function (sp) { return sp.fit ? ornamentFor(song, sp.fit, sp.want) : 0; });
-      if (given.some(function (n) { return n === null; })) { say(key, 'a chord in turn with no room in the song\'s ' + core.PT3_LIMITS.ornaments + ' ornaments', { channel: ch, row: row }); return; }
+      if (given.some(function (n) { return n === null; })) { say(key, 'a chord in turn with no room in the song\'s ' + core.SONG_LIMITS.ornaments + ' ornaments', { channel: ch, row: row }); return; }
       spans.forEach(function (sp, i) {
         if (i === 0) { if (given[0]) cell.ornament = given[0]; return; }
         var place2 = ch + ':' + sp.row;
@@ -966,19 +960,20 @@
     return out;
   }
   // The pace each position playing one of the blocks `family` starts at,
-  // as the sequencer plays the song (a block played again by the loop keeps
-  // its first visit's, as core.paceAt reads it; core.paceAt's trace is kept
-  // by the song object, so a song changed in place by the edit is walked
-  // again here). -> [{ position, pace, before }]
-  function contextsOf(song, family) {
+  // as the song first plays it (a block played again by the loop keeps its
+  // first visit's), read from the one walk of the order's paces
+  // (core.positionPaces, as core.paceAt reads it: the order, the loop and
+  // the speed cells, no note played). `paces` (optional): that walk taken
+  // once for an edit that writes many blocks, the writing changing no speed
+  // cell. -> [{ position, pace, before }]
+  function contextsOf(song, family, paces) {
+    var at = paces || core.positionPaces(song);
     var out = [];
-    var seen = {};
-    core.sequenceSong(song, { watch: function (kind, info) {
-      if (kind !== 'block' || family.indexOf(info.pattern) < 0 || seen[info.position]) return;
-      seen[info.position] = true;
-      out.push({ position: info.position, pace: clone(core.paceOf(info.pace)), before: null });
-    } });
-    return out.sort(function (a, b) { return a.position - b.position; });
+    song.positions.forEach(function (b, position) {
+      if (family.indexOf(b) < 0 || !at[position]) return;
+      out.push({ position: position, pace: clone(core.paceOf(at[position])), before: null });
+    });
+    return out;
   }
   // Block pi written as labelled cells for one position (its pace and
   // `before`), in a copy of the song: from `given` (an intent: { parts,
@@ -1034,9 +1029,7 @@
     var family = [pi].concat(copiesOf(song, pi));
     var contexts = opts && opts.contexts ? opts.contexts : contextsOf(song, family);
     if (!contexts.length) return { copies: [], removed: [], cannot: [], status: null };
-    // The ornaments the block and its copies name, and the list's length, so
-    // the ones the writing leaves unnamed go (tidyOrnaments).
-    var hadOrnaments = ornamentsOfBlocks(song, family);
+    // The list's length, so the ornaments the writing adds and leaves unnamed go (tidyOrnaments).
     var listLength = song.ornaments.length;
     // The sounds a cell names by id, given their copies in the song first (as write does), so
     // every position's writing reads the one song.
@@ -1092,10 +1085,10 @@
       core.dropBlock(song, c);
       fresh = fresh.map(function (f) { return f > c ? f - 1 : f; });
     });
-    tidyOrnaments(song, listLength, hadOrnaments);
+    tidyOrnaments(song, listLength);
     return { copies: fresh, removed: removed, cannot: cannot, status: fresh.length ? { id: 'every-view.copied', block: fresh[0], n: core.blockNumber(song, fresh[0]), m: core.blockNumber(song, pi) } : null };
   }
 
   core.planCells = Object.freeze({ fromParts: fromParts, input: input, intent: intent, write: write, recordsOf: recordsOf, place: place, contextsOf: contextsOf, copiesOf: copiesOf, resultKey: resultKey, writtenAt: writtenAt,
-    ornamentsOfBlocks: ornamentsOfBlocks, tidyOrnaments: tidyOrnaments });
+    tidyOrnaments: tidyOrnaments });
 })();

@@ -233,6 +233,11 @@
     sampleLength: 64, ornamentLength: 64, rows: 100, speedMin: 1, speedMax: 255,
     noteMin: 24, noteMax: 119
   });
+  // What a song holds of its own (the song, .FrenzAY, .xay and the compact
+  // player): up to 255 ornaments, the empty one included (FMT-039; ornaments
+  // 16 and up by the compact player's two-byte command). PT3 keeps its own
+  // (PT3 above, its export's findings).
+  var SONG = Object.freeze({ ornaments: 255 });
 
   var isInt = App.core.small.isInt;
   var isObject = App.core.small.isObject;
@@ -1707,6 +1712,7 @@
   core.NOTE_MIN = NOTE_MIN;
   core.NOTE_MAX = NOTE_MAX;
   core.PT3_LIMITS = PT3;
+  core.SONG_LIMITS = SONG;
   core.EFFECT_RANGES = EFFECT_RANGES;
   core.DEFAULT_STEREO = DEFAULT_STEREO;
   core.DEFAULT_STEREO_WIDTH = DEFAULT_STEREO_WIDTH;

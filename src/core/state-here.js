@@ -4,7 +4,8 @@
 // is what Play from here starts with and what the whole song has there. Used
 // for the Pro readout "What is playing here" and for the sound of a note
 // typed (or clicked) in the middle of a song, which starts from the same
-// state (core.noteStart, core.paceAt).
+// state (core.noteStart). The pace a block starts at is core.paceAt, read
+// from the one walk of the order's paces (core.positionPaces), not from this trace.
 //
 // The song is played once through the sequencer with its `watch` hook (the
 // frames are not kept); each row's state is kept with the row each setting
@@ -50,13 +51,12 @@
   // a limit a real song meets: 255 positions of 64 rows are 16,320 rows).
   var MOST_ROWS = 40000;
 
-  // -> { rows: { key -> { state, speed, origins } }, blocks: { position -> pace },
-  //      count, at(position, row) } for the song, or null if it cannot be played.
+  // -> { rows: { key -> { state, speed, origins } }, count, at(position, row) }
+  //      for the song, or null if it cannot be played.
   function traceOf(song) {
     if (cache && cache.has(song)) return cache.get(song);
     var count = core.songChips.channelCount(song);
     var rows = {};
-    var blocks = {};
     var origins = newOrigins(count);
     var asks = [];
     var kept = 0;
@@ -64,11 +64,7 @@
     var lastVolume = [];
     for (var v = 0; v < count; v++) lastVolume.push(15);
     function watch(kind, info) {
-      if (kind === 'block') {
-        // A block played again (the loop) keeps what its first visit made.
-        if (blocks[info.position] === undefined) blocks[info.position] = info.pace;
-        return;
-      }
+      if (kind === 'block') return;
       var here = key(info.position, info.row);
       var pattern = song.patterns[info.pattern];
       var cells = [];
@@ -122,7 +118,6 @@
     }
     var trace = {
       rows: rows,
-      blocks: blocks,
       count: count,
       at: function (position, row) { return rows[key(position, row)] || null; }
     };
@@ -162,10 +157,11 @@
   }
 
   // The speed in force when a block starts, as a pace the sequencer takes in
-  // options.start, or null.
+  // options.start, or null where the song's first play never starts that
+  // position (core.positionPaces: no note is played to learn it).
   function paceAt(song, position) {
-    var t = traceOf(song);
-    return t && t.blocks[position] !== undefined ? t.blocks[position] : null;
+    var paces = core.positionPaces(song);
+    return paces[position] ? paces[position] : null;
   }
 
   // The state a note typed at a row starts from (a sequencer `start`): the

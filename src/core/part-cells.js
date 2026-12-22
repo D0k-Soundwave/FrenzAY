@@ -953,11 +953,17 @@
     return out;
   }
 
-  // Swap channels (EDT-023): in a song of parts, the song's channel order for
-  // the planner (EDT-028), song wide: every block (the confirmation says so
-  // first: `everyBlock`); in a song of cells, the cells of the block, as today.
+  // Swap channels (EDT-023): in a song the planner plans (a song of parts, or
+  // one holding a labelled block: core.planEdits.isLabelled, as a song of
+  // only labelled blocks is a song of cells by core.songKind), the song's
+  // channel order for the planner (EDT-028), song wide: every block (the
+  // confirmation says so first: `everyBlock`; core.planEdits.swapChannels
+  // writes the labelled blocks again); on a block of plain cells, its cells,
+  // as today.
   function swapChannels(song, a, b, pi) {
-    var parts = core.songKind(song) === 'parts' && (pi === undefined || core.blockKind(song, pi) !== 'cells');
+    var labelled = function (i) { return !!core.planEdits && core.planEdits.isLabelled(song, i); };
+    var planned = core.songKind(song) === 'parts' || (song.patterns || []).some(function (p, i) { return labelled(i); });
+    var parts = planned && (pi === undefined || core.blockKind(song, pi) !== 'cells' || labelled(pi));
     var out = result(parts ? 'parts' : 'cells');
     if (parts) {
       song.planner = song.planner || {};

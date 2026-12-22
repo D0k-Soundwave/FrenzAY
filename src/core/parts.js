@@ -234,6 +234,25 @@
     return { speeds: out, means: means, bpms: bpms, end: now };
   }
   function rowSpeeds(song, patternIndex, pace) { return blockPace(song, patternIndex, pace).speeds; }
+  // The pace each position of the order starts at as the song first plays
+  // it (the one walk the planner's contexts and core.paceAt read): the
+  // song's pace, then each block's end (blockPace) in order, read from the
+  // order, the loop and the speed cells alone, with no note played. The
+  // first play runs to the loop's end (core.loopOf; a song that plays once,
+  // to its last position), so a position after it (the outro) is null: the
+  // first play never starts it. -> [pace or null], by position
+  function positionPaces(song) {
+    var n = song && Array.isArray(song.positions) ? song.positions.length : 0;
+    var once = core.playsOnce ? core.playsOnce(song) : true;
+    var last = !once && core.loopOf && n ? core.loopOf(song).end.position : n - 1;
+    var out = [];
+    var pace = core.songPace(song);
+    for (var i = 0; i < n; i++) {
+      out.push(i <= last ? pace : null);
+      if (i < last) pace = blockPace(song, song.positions[i], pace).end;
+    }
+    return out;
+  }
 
   // The frame each step of a block starts on, and one past the last: a list
   // of one more than the steps.
@@ -1464,6 +1483,7 @@
   core.blockCopy = blockCopy;
   core.rowSpeeds = rowSpeeds;
   core.blockPace = blockPace;
+  core.positionPaces = positionPaces;
   core.rowStarts = rowStarts;
   core.kitOf = kitOf;
   core.kitCopy = kitCopy;

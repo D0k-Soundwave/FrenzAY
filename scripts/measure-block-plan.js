@@ -3,7 +3,11 @@
 // write one labelled block, for every block of every foundation-guard song,
 // on the 128K and the Pentagon, and for a made-up song of 85 blocks.
 //
-//   node scripts/measure-block-plan.js [--chromium] [--reps=5] [--out=file.json]
+//   node scripts/measure-block-plan.js [--chromium] [--reps=5] [--out=file.json] [--made]
+//
+// --made: the made-up songs alone (the slowest guard block found first, its
+// songs not timed), with no redraw: what a single-block edit's contexts and
+// write cost as the song grows to the order's 255 positions.
 //
 // Node (default): times, in this process, per block of parts (each first
 // written as labelled cells, as tests/helpers/plan-cells-check.js does):
@@ -33,7 +37,8 @@
 // made-up songs built from the slowest block (copies of that block as 85
 // blocks, PT3's limit [P: docs/specs/pt3-spec.md:215], `pt3`; and twice the
 // song with the most blocks, `double`, the app having no block limit of its
-// own, so the size is an assumption [A], `double`). The whole-song figure is
+// own, so the size is an assumption [A], `double`; and 255 copies, the most
+// positions an order holds [P: src/ui/song-model.js:21], `order`). The whole-song figure is
 // the sum of a pass over every block, as a song-wide edit makes.
 //
 // Prints a JSON text: per case the median, 90th percentile and worst of the
@@ -223,10 +228,11 @@ async function main() {
     result.errors = errors;
   }
 
-  // The guard songs.
+  // The guard songs (with --made, only the song that held the slowest block, lesson metal on the 128K).
   const guard = [];
-  for (let i = 0; i < out.length; i += SONGS_PER_CALL) {
-    const e = out[i];
+  const list = flag('made') ? out.filter((e) => e.id === 'lesson metal | ZX128') : out;
+  for (let i = 0; i < list.length; i += SONGS_PER_CALL) {
+    const e = list[i];
     const rows = await run(e.song);
     guard.push({ id: e.id, rows });
   }
@@ -237,9 +243,9 @@ async function main() {
   result.slowest = slow;
 
   // Made-up songs from the slowest block, and twice the song with most blocks.
-  const base = out[slow.song].song;
+  const base = list[slow.song].song;
   const most = out.reduce((m, e) => (e.song.patterns.length > m.song.patterns.length ? e : m), out[0]);
-  const made = [['pt3 (85 blocks of the slowest)', repeatBlock(base, slow.pattern, 85)]];
+  const made = [['pt3 (85 blocks of the slowest)', repeatBlock(base, slow.pattern, 85)], ['order (255 blocks of the slowest)', repeatBlock(base, slow.pattern, 255)]];
   const doubled = JSON.parse(JSON.stringify(most.song));
   const n0 = doubled.patterns.length;
   const more = JSON.parse(JSON.stringify(most.song.patterns));
@@ -255,7 +261,7 @@ async function main() {
     result.cases.push(o);
   }
 
-  if (mode === 'chromium') {
+  if (mode === 'chromium' && !flag('made')) {
     // The redraw: every block of every guard song, then the 85-block song.
     const redraw = [];
     for (const e of out) {
@@ -272,8 +278,8 @@ async function main() {
     const w85 = made[0][2];
     const r85 = rows85.filter((r) => r.shown).map((r) => Object.assign(r, { syncDraw: r.sync - w85, frameDraw: r.toFrame - w85 }));
     result.cases.push(summarise('pt3 redraw', [{ id: 'pt3', rows: r85 }], ['sync', 'toFrame', 'syncDraw', 'frameDraw']));
-    await browser.close();
   }
+  if (browser) await browser.close();
   save();
   console.log(JSON.stringify(result, null, 1));
 }

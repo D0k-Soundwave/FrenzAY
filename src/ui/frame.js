@@ -403,7 +403,8 @@
       return h(doc, 'div', { class: 'keys-box', role: 'group', 'aria-label': t('keys.box') }, [label, group, current]);
     }
 
-    var playMore = null;          // the play bar's More (Simple: Made for folds into it)
+    var playMore = null;          // the play bar's More (what the bar has no room for)
+    var playFoldEngine = null;    // the play bar's fold engine (a tablet's own More lists what it folded)
     function transportBar() {
       var keysBox = keysSelector();
       // The play bar's More (layout.md 3): what the bar has no room for at the Text size chosen; shown only while
@@ -2546,7 +2547,11 @@
         levelBar,
         h(doc, 'div', { class: 'strip-foot' }, foot)
       ]);
-      return { el: el, which: which, letter: letter, name: name, value: value, scope: scope, fill: fill, thumb: thumb, bar: levelBar, lights: lights, shown: {}, colour: null };
+      var strip = { el: el, which: which, letter: letter, name: name, value: value, scope: scope, fill: fill, thumb: thumb, bar: levelBar, lights: lights, shown: {}, colour: null, size: null };
+      // The scope's size is read again only when it changes (a panel dragged, the window, Text size), never on every
+      // frame drawn (optimisation review A2): the observer is told after the browser's own layout.
+      if (win.ResizeObserver) new win.ResizeObserver(function () { strip.size = null; }).observe(scope);
+      return strip;
     }
 
     var dockTab = 'mixer';
@@ -2617,11 +2622,16 @@
 
       // Draws a trace (values 0 to 1) across the scope in the strip's colour,
       // or clears it.
+      function scopeSize(m) {
+        if (!m.size || !win.ResizeObserver) m.size = { w: m.scope.clientWidth, h: m.scope.clientHeight };
+        return m.size;
+      }
       function trace(m, values) {
         var c = m.scope;
         var ratio = win.devicePixelRatio || 1;
-        var w = Math.max(1, Math.round(c.clientWidth * ratio));
-        var ht = Math.max(1, Math.round(c.clientHeight * ratio));
+        var size = scopeSize(m);
+        var w = Math.max(1, Math.round(size.w * ratio));
+        var ht = Math.max(1, Math.round(size.h * ratio));
         if (c.width !== w || c.height !== ht) { c.width = w; c.height = ht; }
         var g = c.getContext && c.getContext('2d');
         if (!g) return;
@@ -2646,6 +2656,8 @@
         drawPending = false;
         var where = store.state.panels.bottom;
         if ((where !== 'dock' && where !== 'collapsed' && where !== 'sheet') || !made.length) return;
+        // The dock is Pro's: Simple never shows it, so nothing is drawn while Simple plays (optimisation review A2).
+        if (store.state.view !== 'pro') return;
         var began = win.performance.now();
         var song = store.state.song;
         var clock = song.target.clock;
@@ -2666,7 +2678,7 @@
             setLevel(m, now ? now.read.channels[App.core.songChips.placeOf(c)].level : 0);
           });
         } else made.forEach(function (m) {
-          var points = Math.max(16, Math.min(160, Math.round(m.scope.clientWidth / 2)));
+          var points = Math.max(16, Math.min(160, Math.round(scopeSize(m).w / 2)));
           if (typeof m.which === 'number') {
             var chip = App.core.songChips.chipOf(m.which);
             var place = App.core.songChips.placeOf(m.which);
@@ -2722,7 +2734,7 @@
       updates.push(function (state, changed) {
         if (!changed) return;
         if (changed.indexOf('theme') !== -1) made.forEach(function (m) { m.colour = null; });
-        if (changed.indexOf('listening') !== -1 || changed.indexOf('panels') !== -1 || changed.indexOf('theme') !== -1) soon();
+        if (['listening', 'panels', 'theme', 'view'].some(function (k) { return changed.indexOf(k) !== -1; })) soon();
       });
 
       var toggle = iconButton('down', t('mixer.collapse'), {
@@ -3118,8 +3130,9 @@
       var playName = function () { return store.state.view === 'pro' ? 'play-bar' : 'play-bar-simple'; };
       var playFold = ui.foldRow(doc, rowEl, playName, {
         id: 'play-bar',
-        more: playMore,
-        tools: function () { return false; },
+        // A tablet's Simple top bar has one More, its own, which also lists what the play bar folded.
+        more: function () { return store.state.layoutClass === 'tablet' && store.state.view === 'simple' ? root.querySelector('.more-button') : playMore; },
+        tools: function () { return store.state.layoutClass === 'tablet' && store.state.view === 'simple'; },
         // On a tablet Simple's play bar is part of the top bar (tablet.css): it fits the top bar's width.
         box: function () {
           if (store.state.layoutClass === 'tablet' && store.state.view === 'simple') return rowEl.closest('.topbar');
@@ -3133,6 +3146,7 @@
           root.setAttribute('data-play-fits', String(st.fits));
         }
       });
+      playFoldEngine = playFold;
       if (playMore) playMore.addEventListener('click', function () { playFold.openMenu(playMore, { label: t('fold.more'), cls: 'write-folded' }); });
     })();
     // Which menu control is on screen: the bar's first button, or the Menu button.
@@ -3317,6 +3331,12 @@
             list.push(item('more-metronome', t('simple.metronome'), function () { var b = root.querySelector('.metronome'); if (b) b.click(); }, store.state.metronome));
             var keepingButton = root.querySelector('.keeping');
             list.push(item('more-saved', ui.keepingWords(store.state.keeping, store.state.savedTypes, store.state.view), function () { if (keepingButton) keepingButton.click(); }));
+            // On a tablet the play bar's folded items are here, first, in their groups (one More for the bar).
+            // Those this menu has as items of its own (Repeat, Metronome, Made for) are not listed twice.
+            if (store.state.layoutClass === 'tablet' && playFoldEngine) {
+              var own = ['loop', 'metronome', 'made-for'];
+              return playFoldEngine.sections().filter(function (sec) { return own.indexOf(sec.getAttribute('data-fold-section')) === -1; }).concat(list);
+            }
             return list;
           }
         });

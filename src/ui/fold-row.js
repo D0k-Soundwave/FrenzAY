@@ -149,7 +149,10 @@
       if (!sp || !sp.built) throw new Error('foldRow: no built row ' + key);
       if (spec && spec !== sp) reset();
       spec = sp; order = sp.items;
-      more = (typeof o.more === 'function' ? o.more() : o.more) || null;
+      var next = (typeof o.more === 'function' ? o.more() : o.more) || null;
+      // A More this row no longer uses (the layout changed) is not left showing.
+      if (more && next !== more) more.classList.add('fold-idle');
+      more = next;
     }
     var win = doc.defaultView;
     var state = { level: 0, folded: [], fits: true };
@@ -176,6 +179,8 @@
       order.forEach(function (item) {
         if (item.enabled) resolve(item).forEach(function (e) { if (e.disabled) e.classList.add('fold-idle'); });
       });
+      // A row's other More (the one of another layout) is never shown beside the one in use.
+      Array.prototype.forEach.call(row.querySelectorAll('[data-fold~="more"]'), function (m) { if (m !== more) m.classList.add('fold-idle'); });
       if (more) {
         var needed = s.folded.length > 0 || (o.tools ? !!o.tools() : true);
         more.classList.toggle('fold-idle', !needed);
@@ -253,7 +258,7 @@
       if (!b.getClientRects().length || !b.clientWidth) {
         // A row with no box of its own (hidden, or display: contents) has nothing to fit: what an earlier fit set is
         // taken off, and its More, with nothing in it, is not shown.
-        if (more) more.classList.add('fold-idle');
+        if (more && !(o.tools && o.tools())) more.classList.add('fold-idle');
         if (state.level || state.folded.length) {
           reset();
           shown = [];
@@ -264,7 +269,7 @@
       }
       if (o.active && !o.active()) {
         reset();
-        if (more) more.classList.add('fold-idle');
+        if (more && !(o.tools && o.tools())) more.classList.add('fold-idle');
         shown = [];
         state = { level: 0, folded: [], fits: true };
         if (o.onFit) o.onFit(state);

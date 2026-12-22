@@ -21,15 +21,22 @@ test.afterEach(async ({}, testInfo) => { expect(testInfo.errors_).toEqual([]); }
 const stage = (page, name) => page.locator('.stage-tab', { hasText: name }).first().click();
 const box = (page, sel) => page.locator(sel).first().boundingBox();
 
+// The whole Keys box shows on a tablet (ruling of 22 December 2026), so Where, Tempo and Key may leave into the
+// tablet's More by the play bar's order; what stays is on the one row.
 test('the top bar is one bar: a row', async ({ page }) => {
   const play = await box(page, '[data-help="transport.play"]');
-  const where = await box(page, '.simple-where');
-  const key = await box(page, '.simple-key');
+  const keys = await box(page, '.keys-box');
   const sw = await box(page, '.menubar .view-switch');
   const more = await box(page, '.more-button');
   expect(more.x + more.width).toBeLessThanOrEqual(page.viewportSize().width);
-  expect(Math.abs((where.y + where.height / 2) - (play.y + play.height / 2))).toBeLessThan(12);
-  expect(key.x + key.width).toBeLessThan(sw.x);
+  expect(Math.abs((keys.y + keys.height / 2) - (play.y + play.height / 2))).toBeLessThan(12);
+  const folded = await page.evaluate(() => window.App.ui.foldEngines['play-bar'].state().folded);
+  for (const [id, sel] of [['position', '.simple-where'], ['key', '.simple-key']]) {
+    if (folded.indexOf(id) !== -1) continue;
+    const b = await box(page, sel);
+    expect(Math.abs((b.y + b.height / 2) - (play.y + play.height / 2))).toBeLessThan(12);
+    expect(b.x + b.width).toBeLessThan(sw.x);
+  }
   const top = await box(page, '.topbar');
   expect(top.height).toBeLessThan(80);
 });

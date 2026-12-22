@@ -74,12 +74,16 @@ test('the Start screen has help for everything on it', async ({ page }) => {
   expect(await unhelped(page)).toEqual([]);
 });
 
-test('Pro view: every stage has help for everything on it', async ({ page }) => {
-  await setView(page, 'pro');
-  const found = await visitStages(page, 'nav .stage-tab, .tabs .stage-tab, [data-help^="stage."]');
-  expect(found.standIns).toEqual([]);
-  expect(found.bare).toEqual([]);
-});
+// One test per stage (the seven stages of src/ui/frame.js): each stage loads its own code and draws its own screen,
+// so the whole walk in one test ran past its time under load (the Firefox run, four times) while no single stage did.
+for (const stage of ['write', 'sound', 'chords', 'arrange', 'convert', 'polish', 'export']) {
+  test(`Pro view: the ${stage} stage has help for everything on it`, async ({ page }) => {
+    await setView(page, 'pro');
+    const found = await visitStages(page, `.stage-tabs.pro-only [data-stage="${stage}"]`);
+    expect(found.standIns).toEqual([]);
+    expect(found.bare).toEqual([]);
+  });
+}
 
 async function openFromFile(page, item, group) {
   await page.getByRole('navigation', { name: 'Main menu' }).getByRole('button', { name: 'File', exact: true }).click();

@@ -215,10 +215,11 @@ These items appear on most boards. One entry each; tablet and phone reuse the sa
 | `transport.stop` | Stop | Stops the music and goes back to where you started playing. Press twice to go to the start of the song. | | |
 | `transport.loop` | Loop pattern | When on, the current pattern repeats instead of carrying on through the song. Handy while you work on one part. | | loop, pattern |
 | `transport.position` | Position · {pos} · {pattern} · {row} | Where the music is now: entry {pos} of the song order, pattern {pattern}, row {row}. Numbers are in hex. | `rows`: time from the song start, "{m}:{ss}.{t} into the song." | position, pattern, row, hex |
-| `transport.speed` | Speed · {n} | How many frames each row lasts. Lower = faster music. Changing it changes the tempo too. | `speed`; scale 1–12 with `speed` per option; machine note. | speed, frame, row, ms |
+| `transport.speed` | Speed · {n} | Speed: frames per row. The song plays {hz} frames a second. | `speed`; scale 1–12 with `speed` per option; machine note. | speed, frame, row, ms |
 | `transport.rate` | {n}Hz | How many times a second the music is updated (the player rate). 50 Hz is standard on the Spectrum; faster rates allow smoother effects but use more of the Spectrum's time. | `rate`; scale 50, 100, 150, 200 Hz. | Hz, player, frame |
 | `transport.tempo` | Tempo · {n} bpm | How fast the music feels, in beats a minute. Any tempo plays true: where it needs it, rows take two neighbouring speeds in turn so the beat stays exact. | `tempo`, plus "Speeds {speeds} at {rate} Hz, {rpb} rows a beat." | tempo, bpm, beat, speed |
 | `transport.octave` | Octave · {n} | Which octave the computer keyboard plays. Z plays C-{n}. Higher = higher notes. | "Z = C-{n}, Q = C-{n+1}." | octave, note |
+| `transport.octave-step` | Octave and step | The octave new notes go in, and how many rows the cursor moves after each note. | | octave, note, row |
 | `transport.step` | Step · {n} | How many rows the cursor jumps down after you type a note. 0 = it stays put. | `rows`: "{n} rows = {time} at the current speed." | row, speed |
 | `transport.edit-mode` | Edit mode (on/off) | When on, typing on the keyboard writes notes into the song. When off, the keyboard only plays notes so you can try ideas safely. | | |
 | `transport.follow` | Follow playback | When on, the view scrolls to keep up with the playing music. | | follow |

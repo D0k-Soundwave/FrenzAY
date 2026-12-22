@@ -167,7 +167,7 @@
    },
    "transport.speed": {
     "title": "Speed · {n}",
-    "what": "How many frames each row lasts. Lower = faster music. Changing it changes the tempo too.",
+    "what": "Speed: frames per row. The song plays {hz} frames a second.",
     "units": "`speed`; scale 1–12 with `speed` per option; machine note.",
     "terms": [
      "speed",
@@ -204,6 +204,16 @@
     "terms": [
      "octave",
      "note"
+    ]
+   },
+   "transport.octave-step": {
+    "title": "Octave and step",
+    "what": "The octave new notes go in, and how many rows the cursor moves after each note.",
+    "units": "",
+    "terms": [
+     "octave",
+     "note",
+     "row"
     ]
    },
    "transport.step": {

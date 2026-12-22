@@ -97,9 +97,10 @@ test.describe('the pieces of the written order', () => {
     expect(m.spec).toMatch(/^speed:\d+$/);
     expect(m.box).toBe(m.state.join(' \u00b7 '));
     await page.hover('.transport .readout.speed');
-    // The rate is kept for the hover card (data-help-values), which the design side words.
-    expect(await page.evaluate(() => JSON.parse(document.querySelector('.transport .readout.speed').getAttribute('data-help-values')).rate)).toMatch(/^\d+\.\d+$/);
-    await expect(page.getByRole('tooltip')).toContainText('Speed');
+    // The rate in Hz is in the hover card (data-help-values {hz}): "The song plays {hz} frames a second."
+    const hz = await page.evaluate(() => JSON.parse(document.querySelector('.transport .readout.speed').getAttribute('data-help-values')).hz);
+    expect(hz).toMatch(/^\d+(\.\d+)?$/);
+    await expect(page.getByRole('tooltip')).toContainText('The song plays ' + hz + ' frames a second.');
   });
 
   test('the song title shortens with an ellipsis and shows in full on hover', async ({ page }) => {

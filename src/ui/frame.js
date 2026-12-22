@@ -272,7 +272,7 @@
         if (extra) v.appendChild(extra);
         if (extra === speedRate) {
           speedRate.textContent = t('transport.speed.rate', { rate: model.rateText(state.song) });
-          box.setAttribute('data-help-values', JSON.stringify({ rate: model.rateText(state.song) }));
+          box.setAttribute('data-help-values', JSON.stringify({ hz: model.rateText(state.song) }));
         }
         if (spec) box.setAttribute('data-help-spec', spec(state));
       });
@@ -284,13 +284,13 @@
     // the two (src/ui/fold-orders.js 'play-bar').
     function compactReadout() {
       var v = h(doc, 'span', { class: 'readout-value' });
-      var box = h(doc, 'button', { class: 'readout compact pro-only', type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'data-help': 'placeholder.transport.octave-step' },
+      var box = h(doc, 'button', { class: 'readout compact pro-only', type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'data-help': 'transport.octave-step' },
         [h(doc, 'span', { class: 'readout-label', text: t('transport.octave') }), v]);
       var open = null;
       function parts(state) { return [state.octave, state.step]; }
       updates.push(function (state) {
         v.textContent = parts(state).join(' \u00b7 ');
-        box.setAttribute('aria-label', t('placeholder.transport.octave-step', { octave: state.octave, step: state.step }));
+        box.setAttribute('aria-label', t('transport.octave-step', { octave: state.octave, step: state.step }));
         box.setAttribute('data-help-values', JSON.stringify({ octave: state.octave, step: state.step }));
       });
       box.addEventListener('click', function () {
@@ -3275,7 +3275,7 @@
             chipItem.setAttribute('data-help', 'top.chip');
             list.push(chipItem);
             list.push(item('more-tempo', t('more.tempo', { bpm: model.tempo(state.song) }), function () { if (commands && commands.menuBar) commands.menuBar().then(function (menus) { menus.run('song.tempo'); }); }));
-            list.push(h(doc, 'div', { class: 'menu-heading more-speed', role: 'presentation', 'data-help': 'transport.speed', text: t('more.speed', { speed: state.song.speed, rate: model.rateText(state.song) }) }));
+            list.push(h(doc, 'div', { class: 'menu-heading more-speed', role: 'presentation', 'data-help': 'transport.speed', 'data-help-values': JSON.stringify({ hz: model.rateText(state.song) }), 'data-help-spec': 'speed:' + state.song.speed, text: t('more.speed', { speed: state.song.speed, rate: model.rateText(state.song) }) }));
             list.push(heading(t('layout.label')));
             ['timeline', 'classic', 'standard'].forEach(function (name) {
               list.push(item('more-layout', t('layout.' + name), function () { ui.chooseLayout(store, name); }, state.proLayout === name, true));

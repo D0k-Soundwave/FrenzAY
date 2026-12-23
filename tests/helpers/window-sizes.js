@@ -4,6 +4,7 @@
 // 1536 x 864, 1280 x 720 and 960 x 540 CSS pixels at a device pixel ratio of 1.25, 1.5 and 2 [C: 1920 / 1.25 =
 // 1536, 1080 / 1.25 = 864; 1920 / 1.5 = 1280, 1080 / 1.5 = 720; 1920 / 2 = 960, 1080 / 2 = 540]. A touch size is
 // a tablet or a phone held sideways (UIX-001); the others are a desktop with a mouse.
+/* global document */
 'use strict';
 
 const SIZES = [
@@ -33,4 +34,15 @@ function useFor(size) {
   };
 }
 
-module.exports = { SIZES, useFor };
+// The screen type the app chose for the page now ('desktop', 'tablet' or 'phone'). A window under 600 px tall is laid
+// out as a phone whatever its pointer (D0k, 23 December 2026), so 1920 x 1080 at 200% is one.
+function layoutOf(page) {
+  return page.evaluate(() => document.getElementById('app').getAttribute('data-layout'));
+}
+// Settings are a window except where the page is laid out as a phone, which shows them as pages of its own
+// (menu-settings-pages-phone.spec.js).
+async function skipSettingsPages(test, page) {
+  test.skip(await layoutOf(page) === 'phone', 'laid out as a phone: Settings are its pages (menu-settings-pages-phone.spec.js)');
+}
+
+module.exports = { SIZES, useFor, layoutOf, skipSettingsPages };

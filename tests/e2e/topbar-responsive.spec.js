@@ -37,10 +37,19 @@ const tabs = 'button.stage-tab:visible';
 const edges = 'button.edge-button:visible';
 
 // Back to the music page: the first stage tab, or on a phone held sideways (board phone-204) Back to the song.
+// A stage opened by its key on a phone has no header of its own; the user goes back by an edge button's
+// page and its Back to the song. Home is checked, so a comparison is never made from another stage.
 async function home(page) {
   const head = page.locator('.pp-header');
-  if (await head.isVisible()) await head.getByRole('button', { name: 'Back to the song' }).click();
+  const back = async () => head.getByRole('button', { name: 'Back to the song' }).click();
+  if (await head.isVisible()) await back();
   else if (await page.locator(tabs).count()) await page.locator(tabs).nth(0).click();
+  else if (await page.locator(edges).count()) {
+    await page.locator(edges).nth(0).click();
+    await expect(head).toBeVisible();
+    await back();
+  }
+  await expect.poll(() => page.evaluate(() => window.App.ui.app.store.state.stage)).toBe('write');
 }
 
 // The view switch where the top bar shows it; on a phone it is not in the

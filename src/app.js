@@ -375,7 +375,8 @@
     // Sideways only: a screen taller than wide is measured as it is when turned (layoutFor).
     var width = w > h ? w : h;
     var height = w > h ? h : w;
-    var phone = (coarse && height < 500) || width < 768;
+    // Under 600 tall, by mouse or by touch, a phone on its side (layoutFor's SHORT_WINDOW_HEIGHT; UIX-039).
+    var phone = height < 600 || width < 768;
     if (phone) return 'phone';
     return width < 1280 || (coarse && !anyFine) ? 'tablet' : '';
   };

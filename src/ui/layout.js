@@ -24,14 +24,12 @@
   // 1366; where between the two it changes is not drawn, so the wider
   // board's own width is used until the design says otherwise.
   var WIDE_DESKTOP = 1440;
-  // A touch screen shorter than this is a phone on its side, however wide
-  // it is (UIX-021): a phone held sideways is 360 to 430 high, the smallest
-  // tablet 600, so 500 lies between them.
-  var PHONE_LANDSCAPE_HEIGHT = 500;
-  // A window shorter than this has the Simple drum boxes as a tab beside the roll, the phone's own, so the roll and
-  // the tracker get the room (UIX-039; D0k, 23 December 2026). 600 is the smallest tablet's height (above), so no
-  // tablet held sideways and no laptop window from 1280 x 720 up has it; 1920 x 1080 at 200% (960 x 540) does.
-  var DRUMS_TAB_HEIGHT = 600;
+  // A window shorter than this is laid out as a phone on its side, however wide it is (UIX-021), by mouse or by
+  // touch, in Simple and in Pro (a phone held sideways is 360 to 430 high, the smallest tablet 600): the
+  // phone's bars, pages and drum tab, so the roll and the tracker get the room (UIX-039; D0k, 23 December 2026).
+  // 600 is the smallest tablet's height (above), so no tablet held sideways and no laptop window from 1280 x 720 up
+  // has it; 1920 x 1080 at 200% (960 x 540) does. The one rule for the screen type by height and the drum tab.
+  var SHORT_WINDOW_HEIGHT = 600;
 
   // env: { width, height, pointer: 'fine' | 'coarse', anyFine (true when any pointer of the device is fine), overrides }
   //   overrides  what the user chose for panels, per layout class:
@@ -50,7 +48,7 @@
     var height = upright ? e.width : e.height;
 
     var cls;
-    if (coarse && height < PHONE_LANDSCAPE_HEIGHT) cls = 'phone';
+    if (height < SHORT_WINDOW_HEIGHT) cls = 'phone';
     // A touch-only screen is a tablet however wide it is (layout.md 1.4: tablet, 768 to 1279 wide, or touch).
     else if (width >= BREAKPOINTS.desktop && !touchOnly) cls = 'desktop';
     else if (width >= BREAKPOINTS.tablet) cls = 'tablet';
@@ -96,7 +94,7 @@
     // Simple view is where every new user starts, on every device (BGN-001).
     layout.defaultView = 'simple';
     layout.minTarget = coarse ? MIN_TARGET.coarse : MIN_TARGET.fine;
-    layout.drumsTab = cls === 'phone' || height < DRUMS_TAB_HEIGHT;
+    layout.drumsTab = cls === 'phone';
     return layout;
   }
 

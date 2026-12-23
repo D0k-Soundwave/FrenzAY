@@ -13,17 +13,10 @@
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
-const { SIZES, useFor } = require('../helpers/window-sizes.js');
+const { SIZES, useFor, skipSettingsPages } = require('../helpers/window-sizes.js');
 const { measureBars, barFaults, cutOff, clippedText, BAR_AREAS } = require('../helpers/bar-measure.js');
 
 const SIZE_IDS = ['auto', 'smaller', 'normal', 'larger', 'largest'];
-// Screens that cannot show a size even with everything folded (ruling of 22 December 2026: the size is not dropped;
-// the case is listed for the design side). Each names what is cut and why nothing more can fold [M: this check,
-// 22 December 2026]. The list only shrinks.
-const CANNOT_FIT = {
-  // Empty: the phone held sideways in Pro at Larger and Largest now takes a second line in its top bar, the display
-  // chips under the play controls (ruling of 22 December 2026), so nothing passes the window.
-};
 const FACTOR = { smaller: 0.9, normal: 1, larger: 1.15, largest: 1.3 };
 // The sized tests set the window themselves, so one project runs them: the desktop Chromium of the folder (Chrome in
 // the release set). The others would repeat the same page.
@@ -178,17 +171,14 @@ for (const size of [SIZES[0], SIZES[9], SIZES[10], SIZES[11]]) {
         once();
         await open(page, view);
         await useSize(page, 'largest');
-        const cut = await cutOff(page);
-        // A listed case (CANNOT_FIT) keeps only its named control out of the check.
-        const listed = CANNOT_FIT[view + ' ' + size.id + ' largest'] ? cut.filter((c) => /^keys\.box /.test(c)) : [];
-        listed.forEach((c) => console.log('TS-CANNOT-FIT ' + view + ' ' + size.id + ' largest ' + c));
-        expect(cut.filter((c) => listed.indexOf(c) === -1)).toEqual([]);
+        expect(await cutOff(page)).toEqual([]);
       });
     }
     test('the Settings window at Look: nothing cut off', async ({ page }) => {
       once();
       test.skip(!!size.phone, 'a phone shows Settings as pages of its own (phone menu)');
       await open(page, 'pro');
+      await skipSettingsPages(test, page);
       await useSize(page, 'largest');
       await openLook(page);
       await page.waitForTimeout(200);
@@ -207,6 +197,7 @@ for (const size of SIZES.filter((x) => !x.phone)) {
     test('every Text size, on Look, Files and Help: nothing cut off, nothing sideways', async ({ page }) => {
       once();
       await open(page, 'pro');
+      await skipSettingsPages(test, page);
       const faults = [];
       for (const id of SIZE_IDS) {
         await useSize(page, id);
@@ -278,10 +269,7 @@ for (const view of ['pro', 'simple']) {
             if (elsewhere.length) console.log('TS-CLIP-ELSEWHERE ' + view + ' ' + size.id + ' ' + id + ' ' + elsewhere.join(', '));
           }
         }
-        // A listed case keeps only the faults of its own Text size out of the check, and is printed.
-        const listed = bad.filter((b) => CANNOT_FIT[view + ' ' + size.id + ' ' + b.split(' ')[0]]);
-        listed.forEach((b) => console.log('TS-CANNOT-FIT ' + view + ' ' + size.id + ' ' + b));
-        expect(bad.filter((b) => listed.indexOf(b) === -1)).toEqual([]);
+        expect(bad).toEqual([]);
         expect(bars).toBeGreaterThan(0);
       });
     });

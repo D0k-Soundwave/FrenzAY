@@ -128,7 +128,7 @@ test.describe('the Simple Write bar is fitted again at once (desktop)', () => {
 
   test('narrower and wider windows: no picture is drawn with the bar too wide, and it comes back', async ({ page }) => {
     await open(page);
-    // The first time the window gets a size that is a tablet's, that layout's style sheet is fetched (an existing
+    // The first time the window gets a size laid out for touch, that layout's style sheet is fetched (an existing
     // behaviour, not the fold's): it is fetched once before the pictures are counted.
     await page.setViewportSize({ width: 960, height: 540 });
     await page.waitForTimeout(600);

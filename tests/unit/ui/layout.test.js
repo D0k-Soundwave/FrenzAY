@@ -31,6 +31,31 @@ describe('the drum boxes as a tab (UIX-039, D0k 23 December 2026)', () => {
   });
 });
 
+describe('a window under 600 px tall is laid out as a phone on its side (UIX-039, D0k 23 December 2026)', () => {
+  // One rule for the layout class and the drum tab: below 600 CSS px tall, by mouse or by touch, the screen type is
+  // the phone's, so Pro and Simple both take the phone-sideways layout and the work area keeps its room.
+  it.each([
+    [960, 540, 'fine', 'phone'],
+    [1920, 599, 'fine', 'phone'],
+    [1280, 599, 'fine', 'phone'],
+    [1280, 600, 'fine', 'desktop'],
+    [1024, 599, 'coarse', 'phone'],
+    [1024, 600, 'coarse', 'tablet'],
+    [1279, 600, 'fine', 'tablet'],
+  ])('%ix%i (%s) is %s', (width, height, pointer, cls) => {
+    const l = layoutFor({ width, height, pointer });
+    expect(l.cls).toBe(cls);
+    expect(l.drumsTab).toBe(cls === 'phone');
+  });
+  it('the rule reads the sideways height, so an upright window shows the turn screen over the same class', () => {
+    expect(layoutFor({ width: 540, height: 960, pointer: 'fine' }).cls).toBe('phone');
+    expect(layoutFor({ width: 540, height: 960, pointer: 'fine' }).turn).toBe('window');
+  });
+  it('a mouse window under 600 tall keeps the mouse target size', () => {
+    expect(layoutFor({ width: 960, height: 540, pointer: 'fine' }).minTarget).toBe(28);
+  });
+});
+
 describe('layoutFor', () => {
   it.each([
     [1440, 900, 'fine', 'desktop'],
@@ -117,11 +142,12 @@ describe('layoutFor', () => {
     expect(l.nav).toBe('rail-left');
     expect(l.noteEntry).toBe('note-pad');
     expect(layoutFor({ width: 800, height: 360, pointer: 'coarse' }).cls).toBe('phone');
-    // The smallest tablet on its side, and a short window with a mouse, are not phones.
+    // The smallest tablet on its side is not a phone; anything shorter is, a short window with a mouse too
+    // (D0k, 23 December 2026: under 600 tall the layout class is the phone's).
     expect(layoutFor({ width: 1024, height: 600, pointer: 'coarse' }).cls).toBe('tablet');
-    expect(layoutFor({ width: 960, height: 499, pointer: 'coarse' }).cls).toBe('phone');
-    expect(layoutFor({ width: 960, height: 500, pointer: 'coarse' }).cls).toBe('tablet');
-    expect(layoutFor({ width: 1300, height: 400, pointer: 'fine' }).cls).toBe('desktop');
+    expect(layoutFor({ width: 960, height: 599, pointer: 'coarse' }).cls).toBe('phone');
+    expect(layoutFor({ width: 960, height: 500, pointer: 'coarse' }).cls).toBe('phone');
+    expect(layoutFor({ width: 1300, height: 400, pointer: 'fine' }).cls).toBe('phone');
   });
 
   it('a touch laptop (a fine pointer too) at desktop width keeps the desktop, with 44 px targets', () => {

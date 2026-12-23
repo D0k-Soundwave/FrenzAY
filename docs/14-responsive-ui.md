@@ -91,6 +91,6 @@ Phones and tablets have one layout each, held on their side. Held upright the ap
 
 Rules:
 
-- **Choosing the layout:** width alone is not enough. A phone on its side is 844 wide, which the width rule in UIX-001 would call a tablet, but it is only 390 high. The layout function must also look at the height: a touch screen under about 500 high gets the phone landscape layout. The implementer sets the exact figures and updates `tests/unit/ui/layout.test.js`.
+- **Choosing the layout:** width alone is not enough. A phone on its side is 844 wide, which the width rule in UIX-001 would call a tablet, but it is only 390 high. The layout function must also look at the height: any screen under 600 high, by touch or by mouse, gets the phone landscape layout (D0k, 23 December 2026; UIX-039), so a short window keeps room for the tracker and the roll. The implementer sets the exact figures and updates `tests/unit/ui/layout.test.js`.
 - **Turning the device** keeps the song, the playing position, the selection and any open sheet or dialog.
 - **Boards:** `docs/design/mockups/README.md` lists which orientations are drawn for each screen. A screen without a board for one orientation follows the rules in this table.

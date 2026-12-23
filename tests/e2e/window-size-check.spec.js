@@ -14,7 +14,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
-const { SIZES, useFor } = require('../helpers/window-sizes.js');
+const { SIZES, useFor, layoutOf, skipSettingsPages } = require('../helpers/window-sizes.js');
 const { measureBars, barFaults, cutOff } = require('../helpers/bar-measure.js');
 const { SCREENS, rowFaults, overlaps, workArea } = require('../helpers/screen-check.js');
 const { reviewDir } = require('../helpers/review-dir.js');
@@ -31,29 +31,20 @@ function once() {
 // The work area's minimum (layout.md 2): 12 tracker rows on a desktop, 8 on a tablet (the screen type the app chose);
 // the Simple roll 10 note rows (240 px); 640 px wide on a desktop. These minimums are tagged [A] in layout.md, so
 // this part of the check stands on them as written. A phone held sideways has its own screen (layout.md 6): its
-// figures are measured and printed only.
+// figures are measured and printed only. A window under 600 px tall that is not a phone takes the phone's layout
+// (D0k, 23 December 2026); its rows are the touch rows, so it is held to the touch-row minimum, 8 tracker rows, and
+// the Simple roll's 240 px.
 function minimumFaults(size, screen, w, layout) {
   const bad = [];
   if (size.phone) return bad;
   if (screen.id === 'simple-write' && !(w.rollHeight >= 240)) bad.push('the roll is ' + w.rollHeight + ' px high, under 240');
   if (/^pro-write-(classic|standard)-tracker$/.test(screen.id)) {
-    const rows = layout === 'tablet' ? 8 : 12;
+    const rows = layout === 'desktop' ? 12 : 8;
     if (!(w.trackerRows >= rows)) bad.push('the tracker shows ' + w.trackerRows + ' rows, under ' + rows);
   }
   if (layout === 'desktop' && /write/.test(screen.id) && w.width !== undefined && w.width < 640) bad.push('the work area is ' + w.width + ' px wide, under 640');
   return bad;
 }
-// Minimums no layout of today's pieces can give, each waiting for a design ruling (measured 23 December 2026). Only
-// the minimum of the named screen is held back, and it is printed (SIZE-CHECK-ASKED); every other measure of that
-// screen still fails the check. The list only shrinks; it is not the finish line's empty list until it is empty.
-const ASKED = {
-  // 1920 x 1080 at 200% is a 960 x 540 window, drawn as a tablet. The ruling for windows under 600 px tall (the drum
-  // boxes a tab beside the roll) gives the Simple roll its room; the Pro tracker has no drum boxes. Under its head
-  // and over the touch keyboard it shows no whole row; with the keyboard folded it would show 3, not 8. Which bar
-  // gives way, or what is the minimum at this size?
-  'zoom200-1920x1080 pro-write-classic-tracker': 'the tracker',
-  'zoom200-1920x1080 pro-write-standard-tracker': 'the tracker',
-};
 
 async function open(page, view) {
   await page.goto('index.html');
@@ -106,12 +97,10 @@ for (const size of SIZES) {
             const cut = await cutOff(page);
             const lap = await overlaps(page);
             const w = await workArea(page);
-            const layout = await page.evaluate(() => document.getElementById('app').getAttribute('data-layout'));
-            let low = minimumFaults(size, screen, w, layout);
-            if (ASKED[size.id + ' ' + tag] && low.length) {
-              low.forEach((c) => console.log('SIZE-CHECK-ASKED ' + size.id + ' ' + tag + ' ' + c));
-              low = [];
-            }
+            const layout = await layoutOf(page);
+            const low = minimumFaults(size, screen, w, layout);
+            // Under 600 px tall the screen type is the phone's, by mouse or by touch (D0k, 23 December 2026).
+            if (size.height < 600 && layout !== 'phone') low.push('laid out as ' + layout + ', not as a phone, under 600 px tall');
             console.log('SIZE-CHECK ' + size.id + ' ' + tag + ' rows=' + (rows.rows + bars.length) + ' worst=' + worst.toFixed(4) + ' outside=' + cut.length + ' overlaps=' + lap.length +
               ' tracker=' + (w.trackerRows === undefined ? '-' : w.trackerRows) + ' roll=' + (w.rollHeight === undefined ? '-' : w.rollHeight) + ' width=' + (w.width === undefined ? '-' : w.width));
             rows.faults.forEach((f) => bad.push(tag + ' row ' + f.row + ' centres ' + f.spread + ' px apart (raw ' + f.raw + '): ' + f.items));
@@ -135,6 +124,7 @@ for (const size of SIZES) {
         once();
         test.skip(!!size.phone, 'a phone shows Settings as pages of its own (menu-settings-pages-phone.spec.js)');
         await open(page, 'pro');
+        await skipSettingsPages(test, page);
         await page.evaluate(() => window.App.ui.app.frame.openSettings ? window.App.ui.app.frame.openSettings() : null);
         const dialog = page.getByRole('dialog', { name: 'Settings' });
         if (!(await dialog.isVisible())) {

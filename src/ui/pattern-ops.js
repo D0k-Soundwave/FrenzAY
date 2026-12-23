@@ -69,7 +69,7 @@
     if (full(song)) return -1;
     var made = copy(patternAt(song, position));
     delete made.name;
-    App.core.labels.ownIds(song, made);
+    App.core.labels.ownBlock(song, made);
     song.patterns.push(made);
     return place(song, position, song.patterns.length - 1);
   }

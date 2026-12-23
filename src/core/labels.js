@@ -29,7 +29,8 @@
 //   song.labels     optional: { parts: { part: { name?, home? } } }, home an
 //                   address (1A ... or v1) of the song
 // A record id names a record of its block; the app gives a copied block
-// ids of its own (ownIds), so an id names one record in the song.
+// ids of its own (ownIds), so an id names one record in the song, and no
+// copy mark (ownBlock).
 //
 // Every action that moves, removes or renumbers cells moves, removes or
 // renumbers their labels in the same step through move() (one function, so
@@ -289,6 +290,15 @@
     L.notes = notes;
     return pattern;
   }
+  // A block the user makes from another (a copy, a paste, a separate copy):
+  // record ids of its own (ownIds), and no copy mark (copyOf), so it is a
+  // block of its own that core.planCells.place never claims or removes
+  // (FMT-033: the user's edits stay). Returns the pattern.
+  function ownBlock(song, pattern) {
+    ownIds(song, pattern);
+    if (pattern && isObject(pattern.labels)) delete pattern.labels.copyOf;
+    return pattern;
+  }
 
   // ------------------------------------------------- song-wide changes
   // Every block's labels moved by to(at, pattern) and the song-level homes
@@ -370,6 +380,7 @@
     gridPlace: gridPlace,
     gridColumnOf: gridColumnOf,
     ownIds: ownIds,
+    ownBlock: ownBlock,
     writeCell: writeCell,
     labelAt: labelAt
   });

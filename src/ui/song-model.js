@@ -208,7 +208,7 @@
     if (!e || song.positions.length >= MOST_POSITIONS) return -1;
     var made = copy(song.patterns[e.pattern]);
     if (name) made.name = name; else delete made.name;
-    App.core.labels.ownIds(song, made);
+    App.core.labels.ownBlock(song, made);
     song.patterns.push(made);
     list.splice(index + 1, 0, { pattern: song.patterns.length - 1, from: [-1] });
     rebuild(song, list);
@@ -227,7 +227,7 @@
     var added = items.map(function (it) {
       var made = copy(it.pattern);
       if (it.name) made.name = it.name; else delete made.name;
-      App.core.labels.ownIds(song, made);
+      App.core.labels.ownBlock(song, made);
       song.patterns.push(made);
       var from = [];
       for (var k = 0; k < it.count; k++) from.push(-1);
@@ -337,6 +337,7 @@
     items.forEach(function (it) {
       var p = copy(it.pattern);
       if (it.name) p.name = it.name; else delete p.name;
+      App.core.labels.ownBlock(song, p);
       song.patterns.push(p);
       for (var k = 0; k < (it.count || 1); k++) made.push(song.patterns.length - 1);
     });
@@ -355,6 +356,7 @@
     if (index < 0 || index >= song.positions.length) return false;
     var made = copy(song.patterns[song.positions[index]]);
     if (name) made.name = name; else delete made.name;
+    App.core.labels.ownBlock(song, made);
     song.patterns.push(made);
     var list = positionEntries(song);
     list[index].pattern = song.patterns.length - 1;

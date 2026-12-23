@@ -1135,6 +1135,20 @@
     }
     return JSON.stringify(x);
   }
+  // The row's blocks as they were before the positions became `now`
+  // (song.positions) from `was`: where a position now plays the same block
+  // as the one before it but did not before (a copy gone back to its
+  // block), its start is marked (song.blockStarts), so two blocks side by
+  // side stay two blocks, as the Song stage keeps them.
+  function keepBlocks(song, was) {
+    var now = song.positions;
+    var marks = Array.isArray(song.blockStarts) ? song.blockStarts.slice() : [];
+    for (var i = 1; i < now.length; i++) {
+      if (now[i] === now[i - 1] && was[i] !== was[i - 1] && marks.indexOf(i) === -1) marks.push(i);
+    }
+    if (!marks.length) return;
+    song.blockStarts = marks.sort(function (a, b) { return a - b; });
+  }
   // place(song, pi, opts?) -> { copies: [block indexes made], removed: [block
   // indexes taken out], cannot: [positions], status: null | { id, block, n, m } }
   // status: the status line's id ('every-view.copied') with its {n} (the
@@ -1204,7 +1218,9 @@
       claim(gi, song.patterns.length - 1);
       fresh.push(song.patterns.length - 1);
     });
+    var wasAt = song.positions.slice();
     Object.keys(groupOf).forEach(function (pos) { song.positions[Number(pos)] = blockOf[groupOf[pos]]; });
+    keepBlocks(song, wasAt);
     // A copy no position plays any more is taken out (the last first, so the numbers before it hold).
     var removed = copies.filter(function (c) { return !claimed[c] && song.positions.indexOf(c) < 0; }).sort(function (a, b) { return b - a; });
     removed.forEach(function (c) {

@@ -205,3 +205,73 @@ describe('the Chords stage, Fill for me and the drum grid on every guard song: t
     expect(tally.Chord > 0 && tally['Fill for me'] > 0, JSON.stringify(tally)).toBe(true);
   });
 });
+
+// The Song stage (core.planEdits.songStage): the last block moved to the front, the first block played
+// once more, the first block copied (the user's copy, ids of its own) and the second block taken out, each by
+// ui.songModel's own rule on the labelled song and on the song of parts, then compared as above. The copy rule runs
+// again: the blocks that now start at a pace their cells were not written for are planned again (compared where they
+// rebuild equal), every other labelled block byte for byte as it was.
+describe('the Song stage on every guard song: the same as the song of parts given the action and written from scratch', () => {
+  it('move, play again, copy and take out a block, every block that rebuilds equal compared, on the 128K and the Pentagon', () => {
+    const { load } = require('../helpers/harness.js');
+    load('src/ui/song-model.js');
+    const sm = A.ui.songModel;
+    const tally = { songs: 0, compared: 0, notSteady: 0, untouched: 0, reached: 0 };
+    B.songs().forEach(([id, song0]) => {
+      B.MACHINES.forEach((machine) => {
+        const P = held(core, A.ui.exportModel.songFor(song0, machine));
+        const copies = core.withCopies(P);
+        if (copies) core.setPartSounds(P, copies);
+        if (!P.patterns.some((p, pi) => core.blockKind(P, pi) === 'parts')) return;
+        const L = labelled(P);
+        if (!L.patterns.some((p, pi) => core.planEdits.isLabelled(L, pi))) return;
+        tally.songs += 1;
+        const ok = steady(P, L);
+        const n = sm.blocks(L).length;
+        // Each action with the block index (after it) of each block before it, or -1 where it went.
+        const keep = (pi) => pi;
+        const ACTIONS = [
+          ['Move', (s) => sm.move(s, n - 1, 0), keep],
+          ['Play again', (s) => sm.setPlays(s, 0, sm.blocks(s)[0].count + 1), keep],
+          ['Copy', (s) => sm.copy(s, 0, null) >= 0, keep]
+        ];
+        if (n > 1) {
+          const gone = sm.blocks(L)[1].pattern;
+          const goes = L.positions.filter((x) => x === gone).length === sm.blocks(L)[1].count;
+          ACTIONS.push(['Take out', (s) => sm.remove(s, 1), (pi) => (!goes ? pi : pi === gone ? -1 : pi > gone ? pi - 1 : pi)]);
+        }
+        ACTIONS.forEach(([name, action, after]) => {
+          const label = id + ' | ' + machine + ' | ' + name;
+          const X = clone(L);
+          const r = core.planEdits.songStage(X, action);
+          if (r.changed === false) return;
+          tally[name] = (tally[name] || 0) + 1;
+          expect(core.validateSong(X).errors, label).toEqual([]);
+          const Q = clone(P);
+          expect(action(Q), label).not.toBe(false);
+          const Wn = labelled(Q);
+          expect(X.positions, label).toEqual(Wn.positions);
+          L.patterns.forEach((p, pi) => {
+            const at = after(pi);
+            if (at < 0 || !core.planEdits.isLabelled(L, pi) || p.labels.copyOf !== undefined) return;
+            if (!r.blocks.some((b) => b.block === at)) {
+              tally.untouched += 1;
+              expect(JSON.stringify(X.patterns[at]), label + ' block ' + pi + ' not reached').toBe(JSON.stringify(p));
+              return;
+            }
+            tally.reached += 1;
+            if (!ok.has(pi)) { tally.notSteady += 1; return; }
+            tally.compared += 1;
+            expect(blockText(X, at), label + ' block ' + pi).toBe(blockText(Wn, at));
+          });
+        });
+      });
+    });
+    console.log('  the Song stage: ' + JSON.stringify(tally));
+    // 1,168 labelled blocks not reached and byte for byte, 4 reached (none of them rebuilding equal, so counted)
+    // [M: 23 December 2026]: almost no guard song changes its pace inside a block, so an order change reaches almost no
+    // block; a fall in the first is a block written that the action did not reach.
+    expect(tally.untouched >= 1168, JSON.stringify(tally)).toBe(true);
+    expect(tally.songs > 0 && tally.Move > 0 && tally.Copy > 0 && tally['Take out'] > 0, JSON.stringify(tally)).toBe(true);
+  });
+});

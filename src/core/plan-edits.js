@@ -452,12 +452,20 @@
   function songJob(song, change, opts) {
     var o = opts || {};
     var list = [];
-    song.patterns.forEach(function (p, i) {
-      if (isLabelled(song, i) && p.labels.copyOf === undefined && (!o.only || o.only(song, i))) list.push({ pattern: p, given: core.planCells.intent(song, i), was: recordTexts(p) });
-    });
+    // The blocks to write, each with its intent and its records as they
+    // are; `o.late`: read after the change (one that moves no cell: the
+    // order, the loop, a block added or copied), `o.only(song, pi, paces)`
+    // then deciding from the song as the change left it.
+    var gather = function (paces) {
+      song.patterns.forEach(function (p, i) {
+        if (isLabelled(song, i) && p.labels.copyOf === undefined && (!o.only || o.only(song, i, paces))) list.push({ pattern: p, given: core.planCells.intent(song, i), was: recordTexts(p) });
+      });
+    };
+    if (!o.late) gather(null);
     var changed = change(song);
     var result = { kind: 'labels', changed: changed, blocks: [] };
     var paces = changed ? core.positionPaces(song) : null;
+    if (o.late && changed) gather(paces);
     var next = changed ? 0 : list.length;
     var job = { blocks: changed ? list.length : 0, result: result };
     job.step = function () {
@@ -539,6 +547,58 @@
       change(s);
       return JSON.stringify(core.listEntryOf(s, id) || null) !== before;
     }, { only: function (s, pi) { return namesSound(s, pi, id); } });
+  }
+  // ---- the Song stage (one-format.md 5.2; the copy rule, one-format.md 3.3) --
+  // A context as text: what a position asks of the block it plays.
+  var contextText = function (ctx) { return JSON.stringify({ pace: ctx.pace, before: ctx.before }); };
+  // What the labelled blocks hold now, by their result (core.planCells.resultKey):
+  // the contexts (pace and before) of the positions playing them.
+  function heldFor(song) {
+    var out = {};
+    var all = [];
+    song.positions.forEach(function (b) { if (all.indexOf(b) < 0 && isLabelled(song, b)) all.push(b); });
+    if (!all.length) return out;
+    core.planCells.contextsOf(song, all).forEach(function (ctx) {
+      var k = core.planCells.resultKey(song.patterns[song.positions[ctx.position]]);
+      (out[k] = out[k] || {})[contextText(ctx)] = true;
+    });
+    return out;
+  }
+  // A Song stage action (`change(song)`, ui.songModel's own rule: move,
+  // take out, copy, paste, play again or fewer times, add, the loop's start
+  // and end, a block's name; false where nothing changed), then the copy
+  // rule run again in the same step: each labelled block whose family (the
+  // block and its copies) now has a position asking for a context its cells
+  // were not written for, a copy at a position the block's own cells fit,
+  // or a copy no position plays, is planned again at
+  // every position it plays (core.planCells.place: a position that now fits
+  // the block goes back to it, a copy no position plays is taken out). Every
+  // other block stays byte for byte. The caller wraps it in one store.edit.
+  // -> result: songJob's
+  function songStage(song, change) {
+    var held = heldFor(song);
+    var keys = new Map();
+    var keyOf = function (p) {
+      if (!keys.has(p)) keys.set(p, core.planCells.resultKey(p));
+      return keys.get(p);
+    };
+    return everyBlock(song, change, {
+      late: true,
+      only: function (s, pi, paces) {
+        var family = [pi].concat(core.planCells.copiesOf(s, pi));
+        if (family.some(function (b) { return b !== pi && s.positions.indexOf(b) < 0; })) return true;
+        // A position asking for a context its block was not written for, or
+        // playing a copy where the block's own cells fit (it goes back).
+        var own = held[keyOf(s.patterns[pi])] || {};
+        return core.planCells.contextsOf(s, family, paces).some(function (ctx) {
+          var b = s.positions[ctx.position];
+          var text = contextText(ctx);
+          if (b !== pi && own[text]) return true;
+          var h = held[keyOf(s.patterns[b])];
+          return !h || !h[text];
+        });
+      }
+    });
   }
   function hasLabelled(song) {
     return (song.patterns || []).some(function (p, i) { return isLabelled(song, i); });
@@ -681,6 +741,7 @@
   core.planEdits = Object.freeze({
     isLabelled: isLabelled, asParts: asParts, inputOf: inputOf, madeOf: madeOf, turnsSaid: turnsSaid, edit: edit, write: write, fade: fade,
     copy: copy, paste: paste, insertRow: insertRow, deleteRow: deleteRow, transpose: transpose, interpolate: interpolate,
-    songJob: songJob, everyBlock: everyBlock, tempo: tempo, swapChannels: swapChannels, kit: kit, sound: sound, namesSound: namesSound, onParts: onParts
+    songJob: songJob, everyBlock: everyBlock, tempo: tempo, swapChannels: swapChannels, kit: kit, sound: sound, namesSound: namesSound, onParts: onParts,
+    songStage: songStage
   });
 })();

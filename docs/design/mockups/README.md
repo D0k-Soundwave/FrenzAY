@@ -295,3 +295,4 @@ Board sources for these are in docs/design/canvas under the same names as drawn 
 
 - desktop-212 (labels on any part of the song, Pro) and desktop-213 (labels, Simple): approved by D0k 22 December 2026 ("the boards look great"), with the 13 ready-made kinds as drawn (FMT-041).
 - tablet-35 and tablet-36 changed by D0k 23 December 2026 ("a"): on a tablet the virtual channel's count sits beside its letter in the heading, not on its own line, so Classic shows 8 rows at 1024x768 (UIX-039).
+- desktop-214 (Keep this note as written too?, Pro with small pictures of the other views and Simple): approved by D0k 23 December 2026 ("yeah that looks fine"), BGN-011.

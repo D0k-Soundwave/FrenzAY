@@ -284,7 +284,7 @@ describe('the exports carry the trimmed player', () => {
       expect(r.ok, name).toBe(true);
       const sp = r.spectrum;
       // A packed code block (since M5.11) is looked at unpacked.
-      const block = z80.readTap(r.bytes)[5].data;   // after the loader and the screen (EXP-015)
+      const block = z80.readTap(r.bytes)[3].data;   // after the loader, before the screen (EXP-015)
       const code = r.packed ? F.unpackBytes(block.subarray(0, r.packed.packed)).bytes : block;
       expect(Array.from(code.subarray(0, sp.playerBuild.size)), name).toEqual(Array.from(sp.playerBuild.bytes));
       // After the player and the song: the song bar (EXP-015), which sp.bytes does not count.

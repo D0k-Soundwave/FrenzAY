@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The song bar on the listening tape's screen (EXP-015, board desktop-216c
-// variant A, the shape of desktop-216d way 3): the .tap loads the standard
-// screen as SCREEN$, with the bar's colours, centre line, total length and
-// 0:00 drawn in, and the player's program calls the bar's routine
-// (src/players/bar.asm) once a frame. Run in the test-only Spectrum on the
-// 128K and the Pentagon: no colour is ever written after the start; at three
-// moments the bar's pixels and the time played are what the song's shape
-// and the frames played say; the chip is written exactly as by the same tape
-// without the bar; the slowest frame stays inside the frame; the stack goes
-// no deeper than the .tap's floor allows; the game exports are unchanged
-// byte for byte. Three pictures of the screen are saved for review.
+// variant A, the shape of desktop-216d way 3): the .tap's loader sets the
+// border black and loads the code, then the standard screen as SCREEN$ (last,
+// so that it covers the ROM's "Bytes:" line), with the bar's colours, centre
+// line, total length and 0:00 drawn in, and the player's program calls the
+// bar's routine (src/players/bar.asm) once a frame. Run in the test-only
+// Spectrum on the 128K and the Pentagon: no colour is ever written after the
+// start; at several moments the bar's pixels and the time played are what
+// the song's shape and the frames played say; after the song loops, the bar
+// and the time are those of the loop point's frame, frame for frame; the
+// time played is rounded to the nearest second and ends on the total; the
+// chip is written exactly as by the same tape without the bar; the slowest
+// frame stays inside the frame; the stack goes no deeper than the .tap's
+// floor allows; the game exports are unchanged byte for byte. Three
+// pictures of the screen are saved for review.
 // REQ: EXP-015, EXP-008, EXP-004, ENG-010, ENG-011.
 'use strict';
 const { describe, it, expect, load } = require('../helpers/harness.js');
@@ -21,6 +25,10 @@ const crypto = require('node:crypto');
 const { reviewDir } = require('../helpers/review-dir.js');
 
 const App = load('src/ui/strings.js');
+// the starter tunes (App.ui.startModel.buildStarterTune), as tests/players/loop-hiss-exports.test.js loads them
+['src/ui/simple-model.js', 'src/ui/roll-model.js', 'src/ui/write-tools-model.js', 'src/ui/drum-model.js', 'src/ui/chord-model.js',
+  'src/presets/part-sounds.js', 'src/presets/sound-library.js', 'src/ui/sounds-model.js', 'src/presets/beats.js', 'src/presets/chord-sets.js',
+  'src/presets/styles.js', 'src/presets/songs.js', 'src/presets/starter-tunes.js', 'src/ui/start-model.js'].forEach((f) => load(f));
 load('src/identity.js');
 load('src/ui/strings-en.js');
 load('src/ui/strings-export-en.js');
@@ -62,16 +70,28 @@ const pixelsIn = (scr, x0, x1, y0, y1) => {
 };
 const sameSet = (a, b) => a.size === b.size && [...a].every((k) => b.has(k));
 
+// The song's own timing: it plays its frames once (N), then from its loop
+// point on, again and again: the loop is frames.length - loopFrame frames
+// (the sequencer's frames), so the loop point is that many frames before N.
+function loopOf(r) {
+  const N = r.bar.frames;
+  const round = r.spectrum.frames.length - r.spectrum.loopFrame;
+  return { N, round, point: N - round };
+}
+// The song's frame heard on the bar's c-th call (counted from 0): the frames
+// played once, then the loop point's frame on, round and round.
+function songFrame(loop, c) {
+  return c < loop.N ? c : loop.point + ((c - loop.N) % loop.round);
+}
 // What the bar shows after c calls of the routine, worked out here from the
-// shape, the song's frames and the two clocks' pairs: the columns drawn this
-// time through the song and the time played.
-function expected(bar, c) {
+// shape, the song's own timing and the two clocks' pairs: the columns drawn
+// by the frame of the song heard on the last call, and the time played by
+// then, to the nearest second (the seconds clock starts at half its number).
+function expected(bar, c, loop) {
   const { add: a, cmp: b } = bar.columns;
-  const D = c ? Math.ceil((a * c) / b) : 0;                // columns due so far
-  const shown = D ? ((D - 1) % 174) + 1 : 0;
-  const resets = D ? Math.floor((D - 1) / 174) : 0;
-  const since = resets ? c - (Math.floor((174 * resets * b) / a) + 1) + 1 : c;
-  const seconds = Math.floor((bar.seconds.add * since) / bar.seconds.cmp);
+  const g = c ? songFrame(loop, c - 1) : -1;
+  const shown = g < 0 ? 0 : Math.ceil(((g + 1) * a) / b);
+  const seconds = g < 0 ? 0 : Math.floor(((g + 1) * bar.seconds.add + bar.seconds.start) / bar.seconds.cmp);
   const bars = new Set();
   for (let x = 41; x <= 214; x++) bars.add(x + ',119');
   for (let i = 0; i < shown; i++) {
@@ -80,6 +100,14 @@ function expected(bar, c) {
   }
   return { bars, seconds, shown };
 }
+
+// The screen block of a .tap: the data after the CODE header for 6,912 bytes at 16,384.
+function screenBlock(bytes) {
+  const blocks = z80.readTap(bytes);
+  const at = blocks.findIndex((b) => b.flag === 0 && b.data.length === 17 && z80.readHeader(b).param1 === 16384 && z80.readHeader(b).length === 6912);
+  return blocks[at + 1].data;
+}
+const starter = (id) => App.ui.startModel.buildStarterTune(App.presets.starterTunes.list.find((d) => d.id === id));
 
 // Runs a .tap, keeping the screen after every frame (its 6,912 bytes) and
 // how many times the bar's routine has been called by then.
@@ -128,20 +156,38 @@ const CASES = [
   ['summer.pt3 (stream)', () => pt3('summer.pt3'), { form: 'stream' }],
   ['moonlight.pt3, played once', () => once(pt3('moonlight.pt3')), {}],
   ['a stream in the memory banks', longStream, {}],
-  ['the song apart at 50,000 (Pro placement)', () => pt3('summer.pt3'), { songAddress: 50000 }]
+  ['the song apart at 50,000 (Pro placement)', () => pt3('summer.pt3'), { songAddress: 50000 }],
+  // a starter with an intro: Metal loops back to its verse, 300 frames in on the 128K (0:06)
+  ['the Metal starter (loops to a point after its start)', () => starter('metal'), {}],
+  // a starter that loops to its start: 46.06 s once through on the 128K, shown as 0:46
+  ['the Reggae and ska starter (loops to its start)', () => starter('reggaeSka'), {}]
 ];
 
-describe('the tape: the screen loaded as SCREEN$ before the code, then the code with the bar after it', () => {
-  it('the loader is CLEAR, LOAD "" SCREEN$, LOAD "" CODE, RANDOMIZE USR; the screen is the picture with the bar drawn in, nothing else changed', () => {
+// The approved digits and colon (the test tapes D0k approved by eye, read
+// from the list of the test rig's bar tape): 5 pixels by 7 rows, '#' lit.
+const APPROVED = ['.###.#...##..###.#.###..##...#.###.', '..#...##....#....#....#....#...###.', '.###.#...#....#..##..#...#....#####',
+  '.###.#...#....#..##.....##...#.###.', '...#...##..#.#.#..#.#####...#....#.', '######....####.....#....##...#.###.',
+  '.###.#...##....####.#...##...#.###.', '#####....#...#...#...#....#....#...', '.###.#...##...#.###.#...##...#.###.',
+  '.###.#...##...#.####....#...#..##..'];
+
+describe('the tape: the code with the bar after it, then the screen loaded as SCREEN$, last', () => {
+  it('the loader is BORDER 0, CLEAR, LOAD "" CODE, LOAD "" SCREEN$, RANDOMIZE USR; the screen is the picture with the bar drawn in, nothing else changed', () => {
     const picture = App.presets.tapeScreen();
     expect(picture.length).toBe(6912);
     for (const target of TARGETS) {
       const r = F.exportTap(pt3('summer.pt3'), { target, name: 'x' });
       const blocks = z80.readTap(r.bytes);
-      expect(z80.readBasic(blocks[1].data).map((s) => s.op)).toEqual(['CLEAR', 'LOADSCREEN', 'LOADCODE', 'USR']);
-      const h = z80.readHeader(blocks[2]);
+      const basic = z80.readBasic(blocks[1].data);
+      expect(basic.map((s) => s.op)).toEqual(['BORDER', 'CLEAR', 'LOADCODE', 'LOADSCREEN', 'USR']);
+      // the border black (the approved tapes)
+      expect(basic[0].value).toBe(0);
+      expect(z80.runTap(r.bytes, { model: MODEL[target], frames: 2 }).border).toBe(0);
+      expect(blocks.length).toBe(6);
+      const c = z80.readHeader(blocks[2]);
+      expect([c.type, c.param1]).toEqual([3, r.packed ? r.packed.load : r.spectrum.origin]);
+      const h = z80.readHeader(blocks[4]);
       expect([h.type, h.length, h.param1]).toEqual([3, 6912, 16384]);
-      const scr = blocks[3].data;
+      const scr = blocks[5].data;
       // outside character rows 14 and 15 (pixel rows 112 to 127), the picture as it is
       for (let y = 0; y < 192; y++) {
         if (y >= 112 && y < 128) continue;
@@ -157,7 +203,7 @@ describe('the tape: the screen loaded as SCREEN$ before the code, then the code 
         expect(at(27)).toBe(0);
         for (let c = 28; c <= 31; c++) expect(at(c)).toBe(0x07);
       }
-      // the centre line, 0:00 and the total length (rounded up), and nothing else
+      // the centre line, 0:00 and the total length (to the nearest second), and nothing else
       const want = new Set([...timePixels(0, false, 7), ...timePixels(r.bar.total, false, 227)]);
       for (let x = 41; x <= 214; x++) want.add(x + ',119');
       expect(sameSet(pixelsIn(scr, 0, 255, 112, 127), want)).toBe(true);
@@ -165,8 +211,8 @@ describe('the tape: the screen loaded as SCREEN$ before the code, then the code 
       expect(r.bar.total).toBe(87);
       // the code block: the player, its song data, then the bar, its shape two heights a byte
       const plain = F.exportTap(pt3('summer.pt3'), { target, name: 'x', pack: false });
-      const code = z80.readTap(plain.bytes)[5].data;
-      expect(z80.readHeader(z80.readTap(plain.bytes)[4]).param1).toBe(plain.spectrum.origin);
+      const code = z80.readTap(plain.bytes)[3].data;
+      expect(z80.readHeader(z80.readTap(plain.bytes)[2]).param1).toBe(plain.spectrum.origin);
       expect(code.length).toBe(plain.bar.at + plain.bar.size - plain.spectrum.origin);
       const shapeAt = plain.bar.labels.shape - plain.spectrum.origin;
       for (let i = 0; i < 174; i++) expect((code[shapeAt + (i >> 1)] >> (4 * (i & 1))) & 15).toBe(plain.bar.heights[i]);
@@ -179,13 +225,72 @@ describe('the tape: the screen loaded as SCREEN$ before the code, then the code 
     expect(blocks.length).toBe(6);
     const tzx = F.tzxFromTap(tap);
     expect(tzx.length).toBe(10 + tap.length + 3 * blocks.length);
-    // the screen's two blocks, third and fourth, as in the .tap
+    // every block as in the .tap, in its order: the screen's two blocks fifth and sixth
     let at = 10;
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < blocks.length; i++) {
       const len = tzx[at + 3] | (tzx[at + 4] << 8);
-      if (i === 3) expect(Array.from(tzx.subarray(at + 5, at + 5 + len))).toEqual(Array.from(blocks[3]));
+      expect(Array.from(tzx.subarray(at + 5, at + 5 + len)), 'block ' + i).toEqual(Array.from(blocks[i]));
       at += 5 + len;
     }
+    expect(at).toBe(tzx.length);
+  });
+
+  // The order of every listening tape (EXP-015): the loader, the code (and
+  // the song's own block where it is placed apart), the screen, then any
+  // bank blocks, which the code loads itself, headerless: the screen is the
+  // last block with a header, so nothing the ROM prints is left on it. The
+  // .tzx holds the same blocks in the same order. (A tape of several songs
+  // is not made yet, J17j; each song's tape is this one.)
+  it('every listening .tap and .tzx: the code first, the screen last of the blocks BASIC loads', () => {
+    const SONGS = CASES.concat([['summer.pt3, not packed', () => pt3('summer.pt3'), { pack: false }],
+      ['the song apart, not packed', () => pt3('summer.pt3'), { songAddress: 50000, pack: false }]]);
+    let n = 0;
+    for (const [name, make, opts] of SONGS) {
+      for (const target of TARGETS) {
+        const r = F.exportTap(make(), Object.assign({ target, name: 'x' }, opts));
+        const what = name + ' on the ' + target;
+        expect(r.ok && r.bar.made, what).toBe(true);
+        const blocks = z80.readTap(r.bytes);
+        const heads = blocks.map((b, i) => (b.flag === 0 ? i : -1)).filter((i) => i >= 0);
+        const codes = r.spectrum.songBlock ? 2 : 1;
+        expect(heads.length, what).toBe(2 + codes);
+        // the loader, then each CODE header with its block straight after it
+        expect(heads, what).toEqual(Array.from({ length: 2 + codes }, (_, i) => 2 * i));
+        expect(z80.readHeader(blocks[0]).type, what).toBe(0);
+        const ops = z80.readBasic(blocks[1].data).map((s) => s.op);
+        expect(ops, what).toEqual(['BORDER', 'CLEAR'].concat(Array(codes).fill('LOADCODE'), ['LOADSCREEN', 'USR']));
+        for (let k = 1; k <= codes; k++) expect(z80.readHeader(blocks[2 * k]).param1, what + ' code ' + k).not.toBe(16384);
+        const last = z80.readHeader(blocks[2 * (1 + codes)]);
+        expect([last.type, last.length, last.param1], what).toEqual([3, 6912, 16384]);
+        expect(blocks.length, what).toBe(2 * (2 + codes) + r.spectrum.banks.length);
+        // the .tzx: the same blocks, in the same order
+        const tzx = F.tzxFromTap(r.bytes);
+        const raw = F.tapeBlocks(r.bytes);
+        let at = 10;
+        raw.forEach((b, i) => {
+          const len = tzx[at + 3] | (tzx[at + 4] << 8);
+          expect(Array.from(tzx.subarray(at + 5, at + 5 + len)), what + ' .tzx block ' + i).toEqual(Array.from(b));
+          at += 5 + len;
+        });
+        expect(at, what).toBe(tzx.length);
+        // loaded in that order: the code, then the screen
+        const run = z80.runTap(r.bytes, { model: MODEL[target], frames: 1 });
+        const loads = run.loads.filter((l) => l.bank === null || l.screen);
+        expect(loads.map((l) => !!l.screen), what).toEqual(Array(codes).fill(false).concat([true]));
+        expect(run.border, what).toBe(0);
+        n++;
+      }
+    }
+    expect(n).toBe(2 * (CASES.length + 2));
+  });
+
+  it('the digits and the colon are those of the approved tapes', () => {
+    APPROVED.forEach((g, d) => {
+      const rows = Array.from({ length: 7 }, (_, r) => parseInt(g.slice(5 * r, 5 * r + 5).replace(/#/g, '1').replace(/\./g, '0'), 2) << 3);
+      expect(FONT[d], 'digit ' + d).toEqual(rows);
+    });
+    // the colon: one dot on row 118 and one on row 121, two pixels right of where it starts
+    expect(COLON).toEqual([0, 0, 0x40, 0, 0, 0x40, 0]);
   });
 
   it('the clocks: 174 columns over the song\'s frames played once; the seconds by each machine\'s own frame rate', () => {
@@ -195,9 +300,24 @@ describe('the tape: the screen loaded as SCREEN$ before the code, then the code 
     expect([p.columns.add, p.columns.cmp, p.frames]).toEqual([174, 4224, 4224]);
     // 3,546,900 / 70,908 frames a second on the 128K: 2,351 / 47 drifts 0.73 frames in 100 minutes;
     // 3,500,000 / 71,680 = 3,125 / 64 exactly on the Pentagon (ENG-011)
-    expect(z.seconds).toEqual({ add: 47, cmp: 2351 });
-    expect(p.seconds).toEqual({ add: 64, cmp: 3125 });
+    // each starting at half its number: the time shown is rounded to the nearest second
+    expect(z.seconds).toEqual({ add: 47, cmp: 2351, start: 1175 });
+    expect(p.seconds).toEqual({ add: 64, cmp: 3125, start: 1562 });
     expect(z.heights).toEqual(core.songShape(F.exportTap(pt3('summer.pt3'), { target: 'ZX128', bar: false }).spectrum.frames.slice(0, 4334)));
+  });
+
+  it('the total is the time played once to the nearest second, as the clock shows it at the end', () => {
+    // the Reggae and ska starter: 2,304 frames on the 128K, 46.06 s, shown as 0:46 (not 0:47)
+    const r = F.exportTap(starter('reggaeSka'), { target: 'ZX128' });
+    expect(r.bar.frames).toBe(2304);
+    expect(r.bar.total).toBe(46);
+    // summer.pt3: 4,334 frames, 86.64 s on the 128K; 4,224 frames, 86.51 s on the Pentagon: 1:27 on both
+    for (const target of TARGETS) {
+      const b = F.exportTap(pt3('summer.pt3'), { target }).bar;
+      const row = core.machines.machine(target);
+      const exact = (b.frames * row.frameT) / row.cpuClock;
+      expect(b.total).toBe(Math.round(exact));
+    }
   });
 
   it('a tape asked for without the bar is the tape as it was: no screen, no call', () => {
@@ -237,17 +357,23 @@ describe('played in the test-only Spectrum', () => {
         expect(run.returned).toBe(run0.returned);
 
         // the colours: the attributes of rows 14 and 15 as loaded, at every frame
-        const loaded = z80.readTap(r.bytes)[3].data;
+        const loaded = screenBlock(r.bytes);
         const rows = Array.from(loaded.subarray(6144 + 14 * 32, 6144 + 16 * 32)).join(',');
         for (let k = 0; k < screens.length; k++) expect(Array.from(screens[k].subarray(6144 + 14 * 32, 6144 + 16 * 32)).join(','), 'frame ' + k).toBe(rows);
         expect(Array.from(screens[screens.length - 1].subarray(6144)).join(',')).toBe(Array.from(loaded.subarray(6144)).join(','));
 
-        // three moments: near the start, the middle, near the end; and, for a
-        // song that loops, once it has begun again
+        // the song's own timing: where it loops back to, and the bar's figure for it
+        const loop = loopOf(r);
+        expect(bar.loop.frame, name + ': the loop point').toBe(loop.point);
+        // the time at the end is the total
+        expect(expected(bar, N, loop).seconds, name + ': the time at the end').toBe(bar.total);
+
+        // moments: near the start, the middle, near the end; and, for a song
+        // that loops, once it has begun again, and near the end of its loop
         const total = timePixels(bar.total, bar.total >= 600, 227);
         const long = bar.total >= 600;
         const moments = [Math.max(1, Math.ceil(N / 20)), Math.floor(N / 2), N - 1, N];
-        if (!plays) moments.push(N + 1, N + Math.min(20, N));
+        if (!plays) moments.push(N + 1, N + 2, N + Math.min(20, N), N + loop.round - 1, N + loop.round, N + loop.round + 1);
         // the bar is called once a frame from its first call (for a song that
         // plays once, until its last frame)
         const s0 = calls.findIndex((x) => x > 0);
@@ -257,7 +383,7 @@ describe('played in the test-only Spectrum', () => {
           const k = calls.indexOf(c);          // the frame whose end has seen c calls
           if (k < 0) continue;
           const scr = screens[k];
-          const want = expected(bar, c);
+          const want = expected(bar, c, loop);
           expect(sameSet(pixelsIn(scr, 40, 215, 112, 127), want.bars), name + ': the bar after ' + c + ' frames (' + want.shown + ' columns)').toBe(true);
           expect(sameSet(pixelsIn(scr, 0, 31, 112, 127), timePixels(want.seconds, long, long ? 1 : 7)), name + ': the time after ' + c + ' frames, ' + want.seconds + ' s').toBe(true);
           expect(sameSet(pixelsIn(scr, 216, 255, 112, 127), total)).toBe(true);
@@ -270,10 +396,32 @@ describe('played in the test-only Spectrum', () => {
         // the end of a song that plays once: every column, the time at its end, and the screen left as it is
         if (plays) {
           const last = screens[screens.length - 1];
-          const want = expected(bar, N);
+          const want = expected(bar, N, loop);
           expect(want.shown).toBe(174);
           expect(sameSet(pixelsIn(last, 40, 215, 112, 127), want.bars)).toBe(true);
           expect(run.returned).toBe(true);
+        }
+
+        // after the loop, frame for frame: the bar and the time are as they
+        // were on the same frame of the song the first time through (the
+        // columns before the loop point drawn, the rest back to the centre
+        // line, the loop point's time); where the loop plays the same
+        // frames again (not carried over), the chip is the same too
+        if (!plays) {
+          let compared = 0;
+          for (let c = N + 1; ; c++) {
+            const kA = calls.indexOf(c);
+            if (kA < 0) break;
+            const kB = calls.indexOf(songFrame(loop, c - 1) + 1);
+            const region = (scr) => Array.from(scr.subarray(0, 6144)).join(',');
+            if (region(screens[kA]) !== region(screens[kB])) { expect(c, name + ': the screen after ' + c + ' calls differs from the song\'s frame ' + songFrame(loop, c - 1)).toBe(-1); break; }
+            if (!r.spectrum.loop.carried && JSON.stringify(Array.from(run.frames[kA])) !== JSON.stringify(Array.from(run.frames[kB]))) {
+              expect(c, name + ': the chip after ' + c + ' calls differs from the song\'s frame ' + songFrame(loop, c - 1)).toBe(-1);
+              break;
+            }
+            compared++;
+          }
+          expect(compared, name + ': frames compared after the loop').toBeGreaterThan(Math.min(loop.round, frames - N - 100));
         }
 
         // the stack: no deeper than the floor counts (BAR_STACK, tap.js)
@@ -306,10 +454,9 @@ describe('the frame time', () => {
   // contended memory there; the 128K's upper bound for it is added as the
   // game export counts it, formats.gameContendedT).
   function measure(r, target, frames) {
-    const blocks = z80.readTap(r.bytes);
     const m = z80.createMachine({ model: MODEL[target] });
     const sp = r.spectrum;
-    if (r.bar.made) m.load(16384, blocks[3].data);
+    if (r.bar.made) m.load(16384, screenBlock(r.bytes));
     m.load(sp.origin, sp.code);
     sp.banks.forEach((bk) => m.loadBank(bk.bank, 0, bk.bytes));
     m.setPaging(0x10);

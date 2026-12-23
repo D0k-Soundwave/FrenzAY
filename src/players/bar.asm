@@ -38,15 +38,21 @@
 ;     Column i is x = 41 + i, solid from row 120 - h to row 119 + h, h the
 ;     column's height (1 to 8) from the shape, two to a byte, the even
 ;     column in the low half.
-;   - when column 174 would be due, the song has begun again (it loops):
-;     the bar's 15 pixel rows but the centre line are cleared over x 40 to
-;     215, the time goes back to 0:00 and the columns start again from 0.
+;   - when column 174 would be due, the song has begun again at its loop
+;     point (it loops): the bar and both clocks are put as they stood on
+;     the loop point's frame. The columns before LOOP_COL stay drawn; from
+;     LOOP_COL on, the bar's 15 pixel rows but the centre line are cleared
+;     (to x 223) and column LOOP_COL is drawn again; the time shows the loop
+;     point's (LOOP_SECS), drawn digit by digit where it differs. A song
+;     that loops to its start has LOOP_COL 0 and LOOP_SECS 0.
 ;   - the seconds clock: SEC_ADD is added; when the sum reaches SEC_CMP it
 ;     is taken away and the time played goes on a second, by the machine's
 ;     own frame rate (SEC_CMP / SEC_ADD frames a second, the export's pair
-;     for the machine). Only the digits that change are drawn: each digit is
-;     drawn by turning its pixels over (exclusive or), the old digit off and
-;     the new one on.
+;     for the machine). It starts at SEC_START (half of SEC_CMP), so the
+;     time shown is the time played to the nearest second, and at the end
+;     it is the total, rounded the same way. Only the digits that change
+;     are drawn: each digit is drawn by turning its pixels over (exclusive
+;     or), the old digit off and the new one on.
 ; Both clocks are kept as the sum less the number it is compared with, so a
 ; carry out of the addition says the number has been reached.
 ;
@@ -55,6 +61,11 @@
 ;   FRAMES    the column clock's number (1 to 65,362)
 ;   COL_ADD   174, or less for a very long song
 ;   SEC_ADD, SEC_CMP   the seconds clock's pair
+;   SEC_START the seconds clock's sum before the first frame
+;   LOOP_COL, LOOP_CCLOCK   the last column drawn by the loop point's frame,
+;             and the column clock's sum after that frame
+;   LOOP_SECS, LOOP_SCLOCK  the time shown and the seconds clock's sum
+;             before that frame
 ; and the shape's 87 bytes written in at `shape`. The block runs from ORIGIN
 ; to `bar_end`; the colon after it is the export's, to draw the picture.
 
@@ -73,6 +84,21 @@ SEC_ADD equ     47
         ifndef  SEC_CMP
 SEC_CMP equ     2351
         endif
+        ifndef  SEC_START
+SEC_START equ   SEC_CMP / 2
+        endif
+        ifndef  LOOP_COL
+LOOP_COL equ    0
+        endif
+        ifndef  LOOP_CCLOCK
+LOOP_CCLOCK equ COL_ADD - 1
+        endif
+        ifndef  LOOP_SECS
+LOOP_SECS equ   0
+        endif
+        ifndef  LOOP_SCLOCK
+LOOP_SCLOCK equ SEC_START
+        endif
 
 COLUMNS  equ    174             ; the bar's columns
 X0       equ    41              ; the first column's x
@@ -82,11 +108,21 @@ ROW_L    equ    #C0             ; character row 14's low byte; row 15's is #E0
 DIGIT_H  equ    #4C             ; pixel row 116, the digits' top row: its high byte
 DIGIT_ROWS equ  7
 GLYPH    equ    7               ; bytes a digit
-CLEAR_L  equ    #E5             ; row 120 at x 40
-CLEAR_RUNS equ  15              ; the bar's 16 pixel rows but the centre line
-CLEAR_BYTES equ 22              ; x 40 to 215
 ; The column before the first: row 119's low byte at its x, and its pixel.
 START_POS equ   (#80 >> ((X0 - 1) & 7)) * 256 + ROW_L + ((X0 - 1) >> 3)
+; The same for the column before LOOP_COL.
+LOOP_POS equ    (#80 >> ((X0 - 1 + LOOP_COL) & 7)) * 256 + ROW_L + ((X0 - 1 + LOOP_COL) >> 3)
+; What the loop clears: from column LOOP_COL's x to x 223 (the byte past
+; the bar, empty), on the bar's 16 pixel rows but the centre line.
+CLEAR_X  equ    X0 + LOOP_COL
+CLEAR_B  equ    CLEAR_X >> 3    ; its byte in the row
+CLEAR_L  equ    #E0 + CLEAR_B   ; row 120 there
+CLEAR_KEEP equ  255 & (#FF00 >> (CLEAR_X & 7))  ; the pixels left of it, kept
+CLEAR_BYTES equ 27 - CLEAR_B    ; the whole bytes after it, to x 223
+CLEAR_STEP equ  #3C ^ CLEAR_B   ; from a row's end to the next row's start
+CLEAR_RUNS equ  15
+; The loop point's time, digit by digit.
+LOOP_MIN equ    LOOP_SECS / 60
 
         org     ORIGIN
 
@@ -106,7 +142,7 @@ bar:
         jr      .due
 .cols:
 .own_sclock:
-        ld      hl,-SEC_CMP             ; the seconds clock: 0 less SEC_CMP
+        ld      hl,SEC_START - SEC_CMP  ; the seconds clock: SEC_START less SEC_CMP
         ld      de,SEC_ADD
         add     hl,de
         ld      (sclock),hl
@@ -131,11 +167,19 @@ bar:
         call    zero
         jr      .next
 
-; The digit at HL back to 0 on the screen, and HL on to the next digit.
+; The digit at HL back to 0 on the screen (zero), or to A (setd), and HL on
+; to the next digit. A digit already showing it is left as it is.
 zero:
+        xor     a
+setd:
+        cp      (hl)
+        jr      z,.same
+        push    af
         call    flip
-        ld      (hl),0
+        pop     af
+        ld      (hl),a
         call    flip
+.same:
         inc     hl
         inc     hl
         inc     hl
@@ -212,15 +256,18 @@ column:
         inc     e
 .byte:
         ld      (cpos),de
-        ld      a,(hl)                  ; the low half is this column's height: the byte's
-        rrd                             ; halves swap, so the next column reads the other
-        and     15                      ; and swaps them back
-        ld      b,a                     ; the height
         ld      a,d
-        and     #AA                     ; x even: an odd column, so the next byte
+        and     #AA                     ; x even: an odd column, its height in the byte's
+        ld      a,(hl)                  ; high half, and the next column in the next byte
         jr      z,.even
         inc     hl
+        rrca
+        rrca
+        rrca
+        rrca
 .even:
+        and     15
+        ld      b,a                     ; the height
         ld      (spos),hl
         ld      c,d
         ld      l,e
@@ -239,22 +286,40 @@ column:
         djnz    .draw
         ret
 
-; The song has begun again: the columns cleared back to the centre line, the
-; time back to 0:00 and both back at the first column. -> HL = shape and
-; DE = START_POS, as column reads them for the first column.
+; The song has begun again at its loop point: the time and both clocks as
+; they stood there, the columns from LOOP_COL on cleared back to the centre
+; line. -> HL and DE as column reads them for column LOOP_COL, which it then
+; draws again.
 restart:
+        ld      hl,digits
+        ld      a,LOOP_SECS - LOOP_SECS / 10 * 10       ; seconds
+        call    setd
+        ld      a,LOOP_SECS / 10 - LOOP_MIN * 6         ; tens of seconds
+        call    setd
+        ld      a,LOOP_MIN - LOOP_SECS / 600 * 10       ; minutes
+        call    setd
+        ld      a,LOOP_SECS / 600                       ; tens of minutes
+        call    setd
+        ld      hl,LOOP_SCLOCK - SEC_CMP
+        ld      (sclock),hl
+        ld      hl,LOOP_CCLOCK
+        ld      (cclock),hl
         ld      hl,DOWN_H * 256 + CLEAR_L
         ld      c,CLEAR_RUNS
 .run:
+        ld      a,(hl)
+        and     CLEAR_KEEP
+        ld      (hl),a
+        inc     l
         ld      b,CLEAR_BYTES
 .clear:
         ld      (hl),0
         inc     l
         djnz    .clear
-        ; from row 120 + n (ended at #FB) to row 112 + n (#C5), then from
-        ; there (ended at #DB) to row 121 + n (#E5), the next pixel line
+        ; from row 120 + n (ended at #FC) to row 112 + n, then from there
+        ; (ended at #DC) to row 121 + n, the next pixel line
         ld      a,l
-        xor     #3E
+        xor     CLEAR_STEP
         ld      l,a
         and     #20
         jr      z,.line
@@ -262,16 +327,8 @@ restart:
 .line:
         dec     c
         jr      nz,.run
-        ld      hl,-SEC_CMP
-        ld      (sclock),hl
-        ld      hl,digits
-.digit:
-        call    zero
-        ld      a,l
-        cp      255 & digits_end
-        jr      nz,.digit
-        ld      hl,shape
-        ld      de,START_POS
+        ld      hl,shape + LOOP_COL / 2
+        ld      de,LOOP_POS
         ret
 
 ; ---------------------------------------------------------------- its bytes
@@ -290,24 +347,26 @@ digits:
         db      0, 10, ROW_L + (7 >> 3), 7 & 7         ; minutes, x 7
         db      0, 10, ROW_L + (1 >> 3), 1 & 7         ; tens of minutes, x 1
 digits_end:
-; The digits 0 to 9, 5 pixels wide (bits 7 to 3) and 7 rows high.
+; The digits 0 to 9, 5 pixels wide (bits 7 to 3) and 7 rows high: the
+; shapes of the test tapes D0k approved by eye.
 font:
         db      #70, #88, #98, #A8, #C8, #88, #70       ; 0
         db      #20, #60, #20, #20, #20, #20, #70       ; 1
-        db      #70, #88, #08, #10, #20, #40, #F8       ; 2
-        db      #F0, #08, #08, #70, #08, #08, #F0       ; 3
+        db      #70, #88, #08, #30, #40, #80, #F8       ; 2
+        db      #70, #88, #08, #30, #08, #88, #70       ; 3
         db      #10, #30, #50, #90, #F8, #10, #10       ; 4
         db      #F8, #80, #F0, #08, #08, #88, #70       ; 5
-        db      #30, #40, #80, #F0, #88, #88, #70       ; 6
+        db      #70, #88, #80, #F0, #88, #88, #70       ; 6
         db      #F8, #08, #10, #20, #40, #40, #40       ; 7
         db      #70, #88, #88, #70, #88, #88, #70       ; 8
         db      #70, #88, #88, #78, #08, #10, #60       ; 9
-; The shape: 174 heights of 1 to 8, written in by the export.
+; The shape: 174 heights of 1 to 8, two to a byte, the even column in the
+; low half, written in by the export.
 shape:
         ds      COLUMNS / 2
 bar_end:
 
 ; Not part of the block: the colon the export draws between the minutes and
-; the seconds (advance 4 pixels; a digit's is 6).
+; the seconds (advance 4 pixels; a digit's is 6): a dot on rows 118 and 121.
 colon:
-        db      #00, #40, #40, #00, #40, #40, #00
+        db      #00, #00, #40, #00, #00, #40, #00

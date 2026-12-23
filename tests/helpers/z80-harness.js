@@ -13,9 +13,10 @@
 //     memory (bits 0 to 2 = bank, bit 5 locks), #FE reads the keyboard;
 //   - the frame interrupt every 70,908 T-states on a 128K and 71,680 on a
 //     Pentagon (docs/03-hardware-reference.md), in interrupt mode 1;
-//   - for a .tap file: the BASIC statements our loaders use (CLEAR,
+//   - for a .tap file: the BASIC statements our loaders use (BORDER, CLEAR,
 //     LOAD "" SCREEN$, LOAD "" CODE and RANDOMIZE USR), carried out by the
-//     harness itself; the screen is bank 5's first 6,912 bytes.
+//     harness itself (the border's colour is kept, not drawn); the screen
+//     is bank 5's first 6,912 bytes.
 // The chip itself is not modelled beyond its 16 registers: the frames are
 // the values written, which is what is compared.
 'use strict';
@@ -328,10 +329,10 @@ function readHeader(block) {
   };
 }
 
-const TOKEN = { CLEAR: 0xfd, LOAD: 0xef, CODE: 0xaf, SCREEN: 0xaa, RANDOMIZE: 0xf9, USR: 0xc0, VAL: 0xb0 };
+const TOKEN = { CLEAR: 0xfd, LOAD: 0xef, CODE: 0xaf, SCREEN: 0xaa, RANDOMIZE: 0xf9, USR: 0xc0, VAL: 0xb0, BORDER: 0xe7 };
 
 // The statements of a BASIC program, in the small form our loaders use:
-// [{ op: 'CLEAR', value } | { op: 'LOADSCREEN' } | { op: 'LOADCODE' } | { op: 'USR', value }].
+// [{ op: 'BORDER', value } | { op: 'CLEAR', value } | { op: 'LOADSCREEN' } | { op: 'LOADCODE' } | { op: 'USR', value }].
 function readBasic(prog) {
   const out = [];
   let i = 0;
@@ -365,6 +366,7 @@ function readBasic(prog) {
       const t = line[j++];
       if (t === 0x3a || t === 0x20) continue;
       if (t === TOKEN.CLEAR) out.push({ op: 'CLEAR', value: number() });
+      else if (t === TOKEN.BORDER) out.push({ op: 'BORDER', value: number() });
       else if (t === TOKEN.LOAD) {
         if (line[j] !== 0x22 || line[j + 1] !== 0x22 || (line[j + 2] !== TOKEN.CODE && line[j + 2] !== TOKEN.SCREEN)) throw new Error('only LOAD "" CODE and LOAD "" SCREEN$ are understood');
         out.push({ op: line[j + 2] === TOKEN.SCREEN ? 'LOADSCREEN' : 'LOADCODE' });
@@ -385,7 +387,7 @@ function readBasic(prog) {
 // given), until it returns to BASIC or options.frames frames have passed;
 // options.onFrame, options.lowestStack and options.countAt as for runProgram.
 // Gives { returned, frames, writes, machine, usr, clear, loads, startBank,
-// lowest }.
+// lowest, border }.
 // frames[k] is the chip as it stood at the end of frame k + 1 (counted from
 // the first interrupt after the program started), R13 as written in it.
 function runTap(bytes, options) {
@@ -430,6 +432,7 @@ function runTap(bytes, options) {
 
   let clear = null;
   let usr = null;
+  let border = null;
   // The ROM's CLEAR refuses an address at or below the end of the work
   // space plus 50 (report M, "RAMTOP no good": CLEAR at #1EC6 to #1ED0).
   // While the loader runs, the work space ends after the program (from
@@ -457,13 +460,14 @@ function runTap(bytes, options) {
       if (clear !== null && h.param1 <= clear) throw new Error('code loaded at or below the CLEAR address');
       m.load(h.param1, d.data);
       loads.push({ address: h.param1, length: h.length, bank: null, ok: true });
-    } else if (st.op === 'USR') usr = st.value;
+    } else if (st.op === 'BORDER') border = st.value;
+    else if (st.op === 'USR') usr = st.value;
   }
   if (usr === null) throw new Error('the BASIC program never runs any code');
 
   const { returned, frames, frameWrites, lowest } = m.runProgram(usr, { stack: clear !== null ? clear : 0xff00, frames: o.frames, keyAt: o.keyAt, keys: o.keys,
     onFrame: o.onFrame, lowestStack: o.lowestStack, countAt: o.countAt });
-  return { returned, frames, frameWrites, machine: m, usr, clear, loads, startBank, statements, lowest };
+  return { returned, frames, frameWrites, machine: m, usr, clear, loads, startBank, statements, lowest, border };
 }
 
 // ---------------------------------------------------------------- test files

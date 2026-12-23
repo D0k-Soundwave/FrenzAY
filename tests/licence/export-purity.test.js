@@ -111,14 +111,14 @@ describe.skipIf(!hasPlayers)('exported files (active from M5)', () => {
         expect(sp.bytes, what).toBeLessThan(App.players[sp.playerKey].size + plain + 1);
         // A packed code block (since M5.11, compact-player-spec.md 15.5) is looked at unpacked; the
         // unpacker after it is checked for text with the rest of the file.
-        // The blocks: the BASIC loader, the screen (EXP-015), the code, then any banks.
-        expect(z80.readHeader(blocks[2]).param1, what).toBe(16384);
-        const screenText = Buffer.from(blocks[3].data).toString('latin1');
+        // The blocks: the BASIC loader, the code, the screen (EXP-015), then any banks.
+        expect(z80.readHeader(blocks[4]).param1, what).toBe(16384);
+        const screenText = Buffer.from(blocks[5].data).toString('latin1');
         for (const s of ['GPL', 'BSD', 'License', 'Licence', 'http', 'www.', 'Copyright', '(c)', name]) expect(screenText, what + ' screen ' + s).not.toContain(s);
         // After the player and the song's data the code holds the song bar (bar.asm, our own) and nothing else.
         expect(r.bar.made, what).toBe(true);
         expect(sp.code.length + sp.banks.reduce((n, b) => n + b.bytes.length, 0), what).toBe(sp.bytes + r.bar.size);   // sp.bytes counts the banks too
-        const block = blocks[5].data;
+        const block = blocks[3].data;
         const code = r.packed && r.packed.main ? App.formats.unpackBytes(block.subarray(0, r.packed.packed)).bytes : block;
         if (r.packed && r.packed.main) {
           const ctext = Buffer.from(code).toString('latin1') + Buffer.from(block.subarray(r.packed.packed)).toString('latin1');

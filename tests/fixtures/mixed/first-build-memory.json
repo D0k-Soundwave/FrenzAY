@@ -1,0 +1,202 @@
+{
+ "shipped demo": {
+  "ZX128": 1920,
+  "PENTAGON": 2014
+ },
+ "shipped ode-to-joy": {
+  "ZX128": 1293,
+  "PENTAGON": 1325
+ },
+ "shipped irish-washerwoman": {
+  "ZX128": 1870,
+  "PENTAGON": 1860
+ },
+ "shipped wiegenlied": {
+  "ZX128": 1452,
+  "PENTAGON": 1455
+ },
+ "shipped toccata": {
+  "ZX128": 1530,
+  "PENTAGON": 1511
+ },
+ "shipped infernal-galop": {
+  "ZX128": 1408,
+  "PENTAGON": 1526
+ },
+ "shipped envelope-dance": {
+  "ZX128": 1514,
+  "PENTAGON": 1560
+ },
+ "shipped neon-drive": {
+  "ZX128": 1722,
+  "PENTAGON": 1819
+ },
+ "shipped cold-city": {
+  "ZX128": 1554,
+  "PENTAGON": 1543
+ },
+ "shipped deep-space": {
+  "ZX128": 1527,
+  "PENTAGON": 1433
+ },
+ "shipped red-alert": {
+  "ZX128": 1506,
+  "PENTAGON": 1432
+ },
+ "shipped press-start": {
+  "ZX128": 1453,
+  "PENTAGON": 1442
+ },
+ "shipped level-1": {
+  "ZX128": 1373,
+  "PENTAGON": 1378
+ },
+ "shipped boss-fight": {
+  "ZX128": 1596,
+  "PENTAGON": 1614
+ },
+ "shipped starter reggaeSka": {
+  "ZX128": 2063,
+  "PENTAGON": 2388
+ },
+ "shipped starter metal": {
+  "ZX128": 3266,
+  "PENTAGON": 3606
+ },
+ "shipped starter gameLoop": {
+  "ZX128": 1789,
+  "PENTAGON": 1883
+ },
+ "shipped starter fourChordPop": {
+  "ZX128": 1681,
+  "PENTAGON": 1784
+ },
+ "shipped starter demoTune": {
+  "ZX128": 1909,
+  "PENTAGON": 2058
+ },
+ "shipped starter sciFi": {
+  "ZX128": 1584,
+  "PENTAGON": 1740
+ },
+ "shipped starter drumAndBass": {
+  "ZX128": 2873,
+  "PENTAGON": 2977
+ },
+ "shipped starter italoDisco": {
+  "ZX128": 1639,
+  "PENTAGON": 1787
+ },
+ "shipped starter blues": {
+  "ZX128": 1893,
+  "PENTAGON": 2020
+ },
+ "shipped starter lofiBeats": {
+  "ZX128": 1826,
+  "PENTAGON": 1925
+ },
+ "project saved-before 1 (layout 23)": {
+  "ZX128": 2367,
+  "PENTAGON": 2471
+ },
+ "project saved-before 2 (layout 23)": {
+  "ZX128": 1122,
+  "PENTAGON": 1197
+ },
+ "project saved-before 3 (layout 23)": {
+  "ZX128": 1248,
+  "PENTAGON": 1293
+ },
+ "project saved-before-twins 1 (layout 23)": {
+  "ZX128": 1074,
+  "PENTAGON": 1070
+ },
+ "project saved-before-twins 2 (layout 23)": {
+  "ZX128": 1314,
+  "PENTAGON": 1359
+ },
+ "project saved-before-twins 3 (layout 23)": {
+  "ZX128": 1370,
+  "PENTAGON": 1332
+ },
+ "project saved-before-twins 4 (layout 23)": {
+  "ZX128": 1195,
+  "PENTAGON": 1182
+ },
+ "project saved-before-twins 5 (layout 23)": {
+  "ZX128": 830,
+  "PENTAGON": 830
+ },
+ "project golden effects (layout 23, as layouts 1 and 2 read it)": {
+  "ZX128": 996,
+  "PENTAGON": 1071
+ },
+ "project golden envelope-bass (layout 23, as layouts 1 and 2 read it)": {
+  "ZX128": 798,
+  "PENTAGON": 798
+ },
+ "project golden noise-drums (layout 23, as layouts 1 and 2 read it)": {
+  "ZX128": 902,
+  "PENTAGON": 903
+ },
+ "project golden ornaments (layout 23, as layouts 1 and 2 read it)": {
+  "ZX128": 936,
+  "PENTAGON": 935
+ },
+ "project golden tones (layout 23, as layouts 1 and 2 read it)": {
+  "ZX128": 826,
+  "PENTAGON": 828
+ },
+ "fixture tones": {
+  "ZX128": 826,
+  "PENTAGON": 828
+ },
+ "fixture noise-drums": {
+  "ZX128": 902,
+  "PENTAGON": 903
+ },
+ "fixture envelope-bass": {
+  "ZX128": 798,
+  "PENTAGON": 798
+ },
+ "fixture ornaments": {
+  "ZX128": 936,
+  "PENTAGON": 935
+ },
+ "fixture effects": {
+  "ZX128": 996,
+  "PENTAGON": 1071
+ },
+ "pt3 enchanted_woods.pt3": {
+  "ZX128": 6455,
+  "PENTAGON": 5829
+ },
+ "pt3 moonlight.pt3": {
+  "ZX128": 3045,
+  "PENTAGON": 2792
+ },
+ "pt3 proper_summer.pt3": {
+  "ZX128": 5329,
+  "PENTAGON": 5329
+ },
+ "pt3 summer.pt3": {
+  "ZX128": 4803,
+  "PENTAGON": 4371
+ },
+ "pt3 timeup.pt3": {
+  "ZX128": 6061,
+  "PENTAGON": 5247
+ },
+ "pt3 under_the_sun.pt3": {
+  "ZX128": 4854,
+  "PENTAGON": 4359
+ },
+ "pt3 two-effects-probe.pt3": {
+  "ZX128": 723,
+  "PENTAGON": 723
+ },
+ "pt3 two-effects-probe-2.pt3": {
+  "ZX128": 832,
+  "PENTAGON": 828
+ }
+}

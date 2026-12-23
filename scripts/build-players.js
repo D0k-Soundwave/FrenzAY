@@ -383,8 +383,9 @@ function checkAppAssembler(sourcesText) {
     ['bar.asm', { ORIGIN: 41234, FRAMES: 30001, COL_ADD: 174, SEC_ADD: 64, SEC_CMP: 3125, SEC_START: 1562, LOOP_COL: 167, LOOP_CCLOCK: 7, TOTAL_SECS: 614, LOOP_SECS: 2, LOOP_SCLOCK: 3000 }],
     ['compact.asm', { BAR: 41234 }], ['stream.asm', { BAR: 41234 }], ['stream.asm', { BAR: 41234, NO_BANKS: true }]);
   // The mixed player (mixed-player-spec.md 6 and 13): each set of parts, at two depths and two places.
-  for (const d of [{}, { LOOPS: true }, { NOTES: true }, { LOOPS: true, NOTES: true }, { NOTES: true, TABLE12: true }, { LOOPS: true, NOTES: true, TABLE12: true }]) {
-    cases.push(['mixed.asm', Object.assign({ DEPTH: 1 }, d)], ['mixed.asm', Object.assign({ ORIGIN: 33333, WORK: 0xd0e7, DEPTH: 8 }, d)]);
+  for (const d of [{}, { LOOPS: true }, { NOTES: true }, { LOOPS: true, NOTES: true }, { NOTES: true, TABLE12: true }, { LOOPS: true, NOTES: true, TABLE12: true },
+    { LOOPS: true, NOTES: true, FORM6: true }, { NOTES: true, TABLE12: true, FORM6: true, VOLITEM: true }, { VOLITEM: true }, { LOOPS: true, PROG: true }]) {
+    cases.push(['mixed.asm', Object.assign({ DEPTHA: 1, DEPTHB: 0, DEPTHC: 3, DEPTHS: 1 }, d)], ['mixed.asm', Object.assign({ ORIGIN: 33333, WORK: 0xd0e7, DEPTHA: 8, DEPTHB: 8, DEPTHC: 8, DEPTHS: 8 }, d)]);
   }
   // The bank build's stub (15.6), with each part the player may have, sound effects included.
   for (const d of [{}, { EVENTS: true, VOLUME: true, SONG_ADDR: true, SONG: 50000 }, { SONG_ADDR: true, SONG_SET: true },

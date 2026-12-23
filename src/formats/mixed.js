@@ -6,48 +6,56 @@
 // through calls that may hold calls; a channel's tone stored as a note of the
 // song's own table where that is how the value came about, so a call can
 // replay a run at another pitch. Written from docs/specs/mixed-player-spec.md
-// draft 0.3, sections 2 to 6, 13 and 14, and from nothing else. Not yet used
+// draft 0.4, sections 2 to 6, 13 and 14, and from nothing else. Not yet used
 // by any export: the compact and stream forms stay what every export uses
 // until the mixed player has passed the same frame tests (EXP-017).
 //
-//   mixedItems(frames, options) -> { channels: [tokens A, B, C], shared: tokens }
-//     the item every place needs (the change since the chip's state, 4.2,
-//     4.3 and 4.5), before any call
+//   mixedItems(frames, options) -> { channels: [places A, B, C], shared: places }
+//     what every place needs (the change since the chip's state, 4.2, 4.3
+//     and 4.5), before any call and before a tone form is chosen
 //   packMixed(frames, options)  -> packed
 //     frames   the sequencer's frames (Uint8Array(14), R13 = 0xFF for "do not write")
-//     options  { loopFrame, loops, notes, table12, depth, across }
+//     options  { loopFrame, loops, notes, table12, form6, depth, across }
 //              loops: false for a song that ends; notes: the song's own note
 //              table ({ first, periods }, fullNoteTable) for the note part,
-//              or null for raw tones only; depth: the deepest nesting allowed
-//              (1 to 8, default 8); across: false to search each channel's
-//              own sub-stream only (calls across channels measured, 16 point 2)
-//     packed   { data, loops, notes, table12, depth, head, lowest, highest,
-//                streams: [{ start, loop, bytes }], frames, calls, nearCalls,
-//                pitchCalls, crossCalls }
+//              or null for raw tones only; form6: false to leave tone form 6
+//              out (5.1 point 6); depth: the deepest nesting allowed (1 to 8,
+//              default 8); across: false to search each channel's own
+//              sub-stream only (4.4 point 6)
+//     packed   { data, loops, notes, table12, form6, volItem, depths, depth,
+//                head, lowest, highest, streams: [{ start, loop, bytes }],
+//                frames, calls, nearCalls, pitchCalls, crossCalls, volItems,
+//                form6s }
 //              data: the song data as it follows the player (no layout byte,
 //              3.1); table12: the 12-value table (5.3) where the rule gives
-//              every entry used, else the table in full
+//              every entry used, else the table in full; depths: each
+//              sub-stream's own deepest nesting (4.4 point 4); form6 and
+//              volItem: the data holds a form 6 or a volume item
 //   playMixed(packed, count, build) -> { frames, writes, times, depth, stack }
 //     the app's own player of the data (sections 4 and 6.4), count frames:
 //     frames[k] is the chip after Play call k (R0 to R12 as held, R13 as
 //     written or NO_WRITE), writes[k] that call's chip writes in order;
-//     with build ({ quick }), times[k] is the call's T-states by the exact
-//     path-time model of section 14
+//     with build ({ prog }), times[k] is the call's T-states by the exact
+//     path-time model of section 14 (game build: Play through its jump)
 //   mixedPlayer(packed, options) -> { bytes, labels, origin, work, workSize, defines }
 //     the player assembled for the song (EXP-011) by the app's own
-//     assembler, at options.origin with its working memory at options.work
+//     assembler, at options.origin with its working memory at options.work;
+//     options.prog: the program build, without the game block (6.1)
 //   buildMixed(song, options) -> { ok, target, frames, loopFrame, loops, packed,
 //                                  player, bytes, memory, file, slowest, typical,
 //                                  notePart, tries, slow }
-//     the song played for the target (128K or Pentagon) and written both
-//     ways (with the note part and with raw tones only, 5.2), the smaller
-//     kept by EXP-008's order (memory while playing, then file), preferring
-//     one whose slowest frame is within the game-safe guide (NFR-005)
+//     the song played for the target (128K or Pentagon) and written every
+//     way 5.2 tries (raw tones; the note part with the 12-value table and
+//     with the stored table, each with and without form 6; each packed with
+//     calls across channels and with each channel's own sub-stream only),
+//     the smallest kept by EXP-008's order (memory while playing, then
+//     file), preferring one whose slowest frame is within the game-safe
+//     guide (NFR-005)
 //
 // Readings taken here, so the player and this file agree:
 //   - a channel item marks a tone written as raw bytes only where that byte
-//     changed (or the loop item's complete information needs it); the note
-//     forms write both bytes, so a call whose run writes a note form may
+//     changed (or the loop item's complete information needs it); a note
+//     form and form 6 write both bytes, so a call whose run writes one may
 //     stand for a place whose own item writes raw bytes, where the period
 //     is the same (4.4 point 7: equal frames), but never for a place whose
 //     tone does not change;
@@ -57,6 +65,9 @@
 //   - calls search every earlier item of the same kind (a call in B may
 //     replay a run stored in A, 4.4 point 6), longest saving first, the
 //     latest place on a tie;
+//   - the running base of form 6 is carried through every item and call
+//     as the player carries it, cleared at the song's start and at the loop
+//     item (4.4 point 7, 4.5 point 2);
 //   - in a song that ends, only sub-stream A stores an End (4.5.5).
 //
 // Pure: no page, no sound output. Loaded on first use, after stream.js.
@@ -68,12 +79,17 @@
   var MASK = formats.STREAM.MASK;
   var START = formats.STREAM.START;
   var NO_WRITE = App.core.frame.NO_WRITE;
-  var MOST_WAIT = 64;            // #00 to #3F
-  var MOST_SHORT = 31;           // the short call forms
-  var MOST_LONG = 255;           // #FC, #FD
+  var MOST_WAIT = 48;            // #00 to #2F
+  var MOST_SHORT = 31;           // a call's count in its control byte
+  var MOST_LONG = 255;           // the long form's count byte
   var MOST_NEAR = 255;           // a near call's distance back
   var DEPTH_CAP = 8;             // 4.4 point 4
-  var END = 0xff;
+  var VOLUME = 0x30;             // #30 to #3F, the volume item
+  var NEXT = 0x7e;               // Next segment (banked songs, not built)
+  var END = 0x7f;
+  var CALL = 0x80;
+  var CALL_PITCH = 0x20;
+  var CALL_NEAR = 0x40;
 
   // ------------------------------------------------------------------ the note table
 
@@ -94,12 +110,11 @@
           var d = Math.abs(p - periods[n]);
           if (best < 0 || d < dist) { best = n; dist = d; }
         }
-        if (best < 0) return null;
-        var r = p - periods[best];
-        return r >= -128 && r <= 127 ? { n: best, r: r } : null;
+        return best < 0 ? null : { n: best, r: p - periods[best] };
       }
     };
   }
+  function fits(r) { return r >= -128 && r <= 127; }
 
   // The 12-value rule (5.3): from the lowest note L, entry i is
   // (V[i mod 12] + 2^(s-1)) >> s with s = 2 + (i div 12). Gives the 12
@@ -127,13 +142,15 @@
     return Math.floor((values[i % 12] + Math.pow(2, s - 1)) / Math.pow(2, s));
   }
 
-  // ------------------------------------------------------------------ items
+  // ------------------------------------------------------------------ places
 
-  // The item every place needs, per sub-stream (4.2, 4.3, 4.5): a channel's
-  // { wait, frames } or { mix, vol (-1: none), tone, P, lo, hi }, tone null
-  // (unchanged), { raw, lo, hi } (the bytes that changed) or { n, r } (a
-  // note and its offset); a shared { wait, frames } or { mask, vals }.
-  // `loop` marks the loop item (stored where it is, never replayed).
+  // What every place needs, per sub-stream (4.2, 4.3, 4.5): a channel's
+  // { wait, frames } or { mix, mixCh, vol (-1: none), tone, P, lo, hi },
+  // tone null (unchanged) or { lo, hi } (which bytes changed); volItem where
+  // the place takes the volume item (the volume alone changes, no buzz bit,
+  // not the loop item, 4.2); a shared { wait, frames } or { mask, vals }.
+  // `loop` marks the loop item (stored where it is, never replayed). `key`
+  // is what a run's first item is looked up by.
   function mixedItems(frames, options) {
     var o = options || {};
     var loops = o.loops !== false;
@@ -141,13 +158,14 @@
     var table = o.notes ? tableOf(o.notes) : null;
     var end = frames.length ? frames[frames.length - 1] : null;
     var channels = [];
-    for (var c = 0; c < 3; c++) channels.push(channelItems(frames, loopFrame, end, c, table));
-    return { channels: channels, shared: sharedItems(frames, loopFrame, end) };
+    for (var c = 0; c < 3; c++) channels.push(channelPlaces(frames, loopFrame, end, c, table));
+    return { channels: channels, shared: sharedPlaces(frames, loopFrame, end) };
   }
 
+  // A channel's two R7 bits as a number: bit 0 tone off, bit 1 noise off.
   function mixOf(f, c) { return ((f[7] >> c) & 1) | (((f[7] >> (c + 3)) & 1) << 1); }
 
-  function channelItems(frames, loopFrame, end, c, table) {
+  function channelPlaces(frames, loopFrame, end, c, table) {
     var regs = [2 * c, 2 * c + 1, 8 + c];
     var state = [START[regs[0]], START[regs[1]], START[regs[2]]];
     var mix = 3;
@@ -171,18 +189,26 @@
       }
       wait = null;
       var P = v[0] | (v[1] << 8);
-      var tone = null;
-      if (ch[0] || ch[1]) {
-        tone = table ? table.nearest(P) : null;
-        if (!tone) tone = { raw: true, lo: ch[0], hi: ch[1] };
-      }
-      out.push({ mix: m, vol: ch[2] ? v[2] : -1, tone: tone, P: P, lo: v[0], hi: v[1], loop: isLoop });
+      var tone = ch[0] || ch[1] ? { lo: ch[0], hi: ch[1] } : null;
+      var vol = ch[2] ? v[2] : -1;
+      var place = { mix: m, mixCh: mixCh, vol: vol, tone: tone, P: P, lo: v[0], hi: v[1], loop: isLoop };
+      place.volItem = !isLoop && !tone && !mixCh && vol >= 0 && vol < 16;
+      out.push(place);
     }
-    out.forEach(function (t) { t.size = itemSize(t); t.key = channelKey(t); });
+    out.forEach(function (t) {
+      if (t.wait) { t.key = 'w' + t.frames; return; }
+      var tone = '-';
+      if (t.tone) {
+        var near = table ? table.nearest(t.P) : null;
+        tone = near && fits(near.r) ? 'N' + near.r : 'R' + (t.tone.lo ? t.lo : '') + ':' + (t.tone.hi ? t.hi : '');
+      }
+      t.key = t.volItem ? 'v' + t.vol : t.mix + '|' + t.vol + '|' + tone;
+      if (t.volItem) t.alt = t.mix + '|' + t.vol + '|-';
+    });
     return out;
   }
 
-  function sharedItems(frames, loopFrame, end) {
+  function sharedPlaces(frames, loopFrame, end) {
     var regs = [6, 11, 12];
     var state = [START[6], START[11], START[12]];
     var out = [];
@@ -212,96 +238,119 @@
     return out;
   }
 
-  function itemSize(t) {
-    if (t.wait) return 1;
-    var n = 1 + (t.vol >= 0 ? 1 : 0);
-    if (t.tone) n += t.tone.raw ? (t.tone.lo ? 1 : 0) + (t.tone.hi ? 1 : 0) : t.tone.r ? 2 : 1;
-    return n;
-  }
-  // The key a run's first item is looked up by: a note form without its
-  // note, since a call at a pitch may move it.
-  function channelKey(t) {
-    if (t.wait) return 'w' + t.frames;
-    var tone = '-';
-    if (t.tone) tone = t.tone.raw ? 'R' + (t.tone.lo ? t.lo : '') + ':' + (t.tone.hi ? t.hi : '') : 'N' + t.tone.r;
-    return t.mix + '|' + t.vol + '|' + tone;
+  // ------------------------------------------------------------------ the two kinds of sub-stream
+
+  // A channel sub-stream (A, B or C). Its written items: { wait, frames },
+  // { volItem, vol } or { mix, vol, form, n, r, off, lo, hi } with form 0
+  // (no tone), 1 to 3 (the raw bytes), 4 (a note n), 5 (a note n and its
+  // offset r) or 6 (the offset off from the running base). The state each
+  // sub-stream carries is the running base (5.1 point 6): the period the
+  // last note form took from the table, at the pitch then in force.
+  function channelKind(table, form6) {
+    function literal(g, st) {
+      var w;
+      if (g.wait) w = { wait: true, frames: g.frames, size: 1 };
+      else if (g.volItem) w = { volItem: true, vol: g.vol, size: 1 };
+      else {
+        w = { mix: g.mix, vol: g.vol, form: 0, lo: g.lo, hi: g.hi };
+        if (g.tone) {
+          var near = table ? table.nearest(g.P) : null;
+          var off = st.base === undefined ? null : g.P - st.base;
+          var six = form6 && off !== null && fits(off);
+          // The packer's starting choice (5.1 point 1).
+          if (six && near && table.period(near.n) === st.base) { w.form = 6; w.off = off; }
+          else if (near && near.r === 0) { w.form = 4; w.n = near.n; w.r = 0; }
+          else if (six) { w.form = 6; w.off = off; }
+          else if (near && fits(near.r)) { w.form = 5; w.n = near.n; w.r = near.r; }
+          else w.form = (g.tone.lo ? 1 : 0) | (g.tone.hi ? 2 : 0);
+          if (w.form === 4 || w.form === 5) st.base = table.period(w.n);
+        }
+        w.size = 1 + (w.vol >= 0 ? 1 : 0) + [0, 1, 1, 2, 1, 2, 1][w.form];
+      }
+      w.loop = g.loop;
+      return w;
+    }
+    // Does written item s, replayed `pitch` notes up from the state sim,
+    // give exactly what place g needs? Carries sim's base through.
+    function same(s, pitch, g, sim) {
+      if (s.loop || g.loop) return false;
+      if (s.wait || g.wait) return !!s.wait && !!g.wait && s.frames === g.frames;
+      if (s.volItem) return !g.tone && !g.mixCh && g.vol === s.vol;
+      if (s.mix !== g.mix || s.vol !== g.vol) return false;
+      if (!s.form || !g.tone) return !s.form && !g.tone;
+      if (s.form < 4) {
+        return (s.form & 1 ? 1 : 0) === (g.tone.lo ? 1 : 0) && (s.form & 2 ? 1 : 0) === (g.tone.hi ? 1 : 0) &&
+          (!(s.form & 1) || s.lo === g.lo) && (!(s.form & 2) || s.hi === g.hi);
+      }
+      if (s.form === 6) return sim.base !== undefined && sim.base + s.off === g.P;
+      var p = table.period(s.n + pitch);
+      if (p === undefined || p + s.r !== g.P) return false;
+      sim.base = p;
+      return true;
+    }
+    // The pitch that makes note-form item s, replayed at `at`, land on
+    // place g's period: a number, null (none), or undefined (s is not a
+    // note form, so it fixes no pitch).
+    function pitchFor(s, at, g) {
+      if (s.wait || s.volItem || (s.form !== 4 && s.form !== 5) || g.wait || !g.tone) return undefined;
+      var list = table.notesOf(g.P - s.r);
+      if (!list) return null;
+      var best = null;
+      for (var i = 0; i < list.length; i++) {
+        var t = list[i] - (s.n + at);
+        if (fits(t) && (best === null || Math.abs(t) < Math.abs(best) || (Math.abs(t) === Math.abs(best) && t < best))) best = t;
+      }
+      return best;
+    }
+    return {
+      pitched: !!table, literal: literal, same: same, pitchFor: pitchFor,
+      start: function () { return { base: undefined }; },
+      copy: function (st) { return { base: st.base }; }
+    };
   }
 
-  // The bytes of one item as stored.
-  function channelBytes(t) {
-    if (t.wait) return [t.frames - 1];
-    var code = 0x40 | (t.mix << 4);
-    var b = [];
-    if (t.tone) {
-      if (t.tone.raw) {
-        if (t.tone.lo) { code |= 1; b.push(t.lo); }
-        if (t.tone.hi) { code |= 2; b.push(t.hi); }
-      } else {
-        code |= t.tone.r ? 5 : 4;
-        b.push(t.tone.n & 0xff);
-        if (t.tone.r) b.push(t.tone.r & 0xff);
-      }
-    }
-    if (t.vol >= 0) { code |= 8; b.push(t.vol); }
-    return [code].concat(b);
-  }
-  function sharedBytes(t) { return t.wait ? [t.frames - 1] : [0x40 | t.mask].concat(t.vals); }
+  // The shared sub-stream: an item is what it writes, and nothing carries.
+  var sharedKind = {
+    pitched: false,
+    literal: function (g) { return g; },
+    same: function (s, pitch, g) { return !s.loop && !g.loop && s.key === g.key; },
+    pitchFor: function () { return undefined; },
+    start: function () { return {}; },
+    copy: function (st) { return st; }
+  };
 
   // ------------------------------------------------------------------ calls
 
-  // Does item s, replayed `pitch` notes up, give exactly what place g needs?
-  function sameChannel(s, pitch, g, table) {
-    if (s.loop || g.loop) return false;
-    if (s.wait || g.wait) return !!s.wait && !!g.wait && s.frames === g.frames;
-    if (s.mix !== g.mix || s.vol !== g.vol) return false;
-    if (!s.tone || !g.tone) return !s.tone && !g.tone;
-    if (s.tone.raw) {
-      return !!g.tone.raw && s.tone.lo === g.tone.lo && s.tone.hi === g.tone.hi && (!s.tone.lo || s.lo === g.lo) && (!s.tone.hi || s.hi === g.hi);
-    }
-    var p = table.period(s.tone.n + pitch);
-    return p !== undefined && p + s.tone.r === g.P;
-  }
-  function sameShared(s, pitch, g) { return !s.loop && !g.loop && s.key === g.key; }
-
-  // The pitch that makes note-form item s land on place g's period, or null.
-  function pitchFor(s, at, g, table) {
-    if (!s.tone || s.tone.raw || s.wait || !g.tone || g.wait) return undefined;
-    var list = table.notesOf(g.P - s.tone.r);
-    if (!list) return null;
-    var best = null;
-    for (var i = 0; i < list.length; i++) {
-      var t = list[i] - (s.tone.n + at);
-      if (t >= -128 && t <= 127 && (best === null || Math.abs(t) < Math.abs(best) || (Math.abs(t) === Math.abs(best) && t < best))) best = t;
-    }
-    return best;
-  }
-
+  // Bytes of a call (4.1): the control byte, the count byte in the long
+  // form, the notes byte at a pitch, then the distance or the offset.
   function callSize(count, distance, pitch) {
-    if (count > MOST_SHORT) return 4 + (pitch ? 1 : 0);
-    return (distance <= MOST_NEAR ? 2 : 3) + (pitch ? 1 : 0);
+    return 1 + (count > MOST_SHORT ? 1 : 0) + (pitch ? 1 : 0) + (distance <= MOST_NEAR ? 1 : 2);
   }
 
   // Greedy packing of the sub-streams of one kind (4.4 point 8): at each
   // place, every earlier item of the same kind whose first item fits is
   // tried as the start of a run, extended item by item while every item it
-  // replays is equal to what this place needs; the run that saves most
-  // bytes is written as a call. Each written item keeps what it plays:
-  // exp, a list of [item, pitch].
-  function packKind(lists, depth, table, pitched, across) {
+  // replays gives what this place needs; the run that saves most bytes is
+  // written as a call. Each written item keeps what it plays: exp, a list
+  // of [written item, pitch].
+  function packKind(lists, depth, kind, across) {
     var outs = [];               // every written item of this kind, in memory order
     var byKey = {};
-    var same = pitched ? function (s, p, g) { return sameChannel(s, p, g, table); } : sameShared;
     var pos = 0;
     var streams = [];
     lists.forEach(function (toks, k) {
       var first = outs.length;
+      var st = kind.start();
       for (var i = 0; i < toks.length;) {
+        var g0 = toks[i];
+        if (g0.loop) st = kind.start();      // the running base cleared at the loop item
         var best = null;
-        var list = toks[i].loop ? null : byKey[toks[i].key];
-        for (var q = list ? list.length - 1 : -1; q >= 0; q--) {
-          var a = list[q];
+        var cands = g0.loop ? [] : candidates(byKey, g0);
+        for (var q = 0; q < cands.length; q++) {
+          var a = cands[q];
           if (!across && outs[a].stream !== k) continue;
-          var shift = pitched ? null : 0;
+          var shift = kind.pitched ? null : 0;
+          var sim = kind.copy(st);
           var ti = i;
           var cnt = 0;
           var d = 0;
@@ -310,26 +359,28 @@
             var ob = outs[b];
             if (ti + ob.exp.length > toks.length) break;
             var sh = shift;
+            var s2 = kind.copy(sim);
             var ok = true;
             for (var e = 0; e < ob.exp.length; e++) {
               var s = ob.exp[e][0];
               var g = toks[ti + e];
               if (sh === null) {
-                var t = pitchFor(s, ob.exp[e][1], g, table);
+                var t = kind.pitchFor(s, ob.exp[e][1], g);
                 if (t === null) { ok = false; break; }
                 if (t !== undefined) sh = t;
               }
-              if (!same(s, ob.exp[e][1] + (sh || 0), g)) { ok = false; break; }
+              if (!kind.same(s, ob.exp[e][1] + (sh || 0), g, s2)) { ok = false; break; }
             }
             if (!ok) break;
             if (Math.max(d, ob.depth) + 1 > depth) break;
             shift = sh;
+            sim = s2;
             d = Math.max(d, ob.depth);
             src += ob.size;
             ti += ob.exp.length;
             cnt++;
             var save = src - callSize(cnt, pos - outs[a].pos, shift || 0);
-            if (save > 0 && (!best || save > best.save)) best = { a: a, count: cnt, end: ti, depth: d + 1, save: save, pitch: shift || 0 };
+            if (save > 0 && (!best || save > best.save)) best = { a: a, count: cnt, end: ti, depth: d + 1, save: save, pitch: shift || 0, sim: sim };
           }
         }
         var item;
@@ -340,9 +391,11 @@
           }
           item = { stream: k, call: best.a, count: best.count, pitch: best.pitch, depth: best.depth, exp: exp, pos: pos,
             size: callSize(best.count, pos - outs[best.a].pos, best.pitch), from: i, to: best.end };
+          st = best.sim;
           i = best.end;
         } else {
-          item = { stream: k, lit: toks[i], depth: 0, exp: [[toks[i], 0]], pos: pos, size: toks[i].size, from: i, to: i + 1 };
+          var lit = kind.literal(toks[i], st);
+          item = { stream: k, lit: lit, depth: 0, exp: [[lit, 0]], pos: pos, size: lit.size, from: i, to: i + 1 };
           i++;
         }
         var key = toks[item.from].key;
@@ -355,6 +408,45 @@
     });
     return { outs: outs, streams: streams };
   }
+  // The written items a run may start from for place g, latest first: those
+  // first written for a place like g, and for a volume-item place also those
+  // of a frame item with the same mixer bits and volume (4.4 point 7).
+  function candidates(byKey, g) {
+    var list = byKey[g.key] || [];
+    if (g.alt && byKey[g.alt]) {
+      var seen = {};
+      list = list.concat(byKey[g.alt]).filter(function (n) { if (seen[n]) return false; seen[n] = true; return true; });
+      list.sort(function (x, y) { return x - y; });
+    }
+    return list.slice().reverse();
+  }
+
+  // ------------------------------------------------------------------ the bytes
+
+  // One channel item as stored (4.1, 4.2).
+  function channelBytes(t) {
+    if (t.wait) return [t.frames - 1];
+    if (t.volItem) return [VOLUME + t.vol];
+    var code = 0x40 | (t.mix & 1) | ((t.mix & 2) << 2) | ((t.form & 3) << 1) | ((t.form & 4) << 3);
+    var b = [];
+    if (t.form === 1 || t.form === 3) b.push(t.lo);
+    if (t.form === 2 || t.form === 3) b.push(t.hi);
+    if (t.form === 4 || t.form === 5) b.push(t.n & 0xff);
+    if (t.form === 5) b.push(t.r & 0xff);
+    if (t.form === 6) b.push(t.off & 0xff);
+    if (t.vol >= 0) { code |= 0x10; b.push(t.vol); }
+    return [code].concat(b);
+  }
+  function sharedBytes(t) { return t.wait ? [t.frames - 1] : [0x40 | t.mask].concat(t.vals); }
+  function callBytes(it, src, dist) {
+    var long = it.count > MOST_SHORT;
+    var b = [CALL | (long ? 0 : it.count) | (it.pitch ? CALL_PITCH : 0) | (dist <= MOST_NEAR ? CALL_NEAR : 0)];
+    if (long) b.push(it.count);
+    if (it.pitch) b.push(it.pitch & 0xff);
+    if (dist <= MOST_NEAR) b.push(dist);
+    else b.push(src.at & 0xff, src.at >> 8);
+    return b;
+  }
 
   // ------------------------------------------------------------------ the data
 
@@ -366,16 +458,20 @@
     if (depth < 1 || depth > DEPTH_CAP) throw new RangeError('the depth is 1 to ' + DEPTH_CAP);
     var items = mixedItems(frames, { loops: loops, loopFrame: loopFrame, notes: o.notes });
     var table = o.notes ? tableOf(o.notes) : null;
-    var ch = packKind(items.channels, depth, table, !!table, o.across !== false);
-    var sh = packKind([items.shared], depth, null, false, true);
+    var ch = packKind(items.channels, depth, channelKind(table, !!table && o.form6 !== false), o.across !== false);
+    var sh = packKind([items.shared], depth, sharedKind, true);
 
     // The notes reached, pitches included (5.1 point 5), and the table.
     var reached = {};
+    var volItems = 0;
+    var form6s = 0;
     ch.outs.forEach(function (it) {
       it.exp.forEach(function (p) {
         var s = p[0];
-        if (s.tone && !s.tone.raw) reached[s.tone.n + p[1]] = true;
+        if (s.form === 4 || s.form === 5) reached[s.n + p[1]] = true;
       });
+      if (it.lit && it.lit.volItem) volItems++;
+      if (it.lit && it.lit.form === 6) form6s++;
     });
     var used = Object.keys(reached).map(Number).sort(function (a, b) { return a - b; });
     var notePart = !!table;
@@ -400,11 +496,13 @@
     groups.forEach(function (g) {
       g.start = at;
       g.loop = -1;
+      g.depth = 0;
       for (var i = g.first; i < g.first + g.count; i++) {
         var it = g.pack.outs[i];
         it.at = at;
         if (it.call !== undefined) it.size = callSize(it.count, at - g.pack.outs[it.call].at, it.pitch);
         else if (it.lit.loop) g.loop = at;
+        g.depth = Math.max(g.depth, it.depth);
         at += it.size;
       }
       if (g.end) at += 1;
@@ -415,7 +513,6 @@
     var nearCalls = 0;
     var pitchCalls = 0;
     var crossCalls = 0;
-    var deepest = 0;
     groups.forEach(function (g, k) {
       for (var i = g.first; i < g.first + g.count; i++) {
         var it = g.pack.outs[i];
@@ -423,14 +520,11 @@
         if (it.call !== undefined) {
           var src = g.pack.outs[it.call];
           var dist = it.at - src.at;
-          var t = it.pitch & 0xff;
           calls++;
           if (it.pitch) pitchCalls++;
           if (src.stream !== it.stream) crossCalls++;
-          deepest = Math.max(deepest, it.depth);
-          if (it.count > MOST_SHORT) b = it.pitch ? [0xfd, it.count, t, src.at & 0xff, src.at >> 8] : [0xfc, it.count, src.at & 0xff, src.at >> 8];
-          else if (dist <= MOST_NEAR) { nearCalls++; b = it.pitch ? [0xdc + it.count, t, dist] : [0x9e + it.count, dist]; }
-          else b = it.pitch ? [0xbd + it.count, t, src.at & 0xff, src.at >> 8] : [0x7f + it.count, src.at & 0xff, src.at >> 8];
+          if (dist <= MOST_NEAR) nearCalls++;
+          b = callBytes(it, src, dist);
         } else b = g.bytesOf(it.lit);
         if (b.length !== it.size) throw new Error('an item\'s size moved');
         data.set(b, it.at);
@@ -445,11 +539,13 @@
       }
     });
     data.set(tableBytes, head);
+    var depths = groups.map(function (g) { return g.depth; });
     return {
       data: data, loops: loops, loopFrame: loopFrame, frames: frames.length, notes: notePart, table12: !!values, values: values,
-      depth: Math.max(1, deepest), head: head, lowest: lowest, highest: highest, tableBytes: tableBytes.length,
-      streams: groups.map(function (g) { return { start: g.start, loop: g.loop, bytes: sizeOf(g) + (g.end ? 1 : 0) }; }),
-      calls: calls, nearCalls: nearCalls, pitchCalls: pitchCalls, crossCalls: crossCalls
+      form6: form6s > 0, volItem: volItems > 0, depths: depths, depth: Math.max.apply(null, depths),
+      head: head, lowest: lowest, highest: highest, tableBytes: tableBytes.length,
+      streams: groups.map(function (g) { return { start: g.start, loop: g.loop, bytes: sizeOf(g) + (g.end ? 1 : 0), depth: g.depth }; }),
+      calls: calls, nearCalls: nearCalls, pitchCalls: pitchCalls, crossCalls: crossCalls, volItems: volItems, form6s: form6s
     };
   }
   function sizeOf(g) {
@@ -464,18 +560,18 @@
   // from the instructions of src/players/mixed.asm [C: the Z80's own
   // timings, 23 December 2026] and checked equal to the Z80 core on every
   // frame of every test song (tests/players/mixed-player.test.js). Small
-  // build. A path changes when the player does: the test fails until this
-  // table is made again.
+  // build. Pairs are [raw tones, the note part]. A path changes when the
+  // player does: the test fails until this table is made again.
   var SMALL = {
-    play: 32, finished: 38, setup: [31, 34, 34, 34], r7Same: 71, r7Written: 130,
+    play: 32, finished: 38, jump: 10, setup: [31, 34, 34, 34], r7Same: 75, r7Written: 134,
     waitOn: 52, read: 78,
-    item: 24, toFrame: 17, toEnd: 34,
-    call: { far: 118, near: 120, farPitch: 156, nearPitch: 170, long: [176, 137], longPitch: 200 },
-    near: 96, far: 80, push: 227, endLoop: 108, endStop: 20 + 387,
-    wait: 39, done: 48, back: 214, empty: 43, inCall: 72,
-    frame: 49, chan: 42, toneNone: 10, toneSome: 10, toneNotes: 14, raw: [0, 101, 88, 155], toNote: 19,
-    note: 110, full: 63, twelve: 138, octave: 66, form4: 39, form5: 103, write: 129,
-    volNone: 33, vol: 93, mix: 146,
+    item: 24, volTest: 17, toFrame: 17, toEnd: 17,
+    call: 37, short: 12, long: 20, count: 13, flat: 27, pitch: 39, near: 111, far: 100, push: [190, 227],
+    endLoop: 108, endStop: 338,
+    wait: 39, volItem: 88, done: 48, back: [166, 214], empty: [39, 43], inCall: [62, 72],
+    frame: 49, chan: 35, rawTest: 15, noteTest: 20, form6Test: 18, raw: [38, 105, 92, 159],
+    note: 99, full: 63, twelve: 138, octave: 66, pop: 10, baseSet: 75, form4: 33, form5: 97, write: 139, form6: 139,
+    volNone: 33, vol: 93, mix: 75,
     shared: 23, bitOff: 16, bitOn: 117
   };
 
@@ -483,18 +579,20 @@
     var d = packed.data;
     var timed = !!build;
     var K = SMALL;
+    var nb = packed.notes ? 1 : 0;
     var word = function (at) { return d[at] | (d[at + 1] << 8); };
     var regs = new Uint8Array(16);
     for (var r = 0; r < 13; r++) regs[r] = START[r];
     var subs = [];
     for (var k = 0; k < 4; k++) subs.push({ wait: 0, pos: word(k * (packed.loops ? 4 : 2)), stack: [], pitch: 0 });
     var mixw = 0x3f;
-    var mix = [0x09, 0x12, 0x24];
+    var mix = [9, 9, 9];
+    var base = [0, 0, 0];
     var finished = false;
     var frames = [];
     var writes = [];
     var times = [];
-    var deepest = 0;
+    var deepest = [0, 0, 0, 0];
     var lowest = packed.notes ? d[packed.head] : 0;
     var period = function (n) {
       var i = (n - lowest) & 0xff;
@@ -504,22 +602,14 @@
       }
       return word(packed.head + 1 + 2 * i);
     };
+    var jump = build && build.prog ? 0 : K.jump;
     for (var f = 0; f < count; f++) {
       var w = [];
       var T = 0;
       var out = function (reg, v) { regs[reg] = v; w.push({ reg: reg, value: v }); };
-      var silence = function () {
-        finished = true;
-        mixw = 0x3f;
-        mix = [0x09, 0x12, 0x24];
-        out(7, 0x3f);
-        out(8, 0);
-        out(9, 0);
-        out(10, 0);
-      };
-      if (finished) T += K.finished;
+      if (finished) T += K.finished - K.jump + jump;
       else {
-        T += K.play;
+        T += K.play - K.jump + jump;
         var stopped = false;
         for (k = 0; k < 4 && !stopped; k++) {
           var s = subs[k];
@@ -530,68 +620,93 @@
           for (;;) {
             var c = d[pos];
             T += K.item;
-            if (c < 0x40) {
+            if (c < VOLUME) {
               // a Wait
               s.wait = c;
               pos++;
               T += K.wait;
               break;
             }
-            if (c >= 0x80 && c !== END) {
-              var n;
-              var t = 0;
-              var run;
-              var from = pos;
-              if (c < 0x9f) { n = c - 0x7f; run = word(pos + 1); pos += 3; T += K.call.far + K.far; } else if (c < 0xbe) {
-                n = c - 0x9e; run = from - d[pos + 1]; pos += 2; T += K.call.near + K.near;
-              } else if (c < 0xdd) { n = c - 0xbd; t = d[pos + 1]; run = word(pos + 2); pos += 4; T += K.call.farPitch + K.far; } else if (c < 0xfc) {
-                n = c - 0xdc; t = d[pos + 1]; run = from - d[pos + 2]; pos += 3; T += K.call.nearPitch + K.near;
-              } else if (c === 0xfc) { n = d[pos + 1]; run = word(pos + 2); pos += 4; T += K.call.long[packed.notes ? 0 : 1] + K.far; } else {
-                n = d[pos + 1]; t = d[pos + 2]; run = word(pos + 3); pos += 5; T += K.call.longPitch + K.far;
-              }
-              if (t > 127) t -= 256;
-              s.stack.push({ ret: pos, left: n, pitch: s.pitch });
-              deepest = Math.max(deepest, s.stack.length);
-              s.pitch = (s.pitch + t) & 0xff;
-              pos = run;
-              T += K.push;
-              continue;
+            if (packed.volItem) T += K.volTest;
+            if (c < 0x40) {
+              // a volume item: this channel's volume, nothing else
+              pos++;
+              out(8 + k, c & 15);
+              T += K.volItem;
+              break;
             }
-            if (c === END) {
+            T += K.toFrame;
+            if (c >= NEXT) {
               T += K.toEnd;
+              if (c >= CALL) {
+                var n = c & 31;
+                var t = 0;
+                var from = pos;
+                pos++;
+                T += K.call;
+                if (n) T += K.short;
+                else { n = d[pos++]; T += K.long; }
+                T += K.count;
+                if (packed.notes) {
+                  if (c & CALL_PITCH) { t = d[pos++]; T += K.pitch; } else T += K.flat;
+                }
+                var run;
+                if (c & CALL_NEAR) { run = from - d[pos++]; T += K.near; } else { run = word(pos); pos += 2; T += K.far; }
+                if (t > 127) t -= 256;
+                s.stack.push({ ret: pos, left: n, pitch: s.pitch });
+                deepest[k] = Math.max(deepest[k], s.stack.length);
+                s.pitch = (s.pitch + t) & 0xff;
+                pos = run;
+                T += K.push[nb];
+                continue;
+              }
+              // End (Next segment is not in this build)
               if (packed.loops) { pos = word(k * 4 + 2); T += K.endLoop; continue; }
               T += K.endStop;
-              silence();
+              finished = true;
+              out(8, 0);
+              out(9, 0);
+              out(10, 0);
+              mix = [9, 9, 9];
               stopped = true;
               break;
             }
             // a frame item
             pos++;
-            T += K.toFrame + K.frame;
+            T += K.frame;
             if (k < 3) {
               T += K.chan;
-              var form = c & 7;
-              if (!form) T += K.toneNone;
-              else if (form < 4) {
-                T += K.toneSome + (packed.notes ? K.toneNotes : 0) + K.raw[form];
+              if (packed.notes) T += c & 0x20 ? K.noteTest : K.rawTest;
+              var form = ((c >> 1) & 3) | ((c >> 3) & 4);
+              if (form < 4) {
+                T += K.raw[form];
                 if (form & 1) out(2 * k, d[pos++]);
                 if (form & 2) out(2 * k + 1, d[pos++]);
               } else {
-                var note = d[pos++];
-                var idx = (note + s.pitch - lowest) & 0xff;
-                T += K.toneSome + K.toNote + K.note + (packed.table12 ? K.twelve + K.octave * Math.floor(idx / 12) : K.full);
-                var p = period(note + s.pitch);
-                if (form === 5) {
-                  var ro = d[pos++];
-                  p = (p + (ro > 127 ? ro - 256 : ro)) & 0xffff;
-                  T += K.form5;
-                } else T += K.form4;
+                var p;
+                if (packed.form6) T += K.form6Test;
+                if (form === 6) {
+                  var off = d[pos++];
+                  p = (base[k] + (off > 127 ? off - 256 : off)) & 0xffff;
+                  T += K.form6;
+                } else {
+                  var note = d[pos++];
+                  var idx = (note + s.pitch - lowest) & 0xff;
+                  T += K.note + (packed.table12 ? K.twelve + K.octave * Math.floor(idx / 12) : K.full) + K.pop;
+                  p = period(note + s.pitch);
+                  if (packed.form6) { base[k] = p; T += K.baseSet; }
+                  if (form === 5) {
+                    var ro = d[pos++];
+                    p = (p + (ro > 127 ? ro - 256 : ro)) & 0xffff;
+                    T += K.form5;
+                  } else T += K.form4;
+                }
                 T += K.write;
                 out(2 * k, p & 0xff);
                 out(2 * k + 1, p >> 8);
               }
-              if (c & 8) { T += K.vol; out(8 + k, d[pos++]); } else T += K.volNone;
-              mix[k] = [[0, 1, 8, 9], [0, 2, 16, 18], [0, 4, 32, 36]][k][(c >> 4) & 3];
+              if (c & 0x10) { T += K.vol; out(8 + k, d[pos++]); } else T += K.volNone;
+              mix[k] = c & 9;
               T += K.mix;
             } else {
               T += K.shared;
@@ -611,17 +726,16 @@
             pos = top.ret;
             s.pitch = top.pitch;
             s.stack.pop();
-            T += K.back;
+            T += K.back[nb];
           }
-          T += s.stack.length ? K.inCall : K.empty;
+          T += s.stack.length ? K.inCall[nb] : K.empty[nb];
           s.pos = pos;
         }
-        // (The end of a song that ends leaves Play from sub-stream A.)
-        if (!stopped) {
-          var r7 = mix[0] | mix[1] | mix[2];
-          if (r7 === mixw) T += K.r7Same;
-          else { mixw = r7; out(7, r7); T += K.r7Written; }
-        }
+        // The R7 step, after the four sub-streams or the end of a song
+        // that ends (6.4, 4.5.5).
+        var r7 = mix[0] + 2 * (mix[1] + 2 * mix[2]);
+        if (r7 === mixw) T += K.r7Same;
+        else { mixw = r7; out(7, r7); T += K.r7Written; }
       }
       var fr = new Uint8Array(14);
       for (r = 0; r < 13; r++) fr[r] = regs[r];
@@ -631,18 +745,22 @@
       writes.push(w);
       if (timed) times.push(T);
     }
-    return { frames: frames, writes: writes, times: timed ? times : null, depth: deepest };
+    return { frames: frames, writes: writes, times: timed ? times : null, depth: Math.max.apply(null, deepest), depths: deepest };
   }
 
   // ------------------------------------------------------------------ the player
 
   // The player assembled for the song (EXP-011, 6.6 point 6): only the
-  // parts its data uses, for its own deepest nesting.
+  // parts its data uses, each sub-stream at its own deepest nesting.
   function definesOf(packed, o) {
-    var d = { ORIGIN: o.origin, WORK: o.work, DEPTH: packed.depth };
+    var dd = packed.depths || [packed.depth, packed.depth, packed.depth, packed.depth];
+    var d = { ORIGIN: o.origin, WORK: o.work, DEPTHA: dd[0], DEPTHB: dd[1], DEPTHC: dd[2], DEPTHS: dd[3] };
     if (packed.loops) d.LOOPS = true;
     if (packed.notes) d.NOTES = true;
     if (packed.table12) d.TABLE12 = true;
+    if (packed.notes && packed.form6) d.FORM6 = true;
+    if (packed.volItem) d.VOLITEM = true;
+    if (o.prog) d.PROG = true;
     if (o.quick) d.QUICK = true;
     return d;
   }
@@ -652,7 +770,8 @@
     var made = formats.z80asm.assemble(App.players.sources.mixed, { defines: definesOf(packed, o) });
     var L = made.labels;
     var size = L.song - o.origin;
-    return { bytes: made.bytes.subarray(0, size), labels: L, origin: o.origin, work: o.work, workSize: L.work_end - o.work, size: size, defines: definesOf(packed, o) };
+    return { bytes: made.bytes.subarray(0, size), labels: L, origin: o.origin, work: o.work, workSize: L.work_end - o.work, size: size, defines: definesOf(packed, o),
+      start: o.prog ? L.start : L.game_start, play: o.prog ? L.play : L.game_play, stop: o.prog ? L.stop : L.game_stop };
   }
 
   // ------------------------------------------------------------------ one song
@@ -673,21 +792,23 @@
     var notes = formats.fullNoteTable(s);
     var count = loops ? played.frames.length + 2 * (played.frames.length - played.loopFrame) : played.frames.length;
     var tries = [];
-    [null, notes].forEach(function (table) {
-      var forms = table ? [true, false] : [false];
-      var packedNotes = null;
-      forms.forEach(function (twelve) {
-        if (table && !twelve && packedNotes && !packedNotes.table12) return;   // the rule failed: the full table already tried
-        var packed = packMixed(played.frames, { loopFrame: played.loopFrame, loops: loops, notes: table, table12: twelve });
-        if (table) packedNotes = packed;
-        var player = mixedPlayer(packed, { origin: o.origin === undefined ? 32768 : o.origin, work: o.work, quick: !!o.quick });
-        var run = playMixed(packed, count, { quick: !!o.quick });
-        var times = run.times.slice().sort(function (a, b) { return a - b; });
-        tries.push({
-          packed: packed, player: player, notePart: !!table, table12: packed.table12,
-          memory: player.size + packed.data.length + player.workSize, file: player.size + packed.data.length,
-          slowest: times[times.length - 1], typical: times[times.length >> 1], frames: run.frames
-        });
+    var tryOne = function (way) {
+      var packed = packMixed(played.frames, { loopFrame: played.loopFrame, loops: loops, notes: way.notes ? notes : null, table12: way.table12, form6: way.form6, across: way.across });
+      var player = mixedPlayer(packed, { origin: o.origin === undefined ? 32768 : o.origin, work: o.work, quick: !!o.quick, prog: !!o.prog });
+      var run = playMixed(packed, count, { prog: !!o.prog });
+      var times = run.times.slice().sort(function (a, b) { return a - b; });
+      tries.push({
+        packed: packed, player: player, notePart: !!way.notes, table12: packed.table12, form6: packed.form6, across: way.across,
+        memory: player.size + packed.data.length + player.workSize, file: player.size + packed.data.length,
+        slowest: times[times.length - 1], typical: times[times.length >> 1], frames: run.frames
+      });
+      return packed;
+    };
+    [true, false].forEach(function (across) {
+      tryOne({ notes: false, across: across });
+      [true, false].forEach(function (form6) {
+        var twelve = tryOne({ notes: true, table12: true, form6: form6, across: across });
+        if (twelve.table12) tryOne({ notes: true, table12: false, form6: form6, across: across });   // where the rule failed, the stored table was the one tried
       });
     });
     var within = tries.filter(function (x) { return x.slowest <= guide; });
@@ -700,17 +821,20 @@
     return {
       ok: true, target: machine, frames: played.frames, loopFrame: played.loopFrame, loops: loops, loop: played.loop,
       packed: best.packed, player: best.player, bytes: bytes, memory: best.memory, file: best.file,
-      slowest: best.slowest, typical: best.typical, notePart: best.notePart, table12: best.table12,
+      slowest: best.slowest, typical: best.typical, notePart: best.notePart, table12: best.table12, form6: best.form6, across: best.across,
       slow: best.slowest > guide, guide: guide, frameT: frameT,
-      tries: tries.map(function (x) { return { notePart: x.notePart, table12: x.table12, memory: x.memory, file: x.file, slowest: x.slowest, depth: x.packed.depth }; })
+      tries: tries.map(function (x) {
+        return { notePart: x.notePart, table12: x.table12, form6: x.form6, across: x.across, memory: x.memory, file: x.file, slowest: x.slowest, depths: x.packed.depths };
+      })
     };
   }
 
-  formats.MIXED = Object.freeze({ DEPTH_CAP: DEPTH_CAP, MOST_WAIT: MOST_WAIT, MOST_SHORT: MOST_SHORT, MOST_LONG: MOST_LONG, MOST_NEAR: MOST_NEAR, PATHS: Object.freeze({ small: SMALL }) });
+  formats.MIXED = Object.freeze({ DEPTH_CAP: DEPTH_CAP, MOST_WAIT: MOST_WAIT, MOST_SHORT: MOST_SHORT, MOST_LONG: MOST_LONG, MOST_NEAR: MOST_NEAR,
+    END: END, NEXT: NEXT, VOLUME: VOLUME, PATHS: Object.freeze({ small: SMALL }) });
   formats.mixedItems = mixedItems;
   formats.packMixed = packMixed;
   formats.playMixed = playMixed;
   formats.mixedPlayer = mixedPlayer;
   formats.buildMixed = buildMixed;
-  formats.mixedInternals = { twelveValues: twelveValues, twelveEntry: twelveEntry, tableOf: tableOf, channelBytes: channelBytes, sharedBytes: sharedBytes };
+  formats.mixedInternals = { twelveValues: twelveValues, twelveEntry: twelveEntry, tableOf: tableOf, channelBytes: channelBytes, sharedBytes: sharedBytes, callBytes: callBytes };
 })();

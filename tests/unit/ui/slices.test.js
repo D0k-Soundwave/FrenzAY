@@ -67,6 +67,7 @@ function setup(n, step, opts) {
   const store = ui.createStore({ song: song(n, o.machine) });
   store.set({ start: false });
   const clock = fakeClock(step);
+  if (o.layout) clock.layout = () => o.layout(clock);
   const slices = ui.createSlices(store, { clock });
   const heard = [];
   store.subscribe((state, changed, what) => { if (changed.indexOf('song') !== -1) heard.push({ slice: changed.indexOf('slice') !== -1, what }); });
@@ -325,12 +326,47 @@ describe('a song-wide edit in slices', () => {
   });
   it('an edit whose whole fits in 100 ms by the estimate is written in the edit itself, the step closed', () => {
     const { store, clock, slices } = setup(4, 0.5);
+    // The song's first song-wide edit measures its blocks (no estimate before it: the rest in slices).
+    slices.edit('tempo', slower(store.state.song));
+    clock.runAll();
     const before = clone(store.state.song);
     slices.edit('tempo', slower(before));
     expect(slices.pending()).toEqual([]);
     expect(store.pending()).toBe(false);
     expect(clock.queue.length).toBe(0);
     expect(canon(store.state.song)).toBe(canon(whole(before, 'tempo', slower(before))));
+  });
+  it('the estimate: no earlier block of the song measured, the rest in slices; then the mean a block, the redraw, the layout and the close', () => {
+    const { store, clock, slices } = setup(4, 0.5);
+    // The blocks written in the edit are the edited ones, not a sample of the rest: no estimate from them.
+    slices.edit('tempo', slower(store.state.song));
+    expect(slices.estimate().mean).toBe(null);
+    expect(slices.pending().length).toBe(3);
+    clock.runAll();
+    expect(slices.estimate().mean).toBe(0.5);
+    // Another song: nothing of it measured.
+    store.setSong(song(4));
+    slices.edit('tempo', slower(store.state.song));
+    expect(slices.estimate().mean).toBe(null);
+    expect(slices.pending().length).toBe(3);
+    clock.runAll();
+    // A layout of 40 ms after each redraw counts in the estimate and the slice: 3 blocks x 0.5 plus 40 fits, plus 99 does not.
+    let lay = 40;
+    const b = setup(4, 0.5, { layout: (clk) => { for (let i = 0; i < lay / 0.5 - 1; i++) clk.now(); } });
+    const c = b.slices;
+    c.edit('tempo', slower(b.store.state.song));
+    b.clock.runAll();
+    expect(c.estimate().layout).toBe(lay);
+    expect(c.estimate().slice).toBe(100 - b.store.drawTime() - lay);
+    c.edit('tempo', slower(b.store.state.song));
+    expect(c.pending()).toEqual([]);
+    lay = 99;
+    c.edit('tempo', slower(b.store.state.song));
+    b.clock.runAll();
+    c.edit('tempo', slower(b.store.state.song));
+    expect(c.pending().length > 0).toBe(true);
+    b.clock.runAll();
+    expect(c.estimate().close >= 0.5).toBe(true);
   });
   it('save, autosave and export finish the slices first: the song they read is planned whole', () => {
     const { store, clock, slices } = setup(8, 30);

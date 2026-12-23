@@ -13,7 +13,8 @@
 //   on the 85 blocks the edit without its redraw does (the redraw there is the
 //   screens' own, 342 ms a block before this [M: 22 December 2026,
 //   scripts/measure-block-plan.js]; its test comes with the job that makes the
-//   screens draw less). Median of 3 runs.
+//   screens draw less). Median of 5 runs after a warm one (D0k, 23 December
+//   2026: the median, not the fastest; the limit never raised).
 // - Playing: with the song playing through the transport, the block under the
 //   playhead is written first; playback goes on while the slices are written;
 //   the song after the last slice is the whole plan written in the same order.
@@ -48,7 +49,7 @@ test.describe('a song-wide edit in slices', () => {
     for (const [name, song, withRedraw] of cases) {
       for (const kind of ['tempo', 'sound', 'swapChannels']) {
         const runs = [];
-        for (let k = 0; k < 4; k++) {
+        for (let k = 0; k < 6; k++) {
           await open(page, song);
           const got = await page.evaluate((kind) => {
             const App = window.App;
@@ -71,7 +72,7 @@ test.describe('a song-wide edit in slices', () => {
           if (k) runs.push(got);
         }
         runs.sort((a, b) => a.total - b.total);
-        const m = runs[1];
+        const m = runs[2];
         const said = name + ' ' + kind + ': ' + JSON.stringify(runs.map((r) => ({ total: +r.total.toFixed(1), redraw: +r.redraw.toFixed(1), written: r.written, left: r.left })));
         console.log('  ' + said);
         if (withRedraw) expect(m.total, said).toBeLessThan(MOST_MS);

@@ -8,11 +8,16 @@
 //   block on screen are planned and written, then the other blocks it
 //   reaches in the order they play from there;
 // - if the whole would take more than LIMIT_MS by the running estimate (the
-//   time the edit has taken so far, the blocks left x the last measured time
-//   a block, plus the last measured redraw, store.drawTime), it is written in slices in idle time, each
-//   slice as many blocks as fit in LIMIT_MS less the measured redraw (at
-//   LIMIT_MS or more of redraw, one block a slice; never fewer than one);
-//   otherwise in the same edit;
+//   time the edit has taken so far, the blocks left x the mean time a block
+//   of this song took, plus the last measured redraw, store.drawTime, the
+//   browser's layout after it and the step's close), it is written in slices
+//   in idle time, each slice as many blocks as fit in LIMIT_MS less the
+//   measured redraw and layout (at LIMIT_MS or more, one block a slice; never
+//   fewer than one); otherwise in the same edit. The mean counts every block
+//   of the song written so far, this edit's and earlier edits'; while no
+//   earlier edit of the song has measured one, there is no estimate (the
+//   blocks written first are the edited ones, not a sample of the rest), and
+//   the rest goes in slices;
 // - each slice amends the open step and tells the store only the blocks it
 //   wrote (anywhere, where a copy was taken out or the order changed);
 // - while playing, the block now under the playhead is written next; a block
@@ -27,8 +32,10 @@
 // Nothing live calls these edits yet: the screens keep their own paths.
 //
 //   App.ui.createSlices(store, opts) -> slices
-//     opts.clock: { now() -> ms, idle(fn) -> id, cancel(id) } (the window's
-//       performance.now and requestIdleCallback, or setTimeout where there is none)
+//     opts.clock: { now() -> ms, idle(fn) -> id, cancel(id), layout?() } (the
+//       window's performance.now and requestIdleCallback, or setTimeout where
+//       there is none; layout lays the page out, as the browser does before
+//       its next paint, so its time is measured; none: no layout counted)
 //   slices.edit(kind, args, label) -> whether anything changed: kind one of
 //       core.planEdits.jobs (tempo, kit, sound, swapChannels), args its own
 //       arguments after the song (tempo: [{ speed, bpm? }])
@@ -36,7 +43,9 @@
 //   slices.finish() -> every block left written now; the step closed
 //   slices.order() -> the block numbers in the order they were written for the
 //       last edit (its whole plan, for checking)
-//   slices.estimate() -> { perBlock, redraw, slice } (ms) as the next slice is sized
+//   slices.estimate() -> { perBlock (the last block), mean (null while no
+//       earlier edit of the song measured one), redraw, layout, close, slice }
+//       (ms) as the next slice is sized
 'use strict';
 (function () {
   var App = window.App = window.App || {};
@@ -57,7 +66,8 @@
         if (!id) return;
         if (id.idle !== undefined && w.cancelIdleCallback) w.cancelIdleCallback(id.idle);
         if (id.timer !== undefined) w.clearTimeout(id.timer);
-      }
+      },
+      layout: function () { if (w.document && w.document.body) w.document.body.getBoundingClientRect(); }
     };
   }
 
@@ -70,8 +80,29 @@
     var waiting = null;   // the next slice's idle call
     var perBlock = null;  // ms the last block took to write
     var written = [];     // the blocks written for the last edit, in order
+    // The blocks of the song written so far: their time and count, and the
+    // count before this edit (an estimate needs an earlier edit's blocks).
+    var pool = { song: null, sum: 0, count: 0, before: 0 };
+    var layoutMs = 0;     // the browser's layout after the last redraw
+    var closeMs = 0;      // the last step's close
 
     var songNow = function () { return store.state.song; };
+    function poolFor(song) {
+      if (pool.song !== song) pool = { song: song, sum: 0, count: 0, before: 0 };
+      return pool;
+    }
+    // The mean a block of the song took; while an edit is being written, only
+    // where an earlier edit measured some.
+    function mean() {
+      if (pool.song !== songNow() || !pool.count || (job && !pool.before)) return null;
+      return pool.sum / pool.count;
+    }
+    function laidOut() {
+      if (!clock.layout) return;
+      var t = clock.now();
+      clock.layout();
+      layoutMs = clock.now() - t;
+    }
     function stopWaiting() { if (waiting) { clock.cancel(waiting); waiting = null; } }
 
     // The block under the playhead (while playing) and the block on screen
@@ -93,6 +124,9 @@
       var t = clock.now();
       job.step();
       perBlock = clock.now() - t;
+      var p = poolFor(songNow());
+      p.sum += perBlock;
+      p.count += 1;
       written.push(pi);
       return pi;
     }
@@ -104,12 +138,15 @@
       for (var i = count; i < song.patterns.length; i++) out.push(i);
       return out.filter(function (b, i) { return out.indexOf(b) === i; });
     }
-    function sliceMs() { return Math.max(0, LIMIT_MS - store.drawTime()); }
+    function sliceMs() { return Math.max(0, LIMIT_MS - store.drawTime() - layoutMs); }
     // Whether the rest fits in the edit: the time it has taken so far, the
-    // blocks left at the last block's time, and the last redraw.
+    // blocks left at the mean time a block of the song took, the last redraw,
+    // its layout and the step's close. No mean yet: no estimate, so it does not.
     function wholeFits(since) {
       var left = job.pending().length;
-      return !left || clock.now() - since + left * (perBlock || 0) + store.drawTime() <= LIMIT_MS;
+      if (!left) return true;
+      var m = mean();
+      return m !== null && clock.now() - since + left * m + store.drawTime() + layoutMs + closeMs <= LIMIT_MS;
     }
     function schedule() {
       stopWaiting();
@@ -120,7 +157,10 @@
       var h = handle;
       job = null;
       handle = null;
-      if (h) h.close();
+      if (!h) return;
+      var t = clock.now();
+      h.close();
+      closeMs = clock.now() - t;
     }
     function slice() {
       waiting = null;
@@ -135,6 +175,7 @@
         do { list.push(writeOne()); } while (job.pending().length && clock.now() - t0 + perBlock <= budget);
         return wroteOf(song, list, count, order);
       });
+      laidOut();
       if (job && job.pending().length) schedule(); else done();
     }
 
@@ -174,6 +215,7 @@
       var h = store.open(function (song, carried) {
         job = make.apply(null, [song].concat(args || [], [{ carry: carried || undefined }]));
         written = [];
+        poolFor(song).before = pool.count;
         if (!job.result.changed) { job = null; return false; }
         if (!job.pending().length) return true;
         // In the edit itself: the block under the playhead and the one on screen,
@@ -189,6 +231,7 @@
       }, null, label || 'history.step.song');
       if (!h) return false;
       handle = h;
+      laidOut();
       if (job && job.pending().length) schedule(); else done();
       return true;
     }
@@ -210,7 +253,7 @@
       finish: finish,
       pending: function () { return job ? job.pending() : []; },
       order: function () { return written.slice(); },
-      estimate: function () { return { perBlock: perBlock, redraw: store.drawTime(), slice: sliceMs() }; }
+      estimate: function () { return { perBlock: perBlock, mean: mean(), redraw: store.drawTime(), layout: layoutMs, close: closeMs, slice: sliceMs() }; }
     };
   }
 

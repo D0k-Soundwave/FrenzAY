@@ -1,8 +1,32 @@
 # Mixed player: data form and player behaviour
 
-Draft 0.3, 23 December 2026. Spec writer session. Requirements EXP-017 (one form for every Spectrum song, D0k
-23 December 2026, with his rulings of the same day), EXP-008, EXP-009, EXP-006, SND-006, NFR-005, NFR-008,
-FMT-040, LIC-005. Promoted to docs/specs 23 December 2026 at 0.3; the build follows it.
+Draft 0.4, 23 December 2026. Spec writer session. Requirements EXP-017 (one form for every Spectrum song, D0k
+23 December 2026, with his rulings of the same day), EXP-008, EXP-009, EXP-006, EXP-011, SND-006, NFR-005,
+NFR-008, NFR-011, FMT-040, LIC-005. Promoted to docs/specs 23 December 2026 at 0.3; the build follows it.
+
+**Changes in 0.4** (the item map settled for the build part that follows the first build, by the design
+side's ruling of 23 December 2026 under the clear-winner storage rule: these are export bytes only, never
+loaded back, and nothing is heard differently). One change of the stored form, made before later parts add
+hand-built data in these codes: **the channel frame item's two mixer bits sit three apart, as channel A's
+bits stand in R7**, so a channel's share of R7 is one mask and R7 is built with two doublings; the 12-byte
+mixer table goes (4.2, 6.4). **Calls are read from bits** (`#80` to `#FF`: a near bit, a pitch bit, a 5-bit
+count with 0 for the long form, which gains a near long form); **End and Next segment become the frame codes
+`#7F` and `#7E`** that 4.6 kept (4.1, 4.6, 9.5, 12.2). **Waits reach 48 frames** (`#00` to `#2F`) and the
+sixteen codes freed are **the one-byte volume item** (`#30` to `#3F`: this volume, the tone and mixer bits as
+they are) (4.1, 4.2). **Tone form 6**: a signed offset from the running base, the period of the sub-stream's
+last note form, with no note byte (5.1 point 6); never the first tone after the loop item, after a bank cut,
+at a sub-stream's or an effect's start before a note form, and never in an effect of changeable pitch (4.5,
+9.4, 12.1). The packer compares results with that running base (4.4 point 7), and packs each song with calls
+across channels and with each channel's own sub-stream only, keeping the smaller (4.4 point 6). **Each
+sub-stream is assembled for its own deepest nesting** (4.4 point 4, 6.3); **a raw build holds no pitch
+bytes** (6.3). **Stop and a song's end write the three volumes, then R7 last**, through the step every Play
+call ends with (4.5.5, 6.2, 6.5). A song whose own tuning the 12-value rule cannot give keeps its table in
+full and is never retuned: decided (5.3). The program build drops the game block's three jumps and five bytes
+(6.1, 10.1). The first build's measurements replace the prototype's where the text depends on them (5.3 way
+(b), 6.3), and open questions 1 to 3 are answered (16). Tests 2, 4, 5, 7, 8, 9, 11, 15 and 18 extended (15);
+open questions 4 and 14 to 18 (16); the figures register (17). Still open and D0k's: the note form that
+writes an unchanged tone byte (16 question 14), steady chip writes' 0.4% (question 4), the held beeper voice
+against the song bar (question 15), and a stored "compact" or "stream" choice at retirement (question 16).
 
 **Changes in 0.3** (the cold review of draft 0.2, 23 December 2026). An effect still playing after Stop or after
 the song's end hands back silence: Stop and the song's End set the music's mixer bits off and the volume copies
@@ -51,6 +75,11 @@ playing: player + song data + working memory, as EXP-008 ranks it.
 | Frame-time figure: an exact path-time model, tested against the Z80 core on every frame; NFR-008 stands | Ruled by the design side (section 14) |
 | Events may be replayed inside calls | Ruled by the design side (7.4) |
 | Layout byte dropped from a single-song export, kept in set builds | Ruled by the design side (3.1) |
+| The item map settled before the later build parts: mixer bits as in R7, calls from bits, End and Next segment as frame codes, each sub-stream its own depth, no pitch bytes in a raw build, the volume item, tone form 6 and Waits of at most 48 frames | Ruled by the design side, 23 December 2026 (4.1 to 4.6, 5.1, 6.3) |
+| Stop and a song's end: the volumes first, R7 last | Ruled by the design side, 23 December 2026 (6.2, 6.5) |
+| Effects of changeable pitch never use tone form 6 | Ruled by the design side, 23 December 2026 (12.1) |
+| A song whose tuning the 12-value rule cannot give keeps its table in full; never retuned | Ruled by the design side, 23 December 2026 (5.3) |
+| The program (.tap) build has no game block (jumps and five bytes) | Ruled by the design side, 23 December 2026 (6.1, 10.1) |
 
 ## 1. What it is, in one paragraph
 
@@ -118,24 +147,38 @@ keep it too (compact spec 15.11.3 gives the same reason). Saving: 1 byte a singl
 ### 4.1 Item codes
 
 Each item starts with a control byte. Channel and shared sub-streams use the same codes, except that the
-frame item's bits mean different things (4.2, 4.3) and the shared sub-stream never holds a call at another
-pitch.
+frame item's bits mean different things (4.2, 4.3), the volume item is a channel item only, and the shared
+sub-stream never holds a call at a pitch. **This map is settled (design side, 23 December 2026)**: later parts
+use the codes 4.6 keeps and change none of these.
 
 | Control byte | Name | Follows | Meaning |
 |---|---|---|---|
-| `#00`-`#3F` | Wait | nothing | This frame and the next *n* frames change nothing in this sub-stream (*n* = the control byte; `#00` is one frame, `#3F` is 64) |
-| `#40`-`#7F` | Frame | values | One frame's changes for this sub-stream (4.2, 4.3) |
-| `#80`-`#9E` | Call | 2: offset | Replay 1 to 31 items (control byte minus `#7F`) starting at the offset |
-| `#9F`-`#BD` | Near call | 1: distance | Replay 1 to 31 items (control byte minus `#9E`) starting the distance (1 to 255) back from this item's own first byte |
-| `#BE`-`#DC` | Call at a pitch | 1: notes; 2: offset | As Call, 1 to 31 items (control byte minus `#BD`), every note-form tone moved by the notes byte (signed) |
-| `#DD`-`#FB` | Near call at a pitch | 1: notes; 1: distance | As Near call, 1 to 31 items (control byte minus `#DC`), at a pitch |
-| `#FC` | Long call | 1: count; 2: offset | Replay 1 to 255 items |
-| `#FD` | Long call at a pitch | 1: count; 1: notes; 2: offset | As Long call, at a pitch |
-| `#FE` | Next segment | nothing | Banked songs only, sub-stream A only (section 9) |
-| `#FF` | End | nothing | Section 4.5; in an effect, the effect's end (section 12) |
+| `#00`-`#2F` | Wait | nothing | This frame and the next *n* frames change nothing in this sub-stream (*n* = the control byte; `#00` is one frame, `#2F` is 48) |
+| `#30`-`#3F` | Volume item | nothing | Channel sub-streams only: this channel's volume register (R8, R9 or R10) becomes the control byte minus `#30` (0 to 15, the buzz bit 0); the tone and the mixer bits are as they are (4.2) |
+| `#40`-`#7D` | Frame | values | One frame's changes for this sub-stream (4.2, 4.3); the kept codes of 4.6 are never written |
+| `#7E` | Next segment | nothing | Banked songs only, sub-stream A only (section 9) |
+| `#7F` | End | nothing | Section 4.5; in an effect, the effect's end (section 12) |
+| `#80`-`#FF` | Call | as the bits say | Bits 0 to 4: the count of items replayed, 1 to 31; 0 is the **long form**, a count byte (1 to 255) follows. Bit 5: **at a pitch**, a signed notes byte follows; every note-form tone of the run moves by it (4.4 point 9). Bit 6: **near**, one distance byte (1 to 255) follows, the run starting that many bytes back from this item's own first byte; clear: **far**, a 2-byte offset follows. The bytes that follow come in that order: count (long form only), notes (at a pitch only), then the distance or the offset |
 
-These are the prototype's codes [M: `scratch\mixed2.asm` header, 22 December 2026], with `#FE` (unused there)
-taken for Next segment. Sizes: call 3 bytes, near call 2, a pitch adds 1, long call 4 [our design].
+So `#80`-`#9F` are far calls, `#A0`-`#BF` far calls at a pitch, `#C0`-`#DF` near calls, `#E0`-`#FF` near calls
+at a pitch, and `#80`, `#A0`, `#C0` and `#E0` their long forms. Sizes: far call 3 bytes, near call 2, a pitch
+adds 1, the long form adds 1 [C: control byte + the bytes that follow]. The near long form (3 bytes, 4 at a
+pitch) is new in 0.4; every other form keeps its 0.3 size, and short calls keep their 1 to 31 items, so no
+data is lost by the move [C]. A raw build (no note part, 5.2) never sets bit 5.
+
+**Origin and cost of the map** [design study of 23 December 2026, on the first build's player and packer]. 0.3
+took the prototype's codes (Waits to 64 frames, calls as ranges of counts, `#FE` and `#FF` for Next segment and
+End). The changes, against the first build: the mixer bits as in R7, -26 bytes of player [C: the mixer step 47
+bytes now, about 21 after, instruction lengths] and -71 T a channel frame item, +8 T a Play [C]; calls read
+from bits, -17 bytes of player in a raw build and -46 in a build with the note part [C: the call decode 70
+bytes now in a note build, about 24 after; A until assembled], about -40 T a call entered [A]; the volume item
+and tone form 6 together, -798 / -857 bytes of song data over the 24 shipped songs and -1,471 / -1,249 over the
+six long songs, 128K / Pentagon [M at the packer: the study packer, which gives the committed packer's size
+and depth on 120 of 120 packs with its switches off, every variant replayed against the engine's frames; not
+run on the Z80], for about +12 bytes of player (volume item) and +35 (form 6) [A]. Those data figures already
+pay for Waits of at most 48 frames (the study packed the volume item with Waits to 48 [M at the packer]; the
+cost of 48 against 64 alone was not measured); of 1,608 Waits in the shipped songs 253 are longer than 32 frames, of 1,127 in the long songs 35
+[M, 128K].
 
 ### 4.2 Channel frame item (sub-streams A, B, C)
 
@@ -143,13 +186,28 @@ Control byte `#40` + bits:
 
 | Bits | Meaning |
 |---|---|
-| 0 to 2 | The tone: 0 no change; 1 low byte follows; 2 high byte follows; 3 both follow (low first); 4 a note follows (one byte, 5.1); 5 a note and a signed offset follow (two bytes); 6 and 7 kept (4.6) |
-| 3 | A volume byte follows (R8, R9 or R10: 5 bits, bit 4 the buzz) |
-| 4 | This channel's tone-off bit of R7 (1 = tone off) |
-| 5 | This channel's noise-off bit of R7 (1 = noise off) |
+| 0 | This channel's tone-off bit of R7 (1 = tone off), where channel A's tone-off bit stands in R7 |
+| 1, 2 | The tone form's low two bits |
+| 3 | This channel's noise-off bit of R7 (1 = noise off), where channel A's noise-off bit stands in R7 |
+| 4 | A volume byte follows (R8, R9 or R10: 5 bits, bit 4 the buzz) |
+| 5 | The tone form's high bit |
 
-Bits 4 and 5 ride in every channel frame item; an item whose only change is those bits is still a frame item.
-The raw-byte tone forms are what the frame's change gives: a low or high byte only when only that byte changed.
+**The tone form** is bits 1 and 2 read as a number, plus 4 when bit 5 is set: 0 no change; 1 low byte follows;
+2 high byte follows; 3 both follow (low first); 4 a note follows (one byte, 5.1); 5 a note and a signed offset
+follow (two bytes); 6 a signed offset from the running base follows (one byte, 5.1 point 6); 7 kept (4.6). The
+values follow the control byte in this order: the tone's bytes, then the volume.
+
+**The mixer bits** ride in every channel frame item; an item whose only change is those bits is still a frame
+item. Because they sit three apart as channel A's do in R7, the control byte AND `#09` is the channel's share
+of R7 placed as channel A's, whichever channel plays the item (channel items do not name their channel, 4.4
+point 6). The player keeps that share for each channel and builds R7 as A + 2 x (B + 2 x C), two doublings
+(6.4). The raw-byte tone forms are what the frame's change gives: a low or high byte only when only that byte
+changed.
+
+**The volume item** (`#30` + the volume, 4.1) is the item for a place where the channel's frame changes its
+volume and nothing else (the tone and both mixer bits unchanged) and the new volume has no buzz bit (0 to 15).
+It is never the loop item (4.5 point 2). Every other change is a frame item. 1 byte against 2 for the frame
+item it replaces [C].
 
 ### 4.3 Shared frame item
 
@@ -166,32 +224,52 @@ loop point (4.5).
 2. **Nested.** A replayed run may hold calls, to the depth limit. When an item is the last of a call, the call
    ends and play goes back to the item after the call; several levels may end on the same item.
 3. **Entering costs no frame.** A call (and any calls that are the first item of its run) is entered in the
-   same Play call as the first real item it reaches (a frame item or a Wait).
-4. **The depth limit.** The player is assembled for the song's own deepest nesting, from 1 up to the cap. Each
-   level costs 4 bytes of working memory in each of the four sub-streams (section 6.3). **Cap: 8** [M: the
-   study's packer ran at 8; depths needed on the 60 builds: 4 x1, 5 x16, 6 x24, 7 x12, 8 x7, the review's
-   `depth.js`, 22 December 2026]. 7 of 60 builds sit at the cap and deeper was not tried on the mixed form
-   (open question 1), so the cap is the prototype's, not a measured best.
+   same Play call as the first real item it reaches (a frame item, a volume item or a Wait).
+4. **The depth limit, each sub-stream its own.** The player is assembled for each sub-stream's own deepest
+   nesting, from 0 (the sub-stream holds no call) up to the cap; Start sets each sub-stream's state by its own
+   size. Each level of a sub-stream costs 3 bytes of its working memory in a raw build and 4 with the note part
+   (section 6.3). **Cap: 8** [M: the study's packer ran at 8; depths needed on the 60 builds: 4 x1, 5 x16, 6 x24,
+   7 x12, 8 x7, the review's `depth.js`, 22 December 2026]. A deeper cap buys nothing: depth 12 and 16 give the
+   same bytes as 8 on all 60 builds [M at the packer, design study, 23 December 2026] (open question 1,
+   answered). Own depths save 154 / 166 levels over the shipped songs and 20 / 22 over the long songs, 128K /
+   Pentagon [M, same study], 4 bytes of working memory each with the note part: about -26 bytes a shipped song
+   [C from M], for about +9 bytes of code in Start [A].
 5. **The near call** (finding 8 of 12 December, built into the prototype): two bytes where the run starts at
    most 255 bytes back. Four sub-streams with near calls: 29,286 -> 25,387 bytes over the 24 shipped songs,
    128K [M: study, `streams.js`].
 6. **Where a call may point.** At the first byte of an item, in the same segment (section 9), in a sub-stream
    of the same kind (a channel call points into A, B or C; a shared call into the shared sub-stream). Channel
-   items do not name their channel, so a call in B may replay a run stored in A. The prototype searched only
-   within each sub-stream (open question 2 asks for a measurement). A call is never written across the loop
-   point, and the run it replays never holds an End or a Next segment. An effect's calls point only into the effect bank (section 12).
-7. **Exact by construction.** The exporter works out, from the frames, the item it would write at every place
-   (the change since the chip's state). A call may replace a run only where the items it replays are equal,
-   item for item, to the items that place needs (after the pitch, item 9). Equal items from equal state give
-   equal frames; the exporter's own unpacker checks every frame before saving (section 15).
+   items do not name their channel, so a call in B may replay a run stored in A. **The exporter packs each song
+   twice, with calls across channels and with each channel's calls inside its own sub-stream only, and keeps
+   the smaller by EXP-008's order** (memory, then file). It costs no player byte and no T, and one more packing
+   pass at export. Across alone against own channel alone: 42,241 / 44,080 against 42,290 / 44,127 bytes over
+   the 24 shipped songs and 30,547 / 27,927 against 30,968 / 28,408 over the six long songs, 128K / Pentagon; the
+   smaller of the two kept per song is 30 / 40 bytes better than across alone on the shipped songs (4 and 2
+   songs come out smaller on their own channel) and the same on the long songs [M at the packer, design study,
+   23 December 2026] (open question 2, answered). A call is never written across the loop point, and the run it
+   replays never holds an End or a Next segment. An effect's calls point only into the effect bank (section
+   12).
+7. **Exact by construction, with a running base.** The exporter works out, from the frames, what every place
+   needs (the change since the chip's state). A call may replace a run only where replaying its items, from
+   the state the place holds, writes exactly what the place needs: the same registers with the same values,
+   the same mixer bits, Waits of the same length and the same event values. The state replayed through
+   includes the pitch now (item 9) and the **running base** of tone form 6 (5.1 point 6): the packer carries
+   each channel sub-stream's base through the run as the player will (a note form in the run sets it; a form 6
+   in the run before the run's first note form takes the base the place holds), and refuses the call where a
+   form 6 would give another period. Different items that write the same values are equal for this purpose
+   (a note form or form 6 may stand for a raw item, reading 3 of the first build, open question 14), and a
+   volume item stands only for a place whose mixer bits and tone do not change. The exporter's own unpacker
+   checks every frame before saving (section 15).
 8. **Search.** Greedy, every earlier item looked at, longest saving first. The study measured two other
    searches (one step of look-ahead; a grammar search) and both lost [M: study A4]. Packing took 14 to 51 ms a
    song in Node [M: study `pack-time.js`], once the song had been played.
 9. **Pitch.** A call at a pitch adds its signed notes byte to the **pitch now** of its sub-stream for the length
    of its run; the pitch now goes back to its old value when the call ends. Pitches add up through nested calls.
    The pitch moves only note-form tones (4.2 tone forms 4 and 5); raw tone bytes, volumes and mixer bits replay
-   unchanged, so a run at a pitch may hold raw items only where those are equal as they stand. The shared
-   sub-stream has no pitch. Calls at a pitch saved 15.2% (shipped, 24,740 -> 20,991 bytes) and 20.9% (long
+   unchanged, so a run at a pitch may hold raw items only where those are equal as they stand. Tone form 6 is
+   not moved by the pitch itself: it adds its offset to the running base, which the last note form set at the
+   pitch then in force (5.1 point 6). The shared sub-stream has no pitch, and a raw build has none in any
+   sub-stream (6.3). Calls at a pitch saved 15.2% (shipped, 24,740 -> 20,991 bytes) and 20.9% (long
    songs, 31,759 -> 25,131) against the same form without them, 128K [M: study `mixed.js r`]. A game effect
    started at a pitch uses this same rule: its pitch now starts at the shift the game passes (section 12).
 
@@ -204,21 +282,31 @@ loop point (4.5).
    channel, the mixer bits) whose value at the end of the song could differ from its value on first arrival,
    as `stream-player-spec.md` 3.2 rule 6. The item at the loop offset is stored there: no call is written in
    its place, and no call written before it covers it. R13 is not marked by this rule; it is marked only as
-   4.3 says.
+   4.3 says. A channel's loop item is a frame item, never a volume item (the mixer bits ride in it), and its
+   tone is never form 6. **No form 6 between the loop offset and the sub-stream's first note form after it:**
+   on first arrival the running base is what the song's start left, on every arrival through End it is what
+   the song's end left, so a form 6 there would play two periods (5.1 point 6). The packer's running base is
+   cleared at the loop item, as at the song's start.
 3. **In a looping song, every sub-stream's items cover exactly the song's frames,** so all four sub-streams
    read their End in the same Play call, the one for the frame after the last.
 4. **A looping song:** End sends the sub-stream to its loop offset and reads on in the same Play call. Each
    sub-stream stores its own End (1 byte each). In a banked song, B, C and shared store no End in the last
    segment (9.6).
-5. **A song that ends:** only sub-stream A stores an End. When A reads it, the player does what Stop does (6.2,
-   including the mixer bits and volume copies), sets Finished, skips B, C and shared, and then, in an effect
-   build, reads the effect and builds R7 as in any other Play call. Later Play calls play nothing of the song
-   (an effect still plays, section 12).
+5. **A song that ends:** only sub-stream A stores an End. When A reads it, the player does what Stop does (6.2):
+   writes R8, R9 and R10 = 0 (in an effect build only those the effect does not hold), sets each channel's
+   mixer bits off and, in an effect build, each volume copy to 0, sets Finished, and skips B, C and shared;
+   then, in an effect build, reads the effect; then ends with the R7 step every Play call ends with (6.4), so
+   R7 is written last, here as in every other Play call (decided by the design side, 23 December 2026; 0.3 and
+   the first build wrote R7 first here, as Stop did). Later Play calls play nothing of the song (an effect
+   still plays, section 12).
 
 ### 4.6 Room kept for later items
 
-Tone forms 6 and 7 of the channel frame item (16 control bytes: `#46`, `#47`, `#4E`, `#4F`, and so on with
-bits 4 and 5), and bit 5 of the shared frame item (32 control bytes), are kept. A later item (a second chip,
+Tone form 6 is used from 0.4 (5.1 point 6), and two of tone form 7's eight control bytes are End (`#7F`) and
+Next segment (`#7E`). Kept: tone form 7's other six control bytes of the channel frame item (`#66`, `#67`,
+`#6E`, `#6F`, `#76`, `#77`), and bit 5 of the shared frame item (`#60` to `#7D`, 30 control bytes). The reader
+tests for `#7E` and `#7F` before it reads a frame item, in every sub-stream, so End and Next segment mean the
+same in a channel and in the shared sub-stream. A later item (a second chip,
 timed voices, a resume item) is defined by the section that builds it; the code reading it is in a player only
 for a song that uses it (EXP-011). Bits 5 to 7 of the layout byte mark such layouts.
 
@@ -230,20 +318,43 @@ for a song that uses it (EXP-011). Bits 5 to 7 of the layout byte mark such layo
    the period of a note of the song's own table at the current pitch now, and as a note and a signed offset
    (form 5, offset -128 to 127 added to the period) only where that is exact and the sum lies in 0 to 4,095.
    Otherwise the raw bytes. Different notes with the same period are equal for this purpose. (An effect of
-   changeable pitch writes every tone in a note form: section 12.) For an effect of changeable pitch the note is
-   the one whose period is nearest; on a tie, or where two notes have the same period, the lower note number.
-   The tool's preview uses the same rule.
+   changeable pitch writes every tone in form 4 or 5, never form 6: section 12.) For an effect of changeable
+   pitch the note is the one whose period is nearest; on a tie, or where two notes have the same period, the
+   lower note number. The tool's preview uses the same rule, and for such an effect it is part of the sound.
+   **For music the form is only the packer's starting choice** (any form that writes the exact period plays the
+   same, and 4.4 point 7 lets a call match a run in another form). The packer starts from: form 6 where the
+   note the running base came from is also the nearest note to the period and the offset fits; else form 4
+   where the nearest note's period is exact; else form 6 where the offset fits; else form 5 where it fits; else
+   the raw bytes [the study packer's order, the one its figures were measured with, 23 December 2026]. The
+   nearest note is chosen as for an effect, ties to the lower note number, as the first build does.
 2. **The note byte** is the note's number in the table's numbering. The player takes the entry at (note byte +
    pitch now - lowest note), all in 8 bits. The exporter writes a note form, and a pitch on a call, only where
    that entry lies inside the stored table for every place the item plays (for an effect, at every shift of
    its declared range). The player has no bounds check.
-3. **A note form writes both tone registers** (low then high) whatever changed.
+3. **A note form writes both tone registers** (low then high) whatever changed; so does form 6.
 4. **The song's own table** is the engine's note table for the export's target: the app's tuning for that
    machine's chip clock, or an imported song's own table (compact spec section 8). The prototype took the table
    from the compact exporter's output (review section 3); the product takes it from the engine, so a song the
    compact form cannot hold still gets its notes.
 5. **Range stored:** from the lowest to the highest entry any note form reaches, pitches and effect shifts
    included.
+6. **Tone form 6: an offset from the running base** (new in 0.4). Each channel sub-stream, and an effect's
+   channel sub-stream, holds a **running base**: the period its last note form (4 or 5) took from the table,
+   at the pitch now then in force, before form 5's offset is added. Form 6's one byte is a signed offset (-128
+   to 127); the tone written is the base plus the offset, both tone registers (point 3), with no note byte and
+   no table look-up. The exporter writes it only where the sum lies in 0 to 4,095. Form 6 does not change the
+   base, nor does a raw tone, and the base is not put back when a call ends: it is what the last note form the
+   player read left, wherever that form was stored. So a vibrato or a slide frame after a note is 2 bytes, not
+   3 [C: control byte + offset, against control byte + note + offset], and a vibrato run is the same bytes under
+   any note, so it replays without a pitch. **Never written** before the sub-stream's first note form after the
+   song's start (the base is unset), after the loop offset (4.5 point 2), after a bank cut (9.4) or after an
+   effect's start (12.1); and never in an effect of changeable pitch (12.1 point 3), whose tones must follow the
+   one note rule of point 1. The player holds no check: the exporter's rules make every form 6 it reads find a
+   base. Form 6 belongs to the note part (5.2) and is in the player only where the song uses it (EXP-011): about
+   +35 bytes of code [A] and 2 bytes of working memory a channel sub-stream [C: the period]. Time: every form 6 item skips
+   the table look-up, which takes 63 T with the stored table and 138 + 66 x octave T with the 12-value table
+   [C: the first build's path table, held exact against the Z80], less form 6's own addition of the base [A
+   until assembled]; the design study's guess was about -250 to -500 T an item [A]. Measured when assembled.
 
 ### 5.2 The note part, chosen per song
 
@@ -253,6 +364,18 @@ EXP-008's order (memory while playing first, then file), preferring one whose sl
 user's limit (NFR-005, game builds: 15% unless changed, a guide [A]); where neither is, the smaller, with the
 amber warning (game-export 6). The player is assembled with or without the note part to match (EXP-011). A game with
 an effect of changeable pitch always has the note part (section 12).
+
+**The builds the exporter tries, from 0.4.** Raw tones; the note part with the 12-value table (way (b), 5.3);
+the note part with the stored table; each note-part build with and without tone form 6 (5.1 point 6); and every
+one of them packed with calls across channels and with each channel's own sub-stream only (4.4 point 6). It
+keeps the smallest by EXP-008's order with the frame-time preference above. Each choice is a switch of the
+assembled player and costs a song that does not take it nothing (EXP-011). The volume item (4.2) is in the
+player wherever the song's data holds one.
+
+[M, first build, 23 December 2026]: the note part was taken in 6 of the 24 shipped songs on the 128K, 10 on the
+Pentagon, and in 6 of the 6 long songs; player 612 bytes (raw, song ends), 633 (raw, loops), 750 (note part,
+stored table), 776 (note part, 12-value table), assembler labels. The study's figures below are the
+prototype's and are kept as the record.
 
 [M, study, 22 December 2026, 128K]: player 740 bytes with the note part, 659 without (the 659-byte build still
 carries the calls' pitch work, which is not inside the prototype's `NOTES` part, so a build with the pitch work
@@ -276,20 +399,25 @@ for the stored tables of the shipped builds that keep one [M: study section E].
 **Where the rule cannot give the table.** The exporter checks the rule for each song; where it does not give
 every entry the song uses exactly (an imported song's own table may not follow it), the table is stored in
 full (one byte, the lowest note; then two bytes a note across the range, 5.1 point 5) and layout bit 2 is
-clear. Reading for the design side: EXP-017's words do not say what happens to a table the rule cannot give;
-this draft keeps it exact (absolute rule 7) by storing it, rather than changing the song's tuning.
+clear. **Decided by the design side (23 December 2026): such a song keeps its table in full and is never
+retuned** (absolute rule 7: the engine plays the song's own table, so a retuned song would sound different).
+The rule fails on 4 of the 6 long PT3 test songs (their own tables) and holds on 24 of 24 shipped songs on
+both machines [M: first build, 23 December 2026]; the stored tables of those four are 105, 189, 133 and 145
+bytes [M]. Two trims (12 values plus a list of the entries they miss; high bytes stored only where not 0)
+would win back about 236 or about 98 bytes over the four songs [C from M, A code] at a cost in time or code;
+they are not part of this version.
 
 Two ways to use the 12 values, chosen per song like everything else:
 
 | Way | Memory while playing | File | Time | Tag |
 |---|---|---|---|---|
 | (a) Start builds the full table into working memory | **no saving**: the table moves from the data into working memory, and the builder adds about 45 bytes of code | smaller by the stored table less 25 | none in Play | A (45 bytes, 12 Dec estimate) |
-| (b) Worked out at each look-up | smaller by the stored table less 25, less about 40 bytes of code | smaller | about 250 T a note look-up; at most 3 look-ups a frame for the music, plus 1 while an effect plays, so at most about 1,000 T | A (12 Dec: a division by 12 and a shift of at most 8, no rounding loop); C: 4 x 250 |
+| (b) Worked out at each look-up (built) | smaller by the stored table less 25, less 26 bytes of code over the stored look-up | smaller | 138 + 66 x octave T a look-up, against 63 T for the stored table; up to 1,149 T on a song's slowest frame | M: first build, 23 December 2026 (code from assembler labels; T from the path table, exact against the Z80 on every frame). Was about 40 bytes and about 250 T a look-up, at most about 1,000 T a frame [A, 12 December estimate] |
 
 By EXP-008's order (memory first) way (a) is used only where memory ties and the file is smaller, which in
 practice means never in a game build; way (b) wherever its time fits. Way (b) is not used where it takes a game
-build's slowest frame over the user's limit. Both figures are [A] and are measured by
-the implementer before either way is offered; neither is a constraint until then (open question 3).
+build's slowest frame over the user's limit. Way (b) is built and measured (open question 3, answered); way (a)
+was not built, its figure stays [A], and the design study proposes dropping it (open question 18).
 
 ## 6. The player
 
@@ -309,63 +437,81 @@ written against an export of the compact or stream player works with this one.
 | start + 18 | 3 | Effect | Effect builds only: a jump. A = effect number (0 stops); B = pitch shift in notes, signed, read only where the game has an effect of changeable pitch (section 12) |
 | start + 21, + 22 | 1 each | Effect now, Effect channel | Effect builds only |
 
+**The program build has no block (decided by the design side, 23 December 2026).** In the .tap's program build
+(10.1) no program reads Event, Event count, Volume target, Fade speed or Volume now, and nothing calls the
+three jumps from outside: the program's own loop calls Start, Play and Stop directly. That build drops the
+three jumps and the five bytes and keeps Finished as one byte the loop reads, where the code places it: 14 bytes
+a tape [C: 3 jumps x 3 + 5]. The game build keeps the block exactly as the table above, whether the song uses
+those parts or not: that is the promise to the game's programmer (`game-extras.md`), 5 bytes a song [M: the
+first build's source]. No address a user's program sees changes.
+
 ### 6.2 What each routine does
 
 | Routine | What it does |
 |---|---|
-| Start | Reads the song address (and song number) once; sets each sub-stream's position to its start, its wait to 0, its call stack empty, its pitch now to 0; sets the held R7 to `#3F` and each channel's mixer bits to off; puts the chip in the starting state of 2.3 (R0 to R12 written, R13 not); clears Finished; sets Event, Event count, Volume target 15, Fade speed 0, Volume now 15 and Effect now 0 in builds with those parts. Interrupts off while it works, back on only if they were on (read twice, as the players do today: machine guide 4.3) |
+| Start | Reads the song address (and song number) once; sets each sub-stream's position to its start, its wait to 0, its call stack empty, its pitch now to 0 where it has one (6.3), each state at its own size (4.4 point 4); leaves the running bases of form 6 as they are (no form 6 is read before a note form sets one, 5.1 point 6); sets the held R7 to `#3F` and each channel's mixer bits to off; puts the chip in the starting state of 2.3 (R0 to R12 written, R13 not); clears Finished; sets Event, Event count, Volume target 15, Fade speed 0, Volume now 15 and Effect now 0 in builds with those parts. Interrupts off while it works, back on only if they were on (read twice, as the players do today: machine guide 4.3) |
 | Play | One frame: section 6.4. Does nothing of the song once Finished is set (an effect still plays in an effect build) |
-| Stop | Writes R7 = `#3F` and R8, R9, R10 = 0, sets Finished: the music ends until the next Start, in every build (D0k, 20 December 2026). It also sets each channel's stored mixer bits to off and, in an effect build, each volume copy to 0, so an effect still playing hands back silence (12.4.3). An effect playing carries on over silence. Interrupts as Start |
+| Stop | Writes R8, R9, R10 = 0 (in an effect build, only the volumes the effect does not hold), sets each channel's stored mixer bits to off and, in an effect build, each volume copy to 0, then ends with the R7 step every Play call ends with (6.4): R7 built from the mixer bits (with the effect's bits in the effect channel's place in an effect build) and always written, last, in Stop even where it equals the held R7 (unlike a Play call), so a program that wrote the chip itself still finds R7 = `#3F` after Stop in a build without effects. Sets Finished: the music ends until the next Start, in every build (D0k, 20 December 2026). An effect still playing hands back silence (12.4.3) and carries on over silence. Interrupts as Start. **Order decided by the design side, 23 December 2026** (one shape for every build, NFR-011, and "R7 last" true in every Play call and in Stop); 0.3 and the first build wrote R7 = `#3F` first, then the three volumes, and today's compact and stream players do the same, so the order a program can see changes; the four writes fall within about 300 T [C: 4 x about 70 T] |
 | Effect | Section 12.3 |
 
 ### 6.3 Memory layout
 
 | Part | Where | Size |
 |---|---|---|
-| The block's fixed bytes | start of the player | 15, + 2 song address, + 1 song number, + 5 effect entry and bytes, as present |
-| Player code | after the fixed bytes | 659 bytes without the note part, 740 with it [M: prototype, assembler labels, 22 December 2026], **before** the parts the prototype leaves out (6.6) |
+| The block's fixed bytes | start of the player | 15, + 2 song address, + 1 song number, + 5 effect entry and bytes, as present; none but Finished in the program build (6.1) |
+| Player code | after the fixed bytes | Music only, before the parts not yet built (6.6): first build 612 (raw tones, song ends), 633 (raw, loops), 750 (note part, stored table), 776 (note part, 12-value table) [M: assembler labels, 23 December 2026] (the prototype was 659 / 740 [M, 22 December 2026]). Expected with 0.4's map: about 563 / 584 raw, about 725 / 751 with the note part and form 6 [C from M and A, until assembled: raw 612 or 633 - 26 (mixer) - 17 (calls) - 18 (no pitch work) + 12 (volume item); note part 750 or 776 - 26 - 46 (calls) + 12 + 35 (form 6)] |
 | Song data | straight after the player, or at the song address | Section 3 |
 | Working memory | anywhere, as `compact-player-spec.md` 15.10.3 (any-byte build, or a multiple of 256 for the smaller build) | below |
 
-**Working memory** [prototype layout, `mixed2.asm`; sizes M]:
+**Working memory** [0.4 layout; the first build's layout with every sub-stream at one depth, M, as the base]:
 
 | Part | Size |
 |---|---|
-| Each of the four sub-streams: wait (1), position (2), stack top (2), pitch now (1), then one entry per depth level: return position (2), items left (1), pitch outside (1) | 6 + 4 x depth each |
-| Shared by all: current sub-stream's state address (2), channel number (1), held R7 (1), control byte (1), count (1), item address (2), period (2), each channel's mixer bits (3); one unused byte in the prototype's map | 14 |
-| Total | 38 + 16 x depth [C: 4 x 6 + 14 = 38; 4 x 4 = 16 per level]: 102 at depth 4, 166 at depth 8 [M: study, 102 to 166] |
+| Each sub-stream k at its own depth d(k) (4.4 point 4), **raw build**: wait (1), position (2), stack top (2), then one entry a level: return position (2), items left (1). No pitch byte anywhere | 5 + 3 x d(k) |
+| Each sub-stream k, **build with the note part**: as above, + pitch now (1), + pitch outside (1) in each entry | 6 + 4 x d(k) |
+| Tone form 6, where the song uses it: the running base of each channel sub-stream A, B, C (2 each) | + 6 |
+| Shared by all: current sub-stream's state address (2), channel number (1), held R7 (1), control byte (1), count (1), item address (2), period (2), each channel's mixer bits (3), kept as channel A's bits stand in R7 (4.2) | 13 |
+| Total | Raw: 33 + 3 x (sum of the four depths) [C: 4 x 5 + 13]. Note part: 37 + 4 x (sum of the four depths), + 6 with form 6 [C: 4 x 6 + 13]. At one depth d for all four, the note part's 37 + 16 x d is the first build's [M: 101 to 149 bytes on the shipped songs]; 0.3 said 38 + 16 x depth, counting an unused byte of the prototype's map. Raw at one depth: 33 + 12 x d, 4 x (1 + d) less [C] |
 | Music volume and fade (section 8) | + 4 [C: the three music volumes 3 + the fade counter 1; today's stream part uses 5, M, review `parts.js`] |
 | Effects (section 12.5) | + one or two more sub-stream states at the effects' own depth, + 10 hand-back copies, + 1 the effect's mixer bits, + 1 the effect flag, + about 3 for the channel-list step [A] |
 | The 12-value table, way (a) | + 2 x the table's notes |
 
 Scratch bytes lent to the game (compact spec 15.9.4): the current state address, channel number, control byte,
 count, item address and period hold nothing between Play calls (all are rewritten on every sub-stream read):
-9 bytes [C: CUR 2, CHAN 1, CTL 1, CNT 1, ITEM 2, PER 2], placed as one range. The prototype's map puts the held
-R7 between the channel number and the control byte; the implementer places the held bytes apart so the scratch
-is one range, and the .asm names it.
+9 bytes [C: CUR 2, CHAN 1, CTL 1, CNT 1, ITEM 2, PER 2], placed as one range (as the first build places it), and
+the .asm names it. The running bases of form 6 are kept between Play calls and are not scratch.
 
 ### 6.4 Play, frame by frame
 
 For each sub-stream in the order A, B, C, shared:
 
 1. If its wait is above 0, count one off and go on to the next sub-stream.
-2. Otherwise read items from its position: enter any calls met (pushing the return position, the items left
-   and the pitch outside; adding the call's pitch), go to the loop offset on End in a looping song (4.5), switch
-   segment on Next segment (section 9), until a Wait or a frame item is read.
-3. A **Wait** sets the wait to its count. A **frame item** writes each register it marks, at once, in the order
-   its bytes come (6.5); a channel item stores its two mixer bits in that channel's place.
+2. Otherwise read items from its position, the control byte telling them apart (4.1): below `#30` a Wait;
+   below `#40` a volume item; `#7E` Next segment (switch segment, section 9); `#7F` End (go to the loop offset in
+   a looping song, 4.5); below `#80` a frame item; from `#80` a call, entered by its bits (pushing the return
+   position, the items left and, with the note part, the pitch outside; adding the call's pitch). Go on until a
+   Wait, a volume item or a frame item is read.
+3. A **Wait** sets the wait to its count. A **volume item** writes the channel's volume register and nothing
+   else. A **frame item** writes each register it marks, at once, in the order its bytes come (6.5); a note form
+   sets the running base where the build has form 6, and form 6 writes the base plus its offset (5.1 point 6);
+   a channel frame item stores its control byte AND `#09` as that channel's mixer bits.
 4. Count the item off the top call; while the top call's count reaches 0, return from it (position and pitch
-   now put back), and count that call off the call below it.
+   now put back; the running base is not), and count that call off the call below it.
 
-While an effect plays, its sub-streams are read next, the same way (section 12.4). Then build R7 from the three
-channels' mixer bits (top two bits 0) and write it if it differs from the held R7, keeping the new value.
+While an effect plays, its sub-streams are read next, the same way (section 12.4). Then **the R7 step**, the
+same at the end of every Play call and of Stop: R7 = A + 2 x (B + 2 x C) from the three channels' mixer bits
+(4.2: two doublings; the top two bits 0), and written if it differs from the held R7, keeping the new value.
+The first build looked each channel's two bits up in a 12-byte table instead [M: 146 T for the mixer step;
+about 75 T after, C from instruction times].
 
 ### 6.5 Write order inside a frame (ruled)
 
 **The design side has ruled: the sub-stream order is accepted, with R7 last.** Within one Play call the
 registers are written in this order, each only when its item marks it:
 
-1. Channel A: R0, R1 (a note form writes both), R8.
+1. Channel A: R0, R1 (a note form and form 6 write both), R8. In a song that ends, the Play call that reads A's
+   End writes R8, R9, R10 = 0 here, in that order, and reads nothing of B, C and shared (4.5 point 5); steps 5
+   and 7 follow as in any Play call. Stop writes the same three volumes, then step 7.
 2. Channel B: R2, R3, R9.
 3. Channel C: R4, R5, R10.
 4. Shared: R6, R11, R12, R13.
@@ -387,22 +533,22 @@ call, first, from a held copy; the order inside that copy is the implementer's t
 
 1. Register writes: the register number to port `#FFFD`, then the value to `#BFFD`.
 2. Play changes AF, BC, DE and HL only; never the alternate registers, IX or IY; never turns interrupts on or
-   off; never writes port `#7FFD` (except in a banked .tap, section 9). Stack: 10 bytes, return address
-   included [C: counted from `mixed2.asm`: Play's return 2 + the call to the sub-stream reader 2 + at most three
-   pushes in the call path 6; the note path and the shared path push fewer], measured and stated in the .asm
-   header.
+   off; never writes port `#7FFD` (except in a banked .tap, section 9). Stack: at most 10 bytes, return address
+   included [M: the first build's test 15; 0.3's count was C: Play's return 2 + the call to the sub-stream reader
+   2 + at most three pushes in the call path 6], measured again for 0.4's map and stated in the .asm header.
 3. No self-changing code in the game build (it can run from ROM, machine guide 9.4). The .tap build may use it.
 4. No text, name, version or licence wording in the player (EXP-004, absolute rule 6). The one exception in
    any export is the BASIC line "Needs a 128K" of a banked .tap (9.9, D0k's ruling), which is in the BASIC
    program, not the player.
 5. **Builds nest** (compact spec 15.11): a build whose set of parts holds another's plays every song data the
    smaller one plays, frame for frame the same, given the song data in the set form (with its layout byte,
-   3.1). "Any song" holds every part: the note part, both table forms, the deepest stack (8), events, music
-   volume and fade, effects of changeable pitch, banks where the build allows them. Where song data needs a
-   part its player lacks ("Song data only", "Player only"), the ready check's `export.needs` line names it
-   (compact 15.11.3).
+   3.1). "Any song" holds every part: the note part, both table forms, the volume item, tone form 6, the deepest
+   stack (8) in every sub-stream, events, music volume and fade, effects of changeable pitch, banks where the
+   build allows them. A set's player gives each sub-stream the deepest nesting any song of the set needs in
+   that sub-stream. Where song data needs a part its player lacks ("Song data only", "Player only"), the ready
+   check's `export.needs` line names it (compact 15.11.3).
 6. Each part is in the player only when the song (or set) uses it (EXP-011): the note part, the 12-value way
-   (b), events, music volume and fade, effects, the hiss part of effects.
+   (b), the volume item, tone form 6, events, music volume and fade, effects, the hiss part of effects.
 
 ## 7. Events
 
@@ -469,8 +615,10 @@ thing and carries over unchanged: it is a placement of one block, not a banked s
    stack is empty. The exporter cuts Waits at the cut frame, and **a call never crosses a segment**: it never
    points outside its own segment and its run never runs past the segment's end. Repeats across a cut are
    therefore lost; the exporter chooses each cut frame where the loss is least, within the bank size [our
-   design; the loss is not measured, A].
-5. **Next segment** (`#FE`) is stored in sub-stream A only, as the item for the cut frame. Because A is read
+   design; the loss is not measured, A]. The running base of form 6 is cleared at a cut as at the loop item:
+   no channel sub-stream writes form 6 in a segment before its first note form there (5.1 point 6), so a
+   segment never depends on what the one before it played.
+5. **Next segment** (`#7E`, 0.3's `#FE`) is stored in sub-stream A only, as the item for the cut frame. Because A is read
    first in every Play call, reading it switches the bank and sets all four positions to the new segment's
    start offsets before B, C and shared read; their old segments need no item of their own at the cut. Cost: 1
    byte and 8 bytes of start offsets a cut [C].
@@ -520,7 +668,8 @@ thing and carries over unchanged: it is a placement of one block, not a banked s
 
 As `stream-player-spec.md` sections 5.3, 6 and 8, unchanged in behaviour: Start; wait until no key is held;
 then each frame wait for the frame interrupt, Play, read the keyboard; leave on a key or when Finished is set;
-Stop, put back the bank, return to BASIC. No event code, no fade code, no effect code. The screen is left as it
+Stop, put back the bank, return to BASIC. No event code, no fade code, no effect code, and no game block: no
+jumps and none of its five bytes, Finished kept for the loop (6.1, 14 bytes a tape [C]). The screen is left as it
 is; our code prints nothing (the one text, "Needs a 128K" of a banked song on a 48K, is printed by the BASIC
 line: 9.9). The load addresses of the player and the song are Pro's choice (compact spec 15.10.4), the
 defaults unchanged.
@@ -650,12 +799,16 @@ after Stop and after a song with no loop ends.
    its frames as designed) and writes them as items of section 4: one **effect channel sub-stream** of channel
    frame items (tone, volume, the channel's two mixer bits), and, only where the effect hisses, one **effect
    shared sub-stream** holding R6. The effect may use Waits and calls, within the effect bank (4.4 point 6).
-   Notes are written where exact (5.1); everything else is raw.
+   Notes are written where exact (5.1); everything else is raw. A volume-only frame is the one-byte volume
+   item (4.2). An effect of fixed pitch may use tone form 6 after its own first note form (its running base
+   starts unset at Effect, 5.1 point 6); 2 bytes of working memory for the base where it does.
 2. **Pitch: the call-at-another-pitch rule.** Starting an effect sets its channel sub-stream's pitch now to the
    shift the game passes (B, signed notes), exactly as a call at a pitch does (4.4 point 9): every note-form
    tone moves by the shift; raw values replay as stored. Shift 0 plays the effect as recorded.
 3. **Fixed or changeable pitch, per effect.** An effect is **of changeable pitch** only where the game export
-   says so; then every tone is written in a note form (4 or 5) so that the whole effect follows the shift, and
+   says so; then every tone is written in a note form, 4 or 5 and **never form 6** (decided by the design side,
+   23 December 2026: form 6 takes its base from the last note form, which the packer need not have chosen by the
+   nearest rule, so it could shift a different note from the preview's), so that the whole effect follows the shift, and
    its declared shift range (lowest and highest shift the game may pass) is stored in the .asm header. The note
    for each tone is chosen by the one rule of 5.1 point 1, shared by the exporter and the tool's preview
    (nearest period; on a tie, or the same period, the lower note number), so both shift the same note. Every
@@ -695,7 +848,7 @@ after Stop and after a song with no loop ends.
 | Offsets | 2 per effect | To each effect's header, counted from the bank's first byte |
 | Per effect: flags | 1 | Bit 0 hisses (an effect shared sub-stream follows); bit 1 changeable pitch; bits 2 to 7 0 |
 | Per effect: sub-stream starts | 2, or 4 where it hisses | Offsets of the effect channel (and effect shared) sub-streams |
-| Items | as needed | Section 4 items; the channel sub-stream ends with End (`#FF`); the shared one ends on the same frame |
+| Items | as needed | Section 4 items; the channel sub-stream ends with End (`#7F`; `#FF` in 0.3); the shared one ends on the same frame |
 
 **Channel lists: a song part, not an effect part** (as today, compact 16.4). Each song in an effect build
 carries its own list of the channel an effect may take, for every frame (runs, or 2 bits a frame, the smaller,
@@ -705,11 +858,12 @@ and keeps that channel to the effect's end (compact 16.4.3). After Stop or after
 at the stopping frame's entry (machine guide 6.1). A song without lists plays every effect on one channel
 (compact 16.4.4).
 
-Data [C, A where marked]: a 25-frame effect whose frames change only the volume is 2 + 1 + 2 + 25 x 2 + 1 = 56
-bytes before Waits and calls [C: offset 2, flags 1, starts 2, a channel frame item of control byte + volume
-byte a frame, End 1; channel lists are the song's]. Compact's effect frame is 1 byte for a volume (compact
-16.3.4), so this form's effect frames are larger; calls win some back [A]. A frame that also moves the tone by
-a note form adds 1 or 2 bytes. SND-006's "about 5 bytes an
+Data [C, A where marked]: a 25-frame effect whose frames change only the volume is 2 + 1 + 2 + 25 x 1 + 1 = 31
+bytes before Waits and calls [C: offset 2, flags 1, starts 2, the one-byte volume item a frame (4.2), End 1;
+channel lists are the song's] (0.3: 56, with a 2-byte frame item a frame). The first frame, which sets the
+mixer bits, is a frame item of 2 bytes, so 32 in practice [C]. Compact's effect frame is 1 byte for a volume
+(compact 16.3.4), the same as this form's volume item. A frame that also moves the tone takes a frame item:
+3 bytes with its volume by form 6 or form 4, 4 by form 5 [C: control byte, tone bytes, volume byte]. SND-006's "about 5 bytes an
 effect" assumed the instrument was already in the song as an instrument; in this form it is not, so an effect
 costs its frames [C]. Effects that repeat material share it through calls; the saving is not measured [A].
 
@@ -855,40 +1009,45 @@ The tests are the specification (absolute rule 8). Each runs on **both machines,
 | # | Test | What is compared |
 |---|---|---|
 | 1 | **Player against the tool, every frame** | For every guard song (the foundation guard set's project files and golden songs), every starter, every example song, and every export fixture: the Z80 player in the test core, the song and its loop three times; every frame's R0 to R12 as held at the end of the Play call and R13 as written (written or not, and the value) equal the engine's frames (stream spec section 2's loop rules) |
-| 2 | **Write order** | Every port write recorded: within each Play call, registers in the order of 6.5 (A, B, C, shared, effect, fade rewrite where built, R7 last); a register is written in a Play call only when its value differs from what the chip holds, or it is R13 and the engine's frame says write it, or it is the loop item's complete information, or it is the other tone byte of a note form, or a hand-back or fade rewrite; nothing of a channel the effect holds written by the music |
+| 2 | **Write order** | Every port write recorded: within each Play call, registers in the order of 6.5 (A, B, C, shared, effect, fade rewrite where built, R7 last); a register is written in a Play call only when its value differs from what the chip holds, or it is R13 and the engine's frame says write it, or it is the loop item's complete information, or it is the other tone byte of a note form or of form 6, or a hand-back or fade rewrite; a volume item writes the channel's volume register and nothing else; nothing of a channel the effect holds written by the music. Stop, and the Play call that reads a song's End, write R8, R9, R10 (those not held by an effect) and then R7 last, with no exception to the order (6.2, 6.5) |
 | 3 | Round trip in the app | The exporter's own unpacker of sections 4, 6.4 and 12.4 gives the engine's frames for every song and every effect before anything is saved |
-| 4 | Every item | One small hand-built song per item and form: each tone form, volume, mixer-only change, each call form at depth 1 and at the cap, near and far, at a pitch (up and down), a pitch inside a pitch, a call whose last item is a Wait, calls ending together, End in a looping and an ending song, Next segment, each shared bit, events, an event replayed inside a call; Wait `#3F`; a long call of 255 items; a near call at distance 255; a call in B replaying a run stored in A |
-| 5 | Call safety | Hand-built frames where a run follows different earlier values, where a run at a pitch would move a note off the table, or where a replayed run would carry a different event value; a call that would cover the loop item, an End or a Next segment: the packer refuses the call |
+| 4 | Every item | One small hand-built song per item and form of 4.1 to 4.3: each tone form 1 to 6, volume, mixer-only change (each of the four mixer-bit values, on each channel, the same item replayed by A, B and C giving each channel's own R7 bits); the volume item at 0 and at 15; each call kind of the bit form (far, near, each at a pitch, each with a count of 1 and of 31, and each long form, the near long form included, at 255) at depth 1 and at the cap, a pitch at a call up and down, a pitch inside a pitch, a call whose last item is a Wait, calls ending together, End (`#7F`) in a looping and an ending song, Next segment (`#7E`), each shared bit, events, an event replayed inside a call; Wait `#00` and `#2F` (48 frames); a near call at distance 255; a call in B replaying a run stored in A. **Form 6:** after a form 4 and after a form 5 (the base is the note's period without form 5's offset); after a note at a pitch (the base is the shifted period); inside nested pitches, a note form inside a call at a pitch and the form 6 after the call has ended (the base is not put back); a vibrato run of form 6 items replayed under two different notes by a call with no pitch. **Own depths:** each sub-stream at a different depth, one at 0 and one at the cap; a raw build (no pitch bytes) and a build with the note part, with and without form 6 |
+| 5 | Call safety | Hand-built frames where a run follows different earlier values, where a run at a pitch would move a note off the table, or where a replayed run would carry a different event value; a call that would cover the loop item, an End or a Next segment: the packer refuses the call. **Form 6:** a run holding form 6 before its first note form, replayed after a different note (another base), is refused; form 6 as the first tone after the loop item, before a sub-stream's first note form, after a bank cut before a note form there, and anywhere in an effect of changeable pitch, is never written (another form is); a form 6 whose sum would leave 0 to 4,095, or whose offset would leave -128 to 127, is never written. **Volume item:** a place where the mixer bits change, where the tone changes, where the volume has the buzz bit, or the loop item, gets a frame item, and a call replaying a volume item there is refused. The kept codes of 4.6 are never written |
 | 6 | **Time model, exact** | For every song of test 1 and every effect of test 11, in every build (Small, Quick, each part), the model's figure for each frame equals the Z80 core's measured T for that frame, exactly; and the exporter's effect bound (14 point 3) is never below any measured frame with an effect playing |
-| 7 | Note part | Each song exported with and without it plays the same; the chosen one is never larger by EXP-008's order; the 12-value table gives every entry exactly where it is used, and a song where the rule fails keeps the stored table |
-| 8 | Loop | The loop items carry complete information: the loop played three times equals the engine; a song whose loop does not settle reports so |
-| 9 | Banks | A song long enough for three segments: right bank at each cut, the record at `#5B5C`, the starting bank restored on exit; no call crosses a cut; the loop in a segment other than the last; every sub-stream's position right after a bank switch, at a cut and at the loop |
+| 7 | Note part and the exporter's choices | Each song exported every way 5.2 tries (raw tones; the note part with each table form; with and without form 6; calls across channels and each channel's own sub-stream only) plays the same; the chosen one is never larger than any other by EXP-008's order; the 12-value table gives every entry exactly where it is used, and a song where the rule fails keeps the stored table and is never retuned. **No guard song larger than before:** every guard song's memory while playing under 0.4's map is no larger than under 0.3's map as the first build makes it (recorded per song and machine before the change; 42,241 / 44,080 over the 24 shipped songs and 30,547 / 27,927 over the six long songs, 128K / Pentagon [M]) |
+| 8 | Loop | The loop items carry complete information: the loop played three times equals the engine; a song whose loop does not settle reports so; no channel's loop item is a volume item or form 6, and no form 6 comes between a loop offset and the first note form after it |
+| 9 | Banks | A song long enough for three segments: right bank at each cut, the record at `#5B5C`, the starting bank restored on exit; no call crosses a cut; the loop in a segment other than the last; every sub-stream's position right after a bank switch, at a cut and at the loop; no form 6 in a segment before that sub-stream's first note form there |
 | 10 | Events, fade | `game-extras.md` section 5 for this player; events on any frame; a replayed event; an effect's channel not faded |
-| 11 | **Effects** | For every effect of a test bank (designer effects with and without hiss; song instruments with release, slides and vibrato), on each channel, started on frame 0, on a middle frame, on the loop frame, on the last frame of a song with no loop, and after Stop: at shift 0, and for an effect of changeable pitch at the lowest, highest and a middle shift of its range, the Z80 frames equal the engine's frames of the song with that effect at that shift (the tool's own preview rule, 12.1 point 6); the frame after the effect's last, and after Effect with A = 0, equals the music's frame exactly (the hand-back); R6, the mixer bits and the music's other channels unchanged by the shift; a new effect replacing one playing; a fixed-pitch effect ignores B; a build with no changeable-pitch effect holds no note part or table for effects; an instrument with the buzz, and an effect that fails the range check, are refused with a reason; an effect started on a channel whose music tone and volume have not changed for many frames before (the copies current); after Stop and after the song's end, the hand-back writes silence (volume 0, mixer bits off) and nothing more; effects in a set build; effects with fade (the hand-back writes the lowered volume); an Effect number past the bank's count stops any effect; the channel chosen equals the song's list entry for the frame, across the loop, and after the song's end; the exporter's and the preview's note choice equal, ties included |
+| 11 | **Effects** | For every effect of a test bank (designer effects with and without hiss; song instruments with release, slides and vibrato), on each channel, started on frame 0, on a middle frame, on the loop frame, on the last frame of a song with no loop, and after Stop: at shift 0, and for an effect of changeable pitch at the lowest, highest and a middle shift of its range, the Z80 frames equal the engine's frames of the song with that effect at that shift (the tool's own preview rule, 12.1 point 6); the frame after the effect's last, and after Effect with A = 0, equals the music's frame exactly (the hand-back); R6, the mixer bits and the music's other channels unchanged by the shift; a new effect replacing one playing; a fixed-pitch effect ignores B; a build with no changeable-pitch effect holds no note part or table for effects; an instrument with the buzz, and an effect that fails the range check, are refused with a reason; an effect started on a channel whose music tone and volume have not changed for many frames before (the copies current); after Stop and after the song's end, the hand-back writes silence (volume 0, mixer bits off) and nothing more; effects in a set build; effects with fade (the hand-back writes the lowered volume); an Effect number past the bank's count stops any effect; the channel chosen equals the song's list entry for the frame, across the loop, and after the song's end; the exporter's and the preview's note choice equal, ties included; an effect of changeable pitch holds no form 6, and an effect of fixed pitch using form 6 after its first note form plays the engine's frames |
 | 12 | Set build | Every song of a set gives exactly its own frames; calls across songs; a shared note table; the layout byte present in each song of a set and absent from a single-song export |
 | 13 | Builds nest | Every song's data in the set form (with its layout byte), played by its trimmed player, by every larger build and by "Any song": the same frames |
 | 14 | Placement | Player, song and working memory at three addresses each (one paged, one odd, one a multiple of 256): the same frames; the .asm assembled by two assemblers equals the .bin (game-export 7) |
-| 15 | Processor state | After Play and after Effect: alternate registers, IX, IY and interrupts unchanged; port `#7FFD` never written in the game build |
+| 15 | Processor state | After Play and after Effect: alternate registers, IX, IY and interrupts unchanged; port `#7FFD` never written in the game build; Play's and Stop's stack use no more than the .asm header states (at most 10 bytes in the first build [M]) |
 | 16 | **.tap, one BASIC block** | With the test core extended (today's `tests/helpers/z80-harness.js` has no ROM, places the program at 23,755 only, does not set or read BC, has no IF, THEN or PRINT and has no 48K model [M: read by the cold review, 23 December 2026]): the program at a chosen PROG with 23,635 set; the CLEAR check counted from that PROG; BC = the address on entry; the USR value read from BC on return; IF ... THEN PRINT carried out and the printed text recorded; a 48K model where `#7FFD` reaches nothing. In that core: the tape loaded with PROG at the usual start, at the usual start + 112 (TR-DOS), and at a larger move inside the margin, plays the frames and returns to BASIC with the program ending cleanly after line 2; the code takes its address from BC only (no fixed address of itself); the packed bytes and the destination never overlap; an export whose CLEAR address fails the margin is written as the two-block .tap. This proves our code given the core's reading of BASIC, not the ROM's: the ROM's own line search, the REM line and the CLEAR check are proved by the hand checks. Then D0k's hand checks on every machine of 10.2 point 7; any failure keeps the two-block .tap |
 | 17 | **Needs a 128K** | In the test core extended as test 16: a banked song as a 48K (port `#7FFD` reaching nothing) prints "Needs a 128K", loads no bank block, does not call Start and returns to BASIC with BC not 0; as a 128K and a Pentagon it plays and, after the music ends (by a key and at the song's end), returns BC = 0 and prints nothing; with paging locked it prints the line; the same in the one-block and the two-block .tap; a song that fits in main memory holds no check |
-| 18 | Purity | The export holds only the player and the song data (and the effect bank): no name, text or licence wording, the "Needs a 128K" line of a banked .tap the only text |
+| 18 | Purity | The export holds only the player and the song data (and the effect bank): no name, text or licence wording, the "Needs a 128K" line of a banked .tap the only text; the program build holds no game block (no jumps, no Event, Event count, Volume target, Fade speed or Volume now: 6.1), and the game build holds it at its fixed addresses |
 | 19 | Retirement gate | EXP-017: the compact and stream players retire only when tests 1 and 2 pass on every song both of today's players pass |
 
 ## 16. Open questions (one line each)
 
-1. Does a depth cap above 8 shrink the 7 builds that sit at 8 (not measured on the mixed form)?
-2. How much do calls across channel sub-streams (B replaying A's run) save (the prototype searched each alone)?
-3. 12-value way (b): its real code size and T per look-up, before it is offered.
-4. Steady chip writes (EXP-006): the order inside the held copy, and whether that build writes every register or only the changed ones.
+1. Answered (0.4): a cap above 8 buys nothing; depth 12 and 16 give the same bytes as 8 on all 60 builds [M at the packer, 23 December 2026] (4.4 point 4).
+2. Answered (0.4): calls across channels are the default, and the exporter keeps the smaller of across and own channel a song [M at the packer, 23 December 2026] (4.4 point 6).
+3. Answered (0.4): way (b) is 26 bytes of code over the stored look-up and 138 + 66 x octave T a look-up [M: first build] (5.3).
+4. D0k's: steady chip writes (EXP-006) as proposed (every slot written every call, R12 again where R13 is not due, in the 6.5 order with R7 last, events held a frame) take about 770 to 1,050 T a call [C, A until assembled], 1.1% to 1.5% of a frame on a quiet frame, against EXP-006's "at most 0.4%" (284 T [C: 0.004 x 70,908]): a ruling on the 0.4%.
 5. Bank cuts: how many bytes each cut loses to repeats, measured on a song long enough to need banks (none of the 60 does).
 6. Does the .tap packer still find savings in the mixed data (study finding 4, not measured)?
 7. Effects of changeable pitch: the default shift range in the game export, and whether it shows the widest drift (12.1 point 6).
 8. One-block .tap: the margin for PROG's move (Interface 1 and open disk files unmeasured), set from D0k's hand checks.
 9. Merging the split encoding's leaner item layout into this form (study: closes most of 2,733 bytes on the shipped songs, A).
-10. Set build calls across songs and shared tables: measure the saving on the long songs, where the review found compact ahead on the 128K.
+10. Set build calls across songs and shared tables: calls across songs are worse on the six long songs (+23 / +190 bytes) and save 738 / 658 with the 24 shipped songs as one set [M at the packer, 23 December 2026]; the shared tables are still to measure in the set build.
 11. Compact spec 15.1's sentence ("exactly as the player reads it") no longer holds for the .xay: the design side's wording, before J9b fixes the fixtures.
 12. Channel lists per song (as today, taken in 12.2) or per effect (closer to SND-006's "for the effect's length", a list for each effect)?
 13. Ruled by the design side: the 128K check puts back the byte it marked in bank 1 before it returns, so 128 BASIC's RAM disk is never changed (about 4 bytes [A]).
+14. D0k's: a note form or form 6 may stand for a place whose own item is raw where the period is the same, writing the unchanged other tone byte again (as built; the strict way costs 1,310 to 3,921 bytes a set [M at the packer]): confirm, and listen on the first hand-check tape whether that write is silent on the chip [A].
+15. D0k's: a held beeper voice and the song bar both want the frame in a listening .tap; the bar's worst frame (23,117 T [M]) would add about 6.5 ms to the voice's hole [C: 23,117 / 3,546,900 s]: no bar with a held voice, the bar's work spread over frames, or the bar drawn only between notes?
+16. D0k's: at retirement, a stored choice of "compact" or "stream" in Settings or a project has no meaning; proposed: compact becomes Small and stream becomes Quick (the words are the design side's).
+17. Numbered calls (a later build part): their 16 or 32 codes come from Waits of at most 32 frames or from short calls of at most 23 items; either changes 4.1's map then, and is measured both ways before it is fixed.
+18. Way (a) of 5.3 (Start builds the full table) was not built; the design study proposes dropping it, since memory first never chooses it (69 bytes more than the stored table [C from A]).
 
 ## 17. Figures register
 
@@ -907,20 +1066,51 @@ The tests are the specification (absolute rule 8). Each runs on **both machines,
 | Time | Mixed typical, shipped / long 128K | 1,490 / 2,758 T | M | same |
 | Time | Stream today slowest | 1,736 T | M | same |
 | Player | With / without the note part | 740 / 659 bytes | M | prototype assembler labels; the 659 build still carries the calls' pitch work |
-| Working | 38 + 16 x depth; depth 4 / 8 | 102 / 166 bytes | C; M | 4 x 6 + 14; prototype |
+| Working | 38 + 16 x depth; depth 4 / 8 | 102 / 166 bytes | C; M | 4 x 6 + 14; prototype. Replaced in 0.4 by the first build's 37 + 16 x depth [M] and 0.4's per-depth formulas below |
+| Working | First build, one depth for all four | 37 + 16 x depth; 101 to 149 bytes on the shipped songs | M | first build, 23 Dec 2026 (the prototype's unused byte left out) |
+| Working | 0.4, raw build | 33 + 3 x (sum of the four depths) | C | 4 x 5 + 13 |
+| Working | 0.4, note part | 37 + 4 x (sum of the four depths), + 6 with form 6 | C | 4 x 6 + 13; 3 bases x 2 |
+| Working | Own depths: levels saved, shipped / long, 128K (Pentagon) | 154 (166) / 20 (22) | M at the packer | design study, 23 Dec 2026 |
+| Working | Own depths: a shipped song / a long song | about -26 / about -13 bytes | C from M | levels x 4 bytes, over the songs |
+| Working | No pitch bytes, raw build | 4 x (1 + depth) less; about 27 at depth 5.8 | C | a pitch now a sub-stream and a pitch outside a level, four sub-streams |
 | Working | Scratch lent to the game | 9 bytes, one range | C | CUR 2 + CHAN 1 + CTL 1 + CNT 1 + ITEM 2 + PER 2 (0.2 said 6, or 8) |
-| Stack | Play's stack use, return address included | 10 bytes | C, to be measured | 2 + 2 + 3 x 2, counted from `mixed2.asm` (0.2: "3 words below its return address", A) |
+| Stack | Play's stack use, return address included | at most 10 bytes | M (0.3: 10, C) | first build's test 15, 23 Dec 2026; 0.3 counted 2 + 2 + 3 x 2 from the prototype (0.2: "3 words below its return address", A); measured again for 0.4's map |
 | Depth | Builds at depth 4 / 5 / 6 / 7 / 8 | 1 / 16 / 24 / 12 / 7 of 60 | M | review `depth.js` |
-| Depth | Cap | 8 | prototype's setting, not a measured best | study |
+| Depth | Cap | 8 | M at the packer (0.3: the prototype's setting, not a measured best) | depth 12 and 16 give the same bytes as 8 on all 60 builds, design study, 23 Dec 2026 |
 | Data | Four sub-streams, near calls (shipped 128K) | 29,286 -> 25,387 | M | study `streams.js` |
 | Data | Calls at a pitch: shipped / long (128K) | 24,740 -> 20,991; 31,759 -> 25,131 | M | study `mixed.js r` |
 | Data | Largest mixed data | 8,059 bytes | M | study section 7 |
 | Notes | 12-value rule holds | 48 of 48 builds | M | 12 Dec study, `analyse-data.js` |
 | Notes | 12-value table size; stored tables | 25; 113 to 179 bytes | C (1 + 24); M | study section E |
-| Notes | Way (a) builder code; way (b) code and time | 45 bytes; 40 bytes, 250 T a look-up, 1,000 T a frame with an effect | A; A, C from A (4 x 250) | 12 Dec findings 5 |
+| Notes | Way (a) builder code; way (b) code and time | 45 bytes; 40 bytes, 250 T a look-up, 1,000 T a frame with an effect | A; A, C from A (4 x 250) | 12 Dec findings 5. Way (b) replaced in 0.4 by the next row; way (a) not built, still A |
+| Notes | Way (b) as built: code over the stored look-up; a look-up; most on a slowest frame | 26 bytes; 138 + 66 x octave T (stored: 63 T); 1,149 T | M; C exact; M | first build, assembler labels and the path table held exact against the Z80, 23 Dec 2026 |
+| Notes | 12-value rule, PT3 test songs; shipped songs | fails on 4 of 6; holds on 24 of 24, both machines | M | first build |
+| Notes | Stored tables of the four PT3 songs | 105, 189, 133, 145 bytes | M | design study, 23 Dec 2026 |
+| Notes | Two table trims for those four songs | about 236; about 98 bytes | C from M, A code | design study; not part of 0.4 |
 | Notes | Note step; half a step at period 4,095 | 5.95%; 122 | C | 2^(1/12) - 1; 0.0595 x 4,095 / 2 |
 | Pack | Packing time a song | 14 to 51 ms | M | study `pack-time.js` |
-| Items | Call / near / at a pitch / long | 3 / 2 / +1 / 4 bytes | our design | prototype |
+| Items | Call / near / at a pitch / long | 3 / 2 / +1 / 4 bytes | our design | prototype. 0.4: far 3, near 2, a pitch +1, the long form +1 (a far long call 4, the new near long call 3) [C: control byte + following bytes] |
+| Items | Wait | 1 to 48 frames, 1 byte | our design (0.3: 1 to 64) | 4.1 |
+| Items | Volume item; volume-only frame item it replaces | 1; 2 bytes | C | control byte; control byte + volume byte |
+| Items | Form 6 frame; form 5 frame it replaces | 2; 3 bytes (each + 1 with a volume) | C | control byte + offset; control byte + note + offset |
+| Items | Waits longer than 32 frames, shipped / long, 128K | 253 of 1,608 / 35 of 1,127 | M | design study, 23 Dec 2026 |
+| Items | Kept codes after 0.4 | 6 channel frame codes; 30 shared frame codes | C | tone form 7's 8 less End and Next segment; `#60` to `#7D` |
+| Data | Volume item and form 6, memory over the 24 shipped / six long songs, 128K (Pentagon) | -798 (-857) / -1,471 (-1,249) bytes | M at the packer | design study, 23 Dec 2026: 41,443 (43,223) and 29,076 (26,678) against 42,241 (44,080) and 30,547 (27,927); not run on the Z80 |
+| Data | Volume item alone; form 6 alone, same sets | -554 (-597) / -772 (-649); -270 (-285) / -679 (-585) | M at the packer | same |
+| Data | Across alone against own channel alone, shipped / long | 42,241 / 42,290 (44,080 / 44,127); 30,547 / 30,968 (27,927 / 28,408) | M at the packer | same |
+| Data | Smaller of the two kept a song, against across alone | -30 / -40 shipped; 0 long | M at the packer | same |
+| Data | Strict note forms (only where both tone bytes change) | +1,310 / +1,335 shipped; +3,705 / +3,921 long | M at the packer | same; open question 14 |
+| Player | First build, music only | 612 (raw, ends), 633 (raw, loops), 750 (notes, stored table), 776 (notes, 12-value) | M | assembler labels, 23 Dec 2026 |
+| Player | 0.4: mixer bits as in R7 | -26 bytes; -71 T a channel frame item, +8 T a Play | C | mixer step 47 bytes now (35 code + 12 table), about 21 after; 146 T [M] now, about 75 after |
+| Player | 0.4: calls read from bits | -17 raw, -46 note part; about -40 T a call entered | C, A until assembled; A | call decode 70 bytes now in a note build, about 24 after |
+| Player | 0.4: no pitch work in a raw build | about -18 bytes | C | instruction lengths |
+| Player | 0.4: volume item; form 6; own depths in Start | about +12; about +35; about +9 bytes | A | not built |
+| Player | 0.4 expected: raw ends / loops; notes stored / 12-value | about 563 / 584; about 725 / 751 | C from M and A | 612 or 633 - 26 - 17 - 18 + 12; 750 or 776 - 26 - 46 + 12 + 35 (Start's +9 not added) |
+| Player | Program build without the game block | -14 bytes a tape | C | 3 jumps x 3 + 5 |
+| Player | Game block's five bytes | 5 bytes a song | M | the first build's source |
+| Time | Form 6 item against a note form | the look-up skipped: 63 T stored, 138 + 66 x octave T 12-value | C | first build's path table; the study's guess was -250 to -500 T an item [A] |
+| Time | Stop and a song's end, the four writes | within about 300 T | C | 4 x about 70 T |
+| Time | First build slowest, shipped / long, 128K (Pentagon) | 7,023 (7,518) / 9,108 (8,826) T | M | first build, exact model held to the Z80; the prototype's 6,605 / 8,330 / 8,575 rows above are kept as the record |
 | Events | Event item | 2 bytes on any frame, 3 where it cuts a Wait | C | control byte + value (+ 1 Wait byte) (0.2: always 2) |
 | Events | Event code | 25 to 40 bytes | A (yardstick +25 M) | review `parts.js` |
 | Fade | Fade code; working | about 207 bytes; 4 | A (yardstick M); C | review `parts.js`; 3 volumes + 1 counter (0.2 said 3 + 1 in 6.3 and 5 in 8.4; the stream part's 5 is M) |
@@ -945,7 +1135,7 @@ The tests are the specification (absolute rule 8). Each runs on **both machines,
 | Effects | Effect working memory | about 25 to 59 bytes | C from A | 10 + 2 + 3 + (6 + 4); 10 + 2 + 3 + 2 x (6 + 16) (0.2: 20 to 54) |
 | Effects | Channel-list step | about 20 to 40 bytes code, 3 working, T every frame | A | 12.5 |
 | Effects | Changeable pitch adds | 81 + 25 bytes + way (a) 45 or (b) 40 bytes | C from M; C; A | 740 - 659; 1 + 12 x 2; 12 Dec estimate |
-| Effects | 25-frame volume-only effect | 56 bytes | C | 2 + 1 + 2 + 25 x 2 + 1 (0.2: about 31, counting a 1-byte frame item) |
+| Effects | 25-frame volume-only effect | 31 bytes (32 with a frame item on its first frame) | C | 2 + 1 + 2 + 25 x 1 + 1, the volume item (0.3: 56, a 2-byte frame item a frame; 0.2: about 31, counting a 1-byte frame item the form did not have) |
 | Effects | Compact's effect part, planned / built | under 150 / 390 to 459 bytes | A; M | compact 16.6; machine guide 6.1, ADR-0031 |
 | Effects | Width drift at +2 / +5 / +12 / -12 notes | 6 / 17 / 50 / 25 cents at most | C | (2^(s/12) - 1) / 2 x 100 |
 | Effects | Compact effect part | +515 bytes, +32 working | M | review `parts.js` |
@@ -963,3 +1153,13 @@ before the copies, the list step and the fade; (2) way (b)'s time (5.3), which d
 the note part stay under the guide with an effect (16.3% with it, [C from A]); (3) the one-block .tap's margin
 for PROG's move and the Interface 1 and NextBASIC cases (10.2): whether the one-block form ships rests on D0k's
 hand checks; (4) the Quick build's figures (13). Each section states its rule as conditional on measuring them.
+Way (b)'s time, guess (2) in 0.3, is now measured (5.3: 138 + 66 x octave T, up to 1,149 T a frame [M]); the
+16.3% headroom figure of 14 still uses the 0.3 guess and the prototype's frames, and is not reworked here.
+
+**Added in 0.4:** (5) the player bytes of the volume item and form 6 (about 12 and 35 [A]): the data they save
+is measured at the packer, and a song where the code costs more than the data saves simply does not take the
+part (5.2), so no rule rests on them; (6) the time savings of 0.4's map (mixer -71 T an item [C], calls about
+-40 T [A], form 6's skipped look-up [C less A]): the path table remade for 0.4's player measures them, and the
+exact model decides per export; (7) that writing an unchanged tone byte is silent on the chip [A] (open
+question 14): the tool cannot tell, a hand check can. The data figures of 0.4 are measured at the study packer,
+not on the Z80; test 7's "no guard song larger than before" is what proves them once built.

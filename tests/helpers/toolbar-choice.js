@@ -37,6 +37,11 @@ async function choice(page, selector) {
 
 // Any row's control: the one on the screen, else the copy in More of the row that holds it.
 async function reach(page, selector) {
+  // A screen switched on by the store is drawn a frame or two later, so the control may not be there yet: wait until
+  // it is on the screen or the More of a row holding it is, before choosing between them. Deciding first saw no
+  // control, then waited on a More the row never showed once it was drawn whole.
+  const either = [selector + ':visible'].concat(ROWS.map((r) => `${r.row}:has(${selector}) [data-fold~="more"]:visible`));
+  await page.locator(either.join(', ')).first().waitFor();
   const shown = page.locator(selector + ':visible').first();
   if (await shown.count()) return shown;
   for (const r of ROWS) {

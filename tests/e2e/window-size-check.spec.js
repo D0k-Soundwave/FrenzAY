@@ -47,15 +47,12 @@ function minimumFaults(size, screen, w, layout) {
 // the minimum of the named screen is held back, and it is printed (SIZE-CHECK-ASKED); every other measure of that
 // screen still fails the check. The list only shrinks; it is not the finish line's empty list until it is empty.
 const ASKED = {
-  // 1920 x 1080 at 200% is a 960 x 540 window, drawn as a tablet: the bars over the work area leave 270 px for the
-  // roll and the drum boxes (3 lanes at their smallest), and the tracker under its 95 px head and the touch keyboard
-  // shows no whole row; with the keyboard folded it would show 3. What is the minimum at this size?
-  'zoom200-1920x1080 simple-write': 'the roll',
+  // 1920 x 1080 at 200% is a 960 x 540 window, drawn as a tablet. The ruling for windows under 600 px tall (the drum
+  // boxes a tab beside the roll) gives the Simple roll its room; the Pro tracker has no drum boxes. Under its head
+  // and over the touch keyboard it shows no whole row; with the keyboard folded it would show 3, not 8. Which bar
+  // gives way, or what is the minimum at this size?
   'zoom200-1920x1080 pro-write-classic-tracker': 'the tracker',
   'zoom200-1920x1080 pro-write-standard-tracker': 'the tracker',
-  // Classic shows the virtual channel; on a tablet its head puts the open and blocked count on a line of its own under
-  // the 44 px buttons (boards tablet-35 and tablet-36), 13 px taller than the other heads, so 7 rows show, not 8.
-  'tablet-1024x768 pro-write-classic-tracker': 'the tracker',
 };
 
 async function open(page, view) {

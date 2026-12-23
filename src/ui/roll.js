@@ -2387,13 +2387,14 @@
 
     // ---- the edge between the roll and its drum boxes (layout.md section 4): the drum boxes' height, kept with the
     // panel sizes; the roll keeps its 10 note rows and the boxes 3 lanes (section 2), more lanes scroll inside the
-    // grid. Not on a phone, and not on the Drums page, where the boxes are the page.
+    // grid. Not where the boxes are a tab beside the roll (a phone, a window under 600 px tall), and not on the Drums
+    // page, where the boxes are the page.
     if (ui.sizeEdge) {
       var drumsEdge = ui.sizeEdge(doc, doc.defaultView, store, {
         name: 'drums', label: t('panel.edge.drums'), automaticWithin: true,
         range: function () {
           var grid = drums.element, rows = grid.querySelector('.drum-rows');
-          if (store.state.view !== 'simple' || store.state.layoutClass === 'phone' || !rows || !grid.offsetHeight || !scroller.offsetHeight) return null;
+          if (store.state.view !== 'simple' || store.state.drumsTab || !rows || !grid.offsetHeight || !scroller.offsetHeight) return null;
           if (element.classList.contains('part-page') && element.getAttribute('data-page') === 'drums') return null;
           var lane = rows.querySelector('.drum-row');
           var lower = grid.offsetHeight - rows.offsetHeight + 3 * (lane ? lane.offsetHeight : 26);
@@ -2987,7 +2988,7 @@
       legend.hidden = !!cells();
     }
 
-    var DRAWN = ['layoutClass', 'orientation', 'touch', 'song', 'position', 'part', 'hiddenParts', 'note', 'noteLength', 'snap', 'view', 'stage', 'chordBar', 'chordHalf', 'backingOpen', 'tool', 'selection', 'keepTiming', 'loopSetting', 'timeFirst', 'timeDefault', 'partPage', 'otherMuted', 'backgroundLevel'];
+    var DRAWN = ['layoutClass', 'orientation', 'touch', 'drumsTab', 'song', 'position', 'part', 'hiddenParts', 'note', 'noteLength', 'snap', 'view', 'stage', 'chordBar', 'chordHalf', 'backingOpen', 'tool', 'selection', 'keepTiming', 'loopSetting', 'timeFirst', 'timeDefault', 'partPage', 'otherMuted', 'backgroundLevel'];
     function update(state, changed) {
       rollBar.update(state, changed);
       drumBar.update(state, changed);

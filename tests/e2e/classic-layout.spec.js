@@ -314,6 +314,37 @@ test('tablet heads take one line as board desktop-193: letter, side, instrument 
   }
 });
 
+// D0k, 23 December 2026 (UIX-039): on a tablet the virtual channel's open and blocked count sits beside its letter,
+// left of the listen buttons, not on a line of its own, so the D head is as tall as A, B and C and Classic shows 8
+// rows at 1024 x 768 (boards tablet-35 and tablet-36 as changed).
+test('on a tablet the D head\'s count sits beside its letter, left of the buttons; the head is as tall as the others; 8 rows show at 1024 x 768', async ({ page }) => {
+  await classic(page, 1024, 768);
+  const d = page.locator('.tracker-ch-virtual');
+  const name = await box(d.locator('.tracker-ch-name'));
+  const count = await box(d.locator('.tracker-ch-count'));
+  const btn = await box(d.locator('.tracker-ch-buttons'));
+  const bar = await box(d.locator('.tracker-room'));
+  await expect(d.locator('.tracker-ch-count')).toHaveText(/^Open \d+ \u00b7 blocked \d+$/);
+  expect(count.r, 'left of the buttons').toBeLessThanOrEqual(btn.l + 0.5);
+  expect(count.l, 'beside the letter').toBeLessThan(name.r + 1);
+  expect(count.t, 'within the buttons\' line').toBeGreaterThanOrEqual(btn.t - 0.5);
+  expect(count.b, 'within the buttons\' line').toBeLessThanOrEqual(btn.b + 0.5);
+  expect(bar.t, 'the room bar under the line').toBeGreaterThanOrEqual(Math.max(name.b, count.b, btn.b) - 1);
+  // The count is whole, never cut (scroll and client sizes are whole pixels, so 1 px is rounding).
+  expect(await d.locator('.tracker-ch-count').evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+  const a = await box(page.locator('.tracker-ch[data-channel="0"]'));
+  const dh = await box(d);
+  expect(Math.abs(dh.h - a.h)).toBeLessThanOrEqual(0.5);
+  // Rows wholly in sight under the head.
+  const rows = await page.evaluate(() => {
+    const t = document.querySelector('.tracker');
+    const box = t.getBoundingClientRect();
+    const top = t.querySelector('.tracker-head').getBoundingClientRect().bottom;
+    return [...t.querySelectorAll('.tracker-row')].filter((r) => { const q = r.getBoundingClientRect(); return q.top >= top - 0.5 && q.bottom <= box.bottom + 0.5; }).length;
+  });
+  expect(rows).toBeGreaterThanOrEqual(8);
+});
+
 test('review pictures: Classic in chip order, As heard, tablet sideways', async ({ page }, testInfo) => {
   const out = path.join(__dirname, '..', '..', 'capture-out', 'review', 'classic');
   await page.setViewportSize({ width: 1440, height: 900 });

@@ -470,6 +470,15 @@
 #app[data-layout="tablet"] .tracker-ch-sub { flex: 1 1 0; min-width: 0; }
 #app[data-layout="tablet"] .tracker-ch { align-items: center; column-gap: 4px; }
 #app[data-layout="tablet"] .tracker-ch-buttons { display: flex; flex: 0 0 auto; gap: 6px; order: 7; }
+/* The virtual channel on a tablet (UIX-039; D0k, 23 December 2026; boards tablet-35 and tablet-36 as changed): its
+   open and blocked count sits beside its letter, under the name and left of the listen buttons, not on a line of its
+   own, so the D head is as tall as A, B and C. The count wraps rather than being cut. */
+#app[data-layout="tablet"] .tracker-ch-virtual { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: 1fr auto auto 1fr auto; column-gap: 4px; row-gap: 0; align-items: center; }
+#app[data-layout="tablet"] .tracker-ch-virtual > .tracker-ch-name { grid-area: 2 / 1; }
+#app[data-layout="tablet"] .tracker-ch-virtual > .tracker-ch-sub { grid-area: 2 / 2; }
+#app[data-layout="tablet"] .tracker-ch-virtual > .tracker-ch-count { grid-area: 3 / 1 / 4 / 3; white-space: normal; overflow: visible; line-height: 1.1; }
+#app[data-layout="tablet"] .tracker-ch-virtual > .tracker-ch-buttons { grid-area: 1 / 3 / 5 / 4; }
+#app[data-layout="tablet"] .tracker-ch-virtual > .tracker-room { grid-area: 5 / 1 / 6 / 4; }
 /* A virtual place with no room shows only its words; one that is open or lands keeps its fields and its label
    at the right, never cut. */
 #app .tracker-cell.virtual-blocked > .f:not(.f-lands) { display: none; }

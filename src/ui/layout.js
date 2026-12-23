@@ -28,12 +28,16 @@
   // it is (UIX-021): a phone held sideways is 360 to 430 high, the smallest
   // tablet 600, so 500 lies between them.
   var PHONE_LANDSCAPE_HEIGHT = 500;
+  // A window shorter than this has the Simple drum boxes as a tab beside the roll, the phone's own, so the roll and
+  // the tracker get the room (UIX-039; D0k, 23 December 2026). 600 is the smallest tablet's height (above), so no
+  // tablet held sideways and no laptop window from 1280 x 720 up has it; 1920 x 1080 at 200% (960 x 540) does.
+  var DRUMS_TAB_HEIGHT = 600;
 
   // env: { width, height, pointer: 'fine' | 'coarse', anyFine (true when any pointer of the device is fine), overrides }
   //   overrides  what the user chose for panels, per layout class:
   //              { desktop: { left: 'rail' }, ... }
   // Returns { cls, orientation ('landscape' always), upright, turn, panels: { left, right, bottom }, nav,
-  //           noteEntry, defaultView, channelsVisible, minTarget }.
+  //           noteEntry, defaultView, channelsVisible, minTarget, drumsTab (the drum boxes are a tab beside the roll) }.
   function layoutFor(env) {
     var e = env || {};
     if (!(e.width > 0) || !(e.height > 0)) throw new RangeError('width and height must be above zero');
@@ -92,6 +96,7 @@
     // Simple view is where every new user starts, on every device (BGN-001).
     layout.defaultView = 'simple';
     layout.minTarget = coarse ? MIN_TARGET.coarse : MIN_TARGET.fine;
+    layout.drumsTab = cls === 'phone' || height < DRUMS_TAB_HEIGHT;
     return layout;
   }
 

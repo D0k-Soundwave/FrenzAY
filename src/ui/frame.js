@@ -3633,6 +3633,8 @@
       }
       root.setAttribute('data-orientation', layout.orientation);
       root.setAttribute('data-upright', layout.upright ? 'true' : 'false');
+      // The drum boxes as a tab beside the roll: on a phone and in a window under 600 px tall (UIX-039).
+      root.setAttribute('data-drums-tab', layout.drumsTab ? 'true' : 'false');
       if (layout.turn) {
         turnScreen.setAttribute('data-turn', layout.turn);
         turnLine.textContent = t('turn.' + layout.turn);
@@ -3642,7 +3644,7 @@
         }
       }
       turnScreen.hidden = !layout.upright;
-      store.set({ layoutClass: layout.cls, orientation: layout.orientation, touch: !!coarse });
+      store.set({ layoutClass: layout.cls, orientation: layout.orientation, touch: !!coarse, drumsTab: layout.drumsTab });
       var classChanged = layout.cls !== cls;
       if (classChanged) { pinned = {}; }
       cls = layout.cls;

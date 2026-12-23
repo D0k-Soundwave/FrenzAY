@@ -11,6 +11,26 @@ describe('breakpoints', () => {
   });
 });
 
+describe('the drum boxes as a tab (UIX-039, D0k 23 December 2026)', () => {
+  // Below 600 CSS px tall the Simple drum boxes fold into a tab beside the roll, as on a phone, so the roll keeps
+  // its room; at 600 and over they sit under the roll.
+  it.each([
+    [960, 540, 'fine', true],
+    [1280, 599, 'fine', true],
+    [1280, 600, 'fine', false],
+    [1280, 720, 'fine', false],
+    [1024, 768, 'coarse', false],
+    [844, 390, 'coarse', true],
+    [932, 430, 'coarse', true],
+  ])('%ix%i (%s): tab %s', (width, height, pointer, tab) => {
+    expect(layoutFor({ width, height, pointer }).drumsTab).toBe(tab);
+  });
+  it('a phone always has the tab; the rule reads the sideways height', () => {
+    expect(layoutFor({ width: 390, height: 844, pointer: 'coarse' }).drumsTab).toBe(true);
+    expect(layoutFor({ width: 540, height: 960, pointer: 'fine' }).drumsTab).toBe(true);
+  });
+});
+
 describe('layoutFor', () => {
   it.each([
     [1440, 900, 'fine', 'desktop'],

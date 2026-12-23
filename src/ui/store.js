@@ -196,6 +196,8 @@
       layoutClass: 'desktop',
       orientation: 'landscape',
       touch: false,
+      // The Simple drum boxes are a tab beside the roll (a phone, or a window under 600 px tall; UIX-039).
+      drumsTab: false,
       // True while a song is put in the store behind the Start screen (the
       // demo song, opened to play it): Start stays.
       startHold: false,

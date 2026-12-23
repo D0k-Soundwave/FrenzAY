@@ -273,3 +273,33 @@ test('at 1366 x 768 the roll and the grid both fit, with the five rows on screen
   // At least eight rows of the roll stay in view [A: two octaves of a key's notes is 15 rows; eight is half of that].
   expect(roll.height).toBeGreaterThanOrEqual(8 * 24);
 });
+
+// Below 600 CSS px tall (UIX-039, D0k 23 December 2026) the drum boxes fold into a tab beside the roll, the phone's
+// own: the whole height under the bars goes to the roll, the Drums chip shows the boxes in the roll's place, and
+// another part's chip brings the roll back. At 600 tall they sit under the roll as before.
+test('below 600 px tall the drum boxes are a tab beside the roll: the roll keeps its 10 rows, the Drums chip shows the boxes in its place', async ({ page }) => {
+  await page.setViewportSize({ width: 960, height: 540 });
+  await expect(page.locator('#app')).toHaveAttribute('data-drums-tab', 'true');
+  await expect(page.locator('.write .drum-grid')).toBeHidden();
+  const roll = await page.locator('.write .roll').boundingBox();
+  expect(roll.height, 'the roll\'s 10 note rows (layout.md 2)').toBeGreaterThanOrEqual(240);
+  await page.locator('.write-bar .part-chip[data-part="drums"]').click();
+  await expect(page.locator('.write .drum-grid')).toBeVisible();
+  await expect(page.locator('.write .roll')).toBeHidden();
+  // Every lane of the kit can be reached, the boxes scrolling inside the tab.
+  const g = await page.locator('.write .drum-grid').boundingBox();
+  expect(g.height).toBeGreaterThanOrEqual(240);
+  await box(page, 'Kick', 1).click();
+  expect((await hits(page)).length).toBe(1);
+  await page.locator('.write-bar .part-chip[data-part="tune"]').click();
+  await expect(page.locator('.write .roll')).toBeVisible();
+  await expect(page.locator('.write .drum-grid')).toBeHidden();
+  // A part's page scrolls as one there; its roll keeps the 10 rows too.
+  expect((await page.locator('.write .roll').boundingBox()).height).toBeGreaterThanOrEqual(240);
+
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await expect(page.locator('#app')).not.toHaveAttribute('data-drums-tab', 'true');
+  await page.evaluate(() => window.App.ui.app.store.set(window.App.ui.partPageModel.leave(window.App.ui.app.store.state)));
+  await expect(page.locator('.write .drum-grid')).toBeVisible();
+  await expect(page.locator('.write .roll')).toBeVisible();
+});

@@ -216,12 +216,7 @@
 #app[data-layout="phone"][data-orientation="landscape"] .phone-strip { padding: 4px 12px; }
 #app[data-layout="phone"][data-orientation="landscape"] .strip-info { flex-direction: row; align-items: baseline; gap: var(--sp-3); }
 
-/* Drums is a part of its own: its grid takes the roll's place. */
-#app[data-layout="phone"] .write[data-part-mode="drums"] .roll { flex: none; height: 0; min-height: 0; overflow: hidden; visibility: hidden; }
-#app[data-layout="phone"] .write[data-part-mode="drums"] .chord-row,
-#app[data-layout="phone"] .write[data-part-mode="drums"] .tempo-flags { display: none; }
-#app[data-layout="phone"] .write[data-part-mode="notes"] .drum-grid { display: none; }
-#app[data-layout="phone"] .write[data-part-mode="drums"] .drum-grid { flex: 1; overflow-y: auto; }
+/* Drums is a part of its own: its grid takes the roll's place (the drums tab, in roll.css). */
 #app[data-layout="phone"] .drum-grid .drum-fold, #app[data-layout="phone"] .drum-beats { display: none; }
 
 /* Beats: the inline list of board phone-09, tap to hear and again to use. */

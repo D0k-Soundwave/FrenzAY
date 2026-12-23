@@ -291,4 +291,6 @@
   formats.servesMachine = serves;
   formats.machineRefusal = machineRefusal;
   formats.machineClock = clockOf;
+  // The song as it plays on a machine: its clock, sounds and tempo (the mixed form plays it the same way).
+  formats.songOnMachine = forTarget;
 })();

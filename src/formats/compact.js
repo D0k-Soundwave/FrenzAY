@@ -2221,6 +2221,8 @@
 
   formats.COMPACT = Object.freeze({ NOTE_BASE: NOTE_BASE, START_NOTE: START_NOTE, HEADER: HEADER, STRETCH: STRETCH });
   formats.compactUses = compactUses;
+  // The song's own note table, every note the engine plays (the mixed form takes it too, mixed-player-spec.md 5.1 point 4).
+  formats.fullNoteTable = fullNoteTable;
   formats.shareCompactSet = shareSet;
   formats.holds = formats.holds || {};
   formats.holds.compact = holds;

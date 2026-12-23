@@ -311,6 +311,7 @@ ${parts.join('\n')}
 // here against sjasmplus for the standard builds and every switch on its
 // own, and in tests/players/assembler.test.js for many more).
 const SOURCES = [{ key: 'compact', file: 'compact.asm' }, { key: 'stream', file: 'stream.asm' }, { key: 'banks', file: 'banks.asm' },
+  { key: 'mixed', file: 'mixed.asm' },
   { key: 'unpack', file: 'unpack.asm' }, { key: 'bankStub', file: 'bank-stub.asm' }];
 
 function sourceText(file) {
@@ -375,6 +376,10 @@ function checkAppAssembler(sourcesText) {
     cases.push(['compact.asm', Object.assign({ GAME: true, ORIGIN: 33333, WORK: 0xd000, EFFECTS: true }, d)]);
   }
   cases.push(['unpack.asm', { ORIGIN: 40000, PACKED: 39000, DEST: 24576, GO: 24576 }]);
+  // The mixed player (mixed-player-spec.md 6 and 13): each set of parts, at two depths and two places.
+  for (const d of [{}, { LOOPS: true }, { NOTES: true }, { LOOPS: true, NOTES: true }, { NOTES: true, TABLE12: true }, { LOOPS: true, NOTES: true, TABLE12: true }]) {
+    cases.push(['mixed.asm', Object.assign({ DEPTH: 1 }, d)], ['mixed.asm', Object.assign({ ORIGIN: 33333, WORK: 0xd0e7, DEPTH: 8 }, d)]);
+  }
   // The bank build's stub (15.6), with each part the player may have, sound effects included.
   for (const d of [{}, { EVENTS: true, VOLUME: true, SONG_ADDR: true, SONG: 50000 }, { SONG_ADDR: true, SONG_SET: true },
     { SONG_ADDR: true, EFFECTS: true }, { EVENTS: true, VOLUME: true, SONG_ADDR: true, SONG_SET: true, EFFECTS: true }]) {

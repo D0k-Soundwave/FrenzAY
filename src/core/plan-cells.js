@@ -478,7 +478,7 @@
     return { parts: parts, ids: ids };
   }
   // An aside entry's own fields (the rest are the thing as written).
-  var ASIDE_OWN = ['id', 'part', 'fix', 'silent'];
+  var ASIDE_OWN = ['id', 'part', 'fix', 'silent', 'typed'];
   // A block of parts' input with its written names given as the record ids
   // of an intent (by place in its parts lists), so the writer keeps every
   // record's id; a thing with no id keeps its place, and the writer gives it
@@ -1153,12 +1153,18 @@
   // fixed thing (a chord: its chord list entry) keeps it as written and
   // holds the fix (core.labels.fixOf), so every writing works the fixes out
   // again from what was written, and the list reads them from the records
-  // (App.allocator.writtenFixes). -> { fixes, drop, written } or null (none,
+  // (App.allocator.writtenFixes). hold (optional): the things a Pro edit
+  // writes as typed ({ 'part:index': true, 'chords:r<step>': true }, the
+  // given intent's hold, core.planEdits): never fixed, nothing fixed for
+  // them, their clash shown (core.planEdits.clashes), not written.
+  // -> { fixes, drop, written } or null (none,
   // or the fixes not loaded: they load with the list, app.js's `fixes`).
-  function fixPass(s, pi, ctx, made, parts) {
+  function fixPass(s, pi, ctx, made, parts, hold) {
     if (!App.allocator || !App.allocator.blockFixes || !parts) return null;
+    var held = {};
+    Object.keys(hold || {}).forEach(function (k) { if (hold[k]) held[pi + ':' + k] = true; });
     // ctx.undone (optional): the fixes refused, as allocator.clashFixes takes them (the tests' way to the later steps).
-    var fx = App.allocator.blockFixes(s, pi, ctx.pace, { input: made.input, parts: parts }, { undone: ctx.undone, kept: keptKeys(pi, parts) });
+    var fx = App.allocator.blockFixes(s, pi, ctx.pace, { input: made.input, parts: parts }, { undone: ctx.undone, kept: keptKeys(pi, parts), held: held });
     // The plan the fixes were worked out on, where they left the input as it was: the writer plays it.
     if (fx.plan) made.plan = fx.plan;
     if (!fx.fixes.length) return null;
@@ -1197,12 +1203,15 @@
   // its own (a hit beside a note, whose cell carries the note's label; a
   // hit left silent; a Tune or Bass note no cell plays) is kept on the
   // block's aside list, as written (labels.aside; docs/02-architecture.md,
-  // "Clash fixes written with the edit").
-  function markFixes(s, pi, p, fixed, res, made, parts) {
+  // "Clash fixes written with the edit"). hold: the things a Pro edit
+  // writes as typed (fixPass): one no cell plays is kept aside with no mark,
+  // so it is not lost; its clash is shown, not written.
+  function markFixes(s, pi, p, fixed, res, made, parts, hold) {
     var ids = res.ids;
     var fixes = fixed ? fixed.fixes : [];
     var anyKeep = Object.keys(parts || {}).some(function (k) { return (parts[k] || []).some(function (n) { return Array.isArray(n.keep); }); });
-    if (!fixes.length && !anyKeep) return;
+    var anyHeld = Object.keys(hold || {}).some(function (k) { return hold[k] === true; });
+    if (!fixes.length && !anyKeep && !anyHeld) return;
     if (!p.labels) p.labels = { cells: {}, notes: {} };
     var L = p.labels;
     var starts = made.starts;
@@ -1246,7 +1255,8 @@
       (parts && parts[part] || []).forEach(function (n, i) {
         var m = has(marks, part + ':' + i) ? marks[part + ':' + i] : null;
         var keep = Array.isArray(n.keep) ? n.keep.slice() : undefined;
-        if (!m && !keep) return;
+        var isHeld = !!hold && hold[part + ':' + i] === true;
+        if (!m && !keep && !isHeld) return;
         var name = nameOf(part, i);
         var id = name === undefined ? undefined : ids[part + ':' + name];
         var rec = id !== undefined && has(L.notes, id) ? L.notes[id] : null;
@@ -1262,13 +1272,14 @@
         // A Tune or Bass note heard on its cells has its record; one aside is one no cell plays.
         if (part !== 'drums' && !quiet) return;
         if (m && part !== 'drums' && m.fix.kind !== 'choice') m = null;
-        if (!m && !keep) return;
+        if (!m && !keep && !(isHeld && quiet)) return;
         if (!fresh) fresh = core.labels.nextId(s);
         var e = { id: typeof name === 'string' && ID.test(name) ? name : fresh(), part: part };
         Object.keys(n).forEach(function (k) { if (k !== 'keep' && k !== 'cells') e[k] = clone(n[k]); });
         if (m) e.fix = m.mark;
         if (keep) e.keep = keep;
         if (quiet) e.silent = true;
+        if (!m && !keep) e.typed = true;
         aside.push(e);
       });
     });
@@ -1277,7 +1288,8 @@
 
   // Block pi written as labelled cells for one position (its pace and
   // `before`), in a copy of the song: from `given` (an intent: { parts,
-  // ids }, intent()'s shape, as an edit leaves it) where given, else from
+  // ids, hold? }, intent()'s shape, as an edit leaves it; hold: what a Pro
+  // edit writes as typed, fixPass) where given, else from
   // its parts while it has them, else from its own cells and labels.
   // -> the written pattern
   function writtenAt(song, pi, ctx, given) {
@@ -1296,10 +1308,10 @@
     // Fill for me's marks, from the notes the block is written from (its own labels' where it is written from its cells).
     var marked = fromNotes ? p.parts : hasFill(p) ? intent(s, pi).parts : null;
     var written = fromNotes ? p.parts : intent(s, pi).parts;
-    var fixed = fixPass(s, pi, ctx, made, written);
+    var fixed = fixPass(s, pi, ctx, made, written, given ? given.hold : null);
     var res = write(s, pi, made);
     markFilled(p, marked);
-    markFixes(s, pi, p, fixed, res, made, written);
+    markFixes(s, pi, p, fixed, res, made, written, given ? given.hold : null);
     delete p.parts;
     if (p.labels) delete p.labels.copyOf;
     return p;

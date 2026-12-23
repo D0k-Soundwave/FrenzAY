@@ -19,7 +19,11 @@
 // notes as written, kept: { key: true } the things kept as written (a
 // labelled block's keep marks, BGN-011: never changed; the part that took
 // their room is fixed instead, and two kept things that clash need the
-// user's choice) }. The fix objects are set out in docs/02-architecture.md
+// user's choice), held: { key: true } the things a Pro edit writes as typed
+// (answers.md Q2; D0k, 23 December 2026: the planner never changes the
+// user's notes, any clash left is shown, not fixed): never changed, never
+// the one fixed for another, and no choice written for them (the clash is
+// found again by core.planEdits.clashes) }. The fix objects are set out in docs/02-architecture.md
 // ("src/allocator/fixes.js").
 'use strict';
 (function () {
@@ -260,6 +264,7 @@
     var o = options || {};
     var undone = o.undone || {};
     var kept = o.kept || {};
+    var held = o.held || {};
     var b = blockOf(song, patternIndex, speed, o.given);
     var input = copy(b.input);
     var fixes = [];
@@ -291,7 +296,7 @@
       p.row = at.row;
       var refused = undone[at.key] || [];
       // A kept thing is never changed (BGN-011): none of its own fixes is tried.
-      var isKept = kept[at.key] === true;
+      var isKept = kept[at.key] === true || held[at.key] === true;
       var free = function (kind) { return !isKept && refused.indexOf(kind) === -1; };
       var fix = { key: at.key, pattern: b.pattern, part: p.part, index: at.index, row: at.row, bar: bar(at.row), length: p.part === 'drums' ? 1 : lengthOf(b, p.part, p.index) };
       var listed = function (kind, extra) {
@@ -304,6 +309,8 @@
       // kept too, both stay and the clash needs the user's choice, naming
       // the other (D0k, 23 December 2026).
       var choice = function () {
+        // Held as typed (a Pro edit): the clash is shown, not written.
+        if (held[at.key] === true && kept[at.key] !== true) return;
         if (!isKept) { listed('choice', { was: p.kind, suggestions: suggestionsFor(b, p) }); return; }
         var rival = keptRival(p);
         if (rival) listed('choice', { was: p.kind, with: rival, suggestions: suggestionsFor(b, p) });
@@ -401,7 +408,7 @@
             var len = App.core.soundForm.drumLength(d);
             if (hits[j].on >= mine.off || hits[j].on + len <= mine.on) continue;
             var key = b.pattern + ':drums:' + j;
-            if ((undone[key] || []).indexOf('moved') !== -1 || kept[key]) continue;
+            if ((undone[key] || []).indexOf('moved') !== -1 || kept[key] || held[key]) continue;
             var row = b.parts.drums[j].row;
             var tries = [[row + 1, 'later'], [row - 1, 'earlier']];
             for (var t = 0; t < tries.length; t++) {
@@ -422,7 +429,7 @@
           if (q === 'chords' && dropChords.indexOf(i) !== -1) continue;
           if (list[i].on >= mine.off || list[i].off <= mine.on) continue;
           var their = songNote(b, q, i);
-          if (kept[their.key]) continue;
+          if (kept[their.key] || held[their.key]) continue;
           var refused = undone[their.key] || [];
           var base = { key: their.key, pattern: b.pattern, part: q, index: their.index, row: their.row, bar: bar(their.row), length: lengthOf(b, q, i), instead: at.key };
           var written = Math.min(lengthOf(b, q, i), b.rows - their.row);
@@ -495,13 +502,14 @@
   // { input, parts }, blockOf's): what a labelled block's writer writes
   // with the edit (foundation.md 1.4; one-format.md 4.1). Kept answers are
   // not used: the writer asks once an edit. options.undone as clashFixes';
-  // options.kept: { key: true }, the things kept as written (work's keys).
+  // options.kept: { key: true }, the things kept as written (work's keys);
+  // options.held: { key: true }, the things a Pro edit writes as typed.
   // -> { input: the input with the fixes made, fixes, drop: the chords of
   // the input left out by a fix, by their place in it, plan: the plan of
   // the input where the fixes did not change it, else null }
   function blockFixes(song, patternIndex, speed, given, options) {
     var o = options || {};
-    return work(song, patternIndex, speed, { undone: o.undone || {}, kept: o.kept || {}, given: given });
+    return work(song, patternIndex, speed, { undone: o.undone || {}, kept: o.kept || {}, held: o.held || {}, given: given });
   }
 
   // The room map's suggestions for a note that needs the user's choice
@@ -725,5 +733,7 @@
   allocator.blockFixes = blockFixes;
   allocator.choiceSuggestions = choiceSuggestions;
   allocator.writtenFixes = writtenFixes;
+  allocator.blockWrittenFixes = blockWritten;
+  allocator.fixSummary = summary;
   allocator.orderFixes = orderFixes;
 })();

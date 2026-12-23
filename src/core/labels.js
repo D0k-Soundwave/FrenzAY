@@ -58,8 +58,8 @@
   var ROLES = Object.freeze(['head', 'rest', 'drum', 'echo', 'thicken']);
   var RECORD_FIELDS = Object.freeze(['part', 'length', 'tone', 'echo', 'fix', 'keep', 'fill']);
   var CHORD_FIELDS = Object.freeze(['row', 'length', 'notes', 'id', 'fill', 'fix', 'keep']);
-  var ASIDE_TONE = Object.freeze(['id', 'part', 'row', 'length', 'note', 'sound', 'loudness', 'portamento', 'fill', 'fix', 'keep', 'silent']);
-  var ASIDE_HIT = Object.freeze(['id', 'part', 'row', 'drum', 'level', 'roll', 'sound', 'fix', 'keep', 'silent']);
+  var ASIDE_TONE = Object.freeze(['id', 'part', 'row', 'length', 'note', 'sound', 'loudness', 'portamento', 'fill', 'fix', 'keep', 'silent', 'typed']);
+  var ASIDE_HIT = Object.freeze(['id', 'part', 'row', 'drum', 'level', 'roll', 'sound', 'fix', 'keep', 'silent', 'typed']);
   // A clash fix written with the edit (foundation.md 1.4; one-format.md
   // 4.1; docs/design/clash-fixes.md 1 and 2), on the record of the note or
   // hit, or on a chord's chord list entry: its kind, and what the list's
@@ -242,7 +242,7 @@
   }
   // The block's aside list: each entry a Tune or Bass note or a hit as
   // written, with an id of the record space no record has, and the mark it
-  // carries. A hit not silent is on a cell of its drum, at its step or the
+  // carries (a fix, a keep, or typed: as a Pro edit typed it, no cell playing it). A hit not silent is on a cell of its drum, at its step or the
   // step its move names, beside a note (that cell's label is the note's).
   function asideProblems(song, list, notes, pattern, w, bad) {
     if (!Array.isArray(list)) { bad(w, 'must be a list of the things the cells cannot carry'); return; }
@@ -268,7 +268,10 @@
         if (e.fill !== undefined && e.fill !== true) bad(ew + '.fill', 'must be true when present');
       }
       if (e.silent !== undefined && e.silent !== true) bad(ew + '.silent', 'must be true when present');
-      if (e.fix === undefined && e.keep === undefined) bad(ew, 'carries nothing: an entry holds a fix or a keep');
+      if (e.fix === undefined && e.keep === undefined && e.typed === undefined) bad(ew, 'carries nothing: an entry holds a fix or a keep, or is typed');
+      // Typed: a thing a Pro edit wrote as typed that no cell plays (its clash is shown, not written).
+      if (e.typed !== undefined && e.typed !== true) bad(ew + '.typed', 'must be true when present');
+      else if (e.typed === true && (e.fix !== undefined || e.silent !== true)) bad(ew + '.typed', 'a thing kept aside as typed has no fix and no cell plays it');
       var m = e.fix !== undefined ? fixOf(e.fix) : null;
       if (e.fix !== undefined && !m) bad(ew + '.fix', 'must be a clash fix');
       else if (m && hit && ['moved', 'silenced', 'choice'].indexOf(m.kind) === -1) bad(ew + '.fix', 'a hit is fixed only by a move or left silent, or needs a choice');

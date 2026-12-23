@@ -133,7 +133,122 @@
     s.patterns[pi].parts = made.parts;
     var ids = new Map();
     Object.keys(made.parts).forEach(function (part) { made.parts[part].forEach(function (x, i) { if (made.ids[part][i]) ids.set(x, made.ids[part][i]); }); });
-    return { song: s, ids: ids };
+    return { song: s, ids: ids, made: made };
+  }
+
+  // ---- which view made the edit (answers.md Q2; clash-fixes.md 4; D0k,
+  // 23 December 2026: a Pro edit on a tool-written block writes the note as
+  // typed, the planner re-places only its own notes around it, never the
+  // user's, and any clash left is shown, not fixed) --------------------
+  // opts.view: 'simple' (the default: the gentlest fix written with the
+  // edit) or 'pro' (what the edit leaves is written as typed: a thing that
+  // carried no fix, or that the edit changed, is held (App.allocator's
+  // held) and gets none; one the edit left as it was keeps its fix, worked
+  // out again). Nothing of the view is stored: the song is what plays in
+  // both views.
+  var VIEWS = ['simple', 'pro'];
+  function viewOf(opts) {
+    var v = opts && opts.view !== undefined ? opts.view : 'simple';
+    if (VIEWS.indexOf(v) === -1) throw new Error('no such view: ' + v);
+    return v;
+  }
+  var chordText = function (list, row) { return JSON.stringify((list || []).filter(function (n) { return n.row === row; }).map(heldText)); };
+  // The things of block pattern (its intent `it`, intent()'s shape) that
+  // carry a fix, each as written: { ids: { id: text }, marks: { id: mark },
+  // chords: { step: text }, chordMarks: { step: mark } }.
+  function fixedOf(pattern, it) {
+    var L = pattern.labels || {};
+    var notes = L.notes || {};
+    var aside = {};
+    (L.aside || []).forEach(function (e) { aside[e.id] = e; });
+    var out = { ids: {}, marks: {}, chords: {}, chordMarks: {} };
+    ['tune', 'bass', 'drums'].forEach(function (part) {
+      (it.parts[part] || []).forEach(function (t, i) {
+        var id = it.ids[part] ? it.ids[part][i] : null;
+        var rec = !id ? null : Object.prototype.hasOwnProperty.call(notes, id) ? notes[id] : aside[id] || null;
+        if (!rec || rec.fix === undefined) return;
+        out.ids[id] = heldText(t);
+        out.marks[id] = rec.fix;
+      });
+    });
+    (L.chords || []).forEach(function (c) {
+      if (c.fix === undefined) return;
+      out.chords[c.row] = chordText(it.parts.chords, c.row);
+      out.chordMarks[c.row] = c.fix;
+    });
+    return out;
+  }
+  // What a Pro edit writes as typed (writtenAt's hold): every thing of
+  // `given` but one that carried a fix (fixedOf) and is as it was, and but
+  // `release` ({ part, id?, row, drum? }: Fix on a clash, the thing let be fixed).
+  function holdOf(fixed, given, release) {
+    var hold = {};
+    var rel = release || null;
+    var released = function (part, id, t) {
+      if (!rel || rel.part !== part) return false;
+      if (part === 'chords') return rel.row === t.row;
+      return rel.id ? rel.id === id : rel.row === t.row && (rel.drum === undefined || rel.drum === t.drum);
+    };
+    ['tune', 'bass', 'drums'].forEach(function (part) {
+      (given.parts[part] || []).forEach(function (t, i) {
+        var id = given.ids[part] ? given.ids[part][i] : null;
+        if (released(part, id, t)) return;
+        if (id && Object.prototype.hasOwnProperty.call(fixed.ids, id) && fixed.ids[id] === heldText(t)) return;
+        hold[part + ':' + i] = true;
+      });
+    });
+    var rows = [];
+    (given.parts.chords || []).forEach(function (n) { if (rows.indexOf(n.row) === -1) rows.push(n.row); });
+    rows.forEach(function (r) {
+      if (released('chords', null, { row: r })) return;
+      if (Object.prototype.hasOwnProperty.call(fixed.chords, r) && fixed.chords[r] === chordText(given.parts.chords, r)) return;
+      hold['chords:r' + r] = true;
+    });
+    return hold;
+  }
+  // A fix the user takes by editing the thing becomes an ordinary edit
+  // (clash-fixes.md 4): in Pro the things a fix moved or cut short are
+  // edited as they play (their written step or length made the fixed one)
+  // and written so, their fix cleared; the ones the edit leaves as they
+  // were are put back as written and keep their fix. asPlayed(parts, ids,
+  // fixed, rows) makes each fixed thing its played form in place ->
+  // Map(thing -> { written, played }); asWritten(map) puts back those the
+  // edit left as they were.
+  function asPlayed(parts, ids, fixed, rows) {
+    var out = new Map();
+    var note = function (t, set) {
+      var written = clone(t);
+      set(t);
+      out.set(t, { written: written, played: heldText(t) });
+    };
+    ['tune', 'bass', 'drums'].forEach(function (part) {
+      (parts[part] || []).forEach(function (t) {
+        var id = ids.get(t);
+        var m = id && Object.prototype.hasOwnProperty.call(fixed.marks, id) ? core.labels.fixOf(fixed.marks[id]) : null;
+        if (m && m.kind === 'moved') note(t, function (x) { x.row += m.direction === 'later' ? 1 : -1; });
+        else if (m && m.kind === 'shortened' && part !== 'drums') note(t, function (x) { x.length = Math.max(1, Math.min(x.length, rows - x.row) - m.steps); });
+      });
+    });
+    Object.keys(fixed.chordMarks).forEach(function (r) {
+      var m = core.labels.fixOf(fixed.chordMarks[r]);
+      if (!m || m.kind !== 'shortened') return;
+      var row = Number(r);
+      var notes = (parts.chords || []).filter(function (n) { return n.row === row; });
+      var end = row;
+      notes.forEach(function (n) { end = Math.max(end, n.row + n.length); });
+      var left = Math.max(1, Math.min(end, rows) - row - m.steps);
+      notes.forEach(function (n) { note(n, function (x) { x.length = Math.max(1, Math.min(x.length, left)); }); });
+    });
+    return out;
+  }
+  function asWritten(map) {
+    map.forEach(function (v, t) {
+      if (heldText(t) !== v.played) return;
+      var keep = t.keep;
+      Object.keys(t).forEach(function (k) { delete t[k]; });
+      Object.assign(t, clone(v.written));
+      if (keep === undefined) delete t.keep; else t.keep = keep;
+    });
   }
 
   // What of a block's intent its cells cannot say yet, as text by thing:
@@ -164,13 +279,18 @@
   // `prepare(song)`, where given, changes the block's own cells before it is
   // written again (the tempo cells a whole-row edit or a paste moves or
   // writes, with the labels of the cells it moves: core.labels.move).
-  function run(song, pi, decide, prepare) {
+  // opts: { view (viewOf), release (holdOf's: Fix on a clash) }.
+  function run(song, pi, decide, prepare, opts) {
     if (!isLabelled(song, pi)) throw new Error('not a labelled block: ' + pi);
+    var pro = viewOf(opts) === 'pro';
     var x = scratchOf(song, pi);
     var had = unsaid(song, x.song.patterns[pi].parts);
+    var fixed = pro ? fixedOf(song.patterns[pi], x.made) : null;
+    var played = pro ? asPlayed(x.song.patterns[pi].parts, x.ids, fixed, x.song.patterns[pi].rows) : null;
     var wasKept = keptBefore(x.song.patterns[pi].parts);
     var steps = decide(x.song, x.ids);
     keptAfter(x.song.patterns[pi].parts, wasKept);
+    if (played) asWritten(played);
     var last = function (f) { for (var i = steps.length - 1; i >= 0; i--) if (steps[i][f]) return steps[i][f]; return null; };
     var out = { kind: 'labels', notice: last('notice'), landed: null, becomes: last('becomes'), added: [], removed: [], changed: [], status: null, copies: [] };
     // Nothing changed (a rest piece, an echo or a thicken layer; nothing
@@ -197,6 +317,7 @@
         return c;
       });
     });
+    if (pro) given.hold = holdOf(fixed, given, opts.release);
     var was = recordTexts(song.patterns[pi]);
     if (prepare) prepare(song);
     var placed = writeBlock(song, pi, given, null);
@@ -290,7 +411,7 @@
   // labelled block that is no planner's copy, pi null) set by mark(t): one
   // call, one Undo step; the block written again, its fixes worked out
   // again (a kept thing is never fixed; one let go is fixed by this writing).
-  function keeping(song, pi, which, mark) {
+  function keeping(song, pi, which, mark, opts) {
     var blocks = pi === null || pi === undefined ? song.patterns.map(function (p, i) { return i; }).filter(function (i) { return isLabelled(song, i) && song.patterns[i].labels.copyOf === undefined; }) : [pi];
     var out = { kind: 'labels', notice: null, landed: null, becomes: null, added: [], removed: [], changed: [], status: null, copies: [], blocks: [] };
     blocks.forEach(function (b) {
@@ -308,7 +429,7 @@
           });
         });
         return [{ changed: changed }];
-      });
+      }, null, opts);
       if (!r.changed.length && !r.added.length && !r.removed.length) return;
       out.blocks.push(b);
       ['added', 'removed', 'changed', 'copies'].forEach(function (k) { out[k] = out[k].concat(r[k]); });
@@ -318,29 +439,29 @@
   }
   // Keep as written (rule: the rule it is kept against, core.labels.KEEP;
   // 'written' from the menu): added to each thing's list.
-  function keep(song, pi, which, rule) {
+  function keep(song, pi, which, rule, opts) {
     var r = rule || 'written';
     if (core.labels.KEEP.indexOf(r) === -1) throw new Error('no such rule to keep against: ' + r);
     return keeping(song, pi, which, function (t) {
       var list = Array.isArray(t.keep) ? t.keep.slice() : [];
       if (list.indexOf(r) === -1) list.push(r);
       t.keep = list;
-    });
+    }, opts);
   }
   // Let the app fix it: the keep marks taken off; the planner may fix them again.
-  function letFix(song, pi, which) {
-    return keeping(song, pi, which, function (t) { delete t.keep; });
+  function letFix(song, pi, which, opts) {
+    return keeping(song, pi, which, function (t) { delete t.keep; }, opts);
   }
   // Undo on a row of the fix list (App.allocator.writtenFixes'): the thing
   // put back as written and kept against the fix's kind (BGN-011, D0k 17
   // December 2026), a new edit, one Undo step. A row with no Undo (a
   // lighter version, a choice) writes nothing: notice 'no-undo'.
-  function undoFix(song, fix) {
+  function undoFix(song, fix, opts) {
     if (!fix || fix.undo !== true) return { kind: 'labels', notice: 'no-undo', landed: null, becomes: null, added: [], removed: [], changed: [], status: null, copies: [], blocks: [] };
     var thing = { part: fix.part, row: fix.row };
     if (fix.part !== 'chords' && fix.id) thing.id = fix.id;
     if (fix.part === 'drums' && !fix.id) thing.drum = fix.drum;
-    return keep(song, fix.pattern, { things: [thing] }, fix.kind);
+    return keep(song, fix.pattern, { things: [thing] }, fix.kind, opts);
   }
   // Every kept thing of the song's labelled blocks (no planner's copy), for
   // the screens and Check my song's list (D0k, 18 December 2026): [{ pattern, part, id
@@ -425,15 +546,15 @@
   function edit(song, pi, where, e, opts) {
     if (!isLabelled(song, pi)) throw new Error('not a labelled block: ' + pi);
     if (!e || EDITS.indexOf(e.kind) === -1) throw new Error('no such edit on a labelled block: ' + (e && e.kind));
-    return run(song, pi, function (s) { return [core.partCells.edit(s, pi, where, e, opts || {})]; });
+    return run(song, pi, function (s) { return [core.partCells.edit(s, pi, where, e, opts || {})]; }, null, opts);
   }
 
   // Fade in or out (one-format.md 5.1): the loudness stepped from `from` to
   // `to` over the records whose heads are heard in the selection (sel: {
   // rows: [first, last], channels: [first, last] }), as on a block of parts
   // (core.partCells.fade). One call, one Undo step.
-  function fade(song, pi, sel, from, to) {
-    return run(song, pi, function (s) { return [core.partCells.fade(s, pi, sel, from, to)]; });
+  function fade(song, pi, sel, from, to, opts) {
+    return run(song, pi, function (s) { return [core.partCells.fade(s, pi, sel, from, to)]; }, null, opts);
   }
 
   // The rolls' edits (Pro piano roll, Timeline roll: draw, drag, change
@@ -458,7 +579,7 @@
         }
       });
       return steps;
-    });
+    }, null, o);
   }
 
   // ---- block operations (one-format.md 5.1; every-view.md 3.3) ----------
@@ -549,7 +670,7 @@
         cell.effects = (cell.effects || []).filter(function (f) { return !isSpeed(f); }).concat(clone(t.effects));
         list[r] = cell;
       });
-    });
+    }, opts);
   }
 
   // Insert (by 1) or delete (by -1) a row (one-format.md 5.1): on one
@@ -559,7 +680,7 @@
   // step longer or shorter (core.partCells' rules). The chord list moves by
   // whole bars only: a row leaves it as it is, and the status line says so
   // ('chords-stay').
-  function shift(song, pi, row, channel, by) {
+  function shift(song, pi, row, channel, by, opts) {
     var whole = channel === undefined || channel === null;
     return run(song, pi, function (s) {
       var p = s.patterns[pi];
@@ -587,28 +708,30 @@
         var to = at.row + by;
         return to < p.rows ? { address: at.address, column: 0, row: to } : null;
       });
-    } : null);
+    } : null, opts);
   }
-  function insertRow(song, pi, row, channel) { return shift(song, pi, row, channel, 1); }
-  function deleteRow(song, pi, row, channel) { return shift(song, pi, row, channel, -1); }
+  function insertRow(song, pi, row, channel, opts) { return shift(song, pi, row, channel, 1, opts); }
+  function deleteRow(song, pi, row, channel, opts) { return shift(song, pi, row, channel, -1, opts); }
 
   // Transpose (EDT-009): the pitches of the records whose heads are heard in
   // the selection (a hit kept), as on a block of parts; re-planned.
-  function transpose(song, pi, sel, semitones) {
-    return run(song, pi, function (s) { return [core.partCells.transpose(s, pi, sel, semitones)]; });
+  function transpose(song, pi, sel, semitones, opts) {
+    return run(song, pi, function (s) { return [core.partCells.transpose(s, pi, sel, semitones)]; }, null, opts);
   }
   // Interpolate (interaction.md 1.4): 'volume' the records' loudness, 'effect'
   // the effect column's fields, evenly between the first and last heads in
   // the selection (core.partCells.interpolate's rule); re-planned.
-  function interpolate(song, pi, sel, field) {
-    return run(song, pi, function (s) { return [core.partCells.interpolate(s, pi, sel, field)]; });
+  function interpolate(song, pi, sel, field, opts) {
+    return run(song, pi, function (s) { return [core.partCells.interpolate(s, pi, sel, field)]; }, null, opts);
   }
 
   // ---- song-wide edits (one-format.md 5.2; UIX-024, VCH-010) -----------
   // An edit of what every labelled block is planned from (the tempo, the
   // planner's channel order) is one runner over the song's labelled blocks:
   // each block's written intent is read once, before the change
-  // (core.planCells.intent, every record keeping its id); the change is made;
+  // (core.planCells.intent, every record keeping its id; for a change that
+  // moves nothing an intent reads, the tempo and the channel order, when
+  // the block is written, so the edit's first slice reads one); the change is made;
   // the order's paces are walked once (core.positionPaces); then each block
   // is written again from its own intent (writeBlock: at every position it
   // or its copies play, a copy made or dropped as core.planCells.place
@@ -649,14 +772,20 @@
   //       block's cells, as today (result.kind 'cells', as core.partCells')
   function songJob(song, change, opts) {
     var o = opts || {};
+    var pro = viewOf(o) === 'pro';
     var list = [];
-    // The blocks to write, each with its intent and its records as they
-    // are; `o.late`: read after the change (one that moves no cell: the
-    // order, the loop, a block added or copied), `o.only(song, pi, paces)`
-    // then deciding from the song as the change left it.
+    // The blocks to write, each with its intent as it is; `o.late`: read
+    // after the change (one that moves no cell: the order, the loop, a
+    // block added or copied), `o.only(song, pi, paces)` then deciding from
+    // the song as the change left it; `o.lazy`: the change moves nothing an
+    // intent reads (the tempo, the planner's channel order), so each block's
+    // intent is read when it is written. A block's records as they were
+    // (`was`) are read when it is written: no block is changed before its
+    // own turn (the writing of another replaces only its own family's).
     var gather = function (paces) {
       song.patterns.forEach(function (p, i) {
-        if (isLabelled(song, i) && p.labels.copyOf === undefined && (!o.only || o.only(song, i, paces))) list.push({ pattern: p, given: core.planCells.intent(song, i), was: recordTexts(p) });
+        if (!isLabelled(song, i) || p.labels.copyOf !== undefined || (o.only && !o.only(song, i, paces))) return;
+        list.push({ pattern: p, given: o.lazy ? null : core.planCells.intent(song, i), was: null });
       });
     };
     if (!o.late) gather(null);
@@ -681,10 +810,15 @@
       // Found by the block itself: a copy dropped before it renumbers the blocks after it.
       var pi = song.patterns.indexOf(x.pattern);
       if (pi >= 0) {
-        var given = o.decide ? o.decide(x.given, pi, song) || x.given : x.given;
+        var it = x.given || core.planCells.intent(song, pi);
+        var given = o.decide ? o.decide(it, pi, song) || it : it;
+        // Pro: what the block holds written as typed (holdOf), the things
+        // that carried a fix and are as they were fixed again.
+        if (pro) given = Object.assign({}, given, { hold: holdOf(fixedOf(x.pattern, it), given) });
+        var was = x.was || recordTexts(x.pattern);
         var w = writeBlock(song, pi, given, paces);
         var r = { block: pi, added: [], removed: [], changed: [], status: w.status, copies: w.copies };
-        recordsChanged(x.was, recordTexts(song.patterns[pi]), r);
+        recordsChanged(was, recordTexts(song.patterns[pi]), r);
         result.blocks.push(r);
       }
       return next < list.length;
@@ -711,8 +845,9 @@
       return list.slice(next).filter(function (x) { return song.patterns.indexOf(x.pattern) >= 0; })
         .map(function (x) {
           var pi = song.patterns.indexOf(x.pattern);
+          var it = x.given || core.planCells.intent(song, pi);
           // The intent as this job decided it (o.decide), so a later job writes the same.
-          return { pattern: x.pattern, index: pi, given: o.decide ? o.decide(x.given, pi, song) || x.given : x.given, was: x.was };
+          return { pattern: x.pattern, index: pi, given: o.decide ? o.decide(it, pi, song) || it : it, was: x.was || recordTexts(x.pattern) };
         });
     };
     return job;
@@ -734,7 +869,7 @@
   // Each song-wide edit below is a job (`xJob(..., opts)`, opts as songJob's:
   // carry), and the edit itself that job run to its end (core.planEdits.jobs:
   // the same edits in steps, for the slices of one-format.md 5.4).
-  function tempo(song, t) { return finish(tempoJob(song, t)); }
+  function tempo(song, t, opts) { return finish(tempoJob(song, t, opts)); }
   function tempoJob(song, t, opts) {
     if (!t || typeof t.speed !== 'number') throw new Error('no such tempo: ' + JSON.stringify(t));
     return songJob(song, function (s) {
@@ -743,14 +878,14 @@
       s.speed = t.speed;
       if (bpm === undefined) delete s.bpm; else s.bpm = bpm;
       return true;
-    }, opts);
+    }, Object.assign({}, opts, { lazy: true }));
   }
   // Change kit (one-format.md 5.2: every block): the Drums part's kit
   // becomes `k` (a kit's id, or core.kitCopy's shape: core.setPartSound's
   // 'drums'), every labelled block planned again with it. A hit keeps the
   // drum it names; one the kit lacks plays the kit's nearest
   // (core.resolveDrum), as on a block of parts, until J5r.
-  function kit(song, k) { return finish(kitJob(song, k)); }
+  function kit(song, k, opts) { return finish(kitJob(song, k, opts)); }
   function kitJob(song, k, opts) {
     var text = function (s) { return JSON.stringify([s.kits, s.partSounds, s.palette && s.palette.sounds]); };
     return songJob(song, function (s) {
@@ -788,7 +923,7 @@
   // `change(song)` makes the edit to the sound `id` (it keeps its id,
   // FMT-033); the labelled blocks whose cells name it are planned again, and
   // every other block stays as it is, byte for byte.
-  function sound(song, id, change) { return finish(soundJob(song, id, change)); }
+  function sound(song, id, change, opts) { return finish(soundJob(song, id, change, opts)); }
   function soundJob(song, id, change, opts) {
     return songJob(song, function (s) {
       var before = JSON.stringify(core.listEntryOf(s, id) || null);
@@ -823,7 +958,7 @@
   // the block goes back to it, a copy no position plays is taken out). Every
   // other block stays byte for byte. The caller wraps it in one store.edit.
   // -> result: songJob's
-  function songStage(song, change) {
+  function songStage(song, change, opts) {
     var held = heldFor(song);
     var keys = new Map();
     var keyOf = function (p) {
@@ -831,6 +966,7 @@
       return keys.get(p);
     };
     return everyBlock(song, change, {
+      view: viewOf(opts),
       late: true,
       only: function (s, pi, paces) {
         var family = [pi].concat(core.planCells.copiesOf(s, pi));
@@ -851,9 +987,9 @@
   function hasLabelled(song) {
     return (song.patterns || []).some(function (p, i) { return isLabelled(song, i); });
   }
-  function swapChannels(song, a, b, pi) {
+  function swapChannels(song, a, b, pi, opts) {
     if (pi !== undefined && pi !== null && !isLabelled(song, pi) && core.blockKind(song, pi) === 'cells') return core.partCells.swapChannels(song, a, b, pi);
-    return finish(swapJob(song, a, b));
+    return finish(swapJob(song, a, b, opts));
   }
   // Swap channels song wide (the planner's channel order) as a job: its
   // result also says everyBlock and the planner order's change.
@@ -863,7 +999,7 @@
     var job = songJob(song, function (s) {
       swapped = core.partCells.swapChannels(s, a, b);
       return true;
-    }, opts);
+    }, Object.assign({}, opts, { lazy: true }));
     job.result.everyBlock = true;
     job.result.planner = swapped.changed;
     return job;
@@ -898,7 +1034,8 @@
   // The caller wraps the call in one store.edit: one Undo step.
   var PLAN_NEUTRAL = ['fill'];
   var asText = function (x) { return x === undefined ? undefined : JSON.stringify(x); };
-  function onParts(song, decide) {
+  function onParts(song, decide, opts) {
+    var view = viewOf(opts);
     var copy = {};
     Object.keys(song).forEach(function (k) { copy[k] = k === 'patterns' || song[k] === undefined ? song[k] : clone(song[k]); });
     copy.patterns = song.patterns.map(function (p) { return p ? clone(p) : p; });
@@ -957,6 +1094,7 @@
     });
     if (!heard && !givens.size) return out;
     out.blocks = everyBlock(song, function () { return true; }, {
+      view: view,
       only: heard ? null : function (s, pi) { return givens.has(s.patterns[pi]); },
       decide: function (given, pi, s) { return givens.get(s.patterns[pi]) || given; }
     }).blocks;
@@ -969,11 +1107,69 @@
   // block use (App.allocator.suggestOn, the fixes group's), the block written
   // again, its fixes worked out again. fix: a row of
   // App.allocator.writtenFixes. One call, one Undo step.
-  function suggest(song, pi, fix, suggestion) {
+  function suggest(song, pi, fix, suggestion, opts) {
     return run(song, pi, function (s) {
       App.allocator.suggestOn(s.patterns[pi].parts, s.patterns[pi].rows, fix, suggestion);
       return [{ changed: [fix.key] }];
+    }, null, opts);
+  }
+
+  // ---- Pro's clashes (answers.md Q2; clash-fixes.md 4) -------------------
+  // What a block's cells hold that Simple would have fixed: the fixes a
+  // Simple writing of the block (core.planCells.writtenAt from its intent,
+  // at the first position playing it) would write that the block does not
+  // hold, in App.allocator.writtenFixes' row shape, each with clash: true,
+  // undo: false and channel (where its head cell is heard, for the grid's
+  // tracker.clash mark; null where no cell plays it). Worked out from the
+  // plan each time it is asked, never stored. Changes nothing. The fixes
+  // group loaded.
+  //   App.core.planEdits.clashes(song, patternIndex?) -> { fixes, count,
+  //       choices, liteRows } (App.allocator's summary; no patternIndex:
+  //       every labelled block the order plays, each once)
+  //   App.core.planEdits.fixClash(song, clash) -> result: Fix on a clash
+  //       (the Fix card): the gentlest fix Simple would write for that
+  //       thing written, as Simple writes it, every other thing as it is;
+  //       one call, one Undo step. A lighter-version row ('lite-row': Use
+  //       another sound is its action) writes nothing: notice 'no-fix'.
+  var rowText = function (f) { return JSON.stringify([f.key, f.kind, f.direction, f.steps, f.was, f.with]); };
+  function blockClashes(song, b) {
+    var ctx = core.planCells.contextsOf(song, [b], null)[0] || { pace: core.songPace(song), before: null };
+    var it = core.planCells.intent(song, b);
+    var s = {};
+    Object.keys(song).forEach(function (k) { s[k] = song[k]; });
+    s.patterns = song.patterns.slice();
+    s.patterns[b] = core.planCells.writtenAt(song, b, ctx, it);
+    var held = {};
+    App.allocator.blockWrittenFixes(song, b).forEach(function (f) { held[rowText(f)] = true; });
+    var heads = headChannels(song, b);
+    return App.allocator.blockWrittenFixes(s, b).filter(function (f) { return !held[rowText(f)]; }).map(function (f) {
+      f.clash = true;
+      f.undo = false;
+      f.channel = f.id && Object.prototype.hasOwnProperty.call(heads, f.id) ? heads[f.id] : null;
+      return f;
     });
+  }
+  function clashes(song, pi) {
+    if (!App.allocator || !App.allocator.blockWrittenFixes) throw new Error('the clash fixes are not loaded');
+    var blocks = [];
+    if (pi !== undefined && pi !== null) blocks.push(pi);
+    else (song.positions || []).forEach(function (b) { if (blocks.indexOf(b) === -1 && isLabelled(song, b)) blocks.push(b); });
+    var rows = [];
+    blocks.forEach(function (b) { if (isLabelled(song, b)) blockClashes(song, b).forEach(function (f) { rows.push(f); }); });
+    var out = App.allocator.fixSummary(rows);
+    out.liteRows.forEach(function (r) { r.clash = true; });
+    return out;
+  }
+  function fixClash(song, clash) {
+    if (!clash || clash.clash !== true || clash.kind === 'lite-row') return { kind: 'labels', notice: 'no-fix', landed: null, becomes: null, added: [], removed: [], changed: [], status: null, copies: [] };
+    var pi = clash.pattern;
+    var own = song.patterns[pi] && song.patterns[pi].labels ? song.patterns[pi].labels.copyOf : undefined;
+    // A copy is written with its block: the thing named by its step there (a copy's ids are its own).
+    if (own !== undefined) pi = own;
+    var release = { part: clash.part, row: clash.row };
+    if (own === undefined && clash.part !== 'chords' && clash.id) release.id = clash.id;
+    if (clash.part === 'drums' && !release.id) release.drum = clash.drum;
+    return run(song, pi, function () { return [{ changed: [clash.key] }]; }, null, { view: 'pro', release: release });
   }
 
   // ---- the room these edits have (UIX-037; foundation 1.8) -------------
@@ -1007,7 +1203,7 @@
   }
 
   core.planEdits = Object.freeze({
-    isLabelled: isLabelled, suggest: suggest, keep: keep, letFix: letFix, undoFix: undoFix, kept: kept, keptArea: keptArea, asParts: asParts, inputOf: inputOf, madeOf: madeOf, turnsSaid: turnsSaid, edit: edit, write: write, fade: fade,
+    isLabelled: isLabelled, suggest: suggest, clashes: clashes, fixClash: fixClash, VIEWS: Object.freeze(VIEWS.slice()), keep: keep, letFix: letFix, undoFix: undoFix, kept: kept, keptArea: keptArea, asParts: asParts, inputOf: inputOf, madeOf: madeOf, turnsSaid: turnsSaid, edit: edit, write: write, fade: fade,
     copy: copy, paste: paste, insertRow: insertRow, deleteRow: deleteRow, transpose: transpose, interpolate: interpolate,
     songJob: songJob, rebind: rebind, everyBlock: everyBlock, finish: finish,
     jobs: Object.freeze({ tempo: tempoJob, kit: kitJob, sound: soundJob, swapChannels: swapJob }), tempo: tempo, swapChannels: swapChannels, kit: kit, sound: sound, namesSound: namesSound, onParts: onParts,

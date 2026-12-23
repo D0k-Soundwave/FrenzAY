@@ -383,6 +383,9 @@
   (function () {
     var w = window;
     if (!w.document || !w.document.head || !(w.innerWidth > 0)) return;
+    // Only the app's own page has these sheets beside it (their paths are from index.html); a page that only borrows
+    // this file (a test's proof page) has no #app and links none (QAL-001: no load that cannot succeed).
+    if (!w.document.getElementById || !w.document.getElementById('app')) return;
     var coarse = !!(w.matchMedia && w.matchMedia('(pointer: coarse)').matches);
     var anyFine = !!(w.matchMedia && w.matchMedia('(any-pointer: fine)').matches);
     var group = App.touchGroupFor(w.innerWidth, w.innerHeight, coarse, anyFine);

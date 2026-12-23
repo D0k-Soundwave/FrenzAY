@@ -270,6 +270,226 @@
     return out.rows.length ? out : null;
   }
 
+  // ---- notes played over other notes: the edits every view calls (FMT-037;
+  // UIX-026, one tool; each a change of the song the caller makes one undo
+  // step, store.edit). A note's place is { row, length, note } in a block,
+  // as core.channelParts.columnNotes reads a column (a note lasts until the
+  // next note or off of its column, or the block's end); a new note also
+  // carries `sample` (and `ornament`) with `pick`, or `own` (the cell part of
+  // a note moved or copied, columnNotes's), as writeColumn takes it.
+  var CP = function () { return core.channelParts; };
+  function at(ci, k) { return { channel: ci, column: k }; }
+  // The status a fifth over note at once is refused with (a stand-in id; its words are still to come).
+  var FIFTH = 'placeholder.over.fifth';
+  // The frames on which row `row` of block `pi` starts, at every place the song plays it.
+  function rowStarts(seq, pi, row) {
+    var out = [];
+    seq.rows.forEach(function (x) { if (x.pattern === pi && x.row === row) out.push(x.frame); });
+    return out;
+  }
+  // True where spare column k of channel ci is free over rows [from, end) of
+  // block pi: no cell in it on those rows, and no earlier note of it still
+  // sounding where the note starts, as the sequencer plays it (at every place
+  // the block plays). A column the channel does not have yet is free.
+  function spareFree(song, pi, ci, k, from, end, seq) {
+    if (k > extraCount(song, ci)) return true;
+    var list = columnList(song.patterns[pi], ci, k);
+    for (var r = from; list && r < end && r < list.length; r++) if (list[r]) return false;
+    if (!seq) seq = core.sequenceSong(song);
+    if (!seq.columns) return true;
+    return rowStarts(seq, pi, from).every(function (f) {
+      var x = seq.columns[f] && seq.columns[f][ci];
+      return !(x && x.on[k]);
+    });
+  }
+  // The spare column a note over rows [from, end) of channel ci goes in: the
+  // lowest-numbered one free, else a new one where the channel has fewer
+  // than four. -> { column, add } (add: the column is new), or null when four
+  // are busy.
+  function pickSpare(song, pi, ci, from, end) {
+    var n = extraCount(song, ci);
+    var seq = n ? core.sequenceSong(song) : null;
+    for (var k = 1; k <= n; k++) if (spareFree(song, pi, ci, k, from, end, seq)) return { column: k, add: false };
+    return n < MOST ? { column: n + 1, add: true } : null;
+  }
+  // The column (0 the line, 1 to 4 spare) of channel ci holding a note that
+  // the place [row, end) is on top of: a note of the channel that starts at
+  // or before `row`, lasts at least to `end` and is longer. -> its column, or -1.
+  function onTopOf(song, pattern, ci, row, end) {
+    for (var k = 0; k <= extraCount(song, ci); k++) {
+      var hit = CP().columnNotes(song, pattern, at(ci, k)).some(function (m) {
+        return m.row <= row && m.row + m.length >= end && m.length > end - row;
+      });
+      if (hit) return k;
+    }
+    return -1;
+  }
+  // The instrument and ornament the channel's line has in force on `row` of
+  // the block (what a new over note takes when it names none, so the first
+  // note of a spare column names its sound).
+  function lineCarried(song, pattern, ci, row) {
+    var out = {};
+    var list = S.cellsOfChannel(pattern, ci) || [];
+    for (var r = 0; r <= row && r < list.length; r++) {
+      var c = list[r];
+      if (!c) continue;
+      var named = core.cellInstrument(song, c);
+      if (named !== undefined) out.sample = named;
+      if (c.ornament !== undefined) out.ornament = c.ornament;
+    }
+    return out;
+  }
+  // A note as the spare column is given it: its sound named.
+  function named(song, pattern, ci, n) {
+    var x = Object.assign({}, n);
+    delete x.from;
+    if (!x.own && x.sample === undefined) {
+      var c = lineCarried(song, pattern, ci, n.row);
+      if (c.sample !== undefined) { x.sample = c.sample; x.pick = true; }
+      if (c.ornament !== undefined && x.ornament === undefined) x.ornament = c.ornament;
+    }
+    return x;
+  }
+  // Writes note n into spare column k (made where it is new) beside the
+  // column's notes. -> true, or false where a note of it starts on that row.
+  function intoSpare(song, pi, ci, k, add, n, delay) {
+    var pattern = song.patterns[pi];
+    if (add && !addColumn(song, ci)) return false;
+    var list = CP().columnNotes(song, pattern, at(ci, k)).concat([named(song, pattern, ci, n)]);
+    if (!CP().writeColumn(song, pattern, at(ci, k), list)) return false;
+    if (delay !== undefined) core.columnList(pattern, ci, k)[n.row].delay = delay;
+    return true;
+  }
+  // Drop or place: a note put on channel ci of block pi. On top of a longer
+  // note of the channel (its line or a spare column) it is an over note and
+  // goes into the lowest-numbered free spare column (one added where none is
+  // free and the channel has fewer than four); else it goes into the line as
+  // any note does. -> { ok: true, column } or { ok: false, why: 'fifth',
+  // status } (nothing changed) or { ok: false, why: 'taken' } (a note of
+  // that column already starts on the row; nothing changed).
+  function drop(song, pi, ci, n) {
+    var pattern = song.patterns[pi];
+    var end = Math.min(pattern.rows, n.row + Math.max(1, n.length));
+    if (onTopOf(song, pattern, ci, n.row, end) === -1) {
+      var line = CP().columnNotes(song, pattern, at(ci, 0)).concat([Object.assign({}, n, { from: undefined })]);
+      return CP().writeColumn(song, pattern, at(ci, 0), line) ? { ok: true, column: 0 } : { ok: false, why: 'taken' };
+    }
+    var to = pickSpare(song, pi, ci, n.row, end);
+    if (!to) return { ok: false, why: 'fifth', status: FIFTH };
+    return intoSpare(song, pi, ci, to.column, to.add, n) ? { ok: true, column: to.column } : { ok: false, why: 'taken' };
+  }
+  // The note of column k of channel ci starting on `row`, as columnNotes reads it, or null.
+  function noteAt(song, pattern, ci, k, row) {
+    var list = CP().columnNotes(song, pattern, at(ci, k));
+    for (var i = 0; i < list.length; i++) if (list[i].row === row) return { notes: list, i: i, n: list[i] };
+    return null;
+  }
+  // The note moved out of its column: its own cell part, its late start with it.
+  function moved(pattern, ci, k, x) {
+    var cell = columnList(pattern, ci, k)[x.n.row];
+    var n = { row: x.n.row, length: x.n.length, note: x.n.note, own: x.n.own };
+    return { n: n, delay: cell && cell.delay !== undefined ? cell.delay : undefined };
+  }
+  // A note end's fields (FMT-036), as channelParts strips them.
+  function endGone(list, row) {
+    var c = list && list[row];
+    if (!c || !core.isNoteEnd(c.note)) return;
+    var out = {};
+    Object.keys(c).forEach(function (f) { if (f !== 'note' && f !== 'release' && f !== 'releaseFrames' && f !== 'delay') out[f] = c[f]; });
+    list[row] = Object.keys(out).length ? out : null;
+  }
+  // Takes note i out of column k's notes and writes the column again; a cell
+  // left holding only its late start loses it. From a spare column its own
+  // end (an off where it ended) goes with it. In the line, the note before
+  // it, where the moved note cut it, runs on over its rows (to the moved
+  // note's own end), as it plays under the over note.
+  function takeOut(song, pattern, ci, k, x) {
+    if (k > 0) endGone(columnList(pattern, ci, k), x.n.row + x.n.length);
+    var rest = x.notes.slice();
+    rest.splice(x.i, 1);
+    var prev = k === 0 && x.i > 0 ? rest[x.i - 1] : null;
+    if (prev && prev.row + prev.length === x.n.row) rest[x.i - 1] = Object.assign({}, prev, { length: prev.length + x.n.length });
+    CP().writeColumn(song, pattern, at(ci, k), rest);
+    var list = columnList(pattern, ci, k);
+    var c = list && list[x.n.row];
+    if (c && c.note === undefined && c.delay !== undefined) {
+      delete c.delay;
+      if (!Object.keys(c).length) list[x.n.row] = null;
+    }
+  }
+  // Play over: the line note of channel ci starting on `row` goes into the
+  // lowest-numbered spare column free over its rows (one added where none is
+  // free and fewer than four exist); the line runs on under it. -> { ok:
+  // true, column } or { ok: false, why: 'none' | 'fifth', status }.
+  function playOver(song, pi, ci, row) {
+    var pattern = song.patterns[pi];
+    var x = noteAt(song, pattern, ci, 0, row);
+    if (!x) return { ok: false, why: 'none' };
+    var to = pickSpare(song, pi, ci, row, x.n.row + x.n.length);
+    if (!to) return { ok: false, why: 'fifth', status: FIFTH };
+    var m = moved(pattern, ci, 0, x);
+    takeOut(song, pattern, ci, 0, x);
+    intoSpare(song, pi, ci, to.column, to.add, m.n, m.delay);
+    return { ok: true, column: to.column };
+  }
+  // Replace: the note of spare column k of channel ci starting on `row` goes
+  // into the line at its row, with its length; a line note on that row is
+  // replaced; the line's later notes start when due and end it. An emptied
+  // spare column stays (until Remove column). -> { ok: true, column: 0 } or
+  // { ok: false, why: 'none' }.
+  function replace(song, pi, ci, k, row) {
+    var pattern = song.patterns[pi];
+    if (!(k >= 1 && k <= extraCount(song, ci))) return { ok: false, why: 'none' };
+    var x = noteAt(song, pattern, ci, k, row);
+    if (!x) return { ok: false, why: 'none' };
+    var m = moved(pattern, ci, k, x);
+    takeOut(song, pattern, ci, k, x);
+    // an end on the line's row goes (the note is there now); a note there is replaced
+    endGone(S.cellsOfChannel(pattern, ci), row);
+    var line = CP().columnNotes(song, pattern, at(ci, 0)).filter(function (o) { return o.row !== row; });
+    CP().writeColumn(song, pattern, at(ci, 0), line.concat([m.n]));
+    var c = S.cellsOfChannel(pattern, ci)[row];
+    if (m.delay !== undefined) c.delay = m.delay; else if (c) delete c.delay;
+    return { ok: true, column: 0 };
+  }
+  // An over note's length: the note of spare column k starting on `row` ends
+  // `length` rows later, by an off in its column on that row (moved there,
+  // or written), `delay` frames into that row where the end is frame-exact
+  // (0 or left out: at the row's start). A note runs to the column's next
+  // note at most. -> { ok } .
+  function setLength(song, pi, ci, k, row, length, delay) {
+    var pattern = song.patterns[pi];
+    if (!(k >= 1 && k <= extraCount(song, ci))) return { ok: false, why: 'none' };
+    var x = noteAt(song, pattern, ci, k, row);
+    if (!x) return { ok: false, why: 'none' };
+    var notes = x.notes.slice();
+    notes[x.i] = Object.assign({}, x.n, { length: Math.max(1, length) });
+    CP().writeColumn(song, pattern, at(ci, k), notes);
+    var list = columnList(pattern, ci, k);
+    var end = row + Math.max(1, length);
+    var next = x.i + 1 < x.notes.length ? x.notes[x.i + 1].row : pattern.rows;
+    if (end < next && end < pattern.rows && list[end] && core.isNoteEnd(list[end].note)) {
+      if (delay > 0) list[end].delay = delay; else delete list[end].delay;
+    }
+    return { ok: true };
+  }
+  // The column a note typed on channel ci at `row` goes in (the tracker's
+  // switch, an app setting: 'replace', the default, is the line as always;
+  // 'over' the lowest-numbered spare column free on that row, added where
+  // none is free and fewer than four exist). -> { ok: true, column } (the
+  // column made), or { ok: false, why: 'fifth', status }.
+  function typedColumn(song, pi, ci, row, mode) {
+    if (mode !== 'over') return { ok: true, column: 0 };
+    var to = pickSpare(song, pi, ci, row, row + 1);
+    if (!to) return { ok: false, why: 'fifth', status: FIFTH };
+    if (to.add) addColumn(song, ci);
+    return { ok: true, column: to.column };
+  }
+  core.overNotes = Object.freeze({
+    drop: drop, playOver: playOver, replace: replace, setLength: setLength, typedColumn: typedColumn,
+    pickSpare: pickSpare, spareFree: spareFree, onTopOf: onTopOf, carried: function (song, pi, ci, row) { return lineCarried(song, song.patterns[pi], ci, row); }, FIFTH: FIFTH
+  });
+
   core.columnStrip = columnStrip;
   core.MOST_EXTRA_COLUMNS = MOST;
   core.columnList = columnList;

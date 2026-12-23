@@ -108,6 +108,42 @@
   function columnColour(channel, column) { return (channel + 3 * column) % 9; }
   // The virtual channel's notes are heard on channel A when tried alone.
   function realChannel(song, c) { var col = App.core.gridColumns(song)[c]; return col ? col.channel : 0; }
+  // The grid column of channel ci's column k (0 its line, 1 to 4 a spare column), or -1.
+  function gridIndexOf(song, ci, k) {
+    var cols = App.core.gridColumns(song);
+    for (var i = 0; i < cols.length; i++) if (cols[i].channel === ci && cols[i].column === k) return i;
+    return -1;
+  }
+  // A note typed with the typed-note switch on Play over (FMT-037; the app
+  // setting typedNote): typed on a channel's line, it goes into the lowest-
+  // numbered spare column free on its row (core.overNotes.typedColumn, a
+  // column added where none is free and fewer than four exist), naming the
+  // sound the line has in force there when it names none; one undo step.
+  // Typed in a spare column, or the virtual channel, it goes where it is
+  // typed, as always. where: { pattern, channel (a grid column), row }.
+  // -> null where the switch does not take it (the caller writes it as
+  // always), else { ok: true, column: the grid column written } or
+  // { ok: false, status } (refused: nothing changed).
+  function typeOver(store, where, patch, label) {
+    var song = store.state.song;
+    var col = App.core.gridColumns(song)[where.channel];
+    if (store.state.typedNote !== 'over' || typeof patch.note !== 'number' || !col || col.column !== 0) return null;
+    var out = null;
+    var model = ui.tracker;
+    store.edit(function (s) {
+      var to = App.core.overNotes.typedColumn(s, where.pattern, col.channel, where.row, 'over');
+      if (!to.ok) { out = { ok: false, status: to.status }; return false; }
+      var own = Object.assign({}, patch);
+      if (own.sample === undefined && own.sound === undefined) {
+        var carried = App.core.overNotes.carried(s, where.pattern, col.channel, where.row);
+        if (carried.sample !== undefined) own.sample = carried.sample;
+      }
+      var gi = gridIndexOf(s, col.channel, to.column);
+      out = { ok: true, column: gi };
+      return inView(s, where.pattern, function (v) { return model.editCell(v, gi, where.row, own, s); });
+    }, null, label);
+    return out;
+  }
 
   // Moves notes higher or lower (EDT-009): the chosen block if rows are
   // chosen, otherwise the note under the cursor. by: steps, above zero for
@@ -1249,10 +1285,14 @@
         var vRoom = gridRoom(store);
         if (vRoom && vRoom.rows[where.row] && !vRoom.rows[where.row].open) { store.set({ notice: virtualWhy(state.song, vRoom, where.row) }); return; }
       }
-      store.edit(function (song) { return inView(song, where.pattern, function (v) { return model.editCell(v, where.channel, where.row, patch, song); }); }, cellWhat(state.song, where),
-        typeof patch.note === 'number' ? { id: 'history.step.add-notes', vars: { pattern: model.hex(where.pattern, 2) } } : undefined);
+      var label = typeof patch.note === 'number' ? { id: 'history.step.add-notes', vars: { pattern: model.hex(where.pattern, 2) } } : undefined;
+      // The typed-note switch on Play over: the note goes into a free spare column of the channel (FMT-037).
+      var over = typeOver(store, where, patch, label);
+      if (over && !over.ok) { store.set({ notice: t(over.status, {}, store.state.view) }); return; }
+      var heardAt = over ? over.column : where.channel;
+      if (!over) store.edit(function (song) { return inView(song, where.pattern, function (v) { return model.editCell(v, where.channel, where.row, patch, song); }); }, cellWhat(state.song, where), label);
       // Every note typed is heard (sound first), as it now stands in the song.
-      if (typeof patch.note === 'number' && hook.onNote && ui.interact.hearing()) hook.onNote(gridPattern(store).channels[where.channel][where.row], realChannel(store.state.song, where.channel), { position: store.state.position, row: where.row });
+      if (typeof patch.note === 'number' && hook.onNote && ui.interact.hearing()) hook.onNote(gridPattern(store).channels[heardAt][where.row], realChannel(store.state.song, heardAt), { position: store.state.position, row: where.row });
       if (state.field === 'note' && patch.note !== null && state.step > 0) {
         store.set({ row: Math.min(pattern.rows - 1, state.row + state.step) });
       }
@@ -1686,4 +1726,5 @@
     return ui.t(row.note && row.lands !== null ? (sounding.length ? 'grid.virtual.why.lands' : 'grid.virtual.why.lands-free') : row.note ? 'grid.virtual.why.blocked-note' : row.open ? 'grid.virtual.why.open' : 'grid.virtual.why.blocked', vars);
   };
   ui.gridRealChannel = realChannel;
+  ui.gridTypeOver = typeOver;
 })();

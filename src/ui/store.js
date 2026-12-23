@@ -100,6 +100,9 @@
       // kept on the device, never in a song.
       textSize: 'auto',
       gridOrder: 'chip',
+      // The tracker's typed-note switch (FMT-037, UIX-040): 'replace' (the default: a typed note goes in the line) or
+      // 'over' (into a free spare column, core.overNotes.typedColumn). App state, never in a song; kept on the device.
+      typedNote: 'replace',
       noteNames: 'tracker',  // 'tracker' (C-4) or 'music' (C4) (View menu)
       envPeriod: 'note',     // the Pro grid's envelope period as a 'note' where it is one, or always 'hex' (Settings)
       panels: { left: panels.left, right: panels.right, bottom: panels.bottom },
@@ -353,6 +356,7 @@
         if (key === 'virtualListening' && ['none', 'mute', 'solo'].indexOf(value) === -1) throw new RangeError('no such listening: ' + value);
         if (key === 'partPage' && value !== null && ['tune', 'chords', 'bass', 'drums'].indexOf(value) === -1) throw new RangeError('no such part page: ' + value);
         if (key === 'gridOrder' && ['chip', 'heard'].indexOf(value) === -1) throw new RangeError('no such order: ' + value);
+        if (key === 'typedNote' && ['replace', 'over'].indexOf(value) === -1) throw new RangeError('no such typed-note choice: ' + value);
         if (key === 'panels' || key === 'columns') {
           var merged = {}, k, differs = false;
           for (k in state[key]) merged[k] = state[key][k];

@@ -907,9 +907,9 @@
         if (settings) settings.set(THEME, state.theme).then(null, function () { /* kept for this visit only */ });
       });
       later.push(placeLater(THEME, function (v) { return App.ui.THEMES.indexOf(v) !== -1; }));
-      // The Pro layout and the grid's order (UIX-025, UIX-026): the app
-      // reopens as it was left.
-      [['proLayout', ['standard', 'classic', 'timeline']], ['gridOrder', ['chip', 'heard']]].forEach(function (k) {
+      // The Pro layout, the grid's order and the typed-note switch (UIX-025,
+      // UIX-026, FMT-037): the app reopens as it was left.
+      [['proLayout', ['standard', 'classic', 'timeline']], ['gridOrder', ['chip', 'heard']], ['typedNote', ['replace', 'over']]].forEach(function (k) {
         var saved = quick && quick.get ? quick.get(k[0]) : null;
         if (k[1].indexOf(saved) !== -1) { var patch = {}; patch[k[0]] = saved; store.set(patch); }
         later.push(placeLater(k[0], function (v) { return k[1].indexOf(v) !== -1; }));

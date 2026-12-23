@@ -400,9 +400,13 @@
 
   // ---- one column of a block (the Pro roll's notes over cells, interaction.md 1.2 and 1.3)
 
-  // column: a channel's number, or 'virtual' (core/virtual.js).
+  // column: a channel's number, 'virtual' (core/virtual.js), or a column of
+  // a channel { channel, column } (column 0 its line, 1 to 4 its spare
+  // columns, core/columns.js: an over note's, FMT-037).
+  var isSpare = function (column) { return !!column && typeof column === 'object' && column.column > 0; };
   function columnList(pattern, column) {
     if (column === 'virtual') return core.songChips.cellsAt(pattern, core.songChips.VIRTUAL);
+    if (column && typeof column === 'object') return column.column > 0 ? core.columnList(pattern, column.channel, column.column) : cellsOf(pattern, column.channel);
     return cellsOf(pattern, column);
   }
   // The column's notes, as channelNotes's, each with `own`: what its cell is
@@ -427,7 +431,7 @@
     if (clash(wanted) !== null) return false;
     var list = columnList(pattern, column);
     if (!list) {
-      if (column !== 'virtual' || !wanted.length) return !wanted.length;
+      if ((column !== 'virtual' && !isSpare(column)) || !wanted.length) return !wanted.length;
       list = [];
       for (var r = 0; r < pattern.rows; r++) list.push(null);
     }
@@ -445,7 +449,9 @@
           sounding = false;
         } else sounding = true;
       }
-      if (column === 'virtual') core.songChips.setCellsAt(pattern, core.songChips.VIRTUAL, next); else setCells(pattern, column, next);
+      if (column === 'virtual') core.songChips.setCellsAt(pattern, core.songChips.VIRTUAL, next);
+      else if (isSpare(column)) { core.ensureColumnList(song, pattern, column.channel, column.column); pattern.extra[core.songChips.addressOf(column.channel)][column.column - 1] = next; }
+      else setCells(pattern, typeof column === 'object' ? column.channel : column, next);
     }
     if (column === 'virtual' && core.tidyVirtual) core.tidyVirtual(pattern);
     return true;

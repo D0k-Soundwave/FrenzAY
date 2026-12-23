@@ -21,6 +21,15 @@
 //   App.core.planEdits.suggest(song, patternIndex, fix, suggestion) -> result: a
 //       suggestion of Needs your choice (App.allocator.writtenFixes' row) as
 //       a new edit, the fixes group loaded
+//   App.core.planEdits.keep(song, patternIndex, which, rule) / letFix(song,
+//       patternIndex, which) -> result: Keep as written and Let the app fix
+//       it (BGN-011) on what `which` names (picks, below: a note, chord,
+//       arpeggio or hit; a selection; a part; a channel; the block; pi null:
+//       every labelled block), one Undo step; undoFix(song, fix) -> result:
+//       Undo on a row of the fix list (the thing kept against the fix's
+//       kind); kept(song) -> every kept thing with its rules, for the screens;
+//       keptArea(song, patternIndex, { part, id?, row }) -> whether a thing
+//       just added sits inside a kept area
 //   App.core.planEdits.inputOf(copy, patternIndex) -> the planner input these
 //       edits plan it from: what the room maps ask (UIX-037); madeOf(copy,
 //       patternIndex) -> that input with its written names and step starts
@@ -159,7 +168,9 @@
     if (!isLabelled(song, pi)) throw new Error('not a labelled block: ' + pi);
     var x = scratchOf(song, pi);
     var had = unsaid(song, x.song.patterns[pi].parts);
-    var steps = decide(x.song);
+    var wasKept = keptBefore(x.song.patterns[pi].parts);
+    var steps = decide(x.song, x.ids);
+    keptAfter(x.song.patterns[pi].parts, wasKept);
     var last = function (f) { for (var i = steps.length - 1; i >= 0; i--) if (steps[i][f]) return steps[i][f]; return null; };
     var out = { kind: 'labels', notice: last('notice'), landed: null, becomes: last('becomes'), added: [], removed: [], changed: [], status: null, copies: [] };
     // Nothing changed (a rest piece, an echo or a thicken layer; nothing
@@ -198,6 +209,183 @@
       out.landed = { part: l.part, id: lab ? lab.id : null, row: l.row, channel: l.channel, typed: l.typed };
     }
     return out;
+  }
+
+  // ---- Keep as written (BGN-011; D0k, 19 December 2026) -------------------------------
+  // A thing's `keep` (the rules it is kept against) goes with the thing
+  // while an edit leaves it as it was, and is cleared by an edit of it: a
+  // thing that, apart from its keep, is not one of the kept things as they
+  // were before the edit is not kept. The same thing (object) left as it
+  // was keeps what the edit set (Keep as written and Let the app fix it set
+  // only the keep); a thing made again (a decision that makes its lists
+  // again) keeps the keep of the kept thing it equals.
+  // keptBefore(parts) -> { texts: Map(thing -> text), kept: { part: [[text,
+  // keep]] } }; keptAfter(parts, before) sets or clears each thing's keep.
+  var heldText = function (t) { var c = {}; Object.keys(t).forEach(function (k) { if (k !== 'keep') c[k] = t[k]; }); return JSON.stringify(c); };
+  function keptBefore(parts) {
+    var out = { texts: new Map(), kept: {} };
+    Object.keys(parts || {}).forEach(function (part) {
+      (parts[part] || []).forEach(function (t) {
+        out.texts.set(t, heldText(t));
+        if (Array.isArray(t.keep)) (out.kept[part] = out.kept[part] || []).push([heldText(t), t.keep.slice()]);
+      });
+    });
+    return out;
+  }
+  function keptAfter(parts, before) {
+    Object.keys(parts || {}).forEach(function (part) {
+      var left = (before.kept[part] || []).slice();
+      (parts[part] || []).forEach(function (t) {
+        var text = heldText(t);
+        if (before.texts.has(t)) {
+          if (before.texts.get(t) !== text) delete t.keep;
+          return;
+        }
+        var i = left.findIndex(function (k) { return k[0] === text; });
+        if (i < 0) { delete t.keep; return; }
+        t.keep = left[i][1].slice();
+        left.splice(i, 1);
+      });
+    });
+  }
+
+  // Where each written thing of block pi is heard first: { id: channel },
+  // the channel of its head cell (a chord's or a hit's own cell).
+  function headChannels(song, pi) {
+    var out = {};
+    var got = core.planCells.recordsOf(song.patterns[pi]).records;
+    Object.keys(got).forEach(function (id) {
+      var c = got[id].cells.filter(function (x) { return x.column === 0 && x.role !== 'rest'; })[0];
+      if (c) out[id] = core.songChips.indexOfAddress(c.address);
+    });
+    return out;
+  }
+  // Whether a written thing (t of `part`, its record id or null) is one
+  // `which` names:
+  //   { things: [{ part, id?, row?, drum? }] }  one note, chord, arpeggio (a
+  //       chord played in turn) or drum hit: a chord by its step, else by its
+  //       record id, a thing with none by its part and step (and drum)
+  //   { sel: { rows: [first, last], channels: [first, last] } }  a selection:
+  //       the things whose first step is in its rows and heard first on its
+  //       channels (a thing no cell plays: by its step alone)
+  //   { part }  a part (Simple); { channel }  a channel (Pro); { all: true }  the block
+  function picks(which, part, t, id, heads) {
+    if (which.all) return true;
+    if (which.part !== undefined) return part === which.part;
+    var ch = id !== null && Object.prototype.hasOwnProperty.call(heads, id) ? heads[id] : null;
+    if (which.channel !== undefined) return ch === which.channel;
+    if (which.sel) {
+      var r = which.sel.rows;
+      var c = which.sel.channels;
+      return t.row >= r[0] && t.row <= r[1] && (ch === null || (ch >= c[0] && ch <= c[1]));
+    }
+    return (which.things || []).some(function (w) {
+      if (w.part !== part) return false;
+      if (part === 'chords') return w.row === t.row;
+      if (w.id) return w.id === id;
+      return w.row === t.row && (w.drum === undefined || w.drum === t.drum);
+    });
+  }
+  // The keep marks of the things `which` names in block pi (or in every
+  // labelled block that is no planner's copy, pi null) set by mark(t): one
+  // call, one Undo step; the block written again, its fixes worked out
+  // again (a kept thing is never fixed; one let go is fixed by this writing).
+  function keeping(song, pi, which, mark) {
+    var blocks = pi === null || pi === undefined ? song.patterns.map(function (p, i) { return i; }).filter(function (i) { return isLabelled(song, i) && song.patterns[i].labels.copyOf === undefined; }) : [pi];
+    var out = { kind: 'labels', notice: null, landed: null, becomes: null, added: [], removed: [], changed: [], status: null, copies: [], blocks: [] };
+    blocks.forEach(function (b) {
+      var heads = headChannels(song, b);
+      var r = run(song, b, function (s, ids) {
+        var parts = s.patterns[b].parts;
+        var changed = [];
+        Object.keys(parts).forEach(function (part) {
+          parts[part].forEach(function (t) {
+            var id = ids.get(t) || null;
+            if (!picks(which, part, t, id, heads)) return;
+            var was = JSON.stringify(t.keep);
+            mark(t);
+            if (JSON.stringify(t.keep) !== was) changed.push(id || part + ':' + t.row);
+          });
+        });
+        return [{ changed: changed }];
+      });
+      if (!r.changed.length && !r.added.length && !r.removed.length) return;
+      out.blocks.push(b);
+      ['added', 'removed', 'changed', 'copies'].forEach(function (k) { out[k] = out[k].concat(r[k]); });
+      if (r.status) out.status = r.status;
+    });
+    return out;
+  }
+  // Keep as written (rule: the rule it is kept against, core.labels.KEEP;
+  // 'written' from the menu): added to each thing's list.
+  function keep(song, pi, which, rule) {
+    var r = rule || 'written';
+    if (core.labels.KEEP.indexOf(r) === -1) throw new Error('no such rule to keep against: ' + r);
+    return keeping(song, pi, which, function (t) {
+      var list = Array.isArray(t.keep) ? t.keep.slice() : [];
+      if (list.indexOf(r) === -1) list.push(r);
+      t.keep = list;
+    });
+  }
+  // Let the app fix it: the keep marks taken off; the planner may fix them again.
+  function letFix(song, pi, which) {
+    return keeping(song, pi, which, function (t) { delete t.keep; });
+  }
+  // Undo on a row of the fix list (App.allocator.writtenFixes'): the thing
+  // put back as written and kept against the fix's kind (BGN-011, D0k 17
+  // December 2026), a new edit, one Undo step. A row with no Undo (a
+  // lighter version, a choice) writes nothing: notice 'no-undo'.
+  function undoFix(song, fix) {
+    if (!fix || fix.undo !== true) return { kind: 'labels', notice: 'no-undo', landed: null, becomes: null, added: [], removed: [], changed: [], status: null, copies: [], blocks: [] };
+    var thing = { part: fix.part, row: fix.row };
+    if (fix.part !== 'chords' && fix.id) thing.id = fix.id;
+    if (fix.part === 'drums' && !fix.id) thing.drum = fix.drum;
+    return keep(song, fix.pattern, { things: [thing] }, fix.kind);
+  }
+  // Every kept thing of the song's labelled blocks (no planner's copy), for
+  // the screens and Check my song's list (D0k, 18 December 2026): [{ pattern, part, id
+  // (null where it has none), row, rules, note?, drum? }] in block order.
+  function kept(song) {
+    var out = [];
+    song.patterns.forEach(function (p, pi) {
+      if (!isLabelled(song, pi) || p.labels.copyOf !== undefined) return;
+      var it = core.planCells.intent(song, pi);
+      var chords = {};
+      Object.keys(it.parts).forEach(function (part) {
+        it.parts[part].forEach(function (t, i) {
+          if (!Array.isArray(t.keep)) return;
+          if (part === 'chords') {
+            if (chords[t.row]) return;
+            var notes = it.parts.chords.filter(function (n) { return n.row === t.row; });
+            if (!notes.every(function (n) { return Array.isArray(n.keep); })) return;
+            chords[t.row] = true;
+          }
+          var x = { pattern: pi, part: part, id: it.ids[part][i] || null, row: t.row, rules: t.keep.slice() };
+          if (t.note !== undefined && part !== 'chords') x.note = t.note;
+          if (t.drum !== undefined) x.drum = t.drum;
+          out.push(x);
+        });
+      });
+    });
+    return out;
+  }
+  // Whether a thing just added (its part and record id, or its step) sits
+  // inside a kept area (BGN-011, D0k 23 December 2026: the area is worked
+  // out from the kept things around it, nothing stored): the nearest thing
+  // of its part before it and the nearest after it are both kept.
+  // -> { inside, rules (the rules both are kept against; 'written' where none
+  // is shared) }
+  function keptArea(song, pi, thing) {
+    var it = core.planCells.intent(song, pi);
+    var list = (it.parts[thing.part] || []).map(function (t, i) { return { t: t, id: it.ids[thing.part][i] }; });
+    var mine = list.filter(function (x) { return thing.id ? x.id === thing.id : x.t.row === thing.row; })[0];
+    var row = mine ? mine.t.row : thing.row;
+    var others = list.filter(function (x) { return x !== mine && (thing.part !== 'chords' || x.t.row !== row); });
+    var before = others.filter(function (x) { return x.t.row < row; }).sort(function (a, b) { return b.t.row - a.t.row; })[0];
+    var after = others.filter(function (x) { return x.t.row > row; }).sort(function (a, b) { return a.t.row - b.t.row; })[0];
+    if (!before || !after || !Array.isArray(before.t.keep) || !Array.isArray(after.t.keep)) return { inside: false, rules: [] };
+    var both = before.t.keep.filter(function (k) { return after.t.keep.indexOf(k) !== -1; });
+    return { inside: true, rules: both.length ? both : ['written'] };
   }
 
   // The records added, changed and removed between two recordTexts, into
@@ -721,10 +909,12 @@
       var ids = new Map();
       Object.keys(made.parts).forEach(function (part) { made.parts[part].forEach(function (x, i) { ids.set(x, made.ids[part][i]); }); });
       copy.patterns[pi].parts = made.parts;
-      held.set(pi, { ids: ids, text: JSON.stringify(made.parts), had: unsaid(song, made.parts).length });
+      held.set(pi, { ids: ids, text: JSON.stringify(made.parts), had: unsaid(song, made.parts).length, kept: keptBefore(made.parts) });
     });
     var out = { kind: 'labels', decided: decide(copy), notice: null, blocks: [] };
     if (out.decided === false) return out;
+    // A kept thing the decision changed is kept no more (BGN-011).
+    held.forEach(function (h, pi) { keptAfter(copy.patterns[pi].parts || {}, h.kept); });
     if (copy.patterns.length !== song.patterns.length) throw new Error('an action decided on the blocks\' intent adds or takes out no block');
     // Each labelled block whose intent changed, with what it is written from.
     var givens = new Map();
@@ -817,7 +1007,7 @@
   }
 
   core.planEdits = Object.freeze({
-    isLabelled: isLabelled, suggest: suggest, asParts: asParts, inputOf: inputOf, madeOf: madeOf, turnsSaid: turnsSaid, edit: edit, write: write, fade: fade,
+    isLabelled: isLabelled, suggest: suggest, keep: keep, letFix: letFix, undoFix: undoFix, kept: kept, keptArea: keptArea, asParts: asParts, inputOf: inputOf, madeOf: madeOf, turnsSaid: turnsSaid, edit: edit, write: write, fade: fade,
     copy: copy, paste: paste, insertRow: insertRow, deleteRow: deleteRow, transpose: transpose, interpolate: interpolate,
     songJob: songJob, rebind: rebind, everyBlock: everyBlock, finish: finish,
     jobs: Object.freeze({ tempo: tempoJob, kit: kitJob, sound: soundJob, swapChannels: swapJob }), tempo: tempo, swapChannels: swapChannels, kit: kit, sound: sound, namesSound: namesSound, onParts: onParts,

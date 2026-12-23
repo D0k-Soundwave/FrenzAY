@@ -218,9 +218,20 @@ describe('step 7 written: the part that took the room is fixed, kept as written'
   });
 
   // A Tune or Bass note the plan cannot play anywhere (Needs your choice,
-  // not heard) has no cell to hold it: the writer's "not heard anywhere"
-  // case. How it is kept as written in the cells waits for a ruling.
-  it.todo('a Bass note the plan cannot play at all, needing the user\'s choice, is kept in the song as written');
+  // not heard) has no cell to hold it: it is kept on the block's aside list
+  // as written, read back by the block's intent (labels.aside).
+  it('a Bass note the plan cannot play at all, needing the user\'s choice, is kept in the song as written', () => {
+    const P = partsSong('ZX128', KICK_OVER_BASS.parts, KICK_OVER_BASS.o);
+    const undone = { '0:drums:0': ['moved'] };
+    expect(rows(allocator.clashFixes(P, { undone }))).toEqual([['bass', 'choice', 4]]);
+    const L = labelled(P, undone);
+    expect(core.validateSong(L).errors).toEqual([]);
+    expect(L.patterns[0].labels.aside.map((e) => [e.part, e.row, e.length, e.note, e.fix, e.silent])).toEqual([['bass', 4, 1, 45, 'choice:not-heard', true]]);
+    expect(core.planCells.intent(L, 0).parts.bass).toEqual(KICK_OVER_BASS.parts.bass);
+    const r = allocator.writtenFixes(L);
+    expect(r.fixes.map((f) => [f.part, f.kind, f.was, f.row, f.undo])).toEqual([['bass', 'choice', 'not-heard', 4, false]]);
+    expect(r.fixes[0].suggestions).toEqual(allocator.clashFixes(P, { undone }).fixes[0].suggestions);
+  });
 });
 
 describe('the list read from the records', () => {

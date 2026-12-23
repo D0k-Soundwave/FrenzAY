@@ -16,7 +16,10 @@
 //   App.allocator.applySuggestion(song, fix, suggestion) -> a new song
 //
 // options: { undone: { key: [kinds undone, in order] }, off: true for the
-// notes as written }. The fix objects are set out in docs/02-architecture.md
+// notes as written, kept: { key: true } the things kept as written (a
+// labelled block's keep marks, BGN-011: never changed; the part that took
+// their room is fixed instead, and two kept things that clash need the
+// user's choice) }. The fix objects are set out in docs/02-architecture.md
 // ("src/allocator/fixes.js").
 'use strict';
 (function () {
@@ -256,6 +259,7 @@
   function work(song, patternIndex, speed, options) {
     var o = options || {};
     var undone = o.undone || {};
+    var kept = o.kept || {};
     var b = blockOf(song, patternIndex, speed, o.given);
     var input = copy(b.input);
     var fixes = [];
@@ -286,14 +290,24 @@
       var at = p.part === 'drums' ? { index: p.index, row: b.parts.drums[p.index].row, key: b.pattern + ':drums:' + p.index } : songNote(b, p.part, p.index);
       p.row = at.row;
       var refused = undone[at.key] || [];
-      var free = function (kind) { return refused.indexOf(kind) === -1; };
+      // A kept thing is never changed (BGN-011): none of its own fixes is tried.
+      var isKept = kept[at.key] === true;
+      var free = function (kind) { return !isKept && refused.indexOf(kind) === -1; };
       var fix = { key: at.key, pattern: b.pattern, part: p.part, index: at.index, row: at.row, bar: bar(at.row), length: p.part === 'drums' ? 1 : lengthOf(b, p.part, p.index) };
       var listed = function (kind, extra) {
         fix.kind = kind;
         Object.keys(extra || {}).forEach(function (k) { fix[k] = extra[k]; });
         fixes.push(fix);
       };
-      var choice = function () { listed('choice', { was: p.kind, suggestions: suggestionsFor(b, p) }); };
+      // A kept thing nothing else gives way for stays as written and is not
+      // listed (the user kept it), but where the thing that took its room is
+      // kept too, both stay and the clash needs the user's choice, naming
+      // the other (D0k, 23 December 2026).
+      var choice = function () {
+        if (!isKept) { listed('choice', { was: p.kind, suggestions: suggestionsFor(b, p) }); return; }
+        var rival = keptRival(p);
+        if (rival) listed('choice', { was: p.kind, with: rival, suggestions: suggestionsFor(b, p) });
+      };
       // Step 7: a Tune or Bass note is never left out. With nothing safe
       // left for it, it is kept as written, and the part that took its
       // room is the one fixed (steps 2, 3 and 6); failing that, the user's
@@ -375,6 +389,7 @@
       var problem = { kind: p.kind, part: p.part, index: p.index, row: at.row };
       var works = function (inp) { var x = played(inp); return fits(problem, x, b, plan(x)); };
       var parts = ['drums', 'chords', 'tune', 'bass'].filter(function (q) { return q !== p.part && (!holders || holders[q]) && input.parts[q]; });
+      // A kept thing of another part is never the one fixed (BGN-011).
       for (var n = 0; n < parts.length; n++) {
         var q = parts[n];
         if (q === 'drums') {
@@ -386,7 +401,7 @@
             var len = App.core.soundForm.drumLength(d);
             if (hits[j].on >= mine.off || hits[j].on + len <= mine.on) continue;
             var key = b.pattern + ':drums:' + j;
-            if ((undone[key] || []).indexOf('moved') !== -1) continue;
+            if ((undone[key] || []).indexOf('moved') !== -1 || kept[key]) continue;
             var row = b.parts.drums[j].row;
             var tries = [[row + 1, 'later'], [row - 1, 'earlier']];
             for (var t = 0; t < tries.length; t++) {
@@ -407,6 +422,7 @@
           if (q === 'chords' && dropChords.indexOf(i) !== -1) continue;
           if (list[i].on >= mine.off || list[i].off <= mine.on) continue;
           var their = songNote(b, q, i);
+          if (kept[their.key]) continue;
           var refused = undone[their.key] || [];
           var base = { key: their.key, pattern: b.pattern, part: q, index: their.index, row: their.row, bar: bar(their.row), length: lengthOf(b, q, i), instead: at.key };
           var written = Math.min(lengthOf(b, q, i), b.rows - their.row);
@@ -433,23 +449,59 @@
       return null;
     }
 
+    // The kept thing of another part (another hit, for a hit) sounding over
+    // p's thing as written (for a note played Lite, only the parts that held
+    // the buzz): { part, row (its written step) }, or null.
+    function keptRival(p) {
+      var spanOf = function (inp, part, i) {
+        if (part !== 'drums') return listOf(inp, part)[i];
+        var h = inp.parts.drums.hits[i];
+        return { on: h.on, off: h.on + App.core.soundForm.drumLength(inp.parts.drums.kit[h.drum]) };
+      };
+      var mine = spanOf(b.input, p.part, p.index);
+      var holders = null;
+      if (p.kind === 'lite') {
+        holders = {};
+        r0.report.decisions.forEach(function (d) { if (d.what === 'lite' && d.part === p.part && d.to && d.frames[0] < mine.off && d.frames[1] >= mine.on) holders[d.to] = true; });
+      }
+      var parts = ['drums', 'chords', 'tune', 'bass'].filter(function (q) { return (q !== p.part || q === 'drums') && (!holders || holders[q]) && b.input.parts[q]; });
+      for (var n = 0; n < parts.length; n++) {
+        var q = parts[n];
+        var list = q === 'drums' ? b.input.parts.drums.hits : listOf(b.input, q);
+        for (var i = 0; i < list.length; i++) {
+          if (q === 'drums' && (list[i].rollOf !== undefined || (p.part === 'drums' && i === p.index))) continue;
+          var span = spanOf(b.input, q, i);
+          if (span.on >= mine.off || span.off <= mine.on) continue;
+          var at = q === 'drums' ? { key: b.pattern + ':drums:' + i, row: b.parts.drums[i].row } : songNote(b, q, i);
+          if (kept[at.key]) return { part: q, row: at.row };
+        }
+      }
+      return null;
+    }
+
     if (dropChords.length) {
-      var kept = input.parts.chords.chords.filter(function (c, i) { return dropChords.indexOf(i) === -1; });
-      if (kept.length) input.parts.chords.chords = kept;
+      var left = input.parts.chords.chords.filter(function (c, i) { return dropChords.indexOf(i) === -1; });
+      if (left.length) input.parts.chords.chords = left;
       else delete input.parts.chords;
     }
-    return { input: input, fixes: fixes, drop: dropChords.slice().sort(function (x, y) { return x - y; }) };
+    // The plan of the input as given, where the fixes changed nothing the
+    // planner takes (none moved, shortened or left out): the writer plays it
+    // as it is and need not plan the block again.
+    var same = !fixes.some(function (f) { return f.kind === 'moved' || f.kind === 'shortened' || f.kind === 'left-out'; });
+    return { input: input, fixes: fixes, drop: dropChords.slice().sort(function (x, y) { return x - y; }), plan: same ? r0 : null };
   }
 
   // The fixes of one block from its own input and written notes (given:
   // { input, parts }, blockOf's): what a labelled block's writer writes
   // with the edit (foundation.md 1.4; one-format.md 4.1). Kept answers are
-  // not used: the writer asks once an edit. options.undone as clashFixes'.
+  // not used: the writer asks once an edit. options.undone as clashFixes';
+  // options.kept: { key: true }, the things kept as written (work's keys).
   // -> { input: the input with the fixes made, fixes, drop: the chords of
-  // the input left out by a fix, by their place in it }
+  // the input left out by a fix, by their place in it, plan: the plan of
+  // the input where the fixes did not change it, else null }
   function blockFixes(song, patternIndex, speed, given, options) {
     var o = options || {};
-    return work(song, patternIndex, speed, { undone: o.undone || {}, given: given });
+    return work(song, patternIndex, speed, { undone: o.undone || {}, kept: o.kept || {}, given: given });
   }
 
   // The room map's suggestions for a note that needs the user's choice
@@ -537,11 +589,17 @@
   // one-format.md 4.1): read from the marks the writer left on the records
   // and the chord list (core.labels.fixOf), not worked out at play time.
 
+  // What two kept things that clash both need, by what the one lost.
+  var WHY = { lite: 'buzz', 'no-hiss': 'hiss', silenced: 'hiss', 'not-heard': 'channel', 'left-out': 'channel' };
+
   // One labelled block's written fixes, in the order its things are written.
   function blockWritten(song, pi) {
     var pattern = song.patterns[pi];
     var it = core.planCells.intent(song, pi);
     var notes = pattern.labels.notes || {};
+    // What the cells cannot carry (labels.aside) is read like the records.
+    var aside = {};
+    (pattern.labels.aside || []).forEach(function (e) { aside[e.id] = e; });
     var out = [];
     var bar = function (row) { return Math.floor(row / stepsPerBar(song)) + 1; };
     var scratch = null;
@@ -563,6 +621,9 @@
       if (m.kind === 'lite' || m.kind === 'no-hiss') { f.sound = core.partSoundOf(song, x.part).name; f.which = m.kind === 'lite' ? 'buzz' : 'hiss'; }
       if (x.part === 'drums') f.drum = x.drum;
       if (m.kind === 'choice') { f.was = m.was; f.place = x.place; f.suggestions = suggestions(f); delete f.place; }
+      // Two kept things that clash (BGN-011, D0k 23 December 2026): the
+      // other one, and which shared part of the chip they both need.
+      if (m.with) { f.with = m.with; f.why = WHY[m.was]; }
       // Lighter versions are listed as one row per part (summary); every
       // other row but a choice offers Undo (clash-fixes.md 3).
       f.undo = m.kind !== 'choice' && m.kind !== 'lite';
@@ -571,7 +632,7 @@
     ['tune', 'bass', 'drums'].forEach(function (part) {
       (it.parts[part] || []).forEach(function (n, i) {
         var id = it.ids[part][i];
-        var rec = id ? notes[id] : null;
+        var rec = id ? notes[id] || aside[id] || null : null;
         if (rec && rec.fix !== undefined) add(rec.fix, { part: part, id: id, index: i, place: i, row: n.row, length: part === 'drums' ? 1 : n.length, drum: n.drum });
       });
     });

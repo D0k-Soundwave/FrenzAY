@@ -18,11 +18,18 @@
 //             record holds only part: 'drums', its drum, level and roll
 //             being the cell's hit (FMT-035); fill: true, a note Fill for me
 //             wrote that the user has not changed (ui.chordModel)
-//   chords  optional, the block's chord list: [{ row, length, notes, id?, fill? }]
+//   chords  optional, the block's chord list: [{ row, length, notes, id?, fill?, fix?, keep? }]
 //             by step, the notes as the planner takes them, id the record
 //             of the chord's cells (none where no cell holds the chord);
 //             fill: Fill for me wrote the chord and the user has not changed
 //             it (true), or the notes of it still as Fill for me wrote them
+//   aside   optional, what the block's cells cannot carry (BGN-011): [{ id,
+//             part, row, ...the thing as written, fix?, keep?, silent? }]: a
+//             hit moved beside a note or kept there (no record of its own:
+//             the cell carries the note's label), a hit left silent, a Tune
+//             or Bass note the planner cannot place (silent: true, no cell
+//             plays it). The block's intent reads it like the records
+//             (core.planCells.intent), so nothing written is ever lost.
 //   copyOf  optional: the number of the block this block is the planner's
 //             copy of, for the order positions that need other cells than
 //             that block's (core.planCells.place)
@@ -50,7 +57,9 @@
   var KEY = /^([1-9][0-9]*[A-Z]|[a-z][1-9][0-9]*)\.([0-9]+)\.([0-9]+)$/;
   var ROLES = Object.freeze(['head', 'rest', 'drum', 'echo', 'thicken']);
   var RECORD_FIELDS = Object.freeze(['part', 'length', 'tone', 'echo', 'fix', 'keep', 'fill']);
-  var CHORD_FIELDS = Object.freeze(['row', 'length', 'notes', 'id', 'fill', 'fix']);
+  var CHORD_FIELDS = Object.freeze(['row', 'length', 'notes', 'id', 'fill', 'fix', 'keep']);
+  var ASIDE_TONE = Object.freeze(['id', 'part', 'row', 'length', 'note', 'sound', 'loudness', 'portamento', 'fill', 'fix', 'keep', 'silent']);
+  var ASIDE_HIT = Object.freeze(['id', 'part', 'row', 'drum', 'level', 'roll', 'sound', 'fix', 'keep', 'silent']);
   // A clash fix written with the edit (foundation.md 1.4; one-format.md
   // 4.1; docs/design/clash-fixes.md 1 and 2), on the record of the note or
   // hit, or on a chord's chord list entry: its kind, and what the list's
@@ -59,10 +68,32 @@
   //   lite, no-hiss          played as its Lite version / without its hiss
   //   left-out               a chord left out (its entry kept, no cell)
   //   moved:later, moved:earlier   a hit moved one step (its cell there)
+  //   silenced               a hit left silent (it lost the one hiss; no cell)
   //   shortened:<steps>      cut short by that many steps (its cells end there)
   //   choice:<what it lost>  nothing safe works: kept as written, Needs your choice
-  var FIX = /^(lite|no-hiss|left-out|moved:(later|earlier)|shortened:([1-9][0-9]{0,4})|choice:(lite|no-hiss|left-out|not-heard|silenced))$/;
-  // The mark read: { kind, direction?, steps?, was? }, or null.
+  //   choice:<what it lost>:<part>@<step>  two kept things clash (BGN-011,
+  //                          D0k 23 December 2026): neither changes; the other
+  //                          one named by its part and written step
+  var FIX = /^(lite|no-hiss|left-out|silenced|moved:(later|earlier)|shortened:([1-9][0-9]{0,4})|choice:(lite|no-hiss|left-out|not-heard|silenced)(?::(tune|bass|chords|drums)@(0|[1-9][0-9]{0,4}))?)$/;
+  // Keep as written (BGN-011, D0k 17 December 2026; D0k, 19 December 2026): a record's,
+  // chord's or aside entry's `keep` is the list of rules it is kept against:
+  // the planner never changes a kept thing again, and Check my song does
+  // not list it for those rules. written: Keep as written from the menu
+  // (every change the planner would make); a clash fix undone: its kind;
+  // Check my song's rules: their names (src/optimise/check.js).
+  var KEEP = Object.freeze(['written', 'lite', 'no-hiss', 'left-out', 'moved', 'shortened', 'silenced', 'not-heard',
+    'out-of-tune', 'noise-clash', 'envelope-clash', 'too-loud', 'quiet-part', 'fast-arp', 'echo-room', 'tab-reach', 'buzz-too-long']);
+  function keepProblem(keep) {
+    if (!Array.isArray(keep) || !keep.length) return 'must be a list of the rules it is kept against';
+    for (var i = 0; i < keep.length; i++) {
+      if (KEEP.indexOf(keep[i]) === -1) return 'names ' + String(keep[i]) + ', which is no rule: one of ' + KEEP.join(', ');
+      if (keep.indexOf(keep[i]) !== i) return 'names ' + keep[i] + ' twice';
+    }
+    return null;
+  }
+  // A kept thing is never changed: its only fix can be a choice.
+  var keptAndFixed = function (x) { return x.keep !== undefined && x.fix !== undefined && !/^choice/.test(x.fix); };
+  // The mark read: { kind, direction?, steps?, was?, with?: { part, row } }, or null.
   function fixOf(text) {
     var m = typeof text === 'string' ? FIX.exec(text) : null;
     if (!m) return null;
@@ -71,13 +102,14 @@
     if (m[2]) out.direction = m[2];
     if (m[3]) out.steps = Number(m[3]);
     if (m[4]) out.was = m[4];
+    if (m[5]) out.with = { part: m[5], row: Number(m[6]) };
     return out;
   }
   // The mark for a fix of allocator.blockFixes ({ kind, direction, steps, was }).
   function fixMark(f) {
     if (f.kind === 'moved') return 'moved:' + f.direction;
     if (f.kind === 'shortened') return 'shortened:' + f.steps;
-    if (f.kind === 'choice') return 'choice:' + f.was;
+    if (f.kind === 'choice') return 'choice:' + f.was + (f.with ? ':' + f.with.part + '@' + f.with.row : '');
     return f.kind;
   }
   var ID = /^[a-z][a-z0-9]{0,15}$/;
@@ -134,8 +166,11 @@
     if (rec.tone !== undefined && typeof rec.tone !== 'string') bad(w + '.tone', 'must be text');
     if (rec.echo !== undefined && typeof rec.echo !== 'boolean') bad(w + '.echo', 'must be true or false');
     if (rec.fix !== undefined && !fixOf(rec.fix)) bad(w + '.fix', 'must be a clash fix: lite, no-hiss, left-out, moved:later or moved:earlier, shortened:<steps>, or choice:<what it lost>');
-    else if (rec.fix !== undefined && rec.part === 'drums' && !/^(moved|choice)/.test(rec.fix)) bad(w + '.fix', 'a hit is fixed only by a move, or needs a choice');
-    if (rec.keep !== undefined && !(Array.isArray(rec.keep) && rec.keep.every(function (x) { return typeof x === 'string'; }))) bad(w + '.keep', 'must be a list of text');
+    else if (rec.fix !== undefined && rec.part === 'drums' && !/^(moved|choice|silenced)/.test(rec.fix)) bad(w + '.fix', 'a hit is fixed only by a move, or needs a choice');
+    else if (rec.fix === 'silenced') bad(w + '.fix', 'a hit left silent has no cell: it is kept aside (labels.aside)');
+    else if (rec.fix !== undefined && rec.part !== 'drums' && /^(moved|silenced)/.test(rec.fix)) bad(w + '.fix', 'only a hit is moved or left silent');
+    if (rec.keep !== undefined) { var why = keepProblem(rec.keep); if (why) bad(w + '.keep', why); }
+    if (keptAndFixed(rec)) bad(w, 'is kept as written and fixed: a kept thing is never changed');
     if (rec.fill !== undefined && rec.fill !== true) bad(w + '.fill', 'must be true when present');
   }
 
@@ -144,7 +179,7 @@
     var L = pattern.labels;
     if (L === undefined) return;
     if (!isObject(L)) { bad(w, 'must be { cells, notes }'); return; }
-    Object.keys(L).forEach(function (k) { if (k !== 'cells' && k !== 'notes' && k !== 'chords' && k !== 'copyOf') bad(w, 'unknown field ' + k); });
+    Object.keys(L).forEach(function (k) { if (k !== 'cells' && k !== 'notes' && k !== 'chords' && k !== 'copyOf' && k !== 'aside') bad(w, 'unknown field ' + k); });
     // A block the planner wrote for some of the positions of another (core.planCells.place): the number of that block.
     if (L.copyOf !== undefined) {
       var of = song.patterns ? song.patterns[L.copyOf] : undefined;
@@ -172,6 +207,7 @@
       else named[lab.id] = true;
     });
     if (L.chords !== undefined) chordProblems(L.chords, notes, pattern, w + '.chords', bad);
+    if (L.aside !== undefined) asideProblems(song, L.aside, notes, pattern, w + '.aside', bad);
     Object.keys(notes).forEach(function (id) {
       var nw = w + '.notes.' + id;
       if (!ID.test(id)) bad(nw, 'is no record id: a small letter, then up to 15 small letters or digits');
@@ -198,10 +234,61 @@
       if (!small.isInt(c.length, 1, 65535)) bad(cw + '.length', 'must be 1 to 65535 rows');
       if (!Array.isArray(c.notes) || !c.notes.length || !c.notes.every(function (n, k) { return small.isInt(n, 0, 127) && (k === 0 || n > c.notes[k - 1]); })) bad(cw + '.notes', 'must be the chord\'s notes, lowest first, each 0 to 127 once');
       if (c.id !== undefined && !(has(notes, c.id) && isObject(notes[c.id]) && notes[c.id].part === 'chords')) bad(cw + '.id', 'names ' + String(c.id) + ', which is no Chords record of the block');
-      if (c.fix !== undefined && !(fixOf(c.fix) && !/^moved/.test(c.fix))) bad(cw + '.fix', 'must be a clash fix of a chord: lite, no-hiss, left-out, shortened:<steps>, or choice:<what it lost>');
+      if (c.fix !== undefined && !(fixOf(c.fix) && !/^(moved|silenced)/.test(c.fix))) bad(cw + '.fix', 'must be a clash fix of a chord: lite, no-hiss, left-out, shortened:<steps>, or choice:<what it lost>');
+      if (c.keep !== undefined) { var why = keepProblem(c.keep); if (why) bad(cw + '.keep', why); }
+      if (keptAndFixed(c)) bad(cw, 'is kept as written and fixed: a kept thing is never changed');
       if (c.fill !== undefined && c.fill !== true && !(Array.isArray(c.fill) && c.fill.length && Array.isArray(c.notes) && c.fill.every(function (n, k) { return c.notes.indexOf(n) !== -1 && (k === 0 || n > c.fill[k - 1]); }))) bad(cw + '.fill', 'must be true, or some of the chord\'s notes, lowest first');
     });
   }
+  // The block's aside list: each entry a Tune or Bass note or a hit as
+  // written, with an id of the record space no record has, and the mark it
+  // carries. A hit not silent is on a cell of its drum, at its step or the
+  // step its move names, beside a note (that cell's label is the note's).
+  function asideProblems(song, list, notes, pattern, w, bad) {
+    if (!Array.isArray(list)) { bad(w, 'must be a list of the things the cells cannot carry'); return; }
+    var seen = {};
+    list.forEach(function (e, i) {
+      var ew = w + '[' + i + ']';
+      if (!isObject(e)) { bad(ew, 'must be { id, part, row, ... }'); return; }
+      var hit = e.part === 'drums';
+      if (['tune', 'bass', 'drums'].indexOf(e.part) === -1) { bad(ew + '.part', 'must be tune, bass or drums (a chord stays in the chord list)'); return; }
+      Object.keys(e).forEach(function (k) { if ((hit ? ASIDE_HIT : ASIDE_TONE).indexOf(k) === -1) bad(ew, 'unknown field ' + k); });
+      if (typeof e.id !== 'string' || !ID.test(e.id)) bad(ew + '.id', 'is no record id: a small letter, then up to 15 small letters or digits');
+      else if (has(notes, e.id) || has(seen, e.id)) bad(ew + '.id', 'names ' + e.id + ', which another record or entry has');
+      seen[e.id] = true;
+      if (!small.isInt(e.row, 0, pattern.rows - 1)) bad(ew + '.row', 'must be a row of the block');
+      if (hit) {
+        if (typeof e.drum !== 'string' || !e.drum) bad(ew + '.drum', 'must name a drum');
+        if (e.level !== undefined && !small.isInt(e.level, 0, 3)) bad(ew + '.level', 'must be 0 to 3');
+        if (e.roll !== undefined && !small.isInt(e.roll, 2, 4)) bad(ew + '.roll', 'must be 2, 3 or 4');
+      } else {
+        if (!small.isInt(e.note, 0, 127)) bad(ew + '.note', 'must be a note 0 to 127');
+        if (!small.isInt(e.length, 1, 65535)) bad(ew + '.length', 'must be 1 to 65535 rows');
+        if (e.loudness !== undefined && !small.isInt(e.loudness, 0, 15)) bad(ew + '.loudness', 'must be 0 to 15');
+        if (e.fill !== undefined && e.fill !== true) bad(ew + '.fill', 'must be true when present');
+      }
+      if (e.silent !== undefined && e.silent !== true) bad(ew + '.silent', 'must be true when present');
+      if (e.fix === undefined && e.keep === undefined) bad(ew, 'carries nothing: an entry holds a fix or a keep');
+      var m = e.fix !== undefined ? fixOf(e.fix) : null;
+      if (e.fix !== undefined && !m) bad(ew + '.fix', 'must be a clash fix');
+      else if (m && hit && ['moved', 'silenced', 'choice'].indexOf(m.kind) === -1) bad(ew + '.fix', 'a hit is fixed only by a move or left silent, or needs a choice');
+      else if (m && !hit && m.kind !== 'choice') bad(ew + '.fix', 'a Tune or Bass note kept aside needs a choice');
+      if (e.keep !== undefined) { var why = keepProblem(e.keep); if (why) bad(ew + '.keep', why); }
+      if (keptAndFixed(e)) bad(ew, 'is kept as written and fixed: a kept thing is never changed');
+      if (!hit && e.silent !== true) bad(ew + '.silent', 'a Tune or Bass note is kept aside only when no cell plays it');
+      if (m && m.kind === 'silenced' && e.silent !== true) bad(ew + '.silent', 'a hit left silent has no cell');
+      if (hit && e.silent !== true && small.isInt(e.row, 0, pattern.rows - 1)) {
+        var at = e.row + (m && m.kind === 'moved' ? (m.direction === 'later' ? 1 : -1) : 0);
+        var on = at >= 0 && at < pattern.rows && S.cellAddresses(pattern).some(function (a) {
+          var cell = S.cellsAt(pattern, a)[at];
+          var lab = labelAt(pattern, { address: a, column: 0, row: at });
+          return cell && cell.hit && cell.hit.id === e.drum && lab && lab.role !== 'drum';
+        });
+        if (!on) bad(ew, 'names a hit no cell beside a note holds');
+      }
+    });
+  }
+
   function songProblems(song, bad) {
     var L = song.labels;
     if (L === undefined) return;
@@ -265,7 +352,7 @@
     if (isObject(L.notes)) Object.keys(L.notes).forEach(function (id) { if (!has(named, id)) delete L.notes[id]; });
     // A chord whose record has gone keeps its place in the chord list without it.
     if (Array.isArray(L.chords)) L.chords.forEach(function (c) { if (isObject(c) && c.id !== undefined && !(isObject(L.notes) && has(L.notes, c.id))) delete c.id; });
-    if (!Object.keys(L.cells).length && !(Array.isArray(L.chords) && L.chords.length)) delete holder.labels;
+    if (!Object.keys(L.cells).length && !(Array.isArray(L.chords) && L.chords.length) && !(Array.isArray(L.aside) && L.aside.length)) delete holder.labels;
   }
 
   // Takes the labels off every cell for which gone(at) is true (cells that
@@ -296,7 +383,8 @@
     var most = 0;
     (song.patterns || []).forEach(function (p) {
       var notes = p && isObject(p.labels) && isObject(p.labels.notes) ? p.labels.notes : {};
-      Object.keys(notes).forEach(function (id) {
+      var aside = p && isObject(p.labels) && Array.isArray(p.labels.aside) ? p.labels.aside.map(function (e) { return e && e.id; }) : [];
+      Object.keys(notes).concat(aside).forEach(function (id) {
         var m = /^n([0-9]+)$/.exec(id);
         if (m && Number(m[1]) > most) most = Number(m[1]);
       });
@@ -319,6 +407,7 @@
     });
     // The chord list names its chords' records too.
     if (Array.isArray(L.chords)) L.chords.forEach(function (c) { if (c && has(map, c.id)) c.id = map[c.id]; });
+    if (Array.isArray(L.aside)) L.aside.forEach(function (e) { if (e) e.id = fresh(); });
     L.notes = notes;
     return pattern;
   }
@@ -399,8 +488,24 @@
     return isObject(L) && isObject(L.cells) && has(L.cells, k) ? L.cells[k] : null;
   }
 
+  // The rules the thing a cell belongs to is kept against (a note's or a
+  // hit's record, a chord's chord list entry), or [] (Check my song; D0k, 19 December 2026).
+  function keptAt(pattern, at) {
+    var lab = labelAt(pattern, { address: at.address, column: at.column || 0, row: at.row });
+    var L = pattern && pattern.labels;
+    if (!lab || !isObject(L.notes) || !has(L.notes, lab.id)) return [];
+    var rec = L.notes[lab.id];
+    if (rec.part === 'chords') {
+      var c = (L.chords || []).filter(function (x) { return x && x.id === lab.id; })[0];
+      return c && Array.isArray(c.keep) ? c.keep.slice() : [];
+    }
+    return Array.isArray(rec.keep) ? rec.keep.slice() : [];
+  }
+
   core.labels = Object.freeze({
     ROLES: ROLES,
+    KEEP: KEEP,
+    keptAt: keptAt,
     RECORD_FIELDS: RECORD_FIELDS,
     fixOf: fixOf,
     fixMark: fixMark,
@@ -414,6 +519,7 @@
     gridPlace: gridPlace,
     gridColumnOf: gridColumnOf,
     ownIds: ownIds,
+    nextId: nextId,
     ownBlock: ownBlock,
     writeCell: writeCell,
     labelAt: labelAt

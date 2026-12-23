@@ -125,6 +125,21 @@
     }
   }
 
+  // A note of a labelled block kept as written against `rule` (its record's
+  // or its chord's keep, BGN-011) is not listed for that rule, and for no
+  // other rule is it left out (D0k, 19 December 2026).
+  function keptAgainst(pattern, address, row, rule) {
+    return !!(pattern && pattern.labels && core.labels && row >= 0) && core.labels.keptAt(pattern, { address: address, column: 0, row: row }).indexOf(rule) !== -1;
+  }
+  // A finding on one channel's note (its channel and step) that note is kept against.
+  function keptFinding(song, f) {
+    if (f.rule === 'out-of-tune' || f.pattern === undefined || !song.patterns[f.pattern]) return false;
+    var c = channelIndex(song, f.part);
+    if (c < 0) return false;
+    var row = f.cell ? f.cell.row : noteRow(song, f.pattern, c, f.row);
+    return keptAgainst(song.patterns[f.pattern], core.songChips.addressOf(c), row, f.rule);
+  }
+
   // ---- 1. out of tune
 
   function outOfTune(song, add) {
@@ -144,7 +159,7 @@
         return;
       }
       core.songChips.forEachCells(p, function (ch, a, c) {
-        ch.forEach(function (cell, row) { if (cell && typeof cell.note === 'number') note(channelName(song, c), cell.note, pi, row); });
+        ch.forEach(function (cell, row) { if (cell && typeof cell.note === 'number' && !keptAgainst(p, a, row, 'out-of-tune')) note(channelName(song, c), cell.note, pi, row); });
       });
     });
     keys.forEach(function (k) {
@@ -475,7 +490,7 @@
   function checkSong(song) {
     var findings = [];
     var keys = {};
-    var add = function (f) { if (!keys[f.key]) { keys[f.key] = true; findings.push(f); } };
+    var add = function (f) { if (!keys[f.key] && !keptFinding(song, f)) { keys[f.key] = true; findings.push(f); } };
     outOfTune(song, add);
     var fr = framesOf(song);
     clashes(song, fr, add);

@@ -4,7 +4,7 @@
 // border black and loads the code, then the standard screen as SCREEN$ (last,
 // so that it covers the ROM's "Bytes:" line), with the bar's colours, centre
 // line and the clock at the song's length drawn in (and, for a song that
-// loops, the infinity mark after it), and the player's program calls the
+// loops, the infinity mark right of the bar), and the player's program calls the
 // bar's routine (src/players/bar.asm) once a frame. Run in the test-only
 // Spectrum on the 128K and the Pentagon: no colour is ever written after the
 // start; at several moments the bar's pixels and the time remaining are what
@@ -12,7 +12,8 @@
 // and the time are those of the loop point's frame, frame for frame; the
 // clock counts down from the total (the time played once to the nearest
 // second) and reaches 0:00 on the song's last frame; nothing is drawn where
-// the total used to be, right of the bar; the
+// the total used to be, right of the bar, but the infinity mark of a song
+// that loops; the
 // chip is written exactly as by the same tape without the bar; the slowest
 // frame stays inside the frame; the stack goes no deeper than the .tap's
 // floor allows; the game exports are unchanged byte for byte. Three
@@ -48,25 +49,31 @@ const BAR_SRC = F.z80asm.assemble(App.players.sources.bar, { defines: {} });
 const glyphAt = (label) => Array.from(BAR_SRC.bytes.subarray(BAR_SRC.labels[label] - BAR_SRC.origin, BAR_SRC.labels[label] - BAR_SRC.origin + 7));
 const FONT = Array.from({ length: 10 }, (_, d) => Array.from(BAR_SRC.bytes.subarray(BAR_SRC.labels.font - BAR_SRC.origin + 7 * d, BAR_SRC.labels.font - BAR_SRC.origin + 7 * d + 7)));
 const COLON = glyphAt('colon');
-// The infinity mark: 5 rows of two bytes, drawn from x 30 on rows 117 to 121.
-const MARK = Array.from(BAR_SRC.bytes.subarray(BAR_SRC.labels.infinity - BAR_SRC.origin, BAR_SRC.labels.infinity - BAR_SRC.origin + 10));
+// The infinity mark: 7 rows of two bytes, drawn right of the bar from x 224
+// on the digits' rows 116 to 122.
+const MARK = Array.from(BAR_SRC.bytes.subarray(BAR_SRC.labels.infinity - BAR_SRC.origin, BAR_SRC.labels.infinity - BAR_SRC.origin + 14));
 function markPixels() {
   const out = new Set();
-  for (let k = 0; k < 5; k++) for (let p = 0; p < 16; p++) if ((MARK[2 * k + (p >> 3)] << (p & 7)) & 0x80) out.add((30 + p) + ',' + (117 + k));
+  for (let k = 0; k < 7; k++) for (let p = 0; p < 16; p++) if ((MARK[2 * k + (p >> 3)] << (p & 7)) & 0x80) out.add((224 + p) + ',' + (116 + k));
   return out;
 }
-// What the left of the bar shows: the clock (m:ss, or mm:ss from 10
-// minutes) and, for a song that loops, the mark.
+// What either side of the bar shows: on the left the clock (m:ss, or mm:ss
+// from 10 minutes) and, on the right for a song that loops, the mark.
+function sidePixels(scr) {
+  const out = pixelsIn(scr, 0, 39, 112, 127);
+  pixelsIn(scr, 216, 255, 112, 127).forEach((k) => out.add(k));
+  return out;
+}
 function clockPixels(seconds, long, loops) {
   const out = timePixels(seconds, long, long ? 1 : 7);
   if (loops) markPixels().forEach((k) => out.add(k));
   return out;
 }
 // The clock read back from a screen: 'm:ss', with ' inf' after it where the
-// mark is drawn, or null where the pixels left of the bar are neither.
+// mark is drawn, or null where the pixels either side of the bar are neither.
 function clockText(scr, total) {
   const long = total >= 600;
-  const got = pixelsIn(scr, 0, 40, 112, 127);
+  const got = sidePixels(scr);
   for (let t = 0; t <= total; t++) {
     for (const loops of [false, true]) {
       if (sameSet(got, clockPixels(t, long, loops))) {
@@ -228,14 +235,17 @@ describe('the tape: the code with the bar after it, then the screen loaded as SC
       }
       for (let i = 0; i < 768; i++) if (i < 14 * 32 || i >= 16 * 32) expect(scr[6144 + i]).toBe(picture[6144 + i]);
       // rows 14 and 15: bright white, black, bright blue, black, white, all
-      // on black; column 4 bright white for the infinity mark (summer loops)
+      // on black; columns 28 and 29 bright white for the infinity mark
+      // (summer loops); column 4 black, as before the mark moved
       expect(r.bar.loops).toBe(true);
       for (const row of [14, 15]) {
         const at = (c) => scr[6144 + row * 32 + c];
-        for (let c = 0; c <= 4; c++) expect(at(c)).toBe(0x47);
+        for (let c = 0; c <= 3; c++) expect(at(c)).toBe(0x47);
+        expect(at(4)).toBe(0);
         for (let c = 5; c <= 26; c++) expect(at(c)).toBe(0x41);
         expect(at(27)).toBe(0);
-        for (let c = 28; c <= 31; c++) expect(at(c)).toBe(0x07);
+        for (let c = 28; c <= 29; c++) expect(at(c)).toBe(0x47);
+        for (let c = 30; c <= 31; c++) expect(at(c)).toBe(0x07);
       }
       // the centre line, the clock at the total (to the nearest second) and the mark, and nothing else
       const want = clockPixels(r.bar.total, false, true);
@@ -326,15 +336,19 @@ describe('the tape: the code with the bar after it, then the screen loaded as SC
     });
     // the colon: one dot on row 118 and one on row 121, two pixels right of where it starts
     expect(COLON).toEqual([0, 0, 0x40, 0, 0, 0x40, 0]);
-    // the infinity mark: the digits' one-pixel stroke, 9 pixels wide and 5
-    // rows high, two rounds crossing on the middle row; from x 30 to x 38,
-    // two pixels clear of the seconds (x 23 to 27) and of the bar (x 41)
-    const rows = ['.##...##.', '#..#.#..#', '#...#...#', '#..#.#..#', '.##...##.'];
+    // the infinity mark: the digits' one-pixel stroke and their full 7 rows
+    // (116 to 122), 13 pixels wide, two rounds crossing on the middle row;
+    // right of the bar from x 224 to x 236, where the total was: the first
+    // byte the loop's clear (to x 223) never reaches; inside character
+    // columns 28 and 29
+    const rows = ['.###.....###.', '#...#...#...#', '#....#.#....#', '#.....#.....#', '#....#.#....#', '#...#...#...#', '.###.....###.'];
     const drawn = markPixels();
-    rows.forEach((row, k) => { for (let p = 0; p < 9; p++) expect(drawn.has((30 + p) + ',' + (117 + k)), 'mark ' + p + ',' + k).toBe(row[p] === '#'); });
+    rows.forEach((row, k) => { for (let p = 0; p < 13; p++) expect(drawn.has((224 + p) + ',' + (116 + k)), 'mark ' + p + ',' + k).toBe(row[p] === '#'); });
     expect(drawn.size).toBe(rows.join('').split('#').length - 1);
-    // the clock and the mark end left of the bar, for m:ss and mm:ss
-    for (const long of [false, true]) expect(Math.max(...[...clockPixels(long ? 5999 : 599, long, true)].map((k) => Number(k.split(',')[0])))).toBeLessThan(40);
+    const xs = [...drawn].map((k) => Number(k.split(',')[0]));
+    expect([Math.min(...xs), Math.max(...xs)]).toEqual([224, 236]);
+    // the clock ends left of the bar, for m:ss and mm:ss
+    for (const long of [false, true]) expect(Math.max(...[...clockPixels(long ? 5999 : 599, long, false)].map((k) => Number(k.split(',')[0])))).toBeLessThan(40);
   });
 
   it('the clocks: 174 columns over the song\'s frames played once; the seconds by each machine\'s own frame rate', () => {
@@ -413,10 +427,15 @@ describe('played in the test-only Spectrum', () => {
         expect(expected(bar, 0, loop).seconds, name + ': the time at the start').toBe(bar.total);
         expect(expected(bar, N, loop).seconds, name + ': the time at the end').toBe(0);
         expect(bar.loops, name + ': loops').toBe(!plays);
-        const marked = loaded[6144 + 14 * 32 + 4] === 0x47 && loaded[6144 + 15 * 32 + 4] === 0x47;
-        expect(marked, name + ': column 4 coloured for the mark').toBe(!plays);
-        if (plays) expect(loaded[6144 + 14 * 32 + 4] + loaded[6144 + 15 * 32 + 4]).toBe(0);
-        expect(sameSet(pixelsIn(loaded, 0, 40, 112, 127), clockPixels(bar.total, bar.total >= 600, !plays)), name + ': the clock as loaded').toBe(true);
+        // rows 14 and 15's colour cells: the bar's, with columns 28 and 29
+        // bright white for the mark only where the song loops (else white, as
+        // without a mark); column 4 always black
+        for (const row of [14, 15]) {
+          const want = Array.from({ length: 32 }, (_, c) => (c <= 3 ? 0x47 : c === 4 ? 0 : c <= 26 ? 0x41 : c === 27 ? 0 : 0x07));
+          if (!plays) want[28] = want[29] = 0x47;
+          expect(Array.from(loaded.subarray(6144 + row * 32, 6144 + row * 32 + 32)), name + ': the colours of row ' + row).toEqual(want);
+        }
+        expect(sameSet(sidePixels(loaded), clockPixels(bar.total, bar.total >= 600, !plays)), name + ': the clock and mark as loaded').toBe(true);
 
         // moments: near the start, the middle, near the end; and, for a song
         // that loops, once it has begun again, and near the end of its loop
@@ -434,9 +453,9 @@ describe('played in the test-only Spectrum', () => {
           const scr = screens[k];
           const want = expected(bar, c, loop);
           expect(sameSet(pixelsIn(scr, 40, 215, 112, 127), want.bars), name + ': the bar after ' + c + ' frames (' + want.shown + ' columns)').toBe(true);
-          expect(sameSet(pixelsIn(scr, 0, 39, 112, 127), clockPixels(want.seconds, long, !plays)), name + ': the time after ' + c + ' frames, ' + want.seconds + ' s left').toBe(true);
-          // right of the bar: nothing (no total)
-          expect(pixelsIn(scr, 216, 255, 112, 127).size).toBe(0);
+          expect(sameSet(pixelsIn(scr, 0, 39, 112, 127), clockPixels(want.seconds, long, false)), name + ': the time after ' + c + ' frames, ' + want.seconds + ' s left').toBe(true);
+          // right of the bar: the mark for a song that loops, else nothing (no total)
+          expect(sameSet(pixelsIn(scr, 216, 255, 112, 127), plays ? new Set() : markPixels()), name + ': right of the bar after ' + c + ' frames').toBe(true);
           // nothing drawn outside the bar's two character rows
           for (let i = 0; i < 6144; i++) {
             const y = ((i >> 8) & 7) | ((i >> 2) & 0x38) | ((i >> 5) & 0xc0);

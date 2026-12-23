@@ -28,7 +28,7 @@
 ; line on pixel row 119 from x 41 to 214, and the time remaining at the
 ; start, the total (m:ss, or mm:ss for a song of 10 minutes or more), on the
 ; left, in the digits below, with the colon; for a song that loops, the
-; infinity mark after it (below; the routine never draws it).
+; infinity mark right of the bar (below; the routine never draws it).
 ;
 ; Each frame:
 ;   - the column clock: COL_ADD is added; each time the sum reaches FRAMES
@@ -378,13 +378,15 @@ bar_end:
 ; the seconds (advance 4 pixels; a digit's is 6): a dot on rows 118 and 121.
 colon:
         db      #00, #00, #40, #00, #00, #40, #00
-; Nor is this: the infinity mark the export draws after the time for a song
-; that loops, 9 pixels wide (two bytes a row, the left one first), on the
-; digits' rows 117 to 121, in their one-pixel stroke: two rounds that cross
-; on row 119.
+; Nor is this: the infinity mark the export draws right of the bar for a
+; song that loops, 13 pixels wide (two bytes a row, the left one first), on
+; the digits' rows 116 to 122, in their one-pixel stroke: two rounds that
+; cross on row 119.
 infinity:
-        db      #63, #00                ; .##...##.
-        db      #94, #80                ; #..#.#..#
-        db      #88, #80                ; #...#...#
-        db      #94, #80                ; #..#.#..#
-        db      #63, #00                ; .##...##.
+        db      #70, #70                ; .###.....###.
+        db      #88, #88                ; #...#...#...#
+        db      #85, #08                ; #....#.#....#
+        db      #82, #08                ; #.....#.....#
+        db      #85, #08                ; #....#.#....#
+        db      #88, #88                ; #...#...#...#
+        db      #70, #70                ; .###.....###.

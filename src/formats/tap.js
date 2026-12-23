@@ -54,8 +54,8 @@
 //      covers the "Bytes:" line the ROM prints: the standard picture
 //      (src/presets/tape-screen.js) with the song bar's colours, centre
 //      line and the clock at the song's length drawn in (and the infinity
-//      mark after it for a song that loops), loaded as SCREEN$; the plain
-//      picture where the song has no bar;
+//      mark right of the bar for a song that loops), loaded as SCREEN$;
+//      the plain picture where the song has no bar;
 //   4. for a banked stream: one code block per segment, which the bank
 //      loader loads into its bank at #C000; or, packed where that is
 //      smaller, higher in the bank, and unpacks there to #C000.
@@ -345,10 +345,12 @@
     LINE_Y: 119, LINE_FROM: 41, LINE_TO: 214,                 // the thin centre line
     TIME_Y: 116,                      // the clock's top row (7 rows)
     CLOCK_X: 7, CLOCK_X_LONG: 1,      // the time remaining: m:ss, or mm:ss for a song of 10 minutes or more (both end at x 27)
-    // the infinity mark after it, for a song that loops: x 30 to 38 on rows
-    // 117 to 121 (clear of the bar's first column, x 41); it reaches into
-    // character column 4, coloured as columns 0 to 3 for it
-    MARK_X: 30, MARK_Y: 117, MARK_ROWS: 5, MARK_COLUMN: 4,
+    // the infinity mark right of the bar, for a song that loops: x 224 to
+    // 236 on the digits' rows 116 to 122, where the total was; the first
+    // byte the routine never clears (at the loop it clears from the loop
+    // point's column to x 223); character columns 28 and 29 of rows 14 and
+    // 15 are coloured bright white for it, as columns 0 to 3
+    MARK_X: 224, MARK_Y: 116, MARK_ROWS: 7, MARK_COLUMNS: [28, 29],
     DIGIT: 6, COLON: 4,               // advances, in pixels
     LONG: 600,                        // seconds from which the minutes take two digits
     LONGEST: 6000                     // 100 minutes: the times have two minute digits at most
@@ -524,7 +526,7 @@
     var long = total >= BAR.LONG;
     drawTime(screen, total, long, long ? BAR.CLOCK_X_LONG : BAR.CLOCK_X, glyphs, colon);
     if (loops) {
-      BAR.ROWS.forEach(function (row) { screen[6144 + row * 32 + BAR.MARK_COLUMN] = BAR.COLOURS[0][2]; });
+      BAR.ROWS.forEach(function (row) { BAR.MARK_COLUMNS.forEach(function (col) { screen[6144 + row * 32 + col] = BAR.COLOURS[0][2]; }); });
       var mark = made.bytes.subarray(B.infinity - barAt, B.infinity - barAt + 2 * BAR.MARK_ROWS);
       for (var k = 0; k < BAR.MARK_ROWS; k++) {
         for (var p = 0; p < 16; p++) if ((mark[2 * k + (p >> 3)] << (p & 7)) & 0x80) plot(screen, BAR.MARK_X + p, BAR.MARK_Y + k);

@@ -132,6 +132,8 @@
     // once, so a flush right after it waits for that write).
     var lastWrite = Promise.resolve();
     function write() {
+      // A song-wide edit still written in slices is finished first: the copy holds the song planned whole.
+      if (store.finishPending) store.finishPending();
       stopTimer();
       if (!waiting) return lastWrite;
       var id = songId;
@@ -239,6 +241,7 @@
       // not live to finish (saving.md 2). A copy whose write has begun and
       // not ended is handed over too, for the same reason.
       leaving: function () {
+        if (store.finishPending) store.finishPending();
         if ((waiting || writing > 0) && o.leave) o.leave(songId, song);
       },
       // The storage has answered: whether the browser keeps anything.

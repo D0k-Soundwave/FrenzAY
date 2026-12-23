@@ -37,6 +37,7 @@ const { describe, it, expect, load } = require('../../helpers/harness.js');
 const B = require('../../helpers/block-fixture.js');
 const { held } = require('../../helpers/song-held.js');
 const C = require('../../helpers/cell-cases.js');
+const { canon: canonOf } = require('../../helpers/song-canon.js');
 
 const App = C.app();
 load('src/core/state-here.js');
@@ -73,22 +74,8 @@ function labelled(P, which) {
   list.forEach((pi) => { core.planCells.place(L, pi); });
   return L;
 }
-// The song as text with every cell's ornament named by its steps and loop (an
-// ornament's number is the order the writing met it in) and each block's
-// record ids renamed in their order (core.planCells.resultKey: a rewrite keeps
-// its ids, a writing from scratch gives new ones), its copy mark kept.
-function canon(song) {
-  const s = clone(song);
-  const blocks = s.patterns.map((p) => {
-    core.songChips.forEachCells(p, (list) => list.forEach((c) => {
-      if (c && typeof c.ornament === 'number') c.ornament = c.ornament ? JSON.stringify([song.ornaments[c.ornament].loop, song.ornaments[c.ornament].steps]) : 0;
-    }));
-    return [p.labels ? p.labels.copyOf : undefined, core.planCells.resultKey(p)];
-  });
-  delete s.ornaments;
-  delete s.patterns;
-  return JSON.stringify([s, blocks]);
-}
+// The song as text, ornaments by their steps (tests/helpers/song-canon.js).
+const canon = (song) => canonOf(core, song);
 // The ornaments list has no two the same.
 function noDuplicates(song) {
   const seen = new Set();

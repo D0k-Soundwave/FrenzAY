@@ -97,6 +97,7 @@
       'src/ui/fold-row.js',
       'src/ui/mixer-model.js',
       'src/ui/store.js',
+      'src/ui/slices.js',
       'src/ui/tracker-basics.js',
       'src/ui/simple-model.js',
       'src/ui/roll-model.js',

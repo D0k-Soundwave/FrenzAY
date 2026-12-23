@@ -31,7 +31,11 @@
   }
 
   // The link to the song now open, packed: { ok, link } or { ok: false, error }.
-  function makeLink(song) { return App.platform.shareLink.make(song); }
+  // A song-wide edit still written in slices is finished first.
+  function makeLink(song) {
+    if (ui.finishPending) ui.finishPending(song);
+    return App.platform.shareLink.make(song);
+  }
 
   // Copies the link: -> promise of { ok, link, copied } or { ok: false, error }.
   function copyLink(doc, song) {

@@ -1039,6 +1039,8 @@
   // (core.listenOf), mask: the Pro mixer's (mixer-model.js maskFor), virtual: the virtual
   // channel's track (false or 'only'). The WAV and the stems obey all three and no other file.
   function makeFiles(song, choice, options) {
+    // A song-wide edit still written in slices is finished first: the file holds the song planned whole.
+    if (ui.finishPending) ui.finishPending(song);
     var o = options || {};
     var c = forSong(cleanChoice(choice), song);
     var made = o.made || sequenced(song, c.target);
@@ -1127,6 +1129,8 @@
   // the page where no thread will start. -> a Promise of makeFiles's answer.
   // options: makeFiles's, with window (where the threads start; for tests).
   function makeFilesAsync(song, choice, options) {
+    // A song-wide edit still written in slices is finished first: the file holds the song planned whole.
+    if (ui.finishPending) ui.finishPending(song);
     var o = options || {};
     var f = App.formats;
     var c;

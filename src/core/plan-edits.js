@@ -434,8 +434,15 @@
   //       -> whether it changed anything (false: nothing is written).
   //       opts.decide(given, pi, song) -> the intent block pi is written
   //       from (given, or one decided on it), where an edit decides per block
+  //       job.pending() -> the block numbers still to write, in order;
+  //       job.first(pis) -> those written next; job.rest() -> what is left,
+  //       as opts.carry takes it (a later job writes each from the intent
+  //       this one read and decided); App.core.planEdits.rebind(song, rest)
+  //       names the blocks of the song put back by Undo or Redo
+  //   App.core.planEdits.jobs.tempo / kit / sound / swapChannels(song, ...,
+  //       opts) -> the edits below as jobs (ui.createSlices writes them in slices)
   //   App.core.planEdits.everyBlock(song, change, opts) -> result: the job
-  //       run to its end in one call
+  //       run to its end in one call (finish(job): any job so run)
   //     result: { kind: 'labels', changed (the change's answer), blocks: [{
   //       block, added, removed, changed (record ids), status, copies }] }
   //   App.core.planEdits.tempo(song, { speed, bpm? }) -> result: the song's
@@ -466,6 +473,15 @@
     var result = { kind: 'labels', changed: changed, blocks: [] };
     var paces = changed ? core.positionPaces(song) : null;
     if (o.late && changed) gather(paces);
+    // The blocks an earlier job left unwritten (its rest, o.carry), each
+    // written from the intent that job read: one this job lists is written
+    // once, from this job's (its own decision on the same intent).
+    if (changed && o.carry) {
+      o.carry.forEach(function (x) {
+        if (song.patterns.indexOf(x.pattern) < 0) return;
+        if (!list.some(function (y) { return y.pattern === x.pattern; })) list.push({ pattern: x.pattern, given: x.given, was: x.was });
+      });
+    }
     var next = changed ? 0 : list.length;
     var job = { blocks: changed ? list.length : 0, result: result };
     job.step = function () {
@@ -482,35 +498,75 @@
       }
       return next < list.length;
     };
+    // The blocks still to write, by their numbers now, in the order they will be written.
+    job.pending = function () {
+      return list.slice(next).map(function (x) { return song.patterns.indexOf(x.pattern); }).filter(function (pi) { return pi >= 0; });
+    };
+    // The blocks `pis` (numbers now) written next, in that order; the others keep theirs.
+    job.first = function (pis) {
+      var ahead = [];
+      (pis || []).forEach(function (pi) {
+        var p = song.patterns[pi];
+        for (var i = next; i < list.length; i++) {
+          if (list[i].pattern === p) { ahead.push(list.splice(i, 1)[0]); return; }
+        }
+      });
+      list.splice.apply(list, [next, 0].concat(ahead));
+    };
+    // The blocks still to write, as o.carry takes them, each with its number
+    // now (the song put back to this moment by Undo or Redo holds new block
+    // objects at the same numbers: core.planEdits.rebind).
+    job.rest = function () {
+      return list.slice(next).filter(function (x) { return song.patterns.indexOf(x.pattern) >= 0; })
+        .map(function (x) {
+          var pi = song.patterns.indexOf(x.pattern);
+          // The intent as this job decided it (o.decide), so a later job writes the same.
+          return { pattern: x.pattern, index: pi, given: o.decide ? o.decide(x.given, pi, song) || x.given : x.given, was: x.was };
+        });
+    };
     return job;
   }
+  // A job's rest made to name the blocks of `song` put back to the moment
+  // it was taken (Undo or Redo: the same numbers, new block objects).
+  function rebind(song, rest) {
+    return (rest || []).filter(function (x) { return song.patterns[x.index]; })
+      .map(function (x) { return { pattern: song.patterns[x.index], index: x.index, given: x.given, was: x.was }; });
+  }
   function everyBlock(song, change, opts) {
-    var job = songJob(song, change, opts);
+    return finish(songJob(song, change, opts));
+  }
+  // A job run to its end in one call: its result.
+  function finish(job) {
     while (job.step()) { /* one block a step */ }
     return job.result;
   }
-  function tempo(song, t) {
+  // Each song-wide edit below is a job (`xJob(..., opts)`, opts as songJob's:
+  // carry), and the edit itself that job run to its end (core.planEdits.jobs:
+  // the same edits in steps, for the slices of one-format.md 5.4).
+  function tempo(song, t) { return finish(tempoJob(song, t)); }
+  function tempoJob(song, t, opts) {
     if (!t || typeof t.speed !== 'number') throw new Error('no such tempo: ' + JSON.stringify(t));
-    return everyBlock(song, function (s) {
+    return songJob(song, function (s) {
       var bpm = typeof t.bpm === 'number' ? t.bpm : undefined;
       if (s.speed === t.speed && s.bpm === bpm) return false;
       s.speed = t.speed;
       if (bpm === undefined) delete s.bpm; else s.bpm = bpm;
       return true;
-    });
+    }, opts);
   }
   // Change kit (one-format.md 5.2: every block): the Drums part's kit
   // becomes `k` (a kit's id, or core.kitCopy's shape: core.setPartSound's
   // 'drums'), every labelled block planned again with it. A hit keeps the
   // drum it names; one the kit lacks plays the kit's nearest
   // (core.resolveDrum), as on a block of parts, until J5r.
-  function kit(song, k) {
+  function kit(song, k) { return finish(kitJob(song, k)); }
+  function kitJob(song, k, opts) {
     var text = function (s) { return JSON.stringify([s.kits, s.partSounds, s.palette && s.palette.sounds]); };
-    return everyBlock(song, function (s) {
+    return songJob(song, function (s) {
       var before = text(s);
       core.setPartSound(s, 'drums', k);
       return text(s) !== before;
-    });
+    }, opts);
   }
   // Whether a cell of block pi names the sound of the list `id`, or plays
   // it: a cell's sound, its instrument, or its hit's drum (a drum of the
@@ -541,12 +597,13 @@
   // `change(song)` makes the edit to the sound `id` (it keeps its id,
   // FMT-033); the labelled blocks whose cells name it are planned again, and
   // every other block stays as it is, byte for byte.
-  function sound(song, id, change) {
-    return everyBlock(song, function (s) {
+  function sound(song, id, change) { return finish(soundJob(song, id, change)); }
+  function soundJob(song, id, change, opts) {
+    return songJob(song, function (s) {
       var before = JSON.stringify(core.listEntryOf(s, id) || null);
       change(s);
       return JSON.stringify(core.listEntryOf(s, id) || null) !== before;
-    }, { only: function (s, pi) { return namesSound(s, pi, id); } });
+    }, Object.assign({}, opts, { only: function (s, pi) { return namesSound(s, pi, id); } }));
   }
   // ---- the Song stage (one-format.md 5.2; the copy rule, one-format.md 3.3) --
   // A context as text: what a position asks of the block it plays.
@@ -605,15 +662,20 @@
   }
   function swapChannels(song, a, b, pi) {
     if (pi !== undefined && pi !== null && !isLabelled(song, pi) && core.blockKind(song, pi) === 'cells') return core.partCells.swapChannels(song, a, b, pi);
+    return finish(swapJob(song, a, b));
+  }
+  // Swap channels song wide (the planner's channel order) as a job: its
+  // result also says everyBlock and the planner order's change.
+  function swapJob(song, a, b, opts) {
     if (!hasLabelled(song)) throw new Error('no labelled block in the song');
     var swapped = null;
-    var out = everyBlock(song, function (s) {
+    var job = songJob(song, function (s) {
       swapped = core.partCells.swapChannels(s, a, b);
       return true;
-    });
-    out.everyBlock = true;
-    out.planner = swapped.changed;
-    return out;
+    }, opts);
+    job.result.everyBlock = true;
+    job.result.planner = swapped.changed;
+    return job;
   }
 
   // ---- edits decided by a block of parts' rules (one-format.md 5.2: the
@@ -741,7 +803,8 @@
   core.planEdits = Object.freeze({
     isLabelled: isLabelled, asParts: asParts, inputOf: inputOf, madeOf: madeOf, turnsSaid: turnsSaid, edit: edit, write: write, fade: fade,
     copy: copy, paste: paste, insertRow: insertRow, deleteRow: deleteRow, transpose: transpose, interpolate: interpolate,
-    songJob: songJob, everyBlock: everyBlock, tempo: tempo, swapChannels: swapChannels, kit: kit, sound: sound, namesSound: namesSound, onParts: onParts,
+    songJob: songJob, rebind: rebind, everyBlock: everyBlock, finish: finish,
+    jobs: Object.freeze({ tempo: tempoJob, kit: kitJob, sound: soundJob, swapChannels: swapJob }), tempo: tempo, swapChannels: swapChannels, kit: kit, sound: sound, namesSound: namesSound, onParts: onParts,
     songStage: songStage
   });
 })();

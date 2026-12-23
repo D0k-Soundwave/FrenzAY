@@ -15,35 +15,9 @@
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
 const { PACED } = require('../helpers/e2e-sets.js');
-const B = require('../helpers/block-fixture.js');
-const W = require('../helpers/foundation-guard-wide.js');
-const { held } = require('../helpers/song-held.js');
+const { slowSong, repeated } = require('../helpers/long-songs.js');
 
 const MOST_MS = 100;
-
-// The song holding the slowest block, every block of parts written as labelled cells.
-function slowSong() {
-  const A = W.app();
-  const core = A.core;
-  const song0 = B.songs().find(([id]) => id === 'lesson metal')[1];
-  const song = held(core, A.ui.exportModel.songFor(song0, 'ZX128'));
-  const copy = JSON.parse(JSON.stringify(song));
-  for (let pi = 0; pi < copy.patterns.length; pi++) {
-    if (core.blockKind(copy, pi) !== 'parts') continue;
-    const ctx = core.planCells.contextsOf(copy, [pi])[0] || { pace: core.songPace(copy), before: null };
-    copy.patterns[pi] = core.planCells.writtenAt(copy, pi, ctx);
-  }
-  return copy;
-}
-// Block `pi` copied into `n` blocks, played in order.
-function repeated(song, pi, n) {
-  const s = JSON.parse(JSON.stringify(song));
-  const one = s.patterns[pi];
-  s.patterns = [];
-  s.positions = [];
-  for (let k = 0; k < n; k++) { s.patterns.push(JSON.parse(JSON.stringify(one))); s.positions.push(k); }
-  return s;
-}
 
 test.describe('a single-block edit on a long song: contexts and write in time', () => {
   test('85 and 255 positions: one labelled block\'s contexts and write under 100 ms', PACED, async ({ page }, info) => {

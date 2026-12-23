@@ -383,24 +383,153 @@
     // for a name with values in it ("Add notes · Pattern 07"); left out, it
     // is worded from what the step touched.
     function edit(change, what, label) {
-      var named = label && typeof label === 'object' ? label : { id: label };
-      var step = { what: what, before: capture(what), at: place(), time: Date.now(), vars: named.vars,
-        label: named.id || (isCell(what) ? 'history.step.cell' : what && Array.isArray(what.patterns) ? 'history.step.pattern' : 'history.step.song') };
+      var cutFrom = done[done.length - 1];
+      var live = cut('edit');
+      // A step that takes on an earlier step's unwritten blocks (below) holds the whole song: they may be anywhere.
+      var held = live ? null : what;
+      var step = newStep(held, label, what);
       var openBefore = state.songOpen;
-      if (!change(state.song)) return false;
-      step.after = capture(what);
+      if (!change(state.song)) { if (live) reopen(cutFrom, live); return false; }
+      step.after = capture(held);
       // A change that moves the open song to another number (Songs in this project) keeps both numbers, so
       // undo and redo put back the number with the songs.
-      if (state.songOpen !== openBefore) step.open = [openBefore, state.songOpen];
-      step.size = JSON.stringify([step.before, step.after]).length;
+      if (state.songOpen !== openBefore) step.songs = [openBefore, state.songOpen];
+      push(step, false);
       done.push(step);
-      doneSize += step.size;
-      while (done.length > 1 && doneSize > undoLimit) doneSize -= done.shift().size;
       undone = [];
       revision += 1;
       settle();
-      tell(['song'], what);
+      tellSong(what);
+      if (live) {
+        // The rest taken on: kept with this step by the numbers of its after, then written on.
+        var taken = work.retake ? work.retake(live) : live;
+        if (taken) { step.rest = taken; reopen(step, taken); }
+      }
       return true;
+    }
+    function newStep(held, label, what) {
+      var named = label && typeof label === 'object' ? label : { id: label };
+      return { what: held, before: capture(held), at: place(), time: Date.now(), vars: named.vars,
+        label: named.id || (isCell(what) ? 'history.step.cell' : what && Array.isArray(what.patterns) ? 'history.step.pattern' : 'history.step.song') };
+    }
+    // The step's size counted, the oldest steps let go past the limit (the
+    // step itself kept where it is in the history already).
+    function push(step, inDone) {
+      step.size = JSON.stringify([step.before, step.after]).length;
+      doneSize += step.size;
+      while (done.length > (inDone ? 1 : 0) && doneSize > undoLimit) doneSize -= done.shift().size;
+    }
+    // What the song's listeners hear; how long they took is the redraw
+    // (drawTime: the measured redraw the slices of a song-wide edit are sized by).
+    var drawn = 0;
+    function tellSong(what, also) {
+      var t = clock();
+      tell(['song'].concat(also || []), what);
+      drawn = clock() - t;
+    }
+    function clock() { var p = window.performance; return p && p.now ? p.now() : Date.now(); }
+
+    // ---- the open step (one-format.md 5.4; docs/02-architecture.md, "The
+    // open step"): an edit whose work is written in slices.
+    // open(change, what, label) makes the edit as edit does, change(song,
+    // carried, handle) given the rest an earlier open step left (below), and
+    // keeps its step open: it is in the history at once (Undo takes it), and
+    // each slice amends it (handle.amend(change): change(song) -> the block
+    // numbers it wrote, null for anywhere, false for nothing; the listeners
+    // hear only those blocks, 'slice' beside 'song') until handle.close().
+    // Anything else that changes the song while a step is open (an edit,
+    // another open, Undo, Redo, a step of the History, another song) first
+    // cuts it: the work (setWork) gives what it has not written, its rest
+    // (cut(cause) -> rest or null; never read here), and the step keeps the
+    // song as it then stands as its after, with that rest. A step with a rest
+    // is that after plus the rest: whenever the song comes back to it (Undo
+    // of the step above, Redo of it) the store hands the rest back
+    // (resume(rest, handle, 'restored'): the song put back to that moment,
+    // the same block numbers, new block objects); an edit made while a step
+    // is open takes its rest on (its step holds the whole song, and keeps
+    // the rest by the numbers of its after, work.retake(rest)) and the store
+    // hands it on (resume(rest, handle, 'carried'): the same block objects).
+    // A step cut a second time (one the song came back to) keeps its first
+    // after and rest. finishPending() has the work write every block left
+    // (work.finish) before a save, an autosave or an export.
+    var openStep = null;
+    var work = null;
+    function setWork(w) { work = w || null; if (work && working.indexOf(api) === -1) working.push(api); }
+    function handleOf(step) {
+      return {
+        amend: function (change) {
+          if (openStep !== step) return false;
+          var wrote = change(state.song);
+          if (wrote === false) return false;
+          revision += 1;
+          settle();
+          tellSong(Array.isArray(wrote) ? { patterns: wrote } : null, ['slice']);
+          return true;
+        },
+        // The step closes. On top, with no step taken back above it, its
+        // after is the song now and it keeps no rest; otherwise (a step the
+        // song came back to under a step taken back) it keeps its after and
+        // rest, so Redo and Undo still meet the song as they left it.
+        close: function () {
+          if (openStep !== step) return false;
+          openStep = null;
+          if (done[done.length - 1] === step && !undone.length) {
+            doneSize -= step.size || 0;
+            step.after = capture(step.what);
+            delete step.rest;
+            push(step, true);
+          }
+          return true;
+        },
+        isOpen: function () { return openStep === step; }
+      };
+    }
+    function open(change, what, label) {
+      var cutFrom = done[done.length - 1];
+      var live = cut('open');
+      var step = newStep(null, label, what);
+      step.size = 0;
+      openStep = step;
+      var h = handleOf(step);
+      done.push(step);
+      var changed;
+      try { changed = change(state.song, live, h); } catch (e) { done.pop(); openStep = null; throw e; }
+      if (!changed) { done.pop(); openStep = null; if (live) reopen(cutFrom, live); return false; }
+      undone = [];
+      revision += 1;
+      settle();
+      tellSong(what);
+      return h;
+    }
+    // The open step ended by another change -> the work's rest (the blocks
+    // as they are now), kept with the step if it had none.
+    function cut(cause) {
+      if (!openStep) return null;
+      var step = openStep;
+      openStep = null;
+      var rest = work && work.cut ? work.cut(cause) : null;
+      if (step.after === undefined) {
+        step.after = capture(step.what);
+        if (rest) step.rest = rest;
+        push(step, true);
+      }
+      return rest;
+    }
+    // The work goes on, on `step`, from `rest` (the same block objects).
+    function reopen(step, rest) {
+      if (!step || !work || !work.resume || openStep) return;
+      openStep = step;
+      work.resume(rest, handleOf(step), 'carried');
+    }
+    // The song came back to the step on top: its rest, if any, is written on.
+    function resumeTop() {
+      var step = done[done.length - 1];
+      if (!step || !step.rest || !work || !work.resume || openStep) return;
+      openStep = step;
+      work.resume(step.rest, handleOf(step), 'restored');
+    }
+    function finishPending() {
+      if (openStep && work && work.finish) work.finish();
     }
 
     // Puts the song, and the cursor, back to where a step found them
@@ -412,13 +541,22 @@
       state.channel = step.at.channel;
       state.field = step.at.field;
       state.anchor = step.at.anchor;
-      if (step.open) state.songOpen = step.open[which === 'before' ? 0 : 1];
+      if (step.songs) state.songOpen = step.songs[which === 'before' ? 0 : 1];
       settle();
-      tell(['song', 'position', 'row', 'channel', 'field', 'anchor'].concat(step.open ? ['songOpen'] : []), step.what);
+      var t = clock();
+      tell(['song', 'position', 'row', 'channel', 'field', 'anchor'].concat(step.songs ? ['songOpen'] : []), step.what);
+      drawn = clock() - t;
     }
 
-    // Takes back the last change. Returns false if there is none.
+    // Takes back the last change. Returns false if there is none. An open
+    // step is cut first; the step the song comes back to writes its rest on.
     function undo() {
+      if (!undoOne()) return false;
+      resumeTop();
+      return true;
+    }
+    function undoOne() {
+      cut('undo');
       var step = done.pop();
       if (!step) return false;
       doneSize -= step.size;
@@ -430,6 +568,12 @@
 
     // Puts back the change last taken back. Returns false if there is none.
     function redo() {
+      if (!redoOne()) return false;
+      resumeTop();
+      return true;
+    }
+    function redoOne() {
+      cut('redo');
       var step = undone.pop();
       if (!step) return false;
       done.push(step);
@@ -451,17 +595,20 @@
     function goTo(index) {
       var total = done.length + undone.length;
       if (typeof index !== 'number' || index < -1 || index >= total || index !== Math.floor(index)) return false;
-      while (done.length - 1 > index) undo();
-      while (done.length - 1 < index) redo();
+      while (done.length - 1 > index) undoOne();
+      while (done.length - 1 < index) redoOne();
+      resumeTop();
       return true;
     }
     function clearHistory() {
+      finishPending();
       done = []; undone = []; doneSize = 0;
       tell(['history']);
     }
     // Snapshots (UIX-034): named copies of the whole song, kept inside the song (song.versions) so that they
     // are saved with the project and come back when it is opened. They never leave it unless asked.
     function saveSnapshot(name) {
+      finishPending();
       if (!state.song.versions) state.song.versions = [];
       state.song.versions.push({ name: String(name), time: Date.now(), song: copy(withoutVersions(state.song)) });
       tell(['history']);
@@ -484,10 +631,17 @@
     }
 
     settle();
-    return {
+    var api = {
       state: state,
       set: set,
       edit: edit,
+      open: open,
+      setWork: setWork,
+      finishPending: finishPending,
+      // Whether a step is open (its slices still to write).
+      pending: function () { return !!openStep; },
+      // How long the song's listeners took the last time they heard a change (ms): the redraw.
+      drawTime: function () { return drawn; },
       undo: undo,
       redo: redo,
       canUndo: function () { return done.length > 0; },
@@ -512,6 +666,7 @@
       pattern: pattern,
       patternIndex: patternIndex,
       setSong: function (song) {
+        cut('song');
         projectCount += 1;
         state.song = song;
         state.songOpen = 0; state.songsScreen = false; state.sfxScreen = false;
@@ -527,8 +682,17 @@
         tell(wasStart && !state.start ? ['song', 'position', 'row', 'channel', 'field', 'instrument', 'start'] : ['song', 'position', 'row', 'channel', 'field', 'instrument']);
       }
     };
+    return api;
   }
 
+  // The stores with a work to finish (setWork): a save, an autosave or an
+  // export of `song` (any song when left out) writes every block left first.
+  var working = [];
+  function finishPending(song) {
+    working.forEach(function (s) { if (!song || s.state.song === song) s.finishPending(); });
+  }
+
+  ui.finishPending = finishPending;
   ui.THEMES = THEMES;
   ui.UNDO_LIMIT = UNDO_LIMIT;
   ui.createStore = createStore;

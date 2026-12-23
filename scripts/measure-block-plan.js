@@ -5,6 +5,10 @@
 //
 //   node scripts/measure-block-plan.js [--chromium] [--reps=5] [--out=file.json] [--made]
 //
+// --chromium --profile [--blocks=42] [--interval=200]: one store.edit of each
+// named block of the 85-block song under the page's sampling profiler
+// (profileEdit below); prints each function's share of the time.
+//
 // --made: the made-up songs alone (the slowest guard block found first, its
 // songs not timed), with no redraw: what a single-block edit's contexts and
 // write cost as the song grows to the order's 255 positions.
@@ -147,6 +151,76 @@ async function timeRedraw(song, reps, only) {
   return rows;
 }
 
+// --profile: one store.edit of block `pi` (the edit timeRedraw times) with the
+// split display open, under the page's own sampling profiler (the Chromium
+// DevTools protocol), up to the first macrotask after the next frame. Gives
+// each function's self time and total time (a function counted once per
+// sample however deep it recurses) as a share of the profile's sampled time.
+async function profileEdit(page, song, pi, interval) {
+  await page.evaluate(async ([s, p]) => {
+    const store = window.App.ui.app.store;
+    const frame = () => new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+    store.setSong(JSON.parse(JSON.stringify(s)));
+    store.set({ start: false, view: 'pro', stage: 'write', displayMode: 'split', splitTop: 'roll', splitBottom: 'tracker' });
+    await frame();
+    store.set({ position: store.state.song.positions.indexOf(p), row: 0, channel: 0 });
+    await frame();
+  }, [song, pi]);
+  const editOnce = () => page.evaluate(async (p) => {
+    const App = window.App;
+    const core = App.core;
+    const store = App.ui.app.store;
+    const frame = () => new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+    const t = performance.now();
+    store.edit((s) => {
+      const given = core.planCells.intent(s, p);
+      const ctxs = core.planCells.contextsOf(s, [p].concat(core.planCells.copiesOf(s, p)));
+      if (ctxs.length) core.planCells.place(s, p, { contexts: ctxs, write: (s2, a, ctx) => core.planCells.writtenAt(s2, a, ctx, given) });
+      s.patterns[p] = Object.assign({}, s.patterns[p]);
+      return true;
+    }, { patterns: [p] }, 'history.step.pattern');
+    document.body.getBoundingClientRect();
+    const sync = performance.now() - t;
+    await frame();
+    const toFrame = performance.now() - t;
+    store.undo();
+    await frame();
+    return { sync, toFrame };
+  }, pi);
+  await editOnce();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Profiler.enable');
+  await cdp.send('Profiler.setSamplingInterval', { interval });
+  await cdp.send('Profiler.start');
+  const times = await editOnce();
+  const { profile } = await cdp.send('Profiler.stop');
+  await cdp.detach();
+  const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+  const parent = new Map();
+  profile.nodes.forEach((n) => (n.children || []).forEach((c) => parent.set(c, n.id)));
+  const keyOf = (n) => {
+    const f = n.callFrame;
+    const file = (f.url || '').replace(/^.*\/(src|vendor)\//, '$1/');
+    return (f.functionName || '(anonymous)') + ' ' + (file ? file + ':' + (f.lineNumber + 1) : '');
+  };
+  const self = new Map();
+  const total = new Map();
+  let all = 0;
+  profile.samples.forEach((id, i) => {
+    const d = (profile.timeDeltas[i + 1] !== undefined ? profile.timeDeltas[i + 1] : 0) / 1000;
+    all += d;
+    const leaf = byId.get(id);
+    self.set(keyOf(leaf), (self.get(keyOf(leaf)) || 0) + d);
+    const seen = new Set();
+    for (let n = leaf; n; n = byId.get(parent.get(n.id))) seen.add(keyOf(n));
+    seen.forEach((k) => total.set(k, (total.get(k) || 0) + d));
+  });
+  const top = (m, share) => [...m.entries()].filter(([, ms]) => ms / all >= share).sort((a, b) => b[1] - a[1])
+    .map(([fn, ms]) => ({ fn, ms: +ms.toFixed(1), share: +(100 * ms / all).toFixed(1) }));
+  return { block: pi, intervalUs: interval, sampledMs: +all.toFixed(1), syncMs: +times.sync.toFixed(1), toFrameMs: +times.toFrame.toFixed(1),
+    totalOver10: top(total, 0.10), selfOver2: top(self, 0.02) };
+}
+
 // A song of `n` blocks, each a copy of block `pi` of `song`, played in order.
 function repeatBlock(song, pi, n) {
   const s = JSON.parse(JSON.stringify(song));
@@ -230,7 +304,7 @@ async function main() {
 
   // The guard songs (with --made, only the song that held the slowest block, lesson metal on the 128K).
   const guard = [];
-  const list = flag('made') ? out.filter((e) => e.id === 'lesson metal | ZX128') : out;
+  const list = flag('made') || flag('profile') ? out.filter((e) => e.id === 'lesson metal | ZX128') : out;
   for (let i = 0; i < list.length; i += SONGS_PER_CALL) {
     const e = list[i];
     const rows = await run(e.song);
@@ -244,6 +318,16 @@ async function main() {
 
   // Made-up songs from the slowest block, and twice the song with most blocks.
   const base = list[slow.song].song;
+  if (flag('profile')) {
+    if (mode !== 'chromium') throw new Error('--profile runs in the page: add --chromium');
+    const song85 = repeatBlock(base, slow.pattern, 85);
+    result.profile = [];
+    for (const pi of String(val('blocks', '42')).split(',').map(Number)) result.profile.push(await profileEdit(page, song85, pi, Number(val('interval', '200'))));
+    await browser.close();
+    save();
+    console.log(JSON.stringify(result, null, 1));
+    return;
+  }
   const most = out.reduce((m, e) => (e.song.patterns.length > m.song.patterns.length ? e : m), out[0]);
   const made = [['pt3 (85 blocks of the slowest)', repeatBlock(base, slow.pattern, 85)], ['order (255 blocks of the slowest)', repeatBlock(base, slow.pattern, 255)]];
   const doubled = JSON.parse(JSON.stringify(most.song));

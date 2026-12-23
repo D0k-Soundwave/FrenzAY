@@ -109,10 +109,9 @@
   }
   // The grid column of a channel's first column, or of the virtual channel (after every column).
   function gridIndex(song, col) {
-    var cols = App.core.gridColumns(song);
-    if (col === 'virtual') return cols.length;
-    for (var i = 0; i < cols.length; i++) if (cols[i].channel === col && cols[i].column === 0) return i;
-    return col;
+    if (col === 'virtual') return App.core.gridColumns(song).length;
+    var i = App.core.gridIndexOf(song, col, 0);
+    return i === -1 ? col : i;
   }
 
   function rollEdit(doc, store, a) {

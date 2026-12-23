@@ -108,12 +108,6 @@
   function columnColour(channel, column) { return (channel + 3 * column) % 9; }
   // The virtual channel's notes are heard on channel A when tried alone.
   function realChannel(song, c) { var col = App.core.gridColumns(song)[c]; return col ? col.channel : 0; }
-  // The grid column of channel ci's column k (0 its line, 1 to 4 a spare column), or -1.
-  function gridIndexOf(song, ci, k) {
-    var cols = App.core.gridColumns(song);
-    for (var i = 0; i < cols.length; i++) if (cols[i].channel === ci && cols[i].column === k) return i;
-    return -1;
-  }
   // A note typed with the typed-note switch on Play over (FMT-037; the app
   // setting typedNote): typed on a channel's line, it goes into the lowest-
   // numbered spare column free on its row (core.overNotes.typedColumn, a
@@ -138,7 +132,7 @@
         var carried = App.core.overNotes.carried(s, where.pattern, col.channel, where.row);
         if (carried.sample !== undefined) own.sample = carried.sample;
       }
-      var gi = gridIndexOf(s, col.channel, to.column);
+      var gi = App.core.gridIndexOf(s, col.channel, to.column);
       out = { ok: true, column: gi };
       return inView(s, where.pattern, function (v) { return model.editCell(v, gi, where.row, own, s); });
     }, null, label);

@@ -126,6 +126,13 @@
     return out;
   }
 
+  // The place in gridColumns of channel ci's column k (0 its line), or -1.
+  function gridIndexOf(song, ci, k) {
+    var cols = gridColumns(song);
+    for (var i = 0; i < cols.length; i++) if (cols[i].channel === ci && cols[i].column === k) return i;
+    return -1;
+  }
+
   // A pattern as the grid edits it: its channels and extra columns side by
   // side in `channels` (gridColumns order), the rest of the pattern shared.
   // The lists are the song's own, so a cell changed in the view is changed
@@ -501,6 +508,7 @@
   core.patternHasColumnNotes = patternHasColumnNotes;
   core.channelsWithColumnNotes = channelsWithColumnNotes;
   core.gridColumns = gridColumns;
+  core.gridIndexOf = gridIndexOf;
   core.gridView = gridView;
   core.columnName = columnName;
   core.columnKey = columnKey;

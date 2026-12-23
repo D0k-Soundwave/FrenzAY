@@ -22,6 +22,9 @@
 ; then calls Stop, puts back the memory bank it found and returns to BASIC.
 ; The exporter places the short header, the bank bytes and (for a small
 ; song) the packed frames straight after the code, at the label `song`.
+; BAR (program build only, the listening .tap and .tzx): an address; the
+; program loop calls it once a frame, after Play and while the song plays,
+; for the song bar on the tape's screen (bar.asm). Nothing else changes.
 ;
 ; Game build (GAME defined; the .asm and binary export,
 ; docs/design/game-export.md section 3): three jumps at ORIGIN, to Start,
@@ -129,6 +132,9 @@ program:
         ld      a,(finished)
         or      a
         jr      nz,.done
+        ifdef   BAR
+        call    BAR                     ; the song bar (bar.asm), while the song plays
+        endif
         xor     a
         in      a,(#FE)
         cpl

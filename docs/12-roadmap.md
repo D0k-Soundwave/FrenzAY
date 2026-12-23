@@ -120,6 +120,10 @@ Work top to bottom. Each task: requirement IDs, tests that must pass, done = che
   - [x] Settings from board desktop-32 (Files: song form, files to export per machine, Made for, Ask where to save) and the one table of machines (`docs/design/machines.md`, ENG-012, with chip count and sample ports, ENG-013); every list of machines read from it (26 November 2026). Re-timing for 60 Hz machines waits for the first such machine
   - [x] The deferred items, second part: the working memory at any byte (done, ADR-0026; rows by rule too, ADR-0027), the bank build (done, ADR-0028, with its .asm text, binaries and Export dialog option), the bank blocks packed (done, ADR-0029), player state held in its own code (done, ADR-0030)
 
+- [ ] M5.12 **Several songs on one tape, the loading screen and the end screen** (EXP-015, release 1)
+  - [x] The song bar on the listening tape's screen (board desktop-216c variant A, the shape of desktop-216d way 3; 23 December 2026): the standard screen loaded as SCREEN$ before the code of every .tap and .tzx, the song's shape (`src/core/song-shape.js`), the bar's routine (`src/players/bar.asm`) called once a frame from each program loop. Tests: `tests/unit/core/song-shape.test.js`, `tests/players/song-bar.test.js`
+  - [ ] Several songs, the end screen and the user's own picture, chosen in the export (J17j)
+
 ## M6: Optimisation (first release set)
 - [x] M6.1 Range fitting + tuning optimiser. (OPT-001) The pure part, `src/optimise/range-tuning.js`, and the song's detune, played by the sequencer and the planner. MIDI import uses range fitting (29 November 2026); no import detunes a song on its own. PT3 imports are measured, never changed.
 - [x] M6.2 Loudness balancing + auto stereo. (OPT-003) The pure part, `src/optimise/balance.js`: each part's loudness measured alone, the Tune, Chords and Bass moved by whole steps towards their middle (never below 4), the overload check, and the Bass put in the centre (ACB or ABC, or A and the centre channel traded in a song of cells). Not yet applied by an import or a screen. Tests: `tests/unit/optimise/balance.test.js`.

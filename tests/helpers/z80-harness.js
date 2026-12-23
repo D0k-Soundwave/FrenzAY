@@ -13,8 +13,9 @@
 //     memory (bits 0 to 2 = bank, bit 5 locks), #FE reads the keyboard;
 //   - the frame interrupt every 70,908 T-states on a 128K and 71,680 on a
 //     Pentagon (docs/03-hardware-reference.md), in interrupt mode 1;
-//   - for a .tap file: the three BASIC statements our loaders use (CLEAR,
-//     LOAD "" CODE and RANDOMIZE USR), carried out by the harness itself.
+//   - for a .tap file: the BASIC statements our loaders use (CLEAR,
+//     LOAD "" SCREEN$, LOAD "" CODE and RANDOMIZE USR), carried out by the
+//     harness itself; the screen is bank 5's first 6,912 bytes.
 // The chip itself is not modelled beyond its 16 registers: the frames are
 // the values written, which is what is compared.
 'use strict';
@@ -206,7 +207,11 @@ function createMachine(options) {
 
   // Runs a program from `addr` as BASIC would with USR: interrupts on in
   // mode 1 and a frame interrupt every frame, until it returns or `frames`
-  // frames have passed. options: { stack, frames, keyAt, keys }.
+  // frames have passed. options: { stack, frames, keyAt, keys, onFrame,
+  // lowestStack, countAt }: onFrame(machine, n, count) is called at each
+  // frame interrupt once n frames are recorded; lowestStack keeps the
+  // lowest stack pointer reached (lowest in the result); countAt, an
+  // address: count is how many times the program has reached it.
   // Gives { returned, frames, frameWrites }: frames[k] is the chip as it
   // stood at the end of frame k + 1 (counted from the first interrupt after
   // the program started), R13 as written in that frame; a last entry holds
@@ -236,16 +241,23 @@ function createMachine(options) {
       if (frameNo > 0) {
         frames.push(snapshot(m.ay.regs, m.writes));
         frameWrites.push(m.writes);
+        if (c.onFrame) c.onFrame(m, frames.length, count);
       }
       m.writes = [];
       frameNo++;
     };
     const most = c.frames === undefined ? 1000 : c.frames;
-    while (frameNo <= most && !m.returned) m.step(true);
+    let lowest = s.sp;
+    let count = 0;
+    while (frameNo <= most && !m.returned) {
+      if (c.countAt !== undefined && cpu.getState().pc === c.countAt) count++;
+      m.step(true);
+      if (c.lowestStack) { const sp = cpu.getState().sp; if (sp < lowest) lowest = sp; }
+    }
     const tail = m.writes;
     if (tail.length && frameNo > 0) { frames.push(snapshot(m.ay.regs, tail)); frameWrites.push(tail); }
     m.onFrame = null;
-    return { returned: m.returned, frames, frameWrites };
+    return { returned: m.returned, frames, frameWrites, lowest };
   };
   return m;
 }
@@ -316,10 +328,10 @@ function readHeader(block) {
   };
 }
 
-const TOKEN = { CLEAR: 0xfd, LOAD: 0xef, CODE: 0xaf, RANDOMIZE: 0xf9, USR: 0xc0, VAL: 0xb0 };
+const TOKEN = { CLEAR: 0xfd, LOAD: 0xef, CODE: 0xaf, SCREEN: 0xaa, RANDOMIZE: 0xf9, USR: 0xc0, VAL: 0xb0 };
 
 // The statements of a BASIC program, in the small form our loaders use:
-// [{ op: 'CLEAR', value } | { op: 'LOADCODE' } | { op: 'USR', value }].
+// [{ op: 'CLEAR', value } | { op: 'LOADSCREEN' } | { op: 'LOADCODE' } | { op: 'USR', value }].
 function readBasic(prog) {
   const out = [];
   let i = 0;
@@ -354,9 +366,9 @@ function readBasic(prog) {
       if (t === 0x3a || t === 0x20) continue;
       if (t === TOKEN.CLEAR) out.push({ op: 'CLEAR', value: number() });
       else if (t === TOKEN.LOAD) {
-        if (line[j] !== 0x22 || line[j + 1] !== 0x22 || line[j + 2] !== TOKEN.CODE) throw new Error('only LOAD "" CODE is understood');
+        if (line[j] !== 0x22 || line[j + 1] !== 0x22 || (line[j + 2] !== TOKEN.CODE && line[j + 2] !== TOKEN.SCREEN)) throw new Error('only LOAD "" CODE and LOAD "" SCREEN$ are understood');
+        out.push({ op: line[j + 2] === TOKEN.SCREEN ? 'LOADSCREEN' : 'LOADCODE' });
         j += 3;
-        out.push({ op: 'LOADCODE' });
       } else if (t === TOKEN.RANDOMIZE) {
         if (line[j++] !== TOKEN.USR) throw new Error('only RANDOMIZE USR is understood');
         out.push({ op: 'USR', value: number() });
@@ -370,8 +382,10 @@ function readBasic(prog) {
 // Runs a .tap file from the start, as a 128K in 128 BASIC would with LOAD "":
 // the first program is read and its statements carried out; its code runs
 // with frame interrupts on, a key pressed from frame options.keyAt (if
-// given), until it returns to BASIC or options.frames frames have passed.
-// Gives { returned, frames, writes, machine, usr, clear, loads, startBank }.
+// given), until it returns to BASIC or options.frames frames have passed;
+// options.onFrame, options.lowestStack and options.countAt as for runProgram.
+// Gives { returned, frames, writes, machine, usr, clear, loads, startBank,
+// lowest }.
 // frames[k] is the chip as it stood at the end of frame k + 1 (counted from
 // the first interrupt after the program started), R13 as written in it.
 function runTap(bytes, options) {
@@ -427,7 +441,15 @@ function runTap(bytes, options) {
       if (st.value <= stkend + 50) throw new Error('RAMTOP no good: CLEAR ' + st.value + ' is at or below ' + (stkend + 50));
       clear = st.value;
     }
-    else if (st.op === 'LOADCODE') {
+    else if (st.op === 'LOADSCREEN') {
+      // LOAD "" SCREEN$ is LOAD "" CODE 16384,6912: a CODE header of that length.
+      const h = readHeader(take());
+      if (h.type !== 3 || h.length !== 6912) throw new Error('LOAD "" SCREEN$ found a header that is not a 6,912-byte CODE block');
+      const d = take();
+      if (d.flag !== 0xff || d.data.length !== 6912) throw new Error('the screen block does not match its header');
+      m.load(16384, d.data);
+      loads.push({ address: 16384, length: 6912, bank: null, ok: true, screen: true });
+    } else if (st.op === 'LOADCODE') {
       const h = readHeader(take());
       if (h.type !== 3) throw new Error('LOAD "" CODE found a header that is not CODE');
       const d = take();
@@ -439,8 +461,9 @@ function runTap(bytes, options) {
   }
   if (usr === null) throw new Error('the BASIC program never runs any code');
 
-  const { returned, frames, frameWrites } = m.runProgram(usr, { stack: clear !== null ? clear : 0xff00, frames: o.frames, keyAt: o.keyAt, keys: o.keys });
-  return { returned, frames, frameWrites, machine: m, usr, clear, loads, startBank, statements };
+  const { returned, frames, frameWrites, lowest } = m.runProgram(usr, { stack: clear !== null ? clear : 0xff00, frames: o.frames, keyAt: o.keyAt, keys: o.keys,
+    onFrame: o.onFrame, lowestStack: o.lowestStack, countAt: o.countAt });
+  return { returned, frames, frameWrites, machine: m, usr, clear, loads, startBank, statements, lowest };
 }
 
 // ---------------------------------------------------------------- test files

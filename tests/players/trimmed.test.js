@@ -284,13 +284,17 @@ describe('the exports carry the trimmed player', () => {
       expect(r.ok, name).toBe(true);
       const sp = r.spectrum;
       // A packed code block (since M5.11) is looked at unpacked.
-      const block = z80.readTap(r.bytes)[3].data;
+      const block = z80.readTap(r.bytes)[5].data;   // after the loader and the screen (EXP-015)
       const code = r.packed ? F.unpackBytes(block.subarray(0, r.packed.packed)).bytes : block;
       expect(Array.from(code.subarray(0, sp.playerBuild.size)), name).toEqual(Array.from(sp.playerBuild.bytes));
-      expect(sp.bytes, name).toBe(sp.playerBuild.size + (code.length - sp.playerBuild.size));
+      // After the player and the song: the song bar (EXP-015), which sp.bytes does not count.
+      expect(sp.bytes + r.bar.size, name).toBe(code.length);
       const note = r.notes.find((x) => x.id === 'trimmed');
       const full = sp.form === 'compact' ? players.compact.size : players.stream.size;
-      if (sp.playerBuild.size < full) expect(note, name).toEqual({ id: 'trimmed', values: { n: full - sp.playerBuild.size } });
+      // What the trimming left out is counted without the program's call of the song bar (barCall, 3 bytes).
+      const own = sp.playerBuild.size - (sp.playerBuild.barCall || 0);
+      expect(sp.playerBuild.barCall, name).toBe(3);
+      if (own < full) expect(note, name).toEqual({ id: 'trimmed', values: { n: full - own } });
       else expect(note, name).toBe(undefined);
     }
   });

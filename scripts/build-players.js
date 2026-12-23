@@ -312,7 +312,7 @@ ${parts.join('\n')}
 // own, and in tests/players/assembler.test.js for many more).
 const SOURCES = [{ key: 'compact', file: 'compact.asm' }, { key: 'stream', file: 'stream.asm' }, { key: 'banks', file: 'banks.asm' },
   { key: 'mixed', file: 'mixed.asm' },
-  { key: 'unpack', file: 'unpack.asm' }, { key: 'bankStub', file: 'bank-stub.asm' }];
+  { key: 'unpack', file: 'unpack.asm' }, { key: 'bankStub', file: 'bank-stub.asm' }, { key: 'bar', file: 'bar.asm' }];
 
 function sourceText(file) {
   return fs.readFileSync(path.join(DIR, file), 'utf8').split(/\r?\n/)
@@ -376,6 +376,9 @@ function checkAppAssembler(sourcesText) {
     cases.push(['compact.asm', Object.assign({ GAME: true, ORIGIN: 33333, WORK: 0xd000, EFFECTS: true }, d)]);
   }
   cases.push(['unpack.asm', { ORIGIN: 40000, PACKED: 39000, DEST: 24576, GO: 24576 }]);
+  // The song bar of the listening tape (EXP-015): on its own, and called from each program loop.
+  cases.push(['bar.asm', {}], ['bar.asm', { ORIGIN: 41234, FRAMES: 1234, COL_ADD: 174, SEC_ADD: 64, SEC_CMP: 3125 }],
+    ['compact.asm', { BAR: 41234 }], ['stream.asm', { BAR: 41234 }], ['stream.asm', { BAR: 41234, NO_BANKS: true }]);
   // The mixed player (mixed-player-spec.md 6 and 13): each set of parts, at two depths and two places.
   for (const d of [{}, { LOOPS: true }, { NOTES: true }, { LOOPS: true, NOTES: true }, { NOTES: true, TABLE12: true }, { LOOPS: true, NOTES: true, TABLE12: true }]) {
     cases.push(['mixed.asm', Object.assign({ DEPTH: 1 }, d)], ['mixed.asm', Object.assign({ ORIGIN: 33333, WORK: 0xd0e7, DEPTH: 8 }, d)]);

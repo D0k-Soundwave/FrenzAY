@@ -373,7 +373,10 @@ describe('a song of cells is stored byte for byte as before', () => {
         expect(b.report.fitted).toBe(null);
         // The .tap with each block whole (bars: false): bar sharing (EXP-008,
         // 2 December 2026) may make it smaller, which bar-sharing.test.js checks.
-        expect(hash(b.data) + ' ' + hash(F.exportTap(song, { target: machine, name: 'x', bars: false }).bytes)).toBe(want[m]);
+        // Without the screen and the song bar (bar: false, EXP-015, 23 December
+        // 2026): the pins stay those of the tape before them; song-bar.test.js
+        // checks the tape with them.
+        expect(hash(b.data) + ' ' + hash(F.exportTap(song, { target: machine, name: 'x', bars: false, bar: false }).bytes)).toBe(want[m]);
       });
     });
   }

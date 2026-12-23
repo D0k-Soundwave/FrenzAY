@@ -155,7 +155,9 @@ describe('the .tap placed in Pro (15.10.4)', () => {
         if (r.packed && tail === '7:63 8:0 9:0 10:0') first++;
         same(run.frames.slice(first, first + want.length), want, name + ' tap at ' + tapAddress);
         // Packed, each block loads where it unpacks in place (ADR-0025).
-        if (songAddress) expect(run.loads.map((l) => l.address)).toEqual(r.packed ? [r.packed.load, r.packed.songLoad] : [26000, songAddress]);
+        // The screen (EXP-015) loads first, to 16,384; then the code and the song.
+        if (songAddress) expect(run.loads.filter((l) => l.screen).map((l) => l.address)).toEqual([16384]);
+        if (songAddress) expect(run.loads.filter((l) => !l.screen).map((l) => l.address)).toEqual(r.packed ? [r.packed.load, r.packed.songLoad] : [26000, songAddress]);
       }
     }
   });

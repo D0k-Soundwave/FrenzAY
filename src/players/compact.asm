@@ -23,6 +23,9 @@
 ; a song without a loop has ended, then Stop, and returns to BASIC. The
 ; exporter places the song data straight after the code, at `song`; it
 ; must end below WORK.
+; BAR (program build only, the listening .tap and .tzx): an address; the
+; program loop calls it once a frame, after Play and while the song plays,
+; for the song bar on the tape's screen (bar.asm). Nothing else changes.
 ;
 ; Full and lite sets (compact-player-spec.md 10.4): each name below, defined
 ; before assembling, leaves out one effect and the work it does on every
@@ -766,6 +769,9 @@ program:
         ld      a,(finished)
         or      a
         jr      nz,.done
+        ifdef   BAR
+        call    BAR                     ; the song bar (bar.asm), while the song plays
+        endif
         xor     a
         in      a,(#FE)
         cpl

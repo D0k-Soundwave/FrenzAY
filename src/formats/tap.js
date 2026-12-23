@@ -13,7 +13,9 @@
 //                                  or { ok: false, error, id, values }:
 //                                  export.tap.too-low { addr } below the floor
 //     options  { target: a machine id of the table, name: the tape name, form,
-//              pack: false to keep the code block unpacked }
+//              pack: false to keep the code block unpacked, bar: false for
+//              the tape without its screen and song bar (for comparing; no
+//              switch in the app) }
 //     packed   null, or { load, usr, packed, unpacker, margin, saved, main,
 //              banks } when anything is packed (compact-player-spec.md
 //              15.5): main, the code block packed (load, usr, packed,
@@ -22,16 +24,37 @@
 //              smaller than the .tap with nothing packed
 //     notes    [{ id, values }]: what the ready check says (the size, the
 //              form and why, and anything to know)
+//     bar      the song bar (below): { made: true, at, size, code, digits,
+//              shape, state, frames, columns, seconds, total, stack } or
+//              { made: false, why: 'asked' (bar: false), 'empty' (no
+//              frames), 'timing' (no frame timing in the machine's row),
+//              'long' (100 minutes or more), 'room' (no memory free after
+//              the code) }
+//   songBar(sp) -> the bar for a build of buildSpectrum: { made, why } or
+//              { made: true, sp (the build with the bar: the player's
+//              program calling it, the code with the bar after it),
+//              screen (the picture with the bar drawn in), and the figures
+//              above }
 //
 // What the file holds, in order:
-//   1. a BASIC loader:  10 CLEAR VAL "c": LOAD "" CODE : RANDOMIZE USR VAL "a"
-//      started by itself on loading (line 10);
-//   2. one code block: the player (program build) and the song data, or,
+//   1. a BASIC loader:  10 CLEAR VAL "c": LOAD "" SCREEN$ : LOAD "" CODE :
+//      RANDOMIZE USR VAL "a", started by itself on loading (line 10);
+//   2. the screen (EXP-015): the standard picture (src/presets/
+//      tape-screen.js) with the song bar's colours, centre line, total time
+//      and 0:00 drawn in, loaded as SCREEN$; the plain picture where the
+//      song has no bar;
+//   3. one code block: the player (program build) and the song data, or,
 //      for a stream long enough to need memory banks, the bank loader just
 //      below the player, then the player and the stream's header;
-//   3. for a banked stream: one code block per segment, which the bank
+//   4. for a banked stream: one code block per segment, which the bank
 //      loader loads into its bank at #C000; or, packed where that is
 //      smaller, higher in the bank, and unpacks there to #C000.
+// The song bar (EXP-015, board desktop-216c variant A, the shape of
+// desktop-216d way 3): the player's program, assembled with BAR, calls the
+// bar's routine (src/players/bar.asm) once a frame after Play; its block
+// goes straight after the code (the player and its song data, or a banked
+// stream's header), and takes the song's shape (core.songShape of the
+// frames played once), its length in frames and the machine's seconds clock.
 // Nothing else: no text, no name and no message (EXP-004). The tape
 // headers carry the name given (the song's file name), which the Spectrum
 // shows while it loads.
@@ -42,7 +65,7 @@
   var App = window.App = window.App || {};
   var formats = App.formats = App.formats || {};
 
-  var TOKEN = { CLEAR: 0xfd, LOAD: 0xef, CODE: 0xaf, RANDOMIZE: 0xf9, USR: 0xc0, VAL: 0xb0 };
+  var TOKEN = { CLEAR: 0xfd, LOAD: 0xef, CODE: 0xaf, SCREEN: 0xaa, RANDOMIZE: 0xf9, USR: 0xc0, VAL: 0xb0 };
   var NAME_LENGTH = 10;
 
   // The lowest address a .tap may load at (compact-player-spec.md 15.10.4):
@@ -57,9 +80,11 @@
   var ROM_STACK = 50;        // the room CLEAR insists on above the work space [P: ROM CLEAR, #1EC9]
   var STACK_MARKS = 3;       // the GO SUB end mark and the error address under the code [P: ROM CLEAR, #1EE2 to #1EE6]
   var PLAYER_STACK = 14;     // the deepest either player's stack goes [M: 26 November 2026, test-only Z80 core]
-  function tapFloor(loads) {
-    var end = BASIC_START + basicLoader(65535, 65535, loads).length + VARS_END + EDIT_LINE + LOAD_ROOM + VAL_ROOM;
-    var low = end + ROM_STACK + STACK_MARKS + PLAYER_STACK;
+  var BAR_STACK = 18;        // the deepest the program goes with the song bar: USR's return, the frame's call, the bar's and its own 12 [M: 23 December 2026, test-only Z80 core, tests/players/song-bar.test.js]
+  // screen: the loader also loads the screen; bar: the program calls the bar.
+  function tapFloor(loads, screen, bar) {
+    var end = BASIC_START + basicLoader(65535, 65535, loads, screen).length + VARS_END + EDIT_LINE + LOAD_ROOM + VAL_ROOM;
+    var low = end + ROM_STACK + STACK_MARKS + (bar ? Math.max(PLAYER_STACK, BAR_STACK) : PLAYER_STACK);
     return Math.ceil(low / 256) * 256;
   }
 
@@ -109,11 +134,13 @@
   // The digits of a number, as character codes.
   function digits(n) { return String(n).split('').map(function (c) { return c.charCodeAt(0); }); }
 
-  // Line 10: CLEAR VAL "clear": LOAD "" CODE : RANDOMIZE USR VAL "start".
-  // VAL "..." keeps the line free of the hidden five-byte numbers.
-  // loads: how many CODE blocks it loads (two with the song apart, 15.10.4).
-  function basicLoader(clear, start, loads) {
-    var load = [];
+  // Line 10: CLEAR VAL "clear": LOAD "" SCREEN$ : LOAD "" CODE : RANDOMIZE
+  // USR VAL "start". VAL "..." keeps the line free of the hidden five-byte
+  // numbers. loads: how many CODE blocks it loads (two with the song apart,
+  // 15.10.4); screen: the screen first (CLEAR clears the screen, so it
+  // comes after CLEAR).
+  function basicLoader(clear, start, loads, screen) {
+    var load = screen ? [TOKEN.LOAD, 0x22, 0x22, TOKEN.SCREEN, 0x3a] : [];
     for (var i = 0; i < (loads || 1); i++) load.push(TOKEN.LOAD, 0x22, 0x22, TOKEN.CODE, 0x3a);
     var text = [TOKEN.CLEAR, TOKEN.VAL, 0x22].concat(digits(clear), [0x22, 0x3a], load,
       [TOKEN.RANDOMIZE, TOKEN.USR, TOKEN.VAL, 0x22], digits(start), [0x22, 0x0d]);
@@ -145,6 +172,12 @@
     }
     var name = o.name === undefined ? (song.title || 'music') : o.name;
     var players = App.players;
+    // The screen and the song bar (EXP-015): the build with the bar where
+    // it can have one, else the plain picture.
+    var bar = o.bar === false ? { made: false, why: 'asked' } : songBar(sp);
+    var screen = o.bar === false ? null : bar.made ? bar.screen : App.presets.tapeScreen();
+    var songPlayer = sp.playerBuild;   // the song's player as built, before the bar's call is added
+    if (bar.made) sp = bar.sp;
     // A banked stream's bank blocks as they are, and packed where that
     // makes the .tap smaller (15.5): both are made, the smaller kept.
     var plainSegs = bankSegments(sp.banks, false);
@@ -193,16 +226,17 @@
       // memory under it (a CLEAR lower than that is refused or crashes).
       // An address chosen below it is refused even where the form chosen
       // does not use it.
-      var floor = tapFloor(apart || (o.songAddress !== undefined && o.songAddress !== null) ? 2 : 1);
+      var floor = tapFloor(apart || (o.songAddress !== undefined && o.songAddress !== null) ? 2 : 1, !!screen, bar.made);
       var chosenLow = [o.tapAddress, o.songAddress].some(function (a) { return Number.isInteger(a) && a < floor; });
       if (chosenLow || (apart ? Math.min(codeStart, apart.address) : codeStart) < floor) {
         return { ok: false, id: 'export.tap.too-low', values: { addr: floor }, error: 'A .tap cannot start below ' + floor + '.' };
       }
       function tapOf(load, block, usr) {
-        var basic = basicLoader((apart ? Math.min(codeStart, apart.address) : codeStart) - 1, usr, apart ? 2 : 1);
+        var basic = basicLoader((apart ? Math.min(codeStart, apart.address) : codeStart) - 1, usr, apart ? 2 : 1, !!screen);
         var list = [];
         list.push(tapBlock(0x00, tapHeader({ type: 0, name: name, length: basic.length, param1: 10, param2: basic.length })));
         list.push(tapBlock(0xff, basic));
+        if (screen) list = list.concat(screenBlocks(name, screen));
         list.push(tapBlock(0x00, tapHeader({ type: 3, name: name, length: block.length, param1: load, param2: 32768 })));
         list.push(tapBlock(0xff, block));
         if (apart) {
@@ -215,15 +249,16 @@
       // Two packed blocks: the player's with the unpacker after it, then the
       // song's, each loaded where it unpacks in place.
       function tapOfTwo(pk) {
-        var basic = basicLoader(Math.min(pk.load, pk.song.load, codeStart, apart.address) - 1, pk.usr, 2);
+        var basic = basicLoader(Math.min(pk.load, pk.song.load, codeStart, apart.address) - 1, pk.usr, 2, !!screen);
         return buildTap([
           tapBlock(0x00, tapHeader({ type: 0, name: name, length: basic.length, param1: 10, param2: basic.length })),
-          tapBlock(0xff, basic),
+          tapBlock(0xff, basic)
+        ].concat(screen ? screenBlocks(name, screen) : [], [
           tapBlock(0x00, tapHeader({ type: 3, name: name, length: pk.block.length, param1: pk.load, param2: 32768 })),
           tapBlock(0xff, pk.block),
           tapBlock(0x00, tapHeader({ type: 3, name: name, length: pk.song.block.length, param1: pk.song.load, param2: 32768 })),
           tapBlock(0xff, pk.song.block)
-        ]);
+        ]));
       }
       var plainTap = tapOf(codeStart, code, codeStart);
       var packedTap = null;
@@ -238,8 +273,10 @@
 
     // What the ready check says: the size (export.fits), the form and why,
     // and the loop that does not settle (stream-player-spec.md section 2).
-    var player = sp.playerBuild;
-    var notes = [{ id: 'fits', values: { song: sp.bytes - player.size, player: player.size } }];
+    // The player's size is the song's player alone, without the bar's call
+    // (the bar is the tape's, not the song's: the game exports have none).
+    var player = songPlayer;
+    var notes = [{ id: 'fits', values: { song: sp.bytes - sp.playerBuild.size, player: player.size } }];
     // A form chosen that is larger than the smallest says by how much (help text AG).
     var otherForm = sp.form === 'compact' ? 'stream' : 'compact';
     var both = sp.sizes.compact !== null && sp.sizes.stream !== null;
@@ -270,10 +307,186 @@
     // place, under them: an address chosen is not used, and that is said.
     if (sp.banks.length && o.tapAddress !== undefined && o.tapAddress !== null && o.tapAddress !== sp.origin) notes.push({ id: 'address-dropped', values: { addr: sp.origin } });
     if (!sp.loop.settles) notes.push({ id: 'loop-unsettled', values: {} });
-    return { ok: true, bytes: chosenTap, form: sp.form, notes: notes, spectrum: sp,
+    return { ok: true, bytes: chosenTap, form: sp.form, notes: notes, spectrum: sp, bar: barFigures(bar),
       packed: !anyPacked ? null : usePacked ? { load: pack.load, usr: pack.usr, packed: pack.packedLength, unpacker: pack.unpacker, margin: pack.margin, saved: saved,
         songLoad: pack.song ? pack.song.load : null, main: true, banks: packedBanks }
         : { load: codeStart, usr: codeStart, packed: null, unpacker: 0, margin: 0, saved: saved, songLoad: null, main: false, banks: packedBanks } };
+  }
+
+  // ---------------------------------------------------------------- the song bar
+
+  // The screen block: a CODE header for 6,912 bytes at 16,384, as
+  // LOAD "" SCREEN$ reads it, then the picture.
+  var SCREEN_AT = 16384;
+  var SCREEN_BYTES = 6912;
+  function screenBlocks(name, screen) {
+    return [tapBlock(0x00, tapHeader({ type: 3, name: name, length: SCREEN_BYTES, param1: SCREEN_AT, param2: 32768 })), tapBlock(0xff, screen)];
+  }
+
+  // Where the bar is on the screen (board desktop-216c variant A).
+  var BAR = Object.freeze({
+    ROWS: [14, 15],                   // character rows
+    // the colours of those rows, set once in the picture: [first column, last, attribute]
+    COLOURS: [[0, 3, 0x47], [5, 26, 0x41], [28, 31, 0x07]],   // bright white, bright blue, white, all on black
+    LINE_Y: 119, LINE_FROM: 41, LINE_TO: 214,                 // the thin centre line
+    TIME_Y: 116,                      // the times' top row (7 rows)
+    PLAYED_X: 7, PLAYED_X_LONG: 1,    // the time played: m:ss, or mm:ss for a song of 10 minutes or more
+    TOTAL_X: 227,                     // the total length, m:ss or mm:ss
+    DIGIT: 6, COLON: 4,               // advances, in pixels
+    LONG: 600,                        // seconds from which the minutes take two digits
+    LONGEST: 6000                     // 100 minutes: the times have two minute digits at most
+  });
+  var CLOCK_TOP = 65536;              // the bar's two clocks are 16 bits (bar.asm)
+  // The seconds clock's pair is the simplest whose count drifts less than
+  // this many frames over the longest time the bar shows.
+  var DRIFT_FRAMES = 1;
+
+  // The best fractions p / q for num / den, simplest first (Euclid's
+  // continued fraction): [[p, q], ...].
+  function convergents(num, den) {
+    var out = [];
+    var p0 = 1, q0 = 0, p1 = 0, q1 = 1;
+    while (den) {
+      var a = Math.floor(num / den);
+      var p = a * p0 + p1;
+      var q = a * q0 + q1;
+      out.push([p, q]);
+      p1 = p0; q1 = q0; p0 = p; q0 = q;
+      var r = num - a * den;
+      num = den;
+      den = r;
+    }
+    return out;
+  }
+  // The seconds clock: SEC_ADD a frame against SEC_CMP, SEC_CMP / SEC_ADD
+  // the machine's frames a second (its processor clock over the T-states of
+  // a frame, ENG-011): 47 against 2,351 on the 128K, 64 against 3,125 on
+  // the Pentagon.
+  // The machine's own timing, from its row in the table (the frame's
+  // T-states, or the clock over the frame rate for a row without them).
+  function timingOf(machine) {
+    var row = App.core.machines.machine(machine);
+    return row && row.cpuClock > 0 && row.frameT > 0 ? { cpuClock: row.cpuClock, tstates: row.frameT } : null;
+  }
+  function secondsPair(machine) {
+    var f = timingOf(machine);
+    var rate = f.cpuClock / f.tstates;
+    var list = convergents(f.cpuClock, f.tstates);
+    for (var i = 0; i < list.length; i++) {
+      var p = list[i][0];
+      var q = list[i][1];
+      if (p + q > CLOCK_TOP) break;
+      if (Math.abs(rate - p / q) * BAR.LONGEST < DRIFT_FRAMES || i === list.length - 1) return { add: q, cmp: p };
+    }
+    return null;
+  }
+  // The column clock: COL_ADD a frame against FRAMES, so 174 columns take
+  // the song's frames; for a song too long for 16 bits the nearest pair that
+  // fits.
+  function columnPair(frames, columns) {
+    if (frames + columns <= CLOCK_TOP) return { add: columns, cmp: frames };
+    var best = null;
+    convergents(columns, frames).forEach(function (c) { if (c[0] >= 1 && c[0] + c[1] <= CLOCK_TOP) best = { add: c[0], cmp: c[1] }; });
+    return best;
+  }
+
+  // A pixel of the screen: its byte (from 16,384) and bit.
+  function pixelAt(x, y) { return ((y & 0xc0) << 5) | ((y & 7) << 8) | ((y & 0x38) << 2) | (x >> 3); }
+  function plot(screen, x, y) { screen[pixelAt(x, y)] |= 0x80 >> (x & 7); }
+  // A time, m:ss or mm:ss, drawn from x on the times' rows in the bar's own
+  // digits (glyphs[0] to [9], 7 rows of 5 pixels) and colon.
+  function drawTime(screen, seconds, long, x, glyphs, colon) {
+    var m = Math.floor(seconds / 60);
+    var ss = seconds % 60;
+    var text = (long && m < 10 ? '0' : '') + m + ':' + (ss < 10 ? '0' : '') + ss;
+    for (var i = 0; i < text.length; i++) {
+      var g = text[i] === ':' ? colon : glyphs[text.charCodeAt(i) - 48];
+      g.forEach(function (row, k) {
+        for (var b = 0; b < 8; b++) if (row & (0x80 >> b)) plot(screen, x + b, BAR.TIME_Y + k);
+      });
+      x += text[i] === ':' ? BAR.COLON : BAR.DIGIT;
+    }
+  }
+
+  function songBar(sp) {
+    var core = App.core;
+    if (!formats.z80asm || !App.players.sources || !App.players.sources.bar || !core.songShape || !App.presets || !App.presets.tapeScreen) {
+      throw new Error('The song bar needs src/formats/z80asm.js, src/players/sources.js, src/core/song-shape.js and src/presets/tape-screen.js.');
+    }
+    // The song played once: its frames before the loop's second time
+    // through (core.playingSeconds counts the same).
+    var once = sp.loop && sp.loop.carried ? sp.loopFrame : sp.frames.length;
+    if (!once) return { made: false, why: 'empty' };
+    var f = timingOf(sp.target);
+    if (!f) return { made: false, why: 'timing' };
+    var total = Math.ceil(once * f.tstates / f.cpuClock - 1e-9);
+    if (total >= BAR.LONGEST) return { made: false, why: 'long' };
+    var heights = core.songShape(sp.frames.slice(0, once));
+    var cols = columnPair(once, heights.length);
+    var secs = secondsPair(sp.target);
+    var defines = { FRAMES: cols.cmp, COL_ADD: cols.add, SEC_ADD: secs.add, SEC_CMP: secs.cmp };
+    // The player's program with the call (BAR), at the same place: 3 bytes
+    // longer, its song data after it as before.
+    var pb = sp.playerBuild;
+    var data = sp.code.subarray(pb.size);
+    var callFor = function (at) {
+      var d = { ORIGIN: pb.origin, BAR: at };
+      pb.switches.forEach(function (n) { d[n] = true; });
+      return formats.z80asm.assemble(App.players.sources[pb.name], { defines: d });
+    };
+    var probe = callFor(0);
+    var size = probe.labels.song - probe.labels.program;
+    var barAt = pb.origin + size + data.length;
+    var made = formats.z80asm.assemble(App.players.sources.bar, { defines: Object.assign({ ORIGIN: barAt }, defines) });
+    var B = made.labels;
+    var block = Uint8Array.from(made.bytes.subarray(0, B.bar_end - barAt));
+    for (var i = 0; i < heights.length; i += 2) block[B.shape - barAt + (i >> 1)] = heights[i] | ((heights[i + 1] || 0) << 4);
+    // Room: below the banked memory, and clear of the working memory and a
+    // song placed apart.
+    var end = barAt + block.length;
+    var over = function (a0, a1) { return barAt < a1 && a0 < end; };
+    if (end > 0xc000 || (pb.name === 'compact' && pb.work !== null && over(pb.work, pb.work + pb.workSize)) ||
+        (sp.songBlock && over(sp.songBlock.address, sp.songBlock.address + sp.songBlock.bytes.length))) return { made: false, why: 'room' };
+    var withCall = callFor(barAt);
+    var L = withCall.labels;
+    var playerBytes = Uint8Array.from(withCall.bytes.subarray(0, size));
+    if (sp.songBlock) {
+      var at = L.song_address - pb.origin;
+      playerBytes[at] = sp.songBlock.address & 0xff;
+      playerBytes[at + 1] = sp.songBlock.address >> 8;
+    }
+    var labels = {};
+    Object.keys(pb.labels).forEach(function (k) { labels[k] = L[k]; });
+    var player = Object.assign({}, pb, { size: size, bytes: playerBytes, hex: null, labels: labels, bar: barAt, barCall: size - pb.size });
+    var withBar = Object.assign({}, sp, {
+      playerBuild: player,
+      code: join([playerBytes, data, block]),
+      bytes: sp.bytes + size - pb.size,
+      entries: { program: L.program, start: L.start, play: L.play, stop: L.stop, finished: L.finished }
+    });
+    // The picture: the bar's colours, its centre line, the total length and 0:00.
+    var screen = App.presets.tapeScreen();
+    BAR.ROWS.forEach(function (row) {
+      BAR.COLOURS.forEach(function (c) { for (var col = c[0]; col <= c[1]; col++) screen[6144 + row * 32 + col] = c[2]; });
+    });
+    for (var x = BAR.LINE_FROM; x <= BAR.LINE_TO; x++) plot(screen, x, BAR.LINE_Y);
+    var glyph = function (lab, n) { return Array.from(made.bytes.subarray(lab - barAt, lab - barAt + n)); };
+    var glyphs = [];
+    for (var d = 0; d < 10; d++) glyphs.push(glyph(B.font + 7 * d, 7));
+    var colon = glyph(B.colon, 7);
+    var long = total >= BAR.LONG;
+    drawTime(screen, 0, long, long ? BAR.PLAYED_X_LONG : BAR.PLAYED_X, glyphs, colon);
+    drawTime(screen, total, long, BAR.TOTAL_X, glyphs, colon);
+    return {
+      made: true, sp: withBar, screen: screen, at: barAt, size: block.length,
+      code: B.digits - barAt, state: B.font - B.digits, digits: B.shape - B.font, shape: B.bar_end - B.shape,
+      frames: once, columns: cols, seconds: secs, total: total, heights: heights, labels: B
+    };
+  }
+  function barFigures(b) {
+    if (!b.made) return { made: false, why: b.why };
+    return { made: true, at: b.at, size: b.size, code: b.code, state: b.state, digits: b.digits, shape: b.shape, frames: b.frames,
+      columns: b.columns, seconds: b.seconds, total: b.total, heights: b.heights, labels: b.labels, stack: BAR_STACK };
   }
 
   // A banked stream's bank blocks (15.5): { bank, bytes, load, packed }.
@@ -357,4 +570,6 @@
   formats.tapBasicLoader = basicLoader;
   formats.tapFloor = tapFloor;
   formats.exportTap = exportTap;
+  formats.songBar = songBar;
+  formats.TAP_BAR = BAR;
 })();

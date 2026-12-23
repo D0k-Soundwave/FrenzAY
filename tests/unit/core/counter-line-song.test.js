@@ -51,6 +51,15 @@ function firstPlayed(run, tap) {
   while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
   if (!tap.packed) return first;
   const end = tap.form === 'compact' ? '11:0 12:0 7:63 8:0 9:0 10:0' : '7:63 8:0 9:0 10:0 11:0 12:0';
+  // Start's writes may straddle the first frame cut (the unpacking ends
+  // at a different moment with the song bar's block, EXP-015): a first
+  // frame holding only the end of them is Start's, not the music's.
+  const head = run.frameWrites[first] ? run.frameWrites[first].map((x) => x.reg + ':' + x.value).join(' ') : '';
+  if (head && head !== end && (' ' + end).endsWith(' ' + head)) {
+    first++;
+    while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
+    return first;
+  }
   let acc = [];
   for (let k = first; k < first + 3 && k < run.frameWrites.length; k++) {
     acc = acc.concat(run.frameWrites[k]);

@@ -272,12 +272,16 @@ describe('the ready check (help text K and Q)', () => {
   // (a stand-in until worded), and the player is smaller.
   it('with .tap ticked: the size it needs on the Spectrum, then the player kept and why', () => {
     const lines = model.readyCheck(tune(), { ...model.defaultChoice(), files: ['tap'] }, 'pro');
-    expect(lines.length).toBe(4);
+    // Since the screen and the song bar (EXP-015, 23 December 2026) the code
+    // block carries the bar too, and packed it comes out smaller: the
+    // packed line follows (4 lines before).
+    expect(lines.length).toBe(5);
     expect(lines[0].text).toBe('Plays at 50.02 Hz on 128K timing');
     expect(lines[1].text).toMatch(/^Fits · \d+\.\d KB song \+ 0\.2 KB player$/);
     expect(lines[2].text).toMatch(/^Uses the register-stream player: \d{1,3}(,\d{3})* bytes smaller than the compact one\.$/);
     const sp = App.formats.buildSpectrum(tune(), { target: 'ZX128' });
     expect(lines[3]).toEqual({ text: 'The player carries only what this song uses: ' + sp.trimmed + ' bytes smaller than the whole player.', amber: false });
+    expect(lines[4].text).toMatch(/^The file is packed and unpacks itself when it loads, once, before the music starts: [\d,]+ bytes smaller\.$/);
     expect(lines[1].help).toBe('export.fits');
     expect(lines[1].amber).toBe(false);
   });

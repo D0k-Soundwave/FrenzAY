@@ -12,6 +12,7 @@ const { reviewDir } = require('../helpers/review-dir.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 const identity = require('../helpers/identity.js');
+const { layoutOf } = require('../helpers/window-sizes.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];
@@ -106,11 +107,14 @@ test('Simple view: Find anything finds About', async ({ page }) => {
   await expect(dialog(page)).toBeVisible();
 });
 
-const SIZES = [[1440, 900], [1024, 768], [844, 390]];
+// 1024 x 600 is the shortest window that still shows About as a dialog: under 600 px tall the page is laid out as a
+// phone (D0k, 23 December 2026), where About is a page of its own (board phone-285, menu-settings-pages-phone.spec.js).
+const SIZES = [[1440, 900], [1024, 768], [1024, 600], [844, 390]];
 for (const [w, hgt] of SIZES) {
   test('the dialog fits the window at ' + w + ' x ' + hgt + ', title and Close in view, Thanks reachable', async ({ page }) => {
     await page.setViewportSize({ width: w, height: hgt });
     await open(page);
+    test.skip(await layoutOf(page) === 'phone', 'laid out as a phone: About is a page of its own (menu-settings-pages-phone.spec.js)');
     await openMenu(page);
     await page.getByRole('menuitem', { name: 'About ' + identity.name }).click();
     const d = dialog(page);

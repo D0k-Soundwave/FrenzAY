@@ -328,7 +328,15 @@
     tl.slots.forEach(function (slot, i) {
       var p = JSON.parse(JSON.stringify(s.patterns[s.positions[i]]));
       var marks = [];
-      slot.rows.forEach(function (row, r) { if (events[row.frame] !== undefined) marks.push({ row: r, value: events[row.frame] }); });
+      // A marker on any frame of the row (compact-player-spec.md 14.1): the
+      // frame counted from the row's first; one a row.
+      slot.rows.forEach(function (row, r) {
+        for (var f = 0; f < row.frames && f < 256; f++) {
+          if (events[row.frame + f] === undefined) continue;
+          marks.push(f ? { row: r, value: events[row.frame + f], frame: f } : { row: r, value: events[row.frame + f] });
+          break;
+        }
+      });
       // The buzz slide, on chip 1's channel C (buzzSlides: one chip's frames).
       if (slides) {
         slot.rows.forEach(function (row, r) {

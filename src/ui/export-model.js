@@ -630,7 +630,9 @@
     'tone-slides': 'slides', glides: 'slides', 'sound-lines': 'sound-shapes', 'ornament-steps': 'sound-shapes', 'on-off': 'sound-shapes',
     'note-offs': 'sound-shapes', spacing: 'timing', 'speed-changes': 'timing', 'env-slides': 'buzz-hiss', 'base-noise': 'buzz-hiss',
     'period-offsets': 'fine-tuning', 'two-byte-lines': 'layout', 'four-byte-lines': 'layout', 'stored-volume-rows': 'layout',
-    'tracks-by-offset': 'layout', 'header-offsets': 'layout', fade: 'volume', 'speed-pattern': 'timing'
+    'tracks-by-offset': 'layout', 'header-offsets': 'layout', fade: 'volume', 'speed-pattern': 'timing',
+    // Events on any frame (14.1): said under events until it has words of its own.
+    'late-events': 'events'
   };
 
   // One sentence a writer gave ({ id, values }), in the words of the view:

@@ -38,7 +38,7 @@ const sound = (lines, loop) => ({ name: '', loop: loop || 0, frames: lines.map(l
 // Extra bytes after each setting item from #E0 (compact-player-spec.md
 // section 5 and the items added since); the speed pattern #ED has its
 // count, then that many speeds (17.1).
-const EXTRA = { 0xe0: 3, 0xe1: 3, 0xe2: 1, 0xe3: 1, 0xe4: 2, 0xe5: 3, 0xe6: 1, 0xe7: 1, 0xe8: 1, 0xe9: 1, 0xea: 1, 0xeb: 2, 0xec: 3, 0xee: 2, 0xef: 1 };
+const EXTRA = { 0xe0: 3, 0xe1: 3, 0xe2: 1, 0xe3: 1, 0xe4: 2, 0xe5: 3, 0xe6: 1, 0xe7: 1, 0xe8: 1, 0xe9: 1, 0xea: 1, 0xeb: 2, 0xec: 3, 0xee: 2, 0xef: 1, 0xf8: 2 };
 const extraAt = (d, at) => (d[at] === 0xed ? 1 + d[at + 1] : EXTRA[d[at]]);
 
 // Every item byte in every track of the song data, and each track's bytes.

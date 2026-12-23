@@ -125,6 +125,24 @@
       // each channel with noise on, its rank looked up and compared, 74 T
       // at the most [C: 7 + 7 + 7 + 4 + 7 + 7 + 10 + 7 + 7 + 7 + 4].
       NOISEORD: { frame: 13, 'noise-offset': 74 },
+      // Events on any frame (section 14.1.3) [C: 23 December 2026, from the
+      // Z80's own timings of compact.asm's countdown, ev_fire and #F8]:
+      //   event-wait  each Play with music, nothing waiting: LD HL,nn 10,
+      //               LD A,(HL) 7, OR A 4, JR Z taken 12 [C: 33]
+      //   event-count a marker waiting, counted down, not yet due: JR Z not
+      //               taken 7 - 12, DEC (HL) 11, CALL Z not taken 10 [C: 16]
+      //   event-fire  handed on: CALL Z taken 17 - 10, then INC L 4,
+      //               LD A,(HL) 7, LD (nn),A 13, LD HL,nn 10, INC (HL) 11,
+      //               RET 10 [C: 7 + 55 = 62]
+      //   event-row   at each row's start, the row's length against the
+      //               wait: LD HL,nn 10, DEC A 4, CP (HL) 7, JR NC taken 12 [C: 33]
+      //   event-cut   the row shorter than the wait: JR NC not taken 7 - 12,
+      //               LD (HL),A 7, OR A 4, CALL Z not taken 10 [C: 16]
+      //   item-late-event  #F8 read: the item parts' compares before its
+      //               own, at the most 4 x 14 + 5 x 17 = 141, its own taken
+      //               (CP n 7, JR Z 12) and 81 T of code [C: 141 + 19 + 81 = 241]
+      //   item-fx     an effect item passes #F8's compare [C: CP n 7 + JR not taken 7]
+      ITEM_LATEEV: { 'event-wait': 33, 'event-count': 16, 'event-fire': 62, 'event-row': 33, 'event-cut': 16, 'item-late-event': 241, 'item-fx': 14 },
       ITEM_MOVES: { moves: 87, 'move-get': 96, 'move-note': 113, 'move-got': 101, 'move-pair': 142, 'move-next': 50,
         'move-turn': 71, 'move-loop': 24, 'item-move': 400, 'item-move-stop': 215, 'moves-off': 282, 'item-fx': 34 },
       // The register writes in a loop (15.6): a counter of 7 T and 16 T each

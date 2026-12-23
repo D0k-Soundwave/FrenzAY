@@ -27,7 +27,8 @@
 //     is told each note-table entry looked up ('note', index), each
 //     track as it starts ('track', its state) and each effect item read
 //     ('effect', its first byte, #E0 to #E7) and each event marker played
-//     ('event', { frame, value }: the item #E8, section 14).
+//     ('event', { frame, value }: the item #E8, section 14, on the frame
+//     its row starts, or #F8's on the frame it names, 14.1).
 //   buildCompactSteps(song, options, kept), playCompactSteps(data, count,
 //     hook, cost, layout): the same work in steps (generators, as the PT3
 //     export's are), each giving the page back between its pieces of work
@@ -100,6 +101,9 @@
   var SPEED = 0xe6;
   var NOISE = 0xe7;
   var EVENT = 0xe8;            // version 1.4: an event marker and its value
+  // Version 1.16 (section 14.1): an event marker later in its row, its
+  // value and the frame of the row it fires on (1 to 255).
+  var LATE_EVENT = 0xf8;
   // Version 1.5 (section 15.2).
   var SOUND_N = 0xe9;          // sound 32 to 255
   var ORNAMENT_N = 0xea;       // ornament 16 to 255
@@ -122,7 +126,7 @@
   var END = 0xff;
 
   // Extra bytes after each setting item from #E0.
-  var EXTRA = { 0xe0: 3, 0xe1: 3, 0xe2: 1, 0xe3: 1, 0xe4: 2, 0xe5: 3, 0xe6: 1, 0xe7: 1, 0xe8: 1, 0xe9: 1, 0xea: 1, 0xeb: 2, 0xec: 3, 0xee: 2, 0xef: 1 };
+  var EXTRA = { 0xe0: 3, 0xe1: 3, 0xe2: 1, 0xe3: 1, 0xe4: 2, 0xe5: 3, 0xe6: 1, 0xe7: 1, 0xe8: 1, 0xe9: 1, 0xea: 1, 0xeb: 2, 0xec: 3, 0xee: 2, 0xef: 1, 0xf8: 2 };
   // The bytes of a setting item from #E0 at `at`, its first byte counted:
   // the speed pattern's are its count's, after the count (17.1).
   function itemSize(d, at) { return d[at] === SPEED_PATTERN ? 2 + d[at + 1] : 1 + EXTRA[d[at]]; }
@@ -260,7 +264,10 @@
     var chip = {
       speed: d[0], rowCounter: 1, position: -1, finished: false, speedPattern: -1, speedNext: 0,
       baseNoise: 0, frameNoise: 0, envPeriod: 0, envSlideAmount: 0, envSlideCounter: 0,
-      envSlideDelay: 0, envSlideStep: 0, shape: NO_WRITE, lastShape: 0
+      envSlideDelay: 0, envSlideStep: 0, shape: NO_WRITE, lastShape: 0,
+      // An event marker later in its row (14.1.3): the frames still to wait
+      // (0: none waits) and the value it hands on.
+      wait: 0, pending: 0
     };
     var regs = new Uint8Array(14);
     regs[7] = 0x3f;
@@ -436,6 +443,14 @@
           c('item-event');
           if (hook) hook('event', { frame: n, value: d[p + 1] });
           p += 2;
+          continue;
+        }
+        if (b === LATE_EVENT) {
+          // Later in the row (14.1.3 point 1): it waits that many frames. A
+          // frame of 0, never written, is taken as #E8 (14.1.2 point 3).
+          c('item-late-event');
+          if (d[p + 2] === 0) { if (hook) hook('event', { frame: n, value: d[p + 1] }); } else { chip.pending = d[p + 1]; chip.wait = d[p + 2]; }
+          p += 3;
           continue;
         }
         // Version 1.8 (section 19.2): a move starts or stops from this row.
@@ -637,6 +652,14 @@
         out.push(silent);
         continue;
       }
+      // The countdown (14.1.3 point 2), before the rows are read: a marker
+      // waiting fires in the Play call that plays its frame.
+      c('event-wait');
+      if (chip.wait > 0) {
+        c('event-count');
+        chip.wait -= 1;
+        if (chip.wait === 0) { c('event-fire'); if (hook) hook('event', { frame: n, value: chip.pending }); }
+      }
       chip.rowCounter -= 1;
       var due = chip.rowCounter === 0;
       if (due) c('due');
@@ -658,6 +681,15 @@
       }
       if (due) {
         chip.rowCounter = chip.speed;
+        // A row shorter than its marker's frame: the marker fires on the
+        // row's last frame at the latest (14.1.10 point 2); on this one
+        // where the row lasts a frame.
+        c('event-row');
+        if (chip.wait > chip.rowCounter - 1) {
+          c('event-cut');
+          chip.wait = chip.rowCounter - 1;
+          if (chip.wait === 0) { c('event-fire'); if (hook) hook('event', { frame: n, value: chip.pending }); }
+        }
         if (chip.speedPattern >= 0) {
           c('speedpat-step');
           chip.speed = d[chip.speedPattern + 1 + chip.speedNext];
@@ -934,8 +966,10 @@
   // choice, row by row from the end (a shortest-path search).
   // `entry`: what the channel is known to have whenever this track starts
   // (a field left out where it is not known). events (channel A only): the
-  // event value of each row that has one; it is written first on its row,
-  // and the row always has a row item of its own (section 14).
+  // event marker of each row that has one, { value, frame }; it is written
+  // first on its row, #E8 and its value for the row's first frame (section
+  // 14), else #F8, its value and its frame (14.1.2), and the row always has
+  // a row item of its own.
   function encodeTrack(cells, rows, isA, maps, entry, how, events) {
     var runs = !how || how.runs !== false;
     var spaced = !how || how.spacing !== false;
@@ -946,7 +980,8 @@
     if (isA && events) {
       for (i = 0; i < rows; i++) {
         if (events[i] === undefined) continue;
-        parts[i].bytes = [EVENT, events[i]].concat(parts[i].bytes);
+        var ev = events[i];
+        parts[i].bytes = (ev.frame ? [LATE_EVENT, ev.value, ev.frame] : [EVENT, ev.value]).concat(parts[i].bytes);
         parts[i].empty = false;
       }
     }
@@ -1723,7 +1758,7 @@
         var pat = s.patterns[p];
         var triple = [];
         var marks = null;
-        (pat.events || []).forEach(function (e) { (marks = marks || {})[e.row] = e.value; });
+        (pat.events || []).forEach(function (e) { (marks = marks || {})[e.row] = { value: e.value, frame: e.frame || 0 }; });
         for (var k = 0; k < 3; k++) {
           var t = encodeTrack(App.core.songChips.cellsAt(pat, CHIP[k]), pat.rows, k === 0, maps, entries && entries[p + ',' + k], o, k === 0 ? marks : null);
           var key = t.join(',');
@@ -1993,13 +2028,13 @@
   // line moving the noise or envelope period), ornaments (#A1 to #AF),
   // line4, line2 (a sound stored with four-byte or two-byte lines),
   // volumeSlides, channelVolumes (#B0 to #BF), spacing (#C0 to #CF),
-  // noteOff (#60) }.
+  // noteOff (#60), lateEvents (#F8, section 14.1) }.
   function compactUses(data) {
     var d = data;
     var u = { effects: [], noiseItems: false, events: false, noise: false, envelope: false, offsets: false, ornaments: false,
       line4: false, line2: false, volumeSlides: false, channelVolumes: false, spacing: false, noteOff: false,
       soundsN: false, ornamentsN: false, continues: false, shifted: false, rule: false, numbered: false, counts: false, speedPattern: false,
-      lanes: false, moves: false, noiseOrder: false };
+      lanes: false, moves: false, noiseOrder: false, lateEvents: false };
     // Sound table entries a move item names, and those a sound item names
     // (sound 0 is every channel's at Start): an entry only moves use needs
     // no lane code (section 19.1).
@@ -2042,6 +2077,7 @@
           else if (b >= ENV_OFF && b <= 0xde) u.envelope = true;
           else if (b === NOISE) { u.noiseItems = true; u.noise = true; }
           else if (b === EVENT) u.events = true;
+          else if (b === LATE_EVENT) u.lateEvents = true;
           else if (b >= SLIDE && b <= SPEED && u.effects.indexOf(b) === -1) u.effects.push(b);
           else if (b === SPEED_PATTERN) u.speedPattern = true;
           if (b > ENV_OFF && b <= 0xde) at += 3;

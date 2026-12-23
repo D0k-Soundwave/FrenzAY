@@ -83,6 +83,11 @@
 ;                the order wins. Without the bit, A, B, C as before.
 ;                Implies SONG_ADDR, so Start finds the byte as it reads
 ;                the header and a song without the bit plays as before
+;   ITEM_LATEEV  events on any frame (section 14.1, version 1.16): #F8, a
+;                value and a frame, is an event marker that fires that many
+;                frames after its row's first frame, or on the row's last
+;                frame where the row is shorter. The game build hands it on
+;                as #E8 does (it implies EVENTS); the program build skips it
 ;   VOLRULE      no volume rows stored: they are worked out at Start (15.4)
 ;   NUMBERED     tracks numbered: the pattern table holds track numbers and a
 ;                track table follows it (15.9.1)
@@ -253,6 +258,16 @@ START_NOTE equ  -3              ; the sequencer's starting note (MIDI 21) as a c
         ifdef   SONG_ADDR
         ifndef  ABS_TRACK
         define  ABS_TRACK
+        endif
+        endif
+
+; Events on any frame (14.1.3): a game build with the countdown holds the
+; #E8 code too, which shares the way a value is handed on.
+        ifdef   ITEM_LATEEV
+        ifdef   GAME
+        ifndef  EVENTS
+        define  EVENTS
+        endif
         endif
         endif
 
@@ -628,6 +643,17 @@ lastshape   equ W_GLOB + #6A
 ; first frame), then each channel's rank in the song's order, A, B, C.
 noiserank   equ W_GLOB + #6B
 nranks      equ W_GLOB + #6C      ; 3
+        endif
+        endif
+        ifdef   ITEM_LATEEV
+        ifdef   GAME
+        ifndef  G_PACKED
+; An event marker later in its row (section 14.1.3): the frames still to
+; wait (0: none waits), then the value it hands on, in the next byte (the
+; countdown reads it with INC L: the two never lie across a page).
+evwait      equ W_GLOB + #6F
+evvalue     equ W_GLOB + #70
+        endif
         endif
         endif
 regs        equ W_REGS      ; R0 to R12, written to the chip every frame
@@ -1452,6 +1478,19 @@ play:
         ld      (envtotal+1),a
         endif
         endif
+        ifdef   ITEM_LATEEV
+        ifdef   GAME
+        ; a marker later in its row (14.1.3 point 2): the wait counted down
+        ; before the rows are read; at 0 it is handed on in this Play call
+        ld      hl,evwait
+        ld      a,(hl)
+        or      a
+        jr      z,.no_wait
+        dec     (hl)
+        call    z,ev_fire
+.no_wait:
+        endif
+        endif
         ld      hl,rowcnt
         dec     (hl)
         jr      nz,.no_row
@@ -1471,6 +1510,20 @@ play:
         ld      a,(speed)
         endif
         ld      (rowcnt),a
+        ifdef   ITEM_LATEEV
+        ifdef   GAME
+        ; a row shorter than its marker's frame: the marker fires on the
+        ; row's last frame (14.1.10 point 2), on this one for a row of one
+        ld      hl,evwait
+        dec     a
+        cp      (hl)
+        jr      nc,.ev_in_row
+        ld      (hl),a
+        or      a
+        call    z,ev_fire
+.ev_in_row:
+        endif
+        endif
         ifdef   ITEM_SPEEDPAT
         ld      a,(spat_n)              ; a speed pattern: the next row's
         or      a                       ; speed is its next entry, round
@@ -2187,6 +2240,20 @@ start_pattern:
         ret
 
 ; Reads one row of the channel in page B. Carry set if the song has ended.
+        ifdef   ITEM_LATEEV
+        ifdef   GAME
+; A marker that waited is handed on (14.1.3 point 2) as #E8 hands one on:
+; its value to Event, one added to Event count. HL = evwait on entry.
+ev_fire:
+        inc     l
+        ld      a,(hl)
+        ld      (event),a
+        ld      hl,event_count
+        inc     (hl)
+        ret
+        endif
+        endif
+
 read_row:
         ld      h,b
         ld      l,C_SKIP
@@ -2385,6 +2452,14 @@ read_row:
         cp      #EF
         jp      z,.move_stop
         endif
+        ifdef   ITEM_LATEEV
+        cp      #F8
+        ifdef   GAME
+        jp      z,.late_event
+        else
+        jp      z,.skip_late
+        endif
+        endif
         ifndef  NO_FX
         ld      c,a                     ; an effect: kept for after the note
         ld      a,(fxstart+1)
@@ -2430,6 +2505,9 @@ read_row:
 .event:
         ld      a,(de)
         inc     de
+        ifdef   ITEM_LATEEV
+.event_a:
+        endif
         ld      (event),a
         ld      a,(event_count)
         inc     a
@@ -2704,6 +2782,33 @@ read_row:
         jp      nc,.item
         inc     d
         jp      .item
+        endif
+        ; Events on any frame (section 14.1), after every other item's code
+        ; so no jump to those moves. The game build: an event marker later
+        ; in its row waits its frame, counted down at the start of each
+        ; Play call (14.1.3 point 1); a frame of 0, never written, is handed
+        ; on now, as #E8 (14.1.2 point 3). The program build skips it with
+        ; its value and frame (14.1.3 point 11).
+        ifdef   ITEM_LATEEV
+        ifdef   GAME
+.late_event:
+        ld      a,(de)
+        inc     de
+        ld      c,a
+        ld      a,(de)
+        inc     de
+        ld      (evwait),a
+        or      a
+        ld      a,c
+        jp      z,.event_a
+        ld      (evvalue),a
+        jp      .item
+        else
+.skip_late:
+        inc     de
+        inc     de
+        jp      .item
+        endif
         endif
         ifndef  NO_FX
 ; The extra bytes after each item from #E0 to #E7.

@@ -73,7 +73,9 @@
     if (!uses.spacing) s.push('NO_SPACING');
     if (!uses.noteOff) s.push('NO_NOTEOFF');
     if (!o.game && !uses.events) s.push('NO_EVSKIP');
-    var eventItems = o.game ? !!o.events : !!uses.events;
+    // An event marker later in its row (#F8, 14.1) is read by the items
+    // from #E0 up, in both builds.
+    var eventItems = (o.game ? !!o.events : !!uses.events) || !!uses.lateEvents;
     var xayItems = uses.soundsN || uses.ornamentsN || uses.continues || uses.shifted || uses.moves;
     if (!fx.length && !uses.noiseItems && !eventItems && !xayItems && !uses.speedPattern) s.push('NO_EITEMS');
     return s;
@@ -92,6 +94,8 @@
     if (uses.moves) s.push('ITEM_MOVES');
     // The noise order (section 20, version 1.10).
     if (uses.noiseOrder) s.push('NOISEORD');
+    // Events on any frame (section 14.1, version 1.16): #F8 and the countdown.
+    if (uses.lateEvents) s.push('ITEM_LATEEV');
     if (uses.rule) s.push('VOLRULE');
     if (uses.numbered) s.push('NUMBERED');
     if (uses.counts) s.push('COUNTS');
@@ -118,7 +122,7 @@
   // The "Any song" build (game-export.md section 2): every part, every item
   // and every layout, so it plays every song data of the compact form
   // (15.11 point 2); the song is apart, its address at start + 15.
-  var ANY_PARTS = ['SONG_ADDR', 'ITEM_SOUNDN', 'ITEM_ORNN', 'ITEM_CONT', 'ITEM_SHIFT', 'ITEM_SPEEDPAT', 'ITEM_LANES', 'ITEM_MOVES', 'NOISEORD', 'VOLRULE', 'NUMBERED', 'COUNTS', 'LAYOUTS'];
+  var ANY_PARTS = ['SONG_ADDR', 'ITEM_SOUNDN', 'ITEM_ORNN', 'ITEM_CONT', 'ITEM_SHIFT', 'ITEM_SPEEDPAT', 'ITEM_LANES', 'ITEM_MOVES', 'NOISEORD', 'ITEM_LATEEV', 'VOLRULE', 'NUMBERED', 'COUNTS', 'LAYOUTS'];
 
   function streamSwitches(use) {
     var s = [];
@@ -166,6 +170,7 @@
   var isPat = function (sw) { return has(sw, 'ITEM_SPEEDPAT'); };
   var isLanes = function (sw) { return has(sw, 'ITEM_LANES'); };
   var isNoiseOrd = function (sw) { return has(sw, 'NOISEORD'); };
+  var isLateEv = function (sw) { return has(sw, 'ITEM_LATEEV'); };
   var GLOBAL_FIELDS = [
     ['pattab', 2], ['sndtab', 2], ['orntab', 2], ['notetab', 2], ['volrows', 2],
     ['speed', 1, notSelf], ['rowcnt', 1], ['position', 1, notSelf],
@@ -200,7 +205,9 @@
     ['lpitch', 2, isLanes], ['lanoff', 1, isLanes], ['lastshape', 1, isLanes],
     // The noise order (section 20): the highest rank that set the noise
     // this frame, then each channel's rank.
-    ['noiserank', 1, isNoiseOrd], ['nranks', 3, isNoiseOrd]
+    ['noiserank', 1, isNoiseOrd], ['nranks', 3, isNoiseOrd],
+    // Events on any frame (14.1.3): the wait, then the value, side by side.
+    ['evwait', 1, isLateEv], ['evvalue', 1, isLateEv]
   ];
   // -> { size, at: { name: offset from the first } } of a game build's values.
   function globalsOf(sw) {
@@ -344,6 +351,8 @@
     // Sound effects (section 16), game build only: the song address too.
     var effects = !!o.effects && !!o.game && name === 'compact';
     if (effects && !has(switches, 'SONG_ADDR')) switches.push('SONG_ADDR');
+    // The countdown of events on any frame holds the #E8 code too (14.1.3).
+    var events = !!o.events || (game && name === 'compact' && has(switches, 'ITEM_LATEEV'));
     // A game build is placed where it is asked for. The compact player's
     // working memory is a multiple of 256 (its channels are reached by
     // their page); the stream player's is at any byte, reached by whole
@@ -354,7 +363,7 @@
     // worked out for the address (15.10.3).
     var layoutParts = switches.concat(o.volume ? ['VOLUME'] : [], effects ? ['EFFECTS'] : []);
     var layout = game && name === 'compact' ? compactLayout(layoutParts, work) : null;
-    var made = assembleOne(name, { game: game, events: o.events, volume: o.volume, effects: effects, switches: switches, origin: origin, work: work,
+    var made = assembleOne(name, { game: game, events: events, volume: o.volume, effects: effects, switches: switches, origin: origin, work: work,
       layout: layout ? layout.defines : null });
     var L = made.labels;
     var start = game ? L.game_start : L.program;
@@ -387,10 +396,10 @@
     var lite = name === 'compact' && LITE.every(function (n) { return has(switches, n); });
     var player = name === 'stream' ? 'stream' : lite ? 'compactLite' : 'compact';
     var parts = [];
-    if (game && o.events) parts.push('EVENTS');
+    if (game && events) parts.push('EVENTS');
     if (game && o.volume) parts.push('VOLUME');
     if (effects) parts.push('EFFECTS');
-    var variant = (o.events ? 1 : 0) + (o.volume ? 2 : 0);
+    var variant = (events ? 1 : 0) + (o.volume ? 2 : 0);
     var workSize = name === 'compact' ? L.work_size : (game ? L.work_end - work : 0);
     var full = switches.length ? null : size;
     return {
@@ -440,7 +449,7 @@
     }
     if (!built.ok) return built;
     var uses = formats.compactUses(built.data, built.report.form);
-    var events = o.game ? (o.events !== undefined ? !!o.events : uses.events) : false;
+    var events = o.game ? (o.events !== undefined ? !!o.events : uses.events || uses.lateEvents) : false;
     var switches = compactSwitches(uses, { game: !!o.game, events: events }).concat(compactItems(uses), extra || []);
     if (effects && effects.lists) switches.push(effects.lists.bits ? 'EFF_BITS' : 'EFF_RUNS');
     if (o.songApart || effects) switches.push('SONG_ADDR');
@@ -654,7 +663,11 @@
     // marked #18, so a reader of 1.5 to 1.7 refuses it; data naming a noise
     // order (1.10, section 20) #1A, so a reader of 1.8 refuses that; every
     // other song stays #15.
-    bytes[3] = best.built.report.noiseOrder ? 0x1a : best.built.report.lanes || best.built.report.moves ? 0x18 : 0x15;
+    // Events on any frame (14.1, version 1.16): data holding #F8 is marked
+    // #1B, the version byte read from release 1 on as one plain number
+    // (14.1.10 point 7), so a reader of #1A refuses it.
+    var late = formats.compactUses(data).lateEvents;
+    bytes[3] = late ? 0x1b : best.built.report.noiseOrder ? 0x1a : best.built.report.lanes || best.built.report.moves ? 0x18 : 0x15;
     bytes[4] = best.built.report.layoutByte;
     bytes.set(data, 5);
     var notes = lineStarts ? [{ id: 'line-starts', values: { n: lineStarts } }] : [];
@@ -668,7 +681,7 @@
   function readXay(bytes) {
     var b = bytes;
     if (!b || b.length < 5 || b[0] !== 0x58 || b[1] !== 0x41 || b[2] !== 0x59) return { ok: false, error: 'not an .xay file' };
-    if (b[3] !== 0x15 && b[3] !== 0x18 && b[3] !== 0x1a) return { ok: false, error: 'an .xay version this app does not read' };
+    if (b[3] !== 0x15 && b[3] !== 0x18 && b[3] !== 0x1a && b[3] !== 0x1b) return { ok: false, error: 'an .xay version this app does not read' };
     if (b[4] & 0xf8) return { ok: false, error: 'an .xay layout this app does not read' };
     return { ok: true, version: b[3], layout: { numbered: !!(b[4] & 1), counts: !!(b[4] & 2), set: !!(b[4] & 4) }, data: b.subarray(5) };
   }

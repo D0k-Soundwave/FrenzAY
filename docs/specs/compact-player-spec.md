@@ -1,6 +1,6 @@
 # Compact player: data format and player behaviour
 
-Version 1.15 (XAY) · 21 December 2026 (section 23.1: over-note hand-back blend) · 20 December 2026 (section 22: release corrected to the app) · 20 December 2026 (section 23: notes played over other notes) · 18 December 2026 (section 22: release) · 9 December 2026 (section 20: noise order) · section 21, room kept for later items, 13 December 2026 · spec writer · roadmap M5.1 · requirements EXP-001, EXP-004, EXP-005, EXP-008, FMT-003, FMT-006, LIC-005, NFR-005, ENG-010, ENG-011, ENG-016, ENG-017.
+Version 1.16 (XAY) · 23 December 2026 (section 14.1: events on any frame) · 21 December 2026 (section 23.1: over-note hand-back blend) · 20 December 2026 (section 22: release corrected to the app) · 20 December 2026 (section 23: notes played over other notes) · 18 December 2026 (section 22: release) · 9 December 2026 (section 20: noise order) · section 21, room kept for later items, 13 December 2026 · spec writer · roadmap M5.1 · requirements EXP-001, EXP-004, EXP-005, EXP-008, FMT-003, FMT-006, LIC-005, NFR-005, ENG-010, ENG-011, ENG-016, ENG-017.
 
 **Room kept for later items (13 December 2026):** section 21. It reserves codes and bits only; no song data, player or file changes, and the version stays 1.10.
 
@@ -297,6 +297,191 @@ The behaviour a game sees is specified in `docs/design/game-extras.md`; this sec
 **Volume and fade (game build only).** After the three channel volumes for the frame are known and before R8, R9 and R10 are written, each volume that is not the envelope is lowered by (15 minus Volume now), with 0 as the floor. A channel using the envelope is written unchanged while Volume now is above 0 and written as 0 when Volume now is 0. Volume now moves one step towards Volume target every Fade speed frames, counting the frames with a counter of its own; when Fade speed is 0 it takes the target at once. The rest of the player is unaffected.
 
 **Builds.** The code for event markers is included only when the song holds `#E8`; the code for volume and fade only when the export asks for it. The five bytes at start + 10 to + 14 are present in every game build. The .tap (Showcase) build has neither and its player skips `#E8` with its byte.
+
+### 14.1 Events on any frame (version 1.16, 23 December 2026)
+
+Requirement EXP-009 as amended by D0k on 20 December 2026: an event marker may fire on any frame within
+its row, so a program can time its own actions to any frame of the music. Our own design, written from this
+spec and the app's own rules; no other player, tracker or format was read for it. Figures are tagged [M]
+measured, [P] published, [C] computed (working shown), [A] assumed.
+
+A song that holds no event off a row's first frame is byte for byte as in 1.14, in every export and in its
+project file, and its player holds no code for this section (EXP-011).
+
+#### 14.1.1 The rule the app plays (the sequencer's rule; every export matches it frame for frame)
+
+1. An event marker has a value (1 to 255, as today) and a **frame**: 0 for the row's first frame (every event
+   today), or a later frame of the same row, counted from the row's first frame as 0.
+2. The event fires on that frame: in the frame the sequencer gives it, the program sees the value in Event
+   (start + 10) and Event count (start + 11) goes up by one, wrapping from 255 to 0, exactly as section 14 says
+   for an event on a row's first frame. Same bytes, same meaning (question 5).
+3. **A row shorter than the frame.** A row's length in frames is not fixed by the row: a speed item, a speed
+   pattern (section 17) or a later tempo edit can make it shorter than the frame the event names. What then
+   happens is question 2; the sequencer and every export follow the one answer.
+4. **How many on one row** is question 3. Today the song check allows one event a row.
+5. The event is not a channel setting and does not carry over (as section 14).
+
+#### 14.1.2 Data
+
+| Byte | Extra bytes | Meaning |
+|---|---|---|
+| `#E8` | 1: value | Unchanged (section 14): the event fires on the row's first frame. Used for every event whose frame is 0 |
+| `#F8` | 1: value 1 to 255; 1: frame 1 to 255 | **Event later in this row:** the event fires that many frames after the row's first frame |
+
+Rules:
+
+1. Like `#E8`, it is a setting item: it applies to the row item that follows and may appear in any channel's
+   track. The exporter writes it where it writes `#E8` today: first on its row, in channel A's track, and the
+   row then has a row item of its own (src/formats/compact.js, encodeTrack).
+2. An event on frame 0 is always written as `#E8`, never as `#F8` with a frame of 0, so songs whose events are
+   all on row starts are unchanged.
+3. A frame of 0 in `#F8` is never written. A player meeting one treats it as `#E8` [proposal, so a reader is
+   never left with an undefined byte].
+4. A shifted copy (`#EC`) plays `#F8` as written in the track it copies, as it does every other item; a
+   "continue at" (`#EB`) is unaffected.
+
+**Cost in the song data:**
+
+| Case | Bytes |
+|---|---|
+| An event on a row's first frame | 2, as today [C: `#E8` plus the value] |
+| An event on a later frame | 3 [C: `#F8`, the value, the frame], as D0k agreed |
+| Either, on a row that would otherwise sit inside a run of empty rows (`#62` to `#7F`) | 0 to 2 more [C: one run byte becomes up to three items: the run before, the event row's own row item `#61`, the run after] |
+| A row with no event | 0 [C: nothing is written] |
+
+#### 14.1.3 What the player does
+
+The player keeps two bytes of working memory for this: the **wait** (frames still to wait, 0 = none pending)
+and the **pending value** [C: one byte each].
+
+1. **Reading the item.** When the row's items are read, on the row's first frame, `#F8` sets the pending value
+   and sets the wait to the frame byte. Nothing is written to Event or Event count yet.
+2. **The countdown.** At the start of every Play call that plays music, before the rows are read, the player
+   looks at the wait. If it is above 0 it takes one off; when that makes it 0 it fires the event: the pending
+   value to Event, one added to Event count. So an event read on frame 0 of its row with a frame byte of k fires
+   in the Play call that plays frame k of that row [C: the call that reads it sets k; each of the next k calls
+   takes one off; the k-th of them reaches 0].
+3. **Same Play call as the sound.** The event is handed on in the same Play call that writes that frame's chip
+   values, as `#E8` and the stream form's event item already are (stream-player-spec.md section 13). With
+   steady chip writes (section 24, draft) both are held back one frame together.
+4. **The row's other items.** None of them is changed by a pending event, and a pending event is changed by
+   none of them except as question 2 says (a speed item can make the row shorter than the wait). A note, note
+   off, release, sound, ornament, effect or move on the same row plays as without the event.
+5. **A new row while an event is pending.** This can only happen if question 2 lets a wait run past its row.
+   What it does then (the old event fires first, is replaced, or is dropped) is part of question 2.
+6. **The loop.** Looping keeps state (10.2 point 5). If a wait can be pending when the song goes back to its
+   loop position (question 2), it carries over the loop like any other state, and the sequencer plays it the
+   same way (it plays the loop with every state kept).
+7. **Start** sets the wait to 0: an event pending before Start never fires.
+8. **Stop** sets the wait to 0: Stop ends the music until the next Start in every build, and events
+   are the music's. An effect that plays on after Stop hands on no event.
+9. **A song with no loop that ends** with a wait still pending: the event never fires (the music has ended).
+   Under question 2 answers that keep every event within its row, this cannot happen.
+10. **Sound effects** (section 16) neither start nor stop a countdown; events come from the music only.
+11. **The .tap (program build)** skips `#F8` and its two bytes, as it skips `#E8` and its one (section 14).
+
+**Builds.** The countdown code is in the player only when the song data holds `#F8` (one more part in the sets
+of 15.11.2, beside the event code of section 14); a player built with it also holds the `#E8` code, which
+shares the step that hands a value on. Every larger build plays smaller builds' data (15.11.4); the "Any song"
+build holds it. A build without it is never given data with `#F8`: the ready check's `export.needs` names it
+(15.11.3).
+
+#### 14.1.4 Cost
+
+| Item | Figure |
+|---|---|
+| Player code | about 15 to 25 bytes [A: D0k's agreed estimate]. A count of the steps 14.1.3 needs (look at the wait, take one off, hand the value on, plus storing two bytes when the item is read) comes to about 20 to 32 bytes if none of it is shared with the `#E8` code [C: rough step count from the byte sizes of the instructions such steps take; not built]. The existing `#E8` code is 25 bytes [M, 24 November 2026, machine guide draft 5.1]; sharing its hand-on step is what keeps the new code near the agreed range |
+| Working memory | 2 bytes [C: the wait and the pending value] |
+| Time with nothing pending | about 33 T a frame [C: load the wait, test it, branch: 10 + 7 + 4 + 12 T, typical Z80 timings for those steps; to measure] |
+| Time in the frame it fires | about 50 to 70 T more [A: to measure] |
+| Slowest frame | the ready check's figure includes it (NFR-005); the time model in frame-time.js gains the step |
+| Song data | 3 bytes an event off the row's first frame (14.1.2) |
+
+#### 14.1.5 The stream form
+
+No change to the stream player or its data. Its event item `#FD` already belongs to the frame of the next item
+(stream-player-spec.md section 13), so an event on any frame is already held. Cost there [C, from the stream
+format]: 2 bytes an event; 1 more where the event falls inside a Wait, which is then split in two; a replayed
+run (Repeat) never holds an event item, so an event can stop a Repeat from being used and cost more where the
+frames around it repeat. The exporter's packer (packStream) already takes events as `{ frame, value }`.
+
+#### 14.1.6 What the exporter does
+
+1. The sequencer gives every event's frame (src/core/sequencer.js gives `events: [{ frame, value }]`; with this
+   section, the row's start frame plus the event's frame, by the rule of question 2).
+2. The compact exporter writes `#E8` or `#F8` as 14.1.2 says.
+3. The exporter already checks that the compact form's events fire on the sequencer's frames, and refuses the
+   compact form if they do not (src/formats/compact.js: "its event markers would not fire on their frames").
+   That check stays the judge: whatever question 2 decides, an export is exact or goes to the stream form.
+4. A song whose later-frame events cannot be held by the rule chosen (question 2) is exported in the stream
+   form, and the report says why.
+
+#### 14.1.7 Other exports
+
+| Export | Later-frame events |
+|---|---|
+| .xay | Held (the song data); the file's version becomes the lowest that reads `#F8` (question 7) |
+| .asm and binary (game build) | Held, compact or stream |
+| Bank build | Held: the stub passes Event and Event count through as today |
+| .tap, .tzx | Skipped, as events are today |
+| PT3, PSG, YM, VGM, WAV, stems | Cannot hold events, as today |
+| Project file | Stores the frame (question 4) |
+
+#### 14.1.8 What the machine guide must say (EXP-016)
+
+Section 5.2 of the guide, from "Coming in v1" to built, in the same commit as the player:
+
+1. An event may fire on any frame within its row; Event and Event count behave exactly as for a row's first
+   frame (or as question 5 decides).
+2. The rule for a row shorter than the event's frame (question 2) and how many events a row may hold
+   (question 3), in a sentence a coder can test against.
+3. Start and Stop cancel a pending event; an event pending at the end of a song with no loop never fires (if
+   question 2 allows that case at all).
+4. The code and working memory it costs, measured [M], and that it is present only in builds whose song uses it.
+5. Section 15.4 (syncing pictures): the event lands in the same Play call as that frame's sound; with steady
+   writes (section 24) both one frame later.
+6. The .asm header's feature list names it.
+
+#### 14.1.9 Tests
+
+1. **Player against app.** Test songs with events on every frame of rows at speeds 1, 2, 3, 6 and 7, and in a
+   speed pattern (6, 6, 6, 7): after every Play call, Event and Event count equal the app's sequence, for the
+   whole song and three loop passes, on the 128K and the Pentagon (section 12's test, as game-extras.md asks for
+   events today).
+2. **Unchanged songs.** Every shipped song and test song whose events are all on row starts: song data, .xay,
+   .tap, .tzx, .asm and binary byte for byte as before, and the player holds no `#F8` code.
+3. **Encodings.** An event on a later frame of a row inside a run of empty rows; on a row of a track shared by two
+   patterns; in a track played through a shifted copy (`#EC`); after a "continue at" (`#EB`): each fires on its
+   frame.
+4. **Question 2 cases.** A row made shorter than the event's frame by a speed item on the same row, by a speed
+   pattern, and by a track shared between two patterns played at different speeds: the rule chosen, the same in
+   the app and the player, or the stream form with its reason.
+5. **Question 3 cases.** As many events on one row as the answer allows, each on its frame.
+6. **The loop.** An event on the last row before the loop and on the loop's first row, three passes.
+7. **Start and Stop.** Start called while an event is pending: it never fires. Stop called while one is pending:
+   it never fires, and an effect playing on after Stop hands on no event.
+8. **A song with no loop.** An event on a later frame of its last row.
+9. **Effects.** Events fire on the same frames with and without an effect playing.
+10. **Program build.** The .tap skips `#F8` with its bytes: the sound is unchanged.
+11. **Nesting (15.11.5).** Each earlier test song's data plays the same in a build with the `#F8` code; the
+    "Any song" build plays the new test songs; a build without the code is never given them.
+12. **Stream form.** An event inside a Wait and inside frames that would otherwise repeat: it fires on its
+    frame.
+13. **Size and time.** The code size, the working memory and the slowest frame recorded [M] and sent to the
+    design side; the ready check's slowest frame includes the countdown.
+14. **Song check and project file.** The new field (question 4) is checked and read back exactly; a project
+    without it loads as before.
+
+#### 14.1.10 Settled answers (23 December 2026)
+
+1. **Code:** `#F8`.
+2. **A row shorter than the event's frame:** (a) the event fires on the row's last frame, as a late cell does. One rule for the sequencer, the compact player and the stream form.
+3. **How many on one row:** one event a row, at any frame (the song check as today).
+4. **Stored:** `events[i] = { row, value, frame? }`, `frame` 1 to 255, left out for 0; the editor limits it to the row's length at its speed; the next free project-file layout number.
+5. **Same bytes:** a later-frame event uses Event (start + 10) and Event count (start + 11) like a row-start event; a program sees an event when it fires.
+6. **The screen** for setting an event's frame waits for its board.
+7. **The .xay version byte:** nothing before release 1 is read (FMT-029), so from release 1 the byte is read as one plain version number, 0 to 255, not major and minor halves.
+
 
 ## 15. XAY: version 1.5 (25 November 2026)
 

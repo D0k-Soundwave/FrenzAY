@@ -399,6 +399,11 @@
             if (rec) { buttons[k].setAttribute('aria-label', t('record.stop')); ui.setTip(buttons[k], t('record.stop')); } else { buttons[k].removeAttribute('aria-label'); buttons[k].removeAttribute('title'); }
           }
         });
+        // On a screen with nowhere to write (Instrument Studio, Sounds) the keys only play, whatever the choice: the
+        // box stays as it is and its hover help says so (the one input path's rule, interact.js noteDoes).
+        var playsOnly = (state.view === 'pro' && state.stage === 'sound') || (state.view === 'simple' && state.stage === 'sounds');
+        KEYS.forEach(function (k) { buttons[k].setAttribute('data-help', playsOnly ? 'keys.plays-only' : 'keys.' + k); });
+        current.setAttribute('data-help', playsOnly ? 'keys.plays-only' : 'keys.box');
         current.textContent = t('keys.' + now);
         current.setAttribute('data-keys', now);
         current.setAttribute('aria-label', t('keys.box') + ': ' + t('keys.' + now));

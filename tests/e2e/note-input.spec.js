@@ -181,3 +181,17 @@ for (const name of Object.keys(SCREENS)) {
     }
   }
 }
+
+// Q4 ruling (23 December 2026): on a screen with nowhere to write the Keys box stays as it is and its hover help
+// says the screen only plays (a placeholder row until the design side gives the words).
+test('the Keys box says a screen with nowhere to write only plays', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'folder-chromium', 'measured on the desktop folder Chromium run');
+  await open(page, 'pro-tracker');
+  const helps = () => page.evaluate(() => [...document.querySelectorAll('.keys-box [data-help]')].map((b) => b.getAttribute('data-help')));
+  expect(await helps()).toEqual(['keys.try', 'keys.write', 'keys.record', 'keys.box']);
+  await page.evaluate(() => window.App.ui.app.store.set({ stage: 'sound' }));
+  expect(await helps()).toEqual(['keys.plays-only', 'keys.plays-only', 'keys.plays-only', 'keys.plays-only']);
+  await expect(page.locator('.keys-box .keys-try')).toBeVisible();
+  await page.evaluate(() => window.App.ui.app.store.set({ stage: 'write' }));
+  expect(await helps()).toEqual(['keys.try', 'keys.write', 'keys.record', 'keys.box']);
+});

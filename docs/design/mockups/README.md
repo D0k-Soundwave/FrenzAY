@@ -294,3 +294,4 @@ Board sources for these are in docs/design/canvas under the same names as drawn 
 - App icon, .FrenzAY file icon and browser-tab icon: the end-screen cassette as a realistic 3D render on a transparent background, one set for all three, 1024 to 16 px: approved by D0k, 22 December 2026.
 
 - desktop-212 (labels on any part of the song, Pro) and desktop-213 (labels, Simple): approved by D0k 22 December 2026 ("the boards look great"), with the 13 ready-made kinds as drawn (FMT-041).
+- tablet-35 and tablet-36 changed by D0k 23 December 2026 ("a"): on a tablet the virtual channel's count sits beside its letter in the heading, not on its own line, so Classic shows 8 rows at 1024x768 (UIX-039).

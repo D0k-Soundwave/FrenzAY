@@ -17,7 +17,6 @@ const z80 = require('../helpers/z80-harness.js');
 const { pt3, fixture } = require('../helpers/golden-songs.js');
 const fs = require('node:fs');
 const path = require('node:path');
-const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { reviewDir } = require('../helpers/review-dir.js');
 
@@ -295,7 +294,8 @@ describe('played in the test-only Spectrum', () => {
     for (const k of ['start', 'middle', 'end']) {
       const file = path.join(dir, 'song-bar-' + k + '.png');
       fs.writeFileSync(file, png(pictures[k], 2));
-      expect(fs.statSync(file).size).toBeGreaterThan(1000);
+      const back = require('../helpers/png-grey.js').decode(fs.readFileSync(file));
+      expect([back.width, back.height]).toEqual([512, 384]);
     }
   });
 });
@@ -382,33 +382,19 @@ describe('the game exports', () => {
 function png(scr, scale) {
   const W = 256 * scale;
   const H = 192 * scale;
-  const raw = Buffer.alloc((W * 3 + 1) * H);
+  const rgb = Buffer.alloc(W * 3 * H);
   for (let y = 0; y < H; y++) {
-    raw[y * (W * 3 + 1)] = 0;
     for (let x = 0; x < W; x++) {
       const px = x / scale | 0;
       const py = y / scale | 0;
       const attr = scr[6144 + (py >> 3) * 32 + (px >> 3)];
       const c = lit(scr, px, py) ? attr & 7 : (attr >> 3) & 7;
       const v = attr & 0x40 ? 255 : 215;
-      const o = y * (W * 3 + 1) + 1 + x * 3;
-      raw[o] = c & 2 ? v : 0;
-      raw[o + 1] = c & 4 ? v : 0;
-      raw[o + 2] = c & 1 ? v : 0;
+      const o = (y * W + x) * 3;
+      rgb[o] = c & 2 ? v : 0;
+      rgb[o + 1] = c & 4 ? v : 0;
+      rgb[o + 2] = c & 1 ? v : 0;
     }
   }
-  const chunk = (type, data) => {
-    const len = Buffer.alloc(4);
-    len.writeUInt32BE(data.length);
-    const td = Buffer.concat([Buffer.from(type, 'latin1'), data]);
-    const crc = Buffer.alloc(4);
-    crc.writeUInt32BE(zlib.crc32(td) >>> 0);
-    return Buffer.concat([len, td, crc]);
-  };
-  const head = Buffer.alloc(13);
-  head.writeUInt32BE(W, 0);
-  head.writeUInt32BE(H, 4);
-  head[8] = 8;
-  head[9] = 2;
-  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+  return require('../helpers/png-grey.js').encode(W, H, rgb);
 }

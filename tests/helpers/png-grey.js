@@ -3,7 +3,8 @@
 // it and counts the pixels that are not grey (red, green and blue unequal by
 // more than a tolerance). Print is black on white, so a picture of it must
 // have none: coloured edges on text are screen sub-pixel smoothing, which a
-// printed page does not have.
+// printed page does not have. It also writes an 8-bit RGB PNG (encode),
+// for review pictures a test makes itself (song-bar.test.js).
 'use strict';
 const zlib = require('node:zlib');
 
@@ -53,4 +54,26 @@ function coloured(buf, tolerance) {
   return { count: n, width: img.width, height: img.height };
 }
 
-module.exports = { decode, coloured };
+// An 8-bit RGB PNG of width x height from `rgb` (3 bytes a pixel, rows top
+// to bottom), every row unfiltered.
+function encode(width, height, rgb) {
+  const stride = width * 3;
+  const raw = Buffer.alloc((stride + 1) * height);
+  for (let y = 0; y < height; y++) Buffer.from(rgb.buffer, rgb.byteOffset + y * stride, stride).copy(raw, y * (stride + 1) + 1);
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const td = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(zlib.crc32(td) >>> 0);
+    return Buffer.concat([len, td, crc]);
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(width, 0);
+  head.writeUInt32BE(height, 4);
+  head[8] = 8;
+  head[9] = 2;
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
+
+module.exports = { decode, coloured, encode };

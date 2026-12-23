@@ -176,9 +176,9 @@
     var mute = names('mute');
     var solo = names('solo');
     if (l.giveRoom !== undefined && typeof l.giveRoom !== 'boolean') fail('listen.giveRoom must be true or false');
-    var silenced = {};
-    WAY_PARTS.forEach(function (p) { if ((solo.length && solo.indexOf(p) === -1) || mute.indexOf(p) !== -1) silenced[p] = true; });
-    if (!Object.keys(silenced).length) return null;
+    // The one rule (core.silencedParts), as the sequencer's mask of labelled cells takes it.
+    var silenced = core.silencedParts({ mute: mute, solo: solo });
+    if (!silenced || !Object.keys(silenced).length) return null;
     return { silenced: silenced, giveRoom: l.giveRoom === true };
   }
 
@@ -1425,7 +1425,7 @@
   // silenced stays heard.
   function silence(ctx, made) {
     made.lanes.forEach(function (l, c) {
-      if (!l || !l.split('+').every(function (p) { return ctx.silenced[p]; })) return;
+      if (!core.laneSilenced(l, ctx.silenced)) return;
       made.r[8 + c] = 0;
       made.lanes[c] = null;
       made.voices[c] = null;

@@ -314,7 +314,9 @@
       // winner and who sounded ({ win, on } or null)
       extra: [[], [], []],
       columnMute: [null, null, null],
-      columnsHeard: [null, null, null]
+      columnsHeard: [null, null, null],
+      // the parts muted or soloed away, over labelled cells (core.silencedParts), or null
+      silenced: null
     };
   }
 
@@ -327,6 +329,8 @@
       for (var j = 0; j < n; j++) chip.extra[k].push(newChannel());
       chip.columnMute[k] = n ? core.columnMutes(listen, at, n) : null;
     }
+    // Mute and solo per part over labelled cells (core.silencedParts).
+    chip.silenced = core.silencedParts(listen);
     return chip;
   }
 
@@ -386,7 +390,7 @@
     });
     return out;
   }
-  var CHIP_SKIP = ['channels', 'extra', 'columnMute', 'columnsHeard', 'wants', 'noiseRanks', 'noiseRank', 'buzzMove', 'buzzMoves', 'frameNoiseOffset'];
+  var CHIP_SKIP = ['channels', 'extra', 'columnMute', 'silenced', 'columnsHeard', 'wants', 'noiseRanks', 'noiseRank', 'buzzMove', 'buzzMoves', 'frameNoiseOffset'];
   // chips: the sequencer's own; pace: the speed in force -> a state.
   function takeChipState(chips, pace) {
     return {
@@ -693,11 +697,28 @@
     return 0;
   }
 
+  // The part the channel plays from a labelled cell on (for the mask of
+  // labelled cells, chip.silenced): a cell with a note or a note end names
+  // it by its label (a drum's cell the Drums, an echo's the echo, every
+  // other its record's part); a cell with no note (a drum's turn, an
+  // ornament) leaves the note held as it was; an unlabelled note none.
+  function partOfCell(ch, pattern, channel, row, cell) {
+    if (cell.note === undefined) return;
+    var lab = core.labels.labelAt(pattern, { address: core.songChips.addressOf(channel), column: 0, row: row });
+    var rec = lab && pattern.labels.notes ? pattern.labels.notes[lab.id] : null;
+    ch.notePart = !lab ? null : lab.role === 'drum' ? 'drums' : lab.role === 'echo' ? 'echo' : rec ? rec.part : null;
+  }
+
   // Works out one channel for one frame and writes its registers into r.
   // Returns the amount to add to this frame's envelope period.
   function playChannel(ch, index, chip, song, period, r) {
+    // The part heard on the channel this frame, for the mask of labelled
+    // cells (chip.silenced): a drum's turn of a run is the Drums', every
+    // other frame the part of the labelled cell the channel plays.
+    ch.heardPart = ch.notePart;
     if (ch.soundRun) {
       var run = ch.soundRun;
+      if (run.drum && run.drum[run.at]) ch.heardPart = 'drums';
       if (run.at < run.frames.length) return playSoundFrame(ch, index, chip, run.frames[run.at++], r);
       // The run has played to its block's end, as a part's notes do.
       ch.soundRun = null;
@@ -1010,10 +1031,12 @@
     // from the note before).
     var forms = laneFormsOf(song, notes);
     var glide = glidesOf(song, notes, before);
-    var frames = forms ? laneRunFrames(song, notes, length, forms, hits, glide) : core.soundRunFrames(song, notes, length, hits, before);
+    // drumAt: the frames a drum takes its turn on (the mask of labelled cells reads them).
+    var drumAt = forms && hits.length ? [] : null;
+    var frames = forms ? laneRunFrames(song, notes, length, forms, hits, glide, drumAt) : core.soundRunFrames(song, notes, length, hits, before);
     var lastNote = notes.length ? notes[notes.length - 1] : null;
     var ends = lastNote ? { note: lastNote.note, on: lastNote.on, toneSlide: null, porta: glide && lastNote.portamento ? glide.state(notes.length - 1) : null } : null;
-    return { frames: frames, at: 0, from: row, end: end, pattern: patternIndex, last: ends, taken: taken, buzz: frames.some(function (x) { return (x[1] & 0x10) !== 0; }) };
+    return { frames: frames, drum: drumAt, at: 0, from: row, end: end, pattern: patternIndex, last: ends, taken: taken, buzz: frames.some(function (x) { return (x[1] & 0x10) !== 0; }) };
   }
   // A song ornament by its number, or null for none (0, the empty one, or
   // one that is not there).
@@ -1094,7 +1117,7 @@
   // sound on the others. x[6], the shape in force, is the last shape
   // written in the run.
   var ruleKey = function (h) { return (h.whole ? 'w' : '') + (h.carryOn ? 'c' : ''); };
-  function laneRunFrames(song, notes, length, forms, hits, glide) {
+  function laneRunFrames(song, notes, length, forms, hits, glide, drumAt) {
     var keys = {};
     var rulesAt = new Array(length);
     var first = hits.length ? ruleKey(hits[0]) : '';
@@ -1109,8 +1132,9 @@
     var liteForms = forms.lite ? forms.own.map(function (x, k) { return forms.lite[k] || x; }) : null;
     var own = {};
     var standIn = {};
+    var turnsOf = {};
     Object.keys(keys).forEach(function (key) {
-      own[key] = turnFrames(song, notes, length, forms.own, hits, key, glide);
+      own[key] = turnFrames(song, notes, length, forms.own, hits, key, glide, turnsOf[key] = []);
       if (liteForms) standIn[key] = turnFrames(song, notes, length, liteForms, hits, key, glide);
     });
     var out = new Array(length);
@@ -1123,6 +1147,7 @@
       if (x[5] !== NO_WRITE) inForce = x[5];
       x[6] = inForce;
       out[f] = x;
+      if (drumAt) drumAt[f] = turnsOf[rulesAt[f]][f] === true;
     }
     return out;
   }
@@ -1276,7 +1301,7 @@
   // A note's glide (`glide`, glidesOf) plays from its written start only: a
   // note started again after a drum's turn plays its own note, as the
   // planner plays it.
-  function turnFrames(song, notes, length, forms, hits, rules, glide) {
+  function turnFrames(song, notes, length, forms, hits, rules, glide, turns) {
     var clock = song.target.clock;
     var rate = core.frameRate(core.plannedMachine(song.target.machine));
     var detune = core.detuneOf(song);
@@ -1341,6 +1366,7 @@
         var level = fr ? scaled(hit.loudness === undefined ? 15 : hit.loudness, fr.level) : 0;
         if (level > 0) {
           wasDrum = true;
+          if (turns) turns[f] = true;
           out[f] = registersOf({ tone: fr.tone, noise: fr.noise, level: level, env: null });
           continue;
         }
@@ -1694,6 +1720,10 @@
       for (var position = from; position < upTo; position++) {
         var patternIndex = song.positions[position];
         var pattern = song.patterns[patternIndex];
+        // Mute and solo over labelled cells (chip.silenced) read each cell's
+        // label; a block of other cells is heard whole.
+        var maskHere = !!chips[0].silenced && !!pattern.labels && !(core.hasPartNotes && core.hasPartNotes(pattern));
+        if (chips[0].silenced && !maskHere) chips.forEach(function (chip) { chip.channels.forEach(function (ch) { ch.notePart = null; }); });
         if (position === song.loopPosition) {
           if (loopAt === null) loopAt = frame;
           if (atLoop === null) atLoop = state.pace; else state.pace = core.loopPace(song, state.pace, atLoop);
@@ -1789,6 +1819,7 @@
           var late = [];
           var readMain = function (cell, i, k) {
             var ran = applyCell(cell, chips[i].channels[k], chips[i], state, song, period);
+            if (maskHere) partOfCell(chips[i].channels[k], pattern, channelAt[i][k], row, cell);
             if (ran) startRun(chips[i].channels[k], chips[i], core.songChips.cellsOfChannel(pattern, channelAt[i][k]), row, cellStarts, patternIndex);
             heardNote(chips[i].channels[k], cell, ran);
             // Each note keeping the slide, with the amount it kept and its
@@ -1970,6 +2001,8 @@
     for (var k = 0; k < 3; k++) {
       if (chip.extra[k].length) envelopeTotal += playColumns(chip, k, song, period, r);
       else envelopeTotal += playChannel(chip.channels[k], k, chip, song, period, r);
+      // Mute and solo over labelled cells: the planner's rule (core.laneSilenced), frame by frame.
+      if (chip.silenced && !chip.extra[k].length && core.laneSilenced(chip.channels[k].heardPart, chip.silenced)) r[8 + k] = 0;
     }
 
     // A buzz a channel would have takes the song's one buzz total of this

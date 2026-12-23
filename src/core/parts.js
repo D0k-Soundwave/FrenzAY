@@ -1424,6 +1424,24 @@
     if (columns) out.columns = columns;
     return out;
   }
+  // The parts not heard under a listen (listenOf's): { part: true } for
+  // each (with a solo, every part not soloed; a muted part as well, the
+  // planner's rule), or null when every part is heard.
+  function silencedParts(l) {
+    var x = listenOf(l);
+    if (!x || (!x.mute.length && !x.solo.length)) return null;
+    var out = {};
+    core.WAY_PARTS.forEach(function (p) { if ((x.solo.length && x.solo.indexOf(p) === -1) || x.mute.indexOf(p) !== -1) out[p] = true; });
+    return out;
+  }
+  // Whether a frame's lane (the part heard on a channel, 'bass+drums' for
+  // two at once) is silenced: every part on it is (`silenced`, silencedParts').
+  // The one rule for the planner's mute (allocator silence) and the
+  // sequencer's mask over labelled cells.
+  function laneSilenced(lane, silenced) {
+    if (!lane || !silenced) return false;
+    return lane.split('+').every(function (p) { return silenced[p] === true; });
+  }
   function planBlock(song, patternIndex, speed) {
     return planBlockFull(song, patternIndex, speed).frames;
   }
@@ -1496,6 +1514,8 @@
   core.planBlockFull = planBlockFull;
   core.planBlockInput = planBlockInput;
   core.listenOf = listenOf;
+  core.laneSilenced = laneSilenced;
+  core.silencedParts = silencedParts;
   core.homeOf = homeOf;
   core.scaleOf = scaleOf;
   core.inKey = inKey;

@@ -1145,6 +1145,8 @@
     return null;
   };
   core.partKitRowOf = partKitRowOf;
+  // The parts a planner way, mute and solo name.
+  core.WAY_PARTS = Object.freeze(WAY_PARTS.slice());
   core.kitEntriesOf = kitEntriesOf;
   core.kitsOf = kitsOf;
   // Whether the song keeps a part's sound or its kit at all.

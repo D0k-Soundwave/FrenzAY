@@ -2390,7 +2390,7 @@
     // grid. Not on a phone, and not on the Drums page, where the boxes are the page.
     if (ui.sizeEdge) {
       var drumsEdge = ui.sizeEdge(doc, doc.defaultView, store, {
-        name: 'drums', label: t('panel.edge.drums'),
+        name: 'drums', label: t('panel.edge.drums'), automaticWithin: true,
         range: function () {
           var grid = drums.element, rows = grid.querySelector('.drum-rows');
           if (store.state.view !== 'simple' || store.state.layoutClass === 'phone' || !rows || !grid.offsetHeight || !scroller.offsetHeight) return null;

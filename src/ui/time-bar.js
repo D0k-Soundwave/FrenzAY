@@ -176,6 +176,13 @@
       });
     }
 
+    // Whether two labels' drawn boxes meet (a gap of 4 px kept between them); a label with no words meets nothing.
+    function collides(a, b) {
+      if (!b.textContent || !a.getClientRects().length || !b.getClientRects().length) return false;
+      var p = a.getBoundingClientRect(), q = b.getBoundingClientRect();
+      return p.right + 4 > q.left && p.left < q.right + 4 && p.bottom > q.top && p.top < q.bottom;
+    }
+
     // The ruler: two rows. The unit that leads is the top row, bigger; the other is the small row under it.
     function drawRuler(w) {
       ui.clear(rulerTop);
@@ -215,6 +222,9 @@
         var tick = h(doc, 'span', { class: 'timebar-tick', 'data-second': String(k.second), style: 'left: ' + (100 * at) + '%', text: core.formatTime(k.second, 0) });
         if (aside > 0) tick.style.paddingLeft = (3 + aside) + 'px';
         secRow.appendChild(tick);
+        // The end label wins over a time label that would meet it (layout.md 3.3): measured as drawn, since the end
+        // label's words ("Block ends 0:10.2") are wider than the room kept above at some sizes and Text sizes.
+        if (collides(tick, endText)) secRow.removeChild(tick);
       });
       // bars: the number on each bar's first row, as far apart as the labels need
       var barLabel = function (n) { return scope === 'block' ? t('timebar.bar', { n: n }) : String(n); };
@@ -376,11 +386,12 @@
       element.style.setProperty('--timebar-lane', laneHeight() + 'px');
       element.style.setProperty('--timebar-lanes', String(o.lanes === false ? 0 : rows));
       drawNames(w);
+      // The end label first: the ruler leaves out a time label that would meet it.
+      drawEnd(w);
       drawRuler(w);
       drawBlocks(w);
       drawLanes(w);
       drawLoop(w);
-      drawEnd(w);
       drawLit(w);
       drawPlay(s);
     }

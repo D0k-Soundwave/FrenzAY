@@ -98,7 +98,8 @@
   //   o: { name: 'keys' | 'drums' | 'split', label, range() -> { min, max } or null while the part is not shown,
   //        now() -> px shown now, show(px | null) sets the size (null: the automatic one),
   //        changed() optional, after the user set a size, fold() optional: dragged below its smallest, or Enter
-//        (without it, it stops at its smallest) }
+//        (without it, it stops at its smallest), automaticWithin optional: the automatic size is shown no larger
+//        than range().max, nothing kept }
   //   App.ui.keepSizesIn(sizes)  the frame hands over the kept sizes (createPanelSizes) once
   //   App.ui.showSizeEdges()     the frame asks every such edge to show its size again (after it measured)
   var kept = null;
@@ -113,6 +114,12 @@
       if (!r) return;
       var k = keptSize();
       o.show(typeof k === 'number' ? within(k) : null);
+      // o.automaticWithin: the automatic size, too, is shown no larger than the range allows (the drum boxes give
+      // the roll its 10 rows on a short window, layout.md 2), and nothing is kept.
+      if (typeof k !== 'number' && o.automaticWithin) {
+        var a = o.range();
+        if (a && a.max >= a.min && o.now() > a.max + 0.5) o.show(Math.round(a.max));
+      }
       el.refresh();
     }
     function set(px) {

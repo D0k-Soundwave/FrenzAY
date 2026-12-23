@@ -3688,17 +3688,19 @@
     hoverSize();
     store.subscribe(function (state, changed) { if (changed.indexOf('hoverSize') !== -1) hoverSize(); });
     // A change of the screen shown (stage, view, Start, the library) changes what every bar holds, in ways no row's
-    // own size need show (a squeezed name whose words then no longer fit): every row is fitted again before the next
-    // picture, once the screen's own drawing in this task is done.
+    // own size need show (a squeezed name whose words then no longer fit): every size edge is shown again and every
+    // row fitted again before the next picture, once the screen's own drawing in this task is done.
     var refitSoon = false;
     store.subscribe(function (state, changed) {
       if (refitSoon || !['stage', 'view', 'start', 'library'].some(function (k) { return changed.indexOf(k) !== -1; })) return;
       refitSoon = true;
-      win.requestAnimationFrame(function () { refitSoon = false; if (ui.refitRows) ui.refitRows(); });
+      win.requestAnimationFrame(function () { refitSoon = false; if (ui.showSizeEdges) ui.showSizeEdges(); if (ui.refitRows) ui.refitRows(); });
     });
     // Start-up ends in steps (the page's own load, the Write files): every row is fitted again after each, before the
     // next picture.
-    function refitLater() { win.requestAnimationFrame(function () { if (ui.refitRows) ui.refitRows(); }); }
+    // The size edges are shown again first: a screen drawn since the window was measured (the Write stage after
+    // Start) gives its parts their minimum (layout.md 2) before the rows fit.
+    function refitLater() { win.requestAnimationFrame(function () { if (ui.showSizeEdges) ui.showSizeEdges(); if (ui.refitRows) ui.refitRows(); }); }
     if (doc.readyState !== 'complete') win.addEventListener('load', refitLater, { once: true });
     settleWrite().then(refitLater, function () { /* nothing to fit again */ });
     store.subscribe(function (state, changed) {

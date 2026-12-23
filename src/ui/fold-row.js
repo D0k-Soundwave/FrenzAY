@@ -203,16 +203,19 @@
     function overflows() {
       var b = boxOf();
       if (b.scrollWidth > b.clientWidth + ROOM) return true;
-      // A row inside a larger box (options.box): any of its controls past that box's edge.
-      if (b !== row) {
-        var br = b.getBoundingClientRect();
-        var out = Array.prototype.some.call(row.children, function (c) {
-          if (!c.getClientRects().length) return false;
-          var r = c.getBoundingClientRect();
-          return r.width > 0 && (r.right > br.right + ROOM || r.left < br.left - ROOM);
-        });
-        if (out) return true;
-      }
+      // Any of the row's controls past the box's inner edge, measured to the fraction of a pixel. scrollWidth is a
+      // whole number and leaves out what runs into the box's end padding, so under a zoom (Text size Smaller) a
+      // control could end up to a pixel past the window with scrollWidth still equal to clientWidth.
+      var br = b.getBoundingClientRect();
+      var cs = win.getComputedStyle(b);
+      var k = b.offsetWidth ? br.width / b.offsetWidth : 1;
+      var inLeft = br.left + (parseFloat(cs.paddingLeft) || 0) * k, inRight = br.right - (parseFloat(cs.paddingRight) || 0) * k;
+      var out = Array.prototype.some.call(row.children, function (c) {
+        if (!c.getClientRects().length) return false;
+        var r = c.getBoundingClientRect();
+        return r.width > 0 && (r.right > inRight + ROOM || r.left < inLeft - ROOM);
+      });
+      if (out) return true;
       if (clipped()) return true;
       if (!o.reserve) return false;
       // The room kept must be free: what the row's spring (.grow) has left over.

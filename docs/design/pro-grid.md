@@ -170,9 +170,9 @@ Four effects join section 2's table (numbers 7, 8, C and D, unused until now):
 
 ## 7. Extra columns on a channel (D0k, 3 December 2026, release 1; EDT-022)
 
-In Pro, a channel can be given **extra columns**: right-click (or long-press) a channel's header, **Add a column to A** (B, C). The new column, A2, sits to the right of A and has A's own columns (note, instrument, envelope, ornament, volume, effect). Up to three extra columns per channel; **Remove column** takes one away (its notes go with it, one undo step).
+In Pro, a channel can be given **extra columns**: right-click (or long-press) a channel's header, **Add a column to A** (B, C). The new column, A2, sits to the right of A and has A's own columns (note, instrument, envelope, ornament, volume, effect). Up to four extra columns per channel (A2 to A5; FMT-037); **Remove column** takes one away (its notes go with it, one undo step).
 
-- **Who sounds:** frame by frame, the leftmost column of the channel that is sounding wins the channel; a column that is silent on that frame (no note, note off, or its sound has ended or is at volume 0) lets the next one through. So a kick in A2 cuts into a bass in A for exactly as long as the kick sounds, and the bass carries on underneath.
+- **Who sounds** (one rule with notes played over other notes, FMT-037): frame by frame, the sounding extra column whose note started latest wins the channel; when no extra column sounds, the channel's own line is heard. A column is sounding when its level is above 0 or its buzz is on; a silent frame (no note, note off, its sound ended, level 0) lets the next column down through. So a kick in A2 cuts into a bass in A for exactly as long as the kick sounds, and the bass carries on underneath.
 - **Hearing what is hidden:** a cell whose note is cut by a column to its left is drawn dimmed on the frames it loses.
 - **The planner:** a channel with extra columns follows the columns; the planner does not move those notes. Channels without extra columns, and Simple view, are planned as now (VCH-007, VCH-009, VCH-010). The room map shows a channel with extra columns as taken.
 - **Mute and solo** work per column.

@@ -9,6 +9,15 @@
 // named block of the 85-block song under the page's sampling profiler
 // (profileEdit below); prints each function's share of the time.
 //
+// --edits: only the guard songs' per-block write and edit, each with the
+// fix pass (the fixes group is loaded: App.allocator.blockFixes is what an
+// edit's writing runs), no made-up songs and no redraw; prints, for the write
+// and for the edit, the median, 90th percentile and worst per block, the worst
+// block and song named, and every block over --limit=100 ms [P: Nielsen 1993,
+// the limit for an answer felt as at once]. Exit code 0 always: the test
+// tests/unit/core/plan-edits-fix-time.test.js and the browser test
+// tests/e2e/plan-edits-fix-time.spec.js read the figures.
+//
 // --made: the made-up songs alone (the slowest guard block found first, its
 // songs not timed), with no redraw: what a single-block edit's contexts and
 // write cost as the song grows to the order's 255 positions.
@@ -237,6 +246,7 @@ function prepare() {
   const W = require(path.join(ROOT, 'tests', 'helpers', 'foundation-guard-wide.js'));
   const { held } = require(path.join(ROOT, 'tests', 'helpers', 'song-held.js'));
   const A = W.app();
+  require(path.join(ROOT, 'scripts', 'app-loader.js')).loadApp(['fixes']);
   const core = A.core;
   const out = [];
   B.songs().forEach(([id, song0]) => {
@@ -315,6 +325,23 @@ async function main() {
   let slow = null;
   guard.forEach((s, i) => s.rows.forEach((r) => { if (!slow || r.write > slow.write) slow = { song: i, pattern: r.pattern, write: r.write, id: s.id }; }));
   result.slowest = slow;
+  if (flag('edits')) {
+    // The write and the edit of every block: worst, named, and each one over the limit.
+    const limit = Number(val('limit', '100'));
+    result.limitMs = limit;
+    result.fixPass = !!(window.App.allocator && window.App.allocator.blockFixes);
+    for (const f of ['write', 'edit']) {
+      const all = [];
+      guard.forEach((s) => s.rows.forEach((r) => { if (typeof r[f] === 'number') all.push({ id: s.id, pattern: r.pattern, ms: r[f] }); }));
+      const ms = all.map((a) => a.ms);
+      const worst = all.reduce((m, a) => (!m || a.ms > m.ms ? a : m), null);
+      result[f] = Object.assign(stat(ms), { worstAt: worst, over: all.filter((a) => a.ms >= limit) });
+    }
+    if (browser) await browser.close();
+    save();
+    console.log(JSON.stringify(result, null, 1));
+    return;
+  }
 
   // Made-up songs from the slowest block, and twice the song with most blocks.
   const base = list[slow.song].song;

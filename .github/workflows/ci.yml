@@ -14,7 +14,7 @@ on:
 # A newer push to the same branch or pull request replaces a run in progress.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   # The unit, licence, architecture and player tests, in eight parallel parts
   # that together run every test file once. The files are shared by their kept

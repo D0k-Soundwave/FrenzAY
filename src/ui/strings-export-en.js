@@ -87,6 +87,9 @@
     'pt3.reason.ornaments': { pro: 'It needs {n} ornaments; PT3 holds {max}.', simple: 'It uses more note patterns than PT3 holds.' },
     'pt3.reason.sample-length': { pro: "{n} sounds are longer than PT3's {max} lines.", simple: 'Some sounds are too long for PT3.' },
     'pt3.reason.sample-length.one': { pro: "1 sound is longer than PT3's {max} lines.", simple: 'Some sounds are too long for PT3.' },
+    // Stand-in until the help text words it (FMT-040: an ornament longer than PT3 holds).
+    'pt3.reason.ornament-length': { pro: "{n} ornaments are longer than PT3's {max} steps.", simple: 'Some note patterns are too long for PT3.' },
+    'pt3.reason.ornament-length.one': { pro: "1 ornament is longer than PT3's {max} steps.", simple: 'Some note patterns are too long for PT3.' },
     'pt3.reason.notes': { pro: '{n} notes are outside C-1 to B-8.', simple: 'Some notes are too high or too low for PT3.' },
     'pt3.reason.notes.one': { pro: '1 note is outside C-1 to B-8.', simple: 'Some notes are too high or too low for PT3.' },
     'pt3.reason.length': { pro: 'It needs {n} patterns or positions; PT3 holds {max}.', simple: 'The song is too long for one PT3 file.' },

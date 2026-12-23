@@ -234,10 +234,15 @@
     noteMin: 24, noteMax: 119
   });
   // What a song holds of its own (the song, its project file, .xay and the compact
-  // player): up to 255 ornaments, the empty one included (FMT-039; ornaments
-  // 16 and up by the compact player's two-byte command). PT3 keeps its own
-  // (PT3 above, its export's findings).
-  var SONG = Object.freeze({ ornaments: 255 });
+  // player), the one table every editor, writer and check reads (NFR-011):
+  //   ornaments       255, the empty one included [P: FMT-039, D0k 22 December 2026;
+  //                   ornaments 16 and up by the compact player's two-byte command]
+  //   ornamentLength  255 steps an ornament [P: FMT-040, D0k 22 December 2026]
+  //   samples         255 instruments [P: FMT-040]
+  //   sampleLength    256 steps an instrument, the length the user sets [P: FMT-040]
+  // PT3 keeps its own (PT3 above): a song past any of them is not offered as
+  // PT3 (its export names the limit) and saves as .xay by default.
+  var SONG = Object.freeze({ ornaments: 255, ornamentLength: 255, samples: 255, sampleLength: 256 });
 
   var isInt = App.core.small.isInt;
   var isObject = App.core.small.isObject;

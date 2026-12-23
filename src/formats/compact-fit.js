@@ -45,7 +45,7 @@
   var core = App.core;
 
   var MOST_SOUNDS = 256;          // #80 to #9F and #E9 (15.2)
-  var MOST_ORNAMENTS = 255;       // #A1 to #AF and #EA (15.2)
+  var MOST_ORNAMENTS = core.SONG_LIMITS.ornaments;   // #A1 to #AF and #EA (15.2): every ornament a song holds (FMT-039)
   var MOST_POSITIONS = 255;
   var MOST_PATTERNS = 256;        // a position names its pattern in one byte
 

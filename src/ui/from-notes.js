@@ -168,7 +168,7 @@
         var nn = hex2(song.samples.length + 1);
         var why = model.room(song, built);
         var where = h(doc, 'p', { class: 'fromnotes-where', 'data-help': 'fromnotes.make',
-          text: why === 'full-samples' ? t('project.instruments-full', { n: App.core.PT3_LIMITS.samples }) : (why === 'full-ornaments' ? t('fromnotes.full-ornaments', { n: App.core.PT3_LIMITS.ornaments - 1 }) : (view === 'pro' ? word('fromnotes.where-pro', { nn: nn }) : word('fromnotes.where'))) });
+          text: why === 'full-samples' ? t('project.instruments-full', { n: App.core.SONG_LIMITS.samples }) : (why === 'full-ornaments' ? t('fromnotes.full-ornaments', { n: App.core.SONG_LIMITS.ornaments - 1 }) : (view === 'pro' ? word('fromnotes.where-pro', { nn: nn }) : word('fromnotes.where'))) });
         var makeButton = h(doc, 'button', { class: 'button primary fromnotes-make', type: 'button', 'data-help': 'fromnotes.make', disabled: !!why,
           on: { click: function () { make(close); } } }, [ui.icon(doc, 'wand', 14), h(doc, 'span', { text: word('fromnotes.make') })]);
         var cancel = h(doc, 'button', { class: 'button fromnotes-cancel', type: 'button', text: word('fromnotes.cancel'),

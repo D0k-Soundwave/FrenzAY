@@ -19,9 +19,10 @@
   // display range, not a limit of the model, which holds any whole number].
   var RANGE = { volume: [0, 15], pitch: [-16, 16], noise: [-16, 15] };
   var MIX_ROWS = ['tone', 'noise', 'env'];
-  // The longest an instrument runs: PT3's limit, so an instrument made here
-  // can always be written to a PT3 file.
-  var MAX_FRAMES = function () { return App.core && App.core.PT3_LIMITS ? App.core.PT3_LIMITS.sampleLength : 64; };
+  // The longest an instrument runs: the song's own limit, the length the user
+  // sets (core.SONG_LIMITS.sampleLength, FMT-040). PT3 keeps its own: a song
+  // with a longer instrument is not offered as PT3 and saves as .xay.
+  var MAX_FRAMES = function () { return App.core.SONG_LIMITS.sampleLength; };
   // The hardware envelope shapes that differ (0 to 7 repeat 9 and 15), 8 to 15.
   var SHAPES = [8, 9, 10, 11, 12, 13, 14, 15];
   // The words under each envelope picture (help text W.14): the string id of a shape's name.

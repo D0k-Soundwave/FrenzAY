@@ -92,14 +92,19 @@ describe('A sound built from notes', () => {
     expect(same).toEqual({ ok: true, sample: 2, ornament: 0 });
     expect(core.validateSong(song).errors).toEqual([]);
   });
+  // As many as the song holds of its own (FMT-039, FMT-040: 255 instruments, 255 ornaments; core.SONG_LIMITS), not PT3's.
   it('is refused, saying which list is full, when the song holds as many as it can', () => {
     const song = core.createSong({ rows: 64 });
     const b = model.build(notes, { framesPerRow: 3, mode: 'follows' });
-    while (song.samples.length < core.PT3_LIMITS.samples) song.samples.push(JSON.parse(JSON.stringify(song.samples[0])));
+    while (song.samples.length < core.PT3_LIMITS.samples + 1) song.samples.push(JSON.parse(JSON.stringify(song.samples[0])));
+    expect(model.room(song, b)).toBe('');
+    while (song.samples.length < core.SONG_LIMITS.samples) song.samples.push(JSON.parse(JSON.stringify(song.samples[0])));
     expect(model.room(song, b)).toBe('full-samples');
     expect(model.addTo(song, b).error).toBe('full-samples');
     const song2 = core.createSong({ rows: 64 });
-    while (song2.ornaments.length < core.PT3_LIMITS.ornaments) song2.ornaments.push({ name: '', loop: 0, steps: [0] });
+    while (song2.ornaments.length < core.PT3_LIMITS.ornaments + 1) song2.ornaments.push({ name: '', loop: 0, steps: [0] });
+    expect(model.room(song2, b)).toBe('');
+    while (song2.ornaments.length < core.SONG_LIMITS.ornaments) song2.ornaments.push({ name: '', loop: 0, steps: [0] });
     expect(model.room(song2, b)).toBe('full-ornaments');
     expect(model.room(song2, model.build(notes, { framesPerRow: 3, mode: 'same' }))).toBe('');
   });

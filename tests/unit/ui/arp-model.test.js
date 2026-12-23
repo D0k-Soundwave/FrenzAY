@@ -49,20 +49,23 @@ describe('a step and its speed', () => {
     // a loop that falls inside a step reads at one frame a step
     expect(m.read({ name: '', loop: 1, steps: [0, 0, 7, 7] })).toEqual({ steps: [0, 0, 7, 7], speed: 1, loop: 1 });
   });
-  it('never holds more than the song allows (64 frames), and a built ornament passes the song check', () => {
-    expect(m.mostSteps(1)).toBe(64);
-    expect(m.mostSteps(4)).toBe(16);
-    const o = m.build({ steps: new Array(40).fill(7), speed: 3, loop: 0 });
-    expect(o.steps.length).toBe(63);
+  // The song's own limit (FMT-040: an ornament up to 255 steps; core.SONG_LIMITS), not PT3's 64.
+  it('never holds more than the song allows (255 frames), and a built ornament passes the song check', () => {
+    expect(core.SONG_LIMITS.ornamentLength).toBe(255);
+    expect(m.MAX_FRAMES).toBe(core.SONG_LIMITS.ornamentLength);
+    expect(m.mostSteps(1)).toBe(255);
+    expect(m.mostSteps(4)).toBe(63);
+    const o = m.build({ steps: new Array(100).fill(7), speed: 3, loop: 0 });
+    expect(o.steps.length).toBe(255);
     const song = core.createSong();
     song.ornaments.push(Object.assign({ name: 'x' }, m.build({ steps: [0, 3, 7, 10], speed: 2, loop: 0 })));
     expect(core.validateSong(song).ok).toBe(true);
   });
   it('changing the speed keeps the steps and shortens them to the limit', () => {
-    const a = m.withSpeed({ steps: new Array(30).fill(0), speed: 1, loop: 20 }, 4);
+    const a = m.withSpeed({ steps: new Array(80).fill(0), speed: 1, loop: 70 }, 4);
     expect(a.speed).toBe(4);
-    expect(a.steps.length).toBe(16);
-    expect(a.loop).toBe(15);
+    expect(a.steps.length).toBe(63);
+    expect(a.loop).toBe(62);
   });
   it('the cycle takes steps x speed frames', () => {
     expect(m.cycleFrames({ steps: [0, 3, 7, 10], speed: 2, loop: 0 })).toBe(8);
@@ -79,12 +82,13 @@ describe('the grid', () => {
   });
   it('a cell beyond the end makes the arpeggio that long, the steps between at the root', () => {
     expect(m.setStep([0, 3], 1, 4, 7)).toEqual([0, 3, 0, 0, 7]);
-    expect(m.setStep([0], 4, 16, 7)).toBe(null);
+    expect(m.setStep([0], 4, 63, 7)).toBe(null);
+    expect(m.setStep([0], 4, 62, 7).length).toBe(63);
   });
   it('the number of steps cuts, or carries the cycle on', () => {
     expect(m.withCount([0, 4, 7], 1, 2)).toEqual([0, 4]);
     expect(m.withCount([0, 4, 7], 1, 5)).toEqual([0, 4, 7, 0, 4]);
-    expect(m.withCount([0, 4, 7], 4, 99).length).toBe(16);
+    expect(m.withCount([0, 4, 7], 4, 99).length).toBe(63);
     expect(m.withCount([0, 4, 7], 1, 0).length).toBe(1);
   });
   it('shows the twelve lines and the octave, and any line a step uses beyond them', () => {
@@ -106,16 +110,20 @@ describe('playing to capture', () => {
     expect(m.capture([57, 60, 64, 67], 1)).toEqual([0, 3, 7, 10]);
     expect(m.capture([60, 55], 2)).toEqual([0, -5]);
     expect(m.capture([], 1)).toBe(null);
-    expect(m.capture(new Array(30).fill(60), 4).length).toBe(16);
+    expect(m.capture(new Array(100).fill(60), 4).length).toBe(63);
   });
 });
 
 describe('the song side', () => {
-  it('the next free ornament number, none when the song holds 16', () => {
+  // The song's own limit (FMT-039: 255 ornaments, the empty one included), not PT3's 16.
+  it('the next free ornament number, none when the song holds 255', () => {
     const song = core.createSong();
     expect(m.nextFree(song)).toBe(1);
     while (song.ornaments.length < 16) song.ornaments.push({ name: '', loop: 0, steps: [0] });
+    expect(m.nextFree(song)).toBe(16);
+    while (song.ornaments.length < 255) song.ornaments.push({ name: '', loop: 0, steps: [0] });
     expect(m.nextFree(song)).toBe(-1);
+    expect(m.MAX_ORNAMENTS).toBe(core.SONG_LIMITS.ornaments);
   });
   it('finds every note of an instrument for Attach, and the patterns they are in', () => {
     const song = core.createSong({ rows: 8 });

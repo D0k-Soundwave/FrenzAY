@@ -226,7 +226,7 @@ test('chords: frets on more strings at one place make a chord, played as a strum
   expect((await first.textContent()).replace(/\s/g, '')).toBe('555');
   await expect(page.locator('.inspector .tab-selected .note-summary')).toHaveText('Am');
   await expect(page.locator('.inspector .tab-selected .tab-choice')).toHaveCount(3);
-  await expect(page.locator('.inspector .tab-chord-count')).toHaveText('1 of 15 chord shapes');
+  await expect(page.locator('.inspector .tab-chord-count')).toHaveText('1 of 254 chord shapes');
   // The same shape on the next note (C5): G4 on string 2, D#4 on string 3.
   await page.keyboard.press('Enter');
   expect(await page.evaluate(() => window.App.ui.app.store.state.row)).toBe(4);
@@ -236,7 +236,7 @@ test('chords: frets on more strings at one place make a chord, played as a strum
   await expect.poll(async () => (await state()).cells[1]).toEqual({ note: 63, ornament: 1 });
   now = await state();
   expect(now.ornaments.length).toBe(2);
-  await expect(page.locator('.inspector .tab-chord-count')).toHaveText('1 of 15 chord shapes');
+  await expect(page.locator('.inspector .tab-chord-count')).toHaveText('1 of 254 chord shapes');
   // Delete on string 3 takes that string out: G4 and C5 are left.
   await page.keyboard.press('Delete');
   await expect.poll(async () => (await state()).cells[1].note).toBe(67);
@@ -250,9 +250,11 @@ test('chords: frets on more strings at one place make a chord, played as a strum
   expect(now.cells[1].ornament).toBe(now.cells[0].ornament);
   await page.evaluate(() => window.App.ui.app.store.undo());
   await expect.poll(async () => (await state()).ornaments[1]).toEqual([0, 0, 4, 4, 9, 9]);
-  // Fill the song's ornaments; a new shape is refused, said, and offered as power chords.
+  // Fill the song's ornaments (its own 255, FMT-039; core.SONG_LIMITS); a new shape is refused, said, and offered as power chords.
+  const most = await page.evaluate(() => window.App.core.SONG_LIMITS.ornaments);
+  expect(most).toBe(255);
   await page.evaluate(() => window.App.ui.app.store.edit((s) => {
-    while (s.ornaments.length < 16) s.ornaments.push({ name: 'Slide', loop: 0, steps: [0, 1, 2, s.ornaments.length] });
+    while (s.ornaments.length < window.App.core.SONG_LIMITS.ornaments) s.ornaments.push({ name: 'Slide', loop: 0, steps: [0, 1, 2, 3 + (s.ornaments.length % 90)] });
     return true;
   }));
   await page.evaluate(() => window.App.ui.app.store.set({ row: 8 }));
@@ -269,7 +271,7 @@ test('chords: frets on more strings at one place make a chord, played as a strum
   // The strum shapes this part no longer uses made the room; the slides stay.
   expect(now.ornaments[now.cells[2].ornament]).toEqual([0, 7]);
   expect(now.cells[0].ornament).toBe(now.cells[2].ornament);
-  expect(now.ornaments.filter((o) => o.length === 4 && o[1] === 1).length).toBe(14);
+  expect(now.ornaments.filter((o) => o.length === 4 && o[1] === 1).length).toBe(most - 2);
   expect(now.tab.A.chords).toBe('power');
   await expect(full).toBeHidden();
 });

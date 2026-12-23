@@ -2253,6 +2253,8 @@
   formats.holds = formats.holds || {};
   formats.holds.pt3 = holds;
   formats.fitPT3 = fitPT3;
+  // The one refusal every PT3 path gives (pt3.js names PT3's own limits with it).
+  formats.pt3Refused = refused;
   formats.fitPT3Steps = fitPT3Steps;
   formats.fitFramesPT3 = fitFramesPT3;
   formats.comparePT3Frames = compareFrames;

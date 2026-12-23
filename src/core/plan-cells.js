@@ -483,7 +483,9 @@
   // of the chord on the step it changes changes the ornament from there: a
   // cell of its own where none is written, else the chord's own cell there
   // (a drum's turn, its release). Nothing else changes.
-  var MOST_STEPS = 64;   // [P: docs/specs/pt3-spec.md section 10, core.PT3_LIMITS.ornamentLength]
+  // The writer splits at PT3's 64 steps, not the song's 255 (FMT-038: "an ornament longer than 64
+  // steps is split"), so a planned song stays one PT3 can hold [P: docs/specs/pt3-spec.md section 10].
+  var MOST_STEPS = core.PT3_LIMITS.ornamentLength;
   // The shortest ornament ({ steps, loop }, at most MOST_STEPS steps) that
   // plays `want[p]` at every place p given (a place not given may be
   // anything), or null where none does. `from` (optional) the length to

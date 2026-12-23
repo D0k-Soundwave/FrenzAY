@@ -558,7 +558,7 @@
     }
     // A new instrument at the end of the list, chosen, as the Sound stage's own New does.
     function addInstrument() {
-      if (store.state.song.samples.length >= App.core.PT3_LIMITS.samples) { store.set({ notice: t('project.instruments-full', { n: App.core.PT3_LIMITS.samples }) }); return; }
+      if (store.state.song.samples.length >= App.core.SONG_LIMITS.samples) { store.set({ notice: t('project.instruments-full', { n: App.core.SONG_LIMITS.samples }) }); return; }
       App.load('instrument').then(function () {
         var made = App.presets.instrumentChips.make('pluck');
         made.name = '';
@@ -907,8 +907,8 @@
       // Instruments: a plain click shows the instrument; it opens in its editor on the Sound stage.
       var instIa = projectList({
         view: 'project-lists', root: instruments, prefix: 'i', kind: 'instruments', field: 'samples',
-        of: function (sg) { return sg.samples; }, limit: App.core.PT3_LIMITS.samples,
-        full: function () { store.set({ notice: t('project.instruments-full', { n: App.core.PT3_LIMITS.samples }) }); },
+        of: function (sg) { return sg.samples; }, limit: App.core.SONG_LIMITS.samples,
+        full: function () { store.set({ notice: t('project.instruments-full', { n: App.core.SONG_LIMITS.samples }) }); },
         // A sound picked in the list is heard (interaction.md 1.9), unless Settings says not.
         show: function (i) {
           var id = App.core.instrumentIdAt(store.state.song, i);
@@ -941,8 +941,8 @@
       var arpOpen = function (i) { store.set({ arpeggio: i, view: 'pro', stage: 'chords', start: false }); };
       var arpIa = projectList({
         view: 'project-arpeggios', root: arpeggios, prefix: 'a', kind: 'arpeggios', field: 'ornaments', first: 1,
-        of: function (sg) { return sg.ornaments; }, limit: App.core.PT3_LIMITS.ornaments,
-        full: function () { App.load('chords').then(function () { store.set({ notice: t('arp.full') }); }, function () { /* no notice */ }); },
+        of: function (sg) { return sg.ornaments; }, limit: App.core.SONG_LIMITS.ornaments,
+        full: function () { App.load('chords').then(function () { store.set({ notice: t('arp.full', { n: App.core.SONG_LIMITS.ornaments - 1 }) }); }, function () { /* no notice */ }); },
         show: arpOpen, open: arpOpen,
         current: function () { return store.state.arpeggio; },
         renameKey: 'song.menu.rename', rename: '.arp-title-button'

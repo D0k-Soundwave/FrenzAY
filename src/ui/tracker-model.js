@@ -90,15 +90,21 @@
   //   instrument  the model's number plus one, so the first is 01, as the
   //               instrument list numbers them
   //   envelope    the shape, 1 to E; F for "off"
-  //   ornament    0 to F; 0 is "none"
+  //   ornament    0 to F; 0 is "none"; two characters, 00 to FE, in a song
+  //               holding ornaments past F (FMT-039), every cell alike
   var placeOf = ui.tracker.placeOf, idAt = ui.tracker.idAt;
+  // The places the ornament column takes for a song: one while every
+  // ornament number fits one hex digit (0 to F, 16 numbers), else two
+  // (core.SONG_LIMITS.ornaments, up to FE).
+  var ONE_DIGIT = 16;
+  function ornamentPlaces(song) { return song && Array.isArray(song.ornaments) && song.ornaments.length > ONE_DIGIT ? 2 : 1; }
   function cellText(cell, song) {
     if (!cell) return { note: '', instrument: '', envelope: '', ornament: '', volume: '', effect: '' };
     return {
       note: cell.note === undefined ? '' : noteName(cell.note),
       instrument: App.core.cellInstrument(song, cell) === undefined ? '' : hex(placeOf(song, App.core.cellInstrument(song, cell)) + 1, 2),
       envelope: cell.envelope === undefined ? '' : (cell.envelope === 'off' ? hex(15, 1) : hex(cell.envelope.shape, 1)),
-      ornament: cell.ornament === undefined ? '' : fit(cell.ornament, 1),
+      ornament: cell.ornament === undefined ? '' : fit(cell.ornament, ornamentPlaces(song)),
       volume: cell.volume === undefined ? '' : hex(cell.volume, 1),
       effect: effectText(cell)
     };
@@ -1085,7 +1091,7 @@
       if (r) { made = r; retunedBy = true; }
     }
     var res = { block: copyOf(made.block), added: 0, reused: 0, left: 0, retuned: retunedBy };
-    var lim = { samples: 31, ornaments: 16 };
+    var lim = App.core.SONG_LIMITS;
     song.ornaments = song.ornaments || [];
     var maps = { sample: {}, ornament: {} };
     function bring(kind, list, from, limit) {
@@ -1155,7 +1161,7 @@
         var found = -1;
         // The cell names the instrument by its id (FMT-033); a new one takes the lowest free id.
         for (var k = 0; k < song.samples.length && found < 0; k++) if (sameSound(song.samples[k], smp)) found = App.core.instrumentIdAt(song, k);
-        if (found < 0 && song.samples.length < 31) { found = App.core.instrumentAdd(song, smp); added += 1; }
+        if (found < 0 && song.samples.length < App.core.SONG_LIMITS.samples) { found = App.core.instrumentAdd(song, smp); added += 1; }
         made[id] = found;
       }
       if (made[id] < 0) return;
@@ -1228,7 +1234,7 @@
     // again before they are used).
     var f = data.from;
     if (f && typeof f === 'object' && f.origin && typeof f.origin === 'object' && Number.isInteger(f.origin.clock) && f.origin.clock > 0 &&
-        plainMap(f.origin.samples, 31) && plainMap(f.origin.ornaments, 16)) {
+        plainMap(f.origin.samples, App.core.SONG_LIMITS.samples) && plainMap(f.origin.ornaments, App.core.SONG_LIMITS.ornaments)) {
       block.from = { token: typeof f.token === 'string' ? f.token : undefined, origin: { clock: f.origin.clock, samples: f.origin.samples, ornaments: f.origin.ornaments } };
     }
     return block;
@@ -1285,8 +1291,18 @@
       if (digit === 15) return { envelope: 'off' };
       return digit >= 1 ? { envelope: { shape: digit, period: context.period || 0 } } : null;
     }
-    // Ornament: 0 (none) to F, only one the song has.
-    if (field === 'ornament') return digit < (context.ornaments || 1) ? { ornament: digit } : null;
+    // Ornament: 0 (none) to F, only one the song has. In a song holding
+    // ornaments past F, two digits typed one after the other, as the
+    // instrument's: the old low digit moves up (FMT-039).
+    if (field === 'ornament') {
+      var count = context.ornaments || 1;
+      if (count > ONE_DIGIT) {
+        var was = context.cell && typeof context.cell.ornament === 'number' ? context.cell.ornament : 0;
+        var both = ((was & 0x0f) << 4) | digit;
+        if (both < count) return { ornament: both };
+      }
+      return digit < count ? { ornament: digit } : null;
+    }
     // The effect part is typed through typeEffect, which keeps its place.
     return null;
   }
@@ -1309,7 +1325,7 @@
     if (field === 'instrument' && digit === 0) return null;   // 0 can begin 01 to 0F
     if (field === 'volume') return { id: 'tracker.refuse.volume', vars: {} };
     if (field === 'envelope') return { id: 'tracker.refuse.shape', vars: {} };
-    if (field === 'ornament') return { id: 'tracker.refuse.ornament', vars: { n: hex(Math.max(0, (context.ornaments || 1) - 1), 1), count: String(Math.max(0, (context.ornaments || 1) - 1)) } };
+    if (field === 'ornament') return { id: 'tracker.refuse.ornament', vars: { n: hex(Math.max(0, (context.ornaments || 1) - 1), (context.ornaments || 1) > ONE_DIGIT ? 2 : 1), count: String(Math.max(0, (context.ornaments || 1) - 1)) } };
     return { id: 'tracker.refuse.instrument', vars: { n: hex(context.samples || 0, 2), count: String(context.samples || 0) } };
   }
 
@@ -1390,6 +1406,7 @@
     NOTE_MAX: NOTE_MAX,
     noteName: noteName,
     cellText: cellText,
+    ornamentPlaces: ornamentPlaces,
     drawnText: drawnText,
     rowKind: rowKind,
     OCTAVE_MIN: OCTAVE_MIN,

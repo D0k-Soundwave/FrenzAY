@@ -599,6 +599,11 @@
       var why = 'The song is not valid: ' + valid.errors[0];
       return { ok: false, error: 'This song cannot be saved as PT3: ' + why, issues: [why] };
     }
+    // PT3 keeps its own limits (FMT-039, FMT-040): a song holding more
+    // instruments or ornaments than PT3, or a longer instrument or ornament,
+    // is not offered as PT3, each limit named (pastLimits); it saves as .xay.
+    var past = pastLimits(song);
+    if (past.length) return formats.pt3Refused(past, { path: 'limits', fits: false });
     // An instrument's own envelope is written as the envelope of each note
     // it starts on, as the song plays it (sequencer.js).
     song = core.withInstrumentEnvelopes(song);
@@ -616,6 +621,27 @@
     if (!formats.fitPT3Steps) return { ok: false, error: 'This song cannot be saved as PT3: the PT3 fitter is not loaded.', issues: [] };
     // splits and tails false: the rows alone, the samples as they are.
     return yield* formats.fitPT3Steps(song, { bars: bars, splits: options && options.splits, tails: options && options.tails });
+  }
+
+  // The limits PT3 holds that a song's own lists go past (FMT-039, FMT-040;
+  // core.SONG_LIMITS holds the song's own): as the fitter's reasons, from
+  // the same findings Pro's live marks show (core.pt3Findings). The
+  // instruments counted as too long are the tables the user sets the length
+  // of; a lane sound is the fitter's to decide from its frames, as before.
+  //   -> [{ id: 'reason.samples' | 'reason.ornaments' | 'reason.sample-length'
+  //         | 'reason.ornament-length', values: { n, max } }]
+  function pastLimits(song) {
+    var L = core.PT3_LIMITS;
+    var out = [], long = 0, longOrnaments = 0;
+    core.pt3Findings(song).forEach(function (f) {
+      if (f.id === 'samples') out.push({ id: 'reason.samples', values: { n: f.values.n, max: f.values.max } });
+      else if (f.id === 'ornaments') out.push({ id: 'reason.ornaments', values: { n: f.values.n, max: f.values.max } });
+      else if (f.id === 'sample-length' && !core.isLaneSound(song.samples[f.sound])) long += 1;
+      else if (f.id === 'ornament-length') longOrnaments += 1;
+    });
+    if (long) out.push({ id: 'reason.sample-length', values: { n: long, max: L.sampleLength } });
+    if (longOrnaments) out.push({ id: 'reason.ornament-length', values: { n: longOrnaments, max: L.ornamentLength } });
+    return out;
   }
 
   // The cells path with bar sharing (EXP-008, D0k, 2 December 2026): the

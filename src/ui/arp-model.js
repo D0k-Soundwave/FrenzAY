@@ -14,9 +14,10 @@
   var App = window.App = window.App || {};
   var ui = App.ui = App.ui || {};
 
-  // The most steps an ornament holds (the song's limit, in frames) and the most ornaments (the empty one included).
-  var MAX_FRAMES = 64;
-  var MAX_ORNAMENTS = 16;
+  // The most steps an ornament holds (the song's limit, in frames) and the most ornaments (the empty one
+  // included): the song's own (core.SONG_LIMITS, FMT-039, FMT-040), not PT3's.
+  var MAX_FRAMES = App.core.SONG_LIMITS.ornamentLength;
+  var MAX_ORNAMENTS = App.core.SONG_LIMITS.ornaments;
   var MAX_SPEED = 8;
   var GRID_COLUMNS = 16;
   var LOWEST = -96, HIGHEST = 96;

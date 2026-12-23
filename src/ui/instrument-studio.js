@@ -1264,6 +1264,8 @@
       input.select();
     }
     function makeOne() {
+      // The song holds up to core.SONG_LIMITS.samples instruments (FMT-040), as the instrument list's own New.
+      if (store.state.song.samples.length >= core.SONG_LIMITS.samples) { store.set({ notice: ui.t('project.instruments-full', { n: core.SONG_LIMITS.samples }) }); return; }
       var made = App.presets.instrumentChips.make('pluck');
       made.name = '';
       // The new one takes the lowest free id (FMT-033) and is chosen by it.

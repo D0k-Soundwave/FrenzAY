@@ -14,6 +14,9 @@ const n = App.notation;
 
 const guitar = { instrument: 'guitar', tuning: 'guitar', strings: [64, 59, 55, 50, 45, 40], names: ['e', 'B', 'G', 'D', 'A', 'E'], capo: 0, pins: {} };
 const AM = [45, 52, 57, 60, 64];          // x02210
+// The most ornaments a song holds (FMT-039), and an ornament that is not a chord's shape to fill a song with.
+const FULL = App.core.SONG_LIMITS.ornaments;
+const filler = (s) => { const k = s.ornaments.length, a = 5 + (k % 20), b = a + 2 + Math.floor(k / 20); return { name: 'x', loop: 0, steps: [0, 0, a, a, b, b] }; };
 const ev = (row, rows, midi) => ({ kind: 'note', row, rows, notes: [{ midi }] });
 const staff = (id, events) => ({ id, kind: 'pitched', clef: 'treble', measures: [{ voices: [{ events }] }] });
 
@@ -82,27 +85,32 @@ describe('chord shapes as ornaments (NOT-013)', () => {
     expect(n.chordShape({ name: '', loop: 0, steps: [0] })).toBe(null);
   });
 
-  it('the same shape gives the same ornament; a new shape a new one; a sixteenth shape is refused, not dropped, and the song is unchanged', () => {
+  // The song's own limit (FMT-039: 255 ornaments, the empty one included; core.SONG_LIMITS), not PT3's 16.
+  it('the same shape gives the same ornament; a new shape a new one; a shape past the song\'s 255 ornaments is refused, not dropped, and the song is unchanged', () => {
     const s = song();
     const a = n.chordOrnament(s, [0, 7, 12, 15, 19], 2);
     expect(a).toBe(1);
     expect(s.ornaments[1]).toEqual({ name: '0 7 12 15 19', loop: 0, steps: [0, 0, 7, 7, 12, 12, 15, 15, 19, 19] });
     expect(n.chordOrnament(s, [0, 7, 12, 15, 19], 2)).toBe(1);
     expect(n.chordOrnament(s, [0, 4, 7], 2)).toBe(2);
-    for (let i = 3; i <= 15; i++) expect(n.chordOrnament(s, [0, 2 + i, 24 + i], 2)).toBe(i);
+    expect(FULL).toBe(255);
+    for (let i = 3; i < FULL; i++) expect(n.chordOrnament(s, [0, 2 + (i % 40), 50 + Math.floor(i / 40)], 2)).toBe(i);
     const before = JSON.stringify(s);
     expect(n.chordOrnament(s, [0, 5, 7], 2)).toBe(null);
     expect(JSON.stringify(s)).toBe(before);
     expect(n.chordOrnament(s, [0, 4, 7], 2)).toBe(2);
   });
 
-  it('counts the chord shapes against the limit: 15 less the ornaments that are not chords', () => {
+  it('counts the chord shapes against the limit: 254 less the ornaments that are not chords', () => {
     const s = song();
-    expect(n.chordShapes(s)).toEqual({ used: 0, max: 15, full: false });
+    expect(n.CHORD_SHAPES_MAX).toBe(FULL - 1);
+    expect(n.chordShapes(s)).toEqual({ used: 0, max: 254, full: false });
     n.chordOrnament(s, [0, 7, 12], 2);
     s.ornaments.push({ name: 'slide', loop: 0, steps: [0, 1, 2] });
-    expect(n.chordShapes(s)).toEqual({ used: 1, max: 14, full: false });
-    while (s.ornaments.length < 16) s.ornaments.push({ name: 'x', loop: 0, steps: [0, 0, 5, 5, s.ornaments.length + 7, s.ornaments.length + 7] });
+    expect(n.chordShapes(s)).toEqual({ used: 1, max: 253, full: false });
+    while (s.ornaments.length < 16) s.ornaments.push(filler(s));
+    expect(n.chordShapes(s).full).toBe(false);
+    while (s.ornaments.length < FULL) s.ornaments.push(filler(s));
     expect(n.chordShapes(s).full).toBe(true);
   });
 });
@@ -147,7 +155,7 @@ describe('a chord written to a channel (NOT-013)', () => {
 
   it('when the shapes are all used a new one is refused and the song is unchanged', () => {
     const s = song();
-    while (s.ornaments.length < 16) s.ornaments.push({ name: 'x', loop: 0, steps: [0, 0, 5, 5, s.ornaments.length + 7, s.ornaments.length + 7] });
+    while (s.ornaments.length < FULL) s.ornaments.push(filler(s));
     const before = JSON.stringify(s);
     expect(n.writeTabChord(s, { position: 0, row: 0 }, 0, AM, 'strum')).toEqual({ done: false, full: true });
     expect(JSON.stringify(s)).toBe(before);
@@ -209,7 +217,7 @@ describe('a chord written to a channel (NOT-013)', () => {
     const s = song();
     n.writeTabChord(s, { position: 0, row: 0 }, 0, [48, 52, 55], 'strum');
     s.patterns[0].channels['1B'] = [{ note: 48, sample: 1, ornament: 1 }];
-    while (s.ornaments.length < 16) s.ornaments.push({ name: 'x', loop: 0, steps: [0, 0, 5, 5, s.ornaments.length + 7, s.ornaments.length + 7] });
+    while (s.ornaments.length < FULL) s.ornaments.push(filler(s));
     const before = JSON.stringify(s);
     expect(n.setStrumSpeed(s, 'A', 4)).toBe(false);
     expect(JSON.stringify(s)).toBe(before);
@@ -218,12 +226,12 @@ describe('a chord written to a channel (NOT-013)', () => {
   it('a full song: switching to Power chord goes on when the part\'s own shapes make room, and changes nothing when they cannot', () => {
     const s = song();
     n.writeTabChord(s, { position: 0, row: 0 }, 0, AM, 'strum');
-    while (s.ornaments.length < 16) s.ornaments.push({ name: 'x', loop: 0, steps: [0, 0, 5, 5, s.ornaments.length + 7, s.ornaments.length + 7] });
+    while (s.ornaments.length < FULL) s.ornaments.push(filler(s));
     expect(n.setChordWay(s, 'A', 'power')).toBe(true);
     expect(s.ornaments[cellsA(s)[0].ornament].steps).toEqual([0, 7]);
-    expect(s.ornaments.length).toBe(16);
+    expect(s.ornaments.length).toBe(FULL);
     const t = song();
-    while (t.ornaments.length < 16) t.ornaments.push({ name: 'x', loop: 0, steps: [0, 0, 5, 5, t.ornaments.length + 7, t.ornaments.length + 7] });
+    while (t.ornaments.length < FULL) t.ornaments.push(filler(t));
     cellsA(t)[0].ornament = 3;
     const before = JSON.stringify(t);
     expect(n.setChordWay(t, 'A', 'power')).toBe(false);

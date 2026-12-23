@@ -161,7 +161,7 @@
   // The instrument goes at the list's end under the lowest free id (FMT-033).
   function addTo(song, built) {
     if (!built || !built.ok) return { ok: false, error: 'none' };
-    var lim = core.PT3_LIMITS;
+    var lim = core.SONG_LIMITS;
     if (song.samples.length >= lim.samples) return { ok: false, error: 'full-samples' };
     if (built.ornament && song.ornaments.length >= lim.ornaments) return { ok: false, error: 'full-ornaments' };
     var id = core.instrumentAdd(song, built.sample);
@@ -175,7 +175,7 @@
 
   // Whether the song has room for the sound: '' or the error addTo would give.
   function room(song, built) {
-    var lim = core.PT3_LIMITS;
+    var lim = core.SONG_LIMITS;
     if (song.samples.length >= lim.samples) return 'full-samples';
     if (built && built.ornament && song.ornaments.length >= lim.ornaments) return 'full-ornaments';
     return '';

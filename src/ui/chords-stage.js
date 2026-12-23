@@ -33,7 +33,7 @@
   function addArpeggio(store) {
     var t = ui.t;
     var at = ui.arpModel.nextFree(store.state.song);
-    if (at < 0) { store.set({ notice: t('arp.full') }); return -1; }
+    if (at < 0) { store.set({ notice: t('arp.full', { n: ui.arpModel.MAX_ORNAMENTS - 1 }) }); return -1; }
     store.edit(function (song) { song.ornaments.push({ name: '', loop: 0, steps: [0, 4, 7] }); return true; }, null, { id: 'arp.step.new' });
     store.set({ arpeggio: at });
     return at;

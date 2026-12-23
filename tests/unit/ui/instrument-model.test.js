@@ -62,13 +62,20 @@ describe('settings', () => {
     expect(s.frames.length).toBe(4);
     expect(s.loop).toBe(3);
   });
-  it('a longer length repeats the last frame and stops at the PT3 limit', () => {
+  // The song's own limit, the length the user sets up to 256 steps (FMT-040; core.SONG_LIMITS), not PT3's 64.
+  it('a longer length repeats the last frame and stops at the song\'s limit, 256 steps', () => {
     const s = plain(2);
     s.frames[1].volume = 5;
     m.setLength(s, 4);
     expect(s.frames.map((f) => f.volume)).toEqual([15, 5, 5, 5]);
+    m.setLength(s, 65);
+    expect(s.frames.length).toBe(65);
+    m.setLength(s, 256);
+    expect(s.frames.length).toBe(256);
     m.setLength(s, 1000);
-    expect(s.frames.length).toBe(core.PT3_LIMITS.sampleLength);
+    expect(core.SONG_LIMITS.sampleLength).toBe(256);
+    expect(m.maxFrames()).toBe(core.SONG_LIMITS.sampleLength);
+    expect(s.frames.length).toBe(core.SONG_LIMITS.sampleLength);
   });
   it('base volume is the loudest line, and setting it scales the shape', () => {
     const s = plain(3);

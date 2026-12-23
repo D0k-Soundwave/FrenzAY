@@ -79,7 +79,7 @@
   var NOISE_RANKS = NOISE_ORDERS.map(function (o) { return [o.indexOf('A'), o.indexOf('B'), o.indexOf('C')]; });
   var MOST_SOUNDS = 32;        // by #80 to #9F
   var MOST_SOUNDS_N = 256;     // version 1.5, with #E9
-  var MOST_ORNAMENTS_N = 255;  // version 1.5, with #EA
+  var MOST_ORNAMENTS_N = App.core.SONG_LIMITS.ornaments;  // version 1.5, with #EA: every ornament a song holds (FMT-039)
   var MOST_ORNAMENTS = 15;
   var MOST_VOLUMES = 16;
   var MOST_RUN = 31;

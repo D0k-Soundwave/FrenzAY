@@ -324,6 +324,12 @@
       var list = [one(d)].concat((d.also || []).map(one));
       return list.length > 1 ? t('every-view.cell.then', { first: list[0], then: list.slice(1).join(t('every-view.cell.and')) }) : list[0];
     }
+    // The ornament column keeps one width down the grid: two characters in a song holding
+    // ornaments past F (FMT-039), an empty place and a chord's mark included.
+    function ornamentWidth(parts) {
+      var places = model.ornamentPlaces(store.state.song);
+      parts.fields.ornament.style.minWidth = places > 1 ? ui.tracker.width(places) + 'ch' : '';
+    }
     function fillCell(parts, cell, d) {
       if (d !== undefined) { fillDrawn(parts, d); return; }
       if (parts.el.classList.contains('drawn')) {
@@ -339,6 +345,7 @@
         span.textContent = text[field] || model.EMPTY[field];
         span.classList.toggle('empty', !text[field]);
       });
+      ornamentWidth(parts);
       // A cell on an instrument of the palette shows its number in the sound's colour, with a dot (SND-034).
       var cellInst = cell ? App.core.cellInstrument(store.state.song, cell) : undefined;
       var own = typeof cellInst === 'number' ? ui.proPalette && ui.proPalette.entryFor(store.state.song, cellInst) : null;
@@ -357,6 +364,7 @@
         span.textContent = text[field] || model.EMPTY[field];
         span.classList.toggle('empty', !text[field]);
       });
+      ornamentWidth(parts);
       parts.fields.instrument.classList.remove('cell-own-sound');
       parts.fields.instrument.style.setProperty('--sound', '');
       parts.fields.effect.classList.toggle('move', !!d && (d.effects || []).some(function (e) { return !!e && App.core.MOVE_EFFECTS[e.type] !== undefined; }));

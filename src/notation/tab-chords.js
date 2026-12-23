@@ -64,8 +64,8 @@
 
   var POWER_SHAPE = Object.freeze([0, 7]);  // [P: the Band set's Power chord sound, arp 0 7, src/presets/sound-library.js]
   var POWER_FRAMES = 1;      // [P: the same sound, one frame a note]
-  var ORNAMENTS = 16;        // [P: PT3 holds 16 ornaments, the empty one first; src/core/song.js PT3 limits]
-  var CHORD_SHAPES_MAX = ORNAMENTS - 1;   // [C: 16 - the empty ornament = 15]
+  var ORNAMENTS = App.core.SONG_LIMITS.ornaments;   // the song's own, the empty one first (FMT-039; core.SONG_LIMITS)
+  var CHORD_SHAPES_MAX = ORNAMENTS - 1;   // [C: 255 - the empty ornament = 254]
   var NOTES_MAX = 8;         // [A: as many notes as the most strings a tab has, tab.js STRINGS_MAX]
   var SPAN_MAX = 48;         // [A: a 24-fret guitar's whole range, E2 to E6]
   var CHANNELS = { A: 0, B: 1, C: 2, D: 3 };

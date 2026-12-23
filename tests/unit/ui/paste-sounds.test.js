@@ -55,15 +55,16 @@ describe('carryBlock', () => {
     expect(r.block.channels[0][1].sample).toBe(1);
   });
 
+  // The room is the song's own (FMT-040: 255 instruments; core.SONG_LIMITS), not PT3's 31.
   it('leaves a sound out, and says so, where the project has no room for it', () => {
     const from = source();
     const block = blockOf(from);
     const dest = createSong({ rows: 8 });
-    while (dest.samples.length < 31) { const x = JSON.parse(JSON.stringify(App.core.instrumentForm.editable(dest.samples[0]))); x.frames[0].volume = 1 + dest.samples.length % 14; x.frames[0].pitch = dest.samples.length; dest.samples.push(x); }
+    while (dest.samples.length < App.core.SONG_LIMITS.samples) { const x = JSON.parse(JSON.stringify(App.core.instrumentForm.editable(dest.samples[0]))); x.frames[0].volume = 1 + dest.samples.length % 14; x.frames[0].pitch = dest.samples.length; dest.samples.push(x); }
     const r = tracker.carryBlock(dest, block, tracker.soundsOfBlock(from, block));
     expect(r.left).toBe(1);
     expect(r.block.channels[0][0].sample).toBe(undefined);
-    expect(dest.samples.length).toBe(31);
+    expect(dest.samples.length).toBe(App.core.SONG_LIMITS.samples);
   });
 
   it('retunes a block written for another clock, so each note keeps its pitch', () => {

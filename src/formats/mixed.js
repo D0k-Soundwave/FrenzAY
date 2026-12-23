@@ -15,11 +15,12 @@
 //     4.3 and 4.5), before any call
 //   packMixed(frames, options)  -> packed
 //     frames   the sequencer's frames (Uint8Array(14), R13 = 0xFF for "do not write")
-//     options  { loopFrame, loops, notes, depth }
+//     options  { loopFrame, loops, notes, table12, depth, across }
 //              loops: false for a song that ends; notes: the song's own note
 //              table ({ first, periods }, fullNoteTable) for the note part,
 //              or null for raw tones only; depth: the deepest nesting allowed
-//              (1 to 8, default 8)
+//              (1 to 8, default 8); across: false to search each channel's
+//              own sub-stream only (calls across channels measured, 16 point 2)
 //     packed   { data, loops, notes, table12, depth, head, lowest, highest,
 //                streams: [{ start, loop, bytes }], frames, calls, nearCalls,
 //                pitchCalls, crossCalls }
@@ -286,7 +287,7 @@
   // replays is equal to what this place needs; the run that saves most
   // bytes is written as a call. Each written item keeps what it plays:
   // exp, a list of [item, pitch].
-  function packKind(lists, depth, table, pitched) {
+  function packKind(lists, depth, table, pitched, across) {
     var outs = [];               // every written item of this kind, in memory order
     var byKey = {};
     var same = pitched ? function (s, p, g) { return sameChannel(s, p, g, table); } : sameShared;
@@ -299,6 +300,7 @@
         var list = toks[i].loop ? null : byKey[toks[i].key];
         for (var q = list ? list.length - 1 : -1; q >= 0; q--) {
           var a = list[q];
+          if (!across && outs[a].stream !== k) continue;
           var shift = pitched ? null : 0;
           var ti = i;
           var cnt = 0;
@@ -364,8 +366,8 @@
     if (depth < 1 || depth > DEPTH_CAP) throw new RangeError('the depth is 1 to ' + DEPTH_CAP);
     var items = mixedItems(frames, { loops: loops, loopFrame: loopFrame, notes: o.notes });
     var table = o.notes ? tableOf(o.notes) : null;
-    var ch = packKind(items.channels, depth, table, !!table);
-    var sh = packKind([items.shared], depth, null, false);
+    var ch = packKind(items.channels, depth, table, !!table, o.across !== false);
+    var sh = packKind([items.shared], depth, null, false, true);
 
     // The notes reached, pitches included (5.1 point 5), and the table.
     var reached = {};

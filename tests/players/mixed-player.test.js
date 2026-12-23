@@ -374,6 +374,21 @@ describe('the packer (tests 4, 5, 7, 8)', () => {
     }
   });
 
+  it('a call in B replays a run stored in A, and is not written when each channel searches only its own (4.4 point 6)', () => {
+    const f = [];
+    const put = (a, b) => { const x = new Uint8Array(14); x[8] = a; x[9] = b; x[7] = 0x3f; x[13] = NO_WRITE; f.push(x); };
+    for (let i = 1; i <= 12; i++) put(i, 0);
+    for (let i = 1; i <= 12; i++) put(12, i);
+    const want = threePasses(f, 0);
+    const across = F.packMixed(f, { loopFrame: 0 });
+    const own = F.packMixed(f, { loopFrame: 0, across: false });
+    expect(across.crossCalls).toBeGreaterThan(0);
+    expect(own.crossCalls).toBe(0);
+    expect(across.data.length).toBeLessThan(own.data.length);
+    sameFrames(playBoth(across, want.length).frames, want, 'across');
+    sameFrames(playBoth(own, want.length).frames, want, 'own');
+  });
+
   it('a run that follows different earlier values, or would cover the loop item, is not replayed wrongly', () => {
     // The same volumes after a different tone: the items differ, so a call of
     // the earlier run would give the wrong tone.

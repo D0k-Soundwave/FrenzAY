@@ -391,10 +391,11 @@
     // A key of the pad: the note of the chosen octave, written at the cursor
     // with the chosen length (as a typed letter is), or only sounded when
     // the song is not open for editing.
-    function enterPitch(n) {
+    // does: the one input path's answer (interact.js), 'sound' or 'write'; the pad asks it itself.
+    function enterPitch(n, does) {
       var state = store.state;
       var at = here(state);
-      if (!state.editMode) {
+      if ((does || ui.interact.noteDoes(state, 'notation')) !== 'write') {
         var ch = notation.staffChannel(at.staff);
         if (o.onNote) o.onNote({ note: n, sample: state.instrument }, ch === null ? state.channel : ch);
         return;
@@ -447,6 +448,10 @@
       if (ch !== null) patch.channel = ch;
       store.set(patch);
     }
+
+    // A note with no focus of its own (a MIDI keyboard), while the score has the focus or had it last: written at
+    // the cursor as a key of the pad is, or only heard, by the Keys choice.
+    ui.interact.takeNotes({ screen: 'notation', element: scroller, on: function (n, does) { if (store.state.view === 'pro') enterPitch(n, does); } });
 
     scroller.addEventListener('keydown', function (e) {
       var state = store.state;

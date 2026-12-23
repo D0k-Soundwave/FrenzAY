@@ -224,7 +224,14 @@ test('Play it: a MIDI keyboard plays the sound, and nothing is written into the 
   expect(await page.evaluate(() => window.__heard.length)).toBe(n);
   expect(await songJson(page)).toBe(before);
   await mineMain(page).locator('.mine-keys').getByRole('button', { name: 'Close' }).click();
-  await expect.poll(() => page.evaluate(() => window.__midiInput.onmidimessage)).toBeNull();
+  // Closed, the small keyboard takes no more notes: a MIDI keyboard follows the Keys choice on the screen with
+  // the focus instead (UIX-042; one input path), so the listener stays while the setting is on.
+  await expect(mineMain(page).locator('.mine-keys')).toBeHidden();
+  const m = await page.evaluate(() => window.__heard.length);
+  await page.evaluate(() => window.__midiInput.onmidimessage({ data: new Uint8Array([0x90, 71, 100]) }));
+  await page.waitForTimeout(200);
+  expect(await page.evaluate((from) => window.__heard.slice(from), m)).not.toContain(71);
+  expect(await songJson(page)).toBe(before);
 });
 
 test('a library sound in Pro: Hear an example, Play it, and Put this example in the Tune as one undo step', async ({ page }) => {

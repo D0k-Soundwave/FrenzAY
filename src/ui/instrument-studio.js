@@ -1058,7 +1058,7 @@
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (event.target && event.target.isContentEditable)) return false;
       if (event.ctrlKey || event.metaKey || event.altKey) return false;
       if (event.key === 'Enter' && selection && view === 'draw') { var from = selection.from; change(function (d) { return model.setLoop(d, from * model.stepOf(d)); }); return true; }
-      var n = ui.tracker && ui.tracker.keyToNote ? ui.tracker.keyToNote(event.key, store.state.octave, false) : null;
+      var n = ui.interact.noteOfKey(event, store.state.octave, { plain: false, shift: false });
       if (n === null || event.repeat) return false;
       playKey(n);
       return true;
@@ -1274,6 +1274,9 @@
       if (id !== null) store.set({ instrument: id });
       hear();
     }
+
+    // A note with no focus of its own (a MIDI keyboard) plays the sound while the stage is shown, as a key does.
+    ui.interact.takeNotes({ screen: 'studio', element: element, on: function (n) { playKey(n); } });
 
     return {
       element: element,

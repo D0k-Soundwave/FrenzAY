@@ -358,9 +358,6 @@
     return kept.concat(recorded);
   }
 
-  // The note the computer keyboard plays for a key, or null.
-  function noteForKey(key, octave, higher) { return ui.tracker.keyToNote(key, octave, higher); }
-
   ui.writeTools = {
     tempoRange: tempoRange,
     TAP_RESET_MS: TAP_RESET_MS,
@@ -395,7 +392,6 @@
     beatMs: beatMs,
     countIn: countIn,
     fromPlayed: fromPlayed,
-    mergeRecorded: mergeRecorded,
-    noteForKey: noteForKey
+    mergeRecorded: mergeRecorded
   };
 })();

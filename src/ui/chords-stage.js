@@ -553,11 +553,13 @@
       var tag = event.target && event.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (event.target && event.target.isContentEditable)) return false;
       if (event.ctrlKey || event.metaKey || event.altKey) return false;
-      var n = ui.tracker && ui.tracker.keyToNote ? ui.tracker.keyToNote(event.key, store.state.octave, false) : null;
+      var n = ui.interact.noteOfKey(event, store.state.octave, { plain: false, shift: false });
       if (n === null || event.repeat) return false;
       play(n);
       return true;
     }
+    // A note with no focus of its own (a MIDI keyboard) plays or captures as a key does while the stage is shown.
+    ui.interact.takeNotes({ screen: 'chords', element: element, on: function (n) { play(n); } });
 
     return {
       element: element,

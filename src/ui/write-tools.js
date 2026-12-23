@@ -418,25 +418,10 @@
     var block = 0;          // the pattern recorded into
     var rows = 0;
     var question = null;
-    var midi = null;
-
     function song() { return store.state.song; }
     function clearTimers() { timers.forEach(function (id) { win.clearTimeout(id); }); timers = []; }
     function now() { return win.performance.now(); }
     function stepsNow() { return t0 === null ? 0 : (now() - t0) / tools.stepMs(song()); }
-
-    // The one shared start (interact.js): it does nothing while "Use a MIDI keyboard" is off.
-    function stopMidi() {
-      if (midi) { midi(); midi = null; }
-    }
-    function listenMidi() {
-      stopMidi();
-      midi = ui.interact.startMidi(store, win, function (d) {
-        var kind = d[0] & 0xf0;
-        if (kind === 0x90 && d[2] > 0) noteOn(d[1]);
-        else if (kind === 0x80 || kind === 0x90) noteOff(d[1]);
-      });
-    }
 
     function noteOn(note) {
       if (store.state.recording !== 'on' || t0 === null || open[note]) return false;
@@ -453,14 +438,16 @@
       delete open[note];
     }
 
+    // While recording, the one input path (interact.js) hands the notes of a MIDI keyboard here.
+    ui.interact.takeRecording({ on: noteOn, off: noteOff });
     // Keys of the computer keyboard while recording.
     var down = {};
     doc.addEventListener('keydown', function (e) {
-      if (store.state.recording !== 'on' || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || ui.interact.noteDoes(store.state, null) !== 'record') return;
       var tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       var k = ui.tracker.plainKey ? ui.tracker.plainKey(e.key, e.code) : String(e.key).toLowerCase();
-      var note = tools.noteForKey(k, store.state.octave, e.shiftKey);
+      var note = ui.interact.noteOfKey(e, store.state.octave);
       if (note === null) return;
       e.preventDefault();
       down[k] = note;
@@ -481,7 +468,6 @@
         scaleLock: song().scaleLock === true, key: song().key
       });
       clearTimers();
-      stopMidi();
       o.transport.closeMonitor();
       var n = recorded.length;
       if (n) {
@@ -501,7 +487,6 @@
 
     function abort() {
       clearTimers();
-      stopMidi();
       closeQuestion();
       o.transport.closeMonitor();
       played = []; open = {}; down = {}; t0 = null;
@@ -531,7 +516,6 @@
       block = store.patternIndex();
       rows = song().patterns[block].rows;
       store.set({ recording: 'on', position: store.state.position, row: 0, countBeat: 0 });
-      listenMidi();
       // If the block cannot play, there is nothing to record against.
       o.transport.playSpan(0, rows - 1, false).then(function (ok) { if (!ok && store.state.recording === 'on') abort(); });
     }

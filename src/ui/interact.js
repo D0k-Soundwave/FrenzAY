@@ -720,6 +720,90 @@
     return stop;
   }
 
+  // ---- one input path for notes (UIX-042, EDT-007, NFR-011)
+  // The computer keys, the on-screen keys and a MIDI keyboard all ask here what a note does. A screen is named by
+  // its kind: 'tracker', 'roll', 'notation' and the like have a cursor to write at and follow the Keys choice;
+  // 'studio', 'sounds' and 'mysounds' have nowhere to write and only play the key, whatever the choice; 'chords'
+  // plays or captures its keys as it always has. Only the screen with the focus takes a key.
+  var PLAY_ONLY = ['studio', 'sounds', 'mysounds', 'chords'];
+  // -> 'record' (Simple's recording takes the note), 'write' (written at the cursor, then on by Step), 'sound'
+  // (only heard) or 'none' (a recording still counting in takes no note).
+  function noteDoes(state, screen) {
+    if (PLAY_ONLY.indexOf(screen) !== -1) return 'sound';
+    if (state.recording === 'on') return 'record';
+    if (state.recording !== null && state.recording !== undefined) return 'none';
+    return state.keys === 'write' ? 'write' : 'sound';
+  }
+  // The note a key press plays at this octave, or null, by the one key-to-note map (tracker-basics.js keyToNote).
+  // o.shift false: Shift does not take it an octave up; o.plain false: the key as it comes, not read by its place
+  // (the Chords stage and Instrument Studio read it so).
+  function noteOfKey(e, octave, o) {
+    var tr = ui.tracker;
+    if (!tr || !tr.keyToNote || !e) return null;
+    var k = (!o || o.plain !== false) && tr.plainKey ? tr.plainKey(e.key, e.code) : String(e.key);
+    return k.length === 1 ? tr.keyToNote(k, octave, (!o || o.shift !== false) && !!e.shiftKey) : null;
+  }
+  // The screens that take a note that comes with no focus of its own (a MIDI keyboard), and Simple's recorder.
+  // taker: { screen, element, on(note, does), claims() } claims: true while it takes every note (My sounds'
+  // small keyboard while open). -> the function that lets go.
+  var noteTakers = [];
+  var lastTaker = null;
+  var recordTaker = null;
+  function takeNotes(taker) {
+    noteTakers.push(taker);
+    if (taker.element && taker.element.addEventListener) taker.element.addEventListener('focusin', function () { lastTaker = taker; });
+    return function () {
+      var at = noteTakers.indexOf(taker);
+      if (at !== -1) noteTakers.splice(at, 1);
+      if (lastTaker === taker) lastTaker = null;
+    };
+  }
+  // recorder: { on(note), off(note) }
+  function takeRecording(recorder) { recordTaker = recorder; }
+  function onPage(el) { return !!(el && el.isConnected && el.getClientRects && el.getClientRects().length); }
+  // Which screen takes it: one that claims every note, else the one holding the keyboard focus, else the one that
+  // held it last while it is still shown, else the first one shown.
+  function noteTaker(doc) {
+    var shown = noteTakers.filter(function (x) { return onPage(x.element); });
+    var claim = shown.filter(function (x) { return x.claims && x.claims(); })[0];
+    if (claim) return claim;
+    var at = doc && doc.activeElement;
+    var focused = shown.filter(function (x) { return at && x.element.contains(at); })[0];
+    if (focused) return focused;
+    if (lastTaker && shown.indexOf(lastTaker) !== -1) return lastTaker;
+    return shown[0] || null;
+  }
+  // A note-on with no focus of its own. -> what it did (noteDoes's answer).
+  function noteOn(store, note, doc) {
+    var taker = noteTaker(doc);
+    var does = noteDoes(store.state, taker ? taker.screen : null);
+    if (does === 'record') { if (recordTaker) recordTaker.on(note); return does; }
+    if (does === 'none' || !taker) return 'none';
+    taker.on(note, does);
+    return does;
+  }
+  // A note-off: only a recording keeps how long a note was held.
+  function noteOff(store, note) { if (recordTaker && recordTaker.off) recordTaker.off(note); }
+  // The one MIDI listener of the app, while "Use a MIDI keyboard" is on (nothing is asked while it is off):
+  // every note-on and note-off goes through the one path.
+  function listenMidi(store, win) {
+    var stop = null;
+    function keep() {
+      if (midiOn(store) && !stop) {
+        stop = startMidi(store, win, function (d) {
+          var kind = d[0] & 0xf0;
+          if (kind === 0x90 && d[2] > 0) noteOn(store, d[1], win.document);
+          else if (kind === 0x80 || kind === 0x90) noteOff(store, d[1]);
+        });
+      } else if (!midiOn(store) && stop) {
+        stop();
+        stop = null;
+      }
+    }
+    keep();
+    store.subscribe(function (state, changed) { if (!changed || changed.indexOf('useMidi') !== -1) keep(); });
+  }
+
   // ---- the grid (1.12): Snap, shared by every view (the store's `snap`): Step, Beat, Bar, Off.
   // Off moves by the finest place the view has (a step), as Alt held does.
   var SNAPS = ['step', 'beat', 'bar', 'off'];
@@ -1359,7 +1443,8 @@
     useHintLine: useHintLine, hintFor: hintFor,
     beginDrag: beginDrag, dragging: dragging, install: install, useStore: useStore, chooseOn: chooseOn, chooseSwitch: chooseSwitch,
     useTransport: useTransport, playFrom: playFrom,
-    setNumber: setNumber, normalOf: normalOf, hearing: hearing, startMidi: startMidi, askMidi: askMidi, snapSize: snapSize, snapTools: snapTools, SNAPS: SNAPS,
+    setNumber: setNumber, normalOf: normalOf, hearing: hearing, startMidi: startMidi, askMidi: askMidi, listenMidi: listenMidi,
+    noteDoes: noteDoes, noteOfKey: noteOfKey, takeNotes: takeNotes, takeRecording: takeRecording, noteOn: noteOn, noteOff: noteOff, snapSize: snapSize, snapTools: snapTools, SNAPS: SNAPS,
     setPlace: setPlace, playSpan: playSpan, choiceSpan: choiceSpan, playRows: playRows,
     attachZoom: attachZoom, viewInUse: viewInUse, canFitChoice: canFitChoice, zoomTools: zoomTools, zoomBy: zoomBy, fit: fit, fitChoice: fitChoice, zoomOf: zoomOf, refreshZoomTools: refreshZoomTools, soundTool: soundTool, openItemMenu: openItemMenu, attachMenus: attachMenus, closeMenu: closeMenu, menuOpen: menuOpen,
     // The rule-by-view probe the browser tests read (tests/e2e/interaction-rules-responsive.spec.js).

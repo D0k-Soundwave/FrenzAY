@@ -778,19 +778,9 @@
       playKey(k);
     }
     doc.addEventListener('keydown', onKey, true);
-    // A connected MIDI keyboard plays the sound while the keys are open.
-    // The one shared start (interact.js): it does nothing while "Use a MIDI keyboard" is off.
-    var midi = null;
-    function listenMidi() {
-      if (midi) return;
-      midi = ui.interact.startMidi(store, window, function (d) {
-        if ((d[0] & 0xf0) === 0x90 && d[2] > 0) playNote(d[1]);
-      });
-    }
-    function stopMidi() {
-      if (midi) midi();
-      midi = null;
-    }
+    // A connected MIDI keyboard plays the sound while the keys are open: the one input path (interact.js) gives
+    // them every note then, whatever has the focus.
+    ui.interact.takeNotes({ screen: 'mysounds', element: keys.element, claims: function () { return keys.open; }, on: function (n) { playNote(n); } });
     function openKeys(item) {
       var it = item || current();
       if (!it) return;
@@ -799,12 +789,10 @@
       keys.open = true;
       keysFor(it);
       keys.element.hidden = false;
-      listenMidi();
     }
     function closeKeys() {
       keys.open = false;
       keys.element.hidden = true;
-      stopMidi();
     }
     main.appendChild(keys.element);
 

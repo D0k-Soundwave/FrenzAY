@@ -226,12 +226,7 @@ describe('recording (BGN-010, BGN-019)', () => {
     expect(tools.mergeRecorded(existing, recorded, 'add', span)).toEqual(existing.concat(recorded));
   });
 
-  it('keys play the notes of the computer keyboard rows, Shift an octave up', () => {
-    expect(tools.noteForKey('z', 4, false)).toBe(60);
-    expect(tools.noteForKey('z', 4, true)).toBe(72);
-    expect(tools.noteForKey('q', 4, false)).toBe(72);
-    expect(tools.noteForKey('1', 4, false)).toBe(null);
-  });
+  // The keys' notes are the one key-to-note map's (tests/unit/ui/note-input.test.js).
 });
 
 // The tempo box is live (D0k, 15 December 2026): while the song plays the top bar shows the tempo at the place

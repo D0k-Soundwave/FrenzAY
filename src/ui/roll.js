@@ -854,7 +854,7 @@
           on: {
             click: function () { if (!r.drum) playKey(store.state.part === 'drums' ? 'tune' : store.state.part, { note: r.note, length: model.snapSize(s, 'beat') }); },
             // While recording, the roll's keys are a touch keyboard.
-            pointerdown: function () { if (o.recorder && store.state.recording === 'on') o.recorder.noteOn(r.note); },
+            pointerdown: function () { if (o.recorder && ui.interact.noteDoes(store.state, 'roll') === 'record') o.recorder.noteOn(r.note); },
             pointerup: function () { if (o.recorder) o.recorder.noteOff(r.note); },
             pointerleave: function () { if (o.recorder) o.recorder.noteOff(r.note); }
           }
@@ -1708,11 +1708,12 @@
         }
         return;
       }
-      // The roll itself. The note keys follow the Keys choice (UIX-042).
-      if (store.state.recording === null && !e.repeat) {
-        var typedKey = ui.tracker.plainKey ? ui.tracker.plainKey(key, e.code) : String(key).toLowerCase();
-        var typedNote = typedKey.length === 1 ? ui.writeTools.noteForKey(typedKey, store.state.octave, e.shiftKey) : null;
-        if (typedNote !== null) { e.preventDefault(); keyNote(typedNote); return; }
+      // The roll itself. The note keys follow the Keys choice (UIX-042) through the one input path (interact.js);
+      // while recording, the recorder takes them.
+      var does = ui.interact.noteDoes(store.state, 'roll');
+      if ((does === 'sound' || does === 'write') && !e.repeat) {
+        var typedNote = ui.interact.noteOfKey(e, store.state.octave);
+        if (typedNote !== null) { e.preventDefault(); keyNote(typedNote, does); return; }
       }
       // With notes chosen the arrows are theirs (the shared layer's, 1.4).
       if (e.shiftKey) return;
@@ -1770,15 +1771,19 @@
     }
     // The Keys choice (UIX-042) for the computer's note keys with the roll focused: Try out plays the note, Write puts it
     // at the cursor (the same note as Enter adds there) and moves the cursor on by Step. Recording has its own keys.
-    function keyNote(note) {
+    // A note given to the roll: does is the one input path's answer, 'sound' or 'write'.
+    function keyNote(note, does) {
       if (kb.idx === null) kb.idx = rowOf[firstNote()] || 0;
-      if (store.state.keys !== 'write') { playKey(store.state.part === 'drums' ? (store.state.lastPart || 'tune') : store.state.part, { note: note, length: 1 }); return; }
+      if (does !== 'write') { playKey(store.state.part === 'drums' ? (store.state.lastPart || 'tune') : store.state.part, { note: note, length: 1 }); return; }
       if (rowOf[note] === undefined) { store.set({ notice: t('room.notice', { part: partName(store.state.part === 'drums' ? (store.state.lastPart || 'tune') : store.state.part), note: model.noteName(note, song().key) }) }); return; }
       kb.idx = rowOf[note];
       var wrote = addAtCursor(note, false);
       if (wrote) kb.row = Math.min(stepsNow() - 1, kb.row + Math.max(1, store.state.step));
       showCursor();
     }
+
+    // A note with no focus of its own (a MIDI keyboard) comes here while the roll has the focus or had it last.
+    ui.interact.takeNotes({ screen: 'roll', element: scroller, on: keyNote });
 
     // ---- the interaction standard's shared layer (interact.js; interaction.md 1.1 to 1.4)
     var ia = ui.interact;

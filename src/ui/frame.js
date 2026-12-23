@@ -61,6 +61,9 @@
     var modeChips = null; // the phone's display-mode chips, once built
     // The item menus' Play rows and the Choose switch (interaction.md 1.5).
     if (ui.interact) { ui.interact.useStore(store); ui.interact.useTransport(transport); }
+    // The one MIDI listener (UIX-042, EDT-007): while "Use a MIDI keyboard" is on, its notes go through the one
+    // input path to the screen with the focus, or to Record; while it is off nothing asks the browser for MIDI.
+    if (ui.interact && win) ui.interact.listenMidi(store, win);
 
     function iconButton(name, label, options) {
       var o = options || {};

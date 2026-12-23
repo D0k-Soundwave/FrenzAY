@@ -1193,13 +1193,12 @@
       var typed = state.field === 'note' ? model.plainKey(key, code) : key;
       var higher = shift && state.field === 'note';
       if (shift && !higher) return;
-      if (!state.editMode) {
-        // With edit mode off the note keys only sound, so ideas can be tried safely.
-        var tried = state.field === 'note' && typed.length === 1 ? model.keyToNote(typed, state.octave, higher) : null;
-        if (tried !== null && hook.onNote) {
-          hook.onNote(state.instrument === null ? { note: tried } : { note: tried, sample: state.instrument }, realChannel(state.song, state.channel), { position: state.position, row: state.row });
-          done();
-        }
+      // What a note does here is the one input path's answer (interact.js): Try out only sounds the note keys, so
+      // ideas can be tried safely; Write writes; while Simple records, the recorder takes them.
+      var does = ui.interact.noteDoes(state, 'tracker');
+      if (does !== 'write') {
+        var tried = does === 'sound' && state.field === 'note' && typed.length === 1 ? model.keyToNote(typed, state.octave, higher) : null;
+        if (tried !== null && soundNote(state, tried)) done();
         return;
       }
       var patch = model.keyToPatch(state.field, typed, {
@@ -1212,6 +1211,19 @@
         if (why) store.set({ notice: t(why.id, why.vars, store.state.view) });
         return;
       }
+      writePatch(state, pattern, cell, patch, done);
+    });
+
+    // A note heard, not written: the chosen instrument's. -> true when there was somewhere to hear it.
+    function soundNote(state, note) {
+      if (!hook.onNote) return false;
+      hook.onNote(state.instrument === null ? { note: note } : { note: note, sample: state.instrument }, realChannel(state.song, state.channel), { position: state.position, row: state.row });
+      return true;
+    }
+    // A cell change typed at the cursor, written as the song stands: the instrument, what Alt+click took and a
+    // following buzz period go with a note; it is heard, and the cursor moves on by Step. done: called once the
+    // change is taken (the key's default is stopped then).
+    function writePatch(state, pattern, cell, patch, done) {
       // A column's first note keeps its instrument: Delete there chooses nothing and says so.
       var holds = model.firstSoundKept(state.song, store.patternIndex(), state.row, cell, patch);
       if (holds) { store.set({ notice: t(holds, {}, store.state.view) }); return; }
@@ -1244,7 +1256,18 @@
       if (state.field === 'note' && patch.note !== null && state.step > 0) {
         store.set({ row: Math.min(pattern.rows - 1, state.row + state.step) });
       }
-    });
+    }
+    // A note with no focus of its own (a MIDI keyboard), while the grid has the focus or had it last: Write writes it
+    // in the note column at the cursor as its key would, Try out sounds it.
+    function takeNote(note, does) {
+      var state = store.state;
+      if (does !== 'write') { soundNote(state, note); return; }
+      if (state.field !== 'note') store.set({ field: 'note' });
+      state = store.state;
+      var pattern = gridPattern(store);
+      writePatch(state, pattern, pattern.channels[state.channel][state.row], { note: note }, function () {});
+    }
+    ui.interact.takeNotes({ screen: 'tracker', element: grid, on: takeNote });
 
     // The browser's Copy, Cut and Paste arrive as these three events,
     // however they were asked for: by key or from the browser's menu. The

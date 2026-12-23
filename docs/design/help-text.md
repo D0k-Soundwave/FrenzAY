@@ -2594,7 +2594,7 @@ Approved by the design side on 5 December 2026 from a list of every `placeholder
 | `start.demo.playing` | "Playing the demo. Press to stop it." |
 | `start.sample.stop` | "Stop the sample of {style}" |
 | `update.ready` | (removed 23 December 2026, PLT-007: no update notice) |
-| `update.reload` | "Reload" |
+| `update.reload` | (removed 23 December 2026, PLT-007: no update notice) |
 
 ### Simple view: Write (piano roll, drums, chords row, loop)
 

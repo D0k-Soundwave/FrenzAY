@@ -296,3 +296,7 @@ Board sources for these are in docs/design/canvas under the same names as drawn 
 - desktop-212 (labels on any part of the song, Pro) and desktop-213 (labels, Simple): approved by D0k 22 December 2026 ("the boards look great"), with the 13 ready-made kinds as drawn (FMT-041).
 - tablet-35 and tablet-36 changed by D0k 23 December 2026 ("a"): on a tablet the virtual channel's count sits beside its letter in the heading, not on its own line, so Classic shows 8 rows at 1024x768 (UIX-039).
 - desktop-214 (Keep this note as written too?, Pro with small pictures of the other views and Simple): approved by D0k 23 December 2026 ("yeah that looks fine"), BGN-011.
+- desktop-216 (23 December 2026): media bar on the listening tape screen (v44 screen, rows 112 to 127, nothing moved). Waiting for D0k.
+- desktop-216b (23 December 2026): media bar redrawn with the song's loudness shape in place of the plain bar (D0k asked for a mini waveform). Replaces desktop-216. Approved by D0k 23 December 2026, then WITHDRAWN by him ("that bar wont work": attribute clash, too blocky); replaced by desktop-216c.
+- desktop-216c (23 December 2026): the song's shape drawn in blue as it plays; cell colours set once and never changed; centre line variant A, blank variant B. Waiting for D0k.
+- desktop-216d (23 December 2026): four ways to work out the song bar's columns (stronger stretch, hits on top, against neighbours, notes over drums), for D0k to pick. Waiting for D0k.

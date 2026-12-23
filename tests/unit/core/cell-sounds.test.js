@@ -260,10 +260,10 @@ describe('layout 14: the project file holds a cell naming a sound', () => {
   });
   it('an app that reads up to layout 13 refuses it as newer (the version check)', () => {
     const file = JSON.parse(core.writeProject(cellsSong('ZX128', { 0: { 2: { note: 60, sound: { id: 'plain' } } } })).text);
-    file.version = core.PROJECT_VERSION + 1;
+    file.version = core.PROJECT_LATEST + 1;
     const r = core.readProject(JSON.stringify(file));
     expect(r.ok).toBe(false);
-    expect(r.version).toBe(core.PROJECT_VERSION + 1);
+    expect(r.version).toBe(core.PROJECT_LATEST + 1);
   });
 });
 

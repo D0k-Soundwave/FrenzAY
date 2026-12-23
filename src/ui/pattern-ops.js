@@ -118,7 +118,7 @@
     };
     eachCells(p, twice);
     if (p.extra) eachExtra(p, twice);
-    if (p.events) p.events = p.events.map(function (e) { return { row: e.row * 2, value: e.value }; });
+    if (p.events) p.events = p.events.map(function (e) { return App.core.eventMoved(e, e.row * 2); });
     labelRows(p, function (r) { return r * 2; });
     p.rows *= 2;
     return true;
@@ -156,7 +156,7 @@
     if (p.extra) eachExtra(p, half);
     if (p.events) {
       var kept = [];
-      p.events.forEach(function (e) { if (e.row % 2 === 0) kept.push({ row: e.row / 2, value: e.value }); });
+      p.events.forEach(function (e) { if (e.row % 2 === 0) kept.push(App.core.eventMoved(e, e.row / 2)); });
       if (kept.length) p.events = kept; else delete p.events;
     }
     labelRows(p, function (r) { return r % 2 ? null : r / 2; });

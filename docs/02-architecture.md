@@ -332,8 +332,9 @@ sequenceSong(song, options?)
   //    rows: where each row starts, for the playhead (the song's own positions, patterns and rows)
   //    outro: { chips, frames, lanes, voices }: what lies after the loop end, played once after the
   //           loop; no frames when the loop ends at the song's end. The WAV and the stems only
-  //    events: [{ frame, value }], each event marker on the frame its row starts, in play order,
-  //            the loop's second time through included (EXP-009)
+  //    events: [{ frame, value }], each event marker on its frame: the row's start plus its
+  //            `frame`, or the row's last frame where the row is shorter (compact-player-spec.md
+  //            14.1.10 point 2), in play order, the loop's second time through included (EXP-009)
   //    lanes: for each frame, who holds the first chip's three channels where the block is played from
   //           its parts (the planner's names: 'tune', 'bass+drums', 'echo', ...), null in a block of cells (FMT-027)
   //    voices: for each frame, the note heard on each of the first chip's three channels: { age (frames since
@@ -414,7 +415,7 @@ readProject(bytesOrText)    // -> { ok: true, song, version, savedWith, warnings
 isProject(bytesOrText)      // true if it carries the project mark, whatever its version or name
 projectFileName(song, untitled)   // the title made safe for a file name, plus the extension from the identity file
 projectFileExtensions()     // the current extension, any earlier ones, and .json
-PROJECT_MARK, PROJECT_VERSION
+PROJECT_MARK, PROJECT_VERSION (23, every song without an event marker's frame), PROJECT_LATEST (24, the newest read)
 ```
 
 ### src/engine/
@@ -1354,7 +1355,7 @@ App.ui.tracker.cellText(cell)                          // -> one text for each o
 App.ui.tracker.effectCode(effect)                      // one effect as its four characters, such as '1105' or 'B.06'
 App.ui.tracker.rowText(pattern, row)                   // -> { period, noise, event }: the three columns of the whole row
 App.ui.tracker.eventAt(pattern, row)                   // the row's event marker, 1 to 255, or null
-App.ui.tracker.setEvent(pattern, row, value)           // puts a marker on the row (null takes it off); keeps `events` in row
+App.ui.tracker.setEvent(pattern, row, value, frame)    // puts a marker on the row (null takes it off); frame: the frame it fires on (0 the row's first), left out to keep the row's own; keeps `events` in row
   // order and takes the list away when it is empty; -> true if anything changed
 App.ui.tracker.envelopePeriodAt(pattern, row)          // the period a shape typed on this row takes: the row's, else the last above, else 0
 App.ui.tracker.shownFields(columns)                    // the parts on screen with those column groups on
@@ -1763,7 +1764,7 @@ The sketch above leaves the inner fields open. The five fixture songs in `tests/
 
 **Pattern.** `channels` has three entries per chip. Each is a list with exactly `rows` entries. An entry is `null` (nothing happens on that row) or a cell. A cell is never `{}`.
 
-**Event markers** (`events`, optional, EXP-009, `docs/design/game-extras.md`): a list of `{ row, value }`, a row of the pattern and a value 1 to 255, each row at most once. They belong to the whole row, not to a channel, so they are kept on the pattern and not in a cell. The sequencer gives each one on the frame its row starts (`sequenceSong(song).events`); the .asm and binary exports hand it to the game, and no other format keeps it.
+**Event markers** (`events`, optional, EXP-009, `docs/design/game-extras.md`): a list of `{ row, value, frame }`, a row of the pattern, a value 1 to 255 and, optional, a frame 1 to 255 (compact-player-spec.md 14.1: the frame of the row it fires on, counted from the row's first as 0; left out for the first), each row at most once. `core.eventMarkerErrors(e, rows)` is the one check of a marker's fields (the song check and a pasted block's), `core.eventMoved(e, row)` a marker put on another row with its value and frame (every edit that moves or copies one), `core.usesEventFrames(song)` whether the song or a song of its project has a frame. They belong to the whole row, not to a channel, so they are kept on the pattern and not in a cell. The sequencer gives each one on its frame (`sequenceSong(song).events`): the row's start plus its frame, or the row's last frame where the row is shorter (a speed, a speed pattern or a tempo edit can make it so; as a late cell). A song with a frame on any marker is saved at project layout 24 (`core.PROJECT_LATEST`); every other song at 23 (`core.PROJECT_VERSION`) as before. The .asm and binary exports hand it to the game (the compact form's `#F8` for a later frame, the stream form's event item), and no other format keeps it. The screen for setting a marker's frame waits for its board; the edits keep a frame already there.
 
 **Cell.** Every field is optional; a field that is absent means "no change".
 

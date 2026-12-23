@@ -271,11 +271,15 @@
   }
 
   // Puts a marker on a row (value 1 to 255) or takes it off (null).
-  // Returns true if anything changed.
-  function setEvent(pattern, row, value) {
-    if (eventAt(pattern, row) === value) return false;
+  // frame (compact-player-spec.md 14.1): the frame of the row it fires on,
+  // 0 for the row's first; left out, a marker already on the row keeps its
+  // own. Returns true if anything changed.
+  function setEvent(pattern, row, value, frame) {
+    var was = (pattern.events || []).filter(function (e) { return e.row === row; })[0];
+    var at = frame !== undefined ? frame : was && value !== null ? was.frame || 0 : 0;
+    if (eventAt(pattern, row) === value && (value === null || (was.frame || 0) === at)) return false;
     var list = (pattern.events || []).filter(function (e) { return e.row !== row; });
-    if (value !== null) list.push({ row: row, value: value });
+    if (value !== null) list.push(at ? { row: row, value: value, frame: at } : { row: row, value: value });
     list.sort(function (a, b) { return a.row - b.row; });
     if (list.length) pattern.events = list;
     else delete pattern.events;
@@ -295,7 +299,7 @@
       changed = true;
       if (by < 0 && e.row === from) return;
       var row = e.row + by;
-      if (row >= 0 && row < pattern.rows) list.push({ row: row, value: e.value });
+      if (row >= 0 && row < pattern.rows) list.push(App.core.eventMoved(e, row));
     });
     if (!changed) return false;
     if (list.length) pattern.events = list;
@@ -845,7 +849,7 @@
     var block = { rows: s.r1 - s.r0 + 1, channels: channels };
     if (s.c0 === 0) {
       var marks = (pattern.events || []).filter(function (e) { return e.row >= s.r0 && e.row <= s.r1; })
-        .map(function (e) { return { row: e.row - s.r0, value: e.value }; });
+        .map(function (e) { return App.core.eventMoved(e, e.row - s.r0); });
       if (marks.length) block.events = marks;
     }
     return block;
@@ -1005,11 +1009,11 @@
     }
     if (Array.isArray(block.events)) {
       var marks = {};
-      block.events.forEach(function (e) { marks[e.row] = e.value; });
+      block.events.forEach(function (e) { marks[e.row] = e; });
       for (var m = 0; m < rows; m++) {
-        var value = marks[m] === undefined ? null : marks[m];
+        var value = marks[m] === undefined ? null : marks[m].value;
         if (value === null && merge) continue;
-        if (setEvent(pattern, at.row + m, value)) result.changed = true;
+        if (setEvent(pattern, at.row + m, value, value === null ? undefined : marks[m].frame || 0)) result.changed = true;
       }
     }
     // A cell written over loses its label: the label was the old cell's.
@@ -1188,16 +1192,15 @@
     return BLOCK_START + '"rows":' + block.rows + ',"channels":' + JSON.stringify(block.channels) + marks + came + '}';
   }
 
-  // Whether a block's event markers are ones the song model would take:
-  // { row, value }, a row of the block, a value 1 to 255, one a row.
+  // Whether a block's event markers are ones the song model would take
+  // (the song check's own rule, core.eventMarkerErrors): { row, value,
+  // frame? }, a row of the block, one a row.
   function goodEvents(events, rows) {
     if (!Array.isArray(events)) return false;
     var seen = {};
     for (var i = 0; i < events.length; i++) {
       var e = events[i];
-      if (!e || typeof e !== 'object' || Object.keys(e).some(function (k) { return k !== 'row' && k !== 'value'; })) return false;
-      if (typeof e.row !== 'number' || Math.floor(e.row) !== e.row || e.row < 0 || e.row >= rows || seen[e.row]) return false;
-      if (typeof e.value !== 'number' || Math.floor(e.value) !== e.value || e.value < 1 || e.value > EVENT_MAX) return false;
+      if (App.core.eventMarkerErrors(e, rows).length || seen[e.row]) return false;
       seen[e.row] = true;
     }
     return true;

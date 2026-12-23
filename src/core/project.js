@@ -40,8 +40,13 @@
   // file as in memory (23). A
   // file of an earlier layout is from a test version
   // before release 1: it is turned away with a plain message, never
-  // converted.
+  // converted. A song with an event marker on a later frame of its row
+  // (compact-player-spec.md 14.1, EXP-009) is written at 24, the layout
+  // that holds the marker's frame; every other song stays at 23, byte for
+  // byte as before. Both are read.
   var VERSION = 23;
+  var EVENT_FRAMES = 24;
+  var LATEST = EVENT_FRAMES;
   // What the app says when it turns such a file away (a string table id).
   var BEFORE_RELEASE = 'open.before-release';
 
@@ -131,7 +136,7 @@
     song = asSaved(song);
     var file = {
       mark: MARK,
-      version: VERSION,
+      version: core.usesEventFrames && core.usesEventFrames(song) ? EVENT_FRAMES : VERSION,
       // Which app wrote the file, read from the identity file. For people
       // and for fault reports only: nothing depends on it.
       savedWith: App.identity ? App.identity.name + ' ' + App.version : '',
@@ -153,9 +158,9 @@
     if (typeof data.version !== 'number' || Math.floor(data.version) !== data.version || data.version < 1) {
       return fail('The project file does not say which version of the layout it uses.');
     }
-    if (data.version > VERSION) {
+    if (data.version > LATEST) {
       return fail('The project was saved by a newer version of the app (layout ' + data.version +
-        '; this app reads up to ' + VERSION + '). Opening it here could lose what the newer version added.',
+        '; this app reads up to ' + LATEST + '). Opening it here could lose what the newer version added.',
       { version: data.version });
     }
 
@@ -237,6 +242,7 @@
 
   core.PROJECT_MARK = MARK;
   core.PROJECT_VERSION = VERSION;
+  core.PROJECT_LATEST = LATEST;
   core.PROJECT_BEFORE_RELEASE = BEFORE_RELEASE;
   core.isProject = isProject;
   core.writeProject = writeProject;

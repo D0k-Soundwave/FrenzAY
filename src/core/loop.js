@@ -119,7 +119,7 @@
       Object.keys(p.extra).forEach(function (at) { q.extra[at] = p.extra[at].map(function (ch) { return JSON.parse(JSON.stringify(ch.slice(a, b))); }); });
     }
     if (Array.isArray(p.events)) {
-      q.events = p.events.filter(function (e) { return e.row >= a && e.row < b; }).map(function (e) { return { row: e.row - a, value: e.value }; });
+      q.events = p.events.filter(function (e) { return e.row >= a && e.row < b; }).map(function (e) { return core.eventMoved(e, e.row - a); });
     }
     if (isObject(p.parts)) {
       q.parts = {};

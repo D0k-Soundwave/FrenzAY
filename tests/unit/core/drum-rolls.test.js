@@ -171,9 +171,9 @@ describe('the layout a song is written in: the lowest that holds everything in i
     const file = JSON.parse(w.text);
     expect(file.version).toBe(core.PROJECT_VERSION);
     expect(core.readProject(w.text).ok).toBe(true);
-    file.version = core.PROJECT_VERSION + 1;
+    file.version = core.PROJECT_LATEST + 1;
     const r = core.readProject(JSON.stringify(file));
     expect(r.ok).toBe(false);
-    expect(r.version).toBe(core.PROJECT_VERSION + 1);
+    expect(r.version).toBe(core.PROJECT_LATEST + 1);
   });
 });

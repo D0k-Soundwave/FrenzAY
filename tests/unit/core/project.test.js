@@ -161,11 +161,11 @@ describe('reading a project', () => {
 
   it('refuses a project saved by a newer layout, so nothing the newer app added is lost', () => {
     const file = JSON.parse(writeProject(createSong()).text);
-    file.version = PROJECT_VERSION + 1;
+    file.version = App.core.PROJECT_LATEST + 1;
     const r = readProject(JSON.stringify(file));
     expect(r.ok).toBe(false);
     expect(r.error).toContain('newer version');
-    expect(r.version).toBe(PROJECT_VERSION + 1);
+    expect(r.version).toBe(App.core.PROJECT_LATEST + 1);
     expect(isProject(JSON.stringify(file))).toBe(true);                  // it is one of ours, just too new
   });
 

@@ -129,7 +129,7 @@
     // rows. Labels are left out: they never reach a machine export.
     var events = song.patterns.map(function (p) {
       var byRow = {};
-      (p.events || []).forEach(function (e) { (byRow[e.row] = byRow[e.row] || []).push(e.value); });
+      (p.events || []).forEach(function (e) { (byRow[e.row] = byRow[e.row] || []).push(e); });
       return byRow;
     });
     var patterns = [];
@@ -157,7 +157,7 @@
           var cell = from ? from[rows[g].r] : null;
           App.core.songChips.cellsAt(pat, a).push(cell ? JSON.parse(JSON.stringify(cell)) : null);
         });
-        (events[rows[g].p][rows[g].r] || []).forEach(function (v) { ev.push({ row: g - x.from, value: v }); });
+        (events[rows[g].p][rows[g].r] || []).forEach(function (e) { ev.push(core.eventMoved(e, g - x.from)); });
       }
       if (ev.length) pat.events = ev;
       var key = JSON.stringify(pat);

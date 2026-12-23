@@ -265,10 +265,10 @@ describe('the project file layout version for extra columns', () => {
     const file = JSON.parse(core.writeProject(withColumn).text);
     expect(file.version).toBeGreaterThan(3);
     // A layout past the newest this app reads (layout 5, kit copies, came after).
-    file.version = core.PROJECT_VERSION + 1;
+    file.version = core.PROJECT_LATEST + 1;
     const r = core.readProject(JSON.stringify(file));
     expect(r.ok).toBe(false);
-    expect(r.version).toBe(core.PROJECT_VERSION + 1);
+    expect(r.version).toBe(core.PROJECT_LATEST + 1);
     expect(r.error).toContain('newer version');
   });
 });

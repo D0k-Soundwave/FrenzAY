@@ -54,10 +54,10 @@ describe('layout 11: a song holding one of the new ways', () => {
   });
   it('a layout 11 file is refused by an app that reads up to layout 10 (the version check), and newer than 14 here (15; 14 until layout 14, 18 December 2026; 13 until layout 13)', () => {
     const file = JSON.parse(core.writeProject(songWith({ volume: 'F', buzz: { shape: 9, seconds: 0.3 }, lite: LITE })).text);
-    file.version = core.PROJECT_VERSION + 1;
+    file.version = core.PROJECT_LATEST + 1;
     const r = core.readProject(JSON.stringify(file));
     expect(r.ok).toBe(false);
-    expect(r.version).toBe(core.PROJECT_VERSION + 1);
+    expect(r.version).toBe(core.PROJECT_LATEST + 1);
   });
   it('restartEvery other than true or false: refused; a layout 10 file is from a test version before release 1 and is refused too (FMT-029)', () => {
     const s = songWith({ volume: 'F', buzz: { shape: 8 }, lite: LITE });

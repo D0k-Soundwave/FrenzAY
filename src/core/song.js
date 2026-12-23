@@ -618,19 +618,18 @@
       if (p.name !== undefined && typeof p.name !== 'string') bad(w + '.name', 'must be text');
       if (!isInt(p.rows, 1, 256)) { bad(w + '.rows', 'must be 1 to 256'); return; }
       // Event markers (EXP-009): a value 1 to 255 on a row of the whole
-      // pattern, handed to a game or demo when that row plays.
+      // pattern, handed to a game or demo when that row plays, on the
+      // row's first frame or the frame it names (compact-player-spec.md 14.1).
       if (p.events !== undefined) {
         if (!Array.isArray(p.events)) bad(w + '.events', 'must be a list');
         else {
           var eventRows = {};
           p.events.forEach(function (e, ei) {
             var ew = w + '.events[' + ei + ']';
-            if (!isObject(e)) { bad(ew, 'must be { row, value }'); return; }
-            Object.keys(e).forEach(function (key) { if (key !== 'row' && key !== 'value') bad(ew, 'unknown field ' + key); });
-            if (!isInt(e.row, 0, p.rows - 1)) bad(ew + '.row', 'must be a row of the pattern');
-            else if (has(eventRows, e.row)) bad(ew + '.row', 'has an event marker already');
+            eventMarkerErrors(e, p.rows).forEach(function (x) { bad(ew + x[0], x[1]); });
+            if (!isObject(e) || !isInt(e.row, 0, p.rows - 1)) return;
+            if (has(eventRows, e.row)) bad(ew + '.row', 'has an event marker already');
             else eventRows[e.row] = true;
-            if (!isInt(e.value, 1, 255)) bad(ew + '.value', 'must be 1 to 255');
           });
         }
       }
@@ -952,6 +951,33 @@
       if (Array.isArray(list)) fn(list, n + ':0');
       var extra = pattern.extra && pattern.extra[address];
       if (Array.isArray(extra)) extra.forEach(function (l, k) { if (Array.isArray(l)) fn(l, n + ':' + (k + 1)); });
+    });
+  }
+
+  // One event marker of a pattern of `rows` rows (EXP-009; compact-player-spec.md
+  // 14.1.10 points 3 and 4): { row, value, frame? }, the row one of the
+  // pattern's, the value 1 to 255, the frame 1 to 255 counted from the row's
+  // first frame, left out for that frame (a row shorter than it fires on
+  // its last frame). -> [[where ('' or '.row' ...), what is wrong]]; the
+  // song check and a pasted block's check (src/ui/tracker-model.js) both
+  // use it. One marker a row is the caller's to check.
+  function eventMarkerErrors(e, rows) {
+    if (!isObject(e)) return [['', 'must be { row, value } or { row, value, frame }']];
+    var out = [];
+    Object.keys(e).forEach(function (key) { if (key !== 'row' && key !== 'value' && key !== 'frame') out.push(['', 'unknown field ' + key]); });
+    if (!isInt(e.row, 0, rows - 1)) out.push(['.row', 'must be a row of the pattern']);
+    if (!isInt(e.value, 1, 255)) out.push(['.value', 'must be 1 to 255']);
+    if (e.frame !== undefined && !isInt(e.frame, 1, 255)) out.push(['.frame', 'must be 1 to 255 (left out for the row\'s first frame)']);
+    return out;
+  }
+  // An event marker put on another row: its value and frame kept (the
+  // edits, a block cut at its loop end, bars stored once).
+  function eventMoved(e, row) { return e.frame ? { row: row, value: e.value, frame: e.frame } : { row: row, value: e.value }; }
+  // Whether a song, or any song of its project, has an event marker on a
+  // later frame of its row (the project file's layout 24, FMT-029).
+  function usesEventFrames(song) {
+    return songsWithPatterns(song).some(function (one) {
+      return one.s.patterns.some(function (p) { return isObject(p) && Array.isArray(p.events) && p.events.some(function (e) { return isObject(e) && e.frame !== undefined; }); });
     });
   }
 
@@ -2354,6 +2380,9 @@
   };
   core.createSong = createSong;
   core.validateSong = validateSong;
+  core.eventMarkerErrors = eventMarkerErrors;
+  core.usesEventFrames = usesEventFrames;
+  core.eventMoved = eventMoved;
   core.pt3Compatibility = pt3Compatibility;
   core.pt3Findings = pt3Findings;
   core.pt3Offer = pt3Offer;

@@ -2060,8 +2060,12 @@
           watch('block', { position: blockAt.position, pattern: blockAt.pattern, pace: state.pace });
         }
 
+        // Event markers (EXP-009): each fires on its row's frame `frame` (0
+        // the first), or on the row's last frame where the row is shorter
+        // (compact-player-spec.md 14.1.10 point 2, as a late cell).
         var marks = {};
-        (pattern.events || []).forEach(function (e) { marks[e.row] = e.value; });
+        (pattern.events || []).forEach(function (e) { marks[e.row] = e; });
+        var fireMark = function (e, start, length) { events.push({ frame: start + Math.min(e.frame || 0, length - 1), value: e.value }); };
 
         // A block with notes in its parts (Simple view) is played from the
         // whole-song planner's frames for it, at the speed it starts with:
@@ -2090,7 +2094,7 @@
           var overStarts = over.length && core.patternHasSoundCells(pattern, song) ? startsOf(speeds) : null;
           for (var step = 0; step < pattern.rows; step++) {
             rows.push(rowOf(frame, position, patternIndex, step));
-            if (marks[step] !== undefined) events.push({ frame: frame, value: marks[step] });
+            if (marks[step] !== undefined) fireMark(marks[step], frame, speeds[step]);
             // A cell starting late (`delay`) is read on its frame of the step.
             var lateOver = [];
             over.forEach(function (ok) {
@@ -2133,8 +2137,6 @@
         var cellStarts = core.patternHasSoundCells(pattern, song) ? startsOf(cellRowLengths(song, pattern, state.pace, chips, channelAt)) : null;
         for (var row = 0; row < pattern.rows; row++) {
           rows.push(rowOf(frame, position, patternIndex, row));
-          // An event marker fires on the frame its row starts (EXP-009).
-          if (marks[row] !== undefined) events.push({ frame: frame, value: marks[row] });
 
           // Read the line: every channel of every chip, in order. A cell
           // starting late (`delay`, layout 14) is read on its frame of the
@@ -2179,6 +2181,7 @@
           // effect on this line already counts).
           var length = core.paceLength(state.pace);
           state.pace = core.paceNext(state.pace);
+          if (marks[row] !== undefined) fireMark(marks[row], frame, length);
           for (var f = 0; f < length; f++) {
             for (var q = 0; q < late.length; q++) if (lateOf(late[q].cell, length) === f) late[q].read();
             for (i = 0; i < chipCount; i++) {

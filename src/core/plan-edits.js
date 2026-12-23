@@ -49,6 +49,9 @@
 //       (no channel: the whole row; the chord list stays: 'chords-stay')
 //   App.core.planEdits.transpose(song, patternIndex, sel, semitones) -> result
 //   App.core.planEdits.interpolate(song, patternIndex, sel, 'volume' | 'effect') -> result
+//   App.core.planEdits.onParts(song, decide) -> result: the Chords stage's,
+//       Fill for me's and the drum grid's actions, decided by ui.chordModel's
+//       and ui.drumModel's rules on every labelled block's intent (below)
 //   App.core.planEdits.write(song, patternIndex, op | [op], opts) -> result: the
 //       rolls' edits (core.partColumns.write's: add, move, length, delete; a
 //       move may carry `length`), a list decided on one intent, written once
@@ -553,6 +556,98 @@
     return out;
   }
 
+  // ---- edits decided by a block of parts' rules (one-format.md 5.2: the
+  // Chords stage and Fill for me, the drum grid) -------------------------
+  // The Chords stage's and the drum grid's actions (ui.chordModel: set,
+  // split, join, longer, shorter, remove a chord, copy, move and transpose
+  // bars, a chord set, Fill for me and what it wrote following a chord;
+  // ui.drumModel: toggle a hit, its level, a roll, paste a beat, a beat of
+  // the library, move, copy and take out hits) are decided by the rules they
+  // take on a block of parts, called by the caller on a copy of the song in
+  // which every labelled block holds its intent as parts (the record of each
+  // thing kept by the thing). There is one set of rules for both kinds of
+  // block and no record version of them. Each labelled block whose intent
+  // the decision changed is then written again from it (songJob, its record
+  // ids kept, a thing the decision added given the next free id), every
+  // other block left byte for byte. What the decision changed outside the
+  // notes is taken as it is: a block's own fields (its chord track, also on
+  // its copies), a block of parts or plain cells (as the same rules change
+  // it today), the song's settings; a setting that can change how a block
+  // plays (all but `fill`, Fill for me's choice) has every labelled block
+  // written again, as core.planEdits.kit does.
+  //
+  //   App.core.planEdits.onParts(song, decide) -> result: decide(copy)
+  //       makes the action on the copy and gives its answer (false: nothing
+  //       changed, nothing is written)
+  //     result: { kind: 'labels', decided (decide's answer), notice
+  //       ('needs-made-instrument': a thing the cells cannot say yet, nothing
+  //       written; else null), blocks: songJob's }
+  // The caller wraps the call in one store.edit: one Undo step.
+  var PLAN_NEUTRAL = ['fill'];
+  var asText = function (x) { return x === undefined ? undefined : JSON.stringify(x); };
+  function onParts(song, decide) {
+    var copy = {};
+    Object.keys(song).forEach(function (k) { copy[k] = k === 'patterns' || song[k] === undefined ? song[k] : clone(song[k]); });
+    copy.patterns = song.patterns.map(function (p) { return p ? clone(p) : p; });
+    var held = new Map();
+    song.patterns.forEach(function (p, pi) {
+      if (!isLabelled(song, pi) || p.labels.copyOf !== undefined) return;
+      var made = core.planCells.intent(song, pi);
+      var ids = new Map();
+      Object.keys(made.parts).forEach(function (part) { made.parts[part].forEach(function (x, i) { ids.set(x, made.ids[part][i]); }); });
+      copy.patterns[pi].parts = made.parts;
+      held.set(pi, { ids: ids, text: JSON.stringify(made.parts), had: unsaid(song, made.parts).length });
+    });
+    var out = { kind: 'labels', decided: decide(copy), notice: null, blocks: [] };
+    if (out.decided === false) return out;
+    if (copy.patterns.length !== song.patterns.length) throw new Error('an action decided on the blocks\' intent adds or takes out no block');
+    // Each labelled block whose intent changed, with what it is written from.
+    var givens = new Map();
+    var refused = false;
+    held.forEach(function (h, pi) {
+      var parts = copy.patterns[pi].parts || {};
+      if (JSON.stringify(parts) === h.text) return;
+      if (unsaid(copy, parts).length > h.had) refused = true;
+      var given = { parts: {}, ids: {} };
+      Object.keys(parts).forEach(function (part) {
+        if (!parts[part] || !parts[part].length) return;
+        given.parts[part] = parts[part];
+        given.ids[part] = parts[part].map(function (t) { return h.ids.get(t) || null; });
+      });
+      givens.set(song.patterns[pi], given);
+    });
+    if (refused) { out.notice = 'needs-made-instrument'; return out; }
+    // The song's settings as the decision left them.
+    var heard = false;
+    Object.keys(song).concat(Object.keys(copy)).forEach(function (k) {
+      if (k === 'patterns' || asText(song[k]) === asText(copy[k])) return;
+      if (PLAN_NEUTRAL.indexOf(k) === -1) heard = true;
+      if (copy[k] === undefined) delete song[k]; else song[k] = copy[k];
+    });
+    song.patterns.forEach(function (p, pi) {
+      var c = copy.patterns[pi];
+      if (!held.has(pi)) {
+        if (asText(p) !== asText(c)) song.patterns[pi] = c;
+        return;
+      }
+      // A labelled block's own fields (its chord track), on it and its copies.
+      var family = [pi].concat(core.planCells.copiesOf(song, pi));
+      Object.keys(p).concat(Object.keys(c)).forEach(function (k) {
+        if (k === 'parts' || asText(p[k]) === asText(c[k])) return;
+        family.forEach(function (b) {
+          var q = song.patterns[b];
+          if (c[k] === undefined) delete q[k]; else q[k] = clone(c[k]);
+        });
+      });
+    });
+    if (!heard && !givens.size) return out;
+    out.blocks = everyBlock(song, function () { return true; }, {
+      only: heard ? null : function (s, pi) { return givens.has(s.patterns[pi]); },
+      decide: function (given, pi, s) { return givens.get(s.patterns[pi]) || given; }
+    }).blocks;
+    return out;
+  }
+
   // ---- the room these edits have (UIX-037; foundation 1.8) -------------
   // The room maps (ui.rollModel.roomMap, ui.drumModel.roomMap) ask the
   // planner about a labelled block as these edits decide and plan it: its
@@ -586,6 +681,6 @@
   core.planEdits = Object.freeze({
     isLabelled: isLabelled, asParts: asParts, inputOf: inputOf, madeOf: madeOf, turnsSaid: turnsSaid, edit: edit, write: write, fade: fade,
     copy: copy, paste: paste, insertRow: insertRow, deleteRow: deleteRow, transpose: transpose, interpolate: interpolate,
-    songJob: songJob, everyBlock: everyBlock, tempo: tempo, swapChannels: swapChannels, kit: kit, sound: sound, namesSound: namesSound
+    songJob: songJob, everyBlock: everyBlock, tempo: tempo, swapChannels: swapChannels, kit: kit, sound: sound, namesSound: namesSound, onParts: onParts
   });
 })();

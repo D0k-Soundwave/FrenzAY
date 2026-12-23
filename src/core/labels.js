@@ -14,12 +14,15 @@
 //     role    head, rest, drum, echo or thicken; id names the record the
 //             cell belongs to (for echo and thicken, the note echoed or
 //             thickened)
-//     record  { part, length?, tone?, echo?, fix?, keep? }: a drum's
+//     record  { part, length?, tone?, echo?, fix?, keep?, fill? }: a drum's
 //             record holds only part: 'drums', its drum, level and roll
-//             being the cell's hit (FMT-035)
-//   chords  optional, the block's chord list: [{ row, length, notes, id? }]
+//             being the cell's hit (FMT-035); fill: true, a note Fill for me
+//             wrote that the user has not changed (ui.chordModel)
+//   chords  optional, the block's chord list: [{ row, length, notes, id?, fill? }]
 //             by step, the notes as the planner takes them, id the record
-//             of the chord's cells (none where no cell holds the chord)
+//             of the chord's cells (none where no cell holds the chord);
+//             fill: Fill for me wrote the chord and the user has not changed
+//             it (true), or the notes of it still as Fill for me wrote them
 //   copyOf  optional: the number of the block this block is the planner's
 //             copy of, for the order positions that need other cells than
 //             that block's (core.planCells.place)
@@ -45,8 +48,8 @@
 
   var KEY = /^([1-9][0-9]*[A-Z]|[a-z][1-9][0-9]*)\.([0-9]+)\.([0-9]+)$/;
   var ROLES = Object.freeze(['head', 'rest', 'drum', 'echo', 'thicken']);
-  var RECORD_FIELDS = Object.freeze(['part', 'length', 'tone', 'echo', 'fix', 'keep']);
-  var CHORD_FIELDS = Object.freeze(['row', 'length', 'notes', 'id']);
+  var RECORD_FIELDS = Object.freeze(['part', 'length', 'tone', 'echo', 'fix', 'keep', 'fill']);
+  var CHORD_FIELDS = Object.freeze(['row', 'length', 'notes', 'id', 'fill']);
   var ID = /^[a-z][a-z0-9]{0,15}$/;
   // The letters of sources that are no chip channel (FMT-030):
   // v the virtual part (built); s the sampled drum track, b the beeper and
@@ -102,6 +105,7 @@
     if (rec.echo !== undefined && typeof rec.echo !== 'boolean') bad(w + '.echo', 'must be true or false');
     if (rec.fix !== undefined && typeof rec.fix !== 'string') bad(w + '.fix', 'must be text');
     if (rec.keep !== undefined && !(Array.isArray(rec.keep) && rec.keep.every(function (x) { return typeof x === 'string'; }))) bad(w + '.keep', 'must be a list of text');
+    if (rec.fill !== undefined && rec.fill !== true) bad(w + '.fill', 'must be true when present');
   }
 
   // Every problem of one block's labels, through bad(where, what).
@@ -163,6 +167,7 @@
       if (!small.isInt(c.length, 1, 65535)) bad(cw + '.length', 'must be 1 to 65535 rows');
       if (!Array.isArray(c.notes) || !c.notes.length || !c.notes.every(function (n, k) { return small.isInt(n, 0, 127) && (k === 0 || n > c.notes[k - 1]); })) bad(cw + '.notes', 'must be the chord\'s notes, lowest first, each 0 to 127 once');
       if (c.id !== undefined && !(has(notes, c.id) && isObject(notes[c.id]) && notes[c.id].part === 'chords')) bad(cw + '.id', 'names ' + String(c.id) + ', which is no Chords record of the block');
+      if (c.fill !== undefined && c.fill !== true && !(Array.isArray(c.fill) && c.fill.length && Array.isArray(c.notes) && c.fill.every(function (n, k) { return c.notes.indexOf(n) !== -1 && (k === 0 || n > c.fill[k - 1]); }))) bad(cw + '.fill', 'must be true, or some of the chord\'s notes, lowest first');
     });
   }
   function songProblems(song, bad) {

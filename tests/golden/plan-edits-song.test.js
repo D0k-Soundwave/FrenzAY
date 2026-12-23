@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// REQ: UIX-024, VCH-010, EDT-020, EDT-023, FMT-031, FMT-033, SND-034. Song-wide edits on every
+// REQ: UIX-024, VCH-010, EDT-020, EDT-023, EDT-028, FMT-030, FMT-031, FMT-033, SND-034. Song-wide edits on every
 // guard song (one-format.md 5.2): each song of the block fixture
 // (tests/helpers/block-fixture.js: shipped songs, starters, Start songs,
 // lessons and their steps, golden and Simple songs) held on the 128K and the
@@ -116,5 +116,92 @@ describe('song-wide edits on every guard song: the same as the song of parts giv
     // pieces not heard anywhere (J6a's 268 of 320 leaves them out first); a fall is a block lost.
     expect(tally.compared >= 128, JSON.stringify(tally)).toBe(true);
     expect(tally.untouched >= 60, JSON.stringify(tally)).toBe(true);
+  });
+});
+
+// The Chords stage, Fill for me and the drum grid (core.planEdits.onParts, J6c part 2a): on the first labelled block
+// holding chords (and the first labelled block, for the hit), the chord of bar 1 moved up a tone with Fill for me's
+// notes following it, Fill for me on the block, a Bass line chosen for every block, and a closed hi-hat toggled on step
+// 1, each decided by ui.chordModel or ui.drumModel on the copy and on the song of parts, then compared as above.
+describe('the Chords stage, Fill for me and the drum grid on every guard song: the same as the song of parts given the action and written from scratch', () => {
+  it('a chord, Fill for me, a Bass line and a hit, every block that rebuilds equal compared, on the 128K and the Pentagon', () => {
+    const cm = A.ui.chordModel;
+    const dm = A.ui.drumModel;
+    const SETS = A.presets.chordSets;
+    const tally = { songs: 0, compared: 0, notSteady: 0, untouched: 0 };
+    const cellsText = (p) => { const x = clone(p); delete x.chords; return JSON.stringify(x); };
+    B.songs().forEach(([id, song0]) => {
+      B.MACHINES.forEach((machine) => {
+        const P = held(core, A.ui.exportModel.songFor(song0, machine));
+        const copies = core.withCopies(P);
+        if (copies) core.setPartSounds(P, copies);
+        if (!P.patterns.some((p, pi) => core.blockKind(P, pi) === 'parts')) return;
+        const L = labelled(P);
+        const blocks = L.patterns.map((p, pi) => pi).filter((pi) => core.planEdits.isLabelled(L, pi) && L.patterns[pi].labels.copyOf === undefined && core.blockKind(P, pi) === 'parts');
+        if (!blocks.length) return;
+        tally.songs += 1;
+        const ok = steady(P, L);
+        const withChords = blocks.filter((pi) => (L.patterns[pi].chords || []).length)[0];
+        const bassNow = (P.fill && P.fill.bass) || SETS.bass[0].id;
+        const ACTIONS = [
+          ['Hit', (s) => dm.toggle(s.patterns[blocks[0]].parts, core.kitOf(s), 'hat', 1)]
+        ];
+        if (withChords !== undefined) {
+          const pi = withChords;
+          ACTIONS.push(['Chord', (s) => {
+            const c = cm.chordAt(s.patterns[pi], cm.chordBars(s.patterns[pi])[0]);
+            const bar = cm.chordBars(s.patterns[pi])[0];
+            if (!cm.setChord(s.patterns[pi], bar, { root: (c.root + 2) % 12, quality: c.quality })) return false;
+            const found = cm.filledBars(s, pi, [bar]);
+            if (found.length) cm.update(s, pi, found, SETS);
+            return [bar];
+          }]);
+          ACTIONS.push(['Fill for me', (s) => cm.fill(s, pi, SETS, {})]);
+          ACTIONS.push(['Bass line', (s) => {
+            s.fill = Object.assign({}, s.fill || {}, { bass: SETS.bass.filter((b) => b.id !== bassNow)[0].id });
+            s.patterns.forEach((p, index) => { const found = cm.filledBars(s, index, cm.chordBars(p)); if (found.length) cm.update(s, index, found, SETS); });
+            return true;
+          }]);
+        }
+        ACTIONS.forEach(([name, decide]) => {
+          const label = id + ' | ' + machine + ' | ' + name;
+          const X = clone(L);
+          const listBefore = X.ornaments.length;
+          const r = core.planEdits.onParts(X, decide);
+          tally[name] = (tally[name] || 0) + 1;
+          expect(r.notice, label).toBe(null);
+          expect(core.validateSong(X).errors, label).toEqual([]);
+          const seen = new Set();
+          X.ornaments.forEach((o, i) => {
+            const k = JSON.stringify([o.loop, o.steps]);
+            if (i >= listBefore) expect(seen.has(k), label + ': ornament ' + i + ' twice').toBe(false);
+            seen.add(k);
+          });
+          const Q = clone(P);
+          decide(Q);
+          // The labelled blocks the action does not reach stay byte for byte, their chord track aside; a block of
+          // parts (one no position plays stays one) takes the same rules as on the song of parts.
+          L.patterns.forEach((p, pi) => {
+            if (r.blocks.some((b) => b.block === pi) || X.patterns[pi] === undefined) return;
+            if (core.blockKind(L, pi) === 'parts') { expect(JSON.stringify(X.patterns[pi]), label + ' block of parts ' + pi).toBe(JSON.stringify(Q.patterns[pi])); return; }
+            tally.untouched += 1;
+            expect(cellsText(X.patterns[pi]), label + ' block ' + pi + ' not reached').toBe(cellsText(p));
+          });
+          const Wn = labelled(Q);
+          expect(X.positions.length, label).toBe(Wn.positions.length);
+          blocks.forEach((pi) => {
+            if (!ok.has(pi)) { tally.notSteady += 1; return; }
+            tally.compared += 1;
+            expect(blockText(X, pi), label + ' block ' + pi).toBe(blockText(Wn, pi));
+          });
+        });
+      });
+    });
+    console.log('  chords, fill and drums: ' + JSON.stringify(tally));
+    // 116 compared, 1,110 counted, 608 labelled blocks not reached [M: 23 December 2026]: the same strict comparison as
+    // above; a fall is a block lost.
+    expect(tally.compared >= 116, JSON.stringify(tally)).toBe(true);
+    expect(tally.untouched >= 608, JSON.stringify(tally)).toBe(true);
+    expect(tally.Chord > 0 && tally['Fill for me'] > 0, JSON.stringify(tally)).toBe(true);
   });
 });

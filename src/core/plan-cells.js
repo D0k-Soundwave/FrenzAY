@@ -20,7 +20,10 @@
 //   core.planCells.intent(song, pi) -> { parts, ids }
 //       the block's written intent in the shape of a block of parts (rows
 //       and lengths), with each thing's record id: what Pro's edits on a
-//       labelled block decide on (core.planEdits); never stored
+//       labelled block decide on (core.planEdits); never stored. Fill for
+//       me's mark (a record's fill, a chord list entry's fill) is the
+//       note's fill, as a block of parts holds it, and writtenAt puts it
+//       back on the block it writes
 //   core.planCells.writtenAt(song, pi, ctx, intent?) -> the pattern written
 //       for one position, from the intent where given (its record ids kept)
 //   core.planCells.write(song, pi, made) -> { unsaid: [{ key, why, ... }] }
@@ -392,6 +395,7 @@
         var e = sid !== undefined && sid !== partSoundId(song, name) ? core.listEntryOf(song, sid) : null;
         if (e && e.kind === 'tone') n.sound = sid;
         if (head.cell.volume !== undefined && head.cell.volume !== partLoudness(song, name)) n.loudness = head.cell.volume;
+        if (r.record.fill === true) n.fill = true;
         if (isInstrumentRecord(song, r)) {
           // A note playing a song instrument: its own step's cell and the
           // later cells of its record are the note's cells; its own tone
@@ -418,6 +422,7 @@
       c.notes.forEach(function (note) {
         var n = { row: c.row, length: c.length, note: note };
         if (loud !== undefined && loud !== partLoudness(song, 'chords')) n.loudness = loud;
+        if (c.fill === true || (Array.isArray(c.fill) && c.fill.indexOf(note) !== -1)) n.fill = true;
         put('chords', n, c.id);
       });
     });
@@ -1050,6 +1055,43 @@
     });
     return out;
   }
+  // Fill for me's mark (a note it wrote that the user has not changed,
+  // ui.chordModel): a written note's record holds fill: true, a chord list
+  // entry fill: true (every note of it) or the notes of it so marked, so the
+  // block's intent gives the marks back (intent).
+  function hasFill(pattern) {
+    var L = pattern && pattern.labels;
+    if (!L) return false;
+    if ((L.chords || []).some(function (c) { return c.fill !== undefined; })) return true;
+    return Object.keys(L.notes || {}).some(function (id) { return L.notes[id].fill === true; });
+  }
+  // The marks of `parts` (a block of parts' notes, the ones the block was
+  // just written from) put on the records and the chord list of `pattern`.
+  function markFilled(pattern, parts) {
+    var L = pattern.labels;
+    if (!L || !parts) return;
+    var any = MELODIC.concat(['chords']).some(function (k) { return (parts[k] || []).some(function (n) { return n.fill === true; }); });
+    if (!any) return;
+    var heads = {};
+    var got = recordsOf(pattern).records;
+    Object.keys(got).forEach(function (id) {
+      var head = headOf(got[id]);
+      if (head && head.cell) heads[got[id].record.part + ':' + head.row + ':' + head.cell.note] = id;
+    });
+    MELODIC.forEach(function (name) {
+      (parts[name] || []).forEach(function (n) {
+        var id = n.fill === true ? heads[name + ':' + n.row + ':' + n.note] : undefined;
+        if (id !== undefined && has(L.notes, id)) L.notes[id].fill = true;
+      });
+    });
+    var filled = {};
+    (parts.chords || []).forEach(function (n) { if (n.fill === true) (filled[n.row] = filled[n.row] || []).push(n.note); });
+    (L.chords || []).forEach(function (c) {
+      var mine = c.notes.filter(function (note) { return (filled[c.row] || []).indexOf(note) !== -1; });
+      if (mine.length) c.fill = mine.length === c.notes.length ? true : mine;
+    });
+  }
+
   // Block pi written as labelled cells for one position (its pace and
   // `before`), in a copy of the song: from `given` (an intent: { parts,
   // ids }, intent()'s shape, as an edit leaves it) where given, else from
@@ -1062,9 +1104,13 @@
     s.patterns[pi] = clone(song.patterns[pi]);
     var p = s.patterns[pi];
     if (given) p.parts = clone(given.parts);
-    var made = given ? named(fromParts(s, pi, ctx.pace, ctx.before), given.ids) : core.hasPartNotes(p) ? fromParts(s, pi, ctx.pace, ctx.before) : input(s, pi, ctx.pace, ctx.before);
+    var fromNotes = given || core.hasPartNotes(p);
+    var made = given ? named(fromParts(s, pi, ctx.pace, ctx.before), given.ids) : fromNotes ? fromParts(s, pi, ctx.pace, ctx.before) : input(s, pi, ctx.pace, ctx.before);
     made.starts = core.rowStarts(s, pi, ctx.pace);
+    // Fill for me's marks, from the notes the block is written from (its own labels' where it is written from its cells).
+    var marked = fromNotes ? p.parts : hasFill(p) ? intent(s, pi).parts : null;
     write(s, pi, made);
+    markFilled(p, marked);
     delete p.parts;
     if (p.labels) delete p.labels.copyOf;
     return p;

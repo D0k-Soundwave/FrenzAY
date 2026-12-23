@@ -6,7 +6,7 @@
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
-const { SIZES, useFor } = require('../helpers/window-sizes.js');
+const { SIZES, useFor, layoutOf } = require('../helpers/window-sizes.js');
 
 const ROW = '.editor-pro > .toolbar';
 
@@ -50,7 +50,9 @@ for (const size of SIZES) {
     test('nothing past the edge, the lowest end of the order has left, one exact centre line', async ({ page }) => {
       await open(page);
       const m = await measure(page);
-      if (!m.shown) { expect(size.phone).toBe(true); return; }   // a phone has no toolbar row: its controls are in the phone's More
+      // A page laid out as a phone has no toolbar row: its controls are in the phone's More. A window under 600 tall
+      // is laid out as one (UIX-039), so 1920 x 1080 at 200% is too.
+      if (!m.shown) { expect(await layoutOf(page)).toBe('phone'); return; }
       expect(m.over).toBeLessThanOrEqual(0.5);
       expect(m.outside).toEqual([]);
       expect(m.fits).toBe(true);

@@ -74,7 +74,13 @@
       // The item itself is hidden (it is folded); what it holds that the app itself hides is left out.
       if (!isRoot && (src.hasAttribute('hidden') || doc.defaultView.getComputedStyle(src).display === 'none')) return null;
       var tag = src.tagName.toLowerCase();
-      node = doc.createElement(tag);
+      // A field's copy is made by the app's one element helper, which names every field (a field with no id or
+      // name is a browser issue, QAL-001); its name is its own, the original keeps its.
+      if (/^(input|select|textarea)$/.test(tag)) {
+        var named = {};
+        KEPT_ATTRS.forEach(function (a) { if (a !== 'title' && src.hasAttribute(a)) named[a] = src.getAttribute(a); });
+        node = ui.h(doc, tag, named);
+      } else node = doc.createElement(tag);
       KEPT_ATTRS.forEach(function (a) { if (src.hasAttribute(a)) node.setAttribute(a, src.getAttribute(a)); });
       node.classList.remove('fold-gone', 'fold-idle');
       if (tag === 'select') {

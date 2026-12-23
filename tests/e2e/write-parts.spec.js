@@ -142,6 +142,10 @@ test('the Part field with a note chosen moves that note to the part, and says so
 });
 
 test('lesson step 5 as its card says: after four drum boxes, pick Chords, then click a dotted place', async ({ page }) => {
+  // Four drum boxes, each waiting for the drum marks worked out again after the box before (openBox): more than
+  // 5 s each in Firefox on a GitHub runner [M, run 49074441803], so four of them and the lesson's own steps do not
+  // fit the one-box 30 s; a Firefox run there ran out of time at the step after them. The lesson tests' own time.
+  test.setTimeout(90000);
   // The Start page's one lesson button opens the list; Four-chord pop is its first row (D0k, 8 December 2026).
   await page.locator('.start-lessons').click();
   await page.locator('.lessons-row[data-lesson="fourChordPop"]').click();

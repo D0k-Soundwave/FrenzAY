@@ -48,8 +48,11 @@ describe('fitPanels (layout.md section 2)', () => {
     expect(r.rows).toBeGreaterThanOrEqual(12);
   });
   it('folds the bottom dock first when the work area would be under 12 rows', () => {
-    const r = ui.fitPanels(on(1440, 560, 'desktop'));
+    // 640 tall: a window under 600 is laid out as a phone (UIX-039; D0k, 23 December 2026), so the shortest
+    // desktops are from 600 up. The dock starts open, so the fold is fitPanels' own.
+    const r = ui.fitPanels(on(1440, 640, 'desktop', { panels: { left: 'docked', right: 'docked', bottom: 'dock' } }));
     expect(r.panels.bottom).toBe('collapsed');
+    expect(r.rows).toBeGreaterThanOrEqual(12);
     expect(r.panels.left).toBe('docked');
   });
   it('folds the project panel next, then the inspector, when the width is short', () => {

@@ -26,7 +26,7 @@
 //       back on the block it writes
 //   core.planCells.writtenAt(song, pi, ctx, intent?) -> the pattern written
 //       for one position, from the intent where given (its record ids kept)
-//   core.planCells.write(song, pi, made) -> { unsaid: [{ key, why, ... }] }
+//   core.planCells.write(song, pi, made) -> { unsaid: [{ key, why, ... }], ids }
 //       made: { input, written, starts, plan?, rolls?, drums?, held?, dry? } (dry:
 //       nothing written, only what the cells cannot say given; rolls: each hit's
 //       roll as written, by its written name, as fromParts and input give;
@@ -34,7 +34,11 @@
 //       held: each Tune and Bass note's cells and own tone, the same way): plans the block (or takes
 //       the plan given) and writes its labelled cells piece by piece
 //       (core.partColumns.piecesOf) through core.labels.writeCell; `unsaid`
-//       lists each written thing the cells cannot say yet, and why
+//       lists each written thing the cells cannot say yet, and why; `ids` the
+//       record id of each written thing by its written key (not on a dry writing)
+//   writtenAt writes the block's clash fixes with it where the fixes are
+//       loaded (fixPass, below; docs/02-architecture.md, "Clash fixes written
+//       with the edit")
 //
 // How a heard piece is written (one cell a channel and step):
 //   a head on a step's first frame      { note, sound: { id }, volume }
@@ -228,6 +232,13 @@
     var h = r.cells.filter(function (c) { return c.role === 'head'; })[0];
     return !!h && !!h.cell && typeof h.cell.note === 'number' && core.cellInstrument(song, h.cell) !== undefined;
   }
+  // The step a hit is written on: its cell's, less the step a clash fix
+  // moved it (its record's fix, core.labels.fixOf; foundation.md 1.4).
+  function hitRow(x, recs) {
+    var rec = x.role === 'drum' && has(recs, x.id) ? recs[x.id].record : null;
+    var m = rec && rec.fix !== undefined ? core.labels.fixOf(rec.fix) : null;
+    return m && m.kind === 'moved' ? x.row + (m.direction === 'later' ? -1 : 1) : x.row;
+  }
   var headOf = function (r) { return r.cells.filter(function (c) { return c.role === 'head'; })[0] || null; };
   var endOf = function (r) { return r.cells.filter(function (c) { return c.cell && core.isNoteEnd(c.cell.note); }).pop() || null; };
 
@@ -315,7 +326,7 @@
       got.hits.forEach(function (x) {
         var h = x.cell.hit;
         var own = core.listEntryOf(song, h.id);
-        var y = { drum: core.resolveDrum(kit, h.id), on: at(x.row) };
+        var y = { drum: core.resolveDrum(kit, h.id), on: at(hitRow(x, recs)) };
         if (own && own.kind === 'drum' && own.kit === undefined) {
           y.drum = 'own:' + own.id;
           named[y.drum] = { role: own.drum.role, frames: core.soundForm.drumView(own.drum).frames };
@@ -325,7 +336,7 @@
         var name = x.role === 'drum' ? x.id : core.labels.keyOf(x.address, x.column, x.row);
         hits.push(y);
         wr.push({ index: name, roll: false });
-        if (h.roll) { rolls.push({ hit: y, row: x.row, roll: h.roll, name: name, index: hits.length - 1 }); asWritten[name] = h.roll; }
+        if (h.roll) { rolls.push({ hit: y, row: hitRow(x, recs), roll: h.roll, name: name, index: hits.length - 1 }); asWritten[name] = h.roll; }
         drumNames[name] = h.id;
       });
       rolls.forEach(function (r) {
@@ -429,7 +440,7 @@
     got.hits.forEach(function (x) {
       var h = x.cell.hit;
       var own = core.listEntryOf(song, h.id);
-      var d = { row: x.row, drum: h.id };
+      var d = { row: hitRow(x, recs), drum: h.id };
       if (own && own.kind === 'drum' && own.kit === undefined) d.sound = h.id;
       if (h.level !== undefined && h.level !== 2) d.level = h.level;
       if (h.roll) d.roll = h.roll;
@@ -1024,7 +1035,10 @@
       if (!pattern.labels) pattern.labels = { cells: {}, notes: {} };
       pattern.labels.chords = chordList;
     }
-    return { unsaid: unsaid };
+    // The record id of each written thing, by its written key (the fix marks' way to a record, writtenAt).
+    var ids = {};
+    keys.forEach(function (k) { if (k.id) ids[k.key] = k.id; });
+    return { unsaid: unsaid, ids: ids };
   }
 
   // ------------------------------------------------- copies at positions
@@ -1094,6 +1108,71 @@
     });
   }
 
+  // ---- clash fixes written with the edit (foundation.md 1.4; one-format.md
+  // 4.1; docs/design/clash-fixes.md 1 and 2, Simple's way, answers.md Q2)
+  // The block's notes as written (parts, a block of parts' shape) and its
+  // input (made.input) go through the gentlest-first fixes
+  // (App.allocator.blockFixes); the input the cells are written from is the
+  // one with the fixes made, so the cells play them. The record of each
+  // fixed thing (a chord: its chord list entry) keeps it as written and
+  // holds the fix (core.labels.fixOf), so every writing works the fixes out
+  // again from what was written, and the list reads them from the records
+  // (App.allocator.writtenFixes). -> { fixes, drop, written } or null (none,
+  // or the fixes not loaded: they load with the list, app.js's `fixes`).
+  function fixPass(s, pi, ctx, made, parts) {
+    if (!App.allocator || !App.allocator.blockFixes || !parts) return null;
+    // ctx.undone (optional): the fixes refused, as allocator.clashFixes takes them (the tests' way to the later steps).
+    var fx = App.allocator.blockFixes(s, pi, ctx.pace, { input: made.input, parts: parts }, { undone: ctx.undone });
+    if (!fx.fixes.length) return null;
+    var out = { fixes: fx.fixes, drop: fx.drop, written: made.input, chords: made.written.chords || [] };
+    made.input = fx.input;
+    if (fx.drop.length) {
+      made.written.chords = out.chords.filter(function (c, i) { return fx.drop.indexOf(i) < 0; });
+      if (!made.written.chords.length) delete made.written.chords;
+    }
+    return out;
+  }
+  // Each fix's mark on the record (or chord list entry) of the thing it
+  // changed, the thing kept as written: a note cut short its written
+  // length, a chord left out its entry (no cell holds it). A hit moved
+  // beside a note, or left silent, has no record of its own: its fix is not
+  // kept (docs/02-architecture.md, "Clash fixes written with the edit").
+  // The first fix of a thing is its mark.
+  function markFixes(p, fixed, ids, made) {
+    if (!p.labels) p.labels = { cells: {}, notes: {} };
+    var L = p.labels;
+    var starts = made.starts;
+    var rowAt = function (frame) { var i = starts.indexOf(frame); return i < 0 ? null : i; };
+    // The chords left out, back in the chord list as written.
+    fixed.drop.forEach(function (d) {
+      var c = fixed.written.parts.chords.chords[d];
+      var row = fixed.chords[d] ? fixed.chords[d].row : rowAt(c.on);
+      var end = rowAt(c.off);
+      var list = L.chords = L.chords || [];
+      if (list.some(function (x) { return x.row === row; })) return;
+      list.push({ row: row, length: (end === null ? p.rows : end) - row, notes: c.notes.slice() });
+      list.sort(function (a, b) { return a.row - b.row; });
+    });
+    fixed.fixes.forEach(function (f) {
+      var mark = core.labels.fixMark(f);
+      if (f.part === 'chords') {
+        var e = (L.chords || []).filter(function (c) { return c.row === f.row; })[0];
+        if (!e || e.fix !== undefined) return;
+        e.fix = mark;
+        if (f.kind === 'shortened') e.length = f.length;
+        return;
+      }
+      var w = made.written[f.part];
+      var name = f.part === 'drums' ? (w && w[f.index] ? w[f.index].index : undefined) : (w ? w[f.index] : undefined);
+      var id = name === undefined ? undefined : ids[f.part + ':' + name];
+      var rec = id !== undefined && has(L.notes, id) ? L.notes[id] : null;
+      if (!rec || rec.fix !== undefined || rec.part !== f.part) return;
+      if (f.part === 'drums' && f.kind !== 'moved' && f.kind !== 'choice') return;
+      rec.fix = mark;
+      if (f.kind === 'shortened') rec.length = f.length;
+    });
+  }
+
   // Block pi written as labelled cells for one position (its pace and
   // `before`), in a copy of the song: from `given` (an intent: { parts,
   // ids }, intent()'s shape, as an edit leaves it) where given, else from
@@ -1111,8 +1190,10 @@
     made.starts = core.rowStarts(s, pi, ctx.pace);
     // Fill for me's marks, from the notes the block is written from (its own labels' where it is written from its cells).
     var marked = fromNotes ? p.parts : hasFill(p) ? intent(s, pi).parts : null;
-    write(s, pi, made);
+    var fixed = fixPass(s, pi, ctx, made, fromNotes ? p.parts : intent(s, pi).parts);
+    var res = write(s, pi, made);
     markFilled(p, marked);
+    if (fixed) markFixes(p, fixed, res.ids, made);
     delete p.parts;
     if (p.labels) delete p.labels.copyOf;
     return p;

@@ -18,6 +18,9 @@
 //       labelled block (labels, no parts): the block these edits are for
 //   App.core.planEdits.asParts(song, patternIndex) -> a copy of the song whose
 //       labelled block holds its intent as parts (never stored), and
+//   App.core.planEdits.suggest(song, patternIndex, fix, suggestion) -> result: a
+//       suggestion of Needs your choice (App.allocator.writtenFixes' row) as
+//       a new edit, the fixes group loaded
 //   App.core.planEdits.inputOf(copy, patternIndex) -> the planner input these
 //       edits plan it from: what the room maps ask (UIX-037); madeOf(copy,
 //       patternIndex) -> that input with its written names and step starts
@@ -770,6 +773,19 @@
     return out;
   }
 
+  // A suggestion of Needs your choice (clash-fixes.md 3: the room map's
+  // "start later" or "make it shorter") made as a new edit of the labelled
+  // block: the note's written intent changed by the one rule both kinds of
+  // block use (App.allocator.suggestOn, the fixes group's), the block written
+  // again, its fixes worked out again. fix: a row of
+  // App.allocator.writtenFixes. One call, one Undo step.
+  function suggest(song, pi, fix, suggestion) {
+    return run(song, pi, function (s) {
+      App.allocator.suggestOn(s.patterns[pi].parts, s.patterns[pi].rows, fix, suggestion);
+      return [{ changed: [fix.key] }];
+    });
+  }
+
   // ---- the room these edits have (UIX-037; foundation 1.8) -------------
   // The room maps (ui.rollModel.roomMap, ui.drumModel.roomMap) ask the
   // planner about a labelled block as these edits decide and plan it: its
@@ -801,7 +817,7 @@
   }
 
   core.planEdits = Object.freeze({
-    isLabelled: isLabelled, asParts: asParts, inputOf: inputOf, madeOf: madeOf, turnsSaid: turnsSaid, edit: edit, write: write, fade: fade,
+    isLabelled: isLabelled, suggest: suggest, asParts: asParts, inputOf: inputOf, madeOf: madeOf, turnsSaid: turnsSaid, edit: edit, write: write, fade: fade,
     copy: copy, paste: paste, insertRow: insertRow, deleteRow: deleteRow, transpose: transpose, interpolate: interpolate,
     songJob: songJob, rebind: rebind, everyBlock: everyBlock, finish: finish,
     jobs: Object.freeze({ tempo: tempoJob, kit: kitJob, sound: soundJob, swapChannels: swapJob }), tempo: tempo, swapChannels: swapChannels, kit: kit, sound: sound, namesSound: namesSound, onParts: onParts,

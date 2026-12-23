@@ -50,7 +50,36 @@
   var KEY = /^([1-9][0-9]*[A-Z]|[a-z][1-9][0-9]*)\.([0-9]+)\.([0-9]+)$/;
   var ROLES = Object.freeze(['head', 'rest', 'drum', 'echo', 'thicken']);
   var RECORD_FIELDS = Object.freeze(['part', 'length', 'tone', 'echo', 'fix', 'keep', 'fill']);
-  var CHORD_FIELDS = Object.freeze(['row', 'length', 'notes', 'id', 'fill']);
+  var CHORD_FIELDS = Object.freeze(['row', 'length', 'notes', 'id', 'fill', 'fix']);
+  // A clash fix written with the edit (foundation.md 1.4; one-format.md
+  // 4.1; docs/design/clash-fixes.md 1 and 2), on the record of the note or
+  // hit, or on a chord's chord list entry: its kind, and what the list's
+  // row says of it. The record and the chord list keep the thing as
+  // written; its cells play the fix.
+  //   lite, no-hiss          played as its Lite version / without its hiss
+  //   left-out               a chord left out (its entry kept, no cell)
+  //   moved:later, moved:earlier   a hit moved one step (its cell there)
+  //   shortened:<steps>      cut short by that many steps (its cells end there)
+  //   choice:<what it lost>  nothing safe works: kept as written, Needs your choice
+  var FIX = /^(lite|no-hiss|left-out|moved:(later|earlier)|shortened:([1-9][0-9]{0,4})|choice:(lite|no-hiss|left-out|not-heard|silenced))$/;
+  // The mark read: { kind, direction?, steps?, was? }, or null.
+  function fixOf(text) {
+    var m = typeof text === 'string' ? FIX.exec(text) : null;
+    if (!m) return null;
+    var kind = m[1].split(':')[0];
+    var out = { kind: kind };
+    if (m[2]) out.direction = m[2];
+    if (m[3]) out.steps = Number(m[3]);
+    if (m[4]) out.was = m[4];
+    return out;
+  }
+  // The mark for a fix of allocator.blockFixes ({ kind, direction, steps, was }).
+  function fixMark(f) {
+    if (f.kind === 'moved') return 'moved:' + f.direction;
+    if (f.kind === 'shortened') return 'shortened:' + f.steps;
+    if (f.kind === 'choice') return 'choice:' + f.was;
+    return f.kind;
+  }
   var ID = /^[a-z][a-z0-9]{0,15}$/;
   // The letters of sources that are no chip channel (FMT-030):
   // v the virtual part (built); s the sampled drum track, b the beeper and
@@ -104,7 +133,8 @@
     if (rec.length !== undefined && !small.isInt(rec.length, 1, 65535)) bad(w + '.length', 'must be 1 to 65535 rows');
     if (rec.tone !== undefined && typeof rec.tone !== 'string') bad(w + '.tone', 'must be text');
     if (rec.echo !== undefined && typeof rec.echo !== 'boolean') bad(w + '.echo', 'must be true or false');
-    if (rec.fix !== undefined && typeof rec.fix !== 'string') bad(w + '.fix', 'must be text');
+    if (rec.fix !== undefined && !fixOf(rec.fix)) bad(w + '.fix', 'must be a clash fix: lite, no-hiss, left-out, moved:later or moved:earlier, shortened:<steps>, or choice:<what it lost>');
+    else if (rec.fix !== undefined && rec.part === 'drums' && !/^(moved|choice)/.test(rec.fix)) bad(w + '.fix', 'a hit is fixed only by a move, or needs a choice');
     if (rec.keep !== undefined && !(Array.isArray(rec.keep) && rec.keep.every(function (x) { return typeof x === 'string'; }))) bad(w + '.keep', 'must be a list of text');
     if (rec.fill !== undefined && rec.fill !== true) bad(w + '.fill', 'must be true when present');
   }
@@ -168,6 +198,7 @@
       if (!small.isInt(c.length, 1, 65535)) bad(cw + '.length', 'must be 1 to 65535 rows');
       if (!Array.isArray(c.notes) || !c.notes.length || !c.notes.every(function (n, k) { return small.isInt(n, 0, 127) && (k === 0 || n > c.notes[k - 1]); })) bad(cw + '.notes', 'must be the chord\'s notes, lowest first, each 0 to 127 once');
       if (c.id !== undefined && !(has(notes, c.id) && isObject(notes[c.id]) && notes[c.id].part === 'chords')) bad(cw + '.id', 'names ' + String(c.id) + ', which is no Chords record of the block');
+      if (c.fix !== undefined && !(fixOf(c.fix) && !/^moved/.test(c.fix))) bad(cw + '.fix', 'must be a clash fix of a chord: lite, no-hiss, left-out, shortened:<steps>, or choice:<what it lost>');
       if (c.fill !== undefined && c.fill !== true && !(Array.isArray(c.fill) && c.fill.length && Array.isArray(c.notes) && c.fill.every(function (n, k) { return c.notes.indexOf(n) !== -1 && (k === 0 || n > c.fill[k - 1]); }))) bad(cw + '.fill', 'must be true, or some of the chord\'s notes, lowest first');
     });
   }
@@ -371,6 +402,8 @@
   core.labels = Object.freeze({
     ROLES: ROLES,
     RECORD_FIELDS: RECORD_FIELDS,
+    fixOf: fixOf,
+    fixMark: fixMark,
     keyOf: keyOf,
     parseKey: parseKey,
     listAt: listAt,

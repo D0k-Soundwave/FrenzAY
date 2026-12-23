@@ -129,18 +129,9 @@
     }
 
     // Needs your choice first; then newest first, grouped by block.
+    // (App.allocator.orderFixes: the one order, for the written fixes too.)
     function ordered() {
-      var age = function (f) { return seen[f.key + ':' + f.kind] || 0; };
-      var newest = {};
-      result.fixes.forEach(function (f) { newest[f.pattern] = Math.max(newest[f.pattern] || 0, age(f)); });
-      var rows = result.fixes.filter(function (f) { return f.kind !== 'lite'; });
-      return rows.sort(function (a, b) {
-        var ca = a.kind === 'choice' ? 1 : 0;
-        var cb = b.kind === 'choice' ? 1 : 0;
-        if (ca !== cb) return cb - ca;
-        if (a.pattern !== b.pattern) return newest[b.pattern] - newest[a.pattern];
-        return age(b) - age(a);
-      }).concat(result.liteRows);
+      return App.allocator.orderFixes(result, function (f) { return seen[f.key + ':' + f.kind] || 0; });
     }
 
     // ---- the status line and Check my song

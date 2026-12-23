@@ -109,18 +109,23 @@
 
   // ---- the block
 
-  function blockOf(song, patternIndex, speed) {
+  // given (optional): { input, parts }, the block's planner input and its
+  // written notes in the shape of a block of parts, where the caller has
+  // them already (a labelled block's writer: its intent and the input it
+  // writes from, core.planCells.writtenAt).
+  function blockOf(song, patternIndex, speed, given) {
     var pattern = song.patterns[patternIndex];
-    var parts = pattern.parts || {};
+    var parts = given ? given.parts : pattern.parts || {};
     var chordRows = [];
     (parts.chords || []).forEach(function (n) { if (chordRows.indexOf(n.row) === -1) chordRows.push(n.row); });
     chordRows.sort(function (x, y) { return x - y; });
     return {
       song: song, pattern: patternIndex, rows: pattern.rows, parts: parts, chordRows: chordRows,
       starts: core.rowStarts(song, patternIndex, speed),
-      input: core.blockPlan(song, patternIndex, speed)
+      input: given ? given.input : core.blockPlan(song, patternIndex, speed)
     };
   }
+  function hasNotes(parts) { return Object.keys(parts || {}).some(function (k) { return Array.isArray(parts[k]) && parts[k].length > 0; }); }
 
   // The note of the song an entry of the input is: its index in the part's
   // list, and its step (a chord: its first note).
@@ -251,10 +256,10 @@
   function work(song, patternIndex, speed, options) {
     var o = options || {};
     var undone = o.undone || {};
-    var b = blockOf(song, patternIndex, speed);
+    var b = blockOf(song, patternIndex, speed, o.given);
     var input = copy(b.input);
     var fixes = [];
-    if (o.off || !core.hasPartNotes(song.patterns[patternIndex])) return { input: b.input, fixes: fixes };
+    if (o.off || !(o.given ? hasNotes(b.parts) : core.hasPartNotes(song.patterns[patternIndex]))) return { input: b.input, fixes: fixes, drop: [] };
     var r0 = plan(b.input);
     var bar = function (row) { return Math.floor(row / stepsPerBar(song)) + 1; };
     var dropChords = [];
@@ -433,7 +438,26 @@
       if (kept.length) input.parts.chords.chords = kept;
       else delete input.parts.chords;
     }
-    return { input: input, fixes: fixes };
+    return { input: input, fixes: fixes, drop: dropChords.slice().sort(function (x, y) { return x - y; }) };
+  }
+
+  // The fixes of one block from its own input and written notes (given:
+  // { input, parts }, blockOf's): what a labelled block's writer writes
+  // with the edit (foundation.md 1.4; one-format.md 4.1). Kept answers are
+  // not used: the writer asks once an edit. options.undone as clashFixes'.
+  // -> { input: the input with the fixes made, fixes, drop: the chords of
+  // the input left out by a fix, by their place in it }
+  function blockFixes(song, patternIndex, speed, given, options) {
+    var o = options || {};
+    return work(song, patternIndex, speed, { undone: o.undone || {}, given: given });
+  }
+
+  // The room map's suggestions for a note that needs the user's choice
+  // (step 7), on the block's input and written notes (given, blockOf's):
+  // problem { kind: what it lost (fixes' `was`), part, index (its place in
+  // the input's list, a chord its place among the block's chords), row }.
+  function choiceSuggestions(song, patternIndex, speed, given, problem) {
+    return suggestionsFor(blockOf(song, patternIndex, speed, given), problem);
   }
 
   // ---- a little memory: the same block asked again gives the same answer
@@ -482,6 +506,12 @@
       if (!core.hasPartNotes(song.patterns[p])) return;
       remembered(song, p, start, options).fixes.forEach(function (f) { fixes.push(copy(f)); });
     });
+    return summary(fixes);
+  }
+
+  // The list's counts and lighter-version rows, from its fixes (the play-time
+  // pass's and the written fixes' alike).
+  function summary(fixes) {
     var choices = fixes.filter(function (f) { return f.kind === 'choice'; }).length;
     // A sound played as its lighter (Lite) version is one row for the part
     // and the sound, however many notes it covers, and is not counted in
@@ -492,7 +522,8 @@
       if (f.kind !== 'lite') return;
       var id = f.part + ':' + f.sound;
       if (!rowOf[id]) {
-        rowOf[id] = { kind: 'lite-row', key: 'lite:' + id, part: f.part, sound: f.sound, which: f.which, pattern: f.pattern, row: f.row, bar: f.bar, index: f.index, notes: 0, keys: [] };
+        // Lighter-version rows have no Undo; Use another sound is their action (clash-fixes.md, end).
+        rowOf[id] = { kind: 'lite-row', key: 'lite:' + id, part: f.part, sound: f.sound, which: f.which, pattern: f.pattern, row: f.row, bar: f.bar, index: f.index, notes: 0, keys: [], undo: false };
         liteRows.push(rowOf[id]);
       }
       rowOf[id].notes++;
@@ -502,12 +533,91 @@
     return { fixes: fixes, count: fixes.length - choices - lite, choices: choices, liteRows: liteRows };
   }
 
-  // A suggestion made as an ordinary edit: the note (every note of a chord)
-  // starts later or is shorter. -> a new song; the one given is not changed.
-  function applySuggestion(song, fix, suggestion) {
-    var out = copy(song);
-    var parts = out.patterns[fix.pattern].parts;
-    var rows = out.patterns[fix.pattern].rows;
+  // ---- the fixes written into labelled blocks (foundation.md 1.4;
+  // one-format.md 4.1): read from the marks the writer left on the records
+  // and the chord list (core.labels.fixOf), not worked out at play time.
+
+  // One labelled block's written fixes, in the order its things are written.
+  function blockWritten(song, pi) {
+    var pattern = song.patterns[pi];
+    var it = core.planCells.intent(song, pi);
+    var notes = pattern.labels.notes || {};
+    var out = [];
+    var bar = function (row) { return Math.floor(row / stepsPerBar(song)) + 1; };
+    var scratch = null;
+    var suggestions = function (f) {
+      if (!scratch) {
+        var s = core.planEdits.asParts(song, pi);
+        // The room map's question, as the room maps ask it of a labelled block (core.planEdits.inputOf).
+        scratch = { song: s, given: { input: core.planEdits.inputOf(s, pi), parts: s.patterns[pi].parts }, pace: core.songPace(s) };
+      }
+      var index = f.part === 'chords' ? (pattern.labels.chords || []).map(function (c) { return c.row; }).indexOf(f.row) : f.place;
+      return choiceSuggestions(scratch.song, pi, scratch.pace, scratch.given, { kind: f.was, part: f.part, index: index, row: f.row });
+    };
+    var add = function (mark, x) {
+      var m = core.labels.fixOf(mark);
+      if (!m) return;
+      var f = { key: pi + ':' + x.part + ':' + (x.part === 'chords' ? 'r' + x.row : x.id), id: x.id, pattern: pi, part: x.part, index: x.index, row: x.row, bar: bar(x.row), length: x.length, kind: m.kind };
+      if (m.direction) f.direction = m.direction;
+      if (m.steps) f.steps = m.steps;
+      if (m.kind === 'lite' || m.kind === 'no-hiss') { f.sound = core.partSoundOf(song, x.part).name; f.which = m.kind === 'lite' ? 'buzz' : 'hiss'; }
+      if (x.part === 'drums') f.drum = x.drum;
+      if (m.kind === 'choice') { f.was = m.was; f.place = x.place; f.suggestions = suggestions(f); delete f.place; }
+      // Lighter versions are listed as one row per part (summary); every
+      // other row but a choice offers Undo (clash-fixes.md 3).
+      f.undo = m.kind !== 'choice' && m.kind !== 'lite';
+      out.push(f);
+    };
+    ['tune', 'bass', 'drums'].forEach(function (part) {
+      (it.parts[part] || []).forEach(function (n, i) {
+        var id = it.ids[part][i];
+        var rec = id ? notes[id] : null;
+        if (rec && rec.fix !== undefined) add(rec.fix, { part: part, id: id, index: i, place: i, row: n.row, length: part === 'drums' ? 1 : n.length, drum: n.drum });
+      });
+    });
+    (pattern.labels.chords || []).forEach(function (c) {
+      if (c.fix === undefined) return;
+      var first = (it.parts.chords || []).findIndex(function (n) { return n.row === c.row; });
+      add(c.fix, { part: 'chords', id: c.id || null, index: first, row: c.row, length: c.length });
+    });
+    return out.sort(function (a, b) { return a.row - b.row; });
+  }
+
+  // Every fix written into the song's labelled blocks, each block once in
+  // the order it first plays (a block of parts is the play-time pass's,
+  // clashFixes), in clashFixes' shape: { fixes, count, choices, liteRows }.
+  function writtenFixes(song) {
+    var fixes = [];
+    var seen = {};
+    (song.positions || []).forEach(function (pi) {
+      var p = song.patterns[pi];
+      if (seen[pi] || !p || !p.labels || core.hasPartNotes(p)) return;
+      seen[pi] = true;
+      blockWritten(song, pi).forEach(function (f) { fixes.push(f); });
+    });
+    return summary(fixes);
+  }
+
+  // The list's rows in their order (clash-fixes.md 3): Needs your choice
+  // first, then by block, the block with the newest fix first, newest first
+  // within it, then the lighter-version rows. age(fix): a number, larger
+  // for a fix listed later (the list's own count of when it first saw it).
+  function orderFixes(result, age) {
+    var newest = {};
+    result.fixes.forEach(function (f) { newest[f.pattern] = Math.max(newest[f.pattern] || 0, age(f)); });
+    var rows = result.fixes.filter(function (f) { return f.kind !== 'lite'; });
+    return rows.sort(function (a, b) {
+      var ca = a.kind === 'choice' ? 1 : 0;
+      var cb = b.kind === 'choice' ? 1 : 0;
+      if (ca !== cb) return cb - ca;
+      if (a.pattern !== b.pattern) return newest[b.pattern] - newest[a.pattern];
+      return age(b) - age(a);
+    }).concat(result.liteRows);
+  }
+
+  // A suggestion on the notes of a block of parts (parts, the block's rows),
+  // in place: the note (every note of a chord) starts later or is shorter.
+  function suggestOn(parts, rows, fix, suggestion) {
     var list = parts[fix.part];
     var notes = fix.part === 'chords' ? list.filter(function (n) { return n.row === fix.row; }) : [list[fix.index]];
     notes.forEach(function (n) {
@@ -518,6 +628,13 @@
         n.length = Math.min(n.length, suggestion.length);
       }
     });
+  }
+
+  // A suggestion made as an ordinary edit (a block of parts). -> a new song;
+  // the one given is not changed. A labelled block's: core.planEdits.suggest.
+  function applySuggestion(song, fix, suggestion) {
+    var out = copy(song);
+    suggestOn(out.patterns[fix.pattern].parts, out.patterns[fix.pattern].rows, fix, suggestion);
     return out;
   }
 
@@ -543,4 +660,9 @@
   allocator.applyFix = applyFix;
   allocator.fixedBlockPlan = fixedBlockPlan;
   allocator.applySuggestion = applySuggestion;
+  allocator.suggestOn = suggestOn;
+  allocator.blockFixes = blockFixes;
+  allocator.choiceSuggestions = choiceSuggestions;
+  allocator.writtenFixes = writtenFixes;
+  allocator.orderFixes = orderFixes;
 })();

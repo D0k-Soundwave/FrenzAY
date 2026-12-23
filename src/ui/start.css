@@ -6,7 +6,7 @@
 #app[data-start="true"] .transport, #app[data-start="true"] > .body { display: none; }
 #app .start-host { flex: 1; min-height: 0; overflow: auto; background: var(--bg-app); }
 #app .start-host[hidden] { display: none; }
-#app .start-inner { box-sizing: border-box; max-width: 1180px; margin: 0 auto; padding: 32px var(--sp-5) 24px; display: flex; flex-direction: column; gap: var(--sp-4); }
+#app .start-inner { box-sizing: border-box; max-width: 1180px; margin: 0 auto; padding: 32px var(--sp-5) calc(24px * var(--fit-space)); display: flex; flex-direction: column; gap: var(--sp-4); }
 #app .start-head { display: block; }
 #app .start-title { margin: 0; font: 700 28px/1.15 var(--font-display); color: var(--text); }
 #app .start-sub { margin: 0; color: var(--text-2); font-size: 15px; }
@@ -55,8 +55,8 @@
 #app .start-chosen-name { font-weight: 600; font-size: 15px; color: var(--text); }
 #app .start-chosen-lines { font-size: 13px; line-height: 17px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-#app .start-side { flex: none; width: 280px; display: flex; flex-direction: column; gap: var(--sp-3); }
-#app .start-card { padding: var(--sp-3) var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); }
+#app .start-side { flex: none; width: 280px; display: flex; flex-direction: column; gap: calc(var(--sp-3) * var(--fit-space)); }
+#app .start-card { padding: calc(var(--sp-3) * var(--fit-space)) var(--sp-4); display: flex; flex-direction: column; gap: calc(var(--sp-2) * var(--fit-space)); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); }
 #app .start-card h3 { font-size: var(--fs-sm); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); }
 #app .start-card p { margin: 0; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.45; }
 #app .start-card .button.wide { width: 100%; min-height: 40px; justify-content: center; }
@@ -185,7 +185,7 @@ body:has([role="dialog"], [role="menu"]:not(.tip-menu)) #app .tip-card { display
 
 /* ---- Starters by purpose (UIX-033; boards desktop-169, tablet-141, phone-286): six cards in a green-edged group above
    the styles, each with its length, what it does with the loop and where it fits; under them what the chosen one sets. */
-#app .start-purposes { display: flex; flex-direction: column; gap: 10px; }
+#app .start-purposes { display: flex; flex-direction: column; gap: calc(10px * var(--fit-space)); }
 #app .start-purpose-head, #app .start-style-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; position: relative; }
 #app .start-purpose-sub, #app .start-style-sub { color: var(--text-2); font-size: var(--fs-sm); }
 #app .start-purpose-swipe { display: none; }
@@ -235,17 +235,19 @@ body:has([role="dialog"], [role="menu"]:not(.tip-menu)) #app .tip-card { display
 #app[data-layout="phone"] .start-purpose-go { min-height: 44px; border-radius: 8px; }
 
 /* The boards (desktop-169, tablet-141) fit the whole screen: a slimmer demo strip, one-line style cards with the chosen
-   style's feel in the bar under them, and a closer bar under the purpose cards. */
-#app:not([data-layout="phone"]) .start-inner { padding-top: 20px; gap: 12px; }
-#app:not([data-layout="phone"]) .start-demo { padding: 8px var(--sp-5); gap: 14px; }
+   style's feel in the bar under them, and a closer bar under the purpose cards. On a desktop under 800 px high the
+   vertical gaps and padding halve (--fit-space, base.css), so the whole screen, the chosen bar and the four ways in
+   included, still fits 1366 x 768 (UIX-039). */
+#app:not([data-layout="phone"]) .start-inner { padding-top: calc(20px * var(--fit-space)); gap: calc(12px * var(--fit-space)); }
+#app:not([data-layout="phone"]) .start-demo { padding: calc(8px * var(--fit-space)) var(--sp-5); gap: 14px; }
 #app:not([data-layout="phone"]) .start-play { width: 40px; height: 40px; }
 #app:not([data-layout="phone"]) .start-demo-text { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
 #app:not([data-layout="phone"]) .start-demo-text h2 { margin: 0; font-size: 17px; }
-#app:not([data-layout="phone"]) .start-styles { gap: 10px; }
-#app:not([data-layout="phone"]) .start-styles .style-card { min-height: 64px; padding: 8px 30px 8px 12px; }
+#app:not([data-layout="phone"]) .start-styles { gap: calc(10px * var(--fit-space)); }
+#app:not([data-layout="phone"]) .start-styles .style-card { min-height: 64px; padding: calc(8px * var(--fit-space)) 30px calc(8px * var(--fit-space)) 12px; }
 #app:not([data-layout="phone"]) .start-styles .style-feel { display: none; }
 #app:not([data-layout="phone"]) .start-purpose-bar { padding: 6px 12px; }
-#app:not([data-layout="phone"]) .purpose-card { min-height: 92px; padding: 8px 12px; }
+#app:not([data-layout="phone"]) .purpose-card { min-height: 92px; padding: calc(8px * var(--fit-space)) 12px; }
 #app[data-layout="desktop"] .start-styles .style-card { min-height: 76px; }
 
 /* The icons inside the two Carry on buttons are for the phone's row of ways in (phone style sheet). */

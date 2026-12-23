@@ -106,8 +106,9 @@ describe('one route for every length (UIX-043: text and what holds it grow toget
     const base = fs.readFileSync(path.join(dir, 'base.css'), 'utf8');
     expect(base).toMatch(/#app \{[^}]*container: app \/ size;/);
     const queries = sheets.reduce((n, f) => n + (fs.readFileSync(f, 'utf8').match(/@container app \(/g) || []).length, 0);
-    // 21 since the tablet's Simple top bar stopped wrapping below 960 px (its play bar folds into More instead).
-    expect(queries).toBe(21);
+    // 21 since the tablet's Simple top bar stopped wrapping below 960 px (its play bar folds into More instead); 22
+    // with the one shared rule for vertical space at short heights (base.css --fit-space, UIX-039).
+    expect(queries).toBe(22);
   });
   it('the scale is set in one place: the app root\'s zoom and --app-zoom, from appScale', () => {
     const frame = fs.readFileSync(path.join(dir, 'frame.js'), 'utf8');

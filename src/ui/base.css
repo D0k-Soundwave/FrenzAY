@@ -25,6 +25,16 @@ html, body {
   scrollbar-width: thin;
 }
 
+/* Vertical space at short heights (UIX-039; docs/design/layout.md section 2), one rule for every screen: a desktop
+   window under 800 px high (src/ui/layout.js SHORT_DESKTOP, where the mixer also starts folded; 1366 x 768 is the
+   laptop size tested) halves the screens' own vertical gaps and padding, so a screen drawn for 900 high keeps
+   everything in the window without hiding anything. A screen takes part by writing its vertical spacing as
+   calc(N * var(--fit-space)); everywhere else --fit-space is 1 and the spacing is as drawn. */
+#app { --fit-space: 1; }
+@container app (max-height: 799px) {
+  #app[data-layout="desktop"] > * { --fit-space: 0.5; }
+}
+
 #app [hidden] { display: none; }
 
 #app button,

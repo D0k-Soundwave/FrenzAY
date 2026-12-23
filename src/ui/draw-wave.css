@@ -14,14 +14,14 @@
 #app .draw-menu-item:disabled { color: var(--text-muted); cursor: default; }
 @media (hover: hover) { #app .draw-menu-item:hover:not(:disabled) { background: var(--draw-hover); } }
 #app .draw-toast { align-self: flex-start; padding: 6px 12px; border: 1px solid var(--line-control); border-radius: 6px; background: var(--bg-panel); }
-#app .draw-section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#app .draw-section { display: flex; flex-direction: column; gap: calc(8px * var(--fit-space)); min-width: 0; }
 #app .draw-row, #app .draw-head-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 #app .draw-no { color: var(--accent); font-weight: 700; }
 #app .draw-head-title { font-weight: 700; }
 #app .draw-head-hint, #app .draw-strip-sub { color: var(--text-muted); font-size: var(--fs-sm, 0.875rem); }
 #app .draw-row-label { color: var(--text-muted); font-size: var(--fs-sm, 0.875rem); }
 #app .draw-cards { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-#app .draw-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+#app .draw-group { display: flex; flex-direction: column; gap: calc(4px * var(--fit-space)); min-width: 0; }
 #app .draw-group-title { color: var(--text-muted); font-size: var(--fs-xs, 0.75rem); }
 #app .draw-group-cards { display: flex; flex-wrap: wrap; gap: 6px; }
 #app .draw-card { display: flex; align-items: center; gap: 8px; width: 165px; min-height: 52px; padding: 4px 8px 4px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-panel); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
@@ -108,7 +108,7 @@
 #app .draw-wave { overflow: hidden; }
 #app .draw-body { display: flex; flex-direction: column; gap: 12px; min-height: 0; flex: 1 1 auto; overflow-y: auto; padding-right: 2px; }
 #app .draw-title-row, #app .draw-actions { flex: none; }
-#app .draw-actions { padding-top: 8px; border-top: 1px solid var(--line); gap: 12px; }
+#app .draw-actions { padding-top: calc(8px * var(--fit-space)); border-top: 1px solid var(--line); gap: 12px; }
 #app .draw-actions .draw-undo { margin-left: auto; }
 #app .draw-bar-end { display: flex; align-items: center; gap: 12px; }
 #app .draw-bar-end:empty { display: none; }
@@ -117,14 +117,20 @@
 #app .draw-legend-line .draw-leg.loud::before { width: 12px; height: 2px; border-radius: 0; }
 #app .draw-changes-bar .draw-hold-group { margin-left: auto; }
 #app .draw-playhead { z-index: 3; }
-#app .sounds[data-make="draw"] .make-main { overflow: hidden; padding: 12px 12px 12px; gap: 0; }
-#app .sounds[data-make="draw"] .draw-wave { flex: 1 1 auto; min-height: 0; padding: 0; border: 0; background: transparent; gap: 8px; }
-#app .sounds[data-make="draw"] .draw-body { gap: 10px; }
-#app .draw-cards { gap: 6px 12px; }
+#app .sounds[data-make="draw"] .make-main { overflow: hidden; padding: calc(12px * var(--fit-space)) 12px; gap: 0; }
+#app .sounds[data-make="draw"] .draw-wave { flex: 1 1 auto; min-height: 0; padding: 0; border: 0; background: transparent; gap: calc(8px * var(--fit-space)); }
+#app .sounds[data-make="draw"] .draw-body { gap: calc(10px * var(--fit-space)); }
+#app .draw-cards { gap: calc(6px * var(--fit-space)) 12px; }
 #app .draw-group-cards { gap: 12px; }
 #app .draw-wave { --draw-card: 160px; --draw-gap: 12px; }
 #app[data-layout="tablet"] .draw-wave { --draw-card: 132px; }
 #app .draw-group { flex: 0 1 calc(var(--n, 1) * var(--draw-card) + (var(--n, 1) - 1) * var(--draw-gap)); }
+/* A desktop's cards keep the board's two rows of seven (desktop-97): a card is the board's 160 px, or narrower where the
+   row is narrower, as at 1366 wide. The row is the container: seven cards and six gaps (four inside the groups, two
+   between them) share its width [C: at 1366 x 768, (1149 - 6 x 12) / 7 = 153.9 px]. */
+#app[data-layout="desktop"] .sounds[data-make="draw"] .draw-cards { container-type: inline-size; }
+#app[data-layout="desktop"] .sounds[data-make="draw"] .draw-group { --draw-card-fit: min(var(--draw-card), (100cqw - 6 * var(--draw-gap)) / 7);
+  flex-basis: calc(var(--n, 1) * var(--draw-card-fit) + (var(--n, 1) - 1) * var(--draw-gap)); }
 #app .draw-group-cards { flex-wrap: nowrap; }
 #app .draw-card { flex: 1 1 0; width: auto; min-width: 0; gap: 6px; padding: 4px 6px 4px 4px; }
 #app .draw-thumb { width: 46px; }

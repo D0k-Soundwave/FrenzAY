@@ -24,16 +24,15 @@
 #app .sl-label { grid-area: label; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
 #app .sl-label strong { color: var(--text); font: 600 var(--fs-md) var(--font-ui); }
 #app .sl-label span { color: var(--text-muted); font-size: var(--fs-xs); }
-#app .sl-strip { grid-area: strip; position: relative; margin: 8px 12px 0 0; min-width: 0; }
-#app .sl-controls { grid-area: controls; display: flex; align-items: center; gap: 10px; margin: 4px 12px 8px 0; min-width: 0; flex-wrap: wrap; }
+#app .sl-strip { grid-area: strip; position: relative; margin: calc(8px * var(--fit-space)) 12px 0 0; min-width: 0; }
+#app .sl-controls { grid-area: controls; display: flex; align-items: center; gap: 10px; margin: calc(4px * var(--fit-space)) 12px calc(8px * var(--fit-space)) 0; min-width: 0; flex-wrap: wrap; }
 /* A desktop screen under 800 px high (the height at which the mixer also starts folded, src/ui/layout.js
    SHORT_DESKTOP; 1366 x 768 is the laptop size tested): the six rows, the ruler and the syntax line fit above
-   the closed dock with the strips at 85% and the gaps halved [C: at 1366 x 768 the rows ran 87 px past the
-   dock; 250 px of strips x 0.15 = 37 px, plus 10 px of gaps x 6 rows = 60 px, 97 px in all]. */
+   the closed dock with the strips at 85% and the gaps halved by the shared --fit-space (base.css) [C: at
+   1366 x 768 the rows ran 87 px past the dock; 250 px of strips x 0.15 = 37 px, plus 10 px of gaps x 6 rows
+   = 60 px, 97 px in all]. */
 @container app (max-height: 799px) {
   #app[data-layout="desktop"] .sl-rows { --sl-scale: 0.85; }
-  #app[data-layout="desktop"] .sl-strip { margin-top: 4px; }
-  #app[data-layout="desktop"] .sl-controls { margin-top: 2px; margin-bottom: 4px; }
 }
 #app .sl-svg { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; cursor: crosshair; background: var(--bg-well); border-radius: var(--r-sm); }
 #app .sl-cell { fill: var(--bg-track); }

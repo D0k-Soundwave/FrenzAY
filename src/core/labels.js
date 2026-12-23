@@ -147,7 +147,7 @@
       if (at.column !== 0) return 'names column ' + at.column + ' of v1: the virtual part has only its own';
     } else if (S.isAddress(a)) {
       if (S.addresses(song).indexOf(a) === -1) return 'names ' + a + ', which is no channel of the song';
-      var extra = S.isMap(song.extraColumns) && small.isInt(song.extraColumns[a], 0, 3) ? song.extraColumns[a] : 0;
+      var extra = S.isMap(song.extraColumns) && small.isInt(song.extraColumns[a], 0, 4) ? song.extraColumns[a] : 0;
       if (at.column > extra) return 'names column ' + at.column + ' of ' + a + ', which has ' + (extra ? 'only ' + extra + ' extra' : 'no extra') + ' column' + (extra === 1 ? '' : 's');
     } else if (has(LATER, a.charAt(0))) {
       return 'names ' + a + ': this version has no ' + LATER[a.charAt(0)];

@@ -315,18 +315,38 @@
       extra: [[], [], []],
       columnMute: [null, null, null],
       columnsHeard: [null, null, null],
+      // the one rule of the columns (overRule): a spare note started this
+      // frame, the hand-back running on each channel, and the spare column
+      // heard on the last frame with its registers
+      overStart: [false, false, false],
+      handBack: [null, null, null],
+      overLast: [null, null, null],
       // the parts muted or soloed away, over labelled cells (core.silencedParts), or null
       silenced: null
     };
   }
 
-  // Gives a chip's channels the extra columns the song gives them.
-  function withColumns(chip, song, chipIndex, listen) {
+  // A spare column's channel state: a channel's, with its place in the
+  // order its notes started (overRank, 0: none yet), whether its note was
+  // handed back (its release then not heard) and a note end read this
+  // frame (overRule).
+  function newColumn(virtual) {
+    var st = newChannel();
+    st.overRank = 0;
+    st.handedBack = false;
+    st.overEnding = false;
+    if (virtual) st.virtual = true;
+    return st;
+  }
+
+  // Gives a chip's channels the extra columns the song gives them. virtual:
+  // the last of each is the virtual part's (core.placeVirtual).
+  function withColumns(chip, song, chipIndex, listen, virtual) {
     for (var k = 0; k < core.songChips.CHANNELS; k++) {
       var at = core.songChips.indexOf(chipIndex, k);
       var n = core.extraCount ? core.extraCount(song, at) : 0;
       chip.extra[k] = [];
-      for (var j = 0; j < n; j++) chip.extra[k].push(newChannel());
+      for (var j = 0; j < n; j++) chip.extra[k].push(newColumn(virtual && j === n - 1));
       chip.columnMute[k] = n ? core.columnMutes(listen, at, n) : null;
     }
     // Mute and solo per part over labelled cells (core.silencedParts).
@@ -334,18 +354,132 @@
     return chip;
   }
 
+  // ---- notes played over other notes: the one rule of a channel's columns
+  // (FMT-037, EDT-022; compact-player-spec.md 23.1). A note in a spare
+  // column is an over note by where it sits. Each frame the sounding spare
+  // column whose note started latest wins the channel (two on one frame:
+  // the rightmost); with none, the line (the channel's own column). The
+  // virtual part's column (core.placeVirtual, the last one) is not a spare
+  // column: it sounds only where the line and every spare column are
+  // silent, as before; in a block of parts it sounds over the planned part.
+
+  // A copy of list with place k set to v (the chip's lists are never changed
+  // in place: a kept or taken state may share them).
+  function setAt(list, k, v) { var out = list.slice(); out[k] = v; return out; }
+  // A column's level as the hand-back weighs it: a buzz counts as full.
+  function weighed(s, k) { return (s[8 + k] & 0x10) ? 15 : s[8 + k] & 15; }
+
+  // A cell read on spare column j of channel k: a note starts the column's
+  // note as the newest (a delay counts: the cell is read on its frame); a
+  // note end marks where the note's written length ends, for the hand-back.
+  function overRead(chip, k, j, cell) {
+    var states = chip.extra[k];
+    var st = states[j];
+    if (!st || st.virtual || !cell) return;
+    if (typeof cell.note === 'number') {
+      var top = 0;
+      states.forEach(function (x) { if (x.overRank > top) top = x.overRank; });
+      st.overRank = top + 1;
+      // ranks kept as 1 to the count, in the order the notes started
+      states.filter(function (x) { return x.overRank > 0; })
+        .sort(function (a, b) { return a.overRank - b.overRank; })
+        .forEach(function (x, n) { x.overRank = n + 1; });
+      st.handedBack = false;
+      st.overEnding = false;
+      chip.overStart = setAt(chip.overStart, k, true);
+    } else if (core.isNoteEnd(cell.note)) st.overEnding = true;
+  }
+
+  // Who is heard among the columns sounding (on, one a column, 0 the line).
+  function pickColumn(states, on, virtualOverLine) {
+    var best = -1;
+    var virtual = -1;
+    for (var j = 1; j < on.length; j++) {
+      if (!on[j]) continue;
+      if (states[j - 1].virtual) { virtual = j; continue; }
+      if (best === -1 || states[j - 1].overRank >= states[best - 1].overRank) best = j;
+    }
+    if (best !== -1) return best;
+    if (virtualOverLine) return virtual !== -1 ? virtual : on[0] ? 0 : -1;
+    return on[0] ? 0 : virtual;
+  }
+
+  // The rule for channel k this frame. res: one { s, sounds, noise } a
+  // column (0 the line): its registers played alone, whether it sounds
+  // (not muted) and the noise period it set (-1: none). The hand-back
+  // (23.1 point 7): where the heard over note's written length ends and
+  // the channel goes back to what is under it, for 3 frames the over note
+  // steps down from its last held level, (4 - n) / 4, and what is under it
+  // steps up, n / 4, both rounded up as a release fade is; the louder is
+  // heard (a tie: what is under), the over note with its last held pitch,
+  // noise and mixer bits. Its own release is not played. Where what is
+  // under it has the buzz on at the hand-back, none: the note's end is
+  // heard as it falls. -> { win, on, over: the hand-back's over note heard
+  // this frame or null, level: the level what is under is heard at, or -1 }.
+  function overRule(chip, k, res, states, virtualOverLine) {
+    var on = res.map(function (x, j) { return x.sounds && !(j > 0 && states[j - 1].handedBack); });
+    var started = chip.overStart[k];
+    if (started) {
+      chip.overStart = setAt(chip.overStart, k, false);
+      if (chip.handBack[k]) chip.handBack = setAt(chip.handBack, k, null);
+    }
+    var last = chip.overLast[k];
+    for (var j = 1; j < res.length; j++) {
+      var st = states[j - 1];
+      if (!st.overEnding) continue;
+      st.overEnding = false;
+      if (started || !last || last.col !== j) continue;
+      on[j] = false;
+      var under = pickColumn(states, on, virtualOverLine);
+      if (under !== -1 && (res[under].s[8 + k] & 0x10)) { on[j] = res[j].sounds; continue; }
+      st.handedBack = true;
+      chip.handBack = setAt(chip.handBack, k, { n: 0, col: j, level: last.level, s: last.s, noise: last.noise });
+    }
+    var win = pickColumn(states, on, virtualOverLine);
+    var out = { win: win, under: win, on: on, over: null, overLevel: 0, level: -1 };
+    var hb = chip.handBack[k];
+    if (hb) {
+      var n = hb.n + 1;
+      chip.handBack = setAt(chip.handBack, k, n >= 3 ? null : { n: n, col: hb.col, level: hb.level, s: hb.s, noise: hb.noise });
+      var o = Math.ceil(hb.level * (4 - n) / 4);
+      var us = win === -1 ? null : res[win].s;
+      var u = us ? Math.ceil(weighed(us, k) * n / 4) : 0;
+      if (o > u) {
+        out.over = hb;
+        out.overLevel = (hb.s[8 + k] & 0x10) ? hb.s[8 + k] : o;
+        on[hb.col] = true;
+        out.win = hb.col;
+      } else if (us && !(us[8 + k] & 0x10)) out.level = u;
+    }
+    var heard = out.over ? -1 : out.win;
+    chip.overLast = setAt(chip.overLast, k, heard > 0 && !states[heard - 1].virtual
+      ? { col: heard, s: res[heard].s, level: out.level >= 0 ? out.level : weighed(res[heard].s, k), noise: res[heard].noise } : null);
+    return out;
+  }
+
+  // Channel k's tone, level and mixer bits from registers s, at level (or s's own, -1).
+  function heardFrom(r, k, s, level) {
+    r[k * 2] = s[k * 2];
+    r[k * 2 + 1] = s[k * 2 + 1];
+    r[8 + k] = level >= 0 ? level : s[8 + k];
+    r[7] = (r[7] & ~(9 << k)) | (s[7] & (9 << k));
+  }
+
   // A channel with extra columns, one frame: every column is played on its
-  // own; the leftmost one sounding (a level above 0, or the buzz on) wins
-  // the channel's registers and its share of the chip's noise, buzz and
-  // moves; a muted column never sounds. With none sounding the channel's
-  // own column is written (silent, or muted to silence).
+  // own; the one rule above picks who is heard, which takes the channel's
+  // registers and its share of the chip's noise and moves; a muted column
+  // never sounds. With none sounding the channel's own column is written
+  // (silent, or muted to silence). The chip's one buzz: a shape written
+  // this frame by the heard column, else by a hidden line or spare column
+  // (the line first), reaches the chip, so a hidden line's buzz is where it
+  // would be when it is heard again (23.1 point 3); the buzz period a cell
+  // sets reaches it when the cell is read (applyCell).
   function playColumns(chip, k, song, period, r) {
     var states = [chip.channels[k]].concat(chip.extra[k]);
     var muted = chip.columnMute[k];
     var start = { fno: chip.frameNoiseOffset, nr: chip.noiseRank, stw: chip.shapeToWrite, bm: chip.buzzMove, bms: chip.buzzMoves };
     var results = [];
-    var on = [];
-    var win = -1;
+    var rank = chip.noiseRanks[k];
     for (var j = 0; j < states.length; j++) {
       chip.frameNoiseOffset = start.fno;
       chip.noiseRank = start.nr;
@@ -355,23 +489,43 @@
       var s = new Uint8Array(14);
       var add = playChannel(states[j], k, chip, song, period, s);
       var sounds = !(muted && muted[j]) && (s[8 + k] & 0x1f) !== 0;
-      on.push(sounds);
-      if (sounds && win === -1) win = j;
-      results.push({ s: s, add: add, fno: chip.frameNoiseOffset, nr: chip.noiseRank, stw: chip.shapeToWrite, bm: chip.buzzMove, bms: chip.buzzMoves, want: chip.wants[k] });
+      // the noise period this column set (it has noise on and the rank that sets it), or -1
+      var noise = !(s[7] & (8 << k)) && chip.noiseRank === rank ? (chip.baseNoise + chip.frameNoiseOffset) & 0x1f : -1;
+      results.push({ s: s, sounds: sounds, noise: noise, add: add, fno: chip.frameNoiseOffset, nr: chip.noiseRank, stw: chip.shapeToWrite, bm: chip.buzzMove, bms: chip.buzzMoves, want: chip.wants[k] });
     }
-    var w = win === -1 ? 0 : win;
+    var heard = overRule(chip, k, results, chip.extra[k], false);
+    var win = heard.win;
+    // the chip's shares (noise, moves, the buzz shape) are the heard column's, or under a
+    // hand-back's over note those of what is under it
+    var from = heard.over ? heard.under : win;
+    var w = from === -1 ? 0 : from;
     var x = results[w];
     chip.frameNoiseOffset = x.fno;
     chip.noiseRank = x.nr;
     chip.shapeToWrite = x.stw;
+    if (x.stw === start.stw) {
+      for (j = 0; j < results.length; j++) {
+        if (j > 0 && states[j].virtual) continue;
+        if (results[j].stw !== start.stw) { chip.shapeToWrite = results[j].stw; break; }
+      }
+    }
     chip.buzzMove = x.bm;
     chip.buzzMoves = x.bms;
     chip.wants[k] = x.want;
-    r[k * 2] = x.s[k * 2];
-    r[k * 2 + 1] = x.s[k * 2 + 1];
-    r[8 + k] = win === -1 && muted && muted[0] ? 0 : x.s[8 + k];
-    r[7] = (r[7] & ~(9 << k)) | (x.s[7] & (9 << k));
-    chip.columnsHeard[k] = { win: w, on: on };
+    if (heard.over) {
+      // the over note's last held pitch, mixer bits and noise; what is under it not heard
+      heardFrom(r, k, heard.over.s, heard.overLevel);
+      chip.frameNoiseOffset = start.fno;
+      chip.noiseRank = start.nr;
+      if (heard.over.noise >= 0 && rank >= start.nr) {
+        chip.frameNoiseOffset = heard.over.noise - chip.baseNoise;
+        chip.noiseRank = rank;
+      }
+    } else {
+      heardFrom(r, k, x.s, heard.level);
+      if (win === -1 && muted && muted[0]) r[8 + k] = 0;
+    }
+    chip.columnsHeard[k] = { win: win === -1 ? 0 : win, on: heard.on };
     return x.add;
   }
 
@@ -1583,8 +1737,9 @@
     // muted), 'only' plays them alone (their track soloed); playing and
     // the WAV only.
     var only = !!(options && options.virtual === 'only');
-    if (only && core.placeVirtual) song = core.placeVirtual(song, { only: true }).song;
-    else if (!(options && options.virtual === false) && core.hasVirtualNotes && core.hasVirtualNotes(song)) song = core.placeVirtual(song).song;
+    var placedVirtual = false;
+    if (only && core.placeVirtual) { song = core.placeVirtual(song, { only: true }).song; placedVirtual = true; }
+    else if (!(options && options.virtual === false) && core.hasVirtualNotes && core.hasVirtualNotes(song)) { song = core.placeVirtual(song).song; placedVirtual = true; }
 
     // The loop's start and end (EXP-014, import-export.md section 11): the
     // song is played split at them (core.loopPieces), to the loop end and
@@ -1604,7 +1759,7 @@
     var period = periodLookup(song);
     var chipCount = core.songChips.chipCount(song);
     var chips = [];
-    for (var c = 0; c < chipCount; c++) chips.push(withColumns(newChip(), song, c, listen));
+    for (var c = 0; c < chipCount; c++) chips.push(withColumns(newChip(), song, c, listen, placedVirtual));
     // The song's channel number for each chip's channels (core.songChips)
     // and the chip the planner's parts play on.
     var CHANNELS = core.songChips.CHANNELS;
@@ -1941,7 +2096,7 @@
             over.forEach(function (ok) {
               lead.extra[ok].forEach(function (st, j) {
                 var list = core.columnList(pattern, channelAt[partsChip][ok], j + 1);
-                var read = function (cell) { var ran = applyCell(cell, st, lead, state, song, period); if (ran) startRun(st, lead, list, step, overStarts, patternIndex); heardNote(st, cell, ran); };
+                var read = function (cell) { var ran = applyCell(cell, st, lead, state, song, period); overRead(lead, ok, j, cell); if (ran) startRun(st, lead, list, step, overStarts, patternIndex); heardNote(st, cell, ran); };
                 if (list && list[step] && list[step].delay !== undefined) lateOver.push({ cell: list[step], read: read.bind(null, latePart(list[step])) });
                 else if (list && list[step]) read(list[step]);
               });
@@ -2001,6 +2156,7 @@
           };
           var readExtra = function (cell, i, k, j, list) {
             var ran = applyCell(cell, chips[i].extra[k][j], chips[i], state, song, period);
+            overRead(chips[i], k, j, cell);
             if (ran) startRun(chips[i].extra[k][j], chips[i], list, row, cellStarts, patternIndex);
             heardNote(chips[i].extra[k][j], cell, ran);
           };
@@ -2053,9 +2209,15 @@
     var first = playFrom(0, once ? song.positions.length : undefined, true, 0);
     var loopFrame = first.loopAt === null ? 0 : first.loopAt;
     // The song's loop back to its loop position stops every move
-    // (compact-player-spec.md 19.3 point 4); everything else carries over.
+    // (compact-player-spec.md 19.3 point 4), in every column, the spare
+    // columns' too (23.1 point 4; the virtual part's column as before);
+    // everything else carries over.
     var stopMoves = function () {
-      chips.forEach(function (chip) { chip.channels.forEach(function (ch) { ch.moveNote = null; ch.moveBuzz = null; }); });
+      var stop = function (ch) { ch.moveNote = null; ch.moveBuzz = null; };
+      chips.forEach(function (chip) {
+        chip.channels.forEach(stop);
+        chip.extra.forEach(function (list) { list.forEach(function (ch) { if (!ch.virtual) stop(ch); }); });
+      });
     };
     stopMoves();
     var second = playFrom(song.loopPosition, undefined, false, 1);
@@ -2136,33 +2298,29 @@
   }
 
   // A frame the planner made, with the extra columns of the channels `ks`
-  // of the first chip played over it (EDT-022): the first extra column
-  // sounding takes the channel's tone, level and mixer bits; with none the
-  // planned part (the channel's own column) is heard. -> the readings for
-  // the frame, as playColumns gives them, one a channel.
+  // of the first chip played over it (EDT-022, FMT-037): the planned part
+  // is the channel's line, and the one rule (overRule, as playColumns)
+  // picks who takes the channel's tone, level and mixer bits; with none
+  // sounding the planned part is heard. The planned part's buzz and noise
+  // are in the frame the planner made, so the hidden line's buzz reaches
+  // the chip. -> the readings for the frame, as playColumns gives them,
+  // one a channel.
   function overlayColumns(chip, ks, r, song, period) {
     var per = [null, null, null];
     ks.forEach(function (k) {
       var muted = chip.columnMute[k];
-      var on = [!(muted && muted[0]) && (r[8 + k] & 0x1f) !== 0];
-      var win = -1;
-      var got = null;
+      var res = [{ s: r.slice(), sounds: !(muted && muted[0]) && (r[8 + k] & 0x1f) !== 0, noise: -1 }];
       chip.extra[k].forEach(function (st, j) {
         var s = new Uint8Array(14);
         playChannel(st, k, chip, song, period, s);
-        var sounds = !(muted && muted[j + 1]) && (s[8 + k] & 0x1f) !== 0;
-        on.push(sounds);
-        if (sounds && win === -1) { win = j + 1; got = s; }
+        res.push({ s: s, sounds: !(muted && muted[j + 1]) && (s[8 + k] & 0x1f) !== 0, noise: -1 });
       });
-      if (got) {
-        r[k * 2] = got[k * 2];
-        r[k * 2 + 1] = got[k * 2 + 1];
-        r[8 + k] = got[8 + k];
-        r[7] = (r[7] & ~(9 << k)) | (got[7] & (9 << k));
-      } else if (muted && muted[0]) {
-        r[8 + k] = 0;
-      }
-      per[k] = { win: win === -1 ? 0 : win, on: on };
+      var heard = overRule(chip, k, res, chip.extra[k], true);
+      if (heard.over) heardFrom(r, k, heard.over.s, heard.overLevel);
+      else if (heard.win > 0) heardFrom(r, k, res[heard.win].s, heard.level);
+      else if (heard.win === 0 && heard.level >= 0) r[8 + k] = heard.level;
+      else if (heard.win === -1 && muted && muted[0]) r[8 + k] = 0;
+      per[k] = { win: heard.win === -1 ? 0 : heard.win, on: heard.on };
     });
     return per;
   }

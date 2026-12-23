@@ -31,8 +31,8 @@ async function kickOverBass(page) {
       const p = sg.patterns[sg.positions[0]];
       const a2 = App.core.ensureColumnList(sg, p, 0, 1);
       for (const r of [0, 8, 14, 16, 24]) {
-        a2[r] = { note: 33, sample: 0 };
-        p.channels['1A'][r] = { note: 48, sample: sg.samples.length - 1 };
+        p.channels['1A'][r] = { note: 33, sample: 0 };
+        a2[r] = { note: 48, sample: sg.samples.length - 1 };
       }
       return true;
     }, null);
@@ -70,7 +70,7 @@ test('a finger that wanders past ui.TOUCH_SLOP is not a long press: no menu', as
 test('review picture: the Pro tablet layout with the menu open on A2', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'folder-tablet-landscape', 'one picture, at the board\'s 1024 x 768');
   await kickOverBass(page);
-  await page.locator('#cell-0-1 .f-note').tap();
+  await page.locator('#cell-0-0 .f-note').tap();
   await heads(page).nth(1).evaluate((el) => {
     const r = el.getBoundingClientRect();
     const fire = (type) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'touch', pointerId: 9, isPrimary: true, clientX: r.left + 20, clientY: r.top + 8, button: 0 }));

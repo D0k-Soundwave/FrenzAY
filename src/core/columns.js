@@ -1,18 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Extra columns on a channel (EDT-022, docs/design/pro-grid.md section 7).
-// In Pro a channel can be given up to three extra columns (A2, A3, A4),
-// each with the channel's own fields. Frame by frame the leftmost column
-// of the channel that is sounding wins the channel (core.sequenceSong).
+// In Pro a channel can be given up to four extra (spare) columns (A2 to
+// A5), each with the channel's own fields. A note in one is an over note
+// (FMT-037): frame by frame the sounding spare column whose note started
+// latest wins the channel, else the channel's own line (the one rule,
+// core.sequenceSong).
 //
 // The model (docs/02-architecture.md, "Extra columns"):
 //   song.extraColumns   optional: for each channel by its address (1A, 1B,
 //                       1C, 2A ...; FMT-030), how many extra columns it
-//                       has, 0 to 3; left out when none
+//                       has, 0 to 4; left out when none
 //   pattern.extra       optional: for each channel by its address, a list
 //                       of up to that many rows lists (one cell or null a
 //                       row); a list not there is an empty column
 // A column is named by its channel and its place: column 0 is the
-// channel's own cells (pattern.channels), 1 to 3 the extra ones. The
+// channel's own cells (pattern.channels), 1 to 4 the extra ones. The
 // functions here take a channel by its position (ci), as the grid and the
 // sequencer still name it, and turn it into its address by the accessors.
 'use strict';
@@ -20,7 +22,7 @@
   var App = window.App = window.App || {};
   var core = App.core = App.core || {};
 
-  var MOST = 3;
+  var MOST = 4;
 
   var S = core.songChips;
   function channelCount(song) { return S.channelCount(song); }
@@ -57,7 +59,7 @@
     return true;
   }
 
-  // Takes extra column k (1 to 3) of a channel away, its notes with it, in
+  // Takes extra column k (1 to 4) of a channel away, its notes with it, in
   // every pattern; the columns after it move left. The channel's own column
   // (k 0) cannot go.
   function removeColumn(song, ci, k) {

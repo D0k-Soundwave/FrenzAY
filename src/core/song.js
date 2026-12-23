@@ -679,11 +679,11 @@
       }
     });
     if (song.extraColumns !== undefined) {
-      // By address (FMT-030): { 1A: 0 to 3, 1B: ..., } naming every channel.
+      // By address (FMT-030): { 1A: 0 to 4, 1B: ..., } naming every channel (four spare columns, FMT-037).
       var ecWhy = core.songChips.mapProblem(song, song.extraColumns);
       if (ecWhy) bad('extraColumns', ecWhy);
       else Object.keys(song.extraColumns).forEach(function (a) {
-        if (!isInt(song.extraColumns[a], 0, 3)) bad('extraColumns.' + a, 'must be 0 to 3 extra columns');
+        if (!isInt(song.extraColumns[a], 0, 4)) bad('extraColumns.' + a, 'must be 0 to 4 extra columns');
       });
     }
     // The labels on the cells and the song's (foundation.md 1.5, core/labels.js):

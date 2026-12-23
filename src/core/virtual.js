@@ -3,7 +3,7 @@
 // fourth column of cells after the chip's channels, shown by the Classic
 // layout. It has no chip channel of its own: each note written there lands
 // on a real channel that is silent on the note's row, and is heard there
-// under that channel's own columns (the leftmost sounding column wins,
+// under that channel's own columns (the line and its spare columns,
 // EDT-022), so it never cuts a note written on the channel. A row where
 // every real channel sounds is blocked.
 //

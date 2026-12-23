@@ -3,7 +3,8 @@
 // section 7, boards desktop-54 and tablet-34): a channel head's menu adds a column (A2 beside A),
 // says how many more fit, and shows Remove column disabled with the reason on the channel's own
 // head; an extra column's menu removes it (one undo step) and mutes and solos it; a note typed in
-// A2 lands in the song's extra column; a note cut by a column to its left is hatched, and the
+// A2 lands in the song's extra column; a note cut by an over note (a spare column sounding over
+// the line, FMT-037) is hatched, and the
 // inspector's Cut by card names who cut it, with Hear it and Hear the channel alone. Review
 // picture (desktop-54) goes to capture-out/review/columns/; the tablet one is in extra-columns-tablet.spec.js.
 'use strict';
@@ -26,7 +27,8 @@ async function open(page) {
 const heads = (page) => page.locator('.tracker .tracker-ch');
 const song = (page, fn) => page.evaluate(fn);
 
-// A bass held in A2 and a short kick in A on rows 0 and 8: the kick cuts the bass.
+// A bass held in A and a short kick in A2 on the board's rows: the kick, an over note, cuts the
+// bass while it sounds (the one rule, FMT-037; the bass was in A2 while the leftmost column won).
 async function kickOverBass(page) {
   await page.evaluate(() => {
     const App = window.App;
@@ -38,8 +40,8 @@ async function kickOverBass(page) {
       const a2 = App.core.ensureColumnList(sg, p, 0, 1);
       // the board's rows: 00, 08, 0E, 10 and 18
       for (const r of [0, 8, 14, 16, 24]) {
-        a2[r] = { note: 33, sample: 0 };
-        p.channels['1A'][r] = { note: 48, sample: sg.samples.length - 1 };
+        p.channels['1A'][r] = { note: 33, sample: 0 };
+        a2[r] = { note: 48, sample: sg.samples.length - 1 };
       }
       return true;
     }, null);
@@ -55,7 +57,7 @@ test('the channel head menu adds a column; Remove column on the channel\'s own h
   const remove = menu.getByRole('menuitem', { name: /Remove column/ });
   await expect(remove).toHaveAttribute('aria-disabled', 'true');
   await expect(remove).toContainText('keeps its own column');
-  await expect(menu).toContainText('3 more columns can be added to A');
+  await expect(menu).toContainText('4 more columns can be added to A');
   await menu.getByRole('menuitem', { name: /Add a column to A/ }).click();
   await expect(heads(page)).toHaveCount(4);
   await expect(heads(page).nth(1)).toContainText('A2');
@@ -76,7 +78,7 @@ test('a note typed in A2 lands in the extra column; the extra column\'s menu mut
   await heads(page).nth(1).click({ button: 'right' });
   const menu = page.getByRole('menu');
   await expect(menu.getByRole('menuitem', { name: /Remove column/ })).not.toHaveAttribute('aria-disabled', 'true');
-  await expect(menu).toContainText('2 more columns can be added to A');
+  await expect(menu).toContainText('3 more columns can be added to A');
   await menu.getByRole('menuitemcheckbox', { name: 'Mute A2' }).click();
   expect(await song(page, () => window.App.ui.app.store.state.partListening.columns)).toEqual({ mute: ['0.1'], solo: [] });
   await expect(heads(page).nth(1).locator('.listen-mute')).toHaveAttribute('aria-pressed', 'true');
@@ -93,18 +95,18 @@ test('a note typed in A2 lands in the extra column; the extra column\'s menu mut
   expect(await song(page, () => { const sg = window.App.ui.app.store.state.song; return typeof sg.patterns[sg.positions[0]].extra['1A'][0][0].note; })).toBe('number');
 });
 
-test('a note cut by a column to its left is hatched, and the inspector says who cut it', async ({ page }) => {
+test('a note cut by an over note is hatched, and the inspector says who cut it', async ({ page }) => {
   await open(page);
   await kickOverBass(page);
-  const cut = page.locator('#cell-0-1');
+  const cut = page.locator('#cell-0-0');
   await expect(cut).toHaveClass(/\bcut\b/);
-  await expect(cut).toHaveAttribute('data-cut-by', 'A');
-  // the rows the bass carries on under are not cut
-  await expect(page.locator('#cell-4-1')).not.toHaveClass(/\bcut\b/);
+  await expect(cut).toHaveAttribute('data-cut-by', 'A2');
+  // the rows the bass carries on under, the kick died away, are not cut
+  await expect(page.locator('#cell-4-0')).not.toHaveClass(/\bcut\b/);
   await cut.locator('.f-note').click();
   const card = page.locator('.cut-card');
   await expect(card).toBeVisible();
-  await expect(card).toContainText('Cut by A');
+  await expect(card).toContainText('Cut by A2');
   await expect(card.getByRole('button', { name: 'Hear it' })).toBeVisible();
   await expect(card.getByRole('button', { name: 'Hear A alone' })).toBeVisible();
   // the inspector's Effect help lists the moves
@@ -139,7 +141,7 @@ test('the menu Mute and Solo are tick items that show their state', async ({ pag
 test('the Cut by card strip shows the row of the cell and the next row with frame numbers, and a key of who sounds', async ({ page }) => {
   await open(page);
   await kickOverBass(page);
-  await page.locator('#cell-0-1 .f-note').click();
+  await page.locator('#cell-0-0 .f-note').click();
   const card = page.locator('.cut-card');
   await expect(card).toBeVisible();
   const speed = await song(page, () => window.App.ui.app.store.state.song.speed);
@@ -151,8 +153,8 @@ test('the Cut by card strip shows the row of the cell and the next row with fram
   await expect(card.locator('.cut-row-label')).toHaveText(['row 00', 'row 01']);
   // the key: who sounds, by column and sound
   const key = card.locator('.cut-key');
-  await expect(key).toContainText('A Kick');
-  await expect(key).toContainText('A2');
+  await expect(key).toContainText('A2 Kick');
+  await expect(key).toContainText('A');
   // the frames the kick wins are the kick's colour, the rest the bass's
   const lost = await card.locator('.cut-frame.lost').count();
   expect(lost).toBeGreaterThan(0);
@@ -168,7 +170,7 @@ test('review pictures: the board song, the menu open on the A2 head, the dock fo
   // the status bar shows Player time and Song size for a song of notes (it holds with extra columns too)
   await expect(page.getByText(/^Player time \d+%$/)).toBeVisible({ timeout: 20000 });
   await expect(page.getByText(/^Song \d+(\.\d)? KB$/)).toBeVisible();
-  await page.locator('#cell-0-1 .f-note').click();
+  await page.locator('#cell-0-0 .f-note').click();
   await heads(page).nth(1).click({ button: 'right' });
   await expect(page.getByRole('menu')).toBeVisible();
   await page.screenshot({ path: path.join(out, testInfo.project.name + '-desktop-54-extra-columns.png') });

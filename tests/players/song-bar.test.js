@@ -3,13 +3,16 @@
 // variant A, the shape of desktop-216d way 3): the .tap's loader sets the
 // border black and loads the code, then the standard screen as SCREEN$ (last,
 // so that it covers the ROM's "Bytes:" line), with the bar's colours, centre
-// line, total length and 0:00 drawn in, and the player's program calls the
+// line and the clock at the song's length drawn in (and, for a song that
+// loops, the infinity mark after it), and the player's program calls the
 // bar's routine (src/players/bar.asm) once a frame. Run in the test-only
 // Spectrum on the 128K and the Pentagon: no colour is ever written after the
-// start; at several moments the bar's pixels and the time played are what
+// start; at several moments the bar's pixels and the time remaining are what
 // the song's shape and the frames played say; after the song loops, the bar
 // and the time are those of the loop point's frame, frame for frame; the
-// time played is rounded to the nearest second and ends on the total; the
+// clock counts down from the total (the time played once to the nearest
+// second) and reaches 0:00 on the song's last frame; nothing is drawn where
+// the total used to be, right of the bar; the
 // chip is written exactly as by the same tape without the bar; the slowest
 // frame stays inside the frame; the stack goes no deeper than the .tap's
 // floor allows; the game exports are unchanged byte for byte. Three
@@ -45,6 +48,34 @@ const BAR_SRC = F.z80asm.assemble(App.players.sources.bar, { defines: {} });
 const glyphAt = (label) => Array.from(BAR_SRC.bytes.subarray(BAR_SRC.labels[label] - BAR_SRC.origin, BAR_SRC.labels[label] - BAR_SRC.origin + 7));
 const FONT = Array.from({ length: 10 }, (_, d) => Array.from(BAR_SRC.bytes.subarray(BAR_SRC.labels.font - BAR_SRC.origin + 7 * d, BAR_SRC.labels.font - BAR_SRC.origin + 7 * d + 7)));
 const COLON = glyphAt('colon');
+// The infinity mark: 5 rows of two bytes, drawn from x 30 on rows 117 to 121.
+const MARK = Array.from(BAR_SRC.bytes.subarray(BAR_SRC.labels.infinity - BAR_SRC.origin, BAR_SRC.labels.infinity - BAR_SRC.origin + 10));
+function markPixels() {
+  const out = new Set();
+  for (let k = 0; k < 5; k++) for (let p = 0; p < 16; p++) if ((MARK[2 * k + (p >> 3)] << (p & 7)) & 0x80) out.add((30 + p) + ',' + (117 + k));
+  return out;
+}
+// What the left of the bar shows: the clock (m:ss, or mm:ss from 10
+// minutes) and, for a song that loops, the mark.
+function clockPixels(seconds, long, loops) {
+  const out = timePixels(seconds, long, long ? 1 : 7);
+  if (loops) markPixels().forEach((k) => out.add(k));
+  return out;
+}
+// The clock read back from a screen: 'm:ss', with ' inf' after it where the
+// mark is drawn, or null where the pixels left of the bar are neither.
+function clockText(scr, total) {
+  const long = total >= 600;
+  const got = pixelsIn(scr, 0, 40, 112, 127);
+  for (let t = 0; t <= total; t++) {
+    for (const loops of [false, true]) {
+      if (sameSet(got, clockPixels(t, long, loops))) {
+        return (long && t < 600 ? '0' : '') + Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0') + (loops ? ' inf' : '');
+      }
+    }
+  }
+  return null;
+}
 
 // The screen, as the test reads it: a pixel's byte and bit.
 const pixelAt = (x, y) => ((y & 0xc0) << 5) | ((y & 7) << 8) | ((y & 0x38) << 2) | (x >> 3);
@@ -85,13 +116,15 @@ function songFrame(loop, c) {
 }
 // What the bar shows after c calls of the routine, worked out here from the
 // shape, the song's own timing and the two clocks' pairs: the columns drawn
-// by the frame of the song heard on the last call, and the time played by
-// then, to the nearest second (the seconds clock starts at half its number).
+// by the frame of the song heard on the last call, and the time remaining
+// then: the total less the time played by then, to the nearest second (the
+// seconds clock starts at half its number).
 function expected(bar, c, loop) {
   const { add: a, cmp: b } = bar.columns;
   const g = c ? songFrame(loop, c - 1) : -1;
   const shown = g < 0 ? 0 : Math.ceil(((g + 1) * a) / b);
-  const seconds = g < 0 ? 0 : Math.floor(((g + 1) * bar.seconds.add + bar.seconds.start) / bar.seconds.cmp);
+  const played = g < 0 ? 0 : Math.floor(((g + 1) * bar.seconds.add + bar.seconds.start) / bar.seconds.cmp);
+  const seconds = bar.total - played;
   const bars = new Set();
   for (let x = 41; x <= 214; x++) bars.add(x + ',119');
   for (let i = 0; i < shown; i++) {
@@ -194,21 +227,23 @@ describe('the tape: the code with the bar after it, then the screen loaded as SC
         for (let x = 0; x < 256; x += 8) expect(scr[pixelAt(x, y)], 'pixel byte ' + x + ',' + y).toBe(picture[pixelAt(x, y)]);
       }
       for (let i = 0; i < 768; i++) if (i < 14 * 32 || i >= 16 * 32) expect(scr[6144 + i]).toBe(picture[6144 + i]);
-      // rows 14 and 15: bright white, black, bright blue, black, white, all on black
+      // rows 14 and 15: bright white, black, bright blue, black, white, all
+      // on black; column 4 bright white for the infinity mark (summer loops)
+      expect(r.bar.loops).toBe(true);
       for (const row of [14, 15]) {
         const at = (c) => scr[6144 + row * 32 + c];
-        for (let c = 0; c <= 3; c++) expect(at(c)).toBe(0x47);
-        expect(at(4)).toBe(0);
+        for (let c = 0; c <= 4; c++) expect(at(c)).toBe(0x47);
         for (let c = 5; c <= 26; c++) expect(at(c)).toBe(0x41);
         expect(at(27)).toBe(0);
         for (let c = 28; c <= 31; c++) expect(at(c)).toBe(0x07);
       }
-      // the centre line, 0:00 and the total length (to the nearest second), and nothing else
-      const want = new Set([...timePixels(0, false, 7), ...timePixels(r.bar.total, false, 227)]);
+      // the centre line, the clock at the total (to the nearest second) and the mark, and nothing else
+      const want = clockPixels(r.bar.total, false, true);
       for (let x = 41; x <= 214; x++) want.add(x + ',119');
       expect(sameSet(pixelsIn(scr, 0, 255, 112, 127), want)).toBe(true);
       // summer.pt3 once through: 4,334 frames on the 128K, 4,224 on the Pentagon, 1:27 on both
       expect(r.bar.total).toBe(87);
+      expect(clockText(scr, r.bar.total)).toBe('1:27 inf');
       // the code block: the player, its song data, then the bar, its shape two heights a byte
       const plain = F.exportTap(pt3('summer.pt3'), { target, name: 'x', pack: false });
       const code = z80.readTap(plain.bytes)[3].data;
@@ -291,6 +326,15 @@ describe('the tape: the code with the bar after it, then the screen loaded as SC
     });
     // the colon: one dot on row 118 and one on row 121, two pixels right of where it starts
     expect(COLON).toEqual([0, 0, 0x40, 0, 0, 0x40, 0]);
+    // the infinity mark: the digits' one-pixel stroke, 9 pixels wide and 5
+    // rows high, two rounds crossing on the middle row; from x 30 to x 38,
+    // two pixels clear of the seconds (x 23 to 27) and of the bar (x 41)
+    const rows = ['.##...##.', '#..#.#..#', '#...#...#', '#..#.#..#', '.##...##.'];
+    const drawn = markPixels();
+    rows.forEach((row, k) => { for (let p = 0; p < 9; p++) expect(drawn.has((30 + p) + ',' + (117 + k)), 'mark ' + p + ',' + k).toBe(row[p] === '#'); });
+    expect(drawn.size).toBe(rows.join('').split('#').length - 1);
+    // the clock and the mark end left of the bar, for m:ss and mm:ss
+    for (const long of [false, true]) expect(Math.max(...[...clockPixels(long ? 5999 : 599, long, true)].map((k) => Number(k.split(',')[0])))).toBeLessThan(40);
   });
 
   it('the clocks: 174 columns over the song\'s frames played once; the seconds by each machine\'s own frame rate', () => {
@@ -306,7 +350,7 @@ describe('the tape: the code with the bar after it, then the screen loaded as SC
     expect(z.heights).toEqual(core.songShape(F.exportTap(pt3('summer.pt3'), { target: 'ZX128', bar: false }).spectrum.frames.slice(0, 4334)));
   });
 
-  it('the total is the time played once to the nearest second, as the clock shows it at the end', () => {
+  it('the total is the time played once to the nearest second, where the clock starts', () => {
     // the Reggae and ska starter: 2,304 frames on the 128K, 46.06 s, shown as 0:46 (not 0:47)
     const r = F.exportTap(starter('reggaeSka'), { target: 'ZX128' });
     expect(r.bar.frames).toBe(2304);
@@ -365,12 +409,17 @@ describe('played in the test-only Spectrum', () => {
         // the song's own timing: where it loops back to, and the bar's figure for it
         const loop = loopOf(r);
         expect(bar.loop.frame, name + ': the loop point').toBe(loop.point);
-        // the time at the end is the total
-        expect(expected(bar, N, loop).seconds, name + ': the time at the end').toBe(bar.total);
+        // the clock starts at the total and is at 0:00 at the end; the mark only for a song that loops
+        expect(expected(bar, 0, loop).seconds, name + ': the time at the start').toBe(bar.total);
+        expect(expected(bar, N, loop).seconds, name + ': the time at the end').toBe(0);
+        expect(bar.loops, name + ': loops').toBe(!plays);
+        const marked = loaded[6144 + 14 * 32 + 4] === 0x47 && loaded[6144 + 15 * 32 + 4] === 0x47;
+        expect(marked, name + ': column 4 coloured for the mark').toBe(!plays);
+        if (plays) expect(loaded[6144 + 14 * 32 + 4] + loaded[6144 + 15 * 32 + 4]).toBe(0);
+        expect(sameSet(pixelsIn(loaded, 0, 40, 112, 127), clockPixels(bar.total, bar.total >= 600, !plays)), name + ': the clock as loaded').toBe(true);
 
         // moments: near the start, the middle, near the end; and, for a song
         // that loops, once it has begun again, and near the end of its loop
-        const total = timePixels(bar.total, bar.total >= 600, 227);
         const long = bar.total >= 600;
         const moments = [Math.max(1, Math.ceil(N / 20)), Math.floor(N / 2), N - 1, N];
         if (!plays) moments.push(N + 1, N + 2, N + Math.min(20, N), N + loop.round - 1, N + loop.round, N + loop.round + 1);
@@ -385,20 +434,39 @@ describe('played in the test-only Spectrum', () => {
           const scr = screens[k];
           const want = expected(bar, c, loop);
           expect(sameSet(pixelsIn(scr, 40, 215, 112, 127), want.bars), name + ': the bar after ' + c + ' frames (' + want.shown + ' columns)').toBe(true);
-          expect(sameSet(pixelsIn(scr, 0, 31, 112, 127), timePixels(want.seconds, long, long ? 1 : 7)), name + ': the time after ' + c + ' frames, ' + want.seconds + ' s').toBe(true);
-          expect(sameSet(pixelsIn(scr, 216, 255, 112, 127), total)).toBe(true);
+          expect(sameSet(pixelsIn(scr, 0, 39, 112, 127), clockPixels(want.seconds, long, !plays)), name + ': the time after ' + c + ' frames, ' + want.seconds + ' s left').toBe(true);
+          // right of the bar: nothing (no total)
+          expect(pixelsIn(scr, 216, 255, 112, 127).size).toBe(0);
           // nothing drawn outside the bar's two character rows
           for (let i = 0; i < 6144; i++) {
             const y = ((i >> 8) & 7) | ((i >> 2) & 0x38) | ((i >> 5) & 0xc0);
             if (y < 112 || y >= 128) { if (scr[i] !== loaded[i]) { expect(i, 'a pixel byte changed outside the bar').toBe(-1); break; } }
           }
         }
+        // the clock read off the screen, for the two starters: at the start
+        // (as loaded), on the last frame before the song begins again (N
+        // calls), on the frame it begins again (N + 1, the loop point's
+        // frame: the time remaining from there) and 59 frames after it
+        const TEXT = {
+          metal: ['1:18 inf', '0:00 inf', '1:12 inf', '1:11 inf'],
+          reggaeSka: ['0:46 inf', '0:00 inf', '0:46 inf', '0:45 inf']
+        };
+        const which = name.startsWith('the Metal') ? 'metal' : name.startsWith('the Reggae') ? 'reggaeSka' : null;
+        if (which) {
+          const read = [N, N + 1, N + 60].map((c) => clockText(screens[calls.indexOf(c)], bar.total));
+          expect([clockText(loaded, bar.total)].concat(read), name + ': the clock at the start, N, N + 1 and N + 60 calls').toEqual(TEXT[which]);
+          // and as worked out from the song's timing
+          [N, N + 1, N + 60].forEach((c, i) => expect(TEXT[which][i + 1].startsWith(Math.floor(expected(bar, c, loop).seconds / 60) + ':' + String(expected(bar, c, loop).seconds % 60).padStart(2, '0'))).toBe(true));
+        }
+
         // the end of a song that plays once: every column, the time at its end, and the screen left as it is
         if (plays) {
           const last = screens[screens.length - 1];
           const want = expected(bar, N, loop);
           expect(want.shown).toBe(174);
           expect(sameSet(pixelsIn(last, 40, 215, 112, 127), want.bars)).toBe(true);
+          // the clock stopped at 0:00, with no mark
+          expect(clockText(last, bar.total), name + ': the clock at the end').toBe(long ? '00:00' : '0:00');
           expect(run.returned).toBe(true);
         }
 

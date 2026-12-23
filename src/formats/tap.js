@@ -26,13 +26,17 @@
 //              form and why, and anything to know)
 //     bar      the song bar (below): { made: true, at, size, code, digits,
 //              shape, state, frames, columns, seconds ({ add, cmp,
-//              start }), total, loop ({ frame, column, seconds }: where
-//              the bar goes back to when the song loops), stack } or
+//              start }), total (the song's length, the time the clock
+//              starts at), loops (the song loops: the infinity mark is
+//              drawn), loop ({ frame, column, seconds }: where the bar
+//              goes back to when the song loops, and the time remaining
+//              the clock shows there), stack } or
 //              { made: false, why: 'asked' (bar: false), 'empty' (no
 //              frames), 'timing' (no frame timing in the machine's row),
 //              'long' (100 minutes or more), 'room' (no memory free after
 //              the code) }
-//   songBar(sp) -> the bar for a build of buildSpectrum: { made, why } or
+//   songBar(sp, loops) -> the bar for a build of buildSpectrum (loops: the
+//              song loops, !core.playsOnce): { made, why } or
 //              { made: true, sp (the build with the bar: the player's
 //              program calling it, the code with the bar after it),
 //              screen (the picture with the bar drawn in), and the figures
@@ -49,7 +53,8 @@
 //   3. the screen (EXP-015), last of the blocks BASIC loads, so that it
 //      covers the "Bytes:" line the ROM prints: the standard picture
 //      (src/presets/tape-screen.js) with the song bar's colours, centre
-//      line, total time and 0:00 drawn in, loaded as SCREEN$; the plain
+//      line and the clock at the song's length drawn in (and the infinity
+//      mark after it for a song that loops), loaded as SCREEN$; the plain
 //      picture where the song has no bar;
 //   4. for a banked stream: one code block per segment, which the bank
 //      loader loads into its bank at #C000; or, packed where that is
@@ -184,7 +189,7 @@
     var players = App.players;
     // The screen and the song bar (EXP-015): the build with the bar where
     // it can have one, else the plain picture.
-    var bar = o.bar === false ? { made: false, why: 'asked' } : songBar(sp);
+    var bar = o.bar === false ? { made: false, why: 'asked' } : songBar(sp, !App.core.playsOnce(song));
     var screen = o.bar === false ? null : bar.made ? bar.screen : App.presets.tapeScreen();
     var songPlayer = sp.playerBuild;   // the song's player as built, before the bar's call is added
     if (bar.made) sp = bar.sp;
@@ -338,9 +343,12 @@
     // the colours of those rows, set once in the picture: [first column, last, attribute]
     COLOURS: [[0, 3, 0x47], [5, 26, 0x41], [28, 31, 0x07]],   // bright white, bright blue, white, all on black
     LINE_Y: 119, LINE_FROM: 41, LINE_TO: 214,                 // the thin centre line
-    TIME_Y: 116,                      // the times' top row (7 rows)
-    PLAYED_X: 7, PLAYED_X_LONG: 1,    // the time played: m:ss, or mm:ss for a song of 10 minutes or more
-    TOTAL_X: 227,                     // the total length, m:ss or mm:ss
+    TIME_Y: 116,                      // the clock's top row (7 rows)
+    CLOCK_X: 7, CLOCK_X_LONG: 1,      // the time remaining: m:ss, or mm:ss for a song of 10 minutes or more (both end at x 27)
+    // the infinity mark after it, for a song that loops: x 30 to 38 on rows
+    // 117 to 121 (clear of the bar's first column, x 41); it reaches into
+    // character column 4, coloured as columns 0 to 3 for it
+    MARK_X: 30, MARK_Y: 117, MARK_ROWS: 5, MARK_COLUMN: 4,
     DIGIT: 6, COLON: 4,               // advances, in pixels
     LONG: 600,                        // seconds from which the minutes take two digits
     LONGEST: 6000                     // 100 minutes: the times have two minute digits at most
@@ -405,7 +413,7 @@
   // frames, and begins again; so the bar is put as it stood that many
   // frames before: on the loop point's frame, m (for a song that loops to
   // its start, frame 0). For it: the last column drawn by m's frame and the
-  // column clock's sum after it; the time shown and the seconds clock's sum
+  // column clock's sum after it; the seconds counted and the seconds clock's sum
   // before it (in the frame the bar begins again, the seconds clock runs
   // after the columns). { frame, column, cclock, seconds, sclock }
   function loopPoint(sp, once, cols, columns, secs, start) {
@@ -435,7 +443,7 @@
     }
   }
 
-  function songBar(sp) {
+  function songBar(sp, loops) {
     var core = App.core;
     if (!formats.z80asm || !App.players.sources || !App.players.sources.bar || !core.songShape || !App.presets || !App.presets.tapeScreen) {
       throw new Error('The song bar needs src/formats/z80asm.js, src/players/sources.js, src/core/song-shape.js and src/presets/tape-screen.js.');
@@ -449,17 +457,19 @@
     var heights = core.songShape(sp.frames.slice(0, once));
     var cols = columnPair(once, heights.length);
     var secs = secondsPair(sp.target);
-    // The time played, to the nearest second: the seconds clock starts at
-    // half its number, so after n frames it shows (n x SEC_ADD + start) /
-    // SEC_CMP, rounded down; the total is what it shows after the frames
-    // played once, so the two agree at the end.
+    // The seconds go by on the time played to the nearest second: the
+    // seconds clock starts at half its number, so after n frames it has
+    // counted (n x SEC_ADD + start) / SEC_CMP, rounded down; the total is
+    // that count after the frames played once, and the clock shows the
+    // total less the count: the time remaining, 0:00 on the last frame.
     var start = Math.floor(secs.cmp / 2);
     var shows = function (n) { return Math.floor((n * secs.add + start) / secs.cmp); };
     var total = shows(once);
     if (total >= BAR.LONGEST) return { made: false, why: 'long' };
     var loop = loopPoint(sp, once, cols, heights.length, secs, start);
-    var defines = { FRAMES: cols.cmp, COL_ADD: cols.add, SEC_ADD: secs.add, SEC_CMP: secs.cmp, SEC_START: start,
-      LOOP_COL: loop.column, LOOP_CCLOCK: loop.cclock, LOOP_SECS: loop.seconds, LOOP_SCLOCK: loop.sclock };
+    var left = total - loop.seconds;     // the time remaining from the loop point
+    var defines = { FRAMES: cols.cmp, COL_ADD: cols.add, SEC_ADD: secs.add, SEC_CMP: secs.cmp, SEC_START: start, TOTAL_SECS: total,
+      LOOP_COL: loop.column, LOOP_CCLOCK: loop.cclock, LOOP_SECS: left, LOOP_SCLOCK: loop.sclock };
     // The player's program with the call (BAR), at the same place: 3 bytes
     // longer, its song data after it as before.
     var pb = sp.playerBuild;
@@ -499,7 +509,9 @@
       bytes: sp.bytes + size - pb.size,
       entries: { program: L.program, start: L.start, play: L.play, stop: L.stop, finished: L.finished }
     });
-    // The picture: the bar's colours, its centre line, the total length and 0:00.
+    // The picture: the bar's colours, its centre line, the clock at the
+    // song's length and, for a song that loops, the infinity mark (and its
+    // colour cells).
     var screen = App.presets.tapeScreen();
     BAR.ROWS.forEach(function (row) {
       BAR.COLOURS.forEach(function (c) { for (var col = c[0]; col <= c[1]; col++) screen[6144 + row * 32 + col] = c[2]; });
@@ -510,19 +522,25 @@
     for (var d = 0; d < 10; d++) glyphs.push(glyph(B.font + 7 * d, 7));
     var colon = glyph(B.colon, 7);
     var long = total >= BAR.LONG;
-    drawTime(screen, 0, long, long ? BAR.PLAYED_X_LONG : BAR.PLAYED_X, glyphs, colon);
-    drawTime(screen, total, long, BAR.TOTAL_X, glyphs, colon);
+    drawTime(screen, total, long, long ? BAR.CLOCK_X_LONG : BAR.CLOCK_X, glyphs, colon);
+    if (loops) {
+      BAR.ROWS.forEach(function (row) { screen[6144 + row * 32 + BAR.MARK_COLUMN] = BAR.COLOURS[0][2]; });
+      var mark = made.bytes.subarray(B.infinity - barAt, B.infinity - barAt + 2 * BAR.MARK_ROWS);
+      for (var k = 0; k < BAR.MARK_ROWS; k++) {
+        for (var p = 0; p < 16; p++) if ((mark[2 * k + (p >> 3)] << (p & 7)) & 0x80) plot(screen, BAR.MARK_X + p, BAR.MARK_Y + k);
+      }
+    }
     return {
       made: true, sp: withBar, screen: screen, at: barAt, size: block.length,
       code: B.digits - barAt, state: B.font - B.digits, digits: B.shape - B.font, shape: B.bar_end - B.shape,
-      frames: once, columns: cols, seconds: Object.assign({ start: start }, secs), total: total, heights: heights, labels: B,
-      loop: { frame: loop.frame, column: loop.column, seconds: loop.seconds }
+      frames: once, columns: cols, seconds: Object.assign({ start: start }, secs), total: total, loops: !!loops, heights: heights, labels: B,
+      loop: { frame: loop.frame, column: loop.column, seconds: left }
     };
   }
   function barFigures(b) {
     if (!b.made) return { made: false, why: b.why };
     return { made: true, at: b.at, size: b.size, code: b.code, state: b.state, digits: b.digits, shape: b.shape, frames: b.frames,
-      columns: b.columns, seconds: b.seconds, total: b.total, heights: b.heights, labels: b.labels, loop: b.loop, stack: BAR_STACK };
+      columns: b.columns, seconds: b.seconds, total: b.total, loops: b.loops, heights: b.heights, labels: b.labels, loop: b.loop, stack: BAR_STACK };
   }
 
   // A banked stream's bank blocks (15.5): { bank, bytes, load, packed }.

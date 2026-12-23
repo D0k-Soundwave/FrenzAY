@@ -377,10 +377,10 @@ function checkAppAssembler(sourcesText) {
   }
   cases.push(['unpack.asm', { ORIGIN: 40000, PACKED: 39000, DEST: 24576, GO: 24576 }]);
   // The song bar of the listening tape (EXP-015): on its own, and called from each program loop.
-  cases.push(['bar.asm', {}], ['bar.asm', { ORIGIN: 41234, FRAMES: 1234, COL_ADD: 174, SEC_ADD: 64, SEC_CMP: 3125 }],
+  cases.push(['bar.asm', {}], ['bar.asm', { ORIGIN: 41234, FRAMES: 1234, COL_ADD: 174, SEC_ADD: 64, SEC_CMP: 3125, TOTAL_SECS: 25 }],
     // looping to a point after the start (a column that is odd, and one that starts a screen byte)
-    ['bar.asm', { ORIGIN: 41234, FRAMES: 2299, COL_ADD: 174, SEC_ADD: 47, SEC_CMP: 2351, SEC_START: 1175, LOOP_COL: 23, LOOP_CCLOCK: 1500, LOOP_SECS: 6, LOOP_SCLOCK: 900 }],
-    ['bar.asm', { ORIGIN: 41234, FRAMES: 30001, COL_ADD: 174, SEC_ADD: 64, SEC_CMP: 3125, SEC_START: 1562, LOOP_COL: 167, LOOP_CCLOCK: 7, LOOP_SECS: 675, LOOP_SCLOCK: 3000 }],
+    ['bar.asm', { ORIGIN: 41234, FRAMES: 2299, COL_ADD: 174, SEC_ADD: 47, SEC_CMP: 2351, SEC_START: 1175, LOOP_COL: 23, LOOP_CCLOCK: 1500, TOTAL_SECS: 46, LOOP_SECS: 40, LOOP_SCLOCK: 900 }],
+    ['bar.asm', { ORIGIN: 41234, FRAMES: 30001, COL_ADD: 174, SEC_ADD: 64, SEC_CMP: 3125, SEC_START: 1562, LOOP_COL: 167, LOOP_CCLOCK: 7, TOTAL_SECS: 614, LOOP_SECS: 2, LOOP_SCLOCK: 3000 }],
     ['compact.asm', { BAR: 41234 }], ['stream.asm', { BAR: 41234 }], ['stream.asm', { BAR: 41234, NO_BANKS: true }]);
   // The mixed player (mixed-player-spec.md 6 and 13): each set of parts, at two depths and two places.
   for (const d of [{}, { LOOPS: true }, { NOTES: true }, { LOOPS: true, NOTES: true }, { NOTES: true, TABLE12: true }, { LOOPS: true, NOTES: true, TABLE12: true }]) {

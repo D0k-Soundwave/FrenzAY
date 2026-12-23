@@ -2,8 +2,8 @@
 ;
 ; The song bar on the listening tape's screen (EXP-015, board desktop-216c
 ; variant A): while the song plays, the song's shape is drawn in blue column
-; by column along the thin centre line, and the time played counts up on the
-; left. Our own design, written from the board and the job's description,
+; by column along the thin centre line, and the time remaining to the song's
+; end counts down on the left. Our own design, written from the board and the job's description,
 ; and from nothing else.
 ;
 ; Permission to use, copy, modify, and/or distribute this software for any
@@ -25,9 +25,10 @@
 ;
 ; What the screen holds before the first call (the export draws it into the
 ; picture loaded as SCREEN$): character rows 14 and 15 coloured, the centre
-; line on pixel row 119 from x 41 to 214, the total length on the right and
-; the time played as 0:00 (or 00:00 for a song of 10 minutes or more) on
-; the left, in the digits below, with the colon.
+; line on pixel row 119 from x 41 to 214, and the time remaining at the
+; start, the total (m:ss, or mm:ss for a song of 10 minutes or more), on the
+; left, in the digits below, with the colon; for a song that loops, the
+; infinity mark after it (below; the routine never draws it).
 ;
 ; Each frame:
 ;   - the column clock: COL_ADD is added; each time the sum reaches FRAMES
@@ -42,17 +43,19 @@
 ;     point (it loops): the bar and both clocks are put as they stood on
 ;     the loop point's frame. The columns before LOOP_COL stay drawn; from
 ;     LOOP_COL on, the bar's 15 pixel rows but the centre line are cleared
-;     (to x 223) and column LOOP_COL is drawn again; the time shows the loop
-;     point's (LOOP_SECS), drawn digit by digit where it differs. A song
-;     that loops to its start has LOOP_COL 0 and LOOP_SECS 0.
+;     (to x 223) and column LOOP_COL is drawn again; the time shows the
+;     time remaining from the loop point (LOOP_SECS), drawn digit by digit
+;     where it differs. A song that loops to its start has LOOP_COL 0 and
+;     LOOP_SECS TOTAL_SECS.
 ;   - the seconds clock: SEC_ADD is added; when the sum reaches SEC_CMP it
-;     is taken away and the time played goes on a second, by the machine's
-;     own frame rate (SEC_CMP / SEC_ADD frames a second, the export's pair
-;     for the machine). It starts at SEC_START (half of SEC_CMP), so the
-;     time shown is the time played to the nearest second, and at the end
-;     it is the total, rounded the same way. Only the digits that change
-;     are drawn: each digit is drawn by turning its pixels over (exclusive
-;     or), the old digit off and the new one on.
+;     is taken away and the time remaining goes down a second, by the
+;     machine's own frame rate (SEC_CMP / SEC_ADD frames a second, the
+;     export's pair for the machine). It starts at SEC_START (half of
+;     SEC_CMP), so the seconds go by on the time played to the nearest
+;     second; the time shown is TOTAL_SECS (the time played once, rounded
+;     the same way) less those, so it reaches 0:00 on the song's last frame.
+;     Only the digits that change are drawn: each digit is drawn by turning
+;     its pixels over (exclusive or), the old digit off and the new one on.
 ; Both clocks are kept as the sum less the number it is compared with, so a
 ; carry out of the addition says the number has been reached.
 ;
@@ -62,10 +65,11 @@
 ;   COL_ADD   174, or less for a very long song
 ;   SEC_ADD, SEC_CMP   the seconds clock's pair
 ;   SEC_START the seconds clock's sum before the first frame
+;   TOTAL_SECS the time shown at the start (the song's length, m:ss)
 ;   LOOP_COL, LOOP_CCLOCK   the last column drawn by the loop point's frame,
 ;             and the column clock's sum after that frame
-;   LOOP_SECS, LOOP_SCLOCK  the time shown and the seconds clock's sum
-;             before that frame
+;   LOOP_SECS, LOOP_SCLOCK  the time shown (the time remaining) and the
+;             seconds clock's sum before that frame
 ; and the shape's 87 bytes written in at `shape`. The block runs from ORIGIN
 ; to `bar_end`; the colon after it is the export's, to draw the picture.
 
@@ -87,6 +91,9 @@ SEC_CMP equ     2351
         ifndef  SEC_START
 SEC_START equ   SEC_CMP / 2
         endif
+        ifndef  TOTAL_SECS
+TOTAL_SECS equ  173
+        endif
         ifndef  LOOP_COL
 LOOP_COL equ    0
         endif
@@ -94,7 +101,7 @@ LOOP_COL equ    0
 LOOP_CCLOCK equ COL_ADD - 1
         endif
         ifndef  LOOP_SECS
-LOOP_SECS equ   0
+LOOP_SECS equ   TOTAL_SECS
         endif
         ifndef  LOOP_SCLOCK
 LOOP_SCLOCK equ SEC_START
@@ -150,27 +157,26 @@ bar:
         ld      de,-SEC_CMP
         add     hl,de
         ld      (sclock),hl
-        ; one second more: the digits from the right, each carried on to
-        ; the next at its limit
+        ; one second less: the digits from the right, each borrowing from
+        ; the next at 0 (it goes to its limit less one)
         ld      hl,digits
 .next:
         ld      a,(hl)
-        inc     a
-        inc     hl
-        cp      (hl)
-        dec     hl
-        jr      nc,.carry
+        or      a
+        jr      z,.borrow
         call    flip
-        inc     (hl)
+        dec     (hl)
         jr      flip
-.carry:
-        call    zero
+.borrow:
+        inc     hl
+        ld      a,(hl)                  ; the limit
+        dec     a
+        dec     hl
+        call    setd
         jr      .next
 
-; The digit at HL back to 0 on the screen (zero), or to A (setd), and HL on
-; to the next digit. A digit already showing it is left as it is.
-zero:
-        xor     a
+; The digit at HL to A on the screen, and HL on to the next digit. A digit
+; already showing it is left as it is.
 setd:
         cp      (hl)
         jr      z,.same
@@ -339,13 +345,15 @@ cclock  equ     bar.own_cclock + 1
 sclock  equ     bar.own_sclock + 1
 spos    equ     column.own_spos + 1
 cpos    equ     column.own_cpos + 1
-; Each digit of the time played, from the right: its value, its limit, row
-; 116's low byte at its x, and its x within that byte (never 0).
+; Each digit of the time remaining, from the right: its value (at the
+; start, TOTAL_SECS's), its limit, row 116's low byte at its x, and its x
+; within that byte (never 0).
+TOTAL_MIN equ   TOTAL_SECS / 60
 digits:
-        db      0, 10, ROW_L + (23 >> 3), 23 & 7       ; seconds, at x 23
-        db      0, 6, ROW_L + (17 >> 3), 17 & 7        ; tens of seconds, x 17
-        db      0, 10, ROW_L + (7 >> 3), 7 & 7         ; minutes, x 7
-        db      0, 10, ROW_L + (1 >> 3), 1 & 7         ; tens of minutes, x 1
+        db      TOTAL_SECS - TOTAL_SECS / 10 * 10, 10, ROW_L + (23 >> 3), 23 & 7       ; seconds, at x 23
+        db      TOTAL_SECS / 10 - TOTAL_MIN * 6, 6, ROW_L + (17 >> 3), 17 & 7          ; tens of seconds, x 17
+        db      TOTAL_MIN - TOTAL_SECS / 600 * 10, 10, ROW_L + (7 >> 3), 7 & 7         ; minutes, x 7
+        db      TOTAL_SECS / 600, 10, ROW_L + (1 >> 3), 1 & 7                          ; tens of minutes, x 1
 digits_end:
 ; The digits 0 to 9, 5 pixels wide (bits 7 to 3) and 7 rows high: the
 ; shapes of the test tapes D0k approved by eye.
@@ -370,3 +378,13 @@ bar_end:
 ; the seconds (advance 4 pixels; a digit's is 6): a dot on rows 118 and 121.
 colon:
         db      #00, #00, #40, #00, #00, #40, #00
+; Nor is this: the infinity mark the export draws after the time for a song
+; that loops, 9 pixels wide (two bytes a row, the left one first), on the
+; digits' rows 117 to 121, in their one-pixel stroke: two rounds that cross
+; on row 119.
+infinity:
+        db      #63, #00                ; .##...##.
+        db      #94, #80                ; #..#.#..#
+        db      #88, #80                ; #...#...#
+        db      #94, #80                ; #..#.#..#
+        db      #63, #00                ; .##...##.

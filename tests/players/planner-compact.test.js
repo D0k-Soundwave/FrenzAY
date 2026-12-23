@@ -74,8 +74,14 @@ function playsTap(song, machine, form) {
     // The end of Start's writes: the compact player's last registers
     // (R11 and R12 = 0) then Stop's; the stream player's own R7 to R12.
     const end = r.form === 'compact' ? '11:0 12:0 7:63 8:0 9:0 10:0' : '7:63 8:0 9:0 10:0 11:0 12:0';
+    // Start's writes may also begin before the run's first frame with
+    // writes: a first frame that holds only the last of Stop's writes (the
+    // rest before it) is Start's alone.
+    const head = run.frameWrites[first] ? run.frameWrites[first].map((x) => x.reg + ':' + x.value).join(' ') : '';
+    const tailOnly = head && head !== end && (' ' + end).endsWith(' ' + head);
+    if (tailOnly) first++;
     let acc = [];
-    for (let k = first; k < first + 3 && k < run.frameWrites.length; k++) {
+    for (let k = first; !tailOnly && k < first + 3 && k < run.frameWrites.length; k++) {
       acc = acc.concat(run.frameWrites[k]);
       const all = acc.map((x) => x.reg + ':' + x.value).join(' ');
       if (!(all + ' ').includes(end + ' ')) continue;

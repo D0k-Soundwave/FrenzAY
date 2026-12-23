@@ -347,6 +347,9 @@
   // "where: what is wrong", most useful first. Never throws.
   // options.firstNotes: false leaves out the rule that a column's first note names its sound (the
   // sequencer, which still plays the first instrument for a column that names none).
+  // options.patterns: a list of pattern numbers: only those blocks' own checks are made (the
+  // sequencer playing a song again after those blocks changed, the rest as it was checked
+  // before; core.sequenceSong's reuse); everything else is checked as ever.
   function validateSong(song, options) {
     var errors = [];
     var bad = function (where, what) { errors.push(where + ': ' + what); };
@@ -607,7 +610,9 @@
     });
 
     // ---- patterns
+    var onlyPatterns = options && Array.isArray(options.patterns) ? options.patterns : null;
     patterns.forEach(function (p, pi) {
+      if (onlyPatterns && onlyPatterns.indexOf(pi) === -1) return;
       var w = 'patterns[' + pi + ']';
       if (!isObject(p)) { bad(w, 'must be an object'); return; }
       if (p.name !== undefined && typeof p.name !== 'string') bad(w + '.name', 'must be text');
@@ -684,7 +689,7 @@
     // The labels on the cells and the song's (foundation.md 1.5, core/labels.js):
     // each key names a cell the song has and that holds something, each
     // label a record, each record a cell.
-    core.labels.problems(song, bad);
+    core.labels.problems(song, bad, onlyPatterns);
 
     // ---- the optional lists (virtual parts, kits, chord track, sections, sources)
     list(song, 'parts', bad, function (part, w) {

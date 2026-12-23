@@ -28,7 +28,7 @@ function labelledGuard(id, machine) {
   }
   return copy;
 }
-function slowSong() { return labelledGuard('lesson metal'); }
+function slowSong(machine) { return labelledGuard('lesson metal', machine); }
 function repeated(song, pi, n) {
   const s = clone(song);
   const one = s.patterns[pi];

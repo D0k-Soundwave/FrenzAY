@@ -191,8 +191,9 @@
   }
 
   // Every label problem of a song, through bad(where, what) (validateSong).
-  function problems(song, bad) {
+  function problems(song, bad, only) {
     (Array.isArray(song.patterns) ? song.patterns : []).forEach(function (p, pi) {
+      if (only && only.indexOf(pi) === -1) return;
       if (isObject(p) && small.isInt(p.rows, 1, 256)) blockProblems(song, p, 'patterns[' + pi + '].labels', bad);
     });
     songProblems(song, bad);

@@ -391,6 +391,10 @@
     return out;
   }
   var CHIP_SKIP = ['channels', 'extra', 'columnMute', 'silenced', 'columnsHeard', 'wants', 'noiseRanks', 'noiseRank', 'buzzMove', 'buzzMoves', 'frameNoiseOffset'];
+  // What a song played again from a kept state (options.reuse) keeps of a
+  // chip besides its channels: the noise offset carries from frame to frame
+  // too (playFrame).
+  var KEEP_SKIP = CHIP_SKIP.filter(function (k) { return k !== 'frameNoiseOffset'; });
   // chips: the sequencer's own; pace: the speed in force -> a state.
   function takeChipState(chips, pace) {
     return {
@@ -1436,6 +1440,61 @@
     Object.keys(x).forEach(function (k) { out[k] = copyPlain(x[k]); });
     return out;
   }
+
+  // ---- a song played again from what an earlier play kept (options.keep,
+  // options.reuse; J6c, one-format.md 5.4, UIX-024)
+  // Whether two kept values are the same: plain data compared by value, the
+  // same object at once (a sound run's frames, its cells), a function by kind
+  // (the state's only functions are made fresh for each note, from its data).
+  function sameKept(a, b) {
+    if (a === b) return true;
+    if (typeof a !== typeof b) return false;
+    if (typeof a === 'function') return true;
+    if (!a || !b || typeof a !== 'object') return a !== a && b !== b;
+    var i;
+    if (ArrayBuffer.isView(a)) {
+      if (!ArrayBuffer.isView(b) || a.length !== b.length) return false;
+      for (i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+      return true;
+    }
+    if (Array.isArray(a) !== Array.isArray(b)) return false;
+    if (Array.isArray(a)) {
+      if (a.length !== b.length) return false;
+      for (i = 0; i < a.length; i++) if (!sameKept(a[i], b[i])) return false;
+      return true;
+    }
+    // A field left undefined is as one not there (every read of it is the same).
+    var ka = Object.keys(a).filter(function (k) { return a[k] !== undefined; });
+    var kb = Object.keys(b).filter(function (k) { return b[k] !== undefined; });
+    if (ka.length !== kb.length) return false;
+    for (i = 0; i < ka.length; i++) if (!sameKept(a[ka[i]], b[ka[i]])) return false;
+    return true;
+  }
+  // A channel's fields put back into the channel itself (so what holds the
+  // channel holds it still), each as copyFields copies it.
+  function putFields(into, from) {
+    Object.keys(into).forEach(function (k) { if (!Object.prototype.hasOwnProperty.call(from, k)) delete into[k]; });
+    var copied = copyFields(from);
+    Object.keys(copied).forEach(function (k) { into[k] = copied[k]; });
+  }
+  // What a song plays besides its blocks, as text: everything but the blocks
+  // and the ornaments, and each ornament (a block's writing adds ornaments
+  // at the end of the list, FMT-038, which changes no other block).
+  function besideBlocks(song) {
+    var rest = {};
+    Object.keys(song).forEach(function (k) { if (k !== 'patterns' && k !== 'ornaments' && k !== 'versions') rest[k] = song[k]; });
+    return { rest: JSON.stringify(rest), ornaments: (song.ornaments || []).map(function (o) { return JSON.stringify(o); }) };
+  }
+  // Whether what an earlier play kept still holds for this one: the same
+  // song beside its blocks (its ornaments may have grown at the end), and
+  // the same way of playing it.
+  function keptHolds(kept, how, beside) {
+    if (!kept || kept.how !== how || kept.beside.rest !== beside.rest) return false;
+    var a = kept.beside.ornaments;
+    if (a.length > beside.ornaments.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] !== beside.ornaments[i]) return false;
+    return true;
+  }
   // The frame of its step a cell is read on: its `delay` (layout 14), held
   // to the step's last frame where the step is shorter; 0 without one.
   function lateOf(cell, length) {
@@ -1486,7 +1545,27 @@
     var keptSlides = options && Array.isArray(options.keptSlides) ? options.keptSlides : null;
     // A column that names no sound is silent (the song check elsewhere refuses it), so a song
     // that leaves one is still played.
-    var check = core.validateSong(song, { firstNotes: false });
+    // options.keep: the result keeps (result.kept) each position's state as
+    // it starts and the frames it gave, in each time through (the song once,
+    // the loop twice more, the outro). options.reuse: { kept, blocks }, what
+    // an earlier play of this song kept and the blocks (pattern numbers)
+    // changed since: a position is played again only where its block is one
+    // of them or the state it starts with is not the one kept; every other
+    // position's frames are taken as they were. The frames are the same as a
+    // play without it, frame for frame (tests/golden/sequencer-reuse.test.js);
+    // only the blocks named are checked again (core.validateSong's
+    // `patterns`). Kept only for a plain play: no start, watch, kept slides,
+    // virtual notes or loop end.
+    var keep = !!(options && (options.keep || options.reuse));
+    var reuseOf = options && options.reuse && options.reuse.kept ? options.reuse : null;
+    if (keep && (options.start || typeof options.watch === 'function' || Array.isArray(options.keptSlides) ||
+        (core.hasVirtualNotes && core.hasVirtualNotes(song)) || (core.loopPieces && core.loopPieces(song)))) { keep = false; reuseOf = null; }
+    var how = keep ? JSON.stringify({ positions: song.positions, loopPosition: song.loopPosition, listen: options.listen || null, virtual: options.virtual === undefined ? null : options.virtual }) : null;
+    var beside = keep ? besideBlocks(song) : null;
+    var old = reuseOf && keptHolds(reuseOf.kept, how, beside) && Array.isArray(reuseOf.blocks) ? reuseOf.kept : null;
+    var changedBlocks = {};
+    if (old) reuseOf.blocks.forEach(function (b) { changedBlocks[b] = true; });
+    var check = core.validateSong(song, old ? { firstNotes: false, patterns: reuseOf.blocks } : { firstNotes: false });
     if (!check.ok) throw new RangeError('cannot play that song: ' + check.errors[0]);
     // A song with no loop point (core.playsOnce, EXP-014) is played from its
     // first frame to its last, with no loop back: the frames are the song
@@ -1702,9 +1781,47 @@
       return cell;
     }
 
+    // Everything a position starts with, kept (options.keep), and put back.
+    function keepNow() {
+      return {
+        chips: chips.map(function (chip) {
+          var x = copyFields(chip, KEEP_SKIP);
+          x.channels = chip.channels.map(function (ch) { return copyFields(ch); });
+          x.extra = chip.extra.map(function (list) { return list.map(function (ch) { return copyFields(ch); }); });
+          return x;
+        }),
+        state: copyPlain(state), atLoop: copyPlain(atLoop), carry: Object.assign({}, carry), heardFrame: heardFrame,
+        cellVoice: cellVoice.map(function (v) { return v ? Object.assign({}, v) : v; }), carryNoise: carryNoise
+      };
+    }
+    function sameAsKept(a, b) {
+      if (a.heardFrame !== b.heardFrame || a.carryNoise !== b.carryNoise) return false;
+      return sameKept(a.state, b.state) && sameKept(a.atLoop, b.atLoop) && sameKept(a.carry, b.carry) && sameKept(a.cellVoice, b.cellVoice) && sameKept(a.chips, b.chips);
+    }
+    function putKept(k) {
+      chips.forEach(function (chip, i) {
+        var from = k.chips[i];
+        Object.keys(from).forEach(function (key) { if (key !== 'channels' && key !== 'extra') chip[key] = copyFields({ v: from[key] }).v; });
+        from.channels.forEach(function (ch, j) { putFields(chip.channels[j], ch); });
+        from.extra.forEach(function (list, j) { list.forEach(function (ch, n) { putFields(chip.extra[j][n], ch); }); });
+      });
+      state = copyPlain(k.state);
+      atLoop = copyPlain(k.atLoop);
+      carry = Object.assign({}, k.carry);
+      heardFrame = k.heardFrame;
+      cellVoice = k.cellVoice.map(function (v) { return v ? Object.assign({}, v) : v; });
+      carryNoise = k.carryNoise;
+    }
+    // played: the positions played; taken: those whose frames were taken as
+    // an earlier play gave them; again: those played though their block had
+    // not changed (the state they start with had).
+    var kept = keep ? { how: how, beside: beside, passes: [], played: 0, taken: 0, again: 0, whole: !old } : null;
+
     // Plays positions `from` to the last, carrying on from the state as it
-    // stands, and returns that stretch's frames and rows.
-    function playFrom(from, to, watched) {
+    // stands, and returns that stretch's frames and rows. `pass` numbers the
+    // time through (0 the song once, 1 and 2 the loop, 3 the outro) for what
+    // is kept.
+    function playFrom(from, to, watched, pass) {
       var upTo = to === undefined ? loopEndAt : to;
       var loopAt = null;
       var out = [];
@@ -1717,9 +1834,60 @@
       var heard = [];
       var frame = 0;
       var shared = 0;
+      // What this time through keeps, and what the earlier play kept of it.
+      var mine = kept ? { at: {}, out: null, end: null } : null;
+      var was = old && old.passes[pass] ? old.passes[pass] : null;
+      // Taking the earlier play's frames: the state is then the one it kept,
+      // put back when a position is played again.
+      var taking = false;
+      var marksAt = function () { return { frame: frame, heard: heardFrame, lengths: out.map(function (l) { return l.length; }), rows: rows.length, events: events.length, lanes: lanes.length, voices: voices.length, wants: wants.length, heardList: heard.length, shared: shared }; };
+      var endOf = function (w, position) { var next = w.at[position + 1]; return next ? next.mark : w.endMark; };
+      // The earlier play's lists from..to put on the end of this one's.
+      var append = function (into, from, x, y) {
+        for (var at = x; at < y; at += 8192) Array.prototype.push.apply(into, from.slice(at, Math.min(y, at + 8192)));
+      };
+      var take = function (w, position) {
+        var a = w.at[position].mark;
+        var b = endOf(w, position);
+        var o = w.out;
+        for (var ci = 0; ci < chipCount; ci++) append(out[ci], o.chips[ci], a.lengths[ci], b.lengths[ci]);
+        append(rows, o.rows, a.rows, b.rows);
+        append(events, o.events, a.events, b.events);
+        append(lanes, o.lanes, a.lanes, b.lanes);
+        append(voices, o.voices, a.voices, b.voices);
+        append(wants, o.wants, a.wants, b.wants);
+        append(heard, o.heard, a.heardList, b.heardList);
+        shared += b.shared - a.shared;
+        frame += b.frame - a.frame;
+        heardFrame += b.heard - a.heard;
+      };
       for (var position = from; position < upTo; position++) {
         var patternIndex = song.positions[position];
         var pattern = song.patterns[patternIndex];
+        if (mine) {
+          var w0 = was && was.at[position] && was.out ? was : null;
+          var unchanged = w0 && !changedBlocks[patternIndex] && w0.at[position].pattern === patternIndex;
+          var mark = marksAt();
+          if (taking && unchanged) {
+            mine.at[position] = { pattern: patternIndex, kept: w0.at[position].kept, mark: mark };
+            if (position === song.loopPosition && loopAt === null) loopAt = frame;
+            take(w0, position);
+            kept.taken += 1;
+            continue;
+          }
+          if (taking) { putKept(w0 ? w0.at[position].kept : was.at[position].kept); taking = false; }
+          var now = keepNow();
+          mine.at[position] = { pattern: patternIndex, kept: now, mark: mark };
+          if (unchanged && w0.at[position].mark.frame === frame && sameAsKept(now, w0.at[position].kept)) {
+            taking = true;
+            if (position === song.loopPosition && loopAt === null) loopAt = frame;
+            take(w0, position);
+            kept.taken += 1;
+            continue;
+          }
+          kept.played += 1;
+          if (old && !changedBlocks[patternIndex]) kept.again += 1;
+        }
         // Mute and solo over labelled cells (chip.silenced) read each cell's
         // label; a block of other cells is heard whole.
         var maskHere = !!chips[0].silenced && !!pattern.labels && !(core.hasPartNotes && core.hasPartNotes(pattern));
@@ -1870,11 +2038,19 @@
           }
         }
       }
-      return { chips: out, rows: rows, events: events, lanes: lanes, voices: voices, wants: wants, heard: heard, length: frame, shared: shared, loopAt: loopAt };
+      var result = { chips: out, rows: rows, events: events, lanes: lanes, voices: voices, wants: wants, heard: heard, length: frame, shared: shared, loopAt: loopAt };
+      if (mine) {
+        if (taking) putKept(was.end);
+        mine.end = keepNow();
+        mine.endMark = marksAt();
+        mine.out = result;
+        kept.passes[pass] = mine;
+      }
+      return result;
     }
 
     // A song that plays once (above) is played to its last position.
-    var first = playFrom(0, once ? song.positions.length : undefined, true);
+    var first = playFrom(0, once ? song.positions.length : undefined, true, 0);
     var loopFrame = first.loopAt === null ? 0 : first.loopAt;
     // The song's loop back to its loop position stops every move
     // (compact-player-spec.md 19.3 point 4); everything else carries over.
@@ -1882,11 +2058,11 @@
       chips.forEach(function (chip) { chip.channels.forEach(function (ch) { ch.moveNote = null; ch.moveBuzz = null; }); });
     };
     stopMoves();
-    var second = playFrom(song.loopPosition);
+    var second = playFrom(song.loopPosition, undefined, false, 1);
     stopMoves();
-    var third = playFrom(song.loopPosition);
+    var third = playFrom(song.loopPosition, undefined, false, 2);
     // The outro: from the loop end to the song's end, after the loop.
-    var outro = playFrom(once ? song.positions.length : loopEndAt, song.positions.length);
+    var outro = playFrom(once ? song.positions.length : loopEndAt, song.positions.length, false, 3);
 
     var out = first.chips;
     var rows = first.rows;
@@ -1939,6 +2115,7 @@
       extras: core.frame.NONE
     };
     if (once) result.playsOnce = true;
+    if (kept) result.kept = kept;
     return result;
   }
 

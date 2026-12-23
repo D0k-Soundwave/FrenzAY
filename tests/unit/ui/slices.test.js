@@ -114,6 +114,8 @@ describe('the store\'s open step', () => {
     store.subscribe((state, changed, what) => heard.push([changed.slice(), what]));
     const before = text(store.state.song);
     const h = store.open((s) => { s.title = 'one'; return true; }, null, 'history.step.song');
+    // The edit itself is told as the first part of an edit in slices.
+    expect(heard[heard.length - 1]).toEqual([['song', 'slice'], null]);
     expect(store.history().undo).toBe(1);
     expect(store.pending()).toBe(true);
     expect(h.amend((s) => { s.patterns[1].name = 'x'; return [1]; })).toBe(true);

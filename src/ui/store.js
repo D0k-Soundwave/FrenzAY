@@ -436,7 +436,8 @@
     // keeps its step open: it is in the history at once (Undo takes it), and
     // each slice amends it (handle.amend(change): change(song) -> the block
     // numbers it wrote, null for anywhere, false for nothing; the listeners
-    // hear only those blocks, 'slice' beside 'song') until handle.close().
+    // hear only those blocks, 'slice' beside 'song', as they hear the edit
+    // itself) until handle.close().
     // Anything else that changes the song while a step is open (an edit,
     // another open, Undo, Redo, a step of the History, another song) first
     // cuts it: the work (setWork) gives what it has not written, its rest
@@ -498,7 +499,9 @@
       undone = [];
       revision += 1;
       settle();
-      tellSong(what);
+      // 'slice' beside 'song': the first part of an edit written in slices
+      // (the transport keeps what it plays, to play the slices after it from).
+      tellSong(what, ['slice']);
       return h;
     }
     // The open step ended by another change -> the work's rest (the blocks

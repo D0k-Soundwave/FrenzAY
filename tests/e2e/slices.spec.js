@@ -18,6 +18,12 @@
 // - Playing: with the song playing through the transport, the block under the
 //   playhead is written first; playback goes on while the slices are written;
 //   the song after the last slice is the whole plan written in the same order.
+// - Playing on 85 blocks (128K and Pentagon): each slice's frames are made
+//   again only for the blocks it wrote (core.sequenceSong's reuse, from what
+//   the play of the edit kept), under 10 ms a block at the median slice [A:
+//   the job's figure, measured]; the block under the playhead is written
+//   first; what plays at the end equals the whole song made again, frame for
+//   frame; one Undo step.
 // - Save, autosave, export and the share link finish the slices first.
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
@@ -25,6 +31,8 @@ const { PACED } = require('../helpers/e2e-sets.js');
 const { slowSong, repeated, doubledDemo } = require('../helpers/long-songs.js');
 
 const MOST_MS = 100;
+// A slice's player work while playing, a block: the figure the job set to measure [A].
+const BLOCK_MS = 10;
 
 // In the page: the song put in the store with the split display open, a slice runner on the store.
 async function open(page, song) {
@@ -114,6 +122,93 @@ test.describe('a song-wide edit in slices', () => {
     expect(end.playing).toBe(true);
     expect(end.equal).toBe(true);
     expect(end.steps).toBe(1);
+  });
+
+  test('while playing on 85 blocks: each slice hands the player only its blocks, and what plays equals the whole song made again (128K and Pentagon)', PACED, async ({ page }, info) => {
+    test.skip(info.project.name !== 'folder-chromium', 'Chromium from the folder: the engine the figures were measured on');
+    test.setTimeout(300000);
+    await page.goto('index.html');
+    await page.evaluate(() => window.App.ui.app.ready);
+    for (const machine of ['ZX128', 'PENTAGON']) {
+      await page.evaluate(() => window.App.ui.app.transport.stop());
+      await open(page, repeated(slowSong(machine), 1, 85));
+      await page.evaluate(() => window.App.ui.app.store.set({ position: 0, row: 0, anchor: null, loop: false }));
+      await page.getByRole('button', { name: 'Play (Space)' }).click();
+      await page.waitForFunction(() => { const s = window.App.ui.app.store.state; return s.playing && typeof s.playPosition === 'number' && !!window.App.ui.app.transport.request(); }, null, { timeout: 60000 });
+      const started = await page.evaluate(() => {
+        const App = window.App;
+        const ui = App.ui;
+        const store = ui.app.store;
+        const tr = ui.app.transport;
+        // The player's work for each change while playing: the frames made (the sequencer), planned, followed and handed over.
+        const groups = window.__groups = [];
+        let group = null;
+        const timed = (obj, key, starts) => {
+          const f = obj[key];
+          obj[key] = function () {
+            const t = performance.now();
+            const r = f.apply(this, arguments);
+            const ms = performance.now() - t;
+            if (starts) {
+              const o = arguments[1] || {};
+              if (!o.keep && !o.reuse) return r;
+              group = { ms: 0, whole: !r.kept || r.kept.whole, blocks: o.reuse ? o.reuse.blocks.length : 0, seq: r };
+              groups.push(group);
+            }
+            if (group) { group.ms += ms; group[key] = (group[key] || 0) + ms; }
+            return r;
+          };
+        };
+        window.__plain = App.core.sequenceSong;
+        timed(App.core, 'sequenceSong', true);
+        timed(ui.transportModel, 'plan');
+        timed(ui.transportModel, 'follow');
+        timed(tr.player(), 'replace');
+        const s = store.state.song;
+        const under = s.positions[store.state.playPosition];
+        window.__slices.edit('tempo', [{ speed: s.speed + 1 }]);
+        return { first: window.__slices.order()[0], under, left: window.__slices.pending().length };
+      });
+      expect(started.first, machine).toBe(started.under);
+      expect(started.left > 0, machine).toBe(true);
+      await page.waitForFunction(() => !window.__slices.pending().length, null, { timeout: 120000 });
+      const end = await page.evaluate(() => {
+        const App = window.App;
+        const store = App.ui.app.store;
+        const groups = window.__groups;
+        const sliced = groups.filter((g) => !g.whole);
+        const perBlock = sliced.map((g) => g.ms / Math.max(1, g.blocks)).sort((a, b) => a - b);
+        const framesPerBlock = sliced.map((g) => (g.sequenceSong || 0) / Math.max(1, g.blocks)).sort((a, b) => a - b);
+        const last = groups[groups.length - 1].seq;
+        const v = store.state.virtualListening;
+        const whole = window.__plain(store.state.song, { listen: store.state.partListening, virtual: v === 'mute' ? false : v === 'solo' ? 'only' : undefined });
+        let differ = null;
+        if (last.chips.length !== whole.chips.length) differ = 'chips';
+        for (let c = 0; !differ && c < whole.chips.length; c++) {
+          if (last.chips[c].length !== whole.chips[c].length) differ = 'chip ' + c + ' length';
+          for (let f = 0; !differ && f < whole.chips[c].length; f++) for (let r = 0; r < 14; r++) if (last.chips[c][f][r] !== whole.chips[c][f][r]) { differ = 'chip ' + c + ' frame ' + f + ' register ' + r; break; }
+        }
+        if (!differ && (last.loopFrame !== whole.loopFrame || JSON.stringify(last.rows) !== JSON.stringify(whole.rows))) differ = 'loop or rows';
+        App.core.sequenceSong = window.__plain;
+        return {
+          playing: store.state.playing, steps: store.history().undo, differ, slices: sliced.length, changes: groups.length,
+          median: perBlock[Math.floor(perBlock.length / 2)], most: perBlock[perBlock.length - 1],
+          frames: framesPerBlock[Math.floor(framesPerBlock.length / 2)],
+          wholeMs: groups.filter((g) => g.whole).map((g) => +g.ms.toFixed(1)),
+          parts: ['sequenceSong', 'plan', 'follow', 'replace'].map((k) => { const l = sliced.map((g) => g[k] || 0).sort((a, b) => a - b); return k + ' ' + (l.length ? l[Math.floor(l.length / 2)].toFixed(1) : '-'); }).join(', '),
+          positions: sliced.length ? sliced[sliced.length - 1].seq.kept.played : null
+        };
+      });
+      console.log('  85 blocks playing, ' + machine + ': ' + JSON.stringify(end));
+      expect(end.playing, machine).toBe(true);
+      expect(end.steps, machine).toBe(1);
+      expect(end.differ, machine).toBe(null);
+      expect(end.slices > 0, machine).toBe(true);
+      // A slice's frames made again from the keep, a block, at the median slice [A: 10 ms, the
+      // job's figure to measure]. The whole player work (with the follow map and the hand-over
+      // of every frame to the audio thread, not yet only the blocks written) is logged above.
+      expect(end.frames, machine + ' ' + JSON.stringify(end)).toBeLessThan(BLOCK_MS);
+    }
   });
 
   test('save, autosave, export and the share link finish the slices first', async ({ page }, info) => {

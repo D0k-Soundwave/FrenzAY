@@ -192,6 +192,7 @@
         var song = trial || store.state.song;
         // Mute and solo per part are heard through the planner (lane-model.js).
         var sequence = App.core.sequenceSong(song, listenOptions());
+        wroteSince = [];
         var planned = model.plan(sequence, request);
         if (!planned || !App.core.songChips.frameCount(planned)) { if (!wasPlaying) finish(); return false; }
         var view = { sequence: sequence, plan: planned, positions: song.positions.slice() };
@@ -463,11 +464,38 @@
       }
     }
 
+    // A song-wide edit written in slices (the store's 'slice', one-format.md
+    // 5.4; src/ui/slices.js): while one runs, the frames are made keeping
+    // each position's state (core.sequenceSong's keep), and a slice's frames
+    // are made again from that keep, only the blocks it wrote played again
+    // (reuse): every other position's frames are taken as they were, the
+    // same frames as a whole play. wroteSince: the blocks the slices wrote
+    // since the frames were last made, null where any other change came;
+    // slicing: the last change was part of such an edit. Every other change,
+    // and Play, makes the frames as ever, nothing kept.
+    var wroteSince = null;
+    var slicing = false;
+    function noteChange(what, where) {
+      if (what.indexOf('song') === -1 && what.indexOf('partListening') === -1 && what.indexOf('virtualListening') === -1) return;
+      slicing = what.indexOf('slice') !== -1 && what.indexOf('song') !== -1;
+      if (wroteSince && slicing && where && Array.isArray(where.patterns)) {
+        where.patterns.forEach(function (b) { if (wroteSince.indexOf(b) === -1) wroteSince.push(b); });
+      } else wroteSince = null;
+    }
+    // The listen options for the frames made now; `last` the sequence playing.
+    function keptOptions(last) {
+      var o = listenOptions();
+      if (slicing && last && last.kept && wroteSince) o.reuse = { kept: last.kept, blocks: wroteSince.slice() };
+      else if (slicing) o.keep = true;
+      return o;
+    }
+
     // The song as it is now, made into frames for what is playing.
     function viewNow() {
       var song = store.state.song;
       var request = fitRequest(current.request, current.view.positions, song);
-      var sequence = App.core.sequenceSong(song, listenOptions());
+      var sequence = App.core.sequenceSong(song, keptOptions(current.view.sequence));
+      wroteSince = [];
       var planned = request && model.plan(sequence, request);
       if (!planned || !App.core.songChips.frameCount(planned)) return null;
       return { request: request, view: { sequence: sequence, plan: planned, positions: song.positions.slice() } };
@@ -585,7 +613,8 @@
     // Any change to the song, undo and redo included, and mute and solo per
     // part (heard through the planner, lane-model.js), while it plays.
     // Another song opened stops what plays.
-    store.subscribe(function (state, what) {
+    store.subscribe(function (state, what, where) {
+      noteChange(what, where);
       var song = what.indexOf('song') !== -1;
       if (!song && what.indexOf('partListening') === -1 && what.indexOf('virtualListening') === -1) return;
       if (song && (state.playing || current) && state.song !== (current ? current.song : playingSong)) {

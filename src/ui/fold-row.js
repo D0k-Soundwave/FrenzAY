@@ -61,8 +61,10 @@
   }
 
   // ---- a copy of a control for More: acts on the real one, shows its state
-  var STATE_ATTRS = ['aria-checked', 'aria-pressed', 'aria-disabled', 'aria-expanded', 'disabled', 'title', 'aria-label'];
-  var KEPT_ATTRS = ['class', 'role', 'type', 'data-help', 'data-keys', 'aria-keyshortcuts', 'aria-label', 'title', 'data-mode', 'data-layout', 'data-order', 'data-ia-snap', 'data-ia-zoom'];
+  // data-again: Fit's hover help greys "press again" where the view cannot show the whole song (interact.js
+  // markAgain); the copy in More carries it, so its hover help is the same as the row's (layout.md 3.1).
+  var STATE_ATTRS = ['aria-checked', 'aria-pressed', 'aria-disabled', 'aria-expanded', 'disabled', 'title', 'aria-label', 'data-again'];
+  var KEPT_ATTRS = ['class', 'role', 'type', 'data-help', 'data-keys', 'aria-keyshortcuts', 'aria-label', 'title', 'data-mode', 'data-layout', 'data-order', 'data-ia-snap', 'data-ia-zoom', 'data-again'];
 
   function mirrorOf(doc, el, skip) {
     var pairs = [];

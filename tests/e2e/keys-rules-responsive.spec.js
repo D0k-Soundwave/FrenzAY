@@ -19,6 +19,7 @@
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
 const { openArpSteps, openSfx, openSongsList } = require('../helpers/edit-views.js');
+const { reach } = require('../helpers/toolbar-choice.js');
 
 const none = (why) => ({ none: why });
 const TESTS = ['caps', 'sheet', 'menukeys', 'card', 'hint', 'keyboard'];
@@ -244,14 +245,18 @@ const RUN = {
     await page.keyboard.press('Escape');
   },
   async card(page, name) {
-    const tools = page.locator(`[data-ia-zoom="${name}"]:visible`).first();
-    await expect(tools).toBeVisible();
+    // The zoom buttons on the tool row, or their copies in the row's More where the row has folded them
+    // (layout.md 3: the copies keep their hover help; toolbar-choice.js).
+    const fit = await reach(page, `[data-ia-zoom="${name}"] .ia-fit`);
+    await expect(fit).toBeVisible();
     const card = page.locator('#help-card');
-    await tools.locator('.ia-fit').hover();
+    await fit.hover();
     await expect(card).toBeVisible();
     await expect(card).toContainText('Ctrl+0');
     await page.mouse.move(1, 1);
-    await tools.locator('.ia-zoom-in').hover();
+    const zoomIn = await reach(page, `[data-ia-zoom="${name}"] .ia-zoom-in`);
+    await expect(zoomIn).toBeVisible();
+    await zoomIn.hover();
     await expect(card).toContainText('Ctrl+wheel to zoom');
   },
   async hint(page, name) {

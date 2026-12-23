@@ -21,7 +21,7 @@
 // December 2026). Mouse and key tests on desktop; buttons and pinch sideways.
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
-const { zoomChoice } = require('../helpers/toolbar-choice.js');
+const { zoomChoice, reach, putAway } = require('../helpers/toolbar-choice.js');
 
 const notYet = (why) => ({ notYet: why });
 const none = (why) => ({ none: why });
@@ -114,6 +114,9 @@ const scroller = (page, name) => page.evaluate((n) => {
   const y = z.axis === 'y';
   return { size: y ? el.scrollHeight : el.scrollWidth, client: y ? el.clientHeight : el.clientWidth, pos: y ? el.scrollTop : el.scrollLeft, other: y ? el.scrollLeft : el.scrollTop, box: { x: r.x, y: r.y, width: r.width, height: r.height }, axis: z.axis };
 }, name);
+// A zoom button of a view's tool row: the one on the row, or its copy in the row's More where the row has folded the
+// zoom group (layout.md 3; toolbar-choice.js). putAway() closes More again before the work area is used.
+const zoomButton = (page, name, sel) => reach(page, `[data-ia-zoom="${name}"] ${sel}`);
 const stop = (page) => page.evaluate(() => { const t = window.App.ui.app.transport; if (window.App.ui.app.store.state.playing) t.stop(); });
 
 // Three blocks B0, B1, B2 of 16 rows; channel A has a note at rows 0, 4 and 8 of B0.
@@ -147,18 +150,21 @@ async function openGrid(page, layout, rows) {
 // choose(page): chooses items and gives the span they make.
 // A 32-row block (two bars of 16 rows) with three eighth notes on channel A (C5, B4, A4 at rows 0, 4
 // and 8), in a score mode.
-async function openScore(page, mode, last) {
+// rows: as openGrid's; the tab view opens 64 rows (four bars), so its lines have room to scroll at every window width
+// and a zoom can keep the place under the pointer still (at 1366 x 768 two bars still fit its wider view after a
+// zoom, with 22 px to scroll where the place needed 37 [M: 23 December 2026]).
+async function openScore(page, mode, last, rows) {
   await ready(page);
-  await page.evaluate(async (m) => {
+  await page.evaluate(async ([m, rows]) => {
     const App = window.App, s = App.ui.app.store;
-    const song = App.core.createSong({ rows: 32, speed: 6 });
+    const song = App.core.createSong({ rows, speed: 6 });
     song.key = { fifths: 0, mode: 'major' };
     [0, 4, 8].forEach((r, i) => { song.patterns[0].channels['1A'][r] = { note: [72, 71, 69][i], sample: 0 }; song.patterns[0].channels['1A'][r + 2] = { note: 'off' }; });
     s.setSong(song);
     await App.load('pro');
     await App.load('notation');
     s.set(Object.assign({ view: 'pro', stage: 'write', position: 0, row: 0, channel: 0, editMode: false, entryValue: 'eighth', entryDot: false }, m));
-  }, mode);
+  }, [mode, rows || 32]);
   await expect(page.locator(last)).toBeVisible();
 }
 // The chosen notes' span: the first chosen step to the last one sounding.
@@ -323,7 +329,7 @@ const VIEWS = {
   },
   'tab': {
     sideways: true,
-    open: (page) => openScore(page, { displayMode: 'tab' }, '[data-ia-view="tab"] [data-ia-item="A:8"]'),
+    open: (page) => openScore(page, { displayMode: 'tab' }, '[data-ia-view="tab"] [data-ia-item="A:8"]', 64),
     ruler: (page) => ({ at: page.locator('[data-ia-view="tab"] .score-bar[data-measure="1"]'), want: { position: 0, row: 16 } }),
     item: (page) => page.locator('[data-ia-view="tab"] [data-ia-item="A:4"] text').first(),
     here: { position: 0, row: 4 },
@@ -567,7 +573,8 @@ const RUN = {
     expect(page.viewportSize().width, 'the page itself did not zoom').toBe(await page.evaluate(() => window.innerWidth));
   },
   async fit(page, v, name) {
-    for (let i = 0; i < 8; i++) await page.locator(`[data-ia-zoom="${name}"] .ia-zoom-in`).click();
+    for (let i = 0; i < 8; i++) await (await zoomButton(page, name, '.ia-zoom-in')).click();
+    await putAway(page);
     expect((await scroller(page, name)).size).toBeGreaterThan((await scroller(page, name)).client + 4);
     // The item's menu makes the view the one the keys act on: pressed on the part of the item in view (a
     // note's head drawn four times larger can be taller than the score's view).
@@ -579,8 +586,9 @@ const RUN = {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Control+0');
     await expect.poll(async () => { const s = await scroller(page, name); return s.size <= s.client + 2; }, 'Ctrl+0 fits the whole block').toBe(true);
-    for (let i = 0; i < 3; i++) await page.locator(`[data-ia-zoom="${name}"] .ia-zoom-in`).click();
-    await page.locator(`[data-ia-zoom="${name}"] .ia-fit`).click();
+    for (let i = 0; i < 3; i++) await (await zoomButton(page, name, '.ia-zoom-in')).click();
+    await (await zoomButton(page, name, '.ia-fit')).click();
+    await putAway(page);
     await expect.poll(async () => { const s = await scroller(page, name); return s.size <= s.client + 2; }, 'Fit fits the whole block').toBe(true);
   },
   async 'to-choice'(page, v, name) {
@@ -611,7 +619,8 @@ const RUN = {
     expect(hi).toBeLessThanOrEqual(vhi + 1);
   },
   async move(page, v, name) {
-    for (let i = 0; i < 8; i++) await page.locator(`[data-ia-zoom="${name}"] .ia-zoom-in`).click();
+    for (let i = 0; i < 8; i++) await (await zoomButton(page, name, '.ia-zoom-in')).click();
+    await putAway(page);
     const s0 = await scroller(page, name);
     const y = s0.axis === 'y';
     const mid = { x: s0.box.x + s0.box.width / 2, y: s0.box.y + s0.box.height / 2 };
@@ -737,7 +746,7 @@ test('Shift+Space plays from the cursor; Stop pressed again goes back to the sta
 test('Fit\'s hover help greys "press again" where the view cannot show the whole song', async ({ page }, info) => {
   test.skip(isTouch(info), 'hover: desktop projects');
   await VIEWS['simple-roll'].open(page);
-  const fit = page.locator('[data-ia-zoom="simple-roll"] .ia-fit');
+  const fit = await zoomButton(page, 'simple-roll', '.ia-fit');
   await expect(fit).toHaveAttribute('data-again', 'none');
   await fit.hover();
   await expect(page.getByRole('tooltip').locator('.help-off')).toHaveText(/again/);

@@ -1058,7 +1058,10 @@
   function refreshZoomTools() {
     zoomButtonSets.forEach(function (z) {
       markAgain(z.fit, z.name);
-      if (!shown(z.el)) return;
+      // A row short of room folds the zoom group into its More (layout.md 3; fold-row.js): the group is then not on
+      // the screen, but its view is, and Zoom to the choice must still come on with a choice, to be listed in More.
+      var view = views[z.name];
+      if (!shown(z.el) && !(view && shown(view.root))) return;
       // A view part way through redrawing after a change says nothing yet: looked at again next time.
       try { z.choice.disabled = !canFitChoice(z.name); } catch { /* next time */ }
     });

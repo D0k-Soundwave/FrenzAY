@@ -999,24 +999,6 @@
       if (whole) fileKeys(win, root, whole.commands);
       fileDrops(win, root, store, whole && whole.commands, frame);
       if (whole) loadKeys(store, root, win);
-      // The web app (PLT-003, PLT-006, PLT-007): offline copy, the notice
-      // that a new version is waiting, and files the desktop opens.
-      // A folder needs none of it, so its file loads only on a web address.
-      if (App.runningFrom() === 'site' && App.load) App.load('install').then(function () {
-        App.platform.install.start({ window: win }, {
-          updateReady: function (apply) {
-            var text = App.ui.t('update.ready', null, store.state.view);
-            store.set({ notice: text, noticeAction: { notice: text, label: 'update.reload', run: apply } });
-          },
-          beforeReload: function () { return keeper ? keeper.flush() : null; },
-          opened: function (file) {
-            if (!whole) return;
-            App.ui.app.ready.then(function () { return whole.commands.bringInGiven(file); }).then(function (r) {
-              if (r && r.ok) store.set(store.state.view === 'simple' ? { start: false, stage: 'write', notice: '' } : { notice: '' });
-            });
-          }
-        });
-      }, function () { /* no offline copy this visit; the app works as before */ });
       // How do you like to work? (UIX-026): asked once, on the first start,
       // never over a restore offer. The answers work-ways.js keeps; any
       // other value (none kept) asks.

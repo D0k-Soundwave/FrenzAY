@@ -101,8 +101,6 @@
     'audio.resume.help': { pro: 'The browser paused sound while this page was in the background. Click to carry on.', simple: 'Your browser turned the sound off for a moment. Tap to turn it back on.' },
     'save.state.not-kept.panel': { pro: 'This browser isn’t keeping automatic copies, so your changes are only on screen. Save a file to keep them.', simple: 'This song isn’t being kept anywhere yet. Save a file to keep it.' },
     'save.panel.save-file': 'Save a file',
-    'update.ready': 'Update ready.',
-    'update.reload': 'Reload',
     // A buzz note past the tuning limit plays the sound's Lite version (the
     // ready check, Draw a wave and Copy a sound). Stand-in wording.
     'buzz.out-of-tune-lite': 'Notes this high play without the buzz, so they stay in tune.',

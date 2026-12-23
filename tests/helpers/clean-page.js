@@ -31,7 +31,7 @@ const { ALLOWED } = require('./clean-page-allowed.js');
 
 // Asset types of the app: an abort of one of these that is not a navigation
 // is a fault. Other aborts (a download the test does not take) are not.
-const APP_FILE = /\.(js|mjs|css|png|svg|ico|woff2?|webmanifest|json|html|wasm)(\?|#|$)/i;
+const APP_FILE = /\.(js|mjs|css|png|svg|ico|woff2?|json|html|wasm)(\?|#|$)/i;
 
 let active = null; // the running test's watch; one test runs at a time in a worker
 const pageState = new WeakMap();

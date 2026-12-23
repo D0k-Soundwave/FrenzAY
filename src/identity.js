@@ -46,7 +46,6 @@
     // and in this file. Paths are relative to the repository root.
     fixedTextFiles: Object.freeze([
       'index.html',
-      'shells/web/manifest.webmanifest',
       'package.json',
       'package-lock.json',
       'README.md'

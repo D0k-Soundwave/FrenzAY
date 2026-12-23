@@ -56,7 +56,6 @@ module.exports = [
   },
   // The service worker: a worker has its own names, and `window` is made to
   // stand for it so that src/app.js, which it reads, runs in it.
-  { files: ['sw.js'], languageOptions: { globals: readonly(['self', 'caches', 'importScripts', 'fetch', 'Request', 'Response', 'URL', 'Promise']) } },
   // The proof pages' own scripts: the page, and the program a page starts on
   // the audio thread. Neither has the other's names.
   { files: ['tests/folder-run/**/*.js'], ignores: [AUDIO_THREAD_FILES], languageOptions: { globals: PAGE } },

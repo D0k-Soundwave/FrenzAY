@@ -27,7 +27,7 @@
     'export.asm.song-address', 'export.asm.what', 'export.asm.work', 'export.bank', 'export.bank.stub', 'export.fmt.xay',
     'export.wav.bits', 'export.wav.loop', 'export.wav.times', 'export.wav.fade', 'fixes.another-sound', 'import.report.title', 'pt3.export.not-fit', 'pt3.export.tile-off', 'lane.way.counterInGaps', 'save.leave-unkept',
     'settings.section.about', 'settings.hover-wait', 'settings.text-size', 'settings.section.help', 'settings.hover-mode', 'settings.hover-pause', 'settings.hover-card', 'settings.hover-size', 'simple.margin-notes', 'fx.7', 'fx.8', 'fx.C', 'fx.D',
-    'share.stems', 'update.reload', 'export.fmt.stems', 'export.stems.by', 'settings.section.files', 'settings.section.keys', 'settings.section.look', 'settings.section.saving',
+    'share.stems', 'export.fmt.stems', 'export.stems.by', 'settings.section.files', 'settings.section.keys', 'settings.section.look', 'settings.section.saving',
     'settings.section.sound', 'sound.view.advanced', 'sound.view.draw', 'sound.view.simple', 'settings.title', 'sounds.copy.keep', 'sounds.copy.ours', 'sounds.copy.recording', 'sounds.copy.step1', 'sounds.copy.step2', 'sounds.copy.take', 'start.bring.choose', 'tempo.flag', 'tempo.remove', 'tempo.scope',
     'check.tab-reach', 'arp.capture', 'arp.chord.major', 'arp.chord.minor', 'arp.chord.minor7', 'arp.chord.major7', 'arp.chord.sus4', 'arp.chord.power', 'arp.chord.octave', 'arp.chord.diminished',
     'convert.report.in', 'convert.report.changed', 'convert.report.left-out', 'convert.chip.hear', 'convert.chip.clock',

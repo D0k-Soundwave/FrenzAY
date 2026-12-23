@@ -10,9 +10,9 @@ Nothing here is built or compiled: the app is the folder of files in the reposit
 |---|---|---|
 | 1.1 The version number | v1 is `1.0.0`, tagged `v1.0.0` (the initial version is v1; the Next is v2) | major.minor.patch |
 | 1.2 Stamp it | `node scripts/set-version.js 1.0.0` | It rewrites the identity file (`src/identity.js`, the one place the version is set; the app reads it as `App.version`) and the copies in `package.json` and `package-lock.json`, and prints the three files |
-| 1.3 Every place agrees | `node tests/run-all.js version` | 0 failed. `tests/unit/tools/version.test.js` checks the identity file, both package files and the service worker |
+| 1.3 Every place agrees | `node tests/run-all.js version` | 0 failed. `tests/unit/tools/version.test.js` checks the identity file and both package files |
 
-A new version also renames the offline copy kept at a web address (the service worker's cache is named for `App.version`), so users of the installed web app are offered the update.
+Nothing installs and no offline copy is kept at a web address: a new version reaches web users by the page loading again, and folder users by downloading the folder.
 
 ## 2. Notices and wording
 
@@ -58,10 +58,10 @@ Started only on D0k's word "release v1", by a job using `gh` as his signed-in ac
 | 5.5 The old repository is renamed and made private | Rename it `FrenzAY-Alpha`, then set it private | `gh repo view D0k-Soundwave/FrenzAY-Alpha` shows private. Reusing the name `FrenzAY` ends GitHub's redirects to the renamed repository, which is intended |
 | 5.6 The new public repository | Create `D0k-Soundwave/FrenzAY` as a public repository | It is public and empty |
 | 5.7 One fresh history | Push the release tree of 5.2 as one commit, with every correction in; author and committer D0k with the GitHub noreply address; the tag `v1.0.0` on it | `git log` shows one commit by D0k with the noreply address; the outgoing scan of 4.2 reads `RESULT clean` |
-| 5.8 Pages on | Turn on GitHub Pages on the new repository | The web address `d0k-soundwave.github.io/FrenzAY` is the same address as before and opens the app (it offers to install and, after one visit, starts with the network off) |
+| 5.8 Pages on | Turn on GitHub Pages on the new repository | The web address `d0k-soundwave.github.io/FrenzAY` is the same address as before and opens the app (it offers nothing to install and registers no service worker) |
 | 5.9 The run is green | Read the "CI" workflow run on the new repository to the end (`gh run list`, `gh run view`) | Every job green; fix at the cause until it is |
 | 5.10 The release notes | What is new, what is known not to work yet (from 3.4), the supported browsers (Chrome, Edge and Firefox on Windows; Android Chrome for phone and tablet) | The notes name no author but D0k, and no AI tool, its maker or a co-author line. Searched with the same words the commit checks use before publishing |
-| 5.11 The release | `npm run build:portable` writes the zip to `release/` (named from the identity file and version, the same bytes every time; `tests/unit/tools/build-portable.test.js`), then `gh release create v1.0.0 --notes-file notes.md release/<name>.zip`. The zip holds `index.html`, `sw.js`, `src/`, `vendor/`, `shells/web/`, `LICENSE.md`, `LICENSES/`, `THIRD_PARTY_NOTICES.md` and `README.md` | The zip, unpacked into a new folder, opens by double-clicking `index.html` (as 3.5) |
+| 5.11 The release | `npm run build:portable` writes the zip to `release/` (named from the identity file and version, the same bytes every time; `tests/unit/tools/build-portable.test.js`), then `gh release create v1.0.0 --notes-file notes.md release/<name>.zip`. The zip holds `index.html`, `src/`, `vendor/`, `shells/web/`, `LICENSE.md`, `LICENSES/`, `THIRD_PARTY_NOTICES.md` and `README.md` | The zip, unpacked into a new folder, opens by double-clicking `index.html` (as 3.5) |
 | 5.12 Local clones | Point local clones at the new repository | `git remote -v` shows `D0k-Soundwave/FrenzAY` |
 
 ## Not part of a release

@@ -105,13 +105,12 @@ describe('start-up list', () => {
     expect(App.files.onDemand.lesson).toEqual(['src/ui/dialogs.js', 'src/ui/lesson.js']);
   });
 
-  it('installing as an app loads only on a web address', () => {
-    expect(App.files.start).not.toContain('src/platform/install.js');
-    expect(App.files.onDemand.install).toEqual(['src/platform/install.js']);
-    const start = readFileSync('src/start.js', 'utf8');
-    expect(/App\.runningFrom\(\) === 'site'[^\n]*App\.load\('install'\)/.test(start)).toBe(true);
+  it('nothing installs or registers: no install group, no service worker, no manifest', () => {
+    expect(App.files.onDemand.install).toBe(undefined);
+    expect(existsSync('sw.js')).toBe(false);
+    expect(existsSync('src/platform/install.js')).toBe(false);
+    expect(existsSync('shells/web/manifest.webmanifest')).toBe(false);
   });
-
   // dialogs.js loads on first use: every group whose files open one of its
   // dialogs lists it first, and the start-up files load it before asking.
   const DIALOG_CALL = /\bui\.(openDialog|showFind|showImportReport|askLeaveUnkept|showRestore|showEarlier)\(/;

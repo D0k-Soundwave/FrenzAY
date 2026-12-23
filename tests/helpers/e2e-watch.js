@@ -24,7 +24,6 @@ const WATCH = Object.freeze([
   // Fixed in the release check of 4 and 5 December 2026.
   { file: 'pro-on-demand.spec.js', title: 'a redraw between the Pro files, with only the grid model run, waits for the rest without an error' },
   { file: 'heard-while-playing.spec.js', title: 'a drum hit and a beat from the Beats menu are heard while playing' },
-  { file: 'web-app.spec.js', title: 'a new version waits: the status bar says so, and Reload brings it in' },
   { file: 'export.spec.js', title: 'an export with a WAV finishes on a page that gives no screen refreshes' },
   { file: 'copy-sound.spec.js', title: 'a sound file is read by the browser, its notes and hit found, and a note copied' },
   { file: 'quiet-speakers.spec.js', title: 'the speakers get a quarter of the level; the level measured in the page is the tone\'s own' },

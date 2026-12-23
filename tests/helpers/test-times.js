@@ -250,7 +250,7 @@ module.exports = {
   'tests/unit/optimise/check.test.js': 82.5,
   'tests/unit/optimise/example-loudness.test.js': 78.5,
   'tests/unit/optimise/range-tuning.test.js': 0.4,
-  'tests/unit/platform/install.test.js': 0.1,
+  'tests/unit/platform/shell-files.test.js': 0.1,
   'tests/unit/platform/kept-settings.test.js': 0.1,
   'tests/unit/platform/platform.test.js': 4.2,
   'tests/unit/platform/recent-files.test.js': 0.1,

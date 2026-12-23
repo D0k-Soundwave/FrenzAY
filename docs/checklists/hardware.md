@@ -30,4 +30,4 @@ Run for every release candidate. Record results in the release PR.
 - [ ] Real Android tablet (Chrome): same checks
 - [ ] Real Android phone (Chrome): phone layout, note pad, mixer sheet, export downloads the files
 - [ ] Rotate each device mid-playback: position, selection and open sheet are kept
-- [ ] Installed as a PWA on each device: opens offline and autosave works
+- [ ] From the downloaded folder on each device (nothing installed): the app opens with the network off and autosave works

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The release zip tool (release checklist 5.3, roadmap M7.4). Makes a copy of
-// the app folder as one zip: index.html, sw.js, src/, vendor/, shells/web/,
+// the app folder as one zip: index.html, src/, vendor/, shells/web/,
 // LICENSE.md, LICENSES/, THIRD_PARTY_NOTICES.md and README.md. Nothing is
 // compiled; the files go in as they are. Unpacked into a new folder, the zip
 // opens by double-clicking index.html.
@@ -14,7 +14,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 
-const FILES = ['index.html', 'sw.js', 'LICENSE.md', 'THIRD_PARTY_NOTICES.md', 'README.md'];
+const FILES = ['index.html', 'LICENSE.md', 'THIRD_PARTY_NOTICES.md', 'README.md'];
 const FOLDERS = ['src', 'vendor', 'shells/web', 'LICENSES'];
 // Never in the zip, wherever they turn up under a listed folder.
 const SKIP = new Set(['node_modules', '.git', 'capture-out', 'test-results', 'playwright-report']);

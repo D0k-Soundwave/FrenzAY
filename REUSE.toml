@@ -18,7 +18,7 @@ version = 1
 [[annotations]]
 path = [
   "src/**", "scripts/**", "tests/**", "eslint.config.js", "playwright.config.js",
-  "index.html", "sw.js", ".github/**",
+  "index.html", ".github/**",
 ]
 SPDX-FileCopyrightText = "2026 D0k and contributors"
 

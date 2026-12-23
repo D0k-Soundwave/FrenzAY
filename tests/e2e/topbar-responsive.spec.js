@@ -51,7 +51,7 @@ async function toView(page, view, label) {
   else await page.evaluate((v) => window.App.ui.app.store.set({ view: v, stage: 'write' }), view);
 }
 
-test('the top bar is whole after every stage switch and back', PLATFORM, async ({ page, baseURL }) => {
+test('the top bar is whole after every stage switch and back', PLATFORM, async ({ page }) => {
   test.setTimeout(240000);
   const first = {};
   const check = async (what) => {
@@ -62,13 +62,6 @@ test('the top bar is whole after every stage switch and back', PLATFORM, async (
   };
   await page.goto('index.html');
   await page.evaluate(() => window.App.ui.app.ready);
-  if (/^https?:/.test(baseURL || '')) {
-    // At a web address: the page as the service worker gives it.
-    await page.evaluate(() => navigator.serviceWorker.ready);
-    await page.reload();
-    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
-    await page.evaluate(() => window.App.ui.app.ready);
-  }
   await page.evaluate(() => window.App.ui.app.store.set({ start: false }));
   await page.waitForTimeout(500);
   await check('Simple Write');

@@ -14,7 +14,7 @@ const IDENTITY_FILE = 'src/identity.js';
 const SCAN_DIRS = ['src', 'tests', 'scripts', 'shells', '.github'];
 const ROOT_DOCS = ['README.md', 'LICENSE.md', 'THIRD_PARTY_NOTICES.md'];
 const SKIP_DIRS = new Set(['node_modules', '.git', 'vendor', 'test-results', 'playwright-report']);
-const TEXT = /\.(js|mjs|cjs|css|html|md|json|webmanifest|txt|yml|yaml|asm|svg)$|^\.git(ignore|attributes)$/;
+const TEXT = /\.(js|mjs|cjs|css|html|md|json|txt|yml|yaml|asm|svg)$|^\.git(ignore|attributes)$/;
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Every word the identity file sets, matched in any case, with an optional

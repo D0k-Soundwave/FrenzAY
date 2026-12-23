@@ -21,7 +21,7 @@ const MARK = '/__folder/' + folderMark(ROOT);
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json',
-  '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml',
+  '.svg': 'image/svg+xml',
   '.png': 'image/png', '.woff2': 'font/woff2', '.wav': 'audio/wav', '.txt': 'text/plain; charset=utf-8',
 };
 
@@ -36,28 +36,6 @@ http.createServer((req, res) => {
   if (file !== ROOT && !file.startsWith(ROOT + path.sep)) return fail(403);
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return fail(404);
-    // A test of the update notice asks for a newer version of the service
-    // worker with a cookie: the same file with one more line, as a new
-    // release's would differ.
-    if (rel === '/sw.js' && /(^|;\s*)newerVersion=1/.test(req.headers.cookie || '')) {
-      const body = fs.readFileSync(file, 'utf8') + '\n// a newer version\n';
-      res.writeHead(200, { 'Content-Type': TYPES['.js'], 'Content-Length': Buffer.byteLength(body), 'Cache-Control': 'no-store' });
-      return res.end(req.method === 'HEAD' ? undefined : body);
-    }
-    // A test of a whole update asks for the next version with a cookie: a new
-    // version number in the identity file, a new worker, and one on-demand
-    // file that says it is the next version's.
-    const next = /(^|;\s*)nextVersion=1/.test(req.headers.cookie || '');
-    const NEXT = {
-      '/src/identity.js': (s) => s.replace(/version: '([^']*)'/, "version: '$1-next'"),
-      '/sw.js': (s) => s + '\n// the next version\n',
-      '/src/ui/strings-midi-en.js': (s) => s + '\nwindow.__fromNextVersion = true;\n',
-    };
-    if (next && NEXT[rel]) {
-      const body = NEXT[rel](fs.readFileSync(file, 'utf8'));
-      res.writeHead(200, { 'Content-Type': TYPES['.js'], 'Content-Length': Buffer.byteLength(body), 'Cache-Control': 'no-store' });
-      return res.end(req.method === 'HEAD' ? undefined : body);
-    }
     res.writeHead(200, {
       'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream',
       'Content-Length': st.size,

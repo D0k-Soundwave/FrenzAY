@@ -12,9 +12,8 @@
   App.version = App.identity.version;
 
   App.files = Object.freeze({
-    // What a page needs beyond the scripts, for the offline copy a web
-    // address keeps (sw.js): the page, its style sheets, the fonts they
-    // name, the web-app manifest and its icons.
+    // What a page needs beyond the scripts: the page, its style sheets, the
+    // fonts they name and the tab icons.
     shell: Object.freeze([
       'index.html',
       'src/ui/fonts.css', 'src/ui/tokens.css', 'src/ui/base.css', 'src/ui/frame.css', 'src/ui/time-bar.css',
@@ -26,7 +25,7 @@
       'vendor/fonts/jetbrains-mono/jetbrains-mono-latin-600-normal.woff2',
       'vendor/fonts/space-grotesk/space-grotesk-latin-600-normal.woff2',
       'vendor/fonts/space-grotesk/space-grotesk-latin-700-normal.woff2',
-      'shells/web/manifest.webmanifest', 'shells/web/icon-192.png', 'shells/web/icon-512.png', 'shells/web/icon.svg'
+      'shells/web/icon-16.png', 'shells/web/icon-32.png', 'shells/web/icon-48.png', 'shells/web/icon-192.png'
     ]),
     // Loaded by index.html when the page opens. Keep this short.
     start: Object.freeze([
@@ -259,9 +258,6 @@
       dialogs: Object.freeze(['src/ui/dialogs.js']),
       // The backing chords' selector and See what moved, on their first use (Write starts without the dialogs).
       backingPick: Object.freeze(['src/ui/dialogs.js', 'src/ui/backing-pick.js']),
-      // Installing as an app, the offline copy and files the desktop opens
-      // (PLT-003, PLT-006, PLT-007): only on a web address; a folder needs none of it.
-      install: Object.freeze(['src/platform/install.js']),
       // The clash fixes (Simple slice 9): what the planner fixed, and the
       // list. Loaded once the first screen is up, before the first edit.
       fixes: Object.freeze(['src/allocator/fixes.js', 'src/ui/fixes.js']),

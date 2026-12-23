@@ -45,19 +45,17 @@ test('every group of files loads, from a folder as from a web address', PLATFORM
 });
 
 // The start-up review's small wins: the dialogs and the lesson wait for their
-// first use; installing as an app loads only on a web address.
-test('the dialogs, the lesson and installing wait for their first use', PLATFORM, async ({ page }) => {
+// first use.
+test('the dialogs and the lesson wait for their first use', PLATFORM, async ({ page }) => {
   await page.goto('index.html');
   await page.evaluate(() => window.App.ui.app.ready);
   const at = await page.evaluate(() => ({
     site: window.App.runningFrom() === 'site',
     dialogs: [window.App.loaded('dialogs'), typeof window.App.ui.openDialog],
     lesson: [window.App.loaded('lesson'), typeof window.App.ui.createLesson],
-    install: !!document.querySelector('script[src$="platform/install.js"]'),
   }));
   expect(at.dialogs).toEqual([false, 'undefined']);
   expect(at.lesson).toEqual([false, 'undefined']);
-  expect(at.install).toBe(at.site);
   await page.evaluate(() => window.App.load('dialogs'));
   expect(await page.evaluate(() => typeof window.App.ui.openDialog)).toBe('function');
 });

@@ -42,15 +42,7 @@ describe('the version', () => {
       if (/\bversion:\s*'\d+\.\d+\.\d+'/.test(read(p))) bad.push(rel);
     });
     walk('src');
-    if (/App\.version\s*=(?!=)/.test(read('sw.js'))) bad.push('sw.js');
     expect(bad).toEqual([]);
-  });
-  it('the offline copy is named by it: the service worker reads the identity file before src/app.js', () => {
-    const sw = read('sw.js');
-    const id = sw.indexOf("importScripts('src/identity.js')");
-    expect(id >= 0).toBe(true);
-    expect(sw.indexOf("importScripts('src/app.js')") > id).toBe(true);
-    expect(sw).toContain("'app-' + self.App.version");
   });
 });
 

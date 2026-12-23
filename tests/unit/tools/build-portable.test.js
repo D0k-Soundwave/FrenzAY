@@ -51,16 +51,16 @@ describe('release zip tool', () => {
   const entries = readZip(zip);
 
   it('holds the app folder and the licence files from release-checklist 5.3', () => {
-    for (const must of ['index.html', 'sw.js', 'LICENSE.md', 'THIRD_PARTY_NOTICES.md', 'README.md',
+    for (const must of ['index.html', 'LICENSE.md', 'THIRD_PARTY_NOTICES.md', 'README.md',
       'LICENSES/GPL-3.0-or-later.txt', 'src/app.js', 'src/identity.js', 'vendor/vexflow/vexflow-bravura.js',
-      'shells/web/manifest.webmanifest']) {
+      'shells/web/icon-16.png', 'shells/web/icon-32.png', 'shells/web/icon-48.png', 'shells/web/icon-192.png']) {
       expect(entries.has(must)).toBe(true);
     }
   });
 
   it('holds nothing from development: tests, docs, scripts, tools, packages, outputs', () => {
     const bad = [...entries.keys()].filter((n) =>
-      !/^(index\.html|sw\.js|LICENSE\.md|THIRD_PARTY_NOTICES\.md|README\.md)$/.test(n) &&
+      !/^(index\.html|LICENSE\.md|THIRD_PARTY_NOTICES\.md|README\.md)$/.test(n) &&
       !/^(src|vendor|shells\/web|LICENSES)\//.test(n));
     expect(bad).toEqual([]);
     const junk = [...entries.keys()].filter((n) => /(^|\/)(node_modules|\.git|capture-out|test-results)(\/|$)|\.log$/.test(n));

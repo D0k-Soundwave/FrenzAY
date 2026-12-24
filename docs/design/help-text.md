@@ -2833,7 +2833,7 @@ Approved by the design side on 5 December 2026 from a list of every `placeholder
 | `layout.timeline.hover.hear` | "Hear it" |
 | `layout.timeline.hover.names` | "Also called a pattern (trackers) or a clip (DAWs)." |
 | `layout.timeline.hover.title` | "Block · {name}" |
-| `layout.timeline.keys` | "Keyboard" |
+| `layout.timeline.keys` | (removed 24 December 2026: the one keyboard button lives in the Keys box) |
 | `layout.timeline.label` | "The song as a timeline" |
 | `layout.timeline.loop` | "Loop · bars {from} to {to}" |
 | `layout.timeline.loop.end` | "Drag to move where the loop ends" |
@@ -4091,3 +4091,26 @@ All ten starters are shown at once; `start.more-styles` and `start.fewer-styles`
 - New id: `starter.empty.blank` (BX.6), the Empty card's hover help. Every other id in BX is already in the string table or the help stand-ins.
 - The first-start choice's line "An 8-step first tune" (section BG, `start-choice.new.points` and `.points.touch`) changes in the string table too.
 - Counts: string rows given words in BX.1 to BX.3 and BX.5: 4 + 7 + 20 + 2 = 33 [C]; hover help rows in BX.4 and BX.6: 3 + 1 = 4 [C]; Start words in BX.6: 2 [C].
+
+
+## BY. The one keyboard (24 December 2026, board desktop-215b, approved)
+
+| Id | Words | Hover help |
+|---|---|---|
+| `keyboard.button` | Keyboard | Shows the keys on screen, under the work area. Click them or use the computer keys: they do what Keys says. |
+| `keyboard.range` | {from} to {to} | |
+| `keyboard.size` | Size | How tall the keys are. |
+| `keyboard.size.small` | Small | |
+| `keyboard.size.medium` | Medium | |
+| `keyboard.size.large` | Large | |
+| `keyboard.size.smaller` | Smaller | |
+| `keyboard.size.larger` | Larger | |
+| `keyboard.line.write` | keys write notes at the cursor, then move it on by Step | |
+| `keyboard.line.computer` | your computer keys play these keys too | |
+| `keyboard.line.record` | press Play, play along into Tune | |
+| `keyboard.line.record-part` | Notes go into the chosen part | |
+| `keyboard.line.sound` | Plays the sound · writes nothing | |
+| `keys.key.keyboard-show` | Alt+K | |
+| `keys.action.keyboard-show` | Show or hide the keyboard | |
+
+Removed with the old keyboards: `studio.keyboard.hint`, `studio.keys.touch-hint`, `studio.octave` (the dock's own Octave is used), `layout.timeline.keys`.

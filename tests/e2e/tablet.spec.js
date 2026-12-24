@@ -387,15 +387,15 @@ test.describe('Pro Write touch pieces', () => {
   test('the keyboard dock sits under the grid with the octave, Rest, Delete and Hide', async ({ page }) => {
     const dock = page.locator('.touch-dock');
     await expect(dock).toBeVisible();
-    await expect(dock.locator('.piano-key.white')).toHaveCount(14);
-    await expect(dock.locator('.piano-key.black')).toHaveCount(10);
+    await expect(dock.locator('.key-white')).toHaveCount(14);
+    await expect(dock.locator('.key-black')).toHaveCount(10);
     for (const name of ['Octave down', 'Octave up', 'Rest', 'Delete', 'Hide']) await expect(dock.getByRole('button', { name })).toBeVisible();
     const g = await box(page, '.tracker');
     const d = await box(page, '.touch-dock');
     expect(d.y).toBeGreaterThanOrEqual(g.y + g.height - 1);
     expect(d.y + d.height).toBeLessThanOrEqual(page.viewportSize().height + 1);
     // The piano keys are as drawn on the board (about 37 px wide); the controls are finger-sized.
-    const small = await dock.locator('button:not(.piano-key)').evaluateAll((els) => els.map((e) => [e.getAttribute('aria-label') || e.textContent, e.getBoundingClientRect()])
+    const small = await dock.locator('button:not(.key)').evaluateAll((els) => els.map((e) => [e.getAttribute('aria-label') || e.textContent, e.getBoundingClientRect()])
       .filter(([, r]) => Math.min(r.width, r.height) < 43.5).map(([n, r]) => n + ' ' + Math.round(r.width) + 'x' + Math.round(r.height)));
     expect(small).toEqual([]);
   });
@@ -403,10 +403,10 @@ test.describe('Pro Write touch pieces', () => {
   test('a tapped key enters its note at the cursor, Rest and Delete work, octave moves', async ({ page }) => {
     await page.evaluate(() => { window.App.ui.app.store.set({ editMode: true, row: 3, channel: 0, field: 'note', step: 0, octave: 4 }); });
     const cell = () => page.evaluate(() => { const s = window.App.ui.app.store; return s.pattern().channels['1A'][3]; });
-    await page.locator('.piano-key[data-key="z"]').dispatchEvent('pointerdown', { button: 0 });
+    await page.locator('.touch-dock .key[data-key="z"]').dispatchEvent('pointerdown', { button: 0 });
     expect((await cell()).note).toBe(60);
     await page.getByRole('button', { name: 'Octave up' }).click();
-    await page.locator('.piano-key[data-key="z"]').dispatchEvent('pointerdown', { button: 0 });
+    await page.locator('.touch-dock .key[data-key="z"]').dispatchEvent('pointerdown', { button: 0 });
     expect((await cell()).note).toBe(72);
     await page.getByRole('button', { name: 'Rest' }).click();
     expect((await cell()).note).toBe('off');
@@ -418,7 +418,7 @@ test.describe('Pro Write touch pieces', () => {
     await page.evaluate(() => { window.App.ui.app.store.set({ editMode: true, row: 2, channel: 0, field: 'note', step: 1, octave: 4 }); });
     const col = () => page.evaluate(() => window.App.ui.app.store.pattern().channels['1A'].slice(0, 12).map((c) => (c ? (c.note === undefined ? '' : String(c.note)) : '')));
     const rowH = (await page.locator('.tracker-row').first().boundingBox()).height;
-    const key = page.locator('.piano-key[data-key="z"]');
+    const key = page.locator('.touch-dock .key[data-key="z"]');
     const kb = await key.boundingBox();
     const fire = (type, dy) => key.evaluate((el, a) => {
       el.dispatchEvent(new window.PointerEvent(a[0], { bubbles: true, pointerType: 'touch', pointerId: 9, isPrimary: true, clientX: a[1], clientY: a[2], button: 0 }));

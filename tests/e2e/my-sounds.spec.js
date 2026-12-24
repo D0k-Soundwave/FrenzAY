@@ -164,7 +164,7 @@ test('Hear it in a tune loops until Stop; Play it yourself plays from the keys; 
   await expect(keys).toContainText('Glass lead');
   const n = await page.evaluate(() => window.__played);
   await page.keyboard.press('z');
-  await keys.locator('.mine-key').nth(4).dispatchEvent('pointerdown');
+  await keys.locator('.mine-keyboard .key').nth(4).dispatchEvent('pointerdown');
   await expect.poll(() => page.evaluate(() => window.__played)).toBeGreaterThanOrEqual(n + 2);
   expect(await songJson(page)).toBe(before);
   await keys.getByRole('button', { name: 'Close' }).click();

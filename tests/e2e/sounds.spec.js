@@ -237,7 +237,7 @@ test('the chip library: each family in its groups by type; a click copies that o
   const keys = stage(page).locator('.mine-keys');
   await expect(keys).toContainText(kick);
   const n = await page.evaluate(() => window.__played);
-  await keys.locator('.mine-key').first().dispatchEvent('pointerdown');
+  await keys.locator('.mine-keyboard .key').first().dispatchEvent('pointerdown');
   await expect.poll(() => page.evaluate(() => window.__played)).toBeGreaterThanOrEqual(n + 1);
   expect(await page.evaluate(() => JSON.stringify(window.App.ui.app.store.state.song))).toBe(before);
 });
@@ -357,7 +357,7 @@ test('every library sound can be heard in a tune and played yourself from the pa
   await expect(keys).toBeVisible();
   await expect(keys).toContainText('Violin');
   const n = await page.evaluate(() => window.__played);
-  await keys.locator('.mine-key').nth(4).dispatchEvent('pointerdown');
+  await keys.locator('.mine-keyboard .key').nth(4).dispatchEvent('pointerdown');
   await expect.poll(() => page.evaluate(() => window.__played)).toBeGreaterThanOrEqual(n + 1);
   expect(await page.evaluate(() => JSON.stringify(window.App.ui.app.store.state.song))).toBe(before);
   await keys.getByRole('button', { name: 'Close' }).click();

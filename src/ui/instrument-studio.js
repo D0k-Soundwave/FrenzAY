@@ -972,14 +972,23 @@
       zoomBox('sound-lanes', sc, [body], '.sl-strip');
     }
 
-    // ---- the keyboard dock
-    var keyHost = h(doc, 'div', { class: 'piano' });
-    var LOWER = 'zsxdcvgbhnjm', UPPER = 'q2w3er5t6y7ui';
-    var BLACK = { 1: 1, 3: 1, 6: 1, 8: 1, 10: 1 };
+    // ---- the keyboard dock: the one keyboard (keyboard.js), twice
     // Two keyboards are drawn: the one in the dock at the foot of the window
     // (desktop), and the touch one at the foot of the stage (tablet), where
     // the octave buttons and Hide belong to it. The layout shows one.
-    var touchPiano = h(doc, 'div', { class: 'piano' });
+    function makeKeys() {
+      return ui.keyboard.create(doc, {
+        label: t('touch.keys-show'),
+        on: { pointerdown: function (e, key) {
+          e.preventDefault();
+          // Off the Sound stage the key is its computer key, sent to the grid (EDT-024): it sounds, and writes in edit mode.
+          if (o.enterKey && key.letter && o.enterKey(key.letter)) return;
+          playKey(key.note);
+        } }
+      });
+    }
+    var dockKeys = makeKeys(), touchPiano = makeKeys();
+    var keyHost = dockKeys.element;
     var touchKeys = h(doc, 'div', { class: 'studio-touch-keys', role: 'region', 'aria-label': t('touch.keys-show') });
     var keysShow = h(doc, 'button', {
       class: 'button studio-keys-show', type: 'button', 'data-help': 'transport.octave', text: t('touch.keys-show'),
@@ -994,60 +1003,32 @@
         on: { click: function () { store.set({ octave: ui.tracker.octaveAfter(store.state.octave, by) }); } }
       }, [ui.icon(doc, icon, 16)]);
     }
-    function fillPiano(host, base) {
-      ui.clear(host);
-      var whites = [];
-      for (var k = 0; k <= 24; k++) if (!BLACK[k % 12]) whites.push(k);
-      var wcount = whites.length;
-      whites.forEach(function (k, wi) {
-        host.appendChild(pianoKey(k, base, 'white', wi / wcount * 100, 100 / wcount));
-      });
-      for (var j = 0; j <= 24; j++) {
-        if (!BLACK[j % 12]) continue;
-        var wi = whites.indexOf(j - 1);
-        host.appendChild(pianoKey(j, base, 'black', (wi + 1) / wcount * 100 - 100 / wcount * 0.3, 100 / wcount * 0.6));
-      }
-    }
+    function litTest(note) { return { lit: note === testNote }; }
     function drawKeyboard() {
       ui.clear(dock);
       var base = (store.state.octave + 1) * 12;
       dock.appendChild(h(doc, 'div', { class: 'piano-hint', 'data-help': 'sound.keyboard-hint', text: t('studio.keyboard.hint', { note: noteName(base) }) }));
-      fillPiano(keyHost, base);
+      dockKeys.draw(base, litTest);
       dock.appendChild(keyHost);
-      fillPiano(touchPiano, base);
+      touchPiano.draw(base, litTest);
       ui.clear(touchKeys);
       touchKeys.appendChild(h(doc, 'div', { class: 'touch-octave', 'data-help': 'transport.octave' }, [
         h(doc, 'span', { class: 'touch-label', text: t('studio.octave') }),
         h(doc, 'div', { class: 'touch-octave-row' }, [octaveButton(-1, 'touch.octave-down', 'left'), octaveButton(1, 'touch.octave-up', 'right')]),
         h(doc, 'span', { class: 'touch-octave-value', 'aria-live': 'polite', text: String(store.state.octave) })
       ]));
-      touchKeys.appendChild(h(doc, 'div', { class: 'touch-main' }, [h(doc, 'span', { class: 'touch-hint', text: t('studio.keys.touch-hint') }), touchPiano]));
+      touchKeys.appendChild(h(doc, 'div', { class: 'touch-main' }, [h(doc, 'span', { class: 'touch-hint', text: t('studio.keys.touch-hint') }), touchPiano.element]));
       touchKeys.appendChild(h(doc, 'div', { class: 'touch-side-col' }, [
         h(doc, 'button', {
           class: 'button touch-side', type: 'button', 'data-help': 'touch.hide', on: { click: function () { element.setAttribute('data-keys', 'off'); } }
         }, [ui.icon(doc, 'down', 16), h(doc, 'span', { text: t('touch.hide') })])
       ]));
     }
-    function letterFor(k) { return (k < 12 ? LOWER.charAt(k) : UPPER.charAt(k - 12)).toUpperCase(); }
-    function pianoKey(k, base, colour, left, width) {
-      var note = base + k;
-      var b = h(doc, 'button', {
-        class: 'key key-' + colour + (note === testNote ? ' lit' : ''), type: 'button', 'data-note': note, tabindex: '-1',
-        style: 'left: ' + left + '%; width: ' + width + '%', 'aria-label': noteName(note),
-        on: { pointerdown: function (e) {
-          e.preventDefault();
-          // Off the Sound stage the key is its computer key, sent to the grid (EDT-024): it sounds, and writes in edit mode.
-          if (o.enterKey && o.enterKey(letterFor(k).toLowerCase())) return;
-          playKey(note);
-        } }
-      }, [h(doc, 'span', { class: 'key-letter', text: letterFor(k) })]);
-      return b;
-    }
     function playKey(note) {
       testNote = note;
       updateTestLabel();
-      Array.prototype.forEach.call(element.querySelectorAll('.key'), function (el) { el.classList.toggle('lit', Number(el.getAttribute('data-note')) === note); });
-      Array.prototype.forEach.call(keyHost.querySelectorAll('.key'), function (el) { el.classList.toggle('lit', Number(el.getAttribute('data-note')) === note); });
+      dockKeys.light(note);
+      touchPiano.light(note);
       hear();
     }
     function updateTestLabel() { testButton.textContent = t('sound.test', { note: noteName(testNote) }); testButton.prepend(ui.icon(doc, 'play', 12)); }

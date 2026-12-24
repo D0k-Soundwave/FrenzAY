@@ -16,8 +16,6 @@
   var small = App.core.small;
 
   var HEAR_DEFAULT = 57;   // A-3, the board's "Hear on A-3"
-  var LOWER = 'zsxdcvgbhnjm', UPPER = 'q2w3er5t6y7ui';
-  var BLACK = { 1: 1, 3: 1, 6: 1, 8: 1, 10: 1 };
 
   function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 
@@ -100,7 +98,9 @@
     var main = h(doc, 'div', { class: 'arp-main' }, [head, captureNote, grid, speedBox]);
 
     // ---- the keyboard
-    var keyHost = h(doc, 'div', { class: 'arp-piano', 'data-help': 'sound.keyboard-hint' });
+    // The one keyboard (keyboard.js): the chosen chord's root ringed, its other steps dotted (board desktop-215b).
+    var piano = ui.keyboard.create(doc, { cls: 'arp-piano', label: t('arp.keys'), help: 'sound.keyboard-hint', on: { pointerdown: function (e, key) { e.preventDefault(); play(key.note); } } });
+    var keyHost = piano.element;
     var keys = h(doc, 'div', { class: 'arp-keys', role: 'group', 'aria-label': t('arp.keys') }, [
       h(doc, 'span', { class: 'arp-keys-hint', text: t('arp.keys') }), keyHost]);
 
@@ -368,29 +368,10 @@
       captureNote.textContent = capture ? t('arp.capture.on') : '';
     }
     function drawKeys() {
-      ui.clear(keyHost);
-      var base = (store.state.octave + 1) * 12;
-      var whites = [];
-      for (var k = 0; k <= 24; k++) if (!BLACK[k % 12]) whites.push(k);
-      var wcount = whites.length;
       var i = chosenIndex(store.state);
-      var lit = {};
-      if (i >= 0) viewOf(i).steps.forEach(function (s) { lit[hearNote + s] = true; });
-      function key(k, colour, left, width) {
-        var note = base + k;
-        var letter = (k < 12 ? LOWER.charAt(k) : UPPER.charAt(k - 12)).toUpperCase();
-        return h(doc, 'button', {
-          class: 'arp-key arp-key-' + colour + (lit[note] ? ' lit' : ''), type: 'button', 'data-note': note, tabindex: '-1', 'aria-label': noteName(note),
-          style: 'left: ' + left + '%; width: ' + width + '%',
-          on: { pointerdown: function (e) { e.preventDefault(); play(note); } }
-        }, [h(doc, 'span', { class: 'arp-key-letter', text: letter })]);
-      }
-      whites.forEach(function (k, wi) { keyHost.appendChild(key(k, 'white', wi / wcount * 100, 100 / wcount)); });
-      for (var j = 0; j <= 24; j++) {
-        if (!BLACK[j % 12]) continue;
-        var wi = whites.indexOf(j - 1);
-        keyHost.appendChild(key(j, 'black', (wi + 1) / wcount * 100 - 100 / wcount * 0.3, 100 / wcount * 0.6));
-      }
+      var steps = {};
+      if (i >= 0) viewOf(i).steps.forEach(function (st) { steps[hearNote + st] = true; });
+      piano.draw((store.state.octave + 1) * 12, function (note) { return steps[note] ? { root: note === hearNote, step: note !== hearNote } : null; });
     }
     function drawAll() {
       var i = chosenIndex(store.state);

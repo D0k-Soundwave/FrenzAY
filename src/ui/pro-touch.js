@@ -278,30 +278,26 @@
       store.set({ row: Math.min(store.pattern().rows - 1, at.row + m.length + 1) });
     }
 
-    // at: the white key a black key follows, which a phone's one octave
-    // places it by (the style sheet's --at).
-    function pianoKey(key, black, left, at) {
-      var b = h(doc, 'button', {
-        class: 'piano-key ' + (black ? 'black' : 'white'), type: 'button', 'data-key': key, 'data-help': 'touch.key', tabindex: '-1',
-        style: left !== undefined ? 'left: ' + left + '%; --at: ' + at : undefined
-      }, [h(doc, 'span', { class: 'piano-key-hint', 'aria-hidden': 'true', text: key.toUpperCase() })]);
-      // pointerdown, so the note sounds as the finger lands.
-      b.addEventListener('pointerdown', function (e) {
-        if (e.button > 0) return;
-        e.preventDefault();
-        var at = { pattern: store.patternIndex(), channel: store.state.channel, row: store.state.row, field: store.state.field, edit: store.state.editMode };
-        send(key);
-        beginHold(b, e, at);
-      });
-      b.addEventListener('pointermove', function (e) { moveHold(e); });
-      b.addEventListener('pointerup', function (e) { endHold(e, true); });
-      b.addEventListener('pointercancel', function (e) { endHold(e, false); });
-      b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); send(key); } });
-      return b;
-    }
-    var whites = model.TOUCH_WHITE.map(function (key) { return pianoKey(key, false); });
-    var blacks = model.TOUCH_BLACK.map(function (b) { return pianoKey(b.key, true, (b.at + 1) / model.TOUCH_WHITE.length * 100, b.at); });
-    var keys = h(doc, 'div', { class: 'piano', role: 'group', 'aria-label': t('transport.octave') }, whites.concat(blacks));
+    // The one keyboard (keyboard.js): two octaves, C to B (Z to U); a phone
+    // shows the first (phone.css, by each key's --at).
+    var piano = ui.keyboard.create(doc, {
+      count: 24, label: t('transport.octave'), help: 'touch.key',
+      on: {
+        // pointerdown, so the note sounds as the finger lands.
+        pointerdown: function (e, key) {
+          if (e.button > 0) return;
+          e.preventDefault();
+          var at = { pattern: store.patternIndex(), channel: store.state.channel, row: store.state.row, field: store.state.field, edit: store.state.editMode };
+          send(key.letter);
+          beginHold(key.el, e, at);
+        },
+        pointermove: function (e) { moveHold(e); },
+        pointerup: function (e) { endHold(e, true); },
+        pointercancel: function (e) { endHold(e, false); },
+        keydown: function (e, key) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); send(key.letter); } }
+      }
+    });
+    var keys = piano.element;
 
     function sideButton(id, cls, run, icon) {
       return h(doc, 'button', { class: 'button touch-side ' + cls, type: 'button', 'data-help': id, on: { click: run } },
@@ -363,13 +359,10 @@
       var n = ui.tracker.placeOf(state.song, state.instrument), sample = App.core.instrumentOf(state.song, state.instrument);
       soundChip.querySelector('.touch-sound-name').textContent = pad2(n + 1) + (sample && sample.name ? ' ' + sample.name : '');
       soundChip.setAttribute('aria-label', t('touch.inspector') + ': ' + soundChip.textContent);
-      whites.concat(blacks).forEach(function (b) {
-        var n = model.keyToNote(b.getAttribute('data-key'), state.octave, false);
-        b.setAttribute('aria-label', n === null ? '' : model.noteName(n));
-      });
+      piano.draw((state.octave + 1) * 12);
     }
     store.subscribe(function (state, changed) {
-      if (['octave', 'step', 'instrument', 'song'].some(function (k) { return changed.indexOf(k) !== -1; })) refresh(state);
+      if (['octave', 'step', 'instrument', 'song', 'noteNames'].some(function (k) { return changed.indexOf(k) !== -1; })) refresh(state);
     });
     refresh(store.state);
 

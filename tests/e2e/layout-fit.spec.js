@@ -275,9 +275,9 @@ test.describe('tablet 1024 x 768: the drawers and the keyboard dock have their o
     expect(await heightOf(page, '.touch-dock')).toBe(176);
     expect((await keptSizes(page)).layouts).toEqual({ tablet: { keys: 176 } });
     // The keys still answer a tap: the edge lies over the hint line only.
-    const key = await page.locator('.piano-key.white').first().boundingBox();
+    const key = await page.locator('.touch-dock .key-white').first().boundingBox();
     const top = await page.evaluate(([x, y]) => document.elementFromPoint(x, y).className, [key.x + key.width / 2, key.y + 4]);
-    expect(top).toMatch(/piano-key/);
+    expect(top).toMatch(/\bkey-white\b/);
     await page.locator('.touch-dock .panel-edge-keys').dblclick();
     expect(await heightOf(page, '.touch-dock')).toBe(136);
     await dragEdge(page, page.locator('.touch-dock .panel-edge-keys'), 0, 100);

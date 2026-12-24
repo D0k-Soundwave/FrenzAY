@@ -58,7 +58,7 @@ const rect = (page, sel) => page.locator(sel).first().evaluate((e) => { const b 
 const smallControls = (page) => page.evaluate(() => [...document.querySelectorAll('#app button, #app select, #app [role=slider], #app input, #app [role=tab], #app [role=menuitem]')]
   .map((el) => [el, el.getBoundingClientRect()])
   .filter(([el, b]) => b.width > 0 && b.height > 0 && getComputedStyle(el).visibility !== 'hidden' && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth
-    && !el.closest('.tracker') && !el.closest('.piano') && !el.closest('.arp-piano') && !el.closest('.studio-touch-keys') && Math.min(b.width, b.height) < 43.5)
+    && !el.closest('.tracker') && !el.closest('.keyboard') && !el.closest('.studio-touch-keys') && Math.min(b.width, b.height) < 43.5)
   .map(([el, b]) => (el.getAttribute('aria-label') || el.textContent.trim().slice(0, 24) || el.className) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)));
 
 // The stage reached by its edge button and big button (boards phone-204 and phone-302); Pro's Share reads Export.
@@ -157,7 +157,7 @@ test('the note pad in the tracker: octave buttons, one octave of keys, Rest, Del
   await expect(pad).toBeVisible();
   await expect(pad.getByRole('button', { name: 'Octave down' })).toBeVisible();
   await expect(pad.getByRole('button', { name: 'Octave up' })).toBeVisible();
-  const keys = pad.locator('.piano-key:visible');
+  const keys = pad.locator('.key:visible');
   await expect(keys).toHaveCount(12);
   await expect(pad.getByRole('button', { name: 'Rest', exact: true })).toBeVisible();
   await expect(pad.getByRole('button', { name: 'Delete', exact: true })).toBeVisible();
@@ -167,11 +167,11 @@ test('the note pad in the tracker: octave buttons, one octave of keys, Rest, Del
   const v = page.viewportSize();
   expect(p.right).toBeLessThanOrEqual(v.width + 1);
   expect(p.bottom).toBeLessThanOrEqual(v.height + 1);
-  for (const b of await pad.locator('button:visible:not(.piano-key), select:visible').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()))) {
+  for (const b of await pad.locator('button:visible:not(.key), select:visible').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()))) {
     expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(43.5);
   }
   await page.evaluate(() => window.App.ui.app.store.set({ editMode: true, octave: 4, row: 2, channel: 0, field: 'note' }));
-  await pad.locator('.piano-key[data-key="c"]').dispatchEvent('pointerdown', { button: 0, pointerType: 'touch', isPrimary: true });
+  await pad.locator('.key[data-key="c"]').dispatchEvent('pointerdown', { button: 0, pointerType: 'touch', isPrimary: true });
   const cell = await page.evaluate(() => window.App.ui.app.store.state.song.patterns[0].channels['1A'][2].note);
   expect(cell).toBe(64); // E in octave 4: the third white key
   // The step chooser sets how far the cursor moves after a note.
@@ -208,7 +208,7 @@ test('Sound: the Volume lane takes the width, and a finger and a pen both draw o
 
 test('Chords: every arpeggio key is clear of the dock and inside the screen', async ({ page }) => {
   await goStage(page, 'chords');
-  const keys = page.locator('.arp-piano .arp-key');
+  const keys = page.locator('.arp-piano .key');
   await expect(keys.first()).toBeVisible();
   const v = page.viewportSize();
   const bars = await page.evaluate(() => ['.dock', '.pro-phone-tabs'].map((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return r.height > 0 ? { x: r.x, y: r.y, right: r.right, bottom: r.bottom } : null; }).filter(Boolean));

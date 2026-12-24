@@ -169,18 +169,9 @@
         if (ui.tracker && ui.tracker.octaveAfter) store.set({ octave: ui.tracker.octaveAfter(store.state.octave, by) });
       });
     };
-    var padKeyEls = [];
-    var padKeys = h(doc, 'div', { class: 'pad-keys', role: 'group', 'aria-label': t('notation.entry') });
-    notation.padKeys(4).forEach(function (k, i) {
-      var el = h(doc, 'button', {
-        class: 'pad-key ' + (k.black ? 'black' : 'white'), type: 'button', 'data-help': 'touch.key',
-        'data-pitch': String(k.note % 12), 'data-black': k.black ? 'true' : null,
-        on: { click: function () { enterPitch(Number(el.getAttribute('data-note'))); } }
-      }, k.black ? [] : [h(doc, 'span', { class: 'pad-key-letter', 'aria-hidden': 'true', text: k.letter })]);
-      if (k.black) el.style.left = ((k.after + 1) / 7 * 100) + '%';
-      padKeyEls.push({ el: el, key: k, index: i });
-      padKeys.appendChild(el);
-    });
+    // The pad's keys are the one keyboard (keyboard.js): the octave chosen, C to B.
+    var padPiano = ui.keyboard.create(doc, { count: 12, letters: false, cls: 'pad-keys', label: t('notation.entry'), help: 'touch.key', on: { click: function (e, key) { enterPitch(key.note); } } });
+    var padKeys = padPiano.element;
     var pad = h(doc, 'div', { class: 'entry-pad', role: 'toolbar', 'aria-label': t('notation.entry'), hidden: true }, [
       h(doc, 'div', { class: 'pad-lengths' }, [padOctave(-1, 'touch.octave-down', 'left')]
         .concat(padValues.map(function (x) { return x.button; }))
@@ -610,11 +601,7 @@
       padValues.forEach(function (x) { x.button.setAttribute('aria-pressed', String(state.entryValue === x.value)); });
       pad.hidden = !!o.fit || state.layoutClass !== 'phone';
       if (!pad.hidden) {
-        padKeyEls.forEach(function (x) {
-          var n = notation.padKeys(state.octave)[x.index].note;
-          x.el.setAttribute('data-note', String(n));
-          x.el.setAttribute('aria-label', ui.tracker && ui.tracker.noteName ? ui.tracker.noteName(n) : String(n));
-        });
+        padPiano.draw((state.octave + 1) * 12);
       }
       printButton.sync();
       if (element.hidden || !element.isConnected) return;

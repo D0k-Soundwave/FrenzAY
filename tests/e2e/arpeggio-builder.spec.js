@@ -97,7 +97,7 @@ test('Play to capture turns the notes played into steps', async ({ page }) => {
   await open(page);
   await page.locator('.arp-capture').click();
   const base = await page.evaluate(() => (window.App.ui.app.store.state.octave + 1) * 12);
-  for (const k of [0, 3, 7, 12]) await page.locator('.arp-piano .arp-key[data-note="' + (base + k) + '"]').dispatchEvent('pointerdown');
+  for (const k of [0, 3, 7, 12]) await page.locator('.arp-piano .key[data-note="' + (base + k) + '"]').dispatchEvent('pointerdown');
   await page.locator('.arp-capture').click();
   expect((await orn(page)).steps).toEqual([0, 3, 7, 12]);
 });

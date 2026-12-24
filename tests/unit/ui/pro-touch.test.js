@@ -9,21 +9,24 @@ const App = load('src/ui/frame.js');
 load('src/ui/tracker-model.js');
 const { tracker } = App.ui;
 
-describe('the touch keyboard keys', () => {
+describe('the touch keyboard keys (the one keyboard, keyboard.js)', () => {
+  const shape = App.ui.keyboard.layout(24);
+  const whites = shape.filter((k) => !k.black), blacks = shape.filter((k) => k.black);
   it('two octaves: fourteen white keys and ten black keys, in tune with the computer keys', () => {
-    expect(tracker.TOUCH_WHITE.length).toBe(14);
-    expect(tracker.TOUCH_BLACK.length).toBe(10);
-    const notes = tracker.TOUCH_WHITE.map((k) => tracker.keyToNote(k, 4, false));
+    expect(whites.length).toBe(14);
+    expect(blacks.length).toBe(10);
+    const notes = whites.map((k) => tracker.keyToNote(tracker.keyLetter(k.k), 4, false));
+    expect(whites.map((k) => tracker.keyLetter(k.k)).join('')).toBe('zxcvbnmqwertyu');
     expect(notes[0]).toBe(60);
     expect(notes[13]).toBe(83);
     const white = new Set([0, 2, 4, 5, 7, 9, 11]);
     notes.forEach((n) => expect(white.has(n % 12)).toBe(true));
   });
   it('each black key sits between the two white keys it is a half step from', () => {
-    for (const b of tracker.TOUCH_BLACK) {
-      const note = tracker.keyToNote(b.key, 4, false);
-      const left = tracker.keyToNote(tracker.TOUCH_WHITE[b.at], 4, false);
-      const right = tracker.keyToNote(tracker.TOUCH_WHITE[b.at + 1], 4, false);
+    for (const b of blacks) {
+      const note = tracker.keyToNote(tracker.keyLetter(b.k), 4, false);
+      const left = tracker.keyToNote(tracker.keyLetter(whites[b.at].k), 4, false);
+      const right = tracker.keyToNote(tracker.keyLetter(whites[b.at + 1].k), 4, false);
       expect(note).toBe(left + 1);
       expect(right).toBe(note + 1);
     }

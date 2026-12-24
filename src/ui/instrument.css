@@ -107,12 +107,6 @@
 /* The keyboard, in the dock at the foot of the window */
 #app .studio-keys { flex: 1; min-height: 0; padding: 0 12px 10px; display: flex; flex-direction: column; }
 #app .piano-hint { padding: 8px 0 6px; color: var(--text-muted); font-size: var(--fs-sm); }
-#app .piano { position: relative; flex: 1; min-height: 70px; }
-#app .key { position: absolute; top: 0; box-sizing: border-box; padding: 0; border: 1px solid var(--key-white-line); display: flex; align-items: flex-end; justify-content: center; cursor: pointer; }
-#app .key-white { height: 100%; background: var(--key-white); color: var(--bg-chrome); border-radius: 0 0 4px 4px; }
-#app .key-black { height: 62%; background: var(--key-black); color: var(--text-muted); border-color: var(--key-black); border-radius: 0 0 3px 3px; z-index: 1; }
-#app .key.lit { background: var(--key-lit); color: var(--text-on-accent); }
-#app .key-letter { font: 600 var(--fs-xs) var(--font-mono); padding-bottom: 6px; pointer-events: none; }
 
 @container app (max-width: 1100px) { #app .studio-panel { width: 240px; } #app .lane-label { width: 100px; } }
 

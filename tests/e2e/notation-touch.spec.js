@@ -42,8 +42,8 @@ test('phone: the pad has the lengths, a rest and the octave\'s keys, all 44 px o
   await expect(page.locator('.notation-view .entry-bar')).toBeHidden();
   await expect(pad.locator('.pad-length')).toHaveCount(4);
   await expect(pad.locator('.pad-rest')).toHaveCount(1);
-  await expect(pad.locator('.pad-key.white')).toHaveCount(7);
-  await expect(pad.locator('.pad-key.black')).toHaveCount(5);
+  await expect(pad.locator('.key-white')).toHaveCount(7);
+  await expect(pad.locator('.key-black')).toHaveCount(5);
   const small = await pad.locator('button').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute('aria-label'), r.width, r.height]; }).filter(([, w, h]) => w < 44 || h < 44));
   expect(small).toEqual([]);
   const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -59,14 +59,14 @@ test('phone: a key writes its note of the chosen octave at the cursor, a rest a 
   test.skip(await page.evaluate(() => document.getElementById('app').dataset.layout) !== 'phone', 'phone only');
   await openNotation(page, 'simple');
   const pad = page.locator('.entry-pad');
-  await pad.locator('.pad-key.white[data-pitch="2"]').tap();   // D
+  await pad.locator('.key-white[data-note="62"]').tap();   // D
   expect(await cell(page, 16)).toBe(62);
   expect(await state(page, 'row')).toBe(20);                    // the cursor is past the quarter
-  await pad.locator('.pad-key.black[data-pitch="6"]').tap();    // F sharp
+  await pad.locator('.key-black[data-note="66"]').tap();    // F sharp
   expect(await cell(page, 20)).toBe(66);
   await pad.getByRole('button', { name: 'Octave up' }).tap();
   expect(await state(page, 'octave')).toBe(5);
-  await pad.locator('.pad-key.white[data-pitch="0"]').tap();    // C, an octave up
+  await pad.locator('.key-white[data-note="72"]').tap();    // C, an octave up
   expect(await cell(page, 24)).toBe(72);
   await pad.locator('.pad-rest').tap();
   expect(await cell(page, 28)).toBe('off');

@@ -298,7 +298,7 @@
 /* ---- Pro on a tablet: every button, box and field at a finger's size
    (UIX-002; docs/14: a coarse pointer always gets 44 px targets). The grid's
    cells and the keys of a keyboard are surfaces, sized by their rows. */
-#app[data-layout="tablet"][data-view="pro"] :is(button, select, summary, [role="tab"], input[type="text"], input[type="search"], input[type="number"], .number-box, .segment, .icon-button):not(.piano-key):not(.arp-key):not(.key) { min-height: 44px; min-width: 44px; }
+#app[data-layout="tablet"][data-view="pro"] :is(button, select, summary, [role="tab"], input[type="text"], input[type="search"], input[type="number"], .number-box, .segment, .icon-button):not(.key) { min-height: 44px; min-width: 44px; }
 #app[data-layout="tablet"][data-view="pro"] input[type="checkbox"], #app[data-layout="tablet"][data-view="pro"] input[type="radio"] { flex: none; width: 44px; height: 44px; margin: 0; }
 #app[data-layout="tablet"][data-view="pro"] input[type="range"] { min-height: 44px; }
 /* Pro's top rows on a tablet (boards tablet-01, tablet-02, tablet-36): the

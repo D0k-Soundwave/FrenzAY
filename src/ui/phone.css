@@ -443,18 +443,7 @@
 #app .pad-button .entry-picture { width: 24px; height: 24px; }
 #app .pad-button.pad-octave { flex: 0 0 44px; }
 #app .pad-button[aria-pressed="true"] { background: var(--bg-on); border-color: var(--line-on); color: var(--text); }
-#app .pad-keys { position: relative; display: flex; height: 76px; }
-#app .pad-key { border: 0; padding: 0; cursor: pointer; touch-action: manipulation; font: inherit; }
-#app .pad-key.white {
-  flex: 1 1 0; min-width: 44px; background: var(--key-white); color: var(--bg-app); border-right: 1px solid var(--key-white-line);
-  border-radius: 0 0 4px 4px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px;
-}
-#app .pad-key.black {
-  position: absolute; top: 0; width: calc(100% / 7 * 0.6); height: 58%; transform: translateX(-50%);
-  background: var(--key-black); color: var(--text); border-radius: 0 0 4px 4px; z-index: 1;
-}
-#app .pad-key:active { background: var(--key-lit); }
-#app .pad-key-letter { font-size: var(--fs-sm); pointer-events: none; }
+#app .pad-keys { flex: none; height: 76px; }
 /* Sideways there is little height: the lengths and the keys share one row. */
 #app[data-layout="phone"][data-orientation="landscape"] .entry-pad { flex-direction: row; align-items: stretch; gap: var(--sp-3); padding: var(--sp-1, 4px) var(--sp-3); }
 #app[data-layout="phone"][data-orientation="landscape"] .pad-lengths { flex: none; }
@@ -528,7 +517,7 @@
 
 /* ---- finger-sized controls: every button, box and field of Pro (UIX-002).
    The grid's cells and the keys of a keyboard are surfaces, sized by their rows. */
-#app[data-layout="phone"][data-view="pro"] :is(button, select, summary, [role="tab"], input[type="text"], input[type="search"], input[type="number"], .number-box):not(.piano-key):not(.arp-key):not(.key) { min-height: 44px; min-width: 44px; }
+#app[data-layout="phone"][data-view="pro"] :is(button, select, summary, [role="tab"], input[type="text"], input[type="search"], input[type="number"], .number-box):not(.key) { min-height: 44px; min-width: 44px; }
 #app[data-layout="phone"][data-view="pro"] input[type="checkbox"], #app[data-layout="phone"][data-view="pro"] input[type="radio"] { flex: none; width: 44px; height: 44px; margin: 0; }
 #app[data-layout="phone"][data-view="pro"] input[type="range"] { min-height: 44px; }
 #app[data-layout="phone"][data-view="pro"] .segment, #app[data-layout="phone"][data-view="pro"] .icon-button { min-height: 44px; min-width: 44px; height: auto; }
@@ -613,13 +602,20 @@
 #app[data-layout="phone"][data-view="pro"] .touch-sound-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #app[data-layout="phone"][data-view="pro"] .touch-sound-dot { width: 8px; height: 8px; border-radius: 2px; background: var(--accent); flex: none; }
 #app[data-layout="phone"][data-view="pro"] .touch-main .touch-hint { display: none; }
-#app[data-layout="phone"][data-view="pro"] .piano-key[data-key="q"], #app[data-layout="phone"][data-view="pro"] .piano-key[data-key="w"],
-#app[data-layout="phone"][data-view="pro"] .piano-key[data-key="e"], #app[data-layout="phone"][data-view="pro"] .piano-key[data-key="r"],
-#app[data-layout="phone"][data-view="pro"] .piano-key[data-key="t"], #app[data-layout="phone"][data-view="pro"] .piano-key[data-key="y"],
-#app[data-layout="phone"][data-view="pro"] .piano-key[data-key="u"], #app[data-layout="phone"][data-view="pro"] .piano-key[data-key="2"],
-#app[data-layout="phone"][data-view="pro"] .piano-key[data-key="3"], #app[data-layout="phone"][data-view="pro"] .piano-key[data-key="5"],
-#app[data-layout="phone"][data-view="pro"] .piano-key[data-key="6"], #app[data-layout="phone"][data-view="pro"] .piano-key[data-key="7"] { display: none; }
-#app[data-layout="phone"][data-view="pro"] .piano-key.black { left: calc((var(--at) + 1) * 100% / 7) !important; width: calc(100% / 7 * 0.6); }
+#app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="q"],
+#app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="w"],
+#app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="e"],
+#app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="r"],
+#app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="t"],
+#app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="y"],
+#app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="u"],
+#app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="2"],
+#app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="3"],
+#app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="5"],
+#app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="6"],
+#app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="7"] { display: none; }
+#app[data-layout="phone"][data-view="pro"] .touch-dock .key-white { left: calc(var(--at) * 100% / 7) !important; width: calc(100% / 7) !important; }
+#app[data-layout="phone"][data-view="pro"] .touch-dock .key-black { left: calc((var(--at) + 1) * 100% / 7) !important; width: calc(100% / 7 * 0.6) !important; }
 #app[data-layout="phone"][data-view="pro"] .touch-side-col { width: auto; flex-direction: row; gap: 6px; }
 #app[data-layout="phone"][data-view="pro"] .touch-side-col > * { flex: 1 1 0; min-width: 0; }
 #app[data-layout="phone"][data-view="pro"] .touch-side-col .touch-hide { display: none; }

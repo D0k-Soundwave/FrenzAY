@@ -66,11 +66,7 @@
 #app .mine-keys[hidden] { display: none; }
 #app .mine-keys-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: var(--fs-sm); color: var(--text-muted); }
 #app .mine-keys-title { color: var(--text); }
-#app .mine-keyboard { position: relative; display: flex; height: 76px; }
-#app .mine-key { flex: 1; min-width: 0; position: relative; padding: 0; border: 1px solid var(--key-white-line); border-radius: 0 0 4px 4px; background: var(--key-white); cursor: pointer; }
-#app .mine-key.black { flex: 0 0 auto; width: 3.2%; margin: 0 -1.6%; z-index: 1; height: 60%; background: var(--key-black); border-color: var(--key-black); }
-#app .mine-key.down { background: var(--key-lit); }
-#app .mine-key-letter { position: absolute; bottom: 4px; left: 0; right: 0; color: var(--key-white-line); font-size: var(--fs-xs); text-align: center; }
+#app .mine-keyboard { flex: none; height: 76px; }
 
 /* The Sounds found sheet */
 #app .dialog.sounds-found { width: min(720px, calc(var(--win-w) * 0.94)); max-height: calc(var(--win-h) * 0.9); display: flex; flex-direction: column; }
@@ -98,7 +94,6 @@
 #app[data-layout="phone"] .mine-find { flex: 1 1 100%; width: auto; order: 5; }
 #app[data-layout="phone"] .mine-warn { flex-wrap: wrap; }
 #app[data-layout="phone"] .found-wave, #app[data-layout="phone"] .found-cat { display: none; }
-#app[data-layout="phone"] .mine-key-letter { display: none; }
 
 /* Pro (board desktop-44): the families in the left panel's Library tab */
 #app .library-host { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }

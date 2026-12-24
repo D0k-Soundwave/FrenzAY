@@ -16,7 +16,6 @@
   var NOTE_MAX = ui.tracker.NOTE_MAX;
   var OCTAVE_MIN = ui.tracker.OCTAVE_MIN;
   var OCTAVE_MAX = ui.tracker.OCTAVE_MAX;
-  var NOTE_NAMES = ['C-', 'C#', 'D-', 'D#', 'E-', 'F-', 'F#', 'G-', 'G#', 'A-', 'A#', 'B-'];
   // The parts of a cell, left to right (docs/design/pro-grid.md, section 1).
   var FIELDS = Object.freeze(['note', 'instrument', 'envelope', 'ornament', 'volume', 'effect']);
   var ALL_FIELDS = FIELDS;
@@ -38,13 +37,9 @@
   // An effect place that is not used: 4.yz, 5.yz, 6.yz, B.yz.
   var UNUSED = '.';
 
-  // 60 is C-4 (middle C), 69 is A-4. 'off' is written R--.
-  function noteName(note) {
-    if (App.core.isNoteEnd(note)) return 'R--';
-    var name = NOTE_NAMES[note % 12];
-    if (ui.tracker.display.noteNames === 'music') name = name.replace('-', '');
-    return name + (Math.floor(note / 12) - 1);
-  }
+  // 60 is C-4 (middle C), 69 is A-4. 'off' is written R--. One namer for
+  // every screen, in tracker-basics.js (the Note names setting).
+  var noteName = ui.tracker.noteName;
 
   // n in hex in so many places, or the "too large" mark in every place.
   function fit(n, places) {
@@ -356,15 +351,6 @@
     if (row % perBeat === 0) return 'beat';
     return '';
   }
-
-  // The touch keyboard: two octaves of the computer's note keys, drawn as
-  // white keys in a row with the black keys between them. `at` is the white
-  // key a black key sits after (0 is the first white key). Every key is one
-  // that keyToNote knows, so a tap enters what the same key would.
-  var TOUCH_WHITE = Object.freeze('zxcvbnmqwertyu'.split(''));
-  var TOUCH_BLACK = Object.freeze([['s', 0], ['d', 1], ['g', 3], ['h', 4], ['j', 5], ['2', 7], ['3', 8], ['5', 10], ['6', 11], ['7', 12]].map(function (b) {
-    return Object.freeze({ key: b[0], at: b[1] });
-  }));
 
   // How far the cursor may be set to move down after a note is typed:
   // from not at all to a bar of sixteen rows.
@@ -1416,8 +1402,6 @@
     OCTAVE_MAX: OCTAVE_MAX,
     STEP_MIN: STEP_MIN,
     STEP_MAX: STEP_MAX,
-    TOUCH_WHITE: TOUCH_WHITE,
-    TOUCH_BLACK: TOUCH_BLACK,
     holdLength: holdLength,
     holdLimit: holdLimit,
     holdApply: holdApply,

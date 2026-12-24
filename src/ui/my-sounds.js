@@ -20,12 +20,9 @@
   var CARD_WAVE = [120, 30];
   var PANEL_WAVE = [240, 56];
   var ROW_WAVE = [84, 22];
-  // The small keyboard: two octaves from the C at or below the sound's
-  // root; the computer keys of the lower row play the first octave, as on
-  // the Pro grid.
-  var KEYS = 'zsxdcvgbhnjm,l.;/';
-  var OCTAVES = 2;
-  var BLACK = [1, 3, 6, 8, 10];
+  // The small keyboard is the one keyboard (keyboard.js): two octaves and the
+  // top C from the C at or below the sound's root, played by the same
+  // computer keys as the Pro grid (tracker-basics.js keyToNote).
   var HEART = 'M12 21s-7.5-4.6-9.6-9.1C.9 8.6 3 5 6.4 5c2 0 3.6 1.2 4.4 2.6h2.4C14 6.2 15.6 5 17.6 5 21 5 23.1 8.6 21.6 11.9 19.5 16.4 12 21 12 21z';
 
   // doc: the page. store: the app's store.
@@ -724,7 +721,8 @@
     // ---- Play it yourself: the small keyboard, nothing written
     var keysName = h(doc, 'span', { class: 'mine-keys-name' });
     var keysHint = h(doc, 'span', { class: 'mine-keys-hint' });
-    var keysRow = h(doc, 'div', { class: 'mine-keyboard', role: 'group' });
+    var piano = ui.keyboard.create(doc, { cls: 'mine-keyboard', label: t('mysounds.play'), on: { pointerdown: function (e, key) { e.preventDefault(); playNote(key.note); } } });
+    var keysRow = piano.element;
     var keys = {
       open: false, root: 48, item: null,
       element: h(doc, 'div', { class: 'mine-keys', hidden: true }, [
@@ -741,18 +739,7 @@
       keys.element.querySelector('.mine-keys-title').textContent = t('mysounds.play');
       keysName.textContent = it.name;
       keysHint.textContent = t('mysounds.play.hint');
-      keysRow.setAttribute('aria-label', t('mysounds.play'));
-      ui.clear(keysRow);
-      for (var i = 0; i < 12 * OCTAVES + 1; i++) {
-        (function (k) {
-          var black = BLACK.indexOf(k % 12) !== -1;
-          var letter = KEYS.charAt(k);
-          keysRow.appendChild(h(doc, 'button', {
-            class: 'mine-key' + (black ? ' black' : ''), type: 'button', 'data-key': k, 'aria-label': ui.rollModel.noteName(keys.root + k, { fifths: 0 }),
-            on: { pointerdown: function (e) { e.preventDefault(); playKey(k); } }
-          }, [letter && !black ? h(doc, 'span', { class: 'mine-key-letter', text: letter.toUpperCase() }) : null]));
-        })(i);
-      }
+      piano.draw(keys.root);
     }
     function playKey(k) {
       playNote(keys.root + k);
@@ -760,18 +747,17 @@
     function playNote(note) {
       var it = keys.item;
       if (!it) return;
-      var k = note - keys.root;
       var entry = entryOf(it);
       var copy = api.trial(function (x) { sm.useSound(x, 'tune', entry); });
       api.soundParts({ tune: [{ row: 0, length: 4, note: note }] }, 4, copy);
-      var el = keysRow.querySelector('[data-key="' + k + '"]');
-      if (el) { el.classList.add('down'); window.setTimeout(function () { el.classList.remove('down'); }, 250); }
+      piano.press(note);
     }
     function onKey(e) {
       if (!keys.open || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       var tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      var k = KEYS.indexOf(String(e.key).toLowerCase());
+      var n = ui.interact.noteOfKey(e, keys.root / 12 - 1, { plain: false, shift: false });
+      var k = n === null ? -1 : n - keys.root;
       if (k === -1) { if (e.key === 'Escape') { closeKeys(); e.stopPropagation(); } return; }
       e.preventDefault();
       e.stopPropagation();

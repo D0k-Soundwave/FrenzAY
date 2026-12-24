@@ -34,14 +34,14 @@ const MY_SOUNDS = [{ id: 'mine-1', name: 'Glass lead', category: 'lead', added: 
 
 // Each screen: its view, how it is reached, what takes the keyboard, and its on-screen keys.
 const SCREENS = {
-  'pro-tracker': { view: 'pro', state: { displayMode: 'tracker' }, focus: '.tracker-grid, [role="grid"]', touch: '.piano-key' },
+  'pro-tracker': { view: 'pro', state: { displayMode: 'tracker' }, focus: '.tracker-grid, [role="grid"]', touch: '.touch-dock .key' },
   // Pro's roll (pro-roll.js) draws its key column for reading only and takes no note keys.
   'pro-roll': { view: 'pro', state: { displayMode: 'roll' }, focus: '.proroll', touch: '.proroll-key' },
   'simple-roll': { view: 'simple', state: { displayMode: 'roll' }, focus: '.roll-grid', touch: '.roll-key[data-note]:not(.drum-row)' },
-  'pro-notation': { view: 'pro', state: { displayMode: 'notation' }, focus: '.score', touch: '.pad-key' },
+  'pro-notation': { view: 'pro', state: { displayMode: 'notation' }, focus: '.score', touch: '.pad-keys .key' },
   'pro-studio': { view: 'pro', state: { stage: 'sound' }, focus: null, touch: '.key[data-note]' },
-  'pro-chords': { view: 'pro', state: { stage: 'chords' }, focus: null, touch: '.arp-key' },
-  'pro-mysounds': { view: 'pro', state: {}, focus: null, touch: '.mine-key', mine: true }
+  'pro-chords': { view: 'pro', state: { stage: 'chords' }, focus: null, touch: '.arp-piano .key' },
+  'pro-mysounds': { view: 'pro', state: {}, focus: null, touch: '.mine-keyboard .key', mine: true }
 };
 const INPUTS = ['keys', 'touch', 'midi'];
 const CHOICES = ['try', 'write', 'record'];

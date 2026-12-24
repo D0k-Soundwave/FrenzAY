@@ -1094,19 +1094,32 @@
 #app .touch-octave-button { width: 44px; height: 44px; padding: 0; justify-content: center; }
 #app .touch-label, #app .touch-hint { color: var(--text-2); font-size: var(--fs-sm); }
 #app .touch-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-#app .piano { position: relative; flex: 1; display: flex; min-height: 0; }
-#app .piano-key { border: 0; padding: 0; cursor: pointer; touch-action: none; font: inherit; }
-#app .piano-key.white {
-  flex: 1; min-width: 0; background: var(--key-white); color: var(--bg-app); border-right: 1px solid var(--key-white-line); border-radius: 0 0 4px 4px;
-  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px;
+/* The one on-screen keyboard (keyboard.js, board desktop-215b): keys laid out
+   in per cent of its width, the black keys over the seams. Each key is a size
+   container: white keys show the octave from 16 px wide and the key cap from
+   20 px; black keys the note with its octave from 22 px, without it from 13 px,
+   nothing narrower. Lit and pressed keys keep both labels, dark on the lit colour. */
+#app .keyboard { position: relative; flex: 1; min-height: 70px; }
+#app .keyboard .key {
+  position: absolute; top: 0; box-sizing: border-box; padding: 0 0 6px; border: 1px solid var(--key-white-line); font: inherit;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px;
+  cursor: pointer; touch-action: none; container: key / inline-size; overflow: hidden;
 }
-#app .piano-key.black {
-  position: absolute; top: 0; width: calc(100% / 14 * 0.6); height: 62%; transform: translateX(-50%);
-  background: var(--key-black); color: var(--text); border-radius: 0 0 4px 4px; z-index: 1;
-  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px;
+#app .keyboard .key-white { height: 100%; background: var(--key-white); color: var(--bg-chrome); border-radius: 0 0 4px 4px; }
+#app .keyboard .key-black { height: 62%; background: var(--key-black); color: var(--text); border-color: var(--key-black); border-radius: 0 0 3px 3px; z-index: 1; padding-bottom: 4px; transform: translateX(-50%); }
+#app .keyboard .key:is(.lit, .down, :active) { background: var(--key-lit); color: var(--text-on-accent); }
+#app .keyboard .key-note { font: 700 var(--fs-sm) var(--font-mono); line-height: 1; white-space: nowrap; pointer-events: none; }
+#app .keyboard .key-black .key-note { font-size: var(--fs-xs); }
+#app .keyboard .key-cap {
+  min-width: 12px; padding: 0 2px; border: 1px solid currentColor; border-radius: 3px; opacity: 0.75;
+  font: 600 9px/12px var(--font-mono); text-align: center; pointer-events: none;
 }
-#app .piano-key:active { background: var(--key-lit); }
-#app .piano-key-hint { font-size: var(--fs-xs, 11px); pointer-events: none; }
+#app .keyboard .key-root { box-shadow: inset 0 0 0 2px var(--accent); }
+#app .keyboard .key-step::before { content: ""; position: absolute; top: 18%; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--accent); }
+@container key (width < 20px) { #app .keyboard .key-cap { display: none; } }
+@container key (width < 16px) { #app .keyboard .key-white .key-octave { display: none; } }
+@container key (width < 22px) { #app .keyboard .key-black .key-octave { display: none; } }
+@container key (width < 13px) { #app .keyboard .key-black .key-note { display: none; } }
 #app .touch-side-col { flex: none; width: 108px; display: flex; flex-direction: column; gap: 8px; }
 #app .touch-side { flex: 1; min-height: 44px; justify-content: center; }
 /* Rows a held key has been dragged over, while its note is made longer. */

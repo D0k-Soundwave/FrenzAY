@@ -86,6 +86,20 @@
   var LOWER = 'zsxdcvgbhnjm,';
   var UPPER = 'q2w3er5t6y7ui';
 
+  // The computer key printed on the on-screen key k places above the
+  // octave's C (0 to 24), or '' past the two rows: the same rows as keyToNote.
+  function keyLetter(k) { return k >= 0 && k < 12 ? LOWER.charAt(k) : (k >= 12 && k <= 24 ? UPPER.charAt(k - 12) : ''); }
+
+  // A note's name as the Note names setting shows it: 'tracker' C-4,
+  // 'music' C4 (60 is C-4, middle C); a note-off is written R--.
+  var NOTE_NAMES = ['C-', 'C#', 'D-', 'D#', 'E-', 'F-', 'F#', 'G-', 'G#', 'A-', 'A#', 'B-'];
+  function noteName(note) {
+    if (App.core && App.core.isNoteEnd && App.core.isNoteEnd(note)) return 'R--';
+    var name = NOTE_NAMES[((note % 12) + 12) % 12];
+    if (display.noteNames === 'music') name = name.replace('-', '');
+    return name + (Math.floor(note / 12) - 1);
+  }
+
   // The note a key plays, or null: not a note key, or outside the range.
   // higher: true for the same key an octave up (Shift held).
   function keyToNote(key, octave, higher) {
@@ -172,6 +186,8 @@
     OCTAVE_MIN: OCTAVE_MIN,
     OCTAVE_MAX: OCTAVE_MAX,
     keyToNote: keyToNote,
+    keyLetter: keyLetter,
+    noteName: noteName,
     plainKey: plainKey,
     tempo: tempo,
     tempoAbout: tempoAbout,

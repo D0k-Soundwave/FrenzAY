@@ -49,10 +49,5 @@
 #app .arp-use { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
 #app .arp-keys { flex: none; padding: var(--sp-2) var(--sp-4) var(--sp-3); border-top: 1px solid var(--line); background: var(--bg-panel); }
 #app .arp-keys-hint { color: var(--text-muted); font-size: var(--fs-sm); }
-#app .arp-piano { position: relative; height: 90px; margin-top: var(--sp-2); }
-#app .arp-key { position: absolute; top: 0; padding: 0; border: 1px solid var(--key-white-line); cursor: pointer; display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box; }
-#app .arp-key-white { height: 100%; background: var(--key-white); color: var(--bg-chrome); border-radius: 0 0 3px 3px; }
-#app .arp-key-black { height: 58%; background: var(--key-black); color: var(--text-muted); border-color: var(--key-black); border-radius: 0 0 3px 3px; z-index: 1; }
-#app .arp-key.lit { background: var(--key-lit); color: var(--text-on-accent); }
-#app .arp-key-letter { font: 600 10px var(--font-mono); padding-bottom: 3px; pointer-events: none; }
+#app .arp-piano { flex: none; height: 90px; margin-top: var(--sp-2); }
 @container app (max-width: 900px) { #app .arp { flex-direction: column; } #app .arp-side { width: auto; border-left: 0; border-top: 1px solid var(--line); } }

@@ -37,8 +37,10 @@
 ;     export gives COL_ADD = 174 and FRAMES = the song's frames played
 ;     once, or the nearest pair that fits 16 bits for a very long song).
 ;     Column i is x = 41 + i, solid from row 120 - h to row 119 + h, h the
-;     column's height (1 to 8) from the shape, two to a byte, the even
-;     column in the low half.
+;     column's height (1 to 8) from the shape: h - 1 in 3 bits, in three
+;     bytes for each of the screen bytes 5 to 26 the bar is in (x 40 to
+;     215), its highest bit in the first, each bit at the column's own
+;     pixel there.
 ;   - when column 174 would be due, the song has begun again at its loop
 ;     point (it loops): the bar and both clocks are put as they stood on
 ;     the loop point's frame. The columns before LOOP_COL stay drawn; from
@@ -46,7 +48,8 @@
 ;     (to x 223) and column LOOP_COL is drawn again; the time shows the
 ;     time remaining from the loop point (LOOP_SECS), drawn digit by digit
 ;     where it differs. A song that loops to its start has LOOP_COL 0 and
-;     LOOP_SECS TOTAL_SECS.
+;     LOOP_SECS TOTAL_SECS. Assembled only with LOOPS: a song that plays
+;     once ends before column 174 is due.
 ;   - the seconds clock: SEC_ADD is added; when the sum reaches SEC_CMP it
 ;     is taken away and the time remaining goes down a second, by the
 ;     machine's own frame rate (SEC_CMP / SEC_ADD frames a second, the
@@ -66,12 +69,19 @@
 ;   SEC_ADD, SEC_CMP   the seconds clock's pair
 ;   SEC_START the seconds clock's sum before the first frame
 ;   TOTAL_SECS the time shown at the start (the song's length, m:ss)
+;   DIGITS2, DIGITS3, DIGITS4   defined for a total of 10 seconds, 1 minute
+;             and 10 minutes or more: the digits that can change (a digit
+;             left of the total's first is never drawn and never changes)
+;   LOOPS     where column 174 falls due while the song plays (it loops)
+;   CLEAR_WHOLE  with LOOPS, where the loop's clear keeps no pixel of its
+;             first byte (LOOP_COL 0, or a column at the byte's left edge)
 ;   LOOP_COL, LOOP_CCLOCK   the last column drawn by the loop point's frame,
 ;             and the column clock's sum after that frame
 ;   LOOP_SECS, LOOP_SCLOCK  the time shown (the time remaining) and the
 ;             seconds clock's sum before that frame
-; and the shape's 87 bytes written in at `shape`. The block runs from ORIGIN
-; to `bar_end`; the colon after it is the export's, to draw the picture.
+; and the shape's 66 bytes written in at `shape`. The block runs from
+; ORIGIN to `bar_end`; the colon after it is the export's, to draw the
+; picture. Without the DIGITS defines a total under 10 seconds is meant.
 
         ifndef  ORIGIN
 ORIGIN  equ     #8000
@@ -108,27 +118,33 @@ LOOP_SCLOCK equ SEC_START
         endif
 
 COLUMNS  equ    174             ; the bar's columns
+SHAPE_BYTES equ 3 * 22          ; 3 bytes for each screen byte the bar is in
 X0       equ    41              ; the first column's x
 UP_H     equ    #4F             ; pixel row 119 (the centre line): its high byte
 DOWN_H   equ    #48             ; pixel row 120: its high byte
 ROW_L    equ    #C0             ; character row 14's low byte; row 15's is #E0
-DIGIT_H  equ    #4C             ; pixel row 116, the digits' top row: its high byte
-DIGIT_ROWS equ  7
-GLYPH    equ    7               ; bytes a digit
 ; The column before the first: row 119's low byte at its x, and its pixel.
 START_POS equ   (#80 >> ((X0 - 1) & 7)) * 256 + ROW_L + ((X0 - 1) >> 3)
-; The same for the column before LOOP_COL.
-LOOP_POS equ    (#80 >> ((X0 - 1 + LOOP_COL) & 7)) * 256 + ROW_L + ((X0 - 1 + LOOP_COL) >> 3)
 ; What the loop clears: from column LOOP_COL's x to x 223 (the byte past
 ; the bar, empty), on the bar's 16 pixel rows but the centre line.
 CLEAR_X  equ    X0 + LOOP_COL
 CLEAR_B  equ    CLEAR_X >> 3    ; its byte in the row
+; The same for column LOOP_COL.
+LOOP_POS equ    (#80 >> (CLEAR_X & 7)) * 256 + ROW_L + CLEAR_B
 CLEAR_L  equ    #E0 + CLEAR_B   ; row 120 there
+        ifdef   CLEAR_WHOLE
+CLEAR_BYTES equ 28 - CLEAR_B    ; whole bytes from there to x 223
+        else
 CLEAR_KEEP equ  255 & (#FF00 >> (CLEAR_X & 7))  ; the pixels left of it, kept
 CLEAR_BYTES equ 27 - CLEAR_B    ; the whole bytes after it, to x 223
+        endif
 CLEAR_STEP equ  #3C ^ CLEAR_B   ; from a row's end to the next row's start
 CLEAR_RUNS equ  15
-; The loop point's time, digit by digit.
+DIGIT_H  equ    #4C             ; pixel row 116, the digits' top row: its high byte
+DIGIT_ROWS equ  7
+GLYPH    equ    7               ; bytes a digit; a digit is kept as its place in the font
+; The time in minutes.
+TOTAL_MIN equ   TOTAL_SECS / 60
 LOOP_MIN equ    LOOP_SECS / 60
 
         org     ORIGIN
@@ -142,11 +158,114 @@ bar:
 .due:
         add     hl,de
         ld      (cclock),hl
+        ifdef   LOOPS                   ; the loop's part makes the column too long for jr
+        jp      nc,.cols
+        else
         jr      nc,.cols
-        call    column
-        ld      hl,(cclock)
+        endif
+        push    hl                      ; the column clock, for after the column
+.own_spos:
+        ld      hl,shape                ; the shape's three bytes for the last column's screen byte
+.own_cpos:
+        ld      de,START_POS            ; E: row 119's low byte, D: the last column's pixel
+        rrc     d
+        jr      nc,.byte
+        inc     e
+        inc     hl
+        inc     hl
+        inc     hl
+.byte:
+        ifdef   LOOPS
+        ld      a,e                     ; x 215 (the only x with E - D = #D9):
+        sub     d                       ; the song has begun again
+        cp      ROW_L + 26 - 1
+        jr      nz,.go
+        ; The song has begun again at its loop point: the time and both
+        ; clocks as they stood there, the columns from LOOP_COL on cleared
+        ; back to the centre line, and the shape read from column LOOP_COL,
+        ; which is then drawn again.
+        ld      hl,rec0
+        ld      a,GLYPH * (LOOP_SECS - LOOP_SECS / 10 * 10)         ; seconds
+        call    setd
+        ifdef   DIGITS2
+        ld      a,GLYPH * (LOOP_SECS / 10 - LOOP_MIN * 6)           ; tens of seconds
+        call    setd
+        endif
+        ifdef   DIGITS3
+        ld      a,GLYPH * (LOOP_MIN - LOOP_SECS / 600 * 10)         ; minutes
+        call    setd
+        endif
+        ifdef   DIGITS4
+        ld      a,GLYPH * (LOOP_SECS / 600)                         ; tens of minutes
+        call    setd
+        endif
+        ld      hl,LOOP_SCLOCK - SEC_CMP
+        ld      (sclock),hl
+        ld      hl,LOOP_CCLOCK
+        ex      (sp),hl
+        ld      hl,DOWN_H * 256 + CLEAR_L
+        ld      c,CLEAR_RUNS
+.run:
+        ifndef  CLEAR_WHOLE
+        ld      a,(hl)
+        and     CLEAR_KEEP
+        ld      (hl),a
+        inc     l
+        endif
+        ld      b,CLEAR_BYTES
+.clear:
+        ld      (hl),0
+        inc     l
+        djnz    .clear
+        ; from row 120 + n (ended at #FC) to row 112 + n, then from there
+        ; (ended at #DC) to row 121 + n, the next pixel line
+        ld      a,l
+        xor     CLEAR_STEP
+        ld      l,a
+        and     #20
+        jr      z,.line
+        inc     h
+.line:
+        dec     c
+        jr      nz,.run
+        ld      hl,shape + 3 * (CLEAR_B - 5)
+        ld      de,LOOP_POS
+.go:
+        endif
+        ld      (cpos),de
+        ld      (spos),hl
+        ld      bc,#0300                ; the height less one: its 3 bits
+.bit:
+        ld      a,(hl)
+        inc     hl
+        and     d
+        add     a,#FF                   ; carry: the column's bit is set
+        rl      c
+        djnz    .bit
+        ld      b,c
+        inc     b                       ; the height
+        ld      c,d
+        ld      l,e
+        ld      h,UP_H                  ; from row 119 up
+        ld      d,DOWN_H                ; from row 120 down
+        set     5,e
+.draw:
+        ld      a,(hl)
+        or      c
+        ld      (hl),a
+        dec     h
+        ld      a,(de)
+        or      c
+        ld      (de),a
+        inc     d
+        djnz    .draw
+        pop     hl
         ld      de,-FRAMES
+        ifdef   LOOPS
+        jp      .due
+        else
         jr      .due
+        endif
 .cols:
 .own_sclock:
         ld      hl,SEC_START - SEC_CMP  ; the seconds clock: SEC_START less SEC_CMP
@@ -159,21 +278,18 @@ bar:
         ld      (sclock),hl
         ; one second less: the digits from the right, each borrowing from
         ; the next at 0 (it goes to its limit less one)
-        ld      hl,digits
+        ld      hl,rec0
 .next:
         ld      a,(hl)
-        or      a
-        jr      z,.borrow
-        call    flip
-        dec     (hl)
-        jr      flip
-.borrow:
-        inc     hl
-        ld      a,(hl)                  ; the limit
-        dec     a
+        sub     GLYPH
+        jr      nc,setd
+        ifdef   DIGITS2
         dec     hl
+        ld      a,(hl)                  ; its limit less one
+        inc     hl
         call    setd
         jr      .next
+        endif
 
 ; The digit at HL to A on the screen, and HL on to the next digit. A digit
 ; already showing it is left as it is.
@@ -186,30 +302,25 @@ setd:
         ld      (hl),a
         call    flip
 .same:
-        inc     hl
-        inc     hl
-        inc     hl
-        inc     hl
+        dec     hl
+        dec     hl
+        dec     hl
+        dec     hl
         ret
 
 ; ---------------------------------------------------------------- one digit
 
-; Turns over the pixels of the digit at HL (its value, limit, low byte and
-; shift) on rows 116 to 122: drawn where it was not, taken off where it
-; was. Keeps HL.
+; Turns over the pixels of the digit at HL (its place in the font, the low
+; byte of its row 116, and its pixels from that byte's left edge, 1 or 7)
+; on rows 116 to 122: drawn where it was not, taken off where it was. Keeps
+; HL.
 flip:
         push    hl
-        ld      a,(hl)                  ; the value
-        inc     hl
+        ld      a,(hl)                  ; its place in the font
         inc     hl
         ld      e,(hl)                  ; row 116's low byte
         inc     hl
-        ld      c,(hl)                  ; pixels right of the byte's left edge (1 to 7)
-        ld      l,a
-        add     a,a
-        add     a,a
-        add     a,a
-        sub     l                       ; 7 x the value
+        ld      c,(hl)                  ; pixels right of the byte's left edge
         ld      hl,font
         add     a,l
         ld      l,a
@@ -247,114 +358,31 @@ flip:
         pop     hl
         ret
 
-; ---------------------------------------------------------------- one column
-
-column:
-.own_spos:
-        ld      hl,shape                ; this column's byte of the shape
-.own_cpos:
-        ld      de,START_POS            ; E: row 119's low byte, D: the last column's pixel
-        ld      a,l
-        cp      255 & (shape + COLUMNS / 2)
-        call    z,restart               ; past the last: the song has begun again
-        rrc     d
-        jr      nc,.byte
-        inc     e
-.byte:
-        ld      (cpos),de
-        ld      a,d
-        and     #AA                     ; x even: an odd column, its height in the byte's
-        ld      a,(hl)                  ; high half, and the next column in the next byte
-        jr      z,.even
-        inc     hl
-        rrca
-        rrca
-        rrca
-        rrca
-.even:
-        and     15
-        ld      b,a                     ; the height
-        ld      (spos),hl
-        ld      c,d
-        ld      l,e
-        ld      h,UP_H                  ; from row 119 up
-        ld      d,DOWN_H                ; from row 120 down
-        set     5,e
-.draw:
-        ld      a,(hl)
-        or      c
-        ld      (hl),a
-        dec     h
-        ld      a,(de)
-        or      c
-        ld      (de),a
-        inc     d
-        djnz    .draw
-        ret
-
-; The song has begun again at its loop point: the time and both clocks as
-; they stood there, the columns from LOOP_COL on cleared back to the centre
-; line. -> HL and DE as column reads them for column LOOP_COL, which it then
-; draws again.
-restart:
-        ld      hl,digits
-        ld      a,LOOP_SECS - LOOP_SECS / 10 * 10       ; seconds
-        call    setd
-        ld      a,LOOP_SECS / 10 - LOOP_MIN * 6         ; tens of seconds
-        call    setd
-        ld      a,LOOP_MIN - LOOP_SECS / 600 * 10       ; minutes
-        call    setd
-        ld      a,LOOP_SECS / 600                       ; tens of minutes
-        call    setd
-        ld      hl,LOOP_SCLOCK - SEC_CMP
-        ld      (sclock),hl
-        ld      hl,LOOP_CCLOCK
-        ld      (cclock),hl
-        ld      hl,DOWN_H * 256 + CLEAR_L
-        ld      c,CLEAR_RUNS
-.run:
-        ld      a,(hl)
-        and     CLEAR_KEEP
-        ld      (hl),a
-        inc     l
-        ld      b,CLEAR_BYTES
-.clear:
-        ld      (hl),0
-        inc     l
-        djnz    .clear
-        ; from row 120 + n (ended at #FC) to row 112 + n, then from there
-        ; (ended at #DC) to row 121 + n, the next pixel line
-        ld      a,l
-        xor     CLEAR_STEP
-        ld      l,a
-        and     #20
-        jr      z,.line
-        inc     h
-.line:
-        dec     c
-        jr      nz,.run
-        ld      hl,shape + LOOP_COL / 2
-        ld      de,LOOP_POS
-        ret
-
 ; ---------------------------------------------------------------- its bytes
 
-; The four values kept from frame to frame are held in the instructions
-; that read them (the clocks, the shape's place and the column's place).
+; The values kept from frame to frame are held in the instructions that
+; read them (the clocks, the shape's place, the column's place).
 cclock  equ     bar.own_cclock + 1
 sclock  equ     bar.own_sclock + 1
-spos    equ     column.own_spos + 1
-cpos    equ     column.own_cpos + 1
-; Each digit of the time remaining, from the right: its value (at the
-; start, TOTAL_SECS's), its limit, row 116's low byte at its x, and its x
-; within that byte (never 0).
-TOTAL_MIN equ   TOTAL_SECS / 60
+spos    equ     bar.own_spos + 1
+cpos    equ     bar.own_cpos + 1
+; Each digit of the time remaining that can change, from the left: its
+; place in the font (at the start, TOTAL_SECS's), the low byte of its row
+; 116 and its pixels from that byte's left edge, then the next digit's
+; limit less one (as its place in the font). The first digit's limit is
+; never read: it never borrows.
 digits:
-        db      TOTAL_SECS - TOTAL_SECS / 10 * 10, 10, ROW_L + (23 >> 3), 23 & 7       ; seconds, at x 23
-        db      TOTAL_SECS / 10 - TOTAL_MIN * 6, 6, ROW_L + (17 >> 3), 17 & 7          ; tens of seconds, x 17
-        db      TOTAL_MIN - TOTAL_SECS / 600 * 10, 10, ROW_L + (7 >> 3), 7 & 7         ; minutes, x 7
-        db      TOTAL_SECS / 600, 10, ROW_L + (1 >> 3), 1 & 7                          ; tens of minutes, x 1
-digits_end:
+        ifdef   DIGITS4
+        db      GLYPH * (TOTAL_SECS / 600), ROW_L, 1, GLYPH * 9                        ; tens of minutes, at x 1
+        endif
+        ifdef   DIGITS3
+        db      GLYPH * (TOTAL_MIN - TOTAL_SECS / 600 * 10), ROW_L, 7, GLYPH * 5       ; minutes, x 7
+        endif
+        ifdef   DIGITS2
+        db      GLYPH * (TOTAL_SECS / 10 - TOTAL_MIN * 6), ROW_L + 2, 1, GLYPH * 9     ; tens of seconds, x 17
+        endif
+rec0:
+        db      GLYPH * (TOTAL_SECS - TOTAL_SECS / 10 * 10), ROW_L + 2, 7              ; seconds, x 23
 ; The digits 0 to 9, 5 pixels wide (bits 7 to 3) and 7 rows high: the
 ; shapes of the test tapes D0k approved by eye.
 font:
@@ -368,10 +396,11 @@ font:
         db      #F8, #08, #10, #20, #40, #40, #40       ; 7
         db      #70, #88, #88, #70, #88, #88, #70       ; 8
         db      #70, #88, #88, #78, #08, #10, #60       ; 9
-; The shape: 174 heights of 1 to 8, two to a byte, the even column in the
-; low half, written in by the export.
+; The shape: 174 heights of 1 to 8, each less one in 3 bits, written in by
+; the export: for each screen byte from x 40 to x 215, three bytes, the
+; highest bit first, each column's bit at its pixel (x 40 and 215 unused).
 shape:
-        ds      COLUMNS / 2
+        ds      SHAPE_BYTES
 bar_end:
 
 ; Not part of the block: the colon the export draws between the minutes and

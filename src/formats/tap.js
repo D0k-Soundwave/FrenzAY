@@ -64,7 +64,9 @@
 // bar's routine (src/players/bar.asm) once a frame after Play; its block
 // goes straight after the code (the player and its song data, or a banked
 // stream's header), and takes the song's shape (core.songShape of the
-// frames played once), its length in frames and the machine's seconds clock.
+// frames played once), its length in frames and the machine's seconds clock,
+// with only the parts the song runs (EXP-008: the digits that can change,
+// and the loop's part only where the song begins again).
 // Nothing else: no text, no name and no message (EXP-004). The tape
 // headers carry the name given (the song's file name), which the Spectrum
 // shows while it loads.
@@ -90,7 +92,7 @@
   var ROM_STACK = 50;        // the room CLEAR insists on above the work space [P: ROM CLEAR, #1EC9]
   var STACK_MARKS = 3;       // the GO SUB end mark and the error address under the code [P: ROM CLEAR, #1EE2 to #1EE6]
   var PLAYER_STACK = 14;     // the deepest either player's stack goes [M: 26 November 2026, test-only Z80 core]
-  var BAR_STACK = 20;        // the deepest the program goes with the song bar: USR's return, the frame's call, the bar's and its own 14 [M: 23 December 2026, test-only Z80 core, tests/players/song-bar.test.js; 18 before the bar went back to the loop point]
+  var BAR_STACK = 18;        // the deepest the program goes with the song bar: USR's return, the frame's call, the bar's and its own 12 [M: 24 December 2026, test-only Z80 core, tests/players/song-bar.test.js; 20 before the bar was made smaller (EXP-008), 18 before it went back to the loop point]
   // screen: the loader also loads the screen; bar: the program calls the bar.
   function tapFloor(loads, screen, bar) {
     var end = BASIC_START + basicLoader(65535, 65535, loads, screen).length + VARS_END + EDIT_LINE + LOAD_ROOM + VAL_ROOM;
@@ -427,6 +429,16 @@
     return { frame: m, column: Math.floor(sum / cols.cmp) - 1, cclock: sum % cols.cmp, seconds: Math.floor(s / secs.cmp), sclock: s % secs.cmp };
   }
 
+  // The shape as the routine reads it: each height less one in 3 bits, in
+  // three bytes for each screen byte the bar is in (from x 40), the highest
+  // bit in the first, each column's bit at its own pixel there.
+  function packShape(heights, block, at) {
+    heights.forEach(function (h, i) {
+      var x = BAR.LINE_FROM + i;
+      for (var b = 0; b < 3; b++) if (((h - 1) >> (2 - b)) & 1) block[at + 3 * ((x >> 3) - (BAR.LINE_FROM >> 3)) + b] |= 0x80 >> (x & 7);
+    });
+  }
+
   // A pixel of the screen: its byte (from 16,384) and bit.
   function pixelAt(x, y) { return ((y & 0xc0) << 5) | ((y & 7) << 8) | ((y & 0x38) << 2) | (x >> 3); }
   function plot(screen, x, y) { screen[pixelAt(x, y)] |= 0x80 >> (x & 7); }
@@ -472,6 +484,16 @@
     var left = total - loop.seconds;     // the time remaining from the loop point
     var defines = { FRAMES: cols.cmp, COL_ADD: cols.add, SEC_ADD: secs.add, SEC_CMP: secs.cmp, SEC_START: start, TOTAL_SECS: total,
       LOOP_COL: loop.column, LOOP_CCLOCK: loop.cclock, LOOP_SECS: left, LOOP_SCLOCK: loop.sclock };
+    // Only what the song runs (EXP-008): the digits that can change (none
+    // left of the total's first), and the loop's part where column 174
+    // falls due while the song plays (on the call the column clock's sum,
+    // FRAMES - 1 + calls x COL_ADD, reaches 175 x FRAMES).
+    [10, 60, 600].forEach(function (s, i) { if (total >= s) defines['DIGITS' + (i + 2)] = true; });
+    if (loops || Math.ceil((heights.length * cols.cmp + 1) / cols.add) <= once) defines.LOOPS = true;
+    // The loop's clear keeps no pixel of its first byte where it starts at
+    // the byte's left edge or at column 0 (x 40, left of the bar, is empty).
+    var clearX = BAR.LINE_FROM + loop.column;
+    if (defines.LOOPS && (loop.column === 0 || !(clearX & 7))) defines.CLEAR_WHOLE = true;
     // The player's program with the call (BAR), at the same place: 3 bytes
     // longer, its song data after it as before.
     var pb = sp.playerBuild;
@@ -487,7 +509,7 @@
     var made = formats.z80asm.assemble(App.players.sources.bar, { defines: Object.assign({ ORIGIN: barAt }, defines) });
     var B = made.labels;
     var block = Uint8Array.from(made.bytes.subarray(0, B.bar_end - barAt));
-    for (var i = 0; i < heights.length; i += 2) block[B.shape - barAt + (i >> 1)] = heights[i] | ((heights[i + 1] || 0) << 4);
+    packShape(heights, block, B.shape - barAt);
     // Room: below the banked memory, and clear of the working memory and a
     // song placed apart.
     var end = barAt + block.length;

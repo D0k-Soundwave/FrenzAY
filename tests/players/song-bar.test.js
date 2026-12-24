@@ -254,13 +254,15 @@ describe('the tape: the code with the bar after it, then the screen loaded as SC
       // summer.pt3 once through: 4,334 frames on the 128K, 4,224 on the Pentagon, 1:27 on both
       expect(r.bar.total).toBe(87);
       expect(clockText(scr, r.bar.total)).toBe('1:27 inf');
-      // the code block: the player, its song data, then the bar, its shape two heights a byte
+      // the code block: the player, its song data, then the bar, its shape each height less one in 3 bits: three bytes for each
+      // screen byte from x 40, the highest bit first, each column's bit at its pixel
       const plain = F.exportTap(pt3('summer.pt3'), { target, name: 'x', pack: false });
       const code = z80.readTap(plain.bytes)[3].data;
       expect(z80.readHeader(z80.readTap(plain.bytes)[2]).param1).toBe(plain.spectrum.origin);
       expect(code.length).toBe(plain.bar.at + plain.bar.size - plain.spectrum.origin);
       const shapeAt = plain.bar.labels.shape - plain.spectrum.origin;
-      for (let i = 0; i < 174; i++) expect((code[shapeAt + (i >> 1)] >> (4 * (i & 1))) & 15).toBe(plain.bar.heights[i]);
+      const shapeBit = (x, b) => (code[shapeAt + 3 * ((x >> 3) - 5) + b] >> (7 - (x & 7))) & 1;
+      for (let i = 0; i < 174; i++) expect(1 + 4 * shapeBit(41 + i, 0) + 2 * shapeBit(41 + i, 1) + shapeBit(41 + i, 2)).toBe(plain.bar.heights[i]);
     }
   });
 

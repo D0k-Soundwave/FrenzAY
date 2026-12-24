@@ -170,6 +170,13 @@
     var id = App.core.instrumentIdAt(song, place);
     return id === -1 ? place : id;
   }
+  // How far the cursor may be set to move down after a note is typed: from not at all to a bar of sixteen rows.
+  var STEP_MIN = 0;
+  var STEP_MAX = 16;
+  // The octave after a step up or down, kept in range.
+  function octaveAfter(octave, by) {
+    return Math.max(OCTAVE_MIN, Math.min(OCTAVE_MAX, octave + by));
+  }
   // The rest is added by tracker-model.js when Pro loads (it sets `full`).
   ui.tracker = {
     full: false,
@@ -185,6 +192,9 @@
     NOTE_MAX: NOTE_MAX,
     OCTAVE_MIN: OCTAVE_MIN,
     OCTAVE_MAX: OCTAVE_MAX,
+    STEP_MIN: STEP_MIN,
+    STEP_MAX: STEP_MAX,
+    octaveAfter: octaveAfter,
     keyToNote: keyToNote,
     keyLetter: keyLetter,
     noteName: noteName,

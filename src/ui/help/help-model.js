@@ -48,7 +48,7 @@
     'songs.screen', 'songs.back', 'songs.add', 'songs.copy', 'songs.item', 'songs.play', 'songs.open', 'songs.more', 'songs.shared', 'songs.set',
     'sfx.list', 'sfx.add', 'sfx.kinds', 'sfx.kind.jump', 'sfx.kind.coin', 'sfx.kind.shot', 'sfx.kind.explosion', 'sfx.kind.powerup', 'sfx.kind.hit', 'sfx.draw', 'sfx.type', 'sfx.hear', 'sfx.hear-on', 'sfx.lane.loudness', 'sfx.lane.pitch', 'sfx.lane.hiss', 'sfx.randomise', 'sfx.mutate', 'sfx.shape.note', 'sfx.shape.hiss-on', 'sfx.shape.length', 'sfx.shape.start', 'sfx.shape.slide', 'sfx.shape.wobble', 'sfx.shape.rise', 'sfx.shape.hiss', 'sfx.shape.loud', 'sfx.room-title', 'sfx.room-title-pro', 'sfx.room-bytes', 'sfx.room.changes', 'sfx.room.free-key',
     'fresh.save', 'fresh.confirm',
-    'keys.box', 'keys.try', 'keys.write', 'keys.record', 'status.keys', 'keys.plays-only', 'keyboard.key'
+    'keys.box', 'keys.try', 'keys.write', 'keys.record', 'status.keys', 'keys.plays-only', 'keyboard.key', 'keyboard.button', 'keyboard.size'
   ].forEach(function (id) { STAND_INS[id] = { title: '' }; });
 
   function appName() { return App.identity ? App.identity.name : '{app}'; }

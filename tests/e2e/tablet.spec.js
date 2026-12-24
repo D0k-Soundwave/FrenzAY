@@ -387,7 +387,8 @@ test.describe('Pro Write touch pieces', () => {
   test('the keyboard dock sits under the grid with the octave, Rest, Delete and Hide', async ({ page }) => {
     const dock = page.locator('.touch-dock');
     await expect(dock).toBeVisible();
-    await expect(dock.locator('.key-white')).toHaveCount(14);
+    // Two octaves and the top C, as board desktop-215b's tablet inset (ruled for the tablet, 24 December 2026).
+    await expect(dock.locator('.key-white')).toHaveCount(15);
     await expect(dock.locator('.key-black')).toHaveCount(10);
     for (const name of ['Octave down', 'Octave up', 'Rest', 'Delete', 'Hide']) await expect(dock.getByRole('button', { name })).toBeVisible();
     const g = await box(page, '.tracker');

@@ -141,7 +141,7 @@ test.describe('tablet 1024 x 768, keyboard open', () => {
     expect(state.keys && state.dock === 'dock').toBe(false);
     // Opening the keyboard again puts the mixer away.
     await page.getByRole('button', { name: /keyboard/i }).first().click().catch(() => {});
-    await page.evaluate(() => { const s = document.querySelector('.touch-keys-show'); if (s && !s.hidden) s.click(); });
+    await page.evaluate(() => { const s = document.querySelector('.keys-box .keys-keyboard'); if (s && s.getAttribute('aria-pressed') !== 'true') s.click(); });
     await page.waitForTimeout(300);
     const after = await page.evaluate(() => ({ keys: !document.querySelector('.touch-dock').hidden, dock: window.App.ui.app.store.state.panels.bottom }));
     expect(after.keys && after.dock === 'dock').toBe(false);
@@ -282,7 +282,7 @@ test.describe('tablet 1024 x 768: the drawers and the keyboard dock have their o
     expect(await heightOf(page, '.touch-dock')).toBe(136);
     await dragEdge(page, page.locator('.touch-dock .panel-edge-keys'), 0, 100);
     await expect(page.locator('.touch-dock')).toBeHidden();
-    await expect(page.locator('.touch-keys-show')).toBeVisible();
+    await expect(page.locator('.keys-box .keys-keyboard')).toHaveAttribute('aria-pressed', 'false');
   });
 });
 

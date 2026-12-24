@@ -331,7 +331,8 @@ test('Simple, Draw and Advanced edit the same lines', async ({ page }) => {
 test('the computer keyboard plays keys: Z is the C of the octave, and the Test label follows', async ({ page }) => {
   await openStudio(page);
   await page.evaluate(() => window.App.ui.app.store.set({ octave: 4 }));
-  await expect(page.locator('.dock .piano-hint')).toContainText('Z is C-4');
+  await expect(page.locator('.dock .key-dock-range')).toHaveText('C-4 to C-6');
+  await expect(page.locator('.dock .touch-dock .key[data-note="60"] .key-cap')).toHaveText('Z');
   await page.keyboard.press('z');
   await expect(studio(page).locator('.studio-test')).toHaveText('Test C-4');
   await expect(page.locator('.dock .key.lit')).toHaveAttribute('data-note', '60');

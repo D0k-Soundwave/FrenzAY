@@ -352,15 +352,10 @@
     return '';
   }
 
-  // How far the cursor may be set to move down after a note is typed:
-  // from not at all to a bar of sixteen rows.
-  var STEP_MIN = 0;
-  var STEP_MAX = 16;
-
-  // The octave after a step up or down, kept in range.
-  function octaveAfter(octave, by) {
-    return Math.max(OCTAVE_MIN, Math.min(OCTAVE_MAX, octave + by));
-  }
+  // The step range and the octave step are the basics' (tracker-basics.js), which load with the page.
+  var STEP_MIN = ui.tracker.STEP_MIN;
+  var STEP_MAX = ui.tracker.STEP_MAX;
+  var octaveAfter = ui.tracker.octaveAfter;
 
   // The parts of a cell that are on screen with these column groups
   // ({ notes, volumes, effects }) switched on, left to right.

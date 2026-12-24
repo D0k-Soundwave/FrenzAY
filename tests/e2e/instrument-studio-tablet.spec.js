@@ -82,7 +82,7 @@ test('everything a finger must hit is at least 44 px', async ({ page }) => {
 });
 
 test('the volume and pitch lanes show without scrolling, with the finger-and-pen words', async ({ page }) => {
-  const dock = await rect(page, '.studio-touch-keys');
+  const dock = await rect(page, 'section.studio > .touch-dock');
   const pitch = await rect(page, '.lane-svg.lane-pitch');
   expect(pitch.bottom).toBeLessThanOrEqual(dock.y + 1);
   const vol = await rect(page, '.lane-svg.lane-volume');
@@ -102,30 +102,30 @@ test('the settings are cards under the lanes, side by side: Length and loop, Har
   // The settings are reached by scrolling the stage; the last card then clears the keyboard.
   await studio(page).locator('.studio-panel .panel-card').last().scrollIntoViewIfNeeded();
   const used = await rect(page, '.studio-panel .panel-card:last-child');
-  const dock = await rect(page, '.studio-touch-keys');
+  const dock = await rect(page, 'section.studio > .touch-dock');
   expect(used.bottom).toBeLessThanOrEqual(dock.y + 1);
 });
 
-test('the keyboard sits at the foot with the octave buttons and Hide; Hide folds it and Show brings it back', async ({ page }) => {
-  const keys = page.locator('.studio-touch-keys');
+test('the keyboard dock sits at the foot with the octave buttons and Hide; Hide folds it and the Keys box\'s keyboard button brings it back', async ({ page }) => {
+  const keys = page.locator('section.studio > .touch-dock');
   await expect(keys).toBeVisible();
   await expect(keys.locator('.key-white')).toHaveCount(15);
   for (const name of ['Octave down', 'Octave up', 'Hide']) await expect(keys.getByRole('button', { name, exact: true })).toBeVisible();
   const before = await page.evaluate(() => window.App.ui.app.store.state.octave);
   await keys.getByRole('button', { name: 'Octave up', exact: true }).click();
   expect(await page.evaluate(() => window.App.ui.app.store.state.octave)).toBe(before + 1);
-  const white = await rect(page, '.studio-touch-keys .key-white');
+  const white = await rect(page, 'section.studio > .touch-dock .key-white');
   expect(white.w).toBeGreaterThanOrEqual(page.viewportSize().width >= 1000 ? 40 : 30);
-  const dock = await rect(page, '.studio-touch-keys');
+  const dock = await rect(page, 'section.studio > .touch-dock');
   expect(dock.bottom).toBeLessThanOrEqual(page.viewportSize().height + 1);
   await keys.getByRole('button', { name: 'Hide', exact: true }).click();
   await expect(keys).toBeHidden();
-  await studio(page).getByRole('button', { name: 'Keyboard', exact: true }).click();
+  await page.locator('.keys-box .keys-keyboard').click();
   await expect(keys).toBeVisible();
 });
 
 test('a tapped key sounds the instrument and lights', async ({ page }) => {
-  const key = page.locator('.studio-touch-keys .key-white').nth(2);
+  const key = page.locator('section.studio > .touch-dock .key-white').nth(2);
   await key.tap();
   await expect(key).toHaveClass(/lit/);
 });

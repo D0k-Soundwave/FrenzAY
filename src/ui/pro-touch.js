@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Pro Write on a tablet (boards tablet-01 and tablet-02): the cell menu that
-// a long press (or a right-click) opens, the touch keyboard under the grid
-// and the button that opens the inspector as a drawer. The grid itself, the
+// a long press (or a right-click) opens, the way the keyboard dock's keys
+// reach the grid (key-dock.js draws the dock) with hold for length, and the
+// button that opens the inspector as a drawer. The grid itself, the
 // cursor and the editing rules stay in tracker.js; this file only drives
 // them the way a finger does.
 'use strict';
@@ -18,8 +19,9 @@
 
   // grid: the tracker element from createTracker.
   // hooks: { openInspector(), toggleInspector() }.
-  // Returns { dock, show, inspectorButton, closeMenu, send }; send(key) is a key press at
-  // the grid, which the dock's keyboard uses too (EDT-024).
+  // Returns { channels, inspectorButton, closeMenu, send, hold }; send(key) is a key press at
+  // the grid, which the keyboard dock uses (EDT-024); hold: { begin(keyEl, e, at), move(e), end(e, commit) },
+  // a key held and dragged down for a longer note.
   function createProTouch(doc, store, grid, hooks) {
     var h = ui.h, t = ui.t, model = ui.tracker;
     var hook = hooks || {};
@@ -202,17 +204,7 @@
       openCellMenu(cellEl, e.isTrusted && (e.clientX || e.clientY) ? { x: e.clientX, y: e.clientY } : null);
     });
 
-    // ---- the touch keyboard
-    var octaveShown = h(doc, 'span', { class: 'touch-octave-value', 'aria-live': 'polite' });
-    // The phone's pad names it in a word and a number between its buttons (board phone-02).
-    var octaveShort = h(doc, 'span', { class: 'touch-octave-short', 'aria-hidden': 'true' });
-    function octaveButton(by, id, icon) {
-      return h(doc, 'button', {
-        class: 'button touch-octave-button', type: 'button', 'aria-label': t(id), title: t(id), 'data-help': id,
-        on: { click: function () { store.set({ octave: model.octaveAfter(store.state.octave, by) }); } }
-      }, [ui.icon(doc, icon, 16)]);
-    }
-
+    // ---- the keyboard dock's way in (key-dock.js draws the dock; its keys come here on the Write stage)
     // A key press at the grid, as the keyboard sends it, so that every rule
     // of entering a note (edit mode off only sounds it, the step, the
     // instrument) stays in one place.
@@ -277,94 +269,6 @@
       // The cursor goes on to the row after the note-off.
       store.set({ row: Math.min(store.pattern().rows - 1, at.row + m.length + 1) });
     }
-
-    // The one keyboard (keyboard.js): two octaves, C to B (Z to U); a phone
-    // shows the first (phone.css, by each key's --at).
-    var piano = ui.keyboard.create(doc, {
-      count: 24, label: t('transport.octave'), help: 'touch.key',
-      on: {
-        // pointerdown, so the note sounds as the finger lands.
-        pointerdown: function (e, key) {
-          if (e.button > 0) return;
-          e.preventDefault();
-          var at = { pattern: store.patternIndex(), channel: store.state.channel, row: store.state.row, field: store.state.field, edit: store.state.editMode };
-          send(key.letter);
-          beginHold(key.el, e, at);
-        },
-        pointermove: function (e) { moveHold(e); },
-        pointerup: function (e) { endHold(e, true); },
-        pointercancel: function (e) { endHold(e, false); },
-        keydown: function (e, key) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); send(key.letter); } }
-      }
-    });
-    var keys = piano.element;
-
-    function sideButton(id, cls, run, icon) {
-      return h(doc, 'button', { class: 'button touch-side ' + cls, type: 'button', 'data-help': id, on: { click: run } },
-        (icon ? [ui.icon(doc, icon, 16)] : []).concat([h(doc, 'span', { text: t(id) })]));
-    }
-    var show = h(doc, 'button', { class: 'button touch-keys-show', type: 'button', hidden: true, 'data-help': 'transport.octave', on: { click: function () { setKeys(true); } } },
-      [h(doc, 'span', { text: t('touch.keys-show') })]);
-    // The phone's note pad (board phone-02) adds the sound notes are written
-    // with, which opens the inspector to change it, and the step: how many
-    // rows the cursor moves on after a note. A tablet's dock leaves both out.
-    var soundChip = h(doc, 'button', {
-      class: 'button touch-sound', type: 'button', 'data-help': 'touch.inspector',
-      on: { click: function () { if (hook.openInspector) hook.openInspector(); } }
-    }, [h(doc, 'span', { class: 'touch-sound-dot', 'aria-hidden': 'true' }), h(doc, 'span', { class: 'touch-sound-name' })]);
-    var stepOptions = [];
-    for (var st = model.STEP_MIN; st <= model.STEP_MAX; st++) stepOptions.push(h(doc, 'option', { value: String(st), text: t('touch.step', { n: st }) }));
-    var stepBox = h(doc, 'select', {
-      class: 'touch-step', 'aria-label': t('touch.step.label'), title: t('touch.step.label'), 'data-help': 'transport.step',
-      on: { change: function () { store.set({ step: Number(stepBox.value) }); } }
-    }, stepOptions);
-    var dock = h(doc, 'div', { class: 'touch-dock', role: 'region', 'aria-label': t('touch.keys-show') }, [
-      h(doc, 'div', { class: 'touch-octave', 'data-help': 'transport.octave' }, [
-        h(doc, 'span', { class: 'touch-label', text: t('transport.octave') }),
-        h(doc, 'div', { class: 'touch-octave-row' }, [octaveButton(-1, 'touch.octave-down', 'left'), octaveButton(1, 'touch.octave-up', 'right')]),
-        octaveShown,
-        octaveShort,
-        soundChip
-      ]),
-      h(doc, 'div', { class: 'touch-main' }, [h(doc, 'span', { class: 'touch-hint', text: t('touch.keys-hint') }), keys]),
-      h(doc, 'div', { class: 'touch-side-col' }, [
-        sideButton('touch.rest', 'touch-rest', function () { send('a'); }),
-        sideButton('touch.delete', 'touch-delete', function () { send('Delete'); }),
-        ui.interact.chooseSwitch(doc, store),
-        stepBox,
-        sideButton('touch.hide', 'touch-hide', function () { setKeys(false); }, 'down')
-      ])
-    ]);
-    // The sound and the step are the phone's alone: on other screens they are
-    // taken out of the dock, not merely hidden.
-    var octaveBox = soundChip.parentNode, sideCol = stepBox.parentNode, hideButton = sideCol.querySelector('.touch-hide');
-    function placePhonePieces(state) {
-      var phone = state.layoutClass === 'phone';
-      if (phone && !soundChip.parentNode) { octaveBox.appendChild(soundChip); sideCol.insertBefore(stepBox, hideButton); }
-      if (!phone && soundChip.parentNode) { octaveBox.removeChild(soundChip); sideCol.removeChild(stepBox); }
-    }
-    store.subscribe(function (state, changed) { if (changed.indexOf('layoutClass') !== -1) placePhonePieces(state); });
-    placePhonePieces(store.state);
-    function setKeys(on) {
-      dock.hidden = !on;
-      // The phone held sideways gives the grid the pad's place (phone.css).
-      if (dock.parentNode) dock.parentNode.classList.toggle('keys-off', !on);
-      show.hidden = on;
-    }
-
-    function refresh(state) {
-      octaveShown.textContent = String(state.octave);
-      octaveShort.textContent = t('touch.octave-short', { n: state.octave });
-      stepBox.value = String(state.step);
-      var n = ui.tracker.placeOf(state.song, state.instrument), sample = App.core.instrumentOf(state.song, state.instrument);
-      soundChip.querySelector('.touch-sound-name').textContent = pad2(n + 1) + (sample && sample.name ? ' ' + sample.name : '');
-      soundChip.setAttribute('aria-label', t('touch.inspector') + ': ' + soundChip.textContent);
-      piano.draw((state.octave + 1) * 12);
-    }
-    store.subscribe(function (state, changed) {
-      if (['octave', 'step', 'instrument', 'song', 'noteNames'].some(function (k) { return changed.indexOf(k) !== -1; })) refresh(state);
-    });
-    refresh(store.state);
 
     // ---- one channel at a time on a phone (UIX-013): a tab for each grid
     // column, named by its letter and the sound it mostly plays, and a
@@ -438,7 +342,7 @@
       'aria-expanded': 'false', 'data-help': 'touch.inspector', on: { click: function () { if (hook.toggleInspector) hook.toggleInspector(); } }
     }, [h(doc, 'span', { text: t('touch.inspector') })]);
 
-    return { dock: dock, show: show, channels: channels, inspectorButton: inspectorButton, closeMenu: closeMenu, send: send };
+    return { channels: channels, inspectorButton: inspectorButton, closeMenu: closeMenu, send: send, hold: { begin: beginHold, move: moveHold, end: endHold } };
   }
 
   ui.createProTouch = createProTouch;

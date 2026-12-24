@@ -660,7 +660,6 @@ test('on a tablet in Tab the piano keyboard stays away, the fretboard is docked 
     await page.evaluate(() => window.App.ui.app.store.set({ displayMode: 'tab', editMode: true, position: 0, row: 0, channel: 0 }));
     await expect(page.locator('.fretboard')).toBeVisible();
     await expect(page.locator('.touch-dock')).toBeHidden();
-    await expect(page.locator('.touch-keys-show')).toBeHidden();
     const d = await dock();
     const where = size.width + ' wide';
     // Docked at the foot: the fretboard ends where the Tab view ends, nothing of it is scrolled out, and the view itself does not scroll.

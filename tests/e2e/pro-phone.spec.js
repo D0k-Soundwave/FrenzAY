@@ -58,7 +58,7 @@ const rect = (page, sel) => page.locator(sel).first().evaluate((e) => { const b 
 const smallControls = (page) => page.evaluate(() => [...document.querySelectorAll('#app button, #app select, #app [role=slider], #app input, #app [role=tab], #app [role=menuitem]')]
   .map((el) => [el, el.getBoundingClientRect()])
   .filter(([el, b]) => b.width > 0 && b.height > 0 && getComputedStyle(el).visibility !== 'hidden' && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth
-    && !el.closest('.tracker') && !el.closest('.keyboard') && !el.closest('.studio-touch-keys') && Math.min(b.width, b.height) < 43.5)
+    && !el.closest('.tracker') && !el.closest('.keyboard') && Math.min(b.width, b.height) < 43.5)
   .map(([el, b]) => (el.getAttribute('aria-label') || el.textContent.trim().slice(0, 24) || el.className) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)));
 
 // The stage reached by its edge button and big button (boards phone-204 and phone-302); Pro's Share reads Export.

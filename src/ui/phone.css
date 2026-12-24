@@ -595,7 +595,7 @@
 #app[data-layout="phone"][data-view="pro"] .touch-octave { width: auto; flex-direction: row; align-items: center; gap: 6px; }
 #app[data-layout="phone"][data-view="pro"] .touch-octave-row { display: contents; }
 #app[data-layout="phone"][data-view="pro"] .touch-octave .touch-label { display: none; }
-#app[data-layout="phone"][data-view="pro"] .touch-octave-value { display: none; }
+#app[data-layout="phone"][data-view="pro"] .touch-octave-value, #app[data-layout="phone"][data-view="pro"] .key-dock-range { display: none; }
 #app[data-layout="phone"][data-view="pro"] .touch-octave-short { display: inline; order: 1; min-width: 56px; text-align: center; font-weight: 600; }
 #app[data-layout="phone"][data-view="pro"] .touch-octave-button[data-help="touch.octave-up"] { order: 2; }
 #app[data-layout="phone"][data-view="pro"] .touch-sound { order: 3; display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 0 12px; max-width: 50%; }
@@ -609,6 +609,7 @@
 #app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="t"],
 #app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="y"],
 #app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="u"],
+#app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="i"],
 #app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="2"],
 #app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="3"],
 #app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="5"],
@@ -674,7 +675,7 @@
 
 /* ---- Notation (board phone-07): its own pad, the duration row over one
    octave of keys, stands in for the tracker's note pad. */
-#app[data-layout="phone"][data-view="pro"][data-display-mode="notation"] .editor-pro > :is(.touch-dock, .touch-keys-show) { display: none; }
+#app[data-layout="phone"][data-view="pro"][data-display-mode="notation"] .editor-pro > .touch-dock { display: none; }
 #app[data-layout="phone"][data-orientation="landscape"][data-view="pro"][data-display-mode="notation"] .editor-pro > :not(.phone-channels):not(.toolbar) { grid-column: 1 / -1; }
 #app[data-layout="phone"][data-orientation="landscape"][data-view="pro"][data-display-mode="notation"] .editor-pro > .toolbar { grid-column: 2 / -1; }
 #app[data-layout="phone"][data-view="pro"] .entry-pad .pad-lengths { gap: 4px; }

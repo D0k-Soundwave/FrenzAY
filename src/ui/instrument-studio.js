@@ -21,7 +21,8 @@
   var CHANNEL_LETTERS = 'ABCDEF';
 
   // doc: the page. store: the app's store.
-  // options: { sound(cell, channel) plays a note as the song would, welcome(): the stage has been drawn }
+  // options: { sound(cell, channel) plays a note as the song would, welcome(): the stage has been drawn,
+  //   lightKey(note): the keyboard dock lights the test note }
   // -> { element, update(state, changed), stale(), hint(state), key(event) }
   function createInstrumentStudio(doc, store, options) {
     var h = ui.h, t = ui.t, model = ui.instrumentModel, core = App.core;
@@ -283,11 +284,8 @@
     var panel = h(doc, 'aside', { class: 'studio-panel', role: 'document', 'aria-label': t('studio.settings') });
     var main = h(doc, 'div', { class: 'studio-main' });
     var workspace = h(doc, 'div', { class: 'studio-work' }, [main, panel]);
-    // The keyboard is shown in the dock at the foot of the window (the frame puts it there).
-    var dock = h(doc, 'div', { class: 'studio-keys' });
     element.appendChild(head);
     element.appendChild(workspace);
-    // (the touch keyboard and its Show button are added where they are made, below)
 
     function svg(tag, attrs) {
       var e = doc.createElementNS(SVG, tag);
@@ -972,63 +970,13 @@
       zoomBox('sound-lanes', sc, [body], '.sl-strip');
     }
 
-    // ---- the keyboard dock: the one keyboard (keyboard.js), twice
-    // Two keyboards are drawn: the one in the dock at the foot of the window
-    // (desktop), and the touch one at the foot of the stage (tablet), where
-    // the octave buttons and Hide belong to it. The layout shows one.
-    function makeKeys() {
-      return ui.keyboard.create(doc, {
-        label: t('touch.keys-show'),
-        on: { pointerdown: function (e, key) {
-          e.preventDefault();
-          // Off the Sound stage the key is its computer key, sent to the grid (EDT-024): it sounds, and writes in edit mode.
-          if (o.enterKey && key.letter && o.enterKey(key.letter)) return;
-          playKey(key.note);
-        } }
-      });
-    }
-    var dockKeys = makeKeys(), touchPiano = makeKeys();
-    var keyHost = dockKeys.element;
-    var touchKeys = h(doc, 'div', { class: 'studio-touch-keys', role: 'region', 'aria-label': t('touch.keys-show') });
-    var keysShow = h(doc, 'button', {
-      class: 'button studio-keys-show', type: 'button', 'data-help': 'transport.octave', text: t('touch.keys-show'),
-      on: { click: function () { element.setAttribute('data-keys', 'on'); } }
-    });
-    element.setAttribute('data-keys', 'on');
-    element.appendChild(touchKeys);
-    element.appendChild(keysShow);
-    function octaveButton(by, id, icon) {
-      return h(doc, 'button', {
-        class: 'button touch-octave-button', type: 'button', 'aria-label': t(id), title: t(id), 'data-help': id,
-        on: { click: function () { store.set({ octave: ui.tracker.octaveAfter(store.state.octave, by) }); } }
-      }, [ui.icon(doc, icon, 16)]);
-    }
-    function litTest(note) { return { lit: note === testNote }; }
-    function drawKeyboard() {
-      ui.clear(dock);
-      var base = (store.state.octave + 1) * 12;
-      dock.appendChild(h(doc, 'div', { class: 'piano-hint', 'data-help': 'sound.keyboard-hint', text: t('studio.keyboard.hint', { note: noteName(base) }) }));
-      dockKeys.draw(base, litTest);
-      dock.appendChild(keyHost);
-      touchPiano.draw(base, litTest);
-      ui.clear(touchKeys);
-      touchKeys.appendChild(h(doc, 'div', { class: 'touch-octave', 'data-help': 'transport.octave' }, [
-        h(doc, 'span', { class: 'touch-label', text: t('studio.octave') }),
-        h(doc, 'div', { class: 'touch-octave-row' }, [octaveButton(-1, 'touch.octave-down', 'left'), octaveButton(1, 'touch.octave-up', 'right')]),
-        h(doc, 'span', { class: 'touch-octave-value', 'aria-live': 'polite', text: String(store.state.octave) })
-      ]));
-      touchKeys.appendChild(h(doc, 'div', { class: 'touch-main' }, [h(doc, 'span', { class: 'touch-hint', text: t('studio.keys.touch-hint') }), touchPiano.element]));
-      touchKeys.appendChild(h(doc, 'div', { class: 'touch-side-col' }, [
-        h(doc, 'button', {
-          class: 'button touch-side', type: 'button', 'data-help': 'touch.hide', on: { click: function () { element.setAttribute('data-keys', 'off'); } }
-        }, [ui.icon(doc, 'down', 16), h(doc, 'span', { text: t('touch.hide') })])
-      ]));
-    }
+    // ---- the keys: the one keyboard dock (key-dock.js), which the frame places under the stage. Its keys come here
+    // through the one input path (takeNotes, below); the test note is lit on it.
+    function drawKeyboard() { if (o.lightKey) o.lightKey(testNote); }
     function playKey(note) {
       testNote = note;
       updateTestLabel();
-      dockKeys.light(note);
-      touchPiano.light(note);
+      if (o.lightKey) o.lightKey(note);
       hear();
     }
     function updateTestLabel() { testButton.textContent = t('sound.test', { note: noteName(testNote) }); testButton.prepend(ui.icon(doc, 'play', 12)); }
@@ -1261,14 +1209,13 @@
 
     return {
       element: element,
-      keyboard: dock,
       key: key,
       update: function (state, changed) {
         var moved = !changed || ['song', 'instrument', 'octave', 'move', 'moveFor'].some(function (k) { return changed.indexOf(k) !== -1; });
         if (stale || moved) { stale = false; draw(); }
       },
       stale: function () { stale = true; },
-      // Only the keyboard, for the dock when the stage itself is not shown.
+      // The test note lit on the keyboard dock, for when the stage itself is not drawn yet.
       drawKeys: drawKeyboard,
       hint: function () {
         if (selectedMove() >= 0) return t('moves.status');

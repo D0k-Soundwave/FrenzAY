@@ -570,7 +570,7 @@
 
     // Status bar
     // Help text Q.8: the hint while writing in the Pro grid.
-    'status.hint.write-tracker': 'Notes Z–M and Q–U · A note-off · Space plays · Enter plays from here · Ctrl+Z undo',
+    'status.hint.write-tracker': 'Notes Z–M and Q–I · A note-off · Space plays · Enter plays from here · Ctrl+Z undo',
     // A period typed in the row's own column on a row with no envelope shape.
     'tracker.row.period-no-shape': 'Give a channel an envelope shape on this row first.',
     // Stand-ins for the design side to word (the buzz period as a note).
@@ -699,6 +699,20 @@
     'transport.compact.title': 'Octave and Step',
     'touch.keys-show': 'Keyboard',
     'touch.keys-hint': 'Tap to play \u00b7 tap and hold to add a long note',
+    // The keyboard dock (board desktop-215b): stand-in words from the board until the help text gives them rows.
+    'keyboard.button': 'Keyboard',
+    'keyboard.range': '{from} to {to}',
+    'keyboard.size': 'Size',
+    'keyboard.size.small': 'Small',
+    'keyboard.size.medium': 'Medium',
+    'keyboard.size.large': 'Large',
+    'keyboard.size.smaller': 'Smaller',
+    'keyboard.size.larger': 'Larger',
+    'keyboard.line.write': 'keys write notes at the cursor, then move it on by Step',
+    'keyboard.line.computer': 'your computer keys play these keys too',
+    'keyboard.line.record': 'press Play, play along into Tune',
+    'keyboard.line.record-part': 'Notes go into the chosen part',
+    'keyboard.line.sound': 'Plays the sound \u00b7 writes nothing',
     'simple.record': 'Record',
     'simple.where': 'Where',
     'simple.where.value': '{block} · bar {n}',

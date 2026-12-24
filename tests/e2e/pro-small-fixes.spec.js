@@ -169,7 +169,7 @@ test('the dock has a working Keyboard tab and a Registers tab that shows the chi
   await keyboard.click();
   await expect(keyboard).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('.dock-keys')).toBeVisible();
-  await expect(page.locator('.dock-keys .studio-keys')).toBeVisible({ timeout: 10000 });
+  await expect(page.locator('.dock-keys .touch-dock .key').first()).toBeVisible({ timeout: 10000 });
   await registers.click();
   await expect(registers).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('.dock-registers .register')).toHaveCount(16);

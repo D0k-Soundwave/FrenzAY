@@ -175,18 +175,17 @@
 #app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .inspector-toggle { display: inline-flex; min-height: 44px; }
 #app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .touch-dock { display: flex; }
 #app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .touch-dock[hidden], #app .touch-dock[hidden] { display: none; }
-#app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .touch-keys-show { display: inline-flex; align-self: flex-start; margin: 4px 12px; min-height: 44px; }
-#app:is([data-layout="tablet"], [data-layout="phone"])[data-view="pro"] .touch-keys-show[hidden] { display: none; }
 
 /* In Tab the fretboard is the way to enter notes: the piano keyboard and its
    button stay away, so the tab keeps its room. */
-#app[data-layout][data-view="pro"][data-display-mode="tab"] .touch-dock,
-#app[data-layout][data-view="pro"][data-display-mode="tab"] .touch-keys-show { display: none; }
+#app[data-layout][data-view="pro"][data-display-mode="tab"] .editor-pro > .touch-dock { display: none; }
 /* For the same room, the closed mixer there is its bar alone: the chevron still pulls it up. */
 #app[data-layout][data-view="pro"][data-display-mode="tab"] .dock.collapsed .dock-grabber { display: none; }
 
 /* The keyboard dock on a tablet (layout.md 6.2): 136 px high, so the tracker keeps its 8 rows on a 768 high screen;
-   its four side buttons (Rest, Delete, Choose, Hide) sit two by two, each at least 44 px. */
+   its four side buttons (Rest, Delete, Choose, Hide) sit two by two, each at least 44 px, in 200 px, so the 15 white
+   keys keep 44 px each on a 1024 wide screen (board desktop-215b) [C: 1024 - 24 padding - 96 octave - 200 side - 36
+   gaps = 668 px; 668 / 15 = 44.5 px]. */
 #app[data-layout="tablet"][data-view="pro"] .touch-dock { height: var(--h-keys, 136px); position: relative; }
 /* Its height is set by the edge along its top (6.2); the drawers' widths by their open edges (section 4). Each edge is
    44 px to a finger, the line in its middle; the keyboard's lies over the dock's hint line, clear of the keys. */
@@ -206,7 +205,7 @@
    on the screen only while the Pro editor is: on Arrange, Sounds and Chords the grabber stays. */
 #app[data-layout="tablet"][data-view="pro"]:has(.editor-pro:not([hidden]) > .touch-dock:not([hidden])) .dock.collapsed .dock-grabber { display: none; }
 #app[data-layout="tablet"][data-view="pro"] .touch-side-col {
-  width: 232px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px;
+  width: 200px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px;
 }
 #app[data-layout="tablet"][data-view="pro"] .touch-side-col > * { min-width: 0; min-height: 44px; }
 /* The inspector floats over the right of the work area; shut, it is gone. */

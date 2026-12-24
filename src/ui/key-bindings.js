@@ -56,6 +56,7 @@
     { id: 'undo', key: 'Ctrl+KeyZ' },
     { id: 'redo', key: 'Ctrl+KeyY' },
     { id: 'keys-cycle', key: 'F9' },
+    { id: 'keyboard-show', key: 'Alt+KeyK' },
     { id: 'project-panel', key: 'Ctrl+KeyB' },
     { id: 'mixer-panel', key: 'Ctrl+KeyJ' }
   ];

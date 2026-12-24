@@ -8,11 +8,12 @@
 // virtual channel's notes dashed, each naming the channel it lands on) and
 // the "3 at once" room strip. The same song, cursor, selection and loop as
 // the grid: it reads and changes only the store. On a tablet the roll shows
-// one bar, the other a swipe away, and the keyboard waits behind a button.
+// one bar, the other a swipe away, and the keyboard dock waits until the
+// Keys box's keyboard button (or Alt+K) shows it (the frame places it).
 // Loaded the first time Timeline is chosen (the timeline group).
 //
 //   App.ui.createTimeline(doc, store, { onNote(cell, gridChannel),
-//     playBlock(position), touchDock }) -> { element, cards, keysButton,
+//     playBlock(position) }) -> { element, cards, zoomTools,
 //     update(state, changed) }
 'use strict';
 (function () {
@@ -124,19 +125,6 @@
       swipe: function (dx) { view.rollBar += dx < 0 ? 1 : -1; drawn.key = null; redraw(); }
     });
     ed.rulerMenus(rollBeatsIn, '.timeline-roll-step');
-
-    var keysOn = false;
-    var keysButton = h(doc, 'button', {
-      class: 'button timeline-keys', type: 'button', 'aria-pressed': 'false', 'data-help': 'layout.timeline.keys',
-      on: { click: function () { setKeys(!keysOn); } }
-    }, [h(doc, 'span', { text: t('layout.timeline.keys') })]);
-    function setKeys(on) {
-      keysOn = on;
-      keysButton.setAttribute('aria-pressed', String(on));
-      var root = element.closest('#app');
-      if (root) root.classList.toggle('timeline-keys-on', on);
-      if (on && o.touchDock) o.touchDock.hidden = false;
-    }
 
     // ---- the inspector's cards (board desktop-58)
     function cardRow(label) {
@@ -1060,7 +1048,7 @@
       drawWhere(state);
     }
 
-    return { element: element, cards: cards, keysButton: keysButton, zoomTools: zoomTools, update: update, setKeys: setKeys };
+    return { element: element, cards: cards, zoomTools: zoomTools, update: update };
   }
 
   ui.createTimeline = createTimeline;

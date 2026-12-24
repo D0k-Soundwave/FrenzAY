@@ -98,6 +98,7 @@
     'keys.key.tie': 'T',
     'keys.key.enter': 'Enter',
     'keys.key.keys-cycle': 'F9',
+    'keys.key.keyboard-show': 'Alt+K',
     // Stand-in words until the help text gives them (help text BM has none for these rows).
     'keys.view.timeline-roll': 'Timeline roll',
     'keys.view.moves': 'Moves',

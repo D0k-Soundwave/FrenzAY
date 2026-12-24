@@ -121,8 +121,8 @@
     }
     return out;
   }
-  // The keys every view has (the Keys choice too, UIX-042).
-  var EVERY = [row('menu.key.play.play', 'menu.item.play.play'), row('menu.key.edit.undo', 'menu.item.edit.undo'), row('menu.key.edit.redo', 'menu.item.edit.redo'), row('keys.key.keys-cycle', 'keys.action.keys-cycle')];
+  // The keys every view has (the Keys choice and the keyboard dock too, UIX-042).
+  var EVERY = [row('menu.key.play.play', 'menu.item.play.play'), row('menu.key.edit.undo', 'menu.item.edit.undo'), row('menu.key.edit.redo', 'menu.item.edit.redo'), row('keys.key.keys-cycle', 'keys.action.keys-cycle'), row('keys.key.keyboard-show', 'keys.action.keyboard-show')];
 
   // The first key of a row's key text ("Ctrl+C, Ctrl+X" -> "Ctrl+C").
   function firstKey(text) { return String(text).split(/,\s*/)[0]; }

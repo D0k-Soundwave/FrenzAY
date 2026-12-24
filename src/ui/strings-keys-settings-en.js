@@ -56,6 +56,8 @@
     'keys.action.redo': 'Redo',
     'keys.action.keys-cycle': 'Change what the keys do: Try out or Write',
     'keys.action.project-panel': 'Show or hide the project panel',
-    'keys.action.mixer-panel': 'Show or hide the mixer'
+    'keys.action.mixer-panel': 'Show or hide the mixer',
+    // Stand-in words until the help text gives them (board desktop-215b names the key, not its line in the list).
+    'keys.action.keyboard-show': 'Show or hide the keyboard'
   });
 })();

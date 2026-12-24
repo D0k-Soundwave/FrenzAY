@@ -7,17 +7,14 @@
 
 /* Only the Timeline shows in its layout: the grid, the display modes and their tools step aside. */
 #app[data-pro-layout="timeline"] .editor-pro > .display-modes,
-#app[data-pro-layout="timeline"] .editor-pro > .touch-keys-show,
 #app[data-pro-layout="timeline"] .toolbar .not-timeline,
 #app[data-pro-layout="timeline"] .toolbar .split-link,
 #app[data-pro-layout="timeline"] .toolbar .notation-follow { display: none !important; }
-#app[data-pro-layout="timeline"][data-view="pro"] .editor-pro > .touch-dock { display: none; }
-#app[data-pro-layout="timeline"][data-view="pro"][data-layout="tablet"].timeline-keys-on .editor-pro > .touch-dock:not([hidden]) { display: flex; }
+/* The keyboard dock waits there until it is shown (the frame's keysShown); a phone's Timeline has none. */
+#app[data-pro-layout="timeline"][data-view="pro"][data-layout="phone"] .editor-pro > .touch-dock { display: none; }
 #app:not([data-pro-layout="timeline"]) .timeline,
-#app:not([data-pro-layout="timeline"]) .timeline-keys,
 #app:not([data-pro-layout="timeline"]) .timeline-zoom,
-#app:not([data-pro-layout="timeline"]) .timeline-cards,
-#app[data-layout="desktop"] .timeline-keys { display: none; }
+#app:not([data-pro-layout="timeline"]) .timeline-cards { display: none; }
 #app[data-pro-layout="timeline"][data-view="pro"] .inspector .panel-scroll > :not(.timeline-cards) { display: none; }
 
 #app .timeline { --row-h: 43px; --side-w: 168px; flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; background: var(--bg-app); }

@@ -187,7 +187,9 @@ for (const name of Object.keys(SCREENS)) {
 test('the Keys box says a screen with nowhere to write only plays', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'folder-chromium', 'measured on the desktop folder Chromium run');
   await open(page, 'pro-tracker');
-  const helps = () => page.evaluate(() => [...document.querySelectorAll('.keys-box [data-help]')].map((b) => b.getAttribute('data-help')));
+  // The choices and the current one; the keyboard button (board desktop-215b) keeps its own help everywhere.
+  const helps = () => page.evaluate(() => [...document.querySelectorAll('.keys-box [data-help]:not(.keys-keyboard)')].map((b) => b.getAttribute('data-help')));
+  await expect(page.locator('.keys-box .keys-keyboard')).toHaveAttribute('data-help', 'keyboard.button');
   expect(await helps()).toEqual(['keys.try', 'keys.write', 'keys.record', 'keys.box']);
   await page.evaluate(() => window.App.ui.app.store.set({ stage: 'sound' }));
   expect(await helps()).toEqual(['keys.plays-only', 'keys.plays-only', 'keys.plays-only', 'keys.plays-only']);

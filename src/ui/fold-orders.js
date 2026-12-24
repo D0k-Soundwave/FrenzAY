@@ -42,7 +42,6 @@
         item('timebar', '[data-fold~="timebar"]', null),
         item('inspector', '[data-fold~="inspector"]', null),
         item('playing-here', '[data-fold~="playing-here"]', null),
-        item('timeline-keys', '[data-fold~="timeline-keys"]', null),
         item('new', '[data-fold~="new"]', null),
         item('columns', '[data-fold~="columns"]', 'write.cols.label'),
         item('zoom', '[data-fold~="zoom"]', 'fold.zoom'),

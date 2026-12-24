@@ -133,12 +133,8 @@
       var s = store.state;
       store.set({ position: Math.max(0, Math.min(s.song.positions.length - 1, s.position + by)), row: 0 });
     }
-    // The octave a step up or down, kept in range; the range is in the
-    // tracker's basics, which load with the page (the rest loads with Pro).
-    function octaveAfter(by) {
-      var tr = ui.tracker;
-      return Math.max(tr.OCTAVE_MIN, Math.min(tr.OCTAVE_MAX, store.state.octave + by));
-    }
+    // The octave a step up or down, kept in range (the tracker's basics, which load with the page).
+    function octaveAfter(by) { return ui.tracker.octaveAfter(store.state.octave, by); }
 
     var RUN = {
       'file.new': function () { commands.newSong(); },

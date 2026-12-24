@@ -99,6 +99,7 @@
       'src/ui/slices.js',
       'src/ui/tracker-basics.js',
       'src/ui/keyboard.js',
+      'src/ui/key-dock.js',
       'src/ui/simple-model.js',
       'src/ui/roll-model.js',
       'src/ui/channel-model.js',

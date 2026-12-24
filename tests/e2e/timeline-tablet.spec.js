@@ -69,9 +69,9 @@ test('the piano roll shows one bar; a swipe shows the next', async ({ page }) =>
   await expect(page.locator('.timeline-room .timeline-room-mark:visible')).toHaveCount(16);
 });
 
-test('the keyboard waits behind a Keyboard button; the position line shows bar.beat and bpm', async ({ page }) => {
+test('the keyboard dock waits behind the Keys box\'s keyboard button; the position line shows bar.beat and bpm', async ({ page }) => {
   await song(page);
-  const keys = page.locator('.toolbar .timeline-keys');
+  const keys = page.locator('.keys-box .keys-keyboard');
   await expect(keys).toBeVisible();
   await expect(page.locator('.editor-pro > .touch-dock')).toBeHidden();
   await keys.click();

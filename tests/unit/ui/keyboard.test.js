@@ -105,9 +105,25 @@ describe('one keyboard in the app', () => {
     expect(found).toEqual([]);
   });
   it('every place that shows piano keys draws them with it', () => {
-    for (const f of ['pro-touch.js', 'instrument-studio.js', 'chords-stage.js', 'my-sounds.js', 'notation-view.js']) {
+    for (const f of ['key-dock.js', 'chords-stage.js', 'my-sounds.js', 'notation-view.js']) {
       expect(read(f).indexOf('ui.keyboard.create('), f).toBeGreaterThan(-1);
     }
+  });
+  // One dock (board desktop-215b): the desktop's Keyboard tab, the tablet's and phone's keys under the grid and the
+  // Instrument Studio's keys are the one dock of key-dock.js; neither the touch pieces nor the Studio make keys or a
+  // Show button of their own.
+  it('one keyboard dock: the touch pieces and the Instrument Studio make no keys and no dock of their own', () => {
+    for (const f of ['pro-touch.js', 'instrument-studio.js', 'timeline.js']) {
+      const src = read(f);
+      expect(src.indexOf('ui.keyboard.create('), f).toBe(-1);
+      expect(/touch-dock|touch-keys-show|studio-touch-keys|studio-keys-show|timeline-keys/.test(src), f).toBe(false);
+    }
+    expect(read('frame.js')).toContain('ui.createKeyDock(');
+  });
+  it('the dock loads at start-up, after the keyboard it draws with', () => {
+    const start = App.files.start;
+    expect(start.indexOf('src/ui/key-dock.js')).toBeGreaterThan(start.indexOf('src/ui/keyboard.js'));
+    expect(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')).toContain('src/ui/key-dock.js');
   });
   it('it loads at start-up, after the computer keys it prints (tracker-basics.js)', () => {
     const start = App.files.start;

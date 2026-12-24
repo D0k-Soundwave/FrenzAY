@@ -408,7 +408,12 @@
         current.setAttribute('data-keys', now);
         current.setAttribute('aria-label', t('keys.box') + ': ' + t('keys.' + now));
       });
-      return h(doc, 'div', { class: 'keys-box', role: 'group', 'aria-label': t('keys.box') }, [label, group, current]);
+      // The keyboard button (board desktop-215b): shows the keyboard dock or hides it, as Alt+K does.
+      keyboardButton = h(doc, 'button', {
+        class: 'segment keys-keyboard', type: 'button', 'aria-pressed': 'false', 'aria-label': t('keyboard.button'), title: t('keyboard.button'),
+        'data-help': 'keyboard.button', on: { click: function () { toggleKeys(); } }
+      }, [ui.icon(doc, 'keyboard', 16)]);
+      return h(doc, 'div', { class: 'keys-box', role: 'group', 'aria-label': t('keys.box') }, [label, group, current, keyboardButton]);
     }
 
     var playMore = null;          // the play bar's More (what the bar has no room for)
@@ -1390,15 +1395,14 @@
         timelineLoading = App.load('timeline').then(function () {
           var tl = ui.createTimeline(doc, store, {
             onNote: function (cell, channel, place) { transport.sound(cell, channel, place); },
-            playBlock: function (position) { store.set({ position: position }); transport.playPattern(); },
-            touchDock: proTouch ? proTouch.dock : null
+            playBlock: function (position) { store.set({ position: position }); transport.playPattern(); }
           });
           pro.appendChild(tl.element);
-          toolbar.insertBefore(foldItem(tl.keysButton, 'timeline-keys'), toolbar.querySelector('.grow').nextSibling.nextSibling);
           if (tl.zoomTools) toolbar.insertBefore(foldItem(tl.zoomTools, 'zoom'), toolbar.querySelector('.grow'));
           var scroll = root.querySelector('.inspector .panel-scroll');
           if (scroll) scroll.insertBefore(tl.cards, scroll.firstChild);
           timeline = tl;
+          placeKeys();
           updates.push(function (state, changed) { if (state.view === 'pro') tl.update(state, changed); });
           update(store.state, null);
         }, function (e) {
@@ -1480,7 +1484,7 @@
         updates.push(function (state, changed) { if (!changed || changed.indexOf('layoutClass') !== -1 || changed.indexOf('displayMode') !== -1) placeSlim(state); });
         updates.push(function (state, changed) { if (state.view === 'pro') proBar.update(state, changed); });
         proBar.redraw();
-        [modes.element, touch.show, touch.dock].forEach(function (el) { pro.appendChild(el); });
+        pro.appendChild(modes.element);
         // The keyboard dock's own height (layout.md 6.2): an edge along its top, on a tablet; dragged below its
         // smallest it folds the keyboard away, as Hide does. A new height re-fits the panels (the mixer may fold).
         var keysEdge = ui.sizeEdge(doc, win, store, {
@@ -1490,13 +1494,14 @@
             var r = ui.panelRange('keys', { width: win.innerWidth / scale, height: win.innerHeight / scale, cls: cls });
             return { min: r.min, max: r.max };
           },
-          now: function () { return touch.dock.offsetHeight; },
+          now: function () { return keyDock.element.offsetHeight; },
           show: function (px) { if (px === null) root.style.removeProperty('--h-keys'); else root.style.setProperty('--h-keys', px + 'px'); },
           changed: function () { measure(); },
-          fold: function () { var hide = touch.dock.querySelector('.touch-hide'); if (hide) hide.click(); }
+          fold: function () { setKeysOn(false); }
         });
-        touch.dock.appendChild(keysEdge);
+        keyDock.element.appendChild(keysEdge);
         keysEdge.show();
+        placeKeys();
         // A phone's channel tabs (UIX-013); the style sheet shows them only there.
         pro.insertBefore(touch.channels, pro.firstChild);
       };
@@ -1893,7 +1898,7 @@
 
     // ---- the Pro Sound stage, the Instrument Studio
     var studio = { stage: null, loading: false };
-    var proTouch = null;   // the Write stage's touch keyboard, whose send() puts a key press to the grid (EDT-024)
+    var proTouch = null;   // the Write stage's touch pieces, whose send() puts a key press to the grid (EDT-024)
     var playingHere = null;   // What is playing here (EDT-025): its sheet opens from More on a phone
     function onStudioStage(state) { return state.view === 'pro' && state.stage === 'sound' && !state.library; }
     function openStudio() {
@@ -1904,18 +1909,12 @@
         studio.stage = ui.createInstrumentStudio(doc, store, {
           sound: function (cell, channel) { return transport.sound(cell, channel); },
           audioLatency: function () { return transport.latency ? transport.latency() : 0; },
-          // A click on a dock key on the Write stage is its computer key at the grid: it sounds and, in edit mode, writes.
-          enterKey: function (key) {
-            if (!proTouch || store.state.view !== 'pro' || store.state.stage !== 'write') return false;
-            proTouch.send(key);
-            return true;
-          },
+          lightKey: function (note) { if (keyDock) keyDock.light(note); },
           audio: function () { return transport.prepare().then(function (p) { return p.context; }); }
         });
         root.querySelector('.studio-host').appendChild(studio.stage.element);
-        studio.stage.drawKeys();
-        if (dockHooks.add) dockHooks.add(studio.stage.keyboard);
         update(store.state, null);
+        placeKeys();
       }, function (e) {
         studio.loading = false;
         store.set({ notice: e && e.message ? e.message : String(e) });
@@ -2564,8 +2563,91 @@
 
     var dockTab = 'mixer';
     var showTab = function () {};
-    var dockHooks = {};
     var keysHost = null;
+
+    // ---- the one keyboard dock (UIX-042, EDT-024, NFR-011; board desktop-215b): key-dock.js draws it; it is placed
+    // here. A desktop shows it as the bottom dock's Keyboard tab; a tablet and a phone under the grid on the Write
+    // stage and under the Instrument Studio on the Sound stage; Simple view under its work area. It is switched on
+    // and off by the Keys box's keyboard button, Alt+K and its own Hide; one a screen, and nothing of it is stored.
+    var keyDock = null;
+    var keyboardButton = null;
+    var simpleKeysHost = null;
+    // Shown or not, for each place that is not the desktop's dock (whose Keyboard tab says it): a tablet and a phone
+    // show it at first, the Timeline layout on a tablet keeps it waiting, Simple view keeps it waiting.
+    var keysShown = { tablet: true, phone: true, 'tablet-timeline': false, 'phone-timeline': false, simple: false };
+    function keysPlace(state) {
+      if (state.view === 'simple') return 'simple';
+      if (state.view !== 'pro') return null;
+      if (state.layoutClass === 'desktop') return 'dock';
+      if (state.stage === 'sound' && !state.library) return 'studio';
+      return state.stage === 'write' ? 'grid' : null;
+    }
+    function keysFlag(state) { return state.view === 'simple' ? 'simple' : state.layoutClass + (state.proLayout === 'timeline' ? '-timeline' : ''); }
+    function keysAreOn(state) {
+      if (keysPlace(state) === 'dock') return dockTab === 'keyboard' && state.panels.bottom === 'dock';
+      var f = keysFlag(state);
+      return Object.prototype.hasOwnProperty.call(keysShown, f) ? keysShown[f] : true;
+    }
+    function setKeysOn(on) {
+      var state = store.state;
+      if (keysPlace(state) === 'dock') {
+        dockTab = on ? 'keyboard' : 'mixer';
+        if (on && state.panels.bottom !== 'dock') store.set({ panels: { bottom: 'dock' } });
+        showTab();
+        return;
+      }
+      keysShown[keysFlag(state)] = on;
+      placeKeys();
+      // On a tablet the keyboard and the mixer are never both open when that leaves the tracker under its 8 rows
+      // (layout.md 6.1): opening the keyboard puts the mixer away.
+      if (on && state.layoutClass === 'tablet' && state.panels.bottom === 'dock' && keysOpen() && !bothFit()) store.set({ panels: { bottom: 'collapsed' } });
+      measure();
+    }
+    function toggleKeys() {
+      if (!keyDock) return;
+      setKeysOn(!(keyDock.element.parentNode && !keyDock.element.hidden && keysAreOn(store.state)));
+    }
+    // The dock into its place for the screen shown, shown or hidden.
+    function placeKeys() {
+      if (!keyDock) return;
+      var state = store.state, where = keysPlace(state), host = null;
+      if (where === 'dock') host = keysHost;
+      else if (where === 'grid') host = proEl;
+      else if (where === 'studio') host = studio.stage ? studio.stage.element : null;
+      else if (where === 'simple') host = simpleKeysHost;
+      var el = keyDock.element;
+      // Under the grid it is the Write area's last piece (the display modes and the Timeline go in before it).
+      if (host && (el.parentNode !== host || (where === 'grid' && host.lastElementChild !== el))) host.appendChild(el);
+      var on = !!host && keysAreOn(state);
+      if (el.hidden !== !on) el.hidden = !on;
+      // The phone held sideways gives the grid the pad's place (phone.css).
+      if (proEl) proEl.classList.toggle('keys-off', !(on && where === 'grid'));
+      if (simpleKeysHost) simpleKeysHost.hidden = !(on && where === 'simple');
+      if (where !== 'studio') keyDock.light(null);
+      else if (studio.stage) studio.stage.drawKeys();
+      var gridOn = !!(proTouch && state.view === 'pro' && state.stage === 'write');
+      if (el.getAttribute('data-place') !== (where || 'none') || (el.getAttribute('data-grid') === 'on') !== gridOn) keyDock.placed(where || 'none');
+      if (keyboardButton) keyboardButton.setAttribute('aria-pressed', String(on));
+    }
+    function makeKeyDock() {
+      keyDock = ui.createKeyDock(doc, store, {
+        grid: function () { return proTouch && store.state.view === 'pro' && store.state.stage === 'write' ? proTouch : null; },
+        hide: function () { setKeysOn(false); },
+        openInspector: function () { store.set({ panels: { right: 'docked' } }); },
+        keysNow: keysCurrent,
+        // Size (a desktop): the bottom dock's own height, as its edge sets it, so the keys have the height asked.
+        size: {
+          keys: function () { return (keyDock && keyDock.piano.element.offsetHeight / scale) || ui.keyDockSizes[0].keys; },
+          set: function (px) {
+            var section = keysHost && keysHost.closest ? keysHost.closest('.dock') : null;
+            if (!section || !choices || !choices.sizes || store.state.layoutClass !== 'desktop') return;
+            choices.sizes.set('desktop', 'bottom', Math.round((section.offsetHeight - keyDock.piano.element.offsetHeight) / scale + px));
+            measure();
+          }
+        }
+      });
+      updates.push(function () { placeKeys(); });
+    }
     function dock() {
       keysHost = h(doc, 'div', { class: 'dock-keys', hidden: true });
       var strips = h(doc, 'div', { class: 'strips' });
@@ -2752,7 +2834,7 @@
       // The Keyboard tab shows the Sound stage's keyboard (M4.2); it is
       // there once that stage has loaded, and is chosen when the stage opens.
       var mixerTab = h(doc, 'button', { class: 'dock-tab selected', type: 'button', role: 'tab', 'aria-selected': 'true', 'data-help': 'mixer.tab.mixer', on: { click: function () { dockTab = 'mixer'; showTab(); } } }, [ui.icon(doc, 'mixer', 13), h(doc, 'span', { text: t('mixer.tab.mixer') })]);
-      var keysTab = h(doc, 'button', { class: 'dock-tab', type: 'button', role: 'tab', 'aria-selected': 'false', 'data-help': 'mixer.tab.keyboard', on: { click: function () { dockTab = 'keyboard'; openStudio(); showTab(); } } }, [ui.icon(doc, 'keyboard', 13), h(doc, 'span', { text: t('mixer.tab.keyboard') })]);
+      var keysTab = h(doc, 'button', { class: 'dock-tab', type: 'button', role: 'tab', 'aria-selected': 'false', 'data-help': 'mixer.tab.keyboard', on: { click: function () { setKeysOn(true); } } }, [ui.icon(doc, 'keyboard', 13), h(doc, 'span', { text: t('mixer.tab.keyboard') })]);
       // Registers: the sixteen values the chip is given for the frame being heard (what the song writes to it).
       var registersTab = h(doc, 'button', { class: 'dock-tab', type: 'button', role: 'tab', 'aria-selected': 'false', 'data-help': 'mixer.tab.registers', on: { click: function () { dockTab = 'registers'; showTab(); drawRegisters(); } } }, [ui.icon(doc, 'chip', 13), h(doc, 'span', { text: t('mixer.tab.registers') })]);
       var registerCells = [];
@@ -2799,11 +2881,7 @@
         keysTab.setAttribute('aria-selected', String(keys));
         registersTab.classList.toggle('selected', regs);
         registersTab.setAttribute('aria-selected', String(regs));
-      };
-      // The keyboard goes in when the stage has been drawn; the tab opens with the stage.
-      dockHooks.add = function (element) {
-        keysHost.appendChild(element);
-        showTab();
+        placeKeys();
       };
       // Escape puts the pull-up sheet away on a tablet or phone, as its Close does.
       doc.addEventListener('keydown', function (e) {
@@ -2988,14 +3066,18 @@
       onNote: function (cell, channel, place) { transport.sound(cell, channel, place); }
     });
     updates.push(modeChips.update);
+    makeKeyDock();
+    simpleKeysHost = h(doc, 'div', { class: 'simple-keys simple-only', hidden: true });
     root.appendChild(h(doc, 'div', { class: 'body' }, [
       projectPanel(),
       h(doc, 'div', { class: 'work' }, [
         stageBar(),
         h(doc, 'div', { class: 'work-row' }, [editor(), inspector()]),
+        simpleKeysHost,
         dock()
       ])
     ]));
+    placeKeys();
     root.appendChild(startHost);
     root.appendChild(statusBar());
     // The turn screen (UIX-021; boards phone-41, tablet-47, desktop-65; help text BN). It is part of the page from
@@ -3237,6 +3319,14 @@
       if (event.target && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
       event.preventDefault();
       keysChoose(store.state.keys === 'write' ? 'try' : 'write');
+    });
+    // Alt+K shows the keyboard dock or hides it, as the Keys box's keyboard button does (board desktop-215b; user-settable
+    // in Pro's key list like the rest). It works in Simple too. Read by the key's place, so a layout does not move it.
+    win.addEventListener('keydown', function (event) {
+      if (event.code !== 'KeyK' || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || root.querySelector('.dialog-backdrop')) return;
+      if (event.target && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+      event.preventDefault();
+      toggleKeys();
     });
     // The stage keys F2 to F7 in Pro; on the
     // stage the computer keyboard plays the keys and Select's Delete and Enter work.
@@ -3548,9 +3638,8 @@
     // Whether the tablet's touch keyboard is on the screen now (layout.md 6.1): open, and in the Pro editor while
     // that is shown (on Arrange, Sounds and Chords the editor is hidden and the keyboard with it).
     function keysOpen() {
-      var d = root.querySelector('.touch-dock');
-      var ed = d && d.closest ? d.closest('.editor-pro') : null;
-      return cls === 'tablet' && store.state.view === 'pro' && !!d && !d.hidden && !(ed && ed.hidden);
+      var d = keyDock ? keyDock.element : null;
+      return cls === 'tablet' && store.state.view === 'pro' && !!d && !d.hidden && !!proEl && d.parentNode === proEl && !proEl.hidden;
     }
     var sheetsFor = null;      // the layout whose style sheets have been asked for
     var phonePages = null;     // the phone's music page and its pages, once built
@@ -3732,12 +3821,7 @@
     }
     store.subscribe(function (state, changed) {
       if (changed.indexOf('panels') === -1 || cls !== 'tablet' || state.panels.bottom !== 'dock' || !keysOpen() || bothFit()) return;
-      var hide = root.querySelector('.touch-dock .touch-hide');
-      if (hide) hide.click();
-    });
-    root.addEventListener('click', function (e) {
-      if (!e.target.closest || !e.target.closest('.touch-keys-show') || cls !== 'tablet') return;
-      if (store.state.panels.bottom === 'dock' && keysOpen() && !bothFit()) store.set({ panels: { bottom: 'collapsed' } });
+      setKeysOn(false);
     });
     measure();
     // A desktop window can be made narrow at any time. So that the first picture of the tablet layout already has

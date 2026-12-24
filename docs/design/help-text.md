@@ -4118,5 +4118,19 @@ All ten starters are shown at once; `start.more-styles` and `start.fewer-styles`
 | `keys.card.write` | keys write notes at the cursor, then move it on by Step. | |
 | `keys.card.record` | play along after a one-bar count-in; notes are written in time. | |
 | `keys.card.devices` | Works for the computer keys, the touch keyboard and a MIDI keyboard. | |
+| `record.some-left-out` | Recorded {n} notes into {channel}. {m} had no room and were left out: {why} | |
 
 Removed with the old keyboards: `studio.keyboard.hint`, `studio.keys.touch-hint`, `studio.octave` (the dock's own Octave is used), `layout.timeline.keys`.
+
+## BZ. Game effects from song instruments: refusals (24 December 2026)
+
+| Id | Words |
+|---|---|
+| `export.effects.instrument-buzz` | {effect} uses the buzz, so it can't be a game effect. |
+| `export.effects.pitch-table` | {effect} moved {shift} notes goes past the song's notes. Make its range smaller, or export it at a fixed pitch. |
+| `export.effects.pitch-range` | The range of {effect} must include 0, the pitch it was made at. |
+| `export.effects.instrument-none` | {effect} names no instrument. Pick one, or remove the effect. |
+| `export.effects.length` | {effect} has no length. Give it at least one frame. |
+| `export.effects.silent` | {effect} makes no sound, so there is nothing to play. |
+| `export.effects.period` | {effect} moved {shift} notes needs a pitch the chip can't play. Make its range smaller. |
+| `export.effects.offset` | {effect} moved {shift} notes can't keep its slide or vibrato in range. Make its range smaller. |

@@ -2255,7 +2255,21 @@
     return { ok: true, set: out, offsets: parsed.map(function (p) { return p.at; }), sizes: { apart: apart, shared: out.length } };
   }
 
-  formats.COMPACT = Object.freeze({ NOTE_BASE: NOTE_BASE, START_NOTE: START_NOTE, HEADER: HEADER, STRETCH: STRETCH });
+  // The item bytes, the extra bytes after each and where each table of a
+  // song's data starts: the one description of the form, which the player
+  // above, the writer and the .xay reader (xay-read.js) all read.
+  var ITEMS = Object.freeze({
+    SOUND: SOUND, NO_ORNAMENT: NO_ORNAMENT, VOLUME: VOLUME, SPACING: SPACING, ENV_OFF: ENV_OFF,
+    SLIDE: SLIDE, GLIDE: GLIDE, SOUND_LINE: SOUND_LINE, ORNAMENT_STEP: ORNAMENT_STEP, ON_OFF: ON_OFF,
+    ENV_SLIDE: ENV_SLIDE, SPEED: SPEED, NOISE: NOISE, EVENT: EVENT, LATE_EVENT: LATE_EVENT,
+    SOUND_N: SOUND_N, ORNAMENT_N: ORNAMENT_N, CONTINUE: CONTINUE, SHIFTED: SHIFTED, SPEED_PATTERN: SPEED_PATTERN,
+    MOVE: MOVE, MOVE_STOP: MOVE_STOP, LANE_SOUND: LANE_SOUND, NOTE_OFF: NOTE_OFF, EMPTY: EMPTY, END: END,
+    NOISE_ORDER: NOISE_ORDER, LAYOUT_MARK: LAYOUT_MARK
+  });
+  formats.COMPACT = Object.freeze({
+    NOTE_BASE: NOTE_BASE, START_NOTE: START_NOTE, HEADER: HEADER, STRETCH: STRETCH,
+    ITEMS: ITEMS, EXTRA: Object.freeze(Object.assign({}, EXTRA)), tablesOf: tablesOf, itemSize: itemSize
+  });
   formats.compactUses = compactUses;
   // The song's own note table, every note the engine plays (the mixed form takes it too, mixed-player-spec.md 5.1 point 4).
   formats.fullNoteTable = fullNoteTable;

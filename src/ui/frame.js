@@ -349,7 +349,7 @@
 
     // The Keys selector (UIX-042, layout.md 10): what the keys do, one labelled box after Play in Simple and Pro.
     // Try out and Write are the store's choice (keys; Write is what was called Edit mode); Record is the recorder's own
-    // state (Simple only until Pro's Record is built: no choice is shown that cannot act). The choice is app state:
+    // state, in Simple (into the chosen part) and Pro (into the channel at the cursor; BGN-010). The choice is app state:
     // never in a song, a project file or an export. A phone shows the current choice as one button that opens the choices.
     var KEYS = ['try', 'write', 'record'];
     function keysCurrent(state) { return state.recording !== null ? 'record' : state.keys; }
@@ -363,7 +363,7 @@
       var group = h(doc, 'div', { class: 'segments keys-group', role: 'radiogroup', 'aria-label': t('keys.box') });
       KEYS.forEach(function (k) {
         var attrs = {
-          class: 'segment keys-choice keys-' + k + (k === 'record' ? ' simple-only recording-anchor' : ''), type: 'button', role: 'radio', 'aria-checked': 'false',
+          class: 'segment keys-choice keys-' + k + (k === 'record' ? ' recording-anchor' : ''), type: 'button', role: 'radio', 'aria-checked': 'false',
           'data-keys': k, 'data-help': 'keys.' + k, on: { click: function () { keysChoose(k); } }
         };
         var kids = k === 'try' ? [] : [h(doc, 'span', { class: 'keys-dot', 'aria-hidden': 'true' })];
@@ -379,7 +379,7 @@
         pop = ui.popover(current, {
           role: 'menu', label: t('keys.box'), cls: 'menu-list keys-menu', align: 'left',
           build: function (close) {
-            return KEYS.filter(function (k) { return k !== 'record' || store.state.view === 'simple'; }).map(function (k) {
+            return KEYS.map(function (k) {
               return h(doc, 'button', {
                 class: 'menu-item keys-menu-' + k, type: 'button', role: 'menuitemradio', 'aria-checked': String(keysCurrent(store.state) === k), 'data-help': 'keys.' + k,
                 on: { click: function () { close(false); keysChoose(k); } }
@@ -424,7 +424,7 @@
       // something is folded.
       playMore = ui.foldMark(ui.foldMoreButton(doc), 'more');
       playMore.classList.add('play-more', 'fold-idle');
-      var countIn = h(doc, 'span', { class: 'count-in simple-only', role: 'status', hidden: true });
+      var countIn = h(doc, 'span', { class: 'count-in', role: 'status', hidden: true });
       var metronome = h(doc, 'button', {
         class: 'pill simple-only metronome', type: 'button', 'aria-pressed': 'false', 'data-help': 'simple.metronome', text: t('simple.metronome'),
         on: { click: function () { store.set({ metronome: !store.state.metronome }); if (store.state.metronome) click(true); } }
@@ -3475,7 +3475,7 @@
             var list = [];
             list.push(item('more-project', t('panel.project'), function () { store.set({ panels: { left: store.state.panels.left === 'docked' ? 'drawer' : 'docked' } }); }));
             list.push(item('more-stop', t('transport.stop'), press(control('transport.stop'))));
-            KEYS.filter(function (k) { return k !== 'record'; }).forEach(function (k) {
+            KEYS.forEach(function (k) {
               var b = item('more-keys-' + k, t('keys.box') + ': ' + t('keys.' + k), function () { keysChoose(k); }, keysCurrent(state) === k);
               b.setAttribute('role', 'menuitemradio');
               list.push(b);

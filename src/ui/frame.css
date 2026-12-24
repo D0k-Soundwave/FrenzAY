@@ -64,7 +64,7 @@
    board shows one. */
 #app .audio-line { display: inline-flex; align-items: center; gap: 8px; margin-left: 10px; color: var(--accent); white-space: nowrap; font-size: var(--fs-sm); }
 #app .audio-line[hidden] { display: none; }
-#app .keeping { display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; color: var(--text-muted); white-space: nowrap; font-size: var(--fs-sm); }
+#app .keeping { display: inline-flex; flex-shrink: 0; align-items: center; gap: 4px; margin-left: 10px; color: var(--text-muted); white-space: nowrap; font-size: var(--fs-sm); }
 #app .keeping[data-state="saved"] svg, #app .keeping[data-state="kept"] svg { color: var(--playing); }
 #app .keeping[data-state="not-kept"], #app .keeping[data-state="partial"] { color: var(--accent); }
 
@@ -1102,7 +1102,7 @@
 #app .key-dock-size, #app .key-dock-line, #app .key-dock-foot { display: none; }
 #app .touch-dock[data-grid="off"] :is(.touch-rest, .touch-delete, .ia-choose) { display: none; }
 #app .touch-octave-button { width: 44px; height: 44px; padding: 0; justify-content: center; }
-#app .touch-label, #app .touch-hint { color: var(--text-2); font-size: var(--fs-sm); }
+#app .touch-label { color: var(--text-2); font-size: var(--fs-sm); }
 #app .touch-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 /* The one on-screen keyboard (keyboard.js, board desktop-215b): keys laid out
    in per cent of its width, the black keys over the seams. Each key is a size
@@ -1151,8 +1151,8 @@
 #app .key-dock-size .touch-octave-row { flex-wrap: nowrap; align-items: center; }
 #app .key-dock-size-button, #app .key-dock-size-name { min-width: 44px; height: 44px; padding: 0 10px; justify-content: center; }
 #app .key-dock-size-name { display: inline-flex; align-items: center; min-width: 88px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-well); color: var(--text); font-size: var(--fs-sm); }
-#app :is(.dock-keys, .simple-keys) > .touch-dock .touch-hint { display: none; }
-#app :is(.dock-keys, .simple-keys) > .touch-dock .key-dock-line { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; font-size: var(--fs-sm); color: var(--text-2); }
+/* The line follows the Keys choice wherever the dock stands but a phone (a tablet's dock too). */
+#app :is(.dock-keys, .simple-keys) > .touch-dock .key-dock-line, #app[data-layout="tablet"] .touch-dock .key-dock-line { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; font-size: var(--fs-sm); color: var(--text-2); }
 #app .key-dock-line .key-dock-choice { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text); }
 #app .key-dock-line[data-keys="write"] .key-dock-choice { color: var(--accent); }
 #app .key-dock-line[data-keys="write"] .keys-dot { display: inline-block; background: var(--accent); }

@@ -719,6 +719,34 @@
     return JSON.stringify(list) !== before;
   }
 
+  // ---- recording into a channel (BGN-010, UIX-042: Record in Pro)
+  // The notes a recording played (write-tools-model.js fromPlayed: [{ row, length, note }]) written into one grid
+  // column of a pattern, one note at a time as a channel plays: a note starting on a row another starts on gives way
+  // to the later one played; a note lasts until the next starts or its own length ends, where a note end is written
+  // (holdApply). mode 'replace': the notes and note ends already in the column from span.from to span.to go first;
+  // 'add': they stay, and a recorded note takes its row. o: { sample (the chosen instrument, or null), song }.
+  // -> the number of notes written.
+  function writeRecorded(pattern, channel, recorded, mode, span, o) {
+    var list = pattern.channels[channel];
+    if (!list) return 0;
+    var song = o && o.song;
+    if (mode === 'replace') {
+      for (var r = Math.max(0, span.from); r <= Math.min(pattern.rows - 1, span.to); r++) {
+        if (list[r] && (typeof list[r].note === 'number' || App.core.isNoteEnd(list[r].note))) editCell(pattern, channel, r, { note: null, sample: null }, song);
+      }
+    }
+    var byRow = {};
+    recorded.forEach(function (n) { if (n.row >= 0 && n.row < pattern.rows) byRow[n.row] = n; });
+    var rows = Object.keys(byRow).map(Number).sort(function (a, b) { return a - b; });
+    rows.forEach(function (row) {
+      var patch = { note: byRow[row].note };
+      if (o && o.sample !== null && o.sample !== undefined) patch.sample = o.sample;
+      editCell(pattern, channel, row, patch, song);
+    });
+    rows.forEach(function (row) { holdApply(pattern, channel, row, byRow[row].length, song); });
+    return rows.length;
+  }
+
   // ---- copy, cut and paste (EDT-002)
   // A block is a small pattern: { rows, channels: [[cell or null, ...], ...] },
   // every channel `rows` long. It is plain data, so it can go to the
@@ -1399,6 +1427,7 @@
     STEP_MAX: STEP_MAX,
     holdLength: holdLength,
     holdLimit: holdLimit,
+    writeRecorded: writeRecorded,
     holdApply: holdApply,
     octaveAfter: octaveAfter,
     deleteRow: deleteRow,

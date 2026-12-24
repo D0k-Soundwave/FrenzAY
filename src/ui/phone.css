@@ -601,7 +601,6 @@
 #app[data-layout="phone"][data-view="pro"] .touch-sound { order: 3; display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 0 12px; max-width: 50%; }
 #app[data-layout="phone"][data-view="pro"] .touch-sound-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #app[data-layout="phone"][data-view="pro"] .touch-sound-dot { width: 8px; height: 8px; border-radius: 2px; background: var(--accent); flex: none; }
-#app[data-layout="phone"][data-view="pro"] .touch-main .touch-hint { display: none; }
 #app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="q"],
 #app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="w"],
 #app[data-layout="phone"][data-view="pro"] .touch-dock .key[data-key="e"],

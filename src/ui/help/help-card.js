@@ -61,6 +61,9 @@
       // Its key (interaction.md 1.13: every hover-help card shows its key), unless the words say it.
       var keys = keyOf(target);
       if (keys && String(c.what || '').indexOf(keys) === -1) el.appendChild(h(doc, 'p', { class: 'help-key' }, [h(doc, 'kbd', { text: keys })]));
+      (c.rows || []).forEach(function (r) {
+        el.appendChild(h(doc, 'p', { class: 'help-row' }, [h(doc, 'strong', { text: r.name }), h(doc, 'span', { text: ': ' + r.text })]));
+      });
       c.lines.forEach(function (text) { el.appendChild(line('help-units', text)); });
       if (c.note) el.appendChild(line('help-note', c.note));
       if (c.terms.length) {

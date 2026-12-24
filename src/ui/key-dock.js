@@ -94,12 +94,11 @@
       larger.disabled = at === SIZES.length - 1;
     }
 
-    // ---- the line naming what the keys do (the Keys choice), or the touch hint
+    // ---- the line naming what the keys do (the Keys choice), on a desktop and a tablet alike
     var lineChoice = h(doc, 'span', { class: 'key-dock-choice' }, [h(doc, 'span', { class: 'keys-dot', 'aria-hidden': 'true' }), h(doc, 'span', { class: 'key-dock-choice-name' })]);
     var lineDoes = h(doc, 'span', { class: 'key-dock-does' });
     var lineComputer = h(doc, 'span', { class: 'key-dock-computer', text: t('keyboard.line.computer') });
     var line = h(doc, 'div', { class: 'key-dock-line', 'data-help': 'keys.box' }, [lineChoice, lineDoes, lineComputer]);
-    var hint = h(doc, 'span', { class: 'touch-hint', text: t('touch.keys-hint') });
     // Simple's recording: where the notes go, under the keys.
     var foot = h(doc, 'div', { class: 'key-dock-foot', text: t('keyboard.line.record-part'), hidden: true });
 
@@ -115,7 +114,8 @@
         pointerdown: function (e, key) {
           if (e.button > 0) return;
           e.preventDefault();
-          var g = grid();
+          // While a recording runs (or counts in) the key goes through the one input path to the recorder, not the grid.
+          var g = store.state.recording === null ? grid() : null;
           if (g) {
             var at = { pattern: store.patternIndex(), channel: store.state.channel, row: store.state.row, field: store.state.field, edit: store.state.editMode };
             g.send(key.letter);
@@ -133,7 +133,7 @@
         keydown: function (e, key) {
           if (e.key !== 'Enter' && e.key !== ' ') return;
           e.preventDefault();
-          var g = grid();
+          var g = store.state.recording === null ? grid() : null;
           if (g) g.send(key.letter); else ui.interact.noteOn(store, key.note, doc);
         }
       }
@@ -158,7 +158,7 @@
     var element = h(doc, 'div', { class: 'touch-dock key-dock', role: 'region', 'aria-label': t('touch.keys-show') }, [
       octaveBox,
       sizeBox,
-      h(doc, 'div', { class: 'touch-main' }, [hint, line, piano.element, foot]),
+      h(doc, 'div', { class: 'touch-main' }, [line, piano.element, foot]),
       sideCol
     ]);
 
@@ -194,7 +194,8 @@
       line.setAttribute('data-keys', playsOnly ? 'sound' : now);
       lineChoice.hidden = playsOnly;
       lineChoice.querySelector('.key-dock-choice-name').textContent = t('keys.' + now);
-      lineDoes.textContent = playsOnly ? t('keyboard.line.sound') : now === 'write' ? t('keyboard.line.write') : now === 'record' ? t('keyboard.line.record') : '';
+      // Simple's recording line names its part (Tune); Pro records into the channel at the cursor, so its line names only the choice.
+      lineDoes.textContent = playsOnly ? t('keyboard.line.sound') : now === 'write' ? t('keyboard.line.write') : now === 'record' && state.view === 'simple' ? t('keyboard.line.record') : '';
       lineDoes.hidden = !lineDoes.textContent;
       lineComputer.hidden = playsOnly;
       foot.hidden = !(state.view === 'simple' && now === 'record');

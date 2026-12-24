@@ -415,6 +415,8 @@
     var t0 = null;          // when the block's first step sounded (ms)
     var mode = 'add';
     var part = 'tune';
+    var target = null;      // Pro: { channel } the grid column at the cursor the notes go into; Simple: null (the part)
+    var sample = null;      // Pro: the instrument chosen when the recording began
     var block = 0;          // the pattern recorded into
     var rows = 0;
     var question = null;
@@ -428,7 +430,10 @@
       var entry = { note: note, on: stepsNow(), off: null };
       played.push(entry);
       open[note] = entry;
-      o.transport.soundLive(part, { row: 0, length: tools.countIn(song()).beats, note: note });
+      if (target) {
+        var col = App.core.gridColumns(song())[target.channel];
+        o.transport.soundLive({ channel: col ? col.channel : 0 }, sample === null ? { note: note } : { note: note, sample: sample });
+      } else o.transport.soundLive(part, { row: 0, length: tools.countIn(song()).beats, note: note });
       return true;
     }
     function noteOff(note) {
@@ -470,18 +475,27 @@
       clearTimers();
       o.transport.closeMonitor();
       var n = recorded.length;
-      if (n) {
+      var span = { from: 0, to: Math.max(0, reachedRow) };
+      var into = target ? t('check.channel', { letter: ui.gridName(song(), target.channel) }) : t('part.' + part);
+      if (n && target) {
+        // Pro: into the channel at the cursor, one note at a time (tracker-model.js writeRecorded), one undo step.
+        var ch = target.channel;
+        store.edit(function (s) {
+          n = ui.gridEdit(s, block, function (v) { return ui.tracker.writeRecorded(v, ch, recorded, mode, span, { sample: sample, song: s }); });
+          return n > 0;
+        }, { patterns: [block] }, { id: 'history.step.add-notes', vars: { pattern: ui.tracker.hex(block, 2) } });
+      } else if (n) {
         store.edit(function (s) {
           var p = s.patterns[block];
           p.parts = p.parts || {};
-          p.parts[part] = tools.mergeRecorded(p.parts[part] || [], recorded, mode, { from: 0, to: Math.max(0, reachedRow) });
+          p.parts[part] = tools.mergeRecorded(p.parts[part] || [], recorded, mode, span);
           return true;
         }, { patterns: [block] });
       }
       played = []; open = {}; down = {}; t0 = null;
       store.set({
         recording: null, selection: [], note: null,
-        notice: n ? t(n === 1 ? 'record.done.one' : 'record.done', { n: n, part: t('part.' + part) }) : t('record.nothing')
+        notice: n ? t(n === 1 ? 'record.done.one' : 'record.done', { n: n, part: into }) : t('record.nothing')
       });
     }
 
@@ -561,9 +575,19 @@
       if (state.recording === 'on') { o.transport.stop(); return; }
       if (state.recording !== null) { abort(); return; }
       if (state.playing) o.transport.stop();
-      part = state.part === 'drums' ? 'tune' : state.part;
-      if (PARTS.indexOf(part) === -1) part = 'tune';
-      var existing = ((song().patterns[store.patternIndex()].parts || {})[part] || []).length;
+      var existing;
+      if (state.view === 'pro' && ui.gridPattern && ui.tracker && ui.tracker.writeRecorded) {
+        // Pro: the channel at the cursor takes the notes, with the instrument chosen now.
+        var grid = ui.gridPattern(store);
+        target = { channel: Math.max(0, Math.min(grid.channels.length - 1, state.channel)) };
+        sample = state.instrument === undefined ? null : state.instrument;
+        existing = grid.channels[target.channel].filter(function (c) { return c && typeof c.note === 'number'; }).length;
+      } else {
+        target = null;
+        part = state.part === 'drums' ? 'tune' : state.part;
+        if (PARTS.indexOf(part) === -1) part = 'tune';
+        existing = ((song().patterns[store.patternIndex()].parts || {})[part] || []).length;
+      }
       if (existing) ask(); else { mode = 'add'; begin(); }
     }
 

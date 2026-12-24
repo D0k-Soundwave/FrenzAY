@@ -254,7 +254,8 @@
       ])
     ]);
 
-    function setLabel(b, text) { b.querySelector('.label').textContent = text; }
+    // The whole words stay on hover when a long title shortens them (share.css).
+    function setLabel(b, text) { b.querySelector('.label').textContent = text; ui.setTip(b, text); }
     // The audio card's Save: the WAV's name, or the stems' words.
     function drawSave(song) {
       setLabel(saveWav, audioKind === 'stems' ? t('share.save-stems')

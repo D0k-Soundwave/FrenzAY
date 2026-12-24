@@ -164,3 +164,23 @@ describe('the whole card', () => {
     expect(c.terms.some((x) => /speed/i.test(x.term))).toBe(true);
   });
 });
+
+describe('the Keys box card (UIX-042, board desktop-194)', () => {
+  it('the box and each choice show one card: what each choice does and the keyboards it covers', () => {
+    ['keys.box', 'keys.try', 'keys.write', 'keys.record'].forEach((id) => {
+      const c = help.card(id, { machine: '128k' });
+      expect(c.title).toBe('Keys: what your keys do');
+      expect(c.rows.map((r) => r.name)).toEqual(['Try out', 'Write', 'Record']);
+      expect(c.rows[0].text).toBe('keys only sound, nothing is written.');
+      expect(c.note).toBe('Works for the computer keys, the touch keyboard and a MIDI keyboard.');
+      // Not the stand-in sentence: the board's words.
+      expect(c.what).toBe('');
+      expect(help.oneLine(c)).toBe('Keys: what your keys do');
+    });
+  });
+  it('stays listed as a stand-in until the help text has its rows', () => {
+    const e = help.entry('keys.write');
+    expect(e.placeholder).toBe(true);
+    expect(e.listed).toBe(true);
+  });
+});

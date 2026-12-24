@@ -30,7 +30,10 @@
 #app .share-refused { margin: 10px 0 0; font-size: var(--fs-lg); line-height: var(--lh-text); color: var(--warn); }
 #app .share-offer { padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
 #app .share-refused[hidden] { display: none; }
-#app .button.share-save { flex: none; margin-top: 14px; }
+/* A long song title: the Save button stays inside its card and the file name shortens with an ellipsis (whole on
+   hover, through the item's own words). */
+#app .button.share-save { flex: none; margin-top: 14px; max-width: 100%; min-width: 0; }
+#app .button.share-save .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 #app .share-kinds { display: flex; gap: 6px; margin-top: 12px; }
 #app .share-kind { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: transparent; color: var(--text-muted); font-size: var(--fs-md); }

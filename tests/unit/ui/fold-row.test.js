@@ -121,18 +121,23 @@ describe('the play bar order (layout.md 3, the transport paragraph)', () => {
     const leaving = bar.items.filter((x) => !x.keep).map((x) => x.id);
     expect(leaving.slice(0, 2)).toEqual(['position', 'tempo']);
     const index = (id) => bar.items.findIndex((x) => x.id === id);
-    ['stop', 'play', 'keys', 'play-at', 'position', 'tempo'].forEach((id, i, a) => { if (i) expect(index(id)).toBeGreaterThan(index(a[i - 1])); });
+    ['stop', 'play', 'keys', 'position', 'tempo'].forEach((id, i, a) => { if (i) expect(index(id)).toBeGreaterThan(index(a[i - 1])); });
   });
-  it('Play at, Scroll and the song progress bar are "not built yet" entries; Play at holds its widths from the boards', () => {
+  // Pro's Play at (UIX-044) sits in the menu row beside the search (board desktop-215b), so the play bar holds no room
+  // for it; the menu row's entry keeps its widths from the boards for the job that builds it.
+  it('Scroll and the song progress bar are "not built yet" entries; Pro\'s Play at is the menu row\'s, beside the search', () => {
     const open = bar.items.filter((x) => x.built === false).map((x) => x.id);
-    expect(open).toEqual(['play-at', 'scroll', 'progress']);
-    const playAt = bar.items.find((x) => x.id === 'play-at');
+    expect(open).toEqual(['scroll', 'progress']);
+    const menu = ORDERS['menu-bar'].items;
+    const playAt = menu.find((x) => x.id === 'play-at');
+    expect(playAt.built).toBe(false);
     expect(playAt.width).toEqual({ one: 96, four: 228 });
     expect(playAt.fourFrom).toBe(1600);
+    expect(menu.findIndex((x) => x.id === 'play-at') + 1).toBe(menu.findIndex((x) => x.id === 'search'));
   });
-  it('reserves the room of what is not built: one button below 1600 px, the four choices from 1600, each with the row gap', () => {
-    expect(plan.reservedWidth('play-bar', 1599)).toBe(96 + 8);
-    expect(plan.reservedWidth('play-bar', 1600)).toBe(228 + 8);
+  it('Pro\'s play bar reserves no room for what is not built and has no width (Scroll, the progress bar)', () => {
+    expect(plan.reservedWidth('play-bar', 1599)).toBe(0);
+    expect(plan.reservedWidth('play-bar', 1600)).toBe(0);
     expect(plan.reservedWidth('pro-toolbar', 1600)).toBe(0);
   });
 });
@@ -162,7 +167,7 @@ describe('Simple\'s play bar order (layout.md 3; no second line)', () => {
     ['stop', 'play', 'keys', 'play-at', 'position', 'tempo'].forEach((id, i, a) => { if (i) expect(index(id)).toBeGreaterThan(index(a[i - 1])); });
     expect(bar.items.find((x) => x.id === 'play-at').built).toBe(false);
   });
-  it('reserves Play at\'s room as Pro\'s bar does', () => {
+  it('reserves Play at\'s room in the bar (board desktop-202: right of Metronome)', () => {
     expect(plan.reservedWidth('play-bar-simple', 1599)).toBe(96 + 8);
     expect(plan.reservedWidth('play-bar-simple', 1600)).toBe(228 + 8);
   });

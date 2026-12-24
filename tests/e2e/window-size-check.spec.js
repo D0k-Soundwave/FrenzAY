@@ -51,7 +51,20 @@ async function open(page, view) {
   await page.evaluate(() => window.App.ui.app.ready);
   await page.evaluate(() => window.App.platform.ready().then((a) => a.setSetting('tips', { seen: {}, enabled: false })));
   await page.evaluate((v) => window.App.ui.app.store.set({ start: false, view: v, stage: 'write', library: false }), view);
+  // A long song title: the title gives way, never the save state beside it (board desktop-193).
+  await page.evaluate(() => window.App.ui.app.store.edit((s) => { s.title = 'In the Hall of the Mountain King, the Long Version'; return true; }));
   await page.waitForTimeout(400);
+}
+// The save state beside the title, when shown: cut short or past the window's edge -> its words, else null.
+function saveStateCut(page) {
+  return page.evaluate(() => {
+    const k = document.querySelector('#app .keeping');
+    if (!k || !k.getClientRects().length) return null;
+    const words = k.querySelector('.keeping-text');
+    const el = words && words.getClientRects().length ? words : k;
+    const cut = el.scrollWidth > el.clientWidth + 1 || k.scrollWidth > k.clientWidth + 1 || k.getBoundingClientRect().right > window.innerWidth + 0.5;
+    return cut ? k.textContent.trim() : null;
+  });
 }
 // Shows one screen and waits until it is drawn and every row has refitted.
 async function show(page, screen) {
@@ -99,6 +112,8 @@ for (const size of SIZES) {
             const w = await workArea(page);
             const layout = await layoutOf(page);
             const low = minimumFaults(size, screen, w, layout);
+            const saveCut = await saveStateCut(page);
+            if (saveCut) low.push('the save state "' + saveCut + '" is cut short beside a long title');
             // Under 600 px tall the screen type is the phone's, by mouse or by touch (D0k, 23 December 2026).
             if (size.height < 600 && layout !== 'phone') low.push('laid out as ' + layout + ', not as a phone, under 600 px tall');
             console.log('SIZE-CHECK ' + size.id + ' ' + tag + ' rows=' + (rows.rows + bars.length) + ' worst=' + worst.toFixed(4) + ' outside=' + cut.length + ' overlaps=' + lap.length +

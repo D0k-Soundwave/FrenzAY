@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // REQ: UIX-042, UIX-040, UIX-037, UIX-012, EDT-007. The Keys selector (docs/design/layout.md section 10, board
 // desktop-194): one labelled box after Play in Simple and Pro. Try out (keys only sound), Write (keys write notes at
-// the cursor and move on by Step), Record (Simple's own recording; Pro's Record is a later part, so Pro shows no
-// choice that cannot act). App state, never in a song, a project file or an export: kept on this device, each visit
+// the cursor and move on by Step), Record (play along after a one-bar count-in: into the chosen part in Simple, into
+// the channel at the cursor in Pro; BGN-010). App state, never in a song, a project file or an export: kept on this device, each visit
 // opens on what was used last (Try out on the very first; Record chosen last opens on Write: a recording never starts
 // by itself; ruling of 22 December 2026). A phone shows the current choice as one button; a tablet the whole box.
 // What the old controls did that the new one still does: Pro's Edit mode button turned writing on and off, said so
@@ -28,10 +28,10 @@ async function open(page, view) {
 test.describe('Pro', () => {
   startInPro(test);
 
-  test('the box is labelled Keys, after Play, and offers only Try out and Write; the first visit starts on Try out', async ({ page }) => {
+  test('the box is labelled Keys, after Play, and offers Try out, Write and Record; the first visit starts on Try out', async ({ page }) => {
     await open(page, 'pro');
     await expect(page.locator('.keys-box .keys-label')).toHaveText('Keys');
-    expect(await names(page)).toEqual(['Try out', 'Write']);
+    expect(await names(page)).toEqual(['Try out', 'Write', 'Record']);
     // The phone's one button is not shown beside the choices: each choice is in the box once.
     await expect(page.locator('.keys-box .keys-current')).toBeHidden();
     expect(await state(page, 'keys')).toBe('try');
@@ -42,7 +42,57 @@ test.describe('Pro', () => {
     expect(order.indexOf('keys')).toBe(order.indexOf('transport.play') + 1);
     // The old red Edit mode button and Simple's Record button are gone.
     await expect(page.locator('[data-help="transport.edit-mode"]')).toHaveCount(0);
-    await expect(page.locator('.keys-record')).toBeHidden();
+    expect(await page.locator('.transport > .keys-record, .transport > [data-help="transport.record"]').count()).toBe(0);
+  });
+
+  test('Record plays along into the channel at the cursor: a count-in, then the notes played are written in time, one undo step', async ({ page }) => {
+    await open(page, 'pro');
+    await page.evaluate(() => { const st = window.App.ui.app.store; st.setSong(window.App.core.createSong({ rows: 64 })); st.set({ channel: 1, row: 0, position: 0, instrument: null }); });
+    await chooseKeys(page, 'record');
+    // An empty channel: no question, straight into the count-in, which the play bar shows in Pro too.
+    await page.waitForFunction(() => window.App.ui.app.store.state.recording === 'count');
+    await expect(page.locator('.transport .count-in')).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Stop recording' })).toHaveAttribute('aria-checked', 'true');
+    await page.waitForFunction(() => window.App.ui.app.store.state.recording === 'on' && window.App.ui.app.store.state.playRow !== null, null, { timeout: 15000 });
+    await page.keyboard.down('q');
+    await page.waitForTimeout(400);
+    await page.keyboard.up('q');
+    await page.waitForTimeout(300);
+    await page.keyboard.down('e');
+    await page.waitForTimeout(200);
+    await page.keyboard.up('e');
+    await page.locator('.transport > [data-help="transport.stop"]').click();
+    await page.waitForFunction(() => window.App.ui.app.store.state.recording === null, null, { timeout: 15000 });
+    const cells = await page.evaluate(() => { const st = window.App.ui.app.store; return window.App.ui.gridPattern(st).channels.map((ch) => ch.map((c, r) => (c ? r + ':' + c.note : null)).filter(Boolean)); });
+    const played = cells[1].filter((x) => !/off$/.test(x)).map((x) => Number(x.split(':')[1]));
+    // The notes the keys Q and E play at the octave in force (the one key-to-note map).
+    const want = await page.evaluate(() => ['q', 'e'].map((k) => window.App.ui.tracker.keyToNote(k, window.App.ui.app.store.state.octave, false)));
+    expect(played).toEqual(want);
+    // Nothing goes into the other channels.
+    expect(cells[0]).toEqual([]);
+    expect(cells[2]).toEqual([]);
+    await expect(page.locator('.notice, [role="status"]').filter({ hasText: 'Recorded 2 notes into Channel B.' }).first()).toBeAttached();
+    // One undo step takes the whole recording back.
+    await page.evaluate(() => window.App.ui.app.store.undo());
+    const after = await page.evaluate(() => window.App.ui.gridPattern(window.App.ui.app.store).channels[1].filter(Boolean).length);
+    expect(after).toBe(0);
+    expect(await state(page, 'keys')).not.toBe('record');
+  });
+
+  test('the Keys box and each of its choices show one card: what each choice does and the keyboards it covers (board desktop-194)', async ({ page }) => {
+    await open(page, 'pro');
+    await page.evaluate(() => window.App.platform.ready().then((a) => a.setSetting('tips', { seen: {}, enabled: false })));
+    await page.locator('.keys-box .keys-write').hover();
+    const card = page.locator('#help-card');
+    await expect(card).toBeVisible({ timeout: 5000 });
+    await expect(card.locator('.help-title')).toHaveText('Keys: what your keys do');
+    await expect(card.locator('.help-row')).toHaveText([
+      'Try out: keys only sound, nothing is written.',
+      'Write: keys write notes at the cursor, then move it on by Step.',
+      'Record: press Play and play along; notes are written in time, after a one-bar count-in.'
+    ]);
+    await expect(card.locator('.help-note')).toHaveText('Works for the computer keys, the touch keyboard and a MIDI keyboard.');
+    await expect(card).not.toContainText('not written yet');
   });
 
   test('Write is the old Edit mode: typing writes, Try out only sounds, and the status bar says which in words', async ({ page }) => {
@@ -93,7 +143,7 @@ test.describe('Pro', () => {
 
   test('each choice has its hover help, and Write is amber while its words stay', async ({ page }) => {
     await open(page, 'pro');
-    for (const id of ['keys.try', 'keys.write']) await expect(page.locator(`.keys-box [data-help="${id}"]`)).toHaveCount(1);
+    for (const id of ['keys.try', 'keys.write', 'keys.record']) await expect(page.locator(`.keys-box [data-help="${id}"]`)).toHaveCount(1);
     await chooseKeys(page, 'write');
     await expect(page.locator('.keys-box .keys-write')).toHaveText('Write');
     // Amber is the accent, the same as the dot beside the word (UIX-012: the word stays whatever the colour).

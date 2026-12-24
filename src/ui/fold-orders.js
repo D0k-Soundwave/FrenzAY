@@ -173,6 +173,9 @@
       row: '.menubar', source: 'proposed', built: true, engine: false, how: 'the song title shortens with an ellipsis', levels: [],
       items: [
         item('project', '.top-button', null, true), item('logo', '.app-name', null, true), item('menus', '.menus', null, true),
+        // Pro's Play at (UIX-044) sits in the menu row beside the search (board desktop-215b), not built yet: the title
+        // shortens to give it room when it comes, so no room is held from the play bar.
+        item('play-at', '.play-at', null, true, false, { built: false, view: 'pro', width: { one: 96, four: 228 }, fourFrom: 1600, widthFrom: 'boards desktop-190 (366 to 461 px) and desktop-192 (421 to 649 px) [M: PNG pixels, 22 December 2026]; place: board desktop-215b' }),
         item('search', '.search', null), item('title', '.song-title', null), item('saved', '.keeping', null)
       ]
     },
@@ -185,17 +188,17 @@
     // into the bar's More from the end of the order: the chip box, Octave and Step, Speed, redo, undo, Follow, Loop,
     // Tempo and Position, in that order [A: the order after the written levels is read from the board's left-to-
     // right groups, play controls kept longest; the design side may reorder it]. The song title (the menu bar)
-    // shortens with an ellipsis and shows in full on hover. Items with built: false are not built yet: Play at,
-    // Scroll and the song progress bar are a later job's (they change playback); their entries hold the room they
-    // need (`width`, in CSS px, { one, four } for Play at: its one button, and its four choices from `fourFrom` px of
-    // window) so the later job adds them by data.
+    // shortens with an ellipsis and shows in full on hover. Items with built: false are not built yet: Scroll and the
+    // song progress bar are a later job's (they change playback). Pro's Play at is in the menu row beside the search
+    // (board desktop-215b; its entry is in 'menu-bar'), so this bar holds no room for it; Simple's sits in its play
+    // bar right of Metronome (board desktop-202) and holds its room there (`width`, in CSS px, { one, four }: its one
+    // button, and its four choices from `fourFrom` px of window) so the later job adds it by data.
     'play-bar': {
       row: '.transport', source: 'layout.md 3', built: true,
       levels: ['meter', 'octave-step', 'chip-name', 'channels', 'keys-word', 'speed-hz', 'close'],
       items: [
         item('stop', '[data-help="transport.stop"]', null, true), item('play', '[data-help="transport.play"]', null, true),
         item('keys', '.keys-box', null, true),
-        item('play-at', '.play-at', null, true, false, { built: false, width: { one: 96, four: 228 }, fourFrom: 1600, widthFrom: 'boards desktop-190 (366 to 461 px) and desktop-192 (421 to 649 px) [M: PNG pixels, 22 December 2026]' }),
         item('position', '.readout.position', null), item('tempo', '.readout.tempo', null),
         item('loop', '[data-fold~="loop"]', null), item('follow', '[data-fold~="follow"]', null),
         item('undo', '[data-fold~="undo"]', null), item('redo', '[data-fold~="redo"]', null),

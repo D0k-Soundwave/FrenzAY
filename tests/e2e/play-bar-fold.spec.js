@@ -81,9 +81,12 @@ test.describe('the pieces of the written order', () => {
 
   test('the chip box keeps its short name, the Speed readout keeps its rate in its hover help, Octave and Step share one box', async ({ page }) => {
     await open(page, 'pro');
-    await page.setViewportSize({ width: 1000, height: 720 });
+    // A width where every level has applied and no item has left into More yet: with Record in Pro's Keys box
+    // (BGN-010) the box is wider, and at 1000 px Speed, Octave and Step have left into More by the written order.
+    await page.setViewportSize({ width: 1150, height: 720 });
     await page.waitForTimeout(300);
     const m = await page.evaluate(() => ({
+      folded: window.App.ui.foldEngines['play-bar'].state().folded,
       level: window.App.ui.foldEngines['play-bar'].state().level,
       // The chip box may also have left into the bar's More by now (every Text size on every screen, ruling of 22
       // December 2026): its long part is hidden by the level either way, and its short name is the machine.
@@ -96,6 +99,7 @@ test.describe('the pieces of the written order', () => {
       state: [window.App.ui.app.store.state.octave, window.App.ui.app.store.state.step]
     }));
     expect(m.level).toBeGreaterThanOrEqual(6);
+    expect(m.folded).not.toContain('speed');
     expect(m.chip).toBe('128K');
     expect(m.rowLevel).toBe(true);
     expect(m.long).toBe('none');
@@ -125,10 +129,14 @@ test.describe('the pieces of the written order', () => {
     await expect(page.getByRole('tooltip')).toContainText(long);
   });
 
-  test('the bar holds room for Play at: one button below 1600 px, the four choices from 1600', async ({ page }) => {
+  // Simple's Play at sits in its play bar right of Metronome (board desktop-202); Pro's in the menu row beside the
+  // search (board desktop-215b), so Pro's play bar holds no room for it.
+  test('Simple\'s bar holds room for Play at: one button below 1600 px, the four choices from 1600; Pro\'s holds none', async ({ page }) => {
     await open(page, 'pro');
-    const at = async (w) => { await page.setViewportSize({ width: w, height: 800 }); await page.waitForTimeout(200); return page.evaluate(() => window.App.ui.reservedWidth('play-bar', window.innerWidth)); };
-    expect(await at(1500)).toBe(104);
-    expect(await at(1700)).toBe(236);
+    const at = async (w, bar) => { await page.setViewportSize({ width: w, height: 800 }); await page.waitForTimeout(200); return page.evaluate((b) => window.App.ui.reservedWidth(b, window.innerWidth), bar); };
+    expect(await at(1500, 'play-bar-simple')).toBe(104);
+    expect(await at(1700, 'play-bar-simple')).toBe(236);
+    expect(await at(1500, 'play-bar')).toBe(0);
+    expect(await at(1700, 'play-bar')).toBe(0);
   });
 });

@@ -394,6 +394,12 @@
     'keys.try': 'Try out',
     'keys.write': 'Write',
     'keys.record': 'Record',
+    // The Keys box's hover card (board desktop-194): stand-in words from the board until the help text has its rows.
+    'keys.card.title': 'Keys: what your keys do',
+    'keys.card.try': 'keys only sound, nothing is written.',
+    'keys.card.write': 'keys write notes at the cursor, then move it on by Step.',
+    'keys.card.record': 'press Play and play along; notes are written in time, after a one-bar count-in.',
+    'keys.card.devices': 'Works for the computer keys, the touch keyboard and a MIDI keyboard.',
     'transport.position': 'Position',
     'transport.position.value': '{pos} · P{pattern} · {row}',
     'transport.speed': 'Speed',
@@ -698,8 +704,9 @@
     'transport.octave-step': 'Octave {octave}, Step {step}',
     'transport.compact.title': 'Octave and Step',
     'touch.keys-show': 'Keyboard',
-    'touch.keys-hint': 'Tap to play \u00b7 tap and hold to add a long note',
     // The keyboard dock (board desktop-215b): stand-in words from the board until the help text gives them rows.
+    // No longer shown (the tablet dock's line follows the Keys choice); kept while the help text lists it.
+    'touch.keys-hint': 'Tap to play \u00b7 tap and hold to add a long note',
     'keyboard.button': 'Keyboard',
     'keyboard.range': '{from} to {to}',
     'keyboard.size': 'Size',

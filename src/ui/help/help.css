@@ -20,6 +20,8 @@
 #app .help-key { margin-top: var(--sp-2); }
 #app .help-key kbd { font: inherit; font-family: var(--font-mono, monospace); color: var(--text); border: 1px solid var(--line-control); border-radius: 4px; padding: 0 4px; }
 #app .help-what .help-off { color: var(--text-muted); opacity: 0.6; }
+#app .help-row { margin-top: var(--sp-1); }
+#app .help-row strong { color: var(--text); font-weight: 600; }
 #app .help-units { margin-top: var(--sp-2); color: var(--accent); }
 #app .help-note { margin-top: var(--sp-1); color: var(--text-muted); font-size: calc(var(--fs-help) * 12 / 13); }
 #app .help-words { margin: var(--sp-3) 0 var(--sp-1); font-size: calc(var(--fs-help) * 11 / 13); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }

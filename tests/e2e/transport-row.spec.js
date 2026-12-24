@@ -51,7 +51,7 @@ for (const [width, height] of [[1920, 1080], [1440, 900], [1024, 768], [900, 700
     }
     // The 1024 px window is the one the review found cut (about 1123 px of content).
     if (width <= 1024) expect(collapsed || folded.indexOf('octave-step') !== -1).toBe(true);
-    // The Keys box and the room kept for Play at (src/ui/fold-orders.js) take the room below 1920 px; a touch window's 44 px boxes take more.
+    // The Keys box takes the room below 1920 px; a touch window's 44 px boxes take more.
     if (width === 1920 && !(await page.evaluate(() => matchMedia('(pointer: coarse)').matches))) expect(collapsed).toBe(false);
   });
 }

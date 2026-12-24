@@ -48,8 +48,19 @@
     'songs.screen', 'songs.back', 'songs.add', 'songs.copy', 'songs.item', 'songs.play', 'songs.open', 'songs.more', 'songs.shared', 'songs.set',
     'sfx.list', 'sfx.add', 'sfx.kinds', 'sfx.kind.jump', 'sfx.kind.coin', 'sfx.kind.shot', 'sfx.kind.explosion', 'sfx.kind.powerup', 'sfx.kind.hit', 'sfx.draw', 'sfx.type', 'sfx.hear', 'sfx.hear-on', 'sfx.lane.loudness', 'sfx.lane.pitch', 'sfx.lane.hiss', 'sfx.randomise', 'sfx.mutate', 'sfx.shape.note', 'sfx.shape.hiss-on', 'sfx.shape.length', 'sfx.shape.start', 'sfx.shape.slide', 'sfx.shape.wobble', 'sfx.shape.rise', 'sfx.shape.hiss', 'sfx.shape.loud', 'sfx.room-title', 'sfx.room-title-pro', 'sfx.room-bytes', 'sfx.room.changes', 'sfx.room.free-key',
     'fresh.save', 'fresh.confirm',
-    'keys.box', 'keys.try', 'keys.write', 'keys.record', 'status.keys', 'keys.plays-only', 'keyboard.key', 'keyboard.button', 'keyboard.size'
+    'keys.box', 'keys.try', 'keys.write', 'keys.record', 'status.keys', 'keys.plays-only', 'keyboard.key'
   ].forEach(function (id) { STAND_INS[id] = { title: '' }; });
+  // Stand-in cards with the words of an approved board (string ids, listed in the job's report) until the help text
+  // gives the ids their rows. rows: [name id, words id], each drawn "name: words"; note: the line under them.
+  // The Keys box (UIX-042, board desktop-194): one card for the box and each of its choices.
+  var STAND_IN_CARDS = {
+    keys: {
+      title: 'keys.card.title',
+      rows: [['keys.try', 'keys.card.try'], ['keys.write', 'keys.card.write'], ['keys.record', 'keys.card.record']],
+      note: 'keys.card.devices'
+    }
+  };
+  ['keys.box', 'keys.try', 'keys.write', 'keys.record'].forEach(function (id) { STAND_INS[id].card = 'keys'; });
 
   function appName() { return App.identity ? App.identity.name : '{app}'; }
 
@@ -68,6 +79,14 @@
       return { id: id, title: ui.hasString(id) ? ui.t(id) : '', what: ui.t(helpId), units: '', terms: [], placeholder: false, listed: true };
     }
     var own = Object.prototype.hasOwnProperty.call(STAND_INS, id) ? STAND_INS[id] : null;
+    // A stand-in card drawn on an approved board: the board's words, still listed until the help text has its rows.
+    var drawn = own && own.card ? STAND_IN_CARDS[own.card] : null;
+    if (drawn) {
+      return {
+        id: id, title: ui.t(drawn.title), what: '', units: '', terms: [], placeholder: true, listed: true,
+        rows: drawn.rows.map(function (r) { return { name: ui.t(r[0]), text: ui.t(r[1]) }; }), note: drawn.note ? ui.t(drawn.note) : ''
+      };
+    }
     return {
       id: id, title: own && own.title ? own.title : (ui.hasString(id) ? ui.t(id) : ''), what: ui.t('help.what'), units: '',
       terms: own && own.terms ? own.terms : [], placeholder: true, listed: own !== null
@@ -233,7 +252,7 @@
   function card(id, options) {
     var o = options || {};
     var tip = typeof o.tip === 'string' ? o.tip.trim() : '';
-    if (!id) return { id: '', title: '', what: tip, tip: '', lines: [], note: '', terms: [], placeholder: false };
+    if (!id) return { id: '', title: '', what: tip, tip: '', lines: [], rows: [], note: '', terms: [], placeholder: false };
     var e = entry(id);
     var full = o.detail !== 'short';
     var c = {
@@ -244,8 +263,10 @@
       note: full ? machineNote(o.spec, o.machine) : '',
       terms: [],
       tip: '',
+      rows: e.rows || [],
       placeholder: e.placeholder
     };
+    if (e.note && full) c.note = e.note;
     if (tip && tip !== c.title && tip !== String(o.label || '').trim() && tip !== c.what) c.tip = tip;
     if (full) c.terms = termsFor({ title: e.title, what: e.what, units: e.units, terms: e.terms });
     if (full && NAMES[id]) c.lines = c.lines.concat([ui.t(NAMES[id])]);
@@ -256,6 +277,7 @@
   // An item's own words, where it has them, are its line; a card of words alone shows them whole.
   function oneLine(c) {
     if (!c.title) return c.what;
+    if (!c.what && !c.tip) return c.title;
     return c.title + ': ' + (c.tip || c.what.split(/(?<=[.!?])\s/)[0]);
   }
 

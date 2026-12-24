@@ -41,9 +41,22 @@ test('under the grid: two octaves and the top C, with Octave, Rest, Delete, Choo
   await expect(d.locator('.key[data-note="84"] .key-cap')).toHaveText('I');
   for (const name of ['Octave down', 'Octave up', 'Rest', 'Delete', 'Hide']) await expect(d.getByRole('button', { name, exact: true })).toBeVisible();
   await expect(d.locator('.ia-choose')).toBeVisible();
-  // The desktop's Size and Keys line stay on the desktop.
+  // The desktop's Size stays on the desktop.
   await expect(d.locator('.key-dock-size')).toBeHidden();
-  await expect(d.locator('.key-dock-line')).toBeHidden();
+});
+
+test('the line follows the Keys choice as the desktop\'s does: Try out names only the choice, Write says what it does (UIX-042)', async ({ page }) => {
+  const line = dock(page).locator('.key-dock-line');
+  await page.evaluate(() => window.App.ui.app.store.set({ keys: 'try' }));
+  await expect(line).toBeVisible();
+  await expect(line).toHaveAttribute('data-keys', 'try');
+  await expect(line.locator('.key-dock-choice')).toHaveText('Try out');
+  await expect(line.locator('.key-dock-does')).toBeHidden();
+  // No fixed hint that a tap and hold adds a note while the keys only sound.
+  await expect(dock(page)).not.toContainText('tap and hold');
+  await page.evaluate(() => window.App.ui.app.store.set({ keys: 'write', editMode: true }));
+  await expect(line).toHaveAttribute('data-keys', 'write');
+  await expect(line.locator('.key-dock-does')).toHaveText('keys write notes at the cursor, then move it on by Step');
 });
 
 test('every button and white key of the dock is at least 44 px to a finger (UIX-002)', async ({ page }) => {

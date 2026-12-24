@@ -393,6 +393,8 @@
     // listening; it is closed when the recording ends.
     var monitor = null;
     var monitorStarting = null;
+    // part: a Simple part's name, or { channel } (a chip channel) for a note of the instrument in n.sample (Pro's
+    // recording), as the grid's notes sound.
     function soundLive(part, n) {
       if (!n || (typeof n.note !== 'number' && typeof n.pitch !== 'number') || part === 'drums') return Promise.resolve(false);
       var song = store.state.song;
@@ -410,7 +412,7 @@
         });
       }
       return monitorStarting.then(function (p) {
-        var chips = model.partNoteFrames(song, part, n, App.core.sequenceSong);
+        var chips = part && typeof part === 'object' ? model.noteFrames(song, n, part.channel, App.core.sequenceSong) : model.partNoteFrames(song, part, n, App.core.sequenceSong);
         p.play(App.core.songChips.playable(chips), { rate: App.core.rateOf(song) });
         return true;
       }).catch(function () { return false; });

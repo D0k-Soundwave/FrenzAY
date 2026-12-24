@@ -2,7 +2,8 @@
 // The .xay reader: a file of our AY format family read back into a song of
 // cells (ENG-016, FMT-016; foundation.md 2.3; ADR-0038). Written from
 // docs/specs/compact-player-spec.md (sections 2 to 9, 14, 15.2, 15.4,
-// 15.9.1, 15.9.2, 17) and the app's own song model, and from nothing else.
+// 15.9.1, 15.9.2, 17 to 20) and the app's own song model, and from nothing
+// else.
 // The .xay is the song from the cells (EXP-017): no player reads this
 // file, so nothing here is measured as memory while playing.
 //
@@ -47,11 +48,21 @@
 //   the volume rows (section 9; 15.4 worked out by rule) as each cell's
 //     channel volume, and the song's volume table where the rows are not
 //     the app's own rule;
-//   the sounds as stored lines (section 6) and the ornaments (section 7),
-//     each by its number.
-// Not read yet (each refused with its reason): lane sounds (18), moves
-// (19), the noise order (20), the release items (22) and every item this
-// version does not know. Refused for good: a song set (15.9.3) and an
+//   the sounds by their numbers, into the one sounds list in the one sound
+//     form (FMT-032; the importers' finish holds each as stored): a sound of
+//     stored lines (section 6) as its lines, a lane sound (18) as its lanes,
+//     each lane's steps, loop or hold and keep as stored;
+//   the ornaments (section 7) by their numbers, up to 255 of up to 255
+//     steps (FMT-039, FMT-040);
+//   moves (19): #EE as the cell's move effect on the note or the buzz with
+//     its frames a step; a curve that is the built-in vibrato's for a
+//     depth as that vibrato (7xyz, 8xyz), any other as a move of the song's
+//     Moves list (Cxyz, Dxyz), numbered in the order the file stores them
+//     (the order they are first used); #EF as a stop (move 0);
+//   the noise order (20) as the song's, the default (0) as none.
+// Not read yet (each refused with its reason): the release items (22) and
+// every item this version does not know. FMT-040's long instruments wait
+// for the spec's layout bit (a sound holds 64 lines here). Refused for good: a song set (15.9.3) and an
 // effect bank (16): a game's bundles are the mixed form's.
 //
 // Pure: no page. Loaded with the exporters, after compact.js and
@@ -97,7 +108,13 @@
     // The head's layout bits and the data's own mark say the same (15.11 point 3).
     if (T.numbered !== head.layout.numbered || T.counts !== head.layout.counts) throw new Damaged(DAMAGED);
     if (T.effects) throw new Damaged('an .xay with a game\'s sound effects, which belongs to a game build, not to one song');
-    if (T.marked && (get(5) & I.NOISE_ORDER)) throw new Damaged('an .xay with a noise order, which this app does not read yet');
+    // The noise order (section 20): the header's last byte, an index of the
+    // six orders; 0, the default, is never written.
+    var noiseOrder = 0;
+    if (T.marked && (get(5) & I.NOISE_ORDER)) {
+      noiseOrder = get(T.header - 1);
+      if (noiseOrder >= C.NOISE_ORDERS.length) throw new Damaged(DAMAGED);
+    }
     [T.header, T.patternTable, T.soundTable, T.ornamentTable, T.noteTable].forEach(within);
     if (T.numbered) within(T.trackTable);
     if (T.volumeRows) within(T.volumeRows);
@@ -116,6 +133,8 @@
     // song's own numbers once every track is read.
     var soundsNamed = [0];
     var ornamentsNamed = [];
+    // Each move started (#EE): its effect, made once its curve is read.
+    var movesNamed = [];
     var volumeCells = [];
     var runs = [];
     var name = function (list, v) { if (list.indexOf(v) === -1) list.push(v); };
@@ -166,7 +185,20 @@
             runs.push({ effect: fx, run: run });
             effects.push(fx);
             p += 2 + count;
-          } else if (b === I.MOVE || b === I.MOVE_STOP) throw new Damaged('an .xay with moves, which this app does not read yet');
+          } else if (b === I.MOVE) {
+            // Bits 0-3 frames a step less 1, bit 4 the buzz; the curve's entry.
+            var how = get(p + 1);
+            if (how & 0xe0) throw new Damaged(DAMAGED);
+            var mfx = { type: how & 0x10 ? 'buzzMove' : 'move', frames: (how & 0x0f) + 1 };
+            movesNamed.push({ effect: mfx, entry: get(p + 2) });
+            effects.push(mfx);
+            p += 3;
+          } else if (b === I.MOVE_STOP) {
+            var target = get(p + 1);
+            if (target > 1) throw new Damaged(DAMAGED);
+            effects.push({ type: target ? 'buzzMove' : 'move', frames: 1, move: 0 });
+            p += 2;
+          }
           else if (b >= I.SLIDE) {
             if (C.EXTRA[b] === undefined) throw new Damaged('an .xay item this app does not read');
             var v1 = get(p + 1);
@@ -268,8 +300,27 @@
     // The sounds (section 6) and ornaments (section 7) by their numbers.
     var mostSound = Math.max.apply(null, soundsNamed);
     if (mostSound >= T.sounds) throw new Damaged(DAMAGED);
+    var at = { get: get, word: word, s8: s8, s16: s16 };
     song.samples = [];
-    for (i = 0; i <= mostSound; i++) song.samples.push(lineSound(word(T.soundTable + 2 * i), get, word, s8, s16));
+    for (i = 0; i <= mostSound; i++) song.samples.push(soundAt(word(T.soundTable + 2 * i), at));
+    // The moves (19.1): each curve read from its entry once; a vibrato's
+    // as its depth, the others as the song's Moves list, in entry order.
+    var curves = {};
+    movesNamed.forEach(function (mv) {
+      if (mv.entry >= T.sounds) throw new Damaged(DAMAGED);
+      if (!curves[mv.entry]) curves[mv.entry] = moveAt(word(T.soundTable + 2 * mv.entry), at);
+    });
+    var listed = Object.keys(curves).map(Number).sort(function (x, y) { return x - y; }).filter(function (e) { return !curves[e].depth; });
+    if (listed.length > core.MOST_MOVES) throw new Damaged(DAMAGED);
+    if (listed.length) song.moves = listed.map(function (e) { return curves[e].move; });
+    movesNamed.forEach(function (mv) {
+      var c = curves[mv.entry];
+      if (c.depth) {
+        mv.effect.type = mv.effect.type === 'buzzMove' ? 'buzzVibrato' : 'vibrato';
+        mv.effect.depth = c.depth;
+      } else mv.effect.move = listed.indexOf(mv.entry) + 1;
+    });
+    if (noiseOrder) song.noiseOrder = C.NOISE_ORDERS[noiseOrder];
     var mostOrnament = ornamentsNamed.length ? Math.max.apply(null, ornamentsNamed) : -1;
     if (mostOrnament >= T.ornaments) throw new Damaged(DAMAGED);
     song.ornaments = [{ name: '', loop: 0, steps: [0] }];
@@ -307,11 +358,92 @@
     return { ok: true, song: song, machine: machine, version: head.version, layout: head.layout };
   }
 
+  // A sound at `at`: its stored lines (section 6) as the app's lines, or
+  // a lane sound (18) as its lanes.
+  function soundAt(at, r) {
+    if ((r.get(at) & 0xc0) === 0xc0) return { name: '', lanes: lanesAt(at, r).lanes };
+    return lineSound(at, r.get, r.word, r.s8, r.s16);
+  }
+
+  // A lane sound's lanes (18.1, 18.2), as sound-lanes.js holds them:
+  // -> { mask, lanes }. Each present lane in mask order: its count, keep
+  // (pitch, noise and buzz only) and hold, its loop step unless it holds,
+  // then its steps.
+  var KEEPS = { pitch: true, noise: true, buzz: true };
+  var SWITCHES = ['tone', 'noise', 'buzz', 'restart'];
+  function lanesAt(at, r) {
+    var get = r.get;
+    var mask = get(at) & 0x3f;
+    var lanes = {};
+    var p = at + 1;
+    core.LANES.forEach(function (name, i) {
+      if (!(mask & (1 << i))) return;
+      var b = get(p++);
+      var count = (b & 0x3f) + 1;
+      var lane = { steps: [] };
+      if (b & 0x80) lane.hold = true;
+      else {
+        lane.loop = get(p++);
+        if (lane.loop >= count) throw new Damaged(DAMAGED);
+      }
+      if (b & 0x40) {
+        if (!KEEPS[name]) throw new Damaged(DAMAGED);
+        lane.keep = true;
+      }
+      for (var k = 0; k < count; k++) {
+        var v;
+        if (name === 'volume') {
+          // Bits 0-3 the volume, bits 4-5 the slide (1 down, 2 up), 6-7 0.
+          v = get(p++);
+          var slide = (v >> 4) & 3;
+          if ((v & 0xc0) || slide === 3) throw new Damaged(DAMAGED);
+          lane.steps.push(slide ? { volume: v & 0x0f, slide: slide === 1 ? -1 : 1 } : { volume: v & 0x0f });
+        } else if (name === 'switches') {
+          // Two steps a byte, the first in bits 0-3; an odd count's last
+          // byte has bits 4-7 0.
+          var two = get(p + (k >> 1));
+          var nib = k & 1 ? two >> 4 : two & 0x0f;
+          if (k === count - 1 && !(k & 1) && (two >> 4)) throw new Damaged(DAMAGED);
+          var sw = {};
+          SWITCHES.forEach(function (s, bit) { if (nib & (1 << bit)) sw[s] = true; });
+          lane.steps.push(sw);
+        } else if (name === 'pitch') { lane.steps.push(r.s16(r.word(p))); p += 2; }
+        else if (name === 'shape') {
+          v = get(p++);
+          if (v !== 0xff && v > 15) throw new Damaged(DAMAGED);
+          lane.steps.push(v === 0xff ? null : v);
+        } else {
+          v = r.s8(get(p++));
+          if (name === 'noise' && (v < -16 || v > 15)) throw new Damaged(DAMAGED);
+          lane.steps.push(v);
+        }
+      }
+      if (name === 'switches') p += (count + 1) >> 1;
+      lanes[name] = lane;
+    });
+    return { mask: mask, lanes: lanes };
+  }
+
+  // A move's curve (19.1): a lane sound of one pitch lane with no keep.
+  // -> { depth } where it is the built-in vibrato's curve for a depth
+  // (core.vibratoCurve: its step 4 is the depth), else { move } as the
+  // song's Moves list holds one.
+  function moveAt(at, r) {
+    if ((r.get(at) & 0xc0) !== 0xc0) throw new Damaged(DAMAGED);
+    var got = lanesAt(at, r);
+    var lane = got.lanes.pitch;
+    if (got.mask !== 0x04 || lane.keep) throw new Damaged(DAMAGED);
+    var depth = lane.steps.length === 16 && lane.loop === 0 ? lane.steps[4] : 0;
+    if (depth >= 1 && depth <= 255 && core.vibratoCurve(depth).steps.every(function (v, i) { return v === lane.steps[i]; })) return { depth: depth };
+    var move = { name: '', steps: lane.steps };
+    if (lane.hold) move.hold = true; else move.loop = lane.loop;
+    return { move: move };
+  }
+
   // A sound as stored lines (section 6): its frames as the app's lines.
   function lineSound(at, get, word, s8, s16) {
     var h = get(at);
-    var size = [1, 2, 4, 0][h >> 6];
-    if (!size) throw new Damaged('an .xay with lane sounds, which this app does not read yet');
+    var size = [1, 2, 4][h >> 6];
     var count = (h & 0x3f) + 1;
     var loop = get(at + 1);
     if (loop >= count) throw new Damaged(DAMAGED);

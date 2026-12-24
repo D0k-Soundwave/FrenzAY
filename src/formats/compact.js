@@ -2256,7 +2256,8 @@
   }
 
   // The item bytes, the extra bytes after each and where each table of a
-  // song's data starts: the one description of the form, which the player
+  // song's data starts, and the six noise orders by their stored index
+  // (section 20): the one description of the form, which the player
   // above, the writer and the .xay reader (xay-read.js) all read.
   var ITEMS = Object.freeze({
     SOUND: SOUND, NO_ORNAMENT: NO_ORNAMENT, VOLUME: VOLUME, SPACING: SPACING, ENV_OFF: ENV_OFF,
@@ -2268,7 +2269,8 @@
   });
   formats.COMPACT = Object.freeze({
     NOTE_BASE: NOTE_BASE, START_NOTE: START_NOTE, HEADER: HEADER, STRETCH: STRETCH,
-    ITEMS: ITEMS, EXTRA: Object.freeze(Object.assign({}, EXTRA)), tablesOf: tablesOf, itemSize: itemSize
+    ITEMS: ITEMS, EXTRA: Object.freeze(Object.assign({}, EXTRA)), tablesOf: tablesOf, itemSize: itemSize,
+    NOISE_ORDERS: Object.freeze(NOISE_ORDERS.slice())
   });
   formats.compactUses = compactUses;
   // The song's own note table, every note the engine plays (the mixed form takes it too, mixed-player-spec.md 5.1 point 4).

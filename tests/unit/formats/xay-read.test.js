@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// REQ: ENG-016, FMT-016, EXP-017, EXP-009, EDT-020, NFR-011. The .xay
+// REQ: ENG-016, FMT-016, EXP-017, EXP-009, EDT-020, EDT-021, SND-027,
+// FMT-032, FMT-039, FMT-040, NFR-011. The .xay
 // reader, its structure (foundation.md 2.3; ADR-0038;
 // compact-player-spec.md sections 2 to 9, 14, 15.2, 15.4, 15.9.1,
 // 15.9.2, 17): a file read back into a song of cells.
@@ -12,6 +13,10 @@
 //   Events on a row's first frame and later in the row (#E8, #F8), a song
 //     that plays once, the tracks numbered and the header without offsets
 //     read back the same.
+//   Lane sounds (18) as lanes in the one sound form, moves (19) as the
+//     song's moves and vibratos, the noise order (20) as the song's, and
+//     ornaments past 15 and up to 255 steps (FMT-039, FMT-040) read back
+//     playing every frame as the song they were written from.
 //   A song set and a damaged file give a plain sentence, never a throw.
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
@@ -197,8 +202,324 @@ describe('a refused or damaged file gives a plain sentence, never a throw', () =
   });
 });
 
-describe('what is read later (parts 2b, 2c and 3a)', () => {
-  it.todo('lane sounds, moves and the noise order read into the one sound form (part 2b)');
+describe('lane sounds, moves and the noise order (sections 18, 19, 20)', () => {
+  const copy = (x) => JSON.parse(JSON.stringify(x));
+  const vol = (list, slides) => list.map((v, i) => (slides && slides[i] ? { volume: v, slide: slides[i] } : { volume: v }));
+  const onMachine = (song, m) => { const s = copy(song); s.target.machine = m; s.target.clock = core.machines.clockOf(m); return s; };
+  // The song written to its machine's .xay and read back: the read song
+  // plays every frame as the file's data does and as the song it was
+  // written from. -> the reading, per machine.
+  function readBack(song, what) {
+    const out = {};
+    for (const m of R.MACHINES) {
+      const s = onMachine(song, m);
+      const x = F.exportXay(s, { target: m });
+      expect(x.ok, what + ' ' + m + ' ' + x.error).toBe(true);
+      const r = F.readXaySong(x.bytes);
+      expect(r.ok, what + ' ' + m + ': ' + r.error).toBe(true);
+      expect(core.validateSong(r.song).ok, what + ' ' + m).toBe(true);
+      expect(differs(x.bytes, r.song), what + ' ' + m + ', against the file').toBe('');
+      const want = played(s).frames;
+      const got = played(r.song).frames;
+      expect(got.length, what + ' ' + m).toBe(want.length);
+      let first = '';
+      for (let i = 0; i < want.length && !first; i++) for (let k = 0; k < 14; k++) if (want[i][k] !== got[i][k]) { first = 'frame ' + i + ' register ' + k; break; }
+      expect(first, what + ' ' + m + ', against the song').toBe('');
+      out[m] = { song: s, read: r.song, bytes: x.bytes };
+    }
+    return out;
+  }
+  // The instrument a cell plays, read back: the sound its first note names.
+  const soundOf = (song, cell) => core.instrumentOf(song, core.cellInstrument(song, cell));
+
+  // Two patterns of 16 rows looping on the first: notes on all three
+  // channels, a buzz on A, noise on B, a note off and a sound changed under
+  // a held note (lanes go on from their steps).
+  function laneSong(lanes) {
+    const env = { shape: 8, period: 280 };
+    return songWith(core, [
+      { A: { 0: { note: 48, sample: 1, envelope: env }, 6: { note: 50 }, 11: { note: 'off' }, 12: { note: 52, envelope: env } },
+        B: { 0: { note: 60, sample: 1, noise: 5 }, 5: { note: 62 }, 9: { sample: 2 }, 13: { note: 65, sample: 1 } },
+        C: { 2: { note: 72, sample: 2 }, 7: { note: 74, sample: 1 }, 14: { note: 76, sample: 1 } } },
+      { A: { 0: { note: 47 }, 8: { note: 45, envelope: env } }, B: { 0: { note: 59 }, 10: { note: 57, noise: 9 } }, C: { 3: { note: 71 }, 11: { sample: 2 } } }
+    ], { patterns: 2, positions: [0, 1], loop: 0, speed: 3,
+      samples: [{ name: 'lanes', lanes }, { name: 'other', lanes: { volume: { steps: vol([14, 10, 6]), hold: true }, shape: { steps: [null, 9], hold: true } } }] });
+  }
+  // A shape step keeps a sound in lanes (18.4: no table holds it).
+  const SHAPE = { steps: [null, null, null, null, null, 12, null], loop: 0 };
+  const ALONE = {
+    volume: { steps: vol([15, 13, 11, 9, 7], [0, -1, 0, 1, 0]), loop: 1 },
+    switches: { steps: [{ tone: true }, { tone: true, noise: true }, { noise: true }, { tone: true, buzz: true }, { buzz: true, restart: true }], loop: 2 },
+    pitch: { steps: [0, 3, -3, 300, -2000], loop: 1 },
+    noise: { steps: [0, 5, -7, 15, -16], loop: 0 },
+    buzz: { steps: [0, 40, -100, 127, -128], loop: 3 },
+    shape: { steps: [null, 10, null, 14, 8], loop: 1 }
+  };
+  // The lanes the read song's sound holds, as sound-lanes.js holds them.
+  const lanesOf = (song, cell) => core.instrumentForm.soundLanes(soundOf(song, cell));
+
+  it('each lane alone, both machines: read back as the same lanes, every frame the same', () => {
+    for (const name of core.LANES) {
+      const lanes = { [name]: ALONE[name] };
+      if (name !== 'shape') lanes.shape = SHAPE;
+      const r = readBack(laneSong(lanes), name + ' alone');
+      for (const m of R.MACHINES) {
+        const a = core.positionCells(r[m].read.patterns[r[m].read.positions[0]])[0];
+        expect(core.instrumentForm.editorOf(soundOf(r[m].read, a[0])), name + ' ' + m).toBe('lanes');
+        expect(lanesOf(r[m].read, a[0]), name + ' ' + m).toEqual(lanes);
+      }
+    }
+  });
+
+  it('every lane together, its own length, loop and hold; keep on and off; odd and even switch counts', () => {
+    const cases = [
+      ['all six', {
+        volume: { steps: vol([15, 12, 9], [0, -1, 0]), hold: true },
+        switches: { steps: [{ tone: true, buzz: true }, { tone: true, noise: true, buzz: true }, { noise: true }, { tone: true }], loop: 1 },
+        pitch: { steps: [0, 7, -7, 2, 5, -1], loop: 2 },
+        noise: { steps: [1, -1], hold: true },
+        buzz: { steps: [3, -3, 10, -10, 0, 5, 9], loop: 0 },
+        shape: { steps: [null, 10, null, null, 14], hold: true }
+      }],
+      ['keep, looping', { switches: { steps: [{ tone: true, noise: true }, { tone: true, buzz: true }, { tone: true }], loop: 0 }, pitch: { steps: [5, -2, 9], loop: 1, keep: true }, noise: { steps: [1, 2], loop: 0, keep: true }, buzz: { steps: [-4, 6, 3], loop: 2, keep: true }, shape: SHAPE }],
+      ['keep, held', { switches: { steps: [{ tone: true, noise: true }, { tone: true, buzz: true }, { tone: true }], loop: 0 }, pitch: { steps: [5, -2, 9], hold: true, keep: true }, noise: { steps: [1, 2], hold: true, keep: true }, buzz: { steps: [-4, 6, 3], hold: true, keep: true }, shape: SHAPE }]
+    ];
+    for (const n of [1, 2, 7, 64]) {
+      const steps = [];
+      for (let i = 0; i < n; i++) steps.push(Object.assign({}, i % 3 !== 1 ? { tone: true } : {}, i % 2 ? { noise: true } : {}, i % 4 === 0 ? { buzz: true } : {}));
+      cases.push([n + ' switches', { switches: { steps, loop: n > 1 ? n - 2 : 0 }, volume: { steps: vol([15, 14, 13, 12, 11]), loop: 0 }, shape: SHAPE }]);
+    }
+    for (const [what, lanes] of cases) {
+      const r = readBack(laneSong(lanes), what);
+      for (const m of R.MACHINES) {
+        const a = core.positionCells(r[m].read.patterns[r[m].read.positions[0]])[0];
+        expect(lanesOf(r[m].read, a[0]), what + ' ' + m).toEqual(lanes);
+      }
+    }
+  });
+
+  it('a lane sound the exporter wrote as a table (18.4) reads back as a line sound playing every frame the same', () => {
+    const song = laneSong({ volume: { steps: vol([15, 12, 9, 6]), loop: 2 } });
+    song.samples[2] = core.instrumentForm.toStored(sound([{ volume: 14 }, { volume: 10 }], 1));
+    song.patterns.forEach((p) => core.positionCells(p).forEach((l) => l.forEach((c, r) => { if (c && c.sample !== undefined && c.note === undefined) l[r] = null; })));
+    const r = readBack(song, 'as a table');
+    for (const m of R.MACHINES) {
+      const a = core.positionCells(r[m].read.patterns[r[m].read.positions[0]])[0];
+      expect(core.instrumentForm.editorOf(soundOf(r[m].read, a[0])), m).toBe('table');
+    }
+  });
+
+  // Moves: two patterns, the buzz on A and C, noise on B; table sounds.
+  const MOVES = [
+    { name: 'rise', steps: [0, 4, 9, 15, 22], loop: 2 },
+    { name: 'drop', steps: [3, -6, -20, -45], hold: true },
+    { name: 'wide', steps: [600, -600, 1200, -32768, 32767, 0], loop: 0 }
+  ];
+  const fx = (type, frames, n) => ({ type, frames, [type === 'move' || type === 'buzzMove' ? 'move' : 'depth']: n });
+  function moveSong(add, o) {
+    const opts = o || {};
+    const env = { shape: 8, period: 280 };
+    const env2 = { shape: 10, period: 90 };
+    const s = songWith(core, [
+      { A: { 0: { note: 36, sample: 1, envelope: env }, 6: { note: 38 }, 11: { note: 'off' }, 12: { note: 40, envelope: env } },
+        B: { 0: { note: 60, sample: 2, noise: 5 }, 5: { note: 62 }, 13: { note: 65 } },
+        C: { 2: { note: 48, sample: 1, envelope: env2 }, 7: { note: 50 }, 14: { note: 52 } } },
+      { A: { 0: { note: 35 }, 8: { note: 33, envelope: env } }, B: { 0: { note: 59 }, 10: { note: 57, noise: 9 } }, C: { 3: { note: 47 } } }
+    ], { patterns: 2, positions: opts.positions || [0, 1], loop: opts.loop || 0, speed: 2,
+      samples: [sound([{ volume: 15, env: true }, { volume: 14, env: true, pitch: 2 }, { volume: 13, env: true }], 1), sound([{ volume: 15 }, { volume: 12 }, { volume: 10, noise: true, noiseOffset: 1 }], 0)] });
+    s.moves = copy(opts.moves || MOVES);
+    for (const [p, ch, row, effect] of add) {
+      const list = core.positionCells(s.patterns[p])['ABC'.indexOf(ch)];
+      const cell = list[row] || {};
+      cell.effects = (cell.effects || []).concat([effect]);
+      list[row] = cell;
+    }
+    expect(core.validateSong(s).ok).toBe(true);
+    return s;
+  }
+  // Every move effect of the read song's patterns, [pattern, channel, row,
+  // effect]; `first`: only those of its first positions, the loop's copy
+  // the exporter adds where moves play into the loop left out (its first
+  // row stops every move: 19.3 point 4).
+  function movesOf(song, first) {
+    const out = [];
+    const seen = new Set();
+    song.positions.slice(0, first || song.positions.length).forEach((i) => {
+      if (seen.has(i)) return;
+      seen.add(i);
+      core.positionCells(song.patterns[i]).forEach((l, k) => l.forEach((c, r) => (c && c.effects || []).forEach((e) => {
+        if (core.MOVE_EFFECTS[e.type] !== undefined) out.push([i, 'ABC'[k], r, e]);
+      })));
+    });
+    return out;
+  }
+  // The curve an effect plays: its steps and its loop or hold.
+  const curve = (song, e) => { const c = core.moveCurve(song, e); return c && { steps: c.steps, loop: c.loop, hold: c.hold }; };
+
+  it('each of the four effects on the note and the buzz: a vibrato as its depth, a move as the song\'s move, every frame the same', () => {
+    const cases = [
+      [[0, 'A', 0, fx('vibrato', 1, 30)]], [[0, 'B', 1, fx('vibrato', 2, 255)]], [[0, 'A', 0, fx('buzzVibrato', 2, 20)]],
+      [[0, 'C', 2, fx('buzzVibrato', 1, 7)]], [[0, 'B', 1, fx('move', 3, 1)]], [[0, 'C', 4, fx('move', 1, 3)]],
+      [[0, 'A', 2, fx('buzzMove', 1, 2)]], [[1, 'C', 0, fx('buzzMove', 16, 1)]]
+    ];
+    for (const add of cases) {
+      const what = JSON.stringify(add[0]);
+      const r = readBack(moveSong(add), what);
+      for (const m of R.MACHINES) {
+        const got = movesOf(r[m].read, r[m].song.positions.length);
+        expect(got.length, what + ' ' + m).toBe(1);
+        const [want] = add;
+        const e = got[0][3];
+        expect([got[0][1], got[0][2]], what + ' ' + m).toEqual([want[1], want[2]]);
+        expect(e.type, what + ' ' + m).toBe(want[3].type);
+        expect(e.frames, what + ' ' + m).toBe(want[3].frames);
+        expect(curve(r[m].read, e), what + ' ' + m).toEqual(curve(r[m].song, want[3]));
+        if (want[3].depth !== undefined) expect(e.depth, what + ' ' + m).toBe(want[3].depth);
+      }
+    }
+  });
+
+  it('loop and hold, replacement and stop, two channels with buzz moves, and moves at the song\'s loop', () => {
+    const cases = [
+      [[[0, 'A', 0, fx('move', 1, 1)], [0, 'A', 3, fx('vibrato', 1, 12)], [0, 'A', 6, fx('move', 2, 2)], [0, 'A', 9, fx('move', 1, 0)], [0, 'B', 2, fx('buzzMove', 1, 3)]], {}],
+      [[[0, 'B', 0, fx('move', 1, 0)], [0, 'B', 1, fx('buzzMove', 1, 0)]], {}],
+      [[[0, 'A', 0, fx('buzzMove', 1, 1)], [0, 'B', 1, fx('buzzMove', 2, 2)], [0, 'C', 2, fx('buzzVibrato', 1, 40)]], {}],
+      [[[1, 'A', 4, fx('move', 1, 1)], [1, 'C', 5, fx('buzzMove', 1, 3)]], {}],
+      [[[0, 'B', 3, fx('vibrato', 2, 30)], [1, 'A', 1, fx('buzzVibrato', 1, 9)]], { positions: [0, 1, 1], loop: 1 }]
+    ];
+    for (const [add, o] of cases) {
+      const what = JSON.stringify(add);
+      const r = readBack(moveSong(add, o), what);
+      for (const m of R.MACHINES) {
+        // A move the song names, each once, in the order the file stores
+        // them (the order they are first used); none other.
+        const named = [];
+        movesOf(r[m].read).forEach(([, , , e]) => { if (e.move > 0 && named.indexOf(e.move) === -1) named.push(e.move); });
+        expect((r[m].read.moves || []).length, what + ' ' + m).toBe(named.length);
+      }
+    }
+  });
+
+  it('a move no row uses is not in the file, so not read; a song with no move reads with no moves list', () => {
+    const r = readBack(moveSong([[0, 'A', 0, fx('move', 1, 3)]]), 'one of three');
+    for (const m of R.MACHINES) {
+      expect(r[m].read.moves, m).toEqual([Object.assign({}, MOVES[2], { name: '' })]);
+      expect(movesOf(r[m].read)[0][3].move, m).toBe(1);
+    }
+    const plain = readBack(moveSong([]), 'none');
+    for (const m of R.MACHINES) expect(plain[m].read.moves, m).toBe(undefined);
+  });
+
+  // Noise order: three hiss sounds with their own noise periods.
+  const hiss = (lines) => sound(lines.map((l) => Object.assign({ tone: false, noise: true }, l)), 0);
+  function noiseSong(order) {
+    const s = songWith(core, [
+      { A: { 0: { note: 48, sample: 1 }, 6: { note: 'off' }, 10: { note: 50, sample: 1 } }, B: { 2: { note: 55, sample: 3 }, 12: { note: 'off' } },
+        C: { 0: { note: 60, sample: 2 }, 4: { note: 'off' }, 8: { note: 62, sample: 2 } } },
+      { A: { 0: { note: 47, sample: 3 } }, B: { 3: { note: 57, sample: 1 }, 9: { note: 'off' } }, C: { 1: { note: 59, sample: 2 }, 7: { note: 60, sample: 1 } } }
+    ], { patterns: 2, positions: [0, 1], loop: 1, speed: 2,
+      samples: [hiss([{ noiseOffset: 5 }]), hiss([{ noiseOffset: 9, volume: 12 }, { noiseOffset: 9, volume: 10 }]),
+        hiss([{ noiseOffset: 1, offsetAccumulates: true }, { noiseOffset: 2, offsetAccumulates: true }])] });
+    if (order !== undefined) s.noiseOrder = order;
+    return s;
+  }
+
+  it('each of the five other noise orders reads back as the song\'s; the default order (never written) reads as none', () => {
+    for (const order of ['ACB', 'BAC', 'BCA', 'CAB', 'CBA']) {
+      const r = readBack(noiseSong(order), order);
+      for (const m of R.MACHINES) expect(r[m].read.noiseOrder, order + ' ' + m).toBe(order);
+    }
+    const plain = readBack(noiseSong('ABC'), 'ABC');
+    for (const m of R.MACHINES) expect(plain[m].read.noiseOrder, m).toBe(undefined);
+  });
+
+  it('lane sounds, moves and a noise order in one song, with the tracks numbered and the header without offsets', () => {
+    const s = moveSong([[0, 'A', 0, fx('vibrato', 1, 30)], [0, 'C', 2, fx('buzzMove', 1, 2)]]);
+    // A and C play the lane sound's noise beside B's, so the order counts.
+    s.samples[1] = core.instrumentForm.toStored({ name: 'lanes', lanes: { volume: ALONE.volume, noise: ALONE.noise, switches: { steps: [{ noise: true, buzz: true }, { tone: true, noise: true, buzz: true }], loop: 0 }, shape: SHAPE } });
+    s.noiseOrder = 'CBA';
+    expect(core.noiseOrderMatters(s)).toBe(true);
+    const r = readBack(s, 'together');
+    for (const m of R.MACHINES) expect(r[m].read.noiseOrder, m).toBe('CBA');
+    for (const form of [{ numbered: true }, { counts: true }, { numbered: true, counts: true }]) {
+      const b = F.buildCompact(onMachine(s, 'PENTAGON'), { target: 'PENTAGON', form });
+      expect(b.ok, JSON.stringify(form)).toBe(true);
+      const bytes = new Uint8Array(fam.HEAD + b.data.length);
+      bytes.set(fam.head('PENTAGON', 0x1a, (form.numbered ? 1 : 0) | (form.counts ? 2 : 0)));
+      bytes.set(b.data, fam.HEAD);
+      const r = F.readXaySong(bytes);
+      expect(r.ok, JSON.stringify(form) + ' ' + r.error).toBe(true);
+      expect(r.song.noiseOrder).toBe('CBA');
+      expect(differs(bytes, r.song), JSON.stringify(form)).toBe('');
+    }
+  });
+
+  it('ornaments past 15 (by #EA) and an ornament of 255 steps read back (FMT-039, FMT-040)', () => {
+    const ornaments = [];
+    for (let i = 1; i <= 20; i++) ornaments.push({ name: '', loop: 0, steps: [0, i, -i] });
+    const long = [];
+    for (let i = 0; i < 255; i++) long.push((i * 5) % 25 - 12);
+    ornaments.push({ name: '', loop: 100, steps: long });
+    const cells = { A: {}, B: {}, C: {} };
+    for (let r = 0; r < 21; r++) cells['ABC'[r % 3]][r] = { note: 48 + (r % 7), sample: 1, ornament: r + 1 };
+    cells.A[24] = { note: 50, sample: 1, ornament: 21 };
+    const song = songWith(core, cells, { rows: 64, speed: 1, samples: [sound([{ volume: 15 }], 0)], ornaments });
+    const r = readBack(song, 'ornaments');
+    for (const m of R.MACHINES) {
+      const read = r[m].read;
+      const a = core.positionCells(read.patterns[read.positions[0]])[0];
+      expect(read.ornaments[a[24].ornament], m).toEqual({ name: '', loop: 100, steps: long });
+      expect(read.ornaments.length, m).toBe(22);
+    }
+  });
+
+  describe('a damaged lane sound, move or noise order gives a plain sentence, never a throw', () => {
+    const lanes = laneSong({ volume: ALONE.volume, shape: SHAPE });
+    const moved = moveSong([[0, 'A', 0, fx('move', 1, 1)]]);
+    const ordered = noiseSong('CBA');
+    const fileOf = (s) => F.exportXay(onMachine(s, 'ZX128'), { target: 'ZX128' }).bytes;
+    const word = (b, at) => b[at] | (b[at + 1] << 8);
+    // The song data's tables (compact.js's own description of the form).
+    const dataAt = fam.HEAD;
+    const T = (b) => F.COMPACT.tablesOf(b.subarray(dataAt));
+    // The first lane sound in the sound table: the song's sound 1 (the
+    // first used). Its bytes: the mask, the volume lane's count and loop,
+    // its five steps, the shape lane's count and loop, its seven steps.
+    const laneAt = (b) => {
+      for (let i = 0; i < T(b).sounds; i++) { const at = dataAt + word(b, dataAt + T(b).soundTable + 2 * i); if ((b[at] & 0xc0) === 0xc0) return at; }
+      throw new Error('no lane sound');
+    };
+    // The first such item on the first pattern's channel A track (the
+    // move is on its first row, after the buzz and the sound).
+    const itemAt = (b, item) => { for (let i = dataAt + T(b).track(b[dataAt + T(b).header], 0); i < b.length; i++) if (b[i] === item) return i; throw new Error('no item'); };
+    const changed = (bytes, fn) => { const b = Uint8Array.from(bytes); fn(b); return b; };
+    const cases = [
+      // The volume lane's first step with slide 3 (no such slide).
+      ['a volume step with an unknown slide', changed(fileOf(lanes), (b) => { const at = laneAt(b); b[at + 3] |= 0x30; })],
+      ['a lane loop past its last step', changed(fileOf(lanes), (b) => { const at = laneAt(b); b[at + 2] = 9; })],
+      ['a keep mark on the volume lane', changed(fileOf(lanes), (b) => { const at = laneAt(b); b[at + 1] |= 0x40; })],
+      ['a buzz shape past 15', changed(fileOf(lanes), (b) => { const at = laneAt(b); b[at + 15] = 0x10; })],
+      ['a move whose entry is no pitch lane', changed(fileOf(moved), (b) => { const at = itemAt(b, 0xee); b[at + 2] = 0; })],
+      ['a move with unknown bits', changed(fileOf(moved), (b) => { const at = itemAt(b, 0xee); b[at + 1] |= 0x20; })],
+      ['a move entry past the sound table', changed(fileOf(moved), (b) => { const at = itemAt(b, 0xee); b[at + 2] = 200; })],
+      ['a noise order past the six', changed(fileOf(ordered), (b) => { b[dataAt + T(b).header - 1] = 6; })]
+    ];
+    for (const [what, bytes] of cases) {
+      it(what, () => {
+        let r;
+        expect(() => { r = F.readXaySong(bytes); }).not.toThrow();
+        expect(r.ok, what).toBe(false);
+        expect(typeof r.error).toBe('string');
+        expect(r.error.length > 0).toBe(true);
+      });
+    }
+    it('the good files read', () => {
+      for (const s of [lanes, moved, ordered]) expect(F.readXaySong(fileOf(s)).ok).toBe(true);
+    });
+  });
+});
+
+describe('what is read later (parts 2c and 3a)', () => {
   it.todo('the release items (section 22) read back (part 2c, with part 3b)');
   it.todo('a song of cells: .xay -> song -> .xay gives the same bytes (once the .xay is written from the cells, part 3a)');
 });

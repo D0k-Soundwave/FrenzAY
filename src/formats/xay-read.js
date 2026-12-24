@@ -84,6 +84,8 @@
   // A fault in the file: caught below and given as its sentence.
   function Damaged(error) { this.error = error; }
   var DAMAGED = 'a damaged .xay file';
+  // An .xay song is one chip: its three channels' addresses (FMT-030).
+  var CHIP = core.songChips.addressesFor(1);
 
   function readXaySong(bytes) {
     var head = formats.ayFamily.read(bytes);
@@ -302,7 +304,8 @@
         for (var r = 0; r < a.rows; r++) list.push(t.cells[r] || null);
         return list;
       });
-      var pattern = { rows: a.rows, channels: core.songChips.cellsFrom(lists) };
+      var pattern = { rows: a.rows, channels: {} };
+      CHIP.forEach(function (ad, n) { core.songChips.setCellsAt(pattern, ad, lists[n]); });
       listsOf.push(lists);
       bySoundRows.push(tracks.map(function (t) { return t.bySound.filter(function (r) { return r < a.rows; }); }));
       var events = [];
@@ -461,7 +464,8 @@
       var at = pi;
       if (used[pi]) { at = song.patterns.length; song.patterns.push(JSON.parse(JSON.stringify(song.patterns[pi]))); }
       used[pi] = true;
-      var lists = core.positionCells(song.patterns[at]);
+      var pattern = song.patterns[at];
+      var lists = CHIP.map(function (ad) { return core.songChips.cellsAt(pattern, ad); });
       heard[q].got.forEach(function (mine, k) {
         bySoundRows[pi][k].forEach(function (r, j) {
           if (mine[j]) lists[k][r].release = mine[j]; else delete lists[k][r].release;

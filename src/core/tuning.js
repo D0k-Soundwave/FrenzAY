@@ -188,6 +188,22 @@
     return null;
   }
 
+  // The note of a table nearest to a tone period, and how far the period
+  // is from it: { n (the note's place in the list), r (period - its
+  // period) }, or null for an empty list. On a tie, or where two notes have
+  // the same period, the lower place (docs/specs/mixed-player-spec.md 5.1
+  // point 1: the one rule for music, effects and the tool's preview).
+  function nearestNote(periods, p) {
+    var best = -1;
+    var dist = 0;
+    for (var n = 0; n < periods.length; n++) {
+      var d = Math.abs(p - periods[n]);
+      if (best < 0 || d < dist) { best = n; dist = d; }
+    }
+    return best < 0 ? null : { n: best, r: p - periods[best] };
+  }
+
+  core.nearestNote = nearestNote;
   core.gateTone = gateTone;
   core.GATE_SWEEP_HZ = GATE_SWEEP_HZ;
   core.frameRate = frameRate;

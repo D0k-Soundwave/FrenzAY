@@ -279,7 +279,7 @@
       // Sound effects (SND-006, VCH-011): the designer's workings, the
       // planner's room for an effect in each frame of each song, and the
       // effect bank and channel lists a game build carries.
-      effects: Object.freeze(['src/core/effect-design.js', 'src/core/effect-kinds.js', 'src/allocator/effect-room.js', 'src/formats/effect-bank.js']),
+      effects: Object.freeze(['src/core/effect-design.js', 'src/core/effect-kinds.js', 'src/core/effect-notes.js', 'src/allocator/effect-room.js', 'src/formats/effect-bank.js']),
       // Notation (M4.9): note values, spelling, tab frets and the score
       // model, then the drawing library (VexFlow, its font inside; the one
       // third-party file, vendor/vexflow/README.md) and our drawing of the

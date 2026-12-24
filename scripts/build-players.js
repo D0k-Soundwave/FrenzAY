@@ -401,7 +401,11 @@ function checkAppAssembler(sourcesText) {
   for (const d of [{ LISTLEN: 10, LISTLOOP: 4 }, { LOOPS: true, HISS: true, DEPTHH: 1, LISTLEN: 10, LISTLOOP: 0 },
     { LISTBITS: true, LISTLEN: 7, LISTLOOP: 9, LISTFRAMES: 25, HISS: true, DEPTHH: 0 }, { LISTLEN: 0, EFFCH: 2, LOOPS: true },
     { LOOPS: true, NOTES: true, TABLE12: true, FORM6: true, VOLITEM: true, EVENTS: true, VOLUME: true, SONG_ADDR: true, HISS: true, DEPTHH: 2, LISTLEN: 10, LISTLOOP: 2 },
-    { NOTES: true, VOLUME: true, VOLITEM: true, LISTBITS: true, LISTLEN: 3, LISTLOOP: 0, LISTFRAMES: 12 }]) {
+    { NOTES: true, VOLUME: true, VOLITEM: true, LISTBITS: true, LISTLEN: 3, LISTLOOP: 0, LISTFRAMES: 12 },
+    // note forms in the bank (12.1), with form 6 and with an effect of changeable pitch
+    { LOOPS: true, NOTES: true, EFFNOTES: true, LISTLEN: 10, LISTLOOP: 4 }, { NOTES: true, TABLE12: true, FORM6: true, EFFNOTES: true, HISS: true, DEPTHH: 1, LISTLEN: 0, EFFCH: 1 },
+    { LOOPS: true, NOTES: true, TABLE12: true, EFFNOTES: true, EFFPITCH: true, LISTLEN: 10, LISTLOOP: 2 },
+    { LOOPS: true, NOTES: true, FORM6: true, VOLITEM: true, EVENTS: true, VOLUME: true, SONG_ADDR: true, EFFNOTES: true, EFFPITCH: true, HISS: true, DEPTHH: 0, LISTBITS: true, LISTLEN: 7, LISTLOOP: 9, LISTFRAMES: 25 }]) {
     const fx = Object.assign({ EFFECTS: true, EFFN: 3, BANKLEN: 40, DEPTHE: 1 }, d);
     cases.push(['mixed.asm', Object.assign({ DEPTHA: 1, DEPTHB: 0, DEPTHC: 3, DEPTHS: 1 }, fx)], ['mixed.asm', Object.assign({ ORIGIN: 33333, WORK: 0xd0e7, DEPTHA: 8, DEPTHB: 8, DEPTHC: 8, DEPTHS: 8 }, fx, { DEPTHE: 2 })]);
   }

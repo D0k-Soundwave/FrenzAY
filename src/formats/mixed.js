@@ -15,7 +15,7 @@
 //     and 4.5), before any call and before a tone form is chosen
 //   packMixed(frames, options)  -> packed
 //     frames   the sequencer's frames (Uint8Array(14), R13 = 0xFF for "do not write")
-//     options  { loopFrame, loops, notes, table12, form6, depth, across, events }
+//     options  { loopFrame, loops, notes, table12, form6, depth, across, events, reach }
 //              loops: false for a song that ends; notes: the song's own note
 //              table ({ first, periods }, fullNoteTable) for the note part,
 //              or null for raw tones only; form6: false to leave tone form 6
@@ -23,7 +23,9 @@
 //              default 8); across: false to search each channel's own
 //              sub-stream only (4.4 point 6); events: the event markers
 //              [{ frame, value }] of a game build (section 7), each a value
-//              in the shared frame item of its frame (bit 4)
+//              in the shared frame item of its frame (bit 4); reach:
+//              the notes an effect bank's note forms reach (packEffects),
+//              which the table holds as well
 //     packed   { data, loops, notes, table12, form6, volItem, events,
 //                eventItems, depths, depth,
 //                head, lowest, highest, streams: [{ start, loop, bytes }],
@@ -60,13 +62,17 @@
 //     event code wherever packed holds an event; gives also songAddress
 //     (the address of start + 15, or null), scratch ({ from, size }, 6.3)
 //     and stack
-//   packEffects(effects, { depth }) -> { bytes, count, hiss, depths, volItem, effects, calls }
-//     the effect bank of section 12.2 for song.effects, every effect of
-//     fixed pitch (raw tones), packed by the same packer, its calls inside
-//     the bank to `depth` levels (0 to 2); mixedPlayer and playMixed take
+//   packEffects(effects, { depth, notes, form6, pitch }) -> { bytes, count, hiss, depths,
+//                volItem, effects, calls, notes, form6, form6s, pitch, reach }
+//     the effect bank of section 12.2 for song.effects, packed by the same
+//     packer, its calls inside the bank to `depth` levels (0 to 2): raw
+//     tones, or with notes (the song's table) note forms where exact, and
+//     pitch[k] { low, high } effect k of changeable pitch (12.1 point 3);
+//     reach: the notes it reaches at every shift; mixedPlayer and playMixed take
 //     options.effects { bank, lists (mixedEffectList), channel } for the
 //     Small game build with effects, and playMixed effects.calls(k), the
-//     game's Effect numbers (or 'stop') before Play call k
+//     game's Effect numbers, or { n, b } with the shift B, (or 'stop')
+//     before Play call k
 //   buildMixed(song, options) -> { ok, target, frames, loopFrame, loops, packed,
 //                                  player, bytes, memory, file, slowest, typical,
 //                                  notePart, tries, slow }
@@ -83,7 +89,10 @@
 //     as for mixedPlayer, the fade's figure its bound;
 //     quick, the Quick build (13) for every way tried, timed by its own
 //     table; the data are the same either way; prog and songAt as for
-//     mixedPlayer
+//     mixedPlayer; with effects, instruments [{ id, sample, note, length,
+//     ... }] (song instruments recorded as effects, SND-006) and pitch
+//     { [effect id]: { low, high } } (effects of changeable pitch), both
+//     through src/core/effect-notes.js
 //
 // Readings taken here, so the player and this file agree:
 //   - a channel item marks a tone written as raw bytes only where that byte
@@ -136,15 +145,7 @@
       count: periods.length,
       period: function (n) { return n >= 0 && n < periods.length ? periods[n] : undefined; },
       notesOf: function (p) { return byPeriod[p] || null; },
-      nearest: function (p) {
-        var best = -1;
-        var dist = 0;
-        for (var n = 0; n < periods.length; n++) {
-          var d = Math.abs(p - periods[n]);
-          if (best < 0 || d < dist) { best = n; dist = d; }
-        }
-        return best < 0 ? null : { n: best, r: p - periods[best] };
-      }
+      nearest: function (p) { return App.core.nearestNote(periods, p); }
     };
   }
   function fits(r) { return r >= -128 && r <= 127; }
@@ -307,7 +308,9 @@
         if (g.tone) {
           var near = table ? table.nearest(g.P) : null;
           var off = st.base === undefined ? null : g.P - st.base;
-          var six = form6 && off !== null && fits(off);
+          // An effect of changeable pitch: a note form by the one rule, never form 6 (12.1 point 3).
+          var six = form6 && !g.pitched && !g.rawOnly && off !== null && fits(off);
+          if (g.rawOnly) near = null;
           // The packer's starting choice (5.1 point 1).
           if (six && near && table.period(near.n) === st.base) { w.form = 6; w.off = off; }
           else if (near && near.r === 0) { w.form = 4; w.n = near.n; w.r = 0; }
@@ -329,6 +332,14 @@
       if (s.volItem) return !g.tone && !g.mixCh && g.vol === s.vol;
       if (s.mix !== g.mix || s.vol !== g.vol) return false;
       if (!s.form || !g.tone) return !s.form && !g.tone;
+      if (g.rawOnly && s.form >= 4) return false;
+      // A place of an effect of changeable pitch takes its own note and
+      // offset only, so every shift moves the note the preview moves (12.1).
+      if (g.pitched) {
+        if ((s.form !== 4 && s.form !== 5) || s.n + pitch !== g.nn || s.r !== g.rr) return false;
+        sim.base = table.period(g.nn);
+        return true;
+      }
       if (s.form < 4) {
         return (s.form & 1 ? 1 : 0) === (g.tone.lo ? 1 : 0) && (s.form & 2 ? 1 : 0) === (g.tone.hi ? 1 : 0) &&
           (!(s.form & 1) || s.lo === g.lo) && (!(s.form & 2) || s.hi === g.hi);
@@ -344,6 +355,10 @@
     // note form, so it fixes no pitch).
     function pitchFor(s, at, g) {
       if (s.wait || s.volItem || (s.form !== 4 && s.form !== 5) || g.wait || !g.tone) return undefined;
+      if (g.pitched) {
+        var u = g.nn - (s.n + at);
+        return s.r === g.rr && fits(u) ? u : null;
+      }
       var list = table.notesOf(g.P - s.r);
       if (!list) return null;
       var best = null;
@@ -526,6 +541,9 @@
       if (it.lit && it.lit.volItem) volItems++;
       if (it.lit && it.lit.form === 6) form6s++;
     });
+    // The notes an effect bank reaches at every shift of its range (12.1
+    // point 3, 5.1 point 5): the table holds them too.
+    if (table) (o.reach || []).forEach(function (n) { reached[n] = true; });
     var used = Object.keys(reached).map(Number).sort(function (a, b) { return a - b; });
     var notePart = !!table;
     var lowest = used.length ? used[0] : 0;
@@ -623,24 +641,37 @@
     });
   }
 
-  // The effect bank in this form (12.2): every effect of fixed pitch, its
-  // tones raw (12.1 point 3), packed by the same packer as the music, its
-  // calls inside the bank only, to `depth` levels (0 to 2, 3.2 of the
-  // design; default 2). The channel sub-stream starts complete (its first
-  // item marks the tone, the volume and the mixer bits) and ends with End;
-  // where the effect hisses its shared sub-stream marks R6 on each frame
-  // that hisses after one that does not, and where the value changes, and
-  // stores no End (the channel's End ends the effect on the same frame).
+  // The effect bank in this form (12.2), packed by the same packer as the
+  // music, its calls inside the bank only, to `depth` levels (0 to 2, 3.2
+  // of the design; default 2). Without options.notes every tone is raw and
+  // every effect of fixed pitch (12.1 point 3). With options.notes (the
+  // song's own table, a build with the note part) tones are written as
+  // notes where exact (5.1), form 6 only with options.form6 and never in an
+  // effect of changeable pitch; options.pitch[k] { low, high }: effect k is
+  // of changeable pitch over that range of shifts, every tone of it a note
+  // form 4 or 5 by the one rule (nearest note, 5.1 point 1), and a call
+  // stands for its places only with that same note and offset. The channel
+  // sub-stream starts complete (its first item marks the tone, the volume
+  // and the mixer bits; form 6 never before its first note form) and ends
+  // with End; where the effect hisses its shared sub-stream marks R6 on
+  // each frame that hisses after one that does not, and where the value
+  // changes, and stores no End (the channel's End ends the effect on the
+  // same frame).
   //   -> { bytes, count, hiss, depths: [channel, shared], volItem, effects:
-  //        [{ frames, hiss, length }], calls }
+  //        [{ frames, hiss, length, range }], calls, notes (a note form in
+  //        the bank), form6, pitch (an effect of changeable pitch), reach
+  //        (every note the bank reaches at every shift, for the table) }
   function packEffects(effects, options) {
     var o = options || {};
     var depth = o.depth === undefined ? 2 : o.depth;
     if (!(depth >= 0 && depth <= DEPTH_CAP)) throw new RangeError('the depth is 0 to ' + DEPTH_CAP);
     var list = effects || [];
     if (!list.length || list.length > 255) throw new RangeError('an effect bank holds 1 to 255 effects');
+    var table = o.notes ? tableOf(o.notes) : null;
+    var ranges = list.map(function (e, k) { return o.pitch && o.pitch[k] ? o.pitch[k] : null; });
+    if (!table && ranges.some(Boolean)) throw new RangeError('an effect of changeable pitch needs the note part');
     var all = list.map(effectFrames);
-    var chans = all.map(function (fr) {
+    var chans = all.map(function (fr, k) {
       var frames = fr.map(function (x) {
         var f = new Uint8Array(14);
         f[0] = x.tone & 0xff;
@@ -650,7 +681,24 @@
         f[13] = NO_WRITE;
         return f;
       });
-      return channelPlaces(frames, -1, null, 0, null, true);
+      var places = channelPlaces(frames, -1, null, 0, table, true);
+      // A tone written where the tone is off (the first item's complete
+      // information) stays raw: it is not heard, does not shift and asks
+      // nothing of the table. Each sounding tone of an effect of changeable
+      // pitch: its note and offset by the one rule.
+      if (table) {
+        places.forEach(function (g) {
+          if (g.wait || !g.tone) return;
+          if (g.mix & 1) { g.rawOnly = true; return; }
+          if (!ranges[k]) return;
+          var nr = table.nearest(g.P);
+          if (!fits(nr.r)) throw new RangeError('an effect of changeable pitch has a tone no note of the table reaches');
+          g.pitched = true;
+          g.nn = nr.n;
+          g.rr = nr.r;
+        });
+      }
+      return places;
     });
     var hissing = [];
     var shareds = [];
@@ -673,8 +721,29 @@
       out.forEach(function (t) { if (t.wait) t.key = 'w' + t.frames; });
       shareds.push(out);
     });
-    var ch = packKind(chans, depth, channelKind(null, false), true);
+    var ch = packKind(chans, depth, channelKind(table, !!table && o.form6 === true), true);
     var sh = packKind(shareds, depth, sharedKind, true);
+    // The notes reached: each note form of an effect's own items at every
+    // shift of its range (0 alone for fixed pitch), inside the table and its
+    // periods inside 0 to 4,095 (12.1 point 3; the player has no check).
+    var reached = {};
+    var anyNote = false;
+    var form6s = 0;
+    ch.outs.forEach(function (it) {
+      var rg = ranges[it.stream] || { low: 0, high: 0 };
+      if (it.lit && it.lit.form === 6) form6s++;
+      it.exp.forEach(function (x) {
+        var w = x[0];
+        if (w.form !== 4 && w.form !== 5) return;
+        anyNote = true;
+        for (var sft = rg.low; sft <= rg.high; sft++) {
+          var n = w.n + x[1] + sft;
+          var per = table.period(n);
+          if (per === undefined || per + w.r < 0 || per + w.r > 0xfff) throw new RangeError('an effect\'s note leaves the table at a shift of its range');
+          reached[n] = true;
+        }
+      });
+    });
     var head = 1 + 2 * list.length;
     var headers = [];
     list.forEach(function (e, k) { headers.push(head); head += hissing[k] === undefined ? 3 : 5; });
@@ -718,7 +787,7 @@
       var h = headers[k];
       bytes[1 + 2 * k] = h & 0xff;
       bytes[2 + 2 * k] = h >> 8;
-      bytes[h] = hissing[k] === undefined ? 0 : 1;
+      bytes[h] = (hissing[k] === undefined ? 0 : 1) | (ranges[k] ? 2 : 0);
       var c0 = groups[k].start;
       bytes[h + 1] = c0 & 0xff;
       bytes[h + 2] = c0 >> 8;
@@ -733,7 +802,9 @@
     groups.forEach(function (g, i) { if (i < list.length) dch = Math.max(dch, g.depth); else dsh = Math.max(dsh, g.depth); });
     return {
       bytes: bytes, count: list.length, hiss: shareds.length > 0, depths: [dch, dsh], depth: depth, volItem: volItem, calls: calls,
-      effects: all.map(function (fr, k) { return { frames: fr, hiss: hissing[k] !== undefined, length: fr.length }; })
+      notes: anyNote, form6: form6s > 0, form6s: form6s, pitch: ranges.some(Boolean),
+      reach: Object.keys(reached).map(Number).sort(function (a, b) { return a - b; }),
+      effects: all.map(function (fr, k) { return { frames: fr, hiss: hissing[k] !== undefined, length: fr.length, range: ranges[k] }; })
     };
   }
 
@@ -840,6 +911,12 @@
     hissOn: 44, quiet: 60, quietBack: 128, shared: 172, volItemFx: 115,
     effEnd: 296, hbHead: 28, hbHeadFin: 33, hbTone: 234, hbHissNo: 29, hbHissYes: 140, hbVol: 124, hbClear: 17, hbRet: 10,
     r7None: 29, r7Swap: 149,
+    // With note forms in the bank (EFFNOTES, 12.1): an effect's frame item
+    // to the music's look-up (its test of bit 5 taken, L = 6, the jump),
+    // the raw item's test not taken, and from the period to both tone
+    // bytes written straight to the effect's channel (.nr's test of L
+    // taken and .enr); every music note write passes the test of L.
+    itemNote: 99, noteSkip: 15, enr: 185, nrTest: 21,
     runsOn: 80, runsNext: 225, runsLoop: 237, bitsSame: 212, bitsNext: 229, bitsLoop: 192, bitsShift: 31
   };
   // The most stack an effect build uses (Play, Stop and Effect), the return
@@ -864,6 +941,11 @@
     var fx = !prog && build && build.effects ? build.effects : null;
     var bank = fx ? fx.bank.bytes : null;
     var hissBuild = !!(fx && fx.bank.hiss);
+    // Note forms in the bank (EFFNOTES), an effect of changeable pitch
+    // (EFFPITCH), and form 6 in the build, the music's or the bank's.
+    var effNotes = !!(fx && fx.bank.notes);
+    var six = !!packed.notes && (packed.form6 || !!(fx && fx.bank.form6));
+    var ebase = 0;
     var volItem = packed.volItem || !!(fx && fx.bank.volItem);
     var ev = 0;
     var evCount = 0;
@@ -987,7 +1069,11 @@
       // What the game calls before this Play call: Effect or Stop (12.3, 6.2).
       // Stop's own writes are kept apart from the Play call's (stops[k]).
       var sw = [];
-      (fx && fx.calls ? fx.calls(f) || [] : []).forEach(function (c) {
+      (fx && fx.calls ? fx.calls(f) || [] : []).forEach(function (call) {
+        // An Effect call is its number, or { n, b }: the number and the
+        // shift the game passes in B (12.3).
+        var c = call !== null && typeof call === 'object' ? call.n : call;
+        var shiftB = call !== null && typeof call === 'object' ? call.b || 0 : 0;
         if (c === 'stop') {
           var keepW = w;
           w = sw;
@@ -1011,7 +1097,7 @@
           if (hb - 1 === effCh) hb = 0;
           var h = word(bank, 1 + 2 * (c - 1));
           eflg = bank[h] & 1;
-          esubs[0] = { wait: 0, pos: word(bank, h + 1), stack: [], pitch: 0 };
+          esubs[0] = { wait: 0, pos: word(bank, h + 1), stack: [], pitch: bank[h] & 2 ? shiftB & 0xff : 0 };
           esubs[1] = eflg ? { wait: 0, pos: word(bank, h + 3), stack: [], pitch: 0 } : null;
         }
       });
@@ -1106,9 +1192,35 @@
           T += K.frame;
           if (isFx && k === 4) {
             // the effect's channel item: straight to its channel, its mixer bits its own
-            T += EFX.chan + EFX.item + EFX.mid + EFX.emix;
-            if (c & 2) { out(2 * effCh, mem[pos++]); T += EFX.outOn; } else T += EFX.outOff;
-            if (c & 4) { out(2 * effCh + 1, mem[pos++]); T += EFX.outOn; } else T += EFX.outOff;
+            var eform = ((c >> 1) & 3) | ((c >> 3) & 4);
+            if (effNotes && eform >= 4) {
+              // a note form: the music's look-up at the effect's pitch now, its own base
+              var ep;
+              T += EFX.chan + EFX.itemNote + EFX.emix + (six ? K.form6Test : 0);
+              if (eform === 6) {
+                var eo = mem[pos++];
+                ep = (ebase + (eo > 127 ? eo - 256 : eo)) & 0xffff;
+                T += K.form6;
+              } else {
+                var en = mem[pos++];
+                var eidx = (en + s.pitch - lowest) & 0xff;
+                T += K.note + (packed.table12 ? K.twelve + K.octave * Math.floor(eidx / 12) : K.full) + K.pop + (addr ? (packed.table12 ? K.addrTwelve : K.addrFull) : 0);
+                ep = period(en + s.pitch);
+                if (six) { ebase = ep; T += K.baseSet; }
+                if (eform === 5) {
+                  var eo5 = mem[pos++];
+                  ep = (ep + (eo5 > 127 ? eo5 - 256 : eo5)) & 0xffff;
+                  T += K.form5;
+                } else T += K.form4;
+              }
+              T += EFX.enr;
+              out(2 * effCh, ep & 0xff);
+              out(2 * effCh + 1, ep >> 8);
+            } else {
+              T += EFX.chan + EFX.item + EFX.mid + EFX.emix + (effNotes ? EFX.noteSkip : 0);
+              if (c & 2) { out(2 * effCh, mem[pos++]); T += EFX.outOn; } else T += EFX.outOff;
+              if (c & 4) { out(2 * effCh + 1, mem[pos++]); T += EFX.outOn; } else T += EFX.outOff;
+            }
             if (c & 0x10) { out(8 + effCh, mem[pos++]); T += EFX.volOn; } else T += EFX.volNone;
             emix = c & 9;
             if (!hissBuild) T += EFX.done;
@@ -1126,7 +1238,7 @@
               if (form & 2) T += fx ? EFX.rawHi + mout(2 * k + 1, d[pos++]) : (out(2 * k + 1, d[pos++]), 0);
             } else {
               var p;
-              if (packed.form6) T += K.form6Test;
+              if (six) T += K.form6Test;
               if (form === 6) {
                 var off = d[pos++];
                 p = (base[k] + (off > 127 ? off - 256 : off)) & 0xffff;
@@ -1136,14 +1248,14 @@
                 var idx = (note + s.pitch - lowest) & 0xff;
                 T += K.note + (packed.table12 ? K.twelve + K.octave * Math.floor(idx / 12) : K.full) + K.pop + (addr ? (packed.table12 ? K.addrTwelve : K.addrFull) : 0);
                 p = period(note + s.pitch);
-                if (packed.form6) { base[k] = p; T += K.baseSet; }
+                if (six) { base[k] = p; T += K.baseSet; }
                 if (form === 5) {
                   var ro = d[pos++];
                   p = (p + (ro > 127 ? ro - 256 : ro)) & 0xffff;
                   T += K.form5;
                 } else T += K.form4;
               }
-              T += K.write;
+              T += K.write + (effNotes ? EFX.nrTest : 0);
               if (fx) T += EFX.note + mout(2 * k, p & 0xff) + mout(2 * k + 1, p >> 8);
               else {
                 out(2 * k, p & 0xff);
@@ -1274,7 +1386,7 @@
     if (packed.loops) d.LOOPS = true;
     if (packed.notes) d.NOTES = true;
     if (packed.table12) d.TABLE12 = true;
-    if (packed.notes && packed.form6) d.FORM6 = true;
+    if (packed.notes && (packed.form6 || (o.effects && o.effects.bank.form6))) d.FORM6 = true;
     if (packed.volItem || (o.effects && o.effects.bank.volItem)) d.VOLITEM = true;
     if (o.prog) d.PROG = true;
     if (o.quick) d.QUICK = true;
@@ -1294,6 +1406,10 @@
       d.EFFN = fx.bank.count;
       d.BANKLEN = fx.bank.bytes.length;
       d.DEPTHE = fx.bank.depths[0];
+      // Note forms in the bank need the song's note part and table (12.1 point 4).
+      if (fx.bank.notes && !packed.notes) throw new RangeError('an effect bank with note forms needs the song\'s note part');
+      if (fx.bank.notes) d.EFFNOTES = true;
+      if (fx.bank.pitch) d.EFFPITCH = true;
       if (fx.bank.hiss) { d.HISS = true; d.DEPTHH = fx.bank.depths[1]; }
       if (fx.lists) {
         d.LISTLEN = fx.lists.bytes.length;
@@ -1344,17 +1460,37 @@
   // frames, its End and hand-back included. The bound adds to the song's
   // worst frame the largest of these and one hand-back of a channel given
   // up (an effect started while another plays on another channel).
-  function effectBound(fx, build) {
+  // With note forms in the bank the quiet song carries the song's own
+  // note table (packed), so each look-up costs what it costs in the song;
+  // an effect of changeable pitch is played at every shift of its range.
+  function effectBound(fx, build, packed) {
     var quiet = [];
     for (var i = 0; i < 8; i++) { var q = new Uint8Array(14); q[7] = 0x3f; q[13] = NO_WRITE; quiet.push(q); }
     var song = packMixed(quiet, { loopFrame: 0, loops: true });
+    if (fx.bank.notes) {
+      var tb = packed.data.subarray(packed.head, packed.head + packed.tableBytes);
+      var data = new Uint8Array(16 + tb.length + 8);
+      data.set(tb, 16);
+      for (var j = 0; j < 4; j++) {
+        var at = 16 + tb.length + 2 * j;
+        data[4 * j] = data[4 * j + 2] = at & 0xff;
+        data[4 * j + 1] = data[4 * j + 3] = at >> 8;
+        data[at] = 7;                  // a Wait of 8 frames, then End
+        data[at + 1] = END;
+      }
+      song = Object.assign({}, song, { data: data, notes: true, table12: packed.table12, form6: packed.form6, tableBytes: tb.length });
+    }
     var worst = 0;
     var b = Object.assign({}, build, { prog: false, quick: false, bound: false, control: null });
     for (var e = 1; e <= fx.bank.count; e++) {
       var n = fx.bank.effects[e - 1].length + 2;
+      var rg = fx.bank.effects[e - 1].range || { low: 0, high: 0 };
       var none = playMixed(song, n, Object.assign({}, b, { effects: { bank: fx.bank, lists: null, channel: 0, calls: function () { return null; } } })).times;
-      var one = playMixed(song, n, Object.assign({}, b, { effects: { bank: fx.bank, lists: null, channel: 0, calls: function (k) { return k === 0 ? [e] : null; } } })).times;
-      for (var k = 0; k < n; k++) worst = Math.max(worst, one[k] - none[k]);
+      for (var sft = rg.low; sft <= rg.high; sft++) {
+        var call = [{ n: e, b: sft }];
+        var one = playMixed(song, n, Object.assign({}, b, { effects: { bank: fx.bank, lists: null, channel: 0, calls: function (k) { return k === 0 ? call : null; } } })).times;
+        for (var k = 0; k < n; k++) worst = Math.max(worst, one[k] - none[k]);
+      }
     }
     var hissBack = fx.bank.hiss ? EFX.hbHissYes + EFX.hbClear : 0;
     return worst + EFX.hbOn - EFX.hbNone + EFX.hbHead + EFX.hbTone + EFX.hbVol + EFX.hbRet + hissBack;
@@ -1380,17 +1516,56 @@
     // Game effects (section 12): the song's own effects, the bank packed
     // to depth 2, 1 and 0 (3.2 of the design), the channel list of the
     // planner's least harm a frame (as the compact form's) or one channel.
+    // Song instruments as effects (SND-006, 12.1 point 1): options.instruments
+    // [{ id, name, sample, note, length, ornament, volume, release,
+    // releaseFrames }], each recorded by the engine on the target machine
+    // and put after the song's own effects; options.pitch { [effect id]:
+    // { low, high } }: those effects of changeable pitch over that range,
+    // each checked at every shift (12.1 point 3). An instrument with the
+    // buzz, or an effect that fails the check, is refused with its reason.
     var fxs = [null];
+    var list = null;
+    var ranges = null;
+    var changeable = false;
+    var bankOf = null;
     if (o.effects && !o.prog) {
       if (o.quick) return { ok: false, id: 'export.form-cannot', values: {} };
-      if (!Array.isArray(s.effects) || !s.effects.length) return { ok: false, id: 'export.effects.none', values: {} };
-      var where = formats.effectListsFor(s, played, o);
+      list = (Array.isArray(s.effects) ? s.effects : []).slice();
+      var ins = o.instruments || [];
+      if ((ins.length || o.pitch) && !(App.core.effects && App.core.effects.atShift)) throw new Error('src/core/effect-notes.js is not loaded');
+      for (var q = 0; q < ins.length; q++) {
+        var rec = App.core.effects.fromInstrument(s, ins[q]);
+        if (!rec.ok) return { ok: false, id: rec.id, values: Object.assign({ effect: ins[q].id }, rec.values) };
+        list.push({ id: ins[q].id, name: ins[q].name || '', frames: rec.frames });
+      }
+      if (!list.length) return { ok: false, id: 'export.effects.none', values: {} };
+      ranges = list.map(function (e) { return o.pitch && o.pitch[e.id] ? o.pitch[e.id] : null; });
+      for (var g = 0; g < list.length; g++) {
+        if (!ranges[g]) continue;
+        var chk = App.core.effects.rangeCheck(list[g], notes.periods, ranges[g]);
+        if (!chk.ok) return { ok: false, id: chk.id, values: Object.assign({ effect: list[g].id }, chk.values) };
+      }
+      changeable = ranges.some(Boolean);
+      var where = formats.effectListsFor(Object.assign({}, s, { effects: list }), played, o);
       var lists = listOf(where.lists);
-      fxs = [2, 1, 0].map(function (depth) { return { bank: packEffects(s.effects, { depth: depth }), lists: lists, channel: where.channel }; });
+      // The bank for each way: raw tones (every effect of fixed pitch, a
+      // build without the note part), or with note forms (a build with it;
+      // form 6 in effects of fixed pitch where the way has it).
+      var banks = {};
+      bankOf = function (depth, kind, form6) {
+        var key = depth + kind + form6;
+        if (!banks[key]) {
+          banks[key] = { bank: kind === 'raw' ? packEffects(list, { depth: depth }) : packEffects(list, { depth: depth, notes: notes, form6: form6, pitch: ranges }),
+            lists: lists, channel: where.channel };
+        }
+        return banks[key];
+      };
+      fxs = [2, 1, 0];
     }
     var tries = [];
     var tryOne = function (way, fx) {
       var packed = packMixed(played.frames, { loopFrame: played.loopFrame, loops: loops, notes: way.notes ? notes : null, table12: way.table12, form6: way.form6, across: way.across,
+        reach: fx && fx.bank.notes ? fx.bank.reach : null,
         events: o.prog ? null : Array.isArray(o.events) ? o.events : o.events ? played.events : null });
       var player = mixedPlayer(packed, { origin: o.origin === undefined ? 32768 : o.origin, work: o.work, quick: !!o.quick, prog: !!o.prog, songAt: o.songAt,
         fade: !!o.fade, songAddr: !!o.songAddr, effects: fx });
@@ -1405,16 +1580,23 @@
       tries.push({
         packed: packed, player: player, notePart: !!way.notes, table12: packed.table12, form6: packed.form6, across: way.across, effects: fx,
         memory: player.size + extra + packed.data.length + player.workSize, file: player.size + extra + packed.data.length,
-        slowest: fx ? musicSlowest + effectBound(fx, build) : musicSlowest, musicSlowest: musicSlowest, typical: times[times.length >> 1], frames: run.frames
+        slowest: fx ? musicSlowest + effectBound(fx, build, packed) : musicSlowest, musicSlowest: musicSlowest, typical: times[times.length >> 1], frames: run.frames
       });
       return packed;
     };
-    fxs.forEach(function (fx) {
+    // With an effect of changeable pitch only the ways with the note part
+    // (5.2: such a game always has it); with effects of fixed pitch only,
+    // each note-part way with the raw bank and with note forms in the bank.
+    fxs.forEach(function (depth) {
       [true, false].forEach(function (across) {
-        tryOne({ notes: false, across: across }, fx);
+        if (!changeable) tryOne({ notes: false, across: across }, bankOf ? bankOf(depth, 'raw', false) : null);
         [true, false].forEach(function (form6) {
-          var twelve = tryOne({ notes: true, table12: true, form6: form6, across: across }, fx);
-          if (twelve.table12) tryOne({ notes: true, table12: false, form6: form6, across: across }, fx);   // where the rule failed, the stored table was the one tried
+          var kinds = !bankOf ? [null] : changeable ? ['notes'] : ['raw', 'notes'];
+          kinds.forEach(function (kind) {
+            var fx = kind ? bankOf(depth, kind, form6) : null;
+            var twelve = tryOne({ notes: true, table12: true, form6: form6, across: across }, fx);
+            if (twelve.table12) tryOne({ notes: true, table12: false, form6: form6, across: across }, fx);   // where the rule failed, the stored table was the one tried
+          });
         });
       });
     });
@@ -1432,10 +1614,14 @@
     return {
       ok: true, target: machine, frames: played.frames, loopFrame: played.loopFrame, loops: loops, loop: played.loop, events: played.events,
       packed: best.packed, player: best.player, bytes: bytes, memory: best.memory, file: best.file,
-      slowest: best.slowest, musicSlowest: best.musicSlowest, typical: best.typical, effects: best.effects, notePart: best.notePart, table12: best.table12, form6: best.form6, across: best.across,
+      slowest: best.slowest, musicSlowest: best.musicSlowest, typical: best.typical, effects: best.effects,
+      // Every effect of the bank in order (the song's, then the instruments
+      // recorded) and each one's declared range (null: fixed pitch), for
+      // the .asm header (12.1 point 3).
+      effectList: list, ranges: ranges, notePart: best.notePart, table12: best.table12, form6: best.form6, across: best.across,
       slow: best.slowest > guide, guide: guide, frameT: frameT,
       tries: tries.map(function (x) {
-        return { notePart: x.notePart, table12: x.table12, form6: x.form6, across: x.across, memory: x.memory, file: x.file, player: x.player.size, slowest: x.slowest, typical: x.typical, depths: x.packed.depths };
+        return { notePart: x.notePart, table12: x.table12, form6: x.form6, across: x.across, bankNotes: !!(x.effects && x.effects.bank.notes), memory: x.memory, file: x.file, player: x.player.size, slowest: x.slowest, typical: x.typical, depths: x.packed.depths };
       })
     };
   }

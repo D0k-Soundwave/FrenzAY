@@ -1,0 +1,272 @@
+{
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1}": {
+  "size": 549,
+  "work": 48,
+  "sha": "275ecbdea00b7fbde01c656a49168adf3ba6c63549a02d9ddada207709311a7e"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8}": {
+  "size": 549,
+  "work": 129,
+  "sha": "8bf4944408a3117342234addb98a300d752593881e36a80394b4062551958274"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTLEN\":10,\"LISTLOOP\":4}": {
+  "size": 1025,
+  "work": 85,
+  "sha": "818f502d466b119656cbd6609c83b49d403aba618f371d57da4e08bfa6659f7c"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTLEN\":10,\"LISTLOOP\":4}": {
+  "size": 1025,
+  "work": 166,
+  "sha": "2ac623a00d38420f6d3c13fa2fff38663b99f56b9b7478abc6b31f0f5e92f63e"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LOOPS\":true,\"HISS\":true,\"DEPTHH\":1,\"LISTLEN\":10,\"LISTLOOP\":0}": {
+  "size": 1124,
+  "work": 94,
+  "sha": "02fcad9480271629a922a8c3ee50a5e89bc76eda07a811fe0c4aad713e0da43c"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LOOPS\":true,\"HISS\":true,\"DEPTHH\":1,\"LISTLEN\":10,\"LISTLOOP\":0}": {
+  "size": 1124,
+  "work": 175,
+  "sha": "4d293bbb3fe8f06589b3615afc8f2a8f1ff83d1597c00bfdf670bc62af22bf19"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTBITS\":true,\"LISTLEN\":7,\"LISTLOOP\":9,\"LISTFRAMES\":25,\"HISS\":true,\"DEPTHH\":0}": {
+  "size": 1125,
+  "work": 92,
+  "sha": "a2a7f966c85d559fcc9ee1f0d34bff4d031087a67a47a9725f323d84afcb3b19"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTBITS\":true,\"LISTLEN\":7,\"LISTLOOP\":9,\"LISTFRAMES\":25,\"HISS\":true,\"DEPTHH\":0}": {
+  "size": 1125,
+  "work": 173,
+  "sha": "0802feecd64d67df095ec56ca9ded5b4c8d689a15d7ab46651b0f948321835b7"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTLEN\":0,\"EFFCH\":2}": {
+  "size": 966,
+  "work": 81,
+  "sha": "d813db2b2ad57b73d9e32cb6333f496de963a7cdff731fc4758a4d31d251f13d"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTLEN\":0,\"EFFCH\":2}": {
+  "size": 966,
+  "work": 162,
+  "sha": "5c377bc17bddef0e610543dcc09ac188eb6d1e7272e654a1d6f785e8d032c86a"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"LOOPS\":true}": {
+  "size": 570,
+  "work": 48,
+  "sha": "4524e022cc2edf79ec139b4c72fe87e0458005cc0209a3fa7669bd7e335f2be6"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"LOOPS\":true}": {
+  "size": 570,
+  "work": 129,
+  "sha": "e5456ebe48f44f230160443c24f609c0adcc649f6ba9e3fb500339bf7e36d71d"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"LOOPS\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTLEN\":10,\"LISTLOOP\":4}": {
+  "size": 1040,
+  "work": 85,
+  "sha": "a0b7677370cc01f1db5d276c9851e1420f780d1b60d9e5230033650a52033cdd"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"LOOPS\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTLEN\":10,\"LISTLOOP\":4}": {
+  "size": 1040,
+  "work": 166,
+  "sha": "29c4a63f594fb67d9b6b9aeeef9fee131c800c37e9db844ed02fd201f017a976"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"LOOPS\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"HISS\":true,\"DEPTHH\":1,\"LISTLEN\":10,\"LISTLOOP\":0}": {
+  "size": 1124,
+  "work": 94,
+  "sha": "02fcad9480271629a922a8c3ee50a5e89bc76eda07a811fe0c4aad713e0da43c"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"LOOPS\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"HISS\":true,\"DEPTHH\":1,\"LISTLEN\":10,\"LISTLOOP\":0}": {
+  "size": 1124,
+  "work": 175,
+  "sha": "4d293bbb3fe8f06589b3615afc8f2a8f1ff83d1597c00bfdf670bc62af22bf19"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"LOOPS\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTBITS\":true,\"LISTLEN\":7,\"LISTLOOP\":9,\"LISTFRAMES\":25,\"HISS\":true,\"DEPTHH\":0}": {
+  "size": 1140,
+  "work": 92,
+  "sha": "2e04e035942fbd2ffe5f02e01ccea5d1a97d3d65a4b160c1e452d96b3753ab7f"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"LOOPS\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTBITS\":true,\"LISTLEN\":7,\"LISTLOOP\":9,\"LISTFRAMES\":25,\"HISS\":true,\"DEPTHH\":0}": {
+  "size": 1140,
+  "work": 173,
+  "sha": "b1e9e7355baca5d1f34a236bb25f901c256c17885477695a958dba6d77728788"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"LOOPS\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTLEN\":0,\"EFFCH\":2}": {
+  "size": 981,
+  "work": 81,
+  "sha": "9cee05c4aba8f747d6c662a36091764763f8bc407dc40dedf17156ed653f3608"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"LOOPS\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTLEN\":0,\"EFFCH\":2}": {
+  "size": 981,
+  "work": 162,
+  "sha": "81db3a82bd8724430fee7351de7a206f38deacf4e9cdc2c23ae272ea2e474ab5"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"NOTES\":true}": {
+  "size": 661,
+  "work": 57,
+  "sha": "3a2591dbbe515e1803df3a64c19e413214d71a19843a65a3dee5e15435a641db"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"NOTES\":true}": {
+  "size": 661,
+  "work": 165,
+  "sha": "1462847348cefb4ffae6384faa862695d43d47eed2c5a87ac8627dbfc9a0199b"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"NOTES\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTLEN\":10,\"LISTLOOP\":4}": {
+  "size": 1133,
+  "work": 96,
+  "sha": "72034446dbe3a0fde3eeaf157b3dd9d55a8a0811c7bdb68e900f359ac237a4d7"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"NOTES\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTLEN\":10,\"LISTLOOP\":4}": {
+  "size": 1133,
+  "work": 204,
+  "sha": "9c0cb23909cf68d64e9656503a1bcb26d6fec1d808dcf90b87d83e9a54b5a119"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"NOTES\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LOOPS\":true,\"HISS\":true,\"DEPTHH\":1,\"LISTLEN\":10,\"LISTLOOP\":0}": {
+  "size": 1232,
+  "work": 107,
+  "sha": "a086654f2ca5fbdbad9ff055b328e621e00c596450e21bd0995bb9fe302be286"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"NOTES\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LOOPS\":true,\"HISS\":true,\"DEPTHH\":1,\"LISTLEN\":10,\"LISTLOOP\":0}": {
+  "size": 1232,
+  "work": 215,
+  "sha": "a1e1be1f3510659dee615b5ab2f917b4037c33d81f33461d8aad2ac2241e5b09"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"NOTES\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTBITS\":true,\"LISTLEN\":7,\"LISTLOOP\":9,\"LISTFRAMES\":25,\"HISS\":true,\"DEPTHH\":0}": {
+  "size": 1233,
+  "work": 104,
+  "sha": "dd3db0a1261e33dc203f1106cfdad4a19610984115f410ef428d1ff9904aed8d"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"NOTES\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTBITS\":true,\"LISTLEN\":7,\"LISTLOOP\":9,\"LISTFRAMES\":25,\"HISS\":true,\"DEPTHH\":0}": {
+  "size": 1233,
+  "work": 212,
+  "sha": "24ec9c1634290872f90995ff79b8f97e36656a74ae49746ec4d047e176dffc57"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"NOTES\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTLEN\":0,\"EFFCH\":2}": {
+  "size": 1074,
+  "work": 92,
+  "sha": "7f75c38b3ffc19ed9c5f6c0943a21c6880ad7db57b0cf5d5efe9e5122055046b"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"NOTES\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTLEN\":0,\"EFFCH\":2}": {
+  "size": 1074,
+  "work": 200,
+  "sha": "05c16f87c0413a228ea1d2658cb9ec98b81a5ef4be4bac322a6491749d61f507"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"LOOPS\":true,\"NOTES\":true,\"TABLE12\":true,\"FORM6\":true,\"VOLITEM\":true}": {
+  "size": 779,
+  "work": 63,
+  "sha": "4b9d980377eceecea28419b14efeb0568fac28f66bc591c2ad072c4ac52bffef"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"LOOPS\":true,\"NOTES\":true,\"TABLE12\":true,\"FORM6\":true,\"VOLITEM\":true}": {
+  "size": 779,
+  "work": 171,
+  "sha": "0aee12e156c5bacba55cae8ea0c00b9cf63c482362318407c3c0daa5f324fa4c"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"LOOPS\":true,\"NOTES\":true,\"TABLE12\":true,\"FORM6\":true,\"VOLITEM\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTLEN\":10,\"LISTLOOP\":4}": {
+  "size": 1266,
+  "work": 102,
+  "sha": "90d5836d32aa88628f245abdb000ddd72beea07554a69357d7c527e27869b4f4"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"LOOPS\":true,\"NOTES\":true,\"TABLE12\":true,\"FORM6\":true,\"VOLITEM\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTLEN\":10,\"LISTLOOP\":4}": {
+  "size": 1266,
+  "work": 210,
+  "sha": "9fa9b46e2a4d3cf635f1a670e88269a6dea56ad8aa15ed193af129c43a1fb4c1"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"LOOPS\":true,\"NOTES\":true,\"TABLE12\":true,\"FORM6\":true,\"VOLITEM\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"HISS\":true,\"DEPTHH\":1,\"LISTLEN\":10,\"LISTLOOP\":0}": {
+  "size": 1350,
+  "work": 113,
+  "sha": "e5ce7d5058d5276f4c69ad21906d8dc2149e18a24e10b0d3144fea91290d586f"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"LOOPS\":true,\"NOTES\":true,\"TABLE12\":true,\"FORM6\":true,\"VOLITEM\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"HISS\":true,\"DEPTHH\":1,\"LISTLEN\":10,\"LISTLOOP\":0}": {
+  "size": 1350,
+  "work": 221,
+  "sha": "c4c82c3638f971d62df1695a42a2aac2d7dc85983590ebe8cc60aed25722a063"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"LOOPS\":true,\"NOTES\":true,\"TABLE12\":true,\"FORM6\":true,\"VOLITEM\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTBITS\":true,\"LISTLEN\":7,\"LISTLOOP\":9,\"LISTFRAMES\":25,\"HISS\":true,\"DEPTHH\":0}": {
+  "size": 1366,
+  "work": 110,
+  "sha": "e68df4006a93d97104fa805456dfbcda5ba6ff0007ef152322f382dc60ffb1aa"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"LOOPS\":true,\"NOTES\":true,\"TABLE12\":true,\"FORM6\":true,\"VOLITEM\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTBITS\":true,\"LISTLEN\":7,\"LISTLOOP\":9,\"LISTFRAMES\":25,\"HISS\":true,\"DEPTHH\":0}": {
+  "size": 1366,
+  "work": 218,
+  "sha": "a8345a545f57d4b119db4fe8d3309f3abcdf80e450def2cb380866d08250a35f"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"LOOPS\":true,\"NOTES\":true,\"TABLE12\":true,\"FORM6\":true,\"VOLITEM\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTLEN\":0,\"EFFCH\":2}": {
+  "size": 1207,
+  "work": 98,
+  "sha": "c9eb9342eb5ef81e4dbd3de6a812d2e97839a65a1c43e207bb3563dd1d7a0eb0"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"LOOPS\":true,\"NOTES\":true,\"TABLE12\":true,\"FORM6\":true,\"VOLITEM\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTLEN\":0,\"EFFCH\":2}": {
+  "size": 1207,
+  "work": 206,
+  "sha": "ac8e126f01dd0570c66e919715c7471af09b0acba6ead5081f39d2bba437319a"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"NOTES\":true,\"TABLE12\":true,\"FORM6\":true,\"VOLITEM\":true,\"EVENTS\":true,\"VOLUME\":true,\"SONG_ADDR\":true}": {
+  "size": 953,
+  "work": 72,
+  "sha": "53a623468e19eac3aa2157a7b69f66c93a860b221c255c3097ba0415ee86e49b"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"NOTES\":true,\"TABLE12\":true,\"FORM6\":true,\"VOLITEM\":true,\"EVENTS\":true,\"VOLUME\":true,\"SONG_ADDR\":true}": {
+  "size": 953,
+  "work": 180,
+  "sha": "522789b543700d573fa5d33a51e1a384ad9a418ae809de6f7b4cc6ea81bac9a1"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"NOTES\":true,\"TABLE12\":true,\"FORM6\":true,\"VOLITEM\":true,\"EVENTS\":true,\"VOLUME\":true,\"SONG_ADDR\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTLEN\":10,\"LISTLOOP\":4}": {
+  "size": 1446,
+  "work": 111,
+  "sha": "6cf1d2646a7aeb0c6f71b3e845042c785f2bbbc2093d5e4a94de9b1f5c29edb3"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"NOTES\":true,\"TABLE12\":true,\"FORM6\":true,\"VOLITEM\":true,\"EVENTS\":true,\"VOLUME\":true,\"SONG_ADDR\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTLEN\":10,\"LISTLOOP\":4}": {
+  "size": 1446,
+  "work": 219,
+  "sha": "4c85d72a6c87e413f01945fe11efd4e1dcf4d75a2ce6e79efad21380f6dca168"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"NOTES\":true,\"TABLE12\":true,\"FORM6\":true,\"VOLITEM\":true,\"EVENTS\":true,\"VOLUME\":true,\"SONG_ADDR\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LOOPS\":true,\"HISS\":true,\"DEPTHH\":1,\"LISTLEN\":10,\"LISTLOOP\":0}": {
+  "size": 1548,
+  "work": 122,
+  "sha": "f91b730448c92fac0c06bb25a531e637559b44a5ad3dfd03d7d84c8dac1f027a"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"NOTES\":true,\"TABLE12\":true,\"FORM6\":true,\"VOLITEM\":true,\"EVENTS\":true,\"VOLUME\":true,\"SONG_ADDR\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LOOPS\":true,\"HISS\":true,\"DEPTHH\":1,\"LISTLEN\":10,\"LISTLOOP\":0}": {
+  "size": 1548,
+  "work": 230,
+  "sha": "ef0f4083732e266d6862ed51579d1e703c58b6fce557645adfe4e17dd2e6c176"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"NOTES\":true,\"TABLE12\":true,\"FORM6\":true,\"VOLITEM\":true,\"EVENTS\":true,\"VOLUME\":true,\"SONG_ADDR\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTBITS\":true,\"LISTLEN\":7,\"LISTLOOP\":9,\"LISTFRAMES\":25,\"HISS\":true,\"DEPTHH\":0}": {
+  "size": 1546,
+  "work": 119,
+  "sha": "c9c3140f44664751905a78d598c382af7147f1a03850620281f7e511366ce570"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"NOTES\":true,\"TABLE12\":true,\"FORM6\":true,\"VOLITEM\":true,\"EVENTS\":true,\"VOLUME\":true,\"SONG_ADDR\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTBITS\":true,\"LISTLEN\":7,\"LISTLOOP\":9,\"LISTFRAMES\":25,\"HISS\":true,\"DEPTHH\":0}": {
+  "size": 1546,
+  "work": 227,
+  "sha": "cdb4b5e4a9ac5631ef36b1d3970de482c170c85835cb5f19cd73ead681a471b4"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"NOTES\":true,\"TABLE12\":true,\"FORM6\":true,\"VOLITEM\":true,\"EVENTS\":true,\"VOLUME\":true,\"SONG_ADDR\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTLEN\":0,\"EFFCH\":2}": {
+  "size": 1387,
+  "work": 107,
+  "sha": "aa3e82325c8e86f0d8dd98f7bbfedcd91122dbf50b43ef23ef86c56719c2081f"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"NOTES\":true,\"TABLE12\":true,\"FORM6\":true,\"VOLITEM\":true,\"EVENTS\":true,\"VOLUME\":true,\"SONG_ADDR\":true,\"EFFECTS\":true,\"EFFN\":3,\"BANKLEN\":40,\"DEPTHE\":1,\"LISTLEN\":0,\"EFFCH\":2}": {
+  "size": 1387,
+  "work": 215,
+  "sha": "4297d4afd7c78ad27d46313265a10dfec6725d00ec92d62d4e593a88ae05f3dd"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"LOOPS\":true,\"PROG\":true}": {
+  "size": 593,
+  "work": 48,
+  "sha": "da3be646b3dd2911c093c578c50cf9598e285edd3cb9bd3a370fe56c0dacb675"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"LOOPS\":true,\"PROG\":true}": {
+  "size": 593,
+  "work": 129,
+  "sha": "e8cd8844e3cb9e95492993a5192206700d6503b16f3dc65428659eaca01b5d3e"
+ },
+ "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"QUICK\":true,\"NOTES\":true,\"LOOPS\":true}": {
+  "size": 1307,
+  "work": 57,
+  "sha": "2a9a2aae4ad031258f894843d81825941b8f29542d8bf1cf1b2a0690c8e3da0a"
+ },
+ "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"QUICK\":true,\"NOTES\":true,\"LOOPS\":true}": {
+  "size": 1307,
+  "work": 165,
+  "sha": "10cdb5433ca3f50e903f010f34d2a8dd4c1be7f6a546ad64a6fcaf477bd40374"
+ }
+}

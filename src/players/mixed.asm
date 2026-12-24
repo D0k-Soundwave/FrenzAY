@@ -77,6 +77,11 @@
 ;            every effect on that channel. Every music write of R0 to R6
 ;            and R8 to R10 goes through put, which keeps the music's copy
 ;            and writes the chip unless the effect holds the register
+;   EFFNOTES with EFFECTS and NOTES: the bank holds note forms (an effect's
+;            tone a note of the song's table at the effect's pitch now;
+;            with FORM6, form 6 from the effect's own running base)
+;   EFFPITCH with EFFNOTES: an effect of changeable pitch (its flags' bit
+;            1): Effect sets its pitch now to B
 ;   VOLUME   game build: the music volume and fade (section 8): each
 ;            music volume kept as the data gives it and written lowered by
 ;            15 - Volume now; Volume now moves towards Volume target every
@@ -163,7 +168,11 @@ MIXW    equ     SCRATCH_END     ; R7 as last written
 MX0     equ     SCRATCH_END+1   ; each channel's R7 bits, placed as A's (3)
         ifdef FORM6
 BASE    equ     SCRATCH_END+4   ; each channel's running base (3 x 2)
+        ifdef   EFFNOTES
+KEPT_END equ    SCRATCH_END+12  ; and the effect's (2), at BASE + 6
+        else
 KEPT_END equ    SCRATCH_END+10
+        endif
         else
 KEPT_END equ    SCRATCH_END+4
         endif
@@ -209,7 +218,12 @@ SBH     equ     6+4*DEPTHH
 SBE     equ     5+3*DEPTHE
 SBH     equ     5+3*DEPTHH
         endif
+        ifdef   EFFPITCH
+EPIT    equ     MUSIC_END       ; the pitch Effect was given, kept while it starts the effect
+COPY    equ     MUSIC_END+1
+        else
 COPY    equ     MUSIC_END
+        endif
 ES0     equ     COPY+22
         ifdef   HISS
 ES1     equ     ES0+SBE
@@ -1451,6 +1465,11 @@ sub:
 .nr:
         ld      (PER),bc
         ld      bc,#FFFD
+        ifdef   EFFNOTES
+        ld      a,l                     ; L = 6: the effect's note (.enote)
+        cp      6
+        jp      z,.enr
+        endif
         ifdef   EFFECTS
         ld      a,(PER)
         call    put
@@ -1672,11 +1691,16 @@ sub:
         add     a,a
         ld      l,a
         ld      a,(CTL)
+        ifdef   EFFNOTES
+        bit     5,a
+        jr      nz,.enote
+        endif
         bit     1,a
         call    nz,.out                 ; the low byte
         inc     l
         bit     2,a
         call    nz,.out                 ; the high byte
+.evol:
         bit     4,a
         jr      z,.emix
         ld      a,h
@@ -1716,6 +1740,30 @@ sub:
         ld      l,6
         call    .out
         jp      .done
+        ifdef   EFFNOTES
+; An effect's note form: the music's look-up with L = 6 (the effect's own
+; running base at BASE + 6), its pitch now the effect's; then both tone
+; bytes straight to the effect channel's registers.
+.enote:
+        ld      l,6
+        jp      .note
+.enr:
+        ld      a,h
+        add     a,a
+        ld      l,a
+        ld      a,(PER)
+        out     (c),l
+        ld      b,#BF
+        out     (c),a
+        ld      b,#FF
+        inc     l
+        out     (c),l
+        ld      b,#BF
+        ld      a,(PER+1)
+        out     (c),a
+        ld      a,(CTL)
+        jp      .evol
+        endif
         endif
         endif
 
@@ -1857,12 +1905,17 @@ flags:
         ret
 
 ; Effect (12.3): A = the effect's number, 1 to the count; 0, or a number
-; past the count, stops any effect playing. B (the pitch) is not read: every
-; effect here is of fixed pitch. The channel is the list's entry for the
+; past the count, stops any effect playing. B (the pitch, signed notes) is
+; read only with EFFPITCH, for an effect of changeable pitch; an effect of
+; fixed pitch plays at pitch now 0. The channel is the list's entry for the
 ; frame the next Play plays (12.2). Writes nothing to the chip; a channel
 ; given up is handed back by the next Play. Interrupts as Start.
 effect:
         ld      e,a
+        ifdef   EFFPITCH
+        ld      a,b
+        ld      (EPIT),a
+        endif
         ld      a,i
         jp      pe,.ints
         ld      a,i
@@ -1919,6 +1972,14 @@ effect:
         ld      b,(hl)
         ld      hl,bank
         add     hl,bc                   ; HL = the effect's flags
+        ifdef   EFFPITCH
+        ld      a,(hl)                  ; of changeable pitch: B, else 0
+        and     2
+        jr      z,.fixed
+        ld      a,(EPIT)
+.fixed:
+        ld      (EPIT),a
+        endif
         ifdef   HISS
         ld      a,(hl)
         and     1
@@ -1934,6 +1995,9 @@ effect:
         add     hl,bc
         ex      de,hl
         ld      hl,ES0
+        ifdef   EFFPITCH
+        ld      a,(EPIT)
+        endif
         call    estate
         pop     hl
         ifdef   HISS
@@ -1955,7 +2019,7 @@ effect:
         ei
         ret
 ; HL = an effect sub-stream's state, DE = its first item: its wait 0, its
-; call stack empty and its pitch now 0.
+; call stack empty and its pitch now 0 (with EFFPITCH, A).
 estate:
         ld      (hl),0
         inc     hl
@@ -1974,7 +2038,11 @@ estate:
         ld      (hl),d
         ifdef   NOTES
         inc     hl
+        ifdef   EFFPITCH
+        ld      (hl),a
+        else
         ld      (hl),0
+        endif
         endif
         ret
 

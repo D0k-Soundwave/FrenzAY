@@ -947,7 +947,7 @@ The same tape can also be saved as a .tzx file, for machines and emulators that 
 
 Every machine format of ours is built the same way. What is common is called the **base**; what belongs to one machine is its **machine part**. XAY is the base with the ZX Spectrum and Pentagon part.
 
-**The file head (base).** A machine format's file starts with five bytes: a three-letter mark, the version, and the file layout byte. The mark is one letter for the machine, then `AY`; the letter is what says which machine part the file holds, and it comes from the machine table. XAY's letter is `X`. The head is never copied to the machine: only the song data is.
+**The file head (base).** A machine format's file starts with five bytes: a three-letter mark, the version, and the file layout byte. The mark is one letter for the machine, then `AY`; the letter is what says which machine part the file holds, and it comes from the machine table. XAY's letter is `X`, held in the machine table as each machine's format letter; a reader names the machine parts a file can be for by that letter, and a machine with no letter has no machine format yet. The head is never copied to the machine: only the song data is.
 
 **Versions (base).** The version byte holds the major number in its high four bits and the minor number in its low four bits: `#15` is 1.5, `#18` is 1.8, `#1A` is 1.10. Each machine format counts its own versions. A file is given the lowest version whose reader plays everything in it. A version that changes only what the exporter chooses, and no byte a reader reads, has no number of its own in files (1.9). A reader refuses a version above the one it knows and plays every version below it (compact player spec 15.11.4). After a minor of 15 the major rises.
 

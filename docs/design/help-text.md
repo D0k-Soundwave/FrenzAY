@@ -1774,6 +1774,7 @@ The implementer's stand-ins, kept as written; ids lose `placeholder.`. In Simple
 | `tempo.taps` | {n} of 4 taps (screen reader) |
 | `record.stop` | Stop recording |
 | `record.ask` | This part already has notes here. |
+| `record.ask.pro` | This channel already has notes here. |
 | `record.replace` / `.add` / `.cancel` | Replace / Add / Cancel |
 | `record.count` | Count-in · {n} |
 | `record.on` | Recording {part} · play the keyboard |
@@ -2958,7 +2959,7 @@ Approved by the design side on 5 December 2026 from a list of every `placeholder
 | `touch.cell-menu` | "Long-press · row {row}, {ch}" |
 | `touch.cell-paste` | "Paste" |
 | `touch.channels` | "Channels" |
-| `touch.keys-hint` | "Tap to play · tap and hold to add a long note" |
+| `touch.keys-hint` | (removed 24 December 2026: the one dock's line follows the Keys choice) |
 | `touch.octave-short` | "Oct {n}" |
 | `touch.row` | "Row" |
 | `touch.step` | "Step {n}" |
@@ -4107,10 +4108,15 @@ All ten starters are shown at once; `start.more-styles` and `start.fewer-styles`
 | `keyboard.size.larger` | Larger | |
 | `keyboard.line.write` | keys write notes at the cursor, then move it on by Step | |
 | `keyboard.line.computer` | your computer keys play these keys too | |
-| `keyboard.line.record` | press Play, play along into Tune | |
+| `keyboard.line.record` | play along after the one-bar count-in; notes go into Tune | |
 | `keyboard.line.record-part` | Notes go into the chosen part | |
 | `keyboard.line.sound` | Plays the sound · writes nothing | |
 | `keys.key.keyboard-show` | Alt+K | |
 | `keys.action.keyboard-show` | Show or hide the keyboard | |
+| `keys.card.title` | Keys: what your keys do | |
+| `keys.card.try` | keys only sound, nothing is written. | |
+| `keys.card.write` | keys write notes at the cursor, then move it on by Step. | |
+| `keys.card.record` | play along after a one-bar count-in; notes are written in time. | |
+| `keys.card.devices` | Works for the computer keys, the touch keyboard and a MIDI keyboard. | |
 
 Removed with the old keyboards: `studio.keyboard.hint`, `studio.keys.touch-hint`, `studio.octave` (the dock's own Octave is used), `layout.timeline.keys`.

@@ -338,7 +338,6 @@
     'layout.timeline.room.mark': 'Row {row}: {used} of 3 sounding',
     'layout.timeline.where': '{bar}',
     'layout.timeline.speed': 'speed {speed}',
-    'layout.timeline.keys': 'Keyboard',
     'layout.timeline.status': 'Timeline layout \u00b7 time runs left to right \u00b7 tracks are the channels of the chip \u00b7 double-click a block to edit its notes',
     'layout.timeline.card.block': 'Block \u00b7 {name}',
     'layout.timeline.card.track': 'Track',
@@ -398,7 +397,7 @@
     'keys.card.title': 'Keys: what your keys do',
     'keys.card.try': 'keys only sound, nothing is written.',
     'keys.card.write': 'keys write notes at the cursor, then move it on by Step.',
-    'keys.card.record': 'press Play and play along; notes are written in time, after a one-bar count-in.',
+    'keys.card.record': 'play along after a one-bar count-in; notes are written in time.',
     'keys.card.devices': 'Works for the computer keys, the touch keyboard and a MIDI keyboard.',
     'transport.position': 'Position',
     'transport.position.value': '{pos} · P{pattern} · {row}',
@@ -706,7 +705,6 @@
     'touch.keys-show': 'Keyboard',
     // The keyboard dock (board desktop-215b): stand-in words from the board until the help text gives them rows.
     // No longer shown (the tablet dock's line follows the Keys choice); kept while the help text lists it.
-    'touch.keys-hint': 'Tap to play \u00b7 tap and hold to add a long note',
     'keyboard.button': 'Keyboard',
     'keyboard.range': '{from} to {to}',
     'keyboard.size': 'Size',
@@ -717,7 +715,7 @@
     'keyboard.size.larger': 'Larger',
     'keyboard.line.write': 'keys write notes at the cursor, then move it on by Step',
     'keyboard.line.computer': 'your computer keys play these keys too',
-    'keyboard.line.record': 'press Play, play along into Tune',
+    'keyboard.line.record': 'play along after the one-bar count-in; notes go into Tune',
     'keyboard.line.record-part': 'Notes go into the chosen part',
     'keyboard.line.sound': 'Plays the sound \u00b7 writes nothing',
     'simple.record': 'Record',

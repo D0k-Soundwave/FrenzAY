@@ -17,7 +17,9 @@ let App = null;
 for (const f of fs.readdirSync(UI).filter((n) => /^strings.*-en\.js$/.test(n)).sort()) App = load('src/ui/' + f);
 const ui = App.ui;
 
-// Section BG of the help text: id -> words, or { simple, pro }.
+// Section BG of the help text: id -> words, or { simple, pro }. A row the help
+// text marks "(removed ...)" goes in bgGone: its string is taken out.
+const bgGone = [];
 function bgRows() {
   const lines = fs.readFileSync(path.join(ROOT, 'docs', 'design', 'help-text.md'), 'utf8').split(/\r?\n/);
   const rows = {};
@@ -29,7 +31,9 @@ function bgRows() {
     let m = /^\| `([^`]+)` \| "([^"]*)" \|$/.exec(l);
     if (m) { rows[m[1]] = m[2]; continue; }
     m = /^\| `([^`]+)` \| Simple "([^"]*)"; Pro "([^"]*)" \|$/.exec(l);
-    if (m) rows[m[1]] = { simple: m[2], pro: m[3] };
+    if (m) { rows[m[1]] = { simple: m[2], pro: m[3] }; continue; }
+    m = /^\| `([^`]+)` \| \(removed [^)]*\) \|$/.exec(l);
+    if (m) bgGone.push(m[1]);
   }
   return rows;
 }
@@ -53,7 +57,12 @@ describe('help text BG: the final words', () => {
   const rows = bgRows();
 
   it('reads the whole section', () => {
-    expect(Object.keys(rows).length).toBeGreaterThan(470);
+    expect(Object.keys(rows).length + bgGone.length).toBeGreaterThan(470);
+  });
+
+  it('every row the help text marks removed has no string', () => {
+    expect(bgGone.length).toBeGreaterThan(0);
+    expect(bgGone.filter((id) => ui.hasString(id))).toEqual([]);
   });
 
   it('no string id is left under the old prefix', () => {

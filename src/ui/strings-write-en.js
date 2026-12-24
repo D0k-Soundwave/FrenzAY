@@ -424,6 +424,7 @@
     'tempo.taps': '{n} of 4 taps',
     'record.stop': 'Stop recording',
     'record.ask': 'This part already has notes here.',
+    'record.ask.pro': 'This channel already has notes here.',
     'record.replace': 'Replace',
     'record.add': 'Add',
     'record.cancel': 'Cancel',

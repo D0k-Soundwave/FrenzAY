@@ -79,6 +79,40 @@ test.describe('Pro', () => {
     expect(await state(page, 'keys')).not.toBe('record');
   });
 
+  test('Record on the virtual channel: the question names the channel, and a note where there is no room is refused with the room message', async ({ page }) => {
+    await open(page, 'pro');
+    await page.evaluate(() => {
+      const App = window.App, st = App.ui.app.store;
+      st.setSong(App.core.createSong({ rows: 64 }));
+      st.edit((sg) => {
+        const p = sg.patterns[sg.positions[0]];
+        // A, B and C sound on every row: the virtual channel has no room anywhere.
+        ['1A', '1B', '1C'].forEach((c, i) => { for (let r = 0; r < p.rows; r++) p.channels[c][r] = { note: 40 + 12 * i, sample: 0, volume: 15 }; });
+        App.core.ensureVirtualList(p)[60] = { note: 57, sample: 0, volume: 15 };
+        return true;
+      }, null);
+    });
+    const d = await page.evaluate(() => window.App.ui.gridPattern(window.App.ui.app.store).columns.findIndex((c) => c && c.virtual));
+    expect(d).toBeGreaterThan(-1);
+    await page.evaluate((c) => window.App.ui.app.store.set({ channel: c, row: 0, position: 0, instrument: null }), d);
+    const before = await page.evaluate((c) => window.App.ui.gridPattern(window.App.ui.app.store).channels[c].filter(Boolean).length, d);
+    await chooseKeys(page, 'record');
+    // The channel has a note: Pro's question says channel, not part (record.ask.pro).
+    const ask = page.getByRole('dialog', { name: 'This channel already has notes here.' });
+    await expect(ask).toBeVisible();
+    await ask.locator('.record-add').click();
+    await page.waitForFunction(() => window.App.ui.app.store.state.recording === 'on' && window.App.ui.app.store.state.playRow !== null, null, { timeout: 15000 });
+    await page.keyboard.down('q');
+    await page.waitForTimeout(300);
+    await page.keyboard.up('q');
+    await page.locator('.transport > [data-help="transport.stop"]').click();
+    await page.waitForFunction(() => window.App.ui.app.store.state.recording === null, null, { timeout: 15000 });
+    // Nothing is written on D, and the notice is the tracker's room message.
+    const after = await page.evaluate((c) => window.App.ui.gridPattern(window.App.ui.app.store).channels[c].filter(Boolean).length, d);
+    expect(after).toBe(before);
+    expect(await state(page, 'notice')).toMatch(/^No room on row [0-9A-F]{2}: A, B, C all sound there\.$/);
+  });
+
   test('the Keys box and each of its choices show one card: what each choice does and the keyboards it covers (board desktop-194)', async ({ page }) => {
     await open(page, 'pro');
     await page.evaluate(() => window.App.platform.ready().then((a) => a.setSetting('tips', { seen: {}, enabled: false })));
@@ -89,7 +123,7 @@ test.describe('Pro', () => {
     await expect(card.locator('.help-row')).toHaveText([
       'Try out: keys only sound, nothing is written.',
       'Write: keys write notes at the cursor, then move it on by Step.',
-      'Record: press Play and play along; notes are written in time, after a one-bar count-in.'
+      'Record: play along after a one-bar count-in; notes are written in time.'
     ]);
     await expect(card.locator('.help-note')).toHaveText('Works for the computer keys, the touch keyboard and a MIDI keyboard.');
     await expect(card).not.toContainText('not written yet');

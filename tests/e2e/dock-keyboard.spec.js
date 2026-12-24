@@ -163,7 +163,7 @@ test('Simple view: the keyboard under the work area; while recording the line sa
   for (const sel of ['.key-dock-size', '.touch-rest', '.touch-delete']) await expect(host.locator(sel)).toBeHidden();
   await page.evaluate(() => window.App.ui.app.store.set({ recording: 'on' }));
   await expect(host.locator('.key-dock-choice')).toHaveText('Record');
-  await expect(host.locator('.key-dock-does')).toHaveText('press Play, play along into Tune');
+  await expect(host.locator('.key-dock-does')).toHaveText('play along after the one-bar count-in; notes go into Tune');
   await expect(host.locator('.key-dock-foot')).toHaveText('Notes go into the chosen part');
   await page.evaluate(() => window.App.ui.app.store.set({ recording: null }));
   await page.keyboard.press('Alt+KeyK');

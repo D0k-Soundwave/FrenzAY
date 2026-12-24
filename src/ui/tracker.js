@@ -94,6 +94,29 @@
     }
     return roomKept.room;
   }
+  // Why row r of the virtual channel stands as it does (its hover help and
+  // the room message), from the room of the pattern on screen.
+  function virtualWhyOf(song, room, r) {
+    var row = room.rows[r];
+    var names = function (list) { return list.map(function (c) { return channelLetter(song, c); }).join(', '); };
+    var sounding = [];
+    row.sounding.forEach(function (on, c) { if (on) sounding.push(c); });
+    var vars = { row: ui.tracker.hex(r, 2), free: names(row.free), sounding: names(sounding), ch: row.lands !== null && row.lands !== undefined ? channelLetter(song, row.lands) : '' };
+    if (row.note && row.lands !== null) return ui.t(sounding.length ? 'grid.virtual.why.lands' : 'grid.virtual.why.lands-free', vars);
+    if (row.note) return ui.t('grid.virtual.why.blocked-note', vars);
+    return ui.t(row.open ? 'grid.virtual.why.open' : 'grid.virtual.why.blocked', vars);
+  }
+  // The one room check before a note is written on the grid (UIX-023): a
+  // place on the virtual channel with no room takes no note. Gives the room
+  // message for grid column c at row r, or null where the note may go. The
+  // tracker's Write and Pro's recording both ask it.
+  function virtualRefusal(store, c, r) {
+    var place = gridPattern(store).columns;
+    place = place && place[c];
+    if (!place || !place.virtual) return null;
+    var room = gridRoom(store);
+    return room && room.rows[r] && !room.rows[r].open ? virtualWhyOf(store.state.song, room, r) : null;
+  }
   // The name of grid column c: A, A2, B ...
   function gridName(song, c) {
     var col = App.core.gridColumns(song)[c];
@@ -556,7 +579,7 @@
         for (var r = 0; r < pattern.rows; r++) {
           var row = room.rows[r];
           var kind = row.note && row.lands !== null ? 'virtual' : (row.open ? 'free' : 'blocked');
-          bar.appendChild(h(doc, 'span', { class: 'room-mark ' + kind, 'data-kind': kind, title: virtualWhy(song, room, r) }));
+          bar.appendChild(h(doc, 'span', { class: 'room-mark ' + kind, 'data-kind': kind, title: virtualWhyOf(song, room, r) }));
         }
       }
       return h(doc, 'div', {
@@ -573,16 +596,6 @@
       ]);
     }
     // Why a virtual place is open or blocked, and where its note lands.
-    function virtualWhy(song, room, r) {
-      var row = room.rows[r];
-      var names = function (list) { return list.map(function (c) { return channelLetter(song, c); }).join(', '); };
-      var sounding = [];
-      row.sounding.forEach(function (on, c) { if (on) sounding.push(c); });
-      var vars = { row: model.hex(r, 2), free: names(row.free), sounding: names(sounding), ch: row.lands !== null && row.lands !== undefined ? channelLetter(song, row.lands) : '' };
-      if (row.note && row.lands !== null) return t(sounding.length ? 'grid.virtual.why.lands' : 'grid.virtual.why.lands-free', vars);
-      if (row.note) return t('grid.virtual.why.blocked-note', vars);
-      return t(row.open ? 'grid.virtual.why.open' : 'grid.virtual.why.blocked', vars);
-    }
     function extraHead(song, pattern, gc, place, letter, room) {
       var name = letter + (place.column + 1);
       var most = model.mostUsedSample(pattern, gc, song);
@@ -890,7 +903,7 @@
       parts.el.classList.add('virtual-' + kind);
       parts.el.setAttribute('data-place', kind);
       if (row.lands !== null && row.lands !== undefined) parts.el.setAttribute('data-lands', channelLetter(song, row.lands));
-      var why = virtualWhy(song, room, r);
+      var why = virtualWhyOf(song, room, r);
       ui.setTip(parts.el, why);
       parts.el.appendChild(h(doc, 'span', { class: 'f-lands', 'aria-hidden': 'true', text: text }));
       parts.el.addEventListener('pointerup', function (e) { if (e.pointerType === 'touch' || e.pointerType === 'pen') store.set({ notice: why }); });
@@ -1274,10 +1287,9 @@
       }
       var where = { pattern: store.patternIndex(), channel: state.channel, row: state.row };
       // A place on the virtual channel with no room takes no note (UIX-023).
-      var vPlace = pattern.columns && pattern.columns[where.channel];
-      if (vPlace && vPlace.virtual && typeof patch.note === 'number') {
-        var vRoom = gridRoom(store);
-        if (vRoom && vRoom.rows[where.row] && !vRoom.rows[where.row].open) { store.set({ notice: virtualWhy(state.song, vRoom, where.row) }); return; }
+      if (typeof patch.note === 'number') {
+        var refused = virtualRefusal(store, where.channel, where.row);
+        if (refused) { store.set({ notice: refused }); return; }
       }
       var label = typeof patch.note === 'number' ? { id: 'history.step.add-notes', vars: { pattern: model.hex(where.pattern, 2) } } : undefined;
       // The typed-note switch on Play over: the note goes into a free spare column of the channel (FMT-037).
@@ -1711,14 +1723,9 @@
   ui.gridRoom = gridRoom;
   ui.gridVirtualWhy = function (store, r) {
     var room = gridRoom(store);
-    if (!room || !room.rows[r]) return '';
-    var song = store.state.song;
-    var names = function (list) { return list.map(function (c) { return channelLetter(song, c); }).join(', '); };
-    var row = room.rows[r], sounding = [];
-    row.sounding.forEach(function (on, c) { if (on) sounding.push(c); });
-    var vars = { row: ui.tracker.hex(r, 2), free: names(row.free), sounding: sounding.map(function (c) { return channelLetter(song, c); }).join(', '), ch: row.lands !== null && row.lands !== undefined ? channelLetter(song, row.lands) : '' };
-    return ui.t(row.note && row.lands !== null ? (sounding.length ? 'grid.virtual.why.lands' : 'grid.virtual.why.lands-free') : row.note ? 'grid.virtual.why.blocked-note' : row.open ? 'grid.virtual.why.open' : 'grid.virtual.why.blocked', vars);
+    return room && room.rows[r] ? virtualWhyOf(store.state.song, room, r) : '';
   };
+  ui.gridVirtualRefusal = virtualRefusal;
   ui.gridRealChannel = realChannel;
   ui.gridTypeOver = typeOver;
 })();

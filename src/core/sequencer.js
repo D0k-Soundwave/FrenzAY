@@ -37,12 +37,9 @@
     forms = new Map();
     try { return fn(); } finally { forms = null; }
   }
-  // For each noise order (song.noiseOrder), each channel's rank in it: the
-  // channel of the highest rank playing noise in a frame sets the noise.
-  var NOISE_RANKS = {};
-  ['ABC', 'ACB', 'BAC', 'BCA', 'CAB', 'CBA'].forEach(function (o) {
-    NOISE_RANKS[o] = Object.freeze([o.indexOf('A'), o.indexOf('B'), o.indexOf('C')]);
-  });
+  // For each noise order (song.noiseOrder), each channel's rank in it
+  // (song.js core.NOISE_RANKS).
+  var NOISE_RANKS = core.NOISE_RANKS;
 
   // The most frames a song may come to: 64 MB of register data at 14 bytes
   // a frame, the same flat limit the file readers use, about 26.6 hours at

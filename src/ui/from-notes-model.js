@@ -129,7 +129,7 @@
     var l = lines(notes, opts);
     if (!l.ok) return l;
     var mode = MODES.indexOf(opts.mode) === -1 ? 'follows' : opts.mode;
-    var clock = opts.clock || core.machines.listed()[0].chipClock;
+    var clock = opts.clock || core.machines.clockOf();
     var base = periodOf(l.first, clock);
     var frames = [];
     for (var k = 0; k < l.frames; k++) {

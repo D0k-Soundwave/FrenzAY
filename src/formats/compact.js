@@ -76,14 +76,14 @@
   // version 1.10), in the byte just before its positions: the index of one
   // of the six orders of A, B, C, each channel's rank in it below.
   var NOISE_ORDER = 0x04;
-  var NOISE_ORDERS = ['ABC', 'ACB', 'BAC', 'BCA', 'CAB', 'CBA'];
+  var NOISE_ORDERS = App.core.NOISE_ORDERS;
   // The layout byte's bits 6 and 7 both set: a second layout byte follows
   // it (section 21.2), the rest of the header one byte later. Its bit 5:
   // the release table (section 22), whose 2-byte offset is the header's
   // last added bytes; bits 0 and 1 the effect channel then.
   var SECOND_LAYOUT = 0xc0;
   var RELEASE_TABLE = 0x20;
-  var NOISE_RANKS = NOISE_ORDERS.map(function (o) { return [o.indexOf('A'), o.indexOf('B'), o.indexOf('C')]; });
+  var NOISE_RANKS = App.core.NOISE_RANKS;
   var MOST_SOUNDS = 32;        // by #80 to #9F
   var MOST_SOUNDS_N = 256;     // version 1.5, with #E9
   var MOST_ORNAMENTS_N = App.core.SONG_LIMITS.ornaments;  // version 1.5, with #EA: every ornament a song holds (FMT-039)
@@ -279,7 +279,7 @@
     var chans = [newChannel(), newChannel(), newChannel()];
     // Each channel's rank in the song's noise order (section 20); the
     // channel of the highest rank with noise on in a frame sets the noise.
-    var ranks = NOISE_RANKS[T.noiseOrder] || NOISE_RANKS[0];
+    var ranks = NOISE_RANKS[NOISE_ORDERS[T.noiseOrder]] || NOISE_RANKS.ABC;
     var noiseRank = -1;
     // Rows by rule: a channel starts on the row of channel volume 15.
     if (!volumeRows) chans.forEach(function (ch) { ch.volumeRow = 15; });
@@ -2293,7 +2293,7 @@
   formats.COMPACT = Object.freeze({
     NOTE_BASE: NOTE_BASE, START_NOTE: START_NOTE, HEADER: HEADER, STRETCH: STRETCH,
     ITEMS: ITEMS, EXTRA: Object.freeze(Object.assign({}, EXTRA)), tablesOf: tablesOf, itemSize: itemSize,
-    NOISE_ORDERS: Object.freeze(NOISE_ORDERS.slice())
+    NOISE_ORDERS: NOISE_ORDERS
   });
   formats.compactUses = compactUses;
   // The song's own note table, every note the engine plays (the mixed form takes it too, mixed-player-spec.md 5.1 point 4).

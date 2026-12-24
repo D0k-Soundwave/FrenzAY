@@ -50,7 +50,7 @@
   function clockOf(o) {
     if (o && typeof o.clock === 'number' && o.clock > 0) return o.clock;
     // The reference machine's (ENG-010), from the machine table.
-    return core.machines.listed()[0].chipClock;
+    return core.machines.clockOf();
   }
 
   // xorshift32: the same numbers for the same seed on every run.

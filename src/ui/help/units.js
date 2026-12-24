@@ -29,7 +29,7 @@
 
   // The sound chip's clock in Hz on each machine that has one (ENG-002).
   var AY_CLOCK = Object.freeze({
-    '128k': core.machines.listed()[0].chipClock,
+    '128k': core.machines.clockOf(),
     pentagon: core.machines.chipClock('PENTAGON')
   });
 

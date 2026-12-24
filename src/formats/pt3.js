@@ -255,7 +255,7 @@
     // machine, the tempo it had there (core.onMachine). That marks only the
     // frame rate its speeds were set at: the chip clock, and so every note's
     // pitch, stays the reference machine's, as the import has always given.
-    var machineClock = core.machines.listed()[0].chipClock;
+    var machineClock = core.machines.clockOf();
     var tuning = tuningFor(tableNumber, version);
 
     // ---- volume table (sections 9 and 18.2). The newer one is the app's

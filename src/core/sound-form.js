@@ -1133,7 +1133,7 @@
   }
   // The chip clock the presets are stored at: the reference machine's
   // (ENG-010; the first of the machine table, the 128K).
-  function presetClock() { return core.machines.chipClock(core.machines.listed()[0].id); }
+  function presetClock() { return core.machines.clockOf(); }
   // A kit drum stored from what it is: { id, name, role, sound } at the chip `clock`.
   function kitDrum(id, name, role, frames, clock) {
     return { id: id, name: name, role: role, sound: storeDrum(frames, clock) };

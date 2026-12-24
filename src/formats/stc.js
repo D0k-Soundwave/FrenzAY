@@ -443,7 +443,7 @@
       title: title,
       author: '',
       // An STC file does not say which machine it is for: the reference machine is assumed.
-      target: { machine: core.machines.listed()[0].id, chips: 1, chipType: ['AY'], clock: core.machines.listed()[0].chipClock, rate: 50, stereo: core.DEFAULT_STEREO, stereoWidth: core.DEFAULT_STEREO_WIDTH },
+      target: { machine: core.machines.listed()[0].id, chips: 1, chipType: ['AY'], clock: core.machines.clockOf(), rate: 50, stereo: core.DEFAULT_STEREO, stereoWidth: core.DEFAULT_STEREO_WIDTH },
       tuning: {
         kind: 'table',
         name: 'Sound Tracker note table',

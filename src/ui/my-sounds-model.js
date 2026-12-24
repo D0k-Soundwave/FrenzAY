@@ -126,7 +126,7 @@
   // ---- a song's sample and ornament as a part's sound
   // The period of a note on the reference machine's clock (the 128K's;
   // ENG-010), in the app's tuning.
-  function periodOf(note) { return core.periodForFrequency(core.noteToFrequency(note), core.machines.listed()[0].chipClock); }
+  function periodOf(note) { return core.periodForFrequency(core.noteToFrequency(note), core.machines.clockOf()); }
   var hexOf = function (l) { return HEX.charAt(Math.max(0, Math.min(15, l))); };
 
   // sample: a song's sample (core song model); ornament: its ornament or

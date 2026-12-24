@@ -1206,6 +1206,14 @@
   var COUNTER_FIELDS = ['row', 'length', 'note', 'loudness', 'cells'];
   // The song's noise order, when it has one (validateSong).
   var NOISE_ORDERS = Object.freeze(['ABC', 'ACB', 'BAC', 'BCA', 'CAB', 'CBA']);
+  // For each noise order, each channel's rank in it: the channel of the
+  // highest rank playing noise in a frame sets the noise (the sequencer and
+  // the compact writer read this one table).
+  var NOISE_RANKS = {};
+  NOISE_ORDERS.forEach(function (o) {
+    NOISE_RANKS[o] = Object.freeze([o.indexOf('A'), o.indexOf('B'), o.indexOf('C')]);
+  });
+  Object.freeze(NOISE_RANKS);
   var MELODIC_PARTS = Object.freeze(['tune', 'chords', 'bass']);
   // `fill` (optional, only ever true) marks a note Fill for me wrote that
   // the user has not changed since (Simple slice 4b).
@@ -1761,6 +1769,7 @@
   core.PART_NAMES = PART_NAMES;
   core.COUNTER_PART = COUNTER;
   core.NOISE_ORDERS = NOISE_ORDERS;
+  core.NOISE_RANKS = NOISE_RANKS;
   core.CHORD_QUALITIES = CHORD_QUALITIES;
   core.CHORD_KINDS = CHORD_KINDS;
   core.chordShape = chordShape;

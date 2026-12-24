@@ -5296,6 +5296,18 @@
     "units": "",
     "terms": []
    },
+   "keyboard.button": {
+    "title": "Keyboard",
+    "what": "Shows the keys on screen, under the work area. Click them or use the computer keys: they do what Keys says.",
+    "units": "",
+    "terms": []
+   },
+   "keyboard.size": {
+    "title": "Size",
+    "what": "How tall the keys are.",
+    "units": "",
+    "terms": []
+   },
    "edit.duplicate": {
     "title": "Duplicate",
     "what": "Makes a copy straight after what is chosen. Ctrl+Shift+D.",

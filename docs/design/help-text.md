@@ -1032,7 +1032,7 @@ The line at the left of the status bar. One for each view of the Write stage; mo
 
 | Id | Pro wording | Simple wording |
 |---|---|---|
-| `status.hint.write-tracker` | Notes Z–M and Q–U · A note-off · Space plays · Enter plays from here · Ctrl+Z undo | (Simple view does not show the tracker) |
+| `status.hint.write-tracker` | Notes Z–M and Q–I · A note-off · Space plays · Enter plays from here · Ctrl+Z undo | (Simple view does not show the tracker) |
 | `tracker.row.period-no-shape` | Give a channel an envelope shape on this row first. | (Simple view does not show the tracker) |
 
 ## R. Saving, opening and keeping songs (approved 20 November 2026)

@@ -90,6 +90,14 @@
       "stream bin .bin": {
        "length": 4572,
        "sha": "aa5be9199bcaeae0527b673b388a8c5fdf7ac19621b9c080360e46d9a4e22f44"
+      },
+      "mixed tap .tap": {
+       "length": 9117,
+       "sha": "1262b6a1d70c69b4f9b72f3f5ddbc20609f17db885325d53990524a625379652"
+      },
+      "mixed tzx .tzx": {
+       "length": 9145,
+       "sha": "8f299f98e4c15fb96ad01a4a385be555fba15a9c2329655fb730d97e39806d60"
       }
      },
      "builds": {
@@ -143,6 +151,14 @@
        "block": 4572,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 81,
+       "block": 1785,
+       "memory": 1863,
+       "slowestPlayT": 5273
       }
      }
     },
@@ -255,6 +271,14 @@
       "stream bin .bin": {
        "length": 4273,
        "sha": "2e5b9545246e42484e90920f32b60bf193a642d15978172a1090e30c0593a17b"
+      },
+      "mixed tap .tap": {
+       "length": 9230,
+       "sha": "8cb83403e9f7d4da689660e3986759ec05ce6718e3a8001f8ff3c8719bd39d16"
+      },
+      "mixed tzx .tzx": {
+       "length": 9258,
+       "sha": "4e5ce00b5acfdc02c7f6c7be26317e333be9ee78f337ba38e2436fd0afe247af"
       }
      },
      "builds": {
@@ -308,6 +332,14 @@
        "block": 4273,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 84,
+       "block": 1876,
+       "memory": 1957,
+       "slowestPlayT": 5074
       }
      }
     },
@@ -422,6 +454,14 @@
       "stream bin .bin": {
        "length": 2775,
        "sha": "d6bb55f3bd1caae726b811b8e0b49d1bc2b0c51caabdd62a801bdddf2f5eed57"
+      },
+      "mixed tap .tap": {
+       "length": 8542,
+       "sha": "b39f39498b81ab66e83b5e6685fc1a16e757b4f22b0b83bddf6e19609da213a1"
+      },
+      "mixed tzx .tzx": {
+       "length": 8570,
+       "sha": "7af9bcec0a92627402a8abb1c6f11cf4fdfc71d6620504d97fcdb73228f2b9f8"
       }
      },
      "builds": {
@@ -475,6 +515,14 @@
        "block": 2775,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 75,
+       "block": 1162,
+       "memory": 1234,
+       "slowestPlayT": 3855
       }
      }
     },
@@ -587,6 +635,14 @@
       "stream bin .bin": {
        "length": 2683,
        "sha": "f67c231ebe3714382f02c5543d02716f0a9171681da78794e80fbe409d0e650a"
+      },
+      "mixed tap .tap": {
+       "length": 8568,
+       "sha": "c4c48ef32000608d420a63a17045c5b0fe6334a2688edc0ab04db47192d0a847"
+      },
+      "mixed tzx .tzx": {
+       "length": 8596,
+       "sha": "7b9f697d0a059671b4ea320e0491eb2a2e888da26ead3e2bb86b584af7f9d809"
       }
      },
      "builds": {
@@ -640,6 +696,14 @@
        "block": 2683,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 72,
+       "block": 1187,
+       "memory": 1256,
+       "slowestPlayT": 3956
       }
      }
     },
@@ -754,6 +818,14 @@
       "stream bin .bin": {
        "length": 7627,
        "sha": "01f377fc5b63f232d6150b4b3113260349882168bd81b20f04207432fedddbca"
+      },
+      "mixed tap .tap": {
+       "length": 9068,
+       "sha": "1f795405be87e829d01e4677a7ec296c5ee9e2eafd0fa00083bdd334741da683"
+      },
+      "mixed tzx .tzx": {
+       "length": 9096,
+       "sha": "4b090c3dda640b177ec2f27ad7c64821320af976825c4668b26af4e20adf05fa"
       }
      },
      "builds": {
@@ -807,6 +879,14 @@
        "block": 7627,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 760,
+       "work": 113,
+       "block": 1692,
+       "memory": 1802,
+       "slowestPlayT": 7040
       }
      }
     },
@@ -919,6 +999,14 @@
       "stream bin .bin": {
        "length": 7438,
        "sha": "dd0952c7d174efec017b5d50e9c6e6e4b2fb5ede50ff200e16e60e6e707a6e93"
+      },
+      "mixed tap .tap": {
+       "length": 9053,
+       "sha": "818026ee7d5f1f30b6cdd56004a42651739f971501facc33781867ad80cc3581"
+      },
+      "mixed tzx .tzx": {
+       "length": 9081,
+       "sha": "6280b0a4715cfc6d96bb82cefe82dac42734e4519070bab3dc5016b334d3f7ba"
       }
      },
      "builds": {
@@ -972,6 +1060,14 @@
        "block": 7438,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 760,
+       "work": 113,
+       "block": 1677,
+       "memory": 1787,
+       "slowestPlayT": 7534
       }
      }
     },
@@ -1086,6 +1182,14 @@
       "stream bin .bin": {
        "length": 3755,
        "sha": "f50cfd77b4bda09410fa78e78a0173444d1011b66c2faf9e6da212bbe7a2705c"
+      },
+      "mixed tap .tap": {
+       "length": 8663,
+       "sha": "78993db425a11b4da82c6112714f6242b84ea5aaeedf0ea6ceb2149bd2b13a03"
+      },
+      "mixed tzx .tzx": {
+       "length": 8691,
+       "sha": "71c7e3c209b43c5df31cf150d0d39beec5e7763055f8086975eff8ac21105b54"
       }
      },
      "builds": {
@@ -1139,6 +1243,14 @@
        "block": 3755,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 81,
+       "block": 1287,
+       "memory": 1365,
+       "slowestPlayT": 4726
       }
      }
     },
@@ -1251,6 +1363,14 @@
       "stream bin .bin": {
        "length": 3590,
        "sha": "155e9a1a73287865339fa557ab045984fe078494a159a14759d1fd19f9a8dce8"
+      },
+      "mixed tap .tap": {
+       "length": 8647,
+       "sha": "21653df7858e65c9c075e4ea93375a4234875b275d7d9b49688e067b0e858316"
+      },
+      "mixed tzx .tzx": {
+       "length": 8675,
+       "sha": "394118b7164942c2c0ac335283eadfd91acd120b30ae167f48e3bf5755d908c7"
       }
      },
      "builds": {
@@ -1304,6 +1424,14 @@
        "block": 3590,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 760,
+       "work": 109,
+       "block": 1273,
+       "memory": 1379,
+       "slowestPlayT": 6136
       }
      }
     },
@@ -1418,6 +1546,14 @@
       "stream bin .bin": {
        "length": 2739,
        "sha": "c1808f406414ad838a3020bd5ebd537dc138b865822f9637d76e7ff8cfde6d2a"
+      },
+      "mixed tap .tap": {
+       "length": 8742,
+       "sha": "be914ee1caba322a96a9b61d26e1f6420e510360275ab011daf36ad0f713bc6a"
+      },
+      "mixed tzx .tzx": {
+       "length": 8770,
+       "sha": "9583737c7630d7e4f7bdb45e6d1eb7eb637bba65152e2eec2f3f1d352c3b1aea"
       }
      },
      "builds": {
@@ -1471,6 +1607,14 @@
        "block": 2739,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 87,
+       "block": 1344,
+       "memory": 1428,
+       "slowestPlayT": 5261
       }
      }
     },
@@ -1583,6 +1727,14 @@
       "stream bin .bin": {
        "length": 2715,
        "sha": "e8bf750f9892e68949799b36dcfa8c43696a9b5149c6a235c27f2b2d324dd002"
+      },
+      "mixed tap .tap": {
+       "length": 8736,
+       "sha": "2fe3d885394cc31c277f00b47301e390f8540814121cc07e2c5060477cd75f5b"
+      },
+      "mixed tzx .tzx": {
+       "length": 8764,
+       "sha": "16fbd2f8d9f5f2c0f10fc2ad9b93ccdc0f966dffb537c068baf418e553f507ad"
       }
      },
      "builds": {
@@ -1636,6 +1788,14 @@
        "block": 2715,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 90,
+       "block": 1340,
+       "memory": 1427,
+       "slowestPlayT": 5261
       }
      }
     },
@@ -1750,6 +1910,14 @@
       "stream bin .bin": {
        "length": 2739,
        "sha": "8501a92cffadc291da3bd072b5cac715a998c02228e3a526e610dbc989ce58cb"
+      },
+      "mixed tap .tap": {
+       "length": 8652,
+       "sha": "85ee6e58743cbfeea72ce1e8626634a840ea23cbeaa6361d459a59571ce714a1"
+      },
+      "mixed tzx .tzx": {
+       "length": 8680,
+       "sha": "aabd21c3e8b240ea164529102e6cd291265c53594e356c375b83cb80a3d49af5"
       }
      },
      "builds": {
@@ -1803,6 +1971,14 @@
        "block": 2739,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 81,
+       "block": 1261,
+       "memory": 1339,
+       "slowestPlayT": 3309
       }
      }
     },
@@ -1915,6 +2091,14 @@
       "stream bin .bin": {
        "length": 3034,
        "sha": "be7ae793ce1cb18765adeb7632629b60bd890a100599144083941facd5e3d13f"
+      },
+      "mixed tap .tap": {
+       "length": 8730,
+       "sha": "4cd3909cfa76d647a200ade1da0008c3986e0ffb510891f978d6cbe42fad1fd0"
+      },
+      "mixed tzx .tzx": {
+       "length": 8758,
+       "sha": "c636c93ec8e857e2fa444f3fa209d9fc75112de3d9fd859aaeb1e96a2ae302a3"
       }
      },
      "builds": {
@@ -1968,6 +2152,14 @@
        "block": 3034,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 78,
+       "block": 1342,
+       "memory": 1417,
+       "slowestPlayT": 3845
       }
      }
     },
@@ -2082,6 +2274,14 @@
       "stream bin .bin": {
        "length": 4279,
        "sha": "acc2225c379f1f32315e4abfac4457f2575b3deea920b32bde37aeeb98531f21"
+      },
+      "mixed tap .tap": {
+       "length": 8726,
+       "sha": "8f49fd7cd8be371b3d3161ab75887074a8216a9555a165b9b5bb8188a153a57f"
+      },
+      "mixed tzx .tzx": {
+       "length": 8754,
+       "sha": "e6dba1349540aae7290b83fc50e4992a6bdb51b1ad0a16f6c4259eed5563321e"
       }
      },
      "builds": {
@@ -2135,6 +2335,14 @@
        "block": 4279,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 78,
+       "block": 1344,
+       "memory": 1419,
+       "slowestPlayT": 4082
       }
      }
     },
@@ -2247,6 +2455,14 @@
       "stream bin .bin": {
        "length": 4422,
        "sha": "a9c4ef99b868a2a44a0e82514568576b73d20f650cbd5ae6cfcd6b9a08cc1fd1"
+      },
+      "mixed tap .tap": {
+       "length": 8779,
+       "sha": "5f1fe39de2c9509da305e916d87d92de77696c9457ebc15e9032eda20a2c412f"
+      },
+      "mixed tzx .tzx": {
+       "length": 8807,
+       "sha": "dd26387a0c273a7926cccf859e7e3cbea308ac497a16a50cb5dcb83db71888ab"
       }
      },
      "builds": {
@@ -2300,6 +2516,14 @@
        "block": 4422,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 78,
+       "block": 1394,
+       "memory": 1469,
+       "slowestPlayT": 3473
       }
      }
     },
@@ -2414,6 +2638,14 @@
       "stream bin .bin": {
        "length": 5077,
        "sha": "c51c98ad0cbaa9a6594e60a5693279b3948d4b96e72b1f915ae423b351e559fd"
+      },
+      "mixed tap .tap": {
+       "length": 8921,
+       "sha": "464e1f05c10abc626f73032f12f678d6d430848fbda1b22a2a16b2c36c0cc0dc"
+      },
+      "mixed tzx .tzx": {
+       "length": 8949,
+       "sha": "3f1b9253499c38713541998d585d57b203485035953e01ffdbaa54c2014e49da"
       }
      },
      "builds": {
@@ -2467,6 +2699,14 @@
        "block": 5077,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 90,
+       "block": 1556,
+       "memory": 1643,
+       "slowestPlayT": 4825
       }
      }
     },
@@ -2579,6 +2819,14 @@
       "stream bin .bin": {
        "length": 4956,
        "sha": "3c3bbd68d92b95872365e7f1f96948388579ae8520135610822d1ed055abfaa7"
+      },
+      "mixed tap .tap": {
+       "length": 9022,
+       "sha": "64d7fdd702adb5a250312a6615c3f6bdaa87b3db08d7cd603d5e799ea1200c9c"
+      },
+      "mixed tzx .tzx": {
+       "length": 9050,
+       "sha": "65be9507799209db5d9de8d7b87c1193a6b791da5cc26e8c4848164765217dd1"
       }
      },
      "builds": {
@@ -2632,6 +2880,14 @@
        "block": 4956,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 81,
+       "block": 1652,
+       "memory": 1730,
+       "slowestPlayT": 4509
       }
      }
     },
@@ -2746,6 +3002,14 @@
       "stream bin .bin": {
        "length": 4477,
        "sha": "61e0f744348b7f80e63894da0875f6773b0a0bc3a08efbfc482c6cb5d1759ffd"
+      },
+      "mixed tap .tap": {
+       "length": 8752,
+       "sha": "58461e8c21a8d321414539355534253bd3bac7b02ce54586949e37f1d877708b"
+      },
+      "mixed tzx .tzx": {
+       "length": 8780,
+       "sha": "3e5279c6f33ae59df9f706ec99d3e8cca9c37bfd15e457987359cda176200374"
       }
      },
      "builds": {
@@ -2799,6 +3063,14 @@
        "block": 4477,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 87,
+       "block": 1373,
+       "memory": 1457,
+       "slowestPlayT": 4706
       }
      }
     },
@@ -2911,6 +3183,14 @@
       "stream bin .bin": {
        "length": 5282,
        "sha": "1fb48aafd544c5f9e3ccb6709241572e53382a0ac255cc17cbbf0db732aee671"
+      },
+      "mixed tap .tap": {
+       "length": 8749,
+       "sha": "0dadcbf038b02304a57b102cd4d03e2df664044cf37b1f6a86ea57b711593299"
+      },
+      "mixed tzx .tzx": {
+       "length": 8777,
+       "sha": "e2346053903f37316d3e5278af6e838928e4edf40b2b8ec85b903281487d8afb"
       }
      },
      "builds": {
@@ -2964,6 +3244,14 @@
        "block": 5282,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 760,
+       "work": 109,
+       "block": 1368,
+       "memory": 1474,
+       "slowestPlayT": 5861
       }
      }
     },
@@ -3078,6 +3366,14 @@
       "stream bin .bin": {
        "length": 3813,
        "sha": "9a6b8040e755da7f4af9b4851c9881d25d28047287dd0bf1203d573440e6434d"
+      },
+      "mixed tap .tap": {
+       "length": 8730,
+       "sha": "0682ccb215e2033c3001074498765fd6ec7eb760213f95a744c3674a9e40c37c"
+      },
+      "mixed tzx .tzx": {
+       "length": 8758,
+       "sha": "b48306c9f614b1ba5503d4859d0b0cc75872d65bdc8470718d4ad8e59d097465"
       }
      },
      "builds": {
@@ -3131,6 +3427,14 @@
        "block": 3813,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 87,
+       "block": 1357,
+       "memory": 1441,
+       "slowestPlayT": 3619
       }
      }
     },
@@ -3243,6 +3547,14 @@
       "stream bin .bin": {
        "length": 3688,
        "sha": "1c246572e96cc7c11dca081b1931845791773cd5691516699f40771dbc688185"
+      },
+      "mixed tap .tap": {
+       "length": 8659,
+       "sha": "f8174ab58a609c0cee2dc124ae573bc7e550dcb187974649d38dd474ee75fa30"
+      },
+      "mixed tzx .tzx": {
+       "length": 8687,
+       "sha": "35b890070268e8db4cd99e195369ad877348466a1d5d049fbb08008b093fa4e2"
       }
      },
      "builds": {
@@ -3296,6 +3608,14 @@
        "block": 3688,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 84,
+       "block": 1275,
+       "memory": 1356,
+       "slowestPlayT": 3605
       }
      }
     },
@@ -3410,6 +3730,14 @@
       "stream bin .bin": {
        "length": 3178,
        "sha": "ff90328e429ea825ee86cc4080bd6a7170c2c77650bac41474dc1244cdbf1600"
+      },
+      "mixed tap .tap": {
+       "length": 8742,
+       "sha": "e78cf9efd5c986156b7856b37751f0522c39e814a1d74859d7b7524eddf6bf7f"
+      },
+      "mixed tzx .tzx": {
+       "length": 8770,
+       "sha": "9840577863c25832c1a5468beb74f9700bfa6e4cd57a40b02557120d1e2d6a09"
       }
      },
      "builds": {
@@ -3463,6 +3791,14 @@
        "block": 3178,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 84,
+       "block": 1344,
+       "memory": 1425,
+       "slowestPlayT": 3853
       }
      }
     },
@@ -3575,6 +3911,14 @@
       "stream bin .bin": {
        "length": 3023,
        "sha": "5c38fd7830a6dd22507e39aaa229cab2d9869406ef9bd6ecda993761181142ed"
+      },
+      "mixed tap .tap": {
+       "length": 8659,
+       "sha": "3c9a61d8098cdab903b7d0c41b1a3764ace4f839d20e835c2d09156966b74462"
+      },
+      "mixed tzx .tzx": {
+       "length": 8687,
+       "sha": "6d6f29a4c7cb7c1888e4cbbee4ac50881c8a314a11fc4c93835bc5005b0146fa"
       }
      },
      "builds": {
@@ -3628,6 +3972,14 @@
        "block": 3023,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 87,
+       "block": 1262,
+       "memory": 1346,
+       "slowestPlayT": 4380
       }
      }
     },
@@ -3742,6 +4094,14 @@
       "stream bin .bin": {
        "length": 1778,
        "sha": "e97c2c4caf378c932b5196ac2bbf13d367ca817581badb3ffcae3fd35a5d96f8"
+      },
+      "mixed tap .tap": {
+       "length": 8702,
+       "sha": "3b48b6d02a58d323beedd8f76603add63043966d07139689c193404d66008d36"
+      },
+      "mixed tzx .tzx": {
+       "length": 8730,
+       "sha": "17abe034f14ff2e617a0c3b782eb7fe13f64ffa16476b3579fa572ff1d084a09"
       }
      },
      "builds": {
@@ -3795,6 +4155,14 @@
        "block": 1778,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 66,
+       "block": 1316,
+       "memory": 1379,
+       "slowestPlayT": 3585
       }
      }
     },
@@ -3907,6 +4275,14 @@
       "stream bin .bin": {
        "length": 1799,
        "sha": "64bfadcf7382b60e39a5e84aec52b9a3ad2a14bf83598e1c46dc2ec9514d173a"
+      },
+      "mixed tap .tap": {
+       "length": 8692,
+       "sha": "cf9e0515c58d557785a42889b07f77594f67d2e7052267993d7c9798105b36a9"
+      },
+      "mixed tzx .tzx": {
+       "length": 8720,
+       "sha": "acc519576088dfff832bd8f4e1c3496e77afdf3672d6b6569006e225db90770b"
       }
      },
      "builds": {
@@ -3960,6 +4336,14 @@
        "block": 1799,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 63,
+       "block": 1308,
+       "memory": 1368,
+       "slowestPlayT": 3464
       }
      }
     },
@@ -4074,6 +4458,14 @@
       "stream bin .bin": {
        "length": 2849,
        "sha": "c4f40c107cfe63b78c331984f28aaa5bcd66bd6d5c3a9605ba98ca95f4b56e9f"
+      },
+      "mixed tap .tap": {
+       "length": 8596,
+       "sha": "bfdf5a872fe859e96cd4f678fa1866d8b03cfd1ddea70292dd51e941bad7dce2"
+      },
+      "mixed tzx .tzx": {
+       "length": 8624,
+       "sha": "801552e678ccbf1c34bd5c0fbb45b38278c9346e51f8bac9431915b0443063ef"
       }
      },
      "builds": {
@@ -4127,6 +4519,14 @@
        "block": 2849,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 84,
+       "block": 1207,
+       "memory": 1288,
+       "slowestPlayT": 3767
       }
      }
     },
@@ -4239,6 +4639,14 @@
       "stream bin .bin": {
        "length": 2865,
        "sha": "6247363a74e0beb464fd0752f0654cae02ea4660611723fd53ca8597c5989da0"
+      },
+      "mixed tap .tap": {
+       "length": 8617,
+       "sha": "da42f4773de1dd35233fbcaf274066bb46edba37dc14f636bc9688cc6f5f7296"
+      },
+      "mixed tzx .tzx": {
+       "length": 8645,
+       "sha": "c5d9af19b9c80fb4a6e9eb12c5dc4474667bdf7020d992ebc5f17e26e8a346be"
       }
      },
      "builds": {
@@ -4292,6 +4700,14 @@
        "block": 2865,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 84,
+       "block": 1229,
+       "memory": 1310,
+       "slowestPlayT": 3767
       }
      }
     },
@@ -4406,6 +4822,14 @@
       "stream bin .bin": {
        "length": 2401,
        "sha": "927772633ad8025c7794bd778089fe9a2f8d581dfce5b12c3f48c3d1dbb08ee7"
+      },
+      "mixed tap .tap": {
+       "length": 8807,
+       "sha": "44f606632dc1025ac104bef20232ef0e3578af029c258d38114d5ead36c8f78a"
+      },
+      "mixed tzx .tzx": {
+       "length": 8835,
+       "sha": "6b8ef738a4c7e546708b41731a0e63003dd3ece5ad04890bdc52751bcfdcde84"
       }
      },
      "builds": {
@@ -4459,6 +4883,14 @@
        "block": 2401,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 78,
+       "block": 1427,
+       "memory": 1502,
+       "slowestPlayT": 4110
       }
      }
     },
@@ -4571,6 +5003,14 @@
       "stream bin .bin": {
        "length": 2347,
        "sha": "33d48eb65ab252e87c27c67b8cff6c5241c2f3ffcb6fb561199bdfad61541fa9"
+      },
+      "mixed tap .tap": {
+       "length": 8815,
+       "sha": "84c37ee03ca94ad9c844ef62d3ce7a89749a7b351081da0d7458149c24b88e5e"
+      },
+      "mixed tzx .tzx": {
+       "length": 8843,
+       "sha": "8b4cc3c0610090ffa4902ae90abda65a57ee04f630aa836c39ae3dd124e3185c"
       }
      },
      "builds": {
@@ -4624,6 +5064,14 @@
        "block": 2347,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 84,
+       "block": 1434,
+       "memory": 1515,
+       "slowestPlayT": 4259
       }
      }
     },
@@ -4738,6 +5186,14 @@
       "stream bin .bin": {
        "length": 4895,
        "sha": "135b60a4ca44928ec06b2f57adb1728627e105514481fd5ea4e7b80bbca1db59"
+      },
+      "mixed tap .tap": {
+       "length": 9256,
+       "sha": "da7485ff65230b145a37c4e00defbd955e9ed14fdca8e2745781e7b7cd9db49b"
+      },
+      "mixed tzx .tzx": {
+       "length": 9284,
+       "sha": "756ef0d83e4f00530eadbdf639985b7b45d8635410465b4c4d325e630913d956"
       }
      },
      "builds": {
@@ -4791,6 +5247,14 @@
        "block": 4895,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 760,
+       "work": 101,
+       "block": 1902,
+       "memory": 2000,
+       "slowestPlayT": 5961
       }
      }
     },
@@ -4903,6 +5367,14 @@
       "stream bin .bin": {
        "length": 5120,
        "sha": "80a4c9f97a4a74a4e3393aa17664c65a60d8bde525ab6920185abaf3f8420bdb"
+      },
+      "mixed tap .tap": {
+       "length": 9561,
+       "sha": "098ea608f129af9f6e922f5238d908c3c938b828c61e45f082df0e53c0460522"
+      },
+      "mixed tzx .tzx": {
+       "length": 9589,
+       "sha": "94adc40705697ee2ee697fd446fd0f1ebcc75d88f0f9c749190a006c2af6116f"
       }
      },
      "builds": {
@@ -4956,6 +5428,14 @@
        "block": 5120,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 760,
+       "work": 105,
+       "block": 2206,
+       "memory": 2308,
+       "slowestPlayT": 5964
       }
      }
     },
@@ -5070,6 +5550,14 @@
       "stream bin .bin": {
        "length": 8912,
        "sha": "503ed93fcc382f3d17328f440f0ff2ba4b444becd5876ff6233387374b00c493"
+      },
+      "mixed tap .tap": {
+       "length": 10295,
+       "sha": "1d723e581a4430d9acffde0387c04b871e0e464095cfc4e792a5c86fe74e0c7d"
+      },
+      "mixed tzx .tzx": {
+       "length": 10323,
+       "sha": "becc6fc8042f1b5aa23016a2a4f65088b13a9470c3abe021dc8820bae6b809f0"
       }
      },
      "builds": {
@@ -5123,6 +5611,14 @@
        "block": 8912,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 805,
+       "work": 127,
+       "block": 2956,
+       "memory": 3080,
+       "slowestPlayT": 7601
       }
      }
     },
@@ -5235,6 +5731,14 @@
       "stream bin .bin": {
        "length": 9547,
        "sha": "b12eaef8de3bdb7ea543a01316ab67d72dd7cd2d6bca8cd4a1a9bad220a629fa"
+      },
+      "mixed tap .tap": {
+       "length": 10607,
+       "sha": "b5ac36fc4776c0999cf08504aad90fa5073e5e625c7381d20e6970b41e26b66c"
+      },
+      "mixed tzx .tzx": {
+       "length": 10635,
+       "sha": "ccb5dd13f01707a2d8232b0180b6271decc45278a0d1ddb8e9c7dd431cf6597c"
       }
      },
      "builds": {
@@ -5288,6 +5792,14 @@
        "block": 9547,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 805,
+       "work": 127,
+       "block": 3249,
+       "memory": 3373,
+       "slowestPlayT": 7328
       }
      }
     },
@@ -5402,6 +5914,14 @@
       "stream bin .bin": {
        "length": 3601,
        "sha": "dd9b74f9c8000390935deb6a2e13a45041905c82ac67bbf0ff3a2073eb0cce93"
+      },
+      "mixed tap .tap": {
+       "length": 9000,
+       "sha": "432549f8635126b3a32a300fa4f26f3a3b158dedb75c08879cc13ffb605fe729"
+      },
+      "mixed tzx .tzx": {
+       "length": 9028,
+       "sha": "bae95444fba90001d7d6de956b5586a23bd30b077aa988d171508a21db0cb975"
       }
      },
      "builds": {
@@ -5455,6 +5975,14 @@
        "block": 3601,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 90,
+       "block": 1611,
+       "memory": 1698,
+       "slowestPlayT": 4554
       }
      }
     },
@@ -5567,6 +6095,14 @@
       "stream bin .bin": {
        "length": 3566,
        "sha": "a8f1cd4d646905c749693dd908f245de7cbde58a6cc4ef87727fd8a8e6d71497"
+      },
+      "mixed tap .tap": {
+       "length": 9076,
+       "sha": "d27989d7e4b52752cb4628da00fc257e4fc006ec93626915aa92bdf950ae68e2"
+      },
+      "mixed tzx .tzx": {
+       "length": 9104,
+       "sha": "86a142d1a176bd04d1029a8c93e31fc7f52060148b72df7dd73ba0016b74829d"
       }
      },
      "builds": {
@@ -5620,6 +6156,14 @@
        "block": 3566,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 760,
+       "work": 113,
+       "block": 1698,
+       "memory": 1808,
+       "slowestPlayT": 7525
       }
      }
     },
@@ -5734,6 +6278,14 @@
       "stream bin .bin": {
        "length": 2510,
        "sha": "6323aaa041c63878294ad3a590f89757f1f0cddfb948123aab67453d4243e5cf"
+      },
+      "mixed tap .tap": {
+       "length": 8899,
+       "sha": "20b741994ab02dc9fa363d381adf3fc97270146bf97f60521f039f4656ffbb52"
+      },
+      "mixed tzx .tzx": {
+       "length": 8927,
+       "sha": "b101fbee238c9c0f4301b9a2b1c9306d3960fecdcc4269b40484d23ce1bf974f"
       }
      },
      "builds": {
@@ -5787,6 +6339,14 @@
        "block": 2510,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 760,
+       "work": 101,
+       "block": 1538,
+       "memory": 1636,
+       "slowestPlayT": 5425
       }
      }
     },
@@ -5899,6 +6459,14 @@
       "stream bin .bin": {
        "length": 2537,
        "sha": "d969c5e91c9f85257ab35a82dfb189e7e27391418c386bb49c5276bad214bfaf"
+      },
+      "mixed tap .tap": {
+       "length": 8993,
+       "sha": "cb0165e39faddaa042230a30780009dbd9b2f325594566ea1a7f377d433c2aa5"
+      },
+      "mixed tzx .tzx": {
+       "length": 9021,
+       "sha": "83d29381d0bf501464c174b81d06460ace4c8cd6315941b4887169612500e681"
       }
      },
      "builds": {
@@ -5952,6 +6520,14 @@
        "block": 2537,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 760,
+       "work": 97,
+       "block": 1627,
+       "memory": 1721,
+       "slowestPlayT": 5431
       }
      }
     },
@@ -6066,6 +6642,14 @@
       "stream bin .bin": {
        "length": 5867,
        "sha": "be5704317060925e3a169c05ab7ef42365ff60e27ef528d391072cd497b60e2b"
+      },
+      "mixed tap .tap": {
+       "length": 9108,
+       "sha": "bed3e8c26457f2f994c36d391a16df59a41f7565fec1cbaf52cc2b2ab4f68a14"
+      },
+      "mixed tzx .tzx": {
+       "length": 9136,
+       "sha": "48878ec5a9df12962558ad1b53dfad7a059a67c50ad61da99802eb04eaefbf05"
       }
      },
      "builds": {
@@ -6119,6 +6703,14 @@
        "block": 5867,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 84,
+       "block": 1739,
+       "memory": 1820,
+       "slowestPlayT": 4283
       }
      }
     },
@@ -6231,6 +6823,14 @@
       "stream bin .bin": {
        "length": 5786,
        "sha": "9c513c5723daf089088b41e65a53331006864673437ea0585b1651668959037c"
+      },
+      "mixed tap .tap": {
+       "length": 9242,
+       "sha": "0d1fc5f834a388e9e9ed73506131f4f4ca7ae385841be46523911a7d37f5e2ba"
+      },
+      "mixed tzx .tzx": {
+       "length": 9270,
+       "sha": "8c5ed8e33ec4f1a9f05d95ae6e8643925dae53da3eefa3431ae3caa72e50239d"
       }
      },
      "builds": {
@@ -6284,6 +6884,14 @@
        "block": 5786,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 87,
+       "block": 1864,
+       "memory": 1948,
+       "slowestPlayT": 4091
       }
      }
     },
@@ -6398,6 +7006,14 @@
       "stream bin .bin": {
        "length": 3772,
        "sha": "0bd71ca882d9e20182ec7270495bb11381fac831965f7bec4a63c1bfe158d888"
+      },
+      "mixed tap .tap": {
+       "length": 8804,
+       "sha": "cb32e4563067790db876211a5708bb9178d8567d0d4dd2b52a83de5b8aa33bb5"
+      },
+      "mixed tzx .tzx": {
+       "length": 8832,
+       "sha": "fc60e9d9f5c8d774d17cb7e9f46da7a6dc9e48dcbf306ac48e04a3127d628d21"
       }
      },
      "builds": {
@@ -6451,6 +7067,14 @@
        "block": 3772,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 75,
+       "block": 1420,
+       "memory": 1492,
+       "slowestPlayT": 3960
       }
      }
     },
@@ -6563,6 +7187,14 @@
       "stream bin .bin": {
        "length": 3638,
        "sha": "2d01cbe11778a5a7a6a8d1f041a46628a6ca96db001243701af236e049f9e14d"
+      },
+      "mixed tap .tap": {
+       "length": 8930,
+       "sha": "0f60d7113b1d4284ef3aac8d52ff58595727455e453b2f3ad040f5aec811b31f"
+      },
+      "mixed tzx .tzx": {
+       "length": 8958,
+       "sha": "faf3ebb2f840ca3b63042ad0f00616f21fbcfdf552be7b260b94310e68fe6a83"
       }
      },
      "builds": {
@@ -6616,6 +7248,14 @@
        "block": 3638,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 72,
+       "block": 1545,
+       "memory": 1614,
+       "slowestPlayT": 3689
       }
      }
     },
@@ -6730,6 +7370,14 @@
       "stream bin .bin": {
        "length": 8918,
        "sha": "5be451bcf15e5b0efea54ccf143fe0d873f26d1380fb1f6c9d6bfaf5e39dbf1f"
+      },
+      "mixed tap .tap": {
+       "length": 10040,
+       "sha": "3b17a684bf6ca7c0bf6908c36ee060338c66d14d7e3c8987e9a369ea74096c67"
+      },
+      "mixed tzx .tzx": {
+       "length": 10068,
+       "sha": "412b2c33e5957d429fd215428eea5164b975981172ff232a0c3b30e4d280497d"
       }
      },
      "builds": {
@@ -6783,6 +7431,14 @@
        "block": 8918,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 84,
+       "block": 2674,
+       "memory": 2755,
+       "slowestPlayT": 4537
       }
      }
     },
@@ -6895,6 +7551,14 @@
       "stream bin .bin": {
        "length": 8542,
        "sha": "6a2812c5520c93122268aee67bdf2722f1d377219070044d642e8bed26adb830"
+      },
+      "mixed tap .tap": {
+       "length": 10118,
+       "sha": "ac70f434bbc7a95e4c77685ded9ecf257a9448b0fa85520957dccb7ffefc5cb3"
+      },
+      "mixed tzx .tzx": {
+       "length": 10146,
+       "sha": "e0bd04bfd611e6b3268ff0456249f494b2be8ddd7b13929a5f4a301b62899642"
       }
      },
      "builds": {
@@ -6948,6 +7612,14 @@
        "block": 8542,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 87,
+       "block": 2749,
+       "memory": 2833,
+       "slowestPlayT": 4549
       }
      }
     },
@@ -7062,6 +7734,14 @@
       "stream bin .bin": {
        "length": 3077,
        "sha": "61da5368bc15d526b8d12c6864f4feb27e18a0df2d330cef6f62040a5d12b845"
+      },
+      "mixed tap .tap": {
+       "length": 8871,
+       "sha": "8d8023c58911331e5889035df62299b18f7439d94835486211fc9caa836560dc"
+      },
+      "mixed tzx .tzx": {
+       "length": 8899,
+       "sha": "1340e4bfc7695ff9730e41f887e174400412540ec6d564780a5f6704979cd42c"
       }
      },
      "builds": {
@@ -7115,6 +7795,14 @@
        "block": 3077,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 84,
+       "block": 1490,
+       "memory": 1571,
+       "slowestPlayT": 4642
       }
      }
     },
@@ -7227,6 +7915,14 @@
       "stream bin .bin": {
        "length": 3080,
        "sha": "ed5d62d472fc89221d48c8ac33fc86d3babcd6df3ab05e28ce68a4469c59759b"
+      },
+      "mixed tap .tap": {
+       "length": 9051,
+       "sha": "55a95d1e8b2bfe9f85ff07d2e2006b27db85a7587c549f4b37b9ae6d0ba864e9"
+      },
+      "mixed tzx .tzx": {
+       "length": 9079,
+       "sha": "4b9a25da8cdc04e6f2dcb5e0c421817a7e9246af9de6e44a5008f6289d178b32"
       }
      },
      "builds": {
@@ -7280,6 +7976,14 @@
        "block": 3080,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 622,
+       "work": 81,
+       "block": 1660,
+       "memory": 1738,
+       "slowestPlayT": 5002
       }
      }
     },
@@ -7394,6 +8098,14 @@
       "stream bin .bin": {
        "length": 4888,
        "sha": "18497cd003944d5cc8b7c0728d6bedf0629a0efb4c33c08dc18afc23cdd1b155"
+      },
+      "mixed tap .tap": {
+       "length": 9100,
+       "sha": "a18302e6ee89ee8e310da5eab4b5ff0b5ee66505f3e1e3ecea952e3a2da1c02d"
+      },
+      "mixed tzx .tzx": {
+       "length": 9128,
+       "sha": "db1cc12e66376f262863b36e1d1abd5a979a4ef153cd290e56fcfdf0c0407dfa"
       }
      },
      "builds": {
@@ -7447,6 +8159,14 @@
        "block": 4888,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 760,
+       "work": 101,
+       "block": 1737,
+       "memory": 1835,
+       "slowestPlayT": 5549
       }
      }
     },
@@ -7559,6 +8279,14 @@
       "stream bin .bin": {
        "length": 4927,
        "sha": "7fb13b88e318cacfd73c7745c5a16973a98a8e6f160020c20e928dcc666d4034"
+      },
+      "mixed tap .tap": {
+       "length": 9230,
+       "sha": "066f2369adba88b7d35f07a93f609c99413da52eb1f4e0eb4485bf8804be1bdf"
+      },
+      "mixed tzx .tzx": {
+       "length": 9258,
+       "sha": "f39018a1b317588f05a49d03e9a575feb32e4383b04535630008338ea748db3d"
       }
      },
      "builds": {
@@ -7612,6 +8340,14 @@
        "block": 4927,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 760,
+       "work": 93,
+       "block": 1875,
+       "memory": 1965,
+       "slowestPlayT": 5538
       }
      }
     },
@@ -7726,6 +8462,14 @@
       "stream bin .bin": {
        "length": 6028,
        "sha": "0f1d69c1303114ea9a353fc053b8d7ad195bbc9475e900ca870c09cdb37f0e1b"
+      },
+      "mixed tap .tap": {
+       "length": 9033,
+       "sha": "efaf064cc71e5c9b3dd6db3a384f886551b38943a2b5f9d44586a9638bd70fb6"
+      },
+      "mixed tzx .tzx": {
+       "length": 9061,
+       "sha": "e7939df53968262786e6e3434452c910d5a14022021c1115c9522ffa503d1cc9"
       }
      },
      "builds": {
@@ -7779,6 +8523,14 @@
        "block": 6028,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 760,
+       "work": 105,
+       "block": 1660,
+       "memory": 1762,
+       "slowestPlayT": 5732
       }
      }
     },
@@ -7891,6 +8643,14 @@
       "stream bin .bin": {
        "length": 5830,
        "sha": "129e6af18f7074cb4b5413fee2059626cc77c21722b1778f7d7c3cf2f1ead797"
+      },
+      "mixed tap .tap": {
+       "length": 9159,
+       "sha": "1242c9b78a6f1e406d9c3ee040a964ddcc29a7ccf53795794b921477f93e0ade"
+      },
+      "mixed tzx .tzx": {
+       "length": 9187,
+       "sha": "3a0f03836fca26f5f4bef7b1b8f16a42e545d6a0629b554ee83e3119230aa8f8"
       }
      },
      "builds": {
@@ -7944,6 +8704,14 @@
        "block": 5830,
        "slowestT": 1972,
        "contendedT": 0
+      },
+      "mixed .tap": {
+       "form": "mixed",
+       "player": 760,
+       "work": 97,
+       "block": 1790,
+       "memory": 1884,
+       "slowestPlayT": 5195
       }
      }
     },

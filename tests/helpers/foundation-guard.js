@@ -26,7 +26,10 @@
 //            and the outro); the project file, PT3 where it is offered
 //            (else the reason it is not), .psg, .ym, .vgm, .musicxml.
 //   exports  the .xay, and in each song form (smallest, compact, stream)
-//            the .tap, .tzx, .asm and bare binaries, and the builds.
+//            the .tap, .tzx, .asm and bare binaries, and the builds; and the
+//            mixed form's listening .tap and .tzx (EXP-017, test-only: made
+//            by formats.exportTap with form 'mixed', as the dialog would
+//            make a .tap) and its build.
 //   full     the rendered WAV (once through, 16 bits, as the dialog makes
 //            it by default); and each form's game build (compact, stream)
 //            run on the Z80: the slowest and the typical (middle) frame in
@@ -75,6 +78,7 @@ function app() {
     'src/presets/styles.js', 'src/presets/songs.js', 'src/ui/start-model.js', 'src/presets/starter-tunes.js'].forEach((f) => load(f));
   const { loadApp } = require('../../scripts/app-loader.js');
   App = loadApp(['formats', 'export', 'optimise', 'fixes', 'musicxml']);
+  load('src/formats/mixed.js');
   z80 = require('./z80-harness.js');
   return App;
 }
@@ -157,6 +161,23 @@ function gameBuild(cut, machine, form) {
   return { game, built: g.ok ? g : null };
 }
 
+// The mixed form's listening tape (EXP-017; not offered in the dialog yet):
+// the .tap and .tzx as the dialog would write them from the song cut to its
+// loop end, named as the file, and the build behind them.
+function mixedFiles(cut, machine, name, files, builds) {
+  const F = app().formats;
+  const r = F.exportTap(cut, { target: machine, name, form: 'mixed' });
+  if (!r.ok) {
+    files['mixed tap .tap'] = files['mixed tzx .tzx'] = { refused: String(r.error) };
+    builds['mixed .tap'] = { refused: r.id || r.error };
+    return;
+  }
+  files['mixed tap .tap'] = fileOf(Buffer.from(r.bytes));
+  files['mixed tzx .tzx'] = fileOf(Buffer.from(F.tzxFromTap(r.bytes)));
+  const sp = r.spectrum;
+  builds['mixed .tap'] = { form: sp.form, player: sp.playerBuild.size, work: sp.playerBuild.workSize, block: sp.bytes, memory: sp.memory.mixed, slowestPlayT: sp.mixed.slowest };
+}
+
 // One song on one machine: { quick, exports, full }, each only when `parts`
 // (a list of those names) holds it.
 function measure(song, machine, parts) {
@@ -175,6 +196,7 @@ function measure(song, machine, parts) {
       builds[form + ' .tap'] = tapBuild(cut, machine, form);
       builds[form + ' .asm'] = gameBuild(cut, machine, form).game;
     }
+    mixedFiles(cut, machine, A.core.projectFileName(song, 'Song').replace(/\.[^.]*$/, ''), files, builds);
     out.exports = { files, builds };
   }
   if (!parts.includes('full')) return out;

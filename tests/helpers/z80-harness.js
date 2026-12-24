@@ -232,6 +232,10 @@ function createMachine(options) {
     m.poke(s.sp, RETURN_TRAP & 0xff);
     m.poke(s.sp + 1, RETURN_TRAP >> 8);
     s.pc = addr;
+    // USR enters the code with its address in BC (the one-block .tap's code
+    // finds itself from it: mixed-player-spec.md 10.2 point 5).
+    s.b = addr >> 8;
+    s.c = addr & 0xff;
     s.imode = 1;
     s.iff1 = 1;
     s.iff2 = 1;
@@ -337,11 +341,34 @@ function readHeader(block) {
   };
 }
 
-const TOKEN = { CLEAR: 0xfd, LOAD: 0xef, CODE: 0xaf, SCREEN: 0xaa, RANDOMIZE: 0xf9, USR: 0xc0, VAL: 0xb0, BORDER: 0xe7, IF: 0xfa, THEN: 0xcb, PRINT: 0xf5 };
+const TOKEN = { CLEAR: 0xfd, LOAD: 0xef, CODE: 0xaf, SCREEN: 0xaa, RANDOMIZE: 0xf9, USR: 0xc0, VAL: 0xb0, BORDER: 0xe7, IF: 0xfa, THEN: 0xcb, PRINT: 0xf5, REM: 0xea, PEEK: 0xbe };
+
+// VAL's text where it is a sum (the one-block .tap's start, 10.2 point 3):
+// numbers, PEEK (a function, so it binds tighter than * and +), * and +,
+// worked out on the machine's memory as the ROM's calculator would.
+function evalSum(text, peek) {
+  let j = 0;
+  const factor = () => {
+    if (text[j] === TOKEN.PEEK) { j++; return peek(factor() & 0xffff); }
+    let d = '';
+    while (text[j] >= 0x30 && text[j] <= 0x39) d += String.fromCharCode(text[j++]);
+    if (!d) throw new Error('VAL text the harness does not understand at ' + j);
+    return Number(d);
+  };
+  const term = () => { let v = factor(); while (text[j] === 0x2a) { j++; v *= factor(); } return v; };
+  let v = term();
+  while (text[j] === 0x2b) { j++; v += term(); }
+  if (j !== text.length) throw new Error('VAL text the harness does not understand at ' + j);
+  return v;
+}
 
 // The statements of a BASIC program, in the small form our loaders use:
 // [{ op: 'BORDER', value } | { op: 'CLEAR', value } | { op: 'LOADSCREEN' } | { op: 'LOADCODE' } | { op: 'USR', value }
-//  | { op: 'USR', value, print: text } (IF USR ... THEN PRINT "text")].
+//  | { op: 'USR', value, print: text } (IF USR ... THEN PRINT "text")], each
+// with its line's number (line). A REM line gives no statement: the rest
+// of its line is skipped, as the ROM does, by the line's stored length. A
+// number written as VAL "a sum" (PEEK, * and +) has value null and its
+// text in sum, worked out when the line runs (runTap).
 function readBasic(prog) {
   const out = [];
   let i = 0;
@@ -350,18 +377,24 @@ function readBasic(prog) {
     const len = prog[i + 2] | (prog[i + 3] << 8);
     const line = prog.subarray(i + 4, i + 4 + len);
     if (line[line.length - 1] !== 0x0d) throw new Error('a BASIC line does not end with ENTER');
+    const lineNo = (prog[i] << 8) | prog[i + 1];
     let j = 0;
+    let sum = null;
     const number = () => {
-      // VAL "digits", or digits followed by the hidden five-byte number.
+      // VAL "digits" or VAL "a sum", or digits followed by the hidden five-byte number.
+      sum = null;
       if (line[j] === TOKEN.VAL) {
         j++;
         if (line[j] !== 0x22) throw new Error('VAL without a quoted number');
         j++;
+        const from = j;
         let s = '';
         while (line[j] !== 0x22) s += String.fromCharCode(line[j++]);
         j++;
-        if (!/^\d+$/.test(s)) throw new Error('VAL of something that is not a number: ' + s);
-        return Number(s);
+        if (/^\d+$/.test(s)) return Number(s);
+        sum = Uint8Array.from(line.subarray(from, j - 1));
+        evalSum(sum, () => 0);
+        return null;
       }
       let s = '';
       while (line[j] >= 0x30 && line[j] <= 0x39) s += String.fromCharCode(line[j++]);
@@ -371,9 +404,11 @@ function readBasic(prog) {
       if (Number(s) !== v) throw new Error('a number whose hidden form differs from its text');
       return v;
     };
+    const start = out.length;
     while (j < line.length - 1) {
       const t = line[j++];
       if (t === 0x3a || t === 0x20) continue;
+      if (t === TOKEN.REM) break;
       if (t === TOKEN.CLEAR) out.push({ op: 'CLEAR', value: number() });
       else if (t === TOKEN.BORDER) out.push({ op: 'BORDER', value: number() });
       else if (t === TOKEN.LOAD) {
@@ -382,17 +417,20 @@ function readBasic(prog) {
         j += 3;
       } else if (t === TOKEN.RANDOMIZE) {
         if (line[j++] !== TOKEN.USR) throw new Error('only RANDOMIZE USR is understood');
-        out.push({ op: 'USR', value: number() });
+        const value = number();
+        out.push(sum ? { op: 'USR', value, sum } : { op: 'USR', value });
       } else if (t === TOKEN.IF) {
         if (line[j++] !== TOKEN.USR) throw new Error('only IF USR ... THEN PRINT "text" is understood');
         const value = number();
+        const usrSum = sum;
         if (line[j++] !== TOKEN.THEN || line[j++] !== TOKEN.PRINT || line[j++] !== 0x22) throw new Error('only IF USR ... THEN PRINT "text" is understood');
         let text = '';
         while (j < line.length - 1 && line[j] !== 0x22) text += String.fromCharCode(line[j++]);
         if (line[j++] !== 0x22) throw new Error('PRINT\'s text has no closing quote');
-        out.push({ op: 'USR', value, print: text });
+        out.push(usrSum ? { op: 'USR', value, sum: usrSum, print: text } : { op: 'USR', value, print: text });
       } else throw new Error('a BASIC token the harness does not understand: ' + t);
     }
+    for (let k = start; k < out.length; k++) Object.defineProperty(out[k], 'line', { value: lineNo, enumerable: false });
     i += 4 + len;
   }
   return out;
@@ -404,9 +442,15 @@ function readBasic(prog) {
 // given), until it returns to BASIC or options.frames frames have passed;
 // options.onFrame, options.lowestStack and options.countAt as for runProgram.
 // options.model ('128k', 'pentagon' or '48k') and options.locked (a 128K
-// whose paging is locked) choose the machine.
+// whose paging is locked) choose the machine. options.prog: where the
+// program lands (PROG, 23,755 unless given, as a system that adds its own
+// variables below it moves it: 23,867 with TR-DOS); the program is put
+// there with PROG (23,635) set, its lines run from the header's autostart
+// line on, and the CLEAR check counts from there.
 // Gives { returned, frames, writes, machine, usr, clear, loads, startBank,
-// lowest, border, value, printed, count }: count as for runProgram's
+// lowest, border, value, printed, count, prog, endsAfterUsr }: endsAfterUsr,
+// no statement follows the one that runs the code, so the program ends
+// cleanly after it; count as for runProgram's
 // countAt; value, BC as the code returned it (USR's
 // value), null if it never returned; printed, the text an IF USR ... THEN
 // PRINT line printed ([] where it printed nothing).
@@ -424,9 +468,14 @@ function runTap(bytes, options) {
   if (progHeader.type !== 0) throw new Error('the .tap file does not start with a BASIC program');
   const prog = take();
   if (prog.flag !== 0xff || prog.data.length !== progHeader.length) throw new Error('the BASIC program block does not match its header');
-  const statements = readBasic(prog.data);
+  const autostart = progHeader.param1;
+  const statements = readBasic(prog.data).filter((st) => autostart >= 32768 || st.line >= autostart);
+  const at = o.prog === undefined ? 23755 : o.prog;
 
   const m = createMachine({ model: o.model || '128k', locked: o.locked });
+  m.load(at, prog.data);
+  m.poke(23635, at & 0xff);
+  m.poke(23636, at >> 8);
   // 128 BASIC runs a program's machine code with the 48K ROM paged in (bit 4),
   // and keeps its record of port #7FFD in the system variable at #5B5C.
   const startBank = o.startBank === undefined ? 0x10 : o.startBank;
@@ -461,7 +510,7 @@ function runTap(bytes, options) {
   // While the loader runs, the work space ends after the program (from
   // PROG, 23755), the variables' end mark and the edit line holding the
   // LOAD "" that loaded it (LOAD, two quotes, ENTER, end mark).
-  const stkend = 23755 + prog.data.length + 1 + 5;
+  const stkend = at + prog.data.length + 1 + 5;
   for (const st of statements) {
     if (st.op === 'CLEAR') {
       if (st.value <= stkend + 50) throw new Error('RAMTOP no good: CLEAR ' + st.value + ' is at or below ' + (stkend + 50));
@@ -481,12 +530,18 @@ function runTap(bytes, options) {
       const d = take();
       if (d.flag !== 0xff || d.data.length !== h.length) throw new Error('a CODE block does not match its header');
       if (clear !== null && h.param1 <= clear) throw new Error('code loaded at or below the CLEAR address');
+      if (h.param1 < at + prog.data.length) throw new Error('code loaded over the BASIC program');
       m.load(h.param1, d.data);
       loads.push({ address: h.param1, length: h.length, bank: null, ok: true });
     } else if (st.op === 'BORDER') border = st.value;
-    else if (st.op === 'USR') { usr = st.value; print = st.print === undefined ? null : st.print; }
+    else if (st.op === 'USR') {
+      if (usr !== null) throw new Error('the BASIC program runs code twice');
+      usr = st.sum ? evalSum(st.sum, (a) => m.peek(a)) : st.value;
+      print = st.print === undefined ? null : st.print;
+    }
   }
   if (usr === null) throw new Error('the BASIC program never runs any code');
+  const endsAfterUsr = statements[statements.length - 1].op === 'USR';
 
   const { returned, frames, frameWrites, lowest, count } = m.runProgram(usr, { stack: clear !== null ? clear : 0xff00, frames: o.frames, keyAt: o.keyAt, keys: o.keys,
     onFrame: o.onFrame, lowestStack: o.lowestStack, countAt: o.countAt });
@@ -494,7 +549,7 @@ function runTap(bytes, options) {
   const st = m.cpu.getState();
   const value = returned ? (st.b << 8) | st.c : null;
   const printed = returned && print !== null && value !== 0 ? [print] : [];
-  return { returned, frames, frameWrites, machine: m, usr, clear, loads, startBank, statements, lowest, border, value, printed, count };
+  return { returned, frames, frameWrites, machine: m, usr, clear, loads, startBank, statements, lowest, border, value, printed, count, prog: at, endsAfterUsr };
 }
 
 // ---------------------------------------------------------------- test files

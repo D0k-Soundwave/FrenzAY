@@ -376,6 +376,11 @@ function checkAppAssembler(sourcesText) {
     cases.push(['compact.asm', Object.assign({ GAME: true, ORIGIN: 33333, WORK: 0xd000, EFFECTS: true }, d)]);
   }
   cases.push(['unpack.asm', { ORIGIN: 40000, PACKED: 39000, DEST: 24576, GO: 24576 }]);
+  // Line 1 of a one-block .tap (mixed-player-spec.md 10.2): addressed from BC, packed or copied, with and without the song apart.
+  cases.push(['unpack.asm', { ORIGIN: 23760, FROM_BC: true, DEST: 32768, GO: 32768 }],
+    ['unpack.asm', { ORIGIN: 23760, FROM_BC: true, DEST: 32768, GO: 32768, PACKED2: 1234, DEST2: 50000 }],
+    ['unpack.asm', { ORIGIN: 23760, FROM_BC: true, DEST: 32768, GO: 32768, COPY: 4321 }],
+    ['unpack.asm', { ORIGIN: 23760, FROM_BC: true, DEST: 32768, GO: 32768, COPY: 4321, DEST2: 50000, COPY2: 999 }]);
   // The song bar of the listening tape (EXP-015): on its own, and called from each program loop.
   cases.push(['bar.asm', {}], ['bar.asm', { ORIGIN: 41234, FRAMES: 1234, COL_ADD: 174, SEC_ADD: 64, SEC_CMP: 3125, TOTAL_SECS: 25, DIGITS2: true }],
     // played once, under 10 seconds: one digit, no loop's part

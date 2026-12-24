@@ -15,7 +15,15 @@
 //     options  { target: a machine id of the table, name: the tape name, form,
 //              pack: false to keep the code block unpacked, bar: false for
 //              the tape without its screen and song bar (for comparing; no
-//              switch in the app) }
+//              switch in the app)
+//              oneBlock: true for the .tap in one BASIC block
+//              (mixed-player-spec.md 10.2; test-only until the hand checks
+//              of its point 7 pass: no export asks for it) }
+//     tape     { blocks: 1, packed, program, code, floor, margin } (the
+//              program's length, line 1's code, the lowest address the
+//              code may go to) or { blocks: 2, why, floor } (why: 'margin'
+//              where one block was asked for and the code lies below that
+//              floor, else null)
 //     packed   null, or { load, usr, packed, unpacker, margin, saved, main,
 //              banks } when anything is packed (compact-player-spec.md
 //              15.5): main, the code block packed (load, usr, packed,
@@ -77,7 +85,7 @@
   var App = window.App = window.App || {};
   var formats = App.formats = App.formats || {};
 
-  var TOKEN = { CLEAR: 0xfd, LOAD: 0xef, CODE: 0xaf, SCREEN: 0xaa, RANDOMIZE: 0xf9, USR: 0xc0, VAL: 0xb0, BORDER: 0xe7, IF: 0xfa, THEN: 0xcb, PRINT: 0xf5 };
+  var TOKEN = { CLEAR: 0xfd, LOAD: 0xef, CODE: 0xaf, SCREEN: 0xaa, RANDOMIZE: 0xf9, USR: 0xc0, VAL: 0xb0, BORDER: 0xe7, IF: 0xfa, THEN: 0xcb, PRINT: 0xf5, REM: 0xea, PEEK: 0xbe };
   // The one text in any export: a banked mixed-form song's starting line
   // prints it on a machine without 128K paging (EXP-017; the wording is
   // the project's own ruling, mixed-player-spec.md 9.9 point 2).
@@ -102,6 +110,58 @@
     var end = BASIC_START + basicLoader(65535, 65535, loads, screen, check).length + VARS_END + EDIT_LINE + LOAD_ROOM + VAL_ROOM;
     var low = end + ROM_STACK + STACK_MARKS + (bar ? Math.max(PLAYER_STACK, BAR_STACK) : PLAYER_STACK);
     return Math.ceil(low / 256) * 256;
+  }
+
+  // ---------------------------------------------------------- one BASIC block
+  // The .tap in one BASIC block (mixed-player-spec.md 10.2): line 1 REM and
+  // the code (the unpacker or a plain copy, addressed from BC, then the
+  // packed or plain player and song); line 2 the starting line, which finds
+  // line 1's code through PROG. Asked for with oneBlock: true (test-only
+  // until the hand checks of 10.2 point 7 pass; no export offers it).
+  var CODE_AT = 5;           // the code's place in the program: line number 2, line length 2, REM 1 [C: spec 10.2 point 3]
+  // VAL "PEEK 23635+256*PEEK 23636+5": 19 characters (PEEK a token) and
+  // ENTER, a hidden five-byte number with its mark after each of the four
+  // numbers where the ROM's check inserts them [A: not read in the ROM],
+  // three calculator entries of five at the deepest [C: 20 + 4 x 6 + 3 x 5]
+  var VAL_PROG_ROOM = 59;
+  // How far the program may move above the usual start (TR-DOS 112 bytes
+  // [C from P, spec 10.2 point 4]; Interface 1 unknown) and the one-block
+  // form still be used [A: 256 is the spec's suggestion, not a measurement;
+  // set from the hand checks on real machines]. The rule is conditional on it.
+  var PROG_MARGIN = 256;
+  var PROG_TEXT = [TOKEN.PEEK].concat(digits(23635), [0x2b], digits(256), [0x2a, TOKEN.PEEK], digits(23636), [0x2b], digits(CODE_AT));
+  // The lowest address the code may unpack or be copied to with a program
+  // of progLength bytes: its end with the program moved up by the margin,
+  // the work space and the stack under the code, as tapFloor counts them
+  // (no LOAD "" CODE: the screen's LOAD the only header work space).
+  function oneBlockFloor(progLength, screen, bar) {
+    var end = BASIC_START + PROG_MARGIN + progLength + VARS_END + EDIT_LINE + (screen ? LOAD_ROOM : 0) + Math.max(VAL_ROOM, VAL_PROG_ROOM);
+    return end + ROM_STACK + STACK_MARKS + (bar ? Math.max(PLAYER_STACK, BAR_STACK) : PLAYER_STACK);
+  }
+  // Line 1: REM and the code.
+  function remLine(code) {
+    var n = code.length + 2;
+    var out = new Uint8Array(4 + n);
+    out.set([0, 1, n & 0xff, n >> 8, TOKEN.REM], 0);
+    out.set(code, 5);
+    out[out.length - 1] = 0x0d;
+    return out;
+  }
+  // Line 1's code: the unpacker or the copy (src/players/unpack.asm with
+  // FROM_BC), then the bytes. code goes to dest, the song apart to its own
+  // address; go is where the program starts. Packed where the program
+  // comes out smaller (10.2 point 9; noPack, the export's pack: false). { code, packed } or null where the
+  // sources are not loaded.
+  function lineOneCode(code, dest, go, apart, noPack) {
+    if (!formats.z80asm || !App.players.sources || !App.players.sources.unpack) return null;
+    var asm = function (d) { return formats.z80asm.assemble(App.players.sources.unpack, { defines: Object.assign({ ORIGIN: BASIC_START + CODE_AT, FROM_BC: true, DEST: dest, GO: go }, d) }).bytes; };
+    var plainDefs = apart ? { COPY: code.length, DEST2: apart.address, COPY2: apart.bytes.length } : { COPY: code.length };
+    var plain = join([asm(plainDefs), code].concat(apart ? [apart.bytes] : []));
+    if (!formats.packBytes || noPack) return { code: plain, packed: false };
+    var p1 = formats.packBytes(code);
+    var p2 = apart ? formats.packBytes(apart.bytes) : null;
+    var packed = join([asm(apart ? { PACKED2: p1.length, DEST2: apart.address } : {}), p1].concat(p2 ? [p2] : []));
+    return packed.length < plain.length ? { code: packed, packed: true } : { code: plain, packed: false };
   }
 
   function tapBlock(flag, data) {
@@ -161,15 +221,18 @@
   // song (mixed-player-spec.md 9.9): IF USR VAL "start" THEN PRINT "Needs a
   // 128K" in RANDOMIZE's place; the code returns BC = 0 after the music and
   // not 0 where the machine cannot page.
-  function basicLoader(clear, start, loads, screen, check) {
+  // start may be the text inside VAL's quotes, as bytes (the one-block
+  // form's PROG sum); line, the line's number (10 unless given).
+  function basicLoader(clear, start, loads, screen, check, line) {
     var load = [];
-    for (var i = 0; i < (loads || 1); i++) load.push(TOKEN.LOAD, 0x22, 0x22, TOKEN.CODE, 0x3a);
+    for (var i = 0; i < (loads === undefined ? 1 : loads); i++) load.push(TOKEN.LOAD, 0x22, 0x22, TOKEN.CODE, 0x3a);
     if (screen) load.push(TOKEN.LOAD, 0x22, 0x22, TOKEN.SCREEN, 0x3a);
     var border = screen ? [TOKEN.BORDER, TOKEN.VAL, 0x22, 0x30, 0x22, 0x3a] : [];
-    var run = [check ? TOKEN.IF : TOKEN.RANDOMIZE, TOKEN.USR, TOKEN.VAL, 0x22].concat(digits(start), [0x22]);
+    var run = [check ? TOKEN.IF : TOKEN.RANDOMIZE, TOKEN.USR, TOKEN.VAL, 0x22].concat(Array.isArray(start) ? start : digits(start), [0x22]);
     if (check) run = run.concat([TOKEN.THEN, TOKEN.PRINT, 0x22], NEEDS_128K.split('').map(function (c) { return c.charCodeAt(0); }), [0x22]);
     var text = border.concat([TOKEN.CLEAR, TOKEN.VAL, 0x22], digits(clear), [0x22, 0x3a], load, run, [0x0d]);
-    return Uint8Array.from([0, 10, text.length & 0xff, text.length >> 8].concat(text));
+    var number = line === undefined ? 10 : line;
+    return Uint8Array.from([number >> 8, number & 0xff, text.length & 0xff, text.length >> 8].concat(text));
   }
 
   function join(parts) {
@@ -221,6 +284,13 @@
     var usePacked = made.usePacked;
     var packedBanks = made.segs.filter(function (x) { return x.packed; }).length;
     var chosenTap = made.bytes;
+    var one = made.one && made.one.ok ? made.one : null;
+    // Which tape was written: { blocks: 1, packed, program, code, floor } or
+    // { blocks: 2, why } (why: 'margin' where the one block was asked for
+    // and the code lies below its floor, with that floor; null where it was
+    // not asked for).
+    var tape = one ? { blocks: 1, packed: one.packed, program: one.program, code: one.code, floor: one.floor, margin: PROG_MARGIN }
+      : { blocks: 2, why: made.one ? made.one.why : null, floor: made.one ? made.one.floor : null };
 
     function makeTap(segs, banksPacked) {
       var codeStart = sp.origin;
@@ -229,13 +299,13 @@
         // The bank loader goes just below the player, its table after it,
         // then nothing until the player. With packed bank blocks, the loader
         // that unpacks them, and where each block loads in its bank.
-        var loader = banksPacked || sp.needs128 ? loaderFor(sp.origin, banksPacked, !!sp.needs128) : players.banks;
-        if (!loader) return { ok: false, error: 'The bank loader cannot be made.' };
         var table = [segs.length];
         segs.forEach(function (b) {
           table.push(b.bank, b.bytes.length & 0xff, b.bytes.length >> 8);
           if (banksPacked) table.push(b.load & 0xff, b.load >> 8);
         });
+        var loader = banksPacked || sp.needs128 ? loaderFor(sp.origin, banksPacked, !!sp.needs128, table.length) : players.banks;
+        if (!loader) return { ok: false, error: 'The bank loader cannot be made.' };
         var gap = sp.origin - loader.labels.table - table.length;
         if (gap < 0) return { ok: false, error: 'The bank loader does not fit below the player.' };
         code = join([loader.bytes || players.bytesOf(loader), Uint8Array.from(table), new Uint8Array(gap), sp.code]);
@@ -292,7 +362,23 @@
       if (pack && pack.song) packedTap = tapOfTwo(pack);
       else if (pack) packedTap = tapOf(pack.load, pack.block, pack.usr);
       var usePacked = !!packedTap && packedTap.length < plainTap.length;
-      return { codeStart: codeStart, pack: pack, usePacked: usePacked, plainTap: plainTap, bytes: usePacked ? packedTap : plainTap, segs: segs };
+      // One BASIC block (10.2), where it is asked for and the code's
+      // address passes the margin rule (point 6); else the two-block .tap.
+      var one = o.oneBlock ? oneBlockTap() : null;
+      function oneBlockTap() {
+        var low = apart ? Math.min(codeStart, apart.address) : codeStart;
+        var line1 = lineOneCode(code, codeStart, codeStart, apart, o.pack === false);
+        if (!line1) return { ok: false, why: 'sources' };
+        var prog = join([remLine(line1.code), basicLoader(low - 1, PROG_TEXT, 0, !!screen, !!sp.needs128, 2)]);
+        var floor = oneBlockFloor(prog.length, !!screen, bar.made);
+        if (low < floor) return { ok: false, why: 'margin', floor: floor, program: prog.length };
+        var list = [tapBlock(0x00, tapHeader({ type: 0, name: name, length: prog.length, param1: 2, param2: prog.length })), tapBlock(0xff, prog)];
+        if (screen) list = list.concat(screenBlocks(name, screen));
+        segs.forEach(function (b) { list.push(tapBlock(0xff, b.bytes)); });
+        return { ok: true, bytes: buildTap(list), packed: line1.packed, program: prog.length, code: line1.code.length, floor: floor };
+      }
+      var chosen = one && one.ok ? one.bytes : usePacked ? packedTap : plainTap;
+      return { codeStart: codeStart, pack: pack, usePacked: usePacked && !(one && one.ok), plainTap: plainTap, bytes: chosen, segs: segs, one: one };
     }
 
     // What the ready check says: the size (export.fits), the form and why,
@@ -324,15 +410,15 @@
     if (sp.buzzMovesShared > 0) notes.push({ id: 'buzz-moves-shared', values: { n: sp.buzzMovesShared } });
     // Packed: how much smaller the file is (a stand-in until worded).
     var saved = unpackedTap.length - chosenTap.length;
-    var anyPacked = usePacked || packedBanks > 0;
+    var anyPacked = usePacked || packedBanks > 0 || !!(one && one.packed);
     if (anyPacked) notes.push({ id: 'packed', values: { n: saved } });
     if (sp.banks.length) notes.push({ id: 'banks', values: { n: sp.banks.length } });
     // A stream long enough for the banks keeps its player in its usual
     // place, under them: an address chosen is not used, and that is said.
     if (sp.banks.length && o.tapAddress !== undefined && o.tapAddress !== null && o.tapAddress !== sp.origin) notes.push({ id: 'address-dropped', values: { addr: sp.origin } });
     if (!sp.loop.settles) notes.push({ id: 'loop-unsettled', values: {} });
-    return { ok: true, bytes: chosenTap, form: sp.form, notes: notes, spectrum: sp, bar: barFigures(bar),
-      packed: !anyPacked ? null : usePacked ? { load: pack.load, usr: pack.usr, packed: pack.packedLength, unpacker: pack.unpacker, margin: pack.margin, saved: saved,
+    return { ok: true, bytes: chosenTap, form: sp.form, notes: notes, spectrum: sp, bar: barFigures(bar), tape: tape,
+      packed: !anyPacked ? null : one ? { load: null, usr: null, packed: null, unpacker: 0, margin: 0, saved: saved, songLoad: null, main: one.packed, banks: packedBanks } : usePacked ? { load: pack.load, usr: pack.usr, packed: pack.packedLength, unpacker: pack.unpacker, margin: pack.margin, saved: saved,
         songLoad: pack.song ? pack.song.load : null, main: true, banks: packedBanks }
         : { load: codeStart, usr: codeStart, packed: null, unpacker: 0, margin: 0, saved: saved, songLoad: null, main: false, banks: packedBanks } };
   }
@@ -597,14 +683,22 @@
   // The bank loader that unpacks its blocks (banks.asm with PACKED), or
   // that first checks for 128K paging (CHECK128, a banked mixed-form song,
   // mixed-player-spec.md 9.9), or both, at the prebuilt loader's place,
-  // just below the player.
-  function loaderFor(player, packIt, check) {
+  // just below the player. A player placed above its usual place (the
+  // mixed form's banked song at an address chosen) has the loader and its
+  // table (tableLength bytes) straight below it, nothing between, so the
+  // code below the player stays as short as at the usual place.
+  var LOADER_PLAYER = 0x6000;   // the player's usual place below which the prebuilt loader sits (PLAYER in banks.asm)
+  function loaderFor(player, packIt, check, tableLength) {
     if (!formats.z80asm || !App.players.sources || !App.players.sources.banks) return null;
     var base = App.players.banks;
     var d = { ORIGIN: base.origin, PLAYER: player };
     if (packIt) d.PACKED = true;
     if (check) d.CHECK128 = true;
     var made = formats.z80asm.assemble(App.players.sources.banks, { defines: d });
+    if (player !== LOADER_PLAYER && player - (made.labels.table - made.origin) - tableLength > base.origin) {
+      d.ORIGIN = player - (made.labels.table - made.origin) - tableLength;
+      made = formats.z80asm.assemble(App.players.sources.banks, { defines: d });
+    }
     return { origin: made.origin, labels: made.labels, bytes: made.bytes };
   }
 
@@ -663,6 +757,9 @@
   formats.buildTap = buildTap;
   formats.tapBasicLoader = basicLoader;
   formats.tapFloor = tapFloor;
+  // The one-block form's figures (10.2): the program's allowed move, the
+  // code's place in it, and its floor for a program of a given length.
+  formats.TAP_ONE_BLOCK = Object.freeze({ margin: PROG_MARGIN, codeAt: CODE_AT, valRoom: VAL_PROG_ROOM, floor: oneBlockFloor });
   formats.exportTap = exportTap;
   formats.songBar = songBar;
   formats.TAP_BAR = BAR;

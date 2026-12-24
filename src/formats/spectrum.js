@@ -321,11 +321,12 @@
     var cannot = { ok: false, id: 'export.form-cannot', error: 'The mixed form cannot hold this song there.', values: { form: 'mixed', nearest: 'mixed', reason: 'too-big', detail: {} } };
     // A song that does not fit below the working memory goes into memory
     // banks (mixed-player-spec.md section 9), the player at its usual place
-    // with the bank loader just below it, as the stream's; the .tap then
-    // checks for 128K paging first (9.9). The song apart has no banked form.
+    // or the one chosen, with the bank loader just below it, as the
+    // stream's; the .tap then checks for 128K paging first (9.9). The song
+    // apart has no banked form.
     if (!roomFor(built)) {
       if (songAt !== null) return cannot;
-      built = formats.buildMixed(song, { target: machine, prog: true, origin: MIXED_ORIGIN, work: MIXED_WORK, banked: true });
+      built = formats.buildMixed(song, { target: machine, prog: true, origin: origin, work: MIXED_WORK, banked: true });
       if (!built.ok) return built;
       if (!roomFor(built)) return cannot;
     }

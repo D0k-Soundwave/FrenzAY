@@ -445,10 +445,11 @@
 
     // While recording, the one input path (interact.js) hands the notes of a MIDI keyboard here.
     ui.interact.takeRecording({ on: noteOn, off: noteOff });
-    // Keys of the computer keyboard while recording.
+    // Keys of the computer keyboard while recording, asked by the screen they go to (a screen with nowhere to
+    // write, such as Instrument Studio or the Chords stage, only plays them, as it does a MIDI keyboard's).
     var down = {};
     doc.addEventListener('keydown', function (e) {
-      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || ui.interact.noteDoes(store.state, null) !== 'record') return;
+      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || ui.interact.noteDoes(store.state, ui.interact.noteScreen(doc)) !== 'record') return;
       var tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       var k = ui.tracker.plainKey ? ui.tracker.plainKey(e.key, e.code) : String(e.key).toLowerCase();

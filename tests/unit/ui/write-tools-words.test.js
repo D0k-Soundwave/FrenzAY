@@ -35,7 +35,10 @@ describe('help text O.2: the ids have the design side\'s words', () => {
   });
 
   it('the Simple words use no Pro term', () => {
-    const ids = App.ui.stringIds('en').filter((id) => /^((tools|tempo|record)|play\.|edit\.tidy|simple\.record)/.test(id));
+    // Record is in Pro too (UIX-042, BGN-010): an id ending .pro holds Pro's own words (record.ask.pro, help text
+    // section of the Record words) and is not a Simple word.
+    const ids = App.ui.stringIds('en').filter((id) => /^((tools|tempo|record)|play\.|edit\.tidy|simple\.record)/.test(id) && !/\.pro$/.test(id));
+    expect(t('record.ask.pro')).toBe('This channel already has notes here.');
     expect(ids.length).toBeGreaterThan(20);
     for (const id of ids) {
       const text = t(id, { n: 3, part: 'Tune', amount: 'x', grid: 'x', bpm: 120, tapped: 120 });

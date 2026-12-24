@@ -27,7 +27,17 @@ const CHANGED = {
   'pro-chords midi try': 'sound', 'pro-chords midi write': 'sound',
   'pro-tracker midi try': 'sound', 'pro-tracker midi write': 'write',
   'simple-roll midi try': 'sound', 'simple-roll midi write': 'write',
-  'pro-notation midi try': 'sound', 'pro-notation midi write': 'write'
+  'pro-notation midi try': 'sound', 'pro-notation midi write': 'write',
+  // Record is in Pro's Keys box too (UIX-042, BGN-010; board desktop-193): before, Pro had no Record. Where there
+  // is a cursor channel it records into it from the computer keys and a MIDI keyboard (Pro's roll draws its keys for
+  // reading only, so a touch there does nothing); Instrument Studio, the Chords stage and My sounds only play
+  // their keys, whatever the choice, from every input.
+  'pro-tracker keys record': 'write', 'pro-tracker midi record': 'write',
+  'pro-roll keys record': 'write', 'pro-roll midi record': 'write', 'pro-roll touch record': 'nothing',
+  'pro-notation keys record': 'write', 'pro-notation midi record': 'write',
+  'pro-studio keys record': 'sound', 'pro-studio touch record': 'sound', 'pro-studio midi record': 'sound',
+  'pro-chords keys record': 'sound', 'pro-chords touch record': 'sound', 'pro-chords midi record': 'sound',
+  'pro-mysounds keys record': 'sound', 'pro-mysounds touch record': 'sound', 'pro-mysounds midi record': 'sound'
 };
 
 const MY_SOUNDS = [{ id: 'mine-1', name: 'Glass lead', category: 'lead', added: 3, from: { how: 'made' }, range: [60, 84], sound: { volume: 'F|C' } }];

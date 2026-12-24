@@ -773,6 +773,11 @@
     if (lastTaker && shown.indexOf(lastTaker) !== -1) return lastTaker;
     return shown[0] || null;
   }
+  // The kind of screen a note goes to now (noteTaker's), or null where no screen takes notes.
+  function noteScreen(doc) {
+    var taker = noteTaker(doc);
+    return taker ? taker.screen : null;
+  }
   // A note-on with no focus of its own. -> what it did (noteDoes's answer).
   function noteOn(store, note, doc) {
     var taker = noteTaker(doc);
@@ -1447,7 +1452,7 @@
     beginDrag: beginDrag, dragging: dragging, install: install, useStore: useStore, chooseOn: chooseOn, chooseSwitch: chooseSwitch,
     useTransport: useTransport, playFrom: playFrom,
     setNumber: setNumber, normalOf: normalOf, hearing: hearing, startMidi: startMidi, askMidi: askMidi, listenMidi: listenMidi,
-    noteDoes: noteDoes, noteOfKey: noteOfKey, takeNotes: takeNotes, takeRecording: takeRecording, noteOn: noteOn, noteOff: noteOff, snapSize: snapSize, snapTools: snapTools, SNAPS: SNAPS,
+    noteDoes: noteDoes, noteScreen: noteScreen, noteOfKey: noteOfKey, takeNotes: takeNotes, takeRecording: takeRecording, noteOn: noteOn, noteOff: noteOff, snapSize: snapSize, snapTools: snapTools, SNAPS: SNAPS,
     setPlace: setPlace, playSpan: playSpan, choiceSpan: choiceSpan, playRows: playRows,
     attachZoom: attachZoom, viewInUse: viewInUse, canFitChoice: canFitChoice, zoomTools: zoomTools, zoomBy: zoomBy, fit: fit, fitChoice: fitChoice, zoomOf: zoomOf, refreshZoomTools: refreshZoomTools, soundTool: soundTool, openItemMenu: openItemMenu, attachMenus: attachMenus, closeMenu: closeMenu, menuOpen: menuOpen,
     // The rule-by-view probe the browser tests read (tests/e2e/interaction-rules-responsive.spec.js).

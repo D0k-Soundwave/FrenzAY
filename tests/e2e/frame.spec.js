@@ -38,7 +38,7 @@ test('the frame has every part the boards show, each with its name', async ({ pa
   await page.evaluate(() => window.App.ui.app.store.setSong(window.App.core.createSong()));
   await expect(page.locator('.app-name')).toHaveText(identity.name);
   // The status bar's hint while writing in the Pro grid (help text Q.8).
-  await expect(page.locator('.status-hint')).toHaveText('Notes Z–M and Q–U · A note-off · Space plays · Enter plays from here · Ctrl+Z undo');
+  await expect(page.locator('.status-hint')).toHaveText('Notes Z–M and Q–I · A note-off · Space plays · Enter plays from here · Ctrl+Z undo');
   // No text is missing from the table: a gap would show as [its.name].
   expect(await app(page).innerText()).not.toMatch(/\[[a-z]+\.[a-z.-]+\]/);
 });

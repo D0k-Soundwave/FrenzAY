@@ -38,6 +38,7 @@ load('src/ui/strings-en.js');
 load('src/ui/strings-export-en.js');
 load('src/formats/game.js');
 load('src/formats/tape.js');
+load('src/formats/mixed.js');
 const F = App.formats;
 const core = App.core;
 const t = App.ui.t;
@@ -165,6 +166,12 @@ function firstFrame(run, packed) {
   while (f < run.frameWrites.length && !run.frameWrites[f].length) f++;
   const w = run.frameWrites[f] || [];
   if (packed && w.slice(-4).map((x) => x.reg + ':' + x.value).join(' ') === '7:63 8:0 9:0 10:0') f++;
+  // the mixed player's Start (mixed-player-spec.md 6.2): R0 to R12 in order, R7 = #3F, the rest 0
+  // (then, as there, a frame with no writes before the first Play)
+  else if (packed && w.map((x) => x.reg + ':' + x.value).join(' ') === Array.from({ length: 13 }, (_, r) => r + ':' + (r === 7 ? 63 : 0)).join(' ')) {
+    f++;
+    while (f < run.frameWrites.length && !run.frameWrites[f].length) f++;
+  }
   return f;
 }
 
@@ -200,7 +207,12 @@ const CASES = [
   // a starter with an intro: Metal loops back to its verse, 300 frames in on the 128K (0:06)
   ['the Metal starter (loops to a point after its start)', () => starter('metal'), {}],
   // a starter that loops to its start: 46.06 s once through on the 128K, shown as 0:46
-  ['the Reggae and ska starter (loops to its start)', () => starter('reggaeSka'), {}]
+  ['the Reggae and ska starter (loops to its start)', () => starter('reggaeSka'), {}],
+  // the mixed form's program build (mixed-player-spec.md 10.1; test-only, EXP-017)
+  ['summer.pt3 (mixed)', () => pt3('summer.pt3'), { form: 'mixed' }],
+  ['moonlight.pt3, played once (mixed)', () => once(pt3('moonlight.pt3')), { form: 'mixed' }],
+  ['the song apart at 50,000 (mixed)', () => pt3('summer.pt3'), { form: 'mixed', songAddress: 50000 }],
+  ['the Metal starter (mixed)', () => starter('metal'), { form: 'mixed' }]
 ];
 
 // The approved digits and colon (the test tapes D0k approved by eye, read
@@ -577,7 +589,7 @@ describe('the frame time', () => {
   for (const [name, make] of SONGS) {
     for (const target of TARGETS) {
       it(`${name} on the ${target}: the slowest frame with the bar, through the loop, stays inside the frame`, () => {
-        for (const form of ['compact', 'stream']) {
+        for (const form of ['compact', 'stream', 'mixed']) {
           const r = F.exportTap(make(), { target, form });
           const N = r.bar.frames;
           const got = measure(r, target, 2 * N + 10);

@@ -388,7 +388,8 @@ function checkAppAssembler(sourcesText) {
     ['compact.asm', { BAR: 41234 }], ['stream.asm', { BAR: 41234 }], ['stream.asm', { BAR: 41234, NO_BANKS: true }]);
   // The mixed player (mixed-player-spec.md 6 and 13): each set of parts, Small and Quick, at two depths and two places.
   for (const d of [{}, { LOOPS: true }, { NOTES: true }, { LOOPS: true, NOTES: true }, { NOTES: true, TABLE12: true }, { LOOPS: true, NOTES: true, TABLE12: true },
-    { LOOPS: true, NOTES: true, FORM6: true }, { NOTES: true, TABLE12: true, FORM6: true, VOLITEM: true }, { VOLITEM: true }, { LOOPS: true, PROG: true }]
+    { LOOPS: true, NOTES: true, FORM6: true }, { NOTES: true, TABLE12: true, FORM6: true, VOLITEM: true }, { VOLITEM: true }, { LOOPS: true, PROG: true },
+    { LOOPS: true, NOTES: true, FORM6: true, VOLITEM: true, PROG: true, BAR: 41234 }, { NOTES: true, TABLE12: true, PROG: true, SONG_AT: 50000, BAR: 41234 }]
     .flatMap((x) => [x, Object.assign({ QUICK: true }, x)])) {
     cases.push(['mixed.asm', Object.assign({ DEPTHA: 1, DEPTHB: 0, DEPTHC: 3, DEPTHS: 1 }, d)], ['mixed.asm', Object.assign({ ORIGIN: 33333, WORK: 0xd0e7, DEPTHA: 8, DEPTHB: 8, DEPTHC: 8, DEPTHS: 8 }, d)]);
   }

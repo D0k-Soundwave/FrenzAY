@@ -20,10 +20,15 @@
 ; The block (section 6.1, game build): three jumps at ORIGIN, to Start, Play
 ; and Stop, then Finished, Event, Event count, Volume target, Fade speed and
 ; Volume now, so those addresses never move. The program build (PROG, 10.1)
-; has no block: its loop calls start, play and stop itself and reads the one
-; byte finished, placed just before the song. The song data of one song
-; follows the player, at the label `song` (no layout byte, section 3.1). The
-; working memory is at WORK, any address, outside the file.
+; has no block: the program at ORIGIN (as stream-player-spec.md section 8)
+; calls start, then on every frame interrupt play, until a key is pressed or
+; a song without a loop has ended, then stop, and returns to BASIC; it reads
+; the one byte finished, placed at the player's end. The song data of one
+; song follows the player, at the label `song` (no layout byte, section 3.1),
+; or, in the program build with SONG_AT, is at that address (the song apart,
+; compact-player-spec.md 15.10.4): every reference to it is to its address,
+; so the player is the same size. The working memory is at WORK, any
+; address, outside the file.
 ;
 ; Song data (sections 3 to 5): the sub-stream table, four times in the order
 ; A, B, C, shared, the start offset (2) and, in a song that loops, the loop
@@ -54,7 +59,11 @@
 ;            stored in full, two bytes a note from the lowest
 ;   FORM6    with NOTES: tone form 6 and the running bases
 ;   VOLITEM  the data holds volume items
-;   PROG     the program build: no game block
+;   PROG     the program build: no game block, the program at ORIGIN
+;   BAR      with PROG: an address; the program calls it once a frame,
+;            after Play and while the song plays, for the song bar on the
+;            tape's screen (bar.asm, EXP-015). Nothing else changes
+;   SONG_AT  with PROG: the song's address, apart from the player
 ;
 ; Write order inside a Play call (6.5, ruled): channel A's R0, R1, R8, then
 ; B's and C's, then the shared R6, R11, R12, R13, then R7 if it changed.
@@ -151,6 +160,41 @@ fade_speed:
         db      0
 volume_now:
         db      15
+        else
+
+; The program (10.1): Start; a key still held from LOAD "" (instant loading)
+; does not count: first no key, then a press; then Stop and back to BASIC.
+; The memory bank is never changed (no banked songs in this build).
+program:
+        call    start
+.held:
+        call    .frame
+        jr      nz,.held
+.free:
+        call    .frame
+        jr      z,.free
+        jr      .leave
+        ; one frame: Play, then Z if no key is held; at the end of a song
+        ; that does not loop, straight on to leave
+.frame:
+        ei
+        halt
+        call    play
+        ld      a,(finished)
+        or      a
+        jr      nz,.done
+        ifdef   BAR
+        call    BAR                     ; the song bar (bar.asm), while the song plays
+        endif
+        xor     a
+        in      a,(#FE)
+        cpl
+        and     #1F
+        ret
+.done:
+        pop     af
+.leave:
+        jp      stop
         endif
 
 ; Start (6.2): every sub-stream to its start, its wait 0, its call stack
@@ -1069,4 +1113,13 @@ sub:
 finished:
         db      0
         endif
+player_end:
+        ifdef   PROG
+        ifdef   SONG_AT
+song    equ     SONG_AT
+        else
 song:
+        endif
+        else
+song:
+        endif

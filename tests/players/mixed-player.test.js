@@ -20,34 +20,15 @@ const SHIPPED = G.shippedSongs();
 const App = global.App;
 load('src/formats/mixed.js');
 const F = App.formats;
-const { fixture, pt3 } = require('../helpers/golden-songs.js');
+const { fixture } = require('../helpers/golden-songs.js');
+const { songs, threePasses, checkWrites } = require('../helpers/mixed-songs.js');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const MACHINES = { ZX128: '128k', PENTAGON: 'pentagon' };
 const NO_WRITE = 0xff;
-const FIXTURES = ['tones', 'noise-drums', 'envelope-bass', 'ornaments', 'effects'];
 // Memory while playing of every song under the first build's item map (0.3),
 // recorded per song and machine before the 0.4 change (test 7).
 const FIRST_BUILD = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/mixed/first-build-memory.json'), 'utf8'));
-
-// Every song of test 1: the shipped songs (the demo, the examples, the
-// starter tunes), the guard set's project files, the golden songs and the
-// PT3 test songs.
-function songs() {
-  const out = SHIPPED.map(([id, song]) => ['shipped ' + id, song]);
-  for (const [id, text] of G.projectFiles([])) {
-    const r = App.core.readProject(text);
-    if (r.ok) out.push(['project ' + id, r.song]);
-  }
-  FIXTURES.forEach((n) => out.push(['fixture ' + n, fixture(n)]));
-  for (const name of fs.readdirSync(path.join(ROOT, 'tests/golden/pt3')).filter((n) => n.endsWith('.pt3')).sort()) out.push(['pt3 ' + name, pt3(name)]);
-  for (const name of ['two-effects-probe.pt3', 'two-effects-probe-2.pt3']) {
-    out.push(['pt3 ' + name, F.importPT3(fs.readFileSync(path.join(ROOT, 'tests/fixtures/pt3', name))).song]);
-  }
-  return out;
-}
-
-const threePasses = (frames, loopFrame) => frames.concat(frames.slice(loopFrame), frames.slice(loopFrame));
 
 // The player and the song data in a machine, Start called, then Play `count` times.
 function runZ80(packed, player, model, count, onPlay) {
@@ -62,33 +43,6 @@ function sameFrames(actual, expected, what) {
   for (let i = 0; i < expected.length; i++) {
     for (let r = 0; r < 14; r++) if (actual[i][r] !== expected[i][r]) throw new Error(`${what}: frame ${i} reg ${r}: ${actual[i][r]} against ${expected[i][r]}`);
   }
-}
-
-// Test 2: within each Play call the registers in the order of 6.5, each
-// at most once, R7 last; a register written only where its value differs
-// from what the chip held, or R13 as the engine says, or on a loop frame
-// (complete information), or the other tone byte of a note form or form 6.
-const ORDER = [0, 1, 8, 2, 3, 9, 4, 5, 10, 6, 11, 12, 13, 7];
-function checkWrites(calls, loopFrames, startRegs, what) {
-  const held = Uint8Array.from(startRegs);
-  calls.forEach((w, i) => {
-    let last = -1;
-    const seen = new Set();
-    for (const x of w) {
-      const at = ORDER.indexOf(x.reg);
-      if (at < 0) throw new Error(what + ': a register past R13');
-      if (at <= last) throw new Error(`${what}: Play call ${i} writes R${x.reg} out of order`);
-      last = at;
-      seen.add(x.reg);
-    }
-    for (const x of w) {
-      if (x.reg === 13 || loopFrames.has(i) || held[x.reg] !== x.value) continue;
-      const other = x.reg < 6 ? x.reg ^ 1 : -1;
-      if (other >= 0 && seen.has(other) && w.some((y) => y.reg === other && y.value !== held[other])) continue;
-      throw new Error(`${what}: Play call ${i} writes R${x.reg} = ${x.value}, which the chip already held`);
-    }
-    for (const x of w) held[x.reg] = x.value;
-  });
 }
 
 // The items a sub-stream plays from `at`, in play order, calls followed
@@ -608,11 +562,15 @@ describe('a song that ends, Stop, the program build and the processor (tests 1, 
     expect(Array.from(m.ay.regs.slice(0, 13))).toEqual([0, 0, 0, 0, 0, 0, 0, 0x3f, 0, 0, 0, 0, 0]);
   });
 
+  // The program build's own program (10.1) is at its origin, before Start:
+  // the block's 14 bytes are counted without it.
+  const loopSize = (p) => p.labels.start - p.labels.program;
   it('the program build has no game block (no jumps, no Event, Event count, Volume target, Fade speed or Volume now): 14 bytes less, the same frames', () => {
     const song = SHIPPED.find(([id]) => id === 'starter blues')[1];
     const r = F.buildMixed(song, { target: 'ZX128' });
     const prog = F.mixedPlayer(r.packed, { prog: true });
-    expect(r.player.size - prog.size).toBe(14);
+    expect(prog.labels.program).toBe(prog.origin);
+    expect(r.player.size - (prog.size - loopSize(prog))).toBe(14);
     for (const name of ['game_start', 'game_play', 'game_stop', 'event', 'event_count', 'volume_target', 'fade_speed', 'volume_now']) {
       expect(prog.labels[name]).toBe(undefined);
       expect(r.player.labels[name] === undefined).toBe(false);
@@ -626,7 +584,7 @@ describe('a song that ends, Stop, the program build and the processor (tests 1, 
     for (let i = 0; i < want.length; i++) expect(mine.times[i]).toBe(run.calls[i].tstates);
     // The Quick program build: no game block either, the same frames, its own exact T.
     const qprog = F.mixedPlayer(r.packed, { prog: true, quick: true });
-    expect(F.mixedPlayer(r.packed, { quick: true }).size - qprog.size).toBe(14);
+    expect(F.mixedPlayer(r.packed, { quick: true }).size - (qprog.size - loopSize(qprog))).toBe(14);
     for (const name of ['game_start', 'game_play', 'game_stop', 'event', 'event_count', 'volume_target', 'fade_speed', 'volume_now']) expect(qprog.labels[name]).toBe(undefined);
     expect(qprog.labels.finished).toBe(qprog.labels.song - 1);
     const q = runZ80(r.packed, qprog, '128k', want.length).run;

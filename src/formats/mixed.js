@@ -41,8 +41,12 @@
 //   mixedPlayer(packed, options) -> { bytes, labels, origin, work, workSize, defines }
 //     the player assembled for the song (EXP-011) by the app's own
 //     assembler, at options.origin with its working memory at options.work;
-//     options.prog: the program build, without the game block (6.1);
-//     options.quick: the Quick build (13), one reader for each sub-stream
+//     options.prog: the program build (10.1), without the game block (6.1),
+//     its program at the origin; with it, options.bar: the song bar's
+//     address the program calls once a frame (EXP-015), and options.songAt:
+//     the song's address apart from the player (compact-player-spec.md
+//     15.10.4); options.quick: the Quick build (13), one reader for each
+//     sub-stream
 //   buildMixed(song, options) -> { ok, target, frames, loopFrame, loops, packed,
 //                                  player, bytes, memory, file, slowest, typical,
 //                                  notePart, tries, slow }
@@ -52,9 +56,11 @@
 //     calls across channels and with each channel's own sub-stream only),
 //     the smallest kept by EXP-008's order (memory while playing, then
 //     file), preferring one whose slowest frame is within the game-safe
-//     guide (NFR-005). options { target, quick, prog, origin, work, slow }:
+//     guide (NFR-005; the program build has no limit, so memory first
+//     alone). options { target, quick, prog, songAt, origin, work, slow }:
 //     quick, the Quick build (13) for every way tried, timed by its own
-//     table; the data are the same either way
+//     table; the data are the same either way; prog and songAt as for
+//     mixedPlayer
 //
 // Readings taken here, so the player and this file agree:
 //   - a channel item marks a tone written as raw bytes only where that byte
@@ -596,6 +602,12 @@
     volNone: 20, vol: 73, mix: 24,
     shared: 0, bitOff: 20, bitOn: 73
   };
+  // The program build's own frame (10.1), outside Play and the song bar,
+  // from the HALT's end to the next HALT: call play 17; ld a,(finished) 13,
+  // or a 4, jr nz 7; xor a 4, in a,(#FE) 11, cpl 4, and #1F 7, ret 10; the
+  // loop's jr 12, call 17, ei 4, halt 4 (the interrupt itself is the
+  // machine's); the bar's call 17 more (EXP-015).
+  var PROGRAM = { frame: 114, barCall: 17 };
 
   function playMixed(packed, count, build) {
     var d = packed.data;
@@ -787,6 +799,8 @@
     if (packed.volItem) d.VOLITEM = true;
     if (o.prog) d.PROG = true;
     if (o.quick) d.QUICK = true;
+    if (o.prog && o.bar !== undefined && o.bar !== null) d.BAR = o.bar;
+    if (o.prog && o.songAt !== undefined && o.songAt !== null) d.SONG_AT = o.songAt;
     return d;
   }
   function mixedPlayer(packed, options) {
@@ -794,9 +808,9 @@
     if (o.work === undefined) o.work = 0xf000;
     var made = formats.z80asm.assemble(App.players.sources.mixed, { defines: definesOf(packed, o) });
     var L = made.labels;
-    var size = L.song - o.origin;
-    return { bytes: made.bytes.subarray(0, size), labels: L, origin: o.origin, work: o.work, workSize: L.work_end - o.work, size: size, defines: definesOf(packed, o),
-      start: o.prog ? L.start : L.game_start, play: o.prog ? L.play : L.game_play, stop: o.prog ? L.stop : L.game_stop };
+    var size = L.player_end - o.origin;
+    return { name: 'mixed', bytes: made.bytes.subarray(0, size), labels: L, origin: o.origin, work: o.work, workSize: L.work_end - o.work, size: size, defines: definesOf(packed, o),
+      program: o.prog ? L.program : null, start: o.prog ? L.start : L.game_start, play: o.prog ? L.play : L.game_play, stop: o.prog ? L.stop : L.game_stop };
   }
 
   // ------------------------------------------------------------------ one song
@@ -819,7 +833,7 @@
     var tries = [];
     var tryOne = function (way) {
       var packed = packMixed(played.frames, { loopFrame: played.loopFrame, loops: loops, notes: way.notes ? notes : null, table12: way.table12, form6: way.form6, across: way.across });
-      var player = mixedPlayer(packed, { origin: o.origin === undefined ? 32768 : o.origin, work: o.work, quick: !!o.quick, prog: !!o.prog });
+      var player = mixedPlayer(packed, { origin: o.origin === undefined ? 32768 : o.origin, work: o.work, quick: !!o.quick, prog: !!o.prog, songAt: o.songAt });
       var run = playMixed(packed, count, { prog: !!o.prog, quick: !!o.quick });
       var times = run.times.slice().sort(function (a, b) { return a - b; });
       tries.push({
@@ -836,7 +850,9 @@
         if (twelve.table12) tryOne({ notes: true, table12: false, form6: form6, across: across });   // where the rule failed, the stored table was the one tried
       });
     });
-    var within = tries.filter(function (x) { return x.slowest <= guide; });
+    // The program build (the .tap, music to listen to) has no processor
+    // limit (NFR-005): memory first alone.
+    var within = o.prog ? tries : tries.filter(function (x) { return x.slowest <= guide; });
     var pool = within.length ? within : tries;
     pool.sort(function (a, b) { return a.memory - b.memory || a.file - b.file || a.slowest - b.slowest; });
     var best = pool[0];
@@ -855,7 +871,7 @@
   }
 
   formats.MIXED = Object.freeze({ DEPTH_CAP: DEPTH_CAP, MOST_WAIT: MOST_WAIT, MOST_SHORT: MOST_SHORT, MOST_LONG: MOST_LONG, MOST_NEAR: MOST_NEAR,
-    END: END, NEXT: NEXT, VOLUME: VOLUME, PATHS: Object.freeze({ small: SMALL, quick: QUICK }) });
+    END: END, NEXT: NEXT, VOLUME: VOLUME, PATHS: Object.freeze({ small: SMALL, quick: QUICK, program: PROGRAM }) });
   formats.mixedItems = mixedItems;
   formats.packMixed = packMixed;
   formats.playMixed = playMixed;

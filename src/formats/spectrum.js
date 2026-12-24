@@ -9,7 +9,10 @@
 //     values { n: the bytes its stream needs, max: 81,920 }.
 //     options  { target: a machine id of the table } (default: the song's machine),
 //              { form: 'compact' or 'stream' } to ask for one form (where it
-//              can be made), for comparing the two
+//              can be made), for comparing the two; { form: 'mixed' } the
+//              mixed form's program build (test-only, EXP-017: with
+//              src/formats/mixed.js loaded; never chosen otherwise), its
+//              figures also in `mixed`
 //     ok result:
 //       form      'compact' or 'stream'
 //       player    'full' or 'lite' for the compact form (10.4: the lite
@@ -136,6 +139,9 @@
     }
     // A .tap's player is loaded below the banked memory (#C000).
     if (tapAt !== null && tapAt >= TOP) return { ok: false, id: 'export.game.past-end', values: {}, error: 'The player would run past the memory a .tap loads into.' };
+    // The mixed form (EXP-017), asked for by name only: test-only until the
+    // mixed player passes the gate (no export picks it, no switch shows).
+    if (o.form === 'mixed') return mixedSpectrum(song, machine, played, s, tapAt, songAt);
     // The file a .tap would be: packed where that is smaller (15.5, 15.7:
     // packing is tried with every data saving), 53 bytes of unpacker [M: 26 November 2026, with the near copy].
     var fileOf = function (r) {
@@ -279,6 +285,53 @@
       result.banks = banked ? packed.segments.map(function (seg, i) { return { bank: packed.banks[i], bytes: seg }; }) : [];
       result.bytes = streamSize;
       result.report = { bytes: streamHead.length + (banked ? packed.bytes : 0), segments: packed.segments.length, repeats: packed.repeats, banked: banked };
+    }
+    result.share = result.bytes / MACHINE_BYTES;
+    return result;
+  }
+
+  // The mixed form's .tap build (mixed-player-spec.md 10.1): the program
+  // build of the mixed player (src/formats/mixed.js, loaded with the tests
+  // only), at the .tap's usual place or Pro's (15.10.4), its working memory
+  // where both players' starts (WORK, #BD00); the song after the player or
+  // apart at its own address. The same shape as the other forms' builds.
+  var MIXED_ORIGIN = 0x6000;      // the .tap's usual place, as both players' (ORIGIN in compact.asm and stream.asm)
+  var MIXED_WORK = 0xbd00;        // where both players' working memory starts (WORK in compact.asm and stream.asm)
+  function mixedSpectrum(song, machine, played, s, tapAt, songAt) {
+    if (!formats.buildMixed) throw new Error('The mixed form needs src/formats/mixed.js.');
+    var origin = tapAt === null ? MIXED_ORIGIN : tapAt;
+    var built = formats.buildMixed(song, { target: machine, prog: true, origin: origin, work: MIXED_WORK, songAt: songAt === null ? undefined : songAt });
+    if (!built.ok) return built;
+    var pb = built.player;
+    var data = built.packed.data;
+    var over = function (a0, a1, b0, b1) { return a0 < b1 && b0 < a1; };
+    var work = [pb.work, pb.work + pb.workSize];
+    var songAt0 = songAt === null ? pb.labels.player_end : songAt;
+    // The song after the player ends below the working memory; a song apart
+    // may load anywhere up to the top of memory (bank 0 at #C000, as the
+    // compact player's), clear of the player and the working memory.
+    var room = pb.labels.player_end <= work[0] && songAt0 + data.length <= (songAt === null ? work[0] : TOP + 0x4000) && !over(songAt0, songAt0 + data.length, work[0], work[1]) &&
+      (songAt === null || !over(songAt0, songAt0 + data.length, pb.origin, pb.labels.player_end));
+    if (!room) return { ok: false, id: 'export.form-cannot', error: 'The mixed form cannot hold this song there.', values: { form: 'mixed', nearest: 'mixed', reason: 'too-big', detail: {} } };
+    var size = pb.size + data.length;
+    var result = {
+      ok: true, target: machine, frames: built.frames, loopFrame: built.loopFrame, loop: built.loop, rate: App.core.rateOf(s),
+      sizes: { compact: null, stream: null, mixed: size },
+      memory: { compact: null, stream: null, mixed: built.memory },
+      compactReason: null, compactReasonId: null, compactReasonValues: null,
+      why: 'asked', form: 'mixed', player: null, playerKey: null,
+      playerBuild: { name: 'mixed', bytes: pb.bytes, size: pb.size, origin: pb.origin, labels: pb.labels, defines: pb.defines, work: pb.work, workSize: pb.workSize, switches: [] },
+      items: [], tempoCost: 0, buzzMovesShared: played.buzzMovesShared || 0, trimmed: 0,
+      origin: pb.origin,
+      entries: { program: pb.labels.program, start: pb.labels.start, play: pb.labels.play, stop: pb.labels.stop, finished: pb.labels.finished },
+      banks: [], bytes: size,
+      mixed: { notePart: built.notePart, table12: built.table12, form6: built.form6, across: built.across, slowest: built.slowest, typical: built.typical, packed: built.packed },
+      report: { bytes: data.length }
+    };
+    if (songAt === null) result.code = join(pb.bytes, data);
+    else {
+      result.code = Uint8Array.from(pb.bytes);
+      result.songBlock = { address: songAt, bytes: data };
     }
     result.share = result.bytes / MACHINE_BYTES;
     return result;

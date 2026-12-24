@@ -498,13 +498,16 @@
     // longer, its song data after it as before.
     var pb = sp.playerBuild;
     var data = sp.code.subarray(pb.size);
+    // (The mixed player is assembled from its own defines, its song apart
+    // at SONG_AT among them; its end is player_end.)
     var callFor = function (at) {
       var d = { ORIGIN: pb.origin, BAR: at };
-      pb.switches.forEach(function (n) { d[n] = true; });
+      if (pb.name === 'mixed') d = Object.assign({}, pb.defines, { BAR: at });
+      else pb.switches.forEach(function (n) { d[n] = true; });
       return formats.z80asm.assemble(App.players.sources[pb.name], { defines: d });
     };
     var probe = callFor(0);
-    var size = probe.labels.song - probe.labels.program;
+    var size = (probe.labels.player_end !== undefined ? probe.labels.player_end : probe.labels.song) - probe.labels.program;
     var barAt = pb.origin + size + data.length;
     var made = formats.z80asm.assemble(App.players.sources.bar, { defines: Object.assign({ ORIGIN: barAt }, defines) });
     var B = made.labels;
@@ -514,12 +517,12 @@
     // song placed apart.
     var end = barAt + block.length;
     var over = function (a0, a1) { return barAt < a1 && a0 < end; };
-    if (end > 0xc000 || (pb.name === 'compact' && pb.work !== null && over(pb.work, pb.work + pb.workSize)) ||
+    if (end > 0xc000 || ((pb.name === 'compact' || pb.name === 'mixed') && pb.work !== null && over(pb.work, pb.work + pb.workSize)) ||
         (sp.songBlock && over(sp.songBlock.address, sp.songBlock.address + sp.songBlock.bytes.length))) return { made: false, why: 'room' };
     var withCall = callFor(barAt);
     var L = withCall.labels;
     var playerBytes = Uint8Array.from(withCall.bytes.subarray(0, size));
-    if (sp.songBlock) {
+    if (sp.songBlock && L.song_address !== undefined) {
       var at = L.song_address - pb.origin;
       playerBytes[at] = sp.songBlock.address & 0xff;
       playerBytes[at + 1] = sp.songBlock.address >> 8;
@@ -650,4 +653,6 @@
   formats.exportTap = exportTap;
   formats.songBar = songBar;
   formats.TAP_BAR = BAR;
+  // The stack the .tap's floor counts below the code: the players' own, and the program's with the song bar.
+  formats.TAP_STACKS = Object.freeze({ player: PLAYER_STACK, bar: BAR_STACK });
 })();

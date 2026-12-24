@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // REQ: ENG-016, FMT-016, EXP-017, EXP-009, EDT-020, EDT-021, SND-027,
-// FMT-032, FMT-039, FMT-040, NFR-011. The .xay
+// FMT-032, FMT-036, FMT-039, FMT-040, NFR-011. The .xay
 // reader, its structure (foundation.md 2.3; ADR-0038;
 // compact-player-spec.md sections 2 to 9, 14, 15.2, 15.4, 15.9.1,
-// 15.9.2, 17): a file read back into a song of cells.
+// 15.9.2, 17 to 22): a file read back into a song of cells.
 //   Every recorded .xay (tests/golden/xay-record: every guard song,
 //     lesson state and project-file fixture, and every guard song written
 //     as labelled cells, on the 128K and the Pentagon) reads into a song
@@ -17,6 +17,10 @@
 //     song's moves and vibratos, the noise order (20) as the song's, and
 //     ornaments past 15 and up to 255 steps (FMT-039, FMT-040) read back
 //     playing every frame as the song they were written from.
+//   Release (22): #F1, #F2, #F3 and #F0 with the release table (the
+//     second layout byte, 21.2) read back as the cells' release, playing
+//     every frame as the song they were made from, on both machines; a
+//     pattern played under two sounds held once for each.
 //   A song set and a damaged file give a plain sentence, never a throw.
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
@@ -519,7 +523,284 @@ describe('lane sounds, moves and the noise order (sections 18, 19, 20)', () => {
   });
 });
 
-describe('what is read later (parts 2c and 3a)', () => {
-  it.todo('the release items (section 22) read back (part 2c, with part 3b)');
+describe('release after the note ends (section 22)', () => {
+  const C = F.COMPACT;
+  const I = C.ITEMS;
+  const copy = (x) => JSON.parse(JSON.stringify(x));
+  const word = (d, at) => d[at] | (d[at + 1] << 8);
+  const onMachine = (song, m) => { const s = copy(song); s.target.machine = m; s.target.clock = core.machines.clockOf(m); return s; };
+
+  // The .xay a song with releases is, made without a writer for them (the
+  // writer's part comes later): the song written by today's writer with
+  // each release as a note off (the plain layout, one byte a row item),
+  // then each of those note offs given the release's own bytes (#F1 with
+  // its frames a step, #F2 or #F3 with its whole fade; with o.viaTable,
+  // every release without a whole fade as #F0) and every offset moved to
+  // match. o.table { [instrument]: frames a step } adds the release table
+  // and the second layout byte (21.2) that marks it. o.edit(data, places)
+  // changes the data before the head goes on (places: where each release
+  // item is). -> the file's bytes.
+  function releaseFile(song, m, o) {
+    o = o || {};
+    const plain = copy(song);
+    for (const p of plain.patterns) for (const list of core.positionCells(p)) for (const c of list) {
+      if (c && c.note === 'release') { c.note = 'off'; delete c.release; delete c.releaseFrames; }
+    }
+    const built = F.buildCompact(plain, { target: m });
+    expect(built.ok, 'the song without its releases is written').toBe(true);
+    const d = built.data;
+    expect(d[4] & I.LAYOUT_MARK, 'the plain layout').toBe(0);
+    const patternTable = word(d, 5);
+    const soundTable = word(d, 7);
+    const ornamentTable = word(d, 9);
+    const noteTable = word(d, 11);
+    const bytesOf = (c) => {
+      if (c.releaseFrames) return c.releaseFrames < 256 ? [I.RELEASE_FADE, c.releaseFrames] : [I.RELEASE_LONG, c.releaseFrames & 255, c.releaseFrames >> 8];
+      if (o.viaTable || !c.release) return [I.RELEASE];
+      return [I.RELEASE_STEP, c.release];
+    };
+    // Each note off that is a release, by its place in the data; each
+    // instrument by the sound number the data gives it.
+    const edits = new Map();
+    const soundOf = {};
+    const playing = [0, 0, 0];
+    song.positions.forEach((pi, q) => {
+      const pattern = song.patterns[pi];
+      const lists = core.positionCells(pattern);
+      const dp = d[C.HEADER + q];
+      for (let k = 0; k < 3; k++) {
+        let p = word(d, patternTable + 6 * dp + 2 * k);
+        let spacing = 0;
+        let row = 0;
+        let named = -1;
+        for (;;) {
+          if (k && row >= pattern.rows) break;
+          const b = d[p];
+          if (b === I.END) break;
+          if (b >= 0x80) {
+            if (b === I.CONTINUE || b === I.SHIFTED) throw new Error('releaseFile: the plain layout has no continue or shifted copy');
+            if (b < I.NO_ORNAMENT) named = b - I.SOUND;
+            else if (b === I.SOUND_N) named = d[p + 1];
+            else if (b >= I.SPACING && b < I.ENV_OFF) spacing = b - I.SPACING;
+            p += b > I.ENV_OFF && b < I.SLIDE ? 3 : b >= I.SLIDE ? C.itemSize(d, p) : 1;
+            continue;
+          }
+          const cell = lists[k][row];
+          if (named >= 0) playing[k] = named;
+          if (cell && cell.sample !== undefined) soundOf[cell.sample] = playing[k];
+          named = -1;
+          if (b === I.NOTE_OFF && cell && cell.note === 'release') {
+            const put = bytesOf(cell);
+            if (edits.has(p) && edits.get(p).join() !== put.join()) throw new Error('releaseFile: one track holds two kinds of release at ' + p);
+            edits.set(p, put);
+          }
+          row += b <= I.NOTE_OFF ? 1 + spacing : b - I.NOTE_OFF;
+          p += 1;
+        }
+      }
+    });
+    // The second layout byte, then the release table's offset at the
+    // header's end (21.2), each put in before that byte.
+    const inserts = new Map();
+    if (o.table) inserts.set(5, [I.SECOND_LAYOUT, I.RELEASE_TABLE]).set(C.HEADER, [0, 0]);
+    const grown = (x) => {
+      let at = x;
+      for (const [e, add] of inserts) if (e <= x) at += add.length;
+      for (const [e, put] of edits) if (e < x) at += put.length - 1;
+      return at;
+    };
+    const out = [];
+    for (let x = 0; x < d.length; x++) {
+      if (inserts.has(x)) out.push(...inserts.get(x));
+      out.push(...(edits.has(x) ? edits.get(x) : [d[x]]));
+    }
+    const put16 = (at, v) => { out[at] = v & 255; out[at + 1] = v >> 8; };
+    const places = [5, 7, 9, 11].concat(word(d, 13) ? [13] : []);
+    for (let at = patternTable; at < noteTable; at += 2) places.push(at);
+    expect(ornamentTable <= noteTable).toBe(true);
+    for (const at of places) put16(grown(at), grown(word(d, at)));
+    if (o.table) {
+      out[4] |= I.LAYOUT_MARK;
+      put16(C.HEADER + 2, out.length);
+      for (let n = 0; n < (ornamentTable - soundTable) / 2; n++) {
+        const inst = Object.keys(soundOf).find((s) => soundOf[s] === n);
+        out.push(inst !== undefined && o.table[inst] ? o.table[inst] : 0);
+      }
+    }
+    const data = Uint8Array.from(out);
+    if (o.edit) o.edit(data, Array.from(edits.keys()).map(grown));
+    const bytes = new Uint8Array(fam.HEAD + data.length);
+    bytes.set(fam.head(m, 0x1b, 0));
+    bytes.set(data, fam.HEAD);
+    return bytes;
+  }
+  // The file read back on each machine: a valid song that plays every
+  // frame as the song the file was made from. -> the read song, per machine.
+  function readBack(song, what, o) {
+    const out = {};
+    for (const m of R.MACHINES) {
+      const s = onMachine(song, m);
+      const r = F.readXaySong(releaseFile(s, m, o));
+      expect(r.ok, what + ' ' + m + ': ' + r.error).toBe(true);
+      expect(core.validateSong(r.song).ok, what + ' ' + m).toBe(true);
+      const want = played(s).frames;
+      const got = played(r.song).frames;
+      expect(got.length, what + ' ' + m).toBe(want.length);
+      let first = '';
+      for (let i = 0; i < want.length && !first; i++) for (let k = 0; k < 14; k++) if (want[i][k] !== got[i][k]) { first = 'frame ' + i + ' register ' + k; break; }
+      expect(first, what + ' ' + m).toBe('');
+      out[m] = r.song;
+    }
+    return out;
+  }
+  // The release cells of the read song, each pattern once in play order:
+  // [channel, row, cell].
+  const releasesOf = (song) => {
+    const out = [];
+    Array.from(new Set(song.positions)).forEach((pi) => core.positionCells(song.patterns[pi]).forEach((list, k) => list.forEach((c, r) => {
+      if (c && c.note === 'release') out.push([k, r, Object.fromEntries(['release', 'releaseFrames'].filter((f) => c[f] !== undefined).map((f) => [f, c[f]]))]);
+    })));
+    return out;
+  };
+  // A slow sound to fade (level 15, held), a second sound, notes on all
+  // three channels each ended by `ends` (one a channel), a note after each
+  // end on A.
+  const fading = sound([{ volume: 15 }, { volume: 14 }, { volume: 13 }], 2);
+  const buzzy = sound([{ volume: 12, noise: true, noiseOffset: 3 }, { volume: 11 }], 1);
+  function releaseSong(ends) {
+    return songWith(core, {
+      A: { 0: { note: 48, sample: 1 }, 3: ends[0], 8: { note: 50 }, 10: ends[3] || { note: 'off' } },
+      B: { 0: { note: 55, sample: 2 }, 5: ends[1] },
+      C: { 1: { note: 60, sample: 1 }, 2: ends[2] }
+    }, { rows: 32, samples: [fading, buzzy] });
+  }
+
+  it('#F1: the note\'s own frames a step, 1 to 15, both machines', () => {
+    const ends = [{ note: 'release', release: 1 }, { note: 'release', release: 3 }, { note: 'release', release: 15 }, { note: 'release', release: 2 }];
+    const back = readBack(releaseSong(ends), '#F1');
+    for (const m of R.MACHINES) {
+      expect(releasesOf(back[m])).toEqual([[0, 3, { release: 1 }], [0, 10, { release: 2 }], [1, 5, { release: 3 }], [2, 2, { release: 15 }]]);
+    }
+  });
+  it('#F2 and #F3: a whole fade of 1 to 255 frames, and 256 to 65,535, both machines', () => {
+    for (const lengths of [[1, 2, 14, 15], [16, 37, 255, 256], [1000, 65535, 256, 255]]) {
+      const ends = lengths.map((n) => ({ note: 'release', releaseFrames: n }));
+      const back = readBack(releaseSong(ends), '#F2, #F3 ' + lengths);
+      for (const m of R.MACHINES) {
+        expect(releasesOf(back[m])).toEqual([[0, 3, { releaseFrames: lengths[0] }], [0, 10, { releaseFrames: lengths[3] }], [1, 5, { releaseFrames: lengths[1] }], [2, 2, { releaseFrames: lengths[2] }]]);
+      }
+    }
+  });
+  it('#F0: the release table\'s frames a step for the sound playing (21.2 bit 5), 0 a cut, both machines', () => {
+    // Sound 1 releases at 4 frames a step; sound 2 has none, so its
+    // release cuts as a note off does.
+    const ends = [{ note: 'release', release: 4 }, { note: 'release' }, { note: 'release', release: 4 }, { note: 'release', releaseFrames: 40 }];
+    const back = readBack(releaseSong(ends), '#F0', { table: { 1: 4 }, viaTable: true });
+    for (const m of R.MACHINES) {
+      expect(releasesOf(back[m])).toEqual([[0, 3, { release: 4 }], [0, 10, { releaseFrames: 40 }], [1, 5, {}], [2, 2, { release: 4 }]]);
+    }
+  });
+  it('#F0 after the sound is changed under the held note, and a release of every kind together', () => {
+    // A's note changes to sound 2 on row 2, under the note (no note with
+    // it), and is released on row 3 at sound 2's frames a step.
+    const mixed = (ends) => {
+      const s = releaseSong(ends);
+      core.positionCells(s.patterns[0])[0][2] = { sample: 2 };
+      return s;
+    };
+    readBack(mixed([{ note: 'release', release: 6 }, { note: 'release', release: 9 }, { note: 'release', releaseFrames: 300 }, { note: 'release', release: 9 }]), 'mixed', { table: { 2: 9 } });
+    const back = readBack(mixed([{ note: 'release', release: 9 }, { note: 'release', release: 9 }, { note: 'release', releaseFrames: 300 }, { note: 'release', release: 9 }]), 'by table', { table: { 1: 5, 2: 9 }, viaTable: true });
+    for (const m of R.MACHINES) {
+      expect(releasesOf(back[m])).toEqual([[0, 3, { release: 9 }], [0, 10, { release: 9 }], [1, 5, { release: 9 }], [2, 2, { releaseFrames: 300 }]]);
+    }
+  });
+  it('#F0 in a pattern played under two sounds: the pattern held once for each, and at the loop', () => {
+    // Pattern 1 releases its note before naming a sound: after pattern 0
+    // the channel plays sound 1, after pattern 2 sound 2.
+    const make = (second) => {
+      const s = songWith(core, [
+        { A: { 0: { note: 48, sample: 1 } } },
+        { A: { 0: { note: 50 }, 4: { note: 'release', release: 3 } } },
+        { A: { 0: { note: 52, sample: 2 } } },
+        { A: { 0: { note: 50 }, 4: { note: 'release', release: second } } }
+      ], { rows: 8, patterns: 4, positions: [0, 1, 2, 3], loop: 0, samples: [fading, buzzy] });
+      return s;
+    };
+    const back = readBack(make(7), 'two sounds', { table: { 1: 3, 2: 7 }, viaTable: true });
+    for (const m of R.MACHINES) expect(releasesOf(back[m])).toEqual([[0, 4, { release: 3 }], [0, 4, { release: 7 }]]);
+    // A file sharing the one pattern between both places.
+    for (const m of R.MACHINES) {
+      const s = onMachine(make(7), m);
+      const shared = copy(s);
+      shared.positions = [0, 1, 2, 1];
+      shared.patterns.length = 3;
+      const r = F.readXaySong(releaseFile(shared, m, { table: { 1: 3, 2: 7 }, viaTable: true }));
+      expect(r.ok, m + ' ' + r.error).toBe(true);
+      expect(r.song.patterns.length, m).toBe(4);
+      expect(releasesOf(r.song)).toEqual([[0, 4, { release: 3 }], [0, 4, { release: 7 }]]);
+      const want = played(s).frames;
+      const got = played(r.song).frames;
+      expect(JSON.stringify(got), m).toBe(JSON.stringify(want));
+    }
+    // The first time through, pattern 1's release follows sound 1's step;
+    // from the loop (position 1), sound 2's: no song of cells plays that,
+    // so it is refused. (The writer plays a loop's part once more to
+    // settle it, positions 0, 1, 2, 1, 2 looping on the fourth, which the
+    // reader reads as two patterns; the file here loops straight back.)
+    const looped = songWith(core, [
+      { A: { 0: { note: 48, sample: 1 } } },
+      { A: { 0: { note: 50 }, 4: { note: 'release' } } },
+      { A: { 0: { note: 52, sample: 2 } } }
+    ], { rows: 8, patterns: 3, positions: [0, 1, 2], loop: 1, samples: [fading, buzzy] });
+    const straight = (d) => { d[1] = 3; d[2] = 1; };
+    const r = F.readXaySong(releaseFile(looped, 'ZX128', { table: { 1: 3, 2: 7 }, viaTable: true, edit: straight }));
+    expect(r.ok).toBe(false);
+    expect(r.error).toContain('loop');
+  });
+  it('a song with no release reads as before (no table, no second layout byte)', () => {
+    const s = releaseSong([{ note: 'off' }, { note: 'off' }, { note: 'off' }]);
+    const x = F.exportXay(s, { target: 'ZX128' });
+    expect(x.ok).toBe(true);
+    const plain = releaseFile(s, 'ZX128');
+    expect(Array.from(plain.subarray(fam.HEAD))).toEqual(Array.from(F.buildCompact(s, { target: 'ZX128' }).data));
+    const r = F.readXaySong(x.bytes);
+    expect(r.ok).toBe(true);
+    expect(releasesOf(r.song)).toEqual([]);
+    expect(differs(x.bytes, r.song)).toBe('');
+  });
+
+  describe('a damaged release gives a plain sentence, never a throw', () => {
+    const song = releaseSong([{ note: 'release', release: 4 }, { note: 'release', releaseFrames: 40 }, { note: 'release', releaseFrames: 400 }]);
+    const at = (d, places, item) => { const p = places.find((x) => d[x] === item); expect(p !== undefined, 'a release item #' + item.toString(16)).toBe(true); return p; };
+    const tableFile = (edit) => releaseFile(song, 'ZX128', { table: { 1: 4 }, viaTable: true, edit });
+    const stepFile = (edit) => releaseFile(song, 'ZX128', { edit });
+    const cases = [
+      ['#F1 of 0 frames a step', stepFile((d, ps) => { d[at(d, ps, I.RELEASE_STEP) + 1] = 0; })],
+      ['#F1 with bits 4-7 set', stepFile((d, ps) => { d[at(d, ps, I.RELEASE_STEP) + 1] = 0x14; })],
+      ['#F2 of 0 frames', stepFile((d, ps) => { d[at(d, ps, I.RELEASE_FADE) + 1] = 0; })],
+      ['#F3 of fewer than 256 frames', stepFile((d, ps) => { const p = at(d, ps, I.RELEASE_LONG); d[p + 1] = 255; d[p + 2] = 0; })],
+      ['#F0 with no release table', stepFile((d, ps) => { const p = at(d, ps, I.RELEASE_STEP); d[p] = I.RELEASE; d[p + 1] = I.EMPTY; })],
+      ['a release table byte with bits 4-7 set', tableFile((d) => { d[d.length - 1] |= 0x10; })],
+      ['a release table past the end', tableFile((d) => { d[C.HEADER + 2] = 0xff; d[C.HEADER + 3] = 0xff; })],
+      ['a second layout byte with a bit kept for later', tableFile((d) => { d[6] |= 0x04; })],
+      ['a second layout byte naming an effect channel with no effects', tableFile((d) => { d[6] |= 0x01; })]
+    ];
+    for (const [what, bytes] of cases) {
+      it(what, () => {
+        let r;
+        expect(() => { r = F.readXaySong(bytes); }).not.toThrow();
+        expect(r.ok, what).toBe(false);
+        expect(typeof r.error).toBe('string');
+        expect(r.error.length > 0).toBe(true);
+      });
+    }
+    it('the good files read', () => {
+      expect(F.readXaySong(tableFile()).ok).toBe(true);
+      expect(F.readXaySong(stepFile()).ok).toBe(true);
+    });
+  });
+});
+
+describe('what is read later (part 3a)', () => {
   it.todo('a song of cells: .xay -> song -> .xay gives the same bytes (once the .xay is written from the cells, part 3a)');
 });

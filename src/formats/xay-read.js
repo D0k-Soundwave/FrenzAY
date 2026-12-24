@@ -2,7 +2,7 @@
 // The .xay reader: a file of our AY format family read back into a song of
 // cells (ENG-016, FMT-016; foundation.md 2.3; ADR-0038). Written from
 // docs/specs/compact-player-spec.md (sections 2 to 9, 14, 15.2, 15.4,
-// 15.9.1, 15.9.2, 17 to 20) and the app's own song model, and from nothing
+// 15.9.1, 15.9.2, 17 to 22) and the app's own song model, and from nothing
 // else.
 // The .xay is the song from the cells (EXP-017): no player reads this
 // file, so nothing here is measured as memory while playing.
@@ -59,9 +59,17 @@
 //     depth as that vibrato (7xyz, 8xyz), any other as a move of the song's
 //     Moves list (Cxyz, Dxyz), numbered in the order the file stores them
 //     (the order they are first used); #EF as a stop (move 0);
-//   the noise order (20) as the song's, the default (0) as none.
-// Not read yet (each refused with its reason): the release items (22) and
-// every item this version does not know. FMT-040's long instruments wait
+//   the noise order (20) as the song's, the default (0) as none;
+//   release (22): #F0 to #F3 as the cell's note end `release`, #F1 with its
+//     own frames a step (`release`), #F2 and #F3 with their whole fade
+//     (`releaseFrames`), #F0 with the step the release table (the second
+//     layout byte's bit 5, 21.2) gives the sound the channel plays there,
+//     held on the cell as its own (an instrument holds no release); a
+//     table step of 0 leaves the release with none, which cuts as a note
+//     off does.
+// Not read yet (each refused with its reason): every item this version
+// does not know and the second layout byte's bits kept for later (21.2,
+// 21.3). FMT-040's long instruments wait
 // for the spec's layout bit (a sound holds 64 lines here). Refused for good: a song set (15.9.3) and an
 // effect bank (16): a game's bundles are the mixed form's.
 //
@@ -110,10 +118,21 @@
     if (T.effects) throw new Damaged('an .xay with a game\'s sound effects, which belongs to a game build, not to one song');
     // The noise order (section 20): the header's last byte, an index of the
     // six orders; 0, the default, is never written.
+    // The second layout byte (21.2): bit 5 the release table (section 22);
+    // bits 0 and 1 the effect channel, which a song without effects leaves
+    // 0; bits 2 to 4 and 7 are kept for later items, 6 is 0.
+    if (T.second) {
+      if (T.second & ~I.RELEASE_TABLE & 0xff & ~3) throw new Damaged('an .xay layout this app does not read');
+      if (T.second & 3) throw new Damaged(DAMAGED);
+    }
     var noiseOrder = 0;
     if (T.marked && (get(5) & I.NOISE_ORDER)) {
-      noiseOrder = get(T.header - 1);
+      noiseOrder = get(T.noiseOrderAt);
       if (noiseOrder >= C.NOISE_ORDERS.length) throw new Damaged(DAMAGED);
+    }
+    if (T.second & I.RELEASE_TABLE) {
+      get(T.header - 1);
+      if (T.releaseTable < T.header) throw new Damaged(DAMAGED);
     }
     [T.header, T.patternTable, T.soundTable, T.ornamentTable, T.noteTable].forEach(within);
     if (T.numbered) within(T.trackTable);
@@ -145,6 +164,9 @@
     function readTrack(start, rows) {
       var cells = [];
       var events = {};
+      // The rows released at their sound's length (#F0), which the release
+      // table gives once the sound each plays is known.
+      var bySound = [];
       var p = start;
       var spacing = 0;
       var shift = 0;
@@ -159,7 +181,7 @@
         for (;;) {
           if (++steps > limit) throw new Damaged(DAMAGED);
           var b = get(p);
-          if (b < 0x80) break;
+          if (b < 0x80 || (b >= I.RELEASE && b <= I.RELEASE_LONG)) break;
           if (b === I.END) throw new Damaged(DAMAGED);
           if (b === I.EVENT || b === I.LATE_EVENT) {
             if (event) throw new Damaged(DAMAGED);
@@ -233,19 +255,43 @@
           cell.note = note + C.NOTE_BASE;
           length = 1 + spacing;
         } else if (item === I.NOTE_OFF) { cell.note = 'off'; length = 1 + spacing; }
-        else length = item - I.NOTE_OFF;
+        else if (item >= I.RELEASE) {
+          // A release (22.1) as the cell's note end: its own frames a step
+          // (#F1), its whole fade (#F2, #F3), or its sound's (#F0).
+          cell.note = 'release';
+          if (item === I.RELEASE) bySound.push(row);
+          else if (item === I.RELEASE_STEP) {
+            var step = get(p);
+            if (step < 1 || step > 15) throw new Damaged(DAMAGED);
+            cell.release = step;
+            p += 1;
+          } else if (item === I.RELEASE_FADE) {
+            if (!get(p)) throw new Damaged(DAMAGED);
+            cell.releaseFrames = get(p);
+            p += 1;
+          } else {
+            if (word(p) < 256) throw new Damaged(DAMAGED);
+            cell.releaseFrames = word(p);
+            p += 2;
+          }
+          length = 1 + spacing;
+        } else length = item - I.NOTE_OFF;
         if (effects.length) cell.effects = effects;
         if (Object.keys(cell).length) cells[row] = cell;
         if (event) events[row] = event;
         row += length;
         if (rows === null && row > 256) throw new Damaged('an .xay pattern longer than 256 rows');
       }
-      return { cells: cells, events: events, rows: rows === null ? Math.min(row, 256) : rows };
+      return { cells: cells, events: events, bySound: bySound, rows: rows === null ? Math.min(row, 256) : rows };
     }
 
     // The patterns the positions play, each read once.
     var patternOf = {};
     var patterns = [];
+    // Each pattern's three channel lists, and its rows released at their
+    // sound's length (#F0) on each channel.
+    var listsOf = [];
+    var bySoundRows = [];
     var positions = dataPositions.map(function (dp) {
       if (patternOf[dp] !== undefined) return patternOf[dp];
       var a = readTrack(T.track(dp, 0), null);
@@ -257,6 +303,8 @@
         return list;
       });
       var pattern = { rows: a.rows, channels: core.songChips.cellsFrom(lists) };
+      listsOf.push(lists);
+      bySoundRows.push(tracks.map(function (t) { return t.bySound.filter(function (r) { return r < a.rows; }); }));
       var events = [];
       for (var r = 0; r < a.rows; r++) {
         var e = null;
@@ -350,12 +398,78 @@
     }
     runs.forEach(function (r, k) { Object.assign(r.effect, tempos[k]); });
 
+    // The release table (22.1): one byte a sound, bits 0-3 frames a step
+    // (0: #F0 cuts, as a note off does), bits 4-7 kept at 0.
+    if (T.second & I.RELEASE_TABLE) {
+      var steps = [];
+      for (i = 0; i < T.sounds; i++) {
+        steps.push(get(T.releaseTable + i));
+        if (steps[i] & 0xf0) throw new Damaged(DAMAGED);
+      }
+      song.positions = releasedBySound(song, listsOf, bySoundRows, steps, loop);
+    } else if (bySoundRows.some(function (p) { return p.some(function (l) { return l.length; }); })) throw new Damaged(DAMAGED);
+
     core.nameFirstNotes(song);
     core.listInstruments(song);
     core.storeInstruments(song);
     var check = core.validateSong(song);
     if (!check.ok) throw new Damaged(DAMAGED);
     return { ok: true, song: song, machine: machine, version: head.version, layout: head.layout };
+  }
+
+  // The rows released at their sound's length (#F0) given that length as
+  // their own (an instrument holds no release, so the cell carries it, the
+  // frames the same; 0 leaves the release with none, which cuts). A
+  // channel's sound carries on from row to row and pattern to pattern, so
+  // the positions are played in order, then from the loop once more (the
+  // sounds the loop starts with are those the song ends with). A pattern
+  // played under different sounds is held once for each; a position whose
+  // lengths differ the second time through is refused. -> the positions,
+  // each naming the pattern held for its lengths. Changes the song's
+  // patterns.
+  function releasedBySound(song, listsOf, bySoundRows, steps, loop) {
+    var positions = song.positions;
+    var playing = [0, 0, 0];
+    var heard = [];
+    var pass = function (from, again) {
+      for (var q = from; q < positions.length; q++) {
+        var pi = positions[q];
+        var got = listsOf[pi].map(function (list, k) {
+          var rows = bySoundRows[pi][k];
+          var mine = [];
+          for (var r = 0, j = 0; r < list.length; r++) {
+            if (list[r] && list[r].sample !== undefined) playing[k] = list[r].sample;
+            if (rows[j] !== r) continue;
+            if (playing[k] >= steps.length) throw new Damaged(DAMAGED);
+            mine.push(steps[playing[k]]);
+            j++;
+          }
+          return mine;
+        });
+        var key = JSON.stringify(got);
+        if (!again) heard[q] = { key: key, got: got };
+        else if (heard[q].key !== key) throw new Damaged('an .xay whose sounds release differently the second time through its loop');
+      }
+    };
+    pass(0, false);
+    if (loop !== 0xff) pass(loop, true);
+    var held = {};
+    var used = {};
+    return positions.map(function (pi, q) {
+      var id = pi + ' ' + heard[q].key;
+      if (held[id] !== undefined) return held[id];
+      var at = pi;
+      if (used[pi]) { at = song.patterns.length; song.patterns.push(JSON.parse(JSON.stringify(song.patterns[pi]))); }
+      used[pi] = true;
+      var lists = core.positionCells(song.patterns[at]);
+      heard[q].got.forEach(function (mine, k) {
+        bySoundRows[pi][k].forEach(function (r, j) {
+          if (mine[j]) lists[k][r].release = mine[j]; else delete lists[k][r].release;
+        });
+      });
+      held[id] = at;
+      return at;
+    });
   }
 
   // A sound at `at`: its stored lines (section 6) as the app's lines, or

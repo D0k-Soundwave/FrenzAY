@@ -77,6 +77,12 @@
   // of the six orders of A, B, C, each channel's rank in it below.
   var NOISE_ORDER = 0x04;
   var NOISE_ORDERS = ['ABC', 'ACB', 'BAC', 'BCA', 'CAB', 'CBA'];
+  // The layout byte's bits 6 and 7 both set: a second layout byte follows
+  // it (section 21.2), the rest of the header one byte later. Its bit 5:
+  // the release table (section 22), whose 2-byte offset is the header's
+  // last added bytes; bits 0 and 1 the effect channel then.
+  var SECOND_LAYOUT = 0xc0;
+  var RELEASE_TABLE = 0x20;
   var NOISE_RANKS = NOISE_ORDERS.map(function (o) { return [o.indexOf('A'), o.indexOf('B'), o.indexOf('C')]; });
   var MOST_SOUNDS = 32;        // by #80 to #9F
   var MOST_SOUNDS_N = 256;     // version 1.5, with #E9
@@ -124,6 +130,11 @@
   var NOTE_OFF = 0x60;
   var EMPTY = 0x61;
   var END = 0xff;
+  // Version 1.11 (section 22): release the note, each a row item.
+  var RELEASE = 0xf0;          // at its sound's release length (the release table)
+  var RELEASE_STEP = 0xf1;     // frames a step, 1 to 15
+  var RELEASE_FADE = 0xf2;     // silent this many frames later, 1 to 255
+  var RELEASE_LONG = 0xf3;     // as #F2, 256 to 65,535 frames, low byte first
 
   // Extra bytes after each setting item from #E0.
   var EXTRA = { 0xe0: 3, 0xe1: 3, 0xe2: 1, 0xe3: 1, 0xe4: 2, 0xe5: 3, 0xe6: 1, 0xe7: 1, 0xe8: 1, 0xe9: 1, 0xea: 1, 0xeb: 2, 0xec: 3, 0xee: 2, 0xef: 1, 0xf8: 2 };
@@ -176,18 +187,26 @@
   function effectDataOf(d, marked) {
     var f = marked ? d[5] : 0;
     if (!(f & EFFECT_BANK)) return null;
-    return { flags: f, size: f & EFFECT_LISTS ? 8 : 2, channel: (f >> 6) & 3, bits: !!(f & EFFECT_BITS), lists: !!(f & EFFECT_LISTS) };
+    // Bits 6 and 7 at 3 mark a second layout byte, whose bits 0 and 1
+    // are then the channel (21.2).
+    var channel = (f >> 6) & 3;
+    if (channel === 3) channel = d[6] & 3;
+    return { flags: f, size: f & EFFECT_LISTS ? 8 : 2, channel: channel, bits: !!(f & EFFECT_BITS), lists: !!(f & EFFECT_LISTS) };
   }
   function tablesOf(d, layout) {
     var mark = layoutOf(d);
     var l = layout || mark;
     var t = { numbered: !!l.numbered, counts: !!l.counts, marked: mark.marked };
-    var m = mark.marked ? 1 : 0;
+    // The second layout byte (21.2), or 0.
+    var second = mark.marked && (d[5] & SECOND_LAYOUT) === SECOND_LAYOUT;
+    t.second = second ? d[6] : 0;
+    var m = mark.marked ? (second ? 2 : 1) : 0;
     var fx = effectDataOf(d, mark.marked);
-    // The noise order's byte (section 20) ends the header, after the
-    // effect bytes.
+    // The noise order's byte (section 20) comes after the effect bytes,
+    // then the release table's offset (section 22) ends the header.
     var nord = mark.marked && (d[5] & NOISE_ORDER) ? 1 : 0;
-    var ext = (fx ? fx.size : 0) + nord;
+    var rel = t.second & RELEASE_TABLE ? 2 : 0;
+    var ext = (fx ? fx.size : 0) + nord + rel;
     t.noteCount = d[4] & ~LAYOUT_MARK & 0xff;
     if (t.counts) {
       t.header = (t.numbered ? 10 : 9) + m;
@@ -223,7 +242,10 @@
       if (fx.lists) { fx.listsAt = word(d, e + 2); fx.frames = word(d, e + 4); fx.loop = word(d, e + 6); }
       t.effects = fx;
     } else t.effects = null;
-    t.noiseOrder = nord ? d[t.header - 1] : 0;
+    t.noiseOrderAt = nord ? t.header - 1 - rel : -1;
+    t.noiseOrder = nord ? d[t.noiseOrderAt] : 0;
+    // The release table (22.1): one byte a sound, in sound-table order.
+    t.releaseTable = rel ? word(d, t.header - 2) : 0;
     // The track of channel k in pattern p.
     t.track = function (p, k) {
       return t.numbered ? word(d, t.trackTable + 2 * d[t.patternTable + 3 * p + k]) : word(d, t.patternTable + 6 * p + 2 * k);
@@ -2265,7 +2287,8 @@
     ENV_SLIDE: ENV_SLIDE, SPEED: SPEED, NOISE: NOISE, EVENT: EVENT, LATE_EVENT: LATE_EVENT,
     SOUND_N: SOUND_N, ORNAMENT_N: ORNAMENT_N, CONTINUE: CONTINUE, SHIFTED: SHIFTED, SPEED_PATTERN: SPEED_PATTERN,
     MOVE: MOVE, MOVE_STOP: MOVE_STOP, LANE_SOUND: LANE_SOUND, NOTE_OFF: NOTE_OFF, EMPTY: EMPTY, END: END,
-    NOISE_ORDER: NOISE_ORDER, LAYOUT_MARK: LAYOUT_MARK
+    RELEASE: RELEASE, RELEASE_STEP: RELEASE_STEP, RELEASE_FADE: RELEASE_FADE, RELEASE_LONG: RELEASE_LONG,
+    NOISE_ORDER: NOISE_ORDER, LAYOUT_MARK: LAYOUT_MARK, SECOND_LAYOUT: SECOND_LAYOUT, RELEASE_TABLE: RELEASE_TABLE
   });
   formats.COMPACT = Object.freeze({
     NOTE_BASE: NOTE_BASE, START_NOTE: START_NOTE, HEADER: HEADER, STRETCH: STRETCH,

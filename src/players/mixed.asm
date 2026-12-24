@@ -4,7 +4,7 @@
 ; for each tone channel and one for the registers they share, each able to
 ; replay its earlier runs through calls (nested, and for a channel at another
 ; pitch). Written from docs/specs/mixed-player-spec.md draft 0.4 (our own
-; form), sections 3 to 6, 12 and 13, and from nothing else.
+; form), sections 3 to 6, 9, 12 and 13, and from nothing else.
 ;
 ; Permission to use, copy, modify, and/or distribute this software for any
 ; purpose with or without fee is hereby granted.
@@ -41,7 +41,7 @@
 ;            (0 none, 1 low byte, 2 high byte, 3 both, 4 a note, 5 a note
 ;            and a signed offset, 6 a signed offset from the running base),
 ;            bit 4 a volume byte. Shared: bits 0-3 mark R6, R11, R12, R13
-;   #7E      Next segment (banked songs; not in this build)
+;   #7E      Next segment (banked songs, sub-stream A only, section 9)
 ;   #7F      End: to the loop offset; in a song that ends (sub-stream A
 ;            only) the music stops as Stop stops it and Finished is set
 ;   #80-#FF  Call: bits 0-4 the count of items (0: a count byte follows),
@@ -64,6 +64,19 @@
 ;            after Play and while the song plays, for the song bar on the
 ;            tape's screen (bar.asm, EXP-015). Nothing else changes
 ;   SONG_AT  with PROG: the song's address, apart from the player
+;   BANKS    with PROG, Small: a banked song (section 9), BANKS its count of
+;            segments, 1 to 5. The sub-streams are in segments of up to
+;            16,384 bytes, each read at #C000 in its memory bank; at `song`
+;            the sub-stream table (segment 0's starts and the loop offsets,
+;            counted from #C000), then the bank table (the loop segment,
+;            then each segment's bank), then the note table. Every offset
+;            inside a segment counts from #C000; segment 1 on holds its own
+;            four start offsets in its first 8 bytes. Next segment (#7E, in
+;            A) pages the next segment in and sets all four positions to its
+;            starts; A's End pages the loop segment in and sets all four to
+;            the loop offsets. The program pages segment 0 in before Start
+;            and puts back the bank it found before it returns to BASIC,
+;            with BC = 0 (9.9 point 2)
 ;   SONG_ADDR  game build: the song's address in the block (start + 15),
 ;            which Start reads once (6.1, 6.2): the song may be anywhere
 ;   EVENTS   game build: shared frame items with bit 4 carry an event
@@ -95,9 +108,10 @@
 ; sub-streams: a channel handed back, the effect's channel, the effect's
 ; R6; Stop and a song's end write only the volumes the effect does not
 ; hold. Play changes AF, BC, DE and HL only, never the alternate registers,
-; IX or IY, never turns interrupts on or off and never writes port #7FFD.
-; Stack: at most 8 bytes, 10 with EFFECTS, the return address included. No
-; self-changing code.
+; IX or IY, never turns interrupts on or off and never writes port #7FFD
+; (with BANKS, the program build's Play changes bank at a cut and at the
+; loop, interrupts off for the two writes, 9.7). Stack: at most 8 bytes, 10
+; with EFFECTS, the return address included. No self-changing code.
 
         ifndef ORIGIN
 ORIGIN  equ     #8000
@@ -123,6 +137,12 @@ HEAD    equ     16              ; the sub-stream table: start and loop offsets
         else
 HEAD    equ     8               ; start offsets only
         endif
+        ifdef   BANKS
+BANKT   equ     song+HEAD       ; the bank table: the loop segment, then each segment's bank
+BANKM   equ     #5B5C           ; the system's record of port #7FFD
+LOWEST  equ     song+HEAD+1+BANKS
+TABLE   equ     song+HEAD+2+BANKS
+        else
         ifdef   SONG_ADDR
         ifdef   NOTES
 LOWEST  equ     LOWB            ; the table's lowest note, kept by Start
@@ -130,6 +150,7 @@ LOWEST  equ     LOWB            ; the table's lowest note, kept by Start
         else
 LOWEST  equ     song+HEAD       ; the table's lowest note
 TABLE   equ     song+HEAD+1     ; its entries (or the 12 values)
+        endif
         endif
 
 ; Working memory (6.3). Each sub-stream's state: +0 wait, +1 position (2),
@@ -247,7 +268,13 @@ work_end equ    EMIX+7
         endif
         endif
         else
+        ifdef   BANKS
+SEG     equ     MUSIC_END       ; the segment paged in
+SAVED   equ     MUSIC_END+1     ; the paging the program found, put back at its end
+work_end equ    MUSIC_END+2
+        else
 work_end equ    MUSIC_END
+        endif
         endif
 
         org     ORIGIN
@@ -291,8 +318,16 @@ effect_channel:                         ; start + 22
 
 ; The program (10.1): Start; a key still held from LOAD "" (instant loading)
 ; does not count: first no key, then a press; then Stop and back to BASIC.
-; The memory bank is never changed (no banked songs in this build).
+; The memory bank is never changed, except in a banked song (BANKS): there
+; segment 0 is paged in before Start and the paging found put back at the
+; end, with BC = 0 so the starting line prints nothing (9.9 point 2).
 program:
+        ifdef   BANKS
+        ld      a,(BANKM)
+        ld      (SAVED),a
+        xor     a
+        call    page
+        endif
         call    start
 .held:
         call    .frame
@@ -321,7 +356,15 @@ program:
 .done:
         pop     af
 .leave:
+        ifdef   BANKS
+        call    stop
+        ld      a,(SAVED)
+        call    select
+        ld      bc,0
+        ret
+        else
         jp      stop
+        endif
         endif
 
 ; Start (6.2): every sub-stream to its start, its wait 0, its call stack
@@ -441,7 +484,11 @@ start:
         ifdef   SONG_ADDR
         ld      hl,(SONGP)
         else
+        ifdef   BANKS
+        ld      hl,#C000                ; segment 0's starts, counted from #C000 (9.2)
+        else
         ld      hl,song
+        endif
         endif
         add     hl,bc
         ex      de,hl
@@ -526,6 +573,70 @@ off:
         ld      (MX0),hl
         ld      (MX0+1),hl
         ret
+
+        ifdef   BANKS
+; A banked song (section 9). Next segment (9.5): the next segment paged in
+; and all four positions set to its own start offsets, its first 8 bytes.
+; At a cut every sub-stream's wait has run out and its call stack is empty
+; (9.4), so the positions are all that changes.
+nextseg:
+        ld      a,(SEG)
+        inc     a
+        call    page
+        ld      hl,#C000
+        ld      c,2
+        jr      seats
+        ifdef   LOOPS
+; A's End in a looping song (9.6): the loop segment paged in and all four
+; positions set to their loop offsets in the sub-stream table.
+loopseg:
+        ld      a,(BANKT)
+        call    page
+        ld      hl,song+2
+        ld      c,4
+        endif
+; HL = the first of four offsets, C = the step from one to the next: each
+; sub-stream's position #C000 + its offset.
+seats:
+        ld      b,0
+        ld      de,ST0+1
+        call    .one
+        ld      de,ST1+1
+        call    .one
+        ld      de,ST2+1
+        call    .one
+        ld      de,ST3+1
+.one:
+        ldi                             ; the low byte; HL one on, BC one less
+        ld      a,(hl)
+        add     a,#C0
+        ld      (de),a
+        add     hl,bc                   ; HL at the next offset
+        inc     c                       ; BC the step again
+        ret
+; Segment A paged in at #C000 (9.3, 9.7): its bank from the bank table to
+; port #7FFD and to the system's record at #5B5C, the record's other bits
+; kept. Called only from the program and from Play, which the program
+; calls with interrupts on (EI before HALT), so they are off for the two
+; writes and on again after.
+page:
+        ld      (SEG),a
+        ld      hl,BANKT+1
+        ld      e,a
+        ld      d,0
+        add     hl,de
+        ld      a,(BANKM)
+        and     #F8
+        or      (hl)
+; A = the paging, to port #7FFD and the record.
+select:
+        ld      bc,#7FFD
+        di
+        ld      (BANKM),a
+        out     (c),a
+        ei
+        ret
+        endif
 
 ; Play (6.4): one frame. Each sub-stream in the order A, B, C, shared, then
 ; the R7 step.
@@ -1116,6 +1227,7 @@ sub:
         ret
 .read:
         ld      (CUR),hl
+.at:
         inc     hl
         ld      e,(hl)
         inc     hl
@@ -1178,7 +1290,11 @@ sub:
         ifdef   SONG_ADDR
         ld      de,(SONGP)
         else
+        ifdef   BANKS
+        ld      de,#C000                ; inside a segment, from its first byte (9.2)
+        else
         ld      de,song
+        endif
         endif
         ifdef   EFFECTS
         jr      c,.fa
@@ -1234,7 +1350,21 @@ sub:
         jp      ended
 .music:
         endif
+        ifdef   BANKS
+        cp      #7F
+        jr      z,.fin
+        call    nextseg                 ; Next segment (9.5): A only, every position to the new segment's starts
+.again:
+        ld      hl,(CUR)                ; then A reads on from its new position
+        jp      .at
+.fin:
         ifdef   LOOPS
+        call    loopseg                 ; End (9.6): the loop segment, every position to its loop offset
+        jr      .again
+        endif
+        endif
+        ifdef   LOOPS
+        ifndef  BANKS
         ld      a,(CHAN)
         add     a,a
         add     a,a
@@ -1260,6 +1390,7 @@ sub:
         add     hl,de
         ex      de,hl
         jp      .item
+        endif
         else
         pop     hl                      ; out of Play: B, C and shared not read
         ifdef   EFFECTS

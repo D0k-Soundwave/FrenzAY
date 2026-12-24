@@ -30,6 +30,18 @@
 ; (main memory past the player, free until the music starts) is in the
 ; packed form and is unpacked from there to #C000 while its bank is still
 ; paged in. The packed form is the one unpack.asm reads.
+;
+; With CHECK128 defined (docs/specs/mixed-player-spec.md 9.9, the mixed
+; player's banked songs), the loader first checks that port #7FFD pages
+; memory, before any bank block loads: with the record's other bits kept,
+; bank 0 is marked at #C000, bank 1 marked differently (its own byte read
+; first and put back after, so 128 BASIC's RAM disk is never changed), and
+; bank 0 read again. Where the port pages nothing (a 48K, or a 128K whose
+; paging is locked) both marks land in the same memory and the second
+; comes back: the loader returns to BASIC at once with BC not 0, and the
+; starting line (IF USR ... THEN PRINT) prints the words. Every other way
+; back to BASIC then returns BC = 0: a block that does not load here, and
+; the player's program at its end.
 
         ifndef ORIGIN
 ORIGIN  equ     #5F00
@@ -44,6 +56,31 @@ LD_BYTES equ    #0556           ; the ROM's tape loader
         org     ORIGIN
 
 program:
+        ifdef   CHECK128
+        ld      a,(BANKM)
+        and     #F8
+        ld      d,a                     ; bank 0, the other bits kept
+        ld      bc,#7FFD
+        ld      hl,#C000
+        di
+        out     (c),d
+        ld      (hl),d                  ; bank 0's mark
+        inc     d
+        out     (c),d
+        ld      e,(hl)                  ; bank 1's own byte, kept
+        ld      (hl),d                  ; bank 1's mark
+        dec     d
+        out     (c),d
+        ld      a,(hl)                  ; bank 0's mark where the port pages
+        inc     d
+        out     (c),d
+        ld      (hl),e                  ; bank 1's byte put back
+        dec     d
+        out     (c),d
+        ei
+        cp      d
+        ret     nz                      ; no paging: back to BASIC, BC = #7FFD
+        endif
         ld      a,(BANKM)
         ld      (first_bank),a
         ld      hl,table
@@ -105,7 +142,13 @@ program:
         jp      PLAYER
 .failed:
         ld      a,(first_bank)
+        ifdef   CHECK128
+        call    select
+        ld      bc,0                    ; the check passed: nothing printed
+        ret
+        else
         jp      select
+        endif
 
 ; Selects the memory paging A: port #7FFD and the system's record of it,
 ; with interrupts off for the two writes.

@@ -2,7 +2,8 @@
 // What the mixed player's tests share (docs/specs/mixed-player-spec.md
 // section 15): every song of test 1, the song and its loop three times, and
 // test 2's check of the chip writes within each Play call. Used by
-// tests/players/mixed-player.test.js and tests/players/mixed-tape.test.js,
+// tests/players/mixed-player.test.js, tests/players/mixed-tape.test.js and
+// tests/players/mixed-banks.test.js,
 // with the App object the test has loaded (src/formats/mixed.js included).
 'use strict';
 const fs = require('node:fs');
@@ -69,4 +70,20 @@ function checkWrites(calls, loopFrames, startRegs, what) {
   });
 }
 
-module.exports = { songs, threePasses, loopCalls, checkWrites, ORDER };
+// The frames of a tape's run from the first Play call: frame 0 (before the
+// first interrupt) is never kept; a packed tape unpacks first, so Start's
+// writes may stand in a frame of their own, and a frame with no writes may
+// follow before the first Play.
+// Start's writes (6.2): R0 to R12 in order, R7 = #3F, the rest 0.
+const START_WRITES = [0, 0, 0, 0, 0, 0, 0, 0x3f, 0, 0, 0, 0, 0].map((v, r) => r + ':' + v).join(' ');
+function fromFirstPlay(run) {
+  let f = 0;
+  while (f < run.frameWrites.length && !run.frameWrites[f].length) f++;
+  if (f < run.frameWrites.length && run.frameWrites[f].map((x) => x.reg + ':' + x.value).join(' ') === START_WRITES) {
+    f++;
+    while (f < run.frameWrites.length && !run.frameWrites[f].length) f++;
+  }
+  return { frames: run.frames.slice(f), writes: run.frameWrites.slice(f) };
+}
+
+module.exports = { songs, threePasses, loopCalls, checkWrites, fromFirstPlay, ORDER };

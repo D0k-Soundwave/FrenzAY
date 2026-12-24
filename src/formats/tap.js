@@ -77,7 +77,11 @@
   var App = window.App = window.App || {};
   var formats = App.formats = App.formats || {};
 
-  var TOKEN = { CLEAR: 0xfd, LOAD: 0xef, CODE: 0xaf, SCREEN: 0xaa, RANDOMIZE: 0xf9, USR: 0xc0, VAL: 0xb0, BORDER: 0xe7 };
+  var TOKEN = { CLEAR: 0xfd, LOAD: 0xef, CODE: 0xaf, SCREEN: 0xaa, RANDOMIZE: 0xf9, USR: 0xc0, VAL: 0xb0, BORDER: 0xe7, IF: 0xfa, THEN: 0xcb, PRINT: 0xf5 };
+  // The one text in any export: a banked mixed-form song's starting line
+  // prints it on a machine without 128K paging (EXP-017; the wording is
+  // the project's own ruling, mixed-player-spec.md 9.9 point 2).
+  var NEEDS_128K = 'Needs a 128K';
   var NAME_LENGTH = 10;
 
   // The lowest address a .tap may load at (compact-player-spec.md 15.10.4):
@@ -94,8 +98,8 @@
   var PLAYER_STACK = 14;     // the deepest either player's stack goes [M: 26 November 2026, test-only Z80 core]
   var BAR_STACK = 18;        // the deepest the program goes with the song bar: USR's return, the frame's call, the bar's and its own 12 [M: 24 December 2026, test-only Z80 core, tests/players/song-bar.test.js; 20 before the bar was made smaller (EXP-008), 18 before it went back to the loop point]
   // screen: the loader also loads the screen; bar: the program calls the bar.
-  function tapFloor(loads, screen, bar) {
-    var end = BASIC_START + basicLoader(65535, 65535, loads, screen).length + VARS_END + EDIT_LINE + LOAD_ROOM + VAL_ROOM;
+  function tapFloor(loads, screen, bar, check) {
+    var end = BASIC_START + basicLoader(65535, 65535, loads, screen, check).length + VARS_END + EDIT_LINE + LOAD_ROOM + VAL_ROOM;
     var low = end + ROM_STACK + STACK_MARKS + (bar ? Math.max(PLAYER_STACK, BAR_STACK) : PLAYER_STACK);
     return Math.ceil(low / 256) * 256;
   }
@@ -153,14 +157,18 @@
   // (EXP-015), with the border black, the screen loaded last: the ROM
   // prints "Bytes: name" on the bottom lines for each CODE header it finds,
   // and the screen's own block then loads over it (CLEAR clears the
-  // screen, so the screen comes after CLEAR).
-  function basicLoader(clear, start, loads, screen) {
+  // screen, so the screen comes after CLEAR). check: a banked mixed-form
+  // song (mixed-player-spec.md 9.9): IF USR VAL "start" THEN PRINT "Needs a
+  // 128K" in RANDOMIZE's place; the code returns BC = 0 after the music and
+  // not 0 where the machine cannot page.
+  function basicLoader(clear, start, loads, screen, check) {
     var load = [];
     for (var i = 0; i < (loads || 1); i++) load.push(TOKEN.LOAD, 0x22, 0x22, TOKEN.CODE, 0x3a);
     if (screen) load.push(TOKEN.LOAD, 0x22, 0x22, TOKEN.SCREEN, 0x3a);
     var border = screen ? [TOKEN.BORDER, TOKEN.VAL, 0x22, 0x30, 0x22, 0x3a] : [];
-    var text = border.concat([TOKEN.CLEAR, TOKEN.VAL, 0x22], digits(clear), [0x22, 0x3a], load,
-      [TOKEN.RANDOMIZE, TOKEN.USR, TOKEN.VAL, 0x22], digits(start), [0x22, 0x0d]);
+    var run = [check ? TOKEN.IF : TOKEN.RANDOMIZE, TOKEN.USR, TOKEN.VAL, 0x22].concat(digits(start), [0x22]);
+    if (check) run = run.concat([TOKEN.THEN, TOKEN.PRINT, 0x22], NEEDS_128K.split('').map(function (c) { return c.charCodeAt(0); }), [0x22]);
+    var text = border.concat([TOKEN.CLEAR, TOKEN.VAL, 0x22], digits(clear), [0x22, 0x3a], load, run, [0x0d]);
     return Uint8Array.from([0, 10, text.length & 0xff, text.length >> 8].concat(text));
   }
 
@@ -221,7 +229,7 @@
         // The bank loader goes just below the player, its table after it,
         // then nothing until the player. With packed bank blocks, the loader
         // that unpacks them, and where each block loads in its bank.
-        var loader = banksPacked ? packedLoader(sp.origin) : players.banks;
+        var loader = banksPacked || sp.needs128 ? loaderFor(sp.origin, banksPacked, !!sp.needs128) : players.banks;
         if (!loader) return { ok: false, error: 'The bank loader cannot be made.' };
         var table = [segs.length];
         segs.forEach(function (b) {
@@ -230,7 +238,7 @@
         });
         var gap = sp.origin - loader.labels.table - table.length;
         if (gap < 0) return { ok: false, error: 'The bank loader does not fit below the player.' };
-        code = join([banksPacked ? loader.bytes : players.bytesOf(loader), Uint8Array.from(table), new Uint8Array(gap), sp.code]);
+        code = join([loader.bytes || players.bytesOf(loader), Uint8Array.from(table), new Uint8Array(gap), sp.code]);
         codeStart = loader.origin;
       }
       // The code block as it is, or packed (compact-player-spec.md 15.5) when
@@ -243,13 +251,13 @@
       // memory under it (a CLEAR lower than that is refused or crashes).
       // An address chosen below it is refused even where the form chosen
       // does not use it.
-      var floor = tapFloor(apart || (o.songAddress !== undefined && o.songAddress !== null) ? 2 : 1, !!screen, bar.made);
+      var floor = tapFloor(apart || (o.songAddress !== undefined && o.songAddress !== null) ? 2 : 1, !!screen, bar.made, !!sp.needs128);
       var chosenLow = [o.tapAddress, o.songAddress].some(function (a) { return Number.isInteger(a) && a < floor; });
       if (chosenLow || (apart ? Math.min(codeStart, apart.address) : codeStart) < floor) {
         return { ok: false, id: 'export.tap.too-low', values: { addr: floor }, error: 'A .tap cannot start below ' + floor + '.' };
       }
       function tapOf(load, block, usr) {
-        var basic = basicLoader((apart ? Math.min(codeStart, apart.address) : codeStart) - 1, usr, apart ? 2 : 1, !!screen);
+        var basic = basicLoader((apart ? Math.min(codeStart, apart.address) : codeStart) - 1, usr, apart ? 2 : 1, !!screen, !!sp.needs128);
         var list = [];
         list.push(tapBlock(0x00, tapHeader({ type: 0, name: name, length: basic.length, param1: 10, param2: basic.length })));
         list.push(tapBlock(0xff, basic));
@@ -586,12 +594,17 @@
       return seg;
     });
   }
-  // The bank loader that unpacks its blocks (banks.asm with PACKED), at
-  // the prebuilt loader's place, just below the player.
-  function packedLoader(player) {
+  // The bank loader that unpacks its blocks (banks.asm with PACKED), or
+  // that first checks for 128K paging (CHECK128, a banked mixed-form song,
+  // mixed-player-spec.md 9.9), or both, at the prebuilt loader's place,
+  // just below the player.
+  function loaderFor(player, packIt, check) {
     if (!formats.z80asm || !App.players.sources || !App.players.sources.banks) return null;
     var base = App.players.banks;
-    var made = formats.z80asm.assemble(App.players.sources.banks, { defines: { PACKED: true, ORIGIN: base.origin, PLAYER: player } });
+    var d = { ORIGIN: base.origin, PLAYER: player };
+    if (packIt) d.PACKED = true;
+    if (check) d.CHECK128 = true;
+    var made = formats.z80asm.assemble(App.players.sources.banks, { defines: d });
     return { origin: made.origin, labels: made.labels, bytes: made.bytes };
   }
 

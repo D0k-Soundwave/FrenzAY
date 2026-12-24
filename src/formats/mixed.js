@@ -6,7 +6,7 @@
 // through calls that may hold calls; a channel's tone stored as a note of the
 // song's own table where that is how the value came about, so a call can
 // replay a run at another pitch. Written from docs/specs/mixed-player-spec.md
-// draft 0.4, sections 2 to 6, 12 to 14, and from nothing else. Not yet used
+// draft 0.4, sections 2 to 6, 9, 12 to 14, and from nothing else. Not yet used
 // by any export: the compact and stream forms stay what every export uses
 // until the mixed player has passed the same frame tests (EXP-017).
 //
@@ -25,7 +25,11 @@
 //              [{ frame, value }] of a game build (section 7), each a value
 //              in the shared frame item of its frame (bit 4); reach:
 //              the notes an effect bank's note forms reach (packEffects),
-//              which the table holds as well
+//              which the table holds as well; banked (true, or the bytes
+//              a segment may hold, for tests) or cuts (the cut frames):
+//              the banked form of section 9, cut where each segment fills
+//              a bank, each segment packed on its own (no call crosses a
+//              cut, no Wait runs across one, the running base cleared)
 //     packed   { data, loops, notes, table12, form6, volItem, events,
 //                eventItems, depths, depth,
 //                head, lowest, highest, streams: [{ start, loop, bytes }],
@@ -35,7 +39,13 @@
 //              3.1); table12: the 12-value table (5.3) where the rule gives
 //              every entry used, else the table in full; depths: each
 //              sub-stream's own deepest nesting (4.4 point 4); form6 and
-//              volItem: the data holds a form 6 or a volume item
+//              volItem: the data holds a form 6 or a volume item; tableAt
+//              where the note table is. Banked: data is the main part
+//              (the header, the bank table, the note table), segments the
+//              segments' bytes, each read at #C000 (segment 1 on with its
+//              own four starts first), segmentStreams each segment's four
+//              sub-streams, banks each one's bank, loopSegment, cuts; more
+//              than five segments throws a RangeError, id export.too-long
 //   playMixed(packed, count, build) -> { frames, writes, times, depth, stack, game }
 //     the app's own player of the data (sections 4 and 6.4), count frames:
 //     frames[k] is the chip after Play call k (R0 to R12 as held, R13 as
@@ -48,7 +58,10 @@
 //     the game writes to Volume target and Fade speed before call k;
 //     build.bound: each call's T as the fade's bound over anything the
 //     game may write (14). game[k] is the block's Event, Event count and
-//     Volume now after call k
+//     Volume now after call k; segs[k] the segment paged in after it (a
+//     banked song); early, form 6 items read before their sub-stream's
+//     first note form since the start, a cut or the loop (0 for every song
+//     the packer writes); with build.trace, at[k] the four positions
 //   mixedPlayer(packed, options) -> { bytes, labels, origin, work, workSize, defines }
 //     the player assembled for the song (EXP-011) by the app's own
 //     assembler, at options.origin with its working memory at options.work;
@@ -92,7 +105,8 @@
 //     mixedPlayer; with effects, instruments [{ id, sample, note, length,
 //     ... }] (song instruments recorded as effects, SND-006) and pitch
 //     { [effect id]: { low, high } } (effects of changeable pitch), both
-//     through src/core/effect-notes.js
+//     through src/core/effect-notes.js; banked (with prog): every way in
+//     the banked form (section 9), export.too-long where none fits
 //
 // Readings taken here, so the player and this file agree:
 //   - a channel item marks a tone written as raw bytes only where that byte
@@ -127,7 +141,7 @@
   var MOST_NEAR = 255;           // a near call's distance back
   var DEPTH_CAP = 8;             // 4.4 point 4
   var VOLUME = 0x30;             // #30 to #3F, the volume item
-  var NEXT = 0x7e;               // Next segment (banked songs, not built)
+  var NEXT = 0x7e;               // Next segment (banked songs, section 9)
   var END = 0x7f;
   var CALL = 0x80;
   var CALL_PITCH = 0x20;
@@ -191,9 +205,12 @@
     var loopFrame = loops ? o.loopFrame || 0 : -1;
     var table = o.notes ? tableOf(o.notes) : null;
     var end = frames.length ? frames[frames.length - 1] : null;
+    // A banked song's cut frames (9.4): no Wait runs across one.
+    var cutAt = {};
+    (o.cuts || []).forEach(function (f) { cutAt[f] = true; });
     var channels = [];
-    for (var c = 0; c < 3; c++) channels.push(channelPlaces(frames, loopFrame, end, c, table));
-    return { channels: channels, shared: sharedPlaces(frames, loopFrame, end, eventsAt(o.events, frames.length)) };
+    for (var c = 0; c < 3; c++) channels.push(channelPlaces(frames, loopFrame, end, c, table, false, cutAt));
+    return { channels: channels, shared: sharedPlaces(frames, loopFrame, end, eventsAt(o.events, frames.length), cutAt) };
   }
 
   // Event markers (section 7, EXP-009): { frame: value }, each frame at most
@@ -214,7 +231,10 @@
 
   // fresh: nothing is known of the chip before the first frame (an
   // effect's start, 12.1 point 1), so the first item marks everything.
-  function channelPlaces(frames, loopFrame, end, c, table, fresh) {
+  // cutAt: the cut frames of a banked song, where a Wait is cut (9.4).
+  // Every place keeps the frame it starts on.
+  function channelPlaces(frames, loopFrame, end, c, table, fresh, cutAt) {
+    var cut = cutAt || {};
     var regs = [2 * c, 2 * c + 1, 8 + c];
     var state = fresh ? [-1, -1, -1] : [START[regs[0]], START[regs[1]], START[regs[2]]];
     var mix = fresh ? -1 : 3;
@@ -231,8 +251,8 @@
       state = v;
       mix = m;
       if (!ch[0] && !ch[1] && !ch[2] && !mixCh) {
-        if (wait && !isLoop && wait.frames < MOST_WAIT) { wait.frames++; continue; }
-        wait = { wait: true, frames: 1, loop: isLoop };
+        if (wait && !isLoop && !cut[i] && wait.frames < MOST_WAIT) { wait.frames++; continue; }
+        wait = { wait: true, frames: 1, loop: isLoop, frame: i };
         out.push(wait);
         continue;
       }
@@ -240,7 +260,7 @@
       var P = v[0] | (v[1] << 8);
       var tone = ch[0] || ch[1] ? { lo: ch[0], hi: ch[1] } : null;
       var vol = ch[2] ? v[2] : -1;
-      var place = { mix: m, mixCh: mixCh, vol: vol, tone: tone, P: P, lo: v[0], hi: v[1], loop: isLoop };
+      var place = { mix: m, mixCh: mixCh, vol: vol, tone: tone, P: P, lo: v[0], hi: v[1], loop: isLoop, frame: i };
       place.volItem = !isLoop && !tone && !mixCh && vol >= 0 && vol < 16;
       out.push(place);
     }
@@ -257,7 +277,8 @@
     return out;
   }
 
-  function sharedPlaces(frames, loopFrame, end, eventAt) {
+  function sharedPlaces(frames, loopFrame, end, eventAt, cutAt) {
+    var cut = cutAt || {};
     var regs = [6, 11, 12];
     var state = [START[6], START[11], START[12]];
     var out = [];
@@ -278,13 +299,13 @@
       // so a call replays it only where the place has the same value (7.4).
       if (eventAt[i] !== undefined) { mask |= 16; vals.push(eventAt[i]); }
       if (!mask) {
-        if (wait && !isLoop && wait.frames < MOST_WAIT) { wait.frames++; continue; }
-        wait = { wait: true, frames: 1, loop: isLoop };
+        if (wait && !isLoop && !cut[i] && wait.frames < MOST_WAIT) { wait.frames++; continue; }
+        wait = { wait: true, frames: 1, loop: isLoop, frame: i };
         out.push(wait);
         continue;
       }
       wait = null;
-      out.push({ mask: mask, vals: vals, loop: isLoop });
+      out.push({ mask: mask, vals: vals, loop: isLoop, frame: i });
     }
     out.forEach(function (t) { t.size = t.wait ? 1 : 1 + t.vals.length; t.key = t.wait ? 'w' + t.frames : 's' + t.mask + ':' + t.vals.join(','); });
     return out;
@@ -516,30 +537,44 @@
 
   // ------------------------------------------------------------------ the data
 
+  // A banked song (section 9): each segment at most one bank, read at
+  // #C000; the banks used in order, at most five.
+  var BANK_BYTES = 16384;
+  var BANK_ORDER = [0, 1, 3, 4, 6];
+  var SEG_STARTS = 8;            // a segment's own four start offsets, from segment 1 on (9.2)
+
+  // options.cuts [frames] or options.banked (true, or the bytes a segment
+  // may hold, for tests): the banked form of section 9. Each segment's
+  // places packed on their own, so no call crosses a cut and the running
+  // base starts cleared in each (9.4).
   function packMixed(frames, options) {
     var o = options || {};
     var loops = o.loops !== false;
     var loopFrame = loops ? o.loopFrame || 0 : -1;
     var depth = o.depth || DEPTH_CAP;
     if (depth < 1 || depth > DEPTH_CAP) throw new RangeError('the depth is 1 to ' + DEPTH_CAP);
-    var items = mixedItems(frames, { loops: loops, loopFrame: loopFrame, notes: o.notes, events: o.events });
+    var cuts = o.cuts ? o.cuts.slice() : o.banked ? cutsFor(frames, o) : null;
+    if (cuts) cuts.forEach(function (f, i) { if (!(f > (i ? cuts[i - 1] : 0) && f < frames.length)) throw new RangeError('the cut frames must rise inside the song'); });
+    if (cuts && cuts.length >= BANK_ORDER.length) throw tooLong();
+    var items = mixedItems(frames, { loops: loops, loopFrame: loopFrame, notes: o.notes, events: o.events, cuts: cuts });
     var table = o.notes ? tableOf(o.notes) : null;
-    var ch = packKind(items.channels, depth, channelKind(table, !!table && o.form6 !== false), o.across !== false);
-    var sh = packKind([items.shared], depth, sharedKind, true);
+    var segs = segmentPacks(items, cuts ? [0].concat(cuts, [frames.length]) : null, depth, channelKind(table, !!table && o.form6 !== false), o.across !== false);
 
     // The notes reached, pitches included (5.1 point 5), and the table.
     var reached = {};
     var volItems = 0;
     var form6s = 0;
     var eventItems = 0;
-    sh.outs.forEach(function (it) { if (it.lit && it.lit.mask & 16) eventItems++; });
-    ch.outs.forEach(function (it) {
-      it.exp.forEach(function (p) {
-        var s = p[0];
-        if (s.form === 4 || s.form === 5) reached[s.n + p[1]] = true;
+    segs.forEach(function (pk) {
+      pk.sh.outs.forEach(function (it) { if (it.lit && it.lit.mask & 16) eventItems++; });
+      pk.ch.outs.forEach(function (it) {
+        it.exp.forEach(function (p) {
+          var s = p[0];
+          if (s.form === 4 || s.form === 5) reached[s.n + p[1]] = true;
+        });
+        if (it.lit && it.lit.volItem) volItems++;
+        if (it.lit && it.lit.form === 6) form6s++;
       });
-      if (it.lit && it.lit.volItem) volItems++;
-      if (it.lit && it.lit.form === 6) form6s++;
     });
     // The notes an effect bank reaches at every shift of its range (12.1
     // point 3, 5.1 point 5): the table holds them too.
@@ -557,13 +592,109 @@
       else for (var n = lowest; n <= highest; n++) { var p = table.period(n); tableBytes.push(p & 0xff, p >> 8); }
     }
     var head = loops ? 16 : 8;
+    var stats = { calls: 0, nearCalls: 0, pitchCalls: 0, crossCalls: 0 };
+    var out = {
+      loops: loops, loopFrame: loopFrame, frames: frames.length, notes: notePart, table12: !!values, values: values,
+      form6: form6s > 0, volItem: volItems > 0, events: eventItems > 0, eventItems: eventItems,
+      head: head, lowest: lowest, highest: highest, tableBytes: tableBytes.length, volItems: volItems, form6s: form6s
+    };
+    var depths;
+    if (!cuts) {
+      // Memory order: header, table, A, B, C, shared; each sub-stream ends
+      // with its End, except B, C and shared in a song that ends (4.5.5).
+      var placed = placeGroups(segs[0], [END, loops ? END : 0, loops ? END : 0, loops ? END : 0], head + tableBytes.length);
+      if (placed.at > 0xffff) throw new RangeError('the song data is too big for one block');
+      var data = new Uint8Array(placed.at);
+      writeGroups(placed.groups, data, stats);
+      placed.groups.forEach(function (g, k) {
+        data[k * (loops ? 4 : 2)] = g.start & 0xff;
+        data[k * (loops ? 4 : 2) + 1] = g.start >> 8;
+        if (loops) {
+          if (g.loop < 0) throw new Error('a sub-stream has no loop item');
+          data[k * 4 + 2] = g.loop & 0xff;
+          data[k * 4 + 3] = g.loop >> 8;
+        }
+      });
+      data.set(tableBytes, head);
+      depths = placed.groups.map(function (g) { return g.depth; });
+      out.data = data;
+      out.tableAt = head;
+      out.streams = placed.groups.map(function (g) { return { start: g.start, loop: g.loop, bytes: sizeOf(g) + (g.end ? 1 : 0), depth: g.depth }; });
+    } else {
+      // Main memory: the header (segment 0's starts and the loop offsets,
+      // counted from #C000), the bank table (the loop segment, then each
+      // segment's bank) and the note table (3, 9.2, 9.6). Each segment: from
+      // segment 1 on its own four starts, then A, B, C, shared; A ends with
+      // Next segment, or in the last segment with End; B, C and shared store
+      // no End (9.5, 9.6).
+      var main = new Uint8Array(head + 1 + segs.length + tableBytes.length);
+      var loopSeg = loops ? -1 : 0;
+      depths = [0, 0, 0, 0];
+      out.segments = [];
+      out.segmentStreams = [];
+      segs.forEach(function (pk, s) {
+        var last = s === segs.length - 1;
+        var pl = placeGroups(pk, [last ? END : NEXT, 0, 0, 0], s ? SEG_STARTS : 0);
+        if (pl.at > (o.banked > 1 ? o.banked : BANK_BYTES)) throw new RangeError('a segment is larger than a bank');
+        var seg = new Uint8Array(pl.at);
+        writeGroups(pl.groups, seg, stats);
+        pl.groups.forEach(function (g, k) {
+          var at = s ? seg : main;
+          var step = s ? 2 : loops ? 4 : 2;
+          at[k * step] = g.start & 0xff;
+          at[k * step + 1] = g.start >> 8;
+          if (g.loop >= 0) {
+            if (loopSeg >= 0 && loopSeg !== s) throw new Error('the loop items are in two segments');
+            loopSeg = s;
+            main[k * 4 + 2] = g.loop & 0xff;
+            main[k * 4 + 3] = g.loop >> 8;
+          }
+          depths[k] = Math.max(depths[k], g.depth);
+        });
+        out.segments.push(seg);
+        out.segmentStreams.push(pl.groups.map(function (g) { return { start: g.start, loop: g.loop, bytes: sizeOf(g) + (g.end ? 1 : 0), depth: g.depth }; }));
+      });
+      if (loopSeg < 0) throw new Error('a sub-stream has no loop item');
+      main[head] = loopSeg;
+      segs.forEach(function (pk, s) { main[head + 1 + s] = BANK_ORDER[s]; });
+      main.set(tableBytes, head + 1 + segs.length);
+      out.data = main;
+      out.tableAt = head + 1 + segs.length;
+      out.banked = true;
+      out.cuts = cuts;
+      out.banks = BANK_ORDER.slice(0, segs.length);
+      out.loopSegment = loopSeg;
+      out.streams = out.segmentStreams[0];
+    }
+    out.depths = depths;
+    out.depth = Math.max.apply(null, depths);
+    return Object.assign(out, stats);
+  }
 
-    // Memory order: header, table, A, B, C, shared; each sub-stream ends
-    // with its End, except B, C and shared in a song that ends (4.5.5).
-    var at = head + tableBytes.length;
+  // Each segment's two packs (channels and shared), from the places of
+  // its frames; bounds null: the whole song, one block.
+  function segmentPacks(items, bounds, depth, kindC, across) {
+    if (!bounds) return [{ ch: packKind(items.channels, depth, kindC, across), sh: packKind([items.shared], depth, sharedKind, true) }];
+    var out = [];
+    for (var s = 0; s + 1 < bounds.length; s++) {
+      var chs = items.channels.map(placesIn(bounds[s], bounds[s + 1]));
+      var shl = placesIn(bounds[s], bounds[s + 1])(items.shared);
+      out.push({ ch: packKind(chs, depth, kindC, across), sh: packKind([shl], depth, sharedKind, true), lists: chs, shared: shl });
+    }
+    return out;
+  }
+  function placesIn(from, to) {
+    return function (list) { return list.filter(function (p) { return p.frame >= from && p.frame < to; }); };
+  }
+
+  // One block's four sub-streams laid out from `at` in memory order A, B,
+  // C, shared: each item's place and each call's size (near where the
+  // distance allows), each sub-stream's start, loop item and depth; ends[k]
+  // the byte sub-stream k ends with (End or Next segment), 0 for none.
+  function placeGroups(pk, ends, at) {
     var groups = [];
-    ch.streams.forEach(function (s, k) { groups.push({ pack: ch, first: s.first, count: s.count, end: loops || k === 0, bytesOf: channelBytes }); });
-    groups.push({ pack: sh, first: 0, count: sh.outs.length, end: loops, bytesOf: sharedBytes });
+    pk.ch.streams.forEach(function (s, k) { groups.push({ pack: pk.ch, first: s.first, count: s.count, end: ends[k], bytesOf: channelBytes }); });
+    groups.push({ pack: pk.sh, first: 0, count: pk.sh.outs.length, end: ends[3], bytesOf: sharedBytes });
     groups.forEach(function (g) {
       g.start = at;
       g.loop = -1;
@@ -578,46 +709,92 @@
       }
       if (g.end) at += 1;
     });
-    if (at > 0xffff) throw new RangeError('the song data is too big for one block');
-    var data = new Uint8Array(at);
-    var calls = 0;
-    var nearCalls = 0;
-    var pitchCalls = 0;
-    var crossCalls = 0;
-    groups.forEach(function (g, k) {
+    return { groups: groups, at: at };
+  }
+  // The laid-out items written into `data`, the calls counted in stats.
+  function writeGroups(groups, data, stats) {
+    groups.forEach(function (g) {
       for (var i = g.first; i < g.first + g.count; i++) {
         var it = g.pack.outs[i];
         var b;
         if (it.call !== undefined) {
           var src = g.pack.outs[it.call];
           var dist = it.at - src.at;
-          calls++;
-          if (it.pitch) pitchCalls++;
-          if (src.stream !== it.stream) crossCalls++;
-          if (dist <= MOST_NEAR) nearCalls++;
+          stats.calls++;
+          if (it.pitch) stats.pitchCalls++;
+          if (src.stream !== it.stream) stats.crossCalls++;
+          if (dist <= MOST_NEAR) stats.nearCalls++;
           b = callBytes(it, src, dist);
         } else b = g.bytesOf(it.lit);
         if (b.length !== it.size) throw new Error('an item\'s size moved');
         data.set(b, it.at);
       }
-      if (g.end) data[g.start + sizeOf(g)] = END;
-      data[k * (loops ? 4 : 2)] = g.start & 0xff;
-      data[k * (loops ? 4 : 2) + 1] = g.start >> 8;
-      if (loops) {
-        if (g.loop < 0) throw new Error('a sub-stream has no loop item');
-        data[k * 4 + 2] = g.loop & 0xff;
-        data[k * 4 + 3] = g.loop >> 8;
-      }
+      if (g.end) data[g.start + sizeOf(g)] = g.end;
     });
-    data.set(tableBytes, head);
-    var depths = groups.map(function (g) { return g.depth; });
-    return {
-      data: data, loops: loops, loopFrame: loopFrame, frames: frames.length, notes: notePart, table12: !!values, values: values,
-      form6: form6s > 0, volItem: volItems > 0, events: eventItems > 0, eventItems: eventItems, depths: depths, depth: Math.max.apply(null, depths),
-      head: head, lowest: lowest, highest: highest, tableBytes: tableBytes.length,
-      streams: groups.map(function (g) { return { start: g.start, loop: g.loop, bytes: sizeOf(g) + (g.end ? 1 : 0), depth: g.depth }; }),
-      calls: calls, nearCalls: nearCalls, pitchCalls: pitchCalls, crossCalls: crossCalls, volItems: volItems, form6s: form6s
+  }
+
+  // The cut frames of a banked song (9.4): each segment as long as one
+  // bank holds, cut at the last frame that fits (the fewest cuts). A span
+  // is first judged from the rest of the song packed from the segment's
+  // start (a call looks only back, so the items before a frame are nearly
+  // those of the span ending there), then packed on its own and moved
+  // earlier until it fits.
+  function cutsFor(frames, o) {
+    var room = o.banked > 1 ? o.banked : BANK_BYTES;
+    var loops = o.loops !== false;
+    var loopFrame = loops ? o.loopFrame || 0 : -1;
+    var table = o.notes ? tableOf(o.notes) : null;
+    var kindC = channelKind(table, !!table && o.form6 !== false);
+    var n = frames.length;
+    var span = function (a, b) {
+      var items = mixedItems(frames, { loops: loops, loopFrame: loopFrame, notes: o.notes, events: o.events, cuts: [a, b].filter(function (x) { return x > 0 && x < n; }) });
+      var pk = segmentPacks(items, [a, b], o.depth || DEPTH_CAP, kindC, o.across !== false)[0];
+      return { pk: pk, pl: placeGroups(pk, [b < n ? NEXT : END, 0, 0, 0], a ? SEG_STARTS : 0) };
     };
+    var cuts = [];
+    var from = 0;
+    while (from < n) {
+      var rest = span(from, n);
+      if (rest.pl.at <= room) break;
+      if (cuts.length + 1 >= BANK_ORDER.length) throw tooLong();
+      var b = judgeCut(rest, from ? SEG_STARTS + 1 : 1, room);
+      for (;;) {
+        if (b <= from) throw new RangeError('one frame does not fit in a bank');
+        var got = span(from, b).pl.at;
+        if (got <= room) break;
+        b -= Math.max(1, Math.ceil((got - room) * (b - from) / got));
+      }
+      cuts.push(b);
+      from = b;
+    }
+    return cuts;
+  }
+  // The latest frame before which the items of `rest` (laid out from the
+  // segment's start) and the fixed bytes fit in `room`.
+  function judgeCut(rest, fixed, room) {
+    var marks = [];
+    rest.pl.groups.forEach(function (g, k) {
+      var places = k < 3 ? rest.pk.lists[k] : rest.pk.shared;
+      for (var i = g.first; i < g.first + g.count; i++) marks.push([places[g.pack.outs[i].from].frame, g.pack.outs[i].size]);
+    });
+    marks.sort(function (x, y) { return x[0] - y[0]; });
+    var sum = fixed;
+    for (var j = 0; j < marks.length;) {
+      var f = marks[j][0];
+      var add = 0;
+      while (j < marks.length && marks[j][0] === f) add += marks[j++][1];
+      if (sum + add > room) return f;
+      sum += add;
+    }
+    return marks.length ? marks[marks.length - 1][0] : 0;
+  }
+  // A song too long for the five banks (9.3): export.too-long, as the
+  // stream says it ({ n: the bytes it needs at the least, max }).
+  function tooLong() {
+    var e = new RangeError('the song needs more than five banks');
+    e.id = 'export.too-long';
+    e.values = { n: null, max: BANK_ORDER.length * BANK_BYTES };
+    return e;
   }
   function sizeOf(g) {
     var n = 0;
@@ -886,6 +1063,16 @@
   // loop's jr 12, call 17, ei 4, halt 4 (the interrupt itself is the
   // machine's); the bar's call 17 more (EXP-015).
   var PROGRAM = { frame: 114, barCall: 17 };
+  // A banked song (section 9, the program build, Small) [C: from the
+  // instructions of src/players/mixed.asm, 24 December 2026]: from A's
+  // Next segment (its test for End not taken) to the next item read, the
+  // segment paged in and all four positions set (nextseg 534: page 125,
+  // seats 346; the call and test 31, the position read again 52); a
+  // looping song's End the same way through the loop segment (the test
+  // taken 19, loopseg 518, its call 17 and the jump back 64); a song's End
+  // that does not loop, its test taken, before the usual end. Only at a
+  // cut and at the loop.
+  var BANK = { next: 617, endLoop: 618, fin: 19 };
   // The most stack Start, Play or Stop uses in any build, the return
   // address included: Start's own state step (6.2) [M: test 15].
   var STACK = 8;
@@ -989,14 +1176,34 @@
     var writes = [];
     var times = [];
     var deepest = [0, 0, 0, 0];
-    var lowest = packed.notes ? d[packed.head] : 0;
+    // Where the note table is: after the header, and in a banked song after
+    // the bank table too (section 3).
+    var tableAt = packed.tableAt === undefined ? packed.head : packed.tableAt;
+    var lowest = packed.notes ? d[tableAt] : 0;
     var period = function (n) {
       var i = (n - lowest) & 0xff;
       if (packed.table12) {
-        var v = word(d, packed.head + 1 + 2 * (i % 12));
+        var v = word(d, tableAt + 1 + 2 * (i % 12));
         return ((v >> (1 + Math.floor(i / 12))) + 1) >> 1;
       }
-      return word(d, packed.head + 1 + 2 * i);
+      return word(d, tableAt + 1 + 2 * i);
+    };
+    // A banked song (section 9): the segment paged in, each read from its
+    // first byte; Next segment and a looping song's End set all four
+    // positions (9.5, 9.6). early counts form 6 items read before their
+    // sub-stream's first note form since the start, a cut or the loop
+    // (5.1 point 6, 9.4): 0 in every song the packer writes. segs[k] is
+    // the segment paged in after Play call k; with build.trace, at[k] each
+    // sub-stream's position after it.
+    var segData = packed.banked ? packed.segments : null;
+    var seg = 0;
+    var segs = [];
+    var noteSeen = [false, false, false];
+    var early = 0;
+    var at = [];
+    var seat = function (mem, at, step) {
+      for (var q = 0; q < 4; q++) subs[q].pos = word(mem, at + q * step);
+      noteSeen = [false, false, false];
     };
     var jump = build && build.prog ? 0 : K.jump;
     // The effect's state (12.3, 12.4): the music's copies and held flags
@@ -1108,7 +1315,7 @@
       // effect's channel, 5 its shared; gives 'end' where a song that ends
       // read its End, 'ended' where the effect read its own.
       var readSub = function (k, s) {
-        var mem = k < 4 ? d : bank;
+        var mem = k < 4 ? (segData ? segData[seg] : d) : bank;
         var isFx = k >= 4;
         if (s.wait > 0) { s.wait--; T += K.waitOn; return null; }
         T += K.read;
@@ -1163,7 +1370,16 @@
               T += K.push[nb];
               continue;
             }
-            // End (Next segment is not in this build)
+            if (c === NEXT && segData && k === 0) {
+              // Next segment (9.5): the next segment, every position at its starts
+              seg++;
+              seat(segData[seg], 0, 2);
+              mem = segData[seg];
+              pos = s.pos;
+              T += BANK.next;
+              continue;
+            }
+            // End
             if (isFx) {
               // the effect's End (12.4.3): Effect now 0, its channel free and handed back
               T += EFX.effEnd;
@@ -1173,7 +1389,17 @@
               return 'ended';
             }
             if (fx) T += EFX.endMusic;
-            if (packed.loops) { pos = word(d, k * 4 + 2); T += K.endLoop + (addr ? K.addrEnd : 0); continue; }
+            if (packed.loops && segData) {
+              // A's End in a banked song (9.6): the loop segment, every position at its loop offset
+              seg = packed.loopSegment;
+              seat(d, 2, 4);
+              mem = segData[seg];
+              pos = s.pos;
+              T += BANK.endLoop;
+              continue;
+            }
+            if (packed.loops) { pos = word(d, k * 4 + 2); T += K.endLoop + (addr ? K.addrEnd : 0); if (k < 3) noteSeen[k] = false; continue; }
+            if (segData) T += BANK.fin;
             finished = true;
             if (fx) {
               T += EFX.endStop;
@@ -1234,23 +1460,25 @@
             var form = ((c >> 1) & 3) | ((c >> 3) & 4);
             if (form < 4) {
               T += K.raw[form];
-              if (form & 1) T += fx ? EFX.rawLo + mout(2 * k, d[pos++]) : (out(2 * k, d[pos++]), 0);
-              if (form & 2) T += fx ? EFX.rawHi + mout(2 * k + 1, d[pos++]) : (out(2 * k + 1, d[pos++]), 0);
+              if (form & 1) T += fx ? EFX.rawLo + mout(2 * k, mem[pos++]) : (out(2 * k, mem[pos++]), 0);
+              if (form & 2) T += fx ? EFX.rawHi + mout(2 * k + 1, mem[pos++]) : (out(2 * k + 1, mem[pos++]), 0);
             } else {
               var p;
               if (six) T += K.form6Test;
+              if (form === 6 && !noteSeen[k]) early++;
+              if (form !== 6) noteSeen[k] = true;
               if (form === 6) {
-                var off = d[pos++];
+                var off = mem[pos++];
                 p = (base[k] + (off > 127 ? off - 256 : off)) & 0xffff;
                 T += K.form6;
               } else {
-                var note = d[pos++];
+                var note = mem[pos++];
                 var idx = (note + s.pitch - lowest) & 0xff;
                 T += K.note + (packed.table12 ? K.twelve + K.octave * Math.floor(idx / 12) : K.full) + K.pop + (addr ? (packed.table12 ? K.addrTwelve : K.addrFull) : 0);
                 p = period(note + s.pitch);
                 if (six) { base[k] = p; T += K.baseSet; }
                 if (form === 5) {
-                  var ro = d[pos++];
+                  var ro = mem[pos++];
                   p = (p + (ro > 127 ? ro - 256 : ro)) & 0xffff;
                   T += K.form5;
                 } else T += K.form4;
@@ -1263,11 +1491,11 @@
               }
             }
             if (c & 0x10 && fade) {
-              var fv = lowered(d[pos]);
-              mv[k] = d[pos++];
+              var fv = lowered(mem[pos]);
+              mv[k] = mem[pos++];
               T += K.volFade + fv.T + (fx ? EFX.volFade + mout(8 + k, fv.value) : (out(8 + k, fv.value), 0));
             } else if (c & 0x10) {
-              T += K.vol + (fx ? EFX.vol + mout(8 + k, d[pos++]) : (out(8 + k, d[pos++]), 0));
+              T += K.vol + (fx ? EFX.vol + mout(8 + k, mem[pos++]) : (out(8 + k, mem[pos++]), 0));
             } else T += K.volNone;
             mix[k] = c & 9;
             T += K.mix;
@@ -1276,11 +1504,11 @@
             [6, 11, 12, 13].forEach(function (reg, b) {
               if (!(c & (1 << b))) { T += K.bitOff; return; }
               T += K.bitOn;
-              if (reg === 6 && fx) T += EFX.r6 + mout(6, d[pos++]);
-              else out(reg, d[pos++]);
+              if (reg === 6 && fx) T += EFX.r6 + mout(6, mem[pos++]);
+              else out(reg, mem[pos++]);
             });
             // an event (section 7): its value in Event, Event count one up
-            if (events && c & 16) { ev = d[pos++]; evCount = (evCount + 1) & 0xff; T += K.evOn; } else if (events) T += K.evOff;
+            if (events && c & 16) { ev = mem[pos++]; evCount = (evCount + 1) & 0xff; T += K.evOn; } else if (events) T += K.evOff;
           }
           break;
         }
@@ -1371,9 +1599,12 @@
       writes.push(w);
       stops.push(sw);
       game.push({ event: ev, count: evCount, volumeNow: V, effectNow: effNow, effectChannel: effCh, list: lch });
+      segs.push(seg);
+      if (build && build.trace) at.push(subs.map(function (x) { return x.pos; }));
       if (timed) times.push(T);
     }
-    return { frames: frames, writes: writes, stops: stops, times: timed ? times : null, depth: Math.max.apply(null, deepest), depths: deepest, game: game, effects: effects };
+    return { frames: frames, writes: writes, stops: stops, times: timed ? times : null, depth: Math.max.apply(null, deepest), depths: deepest, game: game, effects: effects,
+      segs: segs, early: early, at: build && build.trace ? at : null };
   }
 
   // ------------------------------------------------------------------ the player
@@ -1392,6 +1623,8 @@
     if (o.quick) d.QUICK = true;
     if (o.prog && o.bar !== undefined && o.bar !== null) d.BAR = o.bar;
     if (o.prog && o.songAt !== undefined && o.songAt !== null) d.SONG_AT = o.songAt;
+    // A banked song (section 9): its count of segments.
+    if (packed.banked) d.BANKS = packed.segments.length;
     // The game build's parts (6.1, 7, 8): each only where it is used
     // (EXP-011, game-extras.md 4); the program build has none (7.5).
     if (!o.prog && packed.events) d.EVENTS = true;
@@ -1426,6 +1659,9 @@
     var o = Object.assign({ origin: 32768 }, options || {});
     if (o.work === undefined) o.work = 0xf000;
     if (o.effects && (o.quick || o.prog)) throw new RangeError('effects are in the Small game build only (this part)');
+    // Banks are for the listening .tap (section 9): the program build,
+    // Small, its song after the player.
+    if (packed.banked && (!o.prog || o.quick || (o.songAt !== undefined && o.songAt !== null))) throw new RangeError('a banked song is in the Small program build only, its song after the player');
     var made = formats.z80asm.assemble(App.players.sources.mixed, { defines: definesOf(packed, o) });
     var L = made.labels;
     var size = L.player_end - o.origin;
@@ -1563,10 +1799,23 @@
       fxs = [2, 1, 0];
     }
     var tries = [];
+    // A banked song (section 9, options.banked: the program build only):
+    // every way cut into segments; a song too long for the five banks in
+    // every way is refused (export.too-long).
+    var banked = !!(o.banked && o.prog);
+    var refused = null;
     var tryOne = function (way, fx) {
-      var packed = packMixed(played.frames, { loopFrame: played.loopFrame, loops: loops, notes: way.notes ? notes : null, table12: way.table12, form6: way.form6, across: way.across,
-        reach: fx && fx.bank.notes ? fx.bank.reach : null,
-        events: o.prog ? null : Array.isArray(o.events) ? o.events : o.events ? played.events : null });
+      var packed;
+      try {
+        packed = packMixed(played.frames, { loopFrame: played.loopFrame, loops: loops, notes: way.notes ? notes : null, table12: way.table12, form6: way.form6, across: way.across,
+          reach: fx && fx.bank.notes ? fx.bank.reach : null, banked: banked ? o.banked : false,
+          events: o.prog ? null : Array.isArray(o.events) ? o.events : o.events ? played.events : null });
+      } catch (e) {
+        if (!banked || e.id !== 'export.too-long') throw e;
+        refused = e;
+        return { table12: false };
+      }
+      var segBytes = packed.banked ? packed.segments.reduce(function (n, x) { return n + x.length; }, 0) : 0;
       var player = mixedPlayer(packed, { origin: o.origin === undefined ? 32768 : o.origin, work: o.work, quick: !!o.quick, prog: !!o.prog, songAt: o.songAt,
         fade: !!o.fade, songAddr: !!o.songAddr, effects: fx });
       // With the fade the figure is the bound over every Volume target and
@@ -1579,7 +1828,7 @@
       var musicSlowest = times[times.length - 1];
       tries.push({
         packed: packed, player: player, notePart: !!way.notes, table12: packed.table12, form6: packed.form6, across: way.across, effects: fx,
-        memory: player.size + extra + packed.data.length + player.workSize, file: player.size + extra + packed.data.length,
+        memory: player.size + extra + packed.data.length + segBytes + player.workSize, file: player.size + extra + packed.data.length + segBytes,
         slowest: fx ? musicSlowest + effectBound(fx, build, packed) : musicSlowest, musicSlowest: musicSlowest, typical: times[times.length >> 1], frames: run.frames
       });
       return packed;
@@ -1602,6 +1851,7 @@
     });
     // The program build (the .tap, music to listen to) has no processor
     // limit (NFR-005): memory first alone.
+    if (!tries.length) return { ok: false, id: refused.id, error: refused.message, values: refused.values };
     var within = o.prog ? tries : tries.filter(function (x) { return x.slowest <= guide; });
     var pool = within.length ? within : tries;
     pool.sort(function (a, b) { return a.memory - b.memory || a.file - b.file || a.slowest - b.slowest; });
@@ -1627,7 +1877,8 @@
   }
 
   formats.MIXED = Object.freeze({ DEPTH_CAP: DEPTH_CAP, MOST_WAIT: MOST_WAIT, MOST_SHORT: MOST_SHORT, MOST_LONG: MOST_LONG, MOST_NEAR: MOST_NEAR,
-    END: END, NEXT: NEXT, VOLUME: VOLUME, PATHS: Object.freeze({ small: SMALL, quick: QUICK, program: PROGRAM, fade: FADE, effects: EFX }), STACK: STACK,
+    END: END, NEXT: NEXT, VOLUME: VOLUME, PATHS: Object.freeze({ small: SMALL, quick: QUICK, program: PROGRAM, fade: FADE, effects: EFX, banks: BANK }), STACK: STACK,
+    BANK_BYTES: BANK_BYTES, BANK_ORDER: BANK_ORDER,
     STACK_EFFECTS: STACK_EFFECTS });
   formats.mixedItems = mixedItems;
   formats.packMixed = packMixed;

@@ -396,6 +396,14 @@ function checkAppAssembler(sourcesText) {
     .flatMap((x) => [x, Object.assign({ QUICK: true }, x)])) {
     cases.push(['mixed.asm', Object.assign({ DEPTHA: 1, DEPTHB: 0, DEPTHC: 3, DEPTHS: 1 }, d)], ['mixed.asm', Object.assign({ ORIGIN: 33333, WORK: 0xd0e7, DEPTHA: 8, DEPTHB: 8, DEPTHC: 8, DEPTHS: 8 }, d)]);
   }
+  // The mixed player's banked songs (mixed-player-spec.md 9), the program build, Small only: looping or not, with the
+  // note part and form 6, with the song bar; and the bank loader with the 128K check (9.9), plain and packed.
+  for (const d of [{ BANKS: 3 }, { LOOPS: true, BANKS: 5 }, { LOOPS: true, NOTES: true, TABLE12: true, FORM6: true, VOLITEM: true, BANKS: 2 },
+    { NOTES: true, BANKS: 1, BAR: 41234 }]) {
+    const x = Object.assign({ PROG: true }, d);
+    cases.push(['mixed.asm', Object.assign({ DEPTHA: 1, DEPTHB: 0, DEPTHC: 3, DEPTHS: 1 }, x)], ['mixed.asm', Object.assign({ ORIGIN: 33333, WORK: 0xd0e7, DEPTHA: 8, DEPTHB: 8, DEPTHC: 8, DEPTHS: 8 }, x)]);
+  }
+  cases.push(['banks.asm', { CHECK128: true }], ['banks.asm', { CHECK128: true, PACKED: true, ORIGIN: 24000, PLAYER: 24576 }]);
   // The mixed player's effect build (mixed-player-spec.md 12), Small only: the lists as runs, as two bits a frame, or one
   // channel; with and without hiss; with the other parts.
   for (const d of [{ LISTLEN: 10, LISTLOOP: 4 }, { LOOPS: true, HISS: true, DEPTHH: 1, LISTLEN: 10, LISTLOOP: 0 },

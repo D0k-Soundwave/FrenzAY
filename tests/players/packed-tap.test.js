@@ -11,6 +11,7 @@ const { describe, it, expect, load } = require('../helpers/harness.js');
 const { readFileSync, readdirSync } = require('node:fs');
 const z80 = require('../helpers/z80-harness.js');
 const { rng } = require('../helpers/frames.js');
+const { longSong } = require('../helpers/long-song.js');
 const { fixture, pt3 } = require('../helpers/golden-songs.js');
 
 const App = load('src/formats/game.js');
@@ -184,17 +185,7 @@ describe('used only when the .tap comes out smaller', () => {
 // the bank loader before the music starts.
 describe('the bank blocks of a long stream, packed (15.5)', () => {
   const core = App.core;
-  function long(seed, n) {
-    const song = core.createSong({ rows: 64, speed: 1 });
-    const next = rng(seed);
-    for (let p = 1; p < n; p++) song.patterns.push(JSON.parse(JSON.stringify(song.patterns[0])));
-    song.positions = Array.from({ length: n }, (_, i) => i);
-    song.patterns.forEach((pat) => App.core.positionCells(pat).forEach((list) => {
-      for (let r = 0; r < 64; r++) list[r] = { note: 24 + Math.floor(next() * 90), volume: 1 + Math.floor(next() * 15), noise: Math.floor(next() * 32) };
-    }));
-    song.parts = [{ id: 'p1', name: 'x', priority: 0 }];   // so the stream form is used
-    return require('../helpers/song-held.js').held(core, song);
-  }
+  const long = (seed, n) => longSong(core, seed, n);
   // The song on the 128K, its tempo kept there (core.onMachine, EDT-020).
   function appFrames(song) {
     const p = core.sequenceSong(core.onMachine(song, 'ZX128'));

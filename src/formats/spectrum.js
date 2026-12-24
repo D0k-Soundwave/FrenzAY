@@ -28,8 +28,12 @@
 //                 fit below the player's working memory)
 //       origin    the load address of `code`
 //       code      the player and the song data, to load at origin
-//       banks     [{ bank, bytes }]: for a long stream, the segments loaded
-//                 into memory banks at #C000 (empty otherwise)
+//       banks     [{ bank, bytes }]: for a long stream (or, in the mixed
+//                 form, a banked song), the segments loaded into memory
+//                 banks at #C000 (empty otherwise)
+//       needs128  the mixed form's banked song: its .tap checks for 128K
+//                 paging before any bank block loads (mixed-player-spec.md
+//                 9.9); false or absent otherwise
 //       entries   { program, start, play, stop, finished }: addresses
 //       bytes     the whole size: player, data and banks
 //       sizes     { compact, stream }: each form's whole size (compact null
@@ -302,18 +306,33 @@
     var origin = tapAt === null ? MIXED_ORIGIN : tapAt;
     var built = formats.buildMixed(song, { target: machine, prog: true, origin: origin, work: MIXED_WORK, songAt: songAt === null ? undefined : songAt });
     if (!built.ok) return built;
-    var pb = built.player;
-    var data = built.packed.data;
     var over = function (a0, a1, b0, b1) { return a0 < b1 && b0 < a1; };
-    var work = [pb.work, pb.work + pb.workSize];
-    var songAt0 = songAt === null ? pb.labels.player_end : songAt;
     // The song after the player ends below the working memory; a song apart
     // may load anywhere up to the top of memory (bank 0 at #C000, as the
     // compact player's), clear of the player and the working memory.
-    var room = pb.labels.player_end <= work[0] && songAt0 + data.length <= (songAt === null ? work[0] : TOP + 0x4000) && !over(songAt0, songAt0 + data.length, work[0], work[1]) &&
-      (songAt === null || !over(songAt0, songAt0 + data.length, pb.origin, pb.labels.player_end));
-    if (!room) return { ok: false, id: 'export.form-cannot', error: 'The mixed form cannot hold this song there.', values: { form: 'mixed', nearest: 'mixed', reason: 'too-big', detail: {} } };
-    var size = pb.size + data.length;
+    var roomFor = function (b) {
+      var pb = b.player;
+      var data = b.packed.data;
+      var work = [pb.work, pb.work + pb.workSize];
+      var songAt0 = songAt === null ? pb.labels.player_end : songAt;
+      return pb.labels.player_end <= work[0] && songAt0 + data.length <= (songAt === null ? work[0] : TOP + 0x4000) && !over(songAt0, songAt0 + data.length, work[0], work[1]) &&
+        (songAt === null || !over(songAt0, songAt0 + data.length, pb.origin, pb.labels.player_end));
+    };
+    var cannot = { ok: false, id: 'export.form-cannot', error: 'The mixed form cannot hold this song there.', values: { form: 'mixed', nearest: 'mixed', reason: 'too-big', detail: {} } };
+    // A song that does not fit below the working memory goes into memory
+    // banks (mixed-player-spec.md section 9), the player at its usual place
+    // with the bank loader just below it, as the stream's; the .tap then
+    // checks for 128K paging first (9.9). The song apart has no banked form.
+    if (!roomFor(built)) {
+      if (songAt !== null) return cannot;
+      built = formats.buildMixed(song, { target: machine, prog: true, origin: MIXED_ORIGIN, work: MIXED_WORK, banked: true });
+      if (!built.ok) return built;
+      if (!roomFor(built)) return cannot;
+    }
+    var pb = built.player;
+    var data = built.packed.data;
+    var banks = built.packed.banked ? built.packed.segments.map(function (b, i) { return { bank: built.packed.banks[i], bytes: b }; }) : [];
+    var size = pb.size + data.length + banks.reduce(function (n, b) { return n + b.bytes.length; }, 0);
     var result = {
       ok: true, target: machine, frames: built.frames, loopFrame: built.loopFrame, loop: built.loop, rate: App.core.rateOf(s),
       sizes: { compact: null, stream: null, mixed: size },
@@ -324,7 +343,7 @@
       items: [], tempoCost: 0, buzzMovesShared: played.buzzMovesShared || 0, trimmed: 0,
       origin: pb.origin,
       entries: { program: pb.labels.program, start: pb.labels.start, play: pb.labels.play, stop: pb.labels.stop, finished: pb.labels.finished },
-      banks: [], bytes: size,
+      banks: banks, needs128: banks.length > 0, bytes: size,
       mixed: { notePart: built.notePart, table12: built.table12, form6: built.form6, across: built.across, slowest: built.slowest, typical: built.typical, packed: built.packed },
       report: { bytes: data.length }
     };

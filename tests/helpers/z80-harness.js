@@ -13,10 +13,17 @@
 //     memory (bits 0 to 2 = bank, bit 5 locks), #FE reads the keyboard;
 //   - the frame interrupt every 70,908 T-states on a 128K and 71,680 on a
 //     Pentagon (docs/03-hardware-reference.md), in interrupt mode 1;
+//   - a 48K (model '48k', mixed-player-spec.md 15 test 17): port #7FFD
+//     reaches nothing, so bank 0 stays at #C000; its frame of 69,888
+//     T-states [P: the 48K's ULA timing, 224 T a line x 312 lines, World
+//     of Spectrum 48K reference]; and a 128K whose paging is already
+//     locked (option locked, as 48 BASIC leaves it);
 //   - for a .tap file: the BASIC statements our loaders use (BORDER, CLEAR,
-//     LOAD "" SCREEN$, LOAD "" CODE and RANDOMIZE USR), carried out by the
-//     harness itself (the border's colour is kept, not drawn); the screen
-//     is bank 5's first 6,912 bytes.
+//     LOAD "" SCREEN$, LOAD "" CODE, RANDOMIZE USR, and IF USR ... THEN
+//     PRINT "text"), carried out by the harness itself (the border's colour
+//     is kept, not drawn; the text PRINT prints is recorded, not drawn):
+//     USR's value is BC when the code returns, and IF runs its THEN where
+//     that is not 0; the screen is bank 5's first 6,912 bytes.
 // The chip itself is not modelled beyond its 16 registers: the frames are
 // the values written, which is what is compared.
 'use strict';
@@ -51,7 +58,7 @@ function loadCore() {
 }
 const Z80 = loadCore();
 
-const FRAME_T = Object.freeze({ '128k': 70908, pentagon: 71680 });
+const FRAME_T = Object.freeze({ '128k': 70908, pentagon: 71680, '48k': 69888 });
 const RETURN_TRAP = 0x3ffe;        // where a routine called by the harness returns to
 const LD_BYTES = 0x0556;           // the ROM tape loader
 const TRAP_PORT = 0xff;            // OUT (#FF),A in the ROM area marks a trap
@@ -80,7 +87,8 @@ function createMachine(options) {
     frameT: FRAME_T[model],
     ay,
     port7ffd: 0,
-    locked: false,
+    locked: !!o.locked,
+    pages: model !== '48k',
     pagings: [],
     writes: [],          // every chip write since the log was last cleared
     traps: new Map(),    // address -> function(machine)
@@ -122,7 +130,7 @@ function createMachine(options) {
         return;
       }
       if ((port & 0x8002) === 0) {
-        if (m.locked) return;
+        if (m.locked || !m.pages) return;
         m.port7ffd = v;
         high = banks[v & 7];
         m.pagings.push(v);
@@ -213,7 +221,7 @@ function createMachine(options) {
   // frame interrupt once n frames are recorded; lowestStack keeps the
   // lowest stack pointer reached (lowest in the result); countAt, an
   // address: count is how many times the program has reached it.
-  // Gives { returned, frames, frameWrites }: frames[k] is the chip as it
+  // Gives { returned, frames, frameWrites, lowest, count }: frames[k] is the chip as it
   // stood at the end of frame k + 1 (counted from the first interrupt after
   // the program started), R13 as written in that frame; a last entry holds
   // what was written after the last interrupt, if anything was.
@@ -258,7 +266,7 @@ function createMachine(options) {
     const tail = m.writes;
     if (tail.length && frameNo > 0) { frames.push(snapshot(m.ay.regs, tail)); frameWrites.push(tail); }
     m.onFrame = null;
-    return { returned: m.returned, frames, frameWrites, lowest };
+    return { returned: m.returned, frames, frameWrites, lowest, count };
   };
   return m;
 }
@@ -329,10 +337,11 @@ function readHeader(block) {
   };
 }
 
-const TOKEN = { CLEAR: 0xfd, LOAD: 0xef, CODE: 0xaf, SCREEN: 0xaa, RANDOMIZE: 0xf9, USR: 0xc0, VAL: 0xb0, BORDER: 0xe7 };
+const TOKEN = { CLEAR: 0xfd, LOAD: 0xef, CODE: 0xaf, SCREEN: 0xaa, RANDOMIZE: 0xf9, USR: 0xc0, VAL: 0xb0, BORDER: 0xe7, IF: 0xfa, THEN: 0xcb, PRINT: 0xf5 };
 
 // The statements of a BASIC program, in the small form our loaders use:
-// [{ op: 'BORDER', value } | { op: 'CLEAR', value } | { op: 'LOADSCREEN' } | { op: 'LOADCODE' } | { op: 'USR', value }].
+// [{ op: 'BORDER', value } | { op: 'CLEAR', value } | { op: 'LOADSCREEN' } | { op: 'LOADCODE' } | { op: 'USR', value }
+//  | { op: 'USR', value, print: text } (IF USR ... THEN PRINT "text")].
 function readBasic(prog) {
   const out = [];
   let i = 0;
@@ -374,6 +383,14 @@ function readBasic(prog) {
       } else if (t === TOKEN.RANDOMIZE) {
         if (line[j++] !== TOKEN.USR) throw new Error('only RANDOMIZE USR is understood');
         out.push({ op: 'USR', value: number() });
+      } else if (t === TOKEN.IF) {
+        if (line[j++] !== TOKEN.USR) throw new Error('only IF USR ... THEN PRINT "text" is understood');
+        const value = number();
+        if (line[j++] !== TOKEN.THEN || line[j++] !== TOKEN.PRINT || line[j++] !== 0x22) throw new Error('only IF USR ... THEN PRINT "text" is understood');
+        let text = '';
+        while (j < line.length - 1 && line[j] !== 0x22) text += String.fromCharCode(line[j++]);
+        if (line[j++] !== 0x22) throw new Error('PRINT\'s text has no closing quote');
+        out.push({ op: 'USR', value, print: text });
       } else throw new Error('a BASIC token the harness does not understand: ' + t);
     }
     i += 4 + len;
@@ -386,8 +403,13 @@ function readBasic(prog) {
 // with frame interrupts on, a key pressed from frame options.keyAt (if
 // given), until it returns to BASIC or options.frames frames have passed;
 // options.onFrame, options.lowestStack and options.countAt as for runProgram.
+// options.model ('128k', 'pentagon' or '48k') and options.locked (a 128K
+// whose paging is locked) choose the machine.
 // Gives { returned, frames, writes, machine, usr, clear, loads, startBank,
-// lowest, border }.
+// lowest, border, value, printed, count }: count as for runProgram's
+// countAt; value, BC as the code returned it (USR's
+// value), null if it never returned; printed, the text an IF USR ... THEN
+// PRINT line printed ([] where it printed nothing).
 // frames[k] is the chip as it stood at the end of frame k + 1 (counted from
 // the first interrupt after the program started), R13 as written in it.
 function runTap(bytes, options) {
@@ -404,7 +426,7 @@ function runTap(bytes, options) {
   if (prog.flag !== 0xff || prog.data.length !== progHeader.length) throw new Error('the BASIC program block does not match its header');
   const statements = readBasic(prog.data);
 
-  const m = createMachine({ model: o.model || '128k' });
+  const m = createMachine({ model: o.model || '128k', locked: o.locked });
   // 128 BASIC runs a program's machine code with the 48K ROM paged in (bit 4),
   // and keeps its record of port #7FFD in the system variable at #5B5C.
   const startBank = o.startBank === undefined ? 0x10 : o.startBank;
@@ -432,6 +454,7 @@ function runTap(bytes, options) {
 
   let clear = null;
   let usr = null;
+  let print = null;
   let border = null;
   // The ROM's CLEAR refuses an address at or below the end of the work
   // space plus 50 (report M, "RAMTOP no good": CLEAR at #1EC6 to #1ED0).
@@ -461,13 +484,17 @@ function runTap(bytes, options) {
       m.load(h.param1, d.data);
       loads.push({ address: h.param1, length: h.length, bank: null, ok: true });
     } else if (st.op === 'BORDER') border = st.value;
-    else if (st.op === 'USR') usr = st.value;
+    else if (st.op === 'USR') { usr = st.value; print = st.print === undefined ? null : st.print; }
   }
   if (usr === null) throw new Error('the BASIC program never runs any code');
 
-  const { returned, frames, frameWrites, lowest } = m.runProgram(usr, { stack: clear !== null ? clear : 0xff00, frames: o.frames, keyAt: o.keyAt, keys: o.keys,
+  const { returned, frames, frameWrites, lowest, count } = m.runProgram(usr, { stack: clear !== null ? clear : 0xff00, frames: o.frames, keyAt: o.keyAt, keys: o.keys,
     onFrame: o.onFrame, lowestStack: o.lowestStack, countAt: o.countAt });
-  return { returned, frames, frameWrites, machine: m, usr, clear, loads, startBank, statements, lowest, border };
+  // USR's value: BC as the code left it; IF USR ... THEN PRINT prints where it is not 0.
+  const st = m.cpu.getState();
+  const value = returned ? (st.b << 8) | st.c : null;
+  const printed = returned && print !== null && value !== 0 ? [print] : [];
+  return { returned, frames, frameWrites, machine: m, usr, clear, loads, startBank, statements, lowest, border, value, printed, count };
 }
 
 // ---------------------------------------------------------------- test files

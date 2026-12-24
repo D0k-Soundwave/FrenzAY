@@ -21,7 +21,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const z80 = require('../helpers/z80-harness.js');
 const G = require('../helpers/foundation-guard.js');
-const { songs, threePasses, loopCalls, checkWrites } = require('../helpers/mixed-songs.js');
+const { songs, threePasses, loopCalls, checkWrites, fromFirstPlay } = require('../helpers/mixed-songs.js');
 
 G.shippedSongs();
 const App = global.App;
@@ -33,8 +33,6 @@ const F = App.formats;
 const ROOT = path.resolve(__dirname, '..', '..');
 const MACHINES = { ZX128: '128k', PENTAGON: 'pentagon' };
 const START_REGS = [0, 0, 0, 0, 0, 0, 0, 0x3f, 0, 0, 0, 0, 0, 0];
-// Start's writes (6.2): R0 to R12 in order, R7 = #3F, the rest 0.
-const START_WRITES = START_REGS.slice(0, 13).map((v, r) => r + ':' + v).join(' ');
 
 // The song as the export dialog hands it to the .tap (the song for the
 // machine, to its loop end).
@@ -55,19 +53,6 @@ function tapOfTzx(tzx) {
   return Buffer.concat(parts.map((p) => Buffer.from(p)));
 }
 
-// The frames of a tape's run from the first Play call: frame 0 (before the
-// first interrupt) is never kept; a packed tape unpacks first, so Start's
-// writes may stand in a frame of their own, and a frame with no writes may
-// follow before the first Play.
-function fromFirstPlay(run) {
-  let f = 0;
-  while (f < run.frameWrites.length && !run.frameWrites[f].length) f++;
-  if (f < run.frameWrites.length && run.frameWrites[f].map((x) => x.reg + ':' + x.value).join(' ') === START_WRITES) {
-    f++;
-    while (f < run.frameWrites.length && !run.frameWrites[f].length) f++;
-  }
-  return { frames: run.frames.slice(f), writes: run.frameWrites.slice(f) };
-}
 
 function sameFrames(actual, expected, what) {
   if (actual.length < expected.length) throw new Error(`${what}: ${actual.length} frames against ${expected.length}`);

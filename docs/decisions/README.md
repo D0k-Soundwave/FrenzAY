@@ -39,3 +39,4 @@ Format: `ADR-NNNN-title.md` with Status, Context, Decision, Consequences. Each r
 | 0035 | PT3 judges the scene's way per note; what saves as PT3 and what does not | Accepted |
 | 0036 | Versions live inside the song; a shared link packs the song after the # | Accepted |
 | 0037 | An imported PT3 is saved back from the file it came from | Accepted |
+| 0038 | Our AY format family: one shared base and a part for each machine | Proposed |

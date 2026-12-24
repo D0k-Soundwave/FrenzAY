@@ -55,6 +55,11 @@
 //                 to tick for it, in the board's order (none for a row not
 //                 offered); formats and players the export formats and
 //                 players that serve it
+//   formatLetter  the letter before AY of its member of our AY format
+//                 family (foundation.md 2.2, ADR-0038): one capital letter,
+//                 written first in the file head and read back to choose
+//                 the machine part (formats.ayFamily); X for the Spectrum
+//                 rows; null for a machine whose member is not yet named
 //   storage       storage add-ons it may have (data only: nothing is played
 //                 or exported from them yet)
 //   exportName    the string id of its name in the Export dialog;
@@ -141,7 +146,10 @@
     if (rows.some(function (r) { return r.id === row.id; })) throw new Error('a machine is listed once: ' + row.id);
     var r = Object.assign({ live: false, as: null, pipeline: null, frame: null, output: null, contendedFrom: null, chips: 1, chipsMost: 1,
       chipAddOns: [], chipAccess: null, timers: [], dacPorts: [], stereo: null, settingsRegisters: [], memory: null,
-      containers: [], files: [], formats: [], players: [], storage: [], figures: {}, notes: '' }, row);
+      containers: [], files: [], formats: [], players: [], storage: [], formatLetter: null, figures: {}, notes: '' }, row);
+    if (r.formatLetter !== null && !(typeof r.formatLetter === 'string' && /^[A-Z]$/.test(r.formatLetter))) {
+      throw new RangeError('a format letter is one capital letter: ' + row.id);
+    }
     if (!own(row, 'chipList')) r.chipList = r.chip !== undefined ? [{ chip: chipId(r.chip, row.id), clock: r.chipClock === undefined ? null : r.chipClock }] : [];
     r.chipList.forEach(function (c) {
       [c.chip].concat(c.modes || []).forEach(function (id) { if (!core.chips.chip(id)) throw new RangeError('no such chip: ' + id + ' (' + row.id + ')'); });
@@ -165,7 +173,7 @@
   function figures(more) { return Object.assign({}, SPECTRUM_FIGURES, more); }
   var TURBOSOUND = [{ name: 'TurboSound', chips: 2, select: { port: 0xFFFD, values: [0xFF, 0xFE] } }];
   var MEMORY_128K = { ram: 131072, banks: 8, bankBytes: 16384, romTop: 16384 };
-  var SPECTRUM_EXPORT = { pipeline: 'spectrum', containers: ['tap', 'tzx'], files: SPECTRUM_FILES, formats: ['xay'], players: ['compact', 'stream'],
+  var SPECTRUM_EXPORT = { pipeline: 'spectrum', containers: ['tap', 'tzx'], files: SPECTRUM_FILES, formats: ['xay'], formatLetter: 'X', players: ['compact', 'stream'],
     storage: ['DivMMC', 'DivIDE'], chipAddOns: TURBOSOUND, chipAccess: SPECTRUM_PORTS, stereo: 'song', timers: [], settingsRegisters: [] };
   function spectrum(row) {
     var copy = JSON.parse(JSON.stringify(SPECTRUM_EXPORT));
@@ -274,6 +282,13 @@
     var r = machine(id);
     return r ? r.chipClock : null;
   }
+  // The chip clock a machine plays at: its own where its row knows it,
+  // otherwise (a clock not yet known, or no machine named) the reference
+  // machine's, the first listed (ENG-010; docs/03-hardware-reference.md).
+  function clockOf(id) {
+    var r = id === undefined || id === null ? null : machine(id);
+    return r && r.chipClock > 0 ? r.chipClock : listed()[0].chipClock;
+  }
   // A test adds a machine and takes it out again (machines.md section 4).
   function remove(id) {
     var i = rows.findIndex(function (r) { return r.id === id; });
@@ -282,5 +297,5 @@
   }
 
   core.machines = Object.freeze({ all: function () { return rows.slice(); }, listed: listed, machine: machine, timed: timed, add: add, remove: remove,
-    pipelineOf: pipelineOf, servedBy: servedBy, chipClock: chipClock });
+    pipelineOf: pipelineOf, servedBy: servedBy, chipClock: chipClock, clockOf: clockOf });
 })();

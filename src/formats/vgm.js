@@ -48,7 +48,6 @@
   var SAMPLE_RATE = 44100;             // the format's time base
   var HEADER_BYTES = 0x100;
   var VERSION = 0x170;
-  var DEFAULT_CLOCK = 1773400;         // the ZX Spectrum 128K's
   var DEFAULT_RATE = 50;
   // The chip type byte (0x78) is the chip row's vgmType (core/chips.js):
   // 0x00 AY8910 for AY, 0x10 YM2149 for YM.
@@ -104,7 +103,7 @@
         return { ok: false, error: 'Frame ' + k + ' does not hold 14 register values.' };
       }
     }
-    var clock = o.clock === undefined ? DEFAULT_CLOCK : o.clock;
+    var clock = o.clock === undefined ? App.core.machines.clockOf() : o.clock;
     var rate = o.rate === undefined ? DEFAULT_RATE : o.rate;
     var loopFrame = o.loopFrame === undefined ? null : o.loopFrame;
     var chipType = o.chipType === undefined ? App.core.chips.reference().id : o.chipType;

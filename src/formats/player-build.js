@@ -632,24 +632,23 @@
     return worst + formats.GAME_MARGIN;
   }
 
-  // The .xay file (compact-player-spec.md 15.1): 'X', 'A', 'Y', the version
-  // (#15 for 1.5), one layout byte (bit 0 tracks numbered, bit 1 the
-  // header without offsets, bit 2 a song set), then the song data exactly
-  // as the player reads it, with the items that make it smallest.
-  // exportXay(song, { target, bars }) -> { ok, bytes, notes, built } or a
-  // refusal (bars: false, no bar sharing, for measuring);
-  // readXay(bytes) -> { ok, version, layout: { numbered, counts, set }, data }.
-  var XAY_MARK = [0x58, 0x41, 0x59];
+  // The .xay file (compact-player-spec.md 15.1): the family's head (the
+  // machine's letter, 'A', 'Y', the version and the layout byte; formats.
+  // ayFamily, ay-family.js), then the song data, with the items that make
+  // it smallest. exportXay(song, { target, bars }) -> { ok, bytes, notes,
+  // built } or a refusal (bars: false, no bar sharing, for measuring). The
+  // reader is the family's (formats.readXay, ay-family.js).
   function exportXay(song, options) { return App.core.runSteps(exportXaySteps(song, options)); }
   function* exportXaySteps(song, options) {
     var o = options || {};
-    var best = yield* bestCompactSteps(song, { target: o.target || song.target.machine, bars: o.bars });
+    var target = o.target || song.target.machine;
+    var best = yield* bestCompactSteps(song, { target: target, bars: o.bars });
     if (!best.ok) return { ok: false, id: 'export.reason.' + best.reasonId, values: best.reasonValues, error: best.reason };
     // Sounds started at a line (compact-player-spec.md 15.5's ruling for
     // .xay: every saving counts): kept where the memory while playing (the
     // data, with the player made for it and its working memory) comes out
     // smaller, or the same with a smaller file (EXP-008).
-    var lined = o.lineStarts === false ? null : yield* bestCompactSteps(song, { target: o.target || song.target.machine, lineStarts: true, bars: o.bars });
+    var lined = o.lineStarts === false ? null : yield* bestCompactSteps(song, { target: target, lineStarts: true, bars: o.bars });
     var lineStarts = 0;
     if (lined && lined.ok && lined.built.report.lineStarts &&
       (lined.memory < best.memory || (lined.memory === best.memory && lined.built.data.length < best.built.data.length))) {
@@ -657,8 +656,6 @@
       best = lined;
     }
     var data = best.built.data;
-    var bytes = new Uint8Array(5 + data.length);
-    bytes.set(XAY_MARK, 0);
     // XAY 1.8 (sections 18 and 19): data holding a lane sound or a move is
     // marked #18, so a reader of 1.5 to 1.7 refuses it; data naming a noise
     // order (1.10, section 20) #1A, so a reader of 1.8 refuses that; every
@@ -667,9 +664,11 @@
     // #1B, the version byte read from release 1 on as one plain number
     // (14.1.10 point 7), so a reader of #1A refuses it.
     var late = formats.compactUses(data).lateEvents;
-    bytes[3] = late ? 0x1b : best.built.report.noiseOrder ? 0x1a : best.built.report.lanes || best.built.report.moves ? 0x18 : 0x15;
-    bytes[4] = best.built.report.layoutByte;
-    bytes.set(data, 5);
+    var version = late ? 0x1b : best.built.report.noiseOrder ? 0x1a : best.built.report.lanes || best.built.report.moves ? 0x18 : 0x15;
+    var head = formats.ayFamily.head(target, version, best.built.report.layoutByte);
+    var bytes = new Uint8Array(head.length + data.length);
+    bytes.set(head, 0);
+    bytes.set(data, head.length);
     var notes = lineStarts ? [{ id: 'line-starts', values: { n: lineStarts } }] : [];
     // True tempo (EDT-020): one line with the bytes it costs, when it costs any.
     var tempoCost = best.built.report.tempoCost;
@@ -677,13 +676,6 @@
     // Two channels with a buzz move at once: the last of A, B and C wins (19.3).
     if (best.built.report.buzzMovesShared > 0) notes.push({ id: 'buzz-moves-shared', values: { n: best.built.report.buzzMovesShared } });
     return { ok: true, bytes: bytes, built: best.built, items: best.items, notes: notes, lineStarts: lineStarts, memory: best.memory };
-  }
-  function readXay(bytes) {
-    var b = bytes;
-    if (!b || b.length < 5 || b[0] !== 0x58 || b[1] !== 0x41 || b[2] !== 0x59) return { ok: false, error: 'not an .xay file' };
-    if (b[3] !== 0x15 && b[3] !== 0x18 && b[3] !== 0x1a && b[3] !== 0x1b) return { ok: false, error: 'an .xay version this app does not read' };
-    if (b[4] & 0xf8) return { ok: false, error: 'an .xay layout this app does not read' };
-    return { ok: true, version: b[3], layout: { numbered: !!(b[4] & 1), counts: !!(b[4] & 2), set: !!(b[4] & 4) }, data: b.subarray(5) };
   }
 
   function playerAsmText(build) {
@@ -708,7 +700,6 @@
   formats.exportXaySteps = exportXaySteps;
   formats.forgetCompactData = forgetCompactData;
   formats.exportXay = exportXay;
-  formats.readXay = readXay;
   formats.streamSwitches = streamSwitches;
   formats.buildPlayer = buildPlayer;
   formats.playerAsmText = playerAsmText;

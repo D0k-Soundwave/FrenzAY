@@ -42,7 +42,6 @@
   var App = window.App = window.App || {};
   var formats = App.formats = App.formats || {};
 
-  var DEFAULT_CLOCK = 1773400;         // the ZX Spectrum 128K's
   // The reference machine's real frame rate (the 128K's, 50.0212 a second;
   // ENG-010, ENG-011), from the machine table.
   var DEFAULT_RATE = App.core.frameRate(App.core.machines.listed()[0].id);
@@ -273,7 +272,7 @@
     var mixer;
     try {
       mixer = engine.mixerOptions({
-        clock: o.clock === undefined ? DEFAULT_CLOCK : o.clock, sampleRate: sampleRate, chipType: o.chipType,
+        clock: o.clock === undefined ? App.core.machines.clockOf(o.machine) : o.clock, sampleRate: sampleRate, chipType: o.chipType,
         stereo: o.stereo, stereoWidth: o.stereoWidth, machine: o.machine, output: o.output
       }, chipFrames.length);
       new engine.FrameMixer(mixer);

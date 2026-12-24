@@ -161,7 +161,7 @@
   // at the reference machine's unless the user selects otherwise (docs/03).
   function machineDefaults(id) {
     var row = core.machines.machine(id);
-    return { clock: row.chipClock || reference().chipClock, chips: row.chips };
+    return { clock: core.machines.clockOf(id), chips: row.chips };
   }
 
   // Each effect's numbers and the range each may take: the lowest and the

@@ -47,8 +47,6 @@
   var NO_WRITE = App.core.frame.NO_WRITE;   // "do not write the shape" (core/frame.js)
   var CHECK = 'LeOnArD!';
   var END = 'End!';
-  var ST_CLOCK = 2000000;              // the Atari ST's chip clock, where the format comes from
-  var DEFAULT_CLOCK = 1773400;         // the ZX Spectrum 128K's
   var DEFAULT_RATE = 50;
   var DEFAULT_NAME = 'song.ym';
   // The bits of each register the chip has. Anything above them in a YM5 or
@@ -100,8 +98,10 @@
     var version = versionOf(b);
     if (!version) return { ok: false, error: 'The file is not a YM register file.' };
 
+    // A file that holds no clock was made on the Atari ST, where the
+    // format comes from: its chip clock, from the machine table.
     var result = {
-      ok: true, version: version, frames: [], clock: ST_CLOCK, rate: DEFAULT_RATE, loopFrame: 0,
+      ok: true, version: version, frames: [], clock: App.core.machines.chipClock('ATARI_ST'), rate: DEFAULT_RATE, loopFrame: 0,
       title: '', author: '', comment: '', interleaved: true, clockAssumed: true, wrapped: wrapped,
       effects: { digidrums: 0, frames: 0 }, warnings: warnings
     };
@@ -257,7 +257,7 @@
       }
     }
     var version = o.version === undefined ? 'YM5!' : o.version;
-    var clock = o.clock === undefined ? DEFAULT_CLOCK : o.clock;
+    var clock = o.clock === undefined ? App.core.machines.clockOf() : o.clock;
     var rate = o.rate === undefined ? DEFAULT_RATE : o.rate;
     var loopFrame = o.loopFrame === undefined ? 0 : o.loopFrame;
     var interleaved = o.interleaved === undefined ? true : !!o.interleaved;

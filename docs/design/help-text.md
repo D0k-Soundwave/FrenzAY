@@ -1707,6 +1707,7 @@ Pro ready check of .tap and .asm exports. The needs are in `export.needs` below:
 | `export.feature.noise-order` | a noise order |
 | `export.feature.lanes` | sound lanes |
 | `export.feature.moves` | moves |
+| `export.feature.late-events` | events on any frame |
 | `export.fmt.xay` | .xay · XAY song file · Our own compact song format: the song data alone, for {app}'s player. Pro view, More formats. |
 | `export.tap.not-apart` | The stream player can't keep the song apart, so the song stays straight after the player. Use the compact player to place it apart. |
 
@@ -2891,8 +2892,9 @@ Approved by the design side on 5 December 2026 from a list of every `placeholder
 | Id | Words |
 |---|---|
 | `grid.column.add` | "Add a column to {ch}" |
-| `grid.column.add.full` | "{ch} has three extra columns, the most it can have" |
-| `grid.column.head` | "An extra column of the channel: the leftmost sounding column wins each frame" |
+| `grid.column.add.full` | "{ch} has four extra columns, the most it can have" |
+| `over.fifth` | "{ch} already has four notes playing over, the most it can have. Wait for one to end, or put this note on another channel." |
+| `grid.column.head` | "An extra column of the channel: the note started last plays over the others" |
 | `grid.column.header` | "{col}" |
 | `grid.column.menu.title` | "Column {col} of channel {ch}" |
 | `grid.column.menu.title.touch` | "Long-press · column {col} of channel {ch}" |

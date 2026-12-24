@@ -154,19 +154,22 @@ function checkForms(packed, what) {
 
 const report = [];
 
-describe('the mixed player against the engine, every frame (tests 1, 2, 3, 6, 7, 8)', () => {
+describe('the mixed player against the engine, every frame (tests 1, 2, 3, 6, 7, 8, 13; Small and Quick)', () => {
   for (const [id, song] of songs()) {
     for (const machine of Object.keys(MACHINES)) {
-      it(`${id} on the ${machine === 'ZX128' ? '128K' : 'Pentagon'}: every build tried, every frame and its T-states, the loop three times, no larger than the first build`, () => {
+      it(`${id} on the ${machine === 'ZX128' ? '128K' : 'Pentagon'}: every build tried, Small and Quick, every frame and its T-states, the loop three times, no larger than the first build`, () => {
         const r = F.buildMixed(song, { target: machine });
         expect(r.ok).toBe(true);
+        // The Quick choice (13): the same ways tried, each timed by Quick's table.
+        const rq = F.buildMixed(song, { target: machine, quick: true });
+        expect(rq.tries.length).toBe(r.tries.length);
         const want = r.loops ? threePasses(r.frames, r.loopFrame) : r.frames;
         const loopFrames = new Set();
         if (r.loops) for (let k = 0; k < 3; k++) loopFrames.add(k === 0 ? r.loopFrame : r.frames.length + (k - 1) * (r.frames.length - r.loopFrame));
         const notes = F.fullNoteTable(F.songOnMachine(song, machine));
         // Every way tried (5.2): raw tones, the note part with each table
         // form, with and without form 6, across channels and own channel.
-        for (const t of r.tries) {
+        r.tries.forEach((t, ti) => {
           const packed = F.packMixed(r.frames, { loopFrame: r.loopFrame, loops: r.loops, notes: t.notePart ? notes : null, table12: t.table12, form6: t.form6, across: t.across });
           const player = F.mixedPlayer(packed, {});
           const what = `${id} ${machine} (note part ${t.notePart}, 12 values ${t.table12}, form 6 ${t.form6}, across ${t.across})`;
@@ -185,7 +188,23 @@ describe('the mixed player against the engine, every frame (tests 1, 2, 3, 6, 7,
           expect(mine.depths).toEqual(packed.depths);
           expect(player.workSize).toBe((packed.notes ? 37 : 33) + (packed.notes ? 4 : 3) * packed.depths.reduce((a, b) => a + b, 0) + (packed.notes && packed.form6 ? 6 : 0));
           if (!packed.notes) expect(player.defines.NOTES).toBe(undefined);
-        }
+          // Test 13 for Quick: Small's data, byte for byte, played by the Quick
+          // build gives the same frames and the same chip writes, call by call;
+          // its T-states equal Quick's own table (test 6), the same working memory.
+          const q = rq.tries[ti];
+          expect([q.notePart, q.table12, q.form6, q.across, q.memory - q.player]).toEqual([t.notePart, t.table12, t.form6, t.across, t.memory - t.player]);
+          const quick = F.mixedPlayer(packed, { quick: true });
+          expect(quick.workSize).toBe(player.workSize);
+          const qm = F.playMixed(packed, want.length, { quick: true });
+          const qz = runZ80(packed, quick, MACHINES[machine], want.length).run;
+          sameFrames(qz.frames, want, what + ', the Quick build on the Z80');
+          for (let i = 0; i < want.length; i++) {
+            if (qz.calls[i].tstates !== qm.times[i]) throw new Error(`${what}: Quick's Play call ${i} took ${qz.calls[i].tstates} T, the model says ${qm.times[i]}`);
+            if (JSON.stringify(qz.calls[i].writes) !== JSON.stringify(mine.writes[i])) throw new Error(`${what}: Quick's Play call ${i}'s writes differ from Small's`);
+          }
+          expect(q.slowest).toBe(qz.longest);
+          expect(q.player).toBe(quick.size);
+        });
         // The one kept is the smallest by EXP-008's order among those within the guide.
         const within = r.tries.filter((t) => t.slowest <= r.guide);
         const pool = within.length ? within : r.tries;
@@ -194,8 +213,13 @@ describe('the mixed player against the engine, every frame (tests 1, 2, 3, 6, 7,
         const before = FIRST_BUILD[id] && FIRST_BUILD[id][machine];
         expect(before === undefined).toBe(false);
         if (r.memory > before) throw new Error(`${id} ${machine}: ${r.memory} bytes while playing, the first build ${before}`);
+        // The Quick choice keeps a way by the same order (EXP-008), its own times and player.
+        const qwithin = rq.tries.filter((t) => t.slowest <= rq.guide);
+        for (const t of (qwithin.length ? qwithin : rq.tries)) expect(rq.memory).toBeLessThan(t.memory + 1);
+        expect(rq.player.defines.QUICK).toBe(true);
         report.push({ id, machine, memory: r.memory, before, data: r.packed.data.length, player: r.player.size, work: r.player.workSize,
-          slowest: r.slowest, typical: r.typical, notePart: r.notePart, table12: r.table12, form6: r.form6, across: r.across,
+          slowest: r.slowest, typical: r.typical, qMemory: rq.memory, qPlayer: rq.player.size, qSlowest: rq.slowest, qTypical: rq.typical,
+          sameWay: rq.notePart === r.notePart && rq.table12 === r.table12 && rq.form6 === r.form6 && rq.across === r.across, notePart: r.notePart, table12: r.table12, form6: r.form6, across: r.across,
           depths: r.packed.depths, volItems: r.packed.volItems, form6s: r.packed.form6s, shipped: id.startsWith('shipped ') });
       });
     }
@@ -210,6 +234,8 @@ describe('the mixed player against the engine, every frame (tests 1, 2, 3, 6, 7,
           `player ${sum((x) => x.player)}, working ${sum((x) => x.work)}), slowest ${Math.max(...l.map((x) => x.slowest))} T, ` +
           `note part in ${l.filter((x) => x.notePart).length}, 12 values in ${l.filter((x) => x.table12).length}, form 6 in ${l.filter((x) => x.form6).length}, ` +
           `own channel in ${l.filter((x) => !x.across).length}, smaller in ${l.filter((x) => x.memory < x.before).length}`);
+        const mean = (f) => Math.round(sum(f) / l.length);
+        console.log(`mixed Quick, ${set[0]}, ${machine}: memory ${sum((x) => x.qMemory)} bytes (player ${sum((x) => x.qPlayer)}), slowest ${Math.max(...l.map((x) => x.qSlowest))} T (Small ${Math.max(...l.map((x) => x.slowest))}), typical mean ${mean((x) => x.qTypical)} T (Small ${mean((x) => x.typical)}), slowest frame per song mean ${mean((x) => x.qSlowest)} T (Small ${mean((x) => x.slowest)}), same way as Small in ${l.filter((x) => x.sameWay).length}`);
       }
     }
   });
@@ -239,6 +265,8 @@ function handBuilt(streams, options) {
   const depths = o.depths || [8, 8, 8, 8];
   return { data, loops, notes: !!o.notes, table12: !!o.table12, form6: !!o.form6, volItem: !!o.volItem, head, depths, depth: Math.max(...depths), starts };
 }
+// Each is also played by the Quick build (13): the same frames and writes,
+// its T-states by Quick's own table (tests 6 and 13).
 function playBoth(packed, count, options) {
   const player = F.mixedPlayer(packed, options || {});
   const { m, run } = runZ80(packed, player, '128k', count);
@@ -247,6 +275,13 @@ function playBoth(packed, count, options) {
   for (let i = 0; i < count; i++) {
     expect(mine.times[i]).toBe(run.calls[i].tstates);
     expect(JSON.stringify(mine.writes[i])).toBe(JSON.stringify(run.calls[i].writes));
+  }
+  const qo = Object.assign({}, options || {}, { quick: true });
+  const quick = runZ80(packed, F.mixedPlayer(packed, qo), '128k', count).run;
+  const qm = F.playMixed(packed, count, qo);
+  for (let i = 0; i < count; i++) {
+    expect(qm.times[i]).toBe(quick.calls[i].tstates);
+    expect(JSON.stringify(quick.calls[i].writes)).toBe(JSON.stringify(run.calls[i].writes));
   }
   run.m = m;
   run.player = player;
@@ -530,7 +565,10 @@ describe('a song that ends, Stop, the program build and the processor (tests 1, 
     expect(packed.data[packed.streams[1].start - 1]).toBe(0x7f);
   });
 
-  it('plays every frame, then writes R8, R9, R10 = 0 and R7 last, sets Finished and plays nothing more', () => {
+  for (const quick of [false, true]) {
+  const player = F.mixedPlayer(packed, { quick });
+  const build = quick ? ', Quick' : '';
+  it('plays every frame, then writes R8, R9, R10 = 0 and R7 last, sets Finished and plays nothing more' + build, () => {
     const n = frames.length;
     const { m, run } = runZ80(packed, player, '128k', n + 3);
     sameFrames(run.frames.slice(0, n), frames, 'the song');
@@ -542,12 +580,12 @@ describe('a song that ends, Stop, the program build and the processor (tests 1, 
     expect(held === 0x3f).toBe(false);
     expect(m.peek(player.labels.finished)).not.toBe(0);
     expect(run.calls[n + 1].writes).toEqual([]);
-    const mine = F.playMixed(packed, n + 3, {});
+    const mine = F.playMixed(packed, n + 3, { quick });
     sameFrames(mine.frames, run.frames, 'the app\'s own player');
     for (let i = 0; i < n + 3; i++) expect(mine.times[i]).toBe(run.calls[i].tstates);
   });
 
-  it('Stop writes R8 to R10 = 0, then R7 = #3F last whatever the chip held, sets Finished, and Start begins again', () => {
+  it('Stop writes R8 to R10 = 0, then R7 = #3F last whatever the chip held, sets Finished, and Start begins again' + build, () => {
     const { m } = runZ80(packed, player, '128k', 10);
     const w = m.call(player.stop).writes;
     expect(w).toEqual([{ reg: 8, value: 0 }, { reg: 9, value: 0 }, { reg: 10, value: 0 }, { reg: 7, value: 0x3f }]);
@@ -558,6 +596,7 @@ describe('a song that ends, Stop, the program build and the processor (tests 1, 
     const again = z80.playFrames(m, { start: player.start, play: player.play, frames: 20 });
     sameFrames(again.frames, frames.slice(0, 20), 'after Start again');
   });
+  }
 
   it('Start puts the chip in the starting state: R0 to R12 written, R7 = #3F, R13 not', () => {
     const m = z80.createMachine({ model: '128k' });
@@ -585,31 +624,48 @@ describe('a song that ends, Stop, the program build and the processor (tests 1, 
     sameFrames(run.frames, want, 'the program build');
     const mine = F.playMixed(r.packed, want.length, { prog: true });
     for (let i = 0; i < want.length; i++) expect(mine.times[i]).toBe(run.calls[i].tstates);
+    // The Quick program build: no game block either, the same frames, its own exact T.
+    const qprog = F.mixedPlayer(r.packed, { prog: true, quick: true });
+    expect(F.mixedPlayer(r.packed, { quick: true }).size - qprog.size).toBe(14);
+    for (const name of ['game_start', 'game_play', 'game_stop', 'event', 'event_count', 'volume_target', 'fade_speed', 'volume_now']) expect(qprog.labels[name]).toBe(undefined);
+    expect(qprog.labels.finished).toBe(qprog.labels.song - 1);
+    const q = runZ80(r.packed, qprog, '128k', want.length).run;
+    sameFrames(q.frames, want, 'the Quick program build');
+    const qm = F.playMixed(r.packed, want.length, { prog: true, quick: true });
+    for (let i = 0; i < want.length; i++) expect(qm.times[i]).toBe(q.calls[i].tstates);
   });
 
-  it('Play keeps the alternate registers, IX, IY and the interrupt state, never writes port #7FFD, and uses at most 8 bytes of stack', () => {
+  it('Play keeps the alternate registers, IX, IY and the interrupt state, never writes port #7FFD, and uses at most 8 bytes of stack (Small) and 4 (Quick)', () => {
+    const ending = F.mixedPlayer(packed, { quick: true });
+    const endingBytes = new Uint8Array(ending.size + packed.data.length);
+    endingBytes.set(ending.bytes);
+    endingBytes.set(packed.data, ending.size);
+    const cases = [];
     for (const id of ['starter drumAndBass', 'demo']) {
       const song = SHIPPED.find(([x]) => x === id)[1];
-      for (const r of [F.buildMixed(song, { target: 'ZX128' })]) {
-        const m = z80.createMachine({ model: '128k' });
-        m.load(r.player.origin, r.bytes);
-        m.call(r.player.start);
-        const keep = ['a_prime', 'b_prime', 'c_prime', 'd_prime', 'e_prime', 'h_prime', 'l_prime', 'ix', 'iy', 'i', 'iff1', 'iff2', 'imode'];
-        let deepest = 0;
-        for (let i = 0; i < r.frames.length; i++) {
-          for (let a = 0x5f00 - 40; a < 0x5f00; a++) m.poke(a, 0xa5);
-          m.setRegisters({ a_prime: 1, b_prime: 2, c_prime: 3, d_prime: 4, e_prime: 5, h_prime: 6, l_prime: 7, ix: 0x1234, iy: 0x5c3a, iff1: i & 1, iff2: i & 1, imode: 1 });
-          const before = m.state();
-          m.call(r.player.play);
-          const after = m.state();
-          for (const k of keep) if (after[k] !== before[k]) throw new Error(`Play call ${i} changed ${k}`);
-          let low = 0x5f00;
-          for (let a = 0x5f00 - 40; a < 0x5f00 - 2; a++) if (m.peek(a) !== 0xa5) { low = a; break; }
-          deepest = Math.max(deepest, 0x5f00 - Math.min(low, 0x5f00 - 2));
-        }
-        expect(m.pagings).toEqual([]);
-        expect(deepest).toBeLessThan(9);
+      cases.push([F.buildMixed(song, { target: 'ZX128' }), 8], [F.buildMixed(song, { target: 'ZX128', quick: true }), 4]);
+    }
+    // A song that ends, played past its End (the end's own path) by Quick.
+    cases.push([{ player: ending, bytes: endingBytes, frames: frames.concat(frames.slice(0, 2)) }, 4]);
+    for (const [r, most] of cases) {
+      const m = z80.createMachine({ model: '128k' });
+      m.load(r.player.origin, r.bytes);
+      m.call(r.player.start);
+      const keep = ['a_prime', 'b_prime', 'c_prime', 'd_prime', 'e_prime', 'h_prime', 'l_prime', 'ix', 'iy', 'i', 'iff1', 'iff2', 'imode'];
+      let deepest = 0;
+      for (let i = 0; i < r.frames.length; i++) {
+        for (let a = 0x5f00 - 40; a < 0x5f00; a++) m.poke(a, 0xa5);
+        m.setRegisters({ a_prime: 1, b_prime: 2, c_prime: 3, d_prime: 4, e_prime: 5, h_prime: 6, l_prime: 7, ix: 0x1234, iy: 0x5c3a, iff1: i & 1, iff2: i & 1, imode: 1 });
+        const before = m.state();
+        m.call(r.player.play);
+        const after = m.state();
+        for (const k of keep) if (after[k] !== before[k]) throw new Error(`Play call ${i} changed ${k}`);
+        let low = 0x5f00;
+        for (let a = 0x5f00 - 40; a < 0x5f00 - 2; a++) if (m.peek(a) !== 0xa5) { low = a; break; }
+        deepest = Math.max(deepest, 0x5f00 - Math.min(low, 0x5f00 - 2));
       }
+      expect(m.pagings).toEqual([]);
+      expect(deepest).toBeLessThan(most + 1);
     }
   });
 });
@@ -752,14 +808,18 @@ describe('the packer (tests 4, 5, 7, 8)', () => {
     sameFrames(playBoth(packed, f.length * 3).frames, threePasses(f, 0), 'the stored table');
   });
 
-  it('the player placed at three addresses, its working memory at three, plays the same frames (test 14)', () => {
+  it('the player placed at three addresses, its working memory at three, plays the same frames, Small and Quick (test 14)', () => {
     const song = SHIPPED.find(([id]) => id === 'starter blues')[1];
     const r = F.buildMixed(song, { target: 'PENTAGON' });
     const want = threePasses(r.frames, r.loopFrame);
-    for (const [origin, work] of [[24576, 0xc000], [33333, 0xe0e7], [40001, 0x6501]]) {
-      const player = F.mixedPlayer(r.packed, { origin, work });
-      const { run } = runZ80(r.packed, player, 'pentagon', want.length);
-      sameFrames(run.frames, want, `at ${origin}, working memory at ${work}`);
+    for (const quick of [false, true]) {
+      const mine = F.playMixed(r.packed, want.length, { quick });
+      for (const [origin, work] of [[24576, 0xc000], [33333, 0xe0e7], [40001, 0x6501]]) {
+        const player = F.mixedPlayer(r.packed, { origin, work, quick });
+        const { run } = runZ80(r.packed, player, 'pentagon', want.length);
+        sameFrames(run.frames, want, `at ${origin}, working memory at ${work}${quick ? ', Quick' : ''}`);
+        for (let i = 0; i < want.length; i++) expect(run.calls[i].tstates).toBe(mine.times[i]);
+      }
     }
   });
 
@@ -771,7 +831,9 @@ describe('the packer (tests 4, 5, 7, 8)', () => {
     for (const word of ['GPL', 'BSD', 'icence', 'icense', 'http', 'opyright', '(c)', 'Spectrum', 'player']) expect(text).not.toContain(word);
     if (!z80.haveAssembler('the mixed player against sjasmplus')) return;
     for (const d of [{ DEPTHA: 3, DEPTHB: 0, DEPTHC: 1, DEPTHS: 2 }, { DEPTHA: 5, DEPTHB: 5, DEPTHC: 5, DEPTHS: 5, LOOPS: true, NOTES: true, VOLITEM: true },
-      { DEPTHA: 8, DEPTHB: 7, DEPTHC: 0, DEPTHS: 8, LOOPS: true, NOTES: true, TABLE12: true, FORM6: true, ORIGIN: 30001, WORK: 0xe123 }, { PROG: true, NOTES: true, FORM6: true }]) {
+      { DEPTHA: 8, DEPTHB: 7, DEPTHC: 0, DEPTHS: 8, LOOPS: true, NOTES: true, TABLE12: true, FORM6: true, ORIGIN: 30001, WORK: 0xe123 }, { PROG: true, NOTES: true, FORM6: true },
+      { QUICK: true, DEPTHA: 3, DEPTHB: 0, DEPTHC: 1, DEPTHS: 2 }, { QUICK: true, DEPTHA: 8, DEPTHB: 7, DEPTHC: 0, DEPTHS: 8, LOOPS: true, NOTES: true, TABLE12: true, FORM6: true, VOLITEM: true, ORIGIN: 30001, WORK: 0xe123 },
+      { QUICK: true, PROG: true, LOOPS: true, NOTES: true, VOLITEM: true }]) {
       const head = Object.keys(d).map((k) => '        define  ' + k + (d[k] === true ? '' : ' ' + d[k]) + '\n').join('');
       const want = z80.assemble(head + src, { includeDir: path.join(ROOT, 'src/players') }).bytes;
       const got = F.z80asm.assemble(App.players.sources.mixed, { defines: d }).bytes;

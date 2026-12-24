@@ -286,6 +286,327 @@ off:
 
 ; Play (6.4): one frame. Each sub-stream in the order A, B, C, shared, then
 ; the R7 step.
+        ifdef   QUICK
+; The Quick build (13): one reader for each sub-stream, made from the one
+; source by the four macros below, each reader with its own state at fixed
+; addresses (qs, the state; qn, its number: 0 to 2 a channel, 3 shared), so
+; no reader looks up where its state, registers or bits are. The data, the
+; working memory and the chip writes are the Small build's.
+;
+; A register write: qr, then the next data byte. B = #FF on entry and exit,
+; C = #FD.
+        macro   QOUT qr
+        ld      a,qr
+        out     (c),a
+        ld      b,#BF
+        ld      a,(de)
+        inc     de
+        out     (c),a
+        ld      b,#FF
+        endm
+; A sub-stream's wait, its items up to a frame item, and its calls and End.
+        macro   QHEAD qn, qs
+        ld      hl,qs
+        ld      a,(hl)
+        or      a
+        jr      z,read_qn
+        dec     (hl)                    ; a wait carries on
+        jp      next_qn
+read_qn:
+        ld      de,(qs+1)
+item_qn:
+        ld      a,(de)
+        cp      #30
+        jp      c,wait_qn
+        cp      #7E
+        jp      c,frame_qn
+        cp      #80
+        jp      c,end_qn
+        ld      h,d                     ; a call: HL = the call item
+        ld      l,e
+        inc     de
+        ld      c,a
+        and     #1F
+        jr      nz,short_qn
+        ld      a,(de)                  ; the long form: a count byte
+        inc     de
+short_qn:
+        ld      (CNT),a
+        ifdef   NOTES
+        ld      b,0
+        bit     5,c
+        jr      z,flat_qn
+        ld      a,(de)                  ; at a pitch: the notes byte
+        inc     de
+        ld      b,a
+flat_qn:
+        endif
+        bit     6,c
+        jr      z,far_qn
+        ld      a,(de)                  ; near: the distance back
+        inc     de
+        ld      c,a
+        ld      a,l
+        sub     c
+        ld      l,a
+        ld      a,h
+        sbc     a,0
+        ld      h,a
+        jr      push_qn
+far_qn:
+        ex      de,hl
+        ld      e,(hl)
+        inc     hl
+        ld      d,(hl)
+        inc     hl
+        push    hl
+        ld      hl,song
+        add     hl,de
+        pop     de
+push_qn:
+        ; HL = the run, DE = where to come back to, B = the call's pitch
+        push    hl
+        ld      hl,(qs+3)
+        inc     hl
+        ld      (hl),e
+        inc     hl
+        ld      (hl),d
+        inc     hl
+        ld      a,(CNT)
+        ld      (hl),a
+        ifdef   NOTES
+        inc     hl
+        ld      a,(qs+5)
+        ld      (hl),a                  ; the pitch outside, kept in the entry
+        add     a,b
+        ld      (qs+5),a
+        endif
+        ld      (qs+3),hl
+        pop     de
+        jp      item_qn
+end_qn:
+        ifdef   LOOPS
+        ld      hl,(song+2+4*qn)
+        ld      de,song
+        add     hl,de
+        ex      de,hl
+        jp      item_qn
+        else
+        jp      silence                 ; out of Play: the rest not read
+        endif
+wait_qn:
+        inc     de
+        ld      (qs),a
+        jp      done_qn
+        endm
+; A channel's volume item and frame item; ends at QTAIL's done.
+        macro   QCHAN qn, qs
+        ifdef   VOLITEM
+vitem_qn:
+        inc     de
+        and     #0F
+        ld      l,a
+        ld      bc,#FFFD
+        ld      a,8+qn
+        out     (c),a
+        ld      b,#BF
+        out     (c),l
+        jp      done_qn
+        endif
+        ifdef   NOTES
+note_qn:
+        push    hl                      ; L = the control byte
+        ifdef   FORM6
+        bit     2,l
+        jp      nz,base_qn
+        endif
+        ld      a,(de)                  ; the note
+        inc     de
+        ld      hl,qs+5
+        add     a,(hl)                  ; at the pitch now
+        ld      hl,LOWEST
+        sub     (hl)                    ; the entry, counted from the lowest note
+        ifdef   TABLE12
+        ld      b,1                     ; s - 1 = 1 + the octave (5.3)
+oct_qn:
+        cp      12
+        jr      c,inoct_qn
+        sub     12
+        inc     b
+        jr      oct_qn
+inoct_qn:
+        ld      hl,TABLE
+        add     a,a
+        add     a,l
+        ld      l,a
+        adc     a,h
+        sub     l
+        ld      h,a
+        ld      a,(hl)
+        inc     hl
+        ld      h,(hl)
+        ld      l,a                     ; HL = the value for the note's place in the octave
+shift_qn:
+        srl     h
+        rr      l
+        djnz    shift_qn
+        inc     hl                      ; rounded once, half up
+        srl     h
+        rr      l
+        else
+        ld      l,a
+        ld      h,0
+        add     hl,hl
+        ld      bc,TABLE
+        add     hl,bc
+        ld      a,(hl)
+        inc     hl
+        ld      h,(hl)
+        ld      l,a                     ; HL = its period
+        endif
+        ifdef   FORM6
+        ld      (BASE+2*qn),hl          ; the running base: before form 5's offset
+        endif
+        pop     bc
+        push    bc
+        bit     1,c
+        jr      z,nr_qn
+        ld      a,(de)                  ; form 5: and the offset
+        inc     de
+        ld      c,a
+        add     a,a
+        sbc     a,a
+        ld      b,a
+        add     hl,bc
+nr_qn:
+        ld      bc,#FFFD
+        ld      a,2*qn
+        out     (c),a
+        ld      b,#BF
+        out     (c),l
+        ld      b,#FF
+        ld      a,2*qn+1
+        out     (c),a
+        ld      b,#BF
+        out     (c),h
+        ld      b,#FF
+        pop     hl
+        jp      vol_qn
+        ifdef   FORM6
+base_qn:
+        ld      a,(de)                  ; form 6: the offset from the base
+        inc     de
+        ld      c,a
+        add     a,a
+        sbc     a,a
+        ld      b,a
+        ld      hl,(BASE+2*qn)
+        add     hl,bc
+        jp      nr_qn
+        endif
+        endif
+frame_qn:
+        ifdef   VOLITEM
+        cp      #40
+        jp      c,vitem_qn
+        endif
+        inc     de
+        ld      l,a                     ; L = the control byte
+        ld      bc,#FFFD
+        ifdef   NOTES
+        bit     5,l
+        jp      nz,note_qn
+        endif
+        bit     1,l
+        jr      z,rh_qn
+        QOUT    2*qn
+rh_qn:
+        bit     2,l
+        jr      z,vol_qn
+        QOUT    2*qn+1
+vol_qn:
+        bit     4,l
+        jr      z,mix_qn
+        QOUT    8+qn
+mix_qn:
+        ld      a,l                     ; the channel's share of R7
+        and     #09
+        ld      (MX0+qn),a
+        endm
+; The shared frame item; ends at QTAIL's done.
+        macro   QSHARED qn
+frame_qn:
+        inc     de
+        ld      l,a
+        ld      bc,#FFFD
+        bit     0,l
+        jr      z,s1_qn
+        QOUT    6
+s1_qn:
+        bit     1,l
+        jr      z,s2_qn
+        QOUT    11
+s2_qn:
+        bit     2,l
+        jr      z,s3_qn
+        QOUT    12
+s3_qn:
+        bit     3,l
+        jr      z,done_qn
+        QOUT    13
+        endm
+; The item counted off the calls it ends, and the position kept.
+        macro   QTAIL qn, qs
+done_qn:
+        ld      hl,(qs+3)               ; HL = the top
+pop_qn:
+        ld      a,l
+        ifdef   NOTES
+        cp      255&(qs+5)              ; empty: the top is the pitch byte
+        else
+        cp      255&(qs+4)              ; empty: the top's own high byte
+        endif
+        jr      z,save_qn
+        ifdef   NOTES
+        dec     hl                      ; the top entry's count
+        endif
+        dec     (hl)
+        jr      nz,save_qn
+        ifdef   NOTES
+        inc     hl
+        ld      a,(hl)                  ; the pitch outside it
+        ld      (qs+5),a
+        dec     hl
+        endif
+        dec     hl
+        ld      d,(hl)
+        dec     hl
+        ld      e,(hl)                  ; DE = where it comes back to
+        dec     hl                      ; the entry below's last byte
+        ld      (qs+3),hl
+        jr      pop_qn
+save_qn:
+        ld      (qs+1),de
+next_qn:
+        endm
+
+play:
+        ld      a,(finished)
+        or      a
+        ret     nz
+        QHEAD   0, ST0
+        QCHAN   0, ST0
+        QTAIL   0, ST0
+        QHEAD   1, ST1
+        QCHAN   1, ST1
+        QTAIL   1, ST1
+        QHEAD   2, ST2
+        QCHAN   2, ST2
+        QTAIL   2, ST2
+        QHEAD   3, ST3
+        QSHARED 3
+        QTAIL   3, ST3
+        else
 play:
         ld      a,(finished)
         or      a
@@ -302,6 +623,7 @@ play:
         ld      hl,ST3
         ld      a,3
         call    sub
+        endif
 ; The R7 step, the end of every Play call and of Stop: R7 = A + 2 x (B + 2
 ; x C) from the three channels' bits, written if it differs from the held R7.
 step7:
@@ -324,7 +646,8 @@ step7:
         out     (c),a
         ret
 
-; One sub-stream's frame: HL = its state, A = its number.
+        ifndef  QUICK
+; One sub-stream's frame (the Small build): HL = its state, A = its number.
 sub:
         ld      (CHAN),a
         ld      a,(hl)
@@ -740,6 +1063,7 @@ sub:
         out     (c),a
         pop     af
         ret
+        endif
 
         ifdef   PROG
 finished:

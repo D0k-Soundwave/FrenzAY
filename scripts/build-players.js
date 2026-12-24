@@ -386,9 +386,10 @@ function checkAppAssembler(sourcesText) {
     ['bar.asm', { ORIGIN: 41234, FRAMES: 2299, COL_ADD: 174, SEC_ADD: 47, SEC_CMP: 2351, SEC_START: 1175, LOOP_COL: 31, LOOP_CCLOCK: 1500, TOTAL_SECS: 46, LOOP_SECS: 40, LOOP_SCLOCK: 900, LOOPS: true, CLEAR_WHOLE: true, DIGITS2: true }],
     ['bar.asm', { ORIGIN: 41234, FRAMES: 4334, COL_ADD: 174, SEC_ADD: 47, SEC_CMP: 2351, SEC_START: 1175, TOTAL_SECS: 87, LOOPS: true, CLEAR_WHOLE: true, DIGITS2: true, DIGITS3: true }],
     ['compact.asm', { BAR: 41234 }], ['stream.asm', { BAR: 41234 }], ['stream.asm', { BAR: 41234, NO_BANKS: true }]);
-  // The mixed player (mixed-player-spec.md 6 and 13): each set of parts, at two depths and two places.
+  // The mixed player (mixed-player-spec.md 6 and 13): each set of parts, Small and Quick, at two depths and two places.
   for (const d of [{}, { LOOPS: true }, { NOTES: true }, { LOOPS: true, NOTES: true }, { NOTES: true, TABLE12: true }, { LOOPS: true, NOTES: true, TABLE12: true },
-    { LOOPS: true, NOTES: true, FORM6: true }, { NOTES: true, TABLE12: true, FORM6: true, VOLITEM: true }, { VOLITEM: true }, { LOOPS: true, PROG: true }]) {
+    { LOOPS: true, NOTES: true, FORM6: true }, { NOTES: true, TABLE12: true, FORM6: true, VOLITEM: true }, { VOLITEM: true }, { LOOPS: true, PROG: true }]
+    .flatMap((x) => [x, Object.assign({ QUICK: true }, x)])) {
     cases.push(['mixed.asm', Object.assign({ DEPTHA: 1, DEPTHB: 0, DEPTHC: 3, DEPTHS: 1 }, d)], ['mixed.asm', Object.assign({ ORIGIN: 33333, WORK: 0xd0e7, DEPTHA: 8, DEPTHB: 8, DEPTHC: 8, DEPTHS: 8 }, d)]);
   }
   // The bank build's stub (15.6), with each part the player may have, sound effects included.

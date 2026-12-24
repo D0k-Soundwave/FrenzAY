@@ -28,6 +28,22 @@ const bp = require('../../scripts/build-players.js');
 const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(' ');
 const one = (line) => hex(asm.assemble('        org 32768\n' + line + '\n').bytes);
 
+// Macro arguments (the mixed player's Quick build, mixed-player-spec.md 13).
+const ARGS = [
+  '        org 32768',
+  '        macro PUT qr, qv',
+  'at_qr:  ld a,qv',
+  '        ld (qr+1),a',
+  '        ld hl,qrx',
+  '        endm',
+  '        macro BOTH qn',
+  '        PUT qn, 2*qn+1',
+  'end_qn_x:',
+  '        endm',
+  'qrx     equ 7',
+  '        BOTH 3',
+  '        PUT 40000, (5)',
+].join('\n');
 describe('instructions, as the Z80 encodes them', () => {
   // Worked out by hand from the Z80 instruction set (opcode tables of the
   // main, CB, ED, DD and FD groups).
@@ -106,6 +122,15 @@ describe('instructions, as the Z80 encodes them', () => {
     expect(asm.assemble(src, { defines: { ORIGIN: 40000 } }).origin).toBe(40000);
   });
 
+  it('MACRO with arguments: each put in where its name is a word (an underscore ends a word, letters do not), nested, in labels', () => {
+    const r = asm.assemble(ARGS);
+    // (5) is memory here, as sjasmplus reads it: ld a,(5)
+    expect(hex(r.bytes)).toBe('3e 07 32 04 00 21 07 00 3a 05 00 32 41 9c 21 07 00');
+    expect(r.labels.at_3).toBe(32768);
+    expect(r.labels.end_3_x).toBe(32776);
+    expect(r.labels.at_40000).toBe(32776);
+  });
+
   it('refuses what it cannot assemble rightly, rather than guessing', () => {
     const refuses = (text, why) => {
       let err = null;
@@ -121,6 +146,8 @@ describe('instructions, as the Z80 encodes them', () => {
     refuses(' ifdef X\n nop', /not closed/);
     refuses('a: nop\na: nop', /twice/);
     refuses(' jr nc', /not an instruction|unknown name/);
+    refuses(' macro M qa\n nop\n endm\n M 1, 2', /arguments/);
+    refuses(' macro M qa\n.x: nop\n endm\n M 1', /local label/);
   });
 });
 
@@ -176,6 +203,14 @@ describe('against sjasmplus, on many builds (when it is installed)', () => {
     expect(hex(got.bytes), file + ' ' + JSON.stringify(d)).toBe(hex(want.bytes));
     for (const [name, v] of Object.entries(want.labels)) expect(got.labels[name] >>> 0, file + ' ' + name).toBe(v >>> 0);
   };
+
+  it('macro arguments as sjasmplus puts them in', () => {
+    if (!z80.haveAssembler('the app assembler against sjasmplus')) return;
+    const want = z80.assemble(ARGS);
+    const got = asm.assemble(ARGS);
+    expect(hex(got.bytes)).toBe(hex(want.bytes));
+    for (const [name, v] of Object.entries(want.labels)) expect(got.labels[name] >>> 0, name).toBe(v >>> 0);
+  });
 
   it('every switch of the compact player on its own, in the program and the game build', () => {
     if (!z80.haveAssembler('the app assembler against sjasmplus')) return;

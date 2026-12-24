@@ -35,12 +35,14 @@
 //     the app's own player of the data (sections 4 and 6.4), count frames:
 //     frames[k] is the chip after Play call k (R0 to R12 as held, R13 as
 //     written or NO_WRITE), writes[k] that call's chip writes in order;
-//     with build ({ prog }), times[k] is the call's T-states by the exact
-//     path-time model of section 14 (game build: Play through its jump)
+//     with build ({ prog, quick }), times[k] is the call's T-states by the
+//     exact path-time model of section 14 for the Small or the Quick build
+//     (game build: Play through its jump)
 //   mixedPlayer(packed, options) -> { bytes, labels, origin, work, workSize, defines }
 //     the player assembled for the song (EXP-011) by the app's own
 //     assembler, at options.origin with its working memory at options.work;
-//     options.prog: the program build, without the game block (6.1)
+//     options.prog: the program build, without the game block (6.1);
+//     options.quick: the Quick build (13), one reader for each sub-stream
 //   buildMixed(song, options) -> { ok, target, frames, loopFrame, loops, packed,
 //                                  player, bytes, memory, file, slowest, typical,
 //                                  notePart, tries, slow }
@@ -50,7 +52,9 @@
 //     calls across channels and with each channel's own sub-stream only),
 //     the smallest kept by EXP-008's order (memory while playing, then
 //     file), preferring one whose slowest frame is within the game-safe
-//     guide (NFR-005)
+//     guide (NFR-005). options { target, quick, prog, origin, work, slow }:
+//     quick, the Quick build (13) for every way tried, timed by its own
+//     table; the data are the same either way
 //
 // Readings taken here, so the player and this file agree:
 //   - a channel item marks a tone written as raw bytes only where that byte
@@ -574,11 +578,30 @@
     volNone: 33, vol: 93, mix: 75,
     shared: 23, bitOff: 16, bitOn: 117
   };
+  // The Quick build (13): one reader for each sub-stream, its state at fixed
+  // addresses; counted the same way [C: 24 December 2026]. setup is the
+  // reader's own first three instructions; the volume item's test sits in a
+  // channel's frame item (a call, an End and the shared sub-stream pass it
+  // by); note and form6 hold the push of the control byte and, for a note,
+  // the form 5 test.
+  var QUICK = {
+    play: 32, finished: 38, jump: 10, setup: [21, 21, 21, 21], r7Same: 75, r7Written: 134,
+    waitOn: 28, read: 32,
+    item: 24, volTest: 17, toFrame: 17, toEnd: 17,
+    call: 25, short: 12, long: 20, count: 13, flat: 27, pitch: 39, near: 71, far: 92, push: [115, 158],
+    endLoop: 51, endStop: 328,
+    wait: 29, volItem: 75, done: 36, back: [96, 134], empty: [23, 23], inCall: [41, 47],
+    frame: 20, chan: 0, rawTest: 18, noteTest: 18, form6Test: 18, raw: [40, 93, 93, 146],
+    note: 87, full: 67, twelve: 130, octave: 66, pop: 0, baseSet: 16, form4: 12, form5: 47, write: 120, form6: 77,
+    volNone: 20, vol: 73, mix: 24,
+    shared: 0, bitOff: 20, bitOn: 73
+  };
 
   function playMixed(packed, count, build) {
     var d = packed.data;
     var timed = !!build;
-    var K = SMALL;
+    var quick = !!(build && build.quick);
+    var K = quick ? QUICK : SMALL;
     var nb = packed.notes ? 1 : 0;
     var word = function (at) { return d[at] | (d[at + 1] << 8); };
     var regs = new Uint8Array(16);
@@ -627,12 +650,14 @@
               T += K.wait;
               break;
             }
-            if (packed.volItem) T += K.volTest;
+            // Small tests for the volume item before every other item; Quick
+            // in a channel's frame item only.
+            if (packed.volItem && (!quick || (k < 3 && c < NEXT))) T += K.volTest;
             if (c < 0x40) {
               // a volume item: this channel's volume, nothing else
               pos++;
               out(8 + k, c & 15);
-              T += K.volItem;
+              T += K.volItem + (quick ? K.toFrame : 0);
               break;
             }
             T += K.toFrame;
@@ -795,7 +820,7 @@
     var tryOne = function (way) {
       var packed = packMixed(played.frames, { loopFrame: played.loopFrame, loops: loops, notes: way.notes ? notes : null, table12: way.table12, form6: way.form6, across: way.across });
       var player = mixedPlayer(packed, { origin: o.origin === undefined ? 32768 : o.origin, work: o.work, quick: !!o.quick, prog: !!o.prog });
-      var run = playMixed(packed, count, { prog: !!o.prog });
+      var run = playMixed(packed, count, { prog: !!o.prog, quick: !!o.quick });
       var times = run.times.slice().sort(function (a, b) { return a - b; });
       tries.push({
         packed: packed, player: player, notePart: !!way.notes, table12: packed.table12, form6: packed.form6, across: way.across,
@@ -824,13 +849,13 @@
       slowest: best.slowest, typical: best.typical, notePart: best.notePart, table12: best.table12, form6: best.form6, across: best.across,
       slow: best.slowest > guide, guide: guide, frameT: frameT,
       tries: tries.map(function (x) {
-        return { notePart: x.notePart, table12: x.table12, form6: x.form6, across: x.across, memory: x.memory, file: x.file, slowest: x.slowest, depths: x.packed.depths };
+        return { notePart: x.notePart, table12: x.table12, form6: x.form6, across: x.across, memory: x.memory, file: x.file, player: x.player.size, slowest: x.slowest, typical: x.typical, depths: x.packed.depths };
       })
     };
   }
 
   formats.MIXED = Object.freeze({ DEPTH_CAP: DEPTH_CAP, MOST_WAIT: MOST_WAIT, MOST_SHORT: MOST_SHORT, MOST_LONG: MOST_LONG, MOST_NEAR: MOST_NEAR,
-    END: END, NEXT: NEXT, VOLUME: VOLUME, PATHS: Object.freeze({ small: SMALL }) });
+    END: END, NEXT: NEXT, VOLUME: VOLUME, PATHS: Object.freeze({ small: SMALL, quick: QUICK }) });
   formats.mixedItems = mixedItems;
   formats.packMixed = packMixed;
   formats.playMixed = playMixed;

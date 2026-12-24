@@ -5,11 +5,14 @@
 // so no prebuilt copy is needed for every choice. It reads the dialect our
 // sources are written in, which is a part of sjasmplus's: labels ending in a
 // colon ('.name' is local to the label before it), EQU, IFDEF, IFNDEF, ELSE,
-// ENDIF, DEFINE (with or without a value), MACRO and ENDM without
-// arguments, DUP and EDUP, ORG, DB, DW and DS, numbers in decimal, #hex,
-// $hex, 0xhex and %binary, and every documented Z80 instruction. The bytes
-// it makes are checked against sjasmplus for every build the players have
-// (scripts/build-players.js, tests/players/assembler.test.js).
+// ENDIF, DEFINE (with or without a value), MACRO and ENDM with or without
+// arguments (each argument's text put in for its name where the name
+// stands as a word, an underscore ending a word as in sjasmplus; no '.name'
+// labels inside a macro), DUP and EDUP, ORG, DB, DW and DS, numbers in
+// decimal, #hex, $hex, 0xhex and %binary, and every documented Z80
+// instruction. The bytes it makes are checked against sjasmplus for every
+// build the players have (scripts/build-players.js,
+// tests/players/assembler.test.js).
 //
 //   z80asm.assemble(text, options) -> { bytes, origin, labels }
 //     options  { defines: ['NAME', ...] or { NAME: value or true } }
@@ -81,12 +84,35 @@
       var w = kept[i].trim().split(/\s+/);
       if ((w[0] || '').toLowerCase() === 'macro') {
         var lines = [];
-        for (i++; i < kept.length && kept[i].trim().toLowerCase() !== 'endm'; i++) lines.push(kept[i]);
+        var params = operands(kept[i].trim().slice(5).trim().slice(w[1].length));
+        params.forEach(function (p) { if (!/^[A-Za-z][A-Za-z0-9]*$/.test(p)) throw new Error('a MACRO argument this assembler cannot name: ' + p); });
+        for (i++; i < kept.length && kept[i].trim().toLowerCase() !== 'endm'; i++) {
+          // sjasmplus keeps a '.name' label inside a macro to each use; this
+          // assembler does not, so our sources name such labels from an argument.
+          if (/^\s*\.[A-Za-z_]/.test(kept[i])) throw new Error('a local label inside a MACRO: ' + kept[i].trim());
+          lines.push(kept[i]);
+        }
         if (i >= kept.length) throw new Error('a MACRO not closed: ' + w[1]);
-        macros[w[1]] = lines;
+        macros[w[1]] = { params: params, lines: lines };
         continue;
       }
       body.push(kept[i]);
+    }
+    // A macro's lines with each argument's text in place of its name, where
+    // the name stands as a word (sjasmplus's rule: a letter, a digit or a dot
+    // next to it makes it part of another word; an underscore does not).
+    function filled(m, line) {
+      var given = operands(line.trim().slice(line.trim().split(/\s+/)[0].length));
+      if (given.length !== m.params.length) throw new Error('a MACRO used with ' + given.length + ' arguments for ' + m.params.length + ': ' + line.trim());
+      if (!m.params.length) return m.lines;
+      return m.lines.map(function (l) {
+        return l.replace(/[A-Za-z0-9_.]+/g, function (word) {
+          return word.split(/(_)/).map(function (part) {
+            var k = m.params.indexOf(part);
+            return k < 0 ? part : given[k];
+          }).join('');
+        });
+      });
     }
     function expand(list, depth) {
       if (depth > 16) throw new Error('macros nested too deeply');
@@ -94,7 +120,7 @@
       for (var j = 0; j < list.length; j++) {
         var ww = list[j].trim().split(/\s+/);
         var dd = (ww[0] || '').toLowerCase();
-        if (macros[ww[0]]) { Array.prototype.push.apply(out, expand(macros[ww[0]], depth + 1)); continue; }
+        if (macros[ww[0]]) { Array.prototype.push.apply(out, expand(filled(macros[ww[0]], list[j]), depth + 1)); continue; }
         if (dd === 'dup') {
           var level = 1;
           var inner = [];

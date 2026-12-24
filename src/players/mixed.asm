@@ -64,13 +64,23 @@
 ;            after Play and while the song plays, for the song bar on the
 ;            tape's screen (bar.asm, EXP-015). Nothing else changes
 ;   SONG_AT  with PROG: the song's address, apart from the player
+;   SONG_ADDR  game build: the song's address in the block (start + 15),
+;            which Start reads once (6.1, 6.2): the song may be anywhere
+;   EVENTS   game build: shared frame items with bit 4 carry an event
+;            value, stored in Event, with Event count one up (section 7)
+;   VOLUME   game build: the music volume and fade (section 8): each
+;            music volume kept as the data gives it and written lowered by
+;            15 - Volume now; Volume now moves towards Volume target every
+;            Fade speed frames, and R8, R9 and R10 are written again in a
+;            frame where it moved, before R7
 ;
 ; Write order inside a Play call (6.5, ruled): channel A's R0, R1, R8, then
-; B's and C's, then the shared R6, R11, R12, R13, then R7 if it changed.
-; Stop and a song's end write R8, R9, R10 = 0, then R7. Play changes AF, BC,
-; DE and HL only, never the alternate registers, IX or IY, never turns
-; interrupts on or off and never writes port #7FFD. Stack: at most 8 bytes,
-; the return address included. No self-changing code.
+; B's and C's, then the shared R6, R11, R12, R13, then, with VOLUME, R8, R9
+; and R10 again where Volume now moved, then R7 if it changed. Stop and a
+; song's end write R8, R9, R10 = 0, then R7. Play changes AF, BC, DE and HL
+; only, never the alternate registers, IX or IY, never turns interrupts on
+; or off and never writes port #7FFD. Stack: at most 8 bytes, the return
+; address included. No self-changing code.
 
         ifndef ORIGIN
 ORIGIN  equ     #8000
@@ -96,8 +106,14 @@ HEAD    equ     16              ; the sub-stream table: start and loop offsets
         else
 HEAD    equ     8               ; start offsets only
         endif
+        ifdef   SONG_ADDR
+        ifdef   NOTES
+LOWEST  equ     LOWB            ; the table's lowest note, kept by Start
+        endif
+        else
 LOWEST  equ     song+HEAD       ; the table's lowest note
 TABLE   equ     song+HEAD+1     ; its entries (or the 12 values)
+        endif
 
 ; Working memory (6.3). Each sub-stream's state: +0 wait, +1 position (2),
 ; +3 the top of its call stack (2, the address of the top entry's last
@@ -135,9 +151,28 @@ MIXW    equ     SCRATCH_END     ; R7 as last written
 MX0     equ     SCRATCH_END+1   ; each channel's R7 bits, placed as A's (3)
         ifdef FORM6
 BASE    equ     SCRATCH_END+4   ; each channel's running base (3 x 2)
-work_end equ    SCRATCH_END+10
+KEPT_END equ    SCRATCH_END+10
         else
-work_end equ    SCRATCH_END+4
+KEPT_END equ    SCRATCH_END+4
+        endif
+        ifdef   VOLUME
+MV      equ     KEPT_END        ; each channel's music volume as the data gives it (3)
+FADEC   equ     KEPT_END+3      ; frames counted towards the next step of the fade
+VOL_END equ     KEPT_END+4
+        else
+VOL_END equ     KEPT_END
+        endif
+        ifdef   SONG_ADDR
+SONGP   equ     VOL_END         ; the song's address, read by Start (2)
+        ifdef   NOTES
+LOWB    equ     VOL_END+2       ; the table's lowest note (1)
+TABP    equ     VOL_END+3       ; where its entries are (2)
+work_end equ    VOL_END+5
+        else
+work_end equ    VOL_END+2
+        endif
+        else
+work_end equ    VOL_END
         endif
 
         org     ORIGIN
@@ -160,6 +195,10 @@ fade_speed:
         db      0
 volume_now:
         db      15
+        ifdef   SONG_ADDR
+song_address:                           ; start + 15: where the song is
+        dw      song
+        endif
         else
 
 ; The program (10.1): Start; a key still held from LOAD "" (instant loading)
@@ -211,10 +250,38 @@ start:
         push    af
         xor     a
         ld      (finished),a
+        ifdef   EVENTS
+        ld      (event),a
+        ld      (event_count),a
+        endif
+        ifdef   VOLUME
+        ld      (fade_speed),a
+        ld      l,a
+        ld      h,a
+        ld      (MV),hl                 ; the music volumes 0, as the chip's
+        ld      (MV+2),hl               ; and the fade's count
+        ld      a,15
+        ld      (volume_target),a
+        ld      (volume_now),a
+        endif
         ld      a,#3F
         ld      (MIXW),a
         call    off
+        ifdef   SONG_ADDR
+        ld      hl,(song_address)       ; read once (6.2)
+        ld      (SONGP),hl
+        ifdef   NOTES
+        ld      bc,HEAD
+        add     hl,bc
+        ld      a,(hl)
+        ld      (LOWB),a
+        inc     hl
+        ld      (TABP),hl
+        endif
+        ld      de,(SONGP)
+        else
         ld      de,song
+        endif
         ld      hl,ST0
         call    .one
         ld      hl,ST1
@@ -261,7 +328,11 @@ start:
         inc     hl
         endif
         push    hl
+        ifdef   SONG_ADDR
+        ld      hl,(SONGP)
+        else
         ld      hl,song
+        endif
         add     hl,bc
         ex      de,hl
         ld      (hl),e                  ; position
@@ -404,7 +475,11 @@ far_qn:
         ld      d,(hl)
         inc     hl
         push    hl
+        ifdef   SONG_ADDR
+        ld      hl,(SONGP)
+        else
         ld      hl,song
+        endif
         add     hl,de
         pop     de
 push_qn:
@@ -430,8 +505,18 @@ push_qn:
         jp      item_qn
 end_qn:
         ifdef   LOOPS
+        ifdef   SONG_ADDR
+        ld      hl,(SONGP)
+        ld      de,2+4*qn
+        add     hl,de
+        ld      e,(hl)
+        inc     hl
+        ld      d,(hl)
+        ld      hl,(SONGP)
+        else
         ld      hl,(song+2+4*qn)
         ld      de,song
+        endif
         add     hl,de
         ex      de,hl
         jp      item_qn
@@ -449,6 +534,10 @@ wait_qn:
 vitem_qn:
         inc     de
         and     #0F
+        ifdef   VOLUME
+        ld      (MV+qn),a               ; kept, and written lowered
+        call    lower
+        endif
         ld      l,a
         ld      bc,#FFFD
         ld      a,8+qn
@@ -479,7 +568,11 @@ oct_qn:
         inc     b
         jr      oct_qn
 inoct_qn:
+        ifdef   SONG_ADDR
+        ld      hl,(TABP)
+        else
         ld      hl,TABLE
+        endif
         add     a,a
         add     a,l
         ld      l,a
@@ -501,7 +594,11 @@ shift_qn:
         ld      l,a
         ld      h,0
         add     hl,hl
+        ifdef   SONG_ADDR
+        ld      bc,(TABP)
+        else
         ld      bc,TABLE
+        endif
         add     hl,bc
         ld      a,(hl)
         inc     hl
@@ -571,7 +668,20 @@ rh_qn:
 vol_qn:
         bit     4,l
         jr      z,mix_qn
+        ifdef   VOLUME
+        ld      a,(de)
+        inc     de
+        ld      (MV+qn),a               ; kept, and written lowered
+        call    lower
+        ld      b,#FF
+        ld      h,a
+        ld      a,8+qn
+        out     (c),a
+        ld      b,#BF
+        out     (c),h
+        else
         QOUT    8+qn
+        endif
 mix_qn:
         ld      a,l                     ; the channel's share of R7
         and     #09
@@ -596,8 +706,21 @@ s2_qn:
         QOUT    12
 s3_qn:
         bit     3,l
+        ifdef   EVENTS
+        jr      z,s4_qn
+        QOUT    13
+s4_qn:
+        bit     4,l
+        jr      z,done_qn
+        ld      a,(de)                  ; an event (section 7): its value
+        inc     de
+        ld      (event),a
+        ld      hl,event_count
+        inc     (hl)
+        else
         jr      z,done_qn
         QOUT    13
+        endif
         endm
 ; The item counted off the calls it ends, and the position kept.
         macro   QTAIL qn, qs
@@ -606,9 +729,9 @@ done_qn:
 pop_qn:
         ld      a,l
         ifdef   NOTES
-        cp      255&(qs+5)              ; empty: the top is the pitch byte
+        cp      (qs+5)&255              ; empty: the top is the pitch byte
         else
-        cp      255&(qs+4)              ; empty: the top's own high byte
+        cp      (qs+4)&255              ; empty: the top's own high byte
         endif
         jr      z,save_qn
         ifdef   NOTES
@@ -637,7 +760,11 @@ next_qn:
 play:
         ld      a,(finished)
         or      a
+        ifdef   VOLUME
+        jp      nz,fade                 ; the volume still moves; nothing written
+        else
         ret     nz
+        endif
         QHEAD   0, ST0
         QCHAN   0, ST0
         QTAIL   0, ST0
@@ -654,7 +781,11 @@ play:
 play:
         ld      a,(finished)
         or      a
+        ifdef   VOLUME
+        jp      nz,fade                 ; the volume still moves; nothing written
+        else
         ret     nz
+        endif
         ld      hl,ST0
         xor     a
         call    sub
@@ -667,6 +798,10 @@ play:
         ld      hl,ST3
         ld      a,3
         call    sub
+        endif
+        ifdef   VOLUME
+        call    fade                    ; Volume now a step, and where it moved,
+        call    nz,rewrite              ; R8, R9 and R10 again, before R7 (8.2)
         endif
 ; The R7 step, the end of every Play call and of Stop: R7 = A + 2 x (B + 2
 ; x C) from the three channels' bits, written if it differs from the held R7.
@@ -689,6 +824,110 @@ step7:
         ld      b,#BF
         out     (c),a
         ret
+
+        ifdef   VOLUME
+; The music volume and fade (section 8, game-extras.md section 2).
+        ifndef  QUICK
+; A = a music volume from the data, H = its channel: kept, and given back
+; lowered. Keeps DE and H; changes B, C and L.
+keep:
+        push    hl
+        ld      c,a
+        ld      a,h
+        ld      hl,MV
+        add     a,l
+        ld      l,a
+        adc     a,h
+        sub     l
+        ld      h,a
+        ld      (hl),c
+        pop     hl
+        ld      a,c
+        endif
+; A = a music volume, given back lowered by 15 - Volume now, never below 0;
+; one with the buzz bit as it is while Volume now is above 0, else 0.
+; Changes B and the flags only.
+lower:
+        ld      b,a
+        ld      a,(volume_now)
+        bit     4,b
+        jr      nz,.buzz
+        add     a,b
+        sub     15
+        ret     nc
+        xor     a
+        ret
+.buzz:
+        or      a
+        ld      a,b
+        ret     nz
+        xor     a
+        ret
+
+; Volume now one step towards Volume target every Fade speed frames,
+; counted in FADEC, or straight to it when Fade speed is 0; a target above
+; 15 is taken as 15. NZ where Volume now moved.
+fade:
+        ld      hl,volume_now
+        ld      a,(volume_target)
+        cp      16
+        jr      c,.target
+        ld      a,15
+.target:
+        cp      (hl)
+        jr      nz,.move
+        xor     a                       ; there: the count starts again
+        ld      (FADEC),a
+        ret
+.move:
+        ld      b,a
+        ld      a,(fade_speed)
+        or      a
+        jr      z,.jump
+        ld      c,a
+        ld      a,(FADEC)
+        inc     a
+        cp      c
+        jr      nc,.step
+        ld      (FADEC),a
+        xor     a
+        ret
+.step:
+        xor     a
+        ld      (FADEC),a
+        ld      a,b
+        cp      (hl)
+        jr      c,.down
+        inc     (hl)                    ; never to 0, so NZ
+        ret
+.down:
+        dec     (hl)
+        or      1
+        ret
+.jump:
+        ld      (hl),b
+        or      1
+        ret
+
+; R8, R9 and R10 written again from the kept music volumes, lowered by the
+; Volume now just reached (8.2).
+rewrite:
+        ld      hl,MV
+        ld      e,8
+.one:
+        ld      a,(hl)
+        call    lower
+        ld      bc,#FFFD
+        out     (c),e
+        ld      b,#BF
+        out     (c),a
+        inc     hl
+        inc     e
+        ld      a,e
+        cp      11
+        jr      nz,.one
+        ret
+        endif
 
         ifndef  QUICK
 ; One sub-stream's frame (the Small build): HL = its state, A = its number.
@@ -756,7 +995,11 @@ sub:
         ld      h,a
         inc     de
         push    de
+        ifdef   SONG_ADDR
+        ld      de,(SONGP)
+        else
         ld      de,song
+        endif
         add     hl,de
         ex      de,hl
         pop     hl
@@ -804,12 +1047,23 @@ sub:
         add     a,a
         ld      l,a
         ld      h,0
+        ifdef   SONG_ADDR
+        ld      bc,(SONGP)
+        add     hl,bc
+        inc     hl
+        inc     hl
+        else
         ld      bc,song+2
         add     hl,bc
+        endif
         ld      e,(hl)
         inc     hl
         ld      d,(hl)
+        ifdef   SONG_ADDR
+        ld      hl,(SONGP)
+        else
         ld      hl,song
+        endif
         add     hl,de
         ex      de,hl
         jp      .item
@@ -828,6 +1082,13 @@ sub:
         and     #0F
         ld      l,a
         ld      a,(CHAN)
+        ifdef   VOLUME
+        ld      h,a
+        ld      a,l
+        call    keep                    ; kept, and written lowered
+        ld      l,a
+        ld      a,h
+        endif
         add     a,8
         ld      bc,#FFFD
         out     (c),a
@@ -901,7 +1162,11 @@ sub:
         inc     b
         jr      .oct
 .inoct:
+        ifdef   SONG_ADDR
+        ld      hl,(TABP)
+        else
         ld      hl,TABLE
+        endif
         add     a,a
         add     a,l
         ld      l,a
@@ -925,7 +1190,11 @@ sub:
         ld      l,a
         ld      h,0
         add     hl,hl
+        ifdef   SONG_ADDR
+        ld      bc,(TABP)
+        else
         ld      bc,TABLE
+        endif
         add     hl,bc
         ld      c,(hl)
         inc     hl
@@ -1005,6 +1274,18 @@ sub:
         ld      a,(CTL)
         bit     4,a
         jr      z,.mix
+        ifdef   VOLUME
+        ld      a,(de)
+        inc     de
+        call    keep                    ; kept, and written lowered
+        ld      bc,#FFFD
+        ld      l,a
+        ld      a,h
+        add     a,8
+        out     (c),a
+        ld      b,#BF
+        out     (c),l
+        else
         ld      bc,#FFFD
         ld      a,h
         add     a,8
@@ -1013,6 +1294,7 @@ sub:
         ld      a,(de)
         inc     de
         out     (c),a
+        endif
 .mix:
         ld      a,(CTL)                 ; the channel's share of R7
         and     #09
@@ -1045,9 +1327,23 @@ sub:
         call    .out
 .s3:
         rra
+        ifdef   EVENTS
+        jr      nc,.s4
+        ld      l,13
+        call    .out
+.s4:
+        rra
+        jr      nc,.done
+        ld      a,(de)                  ; an event (section 7): its value
+        inc     de
+        ld      (event),a
+        ld      hl,event_count
+        inc     (hl)
+        else
         jr      nc,.done
         ld      l,13
         call    .out
+        endif
 .done:
         ld      hl,(CUR)
         inc     hl

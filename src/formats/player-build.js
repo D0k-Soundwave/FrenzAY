@@ -680,6 +680,9 @@
 
   function playerAsmText(build) {
     if (!build.game) throw new Error('the .asm text is of a game build');
+    // The mixed player (mixed-player-spec.md 6.6 point 6): its own defines,
+    // the parts its song uses, from the one source.
+    if (build.name === 'mixed') return formats.z80asm.portable(App.players.sources.mixed, { defines: build.defines, rename: RENAME, workLow: build.work & 0xff }).join('\n');
     var d = { GAME: true };
     build.parts.forEach(function (p) { d[p] = true; });
     build.switches.forEach(function (n) { d[n] = true; });

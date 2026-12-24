@@ -252,6 +252,7 @@
     'export.feature.noise-order': 'a noise order',
     'export.feature.lanes': 'sound lanes',
     'export.feature.moves': 'moves',
+    'export.feature.late-events': 'events on any frame',
     // The layout items a song's data may use (15.11): the words of the
     // export.item lines of help text AF, until the design side sets them.
     'export.feature.volume-rule': 'volume rows worked out at the start',

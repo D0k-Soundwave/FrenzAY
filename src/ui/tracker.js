@@ -1282,7 +1282,7 @@
       var label = typeof patch.note === 'number' ? { id: 'history.step.add-notes', vars: { pattern: model.hex(where.pattern, 2) } } : undefined;
       // The typed-note switch on Play over: the note goes into a free spare column of the channel (FMT-037).
       var over = typeOver(store, where, patch, label);
-      if (over && !over.ok) { store.set({ notice: t(over.status, {}, store.state.view) }); return; }
+      if (over && !over.ok) { store.set({ notice: t(over.status, { ch: ui.channelLetter(state.song, App.core.gridColumns(state.song)[where.channel].channel) }, store.state.view) }); return; }
       var heardAt = over ? over.column : where.channel;
       if (!over) store.edit(function (song) { return inView(song, where.pattern, function (v) { return model.editCell(v, where.channel, where.row, patch, song); }); }, cellWhat(state.song, where), label);
       // Every note typed is heard (sound first), as it now stands in the song.

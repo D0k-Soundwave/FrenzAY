@@ -832,8 +832,6 @@
     // Events on any frame (14.1.3: the ready check names it, so a player
     // without the countdown is never given data with #F8).
     ITEM_LATEEV: 'late-events' };
-  // Part names whose words the design side has not given yet: their stand-in ids.
-  var STAND_IN = { 'late-events': 'placeholder.export.feature.late-events' };
   // The plain layout's three ways of reading. A player made for a layout
   // item reads only that layout, unless it holds more than one (LAYOUTS).
   var PLAIN_NAMES = { VOLRULE: 'stored-volume-rows', NUMBERED: 'tracks-by-offset', COUNTS: 'header-offsets' };
@@ -865,7 +863,7 @@
   // Part names in the .asm header's words (help text AK); fade has no name
   // of its own and is said by its group.
   function partWords(list, t) {
-    return list.map(function (x) { return x === 'fade' ? t('export.group.volume') : t(STAND_IN[x] || 'export.feature.' + x); }).join(', ');
+    return list.map(function (x) { return x === 'fade' ? t('export.group.volume') : t('export.feature.' + x); }).join(', ');
   }
   // What a player needs to play the data: the parts of the player trimmed
   // to it (the parts a player for "Any song" has all of).

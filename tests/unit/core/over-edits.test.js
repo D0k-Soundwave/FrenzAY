@@ -157,11 +157,11 @@ describe('drop or place a note: on top of a longer note it is an over note in a 
     const s = song(Object.assign({ cols: [{ 2: busy }, { 2: busy }, { 2: busy }, { 2: busy }] }, LONG));
     const before = JSON.stringify(s);
     const r = O.drop(s, 0, 0, dropped(s, 4, 4));
-    expect(r).toEqual({ ok: false, why: 'fifth', status: 'placeholder.over.fifth' });
+    expect(r).toEqual({ ok: false, why: 'fifth', status: 'over.fifth' });
     expect(JSON.stringify(s)).toBe(before);
-    expect(O.playOver(s, 0, 0, 0)).toEqual({ ok: false, why: 'fifth', status: 'placeholder.over.fifth' });
+    expect(O.playOver(s, 0, 0, 0)).toEqual({ ok: false, why: 'fifth', status: 'over.fifth' });
     expect(JSON.stringify(s)).toBe(before);
-    expect(O.typedColumn(s, 0, 0, 4, 'over')).toEqual({ ok: false, why: 'fifth', status: 'placeholder.over.fifth' });
+    expect(O.typedColumn(s, 0, 0, 4, 'over')).toEqual({ ok: false, why: 'fifth', status: 'over.fifth' });
     expect(JSON.stringify(s)).toBe(before);
   });
   it('a drop running past the block\'s end is held to it: the over note reaches the block\'s last row, no off written in the block', () => {

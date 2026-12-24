@@ -286,8 +286,8 @@
   // a note moved or copied, columnNotes's), as writeColumn takes it.
   var CP = function () { return core.channelParts; };
   function at(ci, k) { return { channel: ci, column: k }; }
-  // The status a fifth over note at once is refused with (a stand-in id; its words are still to come).
-  var FIFTH = 'placeholder.over.fifth';
+  // The status a fifth over note at once is refused with (its words take {ch}, the channel's name).
+  var FIFTH = 'over.fifth';
   // The frames on which row `row` of block `pi` starts, at every place the song plays it.
   function rowStarts(seq, pi, row) {
     var out = [];

@@ -358,21 +358,8 @@
     if (o.effects === false || !Array.isArray(s.effects) || !s.effects.length || !formats.effectBank) return null;
     var bank = formats.effectBank(s.effects);
     if (!bank.ok) return bank;
-    var chosen = o.effectChannel;
-    var lists = null;
-    if (chosen !== 0 && chosen !== 1 && chosen !== 2) {
-      chosen = 2;
-      if (App.allocator && App.allocator.effectRoom) {
-        var room = App.allocator.effectRoom(s).songs[0];
-        // The lists count the frames the player plays: only where the
-        // planner played the same frames.
-        if (room && room.frames === played.frames.length && room.loopFrame === played.loopFrame) {
-          var both = formats.effectLists(room);
-          lists = o.effectForm === 'runs' ? both.runs : o.effectForm === 'bits' ? both.bits : both.chosen;
-        }
-      }
-    }
-    return { bank: bank.bytes, channel: chosen, lists: lists, count: s.effects.length };
+    var where = formats.effectListsFor(s, played, o);
+    return { bank: bank.bytes, channel: where.channel, lists: where.lists, count: s.effects.length };
   }
 
   // Can the game build (.asm, .bin) hold this? (core/frame.js) Its

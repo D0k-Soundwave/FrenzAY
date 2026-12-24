@@ -396,6 +396,15 @@ function checkAppAssembler(sourcesText) {
     .flatMap((x) => [x, Object.assign({ QUICK: true }, x)])) {
     cases.push(['mixed.asm', Object.assign({ DEPTHA: 1, DEPTHB: 0, DEPTHC: 3, DEPTHS: 1 }, d)], ['mixed.asm', Object.assign({ ORIGIN: 33333, WORK: 0xd0e7, DEPTHA: 8, DEPTHB: 8, DEPTHC: 8, DEPTHS: 8 }, d)]);
   }
+  // The mixed player's effect build (mixed-player-spec.md 12), Small only: the lists as runs, as two bits a frame, or one
+  // channel; with and without hiss; with the other parts.
+  for (const d of [{ LISTLEN: 10, LISTLOOP: 4 }, { LOOPS: true, HISS: true, DEPTHH: 1, LISTLEN: 10, LISTLOOP: 0 },
+    { LISTBITS: true, LISTLEN: 7, LISTLOOP: 9, LISTFRAMES: 25, HISS: true, DEPTHH: 0 }, { LISTLEN: 0, EFFCH: 2, LOOPS: true },
+    { LOOPS: true, NOTES: true, TABLE12: true, FORM6: true, VOLITEM: true, EVENTS: true, VOLUME: true, SONG_ADDR: true, HISS: true, DEPTHH: 2, LISTLEN: 10, LISTLOOP: 2 },
+    { NOTES: true, VOLUME: true, VOLITEM: true, LISTBITS: true, LISTLEN: 3, LISTLOOP: 0, LISTFRAMES: 12 }]) {
+    const fx = Object.assign({ EFFECTS: true, EFFN: 3, BANKLEN: 40, DEPTHE: 1 }, d);
+    cases.push(['mixed.asm', Object.assign({ DEPTHA: 1, DEPTHB: 0, DEPTHC: 3, DEPTHS: 1 }, fx)], ['mixed.asm', Object.assign({ ORIGIN: 33333, WORK: 0xd0e7, DEPTHA: 8, DEPTHB: 8, DEPTHC: 8, DEPTHS: 8 }, fx, { DEPTHE: 2 })]);
+  }
   // The bank build's stub (15.6), with each part the player may have, sound effects included.
   for (const d of [{}, { EVENTS: true, VOLUME: true, SONG_ADDR: true, SONG: 50000 }, { SONG_ADDR: true, SONG_SET: true },
     { SONG_ADDR: true, EFFECTS: true }, { EVENTS: true, VOLUME: true, SONG_ADDR: true, SONG_SET: true, EFFECTS: true }]) {

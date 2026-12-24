@@ -15,6 +15,8 @@
 //     of one song, each { bits, bytes, frames, loop }; chosen is the
 //     smaller (runs on a tie)
 //     room     one song of App.allocator.effectRoom(song).songs
+//   formats.effectListsFor(song, played, options) -> { channel, lists }: the
+//     lists a song's effects follow, or the one channel (16.4)
 //   formats.effectListChannel(lists, frame) -> 0, 1 or 2: the entry the
 //     player reads for a frame (a frame past the end takes the loop frame's)
 //   formats.mixEffectFrame(regs, item, channel) -> a new frame (14 bytes):
@@ -178,6 +180,29 @@
     return r;
   }
 
+  // The channel an effect takes, for one song (16.4): the lists of the
+  // planner's least harm a frame (App.allocator.effectRoom), only where the
+  // planner played the same frames, in the form asked ('runs', 'bits', else
+  // the smaller); or every effect on one channel where options.effectChannel
+  // asks for it (0, 1 or 2), or where there are no lists (then C).
+  // -> { channel, lists } (lists null for one channel). Shared by every
+  // form that carries effects (compact, mixed).
+  function effectListsFor(song, played, options) {
+    var o = options || {};
+    var chosen = o.effectChannel;
+    if (chosen === 0 || chosen === 1 || chosen === 2) return { channel: chosen, lists: null };
+    var lists = null;
+    if (App.allocator && App.allocator.effectRoom) {
+      var room = App.allocator.effectRoom(song).songs[0];
+      if (room && room.frames === played.frames.length && room.loopFrame === played.loopFrame) {
+        var both = effectLists(room);
+        lists = o.effectForm === 'runs' ? both.runs : o.effectForm === 'bits' ? both.bits : both.chosen;
+      }
+    }
+    return { channel: 2, lists: lists };
+  }
+
+  formats.effectListsFor = effectListsFor;
   formats.effectBank = effectBank;
   formats.readEffectBank = readEffectBank;
   formats.effectLists = effectLists;

@@ -4,7 +4,7 @@
 ; for each tone channel and one for the registers they share, each able to
 ; replay its earlier runs through calls (nested, and for a channel at another
 ; pitch). Written from docs/specs/mixed-player-spec.md draft 0.4 (our own
-; form), sections 3 to 6 and 13, and from nothing else.
+; form), sections 3 to 6, 12 and 13, and from nothing else.
 ;
 ; Permission to use, copy, modify, and/or distribute this software for any
 ; purpose with or without fee is hereby granted.
@@ -68,6 +68,15 @@
 ;            which Start reads once (6.1, 6.2): the song may be anywhere
 ;   EVENTS   game build: shared frame items with bit 4 carry an event
 ;            value, stored in Event, with Event count one up (section 7)
+;   EFFECTS  game build, Small: game effects (section 12), with EFFN the
+;            effects' count, BANKLEN the bank's bytes, DEPTHE (and, with
+;            HISS, where an effect hisses, DEPTHH) the bank's deepest
+;            nesting; the song's channel list LISTLEN bytes as runs with
+;            the loop frame's run at LISTLOOP, or with LISTBITS two bits a
+;            frame, LISTFRAMES frames, the loop at frame LISTLOOP; or EFFCH,
+;            every effect on that channel. Every music write of R0 to R6
+;            and R8 to R10 goes through put, which keeps the music's copy
+;            and writes the chip unless the effect holds the register
 ;   VOLUME   game build: the music volume and fade (section 8): each
 ;            music volume kept as the data gives it and written lowered by
 ;            15 - Volume now; Volume now moves towards Volume target every
@@ -77,10 +86,13 @@
 ; Write order inside a Play call (6.5, ruled): channel A's R0, R1, R8, then
 ; B's and C's, then the shared R6, R11, R12, R13, then, with VOLUME, R8, R9
 ; and R10 again where Volume now moved, then R7 if it changed. Stop and a
-; song's end write R8, R9, R10 = 0, then R7. Play changes AF, BC, DE and HL
-; only, never the alternate registers, IX or IY, never turns interrupts on
-; or off and never writes port #7FFD. Stack: at most 8 bytes, the return
-; address included. No self-changing code.
+; song's end write R8, R9, R10 = 0, then R7. With EFFECTS, after the four
+; sub-streams: a channel handed back, the effect's channel, the effect's
+; R6; Stop and a song's end write only the volumes the effect does not
+; hold. Play changes AF, BC, DE and HL only, never the alternate registers,
+; IX or IY, never turns interrupts on or off and never writes port #7FFD.
+; Stack: at most 8 bytes, 10 with EFFECTS, the return address included. No
+; self-changing code.
 
         ifndef ORIGIN
 ORIGIN  equ     #8000
@@ -167,12 +179,61 @@ SONGP   equ     VOL_END         ; the song's address, read by Start (2)
         ifdef   NOTES
 LOWB    equ     VOL_END+2       ; the table's lowest note (1)
 TABP    equ     VOL_END+3       ; where its entries are (2)
-work_end equ    VOL_END+5
+MUSIC_END equ   VOL_END+5
         else
-work_end equ    VOL_END+2
+MUSIC_END equ   VOL_END+2
         endif
         else
-work_end equ    VOL_END
+MUSIC_END equ   VOL_END
+        endif
+        ifdef   EFFECTS
+; Game effects (section 12). The music's copies (12.4.2): for each register
+; r of R0 to R10, at COPY + 2r what the music would hold on the chip, and at
+; COPY + 2r + 1 a flag, 1 where the effect holds the register (the effect
+; channel's tone and volume while it plays; R6 on a frame where it hisses).
+; Then the effect channel sub-stream's state and, where an effect hisses,
+; the effect shared sub-stream's, each as a music state at the bank's own
+; depth; the effect's mixer bits; the channel to hand back on the next Play
+; (1 + the channel, 0 none); the list's entry for the frame the next Play
+; plays, and the list's place.
+        ifndef  DEPTHE
+DEPTHE  equ     2
+        endif
+        ifndef  DEPTHH
+DEPTHH  equ     0
+        endif
+        ifdef NOTES
+SBE     equ     6+4*DEPTHE
+SBH     equ     6+4*DEPTHH
+        else
+SBE     equ     5+3*DEPTHE
+SBH     equ     5+3*DEPTHH
+        endif
+COPY    equ     MUSIC_END
+ES0     equ     COPY+22
+        ifdef   HISS
+ES1     equ     ES0+SBE
+EFLG    equ     ES1+SBH         ; the effect playing hisses: 1
+EMIX    equ     EFLG+1
+        else
+EMIX    equ     ES0+SBE
+        endif
+HB      equ     EMIX+1
+LCH     equ     EMIX+2
+        ifdef   EFFCH
+work_end equ    EMIX+3
+        else
+LPOS    equ     EMIX+3          ; the run, or the byte, of the list (2)
+LLEFT   equ     EMIX+5          ; frames left in the run, or in the list (2)
+        ifdef   LISTBITS
+LSH     equ     EMIX+7          ; the frame's place in its byte
+work_end equ    EMIX+8
+        else
+work_end equ    EMIX+7
+        endif
+        endif
+        else
+work_end equ    MUSIC_END
         endif
 
         org     ORIGIN
@@ -198,6 +259,19 @@ volume_now:
         ifdef   SONG_ADDR
 song_address:                           ; start + 15: where the song is
         dw      song
+        else
+        ifdef   EFFECTS
+        dw      0                       ; start + 15: no song address here
+        endif
+        endif
+        ifdef   EFFECTS
+        db      0                       ; start + 17: spare (no set)
+game_effect:                            ; start + 18
+        jp      effect
+effect_now:                             ; start + 21
+        db      0
+effect_channel:                         ; start + 22
+        db      0
         endif
         else
 
@@ -267,6 +341,28 @@ start:
         ld      a,#3F
         ld      (MIXW),a
         call    off
+        ifdef   EFFECTS
+        ld      hl,COPY                 ; the copies as the chip starts, nothing held
+        ld      b,22
+        xor     a
+.copy:
+        ld      (hl),a
+        inc     hl
+        djnz    .copy
+        ld      (effect_now),a          ; no effect, none to hand back
+        ld      (HB),a
+        ifndef  EFFCH
+        ifdef   LISTBITS
+        ld      hl,LISTFRAMES
+        ld      (LLEFT),hl
+        ld      hl,chlist
+        call    lbits                   ; A = 0: the first frame's entry
+        else
+        ld      hl,chlist
+        call    lrun
+        endif
+        endif
+        endif
         ifdef   SONG_ADDR
         ld      hl,(song_address)       ; read once (6.2)
         ld      (SONGP),hl
@@ -367,17 +463,34 @@ stop:
         ld      a,#FF                   ; never R7: the R7 step always writes
         ld      (MIXW),a
         call    silence
+        ifdef   EFFECTS
+        call    step7
+        endif
         pop     af
         ret     po
         ei
         ret
 
 ; What Stop does, without the interrupt work: also the end of a song that
-; does not loop (4.5.5). Ends with the R7 step.
+; does not loop (4.5.5). Ends with the R7 step; in an effect build the
+; caller takes that step (after the effect, at a song's end), and the
+; volumes go through the write routine: their copies 0, the chip's only
+; where the effect does not hold them (6.2).
 silence:
         ld      a,1
         ld      (finished),a
         ld      bc,#FFFD
+        ifdef   EFFECTS
+        ld      l,8
+.put:
+        xor     a
+        call    put
+        inc     l
+        ld      a,l
+        cp      11
+        jr      nz,.put
+        jp      off
+        else
         ld      d,8
 .reg:
         ld      b,#FF
@@ -391,6 +504,7 @@ silence:
         jr      nz,.reg
         call    off
         jp      step7
+        endif
 
 ; Each channel's tone and noise off.
 off:
@@ -781,10 +895,14 @@ play:
 play:
         ld      a,(finished)
         or      a
+        ifdef   EFFECTS
+        jr      nz,.over                ; the song over: the effect, the fade's step, R7
+        else
         ifdef   VOLUME
         jp      nz,fade                 ; the volume still moves; nothing written
         else
         ret     nz
+        endif
         endif
         ld      hl,ST0
         xor     a
@@ -798,14 +916,51 @@ play:
         ld      hl,ST3
         ld      a,3
         call    sub
+        ifdef   EFFECTS
+        ifndef  EFFCH
+        call    lstep                   ; the list to the next frame's entry
+        endif
+        call    efx                     ; the effect (12.4)
+        endif
         endif
         ifdef   VOLUME
         call    fade                    ; Volume now a step, and where it moved,
         call    nz,rewrite              ; R8, R9 and R10 again, before R7 (8.2)
         endif
+        ifdef   EFFECTS
+        jp      step7
+.over:
+        call    efx                     ; an effect plays on after the song
+        ifdef   VOLUME
+        call    fade                    ; the volume still moves; nothing written
+        endif
+; The R7 step in an effect build: the effect channel's place holds the
+; effect's mixer bits while it plays (12.4.2); the music's are put back.
+step7:
+        ld      a,(effect_now)
+        or      a
+        jr      z,.music
+        ld      a,(effect_channel)
+        ld      hl,MX0
+        add     a,l
+        ld      l,a
+        adc     a,h
+        sub     l
+        ld      h,a
+        ld      e,(hl)
+        ld      a,(EMIX)
+        ld      (hl),a
+        push    hl
+        call    .music
+        pop     hl
+        ld      (hl),e
+        ret
+.music:
+        else
+step7:
+        endif
 ; The R7 step, the end of every Play call and of Stop: R7 = A + 2 x (B + 2
 ; x C) from the three channels' bits, written if it differs from the held R7.
-step7:
         ld      hl,MX0+2
         ld      a,(hl)
         add     a,a
@@ -918,9 +1073,16 @@ rewrite:
         ld      a,(hl)
         call    lower
         ld      bc,#FFFD
+        ifdef   EFFECTS
+        push    hl                      ; an effect's channel is not faded
+        ld      l,e
+        call    put
+        pop     hl
+        else
         out     (c),e
         ld      b,#BF
         out     (c),a
+        endif
         inc     hl
         inc     e
         ld      a,e
@@ -995,10 +1157,19 @@ sub:
         ld      h,a
         inc     de
         push    de
+        ifdef   EFFECTS
+        ld      a,(CHAN)
+        cp      4
+        endif
         ifdef   SONG_ADDR
         ld      de,(SONGP)
         else
         ld      de,song
+        endif
+        ifdef   EFFECTS
+        jr      c,.fa
+        ld      de,bank                 ; an effect's: from the bank's first byte
+.fa:
         endif
         add     hl,de
         ex      de,hl
@@ -1041,6 +1212,14 @@ sub:
         pop     de
         jp      .item
 .end:
+        ifdef   EFFECTS
+        ld      a,(CHAN)
+        cp      4
+        jr      c,.music
+        pop     hl                      ; the effect's End: out of its reads
+        jp      ended
+.music:
+        endif
         ifdef   LOOPS
         ld      a,(CHAN)
         add     a,a
@@ -1069,7 +1248,13 @@ sub:
         jp      .item
         else
         pop     hl                      ; out of Play: B, C and shared not read
+        ifdef   EFFECTS
+        call    silence
+        call    efx                     ; then the effect, then R7 last (4.5.5)
+        jp      step7
+        else
         jp      silence
+        endif
         endif
 .wait:
         inc     de
@@ -1082,6 +1267,18 @@ sub:
         and     #0F
         ld      l,a
         ld      a,(CHAN)
+        ifdef   EFFECTS
+        cp      4
+        jr      c,.vmusic
+        ld      a,(effect_channel)      ; the effect's: straight to the chip
+        add     a,8
+        ld      bc,#FFFD
+        out     (c),a
+        ld      b,#BF
+        out     (c),l
+        jp      .done
+.vmusic:
+        endif
         ifdef   VOLUME
         ld      h,a
         ld      a,l
@@ -1091,9 +1288,16 @@ sub:
         endif
         add     a,8
         ld      bc,#FFFD
+        ifdef   EFFECTS
+        ld      h,a
+        ld      a,l
+        ld      l,h
+        call    put
+        else
         out     (c),a
         ld      b,#BF
         out     (c),l
+        endif
         jp      .done
         endif
 .frame:
@@ -1102,6 +1306,9 @@ sub:
         ld      a,(CHAN)
         cp      3
         jp      z,.shared
+        ifdef   EFFECTS
+        jp      nc,.efx
+        endif
         ld      h,a
         add     a,a
         ld      l,a
@@ -1115,22 +1322,34 @@ sub:
         rra
         jr      nc,.rh
         push    af
+        ifdef   EFFECTS
+        ld      a,(de)
+        inc     de
+        call    put
+        else
         out     (c),l
         ld      b,#BF
         ld      a,(de)
         inc     de
         out     (c),a
         ld      b,#FF
+        endif
         pop     af
 .rh:
         inc     l
         rra
         jp      nc,.vol
+        ifdef   EFFECTS
+        ld      a,(de)
+        inc     de
+        call    put
+        else
         out     (c),l
         ld      b,#BF
         ld      a,(de)
         inc     de
         out     (c),a
+        endif
         jp      .vol
         ifdef   NOTES
 .note:
@@ -1232,6 +1451,13 @@ sub:
 .nr:
         ld      (PER),bc
         ld      bc,#FFFD
+        ifdef   EFFECTS
+        ld      a,(PER)
+        call    put
+        inc     l
+        ld      a,(PER+1)
+        call    put
+        else
         out     (c),l
         ld      b,#BF
         ld      a,(PER)
@@ -1242,6 +1468,7 @@ sub:
         ld      b,#BF
         ld      a,(PER+1)
         out     (c),a
+        endif
         jp      .vol
         ifdef   FORM6
 .base:
@@ -1279,14 +1506,31 @@ sub:
         inc     de
         call    keep                    ; kept, and written lowered
         ld      bc,#FFFD
+        ifdef   EFFECTS
+        ld      b,a
+        ld      a,h
+        add     a,8
+        ld      l,a
+        ld      a,b
+        call    put
+        else
         ld      l,a
         ld      a,h
         add     a,8
         out     (c),a
         ld      b,#BF
         out     (c),l
+        endif
         else
         ld      bc,#FFFD
+        ifdef   EFFECTS
+        ld      a,h
+        add     a,8
+        ld      l,a
+        ld      a,(de)
+        inc     de
+        call    put
+        else
         ld      a,h
         add     a,8
         out     (c),a
@@ -1294,6 +1538,7 @@ sub:
         ld      a,(de)
         inc     de
         out     (c),a
+        endif
         endif
 .mix:
         ld      a,(CTL)                 ; the channel's share of R7
@@ -1313,8 +1558,17 @@ sub:
         ld      a,(CTL)
         rra
         jr      nc,.s1
+        ifdef   EFFECTS
+        push    af                      ; R6 through the write routine
+        ld      l,6
+        ld      a,(de)
+        inc     de
+        call    put
+        pop     af
+        else
         ld      l,6
         call    .out
+        endif
 .s1:
         rra
         jr      nc,.s2
@@ -1403,6 +1657,409 @@ sub:
         out     (c),a
         pop     af
         ret
+        ifdef   EFFECTS
+; An effect's frame item (12.4.1): number 4 its channel sub-stream, 5 its
+; shared one. Its tone and volume go straight to the effect channel's
+; registers (raw forms only: an effect of fixed pitch, 12.1 point 3), its
+; mixer bits to their own byte, never the channel's; its R6 straight to
+; the chip.
+.efx:
+        ld      bc,#FFFD
+        cp      5
+        jr      z,.efs
+        ld      a,(effect_channel)
+        ld      h,a
+        add     a,a
+        ld      l,a
+        ld      a,(CTL)
+        bit     1,a
+        call    nz,.out                 ; the low byte
+        inc     l
+        bit     2,a
+        call    nz,.out                 ; the high byte
+        bit     4,a
+        jr      z,.emix
+        ld      a,h
+        add     a,8
+        ld      l,a
+        call    .out                    ; the volume
+.emix:
+        ld      a,(CTL)
+        and     #09
+        ld      (EMIX),a
+        ifdef   HISS
+        ; R6 is held on a frame where the effect hisses (its noise on); on a
+        ; frame where it stops, the music's R6 goes back to the chip
+        ld      hl,COPY+13
+        and     8
+        jr      nz,.quiet
+        ld      (hl),1
+        jp      .done
+.quiet:
+        ld      a,(hl)
+        ld      (hl),0
+        or      a
+        jp      z,.done
+        dec     hl
+        ld      a,(hl)
+        ld      l,6
+        ld      b,#FF
+        out     (c),l
+        ld      b,#BF
+        out     (c),a
+        endif
+        jp      .done
+.efs:
+        ld      a,(CTL)
+        rra
+        jp      nc,.done
+        ld      l,6
+        call    .out
+        jp      .done
+        endif
+        endif
+
+        ifdef   EFFECTS
+; The write routine of an effect build (12.4.2, the one routine every music
+; write of R0 to R6 and R8 to R10 goes through): A = the value, L = the
+; register, C = #FD. The value goes to the music's copy, and to the chip
+; unless the effect holds the register. Keeps DE and HL; A = the value.
+put:
+        push    hl
+        ld      b,a
+        ld      a,l
+        add     a,a
+        add     a,COPY&255
+        ld      l,a
+        adc     a,COPY>>8
+        sub     l
+        ld      h,a
+        ld      (hl),b
+        inc     hl
+        ld      a,(hl)
+        pop     hl
+        or      a
+        ld      a,b
+        ret     nz                      ; held: the copy only
+        ld      b,#FF
+        out     (c),l
+        ld      b,#BF
+        out     (c),a
+        ret
+
+; Play's step 5 (6.5, 12.4): a channel to hand back, then the effect's
+; channel sub-stream and, where it hisses, its shared one.
+efx:
+        ld      a,(HB)
+        or      a
+        jr      z,.read
+        dec     a
+        call    handback
+        xor     a
+        ld      (HB),a
+.read:
+        ld      a,(effect_now)
+        or      a
+        ret     z
+        ld      hl,ES0
+        ld      a,4
+        call    sub                     ; at its End, on to ended instead
+        ifdef   HISS
+        ld      a,(EFLG)
+        or      a
+        ret     z
+        ld      hl,ES1
+        ld      a,5
+        jp      sub
+        else
+        ret
+        endif
+
+; The effect's End (12.4.3): Effect now 0, its channel free and handed back.
+ended:
+        xor     a
+        ld      (effect_now),a
+        ld      c,a
+        ld      a,(effect_channel)
+        push    af
+        call    flags
+        pop     af
+; The hand-back of channel A (12.4.3): its tone and volume from the music's
+; copies and, where the effect hissed on its last frame, R6; after Stop or
+; a song's end the volume (0) alone, so the tone and R6 keep the effect's
+; last values.
+handback:
+        ld      h,a
+        ld      a,(finished)
+        or      a
+        jr      nz,.vol
+        ld      a,h
+        add     a,a
+        ld      l,a
+        call    cout
+        inc     l
+        call    cout
+        ifdef   HISS
+        ld      a,(COPY+13)
+        or      a
+        jr      z,.vol
+        ld      l,6
+        call    cout
+        endif
+.vol:
+        ld      a,h
+        add     a,8
+        ld      l,a
+        call    cout
+        ifdef   HISS
+        xor     a
+        ld      (COPY+13),a
+        endif
+        ret
+; L = a register: the music's copy of it written to the chip. Keeps HL.
+cout:
+        ld      a,l
+        add     a,a
+        add     a,COPY&255
+        ld      e,a
+        adc     a,COPY>>8
+        sub     e
+        ld      d,a
+        ld      a,(de)
+        ld      bc,#FFFD
+        out     (c),l
+        ld      b,#BF
+        out     (c),a
+        ret
+; The held flags of channel A's tone and volume registers set to C (0 or 1).
+flags:
+        ld      b,a
+        add     a,a
+        add     a,a
+        ld      hl,COPY+1
+        call    .at
+        ld      (hl),c
+        inc     hl
+        inc     hl
+        ld      (hl),c
+        ld      a,b
+        add     a,a
+        ld      hl,COPY+17
+        call    .at
+        ld      (hl),c
+        ret
+.at:
+        add     a,l
+        ld      l,a
+        adc     a,h
+        sub     l
+        ld      h,a
+        ret
+
+; Effect (12.3): A = the effect's number, 1 to the count; 0, or a number
+; past the count, stops any effect playing. B (the pitch) is not read: every
+; effect here is of fixed pitch. The channel is the list's entry for the
+; frame the next Play plays (12.2). Writes nothing to the chip; a channel
+; given up is handed back by the next Play. Interrupts as Start.
+effect:
+        ld      e,a
+        ld      a,i
+        jp      pe,.ints
+        ld      a,i
+.ints:
+        di
+        push    af
+        ld      a,(effect_now)
+        or      a
+        jr      z,.free
+        ld      a,(HB)                  ; one not yet handed back stays the one
+        or      a
+        jr      nz,.given
+        ld      a,(effect_channel)
+        inc     a
+        ld      (HB),a
+.given:
+        ld      a,(effect_channel)
+        ld      c,0
+        call    flags
+        xor     a
+        ld      (effect_now),a
+.free:
+        ld      a,e
+        or      a
+        jr      z,.out
+        cp      EFFN+1
+        jr      nc,.out
+        ld      (effect_now),a
+        ifdef   EFFCH
+        ld      a,EFFCH
+        else
+        ld      a,(LCH)
+        endif
+        ld      (effect_channel),a
+        ld      d,a
+        ld      c,1
+        call    flags
+        ld      a,(HB)                  ; the same channel: nothing to hand back
+        dec     a
+        cp      d
+        jr      nz,.head
+        xor     a
+        ld      (HB),a
+.head:
+        ld      a,(effect_now)
+        dec     a
+        add     a,a
+        ld      l,a
+        ld      h,0
+        ld      bc,bank+1
+        add     hl,bc
+        ld      c,(hl)
+        inc     hl
+        ld      b,(hl)
+        ld      hl,bank
+        add     hl,bc                   ; HL = the effect's flags
+        ifdef   HISS
+        ld      a,(hl)
+        and     1
+        ld      (EFLG),a
+        endif
+        inc     hl
+        ld      c,(hl)
+        inc     hl
+        ld      b,(hl)
+        inc     hl
+        push    hl
+        ld      hl,bank
+        add     hl,bc
+        ex      de,hl
+        ld      hl,ES0
+        call    estate
+        pop     hl
+        ifdef   HISS
+        ld      a,(EFLG)
+        or      a
+        jr      z,.out
+        ld      c,(hl)
+        inc     hl
+        ld      b,(hl)
+        ld      hl,bank
+        add     hl,bc
+        ex      de,hl
+        ld      hl,ES1
+        call    estate
+        endif
+.out:
+        pop     af
+        ret     po
+        ei
+        ret
+; HL = an effect sub-stream's state, DE = its first item: its wait 0, its
+; call stack empty and its pitch now 0.
+estate:
+        ld      (hl),0
+        inc     hl
+        ld      (hl),e
+        inc     hl
+        ld      (hl),d
+        inc     hl
+        ld      d,h
+        ld      e,l
+        inc     de
+        ifdef   NOTES
+        inc     de
+        endif
+        ld      (hl),e
+        inc     hl
+        ld      (hl),d
+        ifdef   NOTES
+        inc     hl
+        ld      (hl),0
+        endif
+        ret
+
+        ifndef  EFFCH
+        ifdef   LISTBITS
+; The channel list, two bits a frame (12.2, compact-player-spec.md 16.4.2):
+; one frame on, and at the list's end to the loop frame's entry.
+lstep:
+        ld      hl,(LLEFT)
+        dec     hl
+        ld      a,h
+        or      l
+        jr      z,.loop
+        ld      (LLEFT),hl
+        ld      hl,(LPOS)
+        ld      a,(LSH)
+        inc     a
+        cp      4
+        jr      c,lbits
+        inc     hl
+        xor     a
+        jr      lbits
+.loop:
+        ld      hl,LISTFRAMES-LISTLOOP
+        ld      (LLEFT),hl
+        ld      hl,chlist+(LISTLOOP>>2)
+        ld      a,LISTLOOP&3
+; HL = the list's byte, A = the frame's place in it: LCH its entry.
+lbits:
+        ld      (LPOS),hl
+        ld      (LSH),a
+        ld      b,a
+        inc     b
+        ld      a,(hl)
+.shift:
+        dec     b
+        jr      z,.got
+        rrca
+        rrca
+        jr      .shift
+.got:
+        and     3
+        ld      (LCH),a
+        ret
+        else
+; The channel list as runs (12.2, compact-player-spec.md 16.4.2): two
+; bytes a run, the channel in the top two bits and the length less one in
+; the rest, ended by #FF #FF; one frame on, and at the end to the loop
+; frame's run.
+lstep:
+        ld      hl,(LLEFT)
+        dec     hl
+        ld      a,h
+        or      l
+        jr      z,.next
+        ld      (LLEFT),hl
+        ret
+.next:
+        ld      hl,(LPOS)
+        inc     hl
+        inc     hl
+; HL = a run, or the list's end: LCH its channel.
+lrun:
+        ld      a,(hl)
+        cp      #FF
+        jr      nz,.run
+        ld      hl,chlist+LISTLOOP
+        ld      a,(hl)
+.run:
+        ld      (LPOS),hl
+        ld      d,a
+        rlca
+        rlca
+        and     3
+        ld      (LCH),a
+        ld      a,d
+        and     #3F
+        ld      d,a
+        inc     hl
+        ld      e,(hl)
+        inc     de
+        ld      (LLEFT),de
+        ret
+        endif
+        endif
         endif
 
         ifdef   PROG
@@ -1417,5 +2074,13 @@ song    equ     SONG_AT
 song:
         endif
         else
+        ifdef   EFFECTS
+; The effect bank (12.2) and the song's channel list follow the player,
+; then the song (or the song is at its address, SONG_ADDR).
+bank    equ     player_end
+chlist  equ     bank+BANKLEN
+song    equ     chlist+LISTLEN
+        else
 song:
+        endif
         endif

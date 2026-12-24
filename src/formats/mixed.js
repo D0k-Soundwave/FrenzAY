@@ -6,7 +6,7 @@
 // through calls that may hold calls; a channel's tone stored as a note of the
 // song's own table where that is how the value came about, so a call can
 // replay a run at another pitch. Written from docs/specs/mixed-player-spec.md
-// draft 0.4, sections 2 to 6, 13 and 14, and from nothing else. Not yet used
+// draft 0.4, sections 2 to 6, 12 to 14, and from nothing else. Not yet used
 // by any export: the compact and stream forms stay what every export uses
 // until the mixed player has passed the same frame tests (EXP-017).
 //
@@ -60,6 +60,13 @@
 //     event code wherever packed holds an event; gives also songAddress
 //     (the address of start + 15, or null), scratch ({ from, size }, 6.3)
 //     and stack
+//   packEffects(effects, { depth }) -> { bytes, count, hiss, depths, volItem, effects, calls }
+//     the effect bank of section 12.2 for song.effects, every effect of
+//     fixed pitch (raw tones), packed by the same packer, its calls inside
+//     the bank to `depth` levels (0 to 2); mixedPlayer and playMixed take
+//     options.effects { bank, lists (mixedEffectList), channel } for the
+//     Small game build with effects, and playMixed effects.calls(k), the
+//     game's Effect numbers (or 'stop') before Play call k
 //   buildMixed(song, options) -> { ok, target, frames, loopFrame, loops, packed,
 //                                  player, bytes, memory, file, slowest, typical,
 //                                  notePart, tries, slow }
@@ -204,10 +211,12 @@
   // A channel's two R7 bits as a number: bit 0 tone off, bit 1 noise off.
   function mixOf(f, c) { return ((f[7] >> c) & 1) | (((f[7] >> (c + 3)) & 1) << 1); }
 
-  function channelPlaces(frames, loopFrame, end, c, table) {
+  // fresh: nothing is known of the chip before the first frame (an
+  // effect's start, 12.1 point 1), so the first item marks everything.
+  function channelPlaces(frames, loopFrame, end, c, table, fresh) {
     var regs = [2 * c, 2 * c + 1, 8 + c];
-    var state = [START[regs[0]], START[regs[1]], START[regs[2]]];
-    var mix = 3;
+    var state = fresh ? [-1, -1, -1] : [START[regs[0]], START[regs[1]], START[regs[2]]];
+    var mix = fresh ? -1 : 3;
     var out = [];
     var wait = null;
     for (var i = 0; i < frames.length; i++) {
@@ -598,6 +607,152 @@
     return n;
   }
 
+  // ------------------------------------------------------------------ the effect bank
+
+  // Each effect of song.effects as chip values on one channel (12.1 point
+  // 1, compact-player-spec.md 16.5): its tone the last tone period given
+  // (0 before the first), its volume, the channel's two mixer bits (tone
+  // off where the frame has no tone, noise off where it has no hiss) and
+  // R6 on a frame where it hisses. -> [{ tone, volume, mix, hiss, noise }].
+  function effectFrames(e) {
+    var tone = 0;
+    return e.frames.map(function (f) {
+      if (f.tone !== undefined) tone = f.tone & 0xfff;
+      var hiss = f.noise !== undefined;
+      return { tone: tone, volume: f.volume & 15, mix: (f.tone === undefined ? 1 : 0) | (hiss ? 0 : 2), hiss: hiss, noise: hiss ? f.noise & 31 : 0 };
+    });
+  }
+
+  // The effect bank in this form (12.2): every effect of fixed pitch, its
+  // tones raw (12.1 point 3), packed by the same packer as the music, its
+  // calls inside the bank only, to `depth` levels (0 to 2, 3.2 of the
+  // design; default 2). The channel sub-stream starts complete (its first
+  // item marks the tone, the volume and the mixer bits) and ends with End;
+  // where the effect hisses its shared sub-stream marks R6 on each frame
+  // that hisses after one that does not, and where the value changes, and
+  // stores no End (the channel's End ends the effect on the same frame).
+  //   -> { bytes, count, hiss, depths: [channel, shared], volItem, effects:
+  //        [{ frames, hiss, length }], calls }
+  function packEffects(effects, options) {
+    var o = options || {};
+    var depth = o.depth === undefined ? 2 : o.depth;
+    if (!(depth >= 0 && depth <= DEPTH_CAP)) throw new RangeError('the depth is 0 to ' + DEPTH_CAP);
+    var list = effects || [];
+    if (!list.length || list.length > 255) throw new RangeError('an effect bank holds 1 to 255 effects');
+    var all = list.map(effectFrames);
+    var chans = all.map(function (fr) {
+      var frames = fr.map(function (x) {
+        var f = new Uint8Array(14);
+        f[0] = x.tone & 0xff;
+        f[1] = x.tone >> 8;
+        f[7] = (x.mix & 1) | ((x.mix & 2) << 2) | 0x36;
+        f[8] = x.volume;
+        f[13] = NO_WRITE;
+        return f;
+      });
+      return channelPlaces(frames, -1, null, 0, null, true);
+    });
+    var hissing = [];
+    var shareds = [];
+    all.forEach(function (fr, k) {
+      if (!fr.some(function (x) { return x.hiss; })) return;
+      hissing[k] = shareds.length;
+      var out = [];
+      var wait = null;
+      fr.forEach(function (x, i) {
+        var before = i > 0 ? fr[i - 1] : null;
+        if (x.hiss && (!before || !before.hiss || before.noise !== x.noise)) {
+          wait = null;
+          out.push({ mask: 1, vals: [x.noise], loop: false, size: 2, key: 's1:' + x.noise });
+          return;
+        }
+        if (wait && wait.frames < MOST_WAIT) { wait.frames++; wait.key = 'w' + wait.frames; return; }
+        wait = { wait: true, frames: 1, loop: false, size: 1, key: 'w1' };
+        out.push(wait);
+      });
+      out.forEach(function (t) { if (t.wait) t.key = 'w' + t.frames; });
+      shareds.push(out);
+    });
+    var ch = packKind(chans, depth, channelKind(null, false), true);
+    var sh = packKind(shareds, depth, sharedKind, true);
+    var head = 1 + 2 * list.length;
+    var headers = [];
+    list.forEach(function (e, k) { headers.push(head); head += hissing[k] === undefined ? 3 : 5; });
+    var at = head;
+    var groups = [];
+    ch.streams.forEach(function (st) { groups.push({ pack: ch, first: st.first, count: st.count, end: true, bytesOf: channelBytes }); });
+    sh.streams.forEach(function (st) { groups.push({ pack: sh, first: st.first, count: st.count, end: false, bytesOf: sharedBytes }); });
+    var calls = 0;
+    var volItem = false;
+    groups.forEach(function (g) {
+      g.start = at;
+      g.depth = 0;
+      for (var i = g.first; i < g.first + g.count; i++) {
+        var it = g.pack.outs[i];
+        it.at = at;
+        if (it.call !== undefined) it.size = callSize(it.count, at - g.pack.outs[it.call].at, it.pitch);
+        else if (it.lit.volItem) volItem = true;
+        g.depth = Math.max(g.depth, it.depth);
+        at += it.size;
+      }
+      if (g.end) at += 1;
+    });
+    if (at > 0xffff) throw new RangeError('the effect bank is too big for one block');
+    var bytes = new Uint8Array(at);
+    bytes[0] = list.length;
+    groups.forEach(function (g) {
+      for (var i = g.first; i < g.first + g.count; i++) {
+        var it = g.pack.outs[i];
+        var b;
+        if (it.call !== undefined) {
+          var src = g.pack.outs[it.call];
+          calls++;
+          b = callBytes(it, src, it.at - src.at);
+        } else b = g.bytesOf(it.lit);
+        if (b.length !== it.size) throw new Error('an item\'s size moved');
+        bytes.set(b, it.at);
+      }
+      if (g.end) bytes[g.start + sizeOf(g)] = END;
+    });
+    list.forEach(function (e, k) {
+      var h = headers[k];
+      bytes[1 + 2 * k] = h & 0xff;
+      bytes[2 + 2 * k] = h >> 8;
+      bytes[h] = hissing[k] === undefined ? 0 : 1;
+      var c0 = groups[k].start;
+      bytes[h + 1] = c0 & 0xff;
+      bytes[h + 2] = c0 >> 8;
+      if (hissing[k] !== undefined) {
+        var s0 = groups[list.length + hissing[k]].start;
+        bytes[h + 3] = s0 & 0xff;
+        bytes[h + 4] = s0 >> 8;
+      }
+    });
+    var dch = 0;
+    var dsh = 0;
+    groups.forEach(function (g, i) { if (i < list.length) dch = Math.max(dch, g.depth); else dsh = Math.max(dsh, g.depth); });
+    return {
+      bytes: bytes, count: list.length, hiss: shareds.length > 0, depths: [dch, dsh], depth: depth, volItem: volItem, calls: calls,
+      effects: all.map(function (fr, k) { return { frames: fr, hiss: hissing[k] !== undefined, length: fr.length }; })
+    };
+  }
+
+  // The channel list the player steps (12.2): the runs or two bits a frame
+  // of compact-player-spec.md 16.4.2 (formats.effectLists), with where the
+  // loop frame's entry is: the byte of its run, or its frame.
+  function listOf(lists) {
+    if (!lists) return null;
+    var loop = lists.loop > 0 && lists.loop < lists.frames ? lists.loop : 0;
+    if (lists.bits) return { bits: true, bytes: lists.bytes, frames: lists.frames, loop: loop, at: loop };
+    var b = lists.bytes;
+    var f = 0;
+    for (var i = 0; i + 1 < b.length && b[i] !== 0xff; i += 2) {
+      if (f === loop) return { bits: false, bytes: b, frames: lists.frames, loop: loop, at: i };
+      f += (((b[i] & 0x3f) << 8) | b[i + 1]) + 1;
+    }
+    throw new Error('the channel list has no run at its loop frame');
+  }
+
   // ------------------------------------------------------------------ the app's own player
 
   // The T-states of each path through the player (section 14), counted
@@ -664,6 +819,33 @@
   // address included: Start's own state step (6.2) [M: test 15].
   var STACK = 8;
 
+  // The effect build's paths (section 12, Small) [C: from the instructions
+  // of src/players/mixed.asm, 24 December 2026]: put and putHeld the write
+  // routine every music write goes through, its call included, writing the
+  // chip or the copy only; the music paths changed by it, as differences
+  // from SMALL's, each plus its put (raw low, raw high, a note's two bytes,
+  // a volume, a volume through the fade, a volume item, R6, one volume of
+  // the fade's rewrite); chan the jump past the effect's items in every
+  // channel frame item; far and end the music's test of the sub-stream's
+  // number; endStop a song's end after that test, plus its three puts
+  // (the call of efx counted with efx); play and over
+  // Play's test of Finished; then the effect's own paths (efx, its items,
+  // its End and the hand-back, the R7 step's swap, the list's step).
+  var EFX = {
+    put: 157, putHeld: 115,
+    rawLo: -38, rawHi: -31, note: -69, vol: -27, volFade: -23, volItem: 0, r6: -65, rewrite: -6,
+    chan: 10, farMusic: 32, farEffect: 37, endMusic: 32, endStop: 224, play: 34, over: 29,
+    efx: 17, hbNone: 29, hbOn: 62, none: 28, on: 22, shNone: 28, shOn: 49, noHiss: 10, jpStep7: 10,
+    item: 70, outOn: 99, outOff: 10, mid: 12, volNone: 20, volOn: 129, emix: 33, done: 10,
+    hissOn: 44, quiet: 60, quietBack: 128, shared: 172, volItemFx: 115,
+    effEnd: 296, hbHead: 28, hbHeadFin: 33, hbTone: 234, hbHissNo: 29, hbHissYes: 140, hbVol: 124, hbClear: 17, hbRet: 10,
+    r7None: 29, r7Swap: 149,
+    runsOn: 80, runsNext: 225, runsLoop: 237, bitsSame: 212, bitsNext: 229, bitsLoop: 192, bitsShift: 31
+  };
+  // The most stack an effect build uses (Play, Stop and Effect), the return
+  // address included: Play's reads of the effect through .out (6.6 point 2).
+  var STACK_EFFECTS = 10;
+
   function playMixed(packed, count, build) {
     var d = packed.data;
     var timed = !!build;
@@ -676,6 +858,13 @@
     var addr = !prog && !!(build && build.songAddr);
     var bound = !!(build && build.bound);
     var control = build && build.control;
+    // The effect build (section 12): fx { bank (packEffects), lists
+    // (listOf) or channel, calls(k) -> [n | 'stop'], what the game calls
+    // before Play call k (Effect with A = n, or Stop) }.
+    var fx = !prog && build && build.effects ? build.effects : null;
+    var bank = fx ? fx.bank.bytes : null;
+    var hissBuild = !!(fx && fx.bank.hiss);
+    var volItem = packed.volItem || !!(fx && fx.bank.volItem);
     var ev = 0;
     var evCount = 0;
     var V = 15;
@@ -705,11 +894,11 @@
     };
     var K = quick ? QUICK : SMALL;
     var nb = packed.notes ? 1 : 0;
-    var word = function (at) { return d[at] | (d[at + 1] << 8); };
+    var word = function (mem, at) { return mem[at] | (mem[at + 1] << 8); };
     var regs = new Uint8Array(16);
     for (var r = 0; r < 13; r++) regs[r] = START[r];
     var subs = [];
-    for (var k = 0; k < 4; k++) subs.push({ wait: 0, pos: word(k * (packed.loops ? 4 : 2)), stack: [], pitch: 0 });
+    for (var k = 0; k < 4; k++) subs.push({ wait: 0, pos: word(d, k * (packed.loops ? 4 : 2)), stack: [], pitch: 0 });
     var mixw = 0x3f;
     var mix = [9, 9, 9];
     var base = [0, 0, 0];
@@ -722,160 +911,328 @@
     var period = function (n) {
       var i = (n - lowest) & 0xff;
       if (packed.table12) {
-        var v = word(packed.head + 1 + 2 * (i % 12));
+        var v = word(d, packed.head + 1 + 2 * (i % 12));
         return ((v >> (1 + Math.floor(i / 12))) + 1) >> 1;
       }
-      return word(packed.head + 1 + 2 * i);
+      return word(d, packed.head + 1 + 2 * i);
     };
     var jump = build && build.prog ? 0 : K.jump;
+    // The effect's state (12.3, 12.4): the music's copies and held flags
+    // (Start makes both 0), Effect now and its channel, the channel to hand
+    // back, the effect's mixer bits, whether it hisses, its two sub-streams,
+    // and the list's place.
+    var copy = new Uint8Array(11);
+    var held = new Uint8Array(11);
+    var effNow = 0;
+    var effCh = 0;
+    var hb = 0;
+    var emix = 0;
+    var eflg = 0;
+    var esubs = [null, null];
+    var list = fx && fx.lists ? fx.lists : null;
+    var lch = 0;
+    var lpos = 0;
+    var lleft = 0;
+    var lsh = 0;
+    var effects = [];
+    var stops = [];
+    var lbits = function (at, sh) { lpos = at; lsh = sh; lch = (list.bytes[at] >> (2 * sh)) & 3; return EFX.bitsShift * sh; };
+    var lrun = function (at) {
+      var b = list.bytes;
+      var end = b[at] === 0xff;
+      if (end) at = list.at;
+      lpos = at;
+      lch = b[at] >> 6;
+      lleft = (((b[at] & 0x3f) << 8) | b[at + 1]) + 1;
+      return end;
+    };
+    if (list) { if (list.bits) { lleft = list.frames; lbits(0, 0); } else lrun(0); }
+    var lstep = function () {
+      if (list.bits) {
+        lleft = (lleft - 1) & 0xffff;
+        if (!lleft) { lleft = list.frames - list.at; return EFX.bitsLoop + lbits(list.at >> 2, list.at & 3); }
+        if (lsh + 1 < 4) return EFX.bitsSame + lbits(lpos, lsh + 1);
+        lbits(lpos + 1, 0);
+        return EFX.bitsNext;
+      }
+      lleft = (lleft - 1) & 0xffff;
+      if (lleft) return EFX.runsOn;
+      return lrun(lpos + 2) ? EFX.runsLoop : EFX.runsNext;
+    };
+    var setFlags = function (c, v) { held[2 * c] = v; held[2 * c + 1] = v; held[8 + c] = v; };
+    var putT = function (reg) { return held[reg] ? EFX.putHeld : EFX.put; };
     for (var f = 0; f < count; f++) {
       var w = [];
       var T = 0;
       var out = function (reg, v) { regs[reg] = v; w.push({ reg: reg, value: v }); };
+      // A music write: in an effect build through the write routine, its
+      // copy kept and the chip written unless the effect holds it (12.4.2).
+      var mout = function (reg, v) {
+        if (!fx) { out(reg, v); return 0; }
+        var t = putT(reg);
+        copy[reg] = v;
+        if (!held[reg]) out(reg, v);
+        return t;
+      };
+      // The R7 step (6.4), with the effect's bits in its channel's place.
+      var r7step = function () {
+        var m = mix.slice();
+        var t = 0;
+        if (fx) { if (effNow) { m[effCh] = emix; t = EFX.r7Swap; } else t = EFX.r7None; }
+        var r7 = m[0] + 2 * (m[1] + 2 * m[2]);
+        if (r7 === mixw) t += K.r7Same;
+        else { mixw = r7; out(7, r7); t += K.r7Written; }
+        return t;
+      };
+      // What the game calls before this Play call: Effect or Stop (12.3, 6.2).
+      // Stop's own writes are kept apart from the Play call's (stops[k]).
+      var sw = [];
+      (fx && fx.calls ? fx.calls(f) || [] : []).forEach(function (c) {
+        if (c === 'stop') {
+          var keepW = w;
+          w = sw;
+          finished = true;
+          for (var v = 8; v < 11; v++) mout(v, 0);
+          mix = [9, 9, 9];
+          mixw = 0xff;
+          r7step();
+          w = keepW;
+          return;
+        }
+        if (effNow) {
+          if (!hb) hb = effCh + 1;
+          setFlags(effCh, 0);
+          effNow = 0;
+        }
+        if (c >= 1 && c <= fx.bank.count) {
+          effNow = c;
+          effCh = list ? lch : fx.channel;
+          setFlags(effCh, 1);
+          if (hb - 1 === effCh) hb = 0;
+          var h = word(bank, 1 + 2 * (c - 1));
+          eflg = bank[h] & 1;
+          esubs[0] = { wait: 0, pos: word(bank, h + 1), stack: [], pitch: 0 };
+          esubs[1] = eflg ? { wait: 0, pos: word(bank, h + 3), stack: [], pitch: 0 } : null;
+        }
+      });
       // What the game writes before this Play call (Volume target, Fade speed).
       var asked = control ? control(f) : null;
       if (asked) { if (asked.target !== undefined) target = asked.target; if (asked.speed !== undefined) speed = asked.speed; }
-      if (finished && fade) T += jump + FADE.finished + step().T;
-      else if (finished) T += K.finished - K.jump + jump;
-      else {
-        T += K.play - K.jump + jump + (fade ? FADE.play : 0);
-        var stopped = false;
-        for (k = 0; k < 4 && !stopped; k++) {
-          var s = subs[k];
-          T += K.setup[k];
-          if (s.wait > 0) { s.wait--; T += K.waitOn; continue; }
-          T += K.read;
-          var pos = s.pos;
-          for (;;) {
-            var c = d[pos];
-            T += K.item;
-            if (c < VOLUME) {
-              // a Wait
-              s.wait = c;
-              pos++;
-              T += K.wait;
-              break;
-            }
-            // Small tests for the volume item before every other item; Quick
-            // in a channel's frame item only.
-            if (packed.volItem && (!quick || (k < 3 && c < NEXT))) T += K.volTest;
-            if (c < 0x40) {
-              // a volume item: this channel's volume, nothing else
-              pos++;
-              if (fade) {
-                var lv = lowered(c & 15);
-                mv[k] = c & 15;
-                out(8 + k, lv.value);
-                T += K.volItemFade + lv.T + (quick ? K.toFrame : 0);
-              } else {
-                out(8 + k, c & 15);
-                T += K.volItem + (quick ? K.toFrame : 0);
-              }
-              break;
-            }
-            T += K.toFrame;
-            if (c >= NEXT) {
-              T += K.toEnd;
-              if (c >= CALL) {
-                var n = c & 31;
-                var t = 0;
-                var from = pos;
-                pos++;
-                T += K.call;
-                if (n) T += K.short;
-                else { n = d[pos++]; T += K.long; }
-                T += K.count;
-                if (packed.notes) {
-                  if (c & CALL_PITCH) { t = d[pos++]; T += K.pitch; } else T += K.flat;
-                }
-                var run;
-                if (c & CALL_NEAR) { run = from - d[pos++]; T += K.near; } else { run = word(pos); pos += 2; T += K.far + (addr ? K.addrFar : 0); }
-                if (t > 127) t -= 256;
-                s.stack.push({ ret: pos, left: n, pitch: s.pitch });
-                deepest[k] = Math.max(deepest[k], s.stack.length);
-                s.pitch = (s.pitch + t) & 0xff;
-                pos = run;
-                T += K.push[nb];
-                continue;
-              }
-              // End (Next segment is not in this build)
-              if (packed.loops) { pos = word(k * 4 + 2); T += K.endLoop + (addr ? K.addrEnd : 0); continue; }
-              T += K.endStop;
-              finished = true;
-              out(8, 0);
-              out(9, 0);
-              out(10, 0);
-              mix = [9, 9, 9];
-              stopped = true;
-              break;
-            }
-            // a frame item
+      // One sub-stream's frame (6.4): k 0 to 2 a channel, 3 shared, 4 the
+      // effect's channel, 5 its shared; gives 'end' where a song that ends
+      // read its End, 'ended' where the effect read its own.
+      var readSub = function (k, s) {
+        var mem = k < 4 ? d : bank;
+        var isFx = k >= 4;
+        if (s.wait > 0) { s.wait--; T += K.waitOn; return null; }
+        T += K.read;
+        var pos = s.pos;
+        for (;;) {
+          var c = mem[pos];
+          T += K.item;
+          if (c < VOLUME) {
+            // a Wait
+            s.wait = c;
             pos++;
-            T += K.frame;
-            if (k < 3) {
-              T += K.chan;
-              if (packed.notes) T += c & 0x20 ? K.noteTest : K.rawTest;
-              var form = ((c >> 1) & 3) | ((c >> 3) & 4);
-              if (form < 4) {
-                T += K.raw[form];
-                if (form & 1) out(2 * k, d[pos++]);
-                if (form & 2) out(2 * k + 1, d[pos++]);
-              } else {
-                var p;
-                if (packed.form6) T += K.form6Test;
-                if (form === 6) {
-                  var off = d[pos++];
-                  p = (base[k] + (off > 127 ? off - 256 : off)) & 0xffff;
-                  T += K.form6;
-                } else {
-                  var note = d[pos++];
-                  var idx = (note + s.pitch - lowest) & 0xff;
-                  T += K.note + (packed.table12 ? K.twelve + K.octave * Math.floor(idx / 12) : K.full) + K.pop + (addr ? (packed.table12 ? K.addrTwelve : K.addrFull) : 0);
-                  p = period(note + s.pitch);
-                  if (packed.form6) { base[k] = p; T += K.baseSet; }
-                  if (form === 5) {
-                    var ro = d[pos++];
-                    p = (p + (ro > 127 ? ro - 256 : ro)) & 0xffff;
-                    T += K.form5;
-                  } else T += K.form4;
-                }
-                T += K.write;
-                out(2 * k, p & 0xff);
-                out(2 * k + 1, p >> 8);
-              }
-              if (c & 0x10 && fade) {
-                var fv = lowered(d[pos]);
-                mv[k] = d[pos++];
-                out(8 + k, fv.value);
-                T += K.volFade + fv.T;
-              } else if (c & 0x10) { T += K.vol; out(8 + k, d[pos++]); } else T += K.volNone;
-              mix[k] = c & 9;
-              T += K.mix;
+            T += K.wait;
+            break;
+          }
+          // Small tests for the volume item before every other item; Quick
+          // in a channel's frame item only.
+          if (volItem && (!quick || (k < 3 && c < NEXT))) T += K.volTest;
+          if (c < 0x40) {
+            // a volume item: this channel's volume, nothing else
+            pos++;
+            if (isFx) { out(8 + effCh, c & 15); T += EFX.volItemFx; } else if (fade) {
+              var lv = lowered(c & 15);
+              mv[k] = c & 15;
+              T += K.volItemFade + lv.T + (quick ? K.toFrame : 0) + (fx ? EFX.volItem + mout(8 + k, lv.value) : (out(8 + k, lv.value), 0));
             } else {
-              T += K.shared;
-              [6, 11, 12, 13].forEach(function (reg, b) {
-                if (c & (1 << b)) { out(reg, d[pos++]); T += K.bitOn; } else T += K.bitOff;
-              });
-              // an event (section 7): its value in Event, Event count one up
-              if (events && c & 16) { ev = d[pos++]; evCount = (evCount + 1) & 0xff; T += K.evOn; } else if (events) T += K.evOff;
+              T += K.volItem + (quick ? K.toFrame : 0) + (fx ? EFX.volItem + mout(8 + k, c & 15) : (out(8 + k, c & 15), 0));
             }
             break;
           }
-          if (stopped) break;
-          // count the item off the calls it ends
-          T += K.done;
-          while (s.stack.length) {
-            var top = s.stack[s.stack.length - 1];
-            top.left--;
-            if (top.left > 0) break;
-            pos = top.ret;
-            s.pitch = top.pitch;
-            s.stack.pop();
-            T += K.back[nb];
+          T += K.toFrame;
+          if (c >= NEXT) {
+            T += K.toEnd;
+            if (c >= CALL) {
+              var n = c & 31;
+              var t = 0;
+              var from = pos;
+              pos++;
+              T += K.call;
+              if (n) T += K.short;
+              else { n = mem[pos++]; T += K.long; }
+              T += K.count;
+              if (packed.notes) {
+                if (c & CALL_PITCH) { t = mem[pos++]; T += K.pitch; } else T += K.flat;
+              }
+              var run;
+              if (c & CALL_NEAR) { run = from - mem[pos++]; T += K.near; } else { run = word(mem, pos); pos += 2; T += K.far + (addr ? K.addrFar : 0) + (fx ? (isFx ? EFX.farEffect : EFX.farMusic) : 0); }
+              if (t > 127) t -= 256;
+              s.stack.push({ ret: pos, left: n, pitch: s.pitch });
+              if (k < 4) deepest[k] = Math.max(deepest[k], s.stack.length);
+              s.pitch = (s.pitch + t) & 0xff;
+              pos = run;
+              T += K.push[nb];
+              continue;
+            }
+            // End (Next segment is not in this build)
+            if (isFx) {
+              // the effect's End (12.4.3): Effect now 0, its channel free and handed back
+              T += EFX.effEnd;
+              effNow = 0;
+              setFlags(effCh, 0);
+              T += handback(effCh);
+              return 'ended';
+            }
+            if (fx) T += EFX.endMusic;
+            if (packed.loops) { pos = word(d, k * 4 + 2); T += K.endLoop + (addr ? K.addrEnd : 0); continue; }
+            finished = true;
+            if (fx) {
+              T += EFX.endStop;
+              for (var v = 8; v < 11; v++) T += mout(v, 0);
+            } else {
+              T += K.endStop;
+              out(8, 0);
+              out(9, 0);
+              out(10, 0);
+            }
+            mix = [9, 9, 9];
+            return 'end';
           }
-          T += s.stack.length ? K.inCall[nb] : K.empty[nb];
-          s.pos = pos;
+          // a frame item
+          pos++;
+          T += K.frame;
+          if (isFx && k === 4) {
+            // the effect's channel item: straight to its channel, its mixer bits its own
+            T += EFX.chan + EFX.item + EFX.mid + EFX.emix;
+            if (c & 2) { out(2 * effCh, mem[pos++]); T += EFX.outOn; } else T += EFX.outOff;
+            if (c & 4) { out(2 * effCh + 1, mem[pos++]); T += EFX.outOn; } else T += EFX.outOff;
+            if (c & 0x10) { out(8 + effCh, mem[pos++]); T += EFX.volOn; } else T += EFX.volNone;
+            emix = c & 9;
+            if (!hissBuild) T += EFX.done;
+            else if (!(emix & 8)) { held[6] = 1; T += EFX.hissOn; } else if (held[6]) { held[6] = 0; out(6, copy[6]); T += EFX.quietBack; } else T += EFX.quiet;
+          } else if (isFx) {
+            T += EFX.chan + EFX.shared;
+            out(6, mem[pos++]);
+          } else if (k < 3) {
+            T += K.chan + (fx ? EFX.chan : 0);
+            if (packed.notes) T += c & 0x20 ? K.noteTest : K.rawTest;
+            var form = ((c >> 1) & 3) | ((c >> 3) & 4);
+            if (form < 4) {
+              T += K.raw[form];
+              if (form & 1) T += fx ? EFX.rawLo + mout(2 * k, d[pos++]) : (out(2 * k, d[pos++]), 0);
+              if (form & 2) T += fx ? EFX.rawHi + mout(2 * k + 1, d[pos++]) : (out(2 * k + 1, d[pos++]), 0);
+            } else {
+              var p;
+              if (packed.form6) T += K.form6Test;
+              if (form === 6) {
+                var off = d[pos++];
+                p = (base[k] + (off > 127 ? off - 256 : off)) & 0xffff;
+                T += K.form6;
+              } else {
+                var note = d[pos++];
+                var idx = (note + s.pitch - lowest) & 0xff;
+                T += K.note + (packed.table12 ? K.twelve + K.octave * Math.floor(idx / 12) : K.full) + K.pop + (addr ? (packed.table12 ? K.addrTwelve : K.addrFull) : 0);
+                p = period(note + s.pitch);
+                if (packed.form6) { base[k] = p; T += K.baseSet; }
+                if (form === 5) {
+                  var ro = d[pos++];
+                  p = (p + (ro > 127 ? ro - 256 : ro)) & 0xffff;
+                  T += K.form5;
+                } else T += K.form4;
+              }
+              T += K.write;
+              if (fx) T += EFX.note + mout(2 * k, p & 0xff) + mout(2 * k + 1, p >> 8);
+              else {
+                out(2 * k, p & 0xff);
+                out(2 * k + 1, p >> 8);
+              }
+            }
+            if (c & 0x10 && fade) {
+              var fv = lowered(d[pos]);
+              mv[k] = d[pos++];
+              T += K.volFade + fv.T + (fx ? EFX.volFade + mout(8 + k, fv.value) : (out(8 + k, fv.value), 0));
+            } else if (c & 0x10) {
+              T += K.vol + (fx ? EFX.vol + mout(8 + k, d[pos++]) : (out(8 + k, d[pos++]), 0));
+            } else T += K.volNone;
+            mix[k] = c & 9;
+            T += K.mix;
+          } else {
+            T += K.shared;
+            [6, 11, 12, 13].forEach(function (reg, b) {
+              if (!(c & (1 << b))) { T += K.bitOff; return; }
+              T += K.bitOn;
+              if (reg === 6 && fx) T += EFX.r6 + mout(6, d[pos++]);
+              else out(reg, d[pos++]);
+            });
+            // an event (section 7): its value in Event, Event count one up
+            if (events && c & 16) { ev = d[pos++]; evCount = (evCount + 1) & 0xff; T += K.evOn; } else if (events) T += K.evOff;
+          }
+          break;
         }
+        // count the item off the calls it ends
+        T += K.done;
+        while (s.stack.length) {
+          var top = s.stack[s.stack.length - 1];
+          top.left--;
+          if (top.left > 0) break;
+          pos = top.ret;
+          s.pitch = top.pitch;
+          s.stack.pop();
+          T += K.back[nb];
+        }
+        T += s.stack.length ? K.inCall[nb] : K.empty[nb];
+        s.pos = pos;
+        return null;
+      };
+      // The hand-back of channel c (12.4.3): its tone and volume from the
+      // copies and, where the effect hissed last, R6; after Stop or a
+      // song's end the volume alone.
+      var handback = function (c) {
+        var t = finished ? EFX.hbHeadFin : EFX.hbHead + EFX.hbTone;
+        if (!finished) {
+          out(2 * c, copy[2 * c]);
+          out(2 * c + 1, copy[2 * c + 1]);
+          if (hissBuild) {
+            if (held[6]) { out(6, copy[6]); t += EFX.hbHissYes; } else t += EFX.hbHissNo;
+          }
+        }
+        out(8 + c, copy[8 + c]);
+        t += EFX.hbVol + EFX.hbRet;
+        if (hissBuild) { held[6] = 0; t += EFX.hbClear; }
+        return t;
+      };
+      // Play's step 5 (6.5): a channel to hand back, then the effect.
+      var efxStep = function () {
+        T += EFX.efx;
+        if (hb) { T += EFX.hbOn + handback(hb - 1); hb = 0; } else T += EFX.hbNone;
+        if (!effNow) { T += EFX.none; return; }
+        T += EFX.on + K.setup[1];
+        effects.push(f);
+        if (readSub(4, esubs[0]) === 'ended') return;
+        if (!hissBuild) { T += EFX.noHiss; return; }
+        if (!eflg) { T += EFX.shNone; return; }
+        T += EFX.shOn;
+        readSub(5, esubs[1]);
+      };
+      if (finished && fx) {
+        T += jump + EFX.over;
+        efxStep();
+        if (fade) T += FADE.call + step().T;
+        T += r7step();
+      } else if (finished && fade) T += jump + FADE.finished + step().T;
+      else if (finished) T += K.finished - K.jump + jump;
+      else {
+        T += fx ? EFX.play - K.jump + jump : K.play - K.jump + jump + (fade ? FADE.play : 0);
+        var stopped = false;
+        for (k = 0; k < 4 && !stopped; k++) {
+          T += K.setup[k];
+          if (readSub(k, subs[k]) === 'end') stopped = true;
+        }
+        if (fx && !stopped && list) T += lstep();
+        if (fx) efxStep();
         // The fade's step, and where Volume now moved, R8 to R10 again (8.2);
         // not in the Play call that reads a song's End.
         if (fade && !stopped) {
@@ -883,14 +1240,16 @@
           T += FADE.call + st.T;
           if (st.moved || bound) {
             T += FADE.rewrite;
-            for (var ch3 = 0; ch3 < 3; ch3++) { var rv = lowered(mv[ch3]); out(8 + ch3, rv.value); T += rv.T; }
+            for (var ch3 = 0; ch3 < 3; ch3++) {
+              var rv = lowered(mv[ch3]);
+              T += rv.T + (fx ? EFX.rewrite + mout(8 + ch3, rv.value) : (out(8 + ch3, rv.value), 0));
+            }
           } else T += FADE.kept;
         }
+        if (fx && !stopped) T += EFX.jpStep7;
         // The R7 step, after the four sub-streams or the end of a song
         // that ends (6.4, 4.5.5).
-        var r7 = mix[0] + 2 * (mix[1] + 2 * mix[2]);
-        if (r7 === mixw) T += K.r7Same;
-        else { mixw = r7; out(7, r7); T += K.r7Written; }
+        T += r7step();
       }
       var fr = new Uint8Array(14);
       for (r = 0; r < 13; r++) fr[r] = regs[r];
@@ -898,10 +1257,11 @@
       w.forEach(function (x) { if (x.reg === 13) fr[13] = x.value; });
       frames.push(fr);
       writes.push(w);
-      game.push({ event: ev, count: evCount, volumeNow: V });
+      stops.push(sw);
+      game.push({ event: ev, count: evCount, volumeNow: V, effectNow: effNow, effectChannel: effCh, list: lch });
       if (timed) times.push(T);
     }
-    return { frames: frames, writes: writes, times: timed ? times : null, depth: Math.max.apply(null, deepest), depths: deepest, game: game };
+    return { frames: frames, writes: writes, stops: stops, times: timed ? times : null, depth: Math.max.apply(null, deepest), depths: deepest, game: game, effects: effects };
   }
 
   // ------------------------------------------------------------------ the player
@@ -915,7 +1275,7 @@
     if (packed.notes) d.NOTES = true;
     if (packed.table12) d.TABLE12 = true;
     if (packed.notes && packed.form6) d.FORM6 = true;
-    if (packed.volItem) d.VOLITEM = true;
+    if (packed.volItem || (o.effects && o.effects.bank.volItem)) d.VOLITEM = true;
     if (o.prog) d.PROG = true;
     if (o.quick) d.QUICK = true;
     if (o.prog && o.bar !== undefined && o.bar !== null) d.BAR = o.bar;
@@ -925,11 +1285,31 @@
     if (!o.prog && packed.events) d.EVENTS = true;
     if (!o.prog && o.fade) d.VOLUME = true;
     if (!o.prog && o.songAddr) d.SONG_ADDR = true;
+    // Game effects (section 12): the bank and the song's channel list
+    // follow the player; each effect sub-stream's state at the bank's own
+    // depth; the list as runs or two bits a frame, or one channel.
+    if (!o.prog && o.effects) {
+      var fx = o.effects;
+      d.EFFECTS = true;
+      d.EFFN = fx.bank.count;
+      d.BANKLEN = fx.bank.bytes.length;
+      d.DEPTHE = fx.bank.depths[0];
+      if (fx.bank.hiss) { d.HISS = true; d.DEPTHH = fx.bank.depths[1]; }
+      if (fx.lists) {
+        d.LISTLEN = fx.lists.bytes.length;
+        d.LISTLOOP = fx.lists.at;
+        if (fx.lists.bits) { d.LISTBITS = true; d.LISTFRAMES = fx.lists.frames; }
+      } else {
+        d.LISTLEN = 0;
+        d.EFFCH = fx.channel;
+      }
+    }
     return d;
   }
   function mixedPlayer(packed, options) {
     var o = Object.assign({ origin: 32768 }, options || {});
     if (o.work === undefined) o.work = 0xf000;
+    if (o.effects && (o.quick || o.prog)) throw new RangeError('effects are in the Small game build only (this part)');
     var made = formats.z80asm.assemble(App.players.sources.mixed, { defines: definesOf(packed, o) });
     var L = made.labels;
     var size = L.player_end - o.origin;
@@ -939,9 +1319,45 @@
       songAddress: L.song_address === undefined ? null : L.song_address,
       // The scratch bytes lent to the game between Play calls (6.3): one range.
       scratch: { from: L.SCRATCH, size: L.SCRATCH_END - L.SCRATCH },
+      // Game effects (12.2, 12.3): the Effect jump, Effect now and Effect
+      // channel; the bank and the list, which follow the player.
+      effect: L.game_effect === undefined ? null : L.game_effect, effectNow: L.effect_now === undefined ? null : L.effect_now,
+      effectChannel: L.effect_channel === undefined ? null : L.effect_channel,
+      effectBytes: o.effects ? concat(o.effects.bank.bytes, o.effects.lists ? o.effects.lists.bytes : new Uint8Array(0)) : null,
       // The most stack Start, Play or Stop uses, the return address
       // included [M: tests/players/mixed-game.test.js, 24 December 2026].
-      stack: STACK };
+      stack: o.effects ? STACK_EFFECTS : STACK };
+  }
+  function concat(a, b) {
+    var out = new Uint8Array(a.length + b.length);
+    out.set(a, 0);
+    out.set(b, a.length);
+    return out;
+  }
+
+  // ------------------------------------------------------------------ the effect bound
+
+  // Each effect's worst frame in the build (14 point 3) [C: the path-time
+  // model]: the effect played over music that writes nothing (a song of
+  // silent frames, so no write of the music is held and none saved), each
+  // Play call's T less the same call with no effect; the largest over its
+  // frames, its End and hand-back included. The bound adds to the song's
+  // worst frame the largest of these and one hand-back of a channel given
+  // up (an effect started while another plays on another channel).
+  function effectBound(fx, build) {
+    var quiet = [];
+    for (var i = 0; i < 8; i++) { var q = new Uint8Array(14); q[7] = 0x3f; q[13] = NO_WRITE; quiet.push(q); }
+    var song = packMixed(quiet, { loopFrame: 0, loops: true });
+    var worst = 0;
+    var b = Object.assign({}, build, { prog: false, quick: false, bound: false, control: null });
+    for (var e = 1; e <= fx.bank.count; e++) {
+      var n = fx.bank.effects[e - 1].length + 2;
+      var none = playMixed(song, n, Object.assign({}, b, { effects: { bank: fx.bank, lists: null, channel: 0, calls: function () { return null; } } })).times;
+      var one = playMixed(song, n, Object.assign({}, b, { effects: { bank: fx.bank, lists: null, channel: 0, calls: function (k) { return k === 0 ? [e] : null; } } })).times;
+      for (var k = 0; k < n; k++) worst = Math.max(worst, one[k] - none[k]);
+    }
+    var hissBack = fx.bank.hiss ? EFX.hbHissYes + EFX.hbClear : 0;
+    return worst + EFX.hbOn - EFX.hbNone + EFX.hbHead + EFX.hbTone + EFX.hbVol + EFX.hbRet + hissBack;
   }
 
   // ------------------------------------------------------------------ one song
@@ -961,28 +1377,45 @@
     var guide = (o.slow === undefined ? formats.GAME.SLOW : o.slow) * frameT;
     var notes = formats.fullNoteTable(s);
     var count = loops ? played.frames.length + 2 * (played.frames.length - played.loopFrame) : played.frames.length;
+    // Game effects (section 12): the song's own effects, the bank packed
+    // to depth 2, 1 and 0 (3.2 of the design), the channel list of the
+    // planner's least harm a frame (as the compact form's) or one channel.
+    var fxs = [null];
+    if (o.effects && !o.prog) {
+      if (o.quick) return { ok: false, id: 'export.form-cannot', values: {} };
+      if (!Array.isArray(s.effects) || !s.effects.length) return { ok: false, id: 'export.effects.none', values: {} };
+      var where = formats.effectListsFor(s, played, o);
+      var lists = listOf(where.lists);
+      fxs = [2, 1, 0].map(function (depth) { return { bank: packEffects(s.effects, { depth: depth }), lists: lists, channel: where.channel }; });
+    }
     var tries = [];
-    var tryOne = function (way) {
+    var tryOne = function (way, fx) {
       var packed = packMixed(played.frames, { loopFrame: played.loopFrame, loops: loops, notes: way.notes ? notes : null, table12: way.table12, form6: way.form6, across: way.across,
         events: o.prog ? null : Array.isArray(o.events) ? o.events : o.events ? played.events : null });
       var player = mixedPlayer(packed, { origin: o.origin === undefined ? 32768 : o.origin, work: o.work, quick: !!o.quick, prog: !!o.prog, songAt: o.songAt,
-        fade: !!o.fade, songAddr: !!o.songAddr });
+        fade: !!o.fade, songAddr: !!o.songAddr, effects: fx });
       // With the fade the figure is the bound over every Volume target and
-      // Fade speed the game may write (14).
-      var run = playMixed(packed, count, { prog: !!o.prog, quick: !!o.quick, fade: !!o.fade, songAddr: !!o.songAddr, bound: !!o.fade });
+      // Fade speed the game may write (14); with effects, the song's worst
+      // frame plus the effect bound (14 point 3).
+      var build = { prog: !!o.prog, quick: !!o.quick, fade: !!o.fade, songAddr: !!o.songAddr, bound: !!o.fade };
+      var run = playMixed(packed, count, fx ? Object.assign({ effects: { bank: fx.bank, lists: fx.lists, channel: fx.channel } }, build) : build);
       var times = run.times.slice().sort(function (a, b) { return a - b; });
+      var extra = fx ? fx.bank.bytes.length + (fx.lists ? fx.lists.bytes.length : 0) : 0;
+      var musicSlowest = times[times.length - 1];
       tries.push({
-        packed: packed, player: player, notePart: !!way.notes, table12: packed.table12, form6: packed.form6, across: way.across,
-        memory: player.size + packed.data.length + player.workSize, file: player.size + packed.data.length,
-        slowest: times[times.length - 1], typical: times[times.length >> 1], frames: run.frames
+        packed: packed, player: player, notePart: !!way.notes, table12: packed.table12, form6: packed.form6, across: way.across, effects: fx,
+        memory: player.size + extra + packed.data.length + player.workSize, file: player.size + extra + packed.data.length,
+        slowest: fx ? musicSlowest + effectBound(fx, build) : musicSlowest, musicSlowest: musicSlowest, typical: times[times.length >> 1], frames: run.frames
       });
       return packed;
     };
-    [true, false].forEach(function (across) {
-      tryOne({ notes: false, across: across });
-      [true, false].forEach(function (form6) {
-        var twelve = tryOne({ notes: true, table12: true, form6: form6, across: across });
-        if (twelve.table12) tryOne({ notes: true, table12: false, form6: form6, across: across });   // where the rule failed, the stored table was the one tried
+    fxs.forEach(function (fx) {
+      [true, false].forEach(function (across) {
+        tryOne({ notes: false, across: across }, fx);
+        [true, false].forEach(function (form6) {
+          var twelve = tryOne({ notes: true, table12: true, form6: form6, across: across }, fx);
+          if (twelve.table12) tryOne({ notes: true, table12: false, form6: form6, across: across }, fx);   // where the rule failed, the stored table was the one tried
+        });
       });
     });
     // The program build (the .tap, music to listen to) has no processor
@@ -991,13 +1424,15 @@
     var pool = within.length ? within : tries;
     pool.sort(function (a, b) { return a.memory - b.memory || a.file - b.file || a.slowest - b.slowest; });
     var best = pool[0];
-    var bytes = new Uint8Array(best.player.size + best.packed.data.length);
+    var fxBytes = best.player.effectBytes || new Uint8Array(0);
+    var bytes = new Uint8Array(best.player.size + fxBytes.length + best.packed.data.length);
     bytes.set(best.player.bytes, 0);
-    bytes.set(best.packed.data, best.player.size);
+    bytes.set(fxBytes, best.player.size);
+    bytes.set(best.packed.data, best.player.size + fxBytes.length);
     return {
       ok: true, target: machine, frames: played.frames, loopFrame: played.loopFrame, loops: loops, loop: played.loop, events: played.events,
       packed: best.packed, player: best.player, bytes: bytes, memory: best.memory, file: best.file,
-      slowest: best.slowest, typical: best.typical, notePart: best.notePart, table12: best.table12, form6: best.form6, across: best.across,
+      slowest: best.slowest, musicSlowest: best.musicSlowest, typical: best.typical, effects: best.effects, notePart: best.notePart, table12: best.table12, form6: best.form6, across: best.across,
       slow: best.slowest > guide, guide: guide, frameT: frameT,
       tries: tries.map(function (x) {
         return { notePart: x.notePart, table12: x.table12, form6: x.form6, across: x.across, memory: x.memory, file: x.file, player: x.player.size, slowest: x.slowest, typical: x.typical, depths: x.packed.depths };
@@ -1006,11 +1441,15 @@
   }
 
   formats.MIXED = Object.freeze({ DEPTH_CAP: DEPTH_CAP, MOST_WAIT: MOST_WAIT, MOST_SHORT: MOST_SHORT, MOST_LONG: MOST_LONG, MOST_NEAR: MOST_NEAR,
-    END: END, NEXT: NEXT, VOLUME: VOLUME, PATHS: Object.freeze({ small: SMALL, quick: QUICK, program: PROGRAM, fade: FADE }), STACK: STACK });
+    END: END, NEXT: NEXT, VOLUME: VOLUME, PATHS: Object.freeze({ small: SMALL, quick: QUICK, program: PROGRAM, fade: FADE, effects: EFX }), STACK: STACK,
+    STACK_EFFECTS: STACK_EFFECTS });
   formats.mixedItems = mixedItems;
   formats.packMixed = packMixed;
   formats.playMixed = playMixed;
   formats.mixedPlayer = mixedPlayer;
   formats.buildMixed = buildMixed;
+  formats.packEffects = packEffects;
+  formats.mixedEffectBound = effectBound;
+  formats.mixedEffectList = listOf;
   formats.mixedInternals = { twelveValues: twelveValues, twelveEntry: twelveEntry, tableOf: tableOf, channelBytes: channelBytes, sharedBytes: sharedBytes, callBytes: callBytes };
 })();

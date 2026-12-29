@@ -277,6 +277,30 @@ work_end equ    MUSIC_END
         endif
         endif
 
+; A sub-stream's state from its position on (Start's .one and the effect's
+; estate, one copy): HL = the position's place, DE = the first item; the
+; position, the stack top empty (the byte before the first entry), and with
+; the note part pitch now pv.
+        macro   SSTATE pv
+        ld      (hl),e                  ; position
+        inc     hl
+        ld      (hl),d
+        inc     hl
+        ld      d,h
+        ld      e,l
+        inc     de                      ; empty: the byte before the first entry
+        ifdef   NOTES
+        inc     de
+        endif
+        ld      (hl),e
+        inc     hl
+        ld      (hl),d
+        ifdef   NOTES
+        inc     hl
+        ld      (hl),pv                 ; pitch now
+        endif
+        endm
+
         org     ORIGIN
         ifndef  PROG
 game_start:
@@ -492,23 +516,7 @@ start:
         endif
         add     hl,bc
         ex      de,hl
-        ld      (hl),e                  ; position
-        inc     hl
-        ld      (hl),d
-        inc     hl
-        ld      d,h
-        ld      e,l
-        inc     de                      ; empty: the byte before the first entry
-        ifdef   NOTES
-        inc     de
-        endif
-        ld      (hl),e
-        inc     hl
-        ld      (hl),d
-        ifdef   NOTES
-        inc     hl
-        ld      (hl),0                  ; pitch now 0
-        endif
+        SSTATE  0
         pop     de
         ret
 
@@ -2159,26 +2167,10 @@ effect:
 estate:
         ld      (hl),0
         inc     hl
-        ld      (hl),e
-        inc     hl
-        ld      (hl),d
-        inc     hl
-        ld      d,h
-        ld      e,l
-        inc     de
-        ifdef   NOTES
-        inc     de
-        endif
-        ld      (hl),e
-        inc     hl
-        ld      (hl),d
-        ifdef   NOTES
-        inc     hl
         ifdef   EFFPITCH
-        ld      (hl),a
+        SSTATE  a
         else
-        ld      (hl),0
-        endif
+        SSTATE  0
         endif
         ret
 

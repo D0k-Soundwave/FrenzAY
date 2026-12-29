@@ -260,12 +260,7 @@
       var mixCh = m !== mix || (isLoop && mixOf(end, c) !== m);
       state = v;
       mix = m;
-      if (!ch[0] && !ch[1] && !ch[2] && !mixCh) {
-        if (wait && !isLoop && !cut[i] && wait.frames < MOST_WAIT) { wait.frames++; continue; }
-        wait = { wait: true, frames: 1, loop: isLoop, frame: i };
-        out.push(wait);
-        continue;
-      }
+      if (!ch[0] && !ch[1] && !ch[2] && !mixCh) { wait = addWait(out, wait, i, isLoop, cut[i]); continue; }
       wait = null;
       var P = v[0] | (v[1] << 8);
       var tone = ch[0] || ch[1] ? { lo: ch[0], hi: ch[1] } : null;
@@ -308,17 +303,26 @@
       // An event's value after the registers' (4.3 bit 4): part of the item,
       // so a call replays it only where the place has the same value (7.4).
       if (eventAt[i] !== undefined) { mask |= 16; vals.push(eventAt[i]); }
-      if (!mask) {
-        if (wait && !isLoop && !cut[i] && wait.frames < MOST_WAIT) { wait.frames++; continue; }
-        wait = { wait: true, frames: 1, loop: isLoop, frame: i };
-        out.push(wait);
-        continue;
-      }
+      if (!mask) { wait = addWait(out, wait, i, isLoop, cut[i]); continue; }
       wait = null;
       out.push({ mask: mask, vals: vals, loop: isLoop, frame: i });
     }
+    return sharedKeys(out);
+  }
+  // Each shared place's size and the key a run's first item is looked up by.
+  function sharedKeys(out) {
     out.forEach(function (t) { t.size = t.wait ? 1 : 1 + t.vals.length; t.key = t.wait ? 'w' + t.frames : 's' + t.mask + ':' + t.vals.join(','); });
     return out;
+  }
+  // A frame with nothing to mark (4.2, 4.3): one frame more of the Wait
+  // before it, up to the longest Wait, or a Wait of its own on the loop
+  // frame (the loop item), at a cut (9.4) or after a marked frame.
+  // -> the Wait in force.
+  function addWait(out, wait, frame, isLoop, cut) {
+    if (wait && !isLoop && !cut && wait.frames < MOST_WAIT) { wait.frames++; return wait; }
+    var w = { wait: true, frames: 1, loop: isLoop, frame: frame };
+    out.push(w);
+    return w;
   }
 
   // ------------------------------------------------------------------ the two kinds of sub-stream
@@ -705,6 +709,14 @@
     var groups = [];
     pk.ch.streams.forEach(function (s, k) { groups.push({ pack: pk.ch, first: s.first, count: s.count, end: ends[k], bytesOf: channelBytes }); });
     groups.push({ pack: pk.sh, first: 0, count: pk.sh.outs.length, end: ends[3], bytesOf: sharedBytes });
+    return { groups: groups, at: layGroups(groups, at) };
+  }
+  // Groups of items ({ pack, first, count, end, bytesOf }) laid out one
+  // after another from `at`, each followed by its end byte where it has
+  // one: each item's place and each call's size, each group's start, loop
+  // item and depth. -> the address after the last. Used by the song's
+  // blocks and by the effect bank (12.2).
+  function layGroups(groups, at) {
     groups.forEach(function (g) {
       g.start = at;
       g.loop = -1;
@@ -719,7 +731,7 @@
       }
       if (g.end) at += 1;
     });
-    return { groups: groups, at: at };
+    return at;
   }
   // The laid-out items written into `data`, the calls counted in stats.
   function writeGroups(groups, data, stats) {
@@ -898,15 +910,12 @@
         var before = i > 0 ? fr[i - 1] : null;
         if (x.hiss && (!before || !before.hiss || before.noise !== x.noise)) {
           wait = null;
-          out.push({ mask: 1, vals: [x.noise], loop: false, size: 2, key: 's1:' + x.noise });
+          out.push({ mask: 1, vals: [x.noise], loop: false, frame: i });
           return;
         }
-        if (wait && wait.frames < MOST_WAIT) { wait.frames++; wait.key = 'w' + wait.frames; return; }
-        wait = { wait: true, frames: 1, loop: false, size: 1, key: 'w1' };
-        out.push(wait);
+        wait = addWait(out, wait, i, false, false);
       });
-      out.forEach(function (t) { if (t.wait) t.key = 'w' + t.frames; });
-      shareds.push(out);
+      shareds.push(sharedKeys(out));
     });
     var ch = packKind(chans, depth, channelKind(table, !!table && o.form6 === true), true);
     var sh = packKind(shareds, depth, sharedKind, true);
@@ -934,42 +943,19 @@
     var head = 1 + 2 * list.length;
     var headers = [];
     list.forEach(function (e, k) { headers.push(head); head += hissing[k] === undefined ? 3 : 5; });
-    var at = head;
+    // Each effect's channel sub-stream ending with End, then the shared
+    // sub-streams of those that hiss, with none (12.2).
     var groups = [];
-    ch.streams.forEach(function (st) { groups.push({ pack: ch, first: st.first, count: st.count, end: true, bytesOf: channelBytes }); });
-    sh.streams.forEach(function (st) { groups.push({ pack: sh, first: st.first, count: st.count, end: false, bytesOf: sharedBytes }); });
-    var calls = 0;
-    var volItem = false;
-    groups.forEach(function (g) {
-      g.start = at;
-      g.depth = 0;
-      for (var i = g.first; i < g.first + g.count; i++) {
-        var it = g.pack.outs[i];
-        it.at = at;
-        if (it.call !== undefined) it.size = callSize(it.count, at - g.pack.outs[it.call].at, it.pitch);
-        else if (it.lit.volItem) volItem = true;
-        g.depth = Math.max(g.depth, it.depth);
-        at += it.size;
-      }
-      if (g.end) at += 1;
-    });
+    ch.streams.forEach(function (st) { groups.push({ pack: ch, first: st.first, count: st.count, end: END, bytesOf: channelBytes }); });
+    sh.streams.forEach(function (st) { groups.push({ pack: sh, first: st.first, count: st.count, end: 0, bytesOf: sharedBytes }); });
+    var at = layGroups(groups, head);
+    var volItem = ch.outs.some(function (it) { return it.call === undefined && !!it.lit.volItem; });
     if (at > 0xffff) throw new RangeError('the effect bank is too big for one block');
     var bytes = new Uint8Array(at);
     bytes[0] = list.length;
-    groups.forEach(function (g) {
-      for (var i = g.first; i < g.first + g.count; i++) {
-        var it = g.pack.outs[i];
-        var b;
-        if (it.call !== undefined) {
-          var src = g.pack.outs[it.call];
-          calls++;
-          b = callBytes(it, src, it.at - src.at);
-        } else b = g.bytesOf(it.lit);
-        if (b.length !== it.size) throw new Error('an item\'s size moved');
-        bytes.set(b, it.at);
-      }
-      if (g.end) bytes[g.start + sizeOf(g)] = END;
-    });
+    var stats = { calls: 0, nearCalls: 0, pitchCalls: 0, crossCalls: 0 };
+    writeGroups(groups, bytes, stats);
+    var calls = stats.calls;
     list.forEach(function (e, k) {
       var h = headers[k];
       bytes[1 + 2 * k] = h & 0xff;

@@ -646,6 +646,68 @@ describe('the zero-cost rule (design note 3.1): the program builds are byte for 
   });
 });
 
+describe('contended memory in the choice of way (14 point 4, NFR-005)', () => {
+  const wayOf = (x) => [x.notePart, x.table12, x.form6, x.across].join(',');
+  it('every song of test 1 on both machines, the block, song and working memory in contended memory: every way tried has no wait (no Play call reaches the first held-up T-state), so the way kept and its bytes are those chosen without the waits', () => {
+    const free = F.GAME.CONTENTION_FREE;
+    expect(free).toBe(14361);
+    let n = 0;
+    for (const [id, s] of ALL) {
+      for (const machine of Object.keys(MACHINES)) {
+        const placements = [{ address: 0x6000 }, { address: 0x6000, songAddress: 0xa000, fade: true }];
+        for (const p of placements) {
+          const r = F.buildGame(s, Object.assign({ target: machine, form: 'mixed', effects: false }, p));
+          expect(r.ok, id).toBe(true);
+          expect(r.warnings, id).toContain('slow-memory');
+          expect(r.contendedT, `${id} ${machine}`).toBe(0);
+          // The same choice made without the waits.
+          const plain = F.buildMixed(s, { target: machine, events: true, fade: !!p.fade, songAddr: p.songAddress !== undefined });
+          expect(wayOf(r.mixed), `${id} ${machine}`).toBe(wayOf(plain));
+          expect(Buffer.compare(Buffer.from(r.data), Buffer.from(plain.packed.data)), `${id} ${machine}`).toBe(0);
+          // Every way tried within the first held-up T-state, its waits 0 on the 128K.
+          const z = F.buildMixed(s, { target: machine, events: true, fade: !!p.fade, songAddr: p.songAddress !== undefined,
+            contended: (t, size) => F.gameContendedT(t, machine, [[p.address, p.address + size.player + size.data], [0x6000, 0x6000 + size.work]]) });
+          for (const t of z.tries) {
+            expect(t.contendedT).toBe(0);
+            if (machine === 'ZX128') expect(t.slowest).toBeLessThan(free + 1);
+          }
+          expect(wayOf(z)).toBe(wayOf(plain));
+          n++;
+        }
+      }
+    }
+    expect(n).toBe(ALL.length * 4);
+  });
+
+  it('a way whose waits take it over the limit is passed over for one within it, the waits and the limit both in the figure the choice uses', () => {
+    const s = song('demo');
+    const plain = F.buildMixed(s, { target: 'ZX128', events: true });
+    const kept = wayOf(plain);
+    expect(plain.tries.length).toBeGreaterThan(1);
+    // Waits that put the way kept without them, and only it, over the limit.
+    const sizeOf = (x) => x.player + ':' + (x.memory - x.player);
+    const keptSize = sizeOf(plain.tries.find((t) => wayOf(t) === kept));
+    const heavy = (t, z) => (sizeOf({ player: z.player, memory: z.player + z.data + z.work }) === keptSize ? plain.guide : 0);
+    const r = F.buildMixed(s, { target: 'ZX128', events: true, contended: heavy });
+    expect(wayOf(r)).not.toBe(kept);
+    expect(r.contendedT).toBe(0);
+    expect(r.slow).toBe(false);
+    const within = r.tries.filter((t) => t.bound <= r.guide);
+    for (const t of within) expect(r.memory).toBeLessThan(t.memory + 1);
+    for (const t of r.tries) expect(t.bound).toBe(t.slowest + t.contendedT);
+    // Every way over the limit: the smallest kept, marked slow by its waits.
+    const all = F.buildMixed(s, { target: 'ZX128', events: true, contended: () => plain.guide });
+    expect(wayOf(all)).toBe(kept);
+    expect(all.slow).toBe(true);
+    expect(all.contendedT).toBe(plain.guide);
+    // The limit chosen: one below every way's slowest frame keeps the smallest, marked slow.
+    const tight = F.buildMixed(s, { target: 'ZX128', events: true, slow: 0.01 });
+    expect(tight.slow).toBe(true);
+    const smallest = plain.tries.slice().sort((a, b) => a.memory - b.memory || a.file - b.file || a.slowest - b.slowest)[0];
+    expect(tight.memory).toBe(smallest.memory);
+  });
+});
+
 describe('the zero-cost rule (design note 3.1): the game builds with events, fade and the song address are byte for byte as recorded', () => {
   it('each of the 8 sets of game parts with each of the 64 sets of base switches, Small and Quick, at two placements: the same bytes as the source recorded', () => {
     const before = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/mixed/game-part-players-before.json'), 'utf8'));

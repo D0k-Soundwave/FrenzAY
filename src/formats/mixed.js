@@ -97,7 +97,12 @@
 //     file), preferring one whose slowest frame is within the game-safe
 //     guide (NFR-005; the program build has no limit, so memory first
 //     alone). options { target, quick, prog, songAt, origin, work, slow,
-//     events, fade, songAddr }: events true for the song's own event
+//     contended, events, fade, songAddr }: slow, the limit as a share of a
+//     frame (default the game build's 15%); contended(slowestT, { player,
+//     data, work }) -> the T-states contended memory adds where the game
+//     build puts a way of those sizes (14 point 4), so each way is judged
+//     against the limit by its slowest frame with them (bound; contendedT
+//     in the result and each try); events true for the song's own event
 //     markers (or a list), never in the program build; fade and songAddr
 //     as for mixedPlayer, the fade's figure its bound;
 //     quick, the Quick build (13) for every way tried, timed by its own
@@ -1826,10 +1831,15 @@
       var times = run.times.slice().sort(function (a, b) { return a - b; });
       var extra = fx ? fx.bank.bytes.length + (fx.lists ? fx.lists.bytes.length : 0) : 0;
       var musicSlowest = times[times.length - 1];
+      var slowest = fx ? musicSlowest + effectBound(fx, build, packed) : musicSlowest;
+      // Contended memory (14 point 4): the waits the game build counts for
+      // this way's own sizes where it goes, part of the figure the way is
+      // chosen by.
+      var waits = o.contended ? o.contended(slowest, { player: player.size, data: extra + packed.data.length, work: player.workSize }) : 0;
       tries.push({
         packed: packed, player: player, notePart: !!way.notes, table12: packed.table12, form6: packed.form6, across: way.across, effects: fx,
         memory: player.size + extra + packed.data.length + segBytes + player.workSize, file: player.size + extra + packed.data.length + segBytes,
-        slowest: fx ? musicSlowest + effectBound(fx, build, packed) : musicSlowest, musicSlowest: musicSlowest, typical: times[times.length >> 1], frames: run.frames
+        slowest: slowest, contendedT: waits, bound: slowest + waits, musicSlowest: musicSlowest, typical: times[times.length >> 1], frames: run.frames
       });
       return packed;
     };
@@ -1852,9 +1862,9 @@
     // The program build (the .tap, music to listen to) has no processor
     // limit (NFR-005): memory first alone.
     if (!tries.length) return { ok: false, id: refused.id, error: refused.message, values: refused.values };
-    var within = o.prog ? tries : tries.filter(function (x) { return x.slowest <= guide; });
+    var within = o.prog ? tries : tries.filter(function (x) { return x.bound <= guide; });
     var pool = within.length ? within : tries;
-    pool.sort(function (a, b) { return a.memory - b.memory || a.file - b.file || a.slowest - b.slowest; });
+    pool.sort(function (a, b) { return a.memory - b.memory || a.file - b.file || a.bound - b.bound; });
     var best = pool[0];
     var fxBytes = best.player.effectBytes || new Uint8Array(0);
     var bytes = new Uint8Array(best.player.size + fxBytes.length + best.packed.data.length);
@@ -1869,9 +1879,9 @@
       // recorded) and each one's declared range (null: fixed pitch), for
       // the .asm header (12.1 point 3).
       effectList: list, ranges: ranges, notePart: best.notePart, table12: best.table12, form6: best.form6, across: best.across,
-      slow: best.slowest > guide, guide: guide, frameT: frameT,
+      contendedT: best.contendedT, slow: best.bound > guide, guide: guide, frameT: frameT,
       tries: tries.map(function (x) {
-        return { notePart: x.notePart, table12: x.table12, form6: x.form6, across: x.across, bankNotes: !!(x.effects && x.effects.bank.notes), memory: x.memory, file: x.file, player: x.player.size, slowest: x.slowest, typical: x.typical, depths: x.packed.depths };
+        return { notePart: x.notePart, table12: x.table12, form6: x.form6, across: x.across, bankNotes: !!(x.effects && x.effects.bank.notes), memory: x.memory, file: x.file, player: x.player.size, slowest: x.slowest, contendedT: x.contendedT, bound: x.bound, typical: x.typical, depths: x.packed.depths };
       })
     };
   }

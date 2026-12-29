@@ -597,21 +597,35 @@
     yield;
     var apart = songAt !== null;
     var quick = o.player === 'quickest';
+    // Where a way of these sizes goes ({ player, data, work }): the block
+    // at the address, the working memory where chosen, else straight after
+    // the block (or after the song apart where that lies there), the song
+    // apart at its own address. One rule for the choice and the result.
+    var placeOf = function (z) {
+      var end = address + z.player + (apart ? 0 : z.data);
+      var w = work;
+      if (w === null) {
+        w = end;
+        if (apart && overlaps(w, w + z.work, songAt, songAt + z.data)) w = songAt + z.data;
+      }
+      var songHere = apart ? songAt : address + z.player;
+      return { end: end, work: w, songHere: songHere, ranges: [[address, end], [w, w + z.work]].concat(apart ? [[songHere, songHere + z.data]] : []) };
+    };
     // Made at the usual place to learn the sizes (the time and the size do
-    // not depend on the place), then assembled where it goes.
-    var made = formats.buildMixed(song, { target: machine, quick: quick, origin: DEFAULT_ADDRESS, work: 0xc000, events: true, fade: !!o.fade, songAddr: apart });
+    // not depend on the place), then assembled where it goes. Each way is
+    // judged by its slowest frame with the contended waits where it goes,
+    // against the game build's limit (14 point 4, NFR-005).
+    var made = formats.buildMixed(song, { target: machine, quick: quick, origin: DEFAULT_ADDRESS, work: 0xc000, events: true, fade: !!o.fade, songAddr: apart,
+      slow: SLOW, contended: function (t, z) { return contendedT(t, machine, placeOf(z).ranges); } });
     if (!made.ok) return made;
     yield;
     var data = made.packed.data;
-    var size = made.player.size + (apart ? 0 : data.length);
-    var end = address + size;
-    if (end > TOP) return { ok: false, id: 'export.game.past-end', values: {} };
     var workSize = made.player.workSize;
-    var w = work;
-    if (w === null) {
-      w = end;
-      if (apart && overlaps(w, w + workSize, songAt, songAt + data.length)) w = songAt + data.length;
-    }
+    var at = placeOf({ player: made.player.size, data: data.length, work: workSize });
+    var size = at.end - address;
+    var end = at.end;
+    if (end > TOP) return { ok: false, id: 'export.game.past-end', values: {} };
+    var w = at.work;
     if (w + workSize > TOP) return { ok: false, id: 'export.game.past-end', values: {} };
     if (overlaps(w, w + workSize, address, end)) return { ok: false, id: 'export.game.overlap', values: {} };
     if (apart) {
@@ -622,13 +636,15 @@
     var bin = new Uint8Array(size);
     bin.set(pb.bytes, 0);
     if (!apart) bin.set(data, pb.size);
-    var songHere = apart ? songAt : address + pb.size;
+    var songHere = at.songHere;
     if (apart) { bin[pb.songAddress - address] = songHere & 0xff; bin[pb.songAddress - address + 1] = songHere >> 8; }
-    var ranges = [[address, end], [w, w + workSize]].concat(apart ? [[songHere, songHere + data.length]] : []);
+    var ranges = at.ranges;
     var frameT = App.core.machines.machine(machine).frameT;
     // Contended memory (14 point 4): the model's figure is uncontended; the
-    // bound counts each T past the first held-up T as up to 2.5 times itself.
-    var waits = contendedT(made.slowest, machine, ranges);
+    // bound counts each T past the first held-up T as up to 2.5 times itself
+    // (the figure the way was chosen by).
+    var waits = made.contendedT;
+    if (waits !== contendedT(made.slowest, machine, ranges)) throw new Error('the contended waits moved after the choice');
     var memory = pb.size + data.length + workSize;
     var events = pb.defines.EVENTS === true;
     var fade = pb.defines.VOLUME === true;

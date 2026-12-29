@@ -782,10 +782,26 @@
     // intent is read when it is written. A block's records as they were
     // (`was`) are read when it is written: no block is changed before its
     // own turn (the writing of another replaces only its own family's).
+    // `o.listBefore`: the change edits only the sound of the one list with
+    // that id, so each block's intent is read when it is written, from the
+    // song with the list as it stood before the change (the sound edited as
+    // it was, a copy, in its place): the intent read before the change, as
+    // an intent reads the song beside its block only through the list.
+    var before = null;
+    if (o.listBefore !== undefined && !o.late && core.small && song.palette && Array.isArray(song.palette.sounds)) {
+      before = song.palette.sounds.map(function (e) { return e && e.id === o.listBefore ? core.small.copyData(e) : e; });
+    }
+    var intentOf = function (pi) {
+      if (!before) return core.planCells.intent(song, pi);
+      var had = Object.prototype.hasOwnProperty.call(song, 'palette');
+      var held = song.palette;
+      song.palette = Object.assign({}, held, { sounds: before });
+      try { return core.planCells.intent(song, pi); } finally { if (had) song.palette = held; else delete song.palette; }
+    };
     var gather = function (paces) {
       song.patterns.forEach(function (p, i) {
         if (!isLabelled(song, i) || p.labels.copyOf !== undefined || (o.only && !o.only(song, i, paces))) return;
-        list.push({ pattern: p, given: o.lazy ? null : core.planCells.intent(song, i), was: null });
+        list.push({ pattern: p, given: o.lazy || before ? null : core.planCells.intent(song, i), was: null });
       });
     };
     if (!o.late) gather(null);
@@ -810,7 +826,7 @@
       // Found by the block itself: a copy dropped before it renumbers the blocks after it.
       var pi = song.patterns.indexOf(x.pattern);
       if (pi >= 0) {
-        var it = x.given || core.planCells.intent(song, pi);
+        var it = x.given || intentOf(pi);
         var given = o.decide ? o.decide(it, pi, song) || it : it;
         // Pro: what the block holds written as typed (holdOf), the things
         // that carried a fix and are as they were fixed again.
@@ -845,7 +861,7 @@
       return list.slice(next).filter(function (x) { return song.patterns.indexOf(x.pattern) >= 0; })
         .map(function (x) {
           var pi = song.patterns.indexOf(x.pattern);
-          var it = x.given || core.planCells.intent(song, pi);
+          var it = x.given || intentOf(pi);
           // The intent as this job decided it (o.decide), so a later job writes the same.
           return { pattern: x.pattern, index: pi, given: o.decide ? o.decide(it, pi, song) || it : it, was: x.was || recordTexts(x.pattern) };
         });
@@ -929,7 +945,7 @@
       var before = JSON.stringify(core.listEntryOf(s, id) || null);
       change(s);
       return JSON.stringify(core.listEntryOf(s, id) || null) !== before;
-    }, Object.assign({}, opts, { only: function (s, pi) { return namesSound(s, pi, id); } }));
+    }, Object.assign({}, opts, { listBefore: id, only: function (s, pi) { return namesSound(s, pi, id); } }));
   }
   // ---- the Song stage (one-format.md 5.2; the copy rule, one-format.md 3.3) --
   // A context as text: what a position asks of the block it plays.

@@ -496,6 +496,19 @@ for (const m of C.MACHINES) {
         samePlay(want, X);
       });
     });
+    // The job reads each block's intent at its own turn, from the list as it stood before the change.
+    it('each block it reaches is written from its intent as read before the change, though the change alters what an intent reads' + on, () => {
+      const L = labelled(song());
+      const X = clone(L);
+      const job = core.planEdits.jobs.sound(X, 'plain', (s) => { core.listEntryOf(s, 'plain').kind = 'drum'; });
+      expect(job.result.changed).toBe(true);
+      const rest = job.rest();
+      expect(rest.map((x) => x.index)).toEqual([1, 2]);
+      rest.forEach((x) => expect(JSON.stringify(x.given), 'block ' + x.index).toBe(JSON.stringify(core.planCells.intent(L, x.index))));
+      expect(rest.some((x) => JSON.stringify(x.given) !== JSON.stringify(core.planCells.intent(X, x.index)))).toBe(true);
+      expect(core.listEntryOf(X, 'plain').kind).toBe('drum');
+      expect(JSON.stringify(X.patterns)).toBe(JSON.stringify(L.patterns));
+    });
     it('a sound left as it was writes nothing; a sound no cell names reaches no block; one store step' + on, () => {
       const L = labelled(song());
       const X = clone(L);

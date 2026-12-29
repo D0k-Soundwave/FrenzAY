@@ -357,7 +357,9 @@
     // A song using sound lanes, moves, extra columns or the virtual channel
     // is checked, played and planned only once their code has loaded (ruled
     // 9 December 2026): never with it missing.
-    if (!core.featureCodeLoaded()) core.needFeatureCode(core.usesFeatureCode(song), 'the song');
+    // With options.patterns, the other blocks were found not to need it when they were last checked.
+    var only = isObject(song) && options && Array.isArray(options.patterns) && Array.isArray(song.patterns) ? options.patterns : null;
+    if (!core.featureCodeLoaded()) core.needFeatureCode(core.usesFeatureCode(only ? Object.assign({}, song, { patterns: only.map(function (i) { return song.patterns[i]; }).filter(Boolean) }) : song), 'the song');
 
     if (song.formatVersion !== FORMAT_VERSION) bad('formatVersion', 'must be ' + FORMAT_VERSION);
     if (typeof song.title !== 'string') bad('title', 'must be text');

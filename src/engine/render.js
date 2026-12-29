@@ -52,9 +52,16 @@
   // The most one side can receive, in channels at full level: the larger of
   // the two sides' totals. 2 for ACB and ABC at full width (a side channel
   // and the centre one); 3 in mono and at width 0; 3 - width in between.
+  // levels may be a list, one for each chip (chips of different layouts,
+  // ENG-004): each side's total is then over every chip's channels.
   function mostASideReceives(levels) {
-    var sum = function (list) { return list[0] + list[1] + list[2]; };
-    return Math.max(sum(levels.left), sum(levels.right));
+    var list = Array.isArray(levels) ? levels : [levels];
+    var left = 0, right = 0;
+    list.forEach(function (l) {
+      left += l.left[0] + l.left[1] + l.left[2];
+      right += l.right[0] + l.right[1] + l.right[2];
+    });
+    return Math.max(left, right);
   }
 
   // The output level, set so that one chip can never pass full scale,
@@ -88,10 +95,12 @@
 
   // chipFrames: one list of register frames per chip, all the same length.
   // options: { clock, chipClocks, sampleRate, rate, chipType, stereo,
-  //            stereoWidth, machine, output }
+  //            chipStereo, stereoWidth, machine, output }
   //   chipClocks a clock in Hz for each chip (App.core.soundOf gives it
   //             for a song whose chips differ in clock); one left out
   //             takes `clock`
+  //   chipStereo a stereo layout (ABC, ACB or MONO) for each chip
+  //             (App.core.soundOf); one left out takes `stereo`
   //   machine   the machine table's id: its output stage is used (the
   //             reference machine's when left out)
   //   output    { lowPassHz } outright, in place of the machine's
@@ -161,8 +170,15 @@
       if (!(clock > 0)) throw new RangeError('clock must be above zero');
       clocks.push(clock);
     }
-    var levels = levelsFor(o.stereo, o.stereoWidth);
-    return {
+    // A stereo layout for each chip (ENG-004): chipStereo[c] where given,
+    // else the one layout; the one width for every chip.
+    var stereos = [];
+    for (c = 0; c < chipCount; c++) {
+      stereos.push(Array.isArray(o.chipStereo) && o.chipStereo[c] !== undefined ? o.chipStereo[c] : o.stereo);
+    }
+    var differ = stereos.some(function (s) { return (s || DEFAULT_STEREO) !== (stereos[0] || DEFAULT_STEREO); });
+    var levels = levelsFor(stereos[0], o.stereoWidth);
+    var out = {
       clock: clocks[0],
       chipClocks: clocks,
       sampleRate: o.sampleRate,
@@ -171,6 +187,14 @@
       gain: headroomGain(levels) / chipCount,
       lowPassHz: lowPassOf(o)
     };
+    // Only chips that differ in layout get levels each, and the gain from
+    // the most one side receives over every chip (ENG-013): every chip in
+    // one layout keeps the gain above, so such a song sounds as it did.
+    if (differ) {
+      out.chipLevels = stereos.map(function (s) { return levelsFor(s, o.stereoWidth); });
+      out.gain = headroomGain(out.chipLevels);
+    }
+    return out;
   }
 
   // The machine's output stage (machines.js, `output`): given outright as

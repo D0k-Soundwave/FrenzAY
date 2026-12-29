@@ -109,8 +109,9 @@ chipOf(n), placeOf(n)     // channel n's chip, and its place on the chip (0, 1, 
 indexOf(chip, place)      // the song's channel number for that place of that chip; RangeError for a place outside 0 to 2
 channelsFor(chips)        // channels that many chips have
 chipCount(song), channelCount(song)
-chips(song)               // [{ index, kind (target.chipType[i]), clock (target.clocks[i] where the song holds a clock for each chip, else target.clock) }]
+chips(song)               // [{ index, kind (target.chipType[i]), clock (target.clocks[i] where the song holds a clock for each chip, else target.clock), stereo (target.stereos[i] where the song holds a layout for each chip, else target.stereo) }]
 clocks(song)              // [Hz, ...]: each chip's clock, in chip order (chips(song)'s clock)
+stereos(song)             // ['ABC' | 'ACB' | 'MONO', ...]: each chip's stereo layout, in chip order (chips(song)'s stereo)
 channels(song)            // [{ index, chip, channel, kind: 'tone' }] in order
 channel(song, n)          // { index, chip, channel, kind }; RangeError for a channel the song does not have
 has(song, n)              // true if the song has channel n
@@ -470,6 +471,8 @@ mixerOptions(options, chipCount)                     // -> { clock, chipClocks, 
 
 - **A clock for each chip (ENG-016).** `App.core.soundOf(song)` gives `chipClocks`, each chip's clock from `core.songChips.clocks(song)` (`target.clocks` where the song holds one for each chip, else `target.clock` for every chip; docs/04-file-formats.md). The offline renderer, the WAV writer (in the page and in the render threads, through the plan's mixer options), the stems and the live player (`createPlayer` options `chipClocks`, which the transport takes from the same accessor) hand it to `mixerOptions`, and `FrameMixer` makes each chip at its own clock. A song with one clock gives the same samples as before, sample for sample. The WAV export now hands every chip its own type (`chipType`, the song's list) where it handed the first chip's to all.
 
+- **A stereo layout for each chip (ENG-004, ENG-013).** `App.core.soundOf(song)` gives `chipStereo`, each chip's layout from `core.songChips.stereos(song)` (`target.stereos` where the song holds one for each chip, else `target.stereo` for every chip; docs/04-file-formats.md). It goes the same routes as `chipClocks`: the offline renderer, the WAV writer (in the page and in the render threads), the stems and the live player (`createPlayer` option `chipStereo`, from the transport through the same accessor) hand it to `mixerOptions`. The width is the song's one `stereoWidth`, applied to every chip's layout. Only where the chips differ in layout does `mixerOptions` return `chipLevels` (`levelsFor(layout, width)` for each chip; `FrameMixer` sets each chip's levels from its entry, one left out takes `levels`) and the gain of the output level below over every chip; every song whose chips share one layout gets today's `levels` and gain, so it renders sample for sample as before. The optimiser's balance renders (`src/optimise/balance.js`) still take the song's one clock and layout.
+
 - **Frame timing** is placed from the start of the song, not added up frame by frame, so it never drifts: 50 frames at 50 a second are exactly one second of samples.
 - **Stereo (ENG-004).** The spread is the one set in the song (`target.stereo`); whoever plays, renders or exports a song passes it on. `ACB` puts A on the left, B on the right, C in the centre, and is what a new song has, what a song read from a file has (none of PT3, PSG, YM or VGM says how it is spread), and what the engine uses when none is given. `ABC` puts A on the left, B in the centre, C on the right. `MONO` puts all three in the centre. The side channels are fully apart (width 1); `stereoWidth` narrows it. The width is saved in the song with the spread (`target.stereoWidth`, 1 in a new song and in a song read from a file; a song saved before the width was kept has none and counts as 1), so a song sounds the same played, rendered and exported. `App.core.stereoOf(song)` gives `{ stereo, stereoWidth }` ready to pass to the player, the renderer or the WAV exporter.
 - **Levels (ENG-004).** The centre channel plays in both sides at the same level as a side channel plays in its one side; it is not turned down for being in the middle. So in `ACB` the left side holds A and C at full level and the right holds B and C. From a channel's position: left level = the smaller of 1 and 2 x (1 - position), right level = the smaller of 1 and 2 x position. With a narrower width a side channel's far side rises towards full and its near side stays at full; at width 0, and in `MONO`, all three channels are at full level in both sides. A test holds each mode to this, in the levels and in the sound.
@@ -481,13 +484,15 @@ mixerOptions(options, chipCount)                     // -> { clock, chipClocks, 
   | Mono, or width 0 | 3 channels | 1 / (3 x 1.774) = 0.188 |
   | A width between | 3 - width | 1 / ((3 - width) x 1.774) |
 
+  **Chips of different layouts** (ENG-013; ruled 29 December 2026): the gain is 1 / (the most one side receives over every chip x 1.774), each side's total summed over every chip's channels (`headroomGain(chipLevels)`, `mostASideReceives` of the list). ABC with ACB: 4 channels a side, 1 / (4 x 1.774); ABC with mono: the left holds 2 + 3, 1 / (5 x 1.774). Every song whose chips share one layout keeps the gain of the table divided by the number of chips (the same figure, kept in today's form so the samples stay bit for bit the same). A test holds a three-chip song of mixed layouts under full scale on the sharpest edges every channel can make.
+
   In mono one channel therefore comes out at two thirds of the level it has in its side in stereo: three channels share the one output, where a stereo side never holds more than two. Narrowing the width turns the whole sound down a little for the same reason. (Until 15 November 2026 the centre channel was at half level in each side, the most a side received was 1.5 and the gain was 0.376. Against that, a side channel is now at three quarters of its old level, the centre channel at one and a half times, and mono is unchanged.) This is the true worst case, which music does not reach, so output is on the quiet side: a single full-volume tone peaks at about 0.17 of full scale in a stereo side and 0.11 in mono [M, 15 November 2026]. Making it louder is a loudness decision for OPT-003 (M6.2), to be made from measurements of real songs; D0k has said to keep this safe level for now (14 November 2026). With more than one chip the gain is divided by the number of chips.
 - **Sample rate** comes from the caller (live: from the audio context). Nothing assumes 44,100 or 48,000.
 
 **`player.js`: live playback (M1.4).**
 
 ```js
-player = App.engine.createPlayer({ clock, chips, chipType, stereo, stereoWidth, machine })
+player = App.engine.createPlayer({ clock, chipClocks, chips, chipType, stereo, chipStereo, stereoWidth, machine })
 await player.start()            // MUST be called from a click, tap or key press: browsers refuse sound otherwise
   // -> { started, method, sampleRate, state, chips, underruns, fallbackDelay, refused }
   //    method: 'audio thread (blob address)', 'audio thread (data address)' or 'queued buffers'

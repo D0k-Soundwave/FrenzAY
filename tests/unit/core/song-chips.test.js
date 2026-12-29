@@ -21,9 +21,9 @@ const songOf = (chips) => core.createSong({ target: { machine: 'ZX128', chips } 
 
 describe('the song accessors: a one-chip song, as today', () => {
   const song = songOf(1);
-  it('has one chip, its kind and clock from the song target', () => {
+  it('has one chip, its kind, clock and stereo layout from the song target', () => {
     expect(S.chipCount(song)).toBe(1);
-    expect(S.chips(song)).toEqual([{ index: 0, kind: song.target.chipType[0], clock: song.target.clock }]);
+    expect(S.chips(song)).toEqual([{ index: 0, kind: song.target.chipType[0], clock: song.target.clock, stereo: song.target.stereo }]);
   });
   it('has three channels, all on chip 0, in order', () => {
     expect(S.CHANNELS).toBe(3);

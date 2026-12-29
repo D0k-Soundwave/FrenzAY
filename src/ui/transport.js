@@ -58,14 +58,14 @@
     function targetKey(song) {
       var t = song.target;
       var s = App.core.stereoOf(song);
-      return [App.core.songChips.clocks(song).join(), t.chips, t.chipType.join(), s.stereo, s.stereoWidth, t.machine, App.core.rateOf(song)].join('|');
+      return [App.core.songChips.clocks(song).join(), t.chips, t.chipType.join(), App.core.songChips.stereos(song).join(), s.stereoWidth, t.machine, App.core.rateOf(song)].join('|');
     }
 
     function playerOptions(song) {
       var s = App.core.stereoOf(song);
       return {
         clock: song.target.clock, chipClocks: App.core.songChips.clocks(song), chips: song.target.chips, chipType: song.target.chipType,
-        stereo: s.stereo, stereoWidth: s.stereoWidth, machine: song.target.machine, window: win
+        stereo: s.stereo, chipStereo: App.core.songChips.stereos(song), stereoWidth: s.stereoWidth, machine: song.target.machine, window: win
       };
     }
 
@@ -402,7 +402,7 @@
         var s = App.core.stereoOf(song);
         monitor = makePlayer({
           clock: song.target.clock, chipClocks: App.core.songChips.clocks(song), chips: song.target.chips, chipType: song.target.chipType,
-          stereo: s.stereo, stereoWidth: s.stereoWidth, machine: song.target.machine, window: win
+          stereo: s.stereo, chipStereo: App.core.songChips.stereos(song), stereoWidth: s.stereoWidth, machine: song.target.machine, window: win
         });
         var mine = monitor;
         monitorStarting = monitor.start().then(function () { return mine; }, function (error) {

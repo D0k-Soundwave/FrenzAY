@@ -270,7 +270,7 @@
 
   function emptyOrnament() { return { name: '', loop: 0, steps: [0] }; }
 
-  // options: { title, author, target: { machine, chips, chipType, clock, clocks, rate, stereo, stereoWidth },
+  // options: { title, author, target: { machine, chips, chipType, clock, clocks, rate, stereo, stereos, stereoWidth },
   //            speed, rows, profile }
   // Everything is optional. The default is a 128K song (ENG-010).
   function createSong(options) {
@@ -339,6 +339,7 @@
     core.listInstruments(song);
     // A clock for each chip (core.songChips.chips), only where they differ.
     if (t.clocks !== undefined) song.target.clocks = Array.isArray(t.clocks) ? t.clocks.slice() : t.clocks;
+    if (t.stereos !== undefined) song.target.stereos = Array.isArray(t.stereos) ? t.stereos.slice() : t.stereos;
     core.storeInstruments(song);
     var check = validateSong(song);
     if (!check.ok) throw new RangeError('cannot make that song: ' + check.errors[0]);
@@ -390,6 +391,13 @@
     }
     if (!isInt(t.rate, 1, 1000)) bad('target.rate', 'must be a whole number');
     if (STEREO.indexOf(t.stereo) === -1) bad('target.stereo', 'must be one of ' + STEREO.join(', '));
+    // A stereo layout for each chip (ENG-004), only where the chips differ in layout: the first is target.stereo.
+    if (t.stereos !== undefined) {
+      if (!Array.isArray(t.stereos) || t.stereos.length !== chips || !t.stereos.every(function (x) { return STEREO.indexOf(x) !== -1; })) {
+        bad('target.stereos', 'must hold one of ' + STEREO.join(', ') + ' for each chip');
+      } else if (t.stereos[0] !== t.stereo) bad('target.stereos', 'must start with target.stereo');
+      else if (t.stereos.every(function (x) { return x === t.stereo; })) bad('target.stereos', 'is left out when every chip takes target.stereo');
+    }
     // Optional: a song saved before the width was kept has none, and is at full width.
     if (t.stereoWidth !== undefined && !(typeof t.stereoWidth === 'number' && t.stereoWidth >= 0 && t.stereoWidth <= 1)) {
       bad('target.stereoWidth', 'must be a number from 0 to 1');
@@ -1880,7 +1888,7 @@
     var s = core.stereoOf(song);
     return {
       clock: song.target.clock, chipClocks: core.songChips.clocks(song), rate: core.rateOf(song), chipType: song.target.chipType.slice(),
-      stereo: s.stereo, stereoWidth: s.stereoWidth, machine: song.target.machine
+      stereo: s.stereo, chipStereo: core.songChips.stereos(song), stereoWidth: s.stereoWidth, machine: song.target.machine
     };
   };
   // What is wrong with one cell on its own, as a list of sentences; empty

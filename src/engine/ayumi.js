@@ -358,6 +358,8 @@
     // options: { clock, chipClocks: [Hz, ...] (a clock for each chip; one
     //            left out takes clock), sampleRate, chipTypes: [chip id, ...],
     //            levels: { left: [a, b, c], right: [a, b, c] }, gain,
+    //            chipLevels: [levels, ...] (each chip's, where the chips
+    //            differ in stereo layout; one left out takes levels),
     //            lowPassHz }
     // lowPassHz is the machine's output stage (machines.js): a first-order
     // low-pass after the mix, as the machine's own output rounds the top
@@ -439,7 +441,8 @@
       return o.chipTypes.map(function (type, c) {
         var clock = o.chipClocks && o.chipClocks[c] !== undefined ? o.chipClocks[c] : o.clock;
         var chip = new Ayumi({ clock: clock, sampleRate: o.sampleRate, type: type });
-        for (var i = 0; i < TONE_CHANNELS; i++) chip.setLevels(i, o.levels.left[i], o.levels.right[i]);
+        var levels = o.chipLevels && o.chipLevels[c] ? o.chipLevels[c] : o.levels;
+        for (var i = 0; i < TONE_CHANNELS; i++) chip.setLevels(i, levels.left[i], levels.right[i]);
         return chip;
       });
     };

@@ -499,7 +499,17 @@
     // instrument, a kit drum, a Lite version the sound has at the cell's note).
     // A drum's turn (`hit`, layout 14): its form, then the drum it names
     // (core.cellHitOf: a kit drum, a drum of the song's palette).
+    // Each answer is kept for the rest of this check, by what it reads of
+    // the cell (the song does not change while it is checked): a song names
+    // the same few sounds and drums in many cells.
+    var soundSeen = {};
     var soundCheck = function (cell, field) {
+      var key = field === 'hit' ? 'h' + JSON.stringify(cell.hit)
+        : (field === 'fromCell' ? 'f' : 's') + JSON.stringify(cell.sound) + '|' + cell.note + '|' + (cell.hit !== undefined);
+      if (!has(soundSeen, key)) soundSeen[key] = soundAnswer(cell, field);
+      return soundSeen[key];
+    };
+    var soundAnswer = function (cell, field) {
       // Whether the sound takes its buzz, ornament, base noise and effects from the cell: an
       // instrument does (it plays as the cell's own instrument), a tone or a drum decides them.
       if (field === 'fromCell') {

@@ -5,13 +5,17 @@
 // player only the blocks it wrote). On every guard song
 // (tests/helpers/block-fixture.js) held on the 128K and the Pentagon, its
 // blocks of parts written as labelled cells, a song-wide edit (Tempo, one
-// frame a step slower; Swap channels, the first and the third) is written one
+// frame a step slower; a part's sound, renamed; Swap channels, the first and
+// the third: the three edits tests/e2e/slices.spec.js times) is written one
 // block at a time, as the slices write it; after each block the song is
 // played again from the last play's keep, naming that block, and the result
 // equals a whole play of the song as it stands, frame for frame on every chip
 // (the rows, the loop, the events, the lanes, the voices, the wants, the
 // columns and the outro too). A change beside the blocks (the edit's own
-// tempo) or to the order plays the song whole again.
+// tempo) or to the order plays the song whole again. A whole play that keeps
+// (the first, before any block is named) equals a plain play too: each time
+// through the loop takes the rest of the song from the time before once its
+// state is the same (docs/02-architecture.md, "A slice played again").
 'use strict';
 const { describe, it, expect } = require('../helpers/harness.js');
 const B = require('../helpers/block-fixture.js');
@@ -47,12 +51,18 @@ function differ(a, b) {
   for (const k of ['lanes', 'voices']) if (JSON.stringify(a.outro[k]) !== JSON.stringify(b.outro[k])) return 'outro ' + k;
   return null;
 }
+// The slices spec's sound edit: the Tune's sound (or the Bass's) renamed.
+function soundArgs(s) {
+  const tune = core.partSoundEntry(s, 'tune') || core.partSoundEntry(s, 'bass');
+  return tune ? [tune.id, (x) => { const e = core.listEntryOf(x, tune.id); e.name = (e.name || '') + ' 2'; }] : null;
+}
 const EDITS = [
   ['tempo', (s) => [{ speed: s.speed + 1 }]],
+  ['sound', soundArgs],
   ['swapChannels', () => [0, 2]]
 ];
 
-describe('the song played again from what an earlier play kept, on every guard song, 128K and Pentagon', () => {
+describe('the song played again from what an earlier play kept, on every guard song, 128K and Pentagon, after each slices spec edit', () => {
   it('after each block a song-wide edit writes, a play naming that block equals the whole play frame for frame', () => {
     let songs = 0;
     let steps = 0;
@@ -69,7 +79,10 @@ describe('the song played again from what an earlier play kept, on every guard s
           const song = clone(L);
           let last = core.sequenceSong(song, { keep: true });
           expect(!!last.kept, name + ': kept').toBe(true);
-          const job = core.planEdits.jobs[kind].apply(null, [song].concat(args(L)));
+          expect(differ(last, core.sequenceSong(song)), name + ': the whole play that keeps').toBe(null);
+          const given = args(L);
+          if (!given) return;
+          const job = core.planEdits.jobs[kind].apply(null, [song].concat(given));
           if (!job.result.changed) return;
           // The edit's own change (the tempo, the channels' settings): beside the blocks, so played whole.
           let again = core.sequenceSong(song, { reuse: { kept: last.kept, blocks: [] } });

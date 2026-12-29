@@ -1602,7 +1602,10 @@
   // Whether two kept values are the same: plain data compared by value, the
   // same object at once (a sound run's frames, its cells), a function by kind
   // (the state's only functions are made fresh for each note, from its data).
-  function sameKept(a, b) {
+  // d (optional): a's frames counted d on from b's (heardFrame): a glide's
+  // note before (a channel's glideFrom, SND-028), placed on that count, is
+  // the same where it lies d frames later; every other value as it is.
+  function sameKept(a, b, d) {
     if (a === b) return true;
     if (typeof a !== typeof b) return false;
     if (typeof a === 'function') return true;
@@ -1616,15 +1619,116 @@
     if (Array.isArray(a) !== Array.isArray(b)) return false;
     if (Array.isArray(a)) {
       if (a.length !== b.length) return false;
-      for (i = 0; i < a.length; i++) if (!sameKept(a[i], b[i])) return false;
+      for (i = 0; i < a.length; i++) if (!sameKept(a[i], b[i], d)) return false;
       return true;
     }
     // A field left undefined is as one not there (every read of it is the same).
     var ka = Object.keys(a).filter(function (k) { return a[k] !== undefined; });
     var kb = Object.keys(b).filter(function (k) { return b[k] !== undefined; });
     if (ka.length !== kb.length) return false;
-    for (i = 0; i < ka.length; i++) if (!sameKept(a[ka[i]], b[ka[i]])) return false;
+    for (i = 0; i < ka.length; i++) {
+      var x = a[ka[i]];
+      var y = b[ka[i]];
+      if (d && ka[i] === 'glideFrom' && x && y && typeof x === 'object' && typeof y === 'object') {
+        if (x.at !== y.at + d || !sameKept(Object.assign({}, x, { at: 0 }), Object.assign({}, y, { at: 0 }))) return false;
+      } else if (!sameKept(x, y, d)) return false;
+    }
     return true;
+  }
+  // A kept state with every frame counted d on (sameKept's d): heardFrame
+  // and each channel's glideFrom; the rest shared with k, which is never changed.
+  function movedChannel(ch, d) {
+    return ch.glideFrom ? Object.assign({}, ch, { glideFrom: Object.assign({}, ch.glideFrom, { at: ch.glideFrom.at + d }) }) : ch;
+  }
+  function movedKept(k, d) {
+    if (!d) return k;
+    var out = Object.assign({}, k, { heardFrame: k.heardFrame + d });
+    out.chips = k.chips.map(function (chip) {
+      var x = Object.assign({}, chip);
+      x.channels = chip.channels.map(function (ch) { return movedChannel(ch, d); });
+      x.extra = chip.extra.map(function (list) { return list.map(function (ch) { return movedChannel(ch, d); }); });
+      return x;
+    });
+    return out;
+  }
+
+  // ---- a list made of stretches of other lists (a play that keeps)
+  // A rope: [{ a, x, y, s }], list a from x to y, each entry as it is or,
+  // where s is not 0, a copy with its frame s frames on (a row, an event).
+  // A rope and the lists it names are never changed once made.
+  function ropeLength(rope) {
+    var n = 0;
+    for (var i = 0; i < rope.length; i++) n += rope[i].y - rope[i].x;
+    return n;
+  }
+  // A stretch put on the end of a rope being made (joined to the last where it carries it on).
+  function ropePut(into, a, x, y, s) {
+    if (x >= y) return;
+    var last = into[into.length - 1];
+    if (last && last.a === a && last.y === x && last.s === s) last.y = y;
+    else into.push({ a: a, x: x, y: y, s: s });
+  }
+  // The part of `rope` from x to y put on the end of `into`, its frames s more on.
+  function ropeAdd(into, rope, x, y, s) {
+    var at = 0;
+    for (var i = 0; i < rope.length && at < y; i++) {
+      var g = rope[i];
+      var n = g.y - g.x;
+      var from = Math.max(x, at);
+      var to = Math.min(y, at + n);
+      if (from < to) ropePut(into, g.a, g.x + from - at, g.x + to - at, g.s + s);
+      at += n;
+    }
+  }
+  // A rope as one new plain list.
+  // The list most of it lies in at its own places (a play taken from the
+  // last with one block played again) is copied whole once and every other
+  // stretch written over the copy.
+  function ropeFlat(rope) {
+    var n = 0;
+    var base = null;
+    var most = 0;
+    var i;
+    for (i = 0; i < rope.length; i++) {
+      var h = rope[i];
+      if (!h.s && h.x === n && h.y - h.x > most) { base = h.a; most = h.y - h.x; }
+      n += h.y - h.x;
+    }
+    var out = base ? base.slice(0, n) : [];
+    var at = 0;
+    for (i = 0; i < rope.length; i++) {
+      var g = rope[i];
+      var len = g.y - g.x;
+      var k;
+      if (g.s) for (k = 0; k < len; k++) out[at + k] = Object.assign({}, g.a[g.x + k], { frame: g.a[g.x + k].frame + g.s });
+      else if (g.a !== base || g.x !== at) for (k = 0; k < len; k++) out[at + k] = g.a[g.x + k];
+      at += len;
+    }
+    return out;
+  }
+  function ropeOf(list) { return list.length ? [{ a: list, x: 0, y: list.length, s: 0 }] : []; }
+  // The most stretches a kept time through's rope holds before it is made
+  // one list again: a bound on the work of taking from it, any number
+  // giving the same frames [A: a round figure; one slice adds two at most].
+  var ROPE_MOST = 32;
+  // What a kept time through (w) kept at a position: { pattern, kept (the
+  // state it starts with), mark (where it starts on the lists) }, or
+  // undefined. Where it took its tail from the first time through
+  // (w.tail: { from, src, d, base, srcBase }), worked out from that one's
+  // when first asked, every frame d on and the marks moved to its own.
+  function keptAt(w, q) {
+    var r = w.at[q];
+    if (r || !w.tail || q < w.tail.from) return r;
+    var t = w.tail;
+    var s = t.src.at[q];
+    if (!s) return s;
+    var mark = {};
+    Object.keys(t.base).forEach(function (k) {
+      mark[k] = Array.isArray(t.base[k]) ? t.base[k].map(function (v, ci) { return v + s.mark[k][ci] - t.srcBase[k][ci]; }) : t.base[k] + s.mark[k] - t.srcBase[k];
+    });
+    r = { pattern: s.pattern, kept: movedKept(s.kept, t.d), mark: mark };
+    w.at[q] = r;
+    return r;
   }
   // A channel's fields put back into the channel itself (so what holds the
   // channel holds it still), each as copyFields copies it.
@@ -1956,11 +2060,15 @@
         cellVoice: cellVoice.map(function (v) { return v ? Object.assign({}, v) : v; }), carryNoise: carryNoise
       };
     }
-    function sameAsKept(a, b) {
-      if (a.heardFrame !== b.heardFrame || a.carryNoise !== b.carryNoise) return false;
-      return sameKept(a.state, b.state) && sameKept(a.atLoop, b.atLoop) && sameKept(a.carry, b.carry) && sameKept(a.cellVoice, b.cellVoice) && sameKept(a.chips, b.chips);
+    // d: a's frames counted d on from b's (sameKept); 0 or left out, the same count.
+    function sameAsKept(a, b, d) {
+      d = d || 0;
+      if (a.heardFrame !== b.heardFrame + d || a.carryNoise !== b.carryNoise) return false;
+      return sameKept(a.state, b.state) && sameKept(a.atLoop, b.atLoop) && sameKept(a.carry, b.carry) && sameKept(a.cellVoice, b.cellVoice) && sameKept(a.chips, b.chips, d);
     }
-    function putKept(k) {
+    // d: put back with every frame counted d on (movedKept).
+    function putKept(k, d) {
+      if (d) k = movedKept(k, d);
       chips.forEach(function (chip, i) {
         var from = k.chips[i];
         Object.keys(from).forEach(function (key) { if (key !== 'channels' && key !== 'extra') chip[key] = copyFields({ v: from[key] }).v; });
@@ -1997,72 +2105,112 @@
       var frame = 0;
       var shared = 0;
       // What this time through keeps, and what the earlier play kept of it.
-      var mine = kept ? { at: {}, out: null, end: null } : null;
+      var mine = kept ? { at: {}, out: null, end: null, endMark: null, upTo: upTo, tail: null } : null;
       var was = old && old.passes[pass] ? old.passes[pass] : null;
       // Taking the earlier play's frames: the state is then the one it kept,
       // put back when a position is played again.
       var taking = false;
-      // Positions taken one after another from one earlier time through are
-      // put on the lists as one stretch (pend: its earlier play and its first
-      // and end marks), when anything else is put on them or the time
-      // through ends; until then the marks count it in.
-      var pend = null;
-      var waiting = function (k) { return pend ? pend.b[k] - pend.a[k] : 0; };
+      // A play that keeps makes its lists as ropes (ropeAdd): what it plays
+      // goes on the open lists (out, rows, ...), shut into the ropes before
+      // anything is taken; what it takes goes on as stretches of the lists
+      // it is taken from, nothing copied.
+      var ropes = null;
+      var counted = null;
+      if (mine) {
+        ropes = { chips: [], rows: [], events: [], lanes: [], voices: [], wants: [], heard: [] };
+        counted = { chips: [], rows: 0, events: 0, lanes: 0, voices: 0, wants: 0, heard: 0 };
+        for (i = 0; i < chipCount; i++) { ropes.chips.push([]); counted.chips.push(0); }
+      }
+      var shut = function () {
+        for (var ci = 0; ci < chipCount; ci++) {
+          if (!out[ci].length) continue;
+          ropePut(ropes.chips[ci], out[ci], 0, out[ci].length, 0);
+          counted.chips[ci] += out[ci].length;
+          out[ci] = [];
+        }
+        if (rows.length) { ropePut(ropes.rows, rows, 0, rows.length, 0); counted.rows += rows.length; rows = []; }
+        if (events.length) { ropePut(ropes.events, events, 0, events.length, 0); counted.events += events.length; events = []; }
+        if (lanes.length) { ropePut(ropes.lanes, lanes, 0, lanes.length, 0); counted.lanes += lanes.length; lanes = []; }
+        if (voices.length) { ropePut(ropes.voices, voices, 0, voices.length, 0); counted.voices += voices.length; voices = []; }
+        if (wants.length) { ropePut(ropes.wants, wants, 0, wants.length, 0); counted.wants += wants.length; wants = []; }
+        if (heard.length) { ropePut(ropes.heard, heard, 0, heard.length, 0); counted.heard += heard.length; heard = []; }
+      };
       var marksAt = function () {
         return {
-          frame: frame, heard: heardFrame, lengths: out.map(function (l, ci) { return l.length + (pend ? pend.b.lengths[ci] - pend.a.lengths[ci] : 0); }),
-          rows: rows.length + waiting('rows'), events: events.length + waiting('events'), lanes: lanes.length + waiting('lanes'), voices: voices.length + waiting('voices'),
-          wants: wants.length + waiting('wants'), heardList: heard.length + waiting('heardList'), shared: shared
+          frame: frame, heard: heardFrame, shared: shared, lengths: out.map(function (l, ci) { return counted.chips[ci] + l.length; }),
+          rows: counted.rows + rows.length, events: counted.events + events.length, lanes: counted.lanes + lanes.length,
+          voices: counted.voices + voices.length, wants: counted.wants + wants.length, heardList: counted.heard + heard.length
         };
       };
-      var endOf = function (w, position) { var next = w.at[position + 1]; return next ? next.mark : w.endMark; };
-      var flush = function () {
-        if (!pend) return;
-        var a = pend.a;
-        var b = pend.b;
-        var o = pend.w.out;
-        pend = null;
-        for (var ci = 0; ci < chipCount; ci++) out[ci] = joined(out[ci], o.chips[ci], a.lengths[ci], b.lengths[ci]);
-        rows = joined(rows, o.rows, a.rows, b.rows);
-        events = joined(events, o.events, a.events, b.events);
-        lanes = joined(lanes, o.lanes, a.lanes, b.lanes);
-        voices = joined(voices, o.voices, a.voices, b.voices);
-        wants = joined(wants, o.wants, a.wants, b.wants);
-        heard = joined(heard, o.heard, a.heardList, b.heardList);
-      };
-      // A list with the earlier play's list from x to y put on its end (a new list).
-      var joined = function (into, from, x, y) {
-        if (x === y) return into;
-        var part = from.slice(x, y);
-        return into.length ? into.concat(part) : part;
-      };
-      var take = function (w, position) {
-        var a = w.at[position].mark;
-        var b = endOf(w, position);
-        if (pend && pend.w === w && pend.b === a) pend.b = b;
-        else { flush(); pend = { w: w, a: a, b: b }; }
+      // The stretch of a kept time through's lists (o) from mark a to mark
+      // b put on this one's, its rows and events s frames on.
+      var putStretch = function (o, a, b, s) {
+        shut();
+        for (var ci = 0; ci < chipCount; ci++) {
+          ropeAdd(ropes.chips[ci], o.chips[ci], a.lengths[ci], b.lengths[ci], 0);
+          counted.chips[ci] += b.lengths[ci] - a.lengths[ci];
+        }
+        ropeAdd(ropes.rows, o.rows, a.rows, b.rows, s); counted.rows += b.rows - a.rows;
+        ropeAdd(ropes.events, o.events, a.events, b.events, s); counted.events += b.events - a.events;
+        ropeAdd(ropes.lanes, o.lanes, a.lanes, b.lanes, 0); counted.lanes += b.lanes - a.lanes;
+        ropeAdd(ropes.voices, o.voices, a.voices, b.voices, 0); counted.voices += b.voices - a.voices;
+        ropeAdd(ropes.wants, o.wants, a.wants, b.wants, 0); counted.wants += b.wants - a.wants;
+        ropeAdd(ropes.heard, o.heard, a.heardList, b.heardList, 0); counted.heard += b.heardList - a.heardList;
         shared += b.shared - a.shared;
         frame += b.frame - a.frame;
         heardFrame += b.heard - a.heard;
       };
+      var endOf = function (w, position) { var next = keptAt(w, position + 1); return next ? next.mark : w.endMark; };
+      var take = function (w, position) { putStretch(w.out, keptAt(w, position).mark, endOf(w, position), 0); };
+      // The loop's second and third times through (pass 1 and 2): once the
+      // state at a position is the song's first time through's there (src),
+      // every frame counted d on (sameAsKept's d), the rest plays as it did
+      // then and is taken from it whole (the tail): its rows and events
+      // moved to this time through's frames, the state at its end put back
+      // d on. Tried at the first position after the loop's and after each
+      // position played; a position played is a stretch the two may come
+      // together in, and a try costs one state compared.
+      var src = mine && (pass === 1 || pass === 2) && kept.passes[0] && kept.passes[0].upTo === upTo ? kept.passes[0] : null;
+      var tryTail = !!src;
+      // The state at the end, as kept, where it is known without reading it: taken to the end, or the tail's.
+      var endKept = null;
       for (var position = from; position < upTo; position++) {
         var patternIndex = song.positions[position];
         var pattern = song.patterns[patternIndex];
         if (mine) {
-          var w0 = was && was.at[position] && was.out ? was : null;
-          var unchanged = w0 && !changedBlocks[patternIndex] && w0.at[position].pattern === patternIndex;
+          var r0 = was && was.out ? keptAt(was, position) : null;
+          var w0 = r0 ? was : null;
+          var unchanged = w0 && !changedBlocks[patternIndex] && r0.pattern === patternIndex;
           var mark = marksAt();
+          // The state this position starts with, as kept: while taking, the earlier play's.
+          var here = null;
+          if (tryTail && position !== song.loopPosition && src.at[position]) {
+            here = taking ? keptAt(was, position).kept : keepNow();
+            var s0 = src.at[position];
+            var d = here.heardFrame - s0.kept.heardFrame;
+            if (sameAsKept(here, s0.kept, d)) {
+              taking = false;
+              mine.tail = { from: position, src: src, d: d, base: mark, srcBase: s0.mark };
+              if (loopAt === null && song.loopPosition >= position && song.loopPosition < upTo) loopAt = frame + src.at[song.loopPosition].mark.frame - s0.mark.frame;
+              putStretch(src.out, s0.mark, src.endMark, frame - s0.mark.frame);
+              endKept = movedKept(src.end, d);
+              putKept(endKept);
+              kept.taken += upTo - position;
+              break;
+            }
+            tryTail = false;
+          }
           if (taking && unchanged) {
-            mine.at[position] = { pattern: patternIndex, kept: w0.at[position].kept, mark: mark };
+            mine.at[position] = { pattern: patternIndex, kept: r0.kept, mark: mark };
             if (position === song.loopPosition && loopAt === null) loopAt = frame;
             take(w0, position);
             kept.taken += 1;
             continue;
           }
-          if (taking) { putKept(w0 ? w0.at[position].kept : was.at[position].kept); taking = false; }
-          var now = keepNow();
+          if (taking) { here = here || keptAt(was, position).kept; putKept(here); taking = false; }
+          var now = here || keepNow();
           mine.at[position] = { pattern: patternIndex, kept: now, mark: mark };
-          if (unchanged && w0.at[position].mark.frame === frame && sameAsKept(now, w0.at[position].kept)) {
+          if (unchanged && r0.mark.frame === frame && sameAsKept(now, r0.kept)) {
             taking = true;
             if (position === song.loopPosition && loopAt === null) loopAt = frame;
             take(w0, position);
@@ -2071,7 +2219,7 @@
           }
           kept.played += 1;
           if (old && !changedBlocks[patternIndex]) kept.again += 1;
-          flush();
+          if (src) tryTail = true;
         }
         // Mute and solo over labelled cells (chip.silenced) read each cell's
         // label; a block of other cells is heard whole.
@@ -2227,20 +2375,44 @@
           }
         }
       }
-      flush();
-      var result = { chips: out, rows: rows, events: events, lanes: lanes, voices: voices, wants: wants, heard: heard, length: frame, shared: shared, loopAt: loopAt };
-      if (mine) {
-        if (taking) putKept(was.end);
-        mine.end = keepNow();
-        mine.endMark = marksAt();
-        mine.out = result;
-        kept.passes[pass] = mine;
+      if (!mine) return { chips: out, rows: rows, events: events, lanes: lanes, voices: voices, wants: wants, heard: heard, length: frame, shared: shared, loopAt: loopAt };
+      shut();
+      // A rope of many stretches (a song whose loop's times through never
+      // come together, written many times) is made one list again.
+      if (ropes.rows.length > ROPE_MOST || ropes.chips.some(function (r) { return r.length > ROPE_MOST; })) {
+        Object.keys(ropes).forEach(function (k) {
+          ropes[k] = k === 'chips' ? ropes.chips.map(function (r) { return ropeOf(ropeFlat(r)); }) : ropeOf(ropeFlat(ropes[k]));
+        });
       }
+      var result = { chips: ropes.chips, rows: ropes.rows, events: ropes.events, lanes: ropes.lanes, voices: ropes.voices, wants: ropes.wants, heard: ropes.heard, length: frame, shared: shared, loopAt: loopAt };
+      if (taking) { putKept(was.end); endKept = was.end; }
+      mine.end = endKept || keepNow();
+      mine.endMark = marksAt();
+      mine.out = result;
+      kept.passes[pass] = mine;
       return result;
+    }
+    // A time through's ropes as plain lists (a play that keeps).
+    function flatOf(res) {
+      var out = {};
+      Object.keys(res).forEach(function (k) { out[k] = res[k]; });
+      out.chips = res.chips.map(ropeFlat);
+      ['rows', 'events', 'lanes', 'voices', 'wants', 'heard'].forEach(function (k) { out[k] = ropeFlat(res[k]); });
+      return out;
     }
 
     // A song that plays once (above) is played to its last position.
     var first = playFrom(0, once ? song.positions.length : undefined, true, 0);
+    // A play that keeps: the song once through made plain lists (the play's
+    // own), and kept as one stretch of each, the loop's times through taken
+    // from it.
+    var firstRopes = null;
+    if (kept) {
+      first = flatOf(first);
+      firstRopes = { chips: first.chips.map(ropeOf) };
+      ['rows', 'events', 'lanes', 'voices', 'wants', 'heard'].forEach(function (k) { firstRopes[k] = ropeOf(first[k]); });
+      kept.passes[0].out = firstRopes;
+    }
     var loopFrame = first.loopAt === null ? 0 : first.loopAt;
     // The song's loop back to its loop position stops every move
     // (compact-player-spec.md 19.3 point 4), in every column, the spare
@@ -2259,6 +2431,7 @@
     var third = playFrom(song.loopPosition, undefined, false, 2);
     // The outro: from the loop end to the song's end, after the loop.
     var outro = playFrom(once ? song.positions.length : loopEndAt, song.positions.length, false, 3);
+    if (kept) outro = flatOf(outro);
 
     var out = first.chips;
     var rows = first.rows;
@@ -2267,20 +2440,22 @@
     var voices = first.voices;
     var wants = first.wants;
     var heard = first.heard;
-    // Where an earlier play found its own two the same, a pair of frames
-    // both still its own at the same place is not read again (sameFramesKnown).
-    var loopSame = !once && sameFramesKnown(second.chips, 0, first.chips, loopFrame, old && old.same ? old.same.loop : null);
+    var loopSame = !once && (kept ? sameRopes(second.chips, 0, firstRopes.chips, loopFrame) : sameFrames(second.chips, 0, first.chips, loopFrame));
     var carried = !once && !loopSame;
-    var settles = sameFramesKnown(third.chips, 0, second.chips, 0, old && old.same ? old.same.settles : null);
+    var settles = kept ? sameRopes(third.chips, 0, second.chips, 0) : sameFrames(third.chips, 0, second.chips, 0);
     if (kept) {
-      var knownOf = function (a, aFrom, b, bFrom) {
-        return { a: a.slice(), aFrom: aFrom, b: b.slice(), bFrom: bFrom, count: a.map(function (l) { return l.length - aFrom; }) };
-      };
-      kept.same = { loop: loopSame ? knownOf(second.chips, 0, first.chips, loopFrame) : null, settles: settles ? knownOf(third.chips, 0, second.chips, 0) : null };
+      // Two times through found the same are kept as the one stretch of
+      // frames (they hold the same registers), so the next play finds the
+      // stretches it takes from them the same without reading them (sameRopes).
+      if (loopSame) {
+        kept.passes[1].out = Object.assign({}, kept.passes[1].out, { chips: firstRopes.chips.map(function (r) { var x = []; ropeAdd(x, r, loopFrame, ropeLength(r), 0); return x; }) });
+      }
+      if (settles) kept.passes[2].out = Object.assign({}, kept.passes[2].out, { chips: kept.passes[1].out.chips });
     }
 
     if (carried) {
       // Loop on the second copy.
+      if (kept) second = flatOf(second);
       var offset = first.length;
       for (c = 0; c < chipCount; c++) out[c] = out[c].concat(second.chips[c]);
       rows = rows.concat(second.rows.map(function (x) {
@@ -2340,27 +2515,41 @@
     return true;
   }
 
-  // sameFrames, given what an earlier play found: known { a, aFrom, b,
-  // bFrom, count } its two stretches (the lists of frames by chip, as they
-  // were when it compared them, and how many frames it compared on each
-  // chip), found the same; or null (every frame read). A pair of frames
-  // that are both that play's own objects at the same place in its two
-  // stretches was the same then, and a frame is never changed once made, so
-  // it is the same now and its registers are not read again.
-  function sameFramesKnown(a, aFrom, b, bFrom, known) {
-    if (!known) return sameFrames(a, aFrom, b, bFrom);
+  // sameFrames for ropes (a play that keeps), by chip: a stretch that is
+  // the same stretch of the same list on both sides holds the same frames
+  // (a frame is never changed once made) and is not read; every other
+  // frame is read register by register.
+  function sameRopes(a, aFrom, b, bFrom) {
     for (var c = 0; c < a.length; c++) {
       var x = a[c];
       var y = b[c];
-      if (x.length - aFrom !== y.length - bFrom) return false;
-      var ox = known.a[c] || [];
-      var oy = known.b[c] || [];
-      var n = known.count[c] || 0;
-      for (var d = 0; d < x.length - aFrom; d++) {
-        var fx = x[aFrom + d];
-        var fy = y[bFrom + d];
-        if (d < n && fx === ox[known.aFrom + d] && fy === oy[known.bFrom + d]) continue;
-        for (var k = 0; k < 14; k++) if (fx[k] !== fy[k]) return false;
+      var n = ropeLength(x) - aFrom;
+      if (n !== ropeLength(y) - bFrom) return false;
+      // Each side's place: its stretch i and how far into it.
+      var ix = 0;
+      var ox = aFrom;
+      var iy = 0;
+      var oy = bFrom;
+      while (ix < x.length && ox >= x[ix].y - x[ix].x) { ox -= x[ix].y - x[ix].x; ix++; }
+      while (iy < y.length && oy >= y[iy].y - y[iy].x) { oy -= y[iy].y - y[iy].x; iy++; }
+      var d = 0;
+      while (d < n) {
+        var gx = x[ix];
+        var gy = y[iy];
+        var run = Math.min(gx.y - gx.x - ox, gy.y - gy.x - oy, n - d);
+        if (gx.a !== gy.a || gx.x + ox !== gy.x + oy) {
+          for (var f = 0; f < run; f++) {
+            var fx = gx.a[gx.x + ox + f];
+            var fy = gy.a[gy.x + oy + f];
+            if (fx === fy) continue;
+            for (var k = 0; k < 14; k++) if (fx[k] !== fy[k]) return false;
+          }
+        }
+        d += run;
+        ox += run;
+        oy += run;
+        if (ox === gx.y - gx.x) { ix++; ox = 0; }
+        if (oy === gy.y - gy.x) { iy++; oy = 0; }
       }
     }
     return true;

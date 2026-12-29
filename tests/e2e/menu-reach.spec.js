@@ -202,7 +202,7 @@ test('Simple\'s display list on a PC leaves out Notation and Tab', async ({ page
   await openPanel(page);
   const names = page.getByRole('menu', { name: 'Menu', exact: true });
   await names.getByRole('menuitem', { name: 'View', exact: true }).hover();
-  await items(page, 'View').getByRole('menuitem', { name: 'Tracker, Piano roll, Notation, Split or Tab' }).click();
+  await items(page, 'View').getByRole('menuitem', { name: 'Tracker, Piano roll or Split', exact: true }).click();
   await expect(items(page, 'View').getByRole('menuitemradio')).toHaveText(['Tracker', 'Piano roll', 'Split']);
 });
 

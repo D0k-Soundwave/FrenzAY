@@ -4119,6 +4119,9 @@ All ten starters are shown at once; `start.more-styles` and `start.fewer-styles`
 | `keys.card.record` | play along after a one-bar count-in; notes are written in time. | |
 | `keys.card.devices` | Works for the computer keys, the touch keyboard and a MIDI keyboard. | |
 | `record.some-left-out` | Recorded {n} notes into {channel}. {m} had no room and were left out: {why} | |
+| `record.some-left-out.one-in` | Recorded 1 note into {channel}. {m} had no room and were left out: {why} | Used when n is 1 |
+| `record.some-left-out.one-out` | Recorded {n} notes into {channel}. 1 had no room and was left out: {why} | Used when m is 1 (n is never 0 here: no note fits gives the room message alone) |
+| `record.some-left-out.one-both` | Recorded 1 note into {channel}. 1 had no room and was left out: {why} | Used when n and m are both 1 |
 
 Removed with the old keyboards: `studio.keyboard.hint`, `studio.keys.touch-hint`, `studio.octave` (the dock's own Octave is used), `layout.timeline.keys`.
 

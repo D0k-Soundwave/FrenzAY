@@ -225,8 +225,9 @@
       // what they are made of.
       start: Object.freeze(['src/presets/chip-library.js', 'src/presets/sound-library.js', 'src/presets/beats.js', 'src/presets/chord-sets.js', 'src/presets/styles.js', 'src/presets/songs.js',
         'src/ui/strings-sounds-en.js', 'src/ui/sounds-model.js', 'src/ui/start-model.js', 'src/ui/strings-start-en.js', 'src/presets/starter-tunes.js', 'src/presets/purpose-starters.js', 'src/ui/strings-margin-en.js', 'src/ui/margin-model.js', 'src/ui/margin-notes.js', 'src/ui/start.js', 'src/ui/start.css']),
-      // The Pro Chords stage, the Arpeggio Builder: wording, workings, stage, style sheet last.
-      chords: Object.freeze(['src/ui/strings-arp-en.js', 'src/ui/arp-model.js', 'src/ui/chords-stage.js', 'src/ui/chords-stage.css']),
+      // The Pro Chords stage, the Arpeggio Builder: wording, workings, stage, style sheet last. The dialogs
+      // first: Simple opens the Builder in a box over the page (frame.js), as it does the Instrument Studio.
+      chords: Object.freeze(['src/ui/dialogs.js', 'src/ui/strings-arp-en.js', 'src/ui/arp-model.js', 'src/ui/chords-stage.js', 'src/ui/chords-stage.css']),
       // The pure files of the notation group that the sound check's tab rule needs (a file shared by two groups is added once).
       tabcheck: Object.freeze(['src/notation/index.js', 'src/notation/drum-sound.js', 'src/notation/rhythm.js', 'src/notation/pitch.js', 'src/notation/frets.js', 'src/notation/tab.js', 'src/notation/tab-chords.js', 'src/notation/tab-entry.js', 'src/notation/score.js', 'src/notation/draw-model.js']),
       // The Pro Polish stage, the sound check: wording, stage, style sheet last (the check itself is the optimise group).

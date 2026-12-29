@@ -4021,7 +4021,7 @@
     "terms": []
    },
    "edit.clear": {
-    "title": "Clear",
+    "title": "{label}",
     "what": "Empties what is chosen.",
     "units": "",
     "terms": []
@@ -4093,13 +4093,13 @@
     "terms": []
    },
    "pattern.new": {
-    "title": "pattern.new",
+    "title": "{label}",
     "what": "Adds an empty pattern after this one in the song order.",
     "units": "",
     "terms": []
    },
    "pattern.copy": {
-    "title": "pattern.copy",
+    "title": "{label}",
     "what": "Adds a copy of this pattern after it, to change without touching the first.",
     "units": "",
     "terms": []
@@ -4141,13 +4141,13 @@
     "terms": []
    },
    "pattern.next": {
-    "title": "pattern.next",
+    "title": "{label}",
     "what": "Goes to the next pattern in the song order.",
     "units": "",
     "terms": []
    },
    "pattern.prev": {
-    "title": "pattern.prev",
+    "title": "{label}",
     "what": "Goes to the previous pattern in the song order.",
     "units": "",
     "terms": []
@@ -5305,6 +5305,24 @@
    "keyboard.size": {
     "title": "Size",
     "what": "How tall the keys are.",
+    "units": "",
+    "terms": []
+   },
+   "record.some-left-out.one-in": {
+    "title": "Recorded 1 note into {channel}. {m} had no room and were left out: {why}",
+    "what": "Used when n is 1",
+    "units": "",
+    "terms": []
+   },
+   "record.some-left-out.one-out": {
+    "title": "Recorded {n} notes into {channel}. 1 had no room and was left out: {why}",
+    "what": "Used when m is 1 (n is never 0 here: no note fits gives the room message alone)",
+    "units": "",
+    "terms": []
+   },
+   "record.some-left-out.one-both": {
+    "title": "Recorded 1 note into {channel}. 1 had no room and was left out: {why}",
+    "what": "Used when n and m are both 1",
     "units": "",
     "terms": []
    },

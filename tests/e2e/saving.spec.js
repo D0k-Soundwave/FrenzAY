@@ -327,14 +327,16 @@ test('the File menu lists its commands in order, with no Import or Export', asyn
   await open(page);
   await fileButton(page).click();
   await expect(fileMenu(page)).toBeVisible(); // Settings… joined the menu with the Settings screen, below its own line.
-  const names = ['New song', 'Open…', 'Open recent', 'Start page', 'Save', 'Save as…', 'Earlier copies…', 'Keep a backup file…', 'Print score…', 'Settings…'];
+  // Board desktop-211's order, most likely first. A row that cannot apply is left out, never greyed
+  // (UIX-037): Keep a backup file while the browser keeps copies, Print score while the song has no notes.
+  const names = ['Save', 'Save as…', 'New song', 'Open…', 'Open recent', 'Settings…', 'Earlier copies…', 'Start page'];
   const items = fileMenu(page).getByRole('menuitem');
   await expect(items).toHaveCount(names.length);
   for (let i = 0; i < names.length; i++) await expect(items.nth(i)).toHaveAccessibleName(names[i]);
   // The key is not in the label: it sits at the right of the row, in muted
   // text (help text R.2).
   await expect(fileMenu(page).locator('.menu-label')).toHaveText(names);
-  await expect(fileMenu(page).locator('.menu-key')).toHaveText(['Ctrl+O', 'Ctrl+S', 'Ctrl+Shift+S', 'Ctrl+P', 'Ctrl+,']);
+  await expect(fileMenu(page).locator('.menu-key')).toHaveText(['Ctrl+S', 'Ctrl+Shift+S', 'Ctrl+O', 'Ctrl+,']);
   await expect(fileMenu(page).getByRole('menuitem', { name: 'Save as…' })).toHaveAttribute('aria-keyshortcuts', 'Control+Shift+S');
   const row = await page.evaluate(() => {
     const item = document.querySelector('[role=menu] [aria-keyshortcuts="Control+O"]');
@@ -368,15 +370,15 @@ test('the File menu lists its commands in order, with no Import or Export', asyn
   expect(arrow.drawn).toBe(true);
   expect(arrow.hidden).toBe('true');
   expect(arrow.colour).not.toBe(arrow.labelColour);
-  await expect(fileMenu(page).getByRole('menuitem', { name: 'Keep a backup file…' })).toBeDisabled();
+  await expect(fileMenu(page).getByRole('menuitem', { name: 'Keep a backup file…' })).toHaveCount(0);
   for (const name of ['Open…', 'Save as…']) await expect(fileMenu(page).getByRole('menuitem', { name })).toBeEnabled();
   // The other menus are on too (menu-bar.spec.js).
   await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled();
   // Arrow keys move through it; Escape closes it and gives the focus back.
   await page.keyboard.press('ArrowDown');
-  await expect(fileMenu(page).getByRole('menuitem', { name: 'New song' })).toBeFocused();
+  await expect(fileMenu(page).getByRole('menuitem', { name: 'Save', exact: true })).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(fileMenu(page).getByRole('menuitem', { name: 'Open…' })).toBeFocused();
+  await expect(fileMenu(page).getByRole('menuitem', { name: 'Save as…' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(fileMenu(page)).toBeHidden();
   await expect(fileButton(page)).toBeFocused();
@@ -740,9 +742,10 @@ test('Keep a backup file… asks once, then rewrites the file as you work; the s
   await keepNothing(page);
   await fakeDialogs(page, 'dialog');
   await open(page, { keepsNothing: true });
-  // Switched off while the browser keeps copies of the song.
+  // Left out while the browser keeps copies of the song: a row that cannot apply is never greyed (UIX-037).
   await fileButton(page).click();
-  await expect(fileMenu(page).getByRole('menuitem', { name: 'Keep a backup file…' })).toBeDisabled();
+  await expect(fileMenu(page)).toBeVisible();
+  await expect(fileMenu(page).getByRole('menuitem', { name: 'Keep a backup file…' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await nameSong(page, 'Lava Caves');
   await typeNote(page);

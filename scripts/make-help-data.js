@@ -41,15 +41,13 @@ function plain(text) {
   return text.replace(/ ?†/g, '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1').split(NAME).join('{app}').trim();
 }
 
-// The label of a menu item, from the menus' own wording (src/ui/strings-menus-en.js).
-let menuLabels = null;
+// The label of a menu item, from its menu.item id in the string tables (most are in
+// src/ui/strings-menus-en.js; the three of Settings, Look are in src/ui/strings-en.js). An item
+// whose words are a shared row's (Edit's Delete, the right-click rows' words) has no menu.item id:
+// its card takes the item's own label, as a title left empty gives.
 function menuLabel(id) {
-  if (!menuLabels) {
-    menuLabels = {};
-    const text = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'strings-menus-en.js'), 'utf8');
-    text.replace(/'menu.item.([^']+)': '([^']*)'/g, function (all, k, v) { menuLabels[k] = v; return all; });
-  }
-  return menuLabels[id] || id;
+  const label = stringLabel('menu.item.' + id);
+  return label === 'menu.item.' + id ? '{label}' : label;
 }
 
 // The label of an item from the string tables (src/ui/strings-*-en.js): its

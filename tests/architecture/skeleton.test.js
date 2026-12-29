@@ -126,8 +126,16 @@ describe('start-up list', () => {
 
   it('the start-up files that open a dialog load the dialogs first', () => {
     const users = App.files.start.filter((f) => f !== 'src/ui/dialogs.js' && DIALOG_CALL.test(readFileSync(f, 'utf8')));
-    // song-files.js opens its progress dialog only after an import group (which lists the dialogs) has loaded.
-    expect(users.sort()).toEqual(['src/start.js', 'src/ui/song-files.js']);
+    // song-files.js opens its progress dialog only after an import group (which lists the dialogs) has loaded;
+    // frame.js opens Simple's box over the page (the Instrument Studio, the Arpeggio Builder: Simple reaches
+    // everything, UIX-036) only after the instrument or chords group has loaded, and each lists the dialogs first.
+    expect(users.sort()).toEqual(['src/start.js', 'src/ui/frame.js', 'src/ui/song-files.js']);
+    const frame = readFileSync('src/ui/frame.js', 'utf8').split(/\n/);
+    const frameCalls = frame.map((l, i) => i).filter((i) => DIALOG_CALL.test(frame[i]));
+    expect(frameCalls.length).toBe(1);
+    const before = frame.slice(Math.max(0, frameCalls[0] - 8), frameCalls[0]).join('\n');
+    expect(before).toMatch(/App\.load\(kind === 'studio' \? 'instrument' : 'chords'\)\.then\(/);
+    for (const g of ['instrument', 'chords']) expect(App.files.onDemand[g][0], g).toBe('src/ui/dialogs.js');
     const start = readFileSync('src/start.js', 'utf8');
     const calls = start.split(/\n/).filter((l) => DIALOG_CALL.test(l));
     expect(calls.length).toBeGreaterThan(0);

@@ -35,10 +35,12 @@ async function menuRows(page) {
     const ui = window.App.ui;
     const view = ui.app.store.state.view;
     const out = [];
-    ui.menuModel.MENUS.forEach((menu) => menu.items.forEach((it) => {
-      if (it === 'sep') return;
+    // Every row, the rows of a sub-list too, by the command table's one name for it (board desktop-211);
+    // a row that only opens a list ("On the chosen notes") is not a command.
+    ui.menuModel.MENUS.forEach((menu) => ui.menuModel.flat(menu).forEach((it) => {
+      if (it.items) return;
       const keyId = it.keyId || 'menu.key.' + it.id;
-      out.push({ id: it.id, label: ui.t(it.label || 'menu.item.' + it.id, null, view), keys: ui.hasString(keyId) ? ui.t(keyId) : '' });
+      out.push({ id: it.id, label: ui.t(ui.menuModel.labelFor(it, ui.app.store.state), null, view), keys: ui.hasString(keyId) ? ui.t(keyId) : '' });
     }));
     return out;
   });
@@ -210,6 +212,8 @@ test('Tidy timing asks, moves by the answer, and leaves the song alone when noth
   const rowsOf = () => state(page, () => window.App.ui.app.store.pattern().channels['1A'].map((c, i) => (c && c.note !== undefined ? i : -1)).filter((i) => i >= 0));
   const menu = async () => {
     await page.getByRole('navigation', { name: 'Main menu' }).getByRole('button', { name: 'Edit', exact: true }).click();
+    // A row of Edit's "On the chosen notes" list (board desktop-208).
+    await page.getByRole('menuitem', { name: 'On the chosen notes' }).click();
     await page.getByRole('menuitem', { name: 'Tidy timing…' }).click();
   };
   await menu();

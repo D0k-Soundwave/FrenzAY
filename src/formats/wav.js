@@ -18,7 +18,7 @@
 //   exportWAVChips(chipFrames, options) one list of frames per chip, mixed
 //     -> { ok: true, bytes, sampleRate, channels, bits, samples, seconds,
 //          peak, clipped, warnings } or { ok: false, error }
-//     options: { clock, rate, chipType, stereo, stereoWidth,   as the renderer's
+//     options: { clock, chipClocks, rate, chipType, stereo, stereoWidth,   as the renderer's
 //                machine, output (its output stage, as the renderer's),
 //                sampleRate (44,100), bits (16, 24 or 'float'),
 //                loopFrame, loops (0), fadeSeconds (0),
@@ -272,7 +272,7 @@
     var mixer;
     try {
       mixer = engine.mixerOptions({
-        clock: o.clock === undefined ? App.core.machines.clockOf(o.machine) : o.clock, sampleRate: sampleRate, chipType: o.chipType,
+        clock: o.clock === undefined ? App.core.machines.clockOf(o.machine) : o.clock, chipClocks: o.chipClocks, sampleRate: sampleRate, chipType: o.chipType,
         stereo: o.stereo, stereoWidth: o.stereoWidth, machine: o.machine, output: o.output
       }, chipFrames.length);
       new engine.FrameMixer(mixer);

@@ -355,7 +355,8 @@
     // piece of code that decides when each frame takes effect, so offline
     // rendering, the audio thread and the fallback all give the same samples.
     //
-    // options: { clock, sampleRate, chipTypes: [chip id, ...],
+    // options: { clock, chipClocks: [Hz, ...] (a clock for each chip; one
+    //            left out takes clock), sampleRate, chipTypes: [chip id, ...],
     //            levels: { left: [a, b, c], right: [a, b, c] }, gain,
     //            lowPassHz }
     // lowPassHz is the machine's output stage (machines.js): a first-order
@@ -435,8 +436,9 @@
     // -1 to stop at the end.
     FrameMixer.prototype._newChips = function () {
       var o = this.options;
-      return o.chipTypes.map(function (type) {
-        var chip = new Ayumi({ clock: o.clock, sampleRate: o.sampleRate, type: type });
+      return o.chipTypes.map(function (type, c) {
+        var clock = o.chipClocks && o.chipClocks[c] !== undefined ? o.chipClocks[c] : o.clock;
+        var chip = new Ayumi({ clock: clock, sampleRate: o.sampleRate, type: type });
         for (var i = 0; i < TONE_CHANNELS; i++) chip.setLevels(i, o.levels.left[i], o.levels.right[i]);
         return chip;
       });

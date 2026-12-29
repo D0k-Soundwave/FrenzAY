@@ -87,8 +87,11 @@
   }
 
   // chipFrames: one list of register frames per chip, all the same length.
-  // options: { clock, sampleRate, rate, chipType, stereo, stereoWidth,
-  //            machine, output }
+  // options: { clock, chipClocks, sampleRate, rate, chipType, stereo,
+  //            stereoWidth, machine, output }
+  //   chipClocks a clock in Hz for each chip (App.core.soundOf gives it
+  //             for a song whose chips differ in clock); one left out
+  //             takes `clock`
   //   machine   the machine table's id: its output stage is used (the
   //             reference machine's when left out)
   //   output    { lowPassHz } outright, in place of the machine's
@@ -151,10 +154,17 @@
       if (!App.core.chips.playable(type)) throw new RangeError('chipType must be AY or YM');
       types.push(type);
     }
-    if (!(o.clock > 0)) throw new RangeError('clock must be above zero');
+    // A clock for each chip: chipClocks[c] where given, else the one clock.
+    var clocks = [];
+    for (c = 0; c < chipCount; c++) {
+      var clock = Array.isArray(o.chipClocks) && o.chipClocks[c] !== undefined ? o.chipClocks[c] : o.clock;
+      if (!(clock > 0)) throw new RangeError('clock must be above zero');
+      clocks.push(clock);
+    }
     var levels = levelsFor(o.stereo, o.stereoWidth);
     return {
-      clock: o.clock,
+      clock: clocks[0],
+      chipClocks: clocks,
       sampleRate: o.sampleRate,
       chipTypes: types,
       levels: levels,

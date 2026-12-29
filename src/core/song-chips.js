@@ -100,15 +100,21 @@
   function chipCount(song) { return (song && song.target && song.target.chips) || 1; }
   function channelCount(song) { return channelsFor(chipCount(song)); }
 
-  // [{ index, kind, clock }] for each chip: today every chip takes the
-  // song's one clock (an absent per-chip field means target.clock).
+  // [{ index, kind, clock }] for each chip. A chip's clock is its entry of
+  // target.clocks, held only by a song whose chips differ in clock (the
+  // song check refuses a list naming one clock for every chip); with no
+  // list, every chip takes the song's one clock, target.clock (the first
+  // chip's in a list).
   function chips(song) {
     var t = song.target;
     var kinds = Array.isArray(t.chipType) ? t.chipType : [];
+    var clocks = Array.isArray(t.clocks) ? t.clocks : null;
     var out = [];
-    for (var c = 0; c < chipCount(song); c++) out.push({ index: c, kind: kinds[c], clock: t.clock });
+    for (var c = 0; c < chipCount(song); c++) out.push({ index: c, kind: kinds[c], clock: clocks && clocks[c] !== undefined ? clocks[c] : t.clock });
     return out;
   }
+  // The clock of each chip in Hz, in chip order (chips' clock).
+  function clocks(song) { return chips(song).map(function (x) { return x.clock; }); }
 
   function describe(n) { return { index: n, chip: Math.floor(n / CHANNELS), channel: n % CHANNELS, kind: 'tone' }; }
 
@@ -250,6 +256,7 @@
     chipCount: chipCount,
     channelCount: channelCount,
     chips: chips,
+    clocks: clocks,
     channels: channels,
     channel: channel,
     has: has,

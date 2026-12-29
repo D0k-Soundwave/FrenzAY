@@ -113,6 +113,7 @@
   // options: { clock, chipType, chips, stereo, stereoWidth, machine, output,
   //            forceFallback, window }   machine, output: the output stage, as the renderer's
   //   clock      the chip clock in Hz (App.core.CLOCKS)
+  //   chipClocks a clock for each chip, where they differ (App.core.soundOf)
   //   chips      how many chips (default 1)
   //   chipType   a live chip's id (AY or YM, core/chips.js), or a list with
   //              one per chip
@@ -241,7 +242,7 @@
         ctx = new Ctx({ latencyHint: 'interactive' });
         // Fail here, with a clear error, if this clock and rate cannot work.
         var mixOptions = engine.mixerOptions({
-          clock: o.clock, sampleRate: ctx.sampleRate, chipType: o.chipType,
+          clock: o.clock, chipClocks: o.chipClocks, sampleRate: ctx.sampleRate, chipType: o.chipType,
           stereo: o.stereo, stereoWidth: o.stereoWidth, machine: o.machine, output: o.output
         }, chips);
         new engine.FrameMixer(mixOptions);

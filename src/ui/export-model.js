@@ -823,7 +823,7 @@
     var seconds = wavFrameCount(heard, w.times) / sound.rate;
     // The frames are laid out in full (wavHeard): the writer loops nothing.
     return {
-      clock: sound.clock, rate: sound.rate, chipType: sound.chipType[0], stereo: sound.stereo, stereoWidth: sound.stereoWidth,
+      clock: sound.clock, chipClocks: sound.chipClocks, rate: sound.rate, chipType: sound.chipType, stereo: sound.stereo, stereoWidth: sound.stereoWidth,
       bits: w.bits, loopFrame: null, loops: 0,
       fadeSeconds: w.fade ? Math.min(FADE_SECONDS, seconds) : 0,
       // The title and the author go into the file (EDT-023).

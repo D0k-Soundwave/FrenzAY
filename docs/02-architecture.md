@@ -109,7 +109,8 @@ chipOf(n), placeOf(n)     // channel n's chip, and its place on the chip (0, 1, 
 indexOf(chip, place)      // the song's channel number for that place of that chip; RangeError for a place outside 0 to 2
 channelsFor(chips)        // channels that many chips have
 chipCount(song), channelCount(song)
-chips(song)               // [{ index, kind (target.chipType[i]), clock (target.clock: one clock for every chip today) }]
+chips(song)               // [{ index, kind (target.chipType[i]), clock (target.clocks[i] where the song holds a clock for each chip, else target.clock) }]
+clocks(song)              // [Hz, ...]: each chip's clock, in chip order (chips(song)'s clock)
 channels(song)            // [{ index, chip, channel, kind: 'tone' }] in order
 channel(song, n)          // { index, chip, channel, kind }; RangeError for a channel the song does not have
 has(song, n)              // true if the song has channel n
@@ -447,7 +448,7 @@ The whole chip is one function, `App.engine.chipCode(spec)`, that refers to noth
 **`render.js`: register frames to samples.**
 
 ```js
-renderOffline(frames, { clock, sampleRate, rate, chipType, stereo, stereoWidth, machine, output })
+renderOffline(frames, { clock, chipClocks, sampleRate, rate, chipType, stereo, stereoWidth, machine, output })
   // frames: list of 14-value register frames, one per player frame
   // rate: player frames a second, the machine's real rate (about 50.02 on a 128K, 48.83 on a Pentagon)
   // stereo: 'ACB' (default, the same as a new song's), 'ABC' or 'MONO'; stereoWidth 0..1 (default 1)
@@ -461,10 +462,13 @@ pansFor(stereo, width)                               // -> [a, b, c] positions, 
 levelsFor(stereo, width)                             // -> { left: [a, b, c], right: [a, b, c] }: how much of each channel reaches each side, 0..1
 mostASideReceives(levels)                            // -> the larger side's total: 2 in ACB and ABC, 3 in mono
 headroomGain(levels)                                 // -> the output gain for those levels (below)
-mixerOptions(options, chipCount)                     // -> { clock, sampleRate, chipTypes, levels, gain, lowPassHz } for a FrameMixer
+mixerOptions(options, chipCount)                     // -> { clock, chipClocks, sampleRate, chipTypes, levels, gain, lowPassHz } for a FrameMixer
+                                                     //   chipClocks: a clock for each chip, options.chipClocks[c] where given, else options.clock
 ```
 
 - **The machine's output stage (ENG-011).** Between the chip and the listener the sound passes the machine's own output: AC coupling, which the chip code's DC removal already gives, and a low-pass that rounds the top end, one setting per machine in the machine table (`App.core.machines`, each row's `output: { lowPassHz }`; 10,000 Hz for the 128K, the +2A/+3 and the Pentagon, with its provenance in `src/core/machines.js`). `FrameMixer` applies it after the mix, so live playback, the offline render and WAV all have it. It never changes the register frames, so no export of them changes. `App.core.soundOf(song)` carries `machine`, and the transport passes it to the player.
+
+- **A clock for each chip (ENG-016).** `App.core.soundOf(song)` gives `chipClocks`, each chip's clock from `core.songChips.clocks(song)` (`target.clocks` where the song holds one for each chip, else `target.clock` for every chip; docs/04-file-formats.md). The offline renderer, the WAV writer (in the page and in the render threads, through the plan's mixer options), the stems and the live player (`createPlayer` options `chipClocks`, which the transport takes from the same accessor) hand it to `mixerOptions`, and `FrameMixer` makes each chip at its own clock. A song with one clock gives the same samples as before, sample for sample. The WAV export now hands every chip its own type (`chipType`, the song's list) where it handed the first chip's to all.
 
 - **Frame timing** is placed from the start of the song, not added up frame by frame, so it never drifts: 50 frames at 50 a second are exactly one second of samples.
 - **Stereo (ENG-004).** The spread is the one set in the song (`target.stereo`); whoever plays, renders or exports a song passes it on. `ACB` puts A on the left, B on the right, C in the centre, and is what a new song has, what a song read from a file has (none of PT3, PSG, YM or VGM says how it is spread), and what the engine uses when none is given. `ABC` puts A on the left, B in the centre, C on the right. `MONO` puts all three in the centre. The side channels are fully apart (width 1); `stereoWidth` narrows it. The width is saved in the song with the spread (`target.stereoWidth`, 1 in a new song and in a song read from a file; a song saved before the width was kept has none and counts as 1), so a song sounds the same played, rendered and exported. `App.core.stereoOf(song)` gives `{ stereo, stereoWidth }` ready to pass to the player, the renderer or the WAV exporter.

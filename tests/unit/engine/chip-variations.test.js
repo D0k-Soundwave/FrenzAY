@@ -144,7 +144,7 @@ describe('any chip clock (ENG-001)', () => {
     let refused = null;
     try { songOf({ clock: 1789772.5 }); } catch (e) { refused = e.message; }
     if (refused !== null) {
-      const e = new Error('target.clock refuses 1,789,772.5 Hz, a figure of the machine table (' + refused + '); to be settled with the clock field of J10a part 1');
+      const e = new Error('target.clock refuses 1,789,772.5 Hz, a figure of the machine table (' + refused + '); target.clock and target.clocks hold whole numbers of Hz, as the planner and the chip switch take them: a fraction in every clock reader, or the table\'s figure rounded, waits on a ruling');
       e.name = 'NotBuiltError';
       throw e;
     }

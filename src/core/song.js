@@ -270,7 +270,7 @@
 
   function emptyOrnament() { return { name: '', loop: 0, steps: [0] }; }
 
-  // options: { title, author, target: { machine, chips, chipType, clock, rate, stereo, stereoWidth },
+  // options: { title, author, target: { machine, chips, chipType, clock, clocks, rate, stereo, stereoWidth },
   //            speed, rows, profile }
   // Everything is optional. The default is a 128K song (ENG-010).
   function createSong(options) {
@@ -337,6 +337,8 @@
     // start, so its cells name them by id (FMT-032, FMT-033), and holds
     // each in the stored shape (FMT-032, layout 23).
     core.listInstruments(song);
+    // A clock for each chip (core.songChips.chips), only where they differ.
+    if (t.clocks !== undefined) song.target.clocks = Array.isArray(t.clocks) ? t.clocks.slice() : t.clocks;
     core.storeInstruments(song);
     var check = validateSong(song);
     if (!check.ok) throw new RangeError('cannot make that song: ' + check.errors[0]);
@@ -379,6 +381,13 @@
       bad('target.chipType', 'must hold AY or YM for each chip');
     }
     if (!isInt(t.clock, 1, 100000000)) bad('target.clock', 'must be a whole number of Hz');
+    // A clock for each chip (ENG-016), only where the chips differ in clock: the first is target.clock.
+    if (t.clocks !== undefined) {
+      if (!Array.isArray(t.clocks) || t.clocks.length !== chips || !t.clocks.every(function (x) { return isInt(x, 1, 100000000); })) {
+        bad('target.clocks', 'must hold a whole number of Hz for each chip');
+      } else if (t.clocks[0] !== t.clock) bad('target.clocks', 'must start with target.clock');
+      else if (t.clocks.every(function (x) { return x === t.clock; })) bad('target.clocks', 'is left out when every chip takes target.clock');
+    }
     if (!isInt(t.rate, 1, 1000)) bad('target.rate', 'must be a whole number');
     if (STEREO.indexOf(t.stereo) === -1) bad('target.stereo', 'must be one of ' + STEREO.join(', '));
     // Optional: a song saved before the width was kept has none, and is at full width.
@@ -1870,7 +1879,7 @@
   core.soundOf = function (song) {
     var s = core.stereoOf(song);
     return {
-      clock: song.target.clock, rate: core.rateOf(song), chipType: song.target.chipType.slice(),
+      clock: song.target.clock, chipClocks: core.songChips.clocks(song), rate: core.rateOf(song), chipType: song.target.chipType.slice(),
       stereo: s.stereo, stereoWidth: s.stereoWidth, machine: song.target.machine
     };
   };

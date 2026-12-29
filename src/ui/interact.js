@@ -509,6 +509,81 @@
     win.addEventListener('pointercancel', lift, true);
     // Held long enough, the finger draws: the page does not scroll under it.
     win.addEventListener('touchmove', function (e) { if (hold && hold.armed && e.cancelable) e.preventDefault(); }, { passive: false, capture: true });
+    installPinch(doc);
+  }
+
+  // ---- two fingers on a zoomable view (1.7, section 3)
+  // They move the view, and a pinch zooms along the time axis about their middle. It starts when
+  // the second finger goes down, read on the window before the view hears that press, by where the
+  // fingers are: a view that draws under a finger at once (the sound lanes' pencil) puts new drawing
+  // there, and a touch's events then go to the drawing it replaced, which has left the page and
+  // never passes them to the window. So the pinch also listens on each finger's own element. The
+  // second finger cancels whatever the first one began (its press is sent pointercancel), and its
+  // own press goes no further: a pencil stroke writes nothing. A view with its own pinch (ownPinch)
+  // keeps it.
+  var fingers = {};   // touch pointer id -> { target, clientX, clientY }
+  var two = null;     // the pinch going on: { name, o, m, z, held }
+  function zoomUnder(t) {
+    var best = null;
+    Object.keys(zooms).forEach(function (name) {
+      var o = zooms[name], el = o.scroller;
+      if (!el || !el.isConnected || el.getAttribute('data-ia-zoomable') !== name) return;
+      var r = el.getBoundingClientRect();
+      for (var i = 0; i < 2; i++) if (t[i].clientX < r.left || t[i].clientX > r.right || t[i].clientY < r.top || t[i].clientY > r.bottom) return;
+      if (!best || best.o.scroller.contains(el)) best = { name: name, o: o };
+    });
+    return best;
+  }
+  function installPinch(doc) {
+    var win = doc.defaultView;
+    var mid = function (t) { return { x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2, d: Math.max(8, Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)) }; };
+    var move = function (e) {
+      if (!two || e.touches.length !== 2 || e.iaTwo) return;
+      e.iaTwo = true;
+      if (zooms[two.name] !== two.o) { stop(); return; }
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+      var el = two.o.scroller, m = mid(e.touches);
+      var f = (two.z * m.d / two.m.d) / two.o.get();
+      if (Math.abs(f - 1) > 0.01) zoomBy(two.name, f, two.o.axis === 'y' ? m.y : m.x, { x: m.x, y: m.y });
+      el.scrollLeft -= m.x - two.m.x;
+      el.scrollTop -= m.y - two.m.y;
+      two.m = { x: m.x, y: m.y, d: two.m.d };
+      handMoved();
+    };
+    var lift = function (e) { if (two && e.touches.length < 2) stop(); };
+    var own = [{ type: 'touchmove', fn: move, o: { passive: false } }, { type: 'touchend', fn: lift }, { type: 'touchcancel', fn: lift }];
+    function stop() {
+      if (!two) return;
+      two.held.forEach(function (el) { own.forEach(function (l) { el.removeEventListener(l.type, l.fn, l.o); }); });
+      two = null;
+    }
+    win.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'touch') return;
+      var first = Object.keys(fingers);
+      fingers[e.pointerId] = { target: e.target, clientX: e.clientX, clientY: e.clientY };
+      if (first.length !== 1 || two) return;
+      var pair = [fingers[first[0]], fingers[e.pointerId]];
+      var at = zoomUnder(pair);
+      if (!at || at.o.ownPinch) return;
+      e.stopPropagation();
+      endHold();
+      if (session && !session.ended) session.cancel();
+      var held = [];
+      pair.forEach(function (p) {
+        var t = p.target;
+        if (t && held.indexOf(t) < 0) { held.push(t); own.forEach(function (l) { t.addEventListener(l.type, l.fn, l.o); }); }
+      });
+      two = { name: at.name, o: at.o, m: mid(pair), z: at.o.get(), held: held };
+      var was = pair[0].target;
+      try { (was && was.isConnected ? was : at.o.scroller).dispatchEvent(new win.PointerEvent('pointercancel', { bubbles: true, pointerId: +first[0], pointerType: 'touch' })); } catch { /* an old browser: the view keeps its press */ }
+    }, true);
+    var gone = function (e) { if (e.pointerType === 'touch' && e.isTrusted) delete fingers[e.pointerId]; };
+    win.addEventListener('pointerup', gone, true);
+    win.addEventListener('pointercancel', gone, true);
+    win.addEventListener('touchmove', move, { passive: false, capture: true });
+    win.addEventListener('touchend', lift, true);
+    win.addEventListener('touchcancel', lift, true);
   }
 
   // ---- installing on a page
@@ -1142,33 +1217,7 @@
     el.addEventListener('pointerup', endPan, true);
     el.addEventListener('pointercancel', endPan, true);
     el.addEventListener('auxclick', function (e) { if (e.button === 1) e.preventDefault(); });
-    // Two fingers: they move the view, and a pinch zooms along the time axis about their middle.
-    if (!o.ownPinch) {
-      var two = null;
-      var mid = function (t) { return { x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2, d: Math.max(8, Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)) }; };
-      el.addEventListener('touchstart', function (e) {
-        if (e.touches.length !== 2 || !mine()) { two = null; return; }
-        endHold();
-        var m = mid(e.touches);
-        two = { m: m, z: o.get() };
-        if (session && !session.ended) session.cancel();
-      }, { passive: true, capture: true });
-      el.addEventListener('touchmove', function (e) {
-        if (!two || e.touches.length !== 2) return;
-        if (e.cancelable) e.preventDefault();
-        e.stopPropagation();
-        var m = mid(e.touches);
-        var f = (two.z * m.d / two.m.d) / o.get();
-        if (Math.abs(f - 1) > 0.01) zoomBy(name, f, o.axis === 'y' ? m.y : m.x, { x: m.x, y: m.y });
-        el.scrollLeft -= m.x - two.m.x;
-        el.scrollTop -= m.y - two.m.y;
-        two.m = { x: m.x, y: m.y, d: two.m.d };
-        handMoved();
-      }, { passive: false, capture: true });
-      var lift = function (e) { if (two && e.touches.length < 2) two = null; };
-      el.addEventListener('touchend', lift, true);
-      el.addEventListener('touchcancel', lift, true);
-    }
+    // Two fingers move the view and a pinch zooms it: the page's one pinch (installPinch).
     if (doc) install(doc);
     return o;
   }

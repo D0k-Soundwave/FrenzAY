@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The version (roadmap M7.4). It is set in one place, the identity file, and
-// App.version reads it there. The development package files carry a copy,
-// because npm wants one; every place that names the version must agree, and
-// the release tool (scripts/set-version.js) stamps them all at once.
+// The version (roadmap M7.4). Its one source is package.json's version; the
+// identity file carries it, stamped from there by the release tool
+// (scripts/set-version.js) and in the release copy (build-portable.js), and
+// App.version reads it from the identity file. Every place that names the
+// version must agree.
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const { readFileSync, readdirSync, statSync } = require('node:fs');
 const path = require('node:path');
-const { stamp, FILES, VERSION_FORM } = require('../../../scripts/set-version.js');
+const { stamp, FILES, VERSION_FORM, fromPackage } = require('../../../scripts/set-version.js');
 
 const App = load('src/identity.js');
 load('src/app.js');
@@ -15,9 +16,10 @@ const version = App.identity.version;
 const read = (f) => readFileSync(f, 'utf8');
 
 describe('the version', () => {
-  it('is set in the identity file, as major.minor.patch', () => {
-    expect(typeof version).toBe('string');
-    expect(VERSION_FORM.test(version), version).toBe(true);
+  it('is set in package.json, as major.minor.patch, and the identity file carries it', () => {
+    const pkg = JSON.parse(read('package.json'));
+    expect(VERSION_FORM.test(pkg.version), pkg.version).toBe(true);
+    expect(version).toBe(pkg.version);
   });
   it('App.version reads it from there', () => {
     expect(App.version).toBe(version);
@@ -47,8 +49,16 @@ describe('the version', () => {
 });
 
 describe('the release tool stamps every place at once', () => {
-  it('names the identity file and the two package files', () => {
-    expect(FILES).toEqual(['src/identity.js', 'package.json', 'package-lock.json']);
+  it('names the two package files, the source first, then the identity file', () => {
+    expect(FILES).toEqual(['package.json', 'package-lock.json', 'src/identity.js']);
+  });
+  it('with no version given, copies package.json\'s version into the identity file and the lock file', () => {
+    const texts = { 'package.json': stamp('package.json', read('package.json'), '7.8.9') };
+    FILES.slice(1).forEach((f) => { texts[f] = read(f); });
+    const out = fromPackage(texts);
+    expect(out['src/identity.js']).toContain("version: '7.8.9'");
+    expect(JSON.parse(out['package-lock.json']).version).toBe('7.8.9');
+    expect(out['package.json']).toBe(texts['package.json']);
   });
   it('rewrites only the version, and the result agrees everywhere', () => {
     const out = {};

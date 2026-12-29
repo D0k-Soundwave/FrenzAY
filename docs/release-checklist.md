@@ -9,8 +9,8 @@ Nothing here is built or compiled: the app is the folder of files in the reposit
 | Step | Command or check | Proof |
 |---|---|---|
 | 1.1 The version number | v1 is `1.0.0`, tagged `v1.0.0` (the initial version is v1; the Next is v2) | major.minor.patch |
-| 1.2 Stamp it | `node scripts/set-version.js 1.0.0` | It rewrites the identity file (`src/identity.js`, the one place the version is set; the app reads it as `App.version`) and the copies in `package.json` and `package-lock.json`, and prints the three files |
-| 1.3 Every place agrees | `node tests/run-all.js version` | 0 failed. `tests/unit/tools/version.test.js` checks the identity file and both package files |
+| 1.2 Stamp it | `node scripts/set-version.js 1.0.0` | It sets the version in `package.json` (its one source), copies it into `package-lock.json` and the identity file (`src/identity.js`; the app reads it as `App.version` and About shows it), and prints the three files |
+| 1.3 Every place agrees | `node tests/run-all.js version` | 0 failed. `tests/unit/tools/version.test.js` checks both package files and the identity file |
 
 Nothing installs and no offline copy is kept at a web address: a new version reaches web users by the page loading again, and folder users by downloading the folder.
 

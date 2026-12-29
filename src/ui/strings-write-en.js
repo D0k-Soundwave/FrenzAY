@@ -432,6 +432,8 @@
     'record.on': 'Recording {part} · play the keyboard',
     'record.done': 'Recorded {n} notes into {part}.',
     'record.done.one': 'Recorded 1 note into {part}.',
+    // Help text BY: a Pro recording that left some notes out for lack of room; {why} is the room message.
+    'record.some-left-out': 'Recorded {n} notes into {channel}. {m} had no room and were left out: {why}',
     'record.nothing': 'Nothing was played.',
     'record.hint': "Play the keys Z to M and Q to I, or a MIDI keyboard · the keys beside the roll work too",
 

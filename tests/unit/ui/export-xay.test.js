@@ -49,7 +49,8 @@ describe('the .xay tile (help text AF): Pro view, with the other formats', () =>
   it('is shown in Pro view only: Simple view neither shows nor makes it', () => {
     expect(model.shown('xay', 'pro')).toBe(true);
     expect(model.shown('xay', 'simple')).toBe(false);
-    for (const f of model.FILES.filter((x) => x.id !== 'xay')) expect(model.shown(f.id, 'simple'), f.id).toBe(true);
+    // Every other built file shows in Simple; MP3 and MIDI are not built and are left out until v2.
+    for (const f of model.FILES.filter((x) => x.id !== 'xay')) expect(model.shown(f.id, 'simple'), f.id).toBe(f.ready);
     const c = choice(['tap', 'xay']);
     expect(model.forView(c, 'simple').files).toEqual(['tap']);
     expect(model.forView(c, 'pro').files).toEqual(['tap', 'xay']);

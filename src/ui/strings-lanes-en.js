@@ -86,5 +86,8 @@
     'lane.way.buzzVoice-help': 'Kept off: rough on the AY and Drop on the YM when listened to.',
     'lane.way.cleanBuzzShare': 'Buzz voice, shared cleanly',
     'lane.way.cleanBuzzShare-help': 'The chords\' note sounds under the bass\'s buzz only where it fits exactly; elsewhere the buzz plays alone.',
+    // Help text BX.5: the counter line's way.
+    'lane.way.counterInGaps': 'Counter line in gaps',
+    'lane.way.counterInGaps-help': 'The counter line plays where a voice is free for a note\'s whole length, without hiss or buzz. Off: it is not heard.',
   });
 })();

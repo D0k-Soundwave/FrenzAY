@@ -3,7 +3,8 @@
 // the app folder as one zip: index.html, src/, vendor/, shells/web/,
 // LICENSE.md, LICENSES/, THIRD_PARTY_NOTICES.md and README.md. Nothing is
 // compiled; the files go in as they are. Unpacked into a new folder, the zip
-// opens by double-clicking index.html.
+// opens by double-clicking index.html. The identity file goes in with
+// package.json's version, the version's one source (set-version.js).
 //
 //   npm run build:portable            writes release/<package>-<version>.zip
 //
@@ -13,6 +14,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
+const { stamp, packageVersion } = require('./set-version.js');
 
 const FILES = ['index.html', 'LICENSE.md', 'THIRD_PARTY_NOTICES.md', 'README.md'];
 const FOLDERS = ['src', 'vendor', 'shells/web', 'LICENSES'];
@@ -62,7 +64,8 @@ function buildZip(root, names) {
   const centrals = [];
   let offset = 0;
   for (const name of names) {
-    const data = fs.readFileSync(path.join(root, name));
+    let data = fs.readFileSync(path.join(root, name));
+    if (name === 'src/identity.js') data = Buffer.from(stamp(name, data.toString('utf8'), versionOf(root)), 'utf8');
     const packed = zlib.deflateRawSync(data, { level: 9 });
     const useDeflate = packed.length < data.length;
     const body = useDeflate ? packed : data;
@@ -108,13 +111,16 @@ function buildZip(root, names) {
   return Buffer.concat([...locals, dir, end]);
 }
 
-// <package name>-<version>.zip, both read from the identity file.
+// package.json's version, the one source.
+function versionOf(root) { return packageVersion(fs.readFileSync(path.join(root, 'package.json'), 'utf8')); }
+
+// <package name>-<version>.zip: the name from the identity file, the version from package.json.
 function zipName(root) {
   const src = fs.readFileSync(path.join(root, 'src', 'identity.js'), 'utf8');
   const sandbox = {};
   new Function('window', src)(sandbox);
   const id = sandbox.App.identity;
-  return id.packageName + '-' + id.version + '.zip';
+  return id.packageName + '-' + versionOf(root) + '.zip';
 }
 
 function main() {

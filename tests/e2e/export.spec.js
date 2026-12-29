@@ -88,12 +88,14 @@ test('the dialog: three targets, the Project file first and alone ticked on firs
   await expect(d.locator('.tile.target .tile-title')).toHaveText(['ZX Spectrum 128K', 'Pentagon', 'PC']);
   // .xay after .pt3, in Pro view (help text AF, 26 November 2026).
   // .tzx beside .tap (FMT-028, import-export.md 13).
-  await expect(d.locator('.tile.file .tile-ext')).toHaveText(['Project file', '.tap', '.tzx', '.asm', '.pt3', '.xay', '.psg', '.ym', '.vgm', 'WAV', 'Stems', '.musicxml', 'MP3', 'MIDI']);
+  await expect(d.locator('.tile.file .tile-ext')).toHaveText(['Project file', '.tap', '.tzx', '.asm', '.pt3', '.xay', '.psg', '.ym', '.vgm', 'WAV', 'Stems', '.musicxml']);
   await expect(d.locator('.tile.file', { hasText: 'Project file' }).locator('.tile-sub')).toHaveText('Keeps everything. Open it again to carry on.');
   // Read in the page: in the test tool's Firefox, evaluateAll here after the two text checks above crashed the page every time (5 of 5).
   const ticked = await page.evaluate(() => [...document.querySelectorAll('.dialog.export .tile.file input')].map((e) => [e.checked, e.disabled]));
-  expect(ticked).toEqual([[true, false], [false, false], [false, false], [false, false], [false, false], [false, false], [false, false], [false, false], [false, false], [false, false], [false, false], [false, false], [false, true], [false, true]]);
-  await expect(d.locator('.tile.file.coming .tile-sub')).toHaveText(['Coming later', 'Coming later']);
+  expect(ticked).toEqual([[true, false], [false, false], [false, false], [false, false], [false, false], [false, false], [false, false], [false, false], [false, false], [false, false], [false, false], [false, false]]);
+  // MP3 and MIDI are not built: their tiles are left out until v2.
+  await expect(d.locator('.tile.file.coming')).toHaveCount(0);
+  await expect(d.getByText('Coming later')).toHaveCount(0);
   await expect(d.locator('.tile.file', { hasText: '.asm' }).locator('.tile-sub')).toHaveText('For your game');
   await expect(d.locator('.tile.file', { hasText: '.tap' }).locator('.tile-sub')).toHaveText('Load and play');
   await expect(d.getByText('.ay')).toHaveCount(0);
@@ -629,7 +631,7 @@ test('in Simple view the dialog draws no .xay tile', PLATFORM, async ({ page }) 
   const d = page.getByRole('dialog', { name: 'Save as “Neon Harbour”' });
   await expect(d).toBeVisible();
   // Simple's stems file is "One file per part"; Pro keeps "Stems" (help text BG).
-  await expect(d.locator('.tile.file .tile-ext')).toHaveText(['Project file', '.tap', '.tzx', '.asm', '.pt3', '.psg', '.ym', '.vgm', 'WAV', 'One file per part', '.musicxml', 'MP3', 'MIDI']);
+  await expect(d.locator('.tile.file .tile-ext')).toHaveText(['Project file', '.tap', '.tzx', '.asm', '.pt3', '.psg', '.ym', '.vgm', 'WAV', 'One file per part', '.musicxml']);
 });
 
 test('with .tap ticked in Pro view: Address and Song address, empty for the usual place, and an address that does not fit holds the export back', PLATFORM, async ({ page }) => {

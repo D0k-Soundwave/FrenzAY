@@ -424,7 +424,7 @@
           return;
         }
         var now = CHOSEN[it.id](store.state);
-        model.CHOICES[it.id].forEach(function (c) {
+        model.choicesFor(it.id, store.state).forEach(function (c) {
           list.appendChild(row({ id: it.id, kind: 'item' }, act(function () { APPLY[it.id](c[0]); }), {
             cls: 'sub', noKey: true, role: 'menuitemradio', on: now === c[0], markSpace: true, text: t(c[1])
           }));

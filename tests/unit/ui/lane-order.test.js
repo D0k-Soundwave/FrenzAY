@@ -138,6 +138,9 @@ describe('the words of the order, ways per part, and mute and solo (help text W.
     // The clean buzz share's words (10 December 2026).
     expect(t('lane.way.cleanBuzzShare')).toBe('Buzz voice, shared cleanly');
     expect(t('lane.way.cleanBuzzShare-help')).toBe('The chords\' note sounds under the bass\'s buzz only where it fits exactly; elsewhere the buzz plays alone.');
+    // The counter line's way (help text BX.5): Arrange shows its words, not its id.
+    expect(t('lane.way.counterInGaps')).toBe('Counter line in gaps');
+    expect(t('lane.way.counterInGaps-help')).toBe('The counter line plays where a voice is free for a note\'s whole length, without hiss or buzz. Off: it is not heard.');
     const table = fs.readFileSync(path.join(ROOT, 'src/ui/strings-lanes-en.js'), 'utf8');
     for (const id of ['order-note.pro', 'order-up', 'order-down', 'mute', 'solo', 'mute.title', 'solo.title', 'give-room', 'ways-for', 'ways-none', 'notes.part']) {
       expect(table.indexOf("'placeholder.lane." + id + "'")).toBe(-1);

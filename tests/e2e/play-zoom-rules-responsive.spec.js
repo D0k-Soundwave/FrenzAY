@@ -2,8 +2,8 @@
 // REQ: UIX-002, UIX-015, EDT-008, EXP-014. The interaction standard, rules 1.6
 // (not scrub) and 1.7 (docs/design/interaction.md; help text BM), as one table
 // of rule by view: every view of the standard has a row, and each row says for
-// each test either 'has' (the shared test below runs on it), notYet(why) or
-// none(why) (the view has no time line).
+// each test either 'has' (the shared test below runs on it) or none(why) (it
+// does not apply to the view, with why).
 //
 //   place     a click on the ruler (a row number in the tracker) sets the place;
 //             while the song plays it carries on from there
@@ -23,7 +23,6 @@
 const { test, expect } = require('../helpers/clean-page.js');
 const { zoomChoice, reach, putAway } = require('../helpers/toolbar-choice.js');
 
-const notYet = (why) => ({ notYet: why });
 const none = (why) => ({ none: why });
 const TESTS = ['place', 'here', 'this', 'choice', 'buttons', 'wheel', 'fit', 'to-choice', 'move', 'pinch'];
 const all = (v) => Object.fromEntries(TESTS.map((k) => [k, v]));
@@ -81,13 +80,12 @@ const TABLE = {
   'sound-editors': {
     ...all('has'),
     ...Object.fromEntries(['place', 'here', 'this', 'choice'].map((k) => [k, none('a sound\'s own frames, not the song: it is heard from its keys and Test')])),
-    // The zoom buttons work on touch (tested sideways).
-    pinch: notYet('a finger draws on a lane at once (the pencil), so the lanes are drawn again under the second finger before it moves: a pinch needs the stroke held back until a second finger could come (a ruling)'),
+    // A second finger cancels the pencil stroke and becomes a pinch zoom (D0k's ruling): the sound is
+    // left as it was.
   },
   'sound-lanes': {
     ...all('has'),
     ...Object.fromEntries(['place', 'here', 'this', 'choice'].map((k) => [k, none('as the Draw view')])),
-    pinch: notYet('as the Draw view'),
   },
   'sounds': NO_TIME('a list of sounds'),
   'project-lists': NO_TIME('a list'),
@@ -371,6 +369,7 @@ const VIEWS = {
       if (await tool.isVisible()) await tool.click();
       await expect(page.locator('[data-ia-view="sound-editors"] [data-ia-item="s7"]').first()).toBeVisible();
     },
+    data: (page) => page.evaluate(() => JSON.stringify(window.App.ui.app.store.state.song.samples[0])),
     item: (page) => page.locator('[data-ia-view="sound-editors"] [data-ia-item="s3"]').first(),
     async choose(page) { await page.evaluate(() => window.App.ui.interact.view('sound-editors').choose(['s2', 's3'])); },
   },
@@ -395,6 +394,7 @@ const VIEWS = {
       });
       await expect(page.locator('[data-ia-view="sound-lanes"] [data-ia-item="volume:4"]')).toBeVisible();
     },
+    data: (page) => page.evaluate(() => JSON.stringify(window.App.ui.app.store.state.song.samples[0])),
     item: (page) => page.locator('[data-ia-view="sound-lanes"] [data-ia-item="volume:3"]'),
     async choose(page) { await page.evaluate(() => window.App.ui.interact.view('sound-lanes').choose(['volume:2', 'volume:3'])); },
   },
@@ -649,6 +649,8 @@ const RUN = {
     const send = (type, pts) => client.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, i) => ({ x: Math.round(p.x), y: Math.round(p.y), id: i })) });
     const s0 = await scroller(page, name);
     const z0 = await zoomOf(page, name);
+    // Where a finger draws (the sound views' pencil), the second finger cancels the stroke: nothing is written.
+    const before = v.data ? await v.data(page) : null;
     const c = { x: s0.box.x + s0.box.width / 2, y: s0.box.y + s0.box.height / 2 };
     const y = s0.axis === 'y';
     const pts = (d) => [{ x: c.x - (y ? 0 : d), y: c.y - (y ? d : 0) }, { x: c.x + (y ? 0 : d), y: c.y + (y ? d : 0) }];
@@ -656,6 +658,7 @@ const RUN = {
     for (let d = 40; d <= 110; d += 10) await send('touchMove', pts(d));
     await send('touchEnd', []);
     await expect.poll(() => zoomOf(page, name), 'a pinch zooms in').toBeGreaterThan(z0 * 1.3);
+    if (v.data) expect(await v.data(page), 'the pinch wrote nothing').toBe(before);
   },
 };
 
@@ -671,7 +674,7 @@ for (const [name, row] of Object.entries(TABLE)) {
     for (const k of TESTS) {
       const cell = row[k];
       if (cell !== 'has') {
-        test.skip(`${k}: ${cell.notYet ? 'not yet' : 'does not apply'}: ${(cell.notYet || cell.none)}`, () => {});
+        test.skip(`${k}: does not apply: ${cell.none}`, () => {});
         continue;
       }
       test(`${k}`, async ({ page, browserName }, info) => {

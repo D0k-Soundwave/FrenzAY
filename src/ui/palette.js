@@ -69,7 +69,7 @@
           var keys = ui.hasString(keyId) ? cap(t(keyId)) : '';
           var icon = MENU_ICON[menu.id];
           if (it.kind === 'sub') {
-            (model.CHOICES[it.id] || []).forEach(function (c) {
+            model.choicesFor(it.id, store.state).forEach(function (c) {
               add(it.id + ':' + c[0], label + ': ' + t(c[1], null, view), where, function () { menus.choose(it.id, c[0]); }, { keys: it.id === 'view.display' ? 'Alt ' + (['tracker', 'roll', 'notation', 'tab', 'split'].indexOf(c[0]) + 1) : '', words: wordsOf(it.id), icon: icon });
             });
             return;

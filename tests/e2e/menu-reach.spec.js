@@ -195,6 +195,17 @@ test('the Menu button opens a panel of the menu names with the chosen one\'s ite
   await expect(items(page, 'File')).toHaveCount(0);
 });
 
+// Simple on a PC does not show the notes as Notation or Tab yet: those two choices are left out of the
+// display list until they are built there (menus.md: not shown until built; UIX-037).
+test('Simple\'s display list on a PC leaves out Notation and Tab', async ({ page }, testInfo) => {
+  await start(page, testInfo, SIZES[0], 'simple');
+  await openPanel(page);
+  const names = page.getByRole('menu', { name: 'Menu', exact: true });
+  await names.getByRole('menuitem', { name: 'View', exact: true }).hover();
+  await items(page, 'View').getByRole('menuitem', { name: 'Tracker, Piano roll, Notation, Split or Tab' }).click();
+  await expect(items(page, 'View').getByRole('menuitemradio')).toHaveText(['Tracker', 'Piano roll', 'Split']);
+});
+
 // The pop-out list is never missed: the two columns touch, so the pointer never leaves the panel
 // on its way across, and a pointer moving towards the open items crosses other names without
 // swapping the list. A straight move down the names still swaps at once.

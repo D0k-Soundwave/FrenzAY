@@ -98,6 +98,21 @@ describe('release zip tool', () => {
     expect(T.zipName(ROOT)).toBe(identity.packageName + '-' + identity.version + '.zip');
   });
 
+  // The version's one source is package.json's; the release copy's identity file is stamped from it.
+  it('the release copy\'s identity file carries package.json\'s version, whatever the working copy says', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    expect(entries.get('src/identity.js').data.toString('utf8')).toContain("version: '" + pkg.version + "'");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zip-version-'));
+    try {
+      fs.mkdirSync(path.join(dir, 'src'));
+      fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'x', version: '4.5.6' }, null, 2) + '\n');
+      fs.writeFileSync(path.join(dir, 'src', 'identity.js'), fs.readFileSync(path.join(ROOT, 'src', 'identity.js'), 'utf8'));
+      const z = readZip(T.buildZip(dir, ['src/identity.js']));
+      expect(z.get('src/identity.js').data.toString('utf8')).toContain("version: '4.5.6'");
+      expect(T.zipName(dir)).toBe(identity.packageName + '-4.5.6.zip');
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+
   it('a small folder round trips, empty and large files included', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'portable-'));
     try {

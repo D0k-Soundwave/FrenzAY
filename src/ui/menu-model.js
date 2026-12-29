@@ -120,6 +120,17 @@
     'view.theme': [['dark', 'theme.dark'], ['light', 'theme.light'], ['contrast', 'theme.contrast'], ['retro', 'theme.retro']]
   };
 
+  // The choices a sub list shows for the state ({ view, layoutClass }): Simple on a PC or tablet
+  // does not show the notes as Notation or Tab yet, so those two are left out there until they are
+  // built (menus.md: not shown until built; UIX-037). Every other list is whole.
+  var NOT_IN_SIMPLE_WIDE = { 'view.display': ['notation', 'tab'] };
+  function choicesFor(id, s) {
+    var all = CHOICES[id] || [];
+    var out = NOT_IN_SIMPLE_WIDE[id];
+    if (!out || !s || s.view !== 'simple' || s.layoutClass === 'phone') return all;
+    return all.filter(function (c) { return out.indexOf(c[0]) === -1; });
+  }
+
   // The shortcut as the aria-keyshortcuts attribute says it.
   function ariaKeys(text) {
     return text.replace('Alt+1 to 5', 'Alt+1 Alt+2 Alt+3 Alt+4 Alt+5').replace(/\bCtrl\b/, 'Control').replace(/\bPage Up\b/, 'PageUp').replace(/\bPage Down\b/, 'PageDown');
@@ -157,5 +168,5 @@
     return -1;
   }
 
-  ui.menuModel = { MENUS: MENUS, SIMPLE_HIDDEN: SIMPLE_HIDDEN, CHOICES: CHOICES, MAX_ITEMS: MAX_ITEMS, ariaKeys: ariaKeys, proOnly: proOnly, simpleSplit: simpleSplit, count: count, byLetter: byLetter };
+  ui.menuModel = { MENUS: MENUS, SIMPLE_HIDDEN: SIMPLE_HIDDEN, CHOICES: CHOICES, choicesFor: choicesFor, MAX_ITEMS: MAX_ITEMS, ariaKeys: ariaKeys, proOnly: proOnly, simpleSplit: simpleSplit, count: count, byLetter: byLetter };
 })();

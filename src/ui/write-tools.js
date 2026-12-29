@@ -479,11 +479,13 @@
       var span = { from: 0, to: Math.max(0, reachedRow) };
       var into = target ? t('check.channel', { letter: ui.gridName(song(), target.channel) }) : t('part.' + part);
       var refused = null;
+      var left = 0;
       if (n && target && ui.gridVirtualRefusal) {
         // Pro: on the virtual channel a note where there is no room is refused, as the tracker's Write refuses it (UIX-023).
         recorded = recorded.filter(function (x) {
           var why = ui.gridVirtualRefusal(store, target.channel, x.row);
           if (why && refused === null) refused = why;
+          if (why) left++;
           return !why;
         });
         n = recorded.length;
@@ -506,7 +508,9 @@
       played = []; open = {}; down = {}; t0 = null;
       store.set({
         recording: null, selection: [], note: null,
-        notice: refused || (n ? t(n === 1 ? 'record.done.one' : 'record.done', { n: n, part: into }) : t('record.nothing'))
+        // Some written and some left out: one notice with both (help text BY); none written: the room message alone.
+        notice: refused && n ? t('record.some-left-out', { n: n, channel: into, m: left, why: refused })
+          : refused || (n ? t(n === 1 ? 'record.done.one' : 'record.done', { n: n, part: into }) : t('record.nothing'))
       });
     }
 

@@ -325,6 +325,12 @@
     }
 
     // The parts of the section chosen, as elements.
+    // Whether a section has rows to show here; one with nothing on it is left out of the list until it
+    // has (menus.md; UIX-037): Sound and About have none yet.
+    function filled(s) {
+      return s === 'files' || (s === 'look' && !!theme) || (s === 'saving' && !!options.mySounds) || (s === 'keys' && !!options.keys && !!ui.keyBindings)
+        || (s === 'help' && !!options.hover && !!ui.HOVER);
+    }
     function sectionParts() {
       return section === 'files' ? filesSection() : section === 'look' && theme ? lookSection() : section === 'saving' && options.mySounds ? savingSection() : section === 'keys' && options.keys && ui.keyBindings ? keysSection() : section === 'help' && options.hover && ui.HOVER ? helpSection()
         : [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.' + section) }), h(doc, 'p', { class: 'settings-help', text: t('settings.empty') })];
@@ -360,7 +366,8 @@
       closeLabel: t('common.close'), closeText: true, closeHelp: 'settings.title',
       escape: function (close) { stopRecording(); close(); },
       build: function () {
-        var nav = h(doc, 'nav', { class: 'settings-nav', 'aria-label': t('settings.title') }, model.SECTIONS.map(function (s) {
+        if (!filled(section)) section = 'files';
+        var nav = h(doc, 'nav', { class: 'settings-nav', 'aria-label': t('settings.title') }, model.SECTIONS.filter(filled).map(function (s) {
           var b = h(doc, 'button', { class: 'settings-section', type: 'button', 'data-help': 'settings.section.' + s, text: t('settings.section.' + s),
             on: { click: function () { stopRecording(); said = ''; section = s; draw(); } } });
           navButtons[s] = b;

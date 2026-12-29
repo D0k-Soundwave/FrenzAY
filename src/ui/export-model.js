@@ -25,7 +25,8 @@
   // The reference machine (ENG-010): the machine table's first listed row.
   function reference() { return core.machines.listed()[0].id; }
 
-  // ready: false shows the tile switched off, with export.coming.
+  // ready: false is a file not built yet: its tile is left out until v2
+  // (UIX-037); the tile code and export.coming are kept for then.
   var FILES = [
     // The project file (import-export.md 12.2): first, in a group of its
     // own, on every target. Its ending is the identity file's.
@@ -72,10 +73,11 @@
     return null;
   }
 
-  // Whether a file's tile is shown in a view: .xay in Pro view only.
+  // Whether a file's tile is shown in a view: .xay in Pro view only; a
+  // file not built yet in neither.
   function shown(id, view) {
     var f = fileOf(id);
-    return !!f && !(f.pro && view === 'simple');
+    return !!f && f.ready && !(f.pro && view === 'simple');
   }
 
   // Whether a file can be ticked for a target. A file a machine's own

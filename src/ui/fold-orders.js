@@ -189,7 +189,8 @@
     // Tempo and Position, in that order [A: the order after the written levels is read from the board's left-to-
     // right groups, play controls kept longest; the design side may reorder it]. The song title (the menu bar)
     // shortens with an ellipsis and shows in full on hover. Items with built: false are not built yet: Scroll and the
-    // song progress bar are a later job's (they change playback). Pro's Play at is in the menu row beside the search
+    // song progress bar are a later job's (they change playback); the progress bar is drawn (boards desktop-175 and
+    // desktop-188) as its own strip under the bar. Pro's Play at is in the menu row beside the search
     // (board desktop-215b; its entry is in 'menu-bar'), so this bar holds no room for it; Simple's sits in its play
     // bar right of Metronome (board desktop-202) and holds its room there (`width`, in CSS px, { one, four }: its one
     // button, and its four choices from `fourFrom` px of window) so the later job adds it by data.
@@ -205,7 +206,7 @@
         item('speed', '.readout.speed', null), item('octave-step', '.readout.octave, .readout.step, .readout.compact', null),
         item('chip', '.chip-button', null), item('channels', '.channels', null, true), item('meter', '.level', null, true),
         item('scroll', '.play-scroll', null, true, false, { built: false, width: null, widthFrom: 'layout.md 3 gives no place for Scroll yet' }),
-        item('progress', '.play-progress', null, true, false, { built: false, width: null, widthFrom: 'no board draws the song progress bar' }),
+        item('progress', '.play-progress', null, true, false, { built: false, width: null, widthFrom: 'boards desktop-175 (Pro) and desktop-188 (Simple) draw it as a full-width strip under the play bar, so it takes no room in this row' }),
         item('more', '[data-fold~="more"]', null, true)
       ]
     },

@@ -23,9 +23,10 @@
     // (D0k, 12 December 2026).
     authorAddress: 'https://github.com/D0k-Soundwave',
 
-    // The version, set here only and read as App.version. The release tool
-    // stamps it, and the package files' copies, at once:
-    // node scripts/set-version.js 1.0.0
+    // The version, read as App.version and shown on the About screen. Its one
+    // source is package.json's version, copied here by the release tool
+    // (node scripts/set-version.js 1.0.0, or with no version to copy it again)
+    // and in the release copy; never set by hand.
     version: '0.0.0',
 
     // The release date as the About screen shows it, for example '5 December 2026'.

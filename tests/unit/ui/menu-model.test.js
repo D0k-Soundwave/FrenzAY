@@ -127,6 +127,16 @@ describe('the menus in Simple view', () => {
     expect(names(s.main).concat(names(s.more)).filter((id) => id.startsWith('octave.'))).toEqual([]);
     expect(names(s.main)).toEqual(['instrument.choose', 'sounds.make']);
   });
+  // Simple on a PC or tablet does not show the notes as Notation or Tab yet: those two choices are left out
+  // until they are built there (menus.md; UIX-037). Pro, and Simple on a phone, keep all five.
+  it('leave Notation and Tab out of the display choices in Simple on a PC or tablet', () => {
+    const ids = (s) => m.choicesFor('view.display', s).map((c) => c[0]);
+    expect(ids({ view: 'simple', layoutClass: 'desktop' })).toEqual(['tracker', 'roll', 'split']);
+    expect(ids({ view: 'simple', layoutClass: 'tablet' })).toEqual(['tracker', 'roll', 'split']);
+    expect(ids({ view: 'simple', layoutClass: 'phone' })).toEqual(['tracker', 'roll', 'notation', 'split', 'tab']);
+    for (const layoutClass of ['desktop', 'tablet', 'phone']) expect(ids({ view: 'pro', layoutClass })).toEqual(['tracker', 'roll', 'notation', 'split', 'tab']);
+    expect(m.choicesFor('view.theme', { view: 'simple', layoutClass: 'desktop' })).toEqual(m.CHOICES['view.theme']);
+  });
   it('leave the File, Song, Tools and Help menus whole', () => {
     ['file', 'song', 'tools', 'help'].forEach((id) => expect(m.simpleSplit(by(id)).more.length, id).toBe(0));
     expect(names(m.simpleSplit(by('pattern')).more)).toEqual(['pattern.insert-row', 'pattern.delete-row', 'pattern.length', 'pattern.double', 'pattern.halve', 'pattern.swap-left', 'pattern.swap-right', 'pattern.fade-in', 'pattern.fade-out']);

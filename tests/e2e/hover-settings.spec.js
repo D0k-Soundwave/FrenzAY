@@ -46,7 +46,7 @@ test.describe('Settings > Help (board desktop-204)', () => {
     await open(page);
     await openSettings(page, 'Help');
     const d = dialog(page);
-    await expect(d.locator('.settings-section')).toHaveText(['Look', 'Sound', 'Keyboard and MIDI', 'Files', 'Saving', 'Help', 'About']);
+    await expect(d.locator('.settings-section')).toHaveText(['Look', 'Keyboard and MIDI', 'Files', 'Saving', 'Help']);
     await expect(d.locator('.settings-section[aria-current="true"]')).toHaveText('Help');
     await expect(group(d, 'Hover help').getByRole('radio')).toHaveText(['Show after a pause', 'Only when I press F1']);
     await expect(chosen(d, 'Hover help')).toHaveText('Show after a pause');

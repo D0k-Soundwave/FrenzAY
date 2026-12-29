@@ -113,6 +113,47 @@ test.describe('Pro', () => {
     expect(await state(page, 'notice')).toMatch(/^No room on row [0-9A-F]{2}: A, B, C all sound there\.$/);
   });
 
+  // Some notes with room and some without: one notice says both (help text BY, record.some-left-out).
+  test('Record on the virtual channel: notes with room are written, and one notice names those left out and why', async ({ page }) => {
+    await open(page, 'pro');
+    await page.evaluate(() => {
+      const App = window.App, st = App.ui.app.store;
+      st.setSong(App.core.createSong({ rows: 64 }));
+      st.edit((sg) => {
+        const p = sg.patterns[sg.positions[0]];
+        // A, B and C sound on the first 32 rows only, each ended at row 32: the virtual channel has room from there on.
+        ['1A', '1B', '1C'].forEach((c, i) => {
+          for (let r = 0; r < 32; r++) p.channels[c][r] = { note: 40 + 12 * i, sample: 0, volume: 15 };
+          p.channels[c][32] = { note: 'off' };
+        });
+        App.core.ensureVirtualList(p)[60] = { note: 57, sample: 0, volume: 15 };
+        return true;
+      }, null);
+    });
+    const d = await page.evaluate(() => window.App.ui.gridPattern(window.App.ui.app.store).columns.findIndex((c) => c && c.virtual));
+    expect(d).toBeGreaterThan(-1);
+    await page.evaluate((c) => window.App.ui.app.store.set({ channel: c, row: 0, position: 0, instrument: null }), d);
+    await chooseKeys(page, 'record');
+    await page.getByRole('dialog', { name: 'This channel already has notes here.' }).locator('.record-add').click();
+    await page.waitForFunction(() => window.App.ui.app.store.state.recording === 'on' && window.App.ui.app.store.state.playRow !== null, null, { timeout: 15000 });
+    await page.waitForFunction(() => window.App.ui.app.store.state.playRow >= 4, null, { timeout: 15000 });
+    await page.keyboard.down('q');
+    await page.waitForTimeout(150);
+    await page.keyboard.up('q');
+    await page.waitForFunction(() => window.App.ui.app.store.state.playRow >= 40, null, { timeout: 15000 });
+    await page.keyboard.down('w');
+    await page.waitForTimeout(150);
+    await page.keyboard.up('w');
+    await page.locator('.transport > [data-help="transport.stop"]').click();
+    await page.waitForFunction(() => window.App.ui.app.store.state.recording === null, null, { timeout: 15000 });
+    const rows = await page.evaluate((c) => window.App.ui.gridPattern(window.App.ui.app.store).channels[c].map((x, r) => (x && typeof x.note === 'number' ? r : -1)).filter((r) => r >= 0), d);
+    // The note kept at row 60, and the one recorded with room; the one where A, B and C sound is left out.
+    expect(rows.length).toBe(2);
+    expect(rows[0]).toBeGreaterThanOrEqual(32);
+    expect(rows[1]).toBe(60);
+    expect(await state(page, 'notice')).toMatch(/^Recorded 1 notes into Channel [A-Z]\. 1 had no room and were left out: No room on row [0-9A-F]{2}: A, B, C all sound there\.$/);
+  });
+
   test('the Keys box and each of its choices show one card: what each choice does and the keyboards it covers (board desktop-194)', async ({ page }) => {
     await open(page, 'pro');
     await page.evaluate(() => window.App.platform.ready().then((a) => a.setSetting('tips', { seen: {}, enabled: false })));

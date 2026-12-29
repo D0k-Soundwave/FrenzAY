@@ -48,7 +48,7 @@ describe('what the dialog offers', () => {
   // .pt3, in Pro view only (tests/unit/ui/export-xay.test.js); it is for the
   // Spectrum's player, so not for PC.
   // The Project file first, on every target (import-export.md 12.2).
-  it('the Project file, then the files in their three groups; MP3 and MIDI shown switched off, with no .ay and no .nex; .tap, .tzx, .asm and .xay only for the Spectrum', () => {
+  it('the Project file, then the files in their three groups; MP3 and MIDI not built and never shown, with no .ay and no .nex; .tap, .tzx, .asm and .xay only for the Spectrum', () => {
     expect(model.FILES.map((f) => [f.id, f.group, f.ready])).toEqual([
       ['project', 'project', true],
       // .tzx beside the .tap (FMT-028, import-export.md 13).
@@ -60,6 +60,12 @@ describe('what the dialog offers', () => {
       expect(model.FILES.filter((f) => model.usable(f.id, target)).map((f) => f.id)).toEqual(['project', 'tap', 'tzx', 'asm', 'pt3', 'xay', 'psg', 'ym', 'vgm', 'wav', 'stems', 'musicxml']);
     }
     expect(model.FILES.filter((f) => model.usable(f.id, 'PC')).map((f) => f.id)).toEqual(['project', 'pt3', 'psg', 'ym', 'vgm', 'wav', 'stems', 'musicxml']);
+    // The tiles not built yet are left out until v2, in either view.
+    for (const view of ['simple', 'pro']) {
+      expect(model.shown('mp3', view)).toBe(false);
+      expect(model.shown('midi', view)).toBe(false);
+      expect(model.shown('wav', view)).toBe(true);
+    }
   });
 
   // This test first read "fits PT3 exactly" on the 128K. That song is

@@ -39,7 +39,7 @@ test('Settings loads the first time it is opened: six sections, Files open, as t
   await openSettings(page);
   expect(await page.evaluate(() => window.App.loaded('settings'))).toBe(true);
   const d = dialog(page);
-  await expect(d.locator('.settings-section')).toHaveText(['Look', 'Sound', 'Keyboard and MIDI', 'Files', 'Saving', 'Help', 'About']);
+  await expect(d.locator('.settings-section')).toHaveText(['Look', 'Keyboard and MIDI', 'Files', 'Saving', 'Help']);
   await expect(d.locator('.settings-section[aria-current="true"]')).toHaveText('Files');
   await expect(d.getByRole('radiogroup', { name: 'Spectrum song form' }).getByRole('radio')).toHaveText(['Smallest', 'Compact (XAY)', 'Stream']);
   await expect(on(d, 'Spectrum song form')).toHaveText('Smallest');
@@ -148,13 +148,14 @@ test('a first song touched before the database answers is left as it is', PLATFO
   expect(s).toEqual({ machine: 'ZX128', title: 'Touched' });
 });
 
-test('the other sections are there, with nothing to set yet', async ({ page }) => {
+// A page with nothing on it is not shown until it has rows (menus.md): Sound and About.
+test('a section with nothing to set is left out of the list', async ({ page }) => {
   await open(page);
   await openSettings(page);
   const d = dialog(page);
-  await d.getByRole('button', { name: 'Sound', exact: true }).click();
-  await expect(d.locator('.settings-section[aria-current="true"]')).toHaveText('Sound');
-  await expect(d.locator('.settings-title')).toHaveText('Sound');
+  await expect(d.getByRole('button', { name: 'Sound', exact: true })).toHaveCount(0);
+  await expect(d.getByRole('button', { name: 'About', exact: true })).toHaveCount(0);
+  await expect(d.getByText('Nothing to set here yet.')).toHaveCount(0);
 });
 
 test('Close is a text button at the top right, each machine\'s files sit on one line in the UI font, and Ctrl+Comma opens Settings in Pro view', async ({ page }) => {

@@ -47,3 +47,12 @@ describe('writing a recording into a channel', () => {
     expect(tracker.writeRecorded(pat(8, {}), 0, [], 'replace', { from: 0, to: 7 }, {})).toBe(0);
   });
 });
+
+// Help text BY: a Pro recording that leaves some notes out for lack of room says both facts in one notice.
+describe('the notice when some recorded notes had no room', () => {
+  load('src/ui/strings-write-en.js');
+  it('names the notes written, the channel, the notes left out and the room message\'s reason', () => {
+    expect(App.ui.t('record.some-left-out', { n: 3, channel: 'Channel D', m: 2, why: 'No room on row 05: A, B, C all sound there.' }))
+      .toBe('Recorded 3 notes into Channel D. 2 had no room and were left out: No room on row 05: A, B, C all sound there.');
+  });
+});

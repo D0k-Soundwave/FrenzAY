@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The Export dialog, drawn as board desktop-09 with the differences in
 // docs/design/import-export.md section 3: where it will play, the files in
-// their three groups (those not built yet shown switched off, "Coming
-// later"), WAV's bits and loop under its tile, the ready check, the file
+// their three groups (those not built yet left out until v2), WAV's bits and loop under its tile, the ready check, the file
 // name and the Export button. The workings are in export-model.js.
 //
 // Loaded on first use, with the writers.

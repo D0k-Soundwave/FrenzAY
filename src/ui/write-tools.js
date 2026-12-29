@@ -509,7 +509,9 @@
       store.set({
         recording: null, selection: [], note: null,
         // Some written and some left out: one notice with both (help text BY); none written: the room message alone.
-        notice: refused && n ? t('record.some-left-out', { n: n, channel: into, m: left, why: refused })
+        // One note written or left out takes its own row (help text BY: .one-in, .one-out, .one-both).
+        notice: refused && n ? t('record.some-left-out' + (n === 1 ? (left === 1 ? '.one-both' : '.one-in') : (left === 1 ? '.one-out' : '')),
+          { n: n, channel: into, m: left, why: refused })
           : refused || (n ? t(n === 1 ? 'record.done.one' : 'record.done', { n: n, part: into }) : t('record.nothing'))
       });
     }

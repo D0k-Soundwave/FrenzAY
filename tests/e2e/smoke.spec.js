@@ -5,7 +5,6 @@ const { test, expect } = require('../helpers/clean-page.js');
 const { chooseKeys } = require('../helpers/keys-choice.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
-const { waitingFor } = require('../helpers/waiting.js');
 
 // These are Pro view's screens; Simple is the default for a new user.
 startInPro(test);
@@ -41,12 +40,13 @@ test('typing a note in the pattern editor adds it', async ({ page }) => {
   await expect(grid.getByRole('gridcell').filter({ hasText: /C-/ })).toHaveCount(1);
 });
 
-test('About screen shows licences and credits', PLATFORM, async ({ page }) => {
-  waitingFor(test, 'M4.4', 'the About screen');
+test('Help > About shows who made it and the version', PLATFORM, async ({ page }) => {
   await page.goto('index.html');
-  await page.getByRole('button', { name: /about/i }).click();
-  const dialog = page.getByRole('dialog', { name: /about/i });
-  await expect(dialog).toContainText('GPL-3.0-or-later');
-  await expect(dialog).toContainText('ayumi');
-  await expect(dialog).toContainText('Bulba');
+  await page.evaluate(() => window.App.ui.app.ready);
+  const help = page.getByRole('button', { name: 'Help', exact: true });
+  if (await help.count()) await help.first().click(); else await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'About ' + identity.name }).click();
+  const dialog = page.getByRole('dialog', { name: 'About ' + identity.name });
+  await expect(dialog).toContainText('Made by D0k (Raww Arse)');
+  await expect(dialog).toContainText(require('../../package.json').version);
 });

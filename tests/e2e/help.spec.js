@@ -3,7 +3,6 @@
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
-const { waitingFor } = require('../helpers/waiting.js');
 
 // These are Pro view's screens; Simple is the default for a new user.
 startInPro(test);
@@ -95,17 +94,25 @@ test('a control\'s own hover words show on the shared card after the wait, and k
 });
 
 test('arpeggio speed explains frames in real time', async ({ page, isMobile }) => {
-  waitingFor(test, 'M4.3', 'the Arpeggio Builder (the Chords stage)');
   test.skip(isMobile, 'touch path is covered below');
   await startApp(page);
   await waitSeconds(page, 1);
+  // An arpeggio to show: the speeds are drawn for the one chosen.
+  await page.evaluate(() => {
+    const song = window.App.ui.app.store.state.song;
+    const copy = JSON.parse(JSON.stringify(song));
+    copy.ornaments.push({ name: 'Minor 7th', loop: 0, steps: [0, 3, 7, 10] });
+    window.App.ui.app.store.setSong(copy);
+    window.App.ui.app.store.set({ arpeggio: copy.ornaments.length - 1 });
+  });
   await page.keyboard.press('F3'); // Chords stage
+  await expect(page.getByRole('radiogroup', { name: 'How fast the notes change' })).toBeVisible();
   const four = page.getByRole('radio', { name: /^4 frames$/ });
   await four.hover();
   const card = page.getByRole('tooltip');
   await expect(card).toBeVisible({ timeout: 1500 });
   await expect(card).toContainText('80 milliseconds (0.08 seconds)');
-  await expect(card).toContainText('12.5 notes a second');
+  await expect(card).toContainText('so 12.5 a second');
   await expect(card).toContainText(/Frame/);
   await expect(card).toContainText(/Arpeggio/);
 });

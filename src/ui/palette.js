@@ -28,7 +28,7 @@
     'file.settings': 'options preferences', 'edit.history': 'undo steps changes snapshot', 'view.simple': 'beginner easy', 'view.pro': 'tracker expert',
     'view.project': 'sidebar left', 'view.mixer': 'channels bottom', 'view.theme': 'colours colors dark light contrast retro', 'song.tempo': 'speed bpm', 'song.key': 'scale time signature beat',
     'view.layout': 'layout timeline classic standard tracker daw grid', 'view.order': 'order chip as heard left right spread stereo channels',
-    'tempo.tap': 'speed bpm', 'help.about': 'licence license version credits thanks source code', 'edit.tidy': 'quantise quantize timing beat', 'pattern.length': 'rows', 'simple.metronome': 'click beat'
+    'tempo.tap': 'speed bpm', 'sounds.make': 'new instrument instr', 'help.about': 'licence license version credits thanks source code', 'edit.tidy': 'quantise quantize timing beat', 'pattern.length': 'rows', 'simple.metronome': 'click beat'
   };
   // One thing, three names (UIX-026): the block commands are found as
   // block, pattern or clip, the channel commands as part, channel or track.
@@ -64,13 +64,13 @@
             if (commands && typeof commands.open === 'function') add(it.id, t(it.label || 'menu.item.' + it.id, null, view), where, function () { commands.open(); }, { words: 'songs last used', icon: MENU_ICON.file });
             return;
           }
-          var label = t(it.label || 'menu.item.' + it.id, null, view);
+          var label = t(model.labelFor(it, store.state), null, view);
           var keyId = it.keyId || 'menu.key.' + it.id;
           var keys = ui.hasString(keyId) ? cap(t(keyId)) : '';
           var icon = MENU_ICON[menu.id];
           if (it.kind === 'sub') {
             model.choicesFor(it.id, store.state).forEach(function (c) {
-              add(it.id + ':' + c[0], label + ': ' + t(c[1], null, view), where, function () { menus.choose(it.id, c[0]); }, { keys: it.id === 'view.display' ? 'Alt ' + (['tracker', 'roll', 'notation', 'tab', 'split'].indexOf(c[0]) + 1) : '', words: wordsOf(it.id), icon: icon });
+              add(it.id + ':' + c[0], label + ': ' + t(c[1], null, view), where, function () { menus.choose(it.id, c[0]); }, { keys: it.id === 'view.display' ? 'Alt ' + (['tracker', 'roll', 'notation', 'split', 'tab'].indexOf(c[0]) + 1) : '', words: wordsOf(it.id), icon: icon });
             });
             return;
           }

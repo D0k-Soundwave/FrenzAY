@@ -434,6 +434,9 @@
     'record.done.one': 'Recorded 1 note into {part}.',
     // Help text BY: a Pro recording that left some notes out for lack of room; {why} is the room message.
     'record.some-left-out': 'Recorded {n} notes into {channel}. {m} had no room and were left out: {why}',
+    'record.some-left-out.one-in': 'Recorded 1 note into {channel}. {m} had no room and were left out: {why}',
+    'record.some-left-out.one-out': 'Recorded {n} notes into {channel}. 1 had no room and was left out: {why}',
+    'record.some-left-out.one-both': 'Recorded 1 note into {channel}. 1 had no room and was left out: {why}',
     'record.nothing': 'Nothing was played.',
     'record.hint': "Play the keys Z to M and Q to I, or a MIDI keyboard · the keys beside the roll work too",
 

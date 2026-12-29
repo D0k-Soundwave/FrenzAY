@@ -55,4 +55,10 @@ describe('the notice when some recorded notes had no room', () => {
     expect(App.ui.t('record.some-left-out', { n: 3, channel: 'Channel D', m: 2, why: 'No room on row 05: A, B, C all sound there.' }))
       .toBe('Recorded 3 notes into Channel D. 2 had no room and were left out: No room on row 05: A, B, C all sound there.');
   });
+  it('one note written or left out takes its own words', () => {
+    const why = 'No room.';
+    expect(App.ui.t('record.some-left-out.one-in', { channel: 'Channel D', m: 2, why })).toBe('Recorded 1 note into Channel D. 2 had no room and were left out: No room.');
+    expect(App.ui.t('record.some-left-out.one-out', { n: 3, channel: 'Channel D', why })).toBe('Recorded 3 notes into Channel D. 1 had no room and was left out: No room.');
+    expect(App.ui.t('record.some-left-out.one-both', { channel: 'Channel D', why })).toBe('Recorded 1 note into Channel D. 1 had no room and was left out: No room.');
+  });
 });

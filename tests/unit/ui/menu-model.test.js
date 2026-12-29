@@ -137,6 +137,14 @@ describe('the menus in Simple view', () => {
     for (const layoutClass of ['desktop', 'tablet', 'phone']) expect(ids({ view: 'pro', layoutClass })).toEqual(['tracker', 'roll', 'notation', 'split', 'tab']);
     expect(m.choicesFor('view.theme', { view: 'simple', layoutClass: 'desktop' })).toEqual(m.CHOICES['view.theme']);
   });
+  it('name in the display label only the choices the list shows (one filter for both)', () => {
+    const label = (s) => App.ui.t(m.labelFor({ id: 'view.display' }, s));
+    expect(label({ view: 'simple', layoutClass: 'desktop' })).toBe('Tracker, Piano roll or Split');
+    expect(label({ view: 'simple', layoutClass: 'tablet' })).toBe('Tracker, Piano roll or Split');
+    expect(label({ view: 'simple', layoutClass: 'phone' })).toBe('Tracker, Piano roll, Notation, Split or Tab');
+    expect(label({ view: 'pro', layoutClass: 'desktop' })).toBe('Tracker, Piano roll, Notation, Split or Tab');
+    expect(m.labelFor({ id: 'view.theme' }, { view: 'simple' })).toBe('menu.item.view.theme');
+  });
   it('leave the File, Song, Tools and Help menus whole', () => {
     ['file', 'song', 'tools', 'help'].forEach((id) => expect(m.simpleSplit(by(id)).more.length, id).toBe(0));
     expect(names(m.simpleSplit(by('pattern')).more)).toEqual(['pattern.insert-row', 'pattern.delete-row', 'pattern.length', 'pattern.double', 'pattern.halve', 'pattern.swap-left', 'pattern.swap-right', 'pattern.fade-in', 'pattern.fade-out']);

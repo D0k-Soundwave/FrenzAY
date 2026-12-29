@@ -151,7 +151,7 @@ test.describe('Pro', () => {
     expect(rows.length).toBe(2);
     expect(rows[0]).toBeGreaterThanOrEqual(32);
     expect(rows[1]).toBe(60);
-    expect(await state(page, 'notice')).toMatch(/^Recorded 1 notes into Channel [A-Z]\. 1 had no room and were left out: No room on row [0-9A-F]{2}: A, B, C all sound there\.$/);
+    expect(await state(page, 'notice')).toMatch(/^Recorded 1 note into Channel [A-Z]\. 1 had no room and was left out: No room on row [0-9A-F]{2}: A, B, C all sound there\.$/);
   });
 
   test('the Keys box and each of its choices show one card: what each choice does and the keyboards it covers (board desktop-194)', async ({ page }) => {

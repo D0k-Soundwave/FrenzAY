@@ -60,16 +60,13 @@ test.describe('responsive layout', () => {
     expect(small).toEqual([]);
   });
 
-  test('phone shows bottom stage tabs and one channel at a time', async ({ page }) => {
-    waitingFor(test, 'M4.7', "Pro view's phone layout: one channel at a time and the note pad");
+  // The Pro phone as built: the pattern, with no stage tabs and no note pad (the pages and the keyboard instead).
+  test('the Pro phone shows the pattern with no stage tabs or note pad', async ({ page }) => {
     await startApp(page);
     test.skip((await layoutClass(page)) !== 'phone');
-    const nav = page.getByRole('navigation', { name: /stages/i });
-    await expect(nav).toBeVisible();
-    const box = await nav.boundingBox();
-    expect(box.y + box.height).toBeGreaterThan(page.viewportSize().height - 100);
-    await expect(page.getByRole('tablist', { name: /channel/i })).toBeVisible();
-    await expect(page.getByRole('region', { name: /note pad/i })).toBeVisible();
+    await expect(page.getByRole('grid', { name: /pattern/i })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: /stages/i })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: /note pad/i })).toHaveCount(0);
   });
 
   test('tablet opens the inspector as a drawer inside the viewport', async ({ page }) => {
@@ -130,32 +127,40 @@ test.describe('features that scale with the device', () => {
     await expect(page.getByRole('grid', { name: /pattern/i })).toHaveCount(0);
   });
 
-  test('audio starts only after a tap on touch layouts', async ({ page }) => {
-    waitingFor(test, 'M4.7', 'the audio unlock button on touch layouts');
+  // The first touch that plays starts the sound: no start button, nothing running before it.
+  test('sound starts with the first tap that plays, with no start button', async ({ page }) => {
     await page.goto('index.html');
     test.skip((await layoutClass(page)) === 'desktop');
-    const before = await page.evaluate(() => window.__ayAudioState?.());
-    expect(before).not.toBe('running');
-    await page.getByRole('button', { name: /tap to start sound/i }).click();
-    await expect.poll(() => page.evaluate(() => window.__ayAudioState?.())).toBe('running');
+    await page.evaluate(() => window.App.ui.app.ready);
+    const state = () => page.evaluate(() => {
+      const p = window.App.ui.app.transport.player();
+      return p ? p.info().state : 'not started';
+    });
+    await expect(page.getByRole('button', { name: /tap to start sound/i })).toHaveCount(0);
+    expect(await state()).not.toBe('running');
+    await page.getByRole('button', { name: /^Play/ }).first().click();
+    await expect.poll(state).toBe('running');
   });
 
   test('Ctrl+K opens command search on desktop', async ({ page }) => {
-    waitingFor(test, 'M4.6', 'command search (Ctrl+K)');
     await startApp(page);
     test.skip((await layoutClass(page)) !== 'desktop');
     await page.keyboard.press('Control+K');
     const dialog = page.getByRole('dialog', { name: /command/i });
     await expect(dialog).toBeVisible();
+    // An instrument is a sound: the words find the one command that makes a new one.
     await page.keyboard.type('new instr');
-    await expect(dialog.getByRole('option').first()).toContainText(/instrument/i);
+    await expect(dialog.getByRole('option').first()).toContainText(/make a sound/i);
   });
 
-  test('undo history lists steps and can jump back', async ({ page }) => {
-    waitingFor(test, 'M4.6', 'the undo history panel');
+  // Undo history is a row of the Edit menu; the phone's Edit page has its own test (menu-settings-pages-phone.spec.js).
+  test('Undo history is in the Edit menu and opens the History', async ({ page }) => {
     await startApp(page);
-    await page.getByRole('button', { name: /history/i }).click();
-    const list = page.getByRole('list', { name: /history/i });
-    await expect(list).toBeVisible();
+    test.skip((await layoutClass(page)) === 'phone', 'the phone reaches Edit through More');
+    await page.evaluate(() => window.App.ui.app.ready);
+    const nav = page.getByRole('navigation', { name: 'Main menu' });
+    await nav.getByRole('button', { name: 'Edit', exact: true }).click();
+    await page.getByRole('menu', { name: 'Edit', exact: true }).getByRole('menuitem', { name: 'Undo history…' }).click();
+    await expect(page.locator('.inspector.show-history')).toBeVisible();
   });
 });

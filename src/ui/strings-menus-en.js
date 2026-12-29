@@ -34,6 +34,7 @@
     'menu.item.view.simple': 'Simple view',
     'menu.item.view.pro': 'Pro view',
     'menu.item.view.display': 'Tracker, Piano roll, Notation, Split or Tab',
+    'menu.item.view.display.some': 'Tracker, Piano roll or Split',
     'menu.item.view.note-names': 'Show note names as',
     'menu.item.view.radix': 'Numbers in',
     'menu.item.view.project': 'Project panel',

@@ -312,7 +312,7 @@
       if (role !== 'menuitem') attrs['aria-checked'] = String(!!e.on);
       return h(doc, 'button', attrs, [
         e.markSpace ? mark(e.on) : null,
-        h(doc, 'span', { class: 'menu-label', text: e.text || t(it.label || 'menu.item.' + it.id) }),
+        h(doc, 'span', { class: 'menu-label', text: e.text || t(model.labelFor(it, store.state)) }),
         keyText ? h(doc, 'span', { class: 'menu-key', 'aria-hidden': 'true', text: keyText }) : null,
         it.kind === 'sub' ? h(doc, 'span', { class: 'menu-arrow', 'aria-hidden': 'true' }, [ui.icon(doc, 'right', 12)]) : null
       ]);
@@ -394,7 +394,7 @@
 
     // An item that opens a short list under it, in the menu itself.
     function sub(it, act) {
-      var list = h(doc, 'div', { class: 'menu-sub', role: 'group', 'aria-label': t(it.label || 'menu.item.' + it.id) });
+      var list = h(doc, 'div', { class: 'menu-sub', role: 'group', 'aria-label': t(model.labelFor(it, store.state)) });
       var head;
       function choices() {
         ui.clear(list);

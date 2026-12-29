@@ -316,11 +316,11 @@
       ui.clear(speedBox);
       if (!a) return;
       speedBox.appendChild(h(doc, 'h3', { class: 'arp-card-title', text: t('arp.speed.title') }));
-      var group = h(doc, 'div', { class: 'arp-speeds', role: 'group', 'aria-label': t('arp.speed.title') });
+      var group = h(doc, 'div', { class: 'arp-speeds', role: 'radiogroup', 'aria-label': t('arp.speed.title') });
       var top = Math.max(4, a.speed);
       for (var n = 1; n <= top; n++) {
         group.appendChild(h(doc, 'button', {
-          class: 'arp-chip arp-speed-button' + (n === a.speed ? ' selected' : ''), type: 'button', 'aria-pressed': String(n === a.speed), 'data-speed': n,
+          class: 'arp-chip arp-speed-button' + (n === a.speed ? ' selected' : ''), type: 'button', role: 'radio', 'aria-checked': String(n === a.speed), 'data-speed': n,
           'data-help': 'arp.speed', 'data-help-spec': 'frames:' + n, 'data-help-values': JSON.stringify({ n: String(n) }),
           text: n === 1 ? t('arp.speed.frame') : t('arp.speed.frames', { n: n }),
           on: { click: (function (v) { return function () { setSpeed(v); drawAll(); }; })(n) }

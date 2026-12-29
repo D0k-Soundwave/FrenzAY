@@ -130,6 +130,12 @@
     if (!out || !s || s.view !== 'simple' || s.layoutClass === 'phone') return all;
     return all.filter(function (c) { return out.indexOf(c[0]) === -1; });
   }
+  // The string id of an item's label for the state: the same filter as choicesFor, so a list
+  // that leaves choices out does not name them either (menus.md wording AP).
+  function labelFor(it, s) {
+    if (it.id === 'view.display' && choicesFor(it.id, s) !== CHOICES[it.id]) return 'menu.item.view.display.some';
+    return it.label || 'menu.item.' + it.id;
+  }
 
   // The shortcut as the aria-keyshortcuts attribute says it.
   function ariaKeys(text) {
@@ -168,5 +174,5 @@
     return -1;
   }
 
-  ui.menuModel = { MENUS: MENUS, SIMPLE_HIDDEN: SIMPLE_HIDDEN, CHOICES: CHOICES, choicesFor: choicesFor, MAX_ITEMS: MAX_ITEMS, ariaKeys: ariaKeys, proOnly: proOnly, simpleSplit: simpleSplit, count: count, byLetter: byLetter };
+  ui.menuModel = { MENUS: MENUS, SIMPLE_HIDDEN: SIMPLE_HIDDEN, CHOICES: CHOICES, choicesFor: choicesFor, labelFor: labelFor, MAX_ITEMS: MAX_ITEMS, ariaKeys: ariaKeys, proOnly: proOnly, simpleSplit: simpleSplit, count: count, byLetter: byLetter };
 })();

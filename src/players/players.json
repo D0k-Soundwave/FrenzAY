@@ -9,7 +9,7 @@
       "binary": "stream-bin.js",
       "spec": "stream-player-spec.md",
       "origin": 24576,
-      "size": 395
+      "size": 401
     },
     {
       "name": "compact-player",
@@ -20,7 +20,7 @@
       "binary": "compact-bin.js",
       "spec": "compact-player-spec.md",
       "origin": 24576,
-      "size": 1905
+      "size": 1912
     },
     {
       "name": "compact-player-lite",
@@ -31,7 +31,7 @@
       "binary": "compact-lite-bin.js",
       "spec": "compact-player-spec.md",
       "origin": 24576,
-      "size": 1523
+      "size": 1530
     },
     {
       "name": "bank-loader",

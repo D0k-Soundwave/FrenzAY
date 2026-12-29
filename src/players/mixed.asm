@@ -384,15 +384,20 @@ program:
         call    stop                    ; the song over: silent, no bar
         jr      .keys
 .leave:
-        ifdef   BANKS
         call    stop
+        ; the song silent, back to BASIC only once ENTER and SPACE are both
+        ; let go, so BASIC never sees BREAK still held and every end key
+        ; gives the same return (EXP-015)
+.let:
+        halt
+        call    .keys
+        jr      nz,.let
+        ifdef   BANKS
         ld      a,(SAVED)
         call    select
         ld      bc,0
-        ret
-        else
-        jp      stop
         endif
+        ret
         endif
 
 ; Start (6.2): every sub-stream to its start, its wait 0, its call stack

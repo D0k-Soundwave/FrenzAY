@@ -147,18 +147,23 @@ program:
         call    stop                    ; the song over: silent, no bar
         jr      .keys
 .leave:
-        ifndef  NO_BANKS
         call    stop
+        ; the song silent, back to BASIC only once ENTER and SPACE are both
+        ; let go, so BASIC never sees BREAK still held and every end key
+        ; gives the same return (EXP-015)
+.let:
+        halt
+        call    .keys
+        jr      nz,.let
+        ifndef  NO_BANKS
         ld      a,(saved_bank)
         ld      bc,#7FFD
         di
         ld      (BANKM),a
         out     (c),a
         ei
-        ret
-        else
-        jp      stop
         endif
+        ret
         endif
 
 ; ---------------------------------------------------------------- Start

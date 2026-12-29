@@ -811,7 +811,15 @@ program:
         call    stop                    ; the song over: silent, no bar
         jr      .keys
 .leave:
-        jp      stop
+        call    stop
+        ; the song silent, back to BASIC only once ENTER and SPACE are both
+        ; let go, so BASIC never sees BREAK still held and every end key
+        ; gives the same return (EXP-015)
+.let:
+        halt
+        call    .keys
+        jr      nz,.let
+        ret
         endif
 
 ; ---------------------------------------------------------------- Start

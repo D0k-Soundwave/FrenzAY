@@ -109,6 +109,7 @@ describe('the program in the .tap (stream-player-spec.md section 8)', () => {
     const r = exportTap(pt3('summer.pt3'), { target: 'ZX128' });
     const run = z80.runTap(r.bytes, { frames: 400, keyAt: 300 });
     expect(run.returned).toBe(true);
+    expect(run.frames.length).toBeGreaterThan(301);
     const last = run.frames[run.frames.length - 1];
     expect([last[7], last[8], last[9], last[10]]).toEqual([0x3f, 0, 0, 0]);
   });
@@ -117,10 +118,10 @@ describe('the program in the .tap (stream-player-spec.md section 8)', () => {
     for (const form of ['compact', 'stream']) {
       const r = exportTap(pt3('summer.pt3'), { target: 'ZX128', form });
       expect(r.form).toBe(form);
-      const run = z80.runTap(r.bytes, { frames: 400, keys: [[0, 6], [300, 400]] });
+      const run = z80.runTap(r.bytes, { frames: 400, keys: [[0, 6], [300, 306]] });
       expect(run.returned, form).toBe(true);
-      expect(run.frames.length, form).toBeGreaterThan(295);
-      expect(run.frames.length, form).toBeLessThan(305);
+      expect(run.frames.length, form).toBeGreaterThan(304);
+      expect(run.frames.length, form).toBeLessThan(310);
       // Held all the way: it plays on.
       const still = z80.runTap(r.bytes, { frames: 200, keys: [[0, 400]] });
       expect(still.returned, form).toBe(false);

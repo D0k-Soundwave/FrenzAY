@@ -247,11 +247,13 @@ function createMachine(options) {
     let frameNo = 0;
     m.writes = [];
     m.returned = false;
-    // A key is held from frame keyAt on, and in each [from, to) of keys:
-    // bit 0 of every half-row (CAPS SHIFT, A, Q, 1, 0, P, ENTER, SPACE).
+    // A key is pressed at frame keyAt and let go KEY_AT_HELD frames later
+    // (a tape returns to BASIC only once its end key is let go, EXP-015),
+    // and held in each [from, to) of keys: bit 0 of every half-row (CAPS
+    // SHIFT, A, Q, 1, 0, P, ENTER, SPACE).
     // press, [[from, to, name], ...]: the named key held in [from, to),
     // read on its own half-row only (KEYS below).
-    const held = () => (c.keyAt !== undefined && frameNo >= c.keyAt) || (c.keys || []).some((k) => frameNo >= k[0] && frameNo < k[1]);
+    const held = () => (c.keyAt !== undefined && frameNo >= c.keyAt && frameNo < c.keyAt + KEY_AT_HELD) || (c.keys || []).some((k) => frameNo >= k[0] && frameNo < k[1]);
     m.keyboard = (port) => {
       if (held()) return 0xfe;
       let v = 0xff;
@@ -289,6 +291,9 @@ function createMachine(options) {
 }
 
 const hex = (n) => '#' + n.toString(16).toUpperCase().padStart(4, '0');
+
+// How many frames runProgram's keyAt key stays held: a short press.
+const KEY_AT_HELD = 3;
 
 // The keys runProgram's press option knows: the half-row (the address line
 // A8 + row that selects it, 0 on that line) and the bit [P: the Spectrum
@@ -459,8 +464,8 @@ function readBasic(prog) {
 
 // Runs a .tap file from the start, as a 128K in 128 BASIC would with LOAD "":
 // the first program is read and its statements carried out; its code runs
-// with frame interrupts on, a key pressed from frame options.keyAt (if
-// given), until it returns to BASIC or options.frames frames have passed;
+// with frame interrupts on, a key pressed at frame options.keyAt and let
+// go 3 frames later (if given), until it returns to BASIC or options.frames frames have passed;
 // options.onFrame, options.lowestStack and options.countAt as for runProgram.
 // options.model ('128k', 'pentagon' or '48k') and options.locked (a 128K
 // whose paging is locked) choose the machine. options.prog: where the

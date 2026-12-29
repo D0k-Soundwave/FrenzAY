@@ -65,8 +65,8 @@
             return;
           }
           var label = t(model.labelFor(it, store.state), null, view);
-          var keyId = it.keyId || 'menu.key.' + it.id;
-          var keys = ui.hasString(keyId) ? cap(t(keyId)) : '';
+          var keyId = model.keyFor(it);
+          var keys = keyId ? cap(t(keyId)) : '';
           var icon = MENU_ICON[menu.id];
           if (it.kind === 'sub') {
             model.choicesFor(it.id, store.state).forEach(function (c) {

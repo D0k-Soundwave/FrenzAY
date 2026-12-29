@@ -130,11 +130,45 @@
     if (!out || !s || s.view !== 'simple' || s.layoutClass === 'phone') return all;
     return all.filter(function (c) { return out.indexOf(c[0]) === -1; });
   }
+  // The command table (board desktop-211, one name per command): one row per command, as string ids,
+  // { id, word, key, help, where }: word the label's id (its Simple and Pro words are the string
+  // table's two forms), key the key text's id or null, help the item's own help row or null, where
+  // the menus it lives in. Taken from the menus once the strings have loaded, so a key is the same
+  // wherever the command is shown. The right-click menus join it as they move onto the shared part.
+  var table = null, byId = null;
+  function keyIdOf(it) {
+    var id = it.keyId || 'menu.key.' + it.id;
+    return ui.hasString && ui.hasString(id) ? id : null;
+  }
+  function commands() {
+    if (table) return table;
+    var list = [], seen = {};
+    MENUS.forEach(function (menu) {
+      menu.items.forEach(function (it) {
+        if (it === 'sep') return;
+        var row = seen[it.id];
+        if (!row) {
+          row = seen[it.id] = { id: it.id, word: it.label || 'menu.item.' + it.id, key: keyIdOf(it), help: it.help || null, where: [] };
+          list.push(row);
+        }
+        if (row.where.indexOf(menu.id) === -1) row.where.push(menu.id);
+      });
+    });
+    byId = seen;
+    // Kept once the menus' strings are in; before that each call reads them again.
+    if (ui.hasString && ui.hasString('menu.item.file.new')) table = list;
+    return list;
+  }
+  function command(id) { commands(); return byId[id] || null; }
+  // The key text's string id for a menu item: the command's own, or null for none.
+  function keyFor(it) { var c = command(it.id); return c ? c.key : keyIdOf(it); }
+
   // The string id of an item's label for the state: the same filter as choicesFor, so a list
   // that leaves choices out does not name them either (menus.md wording AP).
   function labelFor(it, s) {
     if (it.id === 'view.display' && choicesFor(it.id, s) !== CHOICES[it.id]) return 'menu.item.view.display.some';
-    return it.label || 'menu.item.' + it.id;
+    var c = command(it.id);
+    return c ? c.word : it.label || 'menu.item.' + it.id;
   }
 
   // The shortcut as the aria-keyshortcuts attribute says it.
@@ -174,5 +208,6 @@
     return -1;
   }
 
-  ui.menuModel = { MENUS: MENUS, SIMPLE_HIDDEN: SIMPLE_HIDDEN, CHOICES: CHOICES, choicesFor: choicesFor, labelFor: labelFor, MAX_ITEMS: MAX_ITEMS, ariaKeys: ariaKeys, proOnly: proOnly, simpleSplit: simpleSplit, count: count, byLetter: byLetter };
+  ui.menuModel = { MENUS: MENUS, SIMPLE_HIDDEN: SIMPLE_HIDDEN, CHOICES: CHOICES, choicesFor: choicesFor, labelFor: labelFor, command: command, keyFor: keyFor, MAX_ITEMS: MAX_ITEMS, ariaKeys: ariaKeys, proOnly: proOnly, simpleSplit: simpleSplit, count: count, byLetter: byLetter };
+  Object.defineProperty(ui.menuModel, 'COMMANDS', { enumerable: true, get: commands });
 })();

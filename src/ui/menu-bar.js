@@ -298,8 +298,8 @@
     }
     function row(it, run, extra) {
       var e = extra || {};
-      var keyId = it.keyId || 'menu.key.' + it.id;
-      var keyText = e.noKey || !ui.hasString(keyId) ? null : t(keyId);
+      var keyId = model.keyFor(it);
+      var keyText = e.noKey || !keyId ? null : t(keyId);
       var role = e.role || (it.kind === 'check' ? 'menuitemcheckbox' : 'menuitem');
       var attrs = {
         class: 'menu-item' + (e.cls ? ' ' + e.cls : ''), type: 'button', role: role,

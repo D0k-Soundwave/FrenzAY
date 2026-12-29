@@ -2133,8 +2133,13 @@ effect:
         pop     hl
         ifdef   HISS
         ld      a,(EFLG)
+        ifdef   EFFPITCH
+        dec     a                       ; 1 hisses: A = 0, the shared state's pitch now
+        jr      nz,.out
+        else
         or      a
         jr      z,.out
+        endif
         ld      c,(hl)
         inc     hl
         ld      b,(hl)

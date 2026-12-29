@@ -291,6 +291,20 @@ describe('banked songs (section 9, test 9)', () => {
   });
 });
 
+describe('banked songs: the builds that hold none are refused with a reason (9.1, 13)', () => {
+  it('a banked song in the Quick build, or with the song apart, is refused, not thrown', () => {
+    const song = longSong(App.core, 21, 2);
+    for (const [o, reason] of [[{ quick: true }, 'banked-quick'], [{ songAt: 50000 }, 'banked-apart'], [{ quick: true, songAt: 50000 }, 'banked-quick']]) {
+      const r = F.buildMixed(song, Object.assign({ target: 'ZX128', prog: true, banked: true }, o));
+      expect(r.ok, reason).toBe(false);
+      expect(r.id).toBe('export.form-cannot');
+      expect(r.values).toEqual({ form: 'mixed', nearest: 'mixed', reason, detail: {} });
+    }
+    // The same song banked in the Small build with the song after the player.
+    expect(F.buildMixed(song, { target: 'ZX128', prog: true, banked: true }).ok).toBe(true);
+  });
+});
+
 describe('banked songs through the .tap, and "Needs a 128K" (9.9, tests 9 and 17)', () => {
   load('src/identity.js');
   load('src/formats/tape.js');

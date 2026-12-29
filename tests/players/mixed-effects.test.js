@@ -218,4 +218,11 @@ describe('mixed effects: the exporter (14 point 3, design 3.2)', () => {
     expect(plain.player.labels.efx, 'no effect code').toBe(undefined);
     expect(plain.player.labels.put).toBe(undefined);
   });
+  it('effects in the Quick build are refused with a reason (13: the Quick build carries no effect reader)', () => {
+    const s = Object.assign({}, fixture('tones'), { effects: EFFECTS });
+    const r = F.buildMixed(s, { target: 'ZX128', effects: true, quick: true });
+    expect(r.ok).toBe(false);
+    expect(r.id).toBe('export.form-cannot');
+    expect(r.values).toEqual({ form: 'mixed', nearest: 'mixed', reason: 'quick-effects', detail: {} });
+  });
 });

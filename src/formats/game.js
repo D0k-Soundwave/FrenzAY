@@ -576,7 +576,7 @@
     var address = o.address === undefined || o.address === null ? DEFAULT_ADDRESS : o.address;
     var work = o.work === undefined ? null : o.work;
     var songAt = o.songAddress === undefined ? null : o.songAddress;
-    var cannot = function (reason) { return { ok: false, id: 'export.form-cannot', error: 'The mixed form cannot hold this song.', values: { form: 'mixed', nearest: 'compact', reason: reason, detail: {} } }; };
+    var cannot = function (reason) { return formats.mixedCannot(reason, 'compact'); };
     // Built so far: one song, player and song together or the song apart.
     if ((o.what || 'both') !== 'both' || (o.bank !== undefined && o.bank !== null)) return cannot('not-built');
     if (!Number.isInteger(address) || address < ROM_TOP) return { ok: false, id: 'export.game.rom', values: {} };

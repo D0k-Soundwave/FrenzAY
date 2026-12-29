@@ -187,6 +187,27 @@ describe('mixed effects, part 2: test 11, changeable pitch, every effect on each
       }
       check(b, 40, { 1: [{ n: 5, b: 7 }], 12: [{ n: 4, b: 9 }], 20: [{ n: 1, b: -128 }] }, `mixed bank ${machine}`);
     });
+    it(`${machine}: a hissing effect of changeable pitch starts its shared state with pitch now 0, its channel state with the shift B (12.3 point 2)`, () => {
+      const { effects } = bankOf(machine);
+      const b = FX.build(fixture('tones'), machine, { effects, channel: 1, notes: true, bankNotes: true, pitch: effects.map(() => RANGE) });
+      expect(b.pl.defines.EFFPITCH).toBe(true);
+      expect(b.pl.defines.HISS).toBe(true);
+      const L = b.pl.labels;
+      // Each sub-stream's state: wait, position, stack top, then pitch now (5 bytes in).
+      for (const shift of [RANGE.low, 3, RANGE.high]) {
+        const m = z80.createMachine({ model: b.model });
+        m.load(FX.ORIGIN, b.bin);
+        m.call(b.pl.start);
+        m.poke(L.ES1 + 5, 0xa5);
+        m.call(b.pl.effect, { registers: { a: 5, b: shift & 0xff } });
+        expect(m.peek(L.ES0 + 5), `shift ${shift}`).toBe(shift & 0xff);
+        expect(m.peek(L.ES1 + 5), `shift ${shift}`).toBe(0);
+        for (let k = 0; k < 4; k++) {
+          m.call(b.pl.play);
+          expect(m.peek(L.ES1 + 5), `shift ${shift}, Play call ${k}`).toBe(0);
+        }
+      }
+    });
   }
 });
 

@@ -111,7 +111,12 @@
 //     ... }] (song instruments recorded as effects, SND-006) and pitch
 //     { [effect id]: { low, high } } (effects of changeable pitch), both
 //     through src/core/effect-notes.js; banked (with prog): every way in
-//     the banked form (section 9), export.too-long where none fits
+//     the banked form (section 9), export.too-long where none fits;
+//     export.form-cannot with values.reason (stand-in ids until worded)
+//     'banked-quick' or 'banked-apart' for banks in the Quick build or
+//     with the song apart, 'quick-effects' for effects in the Quick build
+//   mixedCannot(reason, nearest) -> that refusal, nearest the form named
+//     (default the mixed form's Small build)
 //
 // Readings taken here, so the player and this file agree:
 //   - a channel item marks a tone written as raw bytes only where that byte
@@ -1739,8 +1744,18 @@
 
   // ------------------------------------------------------------------ one song
 
+  // A song this form cannot hold as asked (import-export.md 3.1): why
+  // (reason, a stand-in id until worded) and the nearest form that can.
+  function cannot(reason, nearest) {
+    return { ok: false, id: 'export.form-cannot', error: 'The mixed form cannot hold this song.', values: { form: 'mixed', nearest: nearest || 'mixed', reason: reason, detail: {} } };
+  }
+
   function buildMixed(song, options) {
     var o = options || {};
+    // Banks are in the Small program build only, its song after the player
+    // (9.1, 13): the Small build with the song after it is the nearest.
+    if (o.banked && o.prog && o.quick) return cannot('banked-quick');
+    if (o.banked && o.prog && o.songAt !== undefined && o.songAt !== null) return cannot('banked-apart');
     var machine = o.target || song.target.machine;
     var s = formats.songOnMachine(song, machine);
     var played;
@@ -1770,7 +1785,8 @@
     var changeable = false;
     var bankOf = null;
     if (o.effects && !o.prog) {
-      if (o.quick) return { ok: false, id: 'export.form-cannot', values: {} };
+      // The Quick build carries no effect reader yet (13): the Small build does.
+      if (o.quick) return cannot('quick-effects');
       list = (Array.isArray(s.effects) ? s.effects : []).slice();
       var ins = o.instruments || [];
       if ((ins.length || o.pitch) && !(App.core.effects && App.core.effects.atShift)) throw new Error('src/core/effect-notes.js is not loaded');
@@ -1895,6 +1911,7 @@
   formats.playMixed = playMixed;
   formats.mixedPlayer = mixedPlayer;
   formats.buildMixed = buildMixed;
+  formats.mixedCannot = cannot;
   formats.packEffects = packEffects;
   formats.mixedEffectBound = effectBound;
   formats.mixedEffectList = listOf;

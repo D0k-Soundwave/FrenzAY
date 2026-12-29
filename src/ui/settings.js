@@ -40,8 +40,8 @@
     }
 
     // A setting: its name and what it does on the left, its control on the right.
-    function row(nameId, helpId, control, extra) {
-      return h(doc, 'div', { class: 'settings-row', 'data-help': nameId }, [
+    function row(nameId, helpId, control, extra, dataHelp) {
+      return h(doc, 'div', { class: 'settings-row', 'data-help': dataHelp || nameId }, [
         h(doc, 'div', { class: 'settings-what' }, [
           h(doc, 'div', { class: 'settings-name', text: t(nameId).split(' · ')[0] }),
           helpId ? h(doc, 'p', { class: 'settings-help', text: t(helpId) }) : null
@@ -107,6 +107,14 @@
       var current = model.cleanTheme(theme.value);
       var colours = !want('theme') ? null : row('look.theme', 'look.theme-help',
         choices('look.theme', model.themeChoices(), current, function (v) { theme.value = v; theme.change(v); draw(); }));
+      // Note names and Numbers in (board desktop-208, moved from the View menu): the Pro grid's and the notes'
+      // names, in force at once. The words, choices and hover rows are the menu items' own.
+      var look = function (id, key, on) {
+        return on && want(key) ? row('menu.item.' + id, null, choices('menu.item.' + id, ui.LOOK_CHOICES[id].map(function (c) { return { id: c[0], name: t(c[1]) }; }), on.value,
+          function (v) { on.value = v; on.change(v); draw(); }), null, id) : null;
+      };
+      var noteNames = look('view.note-names', 'names', options.noteNames);
+      var radix = look('view.radix', 'radix', options.radix);
       // Text size (UIX-043, board desktop-195): in force at once over the whole app, the Settings window with it; no
       // Apply. All five sizes on every screen (ruling of 22 December 2026): the rows fold further into More where a
       // size needs it, so nothing is dropped. Under it, the size it gives now (Automatic's own growth on a large
@@ -188,7 +196,7 @@
           on: { click: function () { options.panelSizes.reset(); } } });
         reset = row('settings.panel-reset', 'settings.panel-reset.help', resetButton);
       }
-      return only ? [way, hear, colours, text, hoverText].concat(timeRows, [level], [buzz, reset]) : [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.look') }), way, hear, colours, text, hoverText].concat(timeRows, [level], [buzz, reset,
+      return only ? [way, hear, colours, noteNames, radix, text, hoverText].concat(timeRows, [level], [buzz, reset]) : [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.look') }), way, hear, colours, noteNames, radix, text, hoverText].concat(timeRows, [level], [buzz, reset,
         h(doc, 'p', { class: 'settings-kept', text: t('settings.kept') })]);
     }
 

@@ -34,13 +34,13 @@ const typeTwoNotes = (page) => page.evaluate(() => {
 // Board desktop-211's order, most likely first, and its one name per command (Delete, Play from here).
 const NAMES = {
   File: ['Save', 'Save as…', 'New song', 'Open…', 'Open recent', 'Settings…', 'Earlier copies…', 'Keep a backup file…', 'Print score…', 'Start page'],
-  Edit: ['Undo', 'Redo', 'Undo history…', 'Cut', 'Copy', 'Paste', 'Duplicate', 'Delete', 'Move up a note', 'Move down a note', 'Tidy timing…', 'Choose all', 'Paste and merge', 'Find anything…'],
-  View: ['Tracker, Piano roll, Notation, Split or Tab', 'Fit', 'Zoom to the choice', 'Project panel', 'Mixer', 'Simple view', 'Pro view', 'Layout', 'Order', 'Show note names as', 'Numbers in', 'Theme'],
+  Edit: ['Undo', 'Redo', 'Undo history…', 'Cut', 'Copy', 'Paste', 'Duplicate', 'Delete', 'On the chosen notes', 'Choose all', 'Paste and merge', 'Find anything…'],
+  View: ['Tracker, Piano roll, Notation, Split or Tab', 'Fit', 'Zoom to the choice', 'Project panel', 'Mixer', 'Simple view', 'Pro view', 'Layout', 'Order'],
   Song: ['Play', 'Stop', 'Play from here', 'Repeat', 'Tempo…', 'Key and time…', 'Tap tempo…', 'Made for…', 'Check my song', 'Songs in this project…'],
-  Pattern: ['New pattern', 'Copy pattern', 'Rename…', 'Next pattern', 'Previous pattern', 'Insert a row', 'Delete a row', 'Pattern length…', 'Double the pattern', 'Halve the pattern', 'Swap with the channel on the left', 'Swap with the channel on the right', 'Fade in the chosen rows', 'Fade out the chosen rows'],
+  Pattern: ['New pattern', 'Copy pattern', 'Rename…', 'Next pattern', 'Previous pattern', 'Insert a row', 'Delete a row', 'Pattern length…', 'Double the pattern', 'Halve the pattern'],
   Instrument: ['Choose a sound…', 'Octave up', 'Octave down', 'Make a sound…', 'Instrument Studio', 'Ornaments'],
   Tools: ['Record', 'Metronome', 'Room map', 'Sound effects…'],
-  Help: ['Your first tune', 'Lessons', 'Keys', 'Glossary', 'Tips again', 'About ' + identity.name]
+  Help: ['Your first tune', 'Lessons', 'See the examples', 'Keys', 'Glossary', 'Tips again', 'About ' + identity.name]
 };
 
 test('the menu code loads on the first click; all eight menus open with the items built so far, in order', async ({ page }) => {
@@ -90,7 +90,7 @@ test('a key is shown at the right of its row, in muted text, and in aria-keyshor
   await open(page);
   await button(page, 'Edit').click();
   const m = menu(page, 'Edit');
-  await expect(m.locator('.menu-key')).toHaveText(['Ctrl+Z', 'Ctrl+Y', 'Ctrl+Shift+H', 'Ctrl+X', 'Ctrl+C', 'Ctrl+V', 'Ctrl+Shift+D', 'Delete', 'Alt+Up', 'Alt+Down', 'Ctrl+A', 'Ctrl+Alt+V', 'Ctrl+K']);
+  await expect(m.locator('.menu-key')).toHaveText(['Ctrl+Z', 'Ctrl+Y', 'Ctrl+Shift+H', 'Ctrl+X', 'Ctrl+C', 'Ctrl+V', 'Ctrl+Shift+D', 'Delete', 'Ctrl+A', 'Ctrl+Alt+V', 'Ctrl+K']);
   await expect(m.getByRole('menuitem', { name: 'Paste and merge' })).toHaveAttribute('aria-keyshortcuts', 'Control+Alt+V');
   await expect(m.getByRole('menuitem', { name: 'Undo', exact: true })).toHaveAccessibleName('Undo');
   const seps = await m.locator('[role=separator]').count();
@@ -112,6 +112,7 @@ test('Edit: Undo, Redo, Cut, Copy, Paste, Choose all, Delete and Move up run the
   // Move row 0 up a note, then Choose all and Clear.
   await store(page, () => window.App.ui.app.store.set({ editMode: true, row: 0, channel: 0, anchor: null }));
   await button(page, 'Edit').click();
+  await menu(page, 'Edit').getByRole('menuitem', { name: 'On the chosen notes' }).click();
   await menu(page, 'Edit').getByRole('menuitem', { name: 'Move up a note' }).click();
   expect((await notes())[0]).toBe(61);
   await button(page, 'Edit').click();
@@ -142,16 +143,8 @@ test('View: Simple view and Pro view, the display, the panels and the theme', as
   await button(page, 'View').click();
   await expect(menu(page, 'View').getByRole('menuitemcheckbox', { name: 'Pro view' })).toHaveAttribute('aria-checked', 'true');
   await expect(menu(page, 'View').getByRole('menuitemcheckbox', { name: 'Simple view' })).toHaveAttribute('aria-checked', 'false');
-  // The theme: a short list under the item.
-  await menu(page, 'View').getByRole('menuitem', { name: 'Theme' }).click();
-  await menu(page, 'View').getByRole('menuitemradio', { name: 'Retro' }).click();
-  expect(await store(page, () => window.App.ui.app.store.state.theme)).toBe('retro');
-  await button(page, 'View').click();
-  await menu(page, 'View').getByRole('menuitem', { name: 'Theme' }).click();
-  await expect(menu(page, 'View').getByRole('menuitemradio', { name: 'Retro' })).toHaveAttribute('aria-checked', 'true');
-  await page.keyboard.press('Escape');
-  // The display.
-  await button(page, 'View').click();
+  // The theme, Note names and Numbers in are in Settings, Look (board desktop-208), not here.
+  for (const name of ['Theme', 'Show note names as', 'Numbers in']) await expect(menu(page, 'View').getByRole('menuitem', { name })).toHaveCount(0);
   await menu(page, 'View').getByRole('menuitem', { name: 'Tracker, Piano roll, Notation, Split or Tab' }).click();
   await menu(page, 'View').getByRole('menuitemradio', { name: 'Piano roll' }).click();
   expect(await store(page, () => window.App.ui.app.store.state.displayMode)).toBe('roll');
@@ -228,6 +221,7 @@ test('Items that act on the grid are switched off while the grid is not on scree
   await open(page);
   await store(page, () => window.App.ui.app.store.set({ displayMode: 'roll' }));
   await button(page, 'Edit').click();
-  await expect(menu(page, 'Edit').getByRole('menuitem', { name: 'Copy' })).toBeDisabled();
+  // A row that cannot apply is left out, never drawn grey (UIX-037).
+  await expect(menu(page, 'Edit').getByRole('menuitem', { name: 'Copy' })).toHaveCount(0);
   await expect(menu(page, 'Edit').getByRole('menuitem', { name: 'Find anything…' })).toBeEnabled();
 });

@@ -44,9 +44,7 @@
   }
 
   // The order is board desktop-211's (most likely first; groups split by a line; familiar sets keep
-  // their own order). Not yet as the board: the Edit menu's "On the chosen notes" sub-list (its rows
-  // stay flat here, the fades and swaps in Pattern) and Note names, Numbers in and Theme, which stay
-  // at View's foot until Settings > Look holds them (board desktop-208).
+  // their own order). Note names, Numbers in and Theme are Settings, Look (board desktop-208).
   var MENUS = [
     { id: 'file', letter: 'F', items: [
       item('file.save', { help: 'file.save' }), item('file.save-as', { help: 'file.save-as' }), 'sep',
@@ -64,8 +62,16 @@
       helped('edit.cut', { needs: 'edit' }), helped('edit.copy', { needs: 'edit' }), helped('edit.paste', { needs: 'edit' }),
       // Duplicate acts on the view in use, like the rows above (menus.md, Edit).
       item('edit.duplicate', { needs: 'edit', label: 'edit.duplicate', help: 'edit.duplicate' }), helped('edit.clear', { needs: 'edit' }), 'sep',
-      item('edit.transpose.up', { needs: 'grid', help: 'edit.transpose.up' }), item('edit.transpose.down', { needs: 'grid', help: 'edit.transpose.down' }),
-      helped('edit.tidy'), 'sep',
+      // "On the chosen notes" (board desktop-208): one row that opens the ten changes to the chosen notes
+      // (never a third level). Its first three rows show in Simple; the last seven sit under Show more there.
+      item('edit.chosen', { kind: 'sub', label: 'menu.item.edit.chosen', items: [
+        item('edit.transpose.up', { needs: 'pitch', help: 'edit.transpose.up' }), item('edit.transpose.down', { needs: 'pitch', help: 'edit.transpose.down' }),
+        item('edit.octave.up', { needs: 'pitch', label: 'menu.item.edit.octave.up' }), item('edit.octave.down', { needs: 'pitch', label: 'menu.item.edit.octave.down' }),
+        helped('edit.tidy'), item('edit.interpolate', { needs: 'grid', label: 'edit.interpolate', keyId: 'menu.key.edit.interpolate' }),
+        item('pattern.fade-in', { needs: 'grid', label: 'menu.pattern.fade-in' }), item('pattern.fade-out', { needs: 'grid', label: 'menu.pattern.fade-out' }),
+        item('pattern.swap-left', { needs: 'grid', label: 'menu.pattern.swap-left', keyId: 'menu.key.pattern.swap-left' }),
+        item('pattern.swap-right', { needs: 'grid', label: 'menu.pattern.swap-right', keyId: 'menu.key.pattern.swap-right' })
+      ] }), 'sep',
       helped('edit.select-all', { needs: 'edit' }), helped('edit.paste-merge', { needs: 'edit' }), 'sep',
       item('find.open')
     ] },
@@ -76,10 +82,9 @@
       item('view.fit', { label: 'view.fit', help: 'view.fit' }), item('view.zoom-choice', { label: 'view.zoom-choice', help: 'view.zoom-choice' }), 'sep',
       helped('view.project', { kind: 'check' }), helped('view.mixer', { kind: 'check' }), 'sep',
       helped('view.simple', { kind: 'check' }), helped('view.pro', { kind: 'check' }), 'sep',
-      // The Pro layout and the grid's order (UIX-025, UIX-026).
-      item('view.layout', { kind: 'sub', label: 'menu.layout' }), item('view.order', { kind: 'sub', label: 'menu.order' }), 'sep',
-      helped('view.note-names', { kind: 'sub' }), helped('view.radix', { kind: 'sub' }),
-      helped('view.theme', { kind: 'sub' })
+      // The Pro layout and the grid's order (UIX-025, UIX-026). Note names, Numbers in and Theme are in
+      // Settings, Look (board desktop-208).
+      item('view.layout', { kind: 'sub', label: 'menu.layout' }), item('view.order', { kind: 'sub', label: 'menu.order' })
     ] },
     { id: 'song', letter: 'S', items: [
       helped('play.play'), helped('play.stop'), item('play.from-here', { label: 'play.from-here', help: 'play.from-here' }), item('play.loop', { kind: 'check', help: 'play.loop' }), 'sep',
@@ -92,12 +97,7 @@
       helped('pattern.new'), helped('pattern.copy'), helped('pattern.rename'), 'sep',
       helped('pattern.next'), helped('pattern.prev'), 'sep',
       helped('pattern.insert-row', { needs: 'grid' }), helped('pattern.delete-row', { needs: 'grid' }), 'sep',
-      helped('pattern.length'), helped('pattern.double'), helped('pattern.halve'), 'sep',
-      // Swap channels and the two fades (EDT-023): wording and keys are stand-ins.
-      item('pattern.swap-left', { needs: 'grid', label: 'menu.pattern.swap-left', keyId: 'menu.key.pattern.swap-left' }),
-      item('pattern.swap-right', { needs: 'grid', label: 'menu.pattern.swap-right', keyId: 'menu.key.pattern.swap-right' }),
-      item('pattern.fade-in', { needs: 'grid', label: 'menu.pattern.fade-in' }),
-      item('pattern.fade-out', { needs: 'grid', label: 'menu.pattern.fade-out' })
+      helped('pattern.length'), helped('pattern.double'), helped('pattern.halve')
     ] },
     { id: 'instrument', letter: 'I', items: [
       helped('instrument.choose'), 'sep',
@@ -111,7 +111,7 @@
       item('tools.sfx')
     ] },
     { id: 'help', letter: 'H', items: [
-      helped('help.lesson'), item('help.lessons'), 'sep',
+      helped('help.lesson'), item('help.lessons'), item('help.examples'), 'sep',
       helped('help.keys'), helped('help.glossary'), helped('help.tips'), 'sep',
       item('help.about')
     ] }
@@ -121,12 +121,23 @@
   // [value, string id].
   var CHOICES = {
     'view.display': [['tracker', 'write.mode.tracker'], ['roll', 'write.mode.roll'], ['notation', 'write.mode.notation'], ['split', 'write.mode.split'], ['tab', 'write.mode.tab']],
-    'view.note-names': [['tracker', 'menu.choice.note-names.tracker'], ['music', 'menu.choice.note-names.music']],
-    'view.radix': [['hex', 'menu.choice.radix.hex'], ['dec', 'menu.choice.radix.dec']],
     'view.layout': [['timeline', 'layout.timeline'], ['classic', 'layout.classic'], ['standard', 'layout.standard']],
-    'view.order': [['chip', 'order.chip'], ['heard', 'order.heard']],
-    'view.theme': [['dark', 'theme.dark'], ['light', 'theme.light'], ['contrast', 'theme.contrast'], ['retro', 'theme.retro']]
+    'view.order': [['chip', 'order.chip'], ['heard', 'order.heard']]
   };
+  // The three that live in Settings, Look (board desktop-208); the choices are the one list the start-up code holds.
+  Object.keys(ui.LOOK_CHOICES).forEach(function (id) { CHOICES[id] = ui.LOOK_CHOICES[id]; });
+  var LOOK = ['view.note-names', 'view.radix', 'view.theme'];
+
+  // Every item of a menu in order, the rows of a sub-list (an item with items) after their row.
+  function flat(menu) {
+    var out = [];
+    menu.items.forEach(function (it) {
+      if (it === 'sep') return;
+      out.push(it);
+      if (it.items) it.items.forEach(function (x) { out.push(x); });
+    });
+    return out;
+  }
 
   // The choices a sub list shows for the state ({ view, layoutClass }): Simple on a PC or tablet
   // does not show the notes as Notation or Tab yet, so those two are left out there until they are
@@ -157,8 +168,7 @@
     if (table) return table;
     var list = [], seen = {};
     MENUS.forEach(function (menu) {
-      menu.items.forEach(function (it) {
-        if (it === 'sep') return;
+      flat(menu).forEach(function (it) {
         var row = seen[it.id];
         if (!row) {
           var shared = itemRow(it.id);
@@ -170,6 +180,10 @@
         }
         if (row.where.indexOf(menu.id) === -1) row.where.push(menu.id);
       });
+    });
+    LOOK.forEach(function (id) {
+      seen[id] = { id: id, word: 'menu.item.' + id, key: null, keyIn: null, help: OWN.indexOf(id) !== -1 ? id : null, where: ['settings'] };
+      list.push(seen[id]);
     });
     ui.menuPart.ITEM_ROWS.forEach(function (r) { seen[r.cmd].where.push('item'); });
     var what = ui.menuPart.WHAT;
@@ -206,11 +220,12 @@
   // The shortcut as the aria-keyshortcuts attribute says it: the shared menu part's one rule.
   function ariaKeys(text) { return ui.menuPart.ariaKeys(text); }
 
-  // The items only Pro view has (docs/design/menus.md, "Always reachable" point 4): those that
-  // act on the pattern grid and the tracker's own words and numbers. In Simple view they sit under
-  // a Show more row at the foot of their menu; nothing is removed.
-  var PRO_ONLY = ['edit.history', 'view.layout', 'view.order', 'view.note-names', 'view.radix', 'view.project', 'view.mixer', 'pattern.length', 'pattern.double', 'pattern.halve', 'instrument.studio', 'instrument.ornaments'];
-  function proOnly(it) { return it !== 'sep' && (it.needs === 'grid' || it.needs === 'edit' || PRO_ONLY.indexOf(it.id) !== -1); }
+  // The items Simple view keeps behind Show more (board desktop-211, menu-table.md; simple-mode.md 3): the
+  // Pro panels and grid items, which Simple reaches all the same (UIX-036), nothing removed. Rows in a
+  // sub-list too: the last seven of "On the chosen notes".
+  var SIMPLE_MORE = ['edit.history', 'edit.paste-merge', 'edit.octave.down', 'edit.tidy', 'edit.interpolate', 'pattern.fade-in', 'pattern.fade-out', 'pattern.swap-left', 'pattern.swap-right',
+    'view.project', 'view.mixer', 'view.layout', 'view.order', 'pattern.insert-row', 'pattern.delete-row', 'pattern.length', 'pattern.double', 'pattern.halve', 'instrument.studio', 'instrument.ornaments'];
+  function proOnly(it) { return it !== 'sep' && SIMPLE_MORE.indexOf(it.id) !== -1; }
 
   // A list of items with no separator at either end or two in a row.
   function tidied(list) {
@@ -232,12 +247,17 @@
     };
   }
 
+  // The rows of a sub-list as Simple view shows them: { main, more } (the first rows, and the ones behind its Show more).
+  function subSplit(it) {
+    return { main: it.items.filter(function (x) { return !proOnly(x); }), more: it.items.filter(proOnly) };
+  }
+
   function count(menu) { return menu.items.filter(function (x) { return x !== 'sep'; }).length; }
   function byLetter(letter) {
     for (var i = 0; i < MENUS.length; i++) if (MENUS[i].letter === String(letter).toUpperCase()) return i;
     return -1;
   }
 
-  ui.menuModel = { MENUS: MENUS, SIMPLE_HIDDEN: SIMPLE_HIDDEN, CHOICES: CHOICES, choicesFor: choicesFor, labelFor: labelFor, command: command, keyFor: keyFor, MAX_ITEMS: MAX_ITEMS, ariaKeys: ariaKeys, proOnly: proOnly, simpleSplit: simpleSplit, count: count, byLetter: byLetter };
+  ui.menuModel = { MENUS: MENUS, LOOK: LOOK, flat: flat, SIMPLE_MORE: SIMPLE_MORE, SIMPLE_HIDDEN: SIMPLE_HIDDEN, CHOICES: CHOICES, choicesFor: choicesFor, labelFor: labelFor, command: command, keyFor: keyFor, MAX_ITEMS: MAX_ITEMS, ariaKeys: ariaKeys, proOnly: proOnly, simpleSplit: simpleSplit, subSplit: subSplit, count: count, byLetter: byLetter };
   Object.defineProperty(ui.menuModel, 'COMMANDS', { enumerable: true, get: commands });
 })();

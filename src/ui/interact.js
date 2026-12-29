@@ -1270,6 +1270,15 @@
     return canRun(v, rule) ? function () { menuCommand(rule, n); } : null;
   }
 
+  // The notes chosen in a view higher or lower: by steps of unit 'note' or 'octave'. -> a function, or null
+  // where the view cannot do it now (the Edit menu's "On the chosen notes" rows, other views than the grid).
+  function editPitch(by, unit, name) {
+    var n = name || editView();
+    var v = n ? views[n] : null;
+    if (!v || !canRun(v, 'pitch')) return null;
+    return function () { v.pitch(by, unit); };
+  }
+
   var openNow = null;
   function closeMenu() { if (openNow && openNow.isOpen()) openNow.close(false); openNow = null; }
   function menuOpen() { return !!(openNow && openNow.isOpen()); }
@@ -1489,7 +1498,7 @@
     how: how, pick: pick, boxPick: boxPick, keyRule: keyRule, typing: typing, interpolate: interpolate,
     put: put, latest: latest, clearClipboard: clear, toText: toText, fromText: fromText,
     notesOfBlock: notesOfBlock, blockOfNotes: blockOfNotes, notesOf: notesOf,
-    register: register, menuCommand: menuCommand, clipFromText: clipFromText, editView: editView, editRun: editRun, view: view, names: names, command: command, caps: caps, CAPS: CAPS, onScreen: onScreen, ariaKeys: ariaKeys,
+    register: register, menuCommand: menuCommand, clipFromText: clipFromText, editView: editView, editRun: editRun, editPitch: editPitch, view: view, names: names, command: command, caps: caps, CAPS: CAPS, onScreen: onScreen, ariaKeys: ariaKeys,
     useHintLine: useHintLine, hintFor: hintFor,
     beginDrag: beginDrag, dragging: dragging, install: install, useStore: useStore, chooseOn: chooseOn, chooseSwitch: chooseSwitch,
     useTransport: useTransport, playFrom: playFrom,

@@ -137,6 +137,13 @@
     // The octave a step up or down, kept in range (the tracker's basics, which load with the page).
     function octaveAfter(by) { return ui.tracker.octaveAfter(store.state.octave, by); }
 
+    // The chosen notes higher or lower: the grid takes its own key, every other view its shared rule.
+    function pitch(by, unit) {
+      if (grid()) { press(by > 0 ? 'ArrowUp' : 'ArrowDown', { altKey: true, shiftKey: unit === 'octave' }); return; }
+      var go = ui.interact.editPitch(by, unit, editName());
+      if (go) go();
+    }
+
     var RUN = {
       'file.new': function () { commands.newSong(); },
       'file.open': function () { commands.open(); },
@@ -156,8 +163,11 @@
       'edit.duplicate': function () { editRow('duplicate', null); },
       'edit.select-all': function () { editRow('selectAll', function () { var p = store.pattern(); store.set({ anchor: { row: 0, channel: 0 }, row: p.rows - 1, channel: App.core.positionCells(p).length - 1 }); }); },
       'edit.clear': function () { editRow('remove', function () { press('Delete'); }); },
-      'edit.transpose.up': function () { press('ArrowUp', { altKey: true }); },
-      'edit.transpose.down': function () { press('ArrowDown', { altKey: true }); },
+      'edit.transpose.up': function () { pitch(1, 'note'); },
+      'edit.transpose.down': function () { pitch(-1, 'note'); },
+      'edit.octave.up': function () { pitch(1, 'octave'); },
+      'edit.octave.down': function () { pitch(-1, 'octave'); },
+      'edit.interpolate': function () { press('i', { code: 'KeyI', ctrlKey: true }); },
       'edit.tidy': tidy,
       'tools.room-map': function () { if (store.state.view === 'pro' && ctx.roomMapAsk) askSimple(); else ctx.roomMap(); },
       'instrument.studio': function () { ctx.studio(); },
@@ -218,6 +228,7 @@
       'help.lessons': function () { ctx.lessons(); },
       'file.start': function () { ctx.startPage(); },
       'help.tips': function () { ctx.tips(); },
+      'help.examples': function () { if (ctx.examples) ctx.examples(); },
       'help.keys': function () { ui.menuDialogs.keys(ctx.root); },
       'help.glossary': function () { App.load('help').then(function () { ui.menuDialogs.glossary(ctx.root); }); },
       'help.about': function () { if (ctx.commands && ctx.commands.about) ctx.commands.about(); }
@@ -258,6 +269,7 @@
     function usable(it) {
       var s = store.state;
       if (it.needs === 'grid' && !grid()) return false;
+      if (it.needs === 'pitch') return !!grid() || !!ui.interact.editPitch(1, 'note', editName());
       if (it.needs === 'edit') return editUsable(it.id);
       switch (it.id) {
         case 'edit.undo': return store.canUndo();
@@ -284,6 +296,7 @@
         case 'file.settings': return !!commands.settings;
         case 'file.start': return !!ctx.startPage;
         case 'help.lessons': return !!ctx.lessons;
+        case 'help.examples': return !!ctx.examples;
         case 'find.open': case 'edit.history': return !!(commands.palette || commands.history);
         default: return it.id.indexOf('file.') === 0 ? !!commands[fileCommand(it.id)] : true;
       }
@@ -337,42 +350,77 @@
       if (go) go.focus();
     }
 
-    // The rows of a list of items; pro: they are Pro-only ones shown in Simple view.
-    function rows(items, menu, close, pro) {
+    // The rows of a list of items. A row that cannot apply is left out, never drawn off (UIX-037): the rows
+    // that act on the grid or on the view in use. In Simple view, where no grid is drawn, a grid row keeps its
+    // place behind Show more and offers Pro view (its Simple form is not built yet).
+    function rows(items, menu, close, cls) {
       var act = function (fn) { return function () { close(false); fn(); }; };
       var s = store.state;
       var out = [];
       var marks = menu.items.some(function (x) { return x !== 'sep' && x.kind === 'check'; });
       items.forEach(function (it) {
         if (it === 'sep') { out.push(part.line(doc)); return; }
-        if (it.kind === 'sub') { out.push.apply(out, sub(it, act)); return; }
-        var why = pro ? null : offBecause(it);
-        var run = pro ? act(proNote) : !why && usable(it) && RUN[it.id] ? act(RUN[it.id]) : null;
+        if (it.kind === 'sub') { out.push.apply(out, sub(it, act, close)); return; }
+        var why = offBecause(it);
+        var able = !why && usable(it) && RUN[it.id];
+        var run = able ? act(RUN[it.id]) : null;
+        if (!run && it.needs === 'grid' && s.view === 'simple' && RUN[it.id]) run = act(proNote);
+        if (!run && it.needs) return;
         var on = ON[it.id] ? ON[it.id](s) : false;
-        out.push(row(it, run, { on: on, markSpace: marks && it.kind === 'check', why: why }));
+        var r = row(it, run, { on: on, markSpace: marks && it.kind === 'check', why: why, cls: cls });
+        out.push(r);
       });
+      return tidyLines(out);
+    }
+    // No line at either end of a list of rows, and none twice in a row.
+    function tidyLines(list) {
+      var out = [];
+      list.forEach(function (e) {
+        var line = e.classList.contains('menu-line');
+        if (line && (!out.length || out[out.length - 1].classList.contains('menu-line'))) return;
+        out.push(e);
+      });
+      while (out.length && out[out.length - 1].classList.contains('menu-line')) out.pop();
       return out;
     }
 
     function build(menu, close) {
-      if (store.state.view !== 'simple') return rows(menu.items, menu, close, false);
+      if (store.state.view !== 'simple') return rows(menu.items, menu, close);
       var split = model.simpleSplit(menu);
-      var out = rows(split.main, menu, close, false);
-      if (!split.more.length) return out;
-      // The Pro-only items come in place under the row that shows them.
+      var out = rows(split.main, menu, close);
+      if (!split.more.length || !rows(split.more, menu, close).length) return out;
+      // The items behind Show more come in place under the row that shows them.
       return out.concat(part.showMore(doc, {
         after: out.length > 0, more: t('menu.show-more'), less: t('simple.show-less'),
-        rows: function () { return rows(split.more, menu, close, true); }
+        rows: function () { return rows(split.more, menu, close); }
       }));
     }
 
     // An item that opens a short list under it, in the menu itself.
-    function sub(it, act) {
+    function sub(it, act, close) {
       var list = h(doc, 'div', { class: 'menu-sub', role: 'group', 'aria-label': t(model.labelFor(it, store.state)) });
       var head;
+      // A list of commands (Edit, "On the chosen notes"): its rows as the menu's own, the last ones behind its
+      // Show more in Simple view; left out whole when none applies.
+      function commandRows() {
+        if (store.state.view !== 'simple') return rows(it.items, it, close, 'sub');
+        var split = model.subSplit(it);
+        var main = rows(split.main, it, close, 'sub');
+        if (!split.more.length || !rows(split.more, it, close, 'sub').length) return main;
+        return main.concat(part.showMore(doc, {
+          after: false, more: t('menu.show-more'), less: t('simple.show-less'), rows: function () { return rows(split.more, it, close, 'sub'); }
+        }));
+      }
+      if (it.items && !commandRows().length) return [];
       function choices() {
         ui.clear(list);
         head.setAttribute('aria-expanded', 'true');
+        if (it.items) {
+          commandRows().forEach(function (e) { list.appendChild(e); });
+          var firstRow = part.enabled(list)[0];
+          if (firstRow) firstRow.focus();
+          return;
+        }
         if (it.id === 'file.recent') {
           // Every file opened or saved, with its type (import-export.md 12.1
           // point 4), then the songs kept on this computer.
@@ -526,7 +574,8 @@
     // running it as the menu does (a Pro-only item in Simple view offers Pro view).
     function find(id) {
       for (var m = 0; m < model.MENUS.length; m++) {
-        for (var i = 0; i < model.MENUS[m].items.length; i++) { var it = model.MENUS[m].items[i]; if (it !== 'sep' && it.id === id) return it; }
+        var all = model.flat(model.MENUS[m]);
+        for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
       }
       return null;
     }
@@ -540,7 +589,7 @@
     function runItem(id) {
       var it = find(id);
       if (!it || !RUN[id]) return false;
-      if (store.state.view === 'simple' && model.proOnly(it)) { proNote(); return true; }
+      if (store.state.view === 'simple' && it.needs === 'grid' && !grid()) { proNote(); return true; }
       if (!itemState(id).usable) return false;
       RUN[id]();
       return true;

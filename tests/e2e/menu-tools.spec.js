@@ -24,6 +24,14 @@ const button = (page, name) => nav(page).getByRole('button', { name, exact: true
 const menu = (page, name) => page.getByRole('menu', { name, exact: true });
 const pick = (page, menuName, item, role) => menu(page, menuName).getByRole(role || 'menuitem', { name: item, exact: true });
 async function choose(page, menuName, item) { await button(page, menuName).click(); await pick(page, menuName, item).click(); }
+// A row of Edit's "On the chosen notes" list.
+async function chooseChosen(page, item) { await button(page, 'Edit').click(); await pick(page, 'Edit', 'On the chosen notes').click(); await pick(page, 'Edit', item).click(); }
+// Settings, Look: the page the notes' names and the numbers are set on.
+async function openLook(page) {
+  await button(page, 'File').click();
+  await pick(page, 'File', 'Settings…').click();
+  await page.getByRole('dialog', { name: 'Settings' }).locator('.settings-section', { hasText: 'Look' }).click();
+}
 const run = (page, fn, arg) => page.evaluate(fn, arg);
 const typeTwoNotes = (page) => run(page, () => {
   const s = window.App.ui.app.store;
@@ -137,18 +145,17 @@ test('Song: Check my song runs the check from Pro', async ({ page }) => {
   await expect.poll(() => run(page, () => !!window.App.ui.fixes && window.App.ui.fixes.isOpen())).toBe(true);
 });
 
-test('View: Numbers in and Show note names as change the grid, never the song, and are kept', PLATFORM, async ({ page }) => {
+test('Settings, Look: Numbers in and Show note names as change the grid, never the song, and are kept', PLATFORM, async ({ page }) => {
   await typeTwoNotes(page);
   const before = await run(page, () => JSON.stringify(window.App.ui.app.store.state.song));
   await expect(page.locator('.tracker').first()).toContainText('C-4');
-  await button(page, 'View').click();
-  await pick(page, 'View', 'Show note names as').click();
-  await menu(page, 'View').getByRole('menuitemradio', { name: 'C4', exact: true }).click();
+  // Settings, Look holds both (board desktop-208).
+  await openLook(page);
+  await page.getByRole('radiogroup', { name: 'Show note names as' }).getByRole('radio', { name: 'C4', exact: true }).click();
   await expect(page.locator('.tracker').first()).toContainText('C4');
   await expect(page.locator('.tracker').first()).not.toContainText('C-4');
-  await button(page, 'View').click();
-  await pick(page, 'View', 'Numbers in').click();
-  await menu(page, 'View').getByRole('menuitemradio', { name: 'Decimal', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Numbers in' }).getByRole('radio', { name: 'Decimal', exact: true }).click();
+  await page.keyboard.press('Escape');
   expect(await run(page, () => window.App.ui.app.store.state.radix)).toBe('dec');
   await expect(page.locator('.tracker [aria-label="Row 015"]')).toHaveCount(1);
   await expect(page.locator('.tracker [aria-label="Row 0F"]')).toHaveCount(0);
@@ -210,6 +217,7 @@ test('Pattern: a length that is too large is refused and the box stays open', as
 
 test('Edit: Tidy timing is off with nothing chosen and moves a chosen note to the nearest half beat', async ({ page }) => {
   await button(page, 'Edit').click();
+  await pick(page, 'Edit', 'On the chosen notes').click();
   await expect(pick(page, 'Edit', 'Tidy timing…')).toBeDisabled();
   await page.keyboard.press('Escape');
   await run(page, () => {
@@ -217,7 +225,7 @@ test('Edit: Tidy timing is off with nothing chosen and moves a chosen note to th
     s.edit((song) => { song.patterns[0].parts = { tune: [{ row: 1, note: 60, length: 1 }] }; return true; }, { patterns: [0] });
     s.set({ note: { part: 'tune', index: 0 } });
   });
-  await choose(page, 'Edit', 'Tidy timing…');
+  await chooseChosen(page, 'Tidy timing…');
   // Tidy timing asks first (EDT-011); the box starts on half a beat, fully.
   await page.getByRole('dialog', { name: 'Tidy timing…' }).getByRole('button', { name: 'Tidy timing', exact: true }).click();
   await expect.poll(() => run(page, () => window.App.ui.app.store.pattern().parts.tune[0].row)).toBe(2);
@@ -231,7 +239,7 @@ test('Edit: Tidy timing also moves the notes in the chosen grid rows, as one und
   });
   const rowsOf = () => run(page, () => window.App.ui.app.store.pattern().channels['1A'].map((c, i) => (c ? i : null)).filter((i) => i !== null));
   expect(await rowsOf()).toEqual([1, 3]);
-  await choose(page, 'Edit', 'Tidy timing…');
+  await chooseChosen(page, 'Tidy timing…');
   await page.getByRole('dialog', { name: 'Tidy timing…' }).getByRole('button', { name: 'Tidy timing', exact: true }).click();
   await expect.poll(rowsOf).toEqual([2, 4]);
   await run(page, () => window.App.ui.app.store.undo());

@@ -57,8 +57,7 @@
     if (menus && model) {
       model.MENUS.forEach(function (menu) {
         var where = t('menu.' + menu.id, null, view);
-        menu.items.forEach(function (it) {
-          if (it === 'sep') return;
+        model.flat(menu).forEach(function (it) {
           if (it.id === 'file.recent') {
             // Open recent: the Open command, which lists the songs kept.
             if (commands && typeof commands.open === 'function') add(it.id, t(it.label || 'menu.item.' + it.id, null, view), where, function () { commands.open(); }, { words: 'songs last used', icon: MENU_ICON.file });
@@ -68,6 +67,8 @@
           var keyId = model.keyFor(it, store.state);
           var keys = keyId ? cap(t(keyId)) : '';
           var icon = MENU_ICON[menu.id];
+          // "On the chosen notes" is not a command: its ten rows are, each by its own id.
+          if (it.items) return;
           if (it.kind === 'sub') {
             model.choicesFor(it.id, store.state).forEach(function (c) {
               add(it.id + ':' + c[0], label + ': ' + t(c[1], null, view), where, function () { menus.choose(it.id, c[0]); }, { keys: it.id === 'view.display' && keyId ? 'Alt ' + (['tracker', 'roll', 'notation', 'split', 'tab'].indexOf(c[0]) + 1) : '', words: wordsOf(it.id), icon: icon });
@@ -78,9 +79,16 @@
             // History is a panel in Pro and a dialog in Simple: the command itself knows.
             if (it.id === 'edit.history' && commands && commands.history) { commands.history(); return; }
             var s = menus.state(it.id);
-            if (!s.usable && !(view === 'simple' && model.proOnly(it))) { off(label, s.why); return; }
+            if (!s.usable && !(view === 'simple' && it.needs === 'grid')) { off(label, s.why); return; }
             menus.run(it.id);
           }, { keys: keys, words: wordsOf(it.id), icon: icon, group: it.id === 'help.about' ? 'help' : 'commands' });
+        });
+      });
+      // Note names, Numbers in and Theme: Settings, Look (board desktop-208); the search sets them as the menu did.
+      model.LOOK.forEach(function (id) {
+        var name = t(model.command(id).word, null, view);
+        model.choicesFor(id, store.state).forEach(function (c) {
+          add(id + ':' + c[0], name + ': ' + t(c[1], null, view), t('menu.item.file.settings', null, view), function () { menus.choose(id, c[0]); }, { words: wordsOf(id), icon: MENU_ICON.file });
         });
       });
     } else if (typeof commands === 'object' && commands) {

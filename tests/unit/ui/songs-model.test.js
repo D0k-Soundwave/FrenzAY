@@ -323,9 +323,9 @@ describe('the screen file', () => {
     expect(fs.readFileSync('src/ui/menu-bar.js', 'utf8')).toContain("'song.list'");
   });
 
-  it('the Song menu has Songs in this project between Made for and Check my song', () => {
+  it('the Song menu has Songs in this project last, after Made for and Check my song (board desktop-211)', () => {
     const song = load('src/ui/menu-model.js').ui.menuModel.MENUS.find((x) => x.id === 'song').items.filter((x) => x !== 'sep').map((x) => x.id);
-    expect(song.indexOf('song.list')).toBe(song.indexOf('song.machine') + 1);
-    expect(song.indexOf('check.run')).toBe(song.indexOf('song.list') + 1);
+    expect(song.indexOf('check.run')).toBe(song.indexOf('song.machine') + 1);
+    expect(song.indexOf('song.list')).toBe(song.indexOf('check.run') + 1);
   });
 });

@@ -76,8 +76,9 @@ test.describe('the Edit menu acts on the view in use', () => {
     await page.evaluate(() => window.App.ui.interact.view('pro-roll').clear());
     await nav(page).getByRole('button', { name: 'Edit', exact: true }).click();
     const menu = page.getByRole('menu', { name: 'Edit', exact: true });
-    await expect(menu.getByRole('menuitem', { name: 'Cut', exact: true })).toBeDisabled();
-    await expect(menu.getByRole('menuitem', { name: 'Copy', exact: true })).toBeDisabled();
+    // A row that cannot apply is left out (UIX-037).
+    await expect(menu.getByRole('menuitem', { name: 'Cut', exact: true })).toHaveCount(0);
+    await expect(menu.getByRole('menuitem', { name: 'Copy', exact: true })).toHaveCount(0);
     await expect(menu.getByRole('menuitem', { name: 'Choose all', exact: true })).toBeEnabled();
   });
 });

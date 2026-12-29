@@ -40,7 +40,7 @@
   var ICON = { 'file.start': 'star', 'file.new': 'plus', 'file.open': 'folder', 'file.recent': 'clock', 'file.save': 'download', 'file.save-as': 'download',
     'file.earlier': 'copy', 'file.backup': 'file', 'file.print': 'file', 'file.settings': 'sliders',
     'edit.undo': 'undo', 'edit.redo': 'redo', 'edit.history': 'clock', 'edit.cut': 'copy', 'edit.copy': 'copy', 'edit.paste': 'paste', 'edit.paste-merge': 'paste',
-    'edit.duplicate': 'copy', 'edit.select-all': 'grid', 'edit.clear': 'trash', 'edit.transpose.up': 'up', 'edit.transpose.down': 'down', 'edit.tidy': 'grid', 'find.open': 'search',
+    'edit.duplicate': 'copy', 'edit.octave.up': 'up', 'edit.octave.down': 'down', 'edit.interpolate': 'line', 'help.examples': 'star', 'edit.select-all': 'grid', 'edit.clear': 'trash', 'edit.transpose.up': 'up', 'edit.transpose.down': 'down', 'edit.tidy': 'grid', 'find.open': 'search',
     'view.simple': 'eye', 'view.pro': 'eye', 'view.display': 'grid', 'view.fit': 'grid', 'view.zoom-choice': 'grid', 'view.note-names': 'sliders', 'view.radix': 'sliders', 'view.theme': 'eye',
     'play.play': 'play', 'play.from-here': 'play', 'play.loop': 'swap', 'play.stop': 'stop', 'song.tempo': 'clock', 'song.key': 'sliders', 'song.machine': 'chip', 'song.list': 'write', 'check.run': 'tick',
     'tools.room-map': 'grid', 'tempo.tap': 'clock', 'simple.metronome': 'clock', 'simple.record': 'record', 'tools.sfx': 'sound',
@@ -70,8 +70,20 @@
     if (!menu) return { items: [], hasMore: false };
     var pro = view === 'pro';
     var main, rest = [];
-    if (pro) main = menu.items.filter(function (x) { return x !== 'sep'; });
-    else { var split = ui.menuModel.simpleSplit(menu); main = split.main.filter(function (x) { return x !== 'sep'; }); rest = split.more.filter(function (x) { return x !== 'sep'; }); }
+    // A sub-list of commands ("On the chosen notes") stands as its rows on a page: the phone has no second level.
+    function opened(list) {
+      var out = [];
+      list.forEach(function (x) { if (x === 'sep') return; if (x.items) x.items.forEach(function (y) { out.push(y); }); else out.push(x); });
+      return out;
+    }
+    if (pro) main = opened(menu.items);
+    else {
+      var split = ui.menuModel.simpleSplit(menu);
+      var chosen = split.main.filter(function (x) { return x !== 'sep' && x.items; })[0];
+      main = opened(split.main);
+      rest = opened(split.more);
+      if (chosen) { var sub = ui.menuModel.subSplit(chosen); main = main.filter(function (x) { return !sub.more.includes(x); }); rest = sub.more.concat(rest); }
+    }
     var list = main.concat(!pro && more ? rest : []).filter(function (x) { return EXCLUDED.indexOf(x.id) === -1; });
     var out = [];
     list.forEach(function (it) {
@@ -95,7 +107,7 @@
     { id: 'about', icon: 'help', page: 'set-about' }
   ]);
   var PARTS = {
-    'set-look': [['look', ['way', 'hear', 'theme', 'text', 'buzz']], ['look', ['time']]],
+    'set-look': [['look', ['way', 'hear', 'theme', 'names', 'radix', 'text', 'buzz']], ['look', ['time']]],
     'set-background': [['look', ['background']], ['files', ['game']]],
     'set-files': [['files', ['form', 'files', 'made', 'ask']]],
     'set-sound': [['sound', []], ['keys', []], ['saving', []]]

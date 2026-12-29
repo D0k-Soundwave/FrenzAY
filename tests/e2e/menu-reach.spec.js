@@ -380,7 +380,19 @@ test('in Simple view the items only Pro has sit under Show more; one chosen says
   expect(last).toContain('Show more');
   await more.click();
   await expect(blocks.getByRole('menuitem', { name: 'Pattern length…' })).toBeVisible();
-  await blocks.getByRole('menuitem', { name: 'Pattern length…' }).click();
+  // Undo history (Edit's Show more) acts in Simple, with no "This is in Pro view." answer.
+  await page.keyboard.press('Escape');
+  await openPanel(page);
+  await names.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+  await items(page, 'Edit').getByRole('menuitem', { name: 'Show more' }).click();
+  await items(page, 'Edit').getByRole('menuitem', { name: 'Undo history…' }).click();
+  await expect(page.locator('#app .menu-pro-note')).toHaveCount(0);
+  await page.getByRole('dialog', { name: 'History' }).getByRole('button', { name: 'Close', exact: true }).click();
+  // A row that needs the grid, which Simple does not draw, still says so and offers Pro view.
+  await openPanel(page);
+  await names.getByRole('menuitem', { name: 'Blocks', exact: true }).click();
+  await items(page, 'Blocks').getByRole('menuitem', { name: 'Show more' }).click();
+  await items(page, 'Blocks').getByRole('menuitem', { name: 'Insert a row' }).click();
   const note = page.locator('#app .menu-pro-note');
   await expect(note).toContainText('This is in Pro view.');
   await note.getByRole('button', { name: 'Switch to Pro' }).click();

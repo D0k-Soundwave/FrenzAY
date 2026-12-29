@@ -292,6 +292,9 @@
             useKeys(store, root, win, map);
             App.platform.ready().then(function (adapter) { return adapter.setSetting(KEYS_SETTING, map); }).then(null, function () { /* kept for this visit only */ });
           } },
+          // Note names and Numbers in (board desktop-208; moved from the View menu).
+          noteNames: { value: store.state.noteNames, change: function (v) { store.set({ noteNames: v }); } },
+          radix: { value: store.state.radix, change: function (v) { store.set({ radix: v }); } },
           envPeriod: { value: store.state.envPeriod, change: function (v) { store.set({ envPeriod: v }); } },
           // Look: the time each view shows first, and how strong background items are (UIX-030).
           time: { value: store.state.timeDefault, change: function (v) { store.set({ timeDefault: v }); } },

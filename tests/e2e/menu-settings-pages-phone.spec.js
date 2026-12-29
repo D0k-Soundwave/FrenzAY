@@ -182,17 +182,19 @@ test.describe('the Menu hub and its pages (boards phone-215 to phone-222)', () =
     expect(await state(page, 'view')).toBe('pro');
   });
 
-  test('View: Show note names as and Numbers in are one page (phone-299)', async ({ page }) => {
+  test('Show note names as and Numbers in are in Settings, Look, and no longer in View (board desktop-208)', async ({ page }) => {
     await phoneOnly(page);
     await goPro(page);
     await menu(page, 'View');
-    await item(page, 'Show note names').click();
-    await expect(title(page)).toContainText('note names');
-    await furniture(page);
+    await expect(body(page).locator('.pp-menu-item', { hasText: 'Show note names' })).toHaveCount(0);
+    await header(page).locator('.pp-up').click();
+    await body(page).locator('.pp-menu-item', { hasText: 'Settings' }).click();
+    await page.locator('.pp-list .pp-item', { hasText: 'Look' }).first().click();
     const now = await state(page, 'noteNames');
-    await body(page).locator('.pp-segs').first().locator('.pp-seg:not(.chosen)').click();
+    await body(page).locator('[role="radiogroup"][aria-label="Show note names as"] .segment[aria-checked="false"]').click();
     expect(await state(page, 'noteNames')).not.toBe(now);
-    await shot(page, 'phone-299-note-names');
+    await body(page).locator('[role="radiogroup"][aria-label="Numbers in"] .segment[aria-checked="false"]').click();
+    expect(await state(page, 'radix')).toBe('dec');
   });
 
   test('Song: Key and time, Made for and Repeat have pages (phone-219, 287, 288, 289)', async ({ page }) => {

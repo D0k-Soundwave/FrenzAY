@@ -3120,6 +3120,8 @@
     var menuNav = root.querySelector('nav.menus');
     var menuButton = root.querySelector('.menu-button');
     var menus = null;
+    // The Start page's example songs, from the Help menus (Simple's and the shared one).
+    function showExamples() { store.set({ start: true }); win.setTimeout(function () { var b = root.querySelector('.start-examples'); if (b) b.click(); }, 0); }
     function shownOf(selector) { var e = root.querySelector(selector); return e && e.offsetParent !== null ? e : null; }
     function withMenus(then) {
       return App.load('menus').then(function () {
@@ -3130,6 +3132,7 @@
             lesson: function () { startLesson(); },
             lessons: function () { listLessons(); },
             startPage: function () { startPage(); },
+            examples: showExamples,
             tips: function () { if (tips) tips.turnOn(); else openTips(); },
             // The Simple tools, opened from Pro: the boxes hang from the top bar's Tempo box (the key from
             // the key where it shows), and from the menu's own button only if neither is on screen.
@@ -3355,7 +3358,7 @@
           ui.attachHelpMenu(helpButton, {
             lesson: function () { startLesson(); },
             lessons: function () { listLessons(); },
-            examples: function () { store.set({ start: true }); win.setTimeout(function () { var b = root.querySelector('.start-examples'); if (b) b.click(); }, 0); },
+            examples: showExamples,
             tips: function () { if (tips) tips.turnOn(); else openTips(); },
             // The keys sheet of the view on screen (interaction.md 1.13), as Pro's Help, Keys.
             keys: function () { App.load('menus').then(function () { ui.menuDialogs.keys(root); }); },
@@ -3429,7 +3432,7 @@
             if (find) list.push(item('more-find', t('top.search.field', null, 'simple'), function () { find.click(); }));
             list.push(item('more-lesson', t('simple.start.lesson'), function () { startLesson(); }));
             list.push(item('more-lessons', t('help.lessons'), function () { listLessons(); }));
-            list.push(item('more-examples', t('simple.start.examples'), function () { store.set({ start: true }); win.setTimeout(function () { var b = root.querySelector('.start-examples'); if (b) b.click(); }, 0); }));
+            list.push(item('more-examples', t('simple.start.examples'), showExamples));
             list.push(item('more-tips', t('start.tips'), function () { if (tips) tips.turnOn(); else openTips(); }));
             if (commands && commands.about) list.push(item('more-about', t('about.menu'), function () { commands.about(); }));
             list.push(item('more-repeat', t('transport.loop'), function () { store.set({ loop: !store.state.loop }); }, store.state.loop));

@@ -33,6 +33,13 @@
   // 'tracker' (C-4) or 'music' (C4). A number of so many hex digits takes the
   // places of the largest value it could hold, so a column keeps its width.
   var display = { radix: 'hex', noteNames: 'tracker', envPeriod: 'note' };
+  // The choices of Settings, Look for these two and the theme: [value, string id] (Settings, command search and
+  // the phone's page all read this one list).
+  ui.LOOK_CHOICES = {
+    'view.note-names': [['tracker', 'menu.choice.note-names.tracker'], ['music', 'menu.choice.note-names.music']],
+    'view.radix': [['hex', 'menu.choice.radix.hex'], ['dec', 'menu.choice.radix.dec']],
+    'view.theme': [['dark', 'theme.dark'], ['light', 'theme.light'], ['contrast', 'theme.contrast'], ['retro', 'theme.retro']]
+  };
   var ENV = ['note', 'hex'];   // the envelope period column: as a note where it is one, or always in numbers
   var RADIX = ['hex', 'dec'];
   var NAMES = ['tracker', 'music'];

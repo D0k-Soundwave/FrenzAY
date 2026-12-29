@@ -7,6 +7,7 @@
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const { readFileSync } = require('node:fs');
 const App = load('src/ui/frame.js');
+load('src/ui/tracker-basics.js');
 load('src/ui/strings-menus-en.js');
 load('src/ui/strings-keys-en.js');
 load('src/ui/menu-model.js');
@@ -37,7 +38,7 @@ describe('the menus', () => {
     // One Open, one Save (import-export.md 12, board FileMenu): no Import, Import sounds or Export.
     // Board desktop-211's order, most likely first (the chosen-notes rows still flat in Edit).
     expect(ids(m.MENUS[0])).toEqual(['file.save', 'file.save-as', 'file.new', 'file.open', 'file.recent', 'file.settings', 'file.earlier', 'file.backup', 'file.print', 'file.start']);
-    expect(ids(m.MENUS[1])).toEqual(['edit.undo', 'edit.redo', 'edit.history', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.duplicate', 'edit.clear', 'edit.transpose.up', 'edit.transpose.down', 'edit.tidy', 'edit.select-all', 'edit.paste-merge', 'find.open']);
+    expect(ids(m.MENUS[1])).toEqual(['edit.undo', 'edit.redo', 'edit.history', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.duplicate', 'edit.clear', 'edit.chosen', 'edit.select-all', 'edit.paste-merge', 'find.open']);
   });
   it('leave out the items of features not built yet: no Lab, Help for this (Songs in this project and Sound effects are built, M4.25)', () => {
     const all = [].concat(...m.MENUS.map(ids));
@@ -46,13 +47,12 @@ describe('the menus', () => {
   it('show the items built from the Simple tools and the new settings, in the order of the design (board desktop-211)', () => {
     const by = (id) => ids(m.MENUS.find((x) => x.id === id));
     expect(by('song')).toEqual(['play.play', 'play.stop', 'play.from-here', 'play.loop', 'song.tempo', 'song.key', 'tempo.tap', 'song.machine', 'check.run', 'song.list']);
-    // The swaps and fades stay at Pattern's foot until Edit's "On the chosen notes" list is built.
-    expect(by('pattern')).toEqual(['pattern.new', 'pattern.copy', 'pattern.rename', 'pattern.next', 'pattern.prev', 'pattern.insert-row', 'pattern.delete-row', 'pattern.length', 'pattern.double', 'pattern.halve', 'pattern.swap-left', 'pattern.swap-right', 'pattern.fade-in', 'pattern.fade-out']);
+    expect(by('pattern')).toEqual(['pattern.new', 'pattern.copy', 'pattern.rename', 'pattern.next', 'pattern.prev', 'pattern.insert-row', 'pattern.delete-row', 'pattern.length', 'pattern.double', 'pattern.halve']);
     expect(by('instrument')).toEqual(['instrument.choose', 'octave.up', 'octave.down', 'sounds.make', 'instrument.studio', 'instrument.ornaments']);
     expect(by('tools')).toEqual(['simple.record', 'simple.metronome', 'tools.room-map', 'tools.sfx']);
-    expect(by('help')).toEqual(['help.lesson', 'help.lessons', 'help.keys', 'help.glossary', 'help.tips', 'help.about']);
-    // Note names, Numbers in and Theme stay at View's foot until Settings > Look holds them (board desktop-208).
-    expect(by('view')).toEqual(['view.display', 'view.fit', 'view.zoom-choice', 'view.project', 'view.mixer', 'view.simple', 'view.pro', 'view.layout', 'view.order', 'view.note-names', 'view.radix', 'view.theme']);
+    expect(by('help')).toEqual(['help.lesson', 'help.lessons', 'help.examples', 'help.keys', 'help.glossary', 'help.tips', 'help.about']);
+    // Note names, Numbers in and Theme are in Settings, Look (board desktop-208).
+    expect(by('view')).toEqual(['view.display', 'view.fit', 'view.zoom-choice', 'view.project', 'view.mixer', 'view.simple', 'view.pro', 'view.layout', 'view.order']);
     expect(by('edit').slice(-3)).toEqual(['edit.select-all', 'edit.paste-merge', 'find.open']);
   });
   it('word every item, and every key shown, in the string table', () => {
@@ -120,8 +120,8 @@ describe('the menus in Simple view', () => {
   });
   it('treat the grid items, the tracker words and the numbers as Pro-only, and the everyday items as not', () => {
     const pro = (id) => m.proOnly([].concat(...m.MENUS.map((x) => x.items)).find((x) => x !== 'sep' && x.id === id));
-    ['edit.paste-merge', 'edit.clear', 'pattern.length', 'pattern.double', 'pattern.halve', 'pattern.insert-row', 'view.radix', 'view.note-names', 'instrument.studio'].forEach((id) => expect(pro(id), id).toBe(true));
-    ['file.new', 'file.open', 'file.save', 'edit.undo', 'edit.redo', 'find.open', 'play.play', 'song.tempo', 'pattern.new', 'sounds.make', 'help.lesson', 'help.about'].forEach((id) => expect(pro(id), id).toBe(false));
+    ['edit.paste-merge', 'edit.history', 'pattern.length', 'pattern.double', 'pattern.halve', 'pattern.insert-row', 'view.layout', 'instrument.studio'].forEach((id) => expect(pro(id), id).toBe(true));
+    ['file.new', 'file.open', 'file.save', 'edit.undo', 'edit.redo', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.clear', 'find.open', 'play.play', 'song.tempo', 'pattern.new', 'sounds.make', 'help.lesson', 'help.about'].forEach((id) => expect(pro(id), id).toBe(false));
     expect(m.proOnly('sep')).toBe(false);
   });
   it('hide Octave up and Octave down in Simple view, as simple-mode.md 3 says: not in the menu, not under Show more', () => {
@@ -150,7 +150,7 @@ describe('the menus in Simple view', () => {
   });
   it('leave the File, Song, Tools and Help menus whole', () => {
     ['file', 'song', 'tools', 'help'].forEach((id) => expect(m.simpleSplit(by(id)).more.length, id).toBe(0));
-    expect(names(m.simpleSplit(by('pattern')).more)).toEqual(['pattern.insert-row', 'pattern.delete-row', 'pattern.length', 'pattern.double', 'pattern.halve', 'pattern.swap-left', 'pattern.swap-right', 'pattern.fade-in', 'pattern.fade-out']);
+    expect(names(m.simpleSplit(by('pattern')).more)).toEqual(['pattern.insert-row', 'pattern.delete-row', 'pattern.length', 'pattern.double', 'pattern.halve']);
   });
   it('word Pattern and Instrument their Simple way, and the four new boxes', () => {
     expect(t('menu.pattern', null, 'pro')).toBe('Pattern');

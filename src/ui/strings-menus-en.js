@@ -29,16 +29,17 @@
     'menu.item.edit.transpose.up': 'Move up a note',
     'menu.item.edit.transpose.down': 'Move down a note',
     'menu.item.edit.tidy': 'Tidy timing…',
+    // Board desktop-211's words for the sub-list that holds the chosen-notes changes (Edit); the two octave rows are new in a menu.
+    'menu.item.edit.chosen': 'On the chosen notes',
+    'menu.item.edit.octave.up': 'Move up an octave',
+    'menu.item.edit.octave.down': 'Move down an octave',
     'menu.item.find.open': 'Find anything…',
     'menu.item.view.simple': 'Simple view',
     'menu.item.view.pro': 'Pro view',
     'menu.item.view.display': 'Tracker, Piano roll, Notation, Split or Tab',
     'menu.item.view.display.some': 'Tracker, Piano roll or Split',
-    'menu.item.view.note-names': 'Show note names as',
-    'menu.item.view.radix': 'Numbers in',
     'menu.item.view.project': 'Project panel',
     'menu.item.view.mixer': 'Mixer',
-    'menu.item.view.theme': 'Theme',
     'menu.item.play.play': 'Play',
     'menu.item.play.loop': 'Repeat',
     'menu.item.play.stop': 'Stop',
@@ -82,6 +83,7 @@
     'menu.item.simple.metronome': 'Metronome',
     'menu.item.help.lesson': 'Your first tune',
     'menu.item.help.lessons': 'Lessons',
+    'menu.item.help.examples': 'See the examples',
     'menu.item.file.start': 'Start page',
     'menu.item.help.tips': 'Tips again',
 
@@ -90,10 +92,6 @@
     'menu.pro-only': 'This is in Pro view.',
     'menu.switch-pro': 'Switch to Pro',
 
-    'menu.choice.note-names.tracker': 'C-4',
-    'menu.choice.note-names.music': 'C4',
-    'menu.choice.radix.hex': 'Hex',
-    'menu.choice.radix.dec': 'Decimal',
 
     // Words for the dialogs and notices of the menus.
     'song.machine': 'Made for',

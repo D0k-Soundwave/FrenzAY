@@ -34,6 +34,13 @@ async function menuItem(page, menuName, item) {
   await menu(page, menuName).click();
   await page.getByRole('menu', { name: menuName }).getByRole('menuitem', { name: item }).click();
 }
+// A row of Edit's "On the chosen notes" list (board desktop-208).
+async function chosenItem(page, item) {
+  await menu(page, 'Edit').click();
+  const m = page.getByRole('menu', { name: 'Edit' });
+  await m.getByRole('menuitem', { name: 'On the chosen notes' }).click();
+  await m.getByRole('menuitem', { name: item }).click();
+}
 async function openSettings(page, section) {
   await menuItem(page, 'File', 'Settings…');
   const d = page.getByRole('dialog', { name: 'Settings' });
@@ -51,12 +58,12 @@ test.beforeEach(async ({ page }, testInfo) => {
 });
 test.afterEach(async ({}, testInfo) => { expect(testInfo.errors_, 'errors on the page').toEqual([]); });
 
-test('the Pattern menu fades the chosen rows in and out, each as one undo step', async ({ page }) => {
+test('the Edit menu fades the chosen rows in and out, each as one undo step', async ({ page }) => {
   await choose(page, 0, 7, 0);
-  await menuItem(page, 'Pattern', 'Fade in the chosen rows');
+  await chosenItem(page, 'Fade in the chosen rows');
   let v = await volumes(page, 0);
   expect([v[0], v[7]]).toEqual([1, 15]);
-  await menuItem(page, 'Pattern', 'Fade out the chosen rows');
+  await chosenItem(page, 'Fade out the chosen rows');
   v = await volumes(page, 0);
   expect([v[0], v[7]]).toEqual([15, 1]);
   await page.evaluate(() => window.App.ui.app.store.undo());

@@ -144,6 +144,13 @@
       if (go) go();
     }
 
+    // The rows that act on the cells of a pattern: the grid takes its own keys in Pro view; Simple, which draws no
+    // grid, runs the same commands on its current place and chosen notes (the tracker's workings load first).
+    function onRows(onGrid, inSimple) {
+      var g = grid();
+      if (g) { onGrid(g); return; }
+      if (store.state.view === 'simple') App.load('pro').then(inSimple, function () { /* the notice says why */ });
+    }
     var RUN = {
       'file.new': function () { commands.newSong(); },
       'file.open': function () { commands.open(); },
@@ -167,7 +174,7 @@
       'edit.transpose.down': function () { pitch(-1, 'note'); },
       'edit.octave.up': function () { pitch(1, 'octave'); },
       'edit.octave.down': function () { pitch(-1, 'octave'); },
-      'edit.interpolate': function () { press('i', { code: 'KeyI', ctrlKey: true }); },
+      'edit.interpolate': function () { onRows(function () { press('i', { code: 'KeyI', ctrlKey: true }); }, function () { ui.interpolateChosen(store, true); }); },
       'edit.tidy': tidy,
       'tools.room-map': function () { if (store.state.view === 'pro' && ctx.roomMapAsk) askSimple(); else ctx.roomMap(); },
       'instrument.studio': function () { ctx.studio(); },
@@ -213,12 +220,12 @@
         var go = function () { editPattern(ops.halve); };
         if (gone.length) ui.menuDialogs.halve(ctx.root, store, gone, go); else go();
       },
-      'pattern.insert-row': function () { press('Insert'); },
-      'pattern.swap-left': function () { var g = grid(); if (g) g.swapChosen(-1); },
-      'pattern.swap-right': function () { var g = grid(); if (g) g.swapChosen(1); },
-      'pattern.fade-in': function () { var g = grid(); if (g) g.fadeChosen('in'); },
-      'pattern.fade-out': function () { var g = grid(); if (g) g.fadeChosen('out'); },
-      'pattern.delete-row': function () { press('Backspace'); },
+      'pattern.insert-row': function () { onRows(function () { press('Insert'); }, function () { ui.shiftRow(store, 1, true); }); },
+      'pattern.swap-left': function () { onRows(function (g) { g.swapChosen(-1); }, function () { ui.swapChosen(store, -1, true); }); },
+      'pattern.swap-right': function () { onRows(function (g) { g.swapChosen(1); }, function () { ui.swapChosen(store, 1, true); }); },
+      'pattern.fade-in': function () { onRows(function (g) { g.fadeChosen('in'); }, function () { ui.fadeChosen(store, 'in', true); }); },
+      'pattern.fade-out': function () { onRows(function (g) { g.fadeChosen('out'); }, function () { ui.fadeChosen(store, 'out', true); }); },
+      'pattern.delete-row': function () { onRows(function () { press('Backspace'); }, function () { ui.shiftRow(store, -1, true); }); },
       'pattern.next': function () { step(1); },
       'pattern.prev': function () { step(-1); },
       'octave.up': function () { store.set({ octave: octaveAfter(1) }); },
@@ -268,7 +275,7 @@
     // Whether an item can be used now; false switches it off.
     function usable(it) {
       var s = store.state;
-      if (it.needs === 'grid' && !grid()) return false;
+      if (it.needs === 'grid' && !grid() && s.view !== 'simple') return false;
       if (it.needs === 'pitch') return !!grid() || !!ui.interact.editPitch(1, 'note', editName());
       if (it.needs === 'edit') return editUsable(it.id);
       switch (it.id) {
@@ -318,23 +325,6 @@
       });
     }
 
-    // In Simple view an item only Pro has says so and offers Pro view (menus.md, "Always reachable" 4).
-    function proNote() {
-      var where = anchor();
-      var note = ui.popover(where, {
-        role: 'dialog', label: t('menu.pro-only'), cls: 'menu-pro-note',
-        build: function (close) {
-          return [
-            h(doc, 'p', { class: 'menu-pro-text', text: t('menu.pro-only') }),
-            h(doc, 'button', { class: 'button primary', type: 'button', text: t('menu.switch-pro'), on: { click: function () { close(false); store.set({ view: 'pro' }); } } })
-          ];
-        }
-      });
-      note.el.setAttribute('data-help', 'menu.pro-only');
-      var go = note.el.querySelector('button');
-      if (go) go.focus();
-    }
-
     // The room map is drawn only in Simple view: Pro view asks before it switches (BGN-001).
     function askSimple() {
       var note = ui.popover(anchor(), {
@@ -364,8 +354,7 @@
         var why = offBecause(it);
         var able = !why && usable(it) && RUN[it.id];
         var run = able ? act(RUN[it.id]) : null;
-        if (!run && it.needs === 'grid' && s.view === 'simple' && RUN[it.id]) run = act(proNote);
-        if (!run && it.needs) return;
+        if (!run) return;
         var on = ON[it.id] ? ON[it.id](s) : false;
         var r = row(it, run, { on: on, markSpace: marks && it.kind === 'check', why: why, cls: cls });
         out.push(r);
@@ -571,7 +560,7 @@
     });
 
     // One item by its id, for command search (UIX-006): whether it can be used now, why not, and
-    // running it as the menu does (a Pro-only item in Simple view offers Pro view).
+    // running it as the menu does.
     function find(id) {
       for (var m = 0; m < model.MENUS.length; m++) {
         var all = model.flat(model.MENUS[m]);
@@ -589,7 +578,6 @@
     function runItem(id) {
       var it = find(id);
       if (!it || !RUN[id]) return false;
-      if (store.state.view === 'simple' && it.needs === 'grid' && !grid()) { proNote(); return true; }
       if (!itemState(id).usable) return false;
       RUN[id]();
       return true;

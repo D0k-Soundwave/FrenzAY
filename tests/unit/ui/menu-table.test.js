@@ -67,4 +67,17 @@ describe('the menu table of board desktop-211', () => {
     m.MENUS.forEach((x) => m.flat(x).forEach((it) => expect(t(m.command(it.id).word), it.id).not.toMatch(/^\[/)));
     expect(t('menu.item.help.examples')).toBe('See the examples');
   });
+  it('every row is also reachable by command search, in Simple and in Pro (no item exists only in a menu)', () => {
+    load('src/ui/palette-model.js');
+    load('src/ui/palette.js');
+    const menus = { state: () => ({ usable: true }), run: () => {}, choose: () => {} };
+    ['simple', 'pro'].forEach((view) => {
+      const store = { state: { view, panels: {} }, undo() {}, redo() {}, set() {} };
+      const found = App.ui.paletteEntries(store, { open() {} }, {}, menus).map((x) => x.id.split(':')[0]);
+      m.MENUS.forEach((x) => m.flat(x).forEach((it) => {
+        if (it.kind === 'sub' && it.items) return;
+        expect(found.includes(it.id), view + ' ' + it.id).toBe(true);
+      }));
+    });
+  });
 });

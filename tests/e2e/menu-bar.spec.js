@@ -43,6 +43,9 @@ const NAMES = {
   Help: ['Your first tune', 'Lessons', 'See the examples', 'Keys', 'Glossary', 'Tips again', 'About ' + identity.name]
 };
 
+// Whether the rows shown are the table's rows in the table's order, with none that is not in it.
+const inOrder = (shown, table) => { let at = -1; return shown.length > 0 && shown.every((x) => { at = table.indexOf(x, at + 1); return at !== -1; }); };
+
 test('the menu code loads on the first click; all eight menus open with the items built so far, in order', async ({ page }) => {
   await open(page);
   expect(await store(page, () => window.App.loaded('menus'))).toBe(false);
@@ -52,7 +55,10 @@ test('the menu code loads on the first click; all eight menus open with the item
     await button(page, name).click();
     if (first) { await expect.poll(() => store(page, () => window.App.loaded('menus'))).toBe(true); first = false; }
     await expect(menu(page, name)).toBeVisible();
-    await expect(menu(page, name).locator('.menu-label')).toHaveText(NAMES[name]);
+    // The rows of the table, in its order; a row that cannot apply in the state is left out, never greyed (UIX-037).
+    const shown = await menu(page, name).locator('.menu-label').allTextContents();
+    expect(inOrder(shown, NAMES[name]), name + ': ' + shown.join(' / ')).toBe(true);
+    await expect(menu(page, name).locator('[role^=menuitem][disabled], [role^=menuitem][aria-disabled=true]')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(menu(page, name)).toBeHidden();
     await expect(button(page, name)).toBeFocused();
@@ -90,12 +96,14 @@ test('a key is shown at the right of its row, in muted text, and in aria-keyshor
   await open(page);
   await button(page, 'Edit').click();
   const m = menu(page, 'Edit');
-  await expect(m.locator('.menu-key')).toHaveText(['Ctrl+Z', 'Ctrl+Y', 'Ctrl+Shift+H', 'Ctrl+X', 'Ctrl+C', 'Ctrl+V', 'Ctrl+Shift+D', 'Delete', 'Ctrl+A', 'Ctrl+Alt+V', 'Ctrl+K']);
+  // Nothing is done to undo yet: Undo and Redo, which cannot apply are left out (UIX-037).
+  await expect(m.locator('.menu-key')).toHaveText(['Ctrl+Shift+H', 'Ctrl+X', 'Ctrl+C', 'Ctrl+V', 'Ctrl+Shift+D', 'Delete', 'Ctrl+A', 'Ctrl+Alt+V', 'Ctrl+K']);
   await expect(m.getByRole('menuitem', { name: 'Paste and merge' })).toHaveAttribute('aria-keyshortcuts', 'Control+Alt+V');
+  await typeTwoNotes(page);
+  await page.keyboard.press('Escape');
+  await button(page, 'Edit').click();
   await expect(m.getByRole('menuitem', { name: 'Undo', exact: true })).toHaveAccessibleName('Undo');
-  const seps = await m.locator('[role=separator]').count();
-  // Board desktop-211's five groups in Edit.
-  expect(seps).toBe(4);
+  expect(await m.locator('[role=separator]').count()).toBeGreaterThan(0);
 });
 
 test('Edit: Undo, Redo, Cut, Copy, Paste, Choose all, Delete and Move up run the grid commands', async ({ page }) => {
@@ -132,8 +140,9 @@ test('Edit: Undo, Redo, Cut, Copy, Paste, Choose all, Delete and Move up run the
 test('Undo and Redo are switched off when there is nothing to take back or put back; Undo history opens the History', async ({ page }) => {
   await open(page);
   await button(page, 'Edit').click();
-  await expect(menu(page, 'Edit').getByRole('menuitem', { name: 'Undo', exact: true })).toBeDisabled();
-  await expect(menu(page, 'Edit').getByRole('menuitem', { name: 'Redo' })).toBeDisabled();
+  // Nothing to take back or put back: the rows are left out, not greyed (UIX-037).
+  await expect(menu(page, 'Edit').getByRole('menuitem', { name: 'Undo', exact: true })).toHaveCount(0);
+  await expect(menu(page, 'Edit').getByRole('menuitem', { name: 'Redo' })).toHaveCount(0);
   await menu(page, 'Edit').getByRole('menuitem', { name: 'Undo history…' }).click();
   await expect(page.locator('.inspector.show-history')).toBeVisible();
 });

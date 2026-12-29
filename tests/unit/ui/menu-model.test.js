@@ -159,8 +159,6 @@ describe('the menus in Simple view', () => {
     expect(t('menu.instrument', null, 'simple')).toBe('Sounds');
     expect(t('menu.button')).toBe('Menu');
     expect(t('menu.show-more')).toBe('Show more');
-    expect(t('menu.pro-only')).toBe('This is in Pro view.');
-    expect(t('menu.switch-pro')).toBe('Switch to Pro');
   });
   it('word the pattern items in blocks for Simple view and keep their Pro words', () => {
     ['pattern.new', 'pattern.copy', 'pattern.next', 'pattern.prev'].forEach((id) => {

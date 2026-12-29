@@ -89,8 +89,6 @@
 
     // Simple view's menus: the row that shows the Pro-only items, and what choosing one says.
     'menu.show-more': 'Show more',
-    'menu.pro-only': 'This is in Pro view.',
-    'menu.switch-pro': 'Switch to Pro',
 
 
     // Words for the dialogs and notices of the menus.

@@ -201,9 +201,10 @@
   // Fade in or out over the chosen rows, or over the cell under the cursor
   // when none are chosen: the volumes step over them, as one undo step.
   // Returns how many cells changed, or null with edit mode off.
-  function fadeChosen(store, direction) {
+  // anywhere: Simple view, where the notes are written with no edit mode and the same rows are chosen.
+  function fadeChosen(store, direction, anywhere) {
     var state = store.state;
-    if (!state.editMode) return null;
+    if (!state.editMode && !anywhere) return null;
     var corners = chosenCorners(state);
     var p = store.patternIndex();
     var r0 = Math.min(corners[0].row, corners[1].row), r1 = Math.max(corners[0].row, corners[1].row);
@@ -218,9 +219,9 @@
   // The cursor's channel swapped with its neighbour, side -1 for the left
   // and 1 for the right, for the whole pattern, as one undo step; the
   // cursor goes with its channel.
-  function swapChosen(store, side) {
+  function swapChosen(store, side, anywhere) {
     var state = store.state;
-    if (!state.editMode) return false;
+    if (!state.editMode && !anywhere) return false;
     var p = store.patternIndex();
     var a = state.channel, b = a + side;
     // No channel left of the first: nothing to swap, and no name to ask for.
@@ -230,6 +231,23 @@
       { id: 'history.step.swap-channels', vars: { a: gridName(state.song, a), b: gridName(state.song, b) } });
     if (did) store.set({ channel: b, anchor: null });
     return did;
+  }
+
+  // A row added or taken out in the cursor's channel (Insert, Backspace), by = 1 or -1, as one undo step.
+  function shiftRow(store, by, anywhere) {
+    var state = store.state;
+    if (!state.editMode && !anywhere) return;
+    var p = store.patternIndex(), at = state.row, one = [state.channel];
+    store.edit(function (song) { return inView(song, p, function (v) { return by > 0 ? ui.tracker.insertRow(v, one, at) : ui.tracker.deleteRow(v, one, at); }); }, { patterns: [p] });
+  }
+
+  // The chosen cells filled evenly between the first and last (Ctrl+I); the volume or the effect column.
+  function interpolateChosen(store, anywhere) {
+    var state = store.state;
+    if ((!state.editMode && !anywhere) || !state.anchor) return;
+    var span = chosenCorners(state), which = state.field === 'effect' ? 'effect' : 'volume';
+    var p = store.patternIndex();
+    store.edit(function (song) { return inView(song, p, function (v) { return ui.tracker.interpolateBlock(v, span[0], span[1], which, ui.interact.interpolate) > 0; }); }, { patterns: [p] });
   }
 
   // ---- copy, cut and paste for the chosen rows (EDT-002)
@@ -1710,6 +1728,8 @@
   ui.transposeChosen = transposeChosen;
   ui.fadeChosen = fadeChosen;
   ui.swapChosen = swapChosen;
+  ui.shiftRow = shiftRow;
+  ui.interpolateChosen = interpolateChosen;
   ui.copyChosen = copyChosen;
   ui.cutChosen = cutChosen;
   ui.pasteAtCursor = pasteAtCursor;

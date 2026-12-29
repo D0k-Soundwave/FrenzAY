@@ -1896,6 +1896,41 @@
       });
     }
 
+    // ---- the Instrument Studio and the Arpeggio Builder over Simple view (menus.md: Simple reaches everything)
+    // A second copy of the stage, in a box that closes with its button or Escape, kept in step with the song while open.
+    var over = false;
+    function studioOptions() {
+      return {
+        sound: function (cell, channel) { return transport.sound(cell, channel); },
+        audioLatency: function () { return transport.latency ? transport.latency() : 0; },
+        lightKey: function (note) { if (keyDock) keyDock.light(note); },
+        audio: function () { return transport.prepare().then(function (p) { return p.context; }); }
+      };
+    }
+    function openOver(kind) {
+      if (over) return;
+      over = true;
+      App.load(kind === 'studio' ? 'instrument' : 'chords').then(function () {
+        var stage = kind === 'studio' ? ui.createInstrumentStudio(doc, store, studioOptions())
+          : ui.createChordsStage(doc, store, { sound: function (cell, channel) { return transport.sound(cell, channel); } });
+        var off = store.subscribe(function (state, changed) { stage.update(state, changed); });
+        stage.update(store.state, null);
+        ui.openDialog(root, {
+          name: t(kind === 'studio' ? 'studio.label' : 'arp.label'), cls: 'pro-box', closeLabel: t('common.close'), closeText: true,
+          escape: function (close) { off(); over = false; close(); },
+          build: function () { return [stage.element]; }
+        });
+        // The stage draws after the box opens and may take the focus with it: Close is where it rests, so Escape reaches the box.
+        doc.defaultView.setTimeout(function () {
+          var close = root.querySelector('.dialog.pro-box .dialog-close');
+          if (close && !root.querySelector('.dialog.pro-box').contains(doc.activeElement)) close.focus();
+        }, 0);
+      }, function (e) {
+        over = false;
+        store.set({ notice: e && e.message ? e.message : String(e) });
+      });
+    }
+
     // ---- the Pro Sound stage, the Instrument Studio
     var studio = { stage: null, loading: false };
     var proTouch = null;   // the Write stage's touch pieces, whose send() puts a key press to the grid (EDT-024)
@@ -1906,12 +1941,7 @@
       studio.loading = true;
       App.load('instrument').then(function () {
         studio.loading = false;
-        studio.stage = ui.createInstrumentStudio(doc, store, {
-          sound: function (cell, channel) { return transport.sound(cell, channel); },
-          audioLatency: function () { return transport.latency ? transport.latency() : 0; },
-          lightKey: function (note) { if (keyDock) keyDock.light(note); },
-          audio: function () { return transport.prepare().then(function (p) { return p.context; }); }
-        });
+        studio.stage = ui.createInstrumentStudio(doc, store, studioOptions());
         root.querySelector('.studio-host').appendChild(studio.stage.element);
         update(store.state, null);
         placeKeys();
@@ -3147,8 +3177,9 @@
             key: function (menuButton) { var anchor = shownOf('.simple-key') || shownOf('.readout.tempo') || menuButton; loadWrite().then(function () { ui.keyChooser.openAt(anchor); }, function () { /* the notice says why */ }); },
             check: function () { loadFixes(); ui.fixesReady.then(function () { fixes.check.click(); }); },
             // Room map: Simple's Write stage with the Chords part chosen, where the map is drawn.
-            studio: function () { store.set({ view: 'pro', stage: 'sound', library: false, start: false }); },
-            ornaments: function () { store.set({ view: 'pro', stage: 'chords', library: false, start: false }); },
+            // Simple opens the same panel Pro shows as a stage, over its own screen (UIX-036), and stays in Simple.
+            studio: function () { if (store.state.view === 'simple') openOver('studio'); else store.set({ view: 'pro', stage: 'sound', library: false, start: false }); },
+            ornaments: function () { if (store.state.view === 'simple') openOver('ornaments'); else store.set({ view: 'pro', stage: 'chords', library: false, start: false }); },
             roomMap: function () { store.set({ view: 'simple', stage: 'write', part: 'chords', start: false }); },
             // A Pro menu item never changes the view that is kept (BGN-001): the sound items open Pro's
             // Sound stage, and the room map, which only Simple draws, asks first.

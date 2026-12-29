@@ -1314,3 +1314,6 @@
 /* On a phone the bar's room is tight: the one Keys button keeps its words but gives up its padding. */
 #app[data-layout="phone"] .keys-box { padding: 0; border: 0; background: transparent; }
 #app[data-layout="phone"] .keys-current { padding: 0 8px; border: 1px solid var(--line); background: var(--bg-well); border-radius: var(--r-md); }
+/* The Instrument Studio and the Arpeggio Builder over Simple view: the stage fills a tall box. */
+#app .dialog.pro-box { width: min(1100px, calc(var(--win-w) - 24px)); max-width: none; height: min(760px, calc(100vh - 48px)); display: flex; flex-direction: column; }
+#app .dialog.pro-box > section { flex: 1; min-height: 0; overflow: auto; }

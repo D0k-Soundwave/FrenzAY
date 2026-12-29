@@ -366,8 +366,10 @@ test('Alt plus a menu\'s letter opens that menu through the Menu button in Simpl
   await expect(items(page, 'Help')).toBeVisible();
 });
 
-test('in Simple view the items only Pro has sit under Show more; one chosen says so and offers Pro view', async ({ page }, testInfo) => {
+test('in Simple view the items only Pro has sit under Show more, and each acts inside Simple', async ({ page }, testInfo) => {
   await start(page, testInfo, SIZES[0], 'simple');
+  // A block written in cells, whose length can change (a block written in parts leaves the length rows out, UIX-037).
+  await page.evaluate(() => { const st = window.App.ui.app.store; st.edit((sg) => { const p = sg.patterns[sg.positions[st.state.position]]; p.parts = {}; p.chords = []; return true; }); });
   await openPanel(page);
   const names = page.getByRole('menu', { name: 'Menu', exact: true });
   await names.getByRole('menuitem', { name: 'Blocks', exact: true }).click();
@@ -388,15 +390,13 @@ test('in Simple view the items only Pro has sit under Show more; one chosen says
   await items(page, 'Edit').getByRole('menuitem', { name: 'Undo history…' }).click();
   await expect(page.locator('#app .menu-pro-note')).toHaveCount(0);
   await page.getByRole('dialog', { name: 'History' }).getByRole('button', { name: 'Close', exact: true }).click();
-  // A row that needs the grid, which Simple does not draw, still says so and offers Pro view.
+  // A row that needs the grid, which Simple does not draw, acts inside Simple on its place: no answer, no view switch.
   await openPanel(page);
   await names.getByRole('menuitem', { name: 'Blocks', exact: true }).click();
   await items(page, 'Blocks').getByRole('menuitem', { name: 'Show more' }).click();
   await items(page, 'Blocks').getByRole('menuitem', { name: 'Insert a row' }).click();
-  const note = page.locator('#app .menu-pro-note');
-  await expect(note).toContainText('This is in Pro view.');
-  await note.getByRole('button', { name: 'Switch to Pro' }).click();
-  await expect(page.locator('#app')).toHaveAttribute('data-view', 'pro');
+  await expect(page.locator('#app .menu-pro-note')).toHaveCount(0);
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'simple');
 });
 
 test('Pro view shows every item, with no Show more row, and Simple loses nothing', async ({ page }, testInfo) => {
@@ -414,11 +414,11 @@ test('Pro view shows every item, with no Show more row, and Simple loses nothing
   expect((await items(page, 'Blocks').locator('[role^=menuitem] .menu-label').allTextContents()).length).toBe(pro.length + 1);
 });
 
-test('the menu names come from the string table: Menu, Show more, This is in Pro view., Switch to Pro', async ({ page }, testInfo) => {
+test('the menu names come from the string table: Menu, Show more', async ({ page }, testInfo) => {
   await start(page, testInfo, SIZES[0], 'simple');
   await openPanel(page);
-  const got = await page.evaluate(() => ['menu.button', 'menu.show-more', 'menu.pro-only', 'menu.switch-pro'].map((id) => window.App.ui.t(id)));
-  expect(got).toEqual(['Menu', 'Show more', 'This is in Pro view.', 'Switch to Pro']);
+  const got = await page.evaluate(() => ['menu.button', 'menu.show-more'].map((id) => window.App.ui.t(id)));
+  expect(got).toEqual(['Menu', 'Show more']);
 });
 
 // Hover cards open beside an open menu, never over it (menus.md "Always reachable"): the card's

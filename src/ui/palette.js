@@ -79,7 +79,7 @@
             // History is a panel in Pro and a dialog in Simple: the command itself knows.
             if (it.id === 'edit.history' && commands && commands.history) { commands.history(); return; }
             var s = menus.state(it.id);
-            if (!s.usable && !(view === 'simple' && it.needs === 'grid')) { off(label, s.why); return; }
+            if (!s.usable) { off(label, s.why); return; }
             menus.run(it.id);
           }, { keys: keys, words: wordsOf(it.id), icon: icon, group: it.id === 'help.about' ? 'help' : 'commands' });
         });

@@ -218,7 +218,8 @@ test('Pattern: a length that is too large is refused and the box stays open', as
 test('Edit: Tidy timing is off with nothing chosen and moves a chosen note to the nearest half beat', async ({ page }) => {
   await button(page, 'Edit').click();
   await pick(page, 'Edit', 'On the chosen notes').click();
-  await expect(pick(page, 'Edit', 'Tidy timing…')).toBeDisabled();
+  // Nothing chosen: the row is left out, not greyed (UIX-037).
+  await expect(pick(page, 'Edit', 'Tidy timing…')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await run(page, () => {
     const s = window.App.ui.app.store;
@@ -246,20 +247,13 @@ test('Edit: Tidy timing also moves the notes in the chosen grid rows, as one und
   expect(await rowsOf()).toEqual([1, 3]);
 });
 
-test('Pattern: Length, Double and Halve are off for a pattern written in parts, and their hover says so', async ({ page }) => {
+test('Pattern: Length, Double and Halve are left out for a pattern written in parts', async ({ page }) => {
   await run(page, () => {
     window.App.ui.app.store.edit((song) => { song.patterns[0].parts = { tune: [{ row: 1, note: 60, length: 1 }] }; return true; }, { patterns: [0] });
   });
   const rowsBefore = await run(page, () => window.App.ui.app.store.pattern().rows);
   await button(page, 'Pattern').click();
-  for (const name of ['Pattern length…', 'Double the pattern', 'Halve the pattern']) {
-    const item = pick(page, 'Pattern', name);
-    await expect(item).toHaveAttribute('aria-disabled', 'true');
-    await item.click({ force: true });
-    await expect(menu(page, 'Pattern')).toBeVisible();
-  }
-  await pick(page, 'Pattern', 'Double the pattern').hover();
-  await expect(page.locator('.help-card')).toContainText('Not for a pattern written in parts');
+  for (const name of ['Pattern length…', 'Double the pattern', 'Halve the pattern']) await expect(pick(page, 'Pattern', name)).toHaveCount(0);
   expect(await run(page, () => window.App.ui.app.store.pattern().rows)).toBe(rowsBefore);
 });
 

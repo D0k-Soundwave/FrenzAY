@@ -5308,24 +5308,6 @@
     "units": "",
     "terms": []
    },
-   "record.some-left-out.one-in": {
-    "title": "Recorded 1 note into {channel}. {m} had no room and were left out: {why}",
-    "what": "Used when n is 1",
-    "units": "",
-    "terms": []
-   },
-   "record.some-left-out.one-out": {
-    "title": "Recorded {n} notes into {channel}. 1 had no room and was left out: {why}",
-    "what": "Used when m is 1 (n is never 0 here: no note fits gives the room message alone)",
-    "units": "",
-    "terms": []
-   },
-   "record.some-left-out.one-both": {
-    "title": "Recorded 1 note into {channel}. 1 had no room and was left out: {why}",
-    "what": "Used when n and m are both 1",
-    "units": "",
-    "terms": []
-   },
    "edit.duplicate": {
     "title": "Duplicate",
     "what": "Makes a copy straight after what is chosen. Ctrl+Shift+D.",

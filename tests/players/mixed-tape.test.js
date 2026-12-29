@@ -77,7 +77,7 @@ describe('every song of test 1 through the tape: the .tap and the .tzx played fr
         const extra = 30;
         let barCalls = 0;
         const run = z80.runTap(r.bytes, { model: MACHINES[machine], frames: want.length + extra, countAt: r.bar.made ? r.bar.at : undefined,
-          keyAt: loops ? want.length + extra - 10 : undefined, onFrame: (m, n, count) => { barCalls = count; } });
+          keyAt: want.length + extra - 10, onFrame: (m, n, count) => { barCalls = count; } });
         const got = fromFirstPlay(run);
         sameFrames(got.frames, want, `${id} ${machine} .tap`);
         checkWrites(got.writes.slice(0, want.length), loopRule(sp.frames, sp.loopFrame, START_REGS, loops), START_REGS, `${id} ${machine} .tap`);
@@ -90,7 +90,7 @@ describe('every song of test 1 through the tape: the .tap and the .tzx played fr
         const tzx = F.tzxFromTap(r.bytes);
         const back = tapOfTzx(tzx);
         expect(Buffer.compare(back, Buffer.from(r.bytes))).toBe(0);
-        const run2 = z80.runTap(back, { model: MACHINES[machine], frames: want.length + extra, keyAt: loops ? want.length + extra - 10 : undefined });
+        const run2 = z80.runTap(back, { model: MACHINES[machine], frames: want.length + extra, keyAt: want.length + extra - 10 });
         expect(JSON.stringify(run2.frameWrites)).toBe(JSON.stringify(run.frameWrites));
       });
     }
@@ -271,7 +271,7 @@ describe('the lowest load address, with the larger of the two stacks (compact-pl
           const sp = r.spectrum;
           const loops = sp.mixed.packed.loops;
           const want = loops ? threePasses(sp.frames, sp.loopFrame) : sp.frames;
-          const run = z80.runTap(r.bytes, { model: MACHINES[machine], frames: want.length + 30, lowestStack: true, keyAt: loops ? want.length + 20 : undefined });
+          const run = z80.runTap(r.bytes, { model: MACHINES[machine], frames: want.length + 30, lowestStack: true, keyAt: want.length + 20 });
           sameFrames(fromFirstPlay(run).frames, want, `${id} ${machine} at ${floor}`);
           expect(run.returned).toBe(true);
           // the program's stack, USR's return included, within the floor's count

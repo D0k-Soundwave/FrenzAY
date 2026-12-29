@@ -21,8 +21,8 @@
 ; and Stop, then Finished, Event, Event count, Volume target, Fade speed and
 ; Volume now, so those addresses never move. The program build (PROG, 10.1)
 ; has no block: the program at ORIGIN (as stream-player-spec.md section 8)
-; calls start, then on every frame interrupt play, until a key is pressed or
-; a song without a loop has ended, then stop, and returns to BASIC; it reads
+; calls start, then on every frame interrupt play, until ENTER, SPACE or BREAK
+; is pressed (EXP-015; a song without a loop silent and waiting at its end), then stop, and returns to BASIC; it reads
 ; the one byte finished, placed at the player's end. The song data of one
 ; song follows the player, at the label `song` (no layout byte, section 3.1),
 ; or, in the program build with SONG_AT, is at that address (the song apart,
@@ -360,8 +360,10 @@ program:
         call    .frame
         jr      z,.free
         jr      .leave
-        ; one frame: Play, then Z if no key is held; at the end of a song
-        ; that does not loop, straight on to leave
+        ; one frame: Play, then Z if none of the end keys is held (EXP-015:
+        ; ENTER, SPACE, or BREAK, which is CAPS SHIFT and SPACE); at the end
+        ; of a song that does not loop the chip goes silent and the picture
+        ; stays up, the same two waits going on until a key ends it
 .frame:
         ei
         halt
@@ -372,13 +374,15 @@ program:
         ifdef   BAR
         call    BAR                     ; the song bar (bar.asm), while the song plays
         endif
-        xor     a
+.keys:
+        ld      a,#3F                   ; the SPACE and ENTER half-rows only
         in      a,(#FE)
         cpl
-        and     #1F
+        and     1                       ; bit 0: SPACE or ENTER
         ret
 .done:
-        pop     af
+        call    stop                    ; the song over: silent, no bar
+        jr      .keys
 .leave:
         ifdef   BANKS
         call    stop

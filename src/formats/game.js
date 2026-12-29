@@ -766,6 +766,10 @@
     // byte; the stream player's at any address (15.10.3).
     // The mixed player's Quick build compares its call stacks' low bytes (13).
     lines.push('; ' + t(r.form === 'compact' || (r.form === 'mixed' && r.mixed.quick) ? 'work-same-low-byte' : 'asm.work-change'));
+    // The machine it is made for (FMT-043): 0 the 128K, 1 the Pentagon
+    // (formats.machineMark), for the game's own source to check.
+    var mark = formats.machineMark(r.target);
+    if (mark.n !== null) lines.push(label('machine') + ' EQU ' + mark.n);
     lines.push(label('work') + ' EQU ' + r.work);
     // The scratch bytes (15.9.4): the game may use them between Play calls.
     if (r.scratch) {

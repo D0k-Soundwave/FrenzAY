@@ -1055,10 +1055,11 @@
     lower: 54, floor: 62, buzz: 56, buzzOff: 64 };
   // The program build's own frame (10.1), outside Play and the song bar,
   // from the HALT's end to the next HALT: call play 17; ld a,(finished) 13,
-  // or a 4, jr nz 7; xor a 4, in a,(#FE) 11, cpl 4, and #1F 7, ret 10; the
-  // loop's jr 12, call 17, ei 4, halt 4 (the interrupt itself is the
-  // machine's); the bar's call 17 more (EXP-015).
-  var PROGRAM = { frame: 114, barCall: 17 };
+  // or a 4, jr nz 7; ld a,#3F 7 (the end keys' half-rows, EXP-015), in
+  // a,(#FE) 11, cpl 4, and 1 7, ret 10; the loop's jr 12, call 17, ei 4,
+  // halt 4 (the interrupt itself is the machine's); the bar's call 17 more
+  // (EXP-015). 114 with xor a (4) before the end keys [C: 114 - 4 + 7].
+  var PROGRAM = { frame: 117, barCall: 17 };
   // A banked song (section 9, the program build, Small) [C: from the
   // instructions of src/players/mixed.asm, 24 December 2026]: from A's
   // Next segment (its test for End not taken) to the next item read, the

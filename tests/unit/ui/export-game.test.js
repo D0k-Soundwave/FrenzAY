@@ -59,7 +59,7 @@ describe('the .asm tile and its details row (section 2)', () => {
   it('makes {name}.asm and {name}.bin, and only the .asm without the binary; the count says so', () => {
     const made = model.makeFiles(tune(), asm());
     expect(made.errors).toEqual([]);
-    expect(made.files.map((f) => f.name)).toEqual(['Neon Harbour.asm', 'Neon Harbour.bin']);
+    expect(made.files.map((f) => f.name)).toEqual(['Neon Harbour.asm', 'Neon Harbour-128k.bin']);
     expect(model.fileCount(asm())).toBe(2);
     const one = model.makeFiles(tune(), asm({ binary: false }));
     expect(one.files.map((f) => f.name)).toEqual(['Neon Harbour.asm']);
@@ -313,7 +313,7 @@ describe('the bank build in the .asm details row (help text AO)', () => {
   it('makes {song}-main and {song}-bank{n}, each .asm and .bin; the count says so', () => {
     const made = model.makeFiles(tune(), asm({ bank: '4' }));
     expect(made.errors).toEqual([]);
-    expect(made.files.map((f) => f.name)).toEqual(['Neon Harbour-main.asm', 'Neon Harbour-main.bin', 'Neon Harbour-bank4.asm', 'Neon Harbour-bank4.bin']);
+    expect(made.files.map((f) => f.name)).toEqual(['Neon Harbour-main.asm', 'Neon Harbour-main-128k.bin', 'Neon Harbour-bank4.asm', 'Neon Harbour-bank4-128k.bin']);
     expect(model.fileCount(asm({ bank: '4' }))).toBe(4);
     const noBin = model.makeFiles(tune(), asm({ bank: '6', binary: false }));
     expect(noBin.files.map((f) => f.name)).toEqual(['Neon Harbour-main.asm', 'Neon Harbour-bank6.asm']);
@@ -323,7 +323,7 @@ describe('the bank build in the .asm details row (help text AO)', () => {
     expect(at.game.stub.address).toBe(30000);
     expect(at.game.entries.play).toBe(30003);
     // Song data only has no bank.
-    expect(model.makeFiles(tune(), asm({ bank: '4', what: 'data' })).files.map((f) => f.name)).toEqual(['Neon Harbour-song.asm', 'Neon Harbour-song.bin']);
+    expect(model.makeFiles(tune(), asm({ bank: '4', what: 'data' })).files.map((f) => f.name)).toEqual(['Neon Harbour-song.asm', 'Neon Harbour-song-128k.bin']);
   });
 
   it('the ready check says how much main memory it frees', () => {

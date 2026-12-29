@@ -346,7 +346,7 @@ describe('banked songs through the .tap, and "Needs a 128K" (9.9, tests 9 and 17
         const loops = sp.mixed.packed.loops;
         const want = loops ? threePasses(sp.frames, sp.loopFrame) : sp.frames;
         const extra = 60;
-        const run = z80.runTap(r.bytes, { model, frames: want.length + extra, keyAt: loops ? want.length + extra - 10 : undefined, startBank: 0x10, lowestStack: true });
+        const run = z80.runTap(r.bytes, { model, frames: want.length + extra, keyAt: want.length + extra - 10, startBank: 0x10, lowestStack: true });
         const got = fromFirstPlay(run);
         sameFrames(got.frames, want, `${what} ${machine}`);
         expect(run.returned).toBe(true);

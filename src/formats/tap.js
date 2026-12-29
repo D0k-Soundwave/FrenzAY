@@ -260,6 +260,9 @@
     }
     var name = o.name === undefined ? (song.title || 'music') : o.name;
     var players = App.players;
+    // The machine it is for (FMT-043): each CODE header's second parameter,
+    // and the one-block tape's run line.
+    var mark = formats.machineMark(sp.target);
     // The screen and the song bar (EXP-015): the build with the bar where
     // it can have one, else the plain picture.
     var bar = o.bar === false ? { made: false, why: 'asked' } : songBar(sp, !App.core.playsOnce(song));
@@ -331,13 +334,13 @@
         var list = [];
         list.push(tapBlock(0x00, tapHeader({ type: 0, name: name, length: basic.length, param1: 10, param2: basic.length })));
         list.push(tapBlock(0xff, basic));
-        list.push(tapBlock(0x00, tapHeader({ type: 3, name: name, length: block.length, param1: load, param2: 32768 })));
+        list.push(tapBlock(0x00, tapHeader({ type: 3, name: name, length: block.length, param1: load, param2: mark.code })));
         list.push(tapBlock(0xff, block));
         if (apart) {
-          list.push(tapBlock(0x00, tapHeader({ type: 3, name: name, length: apart.bytes.length, param1: apart.address, param2: 32768 })));
+          list.push(tapBlock(0x00, tapHeader({ type: 3, name: name, length: apart.bytes.length, param1: apart.address, param2: mark.code })));
           list.push(tapBlock(0xff, apart.bytes));
         }
-        if (screen) list = list.concat(screenBlocks(name, screen));
+        if (screen) list = list.concat(screenBlocks(name, screen, mark.code));
         segs.forEach(function (b) { list.push(tapBlock(0xff, b.bytes)); });
         return buildTap(list);
       }
@@ -348,11 +351,11 @@
         return buildTap([
           tapBlock(0x00, tapHeader({ type: 0, name: name, length: basic.length, param1: 10, param2: basic.length })),
           tapBlock(0xff, basic),
-          tapBlock(0x00, tapHeader({ type: 3, name: name, length: pk.block.length, param1: pk.load, param2: 32768 })),
+          tapBlock(0x00, tapHeader({ type: 3, name: name, length: pk.block.length, param1: pk.load, param2: mark.code })),
           tapBlock(0xff, pk.block),
-          tapBlock(0x00, tapHeader({ type: 3, name: name, length: pk.song.block.length, param1: pk.song.load, param2: 32768 })),
+          tapBlock(0x00, tapHeader({ type: 3, name: name, length: pk.song.block.length, param1: pk.song.load, param2: mark.code })),
           tapBlock(0xff, pk.song.block)
-        ].concat(screen ? screenBlocks(name, screen) : []));
+        ].concat(screen ? screenBlocks(name, screen, mark.code) : []));
       }
       var plainTap = tapOf(codeStart, code, codeStart);
       var packedTap = null;
@@ -369,11 +372,11 @@
         var low = apart ? Math.min(codeStart, apart.address) : codeStart;
         var line1 = lineOneCode(code, codeStart, codeStart, apart, o.pack === false);
         if (!line1) return { ok: false, why: 'sources' };
-        var prog = join([remLine(line1.code), basicLoader(low - 1, PROG_TEXT, 0, !!screen, !!sp.needs128, 2)]);
+        var prog = join([remLine(line1.code), basicLoader(low - 1, PROG_TEXT, 0, !!screen, !!sp.needs128, mark.line)]);
         var floor = oneBlockFloor(prog.length, !!screen, bar.made);
         if (low < floor) return { ok: false, why: 'margin', floor: floor, program: prog.length };
-        var list = [tapBlock(0x00, tapHeader({ type: 0, name: name, length: prog.length, param1: 2, param2: prog.length })), tapBlock(0xff, prog)];
-        if (screen) list = list.concat(screenBlocks(name, screen));
+        var list = [tapBlock(0x00, tapHeader({ type: 0, name: name, length: prog.length, param1: mark.line, param2: prog.length })), tapBlock(0xff, prog)];
+        if (screen) list = list.concat(screenBlocks(name, screen, mark.code));
         segs.forEach(function (b) { list.push(tapBlock(0xff, b.bytes)); });
         return { ok: true, bytes: buildTap(list), packed: line1.packed, program: prog.length, code: line1.code.length, floor: floor };
       }
@@ -429,8 +432,8 @@
   // LOAD "" SCREEN$ reads it, then the picture.
   var SCREEN_AT = 16384;
   var SCREEN_BYTES = 6912;
-  function screenBlocks(name, screen) {
-    return [tapBlock(0x00, tapHeader({ type: 3, name: name, length: SCREEN_BYTES, param1: SCREEN_AT, param2: 32768 })), tapBlock(0xff, screen)];
+  function screenBlocks(name, screen, code) {
+    return [tapBlock(0x00, tapHeader({ type: 3, name: name, length: SCREEN_BYTES, param1: SCREEN_AT, param2: code })), tapBlock(0xff, screen)];
   }
 
   // Where the bar is on the screen (board desktop-216c variant A).

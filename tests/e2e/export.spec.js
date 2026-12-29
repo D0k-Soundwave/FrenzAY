@@ -505,7 +505,7 @@ test('with .asm ticked: Memory bank None / 4 / 6; with a bank, Part in main memo
   await d.getByRole('button', { name: 'Save 4 files' }).click();
   await expect(status(page)).toHaveText('Saved 4 files to Music.');
   const saved = await page.evaluate(() => window.saved.map((x) => x.name));
-  expect(saved).toEqual(['Neon Harbour-main.asm', 'Neon Harbour-main.bin', 'Neon Harbour-bank4.asm', 'Neon Harbour-bank4.bin']);
+  expect(saved).toEqual(['Neon Harbour-main.asm', 'Neon Harbour-main-128k.bin', 'Neon Harbour-bank4.asm', 'Neon Harbour-bank4-128k.bin']);
   // None again: the field goes, the Address comes back.
   await openExport(page);
   await bank.getByRole('radio', { name: 'None' }).click();
@@ -574,7 +574,7 @@ test('.asm and .bin are written into the folder, the binary built for the addres
   await d.getByRole('button', { name: 'Save 2 files' }).click();
   await expect(status(page)).toHaveText('Saved 2 files to Music.');
   const saved = await page.evaluate(() => window.saved.map((s) => [s.name, s.folder, s.size > 0]));
-  expect(saved).toEqual([['Neon Harbour.asm', 'Music', true], ['Neon Harbour.bin', 'Music', true]]);
+  expect(saved).toEqual([['Neon Harbour.asm', 'Music', true], ['Neon Harbour-128k.bin', 'Music', true]]);
   // The same, made in the page: the three jumps at 40,960 and the header's entry points.
   const made = await page.evaluate(() => {
     const m = window.App.ui.exportModel;

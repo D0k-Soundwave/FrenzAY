@@ -357,6 +357,26 @@
     return result;
   }
 
+  // The machine mark (FMT-043): every Spectrum export records the machine
+  // it is made for, at no cost in playing memory. code: the second
+  // parameter of each CODE header on a tape (the ROM does not use it; the
+  // 128K keeps the 32768 every tape had before, so its recorded files are
+  // unchanged); line: the one-block tape's run line and autostart; n: the
+  // .asm's machine EQU; file: the binary's file-name suffix. Our own
+  // convention (not a published one), one row for each machine served.
+  var MARKS = Object.freeze({
+    ZX128: Object.freeze({ n: 0, code: 32768, line: 2, file: '128k' }),
+    PENTAGON: Object.freeze({ n: 1, code: 32769, line: 3, file: 'pentagon' })
+  });
+  // A machine served without a row here (one added to the table later,
+  // until it is given its own) is written as before the mark: 32768, line
+  // 2, no EQU (n null), its id as the file suffix.
+  function machineMark(machine) {
+    var row = App.core.machines ? App.core.machines.machine(machine) : null;
+    var id = row && row.as ? row.as : machine;
+    return MARKS[id] || { n: null, code: 32768, line: 2, file: String(id).toLowerCase() };
+  }
+  formats.machineMark = machineMark;
   formats.SPECTRUM = Object.freeze({ MACHINE_BYTES: MACHINE_BYTES });
   formats.holds = formats.holds || {};
   formats.holds.spectrum = holds;

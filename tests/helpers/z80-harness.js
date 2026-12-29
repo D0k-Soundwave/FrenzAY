@@ -217,7 +217,7 @@ function createMachine(options) {
   // Runs a program from `addr` as BASIC would with USR: interrupts on in
   // mode 1 and a frame interrupt every frame, until it returns or `frames`
   // frames have passed. options: { stack, frames, keyAt, keys, onFrame,
-  // lowestStack, countAt }: onFrame(machine, n, count) is called at each
+  // lowestStack, countAt, press }: onFrame(machine, n, count) is called at each
   // frame interrupt once n frames are recorded; lowestStack keeps the
   // lowest stack pointer reached (lowest in the result); countAt, an
   // address: count is how many times the program has reached it.
@@ -247,9 +247,22 @@ function createMachine(options) {
     let frameNo = 0;
     m.writes = [];
     m.returned = false;
-    // A key is held from frame keyAt on, and in each [from, to) of keys.
+    // A key is held from frame keyAt on, and in each [from, to) of keys:
+    // bit 0 of every half-row (CAPS SHIFT, A, Q, 1, 0, P, ENTER, SPACE).
+    // press, [[from, to, name], ...]: the named key held in [from, to),
+    // read on its own half-row only (KEYS below).
     const held = () => (c.keyAt !== undefined && frameNo >= c.keyAt) || (c.keys || []).some((k) => frameNo >= k[0] && frameNo < k[1]);
-    m.keyboard = () => (held() ? 0xfe : 0xff);
+    m.keyboard = (port) => {
+      if (held()) return 0xfe;
+      let v = 0xff;
+      for (const [from, to, name] of c.press || []) {
+        if (frameNo < from || frameNo >= to) continue;
+        const k = KEYS[name];
+        if (!k) throw new Error('no key ' + name);
+        if (((port >> 8) & (1 << k.row)) === 0) v &= ~(1 << k.bit);
+      }
+      return v;
+    };
     m.onFrame = () => {
       if (frameNo > 0) {
         frames.push(snapshot(m.ay.regs, m.writes));
@@ -276,6 +289,14 @@ function createMachine(options) {
 }
 
 const hex = (n) => '#' + n.toString(16).toUpperCase().padStart(4, '0');
+
+// The keys runProgram's press option knows: the half-row (the address line
+// A8 + row that selects it, 0 on that line) and the bit [P: the Spectrum
+// keyboard matrix, ZX Spectrum 128 manual, port #FE].
+const KEYS = Object.freeze({
+  CAPS: { row: 0, bit: 0 }, A: { row: 1, bit: 0 }, Q: { row: 2, bit: 0 },
+  ENTER: { row: 6, bit: 0 }, SPACE: { row: 7, bit: 0 }, SYMBOL: { row: 7, bit: 1 }
+});
 
 // One frame as the tests compare it: R0 to R12 as the chip holds them after
 // the frame's writes, and R13 as the value written in that frame or NO_WRITE.
@@ -543,7 +564,7 @@ function runTap(bytes, options) {
   if (usr === null) throw new Error('the BASIC program never runs any code');
   const endsAfterUsr = statements[statements.length - 1].op === 'USR';
 
-  const { returned, frames, frameWrites, lowest, count } = m.runProgram(usr, { stack: clear !== null ? clear : 0xff00, frames: o.frames, keyAt: o.keyAt, keys: o.keys,
+  const { returned, frames, frameWrites, lowest, count } = m.runProgram(usr, { stack: clear !== null ? clear : 0xff00, frames: o.frames, keyAt: o.keyAt, keys: o.keys, press: o.press,
     onFrame: o.onFrame, lowestStack: o.lowestStack, countAt: o.countAt });
   // USR's value: BC as the code left it; IF USR ... THEN PRINT prints where it is not 0.
   const st = m.cpu.getState();

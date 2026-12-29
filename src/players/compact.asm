@@ -19,8 +19,9 @@
 ;
 ; Program build (the .tap export), assembled at ORIGIN, with the same
 ; program and entry points as the stream player: the program at ORIGIN
-; calls Start, then Play on every frame interrupt until a key is pressed or
-; a song without a loop has ended, then Stop, and returns to BASIC. The
+; calls Start, then Play on every frame interrupt until ENTER, SPACE or
+; BREAK is pressed (EXP-015; a song without a loop silent and waiting at
+; its end), then Stop, and returns to BASIC. The
 ; exporter places the song data straight after the code, at `song`; it
 ; must end below WORK.
 ; BAR (program build only, the listening .tap and .tzx): an address; the
@@ -786,8 +787,10 @@ program:
         call    .frame
         jr      z,.free
         jr      .leave
-        ; one frame: Play, then Z if no key is held; at the end of a song
-        ; that does not loop, straight on to leave
+        ; one frame: Play, then Z if none of the end keys is held (EXP-015:
+        ; ENTER, SPACE, or BREAK, which is CAPS SHIFT and SPACE); at the end
+        ; of a song that does not loop the chip goes silent and the picture
+        ; stays up, the same two waits going on until a key ends it
 .frame:
         ei
         halt
@@ -798,13 +801,15 @@ program:
         ifdef   BAR
         call    BAR                     ; the song bar (bar.asm), while the song plays
         endif
-        xor     a
+.keys:
+        ld      a,#3F                   ; the SPACE and ENTER half-rows only
         in      a,(#FE)
         cpl
-        and     #1F
+        and     1                       ; bit 0: SPACE or ENTER
         ret
 .done:
-        pop     af
+        call    stop                    ; the song over: silent, no bar
+        jr      .keys
 .leave:
         jp      stop
         endif

@@ -75,14 +75,18 @@ function checkOneBlock(r, what) {
   expect(r.tape.blocks, what).toBe(1);
   const blocks = blocksOf(r.bytes);
   const head = z80.readHeader(blocks[0]);
-  // one program header (autostart at line 2) and the program; no CODE header
-  expect([head.type, head.param1, head.length, head.param2], what).toEqual([0, 2, blocks[1].data.length, blocks[1].data.length]);
+  // one program header (autostart at the run line) and the program; no CODE
+  // header. The run line's number is the machine mark (FMT-043): 2 on the
+  // 128K, 3 on the Pentagon.
+  const line = r.spectrum.target === 'PENTAGON' ? 3 : 2;
+  expect(F.machineMark(r.spectrum.target).line, what).toBe(line);
+  expect([head.type, head.param1, head.length, head.param2], what).toEqual([0, line, blocks[1].data.length, blocks[1].data.length]);
   expect(blocks.slice(2).filter((b) => b.flag === 0 && b.data.length === 17).map((b) => z80.readHeader(b)).every((h) => h.type === 3 && h.param1 === 16384 && h.length === 6912), what).toBe(true);
   const L = linesOf(blocks[1].data);
   expect([L.number1, L.rem, L.enter], what).toEqual([1, 0xea, 0x0d]);
   expect(L.code.length, what).toBe(r.tape.code);
-  // line 2 ends the program
-  expect((L.line2[0] << 8) | L.line2[1], what).toBe(2);
+  // the run line ends the program
+  expect((L.line2[0] << 8) | L.line2[1], what).toBe(line);
   expect(4 + (L.line2[2] | (L.line2[3] << 8)), what).toBe(L.line2.length);
   return { blocks, L };
 }
@@ -123,7 +127,7 @@ describe('test 16: every song of test 1 in one BASIC block, the program at three
         const want = loops ? threePasses(sp.frames, sp.loopFrame) : sp.frames;
         const extra = 30;
         for (const [where, prog] of PLACES) {
-          const run = z80.runTap(r.bytes, { model: MACHINES[machine], frames: want.length + extra, prog, lowestStack: true, keyAt: loops ? want.length + extra - 10 : undefined });
+          const run = z80.runTap(r.bytes, { model: MACHINES[machine], frames: want.length + extra, prog, lowestStack: true, keyAt: want.length + extra - 10 });
           // the code entered at line 1's code, found through PROG; BC held that address
           expect(run.usr, where).toBe(prog + ONE.codeAt);
           sameFrames(fromFirstPlay(run).frames, want, `${id} ${machine} ${where}`);
@@ -254,7 +258,7 @@ describe('test 17 in the one-block .tap: "Needs a 128K"', () => {
       const loops = sp.mixed.packed.loops;
       const want = loops ? threePasses(sp.frames, sp.loopFrame) : sp.frames;
       for (const prog of [USUAL, USUAL + 112]) {
-        const run = z80.runTap(r.bytes, { model, frames: want.length + 60, prog, startBank: 0x10, keyAt: loops ? want.length + 50 : undefined });
+        const run = z80.runTap(r.bytes, { model, frames: want.length + 60, prog, startBank: 0x10, keyAt: want.length + 50 });
         sameFrames(fromFirstPlay(run).frames, want, `${machine} at ${prog}`);
         expect(run.returned).toBe(true);
         expect(run.value).toBe(0);

@@ -935,23 +935,28 @@
           binary: a.binary, title: song.title || base, t: ui.t, songAddress: songAt, what: a.what, playerFor: a.playerFor, name: base, form: askedForm(choice),
           bank: bank, stubAddress: stubAt, romSafe: a.romSafe });
         if (!g.ok) return heldWords(g);
+        // Each binary's name ends with the machine it is for (FMT-043), as
+        // its .asm says inside: {name}-128k.bin, {name}-pentagon.bin.
+        var mk = f.machineMark(song.target.machine);
+        var ms = '-' + mk.file;
         // Two parts: {song}-main for main memory and {song}-bank{n} for the bank.
         if (g.bank) {
           var bt = a.what === 'player' ? '-player' : '';
           var parts = [];
-          if (g.bin) parts.push({ id: 'bin', name: base + bt + '-main.bin', bytes: g.bin });
+          if (g.bin) parts.push({ id: 'bin', name: base + bt + '-main' + ms + '.bin', bytes: g.bin });
           parts.push({ id: 'asm', name: base + bt + '-bank' + g.bank.n + '.asm', bytes: g.bank.asm });
-          if (g.bank.bin) parts.push({ id: 'bin', name: base + bt + '-bank' + g.bank.n + '.bin', bytes: g.bank.bin });
-          if (g.song) parts.push({ id: 'bin', name: base + '-song.bin', bytes: g.song });
+          if (g.bank.bin) parts.push({ id: 'bin', name: base + bt + '-bank' + g.bank.n + ms + '.bin', bytes: g.bank.bin });
+          if (g.song) parts.push({ id: 'bin', name: base + '-song' + ms + '.bin', bytes: g.song });
           return { ok: true, name: base + bt + '-main.asm', bytes: g.asm, also: parts, notes: g.notes, game: g.game };
         }
         // The files (game-export.md section 2): {name}.asm and .bin, with
         // {name}-song.bin for the song apart; {name}-player.asm and .bin for
-        // the player only; {name}-song.asm and .bin for the song data only.
+        // the player only; {name}-song.asm and .bin for the song data only;
+        // each .bin name ending with the machine (-128k, -pentagon).
         var tag = a.what === 'player' ? '-player' : a.what === 'data' ? '-song' : '';
         var also = [];
-        if (g.bin) also.push({ id: 'bin', name: base + tag + '.bin', bytes: g.bin });
-        if (g.song) also.push({ id: 'bin', name: base + '-song.bin', bytes: g.song });
+        if (g.bin) also.push({ id: 'bin', name: base + tag + ms + '.bin', bytes: g.bin });
+        if (g.song) also.push({ id: 'bin', name: base + '-song' + ms + '.bin', bytes: g.song });
         return { ok: true, name: base + tag + '.asm', bytes: g.asm, also: also, notes: g.notes, game: g.game };
       }
       // The notes as a score: the writer loads with the musicxml group (run).

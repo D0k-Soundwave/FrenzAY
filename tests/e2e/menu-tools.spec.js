@@ -42,7 +42,7 @@ test('Song: Tempo and Key and time open the Simple boxes over Pro; Tap tempo put
   await page.locator('.key-chooser .key-choice').nth(3).click();
   expect(await run(page, () => window.App.ui.app.store.state.song.key)).toBeTruthy();
   await page.keyboard.press('Escape');
-  await choose(page, 'Tools', 'Tap tempo…');
+  await choose(page, 'Song', 'Tap tempo…');
   await expect(page.locator('.tempo-box .tap-button')).toBeFocused();
 });
 

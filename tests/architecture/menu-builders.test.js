@@ -8,10 +8,10 @@ const { readdirSync, readFileSync } = require('node:fs');
 const path = require('node:path');
 
 const SHARED = 'menu-part.js';
-// Still building their own menus [M: grep "role: 'menu'" in src/ui, 29 December 2026].
+// Still building their own menus [M: grep "role: 'menu'" in src/ui, 29 December 2026; menu-bar.js 3 and interact.js 1 moved onto the part the same day].
 const OWN_BUILDERS = {
-  'draw-wave.js': 1, 'drum-grid.js': 1, 'fold-row.js': 1, 'frame.js': 4, 'interact.js': 1, 'lesson.js': 1,
-  'loop-places.js': 1, 'menu-bar.js': 3, 'my-sounds.js': 1, 'pro-touch.js': 1, 'start.js': 1, 'tracker.js': 1
+  'draw-wave.js': 1, 'drum-grid.js': 1, 'fold-row.js': 1, 'frame.js': 4, 'lesson.js': 1,
+  'loop-places.js': 1, 'my-sounds.js': 1, 'pro-touch.js': 1, 'start.js': 1, 'tracker.js': 1
 };
 
 describe('menus are built in one place', () => {

@@ -1223,22 +1223,16 @@
   }
 
   // The Edit menu's five commands, in the menu's order, with their words.
-  var EDIT_ROWS = [
-    { rule: 'cut', key: 'menu.item.edit.cut', keys: 'menu.key.edit.cut' },
-    { rule: 'copy', key: 'menu.item.edit.copy', keys: 'menu.key.edit.copy' },
-    { rule: 'paste', key: 'menu.item.edit.paste', keys: 'menu.key.edit.paste' },
-    { rule: 'duplicate', key: 'edit.duplicate', keys: 'menu.key.edit.duplicate' },
-    { rule: 'remove', key: 'touch.delete', keys: 'menu.key.edit.clear' }
-  ];
+  // A key as the aria-keyshortcuts attribute says it: the shared menu part's one rule.
+  function ariaKeys(text) { return ui.menuPart.ariaKeys(text); }
+  // The Edit rows every item menu shares, with their words and keys: the shared menu part's, which
+  // the command table (menu-model.js) takes for the same commands.
+  function editRows() { return ui.menuPart.ITEM_ROWS; }
   // The key of an item menu's own row, where its command has one (1.13: every menu item shows its key).
   var OWN_KEYS = {
     'edit.insert-row': 'menu.key.pattern.insert-row', 'edit.delete-row': 'menu.key.pattern.delete-row',
     'edit.interpolate': 'menu.key.edit.interpolate', 'edit.select-all': 'menu.key.edit.select-all'
   };
-  // A key as the aria-keyshortcuts attribute says it ("Ctrl+Shift+D" -> "Control+Shift+D").
-  function ariaKeys(text) {
-    return String(text).split(/,\s*/).map(function (k) { return k.replace(/Ctrl/g, 'Control').replace(/\s+/g, ''); }).join(' ');
-  }
   // The key text of a row, or null: its own, else its command's (1.13).
   function keyTextOf(id) { return id && ui.hasString && ui.hasString(id) ? ui.t(id) : null; }
   function canRun(v, rule) {
@@ -1300,25 +1294,24 @@
     var words = o.words;
     var helpEl = o.help || (anchor.closest ? anchor.closest('[data-help]') : null) || anchor;
     var helpKey = helpEl && helpEl.getAttribute ? helpEl.getAttribute('data-help') : null;
+    var part = ui.menuPart;
+    // One row, drawn by the shared menu part. checked (true or false): one of a set of choices, the
+    // one in force ticked (a slot kept for the tick).
     function row(r, group, close) {
-      if (r.heading) return h(doc, 'div', { class: 'menu-heading', role: 'presentation', 'data-ia-row': group, text: ui.t(r.heading, null, words) });
+      if (r.heading) return part.heading(doc, ui.t(r.heading, null, words), { 'data-ia-row': group });
       var run = r.run;
       var keyText = keyTextOf(r.keys || OWN_KEYS[r.key]);
-      // checked (true or false): one of a set of choices, the one in force ticked (a slot kept for the tick).
       var radio = r.checked !== undefined;
-      return h(doc, 'button', {
-        class: 'menu-item' + (radio ? ' menu-choice' : '') + (r.cls ? ' ' + r.cls : ''), type: 'button', role: radio ? 'menuitemradio' : 'menuitem', 'data-ia-row': group, 'data-ia-cmd': r.cmd || r.key,
-        'aria-checked': radio ? String(!!r.checked) : null,
-        'data-help': r.help || helpKey || null, disabled: !run,
-        'aria-keyshortcuts': keyText ? ariaKeys(keyText) : null, 'data-keys': keyText,
-        on: run ? { click: function () { close(false); run(); } } : undefined
-      }, [radio ? h(doc, 'span', { class: 'menu-tick', 'aria-hidden': 'true' }) : null,
-        h(doc, 'span', { class: 'menu-label', text: r.text || ui.t(r.key, r.values || null, words) }),
-        keyText ? h(doc, 'span', { class: 'menu-key', 'aria-hidden': 'true', text: keyText }) : null]);
+      return part.row(doc, {
+        kind: radio ? 'choice' : 'item', tick: radio ? 'tick' : null, on: !!r.checked, key: keyText,
+        text: r.text || ui.t(r.key, r.values || null, words), help: r.help || helpKey || null, cls: ((radio ? 'menu-choice ' : '') + (r.cls || '')).trim(),
+        attrs: { 'data-ia-row': group, 'data-ia-cmd': r.cmd || r.key, 'data-keys': keyText || undefined },
+        run: run ? function () { close(false); run(); } : null
+      });
     }
-    var line = function () { return h(doc, 'div', { class: 'menu-line', role: 'separator' }); };
-    openNow = ui.popover(anchor, {
-      role: 'menu', label: o.label || ui.t('menu.what', null, words), cls: 'menu-list ia-menu' + (o.columns === 2 ? ' ia-menu-two' : ''), at: o.at || null,
+    var line = function () { return part.line(doc); };
+    openNow = part.popup(anchor, {
+      label: o.label || ui.t('menu.what', null, words), cls: 'menu-list ia-menu' + (o.columns === 2 ? ' ia-menu-two' : ''), at: o.at || null,
       build: function (close) {
         var out = [];
         var groups = [];
@@ -1326,11 +1319,11 @@
         if (o.play && o.play.length) groups.push(o.play.map(function (r) { return row(r, 'play', close); }));
         if (o.edit !== false && (v || o.edit)) {
           var given = o.edit && typeof o.edit === 'object' ? o.edit : null;
-          groups.push(EDIT_ROWS.map(function (e) {
+          groups.push(editRows().map(function (e) {
             var run = null;
             if (given) run = given[e.rule] || null;
             else if (canRun(v, e.rule)) run = function () { menuCommand(e.rule, o.view); };
-            return row({ key: (o.editWords && o.editWords[e.rule]) || e.key, keys: e.keys, cmd: e.rule, run: run }, 'edit', close);
+            return row({ key: (o.editWords && o.editWords[e.rule]) || e.word, keys: e.key, cmd: e.rule, run: run }, 'edit', close);
           }));
         }
         groups.push([row({ key: 'menu.what', cmd: 'what', run: helpEl && ui.showHelp ? function () { ui.showHelp(helpEl); } : null }, 'what', close)]);

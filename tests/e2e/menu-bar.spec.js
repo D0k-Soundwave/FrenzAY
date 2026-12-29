@@ -31,15 +31,16 @@ const typeTwoNotes = (page) => page.evaluate(() => {
   s.edit(() => window.App.ui.tracker.editCell(window.App.ui.gridPattern(s), 0, 1, { note: 62, sample: 0 }), { pattern: 0, channel: 0, row: 1 });
 });
 
+// Board desktop-211's order, most likely first, and its one name per command (Delete, Play from here).
 const NAMES = {
-  File: ['New song', 'Open…', 'Open recent', 'Start page', 'Save', 'Save as…', 'Earlier copies…', 'Keep a backup file…', 'Print score…', 'Settings…'],
-  Edit: ['Undo', 'Redo', 'Undo history…', 'Cut', 'Copy', 'Paste', 'Paste and merge', 'Duplicate', 'Choose all', 'Clear', 'Move up a note', 'Move down a note', 'Tidy timing…', 'Find anything…'],
-  View: ['Simple view', 'Pro view', 'Tracker, Piano roll, Notation, Split or Tab', 'Project panel', 'Mixer', 'Layout', 'Order', 'Fit', 'Zoom to the choice', 'Show note names as', 'Numbers in', 'Theme'],
-  Song: ['Play', 'Play from the cursor', 'Repeat', 'Stop', 'Tempo…', 'Key and time…', 'Made for…', 'Songs in this project…', 'Check my song'], // Songs in this project added with its screen (11 December 2026)
-  Pattern: ['New pattern', 'Copy pattern', 'Rename…', 'Insert a row', 'Delete a row', 'Pattern length…', 'Double the pattern', 'Halve the pattern', 'Swap with the channel on the left', 'Swap with the channel on the right', 'Fade in the chosen rows', 'Fade out the chosen rows', 'Next pattern', 'Previous pattern'],
-  Instrument: ['Choose a sound…', 'Make a sound…', 'Instrument Studio', 'Ornaments', 'Octave up', 'Octave down'],
-  Tools: ['Room map', 'Tap tempo…', 'Metronome', 'Record', 'Sound effects…'], // Sound effects added with its designer (11 December 2026)
-  Help: ['Your first tune', 'Lessons', 'Tips again', 'Keys', 'Glossary', 'About ' + identity.name]
+  File: ['Save', 'Save as…', 'New song', 'Open…', 'Open recent', 'Settings…', 'Earlier copies…', 'Keep a backup file…', 'Print score…', 'Start page'],
+  Edit: ['Undo', 'Redo', 'Undo history…', 'Cut', 'Copy', 'Paste', 'Duplicate', 'Delete', 'Move up a note', 'Move down a note', 'Tidy timing…', 'Choose all', 'Paste and merge', 'Find anything…'],
+  View: ['Tracker, Piano roll, Notation, Split or Tab', 'Fit', 'Zoom to the choice', 'Project panel', 'Mixer', 'Simple view', 'Pro view', 'Layout', 'Order', 'Show note names as', 'Numbers in', 'Theme'],
+  Song: ['Play', 'Stop', 'Play from here', 'Repeat', 'Tempo…', 'Key and time…', 'Tap tempo…', 'Made for…', 'Check my song', 'Songs in this project…'],
+  Pattern: ['New pattern', 'Copy pattern', 'Rename…', 'Next pattern', 'Previous pattern', 'Insert a row', 'Delete a row', 'Pattern length…', 'Double the pattern', 'Halve the pattern', 'Swap with the channel on the left', 'Swap with the channel on the right', 'Fade in the chosen rows', 'Fade out the chosen rows'],
+  Instrument: ['Choose a sound…', 'Octave up', 'Octave down', 'Make a sound…', 'Instrument Studio', 'Ornaments'],
+  Tools: ['Record', 'Metronome', 'Room map', 'Sound effects…'],
+  Help: ['Your first tune', 'Lessons', 'Keys', 'Glossary', 'Tips again', 'About ' + identity.name]
 };
 
 test('the menu code loads on the first click; all eight menus open with the items built so far, in order', async ({ page }) => {
@@ -89,14 +90,15 @@ test('a key is shown at the right of its row, in muted text, and in aria-keyshor
   await open(page);
   await button(page, 'Edit').click();
   const m = menu(page, 'Edit');
-  await expect(m.locator('.menu-key')).toHaveText(['Ctrl+Z', 'Ctrl+Y', 'Ctrl+Shift+H', 'Ctrl+X', 'Ctrl+C', 'Ctrl+V', 'Ctrl+Alt+V', 'Ctrl+Shift+D', 'Ctrl+A', 'Delete', 'Alt+Up', 'Alt+Down', 'Ctrl+K']);
+  await expect(m.locator('.menu-key')).toHaveText(['Ctrl+Z', 'Ctrl+Y', 'Ctrl+Shift+H', 'Ctrl+X', 'Ctrl+C', 'Ctrl+V', 'Ctrl+Shift+D', 'Delete', 'Alt+Up', 'Alt+Down', 'Ctrl+A', 'Ctrl+Alt+V', 'Ctrl+K']);
   await expect(m.getByRole('menuitem', { name: 'Paste and merge' })).toHaveAttribute('aria-keyshortcuts', 'Control+Alt+V');
   await expect(m.getByRole('menuitem', { name: 'Undo', exact: true })).toHaveAccessibleName('Undo');
   const seps = await m.locator('[role=separator]').count();
-  expect(seps).toBe(3);
+  // Board desktop-211's five groups in Edit.
+  expect(seps).toBe(4);
 });
 
-test('Edit: Undo, Redo, Cut, Copy, Paste, Choose all, Clear and Move up run the grid commands', async ({ page }) => {
+test('Edit: Undo, Redo, Cut, Copy, Paste, Choose all, Delete and Move up run the grid commands', async ({ page }) => {
   await open(page);
   await typeTwoNotes(page);
   const notes = () => store(page, () => { const p = window.App.ui.app.store.pattern(); return [p.channels['1A'][0] ? p.channels['1A'][0].note : null, p.channels['1A'][1] ? p.channels['1A'][1].note : null]; });
@@ -118,7 +120,7 @@ test('Edit: Undo, Redo, Cut, Copy, Paste, Choose all, Clear and Move up run the 
   await button(page, 'Edit').click();
   await menu(page, 'Edit').getByRole('menuitem', { name: 'Copy' }).click();
   await button(page, 'Edit').click();
-  await menu(page, 'Edit').getByRole('menuitem', { name: 'Clear' }).click();
+  await menu(page, 'Edit').getByRole('menuitem', { name: 'Delete' }).click();
   expect(await notes()).toEqual([null, null]);
   await store(page, () => window.App.ui.app.store.set({ anchor: null, row: 4, channel: 1 }));
   await button(page, 'Edit').click();

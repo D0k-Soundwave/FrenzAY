@@ -19,6 +19,7 @@
     var doc = nav.ownerDocument;
     var h = ui.h, t = ui.t;
     var model = ui.menuModel;
+    var part = ui.menuPart;
     var store = ctx.store, commands = ctx.commands || {};
     var buttons = Array.prototype.slice.call(nav.querySelectorAll('button.menu'));
     var current = null;     // { index, popup }
@@ -293,29 +294,15 @@
 
     // ---- drawing one menu
 
-    function mark(on) {
-      return h(doc, 'span', { class: 'menu-mark', 'aria-hidden': 'true' }, on ? [ui.icon(doc, 'tick', 12)] : []);
-    }
+    // One row, drawn by the shared menu part: its words and key from the command table.
     function row(it, run, extra) {
       var e = extra || {};
       var keyId = model.keyFor(it, store.state);
-      var keyText = e.noKey || !keyId ? null : t(keyId);
-      var role = e.role || (it.kind === 'check' ? 'menuitemcheckbox' : 'menuitem');
-      var attrs = {
-        class: 'menu-item' + (e.cls ? ' ' + e.cls : ''), type: 'button', role: role,
-        disabled: !run && !e.why, 'aria-disabled': e.why ? 'true' : undefined, 'aria-keyshortcuts': keyText ? model.ariaKeys(keyText) : undefined,
-        'aria-haspopup': it.kind === 'sub' ? 'true' : undefined, 'aria-expanded': it.kind === 'sub' ? 'false' : undefined,
-        on: run ? { click: run } : undefined
-      };
-      if (e.why) attrs['data-help'] = e.why;
-      else if (it.help && !e.cls) attrs['data-help'] = it.help;
-      if (role !== 'menuitem') attrs['aria-checked'] = String(!!e.on);
-      return h(doc, 'button', attrs, [
-        e.markSpace ? mark(e.on) : null,
-        h(doc, 'span', { class: 'menu-label', text: e.text || t(model.labelFor(it, store.state)) }),
-        keyText ? h(doc, 'span', { class: 'menu-key', 'aria-hidden': 'true', text: keyText }) : null,
-        it.kind === 'sub' ? h(doc, 'span', { class: 'menu-arrow', 'aria-hidden': 'true' }, [ui.icon(doc, 'right', 12)]) : null
-      ]);
+      return part.row(doc, {
+        kind: e.role === 'menuitemradio' ? 'choice' : it.kind || 'item', text: e.text || t(model.labelFor(it, store.state)),
+        key: e.noKey || !keyId ? null : t(keyId), run: run, on: e.on, mark: e.markSpace, why: e.why,
+        help: it.help && !e.cls ? it.help : null, cls: e.cls
+      });
     }
 
     // In Simple view an item only Pro has says so and offers Pro view (menus.md, "Always reachable" 4).
@@ -357,7 +344,7 @@
       var out = [];
       var marks = menu.items.some(function (x) { return x !== 'sep' && x.kind === 'check'; });
       items.forEach(function (it) {
-        if (it === 'sep') { out.push(h(doc, 'div', { class: 'menu-line', role: 'separator' })); return; }
+        if (it === 'sep') { out.push(part.line(doc)); return; }
         if (it.kind === 'sub') { out.push.apply(out, sub(it, act)); return; }
         var why = pro ? null : offBecause(it);
         var run = pro ? act(proNote) : !why && usable(it) && RUN[it.id] ? act(RUN[it.id]) : null;
@@ -373,23 +360,10 @@
       var out = rows(split.main, menu, close, false);
       if (!split.more.length) return out;
       // The Pro-only items come in place under the row that shows them.
-      var host = h(doc, 'div', { class: 'menu-more' });
-      var shown = false;
-      var more = h(doc, 'button', { class: 'menu-item menu-show-more', type: 'button', role: 'menuitem', 'aria-expanded': 'false', 'data-help': 'simple.show-more' }, [
-        h(doc, 'span', { class: 'menu-label', text: t('menu.show-more') }),
-        h(doc, 'span', { class: 'menu-arrow', 'aria-hidden': 'true' }, [ui.icon(doc, 'down', 12)])
-      ]);
-      more.addEventListener('click', function () {
-        shown = !shown;
-        ui.clear(host);
-        if (shown) rows(split.more, menu, close, true).forEach(function (e) { host.appendChild(e); });
-        more.setAttribute('aria-expanded', String(shown));
-        more.querySelector('.menu-label').textContent = t(shown ? 'simple.show-less' : 'menu.show-more');
-        ui.clear(more.querySelector('.menu-arrow')).appendChild(ui.icon(doc, shown ? 'up' : 'down', 12));
-      });
-      if (out.length) out.push(h(doc, 'div', { class: 'menu-line', role: 'separator' }));
-      out.push(more, host);
-      return out;
+      return out.concat(part.showMore(doc, {
+        after: out.length > 0, more: t('menu.show-more'), less: t('simple.show-less'),
+        rows: function () { return rows(split.more, menu, close, true); }
+      }));
     }
 
     // An item that opens a short list under it, in the menu itself.
@@ -441,9 +415,7 @@
 
     // ---- opening, moving, closing
 
-    function items(popup) {
-      return Array.prototype.filter.call(popup.el.querySelectorAll('[role^=menuitem]'), function (b) { return !b.disabled; });
-    }
+    function items(popup) { return part.enabled(popup.el); }
     function closeCurrent(giveBack) {
       if (current && current.popup.isOpen()) current.popup.close(giveBack);
       current = null;
@@ -454,25 +426,12 @@
       closeCurrent(false);
       lastIndex = index;
       var menu = model.MENUS[index];
-      var popup = ui.popover(button, { role: 'menu', label: t('menu.' + menu.id), cls: 'menu-list', build: function (close) { return build(menu, close); } });
+      var popup = part.popup(button, { label: t('menu.' + menu.id), cls: 'menu-list', build: function (close) { return build(menu, close); } });
       popup.el.setAttribute('data-help', 'menu.' + menu.id);
       current = { index: index, popup: popup };
-      popup.el.addEventListener('keydown', function (event) {
-        var key = event.key;
-        if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Home' || key === 'End') {
-          event.preventDefault();
-          var list = items(popup);
-          if (!list.length) return;
-          var at = list.indexOf(doc.activeElement);
-          var next = key === 'Home' ? 0 : key === 'End' ? list.length - 1
-            : key === 'ArrowDown' ? (at + 1) % list.length : (at <= 0 ? list.length - 1 : at - 1);
-          list[next].focus();
-        } else if (key === 'ArrowRight' || key === 'ArrowLeft') {
-          // Inside a short list, Left closes it; otherwise on to the next menu.
-          event.preventDefault();
-          openMenu((index + (key === 'ArrowRight' ? 1 : buttons.length - 1)) % buttons.length, true);
-        }
-      });
+      // Left and Right go on to the menu beside.
+      function beside(by) { return function () { openMenu((index + by) % buttons.length, true); }; }
+      part.keys(popup.el, { left: beside(buttons.length - 1), right: beside(1) });
       if (focusFirst) { var first = items(popup)[0]; if (first) first.focus(); }
       return popup;
     }
@@ -483,16 +442,7 @@
       if (panel && panel.popup.isOpen()) panel.popup.close(giveBack);
       panel = null;
     }
-    // A pointer moving towards the open items is judged from its newest few points: three, the
-    // fewest that give a direction steadier than one jittery step. It has stopped on a name once
-    // no move has come for 300 ms: a hand still moving reports a move every 8 to 16 ms (a mouse
-    // polled at 60 to 125 Hz), so 300 ms is a pause, and still short enough to read as at once.
-    var AIM_POINTS = 3;
-    var AIM_REST_MS = 300;
     function nameOf(menu) { return t('menu.' + menu.id); }
-    function enabledIn(host) {
-      return Array.prototype.filter.call(host.querySelectorAll('[role^=menuitem]'), function (b) { return !b.disabled; });
-    }
     // Opens the panel under the Menu button: the menu names, and the items of the one chosen
     // beside them. On a phone the Menu button opens its own pages instead (phone-menu-pages.js).
     // startIndex: a menu to open at once (Alt plus its letter).
@@ -502,25 +452,26 @@
       if (ctx.root.getAttribute('data-layout') === 'phone') { mb.click(); return null; }
       closeCurrent(false);
       closePanel(false);
-      var names = h(doc, 'div', { class: 'menu-col menu-names', role: 'menu', 'aria-label': t('menu.button') });
+      var names = part.list(doc, { class: 'menu-col menu-names', 'aria-label': t('menu.button') });
       var column = null;     // the items of the chosen menu
       var chosen = -1;
       var heads = [];
       var popup = null;
+      var aim = null;
       function chooseMenu(index, focusFirst) {
-        stopAim();
+        if (aim) aim.stop();
         if (column && column.parentNode) column.parentNode.removeChild(column);
         column = null;
         heads.forEach(function (r, i) { r.setAttribute('aria-expanded', String(i === index)); });
         chosen = index;
         lastIndex = index;
         var menu = model.MENUS[index];
-        column = h(doc, 'div', { class: 'menu-col menu-list menu-items', role: 'menu', 'aria-label': nameOf(menu), 'data-help': 'menu.' + menu.id }, build(menu, function (back) {
+        column = part.list(doc, { class: 'menu-col menu-list menu-items', 'aria-label': nameOf(menu), 'data-help': 'menu.' + menu.id }, build(menu, function (back) {
           popup.close(back);
           panel = null;
         }));
         popup.el.appendChild(column);
-        if (focusFirst) { var first = enabledIn(column)[0]; if (first) first.focus(); }
+        if (focusFirst) { var first = part.enabled(column)[0]; if (first) first.focus(); }
       }
       popup = ui.popover(mb, {
         role: 'group', label: t('menu.button'), cls: 'menu-panel',
@@ -538,65 +489,16 @@
         }
       });
       panel = { popup: popup };
-      // Pointing at a name chooses it at once, except while the pointer is moving towards the open
-      // items: then a name passed on the way does not swap the list, and only resting on it does.
-      // Towards means the pointer's newest point lies inside the triangle from its point a few
-      // moves back to the top and bottom corners of the items column's near edge.
-      var track = [];
-      var aimTimer = null;
-      var overHead = -1;
-      function stopAim() { if (aimTimer) { window.clearTimeout(aimTimer); aimTimer = null; } }
-      function side(p, a, b) { return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x); }
-      function towardsItems() {
-        if (!column || track.length < 2) return false;
-        var from = track[0];
-        var at = track[track.length - 1];
-        var r = column.getBoundingClientRect();
-        if (!(at.x > from.x) || at.x >= r.left) return false;
-        var top = { x: r.left, y: r.top };
-        var bottom = { x: r.left, y: r.bottom };
-        var s1 = side(at, from, top);
-        var s2 = side(at, top, bottom);
-        var s3 = side(at, bottom, from);
-        return (s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0);
-      }
-      popup.el.addEventListener('mousemove', function (event) {
-        track.push({ x: event.clientX, y: event.clientY });
-        if (track.length > AIM_POINTS) track.shift();
-        var head = event.target && event.target.closest ? event.target.closest('.menu-name') : null;
-        overHead = head ? heads.indexOf(head) : -1;
-        if (overHead === -1 || overHead === chosen) { stopAim(); return; }
-        if (towardsItems()) {
-          stopAim();
-          aimTimer = window.setTimeout(function () {
-            aimTimer = null;
-            if (overHead !== -1 && overHead !== chosen && panel && panel.popup === popup) chooseMenu(overHead, false);
-          }, AIM_REST_MS);
-          return;
-        }
-        stopAim();
-        chooseMenu(overHead, false);
+      // The pop-out beside the names (the shared part's pointer intent), and the panel's keys: Up and
+      // Down in the column holding the focus, Right from a name into its items, Left back out.
+      aim = part.popOut(popup.el, {
+        heads: heads, chosen: function () { return chosen; }, column: function () { return column; },
+        choose: function (i) { chooseMenu(i, false); }, alive: function () { return !!panel && panel.popup === popup; }
       });
-      popup.el.addEventListener('mouseleave', function () { overHead = -1; stopAim(); });
-      popup.el.addEventListener('keydown', function (event) {
-        var key = event.key;
-        var at = doc.activeElement;
-        var inItems = !!(column && column.contains(at));
-        if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Home' || key === 'End') {
-          event.preventDefault();
-          var list = enabledIn(!inItems ? names : column);
-          if (!list.length) return;
-          var i = list.indexOf(at);
-          var next = key === 'Home' ? 0 : key === 'End' ? list.length - 1
-            : key === 'ArrowDown' ? (i + 1) % list.length : (i <= 0 ? list.length - 1 : i - 1);
-          list[next].focus();
-        } else if (key === 'ArrowRight' && heads.indexOf(at) !== -1) {
-          event.preventDefault();
-          chooseMenu(heads.indexOf(at), true);
-        } else if (key === 'ArrowLeft' && inItems && chosen !== -1) {
-          event.preventDefault();
-          heads[chosen].focus();
-        }
+      part.keys(popup.el, {
+        rows: function (at) { return part.enabled(column && column.contains(at) ? column : names); },
+        right: function (at) { if (heads.indexOf(at) === -1) return false; chooseMenu(heads.indexOf(at), true); },
+        left: function (at) { if (!(column && column.contains(at)) || chosen === -1) return false; heads[chosen].focus(); }
       });
       if (startIndex !== undefined && startIndex !== null) chooseMenu(startIndex, true);
       else heads[0].focus();

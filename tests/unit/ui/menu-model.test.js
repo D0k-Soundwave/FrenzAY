@@ -35,27 +35,30 @@ describe('the menus', () => {
     const all = [].concat(...m.MENUS.map(ids));
     expect(new Set(all).size).toBe(all.length);
     // One Open, one Save (import-export.md 12, board FileMenu): no Import, Import sounds or Export.
-    expect(ids(m.MENUS[0])).toEqual(['file.new', 'file.open', 'file.recent', 'file.start', 'file.save', 'file.save-as', 'file.earlier', 'file.backup', 'file.print', 'file.settings']);
-    expect(ids(m.MENUS[1])).toEqual(['edit.undo', 'edit.redo', 'edit.history', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.paste-merge', 'edit.duplicate', 'edit.select-all', 'edit.clear', 'edit.transpose.up', 'edit.transpose.down', 'edit.tidy', 'find.open']);
+    // Board desktop-211's order, most likely first (the chosen-notes rows still flat in Edit).
+    expect(ids(m.MENUS[0])).toEqual(['file.save', 'file.save-as', 'file.new', 'file.open', 'file.recent', 'file.settings', 'file.earlier', 'file.backup', 'file.print', 'file.start']);
+    expect(ids(m.MENUS[1])).toEqual(['edit.undo', 'edit.redo', 'edit.history', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.duplicate', 'edit.clear', 'edit.transpose.up', 'edit.transpose.down', 'edit.tidy', 'edit.select-all', 'edit.paste-merge', 'find.open']);
   });
   it('leave out the items of features not built yet: no Lab, Help for this (Songs in this project and Sound effects are built, M4.25)', () => {
     const all = [].concat(...m.MENUS.map(ids));
     ['tools.lab', 'help.this'].forEach((id) => expect(all.includes(id), id).toBe(false));
   });
-  it('show the items built from the Simple tools and the new settings, in the order of the design', () => {
+  it('show the items built from the Simple tools and the new settings, in the order of the design (board desktop-211)', () => {
     const by = (id) => ids(m.MENUS.find((x) => x.id === id));
-    expect(by('song')).toEqual(['play.play', 'play.from-here', 'play.loop', 'play.stop', 'song.tempo', 'song.key', 'song.machine', 'song.list', 'check.run']);
-    expect(by('pattern')).toEqual(['pattern.new', 'pattern.copy', 'pattern.rename', 'pattern.insert-row', 'pattern.delete-row', 'pattern.length', 'pattern.double', 'pattern.halve', 'pattern.swap-left', 'pattern.swap-right', 'pattern.fade-in', 'pattern.fade-out', 'pattern.next', 'pattern.prev']);
-    expect(by('instrument')).toEqual(['instrument.choose', 'sounds.make', 'instrument.studio', 'instrument.ornaments', 'octave.up', 'octave.down']);
-    expect(by('tools')).toEqual(['tools.room-map', 'tempo.tap', 'simple.metronome', 'simple.record', 'tools.sfx']);
-    expect(by('help')).toEqual(['help.lesson', 'help.lessons', 'help.tips', 'help.keys', 'help.glossary', 'help.about']);
-    expect(by('view')).toEqual(['view.simple', 'view.pro', 'view.display', 'view.project', 'view.mixer', 'view.layout', 'view.order', 'view.fit', 'view.zoom-choice', 'view.note-names', 'view.radix', 'view.theme']);
-    expect(by('edit').slice(-3)).toEqual(['edit.transpose.down', 'edit.tidy', 'find.open']);
+    expect(by('song')).toEqual(['play.play', 'play.stop', 'play.from-here', 'play.loop', 'song.tempo', 'song.key', 'tempo.tap', 'song.machine', 'check.run', 'song.list']);
+    // The swaps and fades stay at Pattern's foot until Edit's "On the chosen notes" list is built.
+    expect(by('pattern')).toEqual(['pattern.new', 'pattern.copy', 'pattern.rename', 'pattern.next', 'pattern.prev', 'pattern.insert-row', 'pattern.delete-row', 'pattern.length', 'pattern.double', 'pattern.halve', 'pattern.swap-left', 'pattern.swap-right', 'pattern.fade-in', 'pattern.fade-out']);
+    expect(by('instrument')).toEqual(['instrument.choose', 'octave.up', 'octave.down', 'sounds.make', 'instrument.studio', 'instrument.ornaments']);
+    expect(by('tools')).toEqual(['simple.record', 'simple.metronome', 'tools.room-map', 'tools.sfx']);
+    expect(by('help')).toEqual(['help.lesson', 'help.lessons', 'help.keys', 'help.glossary', 'help.tips', 'help.about']);
+    // Note names, Numbers in and Theme stay at View's foot until Settings > Look holds them (board desktop-208).
+    expect(by('view')).toEqual(['view.display', 'view.fit', 'view.zoom-choice', 'view.project', 'view.mixer', 'view.simple', 'view.pro', 'view.layout', 'view.order', 'view.note-names', 'view.radix', 'view.theme']);
+    expect(by('edit').slice(-3)).toEqual(['edit.select-all', 'edit.paste-merge', 'find.open']);
   });
   it('word every item, and every key shown, in the string table', () => {
     const all = [].concat(...m.MENUS.map((x) => x.items)).filter((x) => x !== 'sep');
     all.forEach((x) => {
-      expect(t(x.label || 'menu.item.' + x.id), x.id).not.toMatch(/^\[/);
+      expect(t(m.command(x.id).word), x.id).not.toMatch(/^\[/);
       if (x.kind !== 'sub') return;
     });
     ['file.open', 'file.save', 'file.save-as', 'file.print', 'file.settings', 'edit.undo', 'edit.redo', 'edit.history', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.paste-merge', 'edit.duplicate', 'edit.select-all', 'edit.clear',

@@ -58,7 +58,7 @@ test.describe('the Edit menu acts on the view in use', () => {
     await clickEdit(page, 'Choose all');
     expect(await chosen(page)).toBe(4);
     await clickEdit(page, 'Copy');
-    await clickEdit(page, 'Clear');
+    await clickEdit(page, 'Delete');
     expect(await notes(page)).toBe(0);
     // Paste puts the copied notes back (Paste and merge acts as Paste in a roll).
     await clickEdit(page, 'Paste');

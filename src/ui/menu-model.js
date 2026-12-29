@@ -43,68 +43,76 @@
     return item(id, o);
   }
 
+  // The order is board desktop-211's (most likely first; groups split by a line; familiar sets keep
+  // their own order). Not yet as the board: the Edit menu's "On the chosen notes" sub-list (its rows
+  // stay flat here, the fades and swaps in Pattern) and Note names, Numbers in and Theme, which stay
+  // at View's foot until Settings > Look holds them (board desktop-208).
   var MENUS = [
     { id: 'file', letter: 'F', items: [
-      item('file.new', { help: 'file.new' }), item('file.open', { help: 'file.open' }), item('file.recent', { kind: 'sub', help: 'file.recent' }),
-      // The first page and the lessons list, in Simple and Pro (menus.md, the first page from the menu).
-      item('file.start'), 'sep',
-      item('file.save', { help: 'file.save' }), item('file.save-as', { help: 'file.save-as' }), item('file.earlier', { help: 'file.earlier' }), item('file.backup', { help: 'file.backup' }), 'sep',
+      item('file.save', { help: 'file.save' }), item('file.save-as', { help: 'file.save-as' }), 'sep',
+      item('file.new', { help: 'file.new' }), item('file.open', { help: 'file.open' }), item('file.recent', { kind: 'sub', help: 'file.recent' }), 'sep',
+      helped('file.settings'), 'sep',
+      item('file.earlier', { help: 'file.earlier' }), item('file.backup', { help: 'file.backup' }), 'sep',
       // One Open, one Save (import-export.md 12): Import, Import sounds and
       // Export are gone; Open takes every file, Save as writes every file.
       item('file.print', { help: 'file.print' }), 'sep',
-      helped('file.settings')
+      // The first page and the lessons list, in Simple and Pro (menus.md, the first page from the menu).
+      item('file.start')
     ] },
     { id: 'edit', letter: 'E', items: [
       helped('edit.undo'), helped('edit.redo'), item('edit.history'), 'sep',
-      helped('edit.cut', { needs: 'edit' }), helped('edit.copy', { needs: 'edit' }), helped('edit.paste', { needs: 'edit' }), helped('edit.paste-merge', { needs: 'edit' }),
+      helped('edit.cut', { needs: 'edit' }), helped('edit.copy', { needs: 'edit' }), helped('edit.paste', { needs: 'edit' }),
       // Duplicate acts on the view in use, like the rows above (menus.md, Edit).
-      item('edit.duplicate', { needs: 'edit', label: 'edit.duplicate', help: 'edit.duplicate' }), 'sep',
-      helped('edit.select-all', { needs: 'edit' }), helped('edit.clear', { needs: 'edit' }), 'sep',
+      item('edit.duplicate', { needs: 'edit', label: 'edit.duplicate', help: 'edit.duplicate' }), helped('edit.clear', { needs: 'edit' }), 'sep',
       item('edit.transpose.up', { needs: 'grid', help: 'edit.transpose.up' }), item('edit.transpose.down', { needs: 'grid', help: 'edit.transpose.down' }),
-      helped('edit.tidy'),
+      helped('edit.tidy'), 'sep',
+      helped('edit.select-all', { needs: 'edit' }), helped('edit.paste-merge', { needs: 'edit' }), 'sep',
       item('find.open')
     ] },
     { id: 'view', letter: 'V', items: [
-      helped('view.simple', { kind: 'check' }), helped('view.pro', { kind: 'check' }), 'sep',
-      helped('view.display', { kind: 'sub' }),
-      helped('view.project', { kind: 'check' }), helped('view.mixer', { kind: 'check' }), 'sep',
-      // The Pro layout and the grid's order (UIX-025, UIX-026).
-      item('view.layout', { kind: 'sub', label: 'menu.layout' }), item('view.order', { kind: 'sub', label: 'menu.order' }), 'sep',
+      helped('view.display', { kind: 'sub' }), 'sep',
       // Fit and Zoom to the choice act on the view in use (menus.md, View): the words and the key
       // are the zoom buttons' own.
       item('view.fit', { label: 'view.fit', help: 'view.fit' }), item('view.zoom-choice', { label: 'view.zoom-choice', help: 'view.zoom-choice' }), 'sep',
+      helped('view.project', { kind: 'check' }), helped('view.mixer', { kind: 'check' }), 'sep',
+      helped('view.simple', { kind: 'check' }), helped('view.pro', { kind: 'check' }), 'sep',
+      // The Pro layout and the grid's order (UIX-025, UIX-026).
+      item('view.layout', { kind: 'sub', label: 'menu.layout' }), item('view.order', { kind: 'sub', label: 'menu.order' }), 'sep',
       helped('view.note-names', { kind: 'sub' }), helped('view.radix', { kind: 'sub' }),
       helped('view.theme', { kind: 'sub' })
     ] },
     { id: 'song', letter: 'S', items: [
-      helped('play.play'), item('play.from-here', { help: 'play.from-here' }), item('play.loop', { kind: 'check', help: 'play.loop' }), helped('play.stop'), 'sep',
-      helped('song.tempo'), helped('song.key'), helped('song.machine'), 'sep',
+      helped('play.play'), helped('play.stop'), item('play.from-here', { label: 'play.from-here', help: 'play.from-here' }), item('play.loop', { kind: 'check', help: 'play.loop' }), 'sep',
+      helped('song.tempo'), helped('song.key'), helped('tempo.tap'), helped('song.machine'), 'sep',
+      helped('check.run'),
       // Songs in this project (EDT-013, M4.25; boards desktop-69 and 70).
-      item('song.list'),
-      helped('check.run')
+      item('song.list')
     ] },
     { id: 'pattern', letter: 'P', items: [
       helped('pattern.new'), helped('pattern.copy'), helped('pattern.rename'), 'sep',
-      helped('pattern.insert-row', { needs: 'grid' }), helped('pattern.delete-row', { needs: 'grid' }), helped('pattern.length'), helped('pattern.double'), helped('pattern.halve'), 'sep',
+      helped('pattern.next'), helped('pattern.prev'), 'sep',
+      helped('pattern.insert-row', { needs: 'grid' }), helped('pattern.delete-row', { needs: 'grid' }), 'sep',
+      helped('pattern.length'), helped('pattern.double'), helped('pattern.halve'), 'sep',
       // Swap channels and the two fades (EDT-023): wording and keys are stand-ins.
       item('pattern.swap-left', { needs: 'grid', label: 'menu.pattern.swap-left', keyId: 'menu.key.pattern.swap-left' }),
       item('pattern.swap-right', { needs: 'grid', label: 'menu.pattern.swap-right', keyId: 'menu.key.pattern.swap-right' }),
       item('pattern.fade-in', { needs: 'grid', label: 'menu.pattern.fade-in' }),
-      item('pattern.fade-out', { needs: 'grid', label: 'menu.pattern.fade-out' }), 'sep',
-      helped('pattern.next'), helped('pattern.prev')
+      item('pattern.fade-out', { needs: 'grid', label: 'menu.pattern.fade-out' })
     ] },
     { id: 'instrument', letter: 'I', items: [
-      helped('instrument.choose'), helped('sounds.make'), 'sep',
-      item('instrument.studio', { help: 'stage.sound' }), item('instrument.ornaments', { help: 'stage.chords' }), 'sep',
-      helped('octave.up'), helped('octave.down')
+      helped('instrument.choose'), 'sep',
+      helped('octave.up'), helped('octave.down'), 'sep',
+      helped('sounds.make'), item('instrument.studio', { help: 'stage.sound' }), item('instrument.ornaments', { help: 'stage.chords' })
     ] },
     { id: 'tools', letter: 'T', items: [
-      helped('tools.room-map'), helped('tempo.tap'), item('simple.metronome', { kind: 'check', help: 'simple.metronome' }), helped('simple.record'), 'sep',
-      // Sound effects (SND-006, M4.25; boards desktop-71/72): after the Conversion Lab's place.
+      helped('simple.record'), item('simple.metronome', { kind: 'check', help: 'simple.metronome' }), 'sep',
+      helped('tools.room-map'), 'sep',
+      // Sound effects (SND-006, M4.25; boards desktop-71/72).
       item('tools.sfx')
     ] },
     { id: 'help', letter: 'H', items: [
-      helped('help.lesson'), item('help.lessons'), helped('help.tips'), helped('help.keys'), helped('help.glossary'), 'sep',
+      helped('help.lesson'), item('help.lessons'), 'sep',
+      helped('help.keys'), helped('help.glossary'), helped('help.tips'), 'sep',
       item('help.about')
     ] }
   ];
@@ -133,9 +141,10 @@
   // The command table (board desktop-211, one name per command): one row per command, as string ids,
   // { id, word, key, help, where }: word the label's id (its Simple and Pro words are the string
   // table's two forms), key the key text's id or null, help the item's own help row or null, where
-  // the menus it lives in, keyIn the one view the key acts in where it acts in one only (null: both).
+  // the menus it lives in ('item' for the right-click menus), keyIn the one view the key acts in where it acts in one only (null: both).
   // Taken from the menus once the strings have loaded, so a key is the same wherever the command is
-  // shown. The right-click menus join it as they move onto the shared part.
+  // shown. The right-click menus' shared rows are Edit menu commands whose words and keys the shared
+  // menu part holds (menu-part.js ITEM_ROWS, open before this group loads), and What is this?.
   // The display keys (Alt+1 to 5) act only in Pro's Write (display-modes.js), so Simple shows no key
   // text on that row, through the same filter as its label.
   var KEY_IN = { 'view.display': 'pro' };
@@ -152,18 +161,32 @@
         if (it === 'sep') return;
         var row = seen[it.id];
         if (!row) {
-          row = seen[it.id] = { id: it.id, word: it.label || 'menu.item.' + it.id, key: keyIdOf(it), keyIn: KEY_IN[it.id] || null, help: it.help || null, where: [] };
+          var shared = itemRow(it.id);
+          row = seen[it.id] = {
+            id: it.id, word: shared ? shared.word : it.label || 'menu.item.' + it.id, key: shared ? shared.key : keyIdOf(it),
+            keyIn: KEY_IN[it.id] || null, help: it.help || null, where: []
+          };
           list.push(row);
         }
         if (row.where.indexOf(menu.id) === -1) row.where.push(menu.id);
       });
     });
+    ui.menuPart.ITEM_ROWS.forEach(function (r) { seen[r.cmd].where.push('item'); });
+    var what = ui.menuPart.WHAT;
+    seen[what.cmd] = { id: what.cmd, word: what.word, key: null, keyIn: null, help: null, where: ['item'] };
+    list.push(seen[what.cmd]);
     byId = seen;
     // Kept once the menus' strings are in; before that each call reads them again.
     if (ui.hasString && ui.hasString('menu.item.file.new')) table = list;
     return list;
   }
   function command(id) { commands(); return byId[id] || null; }
+  // A right-click menu's shared row for a command (the shared menu part's ITEM_ROWS), or null.
+  function itemRow(id) {
+    var rows = ui.menuPart.ITEM_ROWS;
+    for (var i = 0; i < rows.length; i++) if (rows[i].cmd === id) return rows[i];
+    return null;
+  }
   // The key text's string id for a menu item in the state ({ view }): the command's own, or null for
   // none, and null in a view its key does not act in. With no state, the command's key.
   function keyFor(it, s) {
@@ -180,10 +203,8 @@
     return c ? c.word : it.label || 'menu.item.' + it.id;
   }
 
-  // The shortcut as the aria-keyshortcuts attribute says it.
-  function ariaKeys(text) {
-    return text.replace('Alt+1 to 5', 'Alt+1 Alt+2 Alt+3 Alt+4 Alt+5').replace(/\bCtrl\b/, 'Control').replace(/\bPage Up\b/, 'PageUp').replace(/\bPage Down\b/, 'PageDown');
-  }
+  // The shortcut as the aria-keyshortcuts attribute says it: the shared menu part's one rule.
+  function ariaKeys(text) { return ui.menuPart.ariaKeys(text); }
 
   // The items only Pro view has (docs/design/menus.md, "Always reachable" point 4): those that
   // act on the pattern grid and the tracker's own words and numbers. In Simple view they sit under

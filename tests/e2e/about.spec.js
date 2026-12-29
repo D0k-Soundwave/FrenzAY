@@ -187,7 +187,8 @@ test.describe('Pro view', () => {
     const nav = page.getByRole('navigation', { name: 'Main menu' });
     await nav.getByRole('button', { name: 'Help', exact: true }).click();
     const items = page.getByRole('menu', { name: 'Help' }).getByRole('menuitem');
-    await expect(items).toHaveText(['Your first tune', 'Lessons', 'Tips again', 'Keys', 'Glossary', 'About ' + identity.name]);
+    // Board desktop-211's order, most likely first.
+    await expect(items).toHaveText(['Your first tune', 'Lessons', 'Keys', 'Glossary', 'Tips again', 'About ' + identity.name]);
     await items.last().click();
     await expect(dialog(page)).toBeVisible();
     await page.keyboard.press('Escape');

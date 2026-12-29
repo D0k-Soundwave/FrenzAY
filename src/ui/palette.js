@@ -65,12 +65,12 @@
             return;
           }
           var label = t(model.labelFor(it, store.state), null, view);
-          var keyId = model.keyFor(it);
+          var keyId = model.keyFor(it, store.state);
           var keys = keyId ? cap(t(keyId)) : '';
           var icon = MENU_ICON[menu.id];
           if (it.kind === 'sub') {
             model.choicesFor(it.id, store.state).forEach(function (c) {
-              add(it.id + ':' + c[0], label + ': ' + t(c[1], null, view), where, function () { menus.choose(it.id, c[0]); }, { keys: it.id === 'view.display' ? 'Alt ' + (['tracker', 'roll', 'notation', 'split', 'tab'].indexOf(c[0]) + 1) : '', words: wordsOf(it.id), icon: icon });
+              add(it.id + ':' + c[0], label + ': ' + t(c[1], null, view), where, function () { menus.choose(it.id, c[0]); }, { keys: it.id === 'view.display' && keyId ? 'Alt ' + (['tracker', 'roll', 'notation', 'split', 'tab'].indexOf(c[0]) + 1) : '', words: wordsOf(it.id), icon: icon });
             });
             return;
           }

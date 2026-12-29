@@ -105,6 +105,22 @@ test('Settings > Look chooses the theme at once and it is still there at the nex
   expect(await theme(page)).toBe('retro');
 });
 
+// The display keys act only in Pro's Write: Simple shows no key on those rows, Pro shows Alt 2 (UIX-037, the
+// command table's per-view key).
+test('the display rows show their Alt key in Pro and none in Simple', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Search commands' }).click();
+  await box(page).getByRole('combobox').fill('piano roll');
+  await expect(box(page).getByRole('option').filter({ hasText: /: Piano roll/ }).first()).toContainText('Alt 2');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.App.ui.app.store.set({ view: 'simple', start: false }));
+  await page.locator('.simple-find').click();
+  const find = page.getByRole('dialog', { name: 'Find anything' });
+  await find.getByRole('searchbox').fill('piano roll');
+  const row = find.getByRole('option').filter({ hasText: /: Piano roll/ }).first();
+  await expect(row).toBeVisible();
+  await expect(row).not.toContainText('Alt');
+});
 test('History: opens from command search in Pro, lists changes, a click returns to a step, snapshots keep and restore', async ({ page }) => {
   await open(page);
   await page.evaluate(() => {

@@ -49,6 +49,18 @@ describe('the command table', () => {
       expect(/'menu\.key\.' *\+/.test(readFileSync(file, 'utf8')), file).toBe(false);
     });
   });
+  it('shows a key only in a view it acts in: Simple shows no display keys (display-modes.js acts in Pro only)', () => {
+    const display = m.MENUS.find((menu) => menu.id === 'view').items.find((it) => it.id === 'view.display');
+    expect(m.command('view.display').keyIn).toBe('pro');
+    expect(m.keyFor(display, { view: 'pro' })).toBe(m.command('view.display').key);
+    expect(!!m.keyFor(display, { view: 'pro' })).toBe(true);
+    expect(m.keyFor(display, { view: 'simple' })).toBe(null);
+    expect(m.keyFor(display, { view: 'simple', layoutClass: 'phone' })).toBe(null);
+    // Every other command shows its key in both views.
+    m.COMMANDS.filter((c) => c.key && c.id !== 'view.display').forEach((c) => {
+      expect(m.keyFor({ id: c.id }, { view: 'simple' }), c.id).toBe(c.key);
+    });
+  });
   it('names its help row only where the help text has one', () => {
     m.COMMANDS.filter((c) => c.help).forEach((c) => expect(typeof c.help, c.id).toBe('string'));
   });

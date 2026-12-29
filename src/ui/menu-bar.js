@@ -298,7 +298,7 @@
     }
     function row(it, run, extra) {
       var e = extra || {};
-      var keyId = model.keyFor(it);
+      var keyId = model.keyFor(it, store.state);
       var keyText = e.noKey || !keyId ? null : t(keyId);
       var role = e.role || (it.kind === 'check' ? 'menuitemcheckbox' : 'menuitem');
       var attrs = {

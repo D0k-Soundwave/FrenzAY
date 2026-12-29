@@ -133,8 +133,12 @@
   // The command table (board desktop-211, one name per command): one row per command, as string ids,
   // { id, word, key, help, where }: word the label's id (its Simple and Pro words are the string
   // table's two forms), key the key text's id or null, help the item's own help row or null, where
-  // the menus it lives in. Taken from the menus once the strings have loaded, so a key is the same
-  // wherever the command is shown. The right-click menus join it as they move onto the shared part.
+  // the menus it lives in, keyIn the one view the key acts in where it acts in one only (null: both).
+  // Taken from the menus once the strings have loaded, so a key is the same wherever the command is
+  // shown. The right-click menus join it as they move onto the shared part.
+  // The display keys (Alt+1 to 5) act only in Pro's Write (display-modes.js), so Simple shows no key
+  // text on that row, through the same filter as its label.
+  var KEY_IN = { 'view.display': 'pro' };
   var table = null, byId = null;
   function keyIdOf(it) {
     var id = it.keyId || 'menu.key.' + it.id;
@@ -148,7 +152,7 @@
         if (it === 'sep') return;
         var row = seen[it.id];
         if (!row) {
-          row = seen[it.id] = { id: it.id, word: it.label || 'menu.item.' + it.id, key: keyIdOf(it), help: it.help || null, where: [] };
+          row = seen[it.id] = { id: it.id, word: it.label || 'menu.item.' + it.id, key: keyIdOf(it), keyIn: KEY_IN[it.id] || null, help: it.help || null, where: [] };
           list.push(row);
         }
         if (row.where.indexOf(menu.id) === -1) row.where.push(menu.id);
@@ -160,8 +164,13 @@
     return list;
   }
   function command(id) { commands(); return byId[id] || null; }
-  // The key text's string id for a menu item: the command's own, or null for none.
-  function keyFor(it) { var c = command(it.id); return c ? c.key : keyIdOf(it); }
+  // The key text's string id for a menu item in the state ({ view }): the command's own, or null for
+  // none, and null in a view its key does not act in. With no state, the command's key.
+  function keyFor(it, s) {
+    var c = command(it.id);
+    if (!c) return keyIdOf(it);
+    return c.keyIn && s && s.view && s.view !== c.keyIn ? null : c.key;
+  }
 
   // The string id of an item's label for the state: the same filter as choicesFor, so a list
   // that leaves choices out does not name them either (menus.md wording AP).

@@ -41,7 +41,8 @@ describe('help text O.2: the ids have the design side\'s words', () => {
     expect(t('record.ask.pro')).toBe('This channel already has notes here.');
     expect(ids.length).toBeGreaterThan(20);
     for (const id of ids) {
-      const text = t(id, { n: 3, part: 'Tune', amount: 'x', grid: 'x', bpm: 120, tapped: 120 });
+      // A placeholder's own name is not a word the user sees: {channel} is filled with the part's name, as {part} is.
+      const text = t(id, { n: 3, part: 'Tune', channel: 'Tune', m: 2, why: 'x', amount: 'x', grid: 'x', bpm: 120, tapped: 120 });
       expect(/\b(hex|channel|pattern|row|tracker|ornament|sample)\b/i.test(text), id + ': ' + text).toBe(false);
     }
   });

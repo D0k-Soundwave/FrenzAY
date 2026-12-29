@@ -151,11 +151,12 @@ function screenBlock(bytes) {
 const starter = (id) => App.ui.startModel.buildStarterTune(App.presets.starterTunes.list.find((d) => d.id === id));
 
 // Runs a .tap, keeping the screen after every frame (its 6,912 bytes) and
-// how many times the bar's routine has been called by then.
-function runWithScreens(r, target, frames) {
+// how many times the bar's routine has been called by then; an end key
+// held from frame keyAt, if given (EXP-015).
+function runWithScreens(r, target, frames, keyAt) {
   const screens = [];
   const calls = [];
-  const run = z80.runTap(r.bytes, { model: MODEL[target], frames, lowestStack: true, countAt: r.bar.at,
+  const run = z80.runTap(r.bytes, { model: MODEL[target], frames, keyAt, lowestStack: true, countAt: r.bar.at,
     onFrame: (m, n, count) => { screens.push(Uint8Array.from(m.bank(5).subarray(0, 6912))); calls.push(count); } });
   return { run, screens, calls };
 }
@@ -415,15 +416,20 @@ describe('played in the test-only Spectrum', () => {
         const N = bar.frames;
         const plays = song.loopPosition === undefined;
         const frames = plays ? N + 30 : Math.min(2 * N + 40, N + 3000);
-        const { run, screens, calls } = runWithScreens(r, target, frames);
-        const run0 = z80.runTap(r0.bytes, { model: MODEL[target], frames });
+        // a song that plays once waits silent at its end for an end key (EXP-015)
+        const keyAt = plays ? N + 20 : undefined;
+        const { run, screens, calls } = runWithScreens(r, target, frames, keyAt);
+        const run0 = z80.runTap(r0.bytes, { model: MODEL[target], frames, keyAt });
         const f = firstFrame(run, r.packed);
         const f0 = firstFrame(run0, r0.packed);
 
         // the chip: written exactly as without the bar, frame for frame
         const a = run.frameWrites.slice(f);
         const b = run0.frameWrites.slice(f0);
-        const n = Math.min(a.length, b.length);
+        // before the frame the end key is read in (the frame before keyAt):
+        // the two tapes unpack for different times, so one key frame falls on
+        // a different frame of each one's music
+        const n = Math.min(a.length, b.length, plays ? keyAt - 1 - Math.max(f, f0) : Infinity);
         expect(n).toBeGreaterThan(plays ? N - 1 : N + 20);
         for (let k = 0; k < n; k++) expect(JSON.stringify(a[k]), 'frame ' + k).toBe(JSON.stringify(b[k]));
         expect(run.returned).toBe(run0.returned);

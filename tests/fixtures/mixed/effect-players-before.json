@@ -250,14 +250,14 @@
   "sha": "4297d4afd7c78ad27d46313265a10dfec6725d00ec92d62d4e593a88ae05f3dd"
  },
  "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"LOOPS\":true,\"PROG\":true}": {
-  "size": 598,
+  "size": 605,
   "work": 48,
-  "sha": "97327c2f84e45f27c4aedea5833a93d871750e736ae311709f58f5d8ff28604f"
+  "sha": "95e412f16664bdbf032a40a94c5bb49e17ba881a5f4b48bf23832b06cee8a590"
  },
  "{\"ORIGIN\":33333,\"WORK\":53479,\"DEPTHA\":8,\"DEPTHB\":8,\"DEPTHC\":8,\"DEPTHS\":8,\"LOOPS\":true,\"PROG\":true}": {
-  "size": 598,
+  "size": 605,
   "work": 129,
-  "sha": "3a74f887e830bf93ec0ad7de985057cbf6c1aafb2883ec26186510c5864efc1a"
+  "sha": "ba9c433fdfdea12aead2ba01a769f651d5a33673f50ee01f8be5b389739dea02"
  },
  "{\"DEPTHA\":1,\"DEPTHB\":0,\"DEPTHC\":3,\"DEPTHS\":1,\"QUICK\":true,\"NOTES\":true,\"LOOPS\":true}": {
   "size": 1307,

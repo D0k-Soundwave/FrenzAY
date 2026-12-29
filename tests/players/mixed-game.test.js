@@ -20,7 +20,8 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const z80 = require('../helpers/z80-harness.js');
 const G = require('../helpers/foundation-guard.js');
-const { songs, threePasses, loopCalls, checkWrites, ORDER } = require('../helpers/mixed-songs.js');
+const MS = require('../helpers/mixed-songs.js');
+const { songs, threePasses, loopRule, checkWrites, ORDER, gamePartBuilds } = MS;
 
 const SHIPPED = G.shippedSongs();
 const App = global.App;
@@ -76,12 +77,8 @@ function runGame(r, model, count, control, onCall) {
   return out;
 }
 
-function sameFrames(actual, expected, what) {
-  if (actual.length !== expected.length) throw new Error(`${what}: ${actual.length} frames against ${expected.length}`);
-  for (let i = 0; i < expected.length; i++) {
-    for (let r = 0; r < 14; r++) if (actual[i][r] !== expected[i][r]) throw new Error(`${what}: frame ${i} reg ${r}: ${actual[i][r]} against ${expected[i][r]}`);
-  }
-}
+// Every frame against the frames wanted, as many as wanted (the shared check).
+const sameFrames = (actual, expected, what) => MS.sameFrames(actual, expected, what, true);
 
 // The song frame each Play call plays: the song, then its loop twice more.
 function songFrame(r, i) {
@@ -179,7 +176,7 @@ describe('events (section 7, test 10): every song with event markers, Event and 
             if (mine.game[i].event !== ev[i].event || mine.game[i].count !== ev[i].count) throw new Error(`${id} ${player}: the app's own player's events at call ${i}`);
             if (z.calls[i].tstates !== mine.times[i]) throw new Error(`${id} ${player}: Play call ${i} took ${z.calls[i].tstates} T, the model says ${mine.times[i]}`);
           }
-          checkWrites(z.calls.map((c) => c.writes), built.loops ? loopCalls(built.frames, built.loopFrame) : new Set(), START_REGS, id);
+          checkWrites(z.calls.map((c) => c.writes), loopRule(built.frames, built.loopFrame, START_REGS, built.loops), START_REGS, id);
           expect(r.slowestT).toBe(Math.max(...z.calls.map((c) => c.tstates)) + r.contendedT);
         }
       });
@@ -634,12 +631,30 @@ describe('the zero-cost rule (design note 3.1): the program builds are byte for 
     expect(n).toBe(384);
   });
 
-  it('a song without events packs to the same data with the events option as without it', () => {
-    for (const [id, s] of ALL.slice(0, 12)) {
-      const a = F.buildMixed(s, { target: 'ZX128' });
-      const b = F.buildMixed(s, { target: 'ZX128', events: true });
-      if (b.events.length) continue;
-      expect(Buffer.compare(Buffer.from(a.bytes), Buffer.from(b.bytes)), id).toBe(0);
+  it('a song without events packs to the same data with the events option as without it: every song of test 1, both machines', () => {
+    let n = 0;
+    for (const [id, s] of ALL) {
+      for (const machine of Object.keys(MACHINES)) {
+        const a = F.buildMixed(s, { target: machine });
+        const b = F.buildMixed(s, { target: machine, events: true });
+        if (b.events.length) continue;
+        expect(Buffer.compare(Buffer.from(a.bytes), Buffer.from(b.bytes)), `${id} ${machine}`).toBe(0);
+        n++;
+      }
     }
+    expect(n).toBeGreaterThan(2 * 12);
+  });
+});
+
+describe('the zero-cost rule (design note 3.1): the game builds with events, fade and the song address are byte for byte as recorded', () => {
+  it('each of the 8 sets of game parts with each of the 64 sets of base switches, Small and Quick, at two placements: the same bytes as the source recorded', () => {
+    const before = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/mixed/game-part-players-before.json'), 'utf8'));
+    const now = gamePartBuilds();
+    expect(Object.keys(now).length).toBe(1024);
+    expect(Object.keys(before).sort()).toEqual(Object.keys(now).sort());
+    for (const key of Object.keys(now)) expect(now[key], key).toEqual(before[key]);
+    // The set without game parts is the game build the older record holds.
+    const older = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/mixed/game-players-before.json'), 'utf8'));
+    for (const key of Object.keys(older)) expect(now['none / ' + key], key).toEqual(older[key]);
   });
 });

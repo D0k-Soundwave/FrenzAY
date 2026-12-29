@@ -9,6 +9,7 @@
 'use strict';
 const { expect } = require('./harness.js');
 const z80 = require('./z80-harness.js');
+const { sameFrames } = require('./mixed-songs.js');
 
 const App = global.App;
 const F = App.formats;
@@ -197,12 +198,6 @@ function runCore(b, count, calls, opts) {
   }
   res.m = m;
   return res;
-}
-
-function sameFrames(actual, expected, what) {
-  for (let i = 0; i < expected.length; i++) {
-    for (let r = 0; r < 14; r++) if (actual[i][r] !== expected[i][r]) throw new Error(`${what}: frame ${i} R${r}: ${actual[i][r]} against ${expected[i][r]}`);
-  }
 }
 
 // Test 2 for an effect build: the music's writes (before step 5) in 6.5's

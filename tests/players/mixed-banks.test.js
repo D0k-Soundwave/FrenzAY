@@ -20,8 +20,8 @@
 const { describe, it, expect, load } = require('../helpers/harness.js');
 const z80 = require('../helpers/z80-harness.js');
 const G = require('../helpers/foundation-guard.js');
-const { randomFrames } = require('../helpers/frames.js');
-const { threePasses, checkWrites, fromFirstPlay } = require('../helpers/mixed-songs.js');
+const { randomFrames, rng } = require('../helpers/frames.js');
+const { threePasses, loopRule, checkWrites, fromFirstPlay, sameFrames, checkForms } = require('../helpers/mixed-songs.js');
 const { longSong } = require('../helpers/long-song.js');
 
 G.shippedSongs();
@@ -32,12 +32,6 @@ const F = App.formats;
 const START_REGS = [0, 0, 0, 0, 0, 0, 0, 0x3f, 0, 0, 0, 0, 0, 0];
 const BANK_AT = 0xc000;
 
-function sameFrames(actual, expected, what) {
-  if (actual.length < expected.length) throw new Error(`${what}: ${actual.length} frames against ${expected.length}`);
-  for (let i = 0; i < expected.length; i++) {
-    for (let r = 0; r < 14; r++) if (actual[i][r] !== expected[i][r]) throw new Error(`${what}: frame ${i} reg ${r}: ${actual[i][r]} against ${expected[i][r]}`);
-  }
-}
 
 // Frames that change every register, with a run of them played again
 // every so often (so calls are written).
@@ -46,6 +40,24 @@ function repeating(n, seed) {
   const out = [];
   for (let i = 0; out.length < n; i += 200) out.push(...r.slice(i, i + 200), ...r.slice(i, i + 20));
   return out.slice(0, n);
+}
+
+// The same frames with each channel's tone on notes of the song's table:
+// a new note every fourth frame (a note form), the three frames between
+// it within 10 of it (form 6 from the running base, 5.1 point 6).
+function noteFrames(frames, notes) {
+  const next = rng(10);
+  const base = [0, 0, 0];
+  return frames.map((f0, i) => {
+    const f = Uint8Array.from(f0);
+    for (let c = 0; c < 3; c++) {
+      let p;
+      if (i % 4 === c) { base[c] = notes.periods[20 + Math.floor(next() * 60)]; p = base[c]; } else p = Math.max(1, base[c] + Math.floor(next() * 21) - 10);
+      f[2 * c] = p & 0xff;
+      f[2 * c + 1] = p >> 8;
+    }
+    return f;
+  });
 }
 
 // The banked player and its data in a machine: the main part after the
@@ -181,8 +193,7 @@ describe('banked songs (section 9, test 9)', () => {
       if (z.calls[i].tstates !== mine.times[i]) throw new Error(`Play call ${i} took ${z.calls[i].tstates} T, the model says ${mine.times[i]}`);
       if (JSON.stringify(z.calls[i].writes) !== JSON.stringify(mine.writes[i])) throw new Error(`Play call ${i}'s writes differ from the app's own player`);
     }
-    const loops = new Set([loopFrame, frames.length, frames.length + frames.length - loopFrame]);
-    checkWrites(mine.writes, loops, START_REGS, 'banked');
+    checkWrites(mine.writes, loopRule(frames, loopFrame, START_REGS, true), START_REGS, 'banked');
   });
 
   it('pages the right bank at each cut and at the loop, the record at #5B5C with it and its other bits kept; every position right after each switch', () => {
@@ -208,6 +219,35 @@ describe('banked songs (section 9, test 9)', () => {
       }
       expect(switches).toBe(3 * packed.cuts.length - 2 * packed.cuts.filter((c) => c <= loopFrame).length + 2);
     }
+  });
+
+  it('with the note part and form 6: some form 6 in the segments, none in a sub-stream before its first note form after a cut or the loop (walked segment by segment, not counted by the packer), every frame, every T-state, the write order', () => {
+    const notes = F.fullNoteTable(F.songOnMachine(App.core.createSong({}), 'ZX128'));
+    const nf = noteFrames(frames, notes);
+    const pn = F.packMixed(nf, { loopFrame, loops: true, notes, table12: true, form6: true, banked: true });
+    expect(pn.notes).toBe(true);
+    expect(pn.segments.length).toBeGreaterThan(2);
+    expect(pn.form6s).toBeGreaterThan(0);
+    // Each segment walked on its own from its four starts (a cut, 9.4), and
+    // the loop segment from its loop offsets too; the kept codes with it (T4).
+    let walked = 0;
+    const per = pn.segments.map((seg, i) => checkForms(seg, pn.segmentStreams[i], i === pn.loopSegment, `segment ${i}`));
+    per.forEach((n) => { walked += n; });
+    expect(walked).toBeGreaterThan(0);
+    expect(per.filter((n) => n > 0).length).toBeGreaterThan(1);
+    const pl = F.mixedPlayer(pn, { prog: true, origin: 0x6000, work: 0xbd00 });
+    expect(pl.defines.FORM6).toBe(true);
+    const wantN = threePasses(nf, loopFrame);
+    const mine = F.playMixed(pn, wantN.length, { prog: true });
+    expect(mine.early).toBe(0);
+    sameFrames(mine.frames, wantN, 'note part, the app\'s own player');
+    const z = runBanked(pn, pl, '128k', wantN.length, 0x10);
+    sameFrames(z.frames, wantN, 'note part, the Z80');
+    for (let i = 0; i < wantN.length; i++) {
+      if (z.calls[i].tstates !== mine.times[i]) throw new Error(`note part: Play call ${i} took ${z.calls[i].tstates} T, the model says ${mine.times[i]}`);
+      if (JSON.stringify(z.calls[i].writes) !== JSON.stringify(mine.writes[i])) throw new Error(`note part: Play call ${i}'s writes differ from the app's own player`);
+    }
+    checkWrites(mine.writes, loopRule(nf, loopFrame, START_REGS, true), START_REGS, 'banked, note part');
   });
 
   it('a song that ends: plays every frame, then R8, R9, R10 = 0 and R7 last, nothing more; Play keeps IX, IY and the alternate registers, interrupts on after each bank change, at most 8 bytes of stack', () => {

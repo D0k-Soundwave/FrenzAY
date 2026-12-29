@@ -23,7 +23,7 @@
 const { describe, it, expect, load } = require('../helpers/harness.js');
 const z80 = require('../helpers/z80-harness.js');
 const G = require('../helpers/foundation-guard.js');
-const { songs, threePasses, fromFirstPlay } = require('../helpers/mixed-songs.js');
+const { songs, threePasses, fromFirstPlay, sameFrames } = require('../helpers/mixed-songs.js');
 const { longSong } = require('../helpers/long-song.js');
 
 G.shippedSongs();
@@ -60,12 +60,6 @@ function tapeSeconds(bytes) {
 }
 const cutOf = (song, machine) => App.core.loopCut(App.ui.exportModel.songFor(song, machine));
 
-function sameFrames(actual, expected, what) {
-  if (actual.length < expected.length) throw new Error(`${what}: ${actual.length} frames against ${expected.length}`);
-  for (let i = 0; i < expected.length; i++) {
-    for (let r = 0; r < 14; r++) if (actual[i][r] !== expected[i][r]) throw new Error(`${what}: frame ${i} reg ${r}: ${actual[i][r]} against ${expected[i][r]}`);
-  }
-}
 
 // The tape's blocks as the ROM would meet them: [{ flag, data }].
 const blocksOf = (bytes) => z80.readTap(bytes);

@@ -21,7 +21,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const z80 = require('../helpers/z80-harness.js');
 const G = require('../helpers/foundation-guard.js');
-const { songs, threePasses, loopCalls, checkWrites, fromFirstPlay } = require('../helpers/mixed-songs.js');
+const { songs, threePasses, loopRule, checkWrites, fromFirstPlay, sameFrames } = require('../helpers/mixed-songs.js');
 
 G.shippedSongs();
 const App = global.App;
@@ -54,12 +54,6 @@ function tapOfTzx(tzx) {
 }
 
 
-function sameFrames(actual, expected, what) {
-  if (actual.length < expected.length) throw new Error(`${what}: ${actual.length} frames against ${expected.length}`);
-  for (let i = 0; i < expected.length; i++) {
-    for (let r = 0; r < 14; r++) if (actual[i][r] !== expected[i][r]) throw new Error(`${what}: frame ${i} reg ${r}: ${actual[i][r]} against ${expected[i][r]}`);
-  }
-}
 
 const SONGS = songs();
 
@@ -86,7 +80,7 @@ describe('every song of test 1 through the tape: the .tap and the .tzx played fr
           keyAt: loops ? want.length + extra - 10 : undefined, onFrame: (m, n, count) => { barCalls = count; } });
         const got = fromFirstPlay(run);
         sameFrames(got.frames, want, `${id} ${machine} .tap`);
-        checkWrites(got.writes.slice(0, want.length), loops ? loopCalls(sp.frames, sp.loopFrame) : new Set(), START_REGS, `${id} ${machine} .tap`);
+        checkWrites(got.writes.slice(0, want.length), loopRule(sp.frames, sp.loopFrame, START_REGS, loops), START_REGS, `${id} ${machine} .tap`);
         // a song that ends returns to BASIC after its last frame; one that
         // loops on the key pressed
         expect(run.returned, id + ': back to BASIC').toBe(true);

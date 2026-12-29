@@ -21,11 +21,13 @@ const App = global.App;
 load('src/formats/mixed.js');
 const F = App.formats;
 const { fixture } = require('../helpers/golden-songs.js');
-const { songs, threePasses, checkWrites } = require('../helpers/mixed-songs.js');
+const MS = require('../helpers/mixed-songs.js');
+const { songs, threePasses, loopRule, checkWrites, checkForms: formsIn } = MS;
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const MACHINES = { ZX128: '128k', PENTAGON: 'pentagon' };
 const NO_WRITE = 0xff;
+const START_REGS = [0, 0, 0, 0, 0, 0, 0, 0x3f, 0, 0, 0, 0, 0, 0];
 // Memory while playing of every song under the first build's item map (0.3),
 // recorded per song and machine before the 0.4 change (test 7).
 const FIRST_BUILD = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/mixed/first-build-memory.json'), 'utf8'));
@@ -38,73 +40,13 @@ function runZ80(packed, player, model, count, onPlay) {
   return { m, run: z80.playFrames(m, { start: player.start, play: player.play, frames: count, onPlay }) };
 }
 
-function sameFrames(actual, expected, what) {
-  if (actual.length !== expected.length) throw new Error(`${what}: ${actual.length} frames against ${expected.length}`);
-  for (let i = 0; i < expected.length; i++) {
-    for (let r = 0; r < 14; r++) if (actual[i][r] !== expected[i][r]) throw new Error(`${what}: frame ${i} reg ${r}: ${actual[i][r]} against ${expected[i][r]}`);
-  }
-}
+// Every frame against the frames wanted, as many as wanted (the shared check).
+const sameFrames = (actual, expected, what) => MS.sameFrames(actual, expected, what, true);
 
-// The items a sub-stream plays from `at`, in play order, calls followed
-// (without pitch: the forms are what is checked), up to `limit` items.
-function playedItems(packed, at, channel, limit) {
-  const d = packed.data;
-  const out = [];
-  const walk = (pos, count) => {
-    for (let n = 0; (count === undefined || n < count) && out.length < limit; n++) {
-      const c = d[pos];
-      if (c === 0x7f || c === 0x7e) { out.push({ end: true }); return; }
-      if (c >= 0x80) {
-        let p = pos + 1;
-        let k = c & 31;
-        if (!k) k = d[p++];
-        if (c & 0x20) p++;
-        let run;
-        if (c & 0x40) { run = pos - d[p]; p++; } else { run = d[p] | (d[p + 1] << 8); p += 2; }
-        walk(run, k);
-        pos = p;
-        continue;
-      }
-      if (c < 0x30) out.push({ wait: c + 1, at: pos, size: 1 });
-      else if (c < 0x40) out.push({ volItem: c & 15, at: pos, size: 1 });
-      else if (channel) {
-        const form = ((c >> 1) & 3) | ((c >> 3) & 4);
-        out.push({ code: c, form, at: pos, size: 1 + [0, 1, 1, 2, 1, 2, 1, 0][form] + (c & 0x10 ? 1 : 0) });
-      } else {
-        let size = 1;
-        for (let b = 0; b < 4; b++) if (c & (1 << b)) size++;
-        out.push({ code: c, at: pos, size });
-      }
-      pos += out[out.length - 1].size;
-    }
-  };
-  walk(at);
-  return out;
-}
-// The kept codes of 4.6, never written: a channel's tone form 7 and a
-// shared item's bit 5; the volume item only in a channel; no form 6
-// before a sub-stream's first note form after its start or its loop
-// offset, and the loop item never a volume item or form 6 (tests 5, 8).
-function checkForms(packed, what) {
-  for (let k = 0; k < 4; k++) {
-    const s = packed.streams[k];
-    const starts = [s.start];
-    if (packed.loops) starts.push(s.loop);
-    starts.forEach((from, j) => {
-      const items = playedItems(packed, from, k < 3, 100000);
-      if (j === 1 && k < 3 && (items[0].volItem !== undefined || items[0].form === 6)) throw new Error(`${what}: sub-stream ${k}'s loop item is a volume item or form 6`);
-      let note = false;
-      for (const it of items) {
-        if (it.end) break;
-        if (it.form === 7) throw new Error(`${what}: a kept code #${it.code.toString(16)} written`);
-        if (k === 3 && it.code !== undefined && (it.code & 0x20)) throw new Error(`${what}: a kept shared code written`);
-        if (k === 3 && it.volItem !== undefined) throw new Error(`${what}: a volume item in the shared sub-stream`);
-        if (it.form === 4 || it.form === 5) note = true;
-        if (it.form === 6 && !note) throw new Error(`${what}: sub-stream ${k} holds form 6 before its first note form after ${j ? 'the loop offset' : 'its start'}`);
-      }
-    });
-  }
-}
+// The items a sub-stream plays (the shared walk), and the kept codes and
+// form 6 checked on a song's data (tests 5, 8).
+const playedItems = (packed, at, channel, limit) => MS.playedItems(packed.data, at, channel, limit);
+const checkForms = (packed, what) => formsIn(packed.data, packed.streams, packed.loops, what);
 
 const report = [];
 
@@ -118,8 +60,7 @@ describe('the mixed player against the engine, every frame (tests 1, 2, 3, 6, 7,
         const rq = F.buildMixed(song, { target: machine, quick: true });
         expect(rq.tries.length).toBe(r.tries.length);
         const want = r.loops ? threePasses(r.frames, r.loopFrame) : r.frames;
-        const loopFrames = new Set();
-        if (r.loops) for (let k = 0; k < 3; k++) loopFrames.add(k === 0 ? r.loopFrame : r.frames.length + (k - 1) * (r.frames.length - r.loopFrame));
+        const loopRegs = loopRule(r.frames, r.loopFrame, START_REGS, r.loops);
         const notes = F.fullNoteTable(F.songOnMachine(song, machine));
         // Every way tried (5.2): raw tones, the note part with each table
         // form, with and without form 6, across channels and own channel.
@@ -135,7 +76,7 @@ describe('the mixed player against the engine, every frame (tests 1, 2, 3, 6, 7,
             if (run.calls[i].tstates !== mine.times[i]) throw new Error(`${what}: Play call ${i} took ${run.calls[i].tstates} T, the model says ${mine.times[i]}`);
             if (JSON.stringify(run.calls[i].writes) !== JSON.stringify(mine.writes[i])) throw new Error(`${what}: Play call ${i}'s writes differ from the app's own player`);
           }
-          checkWrites(mine.writes, loopFrames, [0, 0, 0, 0, 0, 0, 0, 0x3f, 0, 0, 0, 0, 0, 0], what);
+          checkWrites(mine.writes, loopRegs, START_REGS, what);
           checkForms(packed, what);
           expect(t.slowest).toBe(run.longest);
           // Each sub-stream assembled for its own deepest nesting (4.4 point 4), and nothing more.

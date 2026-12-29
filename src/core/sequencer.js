@@ -166,21 +166,26 @@
 
   // The most frames one play of the song can come to, worked out from its
   // lengths without playing it: every row at the slowest speed the song
-  // ever asks for.
-  function mostFrames(song) {
-    var most = function (pace) { return Math.max.apply(null, pace.speeds); };
-    var slowest = most(core.songPace(song));
-    song.patterns.forEach(function (pattern) {
-      core.songChips.forEachCells(pattern, function (list) {
-        list.forEach(function (cell) {
-          if (!cell || !cell.effects) return;
-          cell.effects.forEach(function (fx) { if (fx.type === 'speed') slowest = Math.max(slowest, most(core.effectPace(song, fx))); });
-        });
-      });
-    });
+  // ever asks for. byBlock: each block's slowestOf, where known (a play
+  // again from what an earlier play kept reads only the blocks changed).
+  var mostOf = function (pace) { return Math.max.apply(null, pace.speeds); };
+  function mostFrames(song, byBlock) {
+    var slowest = mostOf(core.songPace(song));
+    (byBlock || song.patterns.map(function (pattern) { return slowestOf(song, pattern); })).forEach(function (x) { slowest = Math.max(slowest, x); });
     var rows = 0;
     song.positions.forEach(function (p) { rows += song.patterns[p].rows; });
     return rows * slowest;
+  }
+  // The slowest speed a block's speed effects ask for (-Infinity: none).
+  function slowestOf(song, pattern) {
+    var slowest = -Infinity;
+    core.songChips.forEachCells(pattern, function (list) {
+      list.forEach(function (cell) {
+        if (!cell || !cell.effects) return;
+        cell.effects.forEach(function (fx) { if (fx.type === 'speed') slowest = Math.max(slowest, mostOf(core.effectPace(song, fx))); });
+      });
+    });
+    return slowest;
   }
 
   // Channel volume (0 to 15) times a sample frame's volume (0 to 15), on the
@@ -1725,7 +1730,12 @@
     var once = core.playsOnce(song);
     if (once) song = Object.assign({}, song, { loopPosition: 0 });
     // Refused from its lengths, before any frame is made.
-    if (mostFrames(song) > MOST_FRAMES) {
+    // Each block's slowest speed: an earlier play's for a block not changed
+    // since (the song beside its blocks the same, keptHolds), kept with this play's.
+    var slowestBy = song.patterns.map(function (pattern, pi) {
+      return old && Array.isArray(old.slowest) && old.slowest.length === song.patterns.length && !changedBlocks[pi] ? old.slowest[pi] : slowestOf(song, pattern);
+    });
+    if (mostFrames(song, slowestBy) > MOST_FRAMES) {
       throw new RangeError('cannot play that song: it is too long (more than ' + MOST_FRAMES + ' frames)');
     }
     // The virtual channel (UIX-025, core/virtual.js): its notes played on
@@ -1967,7 +1977,7 @@
     // played: the positions played; taken: those whose frames were taken as
     // an earlier play gave them; again: those played though their block had
     // not changed (the state they start with had).
-    var kept = keep ? { how: how, beside: beside, passes: [], played: 0, taken: 0, again: 0, whole: !old } : null;
+    var kept = keep ? { how: how, beside: beside, passes: [], played: 0, taken: 0, again: 0, whole: !old, slowest: slowestBy } : null;
 
     // Plays positions `from` to the last, carrying on from the state as it
     // stands, and returns that stretch's frames and rows. `pass` numbers the
@@ -1992,23 +2002,45 @@
       // Taking the earlier play's frames: the state is then the one it kept,
       // put back when a position is played again.
       var taking = false;
-      var marksAt = function () { return { frame: frame, heard: heardFrame, lengths: out.map(function (l) { return l.length; }), rows: rows.length, events: events.length, lanes: lanes.length, voices: voices.length, wants: wants.length, heardList: heard.length, shared: shared }; };
+      // Positions taken one after another from one earlier time through are
+      // put on the lists as one stretch (pend: its earlier play and its first
+      // and end marks), when anything else is put on them or the time
+      // through ends; until then the marks count it in.
+      var pend = null;
+      var waiting = function (k) { return pend ? pend.b[k] - pend.a[k] : 0; };
+      var marksAt = function () {
+        return {
+          frame: frame, heard: heardFrame, lengths: out.map(function (l, ci) { return l.length + (pend ? pend.b.lengths[ci] - pend.a.lengths[ci] : 0); }),
+          rows: rows.length + waiting('rows'), events: events.length + waiting('events'), lanes: lanes.length + waiting('lanes'), voices: voices.length + waiting('voices'),
+          wants: wants.length + waiting('wants'), heardList: heard.length + waiting('heardList'), shared: shared
+        };
+      };
       var endOf = function (w, position) { var next = w.at[position + 1]; return next ? next.mark : w.endMark; };
-      // The earlier play's lists from..to put on the end of this one's.
-      var append = function (into, from, x, y) {
-        for (var at = x; at < y; at += 8192) Array.prototype.push.apply(into, from.slice(at, Math.min(y, at + 8192)));
+      var flush = function () {
+        if (!pend) return;
+        var a = pend.a;
+        var b = pend.b;
+        var o = pend.w.out;
+        pend = null;
+        for (var ci = 0; ci < chipCount; ci++) out[ci] = joined(out[ci], o.chips[ci], a.lengths[ci], b.lengths[ci]);
+        rows = joined(rows, o.rows, a.rows, b.rows);
+        events = joined(events, o.events, a.events, b.events);
+        lanes = joined(lanes, o.lanes, a.lanes, b.lanes);
+        voices = joined(voices, o.voices, a.voices, b.voices);
+        wants = joined(wants, o.wants, a.wants, b.wants);
+        heard = joined(heard, o.heard, a.heardList, b.heardList);
+      };
+      // A list with the earlier play's list from x to y put on its end (a new list).
+      var joined = function (into, from, x, y) {
+        if (x === y) return into;
+        var part = from.slice(x, y);
+        return into.length ? into.concat(part) : part;
       };
       var take = function (w, position) {
         var a = w.at[position].mark;
         var b = endOf(w, position);
-        var o = w.out;
-        for (var ci = 0; ci < chipCount; ci++) append(out[ci], o.chips[ci], a.lengths[ci], b.lengths[ci]);
-        append(rows, o.rows, a.rows, b.rows);
-        append(events, o.events, a.events, b.events);
-        append(lanes, o.lanes, a.lanes, b.lanes);
-        append(voices, o.voices, a.voices, b.voices);
-        append(wants, o.wants, a.wants, b.wants);
-        append(heard, o.heard, a.heardList, b.heardList);
+        if (pend && pend.w === w && pend.b === a) pend.b = b;
+        else { flush(); pend = { w: w, a: a, b: b }; }
         shared += b.shared - a.shared;
         frame += b.frame - a.frame;
         heardFrame += b.heard - a.heard;
@@ -2039,6 +2071,7 @@
           }
           kept.played += 1;
           if (old && !changedBlocks[patternIndex]) kept.again += 1;
+          flush();
         }
         // Mute and solo over labelled cells (chip.silenced) read each cell's
         // label; a block of other cells is heard whole.
@@ -2194,6 +2227,7 @@
           }
         }
       }
+      flush();
       var result = { chips: out, rows: rows, events: events, lanes: lanes, voices: voices, wants: wants, heard: heard, length: frame, shared: shared, loopAt: loopAt };
       if (mine) {
         if (taking) putKept(was.end);
@@ -2233,8 +2267,17 @@
     var voices = first.voices;
     var wants = first.wants;
     var heard = first.heard;
-    var carried = !once && !sameFrames(second.chips, 0, first.chips, loopFrame);
-    var settles = sameFrames(third.chips, 0, second.chips, 0);
+    // Where an earlier play found its own two the same, a pair of frames
+    // both still its own at the same place is not read again (sameFramesKnown).
+    var loopSame = !once && sameFramesKnown(second.chips, 0, first.chips, loopFrame, old && old.same ? old.same.loop : null);
+    var carried = !once && !loopSame;
+    var settles = sameFramesKnown(third.chips, 0, second.chips, 0, old && old.same ? old.same.settles : null);
+    if (kept) {
+      var knownOf = function (a, aFrom, b, bFrom) {
+        return { a: a.slice(), aFrom: aFrom, b: b.slice(), bFrom: bFrom, count: a.map(function (l) { return l.length - aFrom; }) };
+      };
+      kept.same = { loop: loopSame ? knownOf(second.chips, 0, first.chips, loopFrame) : null, settles: settles ? knownOf(third.chips, 0, second.chips, 0) : null };
+    }
 
     if (carried) {
       // Loop on the second copy.
@@ -2291,6 +2334,32 @@
       for (var i = aFrom; i < x.length; i++) {
         var fx = x[i];
         var fy = y[i - aFrom + bFrom];
+        for (var k = 0; k < 14; k++) if (fx[k] !== fy[k]) return false;
+      }
+    }
+    return true;
+  }
+
+  // sameFrames, given what an earlier play found: known { a, aFrom, b,
+  // bFrom, count } its two stretches (the lists of frames by chip, as they
+  // were when it compared them, and how many frames it compared on each
+  // chip), found the same; or null (every frame read). A pair of frames
+  // that are both that play's own objects at the same place in its two
+  // stretches was the same then, and a frame is never changed once made, so
+  // it is the same now and its registers are not read again.
+  function sameFramesKnown(a, aFrom, b, bFrom, known) {
+    if (!known) return sameFrames(a, aFrom, b, bFrom);
+    for (var c = 0; c < a.length; c++) {
+      var x = a[c];
+      var y = b[c];
+      if (x.length - aFrom !== y.length - bFrom) return false;
+      var ox = known.a[c] || [];
+      var oy = known.b[c] || [];
+      var n = known.count[c] || 0;
+      for (var d = 0; d < x.length - aFrom; d++) {
+        var fx = x[aFrom + d];
+        var fy = y[bFrom + d];
+        if (d < n && fx === ox[known.aFrom + d] && fy === oy[known.bFrom + d]) continue;
         for (var k = 0; k < 14; k++) if (fx[k] !== fy[k]) return false;
       }
     }

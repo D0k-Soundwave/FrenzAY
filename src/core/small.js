@@ -12,6 +12,9 @@
 //                                'in' (what came in), 'changed' (what was changed) or 'left-out'
 //   core.small.rollView(notes, range, lanes, centre) -> { top }: the highest pitch in view when a
 //                                piano roll `lanes` rows tall opens on a block (every roll, Pro, Timeline)
+//   core.small.copyData(v)       a copy of data (a song, a block) exactly as JSON.parse(JSON.stringify(v))
+//                                makes it, in about 40% of its time on a whole song [M: 24 December
+//                                2026, Chromium, the 85-block test song: 6.6 ms against 16 ms]
 'use strict';
 (function () {
   var App = window.App = window.App || {};
@@ -32,6 +35,40 @@
     if (input instanceof Uint8Array) return input;
     if (input && typeof input.length === 'number' && typeof input !== 'string' && typeof input !== 'function') return new Uint8Array(input);
     return null;
+  }
+
+  // A copy of data as a JSON round trip makes it: a non-finite number and
+  // -0 become null and 0, a field holding undefined or a function is left
+  // out and an array's such entry is null, the fields in the same order.
+  // Anything but a plain object or array (a toJSON, a typed array, a boxed
+  // value) is copied by the round trip itself, so the result is always the same.
+  var plainProto = Object.prototype;
+  function copyData(v) {
+    if (v === null) return null;
+    var t = typeof v;
+    if (t === 'number') return isFinite(v) ? (v === 0 ? 0 : v) : null;
+    if (t !== 'object') return v;
+    var i, e, out;
+    if (Array.isArray(v)) {
+      var n = v.length;
+      out = new Array(n);
+      for (i = 0; i < n; i++) {
+        e = v[i];
+        out[i] = e === undefined || typeof e === 'function' || typeof e === 'symbol' ? null : copyData(e);
+      }
+      return out;
+    }
+    var proto = Object.getPrototypeOf(v);
+    if ((proto !== plainProto && proto !== null) || typeof v.toJSON === 'function') return JSON.parse(JSON.stringify(v));
+    out = {};
+    var keys = Object.keys(v);
+    for (i = 0; i < keys.length; i++) {
+      e = v[keys[i]];
+      if (e === undefined || typeof e === 'function' || typeof e === 'symbol') continue;
+      if (keys[i] === '__proto__') Object.defineProperty(out, '__proto__', { value: copyData(e), enumerable: true, writable: true, configurable: true });
+      else out[keys[i]] = copyData(e);
+    }
+    return out;
   }
 
   // The import report's notes (every reader's { id, values }) each belong to one of three groups. A
@@ -61,7 +98,7 @@
   }
 
   core.small = Object.freeze({
-    rollView: rollView,
+    rollView: rollView, copyData: copyData,
     isInt: isInt, isObject: isObject, rowsPerBeat: rowsPerBeat, stepsPerBar: stepsPerBar, barText: barText, hex2: hex2, toBytes: toBytes, reportGroup: reportGroup
   });
 })();

@@ -797,14 +797,20 @@
         if (sp.length) speeds[ch + ':' + row] = clone(sp);
       });
     });
-    // The block's labelled cells go first: the plan writes them again.
+    // The block's labelled cells go first: the plan writes them again. The
+    // labels are tidied once at the end, as tidying after each cell leaves
+    // them (cells are only taken away here, so what one tidy takes the last does).
+    var untidy = { tidy: false };
+    var cleared = false;
     if (!dry && pattern.labels && pattern.labels.cells) Object.keys(pattern.labels.cells).forEach(function (key) {
       var a = core.labels.parseKey(key);
       if (!a) return;
-      core.labels.writeCell(song, pi, a, null, null);
+      // A key written as it is read took a label (writeCell tidied then).
+      if (core.labels.writeCell(song, pi, a, null, null, null, untidy) === key) cleared = true;
       var ch = a.column === 0 ? core.songChips.indexOfAddress(a.address) : -1;
-      if (ch >= 0 && speeds[ch + ':' + a.row]) core.labels.writeCell(song, pi, a, { effects: clone(speeds[ch + ':' + a.row]) }, null);
+      if (ch >= 0 && speeds[ch + ':' + a.row]) core.labels.writeCell(song, pi, a, { effects: clone(speeds[ch + ':' + a.row]) }, null, null, untidy);
     });
+    if (cleared && pattern.labels) core.labels.tidy(pattern);
     // The chord list and the aside list are written again with the cells (write, markFixes).
     if (!dry && pattern.labels) { delete pattern.labels.chords; delete pattern.labels.aside; }
 
@@ -1026,13 +1032,18 @@
       chordTurns(turnsIn, { plan: plan, input: inp, written: w, starts: starts, pieces: pieces, cellsAt: cellsAt, labelsAt: labelsAt, byKey: byKey, rows: pattern.rows, named: named }, say);
     });
     if (dry) return { unsaid: unsaid };
-    // Written cell by cell through the one writer.
+    // Written cell by cell through the one writer. The first labelled cell
+    // tidies the labels; each later one adds a new cell with its own record
+    // to tidy labels (no chord or aside list now), which leaves them tidy, so
+    // it does not tidy again.
+    var tidied = false;
     Object.keys(cellsAt).forEach(function (place) {
       var x = place.split(':').map(Number);
       var lab = labelsAt[place];
       if (speeds[place]) cellsAt[place].effects = (cellsAt[place].effects || []).concat(speeds[place]);
       var label = lab ? { id: idOf(lab.key), role: lab.role } : null;
-      core.labels.writeCell(song, pi, { address: core.songChips.addressOf(x[0]), column: 0, row: x[1] }, cellsAt[place], label, lab ? { part: lab.key.part } : null);
+      core.labels.writeCell(song, pi, { address: core.songChips.addressOf(x[0]), column: 0, row: x[1] }, cellsAt[place], label, lab ? { part: lab.key.part } : null, label && tidied ? untidy : null);
+      if (label) tidied = true;
     });
     // Records in the input's order, each with its length where its cells do not give it.
     var L = pattern.labels;

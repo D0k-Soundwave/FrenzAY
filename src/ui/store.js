@@ -249,7 +249,13 @@
     var doneSize = 0;     // characters of song text the done steps hold
     var revision = 0;     // counts every change to the song: edit, undo, redo
 
-    function copy(value) { return value === undefined || value === null ? null : JSON.parse(JSON.stringify(value)); }
+    // A copy as a JSON round trip makes it (core.small.copyData, the same copy faster; the round
+    // trip itself where the core is not loaded, as in a test of the store alone).
+    function copy(value) {
+      if (value === undefined || value === null) return null;
+      var small = App.core && App.core.small;
+      return small && small.copyData ? small.copyData(value) : JSON.parse(JSON.stringify(value));
+    }
 
     // The part of the song an edit says it touches, held so it can be put
     // back. what: { pattern, channel, row } is one cell; { patterns: [...] }

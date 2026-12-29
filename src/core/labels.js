@@ -452,7 +452,10 @@
   // the cell or null (empty: the label goes with it); label { id, role } or null (a plain
   // cell); record, when given, is the record the label names. An extra
   // column's list is made if the pattern has none yet. Returns the key.
-  function writeCell(song, pi, at, cell, label, record) {
+  // opts.tidy false: the caller tidies the labels itself afterwards (tidy),
+  // once for many cells, where the result is the same as tidying after each
+  // (core.planCells.write: a block written cell by cell).
+  function writeCell(song, pi, at, cell, label, record, opts) {
     var pattern = song.patterns[pi];
     var why = placeProblem(song, pattern, at);
     if (why) throw new RangeError('cannot write ' + keyOf(at.address, at.column, at.row) + ': it ' + why);
@@ -476,10 +479,10 @@
       if (!isObject(pattern.labels)) pattern.labels = { cells: {}, notes: {} };
       pattern.labels.cells[key] = { id: label.id, role: label.role };
       if (record) pattern.labels.notes[label.id] = record;
-      tidy(pattern);
+      if (!opts || opts.tidy !== false) tidy(pattern);
     } else if (isObject(pattern.labels) && has(pattern.labels.cells, key)) {
       delete pattern.labels.cells[key];
-      tidy(pattern);
+      if (!opts || opts.tidy !== false) tidy(pattern);
     }
     return key;
   }
@@ -525,6 +528,7 @@
     nextId: nextId,
     ownBlock: ownBlock,
     writeCell: writeCell,
+    tidy: tidy,
     labelAt: labelAt
   });
 })();

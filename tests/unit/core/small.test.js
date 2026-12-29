@@ -89,3 +89,61 @@ describe('the rows a roll opens on (rollView)', () => {
     expect(small.rollView([], { low: 36, high: 84 }, 10, 30).top).toBe(45);
   });
 });
+
+// The store's undo steps copy the song (src/ui/store.js) with copyData, which
+// must give exactly what a JSON round trip gives.
+describe('copyData: a copy exactly as JSON.parse(JSON.stringify(v))', () => {
+  const json = (v) => JSON.parse(JSON.stringify(v));
+  const same = (v) => {
+    const c = small.copyData(v);
+    expect(JSON.stringify(c)).toBe(JSON.stringify(json(v)));
+    expect(Object.keys(c)).toEqual(Object.keys(json(v)));
+    return c;
+  };
+  it('numbers, text, true and false, null; -0, NaN and the infinities as JSON writes them', () => {
+    [0, 1, -2.5, 'x', '', true, false, null].forEach((v) => expect(small.copyData(v)).toBe(v));
+    expect(Object.is(small.copyData(-0), 0)).toBe(true);
+    expect(small.copyData(NaN)).toBe(null);
+    expect(small.copyData(Infinity)).toBe(null);
+    expect(small.copyData([-0, NaN, -Infinity])).toEqual([0, null, null]);
+    expect(Object.is(small.copyData([-0])[0], 0)).toBe(true);
+  });
+  it('a field holding undefined, a function or a symbol is left out; in a list it is null, as a hole is', () => {
+    const v = { a: 1, b: undefined, c: () => 1, d: Symbol('s'), e: [undefined, () => 1, Symbol('t'), 2] };
+    const c = same(v);
+    expect('b' in c).toBe(false);
+    expect('c' in c).toBe(false);
+    expect('d' in c).toBe(false);
+    expect(c.e).toEqual([null, null, null, 2]);
+    const holes = [1, , 3]; // eslint-disable-line no-sparse-arrays
+    expect(small.copyData(holes)).toEqual([1, null, 3]);
+  });
+  it('the fields in the same order, number-like names first, and a field named __proto__ kept as a field', () => {
+    const v = { b: 1, 2: 'two', a: { z: 1, y: 2 }, 1: 'one' };
+    const c = same(v);
+    expect(Object.keys(c)).toEqual(['1', '2', 'b', 'a']);
+    const p = JSON.parse('{"__proto__": {"x": 1}, "k": 2}');
+    const cp = same(p);
+    expect(Object.getPrototypeOf(cp)).toBe(Object.prototype);
+    expect(Object.prototype.hasOwnProperty.call(cp, '__proto__')).toBe(true);
+    expect(cp.__proto__).toEqual({ x: 1 });
+  });
+  it('a toJSON, a typed array, a boxed value and an object with no prototype as JSON gives them', () => {
+    const d = new Date(Date.UTC(2026, 11, 24));
+    expect(small.copyData({ d })).toEqual({ d: d.toJSON() });
+    expect(small.copyData({ t: new Uint8Array([1, 2]) })).toEqual({ t: { 0: 1, 1: 2 } });
+    expect(small.copyData([Object(3), Object('s')])).toEqual([3, 's']);
+    const bare = Object.create(null);
+    bare.q = [1, { r: 2 }];
+    const c = same(bare);
+    expect(Object.getPrototypeOf(c)).toBe(Object.prototype);
+  });
+  it('a new object all the way down: changing the copy leaves the song as it was', () => {
+    const v = { patterns: [{ rows: 4, channels: { '1A': [null, { note: 60 }] } }], list: [[1, 2], [3]] };
+    const c = same(v);
+    c.patterns[0].channels['1A'][1].note = 61;
+    c.list[0].push(9);
+    expect(v.patterns[0].channels['1A'][1].note).toBe(60);
+    expect(v.list[0]).toEqual([1, 2]);
+  });
+});

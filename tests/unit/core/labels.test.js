@@ -235,3 +235,43 @@ describe('labels never play', () => {
     });
   });
 });
+
+// The block writer clears a block's labelled cells and writes them again
+// cell by cell, tidying once (core.planCells.write): writeCell's tidy: false
+// leaves the tidying to one labels.tidy afterwards, with the same result.
+describe('writeCell with tidy: false, then one tidy, leaves the labels as tidying after each cell does', () => {
+  const keys = (song) => Object.keys(song.patterns[0].labels || {}).concat(Object.keys((song.patterns[0].labels || {}).notes || {}));
+  it('clearing every labelled cell, a chord list kept', () => {
+    const each = labelled();
+    each.patterns[0].labels.chords = [{ row: 0, length: 4, notes: [60], id: 'n1' }];
+    const once = JSON.parse(JSON.stringify(each));
+    Object.keys(each.patterns[0].labels.cells).forEach((k) => L.writeCell(each, 0, L.parseKey(k), null, null));
+    Object.keys(once.patterns[0].labels.cells).forEach((k) => L.writeCell(once, 0, L.parseKey(k), null, null, null, { tidy: false }));
+    expect(Object.keys(once.patterns[0].labels.notes).length).toBe(2);
+    L.tidy(once.patterns[0]);
+    expect(JSON.stringify(once)).toBe(JSON.stringify(each));
+    expect(each.patterns[0].labels.chords[0].id).toBe(undefined);
+  });
+  it('clearing every labelled cell, nothing else: the labels go', () => {
+    const each = labelled();
+    const once = JSON.parse(JSON.stringify(each));
+    Object.keys(each.patterns[0].labels.cells).forEach((k) => L.writeCell(each, 0, L.parseKey(k), null, null));
+    Object.keys(once.patterns[0].labels.cells).forEach((k) => L.writeCell(once, 0, L.parseKey(k), null, null, null, { tidy: false }));
+    L.tidy(once.patterns[0]);
+    expect(each.patterns[0].labels).toBe(undefined);
+    expect(JSON.stringify(once)).toBe(JSON.stringify(each));
+  });
+  it('new labelled cells on tidy labels, each with its record', () => {
+    const each = labelled();
+    const once = JSON.parse(JSON.stringify(each));
+    const write = (song, opts) => {
+      L.writeCell(song, 0, { address: '1A', column: 0, row: 8 }, { note: 62, sample: 0 }, { id: 'n3', role: 'head' }, { part: 'tune' }, opts);
+      L.writeCell(song, 0, { address: '1B', column: 0, row: 9 }, { note: 50, sample: 0 }, { id: 'n4', role: 'head' }, { part: 'bass' }, opts);
+    };
+    write(each);
+    write(once, { tidy: false });
+    expect(JSON.stringify(once)).toBe(JSON.stringify(each));
+    expect(keys(once)).toEqual(keys(each));
+    expect(errorsOf(once)).toEqual([]);
+  });
+});

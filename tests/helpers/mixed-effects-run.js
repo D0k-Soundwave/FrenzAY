@@ -5,11 +5,12 @@
 // song's frames with the effect put over its channel; an effect of
 // changeable pitch at its shift by the tool's own preview rule), the run in
 // the core with the game's calls before each Play call, and the checks of
-// the frames, the T-states and the write order. Shared by the effect tests.
+// the frames, the T-states and the writes (the one complete player's 14
+// pairs every call, EXP-044). Shared by the effect tests.
 'use strict';
 const { expect } = require('./harness.js');
 const z80 = require('./z80-harness.js');
-const { sameFrames } = require('./mixed-songs.js');
+const { sameFrames, checkWrites } = require('./mixed-songs.js');
 
 const App = global.App;
 const F = App.formats;
@@ -39,11 +40,11 @@ function build(song, machine, o) {
     table12: o.table12, reach: bank.notes ? bank.reach : null });
   const where = F.effectListsFor(s, played, { effectChannel: o.channel, effectForm: o.form });
   const fx = { bank, lists: F.mixedEffectList(where.lists), channel: where.channel };
-  const pl = F.mixedPlayer(packed, { origin: ORIGIN, work: WORK, effects: fx, fade: !!o.fade });
-  const bin = new Uint8Array(pl.size + pl.effectBytes.length + packed.data.length);
+  const pl = F.mixedPlayer(packed, { origin: ORIGIN, work: WORK, effects: fx });
+  // the player, then the song: its description, the bank and the list, the data
+  const bin = new Uint8Array(pl.size + pl.song.length);
   bin.set(pl.bytes, 0);
-  bin.set(pl.effectBytes, pl.size);
-  bin.set(packed.data, pl.size + pl.effectBytes.length);
+  bin.set(pl.song, pl.songAt - ORIGIN);
   return { s, played, loops, packed, fx, where, pl, bin, model: MACHINES[machine], effects: s.effects, table, ranges: s.effects.map((e, k) => (o.pitch && o.pitch[k]) || null) };
 }
 
@@ -95,6 +96,8 @@ function reference(b, count, calls, lower) {
   const out = [];
   const channels = [];
   const held = [];
+  // The game's Effect is taken at the next Play call (the one player's
+  // request, EXP-044): of several in one frame only the last counts.
   const putBits = (r7, ch, toneOff, noiseOff) => (r7 & ~(9 << ch)) | ((toneOff ? 1 : 0) << ch) | ((noiseOff ? 8 : 0) << ch);
   for (let k = 0; k < count; k++) {
     for (const call of calls[k] || []) {
@@ -112,9 +115,10 @@ function reference(b, count, calls, lower) {
       if (c >= 1 && c <= b.effects.length) {
         const ch = b.fx.lists ? F.effectListChannel(b.where.lists, songFrame(b, k)) : b.fx.channel;
         eff = { frames: framesOf(c, typeof call === 'object' ? call.b || 0 : 0), j: 0, ch };
-        channels.push(ch);
       }
     }
+    const asked = (calls[k] || []).filter((x) => x !== 'stop');
+    if (asked.length && eff && eff.j === 0) channels.push(eff.ch);
     let r13 = NO_WRITE;
     const ending = !fin && !b.loops && k === n;
     if (!fin && !ending) {
@@ -165,20 +169,16 @@ function reference(b, count, calls, lower) {
 }
 
 // The build in the core: Start, then before each Play call the game's calls
-// (Effect with A = the number and B = shift, or Stop), then Play. Each Play
-// call's writes are split where the player reaches its step 5 (the label
-// efx): the writes before are the music's.
+// (Effect with A = the number and B = shift, or Stop), then Play. The
+// effect's channel is read after the Play call that takes the Effect.
 function runCore(b, count, calls, opts) {
   const o = opts || {};
   const m = z80.createMachine({ model: b.model });
   m.load(ORIGIN, b.bin);
   m.call(b.pl.start);
-  const efx = b.pl.labels.efx;
-  let split = -1;
-  const step = m.step;
-  m.step = (i) => { if (split < 0 && m.cpu.getState().pc === efx) split = m.writes.length; return step(i); };
-  const res = { frames: [], calls: [], splits: [], channels: [], effectNow: [], stacks: [] };
+  const res = { frames: [], calls: [], channels: [], effectNow: [], stacks: [] };
   for (let k = 0; k < count; k++) {
+    let last = null;
     for (const call of calls[k] || []) {
       const c = call !== null && typeof call === 'object' ? call.n : call;
       if (c === 'stop') { m.call(b.pl.stop); continue; }
@@ -186,13 +186,12 @@ function runCore(b, count, calls, opts) {
       const shift = typeof call === 'object' ? call.b || 0 : o.shift === undefined ? 0 : o.shift;
       const x = m.call(b.pl.effect, { registers: { a: c, b: shift & 0xff } });
       const after = m.state();
-      if (c >= 1 && c <= b.effects.length) res.channels.push(m.peek(b.pl.effectChannel));
+      last = c;
       if (o.state) o.state(before, after, x);
     }
-    split = -1;
     const x = m.call(b.pl.play);
+    if (last !== null && last >= 1 && last <= b.effects.length) res.channels.push(m.peek(b.pl.effectChannel));
     res.calls.push(x);
-    res.splits.push(split < 0 ? x.writes.length : split);
     res.frames.push(z80.snapshot(m.ay.regs, x.writes));
     res.effectNow.push(m.peek(b.pl.effectNow));
   }
@@ -200,28 +199,15 @@ function runCore(b, count, calls, opts) {
   return res;
 }
 
-// Test 2 for an effect build: the music's writes (before step 5) in 6.5's
-// order and never to a register the effect holds (its channel while it
-// plays; R6 on a frame after one where it hissed); the effect's writes only
-// to its channel, a channel handed back, and R6; R7 last, at most once.
+// Test 2 for an effect build, for the one complete player (EXP-044): every
+// Play call writes all 14 pairs once, in 6.5's order, R7 last, from one
+// buffer the music and the effect fill; the earlier check of the music's
+// writes apart from the effect's (split at step 5) gives way to it, as the
+// player no longer writes the chip while it reads. What the effect holds is
+// checked by the frames: the chip after each call equals the reference.
 const MUSIC_ORDER = [0, 1, 8, 2, 3, 9, 4, 5, 10, 6, 11, 12, 13];
 function checkEffectWrites(r, held, what) {
-  r.calls.forEach((x, i) => {
-    const music = x.writes.slice(0, r.splits[i]);
-    const rest = x.writes.slice(r.splits[i]);
-    let at = -1;
-    for (const w of music) {
-      const o = MUSIC_ORDER.indexOf(w.reg);
-      if (o <= at) throw new Error(`${what}: Play call ${i}: the music writes R${w.reg} out of order`);
-      at = o;
-      if (held[i] && held[i].has(w.reg)) throw new Error(`${what}: Play call ${i}: the music writes R${w.reg}, which the effect holds`);
-    }
-    rest.forEach((w, j) => {
-      if (w.reg === 7 && j !== rest.length - 1) throw new Error(`${what}: Play call ${i}: R7 is not last`);
-      if (w.reg > 10) throw new Error(`${what}: Play call ${i}: the effect part writes R${w.reg}`);
-    });
-    if (x.writes.filter((w) => w.reg === 7).length > 1) throw new Error(`${what}: Play call ${i}: R7 written twice`);
-  });
+  checkWrites(r.calls.map((x) => x.writes), null, null, what);
 }
 
 // The game's calls of one run: each effect in turn from `from`, a gap of
@@ -240,7 +226,7 @@ function check(b, count, calls, what, opts) {
   sameFrames(r.frames, ref.frames, what);
   expect(r.channels, what + ': the channels chosen').toEqual(ref.channels);
   // test 6: the model exact on every frame
-  const model = F.playMixed(b.packed, count, { fade: !!(opts && opts.fade), effects: Object.assign({ calls: (k) => calls[k] }, b.fx) });
+  const model = F.playMixed(b.packed, count, { songAt: b.pl.songAt, effects: Object.assign({ calls: (k) => calls[k] }, b.fx) });
   for (let k = 0; k < count; k++) {
     if (model.times[k] !== r.calls[k].tstates) throw new Error(`${what}: Play call ${k}: the model gives ${model.times[k]} T, the core ${r.calls[k].tstates}`);
   }

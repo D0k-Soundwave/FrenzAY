@@ -70,33 +70,27 @@ function loopRule(frames, loopFrame, startRegs, loops) {
   return out;
 }
 
-// Test 2: within each Play call the registers in the order of 6.5, each
-// at most once, R7 last; a register written only where its value differs
-// from what the chip held, or R13 as the engine says, or on a loop call
-// where the loop item's complete information needs it (loopRule), or the
-// other tone byte of a note form or form 6.
-const ORDER = [0, 1, 8, 2, 3, 9, 4, 5, 10, 6, 11, 12, 13, 7];
+// Test 2, for the one complete player (EXP-044): every Play call writes
+// all 14 pairs in the order of 6.5, R7 last, each with the value the chip
+// is to hold; the 13th pair is R13 where the song writes the shape this
+// call, else R12 once more with R12's value. This replaces the earlier
+// "write only what changed" check: the complete player sends every
+// register on every call, so a register the chip already holds is written
+// again by design. loopRegs and startRegs stay in the call for the places
+// that pass them; the rule no longer needs them.
+const ORDER = [0, 1, 8, 2, 3, 9, 4, 5, 10, 6, 11, 12, 12, 7];
 function checkWrites(calls, loopRegs, startRegs, what) {
-  if (!(loopRegs instanceof Map)) throw new Error(what + ': checkWrites takes the loop calls\' registers (loopRule)');
-  const held = Uint8Array.from(startRegs);
   calls.forEach((w, i) => {
-    const again = loopRegs.get(i);
-    let last = -1;
-    const seen = new Set();
-    for (const x of w) {
-      const at = ORDER.indexOf(x.reg);
-      if (at < 0) throw new Error(what + ': a register past R13');
-      if (at <= last) throw new Error(`${what}: Play call ${i} writes R${x.reg} out of order`);
-      last = at;
-      seen.add(x.reg);
-    }
-    for (const x of w) {
-      if (x.reg === 13 || (again && again.has(x.reg)) || held[x.reg] !== x.value) continue;
-      const other = x.reg < 6 ? x.reg ^ 1 : -1;
-      if (other >= 0 && seen.has(other) && w.some((y) => y.reg === other && y.value !== held[other])) continue;
-      throw new Error(`${what}: Play call ${i} writes R${x.reg} = ${x.value}, which the chip already held`);
-    }
-    for (const x of w) held[x.reg] = x.value;
+    if (w.length !== 14) throw new Error(`${what}: Play call ${i} writes ${w.length} pairs, not all 14`);
+    w.forEach((x, j) => {
+      const want = ORDER[j];
+      if (x.reg === want) {
+        if (j === 12 && x.value !== w[11].value) throw new Error(`${what}: Play call ${i} writes R12 again as ${x.value}, not its value ${w[11].value}`);
+        return;
+      }
+      if (j === 12 && x.reg === 13) return;
+      throw new Error(`${what}: Play call ${i} writes R${x.reg} as pair ${j + 1}, where R${want} goes`);
+    });
   });
 }
 
@@ -104,13 +98,25 @@ function checkWrites(calls, loopRegs, startRegs, what) {
 // first interrupt) is never kept; a packed tape unpacks first, so Start's
 // writes may stand in a frame of their own, and a frame with no writes may
 // follow before the first Play.
-// Start's writes (6.2): R0 to R12 in order, R7 = #3F, the rest 0.
-const START_WRITES = [0, 0, 0, 0, 0, 0, 0, 0x3f, 0, 0, 0, 0, 0].map((v, r) => r + ':' + v).join(' ');
+// Start's writes in the one complete player (EXP-044): all 14 pairs in the
+// order of 6.5, R0 to R12 at 0 (R12 twice, the R13 slot), R7 #3F last.
+const START_WRITES = [0, 1, 8, 2, 3, 9, 4, 5, 10, 6, 11, 12, 12, 7].map((r) => r + ':' + (r === 7 ? 0x3f : 0)).join(' ');
 function fromFirstPlay(run) {
   let f = 0;
   while (f < run.frameWrites.length && !run.frameWrites[f].length) f++;
-  if (f < run.frameWrites.length && run.frameWrites[f].map((x) => x.reg + ':' + x.value).join(' ') === START_WRITES) {
-    f++;
+  // Start's 14 writes, which may fall across a frame's end in the core
+  const want = START_WRITES.split(' ');
+  let k = 0;
+  let g = f;
+  while (g < run.frameWrites.length && k < want.length) {
+    const w = run.frameWrites[g].map((x) => x.reg + ':' + x.value);
+    if (!w.length) { g++; continue; }
+    if (w.join(' ') !== want.slice(k, k + w.length).join(' ')) break;
+    k += w.length;
+    g++;
+  }
+  if (k === want.length) {
+    f = g;
     while (f < run.frameWrites.length && !run.frameWrites[f].length) f++;
   }
   return { frames: run.frames.slice(f), writes: run.frameWrites.slice(f) };
@@ -196,31 +202,4 @@ function checkForms(data, streams, loops, what) {
   return form6s;
 }
 
-// The zero-cost rule's game builds (design note 3.1): the player alone
-// for every set of the game parts (events, the music volume and fade, the
-// song address) with every set of the six base switches, Small and Quick,
-// at two placements, each as { size, sha } by its key. 1,024 assemblies.
-const GAME_PARTS = ['EVENTS', 'VOLUME', 'SONG_ADDR'];
-const BASE_SWITCHES = ['LOOPS', 'NOTES', 'TABLE12', 'FORM6', 'VOLITEM', 'QUICK'];
-const PLACES = [{ DEPTHA: 1, DEPTHB: 0, DEPTHC: 3, DEPTHS: 1 }, { ORIGIN: 33333, WORK: 0xd0e7, DEPTHA: 8, DEPTHB: 8, DEPTHC: 8, DEPTHS: 8 }];
-function gamePartBuilds() {
-  const App = global.App;
-  const crypto = require('node:crypto');
-  const out = {};
-  for (let parts = 0; parts < 8; parts++) {
-    const gp = GAME_PARTS.filter((_, i) => parts & (1 << i));
-    for (let mask = 0; mask < 64; mask++) {
-      const sw = BASE_SWITCHES.filter((_, i) => mask & (1 << i));
-      PLACES.forEach((p, k) => {
-        const d = Object.assign({}, p);
-        gp.concat(sw).forEach((s) => { d[s] = true; });
-        const made = App.formats.z80asm.assemble(App.players.sources.mixed, { defines: d });
-        const size = made.labels.player_end - (d.ORIGIN || 0x8000);
-        out[(gp.join('+') || 'none') + ' / ' + (sw.join('+') || 'none') + ' @' + k] = { size, sha: crypto.createHash('sha256').update(Buffer.from(made.bytes.subarray(0, size))).digest('hex') };
-      });
-    }
-  }
-  return out;
-}
-
-module.exports = { songs, threePasses, loopCalls, loopRule, checkWrites, fromFirstPlay, ORDER, sameFrames, playedItems, checkForms, gamePartBuilds };
+module.exports = { songs, threePasses, loopCalls, loopRule, checkWrites, fromFirstPlay, ORDER, sameFrames, playedItems, checkForms };

@@ -391,37 +391,11 @@ function checkAppAssembler(sourcesText) {
     ['bar.asm', { ORIGIN: 41234, FRAMES: 2299, COL_ADD: 174, SEC_ADD: 47, SEC_CMP: 2351, SEC_START: 1175, LOOP_COL: 31, LOOP_CCLOCK: 1500, TOTAL_SECS: 46, LOOP_SECS: 40, LOOP_SCLOCK: 900, LOOPS: true, CLEAR_WHOLE: true, DIGITS2: true }],
     ['bar.asm', { ORIGIN: 41234, FRAMES: 4334, COL_ADD: 174, SEC_ADD: 47, SEC_CMP: 2351, SEC_START: 1175, TOTAL_SECS: 87, LOOPS: true, CLEAR_WHOLE: true, DIGITS2: true, DIGITS3: true }],
     ['compact.asm', { BAR: 41234 }], ['stream.asm', { BAR: 41234 }], ['stream.asm', { BAR: 41234, NO_BANKS: true }]);
-  // The mixed player (mixed-player-spec.md 6 and 13): each set of parts, Small and Quick, at two depths and two places.
-  for (const d of [{}, { LOOPS: true }, { NOTES: true }, { LOOPS: true, NOTES: true }, { NOTES: true, TABLE12: true }, { LOOPS: true, NOTES: true, TABLE12: true },
-    { LOOPS: true, NOTES: true, FORM6: true }, { NOTES: true, TABLE12: true, FORM6: true, VOLITEM: true }, { VOLITEM: true }, { LOOPS: true, PROG: true },
-    { LOOPS: true, NOTES: true, FORM6: true, VOLITEM: true, PROG: true, BAR: 41234 }, { NOTES: true, TABLE12: true, PROG: true, SONG_AT: 50000, BAR: 41234 },
-    // the game build's parts (spec 6.1, 7 and 8): events, the music volume and fade, the song address
-    { EVENTS: true }, { VOLUME: true, VOLITEM: true }, { LOOPS: true, NOTES: true, SONG_ADDR: true }, { LOOPS: true, NOTES: true, TABLE12: true, SONG_ADDR: true },
-    { LOOPS: true, NOTES: true, TABLE12: true, FORM6: true, VOLITEM: true, EVENTS: true, VOLUME: true, SONG_ADDR: true }, { SONG_ADDR: true }, { LOOPS: true, SONG_ADDR: true, EVENTS: true }]
-    .flatMap((x) => [x, Object.assign({ QUICK: true }, x)])) {
-    cases.push(['mixed.asm', Object.assign({ DEPTHA: 1, DEPTHB: 0, DEPTHC: 3, DEPTHS: 1 }, d)], ['mixed.asm', Object.assign({ ORIGIN: 33333, WORK: 0xd0e7, DEPTHA: 8, DEPTHB: 8, DEPTHC: 8, DEPTHS: 8 }, d)]);
-  }
-  // The mixed player's banked songs (mixed-player-spec.md 9), the program build, Small only: looping or not, with the
-  // note part and form 6, with the song bar; and the bank loader with the 128K check (9.9), plain and packed.
-  for (const d of [{ BANKS: 3 }, { LOOPS: true, BANKS: 5 }, { LOOPS: true, NOTES: true, TABLE12: true, FORM6: true, VOLITEM: true, BANKS: 2 },
-    { NOTES: true, BANKS: 1, BAR: 41234 }]) {
-    const x = Object.assign({ PROG: true }, d);
-    cases.push(['mixed.asm', Object.assign({ DEPTHA: 1, DEPTHB: 0, DEPTHC: 3, DEPTHS: 1 }, x)], ['mixed.asm', Object.assign({ ORIGIN: 33333, WORK: 0xd0e7, DEPTHA: 8, DEPTHB: 8, DEPTHC: 8, DEPTHS: 8 }, x)]);
+  // The one complete player (EXP-044): the game build and the program build, with the song bar and the song apart, at two places.
+  for (const d of [{}, { PROG: true }, { PROG: true, BAR: 41234 }, { PROG: true, SONG_AT: 50000, BAR: 41234 }, { SONG_AT: 50000 }]) {
+    cases.push(['mixed.asm', d], ['mixed.asm', Object.assign({ ORIGIN: 33333, WORK: 0xd0e7 }, d)], ['mixed.asm', Object.assign({ ORIGIN: 0x6000, WORK: 0xbd00 }, d)]);
   }
   cases.push(['banks.asm', { CHECK128: true }], ['banks.asm', { CHECK128: true, PACKED: true, ORIGIN: 24000, PLAYER: 24576 }]);
-  // The mixed player's effect build (mixed-player-spec.md 12), Small only: the lists as runs, as two bits a frame, or one
-  // channel; with and without hiss; with the other parts.
-  for (const d of [{ LISTLEN: 10, LISTLOOP: 4 }, { LOOPS: true, HISS: true, DEPTHH: 1, LISTLEN: 10, LISTLOOP: 0 },
-    { LISTBITS: true, LISTLEN: 7, LISTLOOP: 9, LISTFRAMES: 25, HISS: true, DEPTHH: 0 }, { LISTLEN: 0, EFFCH: 2, LOOPS: true },
-    { LOOPS: true, NOTES: true, TABLE12: true, FORM6: true, VOLITEM: true, EVENTS: true, VOLUME: true, SONG_ADDR: true, HISS: true, DEPTHH: 2, LISTLEN: 10, LISTLOOP: 2 },
-    { NOTES: true, VOLUME: true, VOLITEM: true, LISTBITS: true, LISTLEN: 3, LISTLOOP: 0, LISTFRAMES: 12 },
-    // note forms in the bank (12.1), with form 6 and with an effect of changeable pitch
-    { LOOPS: true, NOTES: true, EFFNOTES: true, LISTLEN: 10, LISTLOOP: 4 }, { NOTES: true, TABLE12: true, FORM6: true, EFFNOTES: true, HISS: true, DEPTHH: 1, LISTLEN: 0, EFFCH: 1 },
-    { LOOPS: true, NOTES: true, TABLE12: true, EFFNOTES: true, EFFPITCH: true, LISTLEN: 10, LISTLOOP: 2 },
-    { LOOPS: true, NOTES: true, FORM6: true, VOLITEM: true, EVENTS: true, VOLUME: true, SONG_ADDR: true, EFFNOTES: true, EFFPITCH: true, HISS: true, DEPTHH: 0, LISTBITS: true, LISTLEN: 7, LISTLOOP: 9, LISTFRAMES: 25 }]) {
-    const fx = Object.assign({ EFFECTS: true, EFFN: 3, BANKLEN: 40, DEPTHE: 1 }, d);
-    cases.push(['mixed.asm', Object.assign({ DEPTHA: 1, DEPTHB: 0, DEPTHC: 3, DEPTHS: 1 }, fx)], ['mixed.asm', Object.assign({ ORIGIN: 33333, WORK: 0xd0e7, DEPTHA: 8, DEPTHB: 8, DEPTHC: 8, DEPTHS: 8 }, fx, { DEPTHE: 2 })]);
-  }
   // The bank build's stub (15.6), with each part the player may have, sound effects included.
   for (const d of [{}, { EVENTS: true, VOLUME: true, SONG_ADDR: true, SONG: 50000 }, { SONG_ADDR: true, SONG_SET: true },
     { SONG_ADDR: true, EFFECTS: true }, { EVENTS: true, VOLUME: true, SONG_ADDR: true, SONG_SET: true, EFFECTS: true }]) {

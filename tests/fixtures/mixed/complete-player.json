@@ -1,0 +1,37 @@
+{
+  "about": "The one complete Spectrum player (src/players/mixed.asm, EXP-044): its size and the first 16 hex digits of the SHA-256 of its bytes for each build. Taken 30 December 2026 when the complete player replaced the Small and Quick builds (their records, program-players-before.json, game-part-players-before.json, game-players-before.json and effect-players-before.json, held players that no longer exist). Take again only where the player's bytes move, with the reason.",
+  "builds": {
+    "game #8000 #F000": {
+      "size": 1890,
+      "sha": "44f6f12b0fc4b94d"
+    },
+    "game #8000 #C000": {
+      "size": 1890,
+      "sha": "88006c1878d06c9f"
+    },
+    "game 33333 #D0E7": {
+      "size": 1890,
+      "sha": "39215626c8b091a5"
+    },
+    "game song apart 50000": {
+      "size": 1890,
+      "sha": "73afbe26743e4ad9"
+    },
+    "program": {
+      "size": 1966,
+      "sha": "2b83b4c2e733cda2"
+    },
+    "program bar": {
+      "size": 1969,
+      "sha": "2aed2cfa7dec6a63"
+    },
+    "program bar song apart": {
+      "size": 1969,
+      "sha": "00a77ce476a82544"
+    },
+    "program 33333 #D0E7": {
+      "size": 1966,
+      "sha": "f16d73bb62c0aa4d"
+    }
+  }
+}

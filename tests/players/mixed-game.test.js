@@ -9,8 +9,10 @@
 // (game-extras.md section 5 for this player), test 5 (a replayed run with
 // another event value refused), test 14 (placement; the .asm by two
 // assemblers equals the binary), test 15 (processor state and stack), and
-// tests 1, 2 and 6 for the builds with each part; the zero-cost rule
-// (design note 3.1) for the builds without them. The mixed form stays
+// tests 1, 2 and 6 for the builds with each part. The one complete player
+// (EXP-044) has every part always there, so the zero-cost rule's records
+// of builds without them give way to one record of the player's bytes for
+// each build. The mixed form stays
 // test-only: no export picks it unasked. REQ: EXP-017, EXP-009, EXP-010,
 // EXP-013, EXP-008, EXP-011, NFR-005.
 'use strict';
@@ -21,7 +23,7 @@ const crypto = require('node:crypto');
 const z80 = require('../helpers/z80-harness.js');
 const G = require('../helpers/foundation-guard.js');
 const MS = require('../helpers/mixed-songs.js');
-const { songs, threePasses, loopRule, checkWrites, ORDER, gamePartBuilds } = MS;
+const { songs, threePasses, loopRule, checkWrites } = MS;
 
 const SHIPPED = G.shippedSongs();
 const App = global.App;
@@ -76,6 +78,10 @@ function runGame(r, model, count, control, onCall) {
   }
   return out;
 }
+
+// The app's own player timed where the build puts the song (a near call's
+// low byte may borrow): after the player, or apart.
+const at = (r) => ({ songAt: r.apart ? r.songAddress : r.address + r.playerBuild.size });
 
 // Every frame against the frames wanted, as many as wanted (the shared check).
 const sameFrames = (actual, expected, what) => MS.sameFrames(actual, expected, what, true);
@@ -133,43 +139,23 @@ function loweredFrames(frames, volumes) {
   });
 }
 
-// Test 2 with the fade (6.5 step 6): the writes before the rewrite in the
-// order of 6.5; where Volume now moved, R8, R9 and R10 once more, then R7
-// only, last.
-function checkFadeWrites(calls, moved, what) {
-  calls.forEach((w, i) => {
-    let body = w;
-    if (moved[i]) {
-      const r7 = body.length && body[body.length - 1].reg === 7 ? 1 : 0;
-      const tail = body.slice(body.length - r7 - 3, body.length - r7).map((x) => x.reg);
-      if (tail.join() !== '8,9,10') throw new Error(`${what}: Play call ${i}: the rewrite is not R8, R9, R10 before R7`);
-      body = body.slice(0, body.length - r7 - 3).concat(body.slice(body.length - r7));
-    }
-    let last = -1;
-    for (const x of body) {
-      const at = ORDER.indexOf(x.reg);
-      if (at <= last) throw new Error(`${what}: Play call ${i} writes R${x.reg} out of order`);
-      last = at;
-    }
-  });
-}
-
 describe('events (section 7, test 10): every song with event markers, Event and Event count after each Play call', () => {
   for (const [id, s0] of ALL) {
     for (const machine of Object.keys(MACHINES)) {
-      it(`${id} on the ${machine === 'ZX128' ? '128K' : 'Pentagon'}: Small and Quick, every frame, every T, the loop three times`, () => {
+      it(`${id} on the ${machine === 'ZX128' ? '128K' : 'Pentagon'}: every frame, every T, the loop three times`, () => {
         const s = withEvents(s0);
-        for (const player of ['smallest', 'quickest']) {
-          const r = F.buildGame(s, { target: machine, form: 'mixed', player, effects: false });
+        {
+          const player = 'the one player';
+          const r = F.buildGame(s, { target: machine, form: 'mixed', effects: false });
           expect(r.ok, id).toBe(true);
           expect(r.events).toBe(r.mixed.packed.events);
-          if (!r.events) continue;
+          if (!r.events) return;
           const built = r.mixed;
           const count = built.loops ? built.frames.length + 2 * (built.frames.length - built.loopFrame) : built.frames.length;
           const want = built.loops ? threePasses(built.frames, built.loopFrame) : built.frames;
           const z = runGame(r, MACHINES[machine], count);
           sameFrames(z.frames, want, `${id} ${player}`);
-          const mine = F.playMixed(r.mixed.packed, count, { quick: player === 'quickest' });
+          const mine = F.playMixed(r.mixed.packed, count, at(r));
           const ev = expectedEvents(built, count);
           for (let i = 0; i < count; i++) {
             if (z.game[i].event !== ev[i].event || z.game[i].count !== ev[i].count) throw new Error(`${id} ${player}: Play call ${i}: Event ${z.game[i].event}, count ${z.game[i].count}, against ${ev[i].event}, ${ev[i].count}`);
@@ -205,7 +191,7 @@ describe('events in the packer (tests 4 and 5): on any frame, replayed inside ca
   const playBoth = (packed, count, events) => {
     const mine = F.playMixed(packed, count, {});
     const player = F.mixedPlayer(packed, {});
-    const r = { address: player.origin, bin: Uint8Array.from([...player.bytes, ...packed.data]), apart: false,
+    const r = { address: player.origin, bin: Uint8Array.from([...player.bytes, ...player.song]), apart: false,
       entries: { start: player.start, play: player.play, volumeTarget: player.labels.volume_target, fadeSpeed: player.labels.fade_speed, event: player.labels.event, eventCount: player.labels.event_count, volumeNow: player.labels.volume_now } };
     const z = runGame(r, '128k', count);
     sameFrames(z.frames, mine.frames, 'the Z80');
@@ -229,8 +215,8 @@ describe('events in the packer (tests 4 and 5): on any frame, replayed inside ca
     expect(packed.events).toBe(true);
     expect(packed.eventItems).toBe(1);          // stored once; the other three replayed
     expect(packed.calls).toBe(plain.calls);
-    expect(F.mixedPlayer(packed, {}).defines.EVENTS).toBe(true);
-    expect(F.mixedPlayer(plain, {}).defines.EVENTS).toBe(undefined);
+    // One player with the event code always there (EXP-044): the same bytes with and without events.
+    expect(Buffer.compare(Buffer.from(F.mixedPlayer(packed, {}).bytes), Buffer.from(F.mixedPlayer(plain, {}).bytes))).toBe(0);
     playBoth(packed, frames.length, events);
   });
 
@@ -262,11 +248,10 @@ describe('events in the packer (tests 4 and 5): on any frame, replayed inside ca
     expect(() => F.packMixed(frames, { events: [{ frame: 1, value: 3 }, { frame: 1, value: 4 }] })).toThrow();
   });
 
-  it('the .tap (program build) holds no event code and its data no event item (7.5)', () => {
+  it('the .tap (program build) data holds no event item (7.5); the one player\'s event code is never reached there', () => {
     const s = withEvents(song('starter blues'));
     const tape = F.buildMixed(s, { target: 'ZX128', prog: true, events: true });
     expect(tape.packed.events).toBe(false);
-    expect(tape.player.defines.EVENTS).toBe(undefined);
     const game = F.buildMixed(s, { target: 'ZX128', events: true });
     expect(game.packed.events).toBe(true);
   });
@@ -278,7 +263,7 @@ describe('the music volume and fade (section 8, test 10)', () => {
   const PICK = ['shipped starter blues', 'shipped demo', 'fixture envelope-bass', 'pt3 ' + fs.readdirSync(path.join(ROOT, 'tests/golden/pt3')).filter((n) => n.endsWith('.pt3')).sort()[0]];
 
   for (const machine of Object.keys(MACHINES)) {
-    it(`each Volume now from 0 to 15, every frame of every song (the app's own player), and of four in the core, Small and Quick, on the ${machine === 'ZX128' ? '128K' : 'Pentagon'}`, () => {
+    it(`each Volume now from 0 to 15, every frame of every song (the app's own player), and of four in the core, on the ${machine === 'ZX128' ? '128K' : 'Pentagon'}`, () => {
       for (const [id, s] of ALL) {
         const r = F.buildGame(s, { target: machine, form: 'mixed', fade: true, effects: false });
         expect(r.ok, id).toBe(true);
@@ -289,14 +274,14 @@ describe('the music volume and fade (section 8, test 10)', () => {
           const control = (i) => (i === 0 ? { target: V, speed: 0 } : null);
           const vols = expectedVolume(control, want0.length);
           const want = loweredFrames(want0, vols);
-          const mine = F.playMixed(r.mixed.packed, want0.length, { fade: true, control });
+          const mine = F.playMixed(r.mixed.packed, want0.length, Object.assign({ control }, at(r)));
           sameFrames(mine.frames, want, `${id} at Volume now ${V}, the app's own player`);
           if (!PICK.includes(id)) continue;
-          for (const player of ['smallest', 'quickest']) {
-            const rr = player === 'smallest' ? r : F.buildGame(s, { target: machine, form: 'mixed', fade: true, player, effects: false });
-            const z = runGame(rr, MACHINES[machine], want0.length, control);
+          {
+            const player = 'the one player';
+            const z = runGame(r, MACHINES[machine], want0.length, control);
             sameFrames(z.frames, want, `${id} ${player} at Volume now ${V}`);
-            const m2 = F.playMixed(rr.mixed.packed, want0.length, { fade: true, control, quick: player === 'quickest' });
+            const m2 = mine;
             for (let i = 0; i < want0.length; i++) {
               if (z.calls[i].tstates !== m2.times[i]) throw new Error(`${id} ${player} V ${V}: Play call ${i} took ${z.calls[i].tstates} T, the model says ${m2.times[i]}`);
               if (z.game[i].volumeNow !== vols[i]) throw new Error(`${id}: Volume now ${z.game[i].volumeNow} at call ${i}, the rule says ${vols[i]}`);
@@ -316,34 +301,35 @@ describe('the music volume and fade (section 8, test 10)', () => {
     'speed 3': (i) => (i === 0 ? { target: 0, speed: 3 } : i === 70 ? { target: 15 } : i === 140 ? { target: 7, speed: 2 } : i === 170 ? { target: 99, speed: 1 } : null),
   };
   for (const [id, s] of ALL) {
-    it(`${id}: fades from 15 to 0 and back at speeds 0, 1 and 3, both machines, Small and Quick, every frame and T, the bound above each`, () => {
+    it(`${id}: fades from 15 to 0 and back at speeds 0, 1 and 3, both machines, every frame and T, the bound above each`, () => {
       for (const machine of Object.keys(MACHINES)) {
-        for (const player of ['smallest', 'quickest']) {
-          const r = F.buildGame(s, { target: machine, form: 'mixed', fade: true, player, effects: false });
+        {
+          const player = 'the one player';
+          const r = F.buildGame(s, { target: machine, form: 'mixed', fade: true, effects: false });
           const built = r.mixed;
           const want0 = built.loops ? threePasses(built.frames, built.loopFrame) : built.frames;
           for (const [name, control] of Object.entries(FADES)) {
             const vols = expectedVolume(control, want0.length);
             const z = runGame(r, MACHINES[machine], want0.length, control);
             sameFrames(z.frames, loweredFrames(want0, vols), `${id} ${machine} ${player} ${name}`);
-            const mine = F.playMixed(r.mixed.packed, want0.length, { fade: true, control, quick: player === 'quickest' });
-            const moved = vols.map((v, i) => v !== (i ? vols[i - 1] : 15));
+            const mine = F.playMixed(r.mixed.packed, want0.length, Object.assign({ control }, at(r)));
             for (let i = 0; i < want0.length; i++) {
               if (z.game[i].volumeNow !== vols[i]) throw new Error(`${id} ${name}: Volume now ${z.game[i].volumeNow} at call ${i}, the rule says ${vols[i]}`);
               if (z.calls[i].tstates !== mine.times[i]) throw new Error(`${id} ${name} ${player}: Play call ${i} took ${z.calls[i].tstates} T, the model says ${mine.times[i]}`);
               if (r.slowestT - r.contendedT < z.calls[i].tstates) throw new Error(`${id} ${name}: the bound ${r.slowestT} is below call ${i}'s ${z.calls[i].tstates} T`);
               if (JSON.stringify(z.calls[i].writes) !== JSON.stringify(mine.writes[i])) throw new Error(`${id} ${name}: Play call ${i}'s writes differ from the app's own player`);
             }
-            // The song's End frame writes no rewrite (6.5: R7 last).
-            if (!built.loops) moved[built.frames.length - 1] = false;
-            checkFadeWrites(z.calls.map((c) => c.writes), moved, `${id} ${name}`);
+            // All 14 pairs every call, the volumes lowered in place (EXP-044):
+            // the fade adds no writes of its own, so the earlier check of a
+            // rewrite of R8 to R10 before R7 gives way to the 14-pair rule.
+            checkWrites(z.calls.map((c) => c.writes), null, START_REGS, `${id} ${name}`);
           }
         }
       }
     });
   }
 
-  it('Volume now still moves once a song without a loop has ended, and nothing is written then', () => {
+  it('Volume now still moves once a song without a loop has ended, and the chip is written silent then', () => {
     // A song that ends (4.5.5): 60 frames, the volumes moving, A's End read
     // in the call after the last.
     const frames = [];
@@ -358,18 +344,22 @@ describe('the music volume and fade (section 8, test 10)', () => {
       frames.push(f);
     }
     const packed = F.packMixed(frames, { loops: false });
-    for (const quick of [false, true]) {
-      const player = F.mixedPlayer(packed, { fade: true, quick });
-      const r = { address: player.origin, bin: Uint8Array.from([...player.bytes, ...packed.data]), apart: false,
+    {
+      const player = F.mixedPlayer(packed, {});
+      const r = { address: player.origin, bin: Uint8Array.from([...player.bytes, ...player.song]), apart: false,
         entries: { start: player.start, play: player.play, volumeTarget: player.labels.volume_target, fadeSpeed: player.labels.fade_speed, event: player.labels.event, eventCount: player.labels.event_count, volumeNow: player.labels.volume_now } };
       const n = frames.length;
       const control = (i) => (i === 20 ? { target: 3, speed: 2 } : i === n + 2 ? { target: 0, speed: 1 } : null);
       const z = runGame(r, '128k', n + 30, control);
       const vols = expectedVolume(control, n + 30);
       sameFrames(z.frames.slice(0, n), loweredFrames(frames, vols.slice(0, n)), 'the frames');
-      expect(z.calls[n].writes.map((x) => x.reg)).toEqual([8, 9, 10, 7]);
-      for (let i = n + 1; i < n + 30; i++) expect(z.calls[i].writes).toEqual([]);
-      const mine = F.playMixed(packed, n + 30, { fade: true, control, quick });
+      // Every call writes all 14 pairs (EXP-044): from the End on, R8 to R10 at 0 and R7 #3F.
+      for (let i = n; i < n + 30; i++) {
+        const w = z.calls[i].writes;
+        expect(w.map((x) => x.reg)).toEqual([0, 1, 8, 2, 3, 9, 4, 5, 10, 6, 11, 12, 12, 7]);
+        expect([w[2].value, w[5].value, w[8].value, w[13].value]).toEqual([0, 0, 0, 0x3f]);
+      }
+      const mine = F.playMixed(packed, n + 30, { control });
       for (let i = 0; i < n + 30; i++) {
         expect(mine.times[i], 'call ' + i).toBe(z.calls[i].tstates);
         expect(mine.game[i].volumeNow).toBe(z.game[i].volumeNow);
@@ -400,34 +390,34 @@ describe('the music volume and fade (section 8, test 10)', () => {
     const broken = (at, bytes) => { const b = Uint8Array.from(r.bin); b.set(bytes, at - r.address); return Object.assign({}, r, { bin: b }); };
     const find = (from, pattern) => { for (let a = from; a < r.end; a++) if (pattern.every((x, k) => r.bin[a - r.address + k] === x)) return a; return -1; };
     // Event count not counted (inc (hl) made nop), the event's value not
-    // stored (ld (event),a made three nops), the lowering's floor (sub 15
-    // made sub 14), the fade's count (inc a made nop), the rewrite (ret at
-    // its start), Start's Volume now (its 15 made 14).
-    const evAt = r.address + 10;
-    const storeEv = find(r.address + 15, [0x32, evAt & 255, evAt >> 8, 0x21]);
-    const incCount = find(storeEv, [0x34]);
+    // stored (ld (HEV),a made three nops), the lowering's floor (sub 15
+    // made sub 14), the fade's count (inc a made nop), the lowering of the
+    // three volumes (ret at its start).
+    const incCount = find(r.address + 15, [0x21, L.HCNT & 255, L.HCNT >> 8, 0x34]) + 3;
+    const storeEv = find(r.address + 15, [0x32, L.HEV & 255, L.HEV >> 8]);
     const sub15 = find(L.lower, [0xd6, 15]);
-    const incFade = find(L.fade, [0x3c]);
+    const incFade = find(L.fade, [0x3a, L.FADEC & 255, L.FADEC >> 8, 0x3c]) + 3;
     for (const [what, at, bytes] of [['event count', incCount, [0]], ['event value', storeEv, [0, 0, 0]], ['lowering', sub15, [0xd6, 14]],
-      ['fade count', incFade, [0]], ['rewrite', L.rewrite, [0xc9]]]) {
+      ['fade count', incFade, [0]], ['lowering of the volumes', L.fadeout, [0xc9]]]) {
       expect(at > 0, what).toBe(true);
       expect(() => check(broken(at, bytes)), what).toThrow();
     }
   });
 
-  it('the block (6.1): start + 0 to + 14 the same in every game export, with and without the parts; the song address at + 15 only where the song is apart', () => {
+  // The one complete player (EXP-044): the song address at + 15 in every
+  // build, the song's description after the player or apart; the fade
+  // always there.
+  it('the block (6.1): start + 0 to + 14 the same in every game export; the song address at + 15, the song after the player or apart', () => {
     const s = withEvents(song('starter blues'));
-    for (const [events, fade, apart, player] of [[false, false, false, 'smallest'], [true, false, false, 'smallest'], [false, true, false, 'quickest'], [true, true, true, 'smallest'], [true, true, true, 'quickest']]) {
-      const r = F.buildGame(events ? s : song('starter blues'), { target: 'PENTAGON', form: 'mixed', fade, player, songAddress: apart ? 50000 : undefined, effects: false });
+    for (const [events, fade, apart] of [[false, false, false], [true, false, false], [false, true, false], [true, true, true]]) {
+      const r = F.buildGame(events ? s : song('starter blues'), { target: 'PENTAGON', form: 'mixed', fade, songAddress: apart ? 50000 : undefined, effects: false });
       const L = r.playerBuild.labels;
       expect([L.game_start, L.game_play, L.game_stop, L.finished, L.event, L.event_count, L.volume_target, L.fade_speed, L.volume_now].map((a) => a - r.address)).toEqual([0, 3, 6, 9, 10, 11, 12, 13, 14]);
-      expect([r.events, r.fade, r.apart]).toEqual([events, fade, apart]);
+      expect([r.events, r.fade, r.apart]).toEqual([events, true, apart]);
       expect(Array.from(r.bin.subarray(0, 9).filter((_, i) => i % 3 === 0))).toEqual([0xc3, 0xc3, 0xc3]);
       expect(Array.from(r.bin.subarray(9, 15))).toEqual([0, 0, 0, 15, 0, 15]);
-      if (apart) {
-        expect(L.song_address - r.address).toBe(15);
-        expect(r.bin[15] | (r.bin[16] << 8)).toBe(50000);
-      } else expect(L.song_address).toBe(undefined);
+      expect(L.song_address - r.address).toBe(15);
+      expect(r.bin[15] | (r.bin[16] << 8)).toBe(apart ? 50000 : r.address + r.playerBuild.size);
     }
   });
 });
@@ -439,7 +429,7 @@ describe('placement and the .asm (test 14): three places each, two assemblers', 
     [49152, null, 0xf000], [33333, 50001, 0xe0e7], [24576, 0xd000, 0x7f00],
   ];
   for (const [id, s0] of ALL.filter(([x]) => x.startsWith('shipped') || x.startsWith('fixture') || x === 'pt3 ' + 'moonlight.pt3')) {
-    it(`${id}: the player, the song and the working memory at three places each, Small and Quick, with every part: the same frames, and the .asm by two assemblers is the binary`, () => {
+    it(`${id}: the player, the song and the working memory at three places each, with every part: the same frames, and the .asm by two assemblers is the binary`, () => {
       const s = withEvents(s0);
       let checked = 0;
       for (const machine of Object.keys(MACHINES)) {
@@ -447,15 +437,16 @@ describe('placement and the .asm (test 14): three places each, two assemblers', 
         const count = built.loops ? built.frames.length + 2 * (built.frames.length - built.loopFrame) : built.frames.length;
         const want = built.loops ? threePasses(built.frames, built.loopFrame) : built.frames;
         PLACES.forEach(([address, songAddress, work], k) => {
-          for (const player of ['smallest', 'quickest']) {
-            for (const fade of [false, true]) {
-              const r = F.buildGame(k === 2 && !fade ? s0 : s, { target: machine, form: 'mixed', address, songAddress: songAddress === null ? undefined : songAddress, work, player, fade, effects: false });
+          {
+            const player = 'the one player';
+            for (const fade of [k === 1]) {
+              const r = F.buildGame(k === 2 ? s0 : s, { target: machine, form: 'mixed', address, songAddress: songAddress === null ? undefined : songAddress, work, fade, effects: false });
               if (!r.ok && r.id === 'export.game.past-end') continue;
               expect(r.ok, `${id} at ${address}: ${r.id}`).toBe(true);
               expect([r.address, r.work, r.songAddress]).toEqual([address, work, songAddress]);
               const z = runGame(r, MACHINES[machine], count);
               sameFrames(z.frames, want, `${id} ${machine} at ${address}, song ${songAddress}, work ${work}, ${player}`);
-              const mine = F.playMixed(r.mixed.packed, count, { quick: player === 'quickest', fade, songAddr: r.apart });
+              const mine = F.playMixed(r.mixed.packed, count, at(r));
               for (let i = 0; i < count; i++) if (z.calls[i].tstates !== mine.times[i]) throw new Error(`${id} at ${address} ${player}: Play call ${i} took ${z.calls[i].tstates} T, the model says ${mine.times[i]}`);
               const text = F.writeGameAsm(r, { prefix: 'm_', title: 'Neon Harbour', t });
               for (const [tool, assemble] of tools) {
@@ -469,19 +460,21 @@ describe('placement and the .asm (test 14): three places each, two assemblers', 
           }
         });
       }
-      if (z80.assemblerPath() && z80.pasmoPath()) expect(checked).toBeGreaterThan(20);
+      if (z80.assemblerPath() && z80.pasmoPath()) expect(checked).toBeGreaterThan(5);
     });
   }
 
   it('the .asm names the scratch range and the working memory; the header holds the figures and nothing from the forbidden list', () => {
     const s = withEvents(song('demo'));
-    for (const player of ['smallest', 'quickest']) {
-      const r = F.buildGame(s, { target: 'ZX128', form: 'mixed', fade: true, player, work: 50001, effects: false });
+    {
+      const player = 'the one player';
+      const r = F.buildGame(s, { target: 'ZX128', form: 'mixed', fade: true, work: 50001, effects: false });
       const text = F.writeGameAsm(r, { prefix: 'music_', title: 'Neon Harbour', t });
       expect(text).toContain('\nmusic_work EQU 50001\n');
-      expect(text).toContain(`\nmusic_scratch EQU music_work+${r.scratch.from - r.work}\nmusic_scratch_size EQU 9\n`);
-      expect(r.scratch.size).toBe(9);
-      expect(r.playerBuild.labels.SCRATCH).toBe(r.scratch.from);
+      // The one player lends 5 bytes (the sub-stream's place, number, item and count, used inside Play only).
+      expect(text).toContain(`\nmusic_scratch EQU music_work+${r.scratch.from - r.work}\nmusic_scratch_size EQU 5\n`);
+      expect(r.scratch.size).toBe(5);
+      expect(r.playerBuild.labels.CUR).toBe(r.scratch.from);
       // The scratch bytes hold nothing between Play calls: filled with junk
       // before every call, the frames are the same.
       const built = F.buildMixed(s, { target: 'ZX128', events: true });
@@ -493,7 +486,7 @@ describe('placement and the .asm (test 14): three places each, two assemblers', 
       expect(head).toContain(t('asm.work', { n: r.workSize, label: 'music_work' }));
       expect(head).toContain(t('asm.size', { n: r.bytes }));
       expect(head).toContain(t('asm.slowest', { p: (Math.ceil(r.slowest * 1000) / 10).toFixed(1) }));
-      expect(head).toContain(t(player === 'quickest' ? 'work-same-low-byte' : 'asm.work-change'));
+      expect(head).toContain(t('asm.work-change'));
       const low = text.toLowerCase();
       for (const word of [App.identity.name.toLowerCase(), 'licen', 'gpl', 'bsd', 'copyright', 'http', 'www.', 'soundwave', 'generated', 'made with']) expect(low.includes(word), word).toBe(false);
     }
@@ -513,12 +506,12 @@ describe('the ready check\'s figures and the contended bound (14 point 4)', () =
       expect(note('range').values).toEqual({ from: r.address, to: r.end - 1, wfrom: r.work, wto: r.workEnd - 1 });
       expect(note('form-asked').values).toEqual({ form: 'mixed' });
       expect(ids.includes('events-in')).toBe(true);
-      expect(ids.includes('fade-in')).toBe(fade);
+      expect(ids.includes('fade-in')).toBe(true);   // the one player always has the fade (EXP-044)
       expect(note('scratch').values.from).toBe(r.scratch.from);
       expect(note('time').values.p).toBe((Math.ceil(r.slowest * 1000) / 10).toFixed(1));
       expect(Array.from(out.bin)).toEqual(Array.from(r.bin));
       expect(r.bytes).toBe(r.playerBuild.size + r.data.length);
-      expect(r.workSize).toBe(r.playerBuild.labels.work_end - r.work);
+      expect(r.workSize).toBe(78 + r.mixed.packed.depths.reduce((a, b) => a + 6 + 4 * b, 0));
       // The slowest frame: exact without the fade (the most a measured
       // call takes), a bound with it (never below a measured call).
       const built = F.buildMixed(s, { target: 'ZX128', events: true });
@@ -571,9 +564,10 @@ describe('the ready check\'s figures and the contended bound (14 point 4)', () =
 describe('the processor and the stack (test 15) for the builds with every part', () => {
   it('Start, Play and Stop keep the alternate registers, IX, IY and the interrupt state, never write port #7FFD, and use no more stack than the .asm header states', () => {
     const s = withEvents(song('demo'));
-    for (const player of ['smallest', 'quickest']) {
+    {
+      const player = 'the one player';
       for (const [fade, songAddress] of [[true, 50000], [true, undefined], [false, 50000]]) {
-        const r = F.buildGame(s, { target: 'ZX128', form: 'mixed', fade, player, songAddress, effects: false });
+        const r = F.buildGame(s, { target: 'ZX128', form: 'mixed', fade, songAddress, effects: false });
         const m = z80.createMachine({ model: '128k' });
         m.load(r.address, r.bin);
         if (r.apart) m.load(r.songAddress, r.songBin);
@@ -607,28 +601,22 @@ describe('the processor and the stack (test 15) for the builds with every part',
   });
 });
 
-describe('the zero-cost rule (design note 3.1): the program builds are byte for byte as before the game parts', () => {
-  it('Small and Quick, every set of switches, with and without the song bar and the song apart, at two placements', () => {
-    const before = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/mixed/program-players-before.json'), 'utf8'));
-    const SW = ['LOOPS', 'NOTES', 'TABLE12', 'FORM6', 'VOLITEM', 'QUICK'];
-    const PROGS = { prog: { PROG: true }, bar: { PROG: true, BAR: 41234 }, apart: { PROG: true, BAR: 41234, SONG_AT: 50000 } };
-    const PLACES = [{ DEPTHA: 1, DEPTHB: 0, DEPTHC: 3, DEPTHS: 1 }, { ORIGIN: 33333, WORK: 0xd0e7, DEPTHA: 8, DEPTHB: 8, DEPTHC: 8, DEPTHS: 8 }];
-    let n = 0;
-    for (let mask = 0; mask < 64; mask++) {
-      const sw = SW.filter((_, i) => mask & (1 << i));
-      for (const pk of Object.keys(PROGS)) {
-        PLACES.forEach((p, k) => {
-          const d = Object.assign({}, p, PROGS[pk]);
-          sw.forEach((x) => { d[x] = true; });
-          const made = F.z80asm.assemble(App.players.sources.mixed, { defines: d });
-          const size = made.labels.player_end - (d.ORIGIN || 0x8000);
-          const key = (sw.join('+') || 'none') + ' ' + pk + ' @' + k;
-          expect({ size, sha: crypto.createHash('sha256').update(Buffer.from(made.bytes.subarray(0, size))).digest('hex') }, key).toEqual(before[key]);
-          n++;
-        });
-      }
+// The one complete player (EXP-044): the same bytes for every song, one
+// record (size and hash) for each build, taken again where its bytes move,
+// with the reason, in tests/fixtures/mixed/complete-player.json.
+describe('the one player\'s bytes, recorded for each build', () => {
+  it('the game build, the program build and the program with the song bar, at two placements and with the song apart: the bytes recorded', () => {
+    const rec = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/mixed/complete-player.json'), 'utf8'));
+    const BUILDS = {
+      'game #8000 #F000': {}, 'game #8000 #C000': { WORK: 0xc000 }, 'game 33333 #D0E7': { ORIGIN: 33333, WORK: 0xd0e7 }, 'game song apart 50000': { SONG_AT: 50000 },
+      'program': { PROG: true }, 'program bar': { PROG: true, BAR: 41234 }, 'program bar song apart': { PROG: true, BAR: 41234, SONG_AT: 50000 }, 'program 33333 #D0E7': { PROG: true, ORIGIN: 33333, WORK: 0xd0e7 }
+    };
+    expect(Object.keys(rec.builds).sort()).toEqual(Object.keys(BUILDS).sort());
+    for (const [key, d] of Object.entries(BUILDS)) {
+      const made = F.z80asm.assemble(App.players.sources.mixed, { defines: Object.assign({ ORIGIN: 0x8000, WORK: 0xf000 }, d) });
+      const size = made.labels.player_end - (d.ORIGIN || 0x8000);
+      expect({ size, sha: crypto.createHash('sha256').update(Buffer.from(made.bytes.subarray(0, size))).digest('hex').slice(0, 16) }, key).toEqual(rec.builds[key]);
     }
-    expect(n).toBe(384);
   });
 
   it('a song without events packs to the same data with the events option as without it: every song of test 1, both machines', () => {
@@ -661,11 +649,12 @@ describe('contended memory in the choice of way (14 point 4, NFR-005)', () => {
           expect(r.warnings, id).toContain('slow-memory');
           expect(r.contendedT, `${id} ${machine}`).toBe(0);
           // The same choice made without the waits.
-          const plain = F.buildMixed(s, { target: machine, events: true, fade: !!p.fade, songAddr: p.songAddress !== undefined });
+          const songHere = p.songAddress === undefined ? F.mixedSongAt(p.address) : p.songAddress;
+          const plain = F.buildMixed(s, { target: machine, events: true, fade: !!p.fade, songHere });
           expect(wayOf(r.mixed), `${id} ${machine}`).toBe(wayOf(plain));
-          expect(Buffer.compare(Buffer.from(r.data), Buffer.from(plain.packed.data)), `${id} ${machine}`).toBe(0);
+          expect(Buffer.compare(Buffer.from(r.data), Buffer.from(plain.player.song)), `${id} ${machine}`).toBe(0);
           // Every way tried within the first held-up T-state, its waits 0 on the 128K.
-          const z = F.buildMixed(s, { target: machine, events: true, fade: !!p.fade, songAddr: p.songAddress !== undefined,
+          const z = F.buildMixed(s, { target: machine, events: true, fade: !!p.fade, songHere,
             contended: (t, size) => F.gameContendedT(t, machine, [[p.address, p.address + size.player + size.data], [0x6000, 0x6000 + size.work]]) });
           for (const t of z.tries) {
             expect(t.contendedT).toBe(0);
@@ -705,18 +694,5 @@ describe('contended memory in the choice of way (14 point 4, NFR-005)', () => {
     expect(tight.slow).toBe(true);
     const smallest = plain.tries.slice().sort((a, b) => a.memory - b.memory || a.file - b.file || a.slowest - b.slowest)[0];
     expect(tight.memory).toBe(smallest.memory);
-  });
-});
-
-describe('the zero-cost rule (design note 3.1): the game builds with events, fade and the song address are byte for byte as recorded', () => {
-  it('each of the 8 sets of game parts with each of the 64 sets of base switches, Small and Quick, at two placements: the same bytes as the source recorded', () => {
-    const before = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/mixed/game-part-players-before.json'), 'utf8'));
-    const now = gamePartBuilds();
-    expect(Object.keys(now).length).toBe(1024);
-    expect(Object.keys(before).sort()).toEqual(Object.keys(now).sort());
-    for (const key of Object.keys(now)) expect(now[key], key).toEqual(before[key]);
-    // The set without game parts is the game build the older record holds.
-    const older = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/mixed/game-players-before.json'), 'utf8'));
-    for (const key of Object.keys(older)) expect(now['none / ' + key], key).toEqual(older[key]);
   });
 });

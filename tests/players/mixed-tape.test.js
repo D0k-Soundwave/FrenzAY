@@ -7,18 +7,14 @@
 // the 128K and the Pentagon: the .tap and the .tzx played through the tape
 // equal the engine's frames, the loop three times (test 1), with test 2's
 // write order; the program build's Play T-states equal the path-time model
-// exactly, Small and Quick (test 6); the lowest load address holds the
-// larger of the two stacks; the program build holds no game block and the
-// tape no text (test 18); the packer is kept only where it pays (open
-// question 6); the game builds are byte for byte what they were before the
-// program build existed (the zero-cost rule). The mixed form stays test-only:
+// exactly for the one complete player (test 6, EXP-044); the lowest load
+// address holds the larger of the two stacks; the program build holds no
+// game block and the tape no text (test 18); the packer is kept only where
+// it pays (open question 6). The mixed form stays test-only:
 // no export picks it unasked. REQ: EXP-017, EXP-015, EXP-008, EXP-004,
 // NFR-005, ENG-010, ENG-011.
 'use strict';
 const { describe, it, expect, load } = require('../helpers/harness.js');
-const fs = require('node:fs');
-const path = require('node:path');
-const crypto = require('node:crypto');
 const z80 = require('../helpers/z80-harness.js');
 const G = require('../helpers/foundation-guard.js');
 const { songs, threePasses, loopRule, checkWrites, fromFirstPlay, sameFrames } = require('../helpers/mixed-songs.js');
@@ -30,7 +26,6 @@ load('src/formats/mixed.js');
 load('src/formats/tape.js');
 const F = App.formats;
 
-const ROOT = path.resolve(__dirname, '..', '..');
 const MACHINES = { ZX128: '128k', PENTAGON: 'pentagon' };
 const START_REGS = [0, 0, 0, 0, 0, 0, 0, 0x3f, 0, 0, 0, 0, 0, 0];
 
@@ -97,7 +92,8 @@ describe('every song of test 1 through the tape: the .tap and the .tzx played fr
   }
 });
 
-describe('the program build\'s Play, every song, Small and Quick: the model\'s T-states exactly (test 6)', () => {
+// The one complete player (EXP-044): one build, so the Small and Quick runs are one.
+describe('the program build\'s Play, every song: the model\'s T-states exactly (test 6)', () => {
   for (const [id, song] of SONGS) {
     for (const machine of Object.keys(MACHINES)) {
       it(`${id} on the ${machine === 'ZX128' ? '128K' : 'Pentagon'}`, () => {
@@ -105,15 +101,16 @@ describe('the program build\'s Play, every song, Small and Quick: the model\'s T
         expect(sp.ok).toBe(true);
         const packed = sp.mixed.packed;
         const want = packed.loops ? threePasses(sp.frames, sp.loopFrame) : sp.frames;
-        for (const quick of [false, true]) {
-          const player = F.mixedPlayer(packed, { prog: true, quick, origin: sp.origin, work: sp.playerBuild.work, bar: 0xbf00 });
+        {
+          const player = F.mixedPlayer(packed, { prog: true, origin: sp.origin, work: sp.playerBuild.work, bar: 0xbf00 });
           const m = z80.createMachine({ model: MACHINES[machine] });
           m.load(player.origin, player.bytes);
-          m.load(player.labels.song, packed.data);
+          m.load(player.songAt, player.song);
           m.poke(0xbf00, 0xc9);       // the bar's place: a RET, for Play's own time
-          const run = z80.playFrames(m, { start: player.start, play: player.play, frames: want.length });
-          sameFrames(run.frames, want, `${id} ${machine} ${quick ? 'Quick' : 'Small'}`);
-          const mine = F.playMixed(packed, want.length, { prog: true, quick });
+          // the routines the program calls
+          const run = z80.playFrames(m, { start: player.labels.start, play: player.labels.play, frames: want.length });
+          sameFrames(run.frames, want, `${id} ${machine}`);
+          const mine = F.playMixed(packed, want.length, { prog: true, songAt: player.songAt });
           for (let i = 0; i < want.length; i++) {
             if (run.calls[i].tstates !== mine.times[i]) throw new Error(`${id} ${machine}: Play call ${i} took ${run.calls[i].tstates} T, the model says ${mine.times[i]}`);
           }
@@ -129,15 +126,17 @@ describe('the program build and the tape (10.1, 6.1, test 18)', () => {
   const song = G.shippedSongs().find(([id]) => id === 'demo')[1];
   const cut = cutOf(song, 'ZX128');
 
-  it('the program is at the load address and calls Start, Play and Stop itself; no game block: no jumps, no Event, Event count, Volume target, Fade speed or Volume now', () => {
+  // The one complete player (EXP-044): the program before the block, the
+  // block as in every build (the game's jumps are never used on a tape).
+  it('the program is at the load address and calls Start, Play and Stop itself; the block after it, the song after the player', () => {
     const r = F.exportTap(cut, { target: 'ZX128', name: 'x', form: 'mixed' });
     const L = r.spectrum.playerBuild.labels;
     expect(r.spectrum.entries.program).toBe(r.spectrum.origin);
-    for (const name of ['game_start', 'game_play', 'game_stop', 'event', 'event_count', 'volume_target', 'fade_speed', 'volume_now', 'song_address']) expect(L[name]).toBe(undefined);
-    expect(L.finished).toBe(L.player_end - 1);
-    // the code block, unpacked: the player (with the bar's call) and the song data, then the bar's block
+    expect([L.finished - L.game_start, L.song_address - L.game_start]).toEqual([9, 15]);
+    expect([r.spectrum.entries.start, r.spectrum.entries.play, r.spectrum.entries.stop]).toEqual([L.start, L.play, L.stop]);
+    // the code block, unpacked: the player (with the bar's call) and the song (its description, then the data), then the bar's block
     const sp = r.spectrum;
-    const data = sp.mixed.packed.data;
+    const data = F.mixedPlayer(sp.mixed.packed, { prog: true }).song;
     expect(Array.from(sp.code.subarray(sp.playerBuild.size, sp.playerBuild.size + data.length))).toEqual(Array.from(data));
     expect(sp.code.length).toBe(sp.playerBuild.size + data.length + r.bar.size);
     expect(r.bar.at).toBe(sp.origin + sp.playerBuild.size + data.length);
@@ -168,7 +167,7 @@ describe('the program build and the tape (10.1, 6.1, test 18)', () => {
     const r0 = F.exportTap(cut, { target: 'ZX128', name: 'x', form: 'mixed' });
     expect(r.ok).toBe(true);
     expect(r.spectrum.songBlock.address).toBe(50000);
-    expect(Array.from(r.spectrum.songBlock.bytes)).toEqual(Array.from(r0.spectrum.mixed.packed.data));
+    expect(Array.from(r.spectrum.songBlock.bytes)).toEqual(Array.from(F.mixedPlayer(r0.spectrum.mixed.packed, { prog: true }).song));
     expect(r.spectrum.playerBuild.size).toBe(r0.spectrum.playerBuild.size);
     const loads = z80.runTap(r.bytes, { model: '128k', frames: 4 }).loads.filter((x) => !x.screen).map((x) => x.address);
     expect(loads).toContain(50000);
@@ -297,28 +296,5 @@ describe('the tape packer on the mixed data (open question 6)', () => {
         }
       }
     }
-  });
-});
-
-describe('the zero-cost rule (design note 3.1): the game builds are byte for byte as before the program build', () => {
-  it('Small and Quick, every set of switches, at two placements: the same bytes as the source before', () => {
-    const before = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/mixed/game-players-before.json'), 'utf8'));
-    const SW = ['LOOPS', 'NOTES', 'TABLE12', 'FORM6', 'VOLITEM', 'QUICK'];
-    const PLACES = [{ DEPTHA: 1, DEPTHB: 0, DEPTHC: 3, DEPTHS: 1 }, { ORIGIN: 33333, WORK: 0xd0e7, DEPTHA: 8, DEPTHB: 8, DEPTHC: 8, DEPTHS: 8 }];
-    let n = 0;
-    for (let mask = 0; mask < 64; mask++) {
-      const sw = SW.filter((_, i) => mask & (1 << i));
-      PLACES.forEach((p, k) => {
-        const d = Object.assign({}, p);
-        sw.forEach((s) => { d[s] = true; });
-        const made = F.z80asm.assemble(App.players.sources.mixed, { defines: d });
-        const size = made.labels.song - (d.ORIGIN || 0x8000);
-        const key = (sw.join('+') || 'none') + ' @' + k;
-        expect({ size, sha: crypto.createHash('sha256').update(Buffer.from(made.bytes.subarray(0, size))).digest('hex') }, key).toEqual(before[key]);
-        expect(made.labels.player_end).toBe(made.labels.song);
-        n++;
-      });
-    }
-    expect(n).toBe(128);
   });
 });

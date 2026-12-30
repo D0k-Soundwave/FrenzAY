@@ -60,21 +60,22 @@ function noteFrames(frames, notes) {
   });
 }
 
-// The banked player and its data in a machine: the main part after the
-// player, each segment in its bank; segment 0 paged in as the program
-// does, then Start and `count` Play calls with interrupts on (9.7: the
-// program calls Play after EI and HALT). The record at #5B5C starts at
-// `record` (128 BASIC: the 48K ROM paged in).
+// The banked player and its song in a machine: the description and the
+// main part after the player, each segment in its bank; Start, then
+// segment 0 paged in as the program does (the one player reads the bank
+// table's place in Start, EXP-044), then `count` Play calls with
+// interrupts on (9.7: the program calls Play after EI and HALT). The
+// record at #5B5C starts at `record` (128 BASIC: the 48K ROM paged in).
 function runBanked(packed, player, model, count, record) {
   const m = z80.createMachine({ model });
   m.load(player.origin, player.bytes);
-  m.load(player.labels.song, packed.data);
+  m.load(player.songAt, player.song);
   packed.segments.forEach((s, i) => m.loadBank(packed.banks[i], 0, s));
   m.poke(0x5b5c, record);
   m.setPaging(record);
   const ints = { iff1: 1, iff2: 1 };
-  m.call(player.labels.page, { registers: Object.assign({ a: 0 }, ints) });
   m.call(player.start, { registers: ints });
+  m.call(player.labels.page, { registers: Object.assign({ a: 0 }, ints) });
   const frames = [];
   const calls = [];
   const pagings = [];
@@ -87,7 +88,7 @@ function runBanked(packed, player, model, count, record) {
     calls.push(c);
     pagings.push(m.pagings.slice());
     records.push(m.peek(0x5b5c));
-    positions.push([L.ST0, L.ST1, L.ST2, L.ST3].map((st) => m.peekWord(st + 1)));
+    positions.push([L.PS0, L.PS1, L.PS2, L.PS3].map((ps) => m.peekWord(m.peekWord(ps) + 1)));
     const f = new Uint8Array(14);
     for (let q = 0; q < 13; q++) f[q] = m.ay.regs[q];
     f[13] = 0xff;
@@ -184,7 +185,7 @@ describe('banked songs (section 9, test 9)', () => {
   });
 
   it('plays every frame, the loop three times, the app\'s own player and the Z80 alike, every T-state as the model says', () => {
-    const mine = F.playMixed(packed, want.length, { prog: true });
+    const mine = F.playMixed(packed, want.length, { songAt: player.songAt });
     sameFrames(mine.frames, want, 'the app\'s own player');
     expect(mine.early).toBe(0);
     const z = runBanked(packed, player, '128k', want.length, 0x10);
@@ -197,7 +198,7 @@ describe('banked songs (section 9, test 9)', () => {
   });
 
   it('pages the right bank at each cut and at the loop, the record at #5B5C with it and its other bits kept; every position right after each switch', () => {
-    const mine = F.playMixed(packed, want.length, { prog: true, trace: true });
+    const mine = F.playMixed(packed, want.length, { songAt: player.songAt, trace: true });
     for (const record of [0x10, 0x18]) {
       const z = runBanked(packed, player, '128k', want.length, record);
       // The Play calls that read a Next segment or the loop's End, and what they page.
@@ -236,9 +237,8 @@ describe('banked songs (section 9, test 9)', () => {
     expect(walked).toBeGreaterThan(0);
     expect(per.filter((n) => n > 0).length).toBeGreaterThan(1);
     const pl = F.mixedPlayer(pn, { prog: true, origin: 0x6000, work: 0xbd00 });
-    expect(pl.defines.FORM6).toBe(true);
     const wantN = threePasses(nf, loopFrame);
-    const mine = F.playMixed(pn, wantN.length, { prog: true });
+    const mine = F.playMixed(pn, wantN.length, { songAt: pl.songAt });
     expect(mine.early).toBe(0);
     sameFrames(mine.frames, wantN, 'note part, the app\'s own player');
     const z = runBanked(pn, pl, '128k', wantN.length, 0x10);
@@ -250,26 +250,30 @@ describe('banked songs (section 9, test 9)', () => {
     checkWrites(mine.writes, loopRule(nf, loopFrame, START_REGS, true), START_REGS, 'banked, note part');
   });
 
-  it('a song that ends: plays every frame, then R8, R9, R10 = 0 and R7 last, nothing more; Play keeps IX, IY and the alternate registers, interrupts on after each bank change, at most 8 bytes of stack', () => {
+  it('a song that ends: plays every frame, then R8, R9, R10 = 0 and R7 last, the chip silent after; Play keeps IX, IY and the alternate registers, interrupts on after each bank change, within the stated stack', () => {
     const p2 = F.packMixed(frames, { loops: false, banked: true });
     expect(p2.segments.length).toBeGreaterThan(2);
     const pl2 = F.mixedPlayer(p2, { prog: true, origin: 0x6000, work: 0xbd00 });
     const n = frames.length + 5;
-    const mine = F.playMixed(p2, n, { prog: true });
+    const mine = F.playMixed(p2, n, { songAt: pl2.songAt });
     const z = runBanked(p2, pl2, 'pentagon', n, 0x10);
     sameFrames(z.frames.slice(0, frames.length), frames, 'a song that ends, the Z80');
     sameFrames(mine.frames.slice(0, frames.length), frames, 'a song that ends, the app\'s own player');
     for (let i = 0; i < n; i++) if (z.calls[i].tstates !== mine.times[i]) throw new Error(`Play call ${i} took ${z.calls[i].tstates} T, the model says ${mine.times[i]}`);
-    expect(z.calls[frames.length].writes.map((w) => w.reg)).toEqual([8, 9, 10, 7]);
-    for (let i = frames.length + 1; i < n; i++) expect(z.calls[i].writes.length).toBe(0);
+    // every call writes all 14 pairs (EXP-044): from the End on, R8 to R10 at 0 and R7 #3F last
+    for (let i = frames.length; i < n; i++) {
+      const w = z.calls[i].writes;
+      expect(w.map((x) => x.reg)).toEqual([0, 1, 8, 2, 3, 9, 4, 5, 10, 6, 11, 12, 12, 7]);
+      expect([w[2].value, w[5].value, w[8].value, w[13].value]).toEqual([0, 0, 0, 0x3f]);
+    }
     // Test 15 for this build: the processor state kept across every Play call, bank changes included.
     const m = z80.createMachine({ model: '128k' });
     m.load(pl2.origin, pl2.bytes);
-    m.load(pl2.labels.song, p2.data);
+    m.load(pl2.songAt, pl2.song);
     p2.segments.forEach((sg, i) => m.loadBank(p2.banks[i], 0, sg));
     m.poke(0x5b5c, 0x10);
-    m.call(pl2.labels.page, { registers: { a: 0, iff1: 1, iff2: 1 } });
     m.call(pl2.start, { registers: { iff1: 1, iff2: 1 } });
+    m.call(pl2.labels.page, { registers: { a: 0, iff1: 1, iff2: 1 } });
     const keep = ['a_prime', 'b_prime', 'c_prime', 'd_prime', 'e_prime', 'h_prime', 'l_prime', 'ix', 'iy', 'i', 'iff1', 'iff2', 'imode'];
     let deepest = 0;
     let switched = 0;
@@ -292,15 +296,15 @@ describe('banked songs (section 9, test 9)', () => {
 });
 
 describe('banked songs: the builds that hold none are refused with a reason (9.1, 13)', () => {
-  it('a banked song in the Quick build, or with the song apart, is refused, not thrown', () => {
+  it('a banked song with the song apart is refused, not thrown (the Quick build is gone, EXP-044)', () => {
     const song = longSong(App.core, 21, 2);
-    for (const [o, reason] of [[{ quick: true }, 'banked-quick'], [{ songAt: 50000 }, 'banked-apart'], [{ quick: true, songAt: 50000 }, 'banked-quick']]) {
+    for (const [o, reason] of [[{ songAt: 50000 }, 'banked-apart']]) {
       const r = F.buildMixed(song, Object.assign({ target: 'ZX128', prog: true, banked: true }, o));
       expect(r.ok, reason).toBe(false);
       expect(r.id).toBe('export.form-cannot');
       expect(r.values).toEqual({ form: 'mixed', nearest: 'mixed', reason, detail: {} });
     }
-    // The same song banked in the Small build with the song after the player.
+    // The same song banked with the song after the player.
     expect(F.buildMixed(song, { target: 'ZX128', prog: true, banked: true }).ok).toBe(true);
   });
 });
@@ -417,14 +421,17 @@ describe('banked songs through the .tap, and "Needs a 128K" (9.9, tests 9 and 17
 });
 
 describe('the zero-cost rule (design 3.1): no build without banks changes', () => {
-  it('every song of test 1 on both machines: the mixed .tap and the game build hash as they did before banks were built, the memory the same', () => {
+  it('every song of test 1 on both machines: the mixed .tap and the game build hash as recorded, the memory the same, no banks', () => {
     load('src/identity.js');
     load('src/formats/tape.js');
     const fs = require('node:fs');
     const path = require('node:path');
     const crypto = require('node:crypto');
     const { songs } = require('../helpers/mixed-songs.js');
-    // Made from the source before this part, by the same steps as below.
+    // Made by the same steps as below; taken again on 30 December 2026 when
+    // the one complete player (EXP-044) replaced the per-song players and the
+    // tape's stack room with the song bar went from 18 to 20 bytes (every
+    // file and memory figure moved with the player's bytes).
     const before = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'mixed', 'bank-exports-before.json'), 'utf8'));
     const sha = (b) => crypto.createHash('sha256').update(Buffer.from(b)).digest('hex').slice(0, 16);
     let n = 0;

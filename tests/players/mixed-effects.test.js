@@ -83,19 +83,22 @@ describe('mixed effects: test 11, the loop frame, the last frame of a song that 
       const r = check(b, n + 40, { [n - 1]: [1], [n + 5]: [4], [n + 20]: [3] }, `end ${machine}`);
       expect(r.r.m.peek(b.pl.labels.finished), 'Finished after the end').not.toBe(0);
     });
-    it(`${machine}: Stop while an effect plays: the effect carries on over silence and its hand-back is silence; Stop writes R8, R9, R10 not held, then R7 last`, () => {
+    it(`${machine}: Stop while an effect plays: the effect carries on over silence and its hand-back is silence; Stop writes all 14 pairs, R8 and R10 at 0, R9 the effect's, R7 last`, () => {
       const b = build(fixture('noise-drums'), machine, { channel: 1 });
       const calls = { 10: [4], 12: ['stop'], 30: [3], 33: ['stop'], 50: [1] };
       check(b, 90, calls, `stop ${machine}`);
-      // Stop's own writes: the volumes not held, R7 last
+      // Stop's own writes: all 14 pairs (the one player, EXP-044), the volumes
+      // not held at 0, the held one the effect's, R7 last
       const m = z80.createMachine({ model: b.model });
       m.load(ORIGIN, b.bin);
       m.call(b.pl.start);
       for (let k = 0; k < 10; k++) m.call(b.pl.play);
       m.call(b.pl.effect, { registers: { a: 4 } });
       m.call(b.pl.play);
+      const r9 = m.ay.regs[9];
       const x = m.call(b.pl.stop);
-      expect(x.writes.map((w) => w.reg), 'Stop with an effect on B').toEqual([8, 10, 7]);
+      expect(x.writes.map((w) => w.reg), 'Stop with an effect on B').toEqual([0, 1, 8, 2, 3, 9, 4, 5, 10, 6, 11, 12, 12, 7]);
+      expect([x.writes[2].value, x.writes[5].value, x.writes[8].value]).toEqual([0, r9, 0]);
     });
     it(`${machine}: Effect with A = 0 hands back on the next Play; a number past the count stops any effect; a new effect replaces one playing, on the same channel and on another`, () => {
       const b = build(fixture('tones'), machine, { notes: true });
@@ -217,12 +220,5 @@ describe('mixed effects: the exporter (14 point 3, design 3.2)', () => {
     const plain = F.buildMixed(fixture('tones'), { target: 'ZX128' });
     expect(plain.player.labels.efx, 'no effect code').toBe(undefined);
     expect(plain.player.labels.put).toBe(undefined);
-  });
-  it('effects in the Quick build are refused with a reason (13: the Quick build carries no effect reader)', () => {
-    const s = Object.assign({}, fixture('tones'), { effects: EFFECTS });
-    const r = F.buildMixed(s, { target: 'ZX128', effects: true, quick: true });
-    expect(r.ok).toBe(false);
-    expect(r.id).toBe('export.form-cannot');
-    expect(r.values).toEqual({ form: 'mixed', nearest: 'mixed', reason: 'quick-effects', detail: {} });
   });
 });

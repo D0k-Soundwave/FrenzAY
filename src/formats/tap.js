@@ -104,7 +104,7 @@
   var ROM_STACK = 50;        // the room CLEAR insists on above the work space [P: ROM CLEAR, #1EC9]
   var STACK_MARKS = 3;       // the GO SUB end mark and the error address under the code [P: ROM CLEAR, #1EE2 to #1EE6]
   var PLAYER_STACK = 14;     // the deepest either player's stack goes [M: 26 November 2026, test-only Z80 core]
-  var BAR_STACK = 18;        // the deepest the program goes with the song bar: USR's return, the frame's call, the bar's and its own 12 [M: 24 December 2026, test-only Z80 core, tests/players/song-bar.test.js; 20 before the bar was made smaller (EXP-008), 18 before it went back to the loop point]
+  var BAR_STACK = 20;        // the deepest the program goes with the song bar: USR's return, the frame's call, the bar's and its own 12, and the one complete player's program (EXP-044) [M: 30 December 2026, test-only Z80 core, tests/players/mixed-one-block.test.js: 20 deep with the complete player; 18 before it (24 December 2026, song-bar.test.js), 20 before the bar was made smaller (EXP-008), 18 before it went back to the loop point]
   // screen: the loader also loads the screen; bar: the program calls the bar.
   function tapFloor(loads, screen, bar, check) {
     var end = BASIC_START + basicLoader(65535, 65535, loads, screen, check).length + VARS_END + EDIT_LINE + LOAD_ROOM + VAL_ROOM;

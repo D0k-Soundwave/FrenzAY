@@ -154,7 +154,7 @@ describe('mixed effects, part 2: test 11, changeable pitch, every effect on each
       for (const [channel, table12] of [[0, true], [2, false], [undefined, true]]) {
         it(`${id}, ${machine}, ${channel === undefined ? 'the list' : 'channel ' + channel}, ${table12 ? '12 values' : 'stored table'}: started on frame 0 and every 6 frames at each shift, the Z80 frames equal the song with the effect at that shift`, () => {
           const b = FX.build(song, machine, { effects, channel, notes: true, bankNotes: true, pitch, table12 });
-          expect(b.pl.defines.EFFPITCH).toBe(true);
+          // the one player reads B for every effect of changeable pitch (EXP-044: no part switches)
           expect(b.fx.bank.form6s).toBe(0);
           const count = Math.min(240, b.played.frames.length + 40);
           check(b, count, shiftSchedule(effects.length, 0, 6, count, SHIFTS), `${id} ${machine} ${channel}`);
@@ -190,21 +190,25 @@ describe('mixed effects, part 2: test 11, changeable pitch, every effect on each
     it(`${machine}: a hissing effect of changeable pitch starts its shared state with pitch now 0, its channel state with the shift B (12.3 point 2)`, () => {
       const { effects } = bankOf(machine);
       const b = FX.build(fixture('tones'), machine, { effects, channel: 1, notes: true, bankNotes: true, pitch: effects.map(() => RANGE) });
-      expect(b.pl.defines.EFFPITCH).toBe(true);
-      expect(b.pl.defines.HISS).toBe(true);
+      expect(b.fx.bank.hiss).toBe(true);
       const L = b.pl.labels;
-      // Each sub-stream's state: wait, position, stack top, then pitch now (5 bytes in).
+      // Each sub-stream's state (PS4 and PS5 name where the effect's two
+      // are): wait, position, stack top, then pitch now (5 bytes in). The
+      // one player takes the Effect at the next Play call (EXP-044).
       for (const shift of [RANGE.low, 3, RANGE.high]) {
         const m = z80.createMachine({ model: b.model });
         m.load(FX.ORIGIN, b.bin);
         m.call(b.pl.start);
-        m.poke(L.ES1 + 5, 0xa5);
+        const es0 = m.peekWord(L.PS4);
+        const es1 = m.peekWord(L.PS5);
+        m.poke(es1 + 5, 0xa5);
         m.call(b.pl.effect, { registers: { a: 5, b: shift & 0xff } });
-        expect(m.peek(L.ES0 + 5), `shift ${shift}`).toBe(shift & 0xff);
-        expect(m.peek(L.ES1 + 5), `shift ${shift}`).toBe(0);
+        m.call(b.pl.play);
+        expect(m.peek(es0 + 5), `shift ${shift}`).toBe(shift & 0xff);
+        expect(m.peek(es1 + 5), `shift ${shift}`).toBe(0);
         for (let k = 0; k < 4; k++) {
           m.call(b.pl.play);
-          expect(m.peek(L.ES1 + 5), `shift ${shift}, Play call ${k}`).toBe(0);
+          expect(m.peek(es1 + 5), `shift ${shift}, Play call ${k}`).toBe(0);
         }
       }
     });
@@ -218,8 +222,6 @@ describe('mixed effects, part 2: note forms and form 6 in effects of fixed pitch
       const b = FX.build(fixture('tones'), machine, { effects, channel: 0, notes: true, bankNotes: true, form6: true });
       expect(b.fx.bank.notes).toBe(true);
       expect(b.fx.bank.form6s).toBeGreaterThan(0);
-      expect(b.pl.defines.FORM6).toBe(true);
-      expect(b.pl.defines.EFFPITCH).toBe(undefined);
       check(b, 120, FX.schedule(b, 0, 5, 120), `form 6 ${machine}`);
       const p = FX.build(fixture('tones'), machine, { effects, channel: 0, notes: true, bankNotes: true, form6: true, pitch: effects.map(() => RANGE) });
       expect(p.fx.bank.form6s).toBe(0);
@@ -248,10 +250,9 @@ describe('mixed effects, part 2: note forms and form 6 in effects of fixed pitch
     it(`${machine}: a build with no effect of changeable pitch holds no note part or table for its effects, and B is never read`, () => {
       const { effects } = bankOf(machine);
       const raw = FX.build(fixture('tones'), machine, { effects, channel: 1, notes: false });
-      expect([raw.pl.defines.NOTES, raw.pl.defines.EFFNOTES, raw.pl.defines.EFFPITCH, raw.packed.tableBytes]).toEqual([undefined, undefined, undefined, 0]);
-      expect(raw.pl.labels['effect.fixed']).toBe(undefined);
+      // the one player (EXP-044): no note table in the data, B never read for an effect of fixed pitch
+      expect(raw.packed.tableBytes).toBe(0);
       const notes = FX.build(fixture('tones'), machine, { effects, channel: 1, notes: true, bankNotes: true });
-      expect(notes.pl.defines.EFFPITCH).toBe(undefined);
       check(notes, 60, { 2: [{ n: 2, b: 9 }], 25: [{ n: 6, b: -3 }] }, `fixed only ${machine}`);
     });
   }
@@ -312,22 +313,4 @@ describe('mixed effects, part 2: the exporter (test 7 with effects; 5.2, 12.1 po
       }
     });
   }
-});
-
-describe('mixed effects, part 2: the zero-cost rule (design 3.1; EXP-011)', () => {
-  it('every build without the two new switches, effect builds of part 1 included, is byte for byte and in working memory what it was before this part', () => {
-    const fs = require('fs');
-    const path = require('path');
-    const crypto = require('crypto');
-    const before = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'mixed', 'effect-players-before.json'), 'utf8'));
-    const keys = Object.keys(before);
-    expect(keys.length).toBe(54);
-    for (const k of keys) {
-      const d = JSON.parse(k);
-      const made = F.z80asm.assemble(App.players.sources.mixed, { defines: d });
-      const bytes = Buffer.from(made.bytes.subarray(0, made.labels.player_end - (d.ORIGIN || 0x8000)));
-      const got = { size: bytes.length, work: made.labels.work_end - (d.WORK || 0xf000), sha: crypto.createHash('sha256').update(bytes).digest('hex') };
-      expect(got, k).toEqual(before[k]);
-    }
-  });
 });

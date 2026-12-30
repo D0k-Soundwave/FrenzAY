@@ -565,10 +565,11 @@
   // the address, the song after the player or apart at its own address
   // (the song address at start + 15, read by Start), the working memory at
   // any byte (left empty, straight after the block, or after the song
-  // where that lies there); events whenever the song has one, the music
-  // volume and fade where asked; the Small build, or Quick for the
-  // quickest. The same result as the other forms', so the .asm and the
-  // binary go through the same writers.
+  // where that lies there). The one complete player (EXP-044): events, the
+  // music volume and fade always there; o.fade (a game that moves the music
+  // volume) judges each way by the fade's bound (14). The song is its
+  // description, then its data. The same result as the other forms', so
+  // the .asm and the binary go through the same writers.
   function* mixedGameSteps(song, o) {
     if (!formats.buildMixed) throw new Error('The mixed form needs src/formats/mixed.js.');
     var machine = o.target || song.target.machine;
@@ -596,7 +597,6 @@
     if (o.effects !== false && Array.isArray(s.effects) && s.effects.length) return cannot('effects');
     yield;
     var apart = songAt !== null;
-    var quick = o.player === 'quickest';
     // Where a way of these sizes goes ({ player, data, work }): the block
     // at the address, the working memory where chosen, else straight after
     // the block (or after the song apart where that lies there), the song
@@ -615,11 +615,19 @@
     // not depend on the place), then assembled where it goes. Each way is
     // judged by its slowest frame with the contended waits where it goes,
     // against the game build's limit (14 point 4, NFR-005).
-    var made = formats.buildMixed(song, { target: machine, quick: quick, origin: DEFAULT_ADDRESS, work: 0xc000, events: true, fade: !!o.fade, songAddr: apart,
+    // Timed where the song will sit (a near call's low byte may borrow); a
+    // player that cannot fit below the top of memory is past the end.
+    var timeAt;
+    try {
+      timeAt = apart ? songAt : formats.mixedSongAt(address);
+    } catch {
+      return { ok: false, id: 'export.game.past-end', values: {} };
+    }
+    var made = formats.buildMixed(song, { target: machine, origin: DEFAULT_ADDRESS, work: 0xc000, events: true, fade: !!o.fade, songHere: timeAt,
       slow: SLOW, contended: function (t, z) { return contendedT(t, machine, placeOf(z).ranges); } });
     if (!made.ok) return made;
     yield;
-    var data = made.packed.data;
+    var data = made.player.song;
     var workSize = made.player.workSize;
     var at = placeOf({ player: made.player.size, data: data.length, work: workSize });
     var size = at.end - address;
@@ -632,12 +640,11 @@
       if (songAt + data.length > TOP) return { ok: false, id: 'export.game.past-end', values: {} };
       if (overlaps(songAt, songAt + data.length, address, end) || overlaps(songAt, songAt + data.length, w, w + workSize)) return { ok: false, id: 'export.game.overlap', values: {} };
     }
-    var pb = formats.mixedPlayer(made.packed, { origin: address, work: w, quick: quick, fade: !!o.fade, songAddr: apart });
+    var pb = formats.mixedPlayer(made.packed, { origin: address, work: w, songAt: apart ? songAt : null });
     var bin = new Uint8Array(size);
     bin.set(pb.bytes, 0);
     if (!apart) bin.set(data, pb.size);
     var songHere = at.songHere;
-    if (apart) { bin[pb.songAddress - address] = songHere & 0xff; bin[pb.songAddress - address + 1] = songHere >> 8; }
     var ranges = at.ranges;
     var frameT = App.core.machines.machine(machine).frameT;
     // Contended memory (14 point 4): the model's figure is uncontended; the
@@ -646,8 +653,8 @@
     var waits = made.contendedT;
     if (waits !== contendedT(made.slowest, machine, ranges)) throw new Error('the contended waits moved after the choice');
     var memory = pb.size + data.length + workSize;
-    var events = pb.defines.EVENTS === true;
-    var fade = pb.defines.VOLUME === true;
+    var events = !!made.packed.events;
+    var fade = true;
     return {
       ok: true, target: machine, buzzMovesShared: played.buzzMovesShared || 0, rate: App.core.rateOf(s), clock: s.target.clock,
       form: 'mixed', player: null, playerKey: null,
@@ -672,7 +679,7 @@
       bytes: size,
       sizes: { compact: null, stream: null, mixed: size },
       report: { bytes: data.length },
-      mixed: { quick: quick, notePart: made.notePart, table12: made.table12, form6: made.form6, across: made.across, typical: made.typical, packed: made.packed,
+      mixed: { notePart: made.notePart, table12: made.table12, form6: made.form6, across: made.across, typical: made.typical, packed: made.packed,
         frames: made.frames, loopFrame: made.loopFrame, loops: made.loops, events: made.events }
     };
   }
@@ -764,13 +771,12 @@
     lines.push('');
     // The compact player's layout holds at any address with the same low
     // byte; the stream player's at any address (15.10.3).
-    // The mixed player's Quick build compares its call stacks' low bytes (13).
     // The machine it is made for (FMT-043): 0 the 128K, 1 the Pentagon
     // (formats.machineMark), for the game's own source to check. It sits above
     // the working-memory comment, so the comment labels the work EQU below it.
     var mark = formats.machineMark(r.target);
     if (mark.n !== null) lines.push(label('machine') + ' EQU ' + mark.n);
-    lines.push('; ' + t(r.form === 'compact' || (r.form === 'mixed' && r.mixed.quick) ? 'work-same-low-byte' : 'asm.work-change'));
+    lines.push('; ' + t(r.form === 'compact' ? 'work-same-low-byte' : 'asm.work-change'));
     lines.push(label('work') + ' EQU ' + r.work);
     // The scratch bytes (15.9.4): the game may use them between Play calls.
     if (r.scratch) {

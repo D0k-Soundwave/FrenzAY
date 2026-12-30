@@ -312,7 +312,7 @@
     // compact player's), clear of the player and the working memory.
     var roomFor = function (b) {
       var pb = b.player;
-      var data = b.packed.data;
+      var data = pb.song;   // the description and the song data (EXP-044)
       var work = [pb.work, pb.work + pb.workSize];
       var songAt0 = songAt === null ? pb.labels.player_end : songAt;
       return pb.labels.player_end <= work[0] && songAt0 + data.length <= (songAt === null ? work[0] : TOP + 0x4000) && !over(songAt0, songAt0 + data.length, work[0], work[1]) &&
@@ -331,7 +331,7 @@
       if (!roomFor(built)) return cannot;
     }
     var pb = built.player;
-    var data = built.packed.data;
+    var data = pb.song;
     var banks = built.packed.banked ? built.packed.segments.map(function (b, i) { return { bank: built.packed.banks[i], bytes: b }; }) : [];
     var size = pb.size + data.length + banks.reduce(function (n, b) { return n + b.bytes.length; }, 0);
     var result = {
@@ -343,6 +343,7 @@
       playerBuild: { name: 'mixed', bytes: pb.bytes, size: pb.size, origin: pb.origin, labels: pb.labels, defines: pb.defines, work: pb.work, workSize: pb.workSize, switches: [] },
       items: [], tempoCost: 0, buzzMovesShared: played.buzzMovesShared || 0, trimmed: 0,
       origin: pb.origin,
+      // the routines the program calls (as with the song bar's call, tap.js)
       entries: { program: pb.labels.program, start: pb.labels.start, play: pb.labels.play, stop: pb.labels.stop, finished: pb.labels.finished },
       banks: banks, needs128: banks.length > 0, bytes: size,
       mixed: { notePart: built.notePart, table12: built.table12, form6: built.form6, across: built.across, slowest: built.slowest, typical: built.typical, packed: built.packed },

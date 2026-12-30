@@ -3668,7 +3668,7 @@
    },
    "grid.event": {
     "title": "Event marker · {value}",
-    "what": "A value the game or demo can read when this row plays, to keep pictures and effects in time with the music. Two hex digits, 01 to FF.",
+    "what": "A value your game or demo can read on the frame this row plays (start + 10, with a count at start + 11), to start pictures and effects in time with the music. Two hex digits, 01 to FF. How to read it: the machine guide, section 5.",
     "units": "",
     "terms": []
    },
@@ -5305,6 +5305,12 @@
    "keyboard.size": {
     "title": "Size",
     "what": "How tall the keys are.",
+    "units": "",
+    "terms": []
+   },
+   "export.game.steady": {
+    "title": "Steady chip timing",
+    "what": "The chip is written at the same point in every frame, whatever the music is doing. Use it only when your own code changes the screen at an exact moment inside a frame. To know WHICH frame a beat or a change happens on, use event markers instead: they work with this off. Costs 13 T-states a frame and no bytes.",
     "units": "",
     "terms": []
    },

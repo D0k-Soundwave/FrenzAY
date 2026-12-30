@@ -22,16 +22,21 @@
 ;
 ; The block at ORIGIN (6.1): Start, Play and Stop jumps, Finished, Event,
 ; Event count, Volume target, Fade speed, Volume now, the song's address
-; (start + 15), a spare byte, the Effect jump (start + 18), Effect now and
-; Effect channel. The song's address names its description: byte 0 flags
-; (bit 0 the note table stored in full, bit 1 the effect list two bits a
-; frame, bit 2 banked, bit 3 the song ends, bit 4 steady writes, bits 5 to
-; 7 the count of segments less one), byte 1 the count of effects, bytes 2
-; to 4 the deepest nesting of each sub-stream as nibbles (A, B, C, shared,
-; the effect's channel and hiss); with effects, the bank's bytes (2), the
-; list's bytes (2), the list's loop (its byte (2), shift (1) and frames
-; left (2)) and the list's frames (2); then the bank, the list and the song
-; data. Every part acts only where the data or the game asks it to.
+; (start + 15), the song number (start + 17), the Effect jump (start + 18),
+; Effect now and Effect channel. The song's address names the description
+; of song 0; song number n (1 to 127, a set, section 11) takes the song
+; whose description is the two-byte offset at the song's address - 2n
+; past it (0, the one song or the first of a set). A description: byte 0
+; flags (bit 0 the note table stored in full, bit 1 the effect list two
+; bits a frame, bit 2 banked, bit 3 the song ends, bit 4 steady writes,
+; bits 5 to 7 the count of segments less one), byte 1 the count of
+; effects, bytes 2 to 4 the deepest nesting of each sub-stream as nibbles
+; (A, B, C, shared, the effect's channel and hiss); with effects, the
+; offset from the description's end to the effect bank (2, so the songs of
+; a set share one bank), the list's bytes (2), the list's loop (its byte
+; (2), shift (1) and frames left (2)) and the list's frames (2); then the
+; list and the song data. Every part acts only where the data or the game
+; asks it to.
 ;
 ; Switches (none changes the player's code):
 ;   PROG     the program build (10.1): the program at ORIGIN, before the
@@ -95,7 +100,8 @@ EB equ PS0+24
 EREQ equ PS0+29
 EREQB equ PS0+30
 EPIT equ PS0+31
-STATES equ PS0+32
+DESC equ PS0+32
+STATES equ PS0+34
 LOWEST equ LOWB
 BANKM equ #5B5C
 	macro SSTATE pv
@@ -202,6 +208,7 @@ song_address:
 	else
 	dw player_end
 	endif
+song_number:
 	db 0
 game_effect:
 	jp effect_call
@@ -251,6 +258,20 @@ start:
 	ld a,#FF
 	ld (HELDCH),a
 	ld hl,(song_address)
+	ld a,(song_number)
+	or a
+	jr z,.song
+	add a,a
+	ld e,a
+	ld d,0
+	push hl
+	sbc hl,de
+	ld e,(hl)
+	inc hl
+	ld d,(hl)
+	pop hl
+	add hl,de
+.song:
 	ld a,(hl)
 	ld (FLAGS),a
 	inc hl
@@ -281,6 +302,7 @@ start:
 	ld a,(EFFN)
 	or a
 	jr z,.nofx
+	ld (DESC),hl
 	ld c,(hl)
 	inc hl
 	ld b,(hl)
@@ -291,9 +313,11 @@ start:
 	push de
 	ld de,8
 	add hl,de
-	ld (BANKP),hl
-	add hl,bc
 	ld (LISTP),hl
+	push hl
+	add hl,bc
+	ld (BANKP),hl
+	pop hl
 	pop de
 	add hl,de
 	push hl
@@ -1266,8 +1290,8 @@ lbits:
 	ld (LCH),a
 	ret
 ldesc:
-	ld hl,(song_address)
-	ld de,9
+	ld hl,(DESC)
+	ld de,4
 	add hl,de
 	ld e,(hl)
 	inc hl
@@ -1284,8 +1308,8 @@ linit:
 	and 2
 	jr z,lrun
 	push hl
-	ld hl,(song_address)
-	ld de,14
+	ld hl,(DESC)
+	ld de,9
 	add hl,de
 	ld e,(hl)
 	inc hl

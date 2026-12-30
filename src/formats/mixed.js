@@ -73,9 +73,12 @@
 //     description, never a change to the player's bytes. The one complete
 //     player (EXP-044): events, the music volume and fade always in, the
 //     same bytes for every song at one place; gives also description and
-//     song (the description, with effects the bank and the list, then the
-//     song data: what follows the player or sits apart), songAddress (the
-//     address of start + 15), scratch ({ from, size }, 6.3) and stack
+//     song (the description, with effects the list, then the song data,
+//     then the effect bank: what follows the player or sits apart; a set's
+//     song without the bank, effects.bankFrom the offset from the
+//     description's end to the one bank the set stores), songAddress and
+//     songNumber (the addresses of start + 15 and start + 17), scratch
+//     ({ from, size }, 6.3) and stack
 //   packEffects(effects, { depth, notes, form6, pitch }) -> { bytes, count, hiss, depths,
 //                volItem, effects, calls, notes, form6, form6s, pitch, reach }
 //     the effect bank of section 12.2 for song.effects, packed by the same
@@ -112,7 +115,8 @@
 //     mixedPlayer; with effects, instruments [{ id, sample, note, length,
 //     ... }] (song instruments recorded as effects, SND-006) and pitch
 //     { [effect id]: { low, high } } (effects of changeable pitch), both
-//     through src/core/effect-notes.js; banked (with prog): every way in
+//     through src/core/effect-notes.js; effectBank, a set's one bank
+//     (packEffects), used for every way; banked (with prog): every way in
 //     the banked form (section 9), export.too-long where none fits;
 //     export.form-cannot with values.reason (stand-in ids until worded)
 //     'banked-apart' for banks with the song apart
@@ -1097,15 +1101,19 @@
 
   // Where the song's parts sit in the machine (the near call's low byte
   // depends on it): build.songAt the description's address, else straight
-  // after the player at build.origin (default #8000).
+  // after the player at build.origin (default #8000). The song is its
+  // description, with effects the list, then the song data; the effect bank
+  // after the song data, or where the set stores it once (effects.bankAt,
+  // section 11).
   function placesOf(packed, build) {
     var b = build || {};
     var fx = b.effects || null;
     var at = b.songAt !== undefined && b.songAt !== null ? b.songAt
       : assembled({ ORIGIN: b.origin === undefined ? 32768 : b.origin, WORK: 0xf000, PROG: b.prog ? true : undefined }).labels.player_end;
     var desc = fx ? 16 : 5;
-    var effectBytes = fx ? fx.bank.bytes.length + effectListOf(fx).bytes.length : 0;
-    return { song: at, bank: at + desc, data: at + desc + effectBytes };
+    var data = at + desc + (fx ? effectListOf(fx).bytes.length : 0);
+    var bank = fx && fx.bankAt !== undefined && fx.bankAt !== null ? fx.bankAt : data + packed.data.length;
+    return { song: at, bank: bank, data: data };
   }
 
   function playMixed(packed, count, build) {
@@ -1588,10 +1596,12 @@
   // bit 4 steady writes (EXP-006, off by default), bits 5 to 7 the count of
   // segments less one; byte 1 the count of effects; bytes 2 to 4 each
   // sub-stream's deepest nesting as nibbles (A, B, C, shared, the effect's
-  // channel and its hiss). With effects: the bank's bytes, the list's bytes,
-  // the list's loop (its byte, its shift and the frames left from it) and
-  // the list's frames, each 2 bytes but the shift. One channel for every
-  // effect is a list of one run that repeats.
+  // channel and its hiss). With effects: the offset from the description's
+  // end to the effect bank (after the song data, or where a set stores it
+  // once: effects.bankFrom, section 11), the list's bytes, the list's loop
+  // (its byte, its shift and the frames left from it) and the list's
+  // frames, each 2 bytes but the shift. One channel for every effect is a
+  // list of one run that repeats.
   var ONE_CHANNEL_RUN = 0x3fff;
   function effectListOf(fx) {
     if (fx.lists) return fx.lists;
@@ -1608,7 +1618,7 @@
     var d = [flags, fx ? fx.bank.count : 0, dd[0] | (dd[1] << 4), dd[2] | (dd[3] << 4), (ed[0] || 0) | ((fx && fx.bank.hiss ? ed[1] || 0 : 0) << 4)];
     if (fx) {
       var w = function (v) { d.push(v & 0xff, (v >> 8) & 0xff); };
-      w(fx.bank.bytes.length);
+      w(fx.bankFrom !== undefined && fx.bankFrom !== null ? fx.bankFrom : list.bytes.length + packed.data.length);
       w(list.bytes.length);
       if (list.bits) { w(list.at >> 2); d.push(list.at & 3); w(list.frames - list.at); w(list.frames); } else { w(list.at); d.push(0); w(0); w(0); }
     }
@@ -1638,16 +1648,19 @@
     var size = L.player_end - o.origin;
     var description = mixedDescription(packed, o);
     var fx = o.effects || null;
-    var effectBytes = fx ? concat(fx.bank.bytes, effectListOf(fx).bytes) : null;
+    var shared = fx && fx.bankFrom !== undefined && fx.bankFrom !== null;
     // The song as it follows the player (or sits apart): the description,
-    // with effects the bank and the list, then the song data (3.1).
-    var song = concat(fx ? concat(description, effectBytes) : description, packed.data);
+    // with effects the list, then the song data (3.1), then the effect bank
+    // (a set stores it once, after every song: section 11).
+    var song = concat(fx ? concat(description, effectListOf(fx).bytes) : description, packed.data);
+    if (fx && !shared) song = concat(song, fx.bank.bytes);
+    var effectBytes = fx ? concat(effectListOf(fx).bytes, fx.bank.bytes) : null;
     return { name: 'mixed', bytes: made.bytes.slice(0, size), labels: L, origin: o.origin, work: o.work, workSize: workOf(L, packed, o), size: size, defines: defines,
       description: description, song: song,
-      // Where the song's parts sit: its description, the effect bank, the song data.
+      // Where the song's description sits.
       songAt: o.songAt !== undefined && o.songAt !== null ? o.songAt : L.player_end,
       program: o.prog ? L.program : null, start: L.game_start, play: L.game_play, stop: L.game_stop,
-      songAddress: L.song_address,
+      songAddress: L.song_address, songNumber: L.song_number,
       // The scratch bytes lent to the game between Play calls (6.3).
       scratch: { from: L.CUR, size: L.MX0 - L.CUR },
       effect: L.game_effect, effectNow: L.effect_now, effectChannel: L.effect_channel,
@@ -1778,6 +1791,12 @@
         return banks[key];
       };
       fxs = [2, 1, 0];
+      // A set's one bank (section 11), the same for every song: only it.
+      if (o.effectBank) {
+        var one = { bank: o.effectBank, lists: lists, channel: where.channel };
+        bankOf = function () { return one; };
+        fxs = [o.effectBank.depth];
+      }
     }
     var tries = [];
     // A banked song (section 9, options.banked: the program build only):
@@ -1873,5 +1892,15 @@
   formats.packEffects = packEffects;
   formats.mixedEffectBound = effectBound;
   formats.mixedEffectList = listOf;
+  // The list as the song stores it (one channel for every effect: one run).
+  formats.mixedEffectListOf = effectListOf;
+  // The working memory the deepest song takes (Player only, Any song): the
+  // fixed part with effects, the four music sub-streams at the deepest
+  // nesting (4.4 point 4) and the effect's two at depth 2, the deepest the
+  // exporter packs a bank to (6 + 4 a level each).
+  formats.mixedWorkMost = function () {
+    var L = assembled({ ORIGIN: 32768, WORK: 0xf000 }).labels;
+    return L.STATES - 0xf000 + 4 * (6 + 4 * DEPTH_CAP) + 2 * (6 + 4 * 2);
+  };
   formats.mixedInternals = { twelveValues: twelveValues, twelveEntry: twelveEntry, tableOf: tableOf, channelBytes: channelBytes, sharedBytes: sharedBytes, callBytes: callBytes };
 })();

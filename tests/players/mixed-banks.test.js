@@ -431,7 +431,10 @@ describe('the zero-cost rule (design 3.1): no build without banks changes', () =
     // Made by the same steps as below; taken again on 30 December 2026 when
     // the one complete player (EXP-044) replaced the per-song players and the
     // tape's stack room with the song bar went from 18 to 20 bytes (every
-    // file and memory figure moved with the player's bytes).
+    // file and memory figure moved with the player's bytes); taken again the
+    // same day when Start gained a set's song number and the description the
+    // offset to a shared effect bank (spec 6.1, 11): the player 23 bytes
+    // longer, every memory figure 23 more.
     const before = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'mixed', 'bank-exports-before.json'), 'utf8'));
     const sha = (b) => crypto.createHash('sha256').update(Buffer.from(b)).digest('hex').slice(0, 16);
     let n = 0;

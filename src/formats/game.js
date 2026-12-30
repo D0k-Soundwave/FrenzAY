@@ -18,9 +18,12 @@
 //                        why is then 'quickest-fallback')
 //              form      'compact' or 'stream': only that form (for comparing);
 //                        'mixed' (with src/formats/mixed.js loaded, test-only:
-//                        no export picks it) the mixed player's game build,
-//                        one song, after the player or apart; result.mixed
-//                        holds its packing and the frames it plays
+//                        no export picks it) the one complete player's game
+//                        build: the song after the player or apart, Player
+//                        only, Song data only, with the song's effects;
+//                        result.mixed holds its packing, its effects and
+//                        the frames it plays; buildGameSet takes form
+//                        'mixed' too (song sets and effect sets)
 //              romSafe   true for a player kept in read-only memory (a
 //                        cartridge, or a game that checks its code): no
 //                        state held in the player's own code (15.6
@@ -566,10 +569,15 @@
   // (the song address at start + 15, read by Start), the working memory at
   // any byte (left empty, straight after the block, or after the song
   // where that lies there). The one complete player (EXP-044): events, the
-  // music volume and fade always there; o.fade (a game that moves the music
-  // volume) judges each way by the fade's bound (14). The song is its
-  // description, then its data. The same result as the other forms', so
-  // the .asm and the binary go through the same writers.
+  // music volume and fade and game effects always there; o.fade (a game
+  // that moves the music volume) judges each way by the fade's bound (14).
+  // The song is its description, then with effects the channel list, then
+  // its data, then the effect bank (12). what 'player' (Player only): the
+  // player alone, the song address where the song will be (o.songAddress,
+  // else straight after the player); its working memory the song's, or
+  // with playerFor 'any' the most any song takes. what 'data' (Song data
+  // only): the song alone, timed where it will sit. The same result as the
+  // other forms', so the .asm and the binary go through the same writers.
   function* mixedGameSteps(song, o) {
     if (!formats.buildMixed) throw new Error('The mixed form needs src/formats/mixed.js.');
     var machine = o.target || song.target.machine;
@@ -578,8 +586,9 @@
     var work = o.work === undefined ? null : o.work;
     var songAt = o.songAddress === undefined ? null : o.songAddress;
     var cannot = function (reason) { return formats.mixedCannot(reason, 'compact'); };
-    // Built so far: one song, player and song together or the song apart.
-    if ((o.what || 'both') !== 'both' || (o.bank !== undefined && o.bank !== null)) return cannot('not-built');
+    var what = o.what || 'both';
+    // The bank build (15.6) is not built for this form.
+    if (o.bank !== undefined && o.bank !== null) return cannot('not-built');
     if (!Number.isInteger(address) || address < ROM_TOP) return { ok: false, id: 'export.game.rom', values: {} };
     if (address >= TOP) return { ok: false, id: 'export.game.past-end', values: {} };
     if (songAt !== null && (!Number.isInteger(songAt) || songAt < ROM_TOP)) return { ok: false, id: 'export.game.rom', values: {} };
@@ -593,10 +602,13 @@
     }
     var held = holds(played);
     if (!held.ok) return held;
-    // Sound effects are a later part of this form (12).
-    if (o.effects !== false && Array.isArray(s.effects) && s.effects.length) return cannot('effects');
+    // Game effects (12): the song's own effects and the song instruments
+    // asked for (o.instruments), o.pitch those of changeable pitch.
+    var effects = o.effects !== false && ((Array.isArray(s.effects) && s.effects.length > 0) || (Array.isArray(o.instruments) && o.instruments.length > 0));
     yield;
-    var apart = songAt !== null;
+    var apart = songAt !== null || what !== 'both';
+    var alone = what === 'player';
+    var dataOnly = what === 'data';
     // Where a way of these sizes goes ({ player, data, work }): the block
     // at the address, the working memory where chosen, else straight after
     // the block (or after the song apart where that lies there), the song
@@ -604,12 +616,13 @@
     var placeOf = function (z) {
       var end = address + z.player + (apart ? 0 : z.data);
       var w = work;
+      var songHere = songAt !== null ? songAt : address + z.player;
       if (w === null) {
         w = end;
-        if (apart && overlaps(w, w + z.work, songAt, songAt + z.data)) w = songAt + z.data;
+        if (apart && !alone && overlaps(w, w + z.work, songHere, songHere + z.data)) w = songHere + z.data;
       }
-      var songHere = apart ? songAt : address + z.player;
-      return { end: end, work: w, songHere: songHere, ranges: [[address, end], [w, w + z.work]].concat(apart ? [[songHere, songHere + z.data]] : []) };
+      if (dataOnly) return { end: end, work: w, songHere: songHere, ranges: [[songHere, songHere + z.data]] };
+      return { end: end, work: w, songHere: songHere, ranges: [[address, end], [w, w + z.work]].concat(apart && !alone ? [[songHere, songHere + z.data]] : []) };
     };
     // Made at the usual place to learn the sizes (the time and the size do
     // not depend on the place), then assembled where it goes. Each way is
@@ -619,32 +632,37 @@
     // player that cannot fit below the top of memory is past the end.
     var timeAt;
     try {
-      timeAt = apart ? songAt : formats.mixedSongAt(address);
+      timeAt = songAt !== null ? songAt : formats.mixedSongAt(address);
     } catch {
       return { ok: false, id: 'export.game.past-end', values: {} };
     }
-    var made = formats.buildMixed(song, { target: machine, origin: DEFAULT_ADDRESS, work: 0xc000, events: true, fade: !!o.fade, songHere: timeAt,
+    var made = formats.buildMixed(song, { target: machine, origin: DEFAULT_ADDRESS, work: 0xc000, events: true, fade: !!o.fade, songHere: timeAt, steady: !!o.steady,
+      effects: effects, instruments: o.instruments, pitch: o.pitch,
       slow: SLOW, contended: function (t, z) { return contendedT(t, machine, placeOf(z).ranges); } });
     if (!made.ok) return made;
     yield;
     var data = made.player.song;
-    var workSize = made.player.workSize;
+    // Player only, Any song: the working memory the deepest song takes.
+    var workSize = alone && o.playerFor === 'any' ? formats.mixedWorkMost() : made.player.workSize;
     var at = placeOf({ player: made.player.size, data: data.length, work: workSize });
     var size = at.end - address;
     var end = at.end;
     if (end > TOP) return { ok: false, id: 'export.game.past-end', values: {} };
     var w = at.work;
-    if (w + workSize > TOP) return { ok: false, id: 'export.game.past-end', values: {} };
-    if (overlaps(w, w + workSize, address, end)) return { ok: false, id: 'export.game.overlap', values: {} };
-    if (apart) {
-      if (songAt + data.length > TOP) return { ok: false, id: 'export.game.past-end', values: {} };
-      if (overlaps(songAt, songAt + data.length, address, end) || overlaps(songAt, songAt + data.length, w, w + workSize)) return { ok: false, id: 'export.game.overlap', values: {} };
-    }
-    var pb = formats.mixedPlayer(made.packed, { origin: address, work: w, songAt: apart ? songAt : null });
-    var bin = new Uint8Array(size);
-    bin.set(pb.bytes, 0);
-    if (!apart) bin.set(data, pb.size);
     var songHere = at.songHere;
+    if (!dataOnly) {
+      if (w + workSize > TOP) return { ok: false, id: 'export.game.past-end', values: {} };
+      if (overlaps(w, w + workSize, address, end)) return { ok: false, id: 'export.game.overlap', values: {} };
+    }
+    if (apart && !alone) {
+      if (songHere + data.length > TOP) return { ok: false, id: 'export.game.past-end', values: {} };
+      if (!dataOnly && (overlaps(songHere, songHere + data.length, address, end) || overlaps(songHere, songHere + data.length, w, w + workSize))) return { ok: false, id: 'export.game.overlap', values: {} };
+    }
+    var pb = formats.mixedPlayer(made.packed, { origin: address, work: w, songAt: apart ? songHere : null, effects: made.effects, steady: !!o.steady });
+    if (pb.song.length !== data.length || pb.song.some(function (x, i) { return x !== data[i]; })) throw new Error('the song moved with the place');
+    var bin = dataOnly ? data : new Uint8Array(size);
+    if (!dataOnly) bin.set(pb.bytes, 0);
+    if (!apart) bin.set(data, pb.size);
     var ranges = at.ranges;
     var frameT = App.core.machines.machine(machine).frameT;
     // Contended memory (14 point 4): the model's figure is uncontended; the
@@ -652,35 +670,43 @@
     // (the figure the way was chosen by).
     var waits = made.contendedT;
     if (waits !== contendedT(made.slowest, machine, ranges)) throw new Error('the contended waits moved after the choice');
-    var memory = pb.size + data.length + workSize;
+    var memory = (dataOnly ? 0 : pb.size + workSize) + (alone ? 0 : data.length);
     var events = !!made.packed.events;
     var fade = true;
+    // The effects (16.6's figures for this form): the bank and the list in
+    // the song, the description's 11 bytes more; the code always in.
+    var fx = made.effects;
+    var fxList = fx ? formats.mixedEffectListOf(fx) : null;
+    var effectsOut = fx ? { count: fx.bank.count, channel: fx.lists ? null : fx.channel, lists: fx.lists ? (fx.lists.bits ? 'bits' : 'runs') : null,
+      bankBytes: fx.bank.bytes.length, listBytes: fxList.bytes.length, headerBytes: 11, codeBytes: 0,
+      ranges: made.ranges, list: made.effectList.map(function (e) { return e.id; }) } : null;
     return {
       ok: true, target: machine, buzzMovesShared: played.buzzMovesShared || 0, rate: App.core.rateOf(s), clock: s.target.clock,
       form: 'mixed', player: null, playerKey: null,
       playerBuild: { name: 'mixed', game: true, bytes: pb.bytes, size: pb.size, origin: address, labels: pb.labels, defines: pb.defines, work: w, workSize: workSize,
-        switches: [], parts: [].concat(events ? ['EVENTS'] : [], fade ? ['VOLUME'] : [], apart ? ['SONG_ADDR'] : []), stack: pb.stack, form: {} },
+        switches: [], parts: [].concat(events ? ['EVENTS'] : [], fade ? ['VOLUME'] : [], fx ? ['EFFECTS'] : [], apart ? ['SONG_ADDR'] : []), stack: pb.stack, form: {} },
       trimmed: 0, why: 'asked',
       memory: { compact: null, stream: null, mixed: memory },
       compactReasonId: null, compactReasonValues: null,
-      address: address, end: end, what: 'both', apart: apart, items: [], tempoCost: 0,
-      songAddress: apart ? songHere : null, songBin: apart ? data : null,
+      address: address, end: end, what: what, apart: apart, items: [], tempoCost: 0,
+      songAddress: apart ? songHere : null, songBin: apart && !alone ? data : null,
       warnings: warningsFor(ranges),
       scratch: { from: pb.scratch.from, to: pb.scratch.from + pb.scratch.size - 1, size: pb.scratch.size },
       work: w, workEnd: w + workSize, workSize: workSize,
       data: data, bin: bin,
       entries: { start: address, play: address + 3, stop: address + 6, finished: address + 9, event: address + 10,
         eventCount: address + 11, volumeTarget: address + 12, fadeSpeed: address + 13, volumeNow: address + 14,
-        songAddress: apart ? pb.songAddress : null, effect: null, effectNow: null, effectChannel: null },
-      events: events, fade: fade, effects: null,
+        songAddress: apart ? pb.songAddress : null, effect: fx ? pb.effect : null, effectNow: fx ? pb.effectNow : null, effectChannel: fx ? pb.effectChannel : null },
+      events: events, fade: fade, effects: effectsOut,
       stack: pb.stack,
       slowestT: made.slowest + waits, contendedT: waits, frameT: frameT,
       slowest: (made.slowest + waits) / frameT, slow: (made.slowest + waits) / frameT > SLOW,
       bytes: size,
       sizes: { compact: null, stream: null, mixed: size },
       report: { bytes: data.length },
+      // The song as it is stored (Song data only gives it as the data).
       mixed: { notePart: made.notePart, table12: made.table12, form6: made.form6, across: made.across, typical: made.typical, packed: made.packed,
-        frames: made.frames, loopFrame: made.loopFrame, loops: made.loops, events: made.events }
+        frames: made.frames, loopFrame: made.loopFrame, loops: made.loops, events: made.events, effects: made.effects }
     };
   }
 
@@ -756,7 +782,7 @@
     }
     // The player alone lists its parts by their names (game-export.md 2,
     // help text AK), so data can be matched to it.
-    if (r.what === 'player') head.push(t('export.player-parts', { groups: partWords(playerParts(r), t) }));
+    if (r.what === 'player' && playerParts(r).length) head.push(t('export.player-parts', { groups: partWords(playerParts(r), t) }));
     head.push(
       t('asm.registers', { n: r.stack }),
       t('asm.work', { n: r.workSize, label: label('work') }),
@@ -983,6 +1009,7 @@
   // A player's parts as the player-only export lists them: its parts, and
   // the music volume and fade where it is in.
   function playerParts(r) {
+    if (r.form === 'mixed') return [];
     var out = partsOf(r.playerBuild, r.events);
     if (r.fade) out.push('fade');
     return out;
@@ -1057,6 +1084,7 @@
     if (!songs || songs.length < 2 || songs.length > 127) return { ok: false, id: 'export.game.set-count', error: 'A set holds 2 to 127 songs.' };
     var effects = setEffects(songs, o);
     if (effects && effects.ok === false) return effects;
+    if (o.form === 'mixed') return mixedGameSet(songs, o, machine, effects);
     var built = [];
     var fxs = [];
     for (var i = 0; i < songs.length; i++) {
@@ -1147,6 +1175,97 @@
       effects: bank ? { count: effects.length, bankBytes: bank.length, bankAt: bankAt,
         listBytes: fxs.map(function (f) { return f.lists ? f.lists.bytes.length : 0; }) } : null,
       sizes: { separate: separate, together: bin.length, data: setSizes } };
+  }
+
+  // The mixed form's set (mixed-player-spec.md 11, EXP-006; test-only, no
+  // export picks it): one complete player, then the set: one byte, the
+  // number of songs, then for song n (n = count - 1 down to 1) the two-byte
+  // offset from song 0's description to song n's, then each song (its
+  // description, with effects its channel list, then its data), then the
+  // effect bank stored once, every song's description pointing at it. The
+  // song address (start + 15) names song 0's description; the game writes
+  // the song number (start + 17, 0 for the first) and calls Start. Each
+  // song is packed and timed where it sits; the working memory is the
+  // largest song's. Effects of changeable pitch are refused here: a note
+  // form in the bank reads the song's own note table, which differs from
+  // song to song. -> buildGameSet's result for this form, with songs[k]
+  // { at (its description's address), offset, bytes, slowestT, workSize,
+  // packed, effects (with bankAt, where the one bank sits) } and slowestT
+  // the set's slowest frame.
+  function mixedGameSet(songs, o, machine, effects) {
+    if (!formats.buildMixed) throw new Error('The mixed form needs src/formats/mixed.js.');
+    if (!formats.servesMachine(machine)) return formats.machineRefusal();
+    if (o.pitch && Object.keys(o.pitch).length) return formats.mixedCannot('set-pitch', 'compact');
+    var address = o.address === undefined || o.address === null ? DEFAULT_ADDRESS : o.address;
+    if (!Number.isInteger(address) || address < ROM_TOP) return { ok: false, id: 'export.game.rom', values: {} };
+    var workAt = o.work === undefined || o.work === null ? null : o.work;
+    if (workAt !== null && (!Number.isInteger(workAt) || workAt < ROM_TOP)) return { ok: false, id: 'export.game.rom', values: {} };
+    var n = songs.length;
+    var head = 1 + 2 * (n - 1);
+    var setAt;
+    try {
+      setAt = formats.mixedSongAt(address);
+    } catch {
+      return { ok: false, id: 'export.game.past-end', values: {} };
+    }
+    var first = setAt + head;
+    // The one bank (raw tones: every song reads it the same way), at the
+    // depth that takes the least memory: its bytes and the effect's two
+    // sub-stream states (6 + 4 a level each).
+    var bank = null;
+    if (effects) {
+      [0, 1, 2].forEach(function (d) {
+        var b = formats.packEffects(effects, { depth: d });
+        var cost = function (x) { return x.bytes.length + 6 + 4 * x.depths[0] + (x.hiss ? 6 + 4 * x.depths[1] : 0); };
+        if (!bank || cost(b) < cost(bank)) bank = b;
+      });
+    }
+    var parts = [];
+    var at = first;
+    for (var i = 0; i < n; i++) {
+      var one = forTarget(songs[i], machine);
+      if (effects) one.effects = JSON.parse(JSON.stringify(effects));
+      var made = formats.buildMixed(one, { target: machine, origin: address, work: 0xc000, events: true, songHere: at, effects: !!effects, effectBank: bank, slow: SLOW, steady: !!o.steady });
+      if (!made.ok) return Object.assign({}, made, { song: i });
+      parts.push({ made: made, at: at });
+      at += made.player.song.length - (bank ? bank.bytes.length : 0);
+    }
+    var bankAt = bank ? at : null;
+    var end = at + (bank ? bank.bytes.length : 0);
+    var workSize = Math.max.apply(null, parts.map(function (x) { return x.made.player.workSize; }));
+    var work = workAt === null ? end : workAt;
+    if (end > TOP || work + workSize > TOP) return { ok: false, id: 'export.game.past-end', values: {} };
+    if (overlaps(work, work + workSize, address, end)) return { ok: false, id: 'export.game.overlap', values: {} };
+    var bin = new Uint8Array(end - address);
+    var player = null;
+    var out = [];
+    parts.forEach(function (x) {
+      var fx = x.made.effects ? Object.assign({}, x.made.effects, { bankFrom: (bankAt - (x.at + 16)) & 0xffff, bankAt: bankAt }) : null;
+      var pb = formats.mixedPlayer(x.made.packed, { origin: address, work: work, songAt: first, effects: fx, steady: !!o.steady });
+      if (!player) { player = pb; bin.set(pb.bytes, 0); }
+      bin.set(pb.song, x.at - address);
+      out.push({ at: x.at, offset: x.at - first, bytes: pb.song, slowestT: x.made.slowest, workSize: x.made.player.workSize, packed: x.made.packed, effects: fx });
+    });
+    var s0 = setAt - address;
+    bin[s0] = n;
+    for (var k = 1; k < n; k++) {
+      var off = out[k].offset;
+      bin[s0 + head - 2 * k] = off & 0xff;
+      bin[s0 + head - 2 * k + 1] = off >> 8;
+    }
+    if (bank) bin.set(bank.bytes, bankAt - address);
+    var L = player.labels;
+    var slowestT = Math.max.apply(null, out.map(function (x) { return x.slowestT; }));
+    var frameT = App.core.machines.machine(machine).frameT;
+    var separate = 0;
+    parts.forEach(function (x) { separate += x.made.player.size + x.made.player.song.length; });
+    return { ok: true, form: 'mixed', target: machine, bin: bin, set: bin.subarray(s0), player: player, songs: out, address: address, work: work, workEnd: work + workSize, workSize: workSize,
+      entries: { start: address, play: address + 3, stop: address + 6, songAddress: L.song_address, songNumber: L.song_number,
+        effect: bank ? L.game_effect : undefined, effectNow: bank ? L.effect_now : undefined, effectChannel: bank ? L.effect_channel : undefined },
+      effects: bank ? { count: effects.length, bankBytes: bank.bytes.length, bankAt: bankAt,
+        listBytes: parts.map(function (x) { return formats.mixedEffectListOf(x.made.effects).bytes.length; }) } : null,
+      slowestT: slowestT, frameT: frameT, slow: slowestT / frameT > SLOW,
+      sizes: { separate: separate, together: bin.length, data: { apart: bin.length - player.size, shared: null } } };
   }
 
   formats.buildGameSet = buildGameSet;

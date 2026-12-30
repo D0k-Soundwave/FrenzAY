@@ -163,7 +163,10 @@ describe('the .asm is the binary: two assemblers, every test song (section 7)', 
     const b = buildGame(song, { target: 'ZX128', address: 32768, form: 'compact', work: 50001 + 256 });
     expect([a.ok, b.ok, a.form]).toEqual([true, true, 'compact']);
     const text = asmOf(a, 'm_');
-    expect(text).toContain('; ' + t('work-same-low-byte') + '\nm_work EQU 50001\n');
+    // Since the machine mark (FMT-043, 29 December 2026) the machine EQU
+    // stands between the comment and the work EQU, just before the work EQU
+    // (tests/players/machine-mark.test.js); 0 on the 128K.
+    expect(text).toContain('; ' + t('work-same-low-byte') + '\nm_machine EQU 0\nm_work EQU 50001\n');
     const moved = text.replace('m_work EQU 50001', 'm_work EQU ' + (50001 + 256));
     let checked = 0;
     for (const [, assemble] of tools) {
@@ -173,7 +176,7 @@ describe('the .asm is the binary: two assemblers, every test song (section 7)', 
     }
     if (z80.assemblerPath()) expect(checked).toBeGreaterThan(0);
     const stream = buildGame(song, { target: 'ZX128', address: 32768, form: 'stream', work: 50001 });
-    expect(asmOf(stream, 'm_')).toContain('; ' + t('asm.work-change') + '\nm_work EQU 50001\n');
+    expect(asmOf(stream, 'm_')).toContain('; ' + t('asm.work-change') + '\nm_machine EQU 0\nm_work EQU 50001\n');
   });
 
   // The builds with the optional parts (game-extras.md section 4): every

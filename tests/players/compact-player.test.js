@@ -391,7 +391,14 @@ describe('size and time (section 12)', () => {
   // slowest enchanted_woods 9,959 T full (the #ED build) and timeup
   // 9,315 T lite. Until 4 December these runs played the files' own speeds
   // and came under slowest and liteSlowest.
-  const MEASURED = { slowest: 9624, liteSlowest: 9190, movedSlowest: 9959, movedLiteSlowest: 9315, size: 1900, liteSize: 1518 };
+  // The end keys (EXP-015, 29 December 2026) put 12 bytes into the program
+  // block, which sits before Start and Play: Play's code is unchanged, the
+  // song after the player moves by 12 bytes, and a branch that depends on
+  // where the data sits (a page crossing) costs 1 T more: the slowest frame
+  // of the lite player, timeup on the Pentagon, goes from 9,190 to 9,191 T
+  // [M, 30 December 2026, the test-only core]; 1,900 -> 1,912 and
+  // 1,518 -> 1,530 bytes [M, src/players/players.json].
+  const MEASURED = { slowest: 9624, liteSlowest: 9191, movedSlowest: 9959, movedLiteSlowest: 9315, size: 1912, liteSize: 1530 };
   const slowest = (list, moved) => Math.max(...list.filter((t) => t.moved === moved).map((t) => t.longest));
   it('takes no longer and is no larger than the figures measured', () => {
     expect(times.length).toBe(2 * (FIXTURES.length + PT3.length));

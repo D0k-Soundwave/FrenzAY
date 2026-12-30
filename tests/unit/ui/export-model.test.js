@@ -283,7 +283,9 @@ describe('the ready check (help text K and Q)', () => {
     // packed line follows (4 lines before).
     expect(lines.length).toBe(5);
     expect(lines[0].text).toBe('Plays at 50.02 Hz on 128K timing');
-    expect(lines[1].text).toMatch(/^Fits · \d+\.\d KB song \+ 0\.2 KB player$/);
+    // 0.3 KB since the end keys (EXP-015, 29 December 2026): the program
+    // block's key routine and its wait for the keys to be let go, +12 bytes.
+    expect(lines[1].text).toMatch(/^Fits · \d+\.\d KB song \+ 0\.3 KB player$/);
     expect(lines[2].text).toMatch(/^Uses the register-stream player: \d{1,3}(,\d{3})* bytes smaller than the compact one\.$/);
     const sp = App.formats.buildSpectrum(tune(), { target: 'ZX128' });
     expect(lines[3]).toEqual({ text: 'The player carries only what this song uses: ' + sp.trimmed + ' bytes smaller than the whole player.', amber: false });
@@ -360,8 +362,9 @@ describe('the ready check (help text K and Q)', () => {
     const { readFileSync } = require('node:fs');
     const song = App.formats.importPT3(readFileSync('tests/golden/pt3/moonlight.pt3')).song;
     const lines = model.readyCheck(song, { ...model.defaultChoice(), files: ['tap'] }, 'pro');
-    // 1.4 KB since M5.11: the register writes in a loop where the slowest frame allows (15.6).
-    expect(lines[1].text).toMatch(/^Fits · \d+\.\d KB song \+ 1\.4 KB player$/);
+    // 1.4 KB since M5.11: the register writes in a loop where the slowest frame allows (15.6);
+    // 1.5 KB since the end keys (EXP-015, 29 December 2026), +12 bytes in the program block.
+    expect(lines[1].text).toMatch(/^Fits · \d+\.\d KB song \+ 1\.5 KB player$/);
     // The lite player's size as built (it grew by 8 bytes with event markers, compact-player-spec.md v1.4),
     // and since M5.9 as trimmed to the song: the build in the file.
     const size = App.formats.buildSpectrum(song, { target: 'ZX128' }).playerBuild.size.toLocaleString('en-GB');

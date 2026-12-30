@@ -266,18 +266,23 @@ describe('what the compact form cannot hold is refused with the reason, and the 
 // set on the 128K and a PT3 file on the Pentagon, so each now has a pin for
 // the machine it is not set on [M: buildCompact and exportTap on that day].
 // The pins on the machine each is set on are as they were.
+// The tape halves taken again for the end keys (EXP-015) and the machine
+// mark (FMT-043), 30 December 2026, compared block by block with the tree
+// before them: the song data and the bytes after the player unchanged, the
+// code block +12 bytes (packed +11 to +14, the packer's output), the CODE
+// header's second parameter 32769 on the Pentagon, the BASIC's address.
 const PINNED = {
-  tones: ['32c565198e1ac1e7 b1bc916e94c70fd3', 'f42945c54c72b687 787607cb28a03b25'],
-  'noise-drums': ['abd60686b568e282 b6bf81dd837f78c2', '51f23a21a58c3235 570a80b30cf9f5f7'],
-  'envelope-bass': ['859e51af02897cc2 672e1c04aa5735e8', 'e6016253008b7c27 0a74cba7bc8608b1'],
-  ornaments: ['68e6fcaf8dc15baa fd9fcbdb8d817c9c', 'f426d21294f14cc6 d2a106b13c26590b'],
-  effects: ['89b7c4fa4a4e65ef cfbb55044d99dddd', 'ca7a79d519c6aa6d 847c9fc583a52c01'],
-  'enchanted_woods.pt3': ['4b68a988b70cd543 46cfa22d91655c6d', 'f15b8d3cf7204510 97d5f1fc62620785'],
-  'moonlight.pt3': ['53f983aa8f713a9f a6c335fcfbe61d46', '9ebaf0bbe6904222 78cdf238cb685a06'],
-  'proper_summer.pt3': ['d0d9b22dcf586d1d fbbde8fe750f2124', 'd0d9b22dcf586d1d fbbde8fe750f2124'],
-  'summer.pt3': ['569c9014ba147ce0 29393d58a8dc3935', 'f873eca2958c7802 073dc997d29cfc23'],
-  'timeup.pt3': ['c679770dc1a6f33b eb612fca802bb281', '136ed59435eec372 24825563d3028595'],
-  'under_the_sun.pt3': ['92d6c6bfcd36eed8 474aa0dec63dde32', '40fa0997d7b9f9fa 459de6c538ce0077'],
+  tones: ['32c565198e1ac1e7 eb3d7f6698f16865', 'f42945c54c72b687 21e01a8113cbfc03'],
+  'noise-drums': ['abd60686b568e282 1388dbe789e011ea', '51f23a21a58c3235 798f8d2a85ab6c50'],
+  'envelope-bass': ['859e51af02897cc2 04379c7e0b1c422e', 'e6016253008b7c27 a964dbfc935c3530'],
+  ornaments: ['68e6fcaf8dc15baa a8c5b212705a7af9', 'f426d21294f14cc6 a9ce8fa23cda9a18'],
+  effects: ['89b7c4fa4a4e65ef ad3fddcdac4fb9d8', 'ca7a79d519c6aa6d 8959708ba3dfb2e1'],
+  'enchanted_woods.pt3': ['4b68a988b70cd543 aeffb58e27899051', 'f15b8d3cf7204510 a9eccb9f9f3b8c4f'],
+  'moonlight.pt3': ['53f983aa8f713a9f f229e1ac56637f4a', '9ebaf0bbe6904222 176121b9b33c87ea'],
+  'proper_summer.pt3': ['d0d9b22dcf586d1d 0212bd1ac29d0d7a', 'd0d9b22dcf586d1d 9f573a7bf01dd992'],
+  'summer.pt3': ['569c9014ba147ce0 332a990efa3b6108', 'f873eca2958c7802 c9008df1682fd619'],
+  'timeup.pt3': ['c679770dc1a6f33b f068a017156ba4ae', '136ed59435eec372 0063ec0fa51655b9'],
+  'under_the_sun.pt3': ['92d6c6bfcd36eed8 934d39d3b38b7426', '40fa0997d7b9f9fa e4a02e03f76e0490'],
 };
 describe('a song of cells is stored byte for byte as before', () => {
   for (const [name, want] of Object.entries(PINNED)) {

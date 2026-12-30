@@ -146,6 +146,8 @@ path = [
   "tests/golden/block-fixture/*.json.gz",
   "tests/golden/block-fixture/*.json",
   "tests/golden/xay-record/*.json.gz",
+  "tests/golden/names/names.json",
+  "tests/fixtures/layout-snapshot.json",
 ]
 SPDX-FileCopyrightText = "2026 D0k and contributors"
 SPDX-License-Identifier = "CC0-1.0"

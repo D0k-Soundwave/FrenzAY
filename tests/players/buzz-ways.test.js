@@ -35,38 +35,13 @@ const MODEL = { ZX128: '128k', PENTAGON: 'pentagon' };
 const MACHINES = ['ZX128', 'PENTAGON'];
 const LITE = { volume: 'DCBA9|8' };
 
-function same(actual, expected, what) {
-  if (actual.length < expected.length) throw new Error(`${what}: ${actual.length} frames, the app ${expected.length}`);
-  for (let i = 0; i < expected.length; i++) {
-    for (let r = 0; r < 14; r++) if (actual[i][r] !== expected[i][r]) throw new Error(`${what} frame ${i} reg ${r}: got ${actual[i][r]}, the app ${expected[i][r]}`);
-  }
-}
+// The frame check and the .tap run are the shared ones (tests/helpers/player-runs.js,
+// NFR-011): its .tap run also passes over Start's writes begun before the first
+// frame with writes, as a packed tape that unpacks a little longer gives.
+const { same, playsTap: tapRun } = require('../helpers/player-runs.js');
 const mine = (sound) => ({ id: 'mine', name: 'Mine', sound });
 const songOf = (machine, sounds) => simple.simpleSong(App, { machine, sounds });
 
-// The first frame Play writes in a .tap run (as tests/players/scene-features-3.test.js finds it).
-function tapRun(song, machine, form) {
-  const r = F.exportTap(song, { target: machine, name: 'test', form });
-  expect(r.ok).toBe(true);
-  const want = appFrames(song);
-  const run = z80.runTap(r.bytes, { model: MODEL[machine], frames: want.length + 20 });
-  let first = 0;
-  while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
-  if (r.packed) {
-    const end = r.form === 'compact' ? '11:0 12:0 7:63 8:0 9:0 10:0' : '7:63 8:0 9:0 10:0 11:0 12:0';
-    let acc = [];
-    for (let k = first; k < first + 3 && k < run.frameWrites.length; k++) {
-      acc = acc.concat(run.frameWrites[k]);
-      const all = acc.map((x) => x.reg + ':' + x.value).join(' ');
-      if (!(all + ' ').includes(end + ' ')) continue;
-      first = all.endsWith(end) ? k + 1 : k;
-      break;
-    }
-    while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
-  }
-  same(run.frames.slice(first), want, `${form || 'kept'} .tap on the ${machine}`);
-  return r;
-}
 // The compact form, its player model and .xay.
 function compactPlays(song, machine, what) {
   const want = appFrames(song);

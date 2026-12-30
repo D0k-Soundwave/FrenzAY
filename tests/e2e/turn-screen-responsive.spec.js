@@ -4,10 +4,15 @@
 // one line, no controls; turning back (or widening the window) brings the app back as it was: the same song, the
 // same place and choice, the sheet that was open still open, and nothing built again. Runs at every project's
 // sideways size, and takes its upright size from it. Review pictures go to the review folder (docs/11).
+// REQ: UIX-001. Phones are not supported (D0k, 29 December 2026): a touch-only screen whose short side is under 480
+// CSS px sees only the name and "{app} needs a tablet or a computer", held either way; computers never do.
 'use strict';
 const path = require('node:path');
 const { test, expect } = require('../helpers/clean-page.js');
 const { reviewDir } = require('../helpers/review-dir.js');
+
+// The phone project's screen is a phone's: it runs the phone's own test only.
+const onPhone = (testInfo) => /phone/.test(testInfo.project.name);
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];
@@ -30,6 +35,7 @@ const state = (page) => page.evaluate(() => {
 });
 
 test('upright it shows the turn screen with the words for the device; turning back keeps the song, the place, the choice and the open sheet', async ({ page }, testInfo) => {
+  test.skip(onPhone(testInfo), 'a phone sees only the needs-a-tablet screen (the test below)');
   const side = page.viewportSize();
   const kind = await page.evaluate(() => {
     const coarse = window.matchMedia('(pointer: coarse)').matches;
@@ -90,7 +96,8 @@ const BOARD = {
   window: { logo: 44, name: 30, brandGap: 12, gap: 44, picture: [390, 260], line: 20, lineMax: 560, dots: 6 },
 };
 
-test('the turn screen is laid out as its board: sizes, spacing, one line, the devices drawn whole and a clean arrowhead', async ({ page }) => {
+test('the turn screen is laid out as its board: sizes, spacing, one line, the devices drawn whole and a clean arrowhead', async ({ page }, testInfo) => {
+  test.skip(onPhone(testInfo), 'a phone sees only the needs-a-tablet screen (the test below)');
   const side = page.viewportSize();
   const coarse = await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches);
   const upright = coarse ? { width: side.height, height: side.width } : { width: 700, height: 1000 };
@@ -179,7 +186,8 @@ test('the turn screen is laid out as its board: sizes, spacing, one line, the de
   await expect(turn(page)).toBeHidden();
 });
 
-test('the turn screen holds only the name, the picture and the line', async ({ page }) => {
+test('the turn screen holds only the name, the picture and the line', async ({ page }, testInfo) => {
+  test.skip(onPhone(testInfo), 'a phone sees only the needs-a-tablet screen (the test below)');
   const side = page.viewportSize();
   await page.evaluate(() => window.App.ui.app.store.set({ position: 0, row: 0 }));
   const upright = (await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches)) ? { width: side.height, height: side.width } : { width: 700, height: 1000 };
@@ -189,4 +197,28 @@ test('the turn screen holds only the name, the picture and the line', async ({ p
   expect(await turn(page).evaluate((el) => Array.from(el.children).map((c) => c.className))).toEqual(['turn-brand', 'turn-picture', 'turn-line']);
   await page.setViewportSize(side);
   await expect(turn(page)).toBeHidden();
+});
+
+// A phone on its side and upright, by the size of its whole screen (a Pixel 7: 412 x 915 [P: Playwright's device
+// list]), not of the page. Engines that emulate a phone's screen only (Chromium).
+test.describe('a phone', () => {
+  test.use({ viewport: { width: 844, height: 390 }, screen: { width: 915, height: 412 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+  test('sees only the name and the needs-a-tablet words, held either way; nothing of the app shows', async ({ page }, testInfo) => {
+    test.skip(!/chrom|phone|tablet|edge|brave/.test(testInfo.project.name) || /firefox/.test(testInfo.project.name), 'only Chromium emulates a phone screen');
+    const name = await page.evaluate(() => window.App.identity.name);
+    for (const size of [{ width: 844, height: 390 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(size);
+      await expect(turn(page)).toBeVisible();
+      await expect(turn(page)).toHaveAttribute('data-turn', 'device');
+      await expect(turn(page).locator('.turn-line')).toHaveText(name + ' needs a tablet or a computer.');
+      await expect(turn(page).locator('.turn-name')).toHaveText(name);
+      await expect(turn(page).locator('.turn-picture')).toBeHidden();
+      expect(await turn(page).locator('button, a, input, [tabindex]').count()).toBe(0);
+      await expect(app(page)).toHaveAttribute('data-shut', 'true');
+      await expect(page.locator('#app .topbar')).toBeHidden();
+      // Nothing is laid out as a phone, and the phone's pages are never fetched.
+      expect(await page.evaluate(() => document.getElementById('app').dataset.layout)).not.toBe('phone');
+      expect(await page.evaluate(() => !!document.querySelector('link[href*="phone.css"], script[src*="phone-pages"]'))).toBe(false);
+    }
+  });
 });

@@ -292,3 +292,7 @@
 /* The sounds there before the chip library: a heading over their families. */
 #app .families-earlier { padding: 12px 12px 8px; color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
 #app[data-layout="tablet"] .families-earlier, #app[data-layout="phone"] .families-earlier { display: none; }
+/* On a tablet Find a sound, Choose and Use for keep their widths and the count line gives way with dots, so no button
+   is squeezed over the next (layout.md 3.3). */
+/* By mouse only: the tablets' own row is as recorded in the layout snapshot. */
+@media (pointer: fine) { #app[data-layout="tablet"] .sounds-head > :is(.find-sound, .ia-choose, .use-for-box) { flex: none; } }

@@ -24,17 +24,28 @@
   // 1366; where between the two it changes is not drawn, so the wider
   // board's own width is used until the design says otherwise.
   var WIDE_DESKTOP = 1440;
-  // A window shorter than this is laid out as a phone on its side, however wide it is (UIX-021), by mouse or by
-  // touch, in Simple and in Pro (a phone held sideways is 360 to 430 high, the smallest tablet 600): the
-  // phone's bars, pages and drum tab, so the roll and the tracker get the room (UIX-039; D0k, 23 December 2026).
-  // 600 is the smallest tablet's height (above), so no tablet held sideways and no laptop window from 1280 x 720 up
-  // has it; 1920 x 1080 at 200% (960 x 540) does. The one rule for the screen type by height and the drum tab.
+  // A window shorter than this folds the drum boxes into a tab beside the roll, so the roll and the tracker get the
+  // room (UIX-039; D0k, 23 December 2026). 600 is the smallest tablet's height, so no tablet held sideways and no
+  // laptop window from 1280 x 720 up has it; 1920 x 1080 at 200% (960 x 540) does.
   var SHORT_WINDOW_HEIGHT = 600;
+  // Phones are not supported (UIX-001; D0k, 29 December 2026). A touch-only device whose screen (not page) has a
+  // short side under this is a phone and is shown only "{app} needs a tablet or a computer": phones' short sides
+  // reach about 430, a 7-inch tablet's is 600 (developer.android.com, smallestWidth 600 dp) [P], and 480 sits between.
+  var PHONE_SCREEN_SHORT = 480;
+  // The smallest window the tablet layout fits, with its short form (fitPanels), without a control past the window
+  // and not in a scroll area, two labels on top of each other or words cut off (UIX-001, UIX-039) [M: 30 December
+  // 2026, headless Chromium from the folder, a mouse window, the 11 main screens of Simple and Pro
+  // (layout-floor.spec.js, its FLOOR_SCAN): at 304 x 300 the top bar's save state lies past the right edge; at
+  // 308 x 210 Simple Share's segments lie under the bottom edge; 308 x 220 and every size tried above it fit]. Under
+  // it, either way, a mouse window is shown the turn screen's "make the window bigger" words; computers never get a
+  // phone layout. Under about 600 tall the work column scrolls to give the work area its minimum (fitPanels, short).
+  var FLOOR = Object.freeze({ width: 308, height: 220 });
 
-  // env: { width, height, pointer: 'fine' | 'coarse', anyFine (true when any pointer of the device is fine), overrides }
+  // env: { width, height, pointer: 'fine' | 'coarse', anyFine (true when any pointer of the device is fine), overrides,
+  //        screenShort (the short side of the device's whole screen; the window's own when not given) }
   //   overrides  what the user chose for panels, per layout class:
   //              { desktop: { left: 'rail' }, ... }
-  // Returns { cls, orientation ('landscape' always), upright, turn, panels: { left, right, bottom }, nav,
+  // Returns { cls, orientation ('landscape' always), upright, shut, turn, panels: { left, right, bottom }, nav,
   //           noteEntry, defaultView, channelsVisible, minTarget, drumsTab (the drum boxes are a tab beside the roll) }.
   function layoutFor(env) {
     var e = env || {};
@@ -47,12 +58,12 @@
     var width = upright ? e.height : e.width;
     var height = upright ? e.width : e.height;
 
-    var cls;
-    if (height < SHORT_WINDOW_HEIGHT) cls = 'phone';
-    // A touch-only screen is a tablet however wide it is (layout.md 1.4: tablet, 768 to 1279 wide, or touch).
-    else if (width >= BREAKPOINTS.desktop && !touchOnly) cls = 'desktop';
-    else if (width >= BREAKPOINTS.tablet) cls = 'tablet';
-    else cls = 'phone';
+    // Two layouts (UIX-001): a computer window from 1280 wide and 600 tall is a desktop; every other window, and
+    // every touch-only screen however wide, is a tablet. Nothing is laid out as a phone.
+    var cls = width >= BREAKPOINTS.desktop && height >= SHORT_WINDOW_HEIGHT && !touchOnly ? 'desktop' : 'tablet';
+    var screenShort = e.screenShort > 0 ? e.screenShort : width < height ? width : height;
+    var phone = touchOnly && screenShort < PHONE_SCREEN_SHORT;
+    var small = !touchOnly && (width < FLOOR.width || height < FLOOR.height);
 
     var layout;
     if (cls === 'desktop') {
@@ -87,14 +98,17 @@
 
     layout.cls = cls;
     layout.orientation = 'landscape';
-    // The turn screen (boards phone-41, tablet-47, desktop-65; help text BN): which words, or null when sideways.
-    // A touch screen is a phone or a tablet by the sideways layout it would have; a mouse screen is a window.
+    // The turn screen (boards tablet-47, desktop-65; help text BN): which words, or null when the app is shown. A
+    // phone gets 'device' ("needs a tablet or a computer") whichever way it is held; a mouse window under the floor
+    // 'small' ("make the window bigger", the window's picture); an upright window 'window', an upright tablet
+    // 'tablet'. shut: the app is hidden under it.
     layout.upright = upright;
-    layout.turn = !upright ? null : (!coarse ? 'window' : (cls === 'phone' ? 'phone' : 'tablet'));
+    layout.turn = phone ? 'device' : small ? 'small' : !upright ? null : coarse ? 'tablet' : 'window';
+    layout.shut = layout.turn !== null;
     // Simple view is where every new user starts, on every device (BGN-001).
     layout.defaultView = 'simple';
     layout.minTarget = coarse ? MIN_TARGET.coarse : MIN_TARGET.fine;
-    layout.drumsTab = cls === 'phone';
+    layout.drumsTab = height < SHORT_WINDOW_HEIGHT;
     return layout;
   }
 
@@ -284,6 +298,14 @@
   // The tracker header and ruler above the rows [A]; the dock's own bar when it is folded [A: 34 + 26 grabber].
   var WORK_HEAD = 60;
   var DOCK_BAR = 60;
+  // The tablet layout in a mouse window (UIX-039; layout.md 2): its bars keep their tablet sizes, so the fold engine
+  // reckons with them as drawn [M: 30 December 2026, Chromium from the folder, a mouse window, Pro Standard tracker]:
+  // around, what never gives way: the top bar 102, the stage tabs 53 and the status bar 29 = 184 [C]; dockBar, the
+  // folded dock 53; work, the work row the tracker needs for its 8 rows: 395 (at 1024 x 768 it shows 8 rows with the
+  // keyboard open); least, what the short form holds the work row at, so the 8 rows stay where the channel heads take
+  // two lines (under about 860 wide): Pro 412, Simple 540 (Simple's roll then keeps 240 px down to the floor's 308 wide,
+  // where its head takes the most lines; layout.md 2).
+  var MOUSE_TABLET = Object.freeze({ around: 184, dockBar: 53, work: 395, least: Object.freeze({ pro: 412, simple: 540 }) });
   // What the work area is always given (layout.md section 2).
   var MINIMUM = Object.freeze({ rowsDesktop: 12, rowsTouch: 8, rowHeightDesktop: 20, rowHeightTouch: 28, width: 640 });
 
@@ -332,10 +354,15 @@
   // The panels that fit this window, by the priority of layout.md section 2: the work area always gets its minimum
   // first; the bottom dock folds first, then the project panel, then the inspector. A panel the user opened on
   // purpose (pinned) stays open and the work area scrolls instead.
-  // env: { width, height, cls, view, touchKeys, panels: {left,right,bottom}, sizes: {left,right,bottom} (any may
-  //   be missing), pinned: {left,right,bottom} }
-  // Returns { panels, sizes, work: { width, height }, rows, fits }: the work area is what is left, and `rows` the tracker
-  // rows it shows.
+  // The short form (UIX-039): in a mouse window laid out as a tablet (env.fine), the touch keyboard belongs to the
+  // bottom dock's fold (layout.md 2.1; the computer's keys play notes), so it folds too while the work area is under
+  // its minimum; where even then the work area is short, `short` says so: the work column scrolls, the work row is
+  // held at its least (MOUSE_TABLET.least) and the drum boxes go to their tab. A touch tablet keeps its keyboard and
+  // is short only under 600 tall, so the tablets from 1024 x 600 up are drawn as before.
+  // env: { width, height, cls, view, fine, touchKeys, panels: {left,right,bottom}, sizes: {left,right,bottom} (any may
+  //   be missing), pinned: {left,right,bottom,keys} }
+  // Returns { panels, sizes, work: { width, height }, rows, fits, keysFolded, short }: the work area is what is left,
+  // and `rows` the tracker rows it shows.
   function fitPanels(env) {
     var e = env || {};
     var width = e.width, height = e.height;
@@ -352,15 +379,16 @@
     });
     var rowHeight = touch ? MINIMUM.rowHeightTouch : MINIMUM.rowHeightDesktop;
     var rows = touch ? MINIMUM.rowsTouch : MINIMUM.rowsDesktop;
-    var needHeight = rows * rowHeight + WORK_HEAD;
+    var mouseTablet = e.cls === 'tablet' && e.fine === true;
+    var needHeight = mouseTablet ? MOUSE_TABLET.work : rows * rowHeight + WORK_HEAD;
     // On a tablet the touch keyboard is its own strip, 136 px unless its edge was dragged (layout.md 6.2).
     var keysAsked = e.sizes && e.sizes.keys !== undefined ? clampPanelSize('keys', e.sizes.keys, e) : PANEL_LIMITS.keys.auto;
     var keys = touch && e.touchKeys ? (keysAsked === 'folded' ? 0 : keysAsked) : 0;
     function measure() {
       var left = touch ? 0 : (panels.left === 'docked' ? sizes.left : RAIL);
       var right = touch ? 0 : (panels.right === 'docked' ? sizes.right : RAIL);
-      var bottom = panels.bottom === 'dock' ? Math.min(sizes.bottom, Math.floor(height * PANEL_LIMITS.bottom.maxFraction)) : DOCK_BAR;
-      return { width: width - left - right, height: height - CHROME_HEIGHT - keys - bottom };
+      var bottom = panels.bottom === 'dock' ? Math.min(sizes.bottom, Math.floor(height * PANEL_LIMITS.bottom.maxFraction)) : (mouseTablet ? MOUSE_TABLET.dockBar : DOCK_BAR);
+      return { width: width - left - right, height: height - (mouseTablet ? MOUSE_TABLET.around : CHROME_HEIGHT) - keys - bottom };
     }
     var work = measure();
     // A remembered size that leaves the work area too little is shown smaller; the remembered one is not touched
@@ -374,6 +402,9 @@
     }
     // 1. the bottom dock folds to its bar; on a tablet it also folds for the keyboard (6.1)
     if (work.height < needHeight && panels.bottom === 'dock' && !pinned.bottom) { panels.bottom = 'collapsed'; work = measure(); }
+    // ... and in a mouse window the touch keyboard with it (the short form, above)
+    var keysFolded = false;
+    if (mouseTablet && keys > 0 && work.height < needHeight && !pinned.keys) { keys = 0; keysFolded = true; work = measure(); }
     if (!touch) {
       // 2. the project panel folds to its rail; 3. the inspector folds, to be opened by its button
       if (work.width < MINIMUM.width && panels.left === 'docked' && !pinned.left) { panels.left = 'rail'; work = measure(); }
@@ -381,7 +412,11 @@
     }
     return {
       panels: panels, sizes: sizes, work: work, rows: Math.max(0, Math.floor((work.height - WORK_HEAD) / rowHeight)),
-      fits: work.height >= needHeight && (touch || work.width >= MINIMUM.width)
+      fits: work.height >= needHeight && (touch || work.width >= MINIMUM.width),
+      keysFolded: keysFolded,
+      // A touch tablet keeps its keyboard (its way to write notes) and has the short form under 600 tall, where the
+      // drum boxes are a tab too (SHORT_WINDOW_HEIGHT; a tablet's page beside another app).
+      short: mouseTablet ? work.height < needHeight : e.cls === 'tablet' && height < SHORT_WINDOW_HEIGHT
     };
   }
 
@@ -537,5 +572,7 @@
   ui.createPanelChoices = createPanelChoices;
   ui.MIN_TARGET = MIN_TARGET;
   ui.layoutFor = layoutFor;
+  ui.FLOOR = FLOOR;
+  ui.MOUSE_TABLET = MOUSE_TABLET;
   ui.touchSheets = touchSheets;
 })();

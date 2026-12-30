@@ -210,9 +210,12 @@
     'top.level': 'Output level per channel',
 
     // The turn screen (help text BN)
-    'turn.phone': 'Turn your phone sideways to carry on.',
     'turn.tablet': 'Turn your tablet sideways to carry on.',
     'turn.window': 'Make the window wider to carry on.',
+    // A phone (UIX-001: phones are not supported): the only words it is shown.
+    'turn.device': '{app} needs a tablet or a computer.',
+    // A computer window under the smallest size the layout fits (UIX-001).
+    'turn.small': 'Make the window bigger to carry on.',
 
     // Chips and machines
     'chip.AY': 'AY-3-8912',

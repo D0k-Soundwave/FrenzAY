@@ -82,6 +82,42 @@ describe('fitPanels (layout.md section 2)', () => {
   });
 });
 
+describe('the short form: a mouse window laid out as a tablet (UIX-039, layout.md 2)', () => {
+  const tab = (width, height, extra) => Object.assign({ width, height, cls: 'tablet', view: 'pro', fine: true, touchKeys: true,
+    panels: { left: 'drawer', right: 'drawer', bottom: 'collapsed' } }, extra);
+  it('folds the touch keyboard with the dock while the work area is under its minimum', () => {
+    for (const [w, h] of [[960, 540], [900, 700], [768, 600], [844, 390], [640, 360]]) {
+      expect(ui.fitPanels(tab(w, h)).keysFolded, w + 'x' + h).toBe(true);
+    }
+  });
+  it('leaves it open where the tracker keeps its 8 rows with it (1024 x 768), and where the user opened it', () => {
+    expect(ui.fitPanels(tab(1024, 768)).keysFolded).toBe(false);
+    expect(ui.fitPanels(tab(960, 540, { pinned: { keys: true } })).keysFolded).toBe(false);
+  });
+  it('is short, so the work column scrolls, where even then the work area is under its minimum', () => {
+    for (const [w, h] of [[960, 540], [768, 600], [844, 390], [640, 360], [308, 220]]) expect(ui.fitPanels(tab(w, h)).short, w + 'x' + h).toBe(true);
+    for (const [w, h] of [[900, 700], [1024, 768], [1279, 1000]]) expect(ui.fitPanels(tab(w, h)).short, w + 'x' + h).toBe(false);
+  });
+  it('the work area it reckons with is the tablet layout as drawn [M]', () => {
+    expect(ui.MOUSE_TABLET.around + ui.MOUSE_TABLET.dockBar + ui.MOUSE_TABLET.work + 136).toBeLessThanOrEqual(768);
+    expect(ui.MOUSE_TABLET.least.pro).toBeGreaterThanOrEqual(ui.MOUSE_TABLET.work);
+  });
+  it('a touch tablet keeps its keyboard (its way to write notes) and is short only under 600 tall', () => {
+    const r = ui.fitPanels(tab(1024, 600, { fine: false }));
+    expect(r.keysFolded).toBe(false);
+    expect(r.short).toBe(false);
+    const low = ui.fitPanels(tab(844, 390, { fine: false }));
+    expect(low.keysFolded).toBe(false);
+    expect(low.short).toBe(true);
+    expect(ui.fitPanels(on(1024, 768, 'tablet', { touchKeys: true })).short).toBe(false);
+  });
+  it('a desktop never has it', () => {
+    const r = ui.fitPanels(on(1280, 600, 'desktop', { fine: true }));
+    expect(r.keysFolded).toBe(false);
+    expect(r.short).toBe(false);
+  });
+});
+
 describe('panel sizes setting (layout.md section 5)', () => {
   const memory = () => { const m = {}; return { get: (k) => Promise.resolve(m[k]), set: (k, v) => { m[k] = v; return Promise.resolve(true); }, m }; };
   it('is kept per layout class as { version, layouts } beside the folds, under its own key', async () => {

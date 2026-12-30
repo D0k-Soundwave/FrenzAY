@@ -1242,7 +1242,7 @@
   text-align: center;
 }
 #app .turn-screen[hidden] { display: none; }
-#app[data-upright="true"] > :not(.turn-screen) { visibility: hidden; }
+#app[data-shut="true"] > :not(.turn-screen) { visibility: hidden; }
 /* Sizes as the boards: the window (desktop-65) here, the phone (phone-41) and the tablet (tablet-47) below. */
 #app .turn-brand { display: flex; align-items: center; gap: 12px; }
 #app .turn-brand .logo { width: 44px; height: 44px; flex: none; }
@@ -1258,11 +1258,11 @@
 #app .turn-to-bar { fill: none; stroke: var(--accent); stroke-width: 2.1; }
 #app :is(.turn-arrow, .turn-arrow-head) { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 #app .turn-line { margin: 0; font-size: 20px; font-weight: 500; line-height: 1.4; max-width: 560px; }
-#app .turn-screen[data-turn="phone"] { gap: 36px; }
-#app .turn-screen[data-turn="phone"] .turn-brand { gap: 10px; }
-#app .turn-screen[data-turn="phone"] .turn-brand .logo { width: 36px; height: 36px; }
-#app .turn-screen[data-turn="phone"] .turn-name { font-size: 26px; }
-#app .turn-screen[data-turn="phone"] .turn-line { font-size: 17px; max-width: 342px; }
+#app .turn-screen[data-turn="device"] { gap: 36px; }
+#app .turn-screen[data-turn="device"] .turn-brand { gap: 10px; }
+#app .turn-screen[data-turn="device"] .turn-brand .logo { width: 36px; height: 36px; }
+#app .turn-screen[data-turn="device"] .turn-name { font-size: 26px; }
+#app .turn-screen[data-turn="device"] .turn-line { font-size: 17px; max-width: 342px; }
 #app .turn-screen[data-turn="tablet"] { gap: 48px; }
 #app .turn-screen[data-turn="tablet"] .turn-brand .logo { width: 48px; height: 48px; }
 #app .turn-screen[data-turn="tablet"] .turn-name { font-size: 34px; }

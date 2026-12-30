@@ -31,6 +31,12 @@ const bar = (page) => page.getByRole('navigation', { name: 'Main menu' });
 const menuButton = (page) => page.locator('#app .menubar .menu-button');
 const items = (page, name) => page.getByRole('menu', { name, exact: true });
 const phone = (page) => page.evaluate(() => document.getElementById('app').dataset.layout === 'phone');
+// A touch-only screen whose short side is under 480 is a phone: it sees only the needs-a-tablet screen (UIX-001;
+// turn-screen-responsive.spec.js), so a test of the app at a phone's size runs by mouse.
+// Read after two frames, so a window just resized has been laid out again.
+const phoneScreen = (page) => page.evaluate(() => new Promise((r) => window.requestAnimationFrame(() => window.requestAnimationFrame(r))).then(() =>
+  document.getElementById('app').dataset.shut === 'true' && document.querySelector('#app .turn-screen').getAttribute('data-turn') === 'device'));
+const PHONE_SKIP = 'a phone sees only the needs-a-tablet screen (turn-screen-responsive.spec.js)';
 
 // Opens the Menu button's panel; the names column. On a phone the button opens the hub page (board phone-215).
 async function openPanel(page) {
@@ -109,6 +115,7 @@ async function nothingOverlaps(page) {
 for (const size of SIZES) {
   test('Simple view at ' + size.name + ': one Menu button, every menu opens, nothing overlaps', async ({ page }, testInfo) => {
     await start(page, testInfo, size, 'simple');
+    test.skip(await phoneScreen(page), PHONE_SKIP);
     await expect(menuButton(page)).toBeVisible();
     await expect(bar(page)).toBeHidden();
     expect(await everyMenuOpens(page, SIMPLE_NAMES)).toBe('button');
@@ -116,6 +123,7 @@ for (const size of SIZES) {
   });
   test('Pro view at ' + size.name + ': the bar where it fits, else the Menu button; every menu opens; nothing overlaps', async ({ page }, testInfo) => {
     await start(page, testInfo, size, 'pro');
+    test.skip(await phoneScreen(page), PHONE_SKIP);
     const how = await everyMenuOpens(page, PRO_NAMES);
     // The bar needs about 916 px beside the other controls (measured 1 December 2026); the rest get the button.
     if (size.width >= 1024) expect(how).toBe('bar');
@@ -141,6 +149,7 @@ test('the Menu button shows an icon and the word, and loses the word below 400 p
   await expect(menuButton(page)).toContainText('Menu');
   await expect(menuButton(page).locator('svg')).toHaveCount(1);
   await page.setViewportSize({ width: 390, height: 300 });
+  test.skip(await phoneScreen(page), PHONE_SKIP);
   await expect(menuButton(page)).toBeVisible();
   await expect(menuButton(page).locator('.menu-button-text')).toBeHidden();
   await expect(menuButton(page)).toHaveAccessibleName('Menu');
@@ -305,7 +314,10 @@ test('an item chosen from the panel runs and closes the panel; the Pro menu item
 });
 
 // Board phone-215 (the old sheet from the left is gone): the Menu button opens the hub page under the header.
+// The phone's hub page: nothing is laid out as a phone any more (UIX-001; D0k, 29 December 2026). A 640 x 360 window
+// is the tablet layout with its Menu button (the tests above); these two leave with the phone files.
 test('on a phone the Menu button opens the hub page: Back to the song, the mini-player, nine big buttons, and no sheet', async ({ page }, testInfo) => {
+  test.skip(true, 'phones are not supported (UIX-001): nothing is laid out as a phone');
   await start(page, testInfo, { width: 640, height: 360 }, 'simple');
   expect(await phone(page)).toBe(true);
   await openPanel(page);
@@ -503,6 +515,7 @@ test('a card goes when the pointer moves from its item to a menu name whose item
 
 // Board phone-215: Back to the song is the way out (there is no sheet to close and no scrim); the Menu button is back after.
 test('on a phone Back to the song leaves the hub, at least 44 px, and the Menu button is back', async ({ page }, testInfo) => {
+  test.skip(true, 'phones are not supported (UIX-001): nothing is laid out as a phone');
   await start(page, testInfo, { width: 640, height: 360 }, 'simple');
   await openPanel(page);
   await expect(page.locator('#app .menu-scrim')).toHaveCount(0);
@@ -549,13 +562,5 @@ test('review pictures: Simple with the Menu open, Pro in a narrow window, a phon
   await page.setViewportSize({ width: 1024, height: 768 });
   await expect(bar(page)).toBeVisible();
   await shoot('desktop-39-pro-1024.png');
-  await page.evaluate(() => window.App.ui.app.store.set({ view: 'simple' }));
-  await page.setViewportSize({ width: 640, height: 360 });
-  await page.reload();
-  await page.evaluate(() => window.App.ui.app.ready);
-  await page.evaluate(() => window.App.ui.app.store.set({ start: false }));
-  await openPanel(page);
-  await hubItem(page, 'File').click();
-  await expect(page.locator('#app .pp-header .pp-title')).toHaveText('File');
-  await shoot('phone-216-menu-file-sideways.png', page.locator('#app .pp-body .pp-menu-item').first());
+  // The phone sheet's picture (phone-216) is no longer taken: nothing is laid out as a phone (UIX-001).
 });

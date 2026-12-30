@@ -379,10 +379,9 @@
     // Sideways only: a screen taller than wide is measured as it is when turned (layoutFor).
     var width = w > h ? w : h;
     var height = w > h ? h : w;
-    // Under 600 tall, by mouse or by touch, a phone on its side (layoutFor's SHORT_WINDOW_HEIGHT; UIX-039).
-    var phone = height < 600 || width < 768;
-    if (phone) return 'phone';
-    return width < 1280 || (coarse && !anyFine) ? 'tablet' : '';
+    // Two layouts, as layoutFor: a computer window from 1280 x 600 is a desktop, every other screen a tablet; nothing
+    // is laid out as a phone (UIX-001; D0k, 29 December 2026).
+    return width < 1280 || height < 600 || (coarse && !anyFine) ? 'tablet' : '';
   };
   (function () {
     var w = window;

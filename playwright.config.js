@@ -68,7 +68,9 @@ const base = [
   { name: 'tablet-landscape', testMatch: responsive, use: { ...devices['Galaxy Tab S4 landscape'], viewport: { width: 1024, height: 768 } } },
   // The size the tablet review pictures are taken at.
   { name: 'tablet-wide-landscape', testMatch: responsive, use: { ...devices['Galaxy Tab S4 landscape'], viewport: { width: 1180, height: 820 } } },
-  { name: 'phone-landscape', testMatch: responsive, use: { ...devices['Pixel 7 landscape'], viewport: { width: 844, height: 390 } } },
+  // Phones are not supported (UIX-001; D0k, 29 December 2026): a phone sees only the needs-a-tablet screen, so the
+  // phone project runs that screen's test only.
+  { name: 'phone-landscape', testMatch: /turn-screen-responsive\.spec\.js/, use: { ...devices['Pixel 7 landscape'], viewport: { width: 844, height: 390 } } },
 ];
 
 const projects = [];

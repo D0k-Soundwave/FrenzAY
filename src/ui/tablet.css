@@ -314,3 +314,23 @@
 #app[data-layout="tablet"] .part-chip .chip-channel { display: flex; flex-wrap: wrap; column-gap: 0.25em; max-width: 100%; height: 14px; line-height: 14px; overflow: hidden; }
 #app[data-layout="tablet"] .part-chip .chip-channel > span { white-space: nowrap; }
 #app[data-layout="tablet"] .drum-channel { display: none; }
+
+/* The short form (UIX-039, layout.md 2): a mouse window laid out as a tablet whose work area is under its minimum even
+   with the dock and the keyboard folded (ui.fitPanels, short). Nothing changes size: the work column scrolls up and
+   down (UIX-021), and on the Write stage the work row is held at its least (layout.js MOUSE_TABLET.least), so Pro's
+   tracker keeps its 8 rows and Simple's roll its room; the stage tabs and the folded dock scroll with it. */
+#app[data-layout="tablet"][data-short="true"] .work { overflow-y: auto; }
+#app[data-layout="tablet"][data-short="true"][data-view="pro"] .work-row:has(> .editor .editor-pro:not([hidden])) { flex: 1 0 412px; min-height: 412px; }
+/* A touch tablet's keyboard stays under the grid (fitPanels): the work row holds it as well [C: 412 + 136 = 548]. */
+#app[data-layout="tablet"][data-short="true"][data-view="pro"] .work-row:has(> .editor .editor-pro:not([hidden]) > .touch-dock:not([hidden])) { flex-basis: calc(412px + var(--h-keys, 136px)); min-height: calc(412px + var(--h-keys, 136px)); }
+#app[data-layout="tablet"][data-short="true"][data-view="simple"] .work-row:has(.write:not([hidden])) { flex: 1 0 540px; min-height: 540px; }
+/* The status bar in a narrow tablet window: the hint gives way (its words end with dots, whole on hover); the Keys
+   word, Theme and the chip clock keep their widths, so none is drawn over its neighbour (layout.md 3.3).
+   By mouse only: the tablets' own bar is as recorded in the layout snapshot. */
+@media (pointer: fine) {
+  #app[data-layout="tablet"] .status > :is(.status-keys, .status-button, .mono) { flex: none; }
+  #app[data-layout="tablet"] .status > .status-hint { min-width: 0; }
+}
+/* How it fits keeps its width beside the room key's words, which wrap (layout.md 3.3). */
+#app[data-layout="tablet"] .room-legend > .how-it-fits-button { flex: none; }
+#app[data-layout="tablet"] .room-legend > .room-always { min-width: 0; }

@@ -20,12 +20,12 @@ const { SCREENS, rowFaults, overlaps, workArea } = require('../helpers/screen-ch
 const { reviewDir } = require('../helpers/review-dir.js');
 
 // The sizes set by the test itself: one project runs them (the desktop Chromium of the folder; Chrome in the release
-// set). The day set runs a cut of four sizes, one of each kind (layout.md 8.1; the release set runs all 14).
-const DAY_CUT = ['desktop-1280x720', 'zoom150-1920x1080', 'phone-844x390', 'tablet-1024x768'];
+// set). The day set runs a cut of four sizes (layout.md 8.1; the release set runs all 12).
+const DAY_CUT = ['desktop-1280x720', 'zoom150-1920x1080', 'zoom200-1920x1080', 'tablet-1024x768'];
 function once() {
   test.skip(!/^folder-(chromium|chrome)$/.test(test.info().project.name), 'the sizes are set by the test itself; one project is enough');
   test.skip(test.info().project.name === 'folder-chromium' && process.env.SIZE_CHECK !== 'all' && DAY_CUT.indexOf(test.info().titlePath[1].replace(/^at /, '')) === -1,
-    'the day set runs four of the 14 sizes; the release set (Chrome) runs all');
+    'the day set runs four of the 12 sizes; the release set (Chrome) runs all');
 }
 
 // The work area's minimum (layout.md 2): 12 tracker rows on a desktop, 8 on a tablet (the screen type the app chose);
@@ -114,8 +114,8 @@ for (const size of SIZES) {
             const low = minimumFaults(size, screen, w, layout);
             const saveCut = await saveStateCut(page);
             if (saveCut) low.push('the save state "' + saveCut + '" is cut short beside a long title');
-            // Under 600 px tall the screen type is the phone's, by mouse or by touch (D0k, 23 December 2026).
-            if (size.height < 600 && layout !== 'phone') low.push('laid out as ' + layout + ', not as a phone, under 600 px tall');
+            // Under 600 px tall the screen type is the tablet's, by mouse or by touch: nothing is laid out as a phone (UIX-001).
+            if (size.height < 600 && layout !== 'tablet') low.push('laid out as ' + layout + ', not as a tablet, under 600 px tall');
             console.log('SIZE-CHECK ' + size.id + ' ' + tag + ' rows=' + (rows.rows + bars.length) + ' worst=' + worst.toFixed(4) + ' outside=' + cut.length + ' overlaps=' + lap.length +
               ' tracker=' + (w.trackerRows === undefined ? '-' : w.trackerRows) + ' roll=' + (w.rollHeight === undefined ? '-' : w.rollHeight) + ' width=' + (w.width === undefined ? '-' : w.width));
             rows.faults.forEach((f) => bad.push(tag + ' row ' + f.row + ' centres ' + f.spread + ' px apart (raw ' + f.raw + '): ' + f.items));

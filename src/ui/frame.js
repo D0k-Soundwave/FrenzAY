@@ -2605,6 +2605,10 @@
     // Shown or not, for each place that is not the desktop's dock (whose Keyboard tab says it): a tablet and a phone
     // show it at first, the Timeline layout on a tablet keeps it waiting, Simple view keeps it waiting.
     var keysShown = { tablet: true, phone: true, 'tablet-timeline': false, 'phone-timeline': false, simple: false };
+    // The fold engine folded the tablet's keyboard in a short mouse window (ui.fitPanels, keysFolded); the user
+    // opened it on purpose in this layout class (it then stays open).
+    var keysFolded = false;
+    var keysPinned = false;
     function keysPlace(state) {
       if (state.view === 'simple') return 'simple';
       if (state.view !== 'pro') return null;
@@ -2616,6 +2620,8 @@
     function keysAreOn(state) {
       if (keysPlace(state) === 'dock') return dockTab === 'keyboard' && state.panels.bottom === 'dock';
       var f = keysFlag(state);
+      // Folded by the short form (layout.md 2.1, UIX-039): the keyboard button and Alt+K bring it back.
+      if (keysFolded && keysPlace(state) === 'grid') return false;
       return Object.prototype.hasOwnProperty.call(keysShown, f) ? keysShown[f] : true;
     }
     function setKeysOn(on) {
@@ -2627,6 +2633,9 @@
         return;
       }
       keysShown[keysFlag(state)] = on;
+      // Asked for: the short form leaves it open from now on, and the work column scrolls instead (layout.md 2).
+      keysPinned = on;
+      if (on) keysFolded = false;
       placeKeys();
       // On a tablet the keyboard and the mixer are never both open when that leaves the tracker under its 8 rows
       // (layout.md 6.1): opening the keyboard puts the mixer away.
@@ -3675,6 +3684,13 @@
       var d = keyDock ? keyDock.element : null;
       return cls === 'tablet' && store.state.view === 'pro' && !!d && !d.hidden && !!proEl && d.parentNode === proEl && !proEl.hidden;
     }
+    // Whether it would be on the screen but for the short form's fold: what the fold engine reckons with, so a fold
+    // does not undo itself on the next measure.
+    function keysWanted() {
+      var d = keyDock ? keyDock.element : null;
+      if (!keysFolded) return keysOpen();
+      return cls === 'tablet' && store.state.view === 'pro' && !!d && !!proEl && d.parentNode === proEl && !proEl.hidden;
+    }
     var sheetsFor = null;      // the layout whose style sheets have been asked for
     var phonePages = null;     // the phone's music page and its pages, once built
     var phonePagesLoading = false;
@@ -3741,6 +3757,7 @@
       var layout = ui.layoutFor({
         width: win.innerWidth, height: win.innerHeight, pointer: coarse ? 'coarse' : 'fine',
         anyFine: !!(win.matchMedia && win.matchMedia('(any-pointer: fine)').matches),
+        screenShort: win.screen ? Math.min(win.screen.width, win.screen.height) : undefined,
         overrides: choices ? choices.overrides() : undefined
       });
       root.setAttribute('data-layout', layout.cls);
@@ -3764,6 +3781,8 @@
       }
       root.setAttribute('data-orientation', layout.orientation);
       root.setAttribute('data-upright', layout.upright ? 'true' : 'false');
+      // A phone, a window under the floor or an upright screen: only the turn screen is shown (UIX-001, UIX-021).
+      root.setAttribute('data-shut', layout.shut ? 'true' : 'false');
       // The drum boxes as a tab beside the roll: on a phone and in a window under 600 px tall (UIX-039).
       root.setAttribute('data-drums-tab', layout.drumsTab ? 'true' : 'false');
       if (layout.turn) {
@@ -3771,13 +3790,17 @@
         turnLine.textContent = t('turn.' + layout.turn);
         if (turnPicture.getAttribute('data-for') !== layout.turn) {
           turnPicture.setAttribute('data-for', layout.turn);
-          turnPicture.innerHTML = TURN_PICTURES[layout.turn];
+          // A phone is shown the words alone: there is nothing it can turn to (no board draws a picture for it).
+          // A window under the floor has the window's picture.
+          var picture = TURN_PICTURES[layout.turn === 'small' ? 'window' : layout.turn];
+          turnPicture.innerHTML = picture || '';
+          turnPicture.hidden = !picture;
         }
       }
-      turnScreen.hidden = !layout.upright;
+      turnScreen.hidden = !layout.shut;
       store.set({ layoutClass: layout.cls, orientation: layout.orientation, touch: !!coarse, drumsTab: layout.drumsTab });
       var classChanged = layout.cls !== cls;
-      if (classChanged) { pinned = {}; }
+      if (classChanged) { pinned = {}; keysPinned = false; }
       cls = layout.cls;
       // The Text size chosen is drawn as chosen, every size on every screen (UIX-043; ruling of 22 December 2026): the
       // rows then fold further by their written orders (layout.md 3), refitted here in the same task, so nothing is
@@ -3795,10 +3818,17 @@
       root.setAttribute('data-scale', String(scale));
       var own = (choices && choices.overrides()[cls]) || {};
       var pin = { left: !!(own.left || pinned.left), right: !!(own.right || pinned.right), bottom: !!(own.bottom || pinned.bottom) };
+      pin.keys = keysPinned;
       fit = ui.fitPanels({
-        width: win.innerWidth / scale, height: win.innerHeight / scale, cls: cls, view: store.state.view, touchKeys: keysOpen(),
-        panels: layout.panels, sizes: sizesKept(), pinned: pin
+        width: win.innerWidth / scale, height: win.innerHeight / scale, cls: cls, view: store.state.view, fine: !store.state.touch,
+        touchKeys: keysWanted(), panels: layout.panels, sizes: sizesKept(), pinned: pin
       });
+      // The short form (UIX-039, layout.md 2): the keyboard folded or back, the work column scrolling, the drum tab.
+      if (fit.keysFolded !== keysFolded) { keysFolded = fit.keysFolded; placeKeys(); }
+      root.setAttribute('data-short', fit.short ? 'true' : 'false');
+      var tab = layout.drumsTab || fit.short;
+      root.setAttribute('data-drums-tab', tab ? 'true' : 'false');
+      if (store.state.drumsTab !== tab) store.set({ drumsTab: tab });
       var want = {};
       PANEL_NAMES.forEach(function (p) { want[p] = classChanged || again === true || !pin[p] ? fit.panels[p] : store.state.panels[p]; });
       var differs = PANEL_NAMES.some(function (p) { return want[p] !== store.state.panels[p]; });
@@ -3845,6 +3875,12 @@
       showSizes();
     });
     if (win.addEventListener) win.addEventListener('resize', function () { measure(); });
+    // The short form (UIX-039) reckons with the keyboard under the Pro grid: a change of the screen shown on a tablet
+    // fits the panels again, so the keyboard is folded or back for the screen now shown.
+    store.subscribe(function (state, changed) {
+      if (placing || cls !== 'tablet' || !['view', 'stage', 'proLayout', 'start', 'library'].some(function (k) { return changed.indexOf(k) !== -1; })) return;
+      measure();
+    });
 
     // On a tablet the touch keyboard and the mixer are never both open when that would leave the tracker under its
     // 8 rows (layout.md 6.1): opening one puts the other away, and the one put away shows on its bar.

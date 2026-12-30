@@ -3296,6 +3296,10 @@ One line under the picture, on the turn screen (boards phone-41, tablet-47, desk
 | `turn.phone` | "Turn your phone sideways to carry on." |
 | `turn.tablet` | "Turn your tablet sideways to carry on." |
 | `turn.window` | "Make the window wider to carry on." |
+| `turn.device` | "{app} needs a tablet or a computer." |
+| `turn.small` | "Make the window bigger to carry on." |
+
+Added 30 December 2026: `turn.device` is the only line a touch screen too small for a tablet sees (phones are not supported, UIX-001; no picture). `turn.small` is the line for a mouse window under the floor in both directions; `turn.window` stays for a window that is only too narrow. `turn.phone` is no longer shown.
 
 ## BO. Tempos that play only approximately (7 December 2026)
 

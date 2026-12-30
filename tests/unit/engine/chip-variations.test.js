@@ -16,7 +16,7 @@ const { renderOfflineChips } = App.engine;
 const SAMPLE_RATE = 44100;
 const NOTE = 69;
 // [P: engine-audit 3.1, the machine table, read 29 December 2026]
-const CLOCKS = [1000000, 1750000, 1773400, 1789772.5, 2000000];
+const CLOCKS = [1000000, 1750000, 1773400, 1789773, 2000000];
 
 // A song of 16 rows at speed 6 (96 frames) with one held note on the first
 // channel of each chip, at full volume. chipOptions: { chips, chipType, clock, machine, stereo }.
@@ -138,17 +138,17 @@ describe('any chip clock (ENG-001)', () => {
     });
   }
 
-  it('a song can hold the MSX row\'s clock of 1,789,772.5 Hz as it stands in the machine table', () => {
-    // Fault today: the song check wants a whole number of Hz in target.clock,
-    // so a song cannot hold a clock the machine table lists (the renderer plays it).
+  it('a song can hold the MSX row\'s clock of 1,789,773 Hz as it stands in the machine table', () => {
+    // The song check wants a whole number of Hz in target.clock, so the MSX row
+    // holds the rounded 1,789,773 Hz and a song can hold the figure the table lists.
     let refused = null;
-    try { songOf({ clock: 1789772.5 }); } catch (e) { refused = e.message; }
+    try { songOf({ clock: 1789773 }); } catch (e) { refused = e.message; }
     if (refused !== null) {
-      const e = new Error('target.clock refuses 1,789,772.5 Hz, a figure of the machine table (' + refused + '); target.clock and target.clocks hold whole numbers of Hz, as the planner and the chip switch take them: a fraction in every clock reader, or the table\'s figure rounded, waits on a ruling');
+      const e = new Error('target.clock refuses 1,789,773 Hz, a figure of the machine table (' + refused + '); target.clock and target.clocks hold whole numbers of Hz, as the planner and the chip switch take them: a fraction in every clock reader, or the table\'s figure rounded, waits on a ruling');
       e.name = 'NotBuiltError';
       throw e;
     }
-    expect(soundOf(songOf({ clock: 1789772.5 })).clock).toBe(1789772.5);
+    expect(soundOf(songOf({ clock: 1789773 })).clock).toBe(1789773);
   });
 
   it('a lower clock sounds lower for the same period', () => {

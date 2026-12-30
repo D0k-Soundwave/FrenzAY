@@ -195,7 +195,7 @@ labelAt(pattern, at)      // the label on a cell, or null
 Loaded right after `src/core/machines.js`, whose rows hold every machine's clocks (ENG-016).
 ```js
 // App.core.CLOCKS: a read-out of the machine table, each row's chip clock (a row that plays as another is listed under it):
-//   { ZX128: 1773400, PENTAGON: 1750000, CPC: 1000000, MSX: 1789772.5, ATARI_ST: 2000000 }
+//   { ZX128: 1773400, PENTAGON: 1750000, CPC: 1000000, MSX: 1789773, ATARI_ST: 2000000 }
 export function noteToFrequency(midiNote, a4 = 440) {}          // equal temperament
 export function periodForFrequency(freq, clock) {}               // round(clock / (16 * freq)), clamped 1..4095
 export function frequencyForPeriod(period, clock) {}             // clock / (16 * period)

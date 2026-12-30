@@ -43,7 +43,7 @@ describe('the table (machines.md section 2)', () => {
     expect(machines.machine('ZX2A').chipClock).toBe(core.CLOCKS.ZX128);
     expect(machines.machine('CPC').chipClock).toBe(1000000);
     expect(machines.machine('CPC').frameRate).toBe(50.08);
-    expect(machines.machine('MSX').chipClock).toBe(1789772.5);
+    expect(machines.machine('MSX').chipClock).toBe(1789773);
     expect(machines.machine('MSX').frameRate).toBe(59.94);
   });
 

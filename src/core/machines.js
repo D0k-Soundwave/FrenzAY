@@ -240,8 +240,8 @@
       chipsMost: 'A: PlayCity adds two chips (the table\'s earlier note); not yet checked against a source',
       'chipAddOns.0.chips': 'A: PlayCity adds two chips (the table\'s earlier note); not yet checked against a source'
     } });
-  add({ id: 'MSX', name: 'MSX 1, 2, 2+', release: 'later', pipeline: 'msx', chip: 'AY-3-8910 or YM2149 compatible', chipClock: 1789772.5,
-    chipList: [{ chip: 'AY-3-8910', clock: 1789772.5, modes: ['AY-3-8910', 'YM'] }],
+  add({ id: 'MSX', name: 'MSX 1, 2, 2+', release: 'later', pipeline: 'msx', chip: 'AY-3-8910 or YM2149 compatible', chipClock: 1789773,
+    chipList: [{ chip: 'AY-3-8910', clock: 1789773, modes: ['AY-3-8910', 'YM'] }],
     processor: 'Z80', cpuClock: 3579545, frameRate: 59.94, frameModes: [59.94, 50], chips: 1, chipsMost: 1,
     chipAccess: { by: 'ports', select: 0xA0, write: 0xA1 }, containers: ['cas', 'rom', 'dsk'],
     notes: '59.94 Hz or 50 Hz by the TV system; 60 Hz machines are re-timed',

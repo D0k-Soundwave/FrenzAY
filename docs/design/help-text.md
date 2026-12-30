@@ -4170,3 +4170,14 @@ Glossary (with the † entries at the top of this file):
 | Event marker † | event, Ev | A value 01 to FF put on a row (Pro, the Ev column) that your program reads while the music plays, to know which frame something happens on: a beat, a drop, the end of a part. | Saved only in the .asm and binary. The machine guide, section 5, shows the bytes and a short example. |
 | Steady chip timing † | steady writes | An export setting, off by default, that makes the player write the sound chip at the same moment in every frame. For effects timed inside a frame; the music comes one frame later. | The machine guide, section 7a. Events say which frame; steady timing says when in the frame. |
 
+## CB. The one player in Save as and Settings (30 December 2026)
+
+Every Spectrum export uses the one complete player (EXP-044). These replace every ready-check line that named a form, a player or a trimmed player.
+
+| Id | Words |
+|---|---|
+| `export.form.one` | Uses {app}'s one player: {n} bytes, the same in every export for this machine. |
+| `export.form.one-set` | One copy of {app}'s player for all {count} songs: {n} bytes. |
+
+Retired with the compact and stream players (remove the strings, their help and any setting that chose between them): `export.form.stream`, `export.form.stream-cannot`, `export.form.stream-big`, `export.form.trimmed`, the Smallest / Quickest player choice, the Smallest / Compact (XAY) / Stream form choice in Save as and its "song form for all work" in Settings > Files, and every ready-check line in sections K, Q, S.4, T and AG that says which form or player was picked or why. Share's "nearest form" offer stays only if it is about something other than the Spectrum player form; if it is about that form, it goes too.
+

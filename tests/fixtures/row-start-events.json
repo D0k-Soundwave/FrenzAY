@@ -53,7 +53,7 @@
       },
       "smallest asm .asm": {
        "length": 6073,
-       "sha": "1db7160aa12179a0cab0d3f0103f95f3909b9941a10e742fde57e9daf8aa32c6"
+       "sha": "dbe6aff9410058a8da5dde5c98385d5ed6f24f59658ebfc147364167dde4afed"
       },
       "smallest bin -128k.bin": {
        "length": 491,
@@ -69,7 +69,7 @@
       },
       "compact asm .asm": {
        "length": 15314,
-       "sha": "da25662a70a11c433416d03e72d9087758ebb081cabc53f5c6c178b10f579e4d"
+       "sha": "b49ee94cf2565a03e0c46df16e01ffacaed682b37ff99553a97fa35ee423451e"
       },
       "compact bin -128k.bin": {
        "length": 1102,
@@ -85,7 +85,7 @@
       },
       "stream asm .asm": {
        "length": 6073,
-       "sha": "1db7160aa12179a0cab0d3f0103f95f3909b9941a10e742fde57e9daf8aa32c6"
+       "sha": "dbe6aff9410058a8da5dde5c98385d5ed6f24f59658ebfc147364167dde4afed"
       },
       "stream bin -128k.bin": {
        "length": 491,
@@ -214,7 +214,7 @@
       },
       "smallest asm .asm": {
        "length": 6065,
-       "sha": "5c817a4aab90bd8b61611bc6c362475fc594ab67f11cccb13f909fa694f27c2d"
+       "sha": "d560866ebaa2c58e31c0dbf436c1fb5ab4058483c561bf2ebdd871595dbf8c2c"
       },
       "smallest bin -pentagon.bin": {
        "length": 491,
@@ -230,7 +230,7 @@
       },
       "compact asm .asm": {
        "length": 16355,
-       "sha": "c1501df1753c97508cdd4900e9567ccb04fdc9414f9f31a7109659a16132c3d4"
+       "sha": "775be333abcb80164c08f8724c9eac85f6904af319bc2ce661d2074e8d6d8c8b"
       },
       "compact bin -pentagon.bin": {
        "length": 1184,
@@ -246,7 +246,7 @@
       },
       "stream asm .asm": {
        "length": 6065,
-       "sha": "5c817a4aab90bd8b61611bc6c362475fc594ab67f11cccb13f909fa694f27c2d"
+       "sha": "d560866ebaa2c58e31c0dbf436c1fb5ab4058483c561bf2ebdd871595dbf8c2c"
       },
       "stream bin -pentagon.bin": {
        "length": 491,
@@ -377,7 +377,7 @@
       },
       "smallest asm .asm": {
        "length": 6633,
-       "sha": "6ff71bfc100f49eaca5f4c0c3adf1690692f74d11ecf2684f9125faf045d874a"
+       "sha": "59b48b9b763f0560dc4de679c4a1333f2d92682fabc82a35e66a9891da507091"
       },
       "smallest bin -128k.bin": {
        "length": 605,
@@ -393,7 +393,7 @@
       },
       "compact asm .asm": {
        "length": 17321,
-       "sha": "a639a24c87c404f4e908fb0c5659f4717b09cf65369c38003dbf2842d7fdd2f0"
+       "sha": "9cb41f7335e3c8719f9d97d9c5542d5390250b4ce632399c41fc241a4b96bf9a"
       },
       "compact bin -128k.bin": {
        "length": 1257,
@@ -409,7 +409,7 @@
       },
       "stream asm .asm": {
        "length": 6633,
-       "sha": "6ff71bfc100f49eaca5f4c0c3adf1690692f74d11ecf2684f9125faf045d874a"
+       "sha": "59b48b9b763f0560dc4de679c4a1333f2d92682fabc82a35e66a9891da507091"
       },
       "stream bin -128k.bin": {
        "length": 605,
@@ -538,7 +538,7 @@
       },
       "smallest asm .asm": {
        "length": 6611,
-       "sha": "034b44dbdab166ff6d5c261dbd3b8b0ccd54aabedc2aae3b09625f6b8f83a06b"
+       "sha": "f90f79373e1a4e790c55545da215a409a539ec2ddb5b133c24782aa36d47c463"
       },
       "smallest bin -pentagon.bin": {
        "length": 602,
@@ -554,7 +554,7 @@
       },
       "compact asm .asm": {
        "length": 18477,
-       "sha": "f613279ae1aeda77adb464415ce8bb1e0e8b69877de29141abe60464d75d195c"
+       "sha": "91eabd03bd835d03b61f76a718dc5b49898aef15e265ae04717827689111465f"
       },
       "compact bin -pentagon.bin": {
        "length": 1341,
@@ -570,7 +570,7 @@
       },
       "stream asm .asm": {
        "length": 6611,
-       "sha": "034b44dbdab166ff6d5c261dbd3b8b0ccd54aabedc2aae3b09625f6b8f83a06b"
+       "sha": "f90f79373e1a4e790c55545da215a409a539ec2ddb5b133c24782aa36d47c463"
       },
       "stream bin -pentagon.bin": {
        "length": 602,
@@ -701,7 +701,7 @@
       },
       "smallest asm .asm": {
        "length": 5440,
-       "sha": "fc0c694d21ed9fb4c08185574c7b3d07827a18afae8839e697b49726ff3d9d3e"
+       "sha": "a974e41f26a9b822d4f4e725b78b5775dce3f87c6b9ab6895bc2866309a9d880"
       },
       "smallest bin -128k.bin": {
        "length": 432,
@@ -717,7 +717,7 @@
       },
       "compact asm .asm": {
        "length": 16393,
-       "sha": "6b3fe5580c44c0d78a9078076a7bd355e590fe9be2dca0b18286fa05851caada"
+       "sha": "6efd170f6fe1d33d802915af97c2ed56dfa8754cf933838b3fba8cc9046b96a3"
       },
       "compact bin -128k.bin": {
        "length": 1186,
@@ -733,7 +733,7 @@
       },
       "stream asm .asm": {
        "length": 5440,
-       "sha": "fc0c694d21ed9fb4c08185574c7b3d07827a18afae8839e697b49726ff3d9d3e"
+       "sha": "a974e41f26a9b822d4f4e725b78b5775dce3f87c6b9ab6895bc2866309a9d880"
       },
       "stream bin -128k.bin": {
        "length": 432,
@@ -862,7 +862,7 @@
       },
       "smallest asm .asm": {
        "length": 5432,
-       "sha": "400d1e7b8e1b574f403cb53917db5d8826573bcd5a2602d57b80857eb9ddce8d"
+       "sha": "6965995c1902edc0a75d4399c092f93d151ea3fd6c17ded52ce3dc7c2fbd765d"
       },
       "smallest bin -pentagon.bin": {
        "length": 432,
@@ -878,7 +878,7 @@
       },
       "compact asm .asm": {
        "length": 17375,
-       "sha": "e3acdcf19849635fc9bf2217e63f578d3c9d74f88256217ae5653e102bd815f1"
+       "sha": "c39b66959ffb1ea2c3f6b8d0e06130d5d7e2c81227614ae4bc16e373efcc176a"
       },
       "compact bin -pentagon.bin": {
        "length": 1266,
@@ -894,7 +894,7 @@
       },
       "stream asm .asm": {
        "length": 5432,
-       "sha": "400d1e7b8e1b574f403cb53917db5d8826573bcd5a2602d57b80857eb9ddce8d"
+       "sha": "6965995c1902edc0a75d4399c092f93d151ea3fd6c17ded52ce3dc7c2fbd765d"
       },
       "stream bin -pentagon.bin": {
        "length": 432,
@@ -1025,7 +1025,7 @@
       },
       "smallest asm .asm": {
        "length": 7239,
-       "sha": "de60b26993cb3e363e8182aa17a8a032ef4de465fd7dfce40a2c5a2ad1939baa"
+       "sha": "e99bf0beb5949d450c9e0cfe85d87626c05dfced812c02b40f3afb753780a6e0"
       },
       "smallest bin -128k.bin": {
        "length": 720,
@@ -1041,7 +1041,7 @@
       },
       "compact asm .asm": {
        "length": 16324,
-       "sha": "5cb3fb30e114f2f1184009330983b926f1eeb1b33ab237a472ff6c7d444f5992"
+       "sha": "b116a30972899293b7bbb5cf80c49af9e57dc64c8368e577086946d2e6455000"
       },
       "compact bin -128k.bin": {
        "length": 1205,
@@ -1057,7 +1057,7 @@
       },
       "stream asm .asm": {
        "length": 7239,
-       "sha": "de60b26993cb3e363e8182aa17a8a032ef4de465fd7dfce40a2c5a2ad1939baa"
+       "sha": "e99bf0beb5949d450c9e0cfe85d87626c05dfced812c02b40f3afb753780a6e0"
       },
       "stream bin -128k.bin": {
        "length": 720,
@@ -1186,7 +1186,7 @@
       },
       "smallest asm .asm": {
        "length": 7144,
-       "sha": "b8184f5b28fa4e4666e3fbf2f4fbd72501b5e0be2c65426da77045d52c708720"
+       "sha": "6fed94fe1107d48bf30f9fc7f0083fa5119ce2ce95d92d61e5b8d768671d513b"
       },
       "smallest bin -pentagon.bin": {
        "length": 703,
@@ -1202,7 +1202,7 @@
       },
       "compact asm .asm": {
        "length": 17323,
-       "sha": "d517da3e38d7255c634e507db9f80fd74575da54c16b7a4fb92dbaf6ae8fc730"
+       "sha": "30c72580cd4c55c9ce7c13f275420a51b6546a0358be88732035386d626fa36e"
       },
       "compact bin -pentagon.bin": {
        "length": 1286,
@@ -1218,7 +1218,7 @@
       },
       "stream asm .asm": {
        "length": 7144,
-       "sha": "b8184f5b28fa4e4666e3fbf2f4fbd72501b5e0be2c65426da77045d52c708720"
+       "sha": "6fed94fe1107d48bf30f9fc7f0083fa5119ce2ce95d92d61e5b8d768671d513b"
       },
       "stream bin -pentagon.bin": {
        "length": 703,
@@ -1349,7 +1349,7 @@
       },
       "smallest asm .asm": {
        "length": 6290,
-       "sha": "1d56e28b5967f5d4b9099de0920fe7d22f31bf2bf2ea948b87c2efa2c42ad672"
+       "sha": "bde0ef03f11e7685bf8c8a5fca64a4ada25acbd527670a6c05ce04a9db54acb2"
       },
       "smallest bin -128k.bin": {
        "length": 589,
@@ -1365,7 +1365,7 @@
       },
       "compact asm .asm": {
        "length": 24073,
-       "sha": "af0a877eae6f78bb01829670f77a91833c7996cce00773a5e49af17640cb85d4"
+       "sha": "038f1eb843958ab17edac06dee142bac16211151323cbde1b9113d66fd7b1818"
       },
       "compact bin -128k.bin": {
        "length": 1751,
@@ -1381,7 +1381,7 @@
       },
       "stream asm .asm": {
        "length": 6290,
-       "sha": "1d56e28b5967f5d4b9099de0920fe7d22f31bf2bf2ea948b87c2efa2c42ad672"
+       "sha": "bde0ef03f11e7685bf8c8a5fca64a4ada25acbd527670a6c05ce04a9db54acb2"
       },
       "stream bin -128k.bin": {
        "length": 589,
@@ -1510,7 +1510,7 @@
       },
       "smallest asm .asm": {
        "length": 7954,
-       "sha": "3c5a651403705ef511982ac53abe06af1be9fca4a16c2689b32f771f46524610"
+       "sha": "889cc720de16cdd89a4d6a014c173afee140f642798dd011dc41e9571c1dd5c0"
       },
       "smallest bin -pentagon.bin": {
        "length": 841,
@@ -1526,7 +1526,7 @@
       },
       "compact asm .asm": {
        "length": 25520,
-       "sha": "915b5b88c7ac9dcd1cbf012f6147eba52d37b997f8830c96e2614fcc04a158ea"
+       "sha": "2e264526aed8af1c7c066499905cbd9f21aeeb5e7468c939675bccfbf312e4fd"
       },
       "compact bin -pentagon.bin": {
        "length": 1895,
@@ -1542,7 +1542,7 @@
       },
       "stream asm .asm": {
        "length": 7954,
-       "sha": "3c5a651403705ef511982ac53abe06af1be9fca4a16c2689b32f771f46524610"
+       "sha": "889cc720de16cdd89a4d6a014c173afee140f642798dd011dc41e9571c1dd5c0"
       },
       "stream bin -pentagon.bin": {
        "length": 841,
@@ -1673,7 +1673,7 @@
       },
       "smallest asm .asm": {
        "length": 40449,
-       "sha": "6eb3baf89a394d10394bce5e1874e6a3df0c1fca0b1324f08c67bc3b499ec2f4"
+       "sha": "bae26e1bcd441675c84a8b7f5f1c23ca6132785e2d94d27f61a06ea1595b4c5a"
       },
       "smallest bin -128k.bin": {
        "length": 4911,
@@ -1689,7 +1689,7 @@
       },
       "compact asm .asm": {
        "length": 40449,
-       "sha": "6eb3baf89a394d10394bce5e1874e6a3df0c1fca0b1324f08c67bc3b499ec2f4"
+       "sha": "bae26e1bcd441675c84a8b7f5f1c23ca6132785e2d94d27f61a06ea1595b4c5a"
       },
       "compact bin -128k.bin": {
        "length": 4911,
@@ -1705,7 +1705,7 @@
       },
       "stream asm .asm": {
        "length": 106515,
-       "sha": "dcb20f73cc69d1731588380b27cf0cc9f3627c362a2b5d64f5add2cc85c3ff16"
+       "sha": "9aca52289de3d82219a1f4e53df60fefcc5c44ceb215662cd269550f2f8bb787"
       },
       "stream bin -128k.bin": {
        "length": 20100,
@@ -1834,7 +1834,7 @@
       },
       "smallest asm .asm": {
        "length": 39455,
-       "sha": "1793eaaa44a4b1c4596402f1486ad91582ae679e10c8f71852c41f5d60f04d84"
+       "sha": "92ebc0c9953e994463e0b378508ef80028ad7e7269ab830c20007482da4bd33e"
       },
       "smallest bin -pentagon.bin": {
        "length": 4827,
@@ -1850,7 +1850,7 @@
       },
       "compact asm .asm": {
        "length": 39455,
-       "sha": "1793eaaa44a4b1c4596402f1486ad91582ae679e10c8f71852c41f5d60f04d84"
+       "sha": "92ebc0c9953e994463e0b378508ef80028ad7e7269ab830c20007482da4bd33e"
       },
       "compact bin -pentagon.bin": {
        "length": 4827,
@@ -1866,7 +1866,7 @@
       },
       "stream asm .asm": {
        "length": 104304,
-       "sha": "e6a6320faa1ddba6d4f24ba94800627b29da81a39c9f5fc90a5533f27a8643f0"
+       "sha": "9dff19796fbdfaa8faa2365fc5e95a0938fbe5850cc25e027a240b00196bd3c2"
       },
       "stream bin -pentagon.bin": {
        "length": 19843,
@@ -1997,7 +1997,7 @@
       },
       "smallest asm .asm": {
        "length": 60916,
-       "sha": "369c4e3f4ac99ed9039a76a0b7fae1e57ea72efdd66317e06130e4bff343bcde"
+       "sha": "e42d8d9b99dc2b919755872a48019352190bb024e3a188fa0bfc1e6205611f85"
       },
       "smallest bin -128k.bin": {
        "length": 8792,
@@ -2013,7 +2013,7 @@
       },
       "compact asm .asm": {
        "length": 60916,
-       "sha": "369c4e3f4ac99ed9039a76a0b7fae1e57ea72efdd66317e06130e4bff343bcde"
+       "sha": "e42d8d9b99dc2b919755872a48019352190bb024e3a188fa0bfc1e6205611f85"
       },
       "compact bin -128k.bin": {
        "length": 8792,
@@ -2029,7 +2029,7 @@
       },
       "stream asm .asm": {
        "length": 147783,
-       "sha": "7a220ca550fe876c6bff9d3b57520d05dcc6f1241654789b891bdba1f4a4b7b3"
+       "sha": "6d1087ea44f0be36a84c014bea733b3c6bc3038d9ab228e93d5329eb5d54fd14"
       },
       "stream bin -128k.bin": {
        "length": 28598,
@@ -2158,7 +2158,7 @@
       },
       "smallest asm .asm": {
        "length": 59652,
-       "sha": "f00d58afb85837af3699ff8dc95a1587e3ba917f60cc2af1cf6c786a45e9375d"
+       "sha": "8f457ed7ed18b6aac75ceb25357a2eb0878238458b8afe6d7f952c8e7557683d"
       },
       "smallest bin -pentagon.bin": {
        "length": 8652,
@@ -2174,7 +2174,7 @@
       },
       "compact asm .asm": {
        "length": 59652,
-       "sha": "f00d58afb85837af3699ff8dc95a1587e3ba917f60cc2af1cf6c786a45e9375d"
+       "sha": "8f457ed7ed18b6aac75ceb25357a2eb0878238458b8afe6d7f952c8e7557683d"
       },
       "compact bin -pentagon.bin": {
        "length": 8652,
@@ -2190,7 +2190,7 @@
       },
       "stream asm .asm": {
        "length": 145844,
-       "sha": "2bead2408dfbebe907786697522b7266a1b5869815c7ebead8a24c186dd093cb"
+       "sha": "fafa17bb73244e78065cd617eade28cb26c8df5cc4e0b000a4a87833db394421"
       },
       "stream bin -pentagon.bin": {
        "length": 28193,
@@ -2321,7 +2321,7 @@
       },
       "smallest asm .asm": {
        "length": 30418,
-       "sha": "9e950c7601722837b37f26c8d71433e17be58b02173cd7d1bdbabd47365af3d8"
+       "sha": "366275130cb961952b5f27abb763e833e8f2ebf0e9f525a94867f0f65c76841a"
       },
       "smallest bin -128k.bin": {
        "length": 3342,
@@ -2337,7 +2337,7 @@
       },
       "compact asm .asm": {
        "length": 30418,
-       "sha": "9e950c7601722837b37f26c8d71433e17be58b02173cd7d1bdbabd47365af3d8"
+       "sha": "366275130cb961952b5f27abb763e833e8f2ebf0e9f525a94867f0f65c76841a"
       },
       "compact bin -128k.bin": {
        "length": 3342,
@@ -2353,7 +2353,7 @@
       },
       "stream asm .asm": {
        "length": 30970,
-       "sha": "c4fa84d080a83a93adaaa7da44f294c905cebe13402d55b71e822c21138edf16"
+       "sha": "46def71d016e335c05a6ea6f62954f786b8e8bb54719f31fa3e3d8515bfd8855"
       },
       "stream bin -128k.bin": {
        "length": 5479,
@@ -2482,7 +2482,7 @@
       },
       "smallest asm .asm": {
        "length": 32249,
-       "sha": "42b940c293e6b9c22e11683365b1ec9bf6a18ac7c894febb3405654827f88aef"
+       "sha": "33b503889d9839a097cd95ceccd53f651e42c399bde564fa057355e15accc7dc"
       },
       "smallest bin -pentagon.bin": {
        "length": 3736,
@@ -2498,7 +2498,7 @@
       },
       "compact asm .asm": {
        "length": 32249,
-       "sha": "42b940c293e6b9c22e11683365b1ec9bf6a18ac7c894febb3405654827f88aef"
+       "sha": "33b503889d9839a097cd95ceccd53f651e42c399bde564fa057355e15accc7dc"
       },
       "compact bin -pentagon.bin": {
        "length": 3736,
@@ -2514,7 +2514,7 @@
       },
       "stream asm .asm": {
        "length": 29693,
-       "sha": "3748a1ce1de82a4304a5be1eefbd0088f33cd41674f3ead76e025f22018b74f9"
+       "sha": "f2d8d75609213db344213d14ecd4c9b9f5b8b7409559b5d4b0649f07fbaa8434"
       },
       "stream bin -pentagon.bin": {
        "length": 5222,

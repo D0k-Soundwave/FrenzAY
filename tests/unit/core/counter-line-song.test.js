@@ -11,6 +11,7 @@
 const { describe, it, expect } = require('../../helpers/harness.js');
 const { loadApp } = require('../../../scripts/app-loader.js');
 const App = loadApp(['start', 'formats', 'export']);
+const { playsTap } = require('../../helpers/player-runs.js');
 const z80 = require('../../helpers/z80-harness.js');
 const { appFrames, onTarget, same } = require('../../helpers/golden-songs.js');
 const core = App.core;
@@ -44,32 +45,6 @@ function testSong(o) {
 function atLeast(actual, expected, what) {
   if (actual.length < expected.length) throw new Error(`${what}: ${actual.length} frames, the app ${expected.length}`);
   same(actual.slice(0, expected.length), expected, what);
-}
-// The first frame Play writes in a .tap run.
-function firstPlayed(run, tap) {
-  let first = 0;
-  while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
-  if (!tap.packed) return first;
-  const end = tap.form === 'compact' ? '11:0 12:0 7:63 8:0 9:0 10:0' : '7:63 8:0 9:0 10:0 11:0 12:0';
-  // Start's writes may straddle the first frame cut (the unpacking ends
-  // at a different moment with the song bar's block, EXP-015): a first
-  // frame holding only the end of them is Start's, not the music's.
-  const head = run.frameWrites[first] ? run.frameWrites[first].map((x) => x.reg + ':' + x.value).join(' ') : '';
-  if (head && head !== end && (' ' + end).endsWith(' ' + head)) {
-    first++;
-    while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
-    return first;
-  }
-  let acc = [];
-  for (let k = first; k < first + 3 && k < run.frameWrites.length; k++) {
-    acc = acc.concat(run.frameWrites[k]);
-    const all = acc.map((x) => x.reg + ':' + x.value).join(' ');
-    if (!(all + ' ').includes(end + ' ')) continue;
-    first = all.endsWith(end) ? k + 1 : k;
-    break;
-  }
-  while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
-  return first;
 }
 
 describe('the counter line in the song model', () => {
@@ -165,10 +140,7 @@ describe('the test song: a counter-arpeggio answering a lead', () => {
       const song = testSong();
       const want = appFrames(song, machine);
       ['compact', 'stream'].forEach((form) => {
-        const t = F.exportTap(song, { target: machine, name: 'counter', form });
-        expect(t.ok, form + ': ' + (t.ok ? '' : t.id + ' ' + JSON.stringify(t.values))).toBe(true);
-        const run = z80.runTap(t.bytes, { model: MODEL[machine], frames: want.length + 20 });
-        atLeast(run.frames.slice(firstPlayed(run, t)), want, `.tap (${form}) on the ${machine}`);
+        playsTap(song, machine, form, { want, name: 'counter' });
       });
     });
 

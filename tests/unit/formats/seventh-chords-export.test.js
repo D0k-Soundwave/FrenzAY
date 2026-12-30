@@ -15,6 +15,7 @@ for (const f of ['src/formats/stream.js', 'src/formats/compact.js', 'src/players
   'src/players/game-asm.js', 'src/formats/game.js', 'src/formats/pt3-fit.js']) load(f);
 const z80 = require('../../helpers/z80-harness.js');
 const { appFrames } = require('../../helpers/golden-songs.js');
+const { playsTap } = require('../../helpers/player-runs.js');
 const core = App.core;
 const F = App.formats;
 const chords = App.ui.chordModel;
@@ -52,23 +53,6 @@ function same(actual, expected, what) {
   for (let i = 0; i < expected.length; i++) {
     for (let r = 0; r < 14; r++) if (actual[i][r] !== expected[i][r]) throw new Error(`${what} frame ${i} reg ${r}: got ${actual[i][r]}, the app ${expected[i][r]}`);
   }
-}
-// The first frame Play writes in a .tap run (as starter-tunes.test.js finds it).
-function firstPlayed(run, tap) {
-  let first = 0;
-  while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
-  if (!tap.packed) return first;
-  const end = tap.form === 'compact' ? '11:0 12:0 7:63 8:0 9:0 10:0' : '7:63 8:0 9:0 10:0 11:0 12:0';
-  let acc = [];
-  for (let k = first; k < first + 3 && k < run.frameWrites.length; k++) {
-    acc = acc.concat(run.frameWrites[k]);
-    const all = acc.map((x) => x.reg + ':' + x.value).join(' ');
-    if (!(all + ' ').includes(end + ' ')) continue;
-    first = all.endsWith(end) ? k + 1 : k;
-    break;
-  }
-  while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
-  return first;
 }
 
 const song = seventhSong();
@@ -125,10 +109,7 @@ MACHINES.forEach((machine) => {
       const c = F.buildCompact(song, { target: machine });
       expect(c.ok).toBe(true);
       same(c.frames, want, `compact form on the ${machine}`);
-      const t = F.exportTap(song, { target: machine, name: 'sevenths' });
-      expect(t.ok).toBe(true);
-      const run = z80.runTap(t.bytes, { model: MODEL[machine], frames: want.length + 20 });
-      same(run.frames.slice(firstPlayed(run, t)), want, `.tap on the ${machine}`);
+      playsTap(song, machine, undefined, { want, name: 'sevenths' });
     });
 
     it('the .asm\'s binary, loaded and run, plays every frame as the app, with the smallest player and the quickest', () => {
@@ -225,10 +206,7 @@ describe('a pulse of seventh chords in the exports', () => {
       const c = F.buildCompact(pulse, { target: machine });
       expect(c.ok).toBe(true);
       same(c.frames, want, `compact form on the ${machine}`);
-      const t = F.exportTap(pulse, { target: machine, name: 'pulse' });
-      expect(t.ok).toBe(true);
-      const run = z80.runTap(t.bytes, { model: MODEL[machine], frames: want.length + 20 });
-      same(run.frames.slice(firstPlayed(run, t)), want, `.tap on the ${machine}`);
+      playsTap(pulse, machine, undefined, { want, name: 'pulse' });
       // This song fits PT3 exactly on both machines [M, 7 December 2026, this test].
       const p = F.fitPT3(model.songFor(pulse, machine), { target: machine });
       expect(p.ok, (p.issues || []).join(', ')).toBe(true);

@@ -16,6 +16,7 @@ const { describe, it, expect, load } = require('../helpers/harness.js');
   'src/presets/styles.js', 'src/presets/songs.js', 'src/ui/start-model.js'].forEach((f) => load(f));
 const { loadApp } = require('../../scripts/app-loader.js');
 const App = loadApp(['formats', 'export', 'optimise', 'fixes']);
+const { playsTap } = require('../helpers/player-runs.js');
 const z80 = require('../helpers/z80-harness.js');
 const { appFrames, onTarget, same } = require('../helpers/golden-songs.js');
 const core = App.core;
@@ -48,23 +49,6 @@ let built = null;
 const songOf = () => (built = built || App.ui.startModel.buildStarterTune(def));
 const noisy = (r) => (r[7] & 0x38) !== 0x38;
 
-// The first frame Play writes in a .tap run (as tests/presets/starter-tunes.test.js finds it).
-function firstPlayed(run, tap) {
-  let first = 0;
-  while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
-  if (!tap.packed) return first;
-  const end = tap.form === 'compact' ? '11:0 12:0 7:63 8:0 9:0 10:0' : '7:63 8:0 9:0 10:0 11:0 12:0';
-  let acc = [];
-  for (let k = first; k < first + 3 && k < run.frameWrites.length; k++) {
-    acc = acc.concat(run.frameWrites[k]);
-    const all = acc.map((x) => x.reg + ':' + x.value).join(' ');
-    if (!(all + ' ').includes(end + ' ')) continue;
-    first = all.endsWith(end) ? k + 1 : k;
-    break;
-  }
-  while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
-  return first;
-}
 function atLeast(actual, expected, what) {
   if (actual.length < expected.length) throw new Error(`${what}: ${actual.length} frames, the app ${expected.length}`);
   same(actual.slice(0, expected.length), expected, what);
@@ -114,11 +98,7 @@ describe('every export plays the loop from the song\'s first hiss', () => {
       const song = songOf();
       const want = appFrames(song, machine);
       ['compact', 'stream'].forEach((form) => {
-        const t = F.exportTap(song, { target: machine, name: 'hiss', form });
-        expect(t.ok, form + ': ' + (t.ok ? '' : t.id + ' ' + JSON.stringify(t.values))).toBe(true);
-        expect(t.form).toBe(form);
-        const run = z80.runTap(t.bytes, { model: MODEL[machine], frames: want.length + 20 });
-        atLeast(run.frames.slice(firstPlayed(run, t)), want, `.tap (${form}) on the ${machine}`);
+        playsTap(song, machine, form, { want, name: 'hiss' });
       });
     });
 

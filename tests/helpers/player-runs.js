@@ -26,10 +26,14 @@ function same(actual, expected, what) {
 // alone, ending with Stop's: R7 = #3F, then R8, R9 and R10 = 0 (the stream
 // player writes R11 and R12 = 0 after them too). A frame in which Play has
 // run ends with Play's writes instead.
-function playsTap(song, machine, form) {
-  const r = F().exportTap(song, { target: machine, name: 'test', form });
-  expect(r.ok).toBe(true);
-  const want = appFrames(song);
+// opts.want: the app's frames when the caller has them (a song made for the
+// machine, appFrames(song, machine)); opts.name: the tape's name.
+function playsTap(song, machine, form, opts) {
+  const o = opts || {};
+  const r = F().exportTap(song, { target: machine, name: o.name || 'test', form });
+  expect(r.ok, form + ': ' + (r.ok ? '' : r.id + ' ' + JSON.stringify(r.values))).toBe(true);
+  if (form) expect(r.form).toBe(form);
+  const want = o.want || appFrames(song);
   const run = z80.runTap(r.bytes, { model: MODEL[machine], frames: want.length + 20 });
   let first = 0;
   while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;

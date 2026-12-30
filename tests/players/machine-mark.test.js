@@ -72,7 +72,10 @@ describe('the machine mark in the .asm (FMT-043)', () => {
       const text = typeof r.asm === 'string' ? r.asm : Buffer.from(r.asm).toString('latin1');
       const lines = text.split('\n');
       expect(lines.filter((l) => /^music_machine EQU /.test(l))).toEqual(['music_machine EQU ' + n]);
-      expect(lines.indexOf('music_machine EQU ' + n) + 1).toBe(lines.findIndex((l) => /^music_work EQU /.test(l)));
+      // the machine EQU, then the working-memory comment, which sits directly above the work EQU
+      const w = lines.findIndex((l) => /^music_work EQU /.test(l));
+      expect(lines[w - 2]).toBe('music_machine EQU ' + n);
+      expect(lines[w - 1].startsWith('; ')).toBe(true);
       expect(lines.find((l) => l.startsWith('; Made for the '))).toContain(t(machine === 'ZX128' ? 'export.target.128k' : 'export.target.pentagon'));
     });
   }

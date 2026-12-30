@@ -1,281 +1,281 @@
 {
  "tones ZX128 default": {
-  "asm": "c2020bc27bcd996535f140ea41a81d0b8d166b5d341f3628b3d8dbaf7fb01c97",
+  "asm": "866cff34bf915a7eace6b25a6f5906d16ce50dc4f2b3f4758fca3b622c11be7f",
   "bin": "78c61246fd0addd67298db20805ca70866937f0d6e3364bc18a9bd1901e4df8f",
   "song": null
  },
  "tones ZX128 fade": {
-  "asm": "89a8d5f01b058a8d1896d487dbaf8ada50d44a70fb507197f25e55967257f864",
+  "asm": "38276cecd6d17abf41ac01ebe93f4399694e7f8ffa7aee8eeb93fb6a3a150337",
   "bin": "f78eac79d35c817b890b0fafaf9b2b25b291e5fa141d6079ed7cb8ee1e8a336c",
   "song": null
  },
  "tones ZX128 song-apart": {
-  "asm": "bedc3648cf151445e689c1e10ad1938f85461fd8b04f0cf12468fc8fa45ecc69",
+  "asm": "caa180786fb1f81c3d1ddf6aaac68099194168065f051bfb4dc8986771520869",
   "bin": "3c040082e35406cfe23e1f578bb0ed12a9fded6d28273381efc10378f0d929de",
   "song": "cf07f822f30a37019f259745f0450686064cb06bf4d86a3b8fd9e6523745163e"
  },
  "tones ZX128 address": {
-  "asm": "2dcc972cb2b9633c985570006c39f856df10e40ee3976cdd2b276d59d4dddbd8",
+  "asm": "a0d4c24f1cb81bdbd8d85c472f975f17d7e113f027c797eaa34f34c6646c6d31",
   "bin": "6b055c5dcfd350f65735f597e9cb521d5fc53d1ae5d35f804c737851e8b84e4f",
   "song": null
  },
  "tones PENTAGON default": {
-  "asm": "c5e4f67f573ceb662d52e0e028f593aa10d89a7358f64fb38fbcf59c91c638a4",
+  "asm": "b3aaf4a80c1247bf0aad36cb251b386dc4317dd8c26131fb858e5f4f96f36536",
   "bin": "a5c11b89dec4d29eab6c2ef3cc0ec8eada9e441f098b4d2a64750af759f4903a",
   "song": null
  },
  "tones PENTAGON fade": {
-  "asm": "2e5938cd84f412d4fc126d1c98d31477a53012263fef43e011bfc5582a0821b0",
+  "asm": "4485f28131858c4b704d62df9db57fb7218d5b85ad9ac04ddd062d804a52e232",
   "bin": "6531d77d73ca07ac86a590781bcf75bc545720a751806b141987bbcf93814f16",
   "song": null
  },
  "tones PENTAGON song-apart": {
-  "asm": "4e0dd58104dff883e3e8ba44cda76a7c54a761c04044080fd955fe3ab0eeb011",
+  "asm": "6e37408b2a65a7e0682298648ab761b1fd910dfeed63009e2f55592b1ad8772e",
   "bin": "3c040082e35406cfe23e1f578bb0ed12a9fded6d28273381efc10378f0d929de",
   "song": "491b9bf9b938770f229f89f623fdfffe7efe698fcd368147a6b8cd2ed927a92d"
  },
  "tones PENTAGON address": {
-  "asm": "3550de2837199c72694d54cf6a318978e4cdc8625caca020d07a08f82c360cf2",
+  "asm": "e4d62dbc08760e758c2104c3feea6f50e2402b556126d5d94c86ce38dff49233",
   "bin": "9d50b27bc7d3e2889c260fc524eb599b6b31284b06c39dc93339cb8f7648ca3e",
   "song": null
  },
  "noise-drums ZX128 default": {
-  "asm": "047f6ca28dc07af607e49cf3f656f7b4d376616906b82a33629538c417643e92",
+  "asm": "0842faf8f344838dbf6be09f76876e6108475efc368f8063899e0f1bf6a75a1e",
   "bin": "b702e8669238afb123dfc2e9f1d7d73d6fbb7f75b2564c46d737fa7f30a5591e",
   "song": null
  },
  "noise-drums ZX128 fade": {
-  "asm": "ae2256419f9532305162965a8a4f7fa1e8a5455384685dc81d2912c6405f322f",
+  "asm": "749f660e0b18a35dd90332cc88c70a13e94ad278ad7ef100cb08d56b6779ff34",
   "bin": "54e1ce7c6422a84609d96f2030f44e661405a92fba880f16e05ab879ce4abf29",
   "song": null
  },
  "noise-drums ZX128 song-apart": {
-  "asm": "bedc3648cf151445e689c1e10ad1938f85461fd8b04f0cf12468fc8fa45ecc69",
+  "asm": "caa180786fb1f81c3d1ddf6aaac68099194168065f051bfb4dc8986771520869",
   "bin": "3c040082e35406cfe23e1f578bb0ed12a9fded6d28273381efc10378f0d929de",
   "song": "5eb51e7484eecaab11a9be4a26a98f691ac220e7eb10de46d75c1cd539820064"
  },
  "noise-drums ZX128 address": {
-  "asm": "b99b6502515212df3e4fe64d4c3ba558daa31c09ac1c087d0f08681a08637b3c",
+  "asm": "58a26af39d7384b9bd8c2b5350f6fdf5a9b7a2e8bc4fce680109947a10272ae7",
   "bin": "d931863cbd5390360edfa1833ad7b263c26cee9fe02943d3a9294bd2ec6a6308",
   "song": null
  },
  "noise-drums PENTAGON default": {
-  "asm": "f6f1543d21c022475cd013a5043620416744f73a57f5b2fb41369dbf08d961e5",
+  "asm": "3ed95595082eb3526a55f85a2d88478e02e963c4f4fb5d060efcae5215ddb64d",
   "bin": "2dae21acd9daf437397f8a3672289d5fa3c02de978e28b99ce81890f104b6b69",
   "song": null
  },
  "noise-drums PENTAGON fade": {
-  "asm": "401ca52f37713ea160a5807783581fc1e5166e8a6b11134267197c2337504623",
+  "asm": "32201fdc4705f121b156e353fdafd6c30d4e8840bbfa79dcef6bf22e4687833d",
   "bin": "dca8ebb0ace35ddd853e0c964a6fc641f4c1d7c0c6ddc1fde0c8fdd5a8c9de7b",
   "song": null
  },
  "noise-drums PENTAGON song-apart": {
-  "asm": "4e0dd58104dff883e3e8ba44cda76a7c54a761c04044080fd955fe3ab0eeb011",
+  "asm": "6e37408b2a65a7e0682298648ab761b1fd910dfeed63009e2f55592b1ad8772e",
   "bin": "3c040082e35406cfe23e1f578bb0ed12a9fded6d28273381efc10378f0d929de",
   "song": "b6104620d392e58d7b12f55fb0169b9daf9682eb5b2a388ca6e90cb90528a378"
  },
  "noise-drums PENTAGON address": {
-  "asm": "4db652ce9c4a8ad660c5e49d6cff5ea9ed489d985c891bd963728e295951b7ab",
+  "asm": "5dcbae40776abd280897ad8cfd8fc50770690ea626f3ee618f44b6f73b42a401",
   "bin": "94d13a2ec0b57928350079b602f1e815963751b4dab39e3c4765013f09449998",
   "song": null
  },
  "envelope-bass ZX128 default": {
-  "asm": "ef1d0571dbe9a8bd71e35539307cbc9ec17291de45c91a286b8e73cbc104527f",
+  "asm": "01a7538876070c863146ce66e9f4dcb3c4a2cf7f4258af6a3aa5a777048974f6",
   "bin": "49c78fea303bf3e32cfe643981e6e1ca4c292f9c3441b16266b0751a46f5bdc2",
   "song": null
  },
  "envelope-bass ZX128 fade": {
-  "asm": "31f8a2156d84c9f0a921919067aec7623e867cacb0c904d5aedc204e30b0d67b",
+  "asm": "9ba913b1e249ed07fa4fbbf3ca74ce24c29eca2e61d6c2a6ce37073479c2feba",
   "bin": "2aaeb78723a26f9ca2fc20e97be619e1ab760d181dc99ee15942c88f01f81422",
   "song": null
  },
  "envelope-bass ZX128 song-apart": {
-  "asm": "9a45706c327d23c18bf35c6a31191bb8c598cc869a3a8ee6aa58f89d17abbac1",
+  "asm": "32b5c3d1e5d868aa4e44737a66f7b9392e73f96e4e1c2588aa82b0020c87a4b3",
   "bin": "330bc0bfed12436c96bdc3d33bdb52669a0b09f15ba4c271e82661ecfd368f72",
   "song": "adc209c4a19e6b3bf9e33cb68b9177d6602457db3b31d0d9e1cc0b9380986b2b"
  },
  "envelope-bass ZX128 address": {
-  "asm": "b1ed411eaa19cf9e3df45bb8f944d1b8b1cdd6f0ea6c753d5fe963ce5524c485",
+  "asm": "0a373645ac6bcb7d0d4ce05063ba6f7502cfca89eec24b3b59808f2bbd1d42e0",
   "bin": "d0e26a35da1d9ad9470546708e2b5c296ddbb549dc982190e0d773619d53f953",
   "song": null
  },
  "envelope-bass PENTAGON default": {
-  "asm": "73473f68df5369673e4b5ab9cdb40a72d7d0be302f989ff1ef2d379415afdca7",
+  "asm": "38991614171ac9e54c64facd72b7b6aa7d21d6c6bfa5d075cfffce80cfeb4104",
   "bin": "b945e5a9e8751e2ab3f1a8baa405a140ed8f5bac9ff5de294b7b6ed571286acc",
   "song": null
  },
  "envelope-bass PENTAGON fade": {
-  "asm": "cc1042d5f778a2006ac75bbcd4ec9ae1f1d54c505e501feaae6f3986bd2015d0",
+  "asm": "386434118399778756cc3fe3a2b53d2834e1e82bdcb0d80f19d8deb50c095b7a",
   "bin": "b609d5d9ed446175db727d9757ffd1d5e936fbfc76597197186c3df86949f90d",
   "song": null
  },
  "envelope-bass PENTAGON song-apart": {
-  "asm": "a6a9fc6d45d0b43451e640c21621fb64f394f525a87db15c0c85597137947c8a",
+  "asm": "5ac9ae0165af3eb5010fa749bd58a3c988775dc3f7bd4486ceed17230693ff99",
   "bin": "330bc0bfed12436c96bdc3d33bdb52669a0b09f15ba4c271e82661ecfd368f72",
   "song": "2f2054bece03cf8c0fb4e3d5a6d6605a3e7ac77eed5c5c70e6bad2e5d63b68fb"
  },
  "envelope-bass PENTAGON address": {
-  "asm": "278b5b575867bb2c94bd666a99eab0aac3788d605549bd84a5526877773aa035",
+  "asm": "9a7ee31de0b4297580246f1f8aaae946fe26887137ce2652bef8792b5c61c34b",
   "bin": "9d420967f16d540356ae102b2099951c0acfe91d1f4482ed4547483b38b3b675",
   "song": null
  },
  "ornaments ZX128 default": {
-  "asm": "301d04243389305afb95c7cbeb8910697dba2539ae1f4de970a477284fc5ca32",
+  "asm": "b8b48f030adfd43e1616a4647e0f0d757cf559dbef2902d25d4ecfa93b65b3f7",
   "bin": "e17a4db2c1b71c18aac8593d75043524978e81a503f0d6d2c184291313091411",
   "song": null
  },
  "ornaments ZX128 fade": {
-  "asm": "b0ef24610b37802ef9f60355f3a0d924ed90dbcb1b23ed4e45ea57b9f14a2de1",
+  "asm": "024a7cdfcf89e634069baf2327e85770ac65b29fdd4ab0b469fc271d559063a5",
   "bin": "47c06d82683f2adb8dbc4dfa0a6c2881257c14d11e313ea24d189a6d00c9fb13",
   "song": null
  },
  "ornaments ZX128 song-apart": {
-  "asm": "bedc3648cf151445e689c1e10ad1938f85461fd8b04f0cf12468fc8fa45ecc69",
+  "asm": "caa180786fb1f81c3d1ddf6aaac68099194168065f051bfb4dc8986771520869",
   "bin": "3c040082e35406cfe23e1f578bb0ed12a9fded6d28273381efc10378f0d929de",
   "song": "248d59d7cf61b432322b3bc7ee04f37420cd9fefe8a867f8801f57df0b990c71"
  },
  "ornaments ZX128 address": {
-  "asm": "4610f7227742199e918c44bd5874681d01d3a3983c4a820d38593640701ee052",
+  "asm": "ce69c0055bfbc899fd75946ba9604ceed37bc509705aa43e794e9cbc6a1a86e7",
   "bin": "0564431f8efe6081b4be3b43b20e08160635463d28749b4029a86b9be3b04a33",
   "song": null
  },
  "ornaments PENTAGON default": {
-  "asm": "a5a41b7f40fb85adbeef22818f51df52b45770861037dfa877593ad1dcd08d73",
+  "asm": "84e33bddcca2a1b6ab4dc59ddcb027411c5224af993384adcf978a57efdc1dbb",
   "bin": "a29eb6be91388bc5a92ba8699b0a202c36e5e36c2b8198160ccaba5870639298",
   "song": null
  },
  "ornaments PENTAGON fade": {
-  "asm": "c9030a3852305faa53ba06f13dc4ddda0418bf19e1b209c92b747760d0956942",
+  "asm": "6d4ab816570896b92f395e3d1a3769a233f350d06c112744968e9fc2e65604b2",
   "bin": "354c258ff6a0f54dd03e9d8771ba607d8c91e1b74e4c6120a2a3f412f18e57b1",
   "song": null
  },
  "ornaments PENTAGON song-apart": {
-  "asm": "4e0dd58104dff883e3e8ba44cda76a7c54a761c04044080fd955fe3ab0eeb011",
+  "asm": "6e37408b2a65a7e0682298648ab761b1fd910dfeed63009e2f55592b1ad8772e",
   "bin": "3c040082e35406cfe23e1f578bb0ed12a9fded6d28273381efc10378f0d929de",
   "song": "d52fdfde151a74444625ce0c7353700f67d87e5be1125079764c486c846df965"
  },
  "ornaments PENTAGON address": {
-  "asm": "1bcc899af520a9ca0428090c04e5c8d6966140db630f4683ae642f5250ce720e",
+  "asm": "2b958845803de6681e7cd1722ddf50905ab095419c777d8c974726137dbbbd09",
   "bin": "9d976a68ff7c80c38ecab01b351d774569f5327da80a6247b9a2445a6231066a",
   "song": null
  },
  "effects ZX128 default": {
-  "asm": "d2eefda6d4c2f78b19b93113c05485631adc2ac88cedfb6c6af0ec335ba4ea30",
+  "asm": "0ea1cb487f3c606e904af39cfc3df856292d774f1dda68bff6f049d57d9ddb6f",
   "bin": "eab45d5bfeee18d2fd26111d180b94d058f9340cbdcdef62b4dae6e708075f09",
   "song": null
  },
  "effects ZX128 fade": {
-  "asm": "7309deda83e13674d6b961ee653127a35d5ee66fd3d4875bba8045293c32302a",
+  "asm": "2bc38a4393548af5070254b959f44b3315bf78518a76c078e459ea4bca16e640",
   "bin": "aa3d82c5d77289d141b6bf3d943b8c456b8beb06f05246198b98a31147694409",
   "song": null
  },
  "effects ZX128 song-apart": {
-  "asm": "9a45706c327d23c18bf35c6a31191bb8c598cc869a3a8ee6aa58f89d17abbac1",
+  "asm": "32b5c3d1e5d868aa4e44737a66f7b9392e73f96e4e1c2588aa82b0020c87a4b3",
   "bin": "330bc0bfed12436c96bdc3d33bdb52669a0b09f15ba4c271e82661ecfd368f72",
   "song": "0e4c62aefd6950bf472d1a057bc62de819708886ebde4b1e752fae80ab566bc8"
  },
  "effects ZX128 address": {
-  "asm": "feeeb5cf64d14f9d183c77dcf7103b1e63dc2e9bb3d7b5467de751c45b7f9ca3",
+  "asm": "911803446575ee38d4c119d129c404f9374b13bf1428f178940cf89b1a7002f4",
   "bin": "00f2fb3a0e24d89436a16575ecaeb80a8406d819f67a919bdb3cd94eb728c4cc",
   "song": null
  },
  "effects PENTAGON default": {
-  "asm": "57c1bac9b995e2a4bb2f4234cae8fa6095619f9e7ce7e054a679669f575b21f5",
+  "asm": "14fdb968f2e64a9ba68638bfa9b66217418234612606362803c135946282da06",
   "bin": "5c7424f7baa06a390515faf3edc3b0cfa35d7755870c8e5688091e63f8341766",
   "song": null
  },
  "effects PENTAGON fade": {
-  "asm": "9901ed6b9ca2b4a6e1ee430327702d659dfc653d481497bfd9ea8998c65b7fdd",
+  "asm": "43d6e2c143c0d9045cfac8167b83ded80aa9a4a12d58b5989979c1984ec11d63",
   "bin": "e8c0a89ea1f1091da30008b88699f7f60cc48b28ff90ab40d1f23487cdf23b45",
   "song": null
  },
  "effects PENTAGON song-apart": {
-  "asm": "4e0dd58104dff883e3e8ba44cda76a7c54a761c04044080fd955fe3ab0eeb011",
+  "asm": "6e37408b2a65a7e0682298648ab761b1fd910dfeed63009e2f55592b1ad8772e",
   "bin": "3c040082e35406cfe23e1f578bb0ed12a9fded6d28273381efc10378f0d929de",
   "song": "a021b542d71c6d8ccd66e5f3addd2a8f5c578047ff302cfde75626ee03dd97fb"
  },
  "effects PENTAGON address": {
-  "asm": "22fd651dd5c5c6ad7a17338df5c1019fa651293fb0bae3f465f3376f390cc496",
+  "asm": "091de0e1a7a4d6bc84705af3f6581235359aacfa2959cb9898d5c3cc99ab2c2d",
   "bin": "b7c093ef6da371cf9e0286ced5e8ab962f2e0ea794e1b5ead421e3c13acb9829",
   "song": null
  },
  "summer.pt3 ZX128 default": {
-  "asm": "9470b22698def6a196b8a23c0e0e2145b11a5a72f72ef12e5057d0888a87e447",
+  "asm": "d55d0327ffbb0a796c222d0d8155b62eb7aa1214ea364aa965f1a9b19f7f98a8",
   "bin": "876f4d5d865a0c3cd704f1e00ac33a9f341041ee7ec0c6b1712abdd58aa99e2f",
   "song": null
  },
  "summer.pt3 ZX128 fade": {
-  "asm": "3f2593533e92e8574dc75f2686da41557132c04eac4cf91aa8e650a2966318b7",
+  "asm": "20300818e568fe60e33fd5e07e1edd8c1fa2c756b460c9c19891bd1d1616da1c",
   "bin": "da8638ee697f453a445c86310fbc87c20862d65559d2474be14442f0f4d64ce8",
   "song": null
  },
  "summer.pt3 ZX128 song-apart": {
-  "asm": "30b2d1b976af33715cfda29140c592bb8ac18dc5523836cf11a26fd8d94f79d8",
+  "asm": "b2b270f15dd25d56d3b706c224f990ad444e62b20d4d446fa06456e977ef1902",
   "bin": "1fefa509c1c427da0ff14993bb496b864d30c44453798980101a9eaef7643fcd",
   "song": "b381de004ba1a2a95a334b97fae7d1e8ca35cbf964e1183b26ab6a88d756e647"
  },
  "summer.pt3 ZX128 address": {
-  "asm": "79570fea982913a6e1dfc72626e0f30a780c0116776f4ea3fefd6de4165e90f8",
+  "asm": "75acb31008dea1581c35513c0e394e7c8e560aa77174dd1698a6244535871d53",
   "bin": "f6d496c4c243f35e8d66a8145b87737367fdab4d23063c0dc80042d85882937d",
   "song": null
  },
  "summer.pt3 PENTAGON default": {
-  "asm": "3bdb184ffd2422c738a32ce37e2c62c37d69cb55b43f2567efa884a6156cbdfd",
+  "asm": "ed2fb84717718b298ef47526ae3839d91e94af75bc676ed054a9e257fe838f11",
   "bin": "a45f129114d74e178b72293e578b4708685d72e95fe187ca593381344698dc85",
   "song": null
  },
  "summer.pt3 PENTAGON fade": {
-  "asm": "bd5e248c38d6bc43fb80a6b9bf2e236654f67a5fec24cdcb1116619b283315dd",
+  "asm": "f40348c3479a29322eca589b21d125bc54545f63d13220ac533e51dbf54086f1",
   "bin": "f376ba29c6a52e3d73163a95b6d5ac195019aab799b55b88536e2691050e73ea",
   "song": null
  },
  "summer.pt3 PENTAGON song-apart": {
-  "asm": "4dbf211b4b49abb77a2c2bd855b3d6d216d2f633ebbc6af92eb4089c2ea02654",
+  "asm": "d2a89d5834718a980b251f267d4ed7fe33c74350824b17ea5afddc134e7d8e49",
   "bin": "a192c3b33e433e0315eb92f91f544b48f8547f06efedbe6d5371e61a99beb2a9",
   "song": "1f6cc96ecffcb2aabe1a4d4859d676eca15614434370cb7fa50fa8e80cc611c5"
  },
  "summer.pt3 PENTAGON address": {
-  "asm": "137776beca70a2cfdaaae1c805b9a82387c151b9026075892825637a4d31b99f",
+  "asm": "9454945094aac890904f3ec780e7ed09ebcc5fea16fa57d9873b69d9e9212f41",
   "bin": "12d986e57d8a5476e41757b6e669263fe592b23d5194022ff370829cd069fef4",
   "song": null
  },
  "moonlight.pt3 ZX128 default": {
-  "asm": "386e0d035bf58958f937be77adf08d9548e8891c9aefa75ccb272c192c3dc0c3",
+  "asm": "4672ab930d9fa026e62994475ae88fa6eb2069c72b37f974875ddd12dcdbc903",
   "bin": "9c9046e9d2ba501cd2fdb9a71ffc0cc8c0a46f46db35e2e06930d8d90e35314b",
   "song": null
  },
  "moonlight.pt3 ZX128 fade": {
-  "asm": "729823a1ef3ecb2329aa003b70ef489b5230fc721b6454f738e1539c94866ea4",
+  "asm": "c7a9ed6c77489a57db2c4de41bb8a468163b6202562cdd9e0b6060d653b77e38",
   "bin": "efddabf183208212135658daf69c24321a42928df20eccec126a1138baced9ff",
   "song": null
  },
  "moonlight.pt3 ZX128 song-apart": {
-  "asm": "8a06fbc1e5c0307a12ab781e9c6d49c8fd63d8081a352da411944089dd77f7be",
+  "asm": "b3e1352384da6c2e807c901b19455d6dcf5df1eecb9c5d35ad8923c14d463856",
   "bin": "17ffab76145edf453484c93c8f9cc809a2ecea5f65be9145eb5a27906c54e09e",
   "song": "fa57b3b2c806e0a2c3742c29cb2e70751f86ba72b8de66a9fc63076cdde59fb4"
  },
  "moonlight.pt3 ZX128 address": {
-  "asm": "6c2e61d935a0c7d18e6b4918231643f94b4b50b9b1540d93a90b28ac870888d9",
+  "asm": "034dc04a383c010836dcccd591ea7c935d64e57c2075a8cb6c87fe6df34b423f",
   "bin": "2b8e6ca2b049e7f5b11ad4fb62bb22b14480e905009b285bd91c8d2470facb9c",
   "song": null
  },
  "moonlight.pt3 PENTAGON default": {
-  "asm": "4280d43a2e26ba6951c80f0a4303bb2e03cfdae84ad32d2f342b359c8737788f",
+  "asm": "57e700f542918fbbecbd085a94f11eeaa04bb55a8c907fe4cc278ac1f2c92d67",
   "bin": "141d14ef2f906107091b6fe59f6f5de2ec4bf8177913719db309516a266bce53",
   "song": null
  },
  "moonlight.pt3 PENTAGON fade": {
-  "asm": "bfb23fb487fb4fd7b0af6878f38fa29e7563139cd8ef0c638a06202584ab50e2",
+  "asm": "ba2f37365357386ab34c6d7a1b5973d2e888aa7a62ec77e04dd13bda85b3d077",
   "bin": "981108b29174f809bab5ebbbef635c2a7dc400055a682c6a3e52c3c9e843d19f",
   "song": null
  },
  "moonlight.pt3 PENTAGON song-apart": {
-  "asm": "cd30869f315b86fec7401bf48b174f0382c15d1bb29dcc5561859839a8fd8da6",
+  "asm": "e6a4cb82563580dd5d71535a555c109fa5c04f3ed4c7e581a79b8cf07dc729b1",
   "bin": "528991b61c6b18d0dd6620a48f705af77c940fd318d7fb82ab5e7f29da03551c",
   "song": "adf6f431ad19cd7598dad478fd9d1348a0e1c22ecd25d593ecb04159c477af5c"
  },
  "moonlight.pt3 PENTAGON address": {
-  "asm": "2ccb202502de49853e843405bda94ca951a1965e5438fb4b00c0bf1d1dc6245b",
+  "asm": "4d27ccabf36fda959b5eb622c534ca3bb3138431426cbb8db444e25486c2cfad",
   "bin": "34e99f3ed444abfbd655543da62853f1fb188ab08b72966b3995c35de9d417c1",
   "song": null
  }

@@ -10,6 +10,7 @@
 'use strict';
 const { describe, it, expect, load } = require('../helpers/harness.js');
 const z80 = require('../helpers/z80-harness.js');
+const { same, playsTap } = require('../helpers/player-runs.js');
 const simple = require('../helpers/simple-songs.js');
 const { appFrames } = require('../helpers/golden-songs.js');
 
@@ -24,12 +25,6 @@ const F = App.formats;
 const core = App.core;
 const MODEL = { ZX128: '128k', PENTAGON: 'pentagon' };
 
-function same(actual, expected, what) {
-  if (actual.length < expected.length) throw new Error(`${what}: ${actual.length} frames, the app ${expected.length}`);
-  for (let i = 0; i < expected.length; i++) {
-    for (let r = 0; r < 14; r++) if (actual[i][r] !== expected[i][r]) throw new Error(`${what} frame ${i} reg ${r}: got ${actual[i][r]}, the app ${expected[i][r]}`);
-  }
-}
 
 // The four-part test song with the features: every other Tune note slides
 // (down and up in turn), every third has its own channel volume, the Bass
@@ -56,28 +51,6 @@ function featureSong(machine) {
   return s;
 }
 
-function playsTap(song, machine, form) {
-  const r = F.exportTap(song, { target: machine, name: 'test', form });
-  expect(r.ok).toBe(true);
-  const want = appFrames(song);
-  const run = z80.runTap(r.bytes, { model: MODEL[machine], frames: want.length + 20 });
-  let first = 0;
-  while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
-  if (r.packed) {
-    const end = r.form === 'compact' ? '11:0 12:0 7:63 8:0 9:0 10:0' : '7:63 8:0 9:0 10:0 11:0 12:0';
-    let acc = [];
-    for (let k = first; k < first + 3 && k < run.frameWrites.length; k++) {
-      acc = acc.concat(run.frameWrites[k]);
-      const all = acc.map((x) => x.reg + ':' + x.value).join(' ');
-      if (!(all + ' ').includes(end + ' ')) continue;
-      first = all.endsWith(end) ? k + 1 : k;
-      break;
-    }
-    while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
-  }
-  same(run.frames.slice(first), want, `${form || 'kept'} .tap on the ${machine}`);
-  return r;
-}
 
 describe('a Simple song with channel volume and tone slides in steps: every export plays every frame as the app', () => {
   ['ZX128', 'PENTAGON'].forEach((machine) => {

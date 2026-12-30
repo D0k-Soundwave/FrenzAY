@@ -324,6 +324,12 @@
 /* A touch tablet's keyboard stays under the grid (fitPanels): the work row holds it as well [C: 412 + 136 = 548]. */
 #app[data-layout="tablet"][data-short="true"][data-view="pro"] .work-row:has(> .editor .editor-pro:not([hidden]) > .touch-dock:not([hidden])) { flex-basis: calc(412px + var(--h-keys, 136px)); min-height: calc(412px + var(--h-keys, 136px)); }
 #app[data-layout="tablet"][data-short="true"][data-view="simple"] .work-row:has(.write:not([hidden])) { flex: 1 0 540px; min-height: 540px; }
+/* A part's page (a part chip) adds its wrapped bar, note and cards above and below the roll, which 540 px does not
+   hold: there the work row takes the page's own height, and the roll, or the drum boxes in their tab, keep the
+   roll's 10 rows (layout.md 2: 240 px) and grow into any room left. */
+#app[data-layout="tablet"][data-short="true"][data-view="simple"] .work-row:has(.write.part-page:not([hidden])) { flex-basis: auto; }
+#app[data-layout="tablet"][data-short="true"][data-view="simple"] .write.part-page[data-part-mode="notes"] .roll,
+#app[data-layout="tablet"][data-short="true"][data-view="simple"] .write.part-page[data-part-mode="drums"] .drum-grid { flex: 1 0 auto; height: 240px; }
 /* The status bar in a narrow tablet window: the hint gives way (its words end with dots, whole on hover); the Keys
    word, Theme and the chip clock keep their widths, so none is drawn over its neighbour (layout.md 3.3).
    By mouse only: the tablets' own bar is as recorded in the layout snapshot. */

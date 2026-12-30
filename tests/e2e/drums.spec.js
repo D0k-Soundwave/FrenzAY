@@ -274,13 +274,15 @@ test('at 1366 x 768 the roll and the grid both fit, with the five rows on screen
   expect(roll.height).toBeGreaterThanOrEqual(8 * 24);
 });
 
-// Below 600 CSS px tall (UIX-039, D0k 23 December 2026) the drum boxes fold into a tab beside the roll, the phone's
-// own: the whole height under the bars goes to the roll, the Drums chip shows the boxes in the roll's place, and
-// another part's chip brings the roll back. At 600 tall they sit under the roll as before.
+// Below 600 CSS px tall (UIX-039, D0k 23 December 2026) the drum boxes fold into a tab beside the roll: the whole
+// height under the bars goes to the roll, the Drums chip shows the boxes in the roll's place, and another part's chip
+// brings the roll back. At 600 tall they sit under the roll as before.
 test('below 600 px tall the drum boxes are a tab beside the roll: the roll keeps its 10 rows, the Drums chip shows the boxes in its place', async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 540 });
-  // The one rule (D0k, 23 December 2026): under 600 tall the page is laid out as a phone on its side.
-  await expect(page.locator('#app')).toHaveAttribute('data-layout', 'phone');
+  // Nothing is laid out as a phone (UIX-001, 29 December 2026): a mouse window under 1280 x 600 is a tablet, and
+  // under 600 tall it takes the short form (UIX-021, UIX-039), whose drum boxes are a tab.
+  await expect(page.locator('#app')).toHaveAttribute('data-layout', 'tablet');
+  await expect(page.locator('#app')).toHaveAttribute('data-short', 'true');
   await expect(page.locator('#app')).toHaveAttribute('data-drums-tab', 'true');
   await expect(page.locator('.write .drum-grid')).toBeHidden();
   const roll = await page.locator('.write .roll').boundingBox();
@@ -296,12 +298,12 @@ test('below 600 px tall the drum boxes are a tab beside the roll: the roll keeps
   await page.locator('.write-bar .part-chip[data-part="tune"]').click();
   await expect(page.locator('.write .roll')).toBeVisible();
   await expect(page.locator('.write .drum-grid')).toBeHidden();
-  // A part's page there is the phone's; its roll keeps the 10 rows too.
+  // A part's page there keeps the roll's 10 rows too.
   expect((await page.locator('.write .roll').boundingBox()).height).toBeGreaterThanOrEqual(240);
 
   await page.setViewportSize({ width: 1280, height: 600 });
   await expect(page.locator('#app')).not.toHaveAttribute('data-drums-tab', 'true');
-  // Grown out of the phone's layout, none of the phone's own top-bar pieces stays to take the work area's height.
+  // Grown out of the short form, none of the phone's own top-bar pieces is there to take the work area's height.
   for (const piece of ['.pp-tempo', '.pp-fits', '.pp-flip', '.pp-where']) await expect(page.locator('.topbar ' + piece)).toBeHidden();
   await page.evaluate(() => window.App.ui.app.store.set(window.App.ui.partPageModel.leave(window.App.ui.app.store.state)));
   await expect(page.locator('.write .drum-grid')).toBeVisible();

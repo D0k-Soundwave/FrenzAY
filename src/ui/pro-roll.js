@@ -54,17 +54,33 @@
   }
 
   // Text measured at its own font, padding included (a mark or a note's name).
+  // The font and padding are read once a draw for each kind of label (its
+  // class: every note's name, every mark has the same font and padding), and
+  // each text measured once a draw: a style read after each note added made
+  // the browser work out the whole grid's style again, note by note.
   var measurer = null;
+  var measured = {};
+  function newMeasures() { measured = {}; }
   function textWidth(el, text) {
-    var cs = el.ownerDocument.defaultView.getComputedStyle(el);
-    var pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
+    var kind = measured[el.className];
+    if (!kind) {
+      var cs = el.ownerDocument.defaultView.getComputedStyle(el);
+      kind = measured[el.className] = {
+        pad: (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0),
+        font: cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily,
+        widths: {}
+      };
+    }
     if (measurer === null) {
       var canvas = el.ownerDocument.createElement('canvas');
       try { measurer = (canvas.getContext && canvas.getContext('2d')) || false; } catch { measurer = false; }
     }
     if (measurer) {
-      measurer.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
-      return Math.ceil(measurer.measureText(text).width + pad);
+      if (!Object.prototype.hasOwnProperty.call(kind.widths, text)) {
+        measurer.font = kind.font;
+        kind.widths[text] = Math.ceil(measurer.measureText(text).width + kind.pad);
+      }
+      return kind.widths[text];
     }
     el.textContent = text;
     return Math.ceil(el.getBoundingClientRect().width);
@@ -201,6 +217,7 @@
       var px = stepPx();
       if (made.pattern === p0 && made.revision === rev && made.song === state.song && made.px === px && made.position === state.position) return;
       made = { pattern: p0, revision: rev, song: state.song, px: px, position: state.position };
+      newMeasures();
       var p = store.pattern();
       var shown = ed.read(state.song, p, p0 + '|' + state.position);
       var room = App.core.virtualRoom && App.core.virtualList && App.core.virtualList(p) ? App.core.virtualRoom(state.song, pi()) : null;

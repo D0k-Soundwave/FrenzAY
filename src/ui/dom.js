@@ -114,11 +114,20 @@
   // found again once the element is drawn again (and the keyboard goes back to it), so a redraw
   // never drops focus to the page. Code that moves focus itself, straight after, is not undone.
   function clear(el) {
+    var back = keepFocus(el);
+    while (el.firstChild) el.removeChild(el.firstChild);
+    back();
+    return el;
+  }
+  // The control inside el that has the keyboard, noted before el is drawn
+  // again; the function returned gives it back, once el is drawn, if it left
+  // the page (clear, fillSame).
+  function keepFocus(el) {
     var doc = el.ownerDocument;
     var ae = doc && doc.activeElement;
     var keep = ae && ae !== doc.body && ae !== el && el.contains(ae) ? signature(ae, el) : null;
-    while (el.firstChild) el.removeChild(el.firstChild);
-    if (keep && typeof Promise === 'function') {
+    return function () {
+      if (!keep || el.contains(ae) || typeof Promise !== 'function') return;
       Promise.resolve().then(function () {
         var now = doc.activeElement;
         if (now && now !== doc.body) return;
@@ -126,8 +135,7 @@
         var again = findAgain(el, keep);
         if (again && again.focus) again.focus();
       });
-    }
-    return el;
+    };
   }
 
   // Draws a list again in place. An item whose key (the attribute `key`) is already in the list keeps
@@ -154,6 +162,25 @@
     var kids = el.childNodes;
     want.forEach(function (n, i) { if (kids[i] !== n) el.insertBefore(n, kids[i] || null); });
     return el;
+  }
+  // Draws an element's children again in place, keeping each old child that
+  // is the same as its new one (isEqualNode: the same tag, attributes and
+  // contents, at the same place): it never leaves the page, so the browser
+  // lays out again only what changed, and the keyboard stays where it was
+  // (as clear() keeps it). els: the new children in order; fresh
+  // (optional): how many of the first always go in new (a head whose
+  // buttons the caller keeps). Returns the children now there, in order
+  // (the old element where kept). A kept element keeps its own listeners,
+  // so the caller's listeners must depend on the place only.
+  function fillSame(el, els, fresh) {
+    var back = keepFocus(el);
+    var old = Array.prototype.slice.call(el.childNodes);
+    var out = els.map(function (n, i) { var o = old[i]; return i >= (fresh || 0) && o && o.nodeType === 1 && o.isEqualNode(n) ? o : n; });
+    old.forEach(function (o, i) { if (out[i] !== o) el.removeChild(o); });
+    var kids = el.childNodes;
+    out.forEach(function (n, i) { if (kids[i] !== n) el.insertBefore(n, kids[i] || null); });
+    back();
+    return out;
   }
   // The element kept takes the new one's class, attributes and contents.
   function takeOver(o, n) {
@@ -276,6 +303,7 @@
   ui.tipOf = tipOf;
   ui.clear = clear;
   ui.fillKeyed = fillKeyed;
+  ui.fillSame = fillSame;
   ui.onHandScroll = onHandScroll;
   ui.pauseFollow = pauseFollow;
   ui.following = following;

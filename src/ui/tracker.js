@@ -80,13 +80,25 @@
   // The room of the pattern on screen (core.virtualRoom plays the whole
   // song): which channel sounds on each row, where the virtual channel is
   // open and where each of its notes lands. Worked out again on every
-  // change to the song (UIX-024) and kept until the next.
+  // change to the song (UIX-024) and kept until the next. While a song-wide
+  // edit is still being written in slices (store.pending) the song is part
+  // old, part new, so the room of the pattern on screen is kept as it was
+  // and worked out once when the edit is written whole (the store's
+  // 'settled'; one-format.md 5.4).
   var roomKept = { song: null, revision: -1, pattern: -1, room: null };
+  function roomHeld(store) {
+    var song = store.state.song;
+    return !!(store.pending && store.pending()) && roomKept.song === song && roomKept.pattern === store.patternIndex() && roomKept.revision !== -2;
+  }
+  function roomStale(store) {
+    return !!App.core.virtualRoom && roomKept.revision !== (store.revision ? store.revision() : -2);
+  }
   function gridRoom(store) {
     var song = store.state.song;
     var p = store.patternIndex();
     var rev = store.revision ? store.revision() : -2;
     if (!App.core.virtualRoom) return null;
+    if (roomHeld(store)) return roomKept.room;
     if (roomKept.song !== song || roomKept.revision !== rev || roomKept.pattern !== p || rev === -2) {
       var room;
       try { room = App.core.virtualRoom(song, p); } catch { room = null; }
@@ -778,7 +790,8 @@
       columnButtons = [];
       var state = store.state, song = state.song, pattern = gridPattern(store);
       var beats = song.timeSignature ? song.timeSignature.beats : 4;
-      ui.clear(grid);
+      // The rows drawn last time: a row drawn the same again stays on the page (ui.fillSame, below).
+      var was = rows;
       rows = [];
       cursorCell = null;
       cursorField = null;
@@ -797,9 +810,8 @@
       grid.classList.toggle('has-virtual', !!(pattern.columns && pattern.columns.some(function (c) { return c.virtual; })));
       grid.classList.toggle('classic', state.proLayout === 'classic');
       grid.setAttribute('data-ia-view', state.proLayout === 'classic' ? 'classic' : 'tracker');
-      grid.appendChild(head(song, pattern));
+      var headEl = head(song, pattern);
       var room = gridRoom(store);
-      var body = doc.createDocumentFragment();
       var loopMarks = ui.loopPlaces ? ui.loopPlaces.marks(song, store.state.position) : { start: null, end: null };
       for (var r = 0; r < pattern.rows; r++) {
         var kind = model.rowKind(r, song.rowsPerBeat, beats);
@@ -882,10 +894,19 @@
           cells.push(parts);
         }
         rows.push({ el: rowEl, wide: wide, cells: cells });
-        body.appendChild(rowEl);
       }
-      grid.appendChild(body);
       drawTimes(song);
+      // Only what changed goes in again (UIX-024): a row the same as the one
+      // on the page keeps its element, so the browser lays out only the rest.
+      // The head always goes in new (its buttons are the ones just made); a
+      // row's own listeners depend on its place only.
+      var onPage = ui.fillSame(grid, [headEl].concat(rows.map(function (x) { return x.el; })), 1);
+      rows = rows.map(function (x, r) {
+        if (onPage[r + 1] === x.el) return x;
+        if (was[r] && was[r].el === onPage[r + 1]) return was[r];
+        grid.replaceChild(x.el, onPage[r + 1]);
+        return x;
+      });
       showColumns();
       showOneChannel();
       showCursor(false);
@@ -1708,11 +1729,14 @@
         fillCell(rows[what.row].cells[what.channel], gridPattern(store).channels[what.channel][what.row]);
         fillWide(rows[what.row].wide, gridPattern(store), what.row);
       }
-      // The room bars show what is there after every change (UIX-024).
-      if (oneCell) {
-        var oldHead = grid.querySelector('.tracker-head');
-        if (oldHead) { listenButtons = []; columnButtons = []; grid.replaceChild(head(store.state.song, gridPattern(store)), oldHead); }
+      // The room bars show what is there after every change (UIX-024); a
+      // song-wide edit's room, kept while it was written, once it is whole.
+      if (changed.indexOf('settled') !== -1 && roomStale(store)) {
+        var shownPattern = gridPattern(store);
+        if (shownPattern.columns && shownPattern.columns.some(function (c) { return c.virtual; })) { render(); return; }
+        newHead();
       }
+      if (oneCell) newHead();
       if (changed.indexOf('columns') !== -1) showColumns();
       if (changed.indexOf('channel') !== -1 || changed.indexOf('layoutClass') !== -1 || changed.indexOf('field') !== -1) showOneChannel();
       if (changed.indexOf('listening') !== -1 || changed.indexOf('partListening') !== -1 || changed.indexOf('virtualListening') !== -1) showListening();
@@ -1720,6 +1744,12 @@
       if (changed.indexOf('anchor') !== -1 || changed.indexOf('row') !== -1 || changed.indexOf('channel') !== -1) showBlock();
       if (changed.indexOf('playRow') !== -1 || changed.indexOf('playPosition') !== -1) showPlayhead(true);
     });
+
+    // The heads again, with their room bars.
+    function newHead() {
+      var oldHead = grid.querySelector('.tracker-head');
+      if (oldHead) { listenButtons = []; columnButtons = []; grid.replaceChild(head(store.state.song, gridPattern(store)), oldHead); }
+    }
 
     render();
     return grid;

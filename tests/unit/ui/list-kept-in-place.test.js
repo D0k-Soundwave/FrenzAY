@@ -88,4 +88,26 @@ describe('a list drawn again keeps its items in place', () => {
       expect(src.indexOf('ui.fillKeyed(' + name + ', ')).not.toBe(-1);
     });
   });
+
+  it('fillSame: a child the same as its new one stays on the page; one that changed, or one of the fresh first, goes in new; the keyboard stays', () => {
+    const doc = createDocument();
+    const list = doc.body.appendChild(doc.createElement('div'));
+    const row = (k, text) => h(doc, 'div', { class: 'row', 'data-row': k }, [h(doc, 'span', { text })]);
+    ui.fillSame(list, [row('head', 'H'), row('0', 'a'), row('1', 'b'), row('2', 'c')]);
+    const before = list.children.slice();
+    before[1].focus();
+    const fresh = [row('head', 'H'), row('0', 'a'), row('1', 'B'), row('2', 'c')];
+    const now = ui.fillSame(list, fresh, 1);
+    expect(now[0]).toBe(fresh[0]);
+    expect(now[1]).toBe(before[1]);
+    expect(now[2]).toBe(fresh[2]);
+    expect(now[3]).toBe(before[3]);
+    expect(list.children).toEqual(now);
+    expect(before[2].isConnected).toBe(false);
+    expect(doc.activeElement).toBe(before[1]);
+    expect(list.textContent).toBe('HaBc');
+    // Fewer children: the ones past the end go.
+    ui.fillSame(list, [row('head', 'H')]);
+    expect(list.textContent).toBe('H');
+  });
 });

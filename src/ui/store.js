@@ -490,6 +490,10 @@
             delete step.rest;
             push(step, true);
           }
+          // 'settled': the edit is written whole. What a screen draws from
+          // the whole song (the tracker's room bars, UIX-024) and kept while
+          // the step was open is worked out again now, once.
+          tell(['settled']);
           return true;
         },
         isOpen: function () { return openStep === step; }

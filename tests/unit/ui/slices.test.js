@@ -122,6 +122,8 @@ describe('the store\'s open step', () => {
     expect(heard[heard.length - 1]).toEqual([['song', 'slice'], { patterns: [1] }]);
     expect(h.close()).toBe(true);
     expect(store.pending()).toBe(false);
+    // The close is told as 'settled' alone: what is drawn from the whole song is worked out once now.
+    expect(heard[heard.length - 1]).toEqual([['settled'], undefined]);
     expect(h.amend(() => [0])).toBe(false);
     const after = text(store.state.song);
     store.undo();

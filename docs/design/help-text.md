@@ -1319,7 +1319,7 @@ Hover help for the Pro grid column:
 
 | Help id | Title | What it does |
 |---|---|---|
-| `grid.event` | Event marker · {value} | A value the game or demo can read when this row plays, to keep pictures and effects in time with the music. Two hex digits, 01 to FF. |
+| `grid.event` | Event marker · {value} | A value your game or demo can read on the frame this row plays (start + 10, with a count at start + 11), to start pictures and effects in time with the music. Two hex digits, 01 to FF. How to read it: the machine guide, section 5. |
 | `tracker.head.row-wide` | Envelope period, noise and event marker for the whole row | (screen-reader name of the row-wide head, 25 November 2026) |
 
 ## V. Share stage (24 November 2026, board desktop-26)
@@ -4141,3 +4141,32 @@ Removed with the old keyboards: `studio.keyboard.hint`, `studio.keys.touch-hint`
 | `export.effects.silent` | {effect} makes no sound, so there is nothing to play. |
 | `export.effects.period` | {effect} moved {shift} notes needs a pitch the chip can't play. Make its range smaller. |
 | `export.effects.offset` | {effect} moved {shift} notes can't keep its slide or vibrato in range. Make its range smaller. |
+
+## CA. Keeping a game or demo in time with the music: events and steady chip timing (30 December 2026)
+
+D0k (30 December 2026): "ensure both methods are full documented in the help material and manuals, these features are instantly useless if no one knows how to use or access them". Events say WHICH FRAME something happens on; steady chip timing fixes WHEN INSIDE THE FRAME the chip is written. The full how-to is the machine guide, sections 5 and 7a; these rows are the in-app side. The setting's place on screen waits for its board.
+
+Export setting (Game extras group, beside Music volume and fade):
+
+| Id | Words |
+|---|---|
+| `export.game.steady` | Steady chip timing |
+| `export.game.steady-help` | Writes the sound chip at the same moment in every frame, for screen effects that need exact timing, such as border stripes. The music and its events come one frame (20 ms) later. Adds no bytes. Off unless you need it. |
+| `export.game.steady-in` | Steady chip timing: on. Play writes the chip first, at the same point in every call. |
+| `asm.steady` | Steady chip timing: on. Play writes the chip at its start, from the values worked out in the call before; sound and events come one frame later, together. |
+| `asm.steady-off` | Steady chip timing: off. Play writes the chip at the end of its own work, so the moment moves a little from frame to frame. |
+| `export.game.timing-more` | Keep pictures in time with the music: see "Events and steady timing" in the machine guide. |
+
+Hover help:
+
+| Help id | Title | What it does |
+|---|---|---|
+| `export.game.steady` | Steady chip timing | The chip is written at the same point in every frame, whatever the music is doing. Use it only when your own code changes the screen at an exact moment inside a frame. To know WHICH frame a beat or a change happens on, use event markers instead: they work with this off. Costs 13 T-states a frame and no bytes. |
+
+Glossary (with the † entries at the top of this file):
+
+| Term † | Also | What it means | More |
+|---|---|---|---|
+| Event marker † | event, Ev | A value 01 to FF put on a row (Pro, the Ev column) that your program reads while the music plays, to know which frame something happens on: a beat, a drop, the end of a part. | Saved only in the .asm and binary. The machine guide, section 5, shows the bytes and a short example. |
+| Steady chip timing † | steady writes | An export setting, off by default, that makes the player write the sound chip at the same moment in every frame. For effects timed inside a frame; the music comes one frame later. | The machine guide, section 7a. Events say which frame; steady timing says when in the frame. |
+

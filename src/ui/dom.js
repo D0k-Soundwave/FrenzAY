@@ -316,10 +316,11 @@
   }
   // Brings an item of a list into sight in the box that scrolls it, by
   // keepInView's rule. For a mark that moves seldom (a position at a time):
-  // it measures the page.
-  function keepItemInView(el) {
+  // it measures the page. known: the box, when the caller keeps it (finding
+  // it reads the style of every box above el).
+  function keepItemInView(el, known) {
     if (hiddenTree(el)) return false;
-    var box = scrollParent(el);
+    var box = known || scrollParent(el);
     if (!box) return false;
     var b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
     var from = r.top - b.top - (box.clientTop || 0) + box.scrollTop;

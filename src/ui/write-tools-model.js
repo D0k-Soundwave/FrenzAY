@@ -91,8 +91,9 @@
     return pace;
   }
   // The pace a step of a position starts with, the step's own change counting.
-  function paceAt(song, position, row) {
-    var pace = paceBefore(song, position);
+  // before: the position's paceBefore when the caller already has it.
+  function paceAt(song, position, row, before) {
+    var pace = before || paceBefore(song, position);
     var pattern = song.patterns[song.positions[position]];
     var last = Math.max(0, Math.min(row, pattern.rows - 1));
     for (var r = 0; r <= last; r++) {
@@ -122,6 +123,27 @@
   }
   function paceHere(state) { var p = tempoPlace(state); return paceAt(state.song, p.position, p.row); }
   function tempoHere(state) { var p = tempoPlace(state); return tempoAt(state.song, p.position, p.row); }
+  // paceHere and tempoHere for readouts drawn on every row played: the pace
+  // the place's position starts with is kept while the store's changes are
+  // only play ticks (ui.playTick: the song cannot have changed), and the
+  // place's own pace until the place moves. Walking the order from its top
+  // on every row (paceBefore) held a slow machine's page for longer than a
+  // row lasts, more the further down a long song played (NFR-011).
+  // keeper.tell(changed) before the readouts, on every store change.
+  function paceKeeper() {
+    var kept = null;
+    function pace(state) {
+      var p = tempoPlace(state);
+      if (!kept || kept.song !== state.song || kept.position !== p.position) kept = { song: state.song, position: p.position, before: paceBefore(state.song, p.position), row: null, pace: null };
+      if (kept.row !== p.row) { kept.pace = paceAt(state.song, p.position, p.row, kept.before); kept.row = p.row; }
+      return kept.pace;
+    }
+    return {
+      tell: function (changed) { if (!(ui.playTick && ui.playTick(changed))) kept = null; },
+      paceHere: pace,
+      tempoHere: function (state) { return Math.round(core.paceBpm(state.song, pace(state))); }
+    };
+  }
 
   // The tempo changes of a block: [{ row, frames }], by step.
   function changesIn(song, patternIndex) {
@@ -371,6 +393,7 @@
     tempoPlace: tempoPlace,
     paceHere: paceHere,
     tempoHere: tempoHere,
+    paceKeeper: paceKeeper,
     setTrueTempo: setTrueTempo,
     setSongTempo: setSongTempo,
     speedBefore: speedBefore,

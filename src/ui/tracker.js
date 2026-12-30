@@ -786,6 +786,7 @@
     }
 
     function render() {
+      playBox = null;
       listenButtons = [];
       columnButtons = [];
       var state = store.state, song = state.song, pattern = gridPattern(store);
@@ -967,6 +968,7 @@
     }
 
     // The row sounding now, if the pattern on screen is the one playing.
+    var playBox = null;
     function showPlayhead(scroll) {
       var state = store.state;
       if (playingRow) playingRow.classList.remove('playing');
@@ -978,7 +980,11 @@
       // rolls do), not row by row at the bottom edge (follow gap 6b).
       // A grid out of sight (another display mode on show) has nothing to scroll: measuring it would only make the
       // browser work the page's style out again on every row played (NFR-011).
-      if (scroll && state.playing && ui.following(state) && !ui.hiddenTree(playingRow) && !ui.keepItemInView(playingRow) && playingRow.scrollIntoView) playingRow.scrollIntoView({ block: 'nearest' });
+      // The box the grid scrolls in is found once a drawing (render), not on every row played: finding it reads the
+      // style of every box above the row (NFR-011).
+      if (!(scroll && state.playing && ui.following(state) && !ui.hiddenTree(playingRow))) return;
+      if (!playBox || !playBox.contains(playingRow)) playBox = ui.scrollParent(playingRow);
+      if (!ui.keepItemInView(playingRow, playBox) && playingRow.scrollIntoView) playingRow.scrollIntoView({ block: 'nearest' });
     }
 
     // The columns switch: Volumes is the volume; Effects is the envelope

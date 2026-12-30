@@ -263,8 +263,11 @@
     // The tempo box is live (D0k, 15 December 2026): while the song plays it shows the tempo in force at the
     // place playing, changing where the song changes tempo, as the position does; stopped, the tempo at the
     // cursor. Simple's box and Pro's.
-    function paceHere(state) { return ui.writeTools.paceHere(state); }
-    function tempoHere(state) { return ui.writeTools.tempoHere(state); }
+    // Five readouts ask on every row played: one keeper works it out once (write-tools-model.js paceKeeper).
+    var paceKept = ui.writeTools.paceKeeper();
+    updates.push(function (state, changed) { paceKept.tell(changed); });
+    function paceHere(state) { return paceKept.paceHere(state); }
+    function tempoHere(state) { return paceKept.tempoHere(state); }
 
     var speedRate = h(doc, 'span', { class: 'speed-rate' });
     // A readout whose words end with dots where the bar is short (Where on a tablet): the bar folds other items into

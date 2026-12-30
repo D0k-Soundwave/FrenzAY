@@ -65,3 +65,58 @@ describe('a grid out of sight', () => {
     expect(ui.keepItemInView(row)).toBe(false);
   });
 });
+
+// The top bar's tempo readouts on every row played (write-tools-model.js paceKeeper): the same pace and
+// tempo as paceHere and tempoHere, with the order walked from its top once a position, not once a row.
+describe("the tempo readouts' pace keeper", () => {
+  const tools = ui.writeTools;
+  const core = App.core;
+  function longSong(count) {
+    const song = core.createSong({ rows: 8 });
+    song.speed = 6;
+    song.patterns.push(JSON.parse(JSON.stringify(song.patterns[0])));
+    song.positions = Array.from({ length: count }, (x, i) => i % 2);
+    tools.setTempo(song, 1, 3, 4);
+    return song;
+  }
+  it('gives what paceHere and tempoHere give, row by row, across positions and tempo changes', () => {
+    const song = longSong(6);
+    const keeper = tools.paceKeeper();
+    keeper.tell(null);
+    for (let p = 0; p < 6; p++) {
+      for (let r = 0; r < 8; r++) {
+        const state = { song, position: p, row: 0, playPosition: p, playRow: r };
+        keeper.tell(['playRow', 'playPosition', 'position']);
+        expect(keeper.paceHere(state)).toEqual(tools.paceHere(state));
+        expect(keeper.tempoHere(state)).toBe(tools.tempoHere(state));
+      }
+    }
+  });
+  it('walks the order once a position while only play ticks come, not once a row', () => {
+    const song = longSong(40);
+    const keeper = tools.paceKeeper();
+    const real = core.blockPace;
+    let walked = 0;
+    core.blockPace = function () { walked++; return real.apply(core, arguments); };
+    try {
+      keeper.tell(null);
+      for (let r = 0; r < 8; r++) {
+        keeper.tell(['playRow']);
+        keeper.paceHere({ song, position: 30, row: 0, playPosition: 30, playRow: r });
+        keeper.tempoHere({ song, position: 30, row: 0, playPosition: 30, playRow: r });
+      }
+    } finally { core.blockPace = real; }
+    expect(walked).toBe(30);
+  });
+  it('works it out again after any other change: an edit made in place is shown', () => {
+    const song = longSong(4);
+    const keeper = tools.paceKeeper();
+    const state = { song, position: 2, row: 0, playPosition: 2, playRow: 1 };
+    keeper.tell(null);
+    const before = keeper.tempoHere(state);
+    tools.setTempo(song, 0, 0, 3);
+    keeper.tell(['song']);
+    expect(keeper.tempoHere(state)).toBe(tools.tempoHere(state));
+    expect(keeper.tempoHere(state)).not.toBe(before);
+  });
+});

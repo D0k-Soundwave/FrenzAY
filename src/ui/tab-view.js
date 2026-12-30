@@ -149,6 +149,8 @@
     var note = h(doc, 'p', { class: 'editor-note score-note', hidden: true });
     var paper = h(doc, 'div', { class: 'score-paper' }, [host, playhead, cursor]);
     var scroller = h(doc, 'div', { class: 'score tab-score' + (o.fit ? ' score-fit' : ''), role: 'region', 'aria-label': t('write.mode.tab'), tabindex: '0' }, [note, paper]);
+    // The playhead's page turns without reading the page's layout each row (NFR-011).
+    var pageFollow = ui.follower(scroller, false, doc.defaultView);
     // The bar numbers set the place; zoom in the tool row (interaction.md 1.6, 1.7; score-choice.js).
     var time = ui.scoreChoice.timeLine({
       name: 'tab', store: store, scroller: scroller, paper: paper, host: host, fit: !!o.fit,
@@ -301,18 +303,24 @@
     }
     function stringCount(staff) { return tabs[staff] ? tabs[staff].strings.length : 6; }
 
-    function place(state) {
-      if (!drawn) { playhead.hidden = true; cursor.hidden = true; return; }
+    // tick: a play tick, where the drawing has not moved, so the cursor box
+    // is measured again only when the selection is another place.
+    var placedAt = null;
+    function place(state, tick) {
+      if (!drawn) { playhead.hidden = true; cursor.hidden = true; placedAt = null; return; }
       var sel = selection(state);
       var hit = sel.staff ? drawn.tabNoteAt(sel.staff, sel.step) : null;
       var el = hit ? hit.element : null;
+      var at0 = sel.staff + ':' + sel.step;
+      var moved = el !== selectedEl || at0 !== placedAt;
       if (el !== selectedEl) {
         if (selectedEl) selectedEl.classList.remove('selected');
         if (el) el.classList.add('selected');
         selectedEl = el;
       }
+      placedAt = at0;
       working.string = Math.max(1, Math.min(stringCount(sel.staff), working.string));
-      placeCursor(sel);
+      if (!tick || moved) placeCursor(sel);
       var playing = state.playRow !== null && state.playPosition !== null;
       var step = playing ? notation.rowOfSong(state.song, state.playPosition, state.playRow) : sel.step;
       var at = drawn.xOfRow(step);
@@ -324,7 +332,7 @@
       playhead.classList.toggle('playing', playing);
       if (following() && playing) {
         var top = o.fit ? Math.floor(at.top / drawn.systemHeight) * drawn.systemHeight : at.top - 24;
-        if (top < scroller.scrollTop || at.bottom > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = Math.max(0, top);
+        pageFollow.show(top, at.bottom, top);
       }
     }
     // The box on the cursor's string at the cursor's step.
@@ -1033,16 +1041,20 @@
       return f.string === null ? [] : [{ string: f.string, fret: f.fret }];
     }
 
-    function update(state) {
+    // A play tick (ui.playTick) moves the playhead, and the selection when
+    // Follow moves the place; the drawing and its marks stay as they are.
+    function update(state, changed) {
       if (!state || element.hidden || !element.isConnected) return;
-      if (draw(state)) time.mark();
+      var tick = !!drawn && ui.playTick(changed);
+      if (tick && changed.indexOf('position') === -1) { place(state, true); return; }
+      if (!tick && draw(state)) time.mark();
       var shown = notation.tabOptions(state.song, entryStaff(state) || '').show;
       showBoth.setAttribute('aria-checked', String(shown === 'both'));
       showTab.setAttribute('aria-checked', String(shown === 'tab'));
       lengthButtons.forEach(function (x) { x.button.setAttribute('aria-pressed', String(state.entryValue === x.value)); });
       dotButton.setAttribute('aria-pressed', String(!!state.entryDot));
-      place(state);
-      choice.mark();
+      place(state, tick);
+      if (!tick) choice.mark();
       var sel = selection(state);
       var f = drawn && sel.staff ? fretAt(sel.staff, sel.step) : null;
       board.update(state, drawn ? sel.staff : null, marksOf(f));

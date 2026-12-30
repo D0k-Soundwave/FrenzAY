@@ -913,7 +913,13 @@
   function useStore(store) {
     if (storeRef === store) return;
     storeRef = store;
-    if (store.subscribe) store.subscribe(function () { if (zoomButtonSets.length) refreshSoon(); });
+    // A row played changes no choice: the zoom buttons are not looked at again on every row (NFR-011). Follow moving
+    // the place (position) can show another block, so that is looked at.
+    if (store.subscribe) store.subscribe(function (state, changed) {
+      if (!zoomButtonSets.length) return;
+      if (ui.playTick && ui.playTick(changed) && changed.indexOf('position') === -1) return;
+      refreshSoon();
+    });
   }
   function chooseOn() { return !!(storeRef && storeRef.state.chooseAdds); }
 

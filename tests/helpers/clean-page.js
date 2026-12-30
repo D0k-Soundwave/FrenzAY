@@ -256,6 +256,15 @@ const test = base.test.extend({
     const watch = createWatch(browserName);
     active = watch;
     watch.watchContext(context);
+    // E2E_CPU_SLOWDOWN=N (Chromium only) runs every page of the test with its
+    // CPU N times slower, to try a spec as a slow CI runner would run it. Off
+    // unless set; CI does not set it.
+    const slowdown = Number(process.env.E2E_CPU_SLOWDOWN) || 0;
+    if (slowdown > 1 && browserName === 'chromium') {
+      const slow = (p) => context.newCDPSession(p).then((s) => s.send('Emulation.setCPUThrottlingRate', { rate: slowdown })).catch(() => {});
+      context.on('page', slow);
+      for (const p of context.pages()) slow(p);
+    }
     try { await use(watch); } finally { active = null; }
     if (testInfo.status === 'skipped') return;
     const res = watch.result([...(expected || []), ...watch.extra]);

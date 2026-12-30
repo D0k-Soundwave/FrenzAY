@@ -258,6 +258,7 @@
   // layout each frame: the scroll comes from the box's scroll events and
   // its size from a resize observer (read when asked where there is none).
   // keep(from, to): scrolls by keepInView's rule; true when it scrolled.
+  // show(from, to, at): the scores' rule (below).
   function follower(box, sideways, win) {
     var RO = win && win.ResizeObserver;
     var start = 0, size = 0, known = false;
@@ -272,10 +273,38 @@
         if (sideways) box.scrollLeft = at; else box.scrollTop = at;
         start = at;
         return true;
+      },
+      // The scores' page rule: when [from, to) is not wholly in sight,
+      // scrolls so `at` is the start; true when it scrolled. A line taller
+      // than the box is never wholly in sight: once at its start, it stays
+      // there without writing the scroll again on every row (each write made
+      // the browser lay the page out again).
+      show: function (from, to, at) {
+        if (!known) measure();
+        if (from >= start && to <= start + size) return false;
+        at = Math.max(0, at);
+        if (at === start) return false;
+        if (sideways) box.scrollLeft = at; else box.scrollTop = at;
+        start = at;
+        return true;
       }
     };
   }
 
+  // Whether a store change is only a play tick: where the song is playing,
+  // and the place Follow moves to (position). A score view then moves only
+  // its playhead and leaves its drawing, its width and its marks as they are:
+  // measuring them on every row played held a slow machine's page for longer
+  // than a row lasts (NFR-011).
+  var PLAY_TICK = ['playRow', 'playPosition', 'position'];
+  function playTick(changed) {
+    return !!(changed && changed.length) && changed.every(function (k) { return PLAY_TICK.indexOf(k) !== -1; });
+  }
+  // Whether el sits in a part of the page put out of sight with the hidden
+  // attribute: read from the page's own marks, so it costs no style or layout.
+  function hiddenTree(el) {
+    return !!(el && el.closest && el.closest('[hidden]'));
+  }
   // The nearest box above el that scrolls up and down, or null.
   function scrollParent(el) {
     var win = el.ownerDocument && el.ownerDocument.defaultView;
@@ -289,6 +318,7 @@
   // keepInView's rule. For a mark that moves seldom (a position at a time):
   // it measures the page.
   function keepItemInView(el) {
+    if (hiddenTree(el)) return false;
     var box = scrollParent(el);
     if (!box) return false;
     var b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
@@ -312,5 +342,7 @@
   ui.scrollToKeep = scrollToKeep;
   ui.follower = follower;
   ui.scrollParent = scrollParent;
+  ui.hiddenTree = hiddenTree;
+  ui.playTick = playTick;
   ui.keepItemInView = keepItemInView;
 })();

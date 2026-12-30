@@ -142,6 +142,8 @@
     var note = h(doc, 'p', { class: 'editor-note score-note', hidden: true });
     var paper = h(doc, 'div', { class: 'score-paper' }, [host, playhead, ring, snaps]);
     var scroller = h(doc, 'div', { class: 'score' + (o.fit ? ' score-fit' : ''), role: 'region', 'aria-label': t('write.mode.notation'), tabindex: '0' }, [note, paper]);
+    // The playhead's page turns without reading the page's layout each row (NFR-011).
+    var pageFollow = ui.follower(scroller, false, doc.defaultView);
     // The bar numbers set the place; zoom in the tool row (interaction.md 1.6, 1.7; score-choice.js).
     var time = ui.scoreChoice.timeLine({
       name: 'notation', store: store, scroller: scroller, paper: paper, host: host, fit: !!o.fit,
@@ -282,17 +284,20 @@
       return hit;
     }
 
-    function place(state) {
+    // tick: a play tick, where the score has not moved, so the ring is
+    // measured again only when the selected note is another one.
+    function place(state, tick) {
       if (!drawn) { playhead.hidden = true; ring.hidden = true; return; }
       var sel = selection(state);
       var hit = selectedNote(sel);
       var el = hit ? hit.element : null;
-      if (el !== selectedEl) {
+      var moved = el !== selectedEl;
+      if (moved) {
         if (selectedEl) selectedEl.classList.remove('selected');
         if (el) el.classList.add('selected');
         selectedEl = el;
       }
-      placeRing();
+      if (!tick || moved) placeRing();
       var playing = state.playRow !== null && state.playPosition !== null;
       var step = playing ? notation.rowOfSong(state.song, state.playPosition, state.playRow) : sel.step;
       var at = drawn.xOfRow(step);
@@ -304,7 +309,7 @@
       playhead.classList.toggle('playing', playing);
       if (ui.following(state) && playing) {
         var top = o.fit ? Math.floor(at.top / drawn.systemHeight) * drawn.systemHeight : at.top - 24;
-        if (top < scroller.scrollTop || at.bottom > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = Math.max(0, top);
+        pageFollow.show(top, at.bottom, top);
       }
     }
 
@@ -595,7 +600,12 @@
       return { staff: hit.staff, step: hit.measure * score.rowsPerBar + hit.row, value: ev.event.value, dots: ev.event.dots || 0, note: first.midi, drum: first.drum };
     }
 
-    function update(state) {
+    // A play tick (ui.playTick) moves only the playhead and the selection.
+    function update(state, changed) {
+      if (drawn && !element.hidden && element.isConnected && ui.playTick(changed)) {
+        place(state, true);
+        return;
+      }
       valueButtons.forEach(function (x) { x.button.setAttribute('aria-pressed', String(state.entryValue === x.value)); });
       dotButton.setAttribute('aria-pressed', String(!!state.entryDot));
       padValues.forEach(function (x) { x.button.setAttribute('aria-pressed', String(state.entryValue === x.value)); });

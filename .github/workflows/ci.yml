@@ -89,11 +89,24 @@ jobs:
       # Two passes, as the release check runs them: every test not tagged
       # @paced with 2 workers, then the @paced timing tests alone with one
       # worker, so nothing else shares the runner while they keep time. The
-      # paced pass runs even when the first has failures.
+      # paced pass runs even when the first has failures. Each pass keeps a
+      # Playwright trace of a failed test only (retain-on-failure), in its own
+      # folder so the second pass does not clear the first's, and a failed
+      # part uploads them as a run artifact: the trace shows the step a
+      # one-off failure stalled on. Tracing left the slices timing as it was
+      # (16 blocks Tempo, median 41.2 to 43.1 ms with it, 42.2 to 45.5 ms
+      # without) [M, 30 December 2026, local folder-chromium probe].
       - id: parallel
-        run: node tests/helpers/run-e2e-set.js day --grep-invert @paced --workers=2 --shard=${{ matrix.shard }}/8
+        run: node tests/helpers/run-e2e-set.js day --grep-invert @paced --workers=2 --shard=${{ matrix.shard }}/8 --trace=retain-on-failure --output=test-results/parallel
       - if: ${{ !cancelled() && (steps.parallel.outcome == 'success' || steps.parallel.outcome == 'failure') }}
-        run: node tests/helpers/run-e2e-set.js day --grep @paced --workers=1 --shard=${{ matrix.shard }}/8 --pass-with-no-tests
+        run: node tests/helpers/run-e2e-set.js day --grep @paced --workers=1 --shard=${{ matrix.shard }}/8 --pass-with-no-tests --trace=retain-on-failure --output=test-results/paced
+      - if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: traces-part-${{ matrix.shard }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
   # The REUSE check: every file in the repository states its licence.
   reuse:
     runs-on: ubuntu-latest

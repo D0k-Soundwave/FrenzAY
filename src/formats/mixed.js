@@ -1057,10 +1057,12 @@
     // (72), each one ended (176).
     done: 48, empty: 43, inCall: 72, back: 176,
     // An End: a looping song's (+183 to the next item), banked (+31 to
-    // b_end: Next segment 700 to the next item, a looping End 759, a song's
+    // b_end: Next segment 763 to the next item, a looping End 822, each with
+    // interrupts on at the call (1 T more with them off: select keeps the
+    // interrupt state as found, 9.7), a song's
     // end 56 more); a song's end (+50 to its stop: silence, the effect's
     // step, the R7 step, 10 back to the end test).
-    endLoop: 183, toBanked: 31, nextSeg: 700, loopSeg: 759, bankedFin: 56, toStop: 50, stopPop: 10, stopBack: 10,
+    endLoop: 183, toBanked: 31, nextSeg: 763, loopSeg: 822, bankedFin: 56, toStop: 50, stopPop: 10, stopBack: 10,
     // silence (286 + its three places), fxs (28 with no effect, 22 then
     // efxgo), efxgo (68 + the effect's sub-stream, 95 + both with hiss),
     // ended (17) and the hand-back (31 none; 143 after the song's end, 231,

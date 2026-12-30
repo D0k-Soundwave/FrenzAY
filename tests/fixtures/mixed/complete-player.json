@@ -1,37 +1,37 @@
 {
-  "about": "The one complete Spectrum player (src/players/mixed.asm, EXP-044): its size and the first 16 hex digits of the SHA-256 of its bytes for each build. Taken 30 December 2026 when the complete player replaced the Small and Quick builds (their records, program-players-before.json, game-part-players-before.json, game-players-before.json and effect-players-before.json, held players that no longer exist). Taken again on 30 December 2026 when Start gained the song number of a set (start + 17) and the description the offset to an effect bank a set stores once (mixed-player-spec.md 6.1, 11; 23 bytes more); before: game #8000 #F000 1890 44f6f12b0fc4b94d; game #8000 #C000 1890 88006c1878d06c9f; game 33333 #D0E7 1890 39215626c8b091a5; game song apart 50000 1890 73afbe26743e4ad9; program 1966 2b83b4c2e733cda2; program bar 1969 2aed2cfa7dec6a63; program bar song apart 1969 00a77ce476a82544; program 33333 #D0E7 1966 f16d73bb62c0aa4d. Take again only where the player's bytes move, with the reason.",
+  "about": "The one complete Spectrum player (src/players/mixed.asm, EXP-044): its size and the first 16 hex digits of the SHA-256 of its bytes for each build. Taken 30 December 2026 when the complete player replaced the Small and Quick builds (their records, program-players-before.json, game-part-players-before.json, game-players-before.json and effect-players-before.json, held players that no longer exist). Taken again on 30 December 2026 when Start gained the song number of a set (start + 17) and the description the offset to an effect bank a set stores once (mixed-player-spec.md 6.1, 11; 23 bytes more); before: game #8000 #F000 1890 44f6f12b0fc4b94d; game #8000 #C000 1890 88006c1878d06c9f; game 33333 #D0E7 1890 39215626c8b091a5; game song apart 50000 1890 73afbe26743e4ad9; program 1966 2b83b4c2e733cda2; program bar 1969 2aed2cfa7dec6a63; program bar song apart 1969 00a77ce476a82544; program 33333 #D0E7 1966 f16d73bb62c0aa4d. Taken again on 30 December 2026 when the bank change (select) kept the interrupt state as found instead of turning interrupts on (mixed-player-spec.md 9.7; 11 bytes more); before: game #8000 #F000 1913 4082d19c6d8a9a16; game #8000 #C000 1913 3757f071f0cf655f; game 33333 #D0E7 1913 70a689596d29562d; game song apart 50000 1913 050e7261136dc878; program 1989 7278b085c060947c; program bar 1992 192c3df539a307b9; program bar song apart 1992 450de17693b21a5a; program 33333 #D0E7 1989 98eab92f2ae2cd56. Take again only where the player's bytes move, with the reason.",
   "builds": {
     "game #8000 #F000": {
-      "size": 1913,
-      "sha": "4082d19c6d8a9a16"
+      "size": 1924,
+      "sha": "2b21dd71949f0e64"
     },
     "game #8000 #C000": {
-      "size": 1913,
-      "sha": "3757f071f0cf655f"
+      "size": 1924,
+      "sha": "363063dc3f6cacfa"
     },
     "game 33333 #D0E7": {
-      "size": 1913,
-      "sha": "70a689596d29562d"
+      "size": 1924,
+      "sha": "4ce074c0821ef738"
     },
     "game song apart 50000": {
-      "size": 1913,
-      "sha": "050e7261136dc878"
+      "size": 1924,
+      "sha": "90f6b9c2230c3c34"
     },
     "program": {
-      "size": 1989,
-      "sha": "7278b085c060947c"
+      "size": 2000,
+      "sha": "1108b8ad852884d2"
     },
     "program bar": {
-      "size": 1992,
-      "sha": "192c3df539a307b9"
+      "size": 2003,
+      "sha": "e717923b9c423416"
     },
     "program bar song apart": {
-      "size": 1992,
-      "sha": "450de17693b21a5a"
+      "size": 2003,
+      "sha": "848e963bdd1b3a0a"
     },
     "program 33333 #D0E7": {
-      "size": 1989,
-      "sha": "98eab92f2ae2cd56"
+      "size": 2000,
+      "sha": "326605068dd299c6"
     }
   }
 }

@@ -551,13 +551,13 @@ describe('the ready check\'s figures and the contended bound (14 point 4)', () =
     } finally { App.core.machines = machines; }
   });
 
-  it('refuses the ROM, past the end and overlaps; the bank build (15.6) is not built for this form (Player only, effects and sets are: mixed-sets.test.js)', () => {
+  it('refuses the ROM, past the end and overlaps (Player only, effects and sets: mixed-sets.test.js; the bank build: mixed-bank-build.test.js)', () => {
     const s = song('starter blues');
     expect(F.buildGame(s, { form: 'mixed', address: 100 }).id).toBe('export.game.rom');
     expect(F.buildGame(s, { form: 'mixed', address: 65000 }).id).toBe('export.game.past-end');
     expect(F.buildGame(s, { form: 'mixed', address: 32768, work: 32800 }).id).toBe('export.game.overlap');
     expect(F.buildGame(s, { form: 'mixed', address: 32768, songAddress: 32800 }).id).toBe('export.game.overlap');
-    expect(F.buildGame(s, { form: 'mixed', bank: 4 }).values.reason).toBe('not-built');
+    expect(F.buildGame(s, { form: 'mixed', bank: 4 }).ok).toBe(true);
   });
 });
 

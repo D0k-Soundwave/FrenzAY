@@ -411,6 +411,7 @@ stop:
 	call fadeout
 .out:
 	call flush
+.back:
 	pop af
 	ret po
 	ei
@@ -1375,13 +1376,23 @@ page:
 	ld a,(BANKM)
 	and #F8
 	or (hl)
+; The bank in A to port #7FFD and to the system's record, interrupts off
+; for the two writes and then as they were found (9.7): Play may be called
+; from a game's interrupt handler, where they must stay off. Read twice,
+; as Start and Stop do.
 select:
-	ld bc,#7FFD
+	ld e,a
+	ld a,i
+	jp pe,.ints
+	ld a,i
+.ints:
+	push af
 	di
+	ld a,e
+	ld bc,#7FFD
 	ld (BANKM),a
 	out (c),a
-	ei
-	ret
+	jp stop.back
 core_end:
 blk_events:
 blk_notes:

@@ -34,7 +34,9 @@
 ; Names the exporter may define: ORIGIN (where the stub goes, below
 ; 49,152), PLAYER, BANK, BACK (the starting value of bank_back), and
 ; EVENTS, VOLUME, SONG_ADDR (with SONG, the song's address), SONG_SET and
-; EFFECTS (with SONG_ADDR) for the parts the player has.
+; EFFECTS (with SONG_ADDR) for the parts the player has; PITCH (with
+; EFFECTS) where the player's Effect also takes the shift in B (the one
+; complete player, docs/specs/mixed-player-spec.md 12).
 
         ifndef  ORIGIN
 ORIGIN  equ     #8000
@@ -78,15 +80,26 @@ effect: jp      effect_in       ; the number in A
 effect_now:     db 0
 effect_channel: db 0
 effect_a:       db 0            ; the number, kept while the bank is paged in
+        ifdef   PITCH
+effect_b:       db 0            ; the shift in B, kept the same way
+        endif
         endif
 bank_back:      db BACK         ; the game's value of port #7FFD
 
         ifdef   EFFECTS
 effect_in:
         ld      (effect_a),a    ; Effect: the number, then the player's
+        ifdef   PITCH
+        ld      a,b             ; the shift, which the paging's BC
+        ld      (effect_b),a    ; would lose
+        endif
         ld      de,effect_go    ; Effect through the stub's own jump
         jr      paged
 effect_go:
+        ifdef   PITCH
+        ld      a,(effect_b)
+        ld      b,a
+        endif
         ld      a,(effect_a)
         jp      PLAYER+18
         endif

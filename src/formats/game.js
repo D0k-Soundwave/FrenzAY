@@ -23,7 +23,9 @@
 //                        only, Song data only, with the song's effects;
 //                        result.mixed holds its packing, its effects and
 //                        the frames it plays; buildGameSet takes form
-//                        'mixed' too (song sets and effect sets)
+//                        'mixed' too (song sets and effect sets), and
+//                        bank 4 or 6 gives its bank build (15.6) behind
+//                        the same stub as the compact form's
 //              romSafe   true for a player kept in read-only memory (a
 //                        cartridge, or a game that checks its code): no
 //                        state held in the player's own code (15.6
@@ -286,6 +288,24 @@
   function stubDefines(r, stubAt, bank, back) {
     var p = r.playerBuild;
     var d = { ORIGIN: stubAt, PLAYER: r.address, BANK: bank, BACK: back };
+    // The one complete player (EXP-044): the music volume, the song
+    // address, the song number and the Effect entry always in, at the
+    // places the stub copies (6.1); its labels are addresses.
+    if (r.form === 'mixed') {
+      var at = function (n) { return p.labels[n] - r.address; };
+      if (at('volume_target') !== 12 || at('song_address') !== 15 || at('song_number') !== 17 || at('game_effect') !== 18 || at('effect_now') !== 21) {
+        throw new Error('the complete player\'s game bytes are not where the stub copies them');
+      }
+      if (r.events) d.EVENTS = true;
+      d.VOLUME = true;
+      d.SONG_ADDR = true;
+      d.SONG = r.songAddress !== null ? r.songAddress : r.address + p.size;
+      d.SONG_SET = true;
+      d.EFFECTS = true;
+      // Its Effect takes the shift in B too (spec 12).
+      d.PITCH = true;
+      return d;
+    }
     if (r.events) d.EVENTS = true;
     if (r.fade) d.VOLUME = true;
     if (p.labels.songAddress !== undefined) {
@@ -374,8 +394,8 @@
   function buildGame(song, options) { return App.core.runSteps(buildGameSteps(song, options)); }
   function* buildGameSteps(song, options) {
     var o = options || {};
-    if (o.form === 'mixed') return yield* mixedGameSteps(song, o);
     if (o.bank !== undefined && o.bank !== null) return yield* bankGameSteps(song, o);
+    if (o.form === 'mixed') return yield* mixedGameSteps(song, o);
     var machine = o.target || song.target.machine;
     // The machines the Spectrum players serve: the live rows of the one
     // table (docs/design/machines.md).
@@ -585,10 +605,7 @@
     var address = o.address === undefined || o.address === null ? DEFAULT_ADDRESS : o.address;
     var work = o.work === undefined ? null : o.work;
     var songAt = o.songAddress === undefined ? null : o.songAddress;
-    var cannot = function (reason) { return formats.mixedCannot(reason, 'compact'); };
     var what = o.what || 'both';
-    // The bank build (15.6) is not built for this form.
-    if (o.bank !== undefined && o.bank !== null) return cannot('not-built');
     if (!Number.isInteger(address) || address < ROM_TOP) return { ok: false, id: 'export.game.rom', values: {} };
     if (address >= TOP) return { ok: false, id: 'export.game.past-end', values: {} };
     if (songAt !== null && (!Number.isInteger(songAt) || songAt < ROM_TOP)) return { ok: false, id: 'export.game.rom', values: {} };

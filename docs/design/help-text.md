@@ -1678,6 +1678,8 @@ Plural forms (`.one`) follow section T: "1 note", "1 step".
 
 ## AF. XAY 1.5 ready-check lines (26 November 2026; the implementer's stand-ins, finalised)
 
+**Retired 31 December 2026:** `export.xay-items` and every `export.item.*` string below are no longer used: the .xay now holds the one player's song data and the whole song (FMT-042), so its ready check has no "Made smaller with" line.
+
 Pro ready check of .tap and .asm exports. The needs are in `export.needs` below: the app does not record the last player exported, so there is no second half.
 
 | Id | Wording |

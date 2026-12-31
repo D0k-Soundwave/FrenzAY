@@ -199,34 +199,25 @@ describe('the words', () => {
   });
 });
 
-describe('the song form of Settings cannot play the song: Share offers the nearest form in one click', () => {
-  // A note below C-1, which the compact form cannot hold.
+describe('Share offers no form: the one player makes the .tap (EXP-044)', () => {
+  // A note below C-1, which the compact form could not hold.
   function low() {
     const s = tune();
     s.patterns[0].channels['1A'][0] = { note: 21, sample: 0 };
     return s;
   }
-  const withForm = (fn) => {
+  const withOldSetting = (fn) => {
     exportModel.useFilesSetting({ songForm: 'compact' });
-    try { return fn(); } finally { exportModel.useFilesSetting(null); share.useForm(null, undefined); }
+    try { return fn(); } finally { exportModel.useFilesSetting(null); }
   };
 
-  it('the .tap check says why, and carries the nearest form as an offer', () => {
-    withForm(() => {
+  it('an old song form in the setting changes nothing: the .tap is made, with no offer and no form', () => {
+    withOldSetting(() => {
       const facts = share.tapFacts(low(), 'Untitled song');
-      expect(facts.ok).toBe(false);
-      expect(facts.text).toBe(t('export.form-cannot', { form: 'Compact (XAY)', reason: t('export.reason.note-range'), nearest: 'Stream' }));
-      expect(facts.offer).toEqual({ form: 'stream' });
-    });
-  });
-
-  it('taking the offer makes the .tap in the nearest form, for that song only', () => {
-    withForm(() => {
-      const song = low();
-      share.useForm(song, 'stream');
-      expect(share.tapFacts(song, 'Untitled song').ok).toBe(true);
-      expect(share.choiceFor('tap', song).form).toBe('stream');
+      expect(facts.ok).toBe(true);
+      expect(facts.offer).toBe(undefined);
       expect(share.choiceFor('tap', low()).form).toBe(undefined);
+      expect(share.useForm).toBe(undefined);
     });
   });
 });

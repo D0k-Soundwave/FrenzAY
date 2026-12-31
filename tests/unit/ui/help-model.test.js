@@ -43,10 +43,10 @@ describe('the Resume button card (help text AY)', () => {
 describe('an id the help text has no row for', () => {
   it('uses the title and help sentence the string table holds, when it has both', () => {
     load('src/ui/strings-export-en.js');
-    const e = help.entry('export.game.fade');
+    const e = help.entry('export.rom-safe');
     expect(e.placeholder).toBe(false);
-    expect(e.title).toBe('Music volume and fade');
-    expect(e.what).toBe('Lets the game turn the music down or fade it in and out. Adds a little to the size.');
+    expect(e.title).toBe('Player in read-only memory');
+    expect(e.what).toBe('For a player kept in ROM, such as a cartridge, or a game that checks its own code. The player is a few bytes larger.');
   });
 });
 

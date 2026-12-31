@@ -590,8 +590,8 @@
   // (the song address at start + 15, read by Start), the working memory at
   // any byte (left empty, straight after the block, or after the song
   // where that lies there). The one complete player (EXP-044): events, the
-  // music volume and fade and game effects always there; o.fade (a game
-  // that moves the music volume) judges each way by the fade's bound (14).
+  // music volume and fade and game effects always there; every way is
+  // judged by the fade's bound (14).
   // The song is its description, then with effects the channel list, then
   // its data, then the effect bank (12). what 'player' (Player only): the
   // player alone, the song address where the song will be (o.songAddress,
@@ -661,7 +661,7 @@
     var tooBig = function (n) { return { ok: false, id: 'export.game-too-big', values: { n: n, max: TOP - address } }; };
     var made;
     try {
-      made = yield* formats.buildMixedSteps(s, { target: machine, played: { song: s, result: played }, origin: DEFAULT_ADDRESS, work: 0xc000, events: true, fade: !!o.fade, songHere: timeAt, steady: !!o.steady,
+      made = yield* formats.buildMixedSteps(s, { target: machine, played: { song: s, result: played }, origin: DEFAULT_ADDRESS, work: 0xc000, events: true, fade: true, songHere: timeAt, steady: !!o.steady,
         effects: effects, instruments: o.instruments, pitch: o.pitch,
         slow: formats.SLOW_GUIDE, contended: function (t, z) { return contendedT(t, machine, placeOf(z).ranges); } });
     } catch (e) {
@@ -1281,7 +1281,7 @@
     for (var i = 0; i < n; i++) {
       var one = forTarget(songs[i], machine);
       if (effects) one.effects = JSON.parse(JSON.stringify(effects));
-      var made = yield* formats.buildMixedSteps(one, { target: machine, origin: address, work: 0xc000, events: true, songHere: at, effects: !!effects, effectBank: bank, slow: formats.SLOW_GUIDE, steady: !!o.steady });
+      var made = yield* formats.buildMixedSteps(one, { target: machine, origin: address, work: 0xc000, events: true, fade: true, songHere: at, effects: !!effects, effectBank: bank, slow: formats.SLOW_GUIDE, steady: !!o.steady });
       if (!made.ok) return Object.assign({}, made, { song: i });
       parts.push({ made: made, at: at });
       at += made.player.song.length - (bank ? bank.bytes.length : 0);

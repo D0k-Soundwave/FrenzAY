@@ -109,7 +109,7 @@
   var PARTS = {
     'set-look': [['look', ['way', 'hear', 'theme', 'names', 'radix', 'text', 'buzz']], ['look', ['time']]],
     'set-background': [['look', ['background']], ['files', ['game']]],
-    'set-files': [['files', ['form', 'files', 'made', 'ask']]],
+    'set-files': [['files', ['files', 'made', 'ask']]],
     'set-sound': [['sound', []], ['keys', []], ['saving', []]]
   };
   function settingsParts(page) { return PARTS[page] ? PARTS[page].map(function (p) { return [p[0], p[1].slice()]; }) : []; }

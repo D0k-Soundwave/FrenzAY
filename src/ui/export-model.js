@@ -271,11 +271,7 @@
     return filesSetting ? filesSetting.files[id].slice() : builtInFiles(id);
   }
 
-  // The form of the Spectrum song data (import-export.md 3.1, help text
-  // AG): Smallest lets the exporter keep whichever is smaller; Compact (XAY)
-  // and Stream are used even when larger.
-  var FORMS = ['smallest', 'compact', 'stream'];
-  // Settings > Files (import-export.md 3.1): the song form and the files
+  // Settings > Files (import-export.md 3.1): the files
   // ticked for each machine, for all work, kept on this device and handed
   // in by the page (useFilesSetting). null: nothing set, the built-in
   // defaults.
@@ -288,24 +284,14 @@
       var list = Array.isArray(given[tg.id]) ? given[tg.id] : builtInFiles(tg.id);
       files[tg.id] = FILES.map(function (f) { return f.id; }).filter(function (id) { return list.indexOf(id) !== -1 && usable(id, tg.id); });
     });
-    return { songForm: FORMS.indexOf(a.songForm) !== -1 ? a.songForm : 'smallest', files: files, askWhere: a.askWhere === 'each' ? 'each' : 'once' };
+    return { files: files, askWhere: a.askWhere === 'each' ? 'each' : 'once' };
   }
   function useFilesSetting(x) { filesSetting = x ? cleanFilesSetting(x) : null; }
-  // The form an export uses: the one chosen in the dialog, else the setting's.
-  function formOf(c) {
-    if (c && FORMS.indexOf(c.form) !== -1) return c.form;
-    return filesSetting ? filesSetting.songForm : 'smallest';
-  }
-  // A form's name as the Form row gives it ("Compact (XAY)").
-  function formWord(form) {
-    var names = (ui.t('export.form').split(' · ')[1] || '').split(' / ');
-    return names[FORMS.indexOf(form)] || form;
-  }
   // The .asm tile's details row (docs/design/game-export.md section 2):
   // also a binary; the address and working memory as typed (decimal or
   // hex; an empty working memory means the first multiple of 256 after the
-  // block); the label prefix; the player, smallest or quickest; and the
-  // music volume and fade, off unless ticked (game-extras.md section 4);
+  // block); the label prefix; the
+  // music volume and fade are always in (EXP-044);
   // the memory bank, None, 4 or 6, and the address of the part left in
   // main memory (the bank build, help text AO); and the player for
   // read-only memory, off unless ticked (help text export.rom-safe).
@@ -313,8 +299,8 @@
   var BANK_ADDRESS = '49152';
   function defaultAddress() { return String(App.formats && App.formats.GAME ? App.formats.GAME.DEFAULT_ADDRESS : 32768); }
   function defaultAsm() {
-    return { binary: true, address: defaultAddress(), work: '', prefix: 'music_', player: 'smallest',
-      fade: false, songAddress: '', what: 'both', playerFor: 'song', bank: 'none', stubAddress: defaultAddress(), romSafe: false };
+    return { binary: true, address: defaultAddress(), work: '', prefix: 'music_',
+      songAddress: '', what: 'both', playerFor: 'song', bank: 'none', stubAddress: defaultAddress(), romSafe: false };
   }
   function cleanAsm(a) {
     var d = defaultAsm();
@@ -325,8 +311,6 @@
       address: text(a.address, 12, d.address),
       work: text(a.work, 12, d.work),
       prefix: text(a.prefix, 12, d.prefix),
-      player: a.player === 'quickest' ? 'quickest' : 'smallest',
-      fade: a.fade === true,
       // Placement (compact-player-spec.md 15.10, game-export.md section 2).
       songAddress: text(a.songAddress, 12, d.songAddress),
       what: a.what === 'player' || a.what === 'data' ? a.what : 'both',
@@ -356,7 +340,7 @@
 
   function defaultChoice(target) {
     var id = targetOf(target) ? target : reference();
-    return { target: id, files: defaultFiles(id), wav: { bits: 16, times: 1, fade: false }, asm: defaultAsm(), own: false, form: undefined };
+    return { target: id, files: defaultFiles(id), wav: { bits: 16, times: 1, fade: false }, asm: defaultAsm(), own: false };
   }
 
   // WAV's details: the bits, the times through the loop (1 to TIMES_MAX) and
@@ -392,9 +376,7 @@
       asm: cleanAsm(c.asm),
       tap: tapOrNone(c.tap),
       // A choice remembered from an export is the user's own.
-      own: c.own !== false,
-      // The form chosen in the dialog, or undefined to follow the setting.
-      form: FORMS.indexOf(c.form) !== -1 ? c.form : undefined
+      own: c.own !== false
     };
   }
 
@@ -402,14 +384,14 @@
   // has not chosen any, else theirs, less those the target cannot make.
   function forTarget(c, target) {
     var files = c.own === false ? defaultFiles(targetOf(target) ? target : reference()) : c.files;
-    return cleanChoice({ target: target, files: files, wav: c.wav, stems: c.stems, asm: c.asm, tap: c.tap, own: c.own, form: c.form });
+    return cleanChoice({ target: target, files: files, wav: c.wav, stems: c.stems, asm: c.asm, tap: c.tap, own: c.own });
   }
 
   // The choice with one file ticked or unticked: from then on the user's own.
   function toggleFile(c, id, on) {
     var files = c.files.filter(function (x) { return x !== id; });
     if (on) files.push(id);
-    return cleanChoice({ target: c.target, files: files, wav: c.wav, stems: c.stems, asm: c.asm, tap: c.tap, own: true, form: c.form });
+    return cleanChoice({ target: c.target, files: files, wav: c.wav, stems: c.stems, asm: c.asm, tap: c.tap, own: true });
   }
 
   // The choice with the .asm details changed.
@@ -423,31 +405,26 @@
       if (a.bank !== 'none' && a.address === defaultAddress()) a.address = BANK_ADDRESS;
       else if (a.bank === 'none' && a.address === BANK_ADDRESS) a.address = defaultAddress();
     }
-    return cleanChoice({ target: c.target, files: c.files, wav: c.wav, stems: c.stems, asm: a, tap: c.tap, own: c.own, form: c.form });
+    return cleanChoice({ target: c.target, files: c.files, wav: c.wav, stems: c.stems, asm: a, tap: c.tap, own: c.own });
   }
 
   // The choice with the .tap details changed.
   function setTap(c, changes) {
     var tp = cleanTap(c.tap);
     for (var k in changes) if (Object.prototype.hasOwnProperty.call(changes, k)) tp[k] = changes[k];
-    return cleanChoice({ target: c.target, files: c.files, wav: c.wav, stems: c.stems, asm: c.asm, tap: tp, own: c.own, form: c.form });
+    return cleanChoice({ target: c.target, files: c.files, wav: c.wav, stems: c.stems, asm: c.asm, tap: tp, own: c.own });
   }
 
   // The choice with WAV's bits or loop changed.
   function setWav(c, changes) {
     var w = { bits: c.wav.bits, times: c.wav.times, fade: c.wav.fade };
     for (var k in changes) if (Object.prototype.hasOwnProperty.call(changes, k)) w[k] = changes[k];
-    return cleanChoice({ target: c.target, files: c.files, wav: w, stems: c.stems, asm: c.asm, tap: c.tap, own: c.own, form: c.form });
+    return cleanChoice({ target: c.target, files: c.files, wav: w, stems: c.stems, asm: c.asm, tap: c.tap, own: c.own });
   }
 
   // The choice with stems per part or per channel (FMT-027).
   function setStems(c, by) {
-    return cleanChoice({ target: c.target, files: c.files, wav: c.wav, stems: by, asm: c.asm, tap: c.tap, own: c.own, form: c.form });
-  }
-
-  // The choice with the form chosen (the Form row, or the nearest form offered).
-  function setForm(c, form) {
-    return cleanChoice({ target: c.target, files: c.files, wav: c.wav, stems: c.stems, asm: c.asm, tap: c.tap, own: c.own, form: form });
+    return cleanChoice({ target: c.target, files: c.files, wav: c.wav, stems: by, asm: c.asm, tap: c.tap, own: c.own });
   }
 
   // How the song splits into stems (FMT-027): formats.stemFrames's answer
@@ -521,24 +498,12 @@
     // The .tap file: its size (help text K), then the form kept and why,
     // the memory banks and a loop that does not settle (help text S.3).
     'tap:fits': 'export.fits',
-    'tap:form-compact': 'export.form.compact',
-    'tap:form-lite': 'export.form.lite',
-    // The player trimmed to the song (EXP-011, roadmap M5.9).
-    'tap:trimmed': 'export.form.trimmed',
     // The packed .tap (compact-player-spec.md 15.5).
     'tap:packed': 'export.packed',
-    'tap:form-stream': 'export.form.stream',
-    'tap:form-stream-cannot': 'export.form.stream-cannot',
-    'tap:form-stream-big': 'export.form.stream-big',
     'tap:banks': 'export.banks',
     'tap:loop-unsettled': 'export.loop-unsettled',
-    'tap:form-asked': 'export.form.asked',
     // The one complete player (EXP-044, help text CB).
     'tap:form-one': 'export.form.one', 'asm:form-one': 'export.form.one',
-    // A form the user chose, larger than the smallest (help text AG).
-    'tap:form-chosen': 'export.form-chosen', 'asm:form-chosen': 'export.form-chosen',
-    // The form that takes less memory while playing though its file is larger (EXP-008; a stand-in until worded).
-    'tap:form-memory': 'export.form.memory', 'asm:form-memory': 'export.form.memory',
     // The .asm and its binary (help text S.3 and S.5).
     'asm:fits': 'export.fits',
     'asm:range': 'export.game.range',
@@ -546,13 +511,6 @@
     'asm:fits-player': 'export.fits-player',
     'asm:range-player': 'export.range-player',
     'asm:entry': 'export.game.entry',
-    'asm:form-compact': 'export.form.compact',
-    'asm:form-lite': 'export.form.lite',
-    'asm:trimmed': 'export.form.trimmed',
-    'asm:form-stream': 'export.form.stream',
-    'asm:form-stream-cannot': 'export.form.stream-cannot',
-    'asm:form-stream-big': 'export.form.stream-big',
-    'asm:form-asked': 'export.form.asked',
     'asm:time': 'export.game.time',
     // Which optional parts are in (help text U).
     'asm:events-in': 'export.game.events-in',
@@ -560,7 +518,6 @@
     // Sound effects in (compact-player-spec.md 16.6; a stand-in until worded).
     'asm:effects-in': 'effects.ready',
     'asm:slow': 'export.game-slow',
-    'asm:quickest-fallback': 'export.game.quickest-fallback',
     // Placement (help text S.5, 15.10, game-export.md section 2).
     'asm:song-apart': 'export.game.song-apart', 'asm:player-only': 'export.game.player-only', 'asm:data-only': 'export.game.data-only',
     'asm:needs': 'export.needs', 'asm:player-parts': 'export.player-parts', 'asm:screen': 'export.game.screen', 'asm:system': 'export.game.system',
@@ -587,10 +544,8 @@
 
   // Not said in Simple view (help text Q.6, S.3).
   var PRO_ONLY = {
-    'vgm:text-character': true, 'tap:form-compact': true, 'tap:form-lite': true, 'tap:form-stream': true, 'tap:form-stream-cannot': true,
-    'tap:form-stream-big': true, 'tap:form-asked': true, 'tap:form-chosen': true, 'asm:form-chosen': true, 'tap:form-memory': true, 'asm:form-memory': true, 'tap:banks': true, 'tap:loop-unsettled': true,
-    'asm:form-compact': true, 'asm:form-lite': true, 'asm:form-stream': true, 'asm:form-stream-cannot': true,
-    'asm:form-stream-big': true, 'asm:form-asked': true, 'tap:form-one': true, 'asm:form-one': true, 'asm:fade-in': true, 'tap:trimmed': true, 'asm:trimmed': true, 'tap:packed': true, 'asm:scratch': true, 'xay:line-starts': true
+    'vgm:text-character': true, 'tap:banks': true, 'tap:loop-unsettled': true, 'tap:form-one': true, 'asm:form-one': true, 'asm:fade-in': true,
+    'tap:packed': true, 'asm:scratch': true, 'xay:line-starts': true
   };
 
   // Why the compact player cannot hold a song, by the id the exporter gave
@@ -674,8 +629,6 @@
     if (name === 'asm:fits-player') values.player = kb(values.player);
     if (name === 'tzx:size') values.kb = kb(values.kb);
     if (name === 'asm:bank-frees') values.bytes = String(values.bytes).replace(/\B(?=(\d{3})+$)/g, ',');
-    if (name === 'tap:form-chosen' || name === 'asm:form-chosen' || name === 'tap:form-memory' || name === 'asm:form-memory') values.form = formWord(values.form);
-    if (name === 'tap:form-stream-cannot' || name === 'asm:form-stream-cannot') { values.reason = reasonWords(values.reason, values.detail, view); delete values.detail; }
     var key = WORDS[name] || (note.id === 'events-not-kept' ? 'export.events.not-kept' : note.id === 'outro-left-out' ? 'export.outro-left-out' : file + '.export.' + note.id);
     if (ONE[name] && (values.n === 1)) key = (name === 'musicxml:cells-as-rests' ? WORDS[name] : file + '.export.' + note.id) + '.one';
     // Why PT3 cannot play a song exactly (help text AC): pt3.reason.* and
@@ -720,7 +673,9 @@
 
   // A note's name and octave, as C#4 (MIDI 61).
   var NOTE_WORDS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-  function noteWord(n) { return NOTE_WORDS[n % 12] + (Math.floor(n / 12) - 1); }
+  function noteWord(n) {
+    return NOTE_WORDS[n % 12] + (Math.floor(n / 12) - 1);
+  }
 
   // The files that cannot hold event markers (game-extras.md section 3).
   // The .tap ignores them, and the .asm and binary keep them.
@@ -787,12 +742,6 @@
   function hasOutro(heard) { return !!(heard.outro && heard.outro.frames && heard.outro.frames.length); }
   // The files that play mute and solo per part as they are heard.
   var HEARD_AS_PLAYED = { wav: true, stems: true };
-
-  // The form to ask the writers for: none for Smallest.
-  function askedForm(choice) {
-    var form = formOf(choice);
-    return form === 'smallest' ? undefined : form;
-  }
 
   // The WAV and the stems (FMT-007, FMT-027; import-export.md 11 point 3).
   // One time through plays the song from its start to the loop end, never
@@ -904,7 +853,7 @@
         if (tapAt === null && tp.address.trim() !== '') return { ok: false, id: 'export.game.address-help', values: {} };
         var songApart = tp.songAddress.trim() === '' ? null : f.parseAddress(tp.songAddress);
         if (songApart === null && tp.songAddress.trim() !== '') return { ok: false, id: 'export.game.song-address-help', values: {} };
-        var tr = heldWords(f.exportFor('tap', looped, { target: song.target.machine, name: name.replace(/\.tap$/, ''), tapAddress: tapAt, songAddress: songApart, form: askedForm(choice) }));
+        var tr = heldWords(f.exportFor('tap', looped, { target: song.target.machine, name: name.replace(/\.tap$/, ''), tapAddress: tapAt, songAddress: songApart }));
         // A song only the stream player holds keeps its song with the player.
         if (tr.ok && songApart !== null && !tr.spectrum.songBlock) tr.notes = tr.notes.concat([{ id: 'not-apart', values: {} }]);
         return tr;
@@ -930,8 +879,8 @@
         var bank = bankOf(a);
         var stubAt = bank === null ? null : f.parseAddress(a.stubAddress);
         if (bank !== null && stubAt === null) return { ok: false, id: 'export.game.address-help', values: {} };
-        var g = f.exportFor('asm', looped, { target: song.target.machine, address: address, work: work, player: a.player, fade: a.fade, prefix: a.prefix,
-          binary: a.binary, title: song.title || base, t: ui.t, songAddress: songAt, what: a.what, playerFor: a.playerFor, name: base, form: askedForm(choice),
+        var g = f.exportFor('asm', looped, { target: song.target.machine, address: address, work: work, prefix: a.prefix,
+          binary: a.binary, title: song.title || base, t: ui.t, songAddress: songAt, what: a.what, playerFor: a.playerFor, name: base,
           bank: bank, stubAddress: stubAt, romSafe: a.romSafe });
         if (!g.ok) return heldWords(g);
         // Each binary's name ends with the machine it is for (FMT-043), as
@@ -1035,7 +984,7 @@
     var c = cleanChoice(choice);
     var files = c.files.filter(function (id) { return shown(id, view); });
     // Stems are made per part in Simple view (no details row).
-    return cleanChoice({ target: c.target, files: files, wav: c.wav, asm: defaultAsm(), own: c.own, form: c.form });
+    return cleanChoice({ target: c.target, files: files, wav: c.wav, asm: defaultAsm(), own: c.own });
   }
 
   // The ticked files: -> { files: [{ id, name, bytes }], notes: [{ id,
@@ -1088,12 +1037,11 @@
       var tapeFile = id === 'tap' || !!wrap;
       if (tapeFile && tapeSaid && !r.ok) return;
       if (tapeFile && !r.ok) tapeSaid = true;
-      // A form chosen that cannot hold the song (import-export.md 3.1): why,
-      // and the nearest form that can, offered for one click.
+      // The one player cannot hold the song as asked (a banked song with
+      // the song apart): why, said as a whole line.
       if (!r.ok && r.id === 'export.form-cannot') {
         var why = r.values.reason === 'too-big' ? ui.t('export.reason.too-big') : reasonWords(r.values.reason, r.values.detail, null);
-        out.errors.push({ id: id, name: name, whole: true, offer: { form: r.values.nearest },
-          error: ui.t('export.form-cannot', { form: formWord(r.values.form), reason: why, nearest: formWord(r.values.nearest) }) });
+        out.errors.push({ id: id, name: name, whole: true, error: ui.t('export.cannot', { file: name, reason: why }) });
         return;
       }
       if (!r.ok && REFUSALS[r.id]) {
@@ -1234,7 +1182,7 @@
       var split = stemSplit(song, c);
       if (split && !split.ok) lines.push({ text: ui.t('export.' + split.id, {}, view), amber: true });
     }
-    var quick = { target: c.target, files: c.files.filter(function (id) { return id !== 'wav' && id !== 'stems'; }), wav: c.wav, stems: c.stems, asm: c.asm, tap: c.tap, form: c.form };
+    var quick = { target: c.target, files: c.files.filter(function (id) { return id !== 'wav' && id !== 'stems'; }), wav: c.wav, stems: c.stems, asm: c.asm, tap: c.tap };
     // The score's writer loads the first time .musicxml is ticked: until it
     // has, the score is left out of the check and report.loading names the
     // group, for the dialog to load and check again (help text, no code words).
@@ -1258,8 +1206,6 @@
       var line = { text: e.whole ? e.error : ui.t('export.cannot', { file: e.name, reason: e.error }, view), amber: true };
       // The export waits until this is put right (game-export.md 5).
       if (e.blocking) line.blocking = true;
-      // The nearest form that plays the song, one click away (3.1).
-      if (e.offer) line.offer = e.offer;
       lines.push(line);
     });
     // A PT3 that is written can be heard as written before saving (D0k,
@@ -1451,7 +1397,7 @@
     if (at !== -1) files.splice(at, 1);
     if (files.indexOf(offer.id) === -1) files.splice(at === -1 ? files.length : at, 0, offer.id);
     if (offer.id === 'project') files = ['project'].concat(files.filter(function (x) { return x !== 'project'; }));
-    return cleanChoice({ target: c.target, files: files, wav: c.wav, stems: c.stems, asm: c.asm, tap: c.tap, own: true, form: c.form });
+    return cleanChoice({ target: c.target, files: files, wav: c.wav, stems: c.stems, asm: c.asm, tap: c.tap, own: true });
   }
 
   // The dialog's sections, numbered in the order shown (help text S.2).
@@ -1479,10 +1425,6 @@
     cannotHold: cannotHold,
     takeOffer: takeOffer,
     defaultChoice: defaultChoice,
-    FORMS: FORMS,
-    formOf: formOf,
-    formWord: formWord,
-    setForm: setForm,
     cleanFilesSetting: cleanFilesSetting,
     useFilesSetting: useFilesSetting,
     forView: forView,

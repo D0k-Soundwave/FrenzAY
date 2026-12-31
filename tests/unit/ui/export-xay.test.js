@@ -218,8 +218,6 @@ describe('the .tap tile\'s Address and Song address, in Pro view (game-export.md
 describe('help text AF: the .tap and .asm ready-check lines in their final words, no stand-in left', () => {
   it('each line is worded as AF gives it', () => {
     const say = (file, id, values) => model.sentence(file, { id, values }, 'pro').text;
-    expect(say('tap', 'trimmed', { n: 51 })).toBe('The player carries only what this song uses: 51 bytes smaller than the whole player.');
-    expect(say('asm', 'trimmed', { n: 51 })).toBe('The player carries only what this song uses: 51 bytes smaller than the whole player.');
     expect(say('tap', 'packed', { n: 489 })).toBe('The file is packed and unpacks itself when it loads, once, before the music starts: 489 bytes smaller.');
     expect(say('asm', 'needs', { features: ['noise', 'envelope'] })).toBe('This song needs a player with: buzz and hiss.');
     // The compact reference's savings are no longer said, in any file or view
@@ -298,8 +296,10 @@ describe('help text AF: the .tap and .asm ready-check lines in their final words
   });
 
   it('no stand-in id of these lines is left in the text table or the code', () => {
-    const ids = ['export.form.trimmed', 'export.packed', 'export.needs', 'export.tap.not-apart'];
+    const ids = ['export.packed', 'export.needs', 'export.tap.not-apart'];
     // The savings line and its words are taken out (FMT-042), not left as stand-ins.
+    // The trimmed-player line retires with the compact player (help text CB).
+    expect(App.ui.hasString('export.form.trimmed')).toBe(false);
     for (const id of ['export.xay-items'].concat(['rule', 'endings', 'shifted', 'numbered', 'counts', 'loopRegs', 'selfState', 'bars'].map((x) => 'export.item.' + x))) {
       expect(App.ui.hasString(id), id).toBe(false);
       expect(App.ui.hasString('placeholder.' + id), 'placeholder.' + id).toBe(false);
@@ -317,14 +317,11 @@ describe('help text AF: the .tap and .asm ready-check lines in their final words
     expect(App.ui.hasString('pt3.export.not-fit-next-tap')).toBe(false);
   });
 
-  // The trimmed player and its savings are the compact reference's (EXP-044):
-  // asked for by name; the packing line is every .tap's.
+  // The packing line is every .tap's; no line names a trimmed player (help text CB).
   it('a .tap of a real song says it in those words', () => {
-    const whole = texts(model.readyCheck(pt3('moonlight.pt3'), choice(['tap']), 'pro'));
-    expect(whole.some((l) => /^The file is packed and unpacks itself when it loads, once, before the music starts: [\d,]+ bytes smaller\.$/.test(l))).toBe(true);
-    const lines = texts(model.readyCheck(pt3('moonlight.pt3'), choice(['tap'], { form: 'compact' }), 'pro'));
-    expect(lines.some((l) => /^The player carries only what this song uses: [\d,]+ bytes smaller than the whole player\.$/.test(l))).toBe(true);
+    const lines = texts(model.readyCheck(pt3('moonlight.pt3'), choice(['tap']), 'pro'));
     expect(lines.some((l) => /^The file is packed and unpacks itself when it loads, once, before the music starts: [\d,]+ bytes smaller\.$/.test(l))).toBe(true);
+    expect(lines.some((l) => l.startsWith('The player carries only'))).toBe(false);
     expect(lines.some((l) => l.startsWith('Made smaller with: '))).toBe(false);
   });
 });

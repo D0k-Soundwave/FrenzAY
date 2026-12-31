@@ -44,7 +44,9 @@ function bgRows() {
 // D0k 22 December 2026); its row's removal is the help text's.
 // export.item.bars: the savings line taken out with the compact .xay (FMT-042,
 // ruled 31 December 2026); its row's removal is the help text's.
-const REMOVED = ['arp.name', 'arp.new', 'export.item.bars', 'make.library', 'sound-name.octaveBuzzBass', 'update.reload'];
+// export.form.memory: the form-memory line taken out with the compact and stream players
+// (EXP-044, help text CB); its row's removal is the help text's.
+const REMOVED = ['arp.name', 'arp.new', 'export.form.memory', 'export.item.bars', 'make.library', 'sound-name.octaveBuzzBass', 'update.reload'];
 // The four first-start lists are cut short in the design text (an escaped bar ends the cell).
 const CUT = ['start-choice.daw.points', 'start-choice.new.points', 'start-choice.new.points.touch', 'start-choice.trackers.points'];
 // BG's note: for these the table's words are Simple's; Pro keeps "Stems" (its own test below).

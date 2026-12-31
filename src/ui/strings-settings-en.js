@@ -30,10 +30,6 @@
     'settings.hover-size.also': 'Also in Settings > Help, with the other hover help choices.',
     'settings.help.note': 'With "Only when I press F1", F1 shows the card for whatever the mouse is over; F1 again or Esc closes it. Text size changes the hover text only, an app setting kept on this device, never in a song.',
     'settings.files': 'Files',
-    'settings.song-form': 'Spectrum song form · Smallest / Compact (XAY) / Stream',
-    'settings.song-form-help': 'Used for every Spectrum file you save, until you change it. You can still change it for one save in Save as.',
-    // The help line under the form's choices on the board: export.form's hover help.
-    'settings.form-help': 'Smallest lets {app} pick whichever form makes the file smallest. Choose a form to always use that one.',
     'settings.default-files': 'Files to save',
     'settings.default-files-help': 'The files ticked when you open Save as, for each machine.',
     'settings.made-for': 'Made for · Spectrum 128K / Pentagon',

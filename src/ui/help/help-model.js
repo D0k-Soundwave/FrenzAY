@@ -23,7 +23,7 @@
   // has it, otherwise its label on screen.
   var STAND_INS = {};
   [
-    'common.close', 'sound.preset.hat', 'sound.preset.tom', 'sound.preset.clap', 'menu.button', 'export.asm.address', 'export.asm.binary', 'export.asm.player', 'export.asm.player-for', 'export.asm.prefix',
+    'common.close', 'sound.preset.hat', 'sound.preset.tom', 'sound.preset.clap', 'menu.button', 'export.asm.address', 'export.asm.binary', 'export.asm.player-for', 'export.asm.prefix',
     'export.asm.song-address', 'export.asm.what', 'export.asm.work', 'export.bank', 'export.bank.stub', 'export.fmt.xay',
     'export.wav.bits', 'export.wav.loop', 'export.wav.times', 'export.wav.fade', 'fixes.another-sound', 'import.report.title', 'pt3.export.not-fit', 'pt3.export.tile-off', 'save.leave-unkept',
     'settings.section.about', 'settings.hover-wait', 'settings.text-size', 'settings.section.help', 'settings.hover-mode', 'settings.hover-pause', 'settings.hover-card', 'settings.hover-size', 'simple.margin-notes', 'fx.7', 'fx.8', 'fx.C', 'fx.D',

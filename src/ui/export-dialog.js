@@ -164,14 +164,7 @@
       // shown for the .tzx too: the same tape (import-export.md 13).
       tapDetails.hidden = !['tap', 'tzx'].some(function (id) { return choice.files.indexOf(id) !== -1; }) || view === 'simple';
       asmFields.binary.checked = choice.asm.binary;
-      asmFields.fade.checked = choice.asm.fade;
       asmFields.romSafe.checked = choice.asm.romSafe;
-      // Form · Smallest / Compact (XAY) / Stream, on both rows (import-export.md 3.1).
-      var form = model.formOf(choice);
-      [tapDetails, asmDetails].forEach(function (row) {
-        row.querySelectorAll('[data-form]').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-form') === form)); });
-      });
-      asmDetails.querySelectorAll('[data-player]').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-player') === choice.asm.player)); });
       asmDetails.querySelectorAll('[data-what]').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-what') === choice.asm.what)); });
       asmDetails.querySelectorAll('[data-player-for]').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-player-for') === choice.asm.playerFor)); });
       // Memory bank (help text AO): the part in main memory only with a bank.
@@ -213,12 +206,7 @@
         var a = { class: 'ready-line' + (line.amber ? ' amber' : '') + (line.reason ? ' ready-reason' : ''), 'data-help': line.help || (line.amber ? 'export.warn' : 'export.timing') };
         // A reason a file is off can take the focus from the tile's "Why?".
         if (line.reason) a.tabindex = '-1';
-        // A form that cannot play the song offers the nearest that can: the
-        // sentence is the button, one click (import-export.md 3.1).
-        var words = line.offer ? h(doc, 'button', {
-          class: 'ready-offer', type: 'button', 'data-help': 'export.form', text: line.text,
-          on: { click: (function (form) { return function () { choice = model.setForm(choice, form); update(); }; })(line.offer.form) }
-        }) : line.hear && options.hear ? h(doc, 'button', {
+        var words = line.hear && options.hear ? h(doc, 'button', {
           // "Hear the PT3 version": the file as written, played from the top.
           class: 'ready-offer ready-hear', type: 'button', 'data-help': line.help, text: line.text,
           on: { click: function () { var heard = model.pt3Version(songNamed(), choice.target); if (heard) options.hear(heard); } }
@@ -353,11 +341,8 @@
         ]);
 
         // The .asm tile's details row (game-export.md section 2), shown
-        // while .asm is ticked. "Player · Smallest / Quickest" (help text
-        // S.5) gives the label and the two choices.
+        // while .asm is ticked.
         var setAsm = function (changes) { choice = model.setAsm(choice, changes); update(); };
-        var playerWords = t('export.asm.player').split(' · ');
-        var playerNames = (playerWords[1] || '').split(' / ');
         // A typed field of a details row: the .asm's (tile 'asm') or the .tap's.
         var typed = function (tile, key, width, words) {
           var wordId = words || 'export.asm.' + key;
@@ -376,19 +361,9 @@
         };
         var field = function (key, width, words) { return typed('asm', key, width, words); };
         var setTap = function (changes) { choice = model.setTap(choice, changes); update(); };
-        // Form · Smallest / Compact (XAY) / Stream (help text AG), on the
-        // .tap and .asm rows alike: one choice for the export.
-        var formRow = function () {
-          var words = t('export.form').split(' · ');
-          var names = (words[1] || '').split(' / ');
-          return segmented(words[0], 'export.form', model.FORMS.map(function (f, i) {
-            return choiceButton('form', f, names[i] || f, function (v) { choice = model.setForm(choice, v); update(); });
-          }));
-        };
         // The .tap tile's details row (game-export.md section 2): the .asm
         // tile's Address and Song address, empty for the usual place.
         tapDetails = h(doc, 'div', { class: 'export-wav export-tap' }, [
-          formRow(),
           typed('tap', 'address', 7, 'export.asm.address'),
           typed('tap', 'songAddress', 7, 'export.asm.song-address')
         ]);
@@ -403,9 +378,6 @@
         };
         asmFields.binary = h(doc, 'input', { type: 'checkbox', class: 'export-asm-binary', id: 'export-asm-binary',
           on: { change: function () { setAsm({ binary: asmFields.binary.checked }); } } });
-        // The music volume and fade (game-extras.md section 4): off unless ticked.
-        asmFields.fade = h(doc, 'input', { type: 'checkbox', class: 'export-asm-fade', id: 'export-asm-fade',
-          on: { change: function () { setAsm({ fade: asmFields.fade.checked }); } } });
         // A player kept in read-only memory (help text export.rom-safe): off unless ticked.
         asmFields.romSafe = h(doc, 'input', { type: 'checkbox', class: 'export-asm-rom-safe', id: 'export-asm-rom-safe',
           on: { change: function () { setAsm({ romSafe: asmFields.romSafe.checked }); } } });
@@ -413,10 +385,6 @@
           h(doc, 'label', { class: 'export-option', 'data-help': 'export.asm.binary', for: 'export-asm-binary' }, [
             asmFields.binary,
             h(doc, 'span', { class: 'export-option-label', text: t('export.asm.binary') })
-          ]),
-          h(doc, 'label', { class: 'export-option', 'data-help': 'export.game.fade', for: 'export-asm-fade' }, [
-            asmFields.fade,
-            h(doc, 'span', { class: 'export-option-label', text: t('export.game.fade') })
           ]),
           h(doc, 'label', { class: 'export-option', 'data-help': 'export.rom-safe', title: t('export.rom-safe-help'), for: 'export-asm-rom-safe' }, [
             asmFields.romSafe,
@@ -430,10 +398,6 @@
           asmFields.stubRow = field('stubAddress', 7, 'export.bank.stub'),
           field('work', 7),
           field('prefix', 8),
-          formRow(),
-          segmented(playerWords[0], 'export.asm.player', ['smallest', 'quickest'].map(function (p, i) {
-            return choiceButton('player', p, playerNames[i] || p, function (v) { setAsm({ player: v }); });
-          })),
           field('songAddress', 7, 'export.asm.song-address'),
           choices('export.asm.what', 'what', 'what', ['both', 'player', 'data']),
           asmFields.playerFor = choices('export.asm.player-for', 'player-for', 'playerFor', ['song', 'any'])

@@ -124,7 +124,7 @@ function neutralProject(bytes) {
 function filesOf(song, machine, ids, form, prefix, out) {
   const A = app();
   const model = A.ui.exportModel;
-  const choice = model.cleanChoice({ target: machine, files: ids, own: true, form });
+  const choice = model.cleanChoice({ target: machine, files: ids, own: true });
   const made = model.makeFiles(song, choice, { untitled: 'Song' });
   const base = A.core.projectFileName(song, 'Song').replace(/\.[^.]*$/, '');
   for (const f of made.files) {
@@ -191,8 +191,11 @@ function measure(song, machine, parts) {
   if (parts.includes('exports')) {
     const files = filesOf(song, machine, ONCE.exports, 'smallest', '', {});
     const builds = {};
+    // The dialog makes every file on the one player (EXP-044), so its files are
+    // recorded once; the compact and stream writers stay as builds only, as the
+    // reference code the tests still reach.
+    filesOf(song, machine, BY_FORM, 'smallest', 'smallest ', files);
     for (const form of FORMS) {
-      filesOf(song, machine, BY_FORM, form, form + ' ', files);
       builds[form + ' .tap'] = tapBuild(cut, machine, form);
       builds[form + ' .asm'] = gameBuild(cut, machine, form).game;
     }

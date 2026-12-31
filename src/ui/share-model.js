@@ -55,14 +55,8 @@
   // 'project': the project file alone (Keep working on it later).
   function choiceFor(id, song) {
     var c = { target: machineOf(song), files: [id], wav: { bits: 16, times: wavHeld.times, fade: wavHeld.fade }, own: true };
-    // The form taken from an offer lasts for that song only; without one
-    // the form of Settings stands.
-    if (forced.song && forced.song === song && forced.form) c.form = forced.form;
     return ui.exportModel.cleanChoice(c);
   }
-
-  var forced = { song: null, form: undefined };
-  function useForm(song, form) { forced = { song: song, form: form }; }
 
   // The .tap as Save will make it: -> { ok: true, name, bytes: its size }
   // or { ok: false, name, text: why not, in Simple view's words }.
@@ -72,9 +66,8 @@
     var name = model.fileName(song, 'tap', untitled);
     if (made.files.length) return { ok: true, name: name, bytes: made.files[0].bytes.length };
     var e = made.errors[0];
-    var offer = e && e.offer ? e.offer : null;
     var text = !e ? '' : e.whole ? e.error : ui.t('export.cannot', { file: e.name, reason: model.reasonFor(e.error, 'simple') }, 'simple');
-    return { ok: false, name: name, text: text, offer: offer };
+    return { ok: false, name: name, text: text };
   }
 
   function memoryPercent(bytes) { return Math.round(bytes * 100 / MEMORY); }
@@ -112,7 +105,6 @@
     useWav: useWav,
     wavNow: wavNow,
     wavSeconds: wavSeconds,
-    useForm: useForm,
     tapFacts: tapFacts,
     memoryPercent: memoryPercent,
     memoryWords: memoryWords,

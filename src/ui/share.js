@@ -305,14 +305,7 @@
         fill.style.width = Math.min(100, tap.bytes * 100 / model.MEMORY) + '%';
       } else {
         ui.clear(refused);
-        // A form that cannot play the song: the sentence is a button that
-        // takes the nearest form that can.
-        if (tap.offer) {
-          refused.appendChild(h(doc, 'button', {
-            class: 'share-offer', type: 'button', 'data-help': 'export.form', text: tap.text,
-            on: { click: function () { model.useForm(song, tap.offer.form); shown = null; update(store.state, ['song']); } }
-          }));
-        } else refused.textContent = tap.text;
+        refused.textContent = tap.text;
       }
       drawSave(song);
 

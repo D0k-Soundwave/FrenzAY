@@ -3942,18 +3942,6 @@
     "units": "",
     "terms": []
    },
-   "export.form": {
-    "title": "Form · Smallest / Compact (XAY) / Stream",
-    "what": "Smallest lets {app} pick whichever form takes the least memory while the music plays (the smaller file when two are equal). Choose a form to always use that one.",
-    "units": "",
-    "terms": []
-   },
-   "settings.song-form": {
-    "title": "Spectrum song form · Smallest / Compact (XAY) / Stream",
-    "what": "Used for every Spectrum file you save, until you change it. You can still change it for one export in the Export dialog.",
-    "units": "",
-    "terms": []
-   },
    "settings.default-files": {
     "title": "Files to export",
     "what": "The files ticked when you open the Export dialog, for each machine.",

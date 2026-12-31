@@ -518,11 +518,10 @@
           var model = App.ui.exportModel;
           var choice = options && options.choice ? options.choice
             : options && options.target ? model.forTarget(model.cleanChoice(got[1] || model.defaultChoice()), options.target) : got[1];
-          // The form chosen in the dialog was for that export only: the
-          // dialog opens on the setting's form (import-export.md 3.1), and
-          // on the setting's files while the user has not chosen their own.
+          // The dialog opens on the setting's files while the user has not
+          // chosen their own.
           if (choice) {
-            choice = model.setForm(model.cleanChoice(choice), undefined);
+            choice = model.cleanChoice(choice);
             if (choice.own === false) choice = model.forTarget(choice, choice.target);
           }
           choice = withWavLoop(choice, got[2]);
@@ -555,7 +554,7 @@
           var model = App.ui.exportModel;
           var choice = options && options.choice ? options.choice : got[1];
           if (choice) {
-            choice = model.setForm(model.cleanChoice(choice), undefined);
+            choice = model.cleanChoice(choice);
             if (choice.own === false) choice = model.forTarget(choice, choice.target);
           }
           choice = withWavLoop(choice, got[2]);

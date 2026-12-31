@@ -24,7 +24,7 @@ function tune(title) {
 
 // The .asm tile's details row as it starts (game-export.md section 2).
 // Since M5.11 with the song address, what to export and who the player is for (game-export.md 2).
-const ASM = { binary: true, address: '32768', work: '', prefix: 'music_', player: 'smallest', fade: false, songAddress: '', what: 'both', playerFor: 'song', bank: 'none', stubAddress: '32768', romSafe: false };
+const ASM = { binary: true, address: '32768', work: '', prefix: 'music_', songAddress: '', what: 'both', playerFor: 'song', bank: 'none', stubAddress: '32768', romSafe: false };
 
 // The last line of the ready check where a PT3 is written (help text P).
 const HEAR = { text: 'Hear the PT3 version', amber: false, hear: 'pt3', help: 'export.ready' };
@@ -591,23 +591,20 @@ describe('help text S.2 replaces the stand-ins', () => {
 
 describe('help text S.3: the .tap sentences', () => {
   it('each by its own id, and no placeholder left', () => {
-    const ids = ['export.form.compact', 'export.form.stream', 'export.form.stream-cannot', 'export.form.stream-big', 'export.form.asked',
-      'export.banks', 'export.loop-unsettled', 'export.too-long'];
+    const ids = ['export.form.one', 'export.form.one-set', 'export.banks', 'export.loop-unsettled', 'export.too-long'];
     for (const id of ids) {
       expect(App.ui.hasString(id), id).toBe(true);
       expect(App.ui.hasString('placeholder.' + id), id).toBe(false);
     }
     expect(model.sentence('tap', { id: 'banks', values: { n: 4 } }, 'pro').text)
       .toBe('Fills 4 memory banks, so load it from the 128K menu (Tape Loader), not from 48 BASIC.');
-    expect(model.sentence('tap', { id: 'form-stream-cannot', values: { reason: 'parts' } }, 'pro').text)
-      .toBe('Uses the register-stream player, because the compact one cannot hold this song: it has extra parts, which the compact player cannot hold.');
+    // The lines naming a form are retired (help text CB).
+    for (const id of ['export.form.compact', 'export.form.stream', 'export.form.stream-cannot', 'export.form.stream-big', 'export.form.asked']) expect(App.ui.hasString(id), id).toBe(false);
   });
 
   it('numbers of four or more digits are written with commas, in every sentence', () => {
-    expect(model.sentence('tap', { id: 'form-compact', values: { n: 11787 } }, 'pro').text)
-      .toBe('Uses the compact player: 11,787 bytes smaller than the register stream.');
-    expect(model.sentence('tap', { id: 'form-stream', values: { n: 999 } }, 'pro').text)
-      .toBe('Uses the register-stream player: 999 bytes smaller than the compact one.');
+    expect(model.sentence('tap', { id: 'form-one', values: { n: 11787 } }, 'pro').text)
+      .toMatch(/ one player: 11,787 bytes, the same in every export for this machine\.$/);
     expect(t('export.too-long', { song: 'Tune', n: 1234567, max: 81920 }))
       .toBe('Tune is too long for a 128K: it needs 1,234,567 bytes and 81,920 are free. Export PT3 or WAV instead, or shorten it.');
     expect(model.sentence('wav', { id: 'clipped', values: { n: 12000 } }, 'pro').text).toMatch(/^12,000 samples/);
@@ -616,7 +613,7 @@ describe('help text S.3: the .tap sentences', () => {
   });
 
   it('Simple view does not show which player is used, the banks or the loop; the size and a refusal it does', () => {
-    for (const id of ['form-compact', 'form-stream', 'form-stream-cannot', 'form-stream-big', 'form-asked', 'banks', 'loop-unsettled']) {
+    for (const id of ['form-one', 'banks', 'loop-unsettled']) {
       expect(model.sentence('tap', { id, values: { n: 2, reason: 'x', form: 'compact' } }, 'simple'), id).toBe(null);
     }
     expect(model.sentence('tap', { id: 'fits', values: { song: 2048, player: 1024 } }, 'simple').text).toBe('Fits · 2.0 KB song + 1.0 KB player');
@@ -627,14 +624,14 @@ describe('help text S.3: the .tap sentences', () => {
   });
 });
 
-describe('help text S.4: why the compact player cannot hold a song', () => {
-  const cannot = (reason, detail) => model.sentence('tap', { id: 'form-stream-cannot', values: { reason, detail } }, 'pro').text;
+describe('help text S.4: why a song cannot be held, the reason words', () => {
+  const cannot = (reason, detail) => ': ' + model.reasonWords(reason, detail, 'pro');
   it('the three worded reasons, by id: no English from the code', () => {
     for (const id of ['export.reason.parts', 'export.reason.note-range', 'export.reason.differs']) {
       expect(App.ui.hasString(id), id).toBe(true);
     }
-    expect(cannot('note-range')).toBe('Uses the register-stream player, because the compact one cannot hold this song: a note is outside C-1 to B-8.');
-    expect(cannot('differs')).toBe('Uses the register-stream player, because the compact one cannot hold this song: part of it would not play exactly the same.');
+    expect(cannot('note-range')).toBe(': a note is outside C-1 to B-8');
+    expect(cannot('differs')).toBe(': part of it would not play exactly the same');
   });
 
   it('the thirteen rarer reasons are worded too (S.4), and no stand-in is left', () => {
@@ -642,17 +639,17 @@ describe('help text S.4: why the compact player cannot hold a song', () => {
       expect(App.ui.hasString('export.reason.' + id), id).toBe(true);
       expect(App.ui.hasString('placeholder.export.reason.' + id), id).toBe(false);
     }
-    expect(cannot('shape')).toMatch(/: an envelope shape is not one of 1 to E\.$/);
-    expect(cannot('noise')).toMatch(/: a noise value is outside 00 to 1F\.$/);
-    expect(cannot('sound-tone', { n: 0 })).toMatch(/: instrument 01 moves the pitch further than the chip can\.$/);
+    expect(cannot('shape')).toMatch(/: an envelope shape is not one of 1 to E$/);
+    expect(cannot('noise')).toMatch(/: a noise value is outside 00 to 1F$/);
+    expect(cannot('sound-tone', { n: 0 })).toMatch(/: instrument 01 moves the pitch further than the chip can$/);
   });
 
   it('instruments are named as the Pro grid shows them, from 01 in hex; ornaments by their grid digit', () => {
-    expect(cannot('sound-long', { n: 0 })).toMatch(/: instrument 01 is longer than 64 lines\.$/);
-    expect(cannot('sound-long', { n: 9 })).toMatch(/: instrument 0A is longer than 64 lines\.$/);
-    expect(cannot('sound-offset', { n: 30 })).toMatch(/: instrument 1F moves the noise or envelope by more than 16 in one line\.$/);
-    expect(cannot('ornament-long', { n: 1 })).toMatch(/: ornament 1 is longer than 255 steps\.$/);
-    expect(cannot('ornament-long', { n: 12 })).toMatch(/: ornament C is longer than 255 steps\.$/);
+    expect(cannot('sound-long', { n: 0 })).toMatch(/: instrument 01 is longer than 64 lines$/);
+    expect(cannot('sound-long', { n: 9 })).toMatch(/: instrument 0A is longer than 64 lines$/);
+    expect(cannot('sound-offset', { n: 30 })).toMatch(/: instrument 1F moves the noise or envelope by more than 16 in one line$/);
+    expect(cannot('ornament-long', { n: 1 })).toMatch(/: ornament 1 is longer than 255 steps$/);
+    expect(cannot('ornament-long', { n: 12 })).toMatch(/: ornament C is longer than 255 steps$/);
   });
 
   // Retired with the switch (EXP-044; help text CB retires
@@ -761,13 +758,13 @@ describe('game extras in the Export dialog (docs/design/game-extras.md, help tex
   const withEvents = () => { const s = tune(); s.patterns[0].events = [{ row: 2, value: 7 }]; return s; };
   const asmOnly = (fade) => model.setAsm({ ...model.defaultChoice(), files: ['asm'] }, { fade });
 
-  it('"Music volume and fade" is off unless ticked, kept when ticked, and never in Simple view', () => {
-    expect(model.defaultChoice().asm.fade).toBe(false);
-    expect(asmOnly(true).asm.fade).toBe(true);
-    expect(model.cleanChoice({ ...asmOnly(true) }).asm.fade).toBe(true);
-    expect(model.cleanChoice({ ...model.defaultChoice(), asm: { ...ASM, fade: 'yes' } }).asm.fade).toBe(false);
+  it('"Music volume and fade" is no choice: the one player always has it (EXP-044)', () => {
+    expect(model.defaultChoice().asm.fade).toBe(undefined);
+    expect(asmOnly(true).asm.fade).toBe(undefined);
+    expect(model.cleanChoice({ ...model.defaultChoice(), asm: { ...ASM, fade: true, player: 'quickest' } }).asm).toEqual(ASM);
     const simple = model.readyCheck(tune(), asmOnly(true), 'simple').map((l) => l.text);
     expect(simple.some((x) => x.startsWith('Music volume and fade: in'))).toBe(false);
+    expect(App.ui.hasString('export.game.fade')).toBe(false);
   });
 
   it('the ready check says which optional parts are in', () => {
@@ -797,9 +794,8 @@ describe('game extras in the Export dialog (docs/design/game-extras.md, help tex
   });
 
   it('the .asm and binary made carry the parts asked for', () => {
-    const made = model.makeFiles(withEvents(), model.setAsm({ ...model.defaultChoice(), files: ['asm'] }, { fade: true }));
+    const made = model.makeFiles(withEvents(), model.setAsm({ ...model.defaultChoice(), files: ['asm'] }, {}));
     expect(made.game.events).toBe(true);
-    expect(made.game.fade).toBe(true);
     const text = new TextDecoder().decode(made.files.find((f) => f.id === 'asm').bytes);
     expect(text).toContain('; music_volume_now (start + 14, one byte): the music volume in use, 0 to 15.');
   });

@@ -163,7 +163,8 @@ describe('events (section 7, test 10): every song with event markers, Event and 
             if (z.calls[i].tstates !== mine.times[i]) throw new Error(`${id} ${player}: Play call ${i} took ${z.calls[i].tstates} T, the model says ${mine.times[i]}`);
           }
           checkWrites(z.calls.map((c) => c.writes), loopRule(built.frames, built.loopFrame, START_REGS, built.loops), START_REGS, id);
-          expect(r.slowestT).toBe(Math.max(...z.calls.map((c) => c.tstates)) + r.contendedT);
+          // The figure always counts the fade (EXP-044): a bound, never below a measured call.
+          expect(r.slowestT).toBeGreaterThan(Math.max(...z.calls.map((c) => c.tstates)) + r.contendedT - 1);
         }
       });
     }
@@ -513,13 +514,12 @@ describe('the ready check\'s figures and the contended bound (14 point 4)', () =
       expect(Array.from(out.bin)).toEqual(Array.from(r.bin));
       expect(r.bytes).toBe(r.playerBuild.size + r.data.length);
       expect(r.workSize).toBe(78 + r.mixed.packed.depths.reduce((a, b) => a + 6 + 4 * b, 0));
-      // The slowest frame: exact without the fade (the most a measured
-      // call takes), a bound with it (never below a measured call).
+      // The slowest frame always counts the fade (EXP-044): a bound, never
+      // below a measured call.
       const built = F.buildMixed(s, { target: 'ZX128', events: true });
       const z = runGame(r, '128k', built.frames.length + 2 * (built.frames.length - built.loopFrame));
       const most = Math.max(...z.calls.map((c) => c.tstates));
-      if (fade) expect(r.slowestT).toBeGreaterThan(most - 1);
-      else expect(r.slowestT).toBe(most);
+      expect(r.slowestT).toBeGreaterThan(most - 1);
       expect(r.contendedT).toBe(0);
     }
   });

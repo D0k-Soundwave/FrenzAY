@@ -137,17 +137,11 @@
     'export.timing': 'Plays at {n} Hz on {machine} timing',
     'export.fits': 'Fits · {song} KB song + {player} KB player',
     // The .tap lines (help text S.3).
-    'export.form.compact': 'Uses the compact player: {n} bytes smaller than the register stream.',
-    'export.form.lite': 'Uses the lite compact player ({n} bytes), because the song needs none of its five rarer effects.',
-    'export.form.stream': 'Uses the register-stream player: {n} bytes smaller than the compact one.',
     // Help text AF: the player trimmed to the song (EXP-011) and the packed .tap (15.5).
-    'export.form.trimmed': 'The player carries only what this song uses: {n} bytes smaller than the whole player.',
     'export.packed': 'The file is packed and unpacks itself when it loads, once, before the music starts: {n} bytes smaller.',
-    'export.form.stream-cannot': 'Uses the register-stream player, because the compact one cannot hold this song: {reason}.',
-    'export.form.stream-big': 'Uses the register-stream player, because the compact form does not fit in memory.',
     'export.banks': 'Fills {n} memory banks, so load it from the 128K menu (Tape Loader), not from 48 BASIC.',
-    'export.form.asked': 'Uses the {form} player, as asked.',
     // The one complete player (EXP-044, help text CB).
+    'export.form.one-set': "One copy of {app}'s player for all {count} songs: {n} bytes.",
     'export.form.one': "Uses {app}'s one player: {n} bytes, the same in every export for this machine.",
     'export.loop-unsettled': 'The loop does not settle; from the third time round it may sound slightly different from the app.',
     // Why the compact player cannot hold a song (help text S.4).
@@ -180,25 +174,21 @@
     'export.asm.address': 'Address',
     'export.asm.work': 'Working memory',
     'export.asm.prefix': 'Label prefix',
-    'export.asm.player': 'Player · Smallest / Quickest',
     'export.game.entry': 'Call {start} once, then {play} once every frame. {stop} silences it.',
     'export.game.range': 'Player and song at {from} to {to}; working memory at {wfrom} to {wto}.',
     'export.game.overlap': 'The working memory overlaps the player or the song. Choose another address.',
     'export.game.past-end': 'The player and song would run past the end of memory. Choose a lower address.',
     'export.game.too-low': 'That address is below 24,576, where the screen and the system are. Choose a higher one.',
     'export.game-too-big': '{song} is too big for one block in a game: it needs {n} bytes and {max} are free. Save a .tap instead, or shorten it.',
-    'export.game-slow': 'The player can take {p}% of a frame, more than the 15% a game usually allows. Choose "Quickest" if your game needs the time.',
+    'export.game-slow': 'The player can take {p}% of a frame, more than the 15% a game usually allows.',
     // The game export (help text S.5): the slowest frame in
     // the ready check (game-export.md 6), the details row's three typing
     // checks and the .asm file's header comment (section 4). The header holds no product
     // name, credit, licence text, date or link (EXP-004).
-    'export.game.quickest-fallback': 'The quickest player does not fit, so the {form} player is used.',
     'export.game.time': 'The slowest frame takes {p}% of a frame.',
     // Game extras (help text U).
-    'export.game.fade': 'Music volume and fade',
     'export.rom-safe': 'Player in read-only memory',
     'export.rom-safe-help': 'For a player kept in ROM, such as a cartridge, or a game that checks its own code. The player is a few bytes larger.',
-    'export.game.fade-help': 'Lets the game turn the music down or fade it in and out. Adds a little to the size.',
     'export.game.events-in': 'Event markers: in. The game can read them at start + 10 and + 11.',
     'export.game.fade-in': 'Music volume and fade: in. The game writes start + 12 and + 13 and reads + 14.',
     'export.events.not-kept': 'This file cannot hold event markers. They are kept only in the .asm and binary.',
@@ -278,13 +268,7 @@
     'export.group.events': 'events',
     'export.group.volume': 'volume and fade',
     'export.player-parts': 'This player plays: {groups}.',
-    // Help text AG: choosing the form (import-export.md 3.1).
-    'export.form': 'Form · Smallest / Compact (XAY) / Stream',
-    'export.form-help': 'Smallest lets {app} pick whichever form makes the file smallest. Choose a form to always use that one.',
-    'export.form-chosen': 'Saved in the {form} form, as you chose: {n} bytes larger than the smallest.',
-    'export.form.memory': 'Saved in the {form} form: it takes {n} bytes less memory while it plays. The file is {file} bytes larger.',
-    'export.form-cannot': 'The {form} form can\'t play this song exactly: {reason}. Use {nearest} instead?',
-    // Why a form cannot hold a song when it does not fit in memory (a stand-in, worded after export.form.stream-big).
+    // Why the one player cannot hold a song when it does not fit in memory (a stand-in).
     'export.reason.too-big': 'it does not fit in memory',
     // What the compact form would play differently, and when (stand-ins).
     'export.reason.differs-at': 'the {what} at {time} would not play exactly the same',

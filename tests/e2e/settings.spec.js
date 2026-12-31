@@ -3,7 +3,7 @@
 // a real browser, from a folder and from a web address (board
 // desktop-32-settings-files.png, help text AG, import-export.md 3.1):
 // loaded the first time it is opened; six sections with Files open; the
-// song form, the files to export for each machine, Made for and Ask where
+// files to export for each machine, Made for and Ask where
 // to save, each kept at once and still there at the next visit, and used
 // by the Export dialog and by new songs.
 'use strict';
@@ -41,8 +41,8 @@ test('Settings loads the first time it is opened: six sections, Files open, as t
   const d = dialog(page);
   await expect(d.locator('.settings-section')).toHaveText(['Look', 'Keyboard and MIDI', 'Files', 'Saving', 'Help']);
   await expect(d.locator('.settings-section[aria-current="true"]')).toHaveText('Files');
-  await expect(d.getByRole('radiogroup', { name: 'Spectrum song form' }).getByRole('radio')).toHaveText(['Smallest', 'Compact (XAY)', 'Stream']);
-  await expect(on(d, 'Spectrum song form')).toHaveText('Smallest');
+  // No song form: every Spectrum file plays the one player (EXP-044).
+  await expect(d.getByRole('radiogroup', { name: 'Spectrum song form' })).toHaveCount(0);
   await expect(d.locator('.settings-machine')).toHaveText(['Spectrum 128K', 'Pentagon', 'PC']);
   // The Project file first in every row, and on first use the only one ticked (import-export.md 12.2 point 5).
   // The .tzx beside the .tap, like the others (FMT-028; D0k, 7 December 2026; the .csw dropped the same day).
@@ -59,16 +59,13 @@ test('each change is kept at once and is there at the next visit; the Export dia
   await open(page);
   await openSettings(page);
   const d = dialog(page);
-  await d.getByRole('radio', { name: 'Stream' }).click();
   await d.getByRole('group', { name: 'Spectrum 128K' }).getByLabel('.asm').check();
   await d.getByRole('radio', { name: 'Pentagon' }).click();
   await d.getByRole('radio', { name: 'Every file' }).click();
-  await expect(on(d, 'Spectrum song form')).toHaveText('Stream');
   await d.getByRole('button', { name: 'Close' }).click();
   await page.reload();
   await page.evaluate(() => window.App.ui.app.ready);
   await openSettings(page);
-  await expect(on(dialog(page), 'Spectrum song form')).toHaveText('Stream');
   await expect(dialog(page).getByRole('group', { name: 'Spectrum 128K' }).getByLabel('.asm')).toBeChecked();
   await expect(on(dialog(page), 'Made for')).toHaveText('Pentagon');
   await expect(on(dialog(page), 'Ask where to save')).toHaveText('Every file');
@@ -76,13 +73,12 @@ test('each change is kept at once and is there at the next visit; the Export dia
   // A new song is made for the Pentagon.
   await page.evaluate(() => window.App.ui.app.store.set({ song: window.App.ui.newSong('pro') }));
   expect(await page.evaluate(() => window.App.ui.app.store.state.song.target.machine)).toBe('PENTAGON');
-  // The Export dialog starts on the setting's form, and ticks its files.
+  // The Export dialog ticks the setting's files.
   await fileMenu(page).click();
   await page.getByRole('menu', { name: 'File' }).getByRole('menuitem', { name: 'Save as…' }).click();
   await page.waitForFunction(() => window.App.loaded('export'));
   const ex = page.locator('.dialog.export');
   await ex.locator('.tile.target', { hasText: 'ZX Spectrum 128K' }).click();
-  await expect(ex.locator('.export-asm').getByRole('radiogroup', { name: 'Form' }).locator('[aria-checked="true"]')).toHaveText('Stream');
   const ticked = await page.evaluate(() => [...document.querySelectorAll('.dialog.export .tile.file')].filter((t) => t.querySelector('input').checked).map((t) => t.querySelector('.tile-ext').textContent));
   expect(ticked).toEqual(['Project file', '.asm']);
 });

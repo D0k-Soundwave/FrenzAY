@@ -349,11 +349,11 @@ test.describe('the Settings pages (boards phone-280 to phone-285)', () => {
     expect(await state(page, 'gameKb')).toBe(8);
     await shot(page, 'phone-282-set-background');
   });
-  test('Files holds the song form, Made for and Ask where to save (phone-283)', async ({ page }) => {
+  test('Files holds the files, Made for and Ask where to save (phone-283)', async ({ page }) => {
     await phoneOnly(page);
     await open(page, 'Files');
     await expect(title(page)).toHaveText('Files');
-    await expect(body(page).locator('.settings-row')).toHaveCount(4);
+    await expect(body(page).locator('.settings-row')).toHaveCount(3);
     await body(page).locator('.segments').first().locator('.segment').nth(1).click();
     await shot(page, 'phone-283-set-files');
   });

@@ -4,8 +4,7 @@
 // game players and their text, the effect room, the .asm writer) wait for
 // More formats or the Export dialog. The effect bank comes with Share: the
 // one complete player serves every export, so Share's .tap of a song with
-// effects needs it (EXP-044). Smallest first still picks
-// between both song forms, so the .tap and the WAV are the same bytes with
+// effects needs it (EXP-044). The .tap and the WAV are the same bytes with
 // the Share files alone as with the whole Export group.
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
@@ -69,8 +68,7 @@ describe('the Share group leaves the game files to the Export dialog', () => {
   });
 });
 
-// Each Save button's file for a song: the .tap in each form Share can ask
-// for (the smallest, or a form taken from an offer) and the WAV.
+// Each Save button's file for a song: the .tap and the WAV.
 const PT3 = readdirSync('tests/golden/pt3').filter((f) => f.endsWith('.pt3')).sort();
 const SONGS = ['tones', 'noise-drums', 'envelope-bass', 'ornaments', 'effects'].map((n) => [n, fixture(n)]).concat(PT3.map((f) => [f, pt3(f)]));
 function written() {
@@ -78,12 +76,8 @@ function written() {
   for (const [name, song] of SONGS) {
     for (const machine of ['ZX128', 'PENTAGON']) {
       const s = onTarget(song, machine);
-      for (const form of [undefined, 'compact', 'stream']) {
-        share.useForm(s, form);
-        const made = exportModel.makeFiles(s, share.choiceFor('tap', s), { untitled: 'Untitled song' });
-        out[`${name} ${machine} tap ${form || 'smallest'}`] = made.files.length ? Array.from(made.files[0].bytes) : made.errors.map((e) => e.error);
-      }
-      share.useForm(null, undefined);
+      const made = exportModel.makeFiles(s, share.choiceFor('tap', s), { untitled: 'Untitled song' });
+      out[`${name} ${machine} tap`] = made.files.length ? Array.from(made.files[0].bytes) : made.errors.map((e) => e.error);
       if (name.endsWith('.pt3')) continue;
       const wav = exportModel.makeFiles(s, share.choiceFor('wav', s), { untitled: 'Untitled song' });
       out[`${name} ${machine} wav`] = wav.files.length ? Array.from(wav.files[0].bytes) : wav.errors.map((e) => e.error);
@@ -98,9 +92,9 @@ describe('the two Save buttons write the same bytes with the Share files alone a
   for (const f of [TIME].concat(GAME)) runFile(f);
   const whole = written();
 
-  it('every .tap made (each song, both machines, each form), and every one is a file', () => {
-    const taps = Object.keys(whole).filter((k) => / tap /.test(k));
-    expect(taps.length).toBe(SONGS.length * 2 * 3);
+  it('every .tap made (each song, both machines), and every one is a file', () => {
+    const taps = Object.keys(whole).filter((k) => / tap$/.test(k));
+    expect(taps.length).toBe(SONGS.length * 2);
     for (const k of taps) {
       expect(typeof alone[k][0], k).toBe('number');
       expect(alone[k], k).toEqual(whole[k]);

@@ -51,10 +51,10 @@ const texts = (song, choice, view) => model.readyCheck(song, choice, view || 'pr
 load('src/formats/mixed.js');
 
 describe('the .asm tile and its details row (section 2)', () => {
-  it('starts with a binary, address 32,768, the working memory after the block, prefix music_ and the smallest player', () => {
+  it('starts with a binary, address 32,768, the working memory after the block, prefix music_', () => {
     // Since M5.11 also the song address (empty: straight after the player), what to export and who the player is for (game-export.md 2),
     // and the memory bank with the part in main memory (help text AO); and the player for read-only memory, off.
-    expect(model.defaultChoice().asm).toEqual({ binary: true, address: '32768', work: '', prefix: 'music_', player: 'smallest', fade: false,
+    expect(model.defaultChoice().asm).toEqual({ binary: true, address: '32768', work: '', prefix: 'music_',
       songAddress: '', what: 'both', playerFor: 'song', bank: 'none', stubAddress: '32768', romSafe: false });
   });
 
@@ -76,11 +76,11 @@ describe('the .asm tile and its details row (section 2)', () => {
   });
 
   it('the details are remembered with the choice, and anything unknown is put right', () => {
-    const c = model.cleanChoice({ target: 'ZX128', files: ['asm'], asm: { binary: false, address: '#9000', work: '#C000', prefix: 'tune', player: 'quickest' } });
-    expect(c.asm).toEqual({ binary: false, address: '#9000', work: '#C000', prefix: 'tune', player: 'quickest', fade: false,
+    const c = model.cleanChoice({ target: 'ZX128', files: ['asm'], asm: { binary: false, address: '#9000', work: '#C000', prefix: 'tune', player: 'quickest', fade: true } });
+    expect(c.asm).toEqual({ binary: false, address: '#9000', work: '#C000', prefix: 'tune',
       songAddress: '', what: 'both', playerFor: 'song', bank: 'none', stubAddress: '32768', romSafe: false });
     expect(model.cleanChoice({ target: 'ZX128', files: ['asm'], asm: { player: 'fastest', binary: 'yes', address: 5, what: 'all', playerFor: 'me' } }).asm)
-      .toEqual({ binary: true, address: '32768', work: '', prefix: 'music_', player: 'smallest', fade: false, songAddress: '', what: 'both', playerFor: 'song', bank: 'none', stubAddress: '32768', romSafe: false });
+      .toEqual({ binary: true, address: '32768', work: '', prefix: 'music_', songAddress: '', what: 'both', playerFor: 'song', bank: 'none', stubAddress: '32768', romSafe: false });
   });
 });
 
@@ -243,7 +243,6 @@ describe('help text S.5, final: the game export sentences by their own ids', () 
     'export.game.address-help': 'Type the address as a number, such as 32768 or #8000.',
     'export.game.work-help': 'Any address, such as 48384 or #BD00. A multiple of 256 makes the player a little smaller. Leave it empty and the smallest place is chosen.',
     'export.game.prefix-help': 'A label prefix is 1 to 8 letters, digits or _, starting with a letter.',
-    'export.game.quickest-fallback': 'The quickest player does not fit, so the {form} player is used.',
     'asm.song': 'Song: {song}',
     'asm.machine': 'Made for the {machine}: {rate} frames a second, sound chip at {clock} Hz.',
     'asm.start': '{label} (start + 0): call once before playing. Sets the song to the beginning and silences the chip.',
@@ -340,7 +339,7 @@ describe('the ready check with .asm ticked (sections 5 and 6)', () => {
 
   it('above 15% of a frame: the amber warning, and the export still allowed (a guideline, NFR-005)', () => {
     const line = model.sentence('asm', { id: 'slow', values: { p: '16.2' } }, 'pro');
-    expect(line).toEqual({ text: 'The player can take 16.2% of a frame, more than the 15% a game usually allows. Choose "Quickest" if your game needs the time.', amber: true });
+    expect(line).toEqual({ text: 'The player can take 16.2% of a frame, more than the 15% a game usually allows.', amber: true });
     expect(line.blocking).toBe(undefined);
   });
 });

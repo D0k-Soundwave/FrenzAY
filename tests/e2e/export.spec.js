@@ -446,8 +446,9 @@ test('with .asm ticked: its details row, the block and working memory in the rea
   const colours = await d.getByLabel('Working memory').evaluate((e) => [getComputedStyle(e, '::placeholder').color, getComputedStyle(e).color]);
   expect(colours[0]).not.toBe(colours[1]);
   await expect(d.getByLabel('Label prefix')).toHaveValue('music_');
-  await expect(d.getByRole('radiogroup', { name: 'Player' }).getByRole('radio')).toHaveText(['Smallest', 'Quickest']);
-  await expect(d.getByRole('radiogroup', { name: 'Player' }).getByRole('radio', { name: 'Smallest' })).toHaveAttribute('aria-checked', 'true');
+  // No player or form choice: every export plays the one player (EXP-044).
+  await expect(d.getByRole('radiogroup', { name: 'Player', exact: true })).toHaveCount(0);
+  await expect(d.getByRole('radiogroup', { name: 'Form' })).toHaveCount(0);
   const lines = d.locator('.ready-line');
   await expect(lines.filter({ hasText: /^Player and song at 32,768 to [\d,]+; working memory at [\d,]+ to [\d,]+\.$/ })).toHaveCount(1);
   await expect(lines.filter({ hasText: 'Call music_start once, then music_play once every frame. music_stop silences it.' })).toHaveCount(1);
@@ -468,9 +469,7 @@ test('with .asm ticked: its details row, the block and working memory in the rea
   await d.getByLabel('Working memory').fill('');
   await d.getByLabel('Label prefix').fill('tune');
   await expect(lines.filter({ hasText: 'Call tunestart once, then tuneplay once every frame. tunestop silences it.' })).toHaveCount(1);
-  // Every export plays the one complete player (EXP-044): Quickest names no
-  // other player, and the line stays the one player's (help text CB).
-  await d.getByRole('radio', { name: 'Quickest' }).click();
+  // The line is the one player's (help text CB).
   await expect(lines.filter({ hasText: /^Uses .+'s one player: [\d,]+ bytes, the same in every export for this machine\.$/ })).toHaveCount(1);
   await expect(lines.filter({ hasText: 'as asked' })).toHaveCount(0);
   await d.getByLabel('Also make a binary').uncheck();
@@ -518,21 +517,15 @@ test('with .asm ticked: Memory bank None / 4 / 6; with a bank, Part in main memo
 });
 
 // The music volume and fade (docs/design/game-extras.md section 4, help text U).
-// The one complete player always holds the music volume and fade (EXP-044),
-// so the ready check says it is in whether or not the tick is on.
-test('with .asm ticked: "Music volume and fade" is off at first, and the ready check says the part is in either way', PLATFORM, async ({ page }) => {
+// The one complete player always holds it (EXP-044): no tick, and the ready
+// check says it is in.
+test('with .asm ticked: there is no "Music volume and fade" tick, and the ready check says the part is in', PLATFORM, async ({ page }) => {
   await open(page);
   await openExport(page);
   const d = dialog(page);
   await click(page, 'Project file', '.asm');
-  const tick = d.getByLabel('Music volume and fade');
-  await expect(tick).not.toBeChecked();
-  await expect(tick.locator('xpath=..')).toHaveAttribute('data-help', 'export.game.fade');
+  await expect(d.getByLabel('Music volume and fade')).toHaveCount(0);
   const said = d.locator('.ready-line', { hasText: 'Music volume and fade: in. The game writes start + 12 and + 13 and reads + 14.' });
-  await expect(said).toHaveCount(1);
-  await tick.check();
-  await expect(said).toHaveCount(1);
-  await tick.uncheck();
   await expect(said).toHaveCount(1);
 });
 

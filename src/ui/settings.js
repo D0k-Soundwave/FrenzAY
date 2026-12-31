@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Settings, drawn as board desktop-32-settings-files.png: a dialog with
 // the seven sections on the left and the one chosen on the right. Files
-// holds the Spectrum song form, the files to export for each machine, Made
+// holds the files to export for each machine, Made
 // for and Ask where to save (help text AG, import-export.md 3.1); Saving
 // holds whether My sounds is kept in this browser (my-sounds.md 2); the
 // other sections have nothing to set yet. Every change is kept at once.
@@ -63,9 +63,6 @@
     }
 
     function filesSection() {
-      var form = !want('form') ? null : row('settings.song-form', 'settings.song-form-help',
-        choices('settings.song-form', named('settings.song-form', model.FORMS), value.songForm, function (v) { keep(model.set(value, { songForm: v })); }),
-        [h(doc, 'p', { class: 'settings-note', text: t('settings.form-help') })]);
       var grid = h(doc, 'div', { class: 'settings-files' }, model.fileRows().map(function (r) {
         return h(doc, 'div', { class: 'settings-files-row', role: 'group', 'aria-label': r.name }, [
           h(doc, 'span', { class: 'settings-machine', text: r.name })
@@ -98,7 +95,7 @@
         field.value = String(options.game.value);
         game = row('settings.game', 'settings.game.help', h(doc, 'span', { class: 'settings-game-box' }, [field, h(doc, 'span', { text: t('settings.game.unit') })]));
       }
-      return only ? [form, files, made, ask, game] : [h(doc, 'h3', { class: 'settings-title', text: t('settings.files') }), form, files, made, ask, game,
+      return only ? [files, made, ask, game] : [h(doc, 'h3', { class: 'settings-title', text: t('settings.files') }), files, made, ask, game,
         h(doc, 'p', { class: 'settings-kept', text: t('settings.kept') })];
     }
 

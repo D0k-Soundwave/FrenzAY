@@ -67,6 +67,17 @@ function stringLabel(id) {
 
 function ids(cell) { return cell.replace(/`/g, '').trim(); }
 
+// Ids the design retired with the one complete player (EXP-044, help text
+// section CB): the form and player choices, their ready-check lines, and the
+// .asm row's fade tick. The design's old rows may still stand in the file;
+// no card is made for them.
+const RETIRED = [
+  'export.form', 'export.form-help', 'export.form-chosen', 'export.form-cannot', 'export.form.compact', 'export.form.lite',
+  'export.form.stream', 'export.form.stream-cannot', 'export.form.stream-big', 'export.form.asked', 'export.form.trimmed',
+  'export.form.memory', 'export.asm.player', 'export.game.quickest-fallback', 'export.game.fade', 'export.game.fade-help',
+  'settings.song-form', 'settings.song-form-help', 'settings.form-help'
+];
+
 // Reads every table in the file: { entries, glossary }.
 function parse(text) {
   const entries = {};
@@ -172,6 +183,7 @@ function parse(text) {
     if (entries[id]) entries[id].what = plain(newerHelp[id]);
     else entries[id] = { title: words[id] && words[id].indexOf('{') === -1 ? plain(words[id]) : '{label}', what: plain(newerHelp[id]), units: '', terms: [] };
   });
+  RETIRED.forEach(function (id) { delete entries[id]; });
   return { entries, glossary };
 }
 

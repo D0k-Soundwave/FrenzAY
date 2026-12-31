@@ -1703,6 +1703,7 @@ Pro ready check of .tap and .asm exports. The needs are in `export.needs` below:
 | `export.feature.shared-endings` | shared endings |
 | `export.feature.shifted-copies` | shifted copies |
 | `export.feature.events` | event markers |
+| `export.feature.sound-effects` | sound effects for a game |
 | `export.feature.stream-player` | the stream player |
 | `export.feature.noise-order` | a noise order |
 | `export.feature.lanes` | sound lanes |

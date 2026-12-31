@@ -436,7 +436,10 @@ describe('the zero-cost rule (design 3.1): no build without banks changes', () =
     // offset to a shared effect bank (spec 6.1, 11): the player 23 bytes
     // longer, every memory figure 23 more; taken again the same day when
     // the bank change kept the interrupt state as found (spec 9.7): the
-    // player 11 bytes longer, every memory figure 11 more.
+    // player 11 bytes longer, every memory figure 11 more; taken again on
+    // 31 December 2026 when Effect set Effect now and Effect channel at the
+    // call (spec 12.3 point 2): the player 32 bytes longer, every memory
+    // figure 32 more.
     const before = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'mixed', 'bank-exports-before.json'), 'utf8'));
     const sha = (b) => crypto.createHash('sha256').update(Buffer.from(b)).digest('hex').slice(0, 16);
     let n = 0;

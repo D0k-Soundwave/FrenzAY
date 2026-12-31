@@ -176,7 +176,8 @@ function runCore(b, count, calls, opts) {
   const m = z80.createMachine({ model: b.model });
   m.load(ORIGIN, b.bin);
   m.call(b.pl.start);
-  const res = { frames: [], calls: [], channels: [], effectNow: [], stacks: [] };
+  // atCall: Effect now and Effect channel read straight after each Effect call (12.3 point 2)
+  const res = { frames: [], calls: [], channels: [], effectNow: [], stacks: [], atCall: [] };
   for (let k = 0; k < count; k++) {
     let last = null;
     for (const call of calls[k] || []) {
@@ -187,10 +188,14 @@ function runCore(b, count, calls, opts) {
       const x = m.call(b.pl.effect, { registers: { a: c, b: shift & 0xff } });
       const after = m.state();
       last = c;
+      res.atCall.push({ frame: k, n: c, now: m.peek(b.pl.effectNow), channel: m.peek(b.pl.effectChannel) });
       if (o.state) o.state(before, after, x);
     }
     const x = m.call(b.pl.play);
-    if (last !== null && last >= 1 && last <= b.effects.length) res.channels.push(m.peek(b.pl.effectChannel));
+    if (last !== null && last >= 1 && last <= b.effects.length) {
+      res.channels.push(m.peek(b.pl.effectChannel));
+      res.atCall[res.atCall.length - 1].played = m.peek(b.pl.effectChannel);
+    }
     res.calls.push(x);
     res.frames.push(z80.snapshot(m.ay.regs, x.writes));
     res.effectNow.push(m.peek(b.pl.effectNow));

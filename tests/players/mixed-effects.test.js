@@ -164,6 +164,23 @@ describe('mixed effects: the bank, the build, the pitch byte and the parts', () 
     const r = runCore(b, 60, schedule(b, 2, 9, 60));
     expect(r.effectNow.some((x) => x > 0)).toBe(true);
   });
+  it('12.3 point 2: Effect sets Effect now and Effect channel at the call, before the next Play: the number (0 for 0 or a number past the count) and the channel that Play takes', () => {
+    for (const machine of Object.keys(MACHINES)) {
+      const b = build(fixture('tones'), machine, {});
+      const calls = schedule(b, 2, 7, 90);
+      calls[30] = [0];
+      calls[44] = [EFFECTS.length + 1];
+      calls[58] = [3, 1];
+      const r = runCore(b, 90, calls);
+      expect(r.atCall.length > 10, machine + ': calls made').toBe(true);
+      for (const c of r.atCall) {
+        const what = machine + ' frame ' + c.frame + ' Effect ' + c.n;
+        const valid = c.n >= 1 && c.n <= EFFECTS.length;
+        expect(c.now, what + ': Effect now after the call').toBe(valid ? c.n : 0);
+        if (valid && c.played !== undefined) expect(c.channel, what + ': Effect channel after the call').toBe(c.played);
+      }
+    }
+  });
   it('test 15: Effect keeps the alternate registers, IX, IY and interrupts; Play, Stop and Effect use at most the stated stack', () => {
     const b = build(fixture('noise-drums'), 'ZX128', { notes: true });
     expect(b.pl.stack).toBe(10);

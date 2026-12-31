@@ -1,502 +1,502 @@
 {
  "shipped demo ZX128": {
-  "tap": "392c53a5b1d8fd61",
-  "game": "ad4e5dd98fdc3c9d",
-  "memory": 3168
+  "tap": "345c607accf46ce8",
+  "game": "fc154f109a3b3d74",
+  "memory": 3200
  },
  "shipped demo PENTAGON": {
-  "tap": "642d416a13fff1d0",
-  "game": "fe14cc43d2cecdd0",
-  "memory": 3315
+  "tap": "0c0b6a9511a64d96",
+  "game": "5d10690748758fd2",
+  "memory": 3347
  },
  "shipped ode-to-joy ZX128": {
-  "tap": "39aeb2cf747a0f70",
-  "game": "da3da9df2770d1d6",
-  "memory": 2607
+  "tap": "9ec9e5e9e90bc225",
+  "game": "6811df2241b9a45a",
+  "memory": 2639
  },
  "shipped ode-to-joy PENTAGON": {
-  "tap": "2f5db5ab73c76468",
-  "game": "237b8cfca160603e",
-  "memory": 2641
+  "tap": "eeba3e0aaaeaf74c",
+  "game": "61a2e2697d18062c",
+  "memory": 2673
  },
  "shipped irish-washerwoman ZX128": {
-  "tap": "562fb03ddc2d9589",
-  "game": "9bb172f940852ea9",
-  "memory": 3039
+  "tap": "3fb5d038f7250908",
+  "game": "82d9fa1f0ba36ee6",
+  "memory": 3071
  },
  "shipped irish-washerwoman PENTAGON": {
-  "tap": "7dd8b3e4c6df4f69",
-  "game": "d835d97377737a57",
-  "memory": 3024
+  "tap": "040e4c9e87bd5881",
+  "game": "259f8703f27a9e53",
+  "memory": 3056
  },
  "shipped wiegenlied ZX128": {
-  "tap": "5fd61bd47932c0f3",
-  "game": "5be542175f5be13d",
-  "memory": 2618
+  "tap": "19d078960aca101b",
+  "game": "597f82826545bf8a",
+  "memory": 2650
  },
  "shipped wiegenlied PENTAGON": {
-  "tap": "8db51a736e2e0c30",
-  "game": "cc91501b7d4c4635",
-  "memory": 2616
+  "tap": "ea304da506c78ba9",
+  "game": "45876568eec9db70",
+  "memory": 2648
  },
  "shipped toccata ZX128": {
-  "tap": "5dd523c355e010d6",
-  "game": "49ef9a0681fd661f",
-  "memory": 2691
+  "tap": "6dd4aa5668e8605c",
+  "game": "fad34e0437ef7bb8",
+  "memory": 2723
  },
  "shipped toccata PENTAGON": {
-  "tap": "622a67fb12abac94",
-  "game": "2f338a0574a9f6bf",
-  "memory": 2708
+  "tap": "309d1e9f349e33a6",
+  "game": "1d9ad4609e7854aa",
+  "memory": 2740
  },
  "shipped infernal-galop ZX128": {
-  "tap": "5634d7a486ef9631",
-  "game": "274fa0c0ebfab2bd",
-  "memory": 2661
+  "tap": "133caff67c5b3c61",
+  "game": "f93827e4648106f9",
+  "memory": 2693
  },
  "shipped infernal-galop PENTAGON": {
-  "tap": "eda440d76f067b24",
-  "game": "04f165123a210f93",
-  "memory": 2758
+  "tap": "be6f0280b5247199",
+  "game": "8a9582d73914f54e",
+  "memory": 2790
  },
  "shipped envelope-dance ZX128": {
-  "tap": "c0590547a04d44c0",
-  "game": "0129dc958b58f436",
-  "memory": 2760
- },
- "shipped envelope-dance PENTAGON": {
-  "tap": "03977acbb7841379",
-  "game": "dbc5171a5ed090a7",
+  "tap": "c1d4b2d1174dbe13",
+  "game": "8a915ec84ab82617",
   "memory": 2792
  },
+ "shipped envelope-dance PENTAGON": {
+  "tap": "804315d3983123fd",
+  "game": "e43913cea2bbb751",
+  "memory": 2824
+ },
  "shipped neon-drive ZX128": {
-  "tap": "da1be4a605e5c029",
-  "game": "ddc7e5b03e3f3d60",
-  "memory": 2943
+  "tap": "e812a6f37c61904f",
+  "game": "1994e062448092ab",
+  "memory": 2975
  },
  "shipped neon-drive PENTAGON": {
-  "tap": "9d65b42e344792fa",
-  "game": "df1f7569d45cd750",
-  "memory": 2993
+  "tap": "17e3cf6dd0c5d110",
+  "game": "c4b2969a1aee2aec",
+  "memory": 3025
  },
  "shipped cold-city ZX128": {
-  "tap": "03d90f6e7542f036",
-  "game": "c4c14abdb877770e",
-  "memory": 2732
+  "tap": "0479ad1cb504c760",
+  "game": "daf8b15ef40c1cd6",
+  "memory": 2764
  },
  "shipped cold-city PENTAGON": {
-  "tap": "9f95998bf3649cbb",
-  "game": "9150d47328cc9afe",
-  "memory": 2709
+  "tap": "e38b8a2a1d08a41a",
+  "game": "7d31e764172bb8a5",
+  "memory": 2741
  },
  "shipped deep-space ZX128": {
-  "tap": "8d219bbe9a68f45b",
-  "game": "869c3e6a824c6fdf",
-  "memory": 2761
+  "tap": "21151c9fcbe21fba",
+  "game": "69b92dbf6aa79430",
+  "memory": 2793
  },
  "shipped deep-space PENTAGON": {
-  "tap": "8eb08af1b32a5473",
-  "game": "e0629a4c31f6dfb4",
-  "memory": 2684
+  "tap": "e3e64efca38b1f12",
+  "game": "6a19ffe5467af126",
+  "memory": 2716
  },
  "shipped red-alert ZX128": {
-  "tap": "8e1c7c86aac6ee4f",
-  "game": "53788bbcfd8a5ac3",
-  "memory": 2726
+  "tap": "3b448af6d204cf93",
+  "game": "9e934a4f21019c1b",
+  "memory": 2758
  },
  "shipped red-alert PENTAGON": {
-  "tap": "f1d3d34bae2b46ff",
-  "game": "1b22011d7217b9fd",
-  "memory": 2652
+  "tap": "d3b9ad37f69e6cf3",
+  "game": "1190b16f52ad90ae",
+  "memory": 2684
  },
  "shipped press-start ZX128": {
-  "tap": "de153c55fcd20233",
-  "game": "217e42717eca06eb",
-  "memory": 2711
+  "tap": "ec90db31f3208b1a",
+  "game": "e9dc84af45110963",
+  "memory": 2743
  },
  "shipped press-start PENTAGON": {
-  "tap": "ff7f5a391a07c53e",
-  "game": "85a867c98a068bd5",
-  "memory": 2697
+  "tap": "2d9e60d439b42583",
+  "game": "152ad1c1e3ab49e5",
+  "memory": 2729
  },
  "shipped level-1 ZX128": {
-  "tap": "fdc1e573ce91cda3",
-  "game": "ee3efecb72ac6500",
-  "memory": 2552
+  "tap": "1734e16f732349e8",
+  "game": "00f4b842d5c6336a",
+  "memory": 2584
  },
  "shipped level-1 PENTAGON": {
-  "tap": "83f2ea9de6ca6d6f",
-  "game": "4f295008948015ae",
-  "memory": 2558
+  "tap": "cc0f0c993ad833e9",
+  "game": "eeb27a2b6d8397e1",
+  "memory": 2590
  },
  "shipped boss-fight ZX128": {
-  "tap": "78855f14757f03a9",
-  "game": "d66e1683123bbf5c",
-  "memory": 2823
+  "tap": "d8d2d2b9633b94eb",
+  "game": "773a842a46e101fd",
+  "memory": 2855
  },
  "shipped boss-fight PENTAGON": {
-  "tap": "1aac15625da7be3d",
-  "game": "a6f1f849d5c07f8c",
-  "memory": 2856
+  "tap": "ac33196a759eff00",
+  "game": "5df3859a24b84fb3",
+  "memory": 2888
  },
  "shipped starter reggaeSka ZX128": {
-  "tap": "1ba5fdf90fa61c8b",
-  "game": "02327b2c03d9825b",
-  "memory": 3237
+  "tap": "335082f59c17b197",
+  "game": "dfe000efa2633032",
+  "memory": 3269
  },
  "shipped starter reggaeSka PENTAGON": {
-  "tap": "128ce39379a87165",
-  "game": "d2ee122df18b21d2",
-  "memory": 3545
+  "tap": "01afd71bd2577dd8",
+  "game": "6588110748ad6b4d",
+  "memory": 3577
  },
  "shipped starter metal ZX128": {
-  "tap": "ec33a4be4a035694",
-  "game": "4a9f075d6f92add4",
-  "memory": 4266
+  "tap": "d3339b5aba4298a4",
+  "game": "d930eb79362a7e78",
+  "memory": 4298
  },
  "shipped starter metal PENTAGON": {
-  "tap": "7cea8897e207a88c",
-  "game": "ccdab23193b46dcd",
-  "memory": 4559
+  "tap": "bf03ff530f40a97d",
+  "game": "7ba6b2bd636fa310",
+  "memory": 4591
  },
  "shipped starter gameLoop ZX128": {
-  "tap": "6d0f811fde00b7c9",
-  "game": "c68572d7b48a1b29",
-  "memory": 2923
+  "tap": "283271038000a6b8",
+  "game": "31b8ec90e087925e",
+  "memory": 2955
  },
  "shipped starter gameLoop PENTAGON": {
-  "tap": "2c4296c6329f301b",
-  "game": "24e76b5e4f1d84a3",
-  "memory": 3015
+  "tap": "e5f4c05860284935",
+  "game": "96c237676837ab16",
+  "memory": 3047
  },
  "shipped starter fourChordPop ZX128": {
-  "tap": "2006aa16cf06a7ea",
-  "game": "d331e7d03d9e9080",
-  "memory": 2873
+  "tap": "83d42105eeb25e80",
+  "game": "5071815960005fb6",
+  "memory": 2905
  },
  "shipped starter fourChordPop PENTAGON": {
-  "tap": "6569bb7a251049c9",
-  "game": "63d5101160e3bf94",
-  "memory": 2956
+  "tap": "f4083086197d0b1f",
+  "game": "3990a474c2a7789f",
+  "memory": 2988
  },
  "shipped starter demoTune ZX128": {
-  "tap": "4ad8c05991e0f232",
-  "game": "f7fca4fda091599f",
-  "memory": 3098
+  "tap": "c6d72a4de0a759e4",
+  "game": "93a4a78d4c90ce2e",
+  "memory": 3130
  },
  "shipped starter demoTune PENTAGON": {
-  "tap": "a03d68e7f4674bc6",
-  "game": "cef309e69f33b86a",
-  "memory": 3225
+  "tap": "a0104fc43444a557",
+  "game": "d57ec2322d874bde",
+  "memory": 3257
  },
  "shipped starter sciFi ZX128": {
-  "tap": "37906d175256864d",
-  "game": "fa1dfa2158460e2f",
-  "memory": 2786
+  "tap": "04c67ff3bdff9ef5",
+  "game": "90307963cbdc462f",
+  "memory": 2818
  },
  "shipped starter sciFi PENTAGON": {
-  "tap": "5318f03fb6ede0dc",
-  "game": "dfe3e7b8eb84890f",
-  "memory": 2898
+  "tap": "01c47853744c2579",
+  "game": "eb5fb2200cd8ab8a",
+  "memory": 2930
  },
  "shipped starter drumAndBass ZX128": {
-  "tap": "69ae99741664b9d3",
-  "game": "dd535c2fda897812",
-  "memory": 3954
+  "tap": "52311199d0174d0e",
+  "game": "7ff55d3ff5268812",
+  "memory": 3986
  },
  "shipped starter drumAndBass PENTAGON": {
-  "tap": "b15c0bdbf3aa1f19",
-  "game": "d7750e227758e7b5",
-  "memory": 4030
+  "tap": "ad7a75762a0d360f",
+  "game": "463e61924fab6ac5",
+  "memory": 4062
  },
  "shipped starter italoDisco ZX128": {
-  "tap": "bc3b94c4ca782f58",
-  "game": "40659cbac2f9289f",
-  "memory": 2880
+  "tap": "6585ddebaf7131d7",
+  "game": "1e50de93f37ea93e",
+  "memory": 2912
  },
  "shipped starter italoDisco PENTAGON": {
-  "tap": "11ed9dcc3c0ebd23",
-  "game": "11b808d25d75db0b",
-  "memory": 3074
+  "tap": "2f02a008b8608fa7",
+  "game": "16463a9cf98adc3f",
+  "memory": 3106
  },
  "shipped starter blues ZX128": {
-  "tap": "644336b80061d4c7",
-  "game": "cbc722a7f169b10d",
-  "memory": 3072
+  "tap": "e5197b2a4f7ad755",
+  "game": "dc85f6d6491b8b59",
+  "memory": 3104
  },
  "shipped starter blues PENTAGON": {
-  "tap": "f5d3efdbce0f954e",
-  "game": "f9a5d1da0281c709",
-  "memory": 3202
+  "tap": "287cf2c5ac2d9190",
+  "game": "f02b271b4583156c",
+  "memory": 3234
  },
  "shipped starter lofiBeats ZX128": {
-  "tap": "cd383fc11b95daa5",
-  "game": "3a7c444a9c131f1a",
-  "memory": 2999
+  "tap": "6dccbbf4a90cc002",
+  "game": "b26f9199b8a94922",
+  "memory": 3031
  },
  "shipped starter lofiBeats PENTAGON": {
-  "tap": "b5c48f1c0a87d2f7",
-  "game": "5349f4cba1349ead",
-  "memory": 3121
+  "tap": "a6fbf6df9b128c93",
+  "game": "701d20f557f50f56",
+  "memory": 3153
  },
  "project saved-before 1 (layout 23) ZX128": {
-  "tap": "ced6888356498ec1",
-  "game": "adb252e85132226b",
-  "memory": 3525
+  "tap": "c93a84f19f32b9d7",
+  "game": "d06ac8cc65b90db8",
+  "memory": 3557
  },
  "project saved-before 1 (layout 23) PENTAGON": {
-  "tap": "e0da2f0cfdd09cca",
-  "game": "ef178e8285df02a0",
-  "memory": 3563
+  "tap": "d836a7c512285d65",
+  "game": "373b2c873e0d55e5",
+  "memory": 3595
  },
  "project saved-before 2 (layout 23) ZX128": {
-  "tap": "7ffc33c751995b07",
-  "game": "fa88cb0fe39b09c9",
-  "memory": 2420
+  "tap": "2251b94ed7efa230",
+  "game": "bfedc6cee3e89f8d",
+  "memory": 2452
  },
  "project saved-before 2 (layout 23) PENTAGON": {
-  "tap": "00c35184c3b8b9b0",
-  "game": "118cf7e28188c85f",
-  "memory": 2476
+  "tap": "144a41594ffdf668",
+  "game": "8ccf509122539890",
+  "memory": 2508
  },
  "project saved-before 3 (layout 23) ZX128": {
-  "tap": "9f1119fd76ce940e",
-  "game": "64937afb4e189864",
-  "memory": 2429
+  "tap": "aa3bb20bea918064",
+  "game": "fb8a7e4421b00870",
+  "memory": 2461
  },
  "project saved-before 3 (layout 23) PENTAGON": {
-  "tap": "0adb8113ecdf283d",
-  "game": "3f0bafce6454c160",
-  "memory": 2475
+  "tap": "67ddb957c96a768b",
+  "game": "c61177251e95fb8d",
+  "memory": 2507
  },
  "project saved-before-twins 1 (layout 23) ZX128": {
-  "tap": "5546456782107d85",
-  "game": "b030c73a78129769",
-  "memory": 2357
+  "tap": "0ed100c506084569",
+  "game": "84db81e9cc45c392",
+  "memory": 2389
  },
  "project saved-before-twins 1 (layout 23) PENTAGON": {
-  "tap": "c042a10514a756c4",
-  "game": "22f1848b61f76130",
-  "memory": 2357
+  "tap": "cacdaa20a29289eb",
+  "game": "56ea7a94cadf3691",
+  "memory": 2389
  },
  "project saved-before-twins 2 (layout 23) ZX128": {
-  "tap": "177fc203ddce2053",
-  "game": "664786068dc13b43",
-  "memory": 2499
+  "tap": "60d76b4c97ee5ea1",
+  "game": "4c450015cae4ae4d",
+  "memory": 2531
  },
  "project saved-before-twins 2 (layout 23) PENTAGON": {
-  "tap": "f0cc984fa45c7fd6",
-  "game": "9d2d23dc92475481",
-  "memory": 2529
+  "tap": "f5ebd8b4a4557e2e",
+  "game": "3e42f7bbcc5a050c",
+  "memory": 2561
  },
  "project saved-before-twins 3 (layout 23) ZX128": {
-  "tap": "e6a35d0535ef07aa",
-  "game": "38f6c443405de244",
-  "memory": 2522
+  "tap": "fad43b8dda89ca5f",
+  "game": "cbeafb2524399783",
+  "memory": 2554
  },
  "project saved-before-twins 3 (layout 23) PENTAGON": {
-  "tap": "211d071e7b51aaf9",
-  "game": "6d6697cc5da4a36c",
-  "memory": 2509
+  "tap": "c8ee2b41e5a13a47",
+  "game": "1908001a54b6526e",
+  "memory": 2541
  },
  "project saved-before-twins 4 (layout 23) ZX128": {
-  "tap": "04948f68c3d85e53",
-  "game": "ea5b56cc5a25eda2",
-  "memory": 2432
+  "tap": "50fb14d63368b64b",
+  "game": "20ce2f995d2f3211",
+  "memory": 2464
  },
  "project saved-before-twins 4 (layout 23) PENTAGON": {
-  "tap": "9460c7f9320b0512",
-  "game": "1151a856773c94ba",
-  "memory": 2456
+  "tap": "ac268fecf04bb425",
+  "game": "3675d8cc946c1af5",
+  "memory": 2488
  },
  "project saved-before-twins 5 (layout 23) ZX128": {
-  "tap": "c41fc06fafcaf715",
-  "game": "b418c6c26dde6f57",
-  "memory": 2175
+  "tap": "49b791a1fb5f6af0",
+  "game": "d7d4e0b4705e3ef5",
+  "memory": 2207
  },
  "project saved-before-twins 5 (layout 23) PENTAGON": {
-  "tap": "86bfeab551710ad7",
-  "game": "51e340e5caef79b6",
-  "memory": 2175
+  "tap": "6eb17eedeb218f41",
+  "game": "143eaa3e8ac63a0f",
+  "memory": 2207
  },
  "project golden effects (layout 23, as layouts 1 and 2 read it) ZX128": {
-  "tap": "a6de968f975552b1",
-  "game": "27358cec7bc57a97",
-  "memory": 2323
+  "tap": "13dcb15c4b98e361",
+  "game": "2f0428eb153fdca3",
+  "memory": 2355
  },
  "project golden effects (layout 23, as layouts 1 and 2 read it) PENTAGON": {
-  "tap": "1fd39dd565458878",
-  "game": "8c5a8219b2e5f16c",
-  "memory": 2397
+  "tap": "b34fa62b7a5bc128",
+  "game": "1d42228134c276ba",
+  "memory": 2429
  },
  "project golden envelope-bass (layout 23, as layouts 1 and 2 read it) ZX128": {
-  "tap": "c7bda37e0d733bee",
-  "game": "ecd40b476c306f11",
-  "memory": 2159
+  "tap": "6752598db8bdcebf",
+  "game": "f36990fc8f474276",
+  "memory": 2191
  },
  "project golden envelope-bass (layout 23, as layouts 1 and 2 read it) PENTAGON": {
-  "tap": "f79524a4290b7e60",
-  "game": "ea8757a9c822f709",
-  "memory": 2159
+  "tap": "1c1908aed3d1d418",
+  "game": "b6fbcd721e5ce2a6",
+  "memory": 2191
  },
  "project golden noise-drums (layout 23, as layouts 1 and 2 read it) ZX128": {
-  "tap": "9720323b6c0fb0b1",
-  "game": "a1cedfdfc80ff357",
-  "memory": 2244
+  "tap": "1d2d7c58842d517d",
+  "game": "3bbcde464cf34b19",
+  "memory": 2276
  },
  "project golden noise-drums (layout 23, as layouts 1 and 2 read it) PENTAGON": {
-  "tap": "1fa63f9a7e50d884",
-  "game": "8099dadf9eea07fc",
-  "memory": 2245
+  "tap": "11d5a0dd0b101667",
+  "game": "aa21f67ae77699b7",
+  "memory": 2277
  },
  "project golden ornaments (layout 23, as layouts 1 and 2 read it) ZX128": {
-  "tap": "8184237f490f1178",
-  "game": "8503dd9154914e85",
-  "memory": 2260
+  "tap": "d49beb71d22198ba",
+  "game": "b055477aa5905880",
+  "memory": 2292
  },
  "project golden ornaments (layout 23, as layouts 1 and 2 read it) PENTAGON": {
-  "tap": "78021c16e121a062",
-  "game": "6bd0ed548bf66dec",
-  "memory": 2260
+  "tap": "e85074bbb6dbdc13",
+  "game": "08961d41cfe654b9",
+  "memory": 2292
  },
  "project golden tones (layout 23, as layouts 1 and 2 read it) ZX128": {
-  "tap": "42582533cfb63f71",
-  "game": "9dd6acdfe1394578",
-  "memory": 2161
+  "tap": "dfb2520821ee1893",
+  "game": "428744e174857af2",
+  "memory": 2193
  },
  "project golden tones (layout 23, as layouts 1 and 2 read it) PENTAGON": {
-  "tap": "1f54f25dd0bcd0cb",
-  "game": "62884c4757f4f5fb",
-  "memory": 2163
+  "tap": "86a1019280d825b7",
+  "game": "f9fdf60be5adc564",
+  "memory": 2195
  },
  "fixture tones ZX128": {
-  "tap": "42582533cfb63f71",
-  "game": "9dd6acdfe1394578",
-  "memory": 2161
+  "tap": "dfb2520821ee1893",
+  "game": "428744e174857af2",
+  "memory": 2193
  },
  "fixture tones PENTAGON": {
-  "tap": "1f54f25dd0bcd0cb",
-  "game": "62884c4757f4f5fb",
-  "memory": 2163
+  "tap": "86a1019280d825b7",
+  "game": "f9fdf60be5adc564",
+  "memory": 2195
  },
  "fixture noise-drums ZX128": {
-  "tap": "9720323b6c0fb0b1",
-  "game": "a1cedfdfc80ff357",
-  "memory": 2244
+  "tap": "1d2d7c58842d517d",
+  "game": "3bbcde464cf34b19",
+  "memory": 2276
  },
  "fixture noise-drums PENTAGON": {
-  "tap": "1fa63f9a7e50d884",
-  "game": "8099dadf9eea07fc",
-  "memory": 2245
+  "tap": "11d5a0dd0b101667",
+  "game": "aa21f67ae77699b7",
+  "memory": 2277
  },
  "fixture envelope-bass ZX128": {
-  "tap": "c7bda37e0d733bee",
-  "game": "ecd40b476c306f11",
-  "memory": 2159
+  "tap": "6752598db8bdcebf",
+  "game": "f36990fc8f474276",
+  "memory": 2191
  },
  "fixture envelope-bass PENTAGON": {
-  "tap": "f79524a4290b7e60",
-  "game": "ea8757a9c822f709",
-  "memory": 2159
+  "tap": "1c1908aed3d1d418",
+  "game": "b6fbcd721e5ce2a6",
+  "memory": 2191
  },
  "fixture ornaments ZX128": {
-  "tap": "8184237f490f1178",
-  "game": "8503dd9154914e85",
-  "memory": 2260
+  "tap": "d49beb71d22198ba",
+  "game": "b055477aa5905880",
+  "memory": 2292
  },
  "fixture ornaments PENTAGON": {
-  "tap": "78021c16e121a062",
-  "game": "6bd0ed548bf66dec",
-  "memory": 2260
+  "tap": "e85074bbb6dbdc13",
+  "game": "08961d41cfe654b9",
+  "memory": 2292
  },
  "fixture effects ZX128": {
-  "tap": "a6de968f975552b1",
-  "game": "27358cec7bc57a97",
-  "memory": 2323
+  "tap": "13dcb15c4b98e361",
+  "game": "2f0428eb153fdca3",
+  "memory": 2355
  },
  "fixture effects PENTAGON": {
-  "tap": "1fd39dd565458878",
-  "game": "8c5a8219b2e5f16c",
-  "memory": 2397
+  "tap": "b34fa62b7a5bc128",
+  "game": "1d42228134c276ba",
+  "memory": 2429
  },
  "pt3 enchanted_woods.pt3 ZX128": {
-  "tap": "70b3b8d1d9e6d13e",
-  "game": "23ebaa917e98c1c0",
-  "memory": 7402
+  "tap": "c4ffc55866023f4a",
+  "game": "4757921393855579",
+  "memory": 7434
  },
  "pt3 enchanted_woods.pt3 PENTAGON": {
-  "tap": "ca2831a70b039c45",
-  "game": "c9540f9fc09eed3c",
-  "memory": 6818
+  "tap": "d8a23bd519b69f25",
+  "game": "4207e9b7ad3acbfc",
+  "memory": 6850
  },
  "pt3 moonlight.pt3 ZX128": {
-  "tap": "12d15e124ebb8d8d",
-  "game": "037bfa3890280bb6",
-  "memory": 4102
+  "tap": "79b7a83ed3cefed9",
+  "game": "5a9a842fa5247456",
+  "memory": 4134
  },
  "pt3 moonlight.pt3 PENTAGON": {
-  "tap": "6c434ccd440b2d66",
-  "game": "21497bf1502a00e2",
-  "memory": 3893
+  "tap": "ee7ab8e443b74248",
+  "game": "8778cc64601e6412",
+  "memory": 3925
  },
  "pt3 proper_summer.pt3 ZX128": {
-  "tap": "97fb7655acdd6540",
-  "game": "58c471140351d9af",
-  "memory": 6277
+  "tap": "6cef9ecc7deaf385",
+  "game": "42e20104dea2b80f",
+  "memory": 6309
  },
  "pt3 proper_summer.pt3 PENTAGON": {
-  "tap": "c0aeaa334b900560",
-  "game": "58c471140351d9af",
-  "memory": 6277
+  "tap": "269f3604e2236143",
+  "game": "42e20104dea2b80f",
+  "memory": 6309
  },
  "pt3 summer.pt3 ZX128": {
-  "tap": "f9d78949a19dc5eb",
-  "game": "3deef3d1ae8039b3",
-  "memory": 5828
+  "tap": "34502e7b3ad92846",
+  "game": "c94d3c4a38f8c603",
+  "memory": 5860
  },
  "pt3 summer.pt3 PENTAGON": {
-  "tap": "c45b276a337f404a",
-  "game": "519e330d5fa5ab58",
-  "memory": 5429
+  "tap": "483ba0dcc29b739e",
+  "game": "f9cc39620f945b3b",
+  "memory": 5461
  },
  "pt3 timeup.pt3 ZX128": {
-  "tap": "b85951be42e2f49b",
-  "game": "1e679818fbb2794d",
-  "memory": 6830
+  "tap": "302537321079a3ac",
+  "game": "9269616bf6b20c0a",
+  "memory": 6862
  },
  "pt3 timeup.pt3 PENTAGON": {
-  "tap": "e7509ddcc51f0727",
-  "game": "ad752e8e73489adc",
-  "memory": 6177
+  "tap": "361b0a05af706bc0",
+  "game": "b578c446e717c519",
+  "memory": 6209
  },
  "pt3 under_the_sun.pt3 ZX128": {
-  "tap": "92b455cb5b02d096",
-  "game": "a5cd77acaccd7b2c",
-  "memory": 5882
+  "tap": "2714e706a39fd5c5",
+  "game": "d7704f9959fef751",
+  "memory": 5914
  },
  "pt3 under_the_sun.pt3 PENTAGON": {
-  "tap": "f957ce90250cfb17",
-  "game": "6650bdfbd67113f6",
-  "memory": 5406
+  "tap": "8b9e949d1dd3ee9c",
+  "game": "1ac376de454a686f",
+  "memory": 5438
  },
  "pt3 two-effects-probe.pt3 ZX128": {
-  "tap": "eed13ec011b11608",
-  "game": "18b704e57bfa02f5",
-  "memory": 2071
+  "tap": "581ab6f9d91f94d5",
+  "game": "e90353908e58194c",
+  "memory": 2103
  },
  "pt3 two-effects-probe.pt3 PENTAGON": {
-  "tap": "1343265e9d4fe046",
-  "game": "48ffb2d2a6cb7570",
-  "memory": 2068
+  "tap": "2d7bee0e49ea02d8",
+  "game": "3e42c70c899ceb38",
+  "memory": 2100
  },
  "pt3 two-effects-probe-2.pt3 ZX128": {
-  "tap": "84dd75477d7bd2ec",
-  "game": "aa3bf108f31ad092",
-  "memory": 2183
+  "tap": "f2aedf523690bbf3",
+  "game": "75da29b74e486bf9",
+  "memory": 2215
  },
  "pt3 two-effects-probe-2.pt3 PENTAGON": {
-  "tap": "825842de0887bebe",
-  "game": "2f824d23603c91c1",
-  "memory": 2180
+  "tap": "d0d644a9799c1efc",
+  "game": "7f341cb2ef9d5801",
+  "memory": 2212
  }
 }

@@ -966,18 +966,40 @@ placef:
 .held:
 	ld hl,EB
 	ret
+; Effect (12.3): the request is kept for the next Play, which starts the
+; effect; Effect now and Effect channel are set here, at the call (12.3
+; point 2): the number (0 where A is 0 or past the count) and the list's
+; channel for the frame the next Play plays, the one that Play takes.
+; Interrupts as Start, so a Play between the bytes never sees half a call.
 effect_call:
 	ld c,a
 	ld a,(EFFN)
 	or a
 	ret z
+	ld a,i
+	jp pe,.ints
+	ld a,i
+.ints:
+	di
+	push af
 	ld a,c
 	ld (EREQ),a
 	ld a,b
 	ld (EREQB),a
 	ld a,1
 	ld (EPND),a
-	ret
+	ld a,(EFFN)
+	cp c
+	ld a,c
+	jr nc,.now
+	xor a
+.now:
+	ld (effect_now),a
+	or a
+	jp z,stop.back
+	ld a,(LCH)
+	ld (effect_channel),a
+	jp stop.back
 lower:
 	ld b,a
 	ld a,(volume_now)

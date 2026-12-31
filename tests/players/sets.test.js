@@ -27,6 +27,9 @@ function appFrames(song) {
   return p.frames.concat(again, again);
 }
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('a song set (15.9.3)', () => {
   const sets = [['four small songs', FIXTURES.slice(0, 4).map(fixture)], ['two PT3 songs', [pt3('moonlight.pt3'), pt3('under_the_sun.pt3')]],
     ['every effect with the tones', [fixture('effects'), fixture('tones'), pt3('summer.pt3')]]];

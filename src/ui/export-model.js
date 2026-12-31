@@ -533,6 +533,8 @@
     'tap:banks': 'export.banks',
     'tap:loop-unsettled': 'export.loop-unsettled',
     'tap:form-asked': 'export.form.asked',
+    // The one complete player (EXP-044, help text CB).
+    'tap:form-one': 'export.form.one', 'asm:form-one': 'export.form.one',
     // A form the user chose, larger than the smallest (help text AG).
     'tap:form-chosen': 'export.form-chosen', 'asm:form-chosen': 'export.form-chosen',
     // The form that takes less memory while playing though its file is larger (EXP-008; a stand-in until worded).
@@ -588,7 +590,7 @@
     'vgm:text-character': true, 'tap:form-compact': true, 'tap:form-lite': true, 'tap:form-stream': true, 'tap:form-stream-cannot': true,
     'tap:form-stream-big': true, 'tap:form-asked': true, 'tap:form-chosen': true, 'asm:form-chosen': true, 'tap:form-memory': true, 'asm:form-memory': true, 'tap:banks': true, 'tap:loop-unsettled': true,
     'asm:form-compact': true, 'asm:form-lite': true, 'asm:form-stream': true, 'asm:form-stream-cannot': true,
-    'asm:form-stream-big': true, 'asm:form-asked': true, 'tap:trimmed': true, 'asm:trimmed': true, 'tap:packed': true, 'asm:scratch': true, 'tap:xay-items': true, 'asm:xay-items': true, 'xay:xay-items': true, 'xay:line-starts': true
+    'asm:form-stream-big': true, 'asm:form-asked': true, 'tap:form-one': true, 'asm:form-one': true, 'asm:fade-in': true, 'tap:trimmed': true, 'asm:trimmed': true, 'tap:packed': true, 'asm:scratch': true, 'tap:xay-items': true, 'asm:xay-items': true, 'xay:xay-items': true, 'xay:line-starts': true
   };
 
   // Why the compact player cannot hold a song, by the id the exporter gave

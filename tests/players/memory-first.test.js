@@ -2,8 +2,8 @@
 // REQ: EXP-008. Memory first, everywhere a search chooses a build: the
 // memory taken while playing (the player, the song's data and the player's
 // working memory) is made the smallest possible, and the file's size only
-// breaks a tie. Checked on every place that chooses: the form of a .tap,
-// the form of a game build, the stream with and without repeated runs, the
+// breaks a tie. Checked on every place that chooses (the form of a .tap
+// and of a game build is no longer chosen, EXP-044): the stream with and without repeated runs, the
 // .xay file's sounds started at a line, and the way a song with parts is
 // fitted to the compact form. The combination search of the XAY 1.5 items
 // has its own test (search.test.js).
@@ -24,92 +24,15 @@ const PT3 = readdirSync('tests/golden/pt3').filter((f) => f.endsWith('.pt3')).so
 const SONGS = FIXTURES.map((n) => [n, fixture(n)])
   .concat(PT3.map((f) => [f, F.importPT3(readFileSync('tests/golden/pt3/' + f)).song]))
   .concat(Object.keys(simple.SONGS).map((k) => [k, simple.simpleSong(App, simple.SONGS[k])]));
-// The song whose two forms disagree: the compact form is the smaller file,
-// the stream form takes less memory while playing.
-const SPLIT = 'four parts, two blocks played twice';
 
 // x is not beaten by y in EXP-008's order.
 const notBeaten = (x, y) => x.memory < y.memory || (x.memory === y.memory && x.file <= y.file);
 const tapOf = (r) => ({ memory: r.bytes + r.playerBuild.workSize, file: r.bytes });
-const gameOf = (r) => ({ memory: r.bin.length + (r.apart && r.what === 'both' ? r.songBin.length : 0) + r.workSize, file: r.bin.length });
 
-describe('memory first: the form of a .tap', () => {
-  for (const [name, song] of SONGS) {
-    it(`${name}: neither form asked for takes less memory than the one chosen`, () => {
-      const chosen = F.buildSpectrum(song, {});
-      expect(chosen.ok).toBe(true);
-      for (const form of ['compact', 'stream']) {
-        const other = F.buildSpectrum(song, { form });
-        if (!other.ok || other.form !== form) continue;
-        expect(notBeaten(tapOf(chosen), tapOf(other)), `${name} ${chosen.form} ${JSON.stringify(tapOf(chosen))} against ${form} ${JSON.stringify(tapOf(other))}`).toBe(true);
-      }
-      // What each form takes is given with the result, for the ready check.
-      expect(chosen.memory[chosen.form]).toBe(tapOf(chosen).memory);
-    });
-  }
-
-  it('the larger file is chosen where it takes less memory, and the note gives the memory saved', () => {
-    const song = SONGS.find((s) => s[0] === SPLIT)[1];
-    const compact = F.buildSpectrum(song, { form: 'compact' });
-    const stream = F.buildSpectrum(song, { form: 'stream' });
-    // The premise: the two orders disagree on this song.
-    expect(tapOf(compact).file).toBeLessThan(tapOf(stream).file);
-    expect(tapOf(stream).memory).toBeLessThan(tapOf(compact).memory);
-    const chosen = F.buildSpectrum(song, {});
-    expect(chosen.form).toBe('stream');
-    expect(chosen.why).toBe('smaller');
-    const tap = F.exportTap(song, {});
-    // The ready check says so: the memory saved, and the extra bytes of the file.
-    const note = tap.notes.find((n) => n.id === 'form-memory');
-    expect(note.values).toEqual({ form: 'stream', n: tapOf(compact).memory - tapOf(stream).memory, file: tapOf(stream).file - tapOf(compact).file });
-    expect(note.values.n).toBeGreaterThan(0);
-    expect(tap.notes.some((n) => n.id === 'form-stream' || n.id === 'form-compact')).toBe(false);
-    load('src/ui/export-model.js');
-    const said = App.ui.exportModel.sentence('tap', note, 'pro');
-    expect(said.text.includes(String(note.values.n)) && said.text.includes(String(note.values.file))).toBe(true);
-    expect(App.ui.exportModel.sentence('tap', note, 'simple')).toBe(null);
-  });
-});
-
-describe('memory first: the form of a game build', () => {
-  for (const [name, song] of SONGS) {
-    it(`${name}: neither form asked for takes less memory than the one chosen`, () => {
-      const chosen = F.buildGame(song, {});
-      expect(chosen.ok).toBe(true);
-      for (const form of ['compact', 'stream']) {
-        const other = F.buildGame(song, { form });
-        if (!other.ok || other.form !== form) continue;
-        expect(notBeaten(gameOf(chosen), gameOf(other)), `${name} ${chosen.form} ${JSON.stringify(gameOf(chosen))} against ${form} ${JSON.stringify(gameOf(other))}`).toBe(true);
-      }
-      expect(chosen.memory[chosen.form]).toBe(gameOf(chosen).memory);
-    });
-  }
-
-  it('the song kept apart is chosen the same way', () => {
-    const song = SONGS.find((s) => s[0] === SPLIT)[1];
-    const chosen = F.buildGame(song, { songAddress: 0xa000 });
-    expect(chosen.ok).toBe(true);
-    for (const form of ['compact', 'stream']) {
-      const other = F.buildGame(song, { form, songAddress: 0xa000 });
-      if (!other.ok || other.form !== form) continue;
-      expect(notBeaten(gameOf(chosen), gameOf(other)), form).toBe(true);
-    }
-  });
-
-  it('the larger file is chosen where it takes less memory', () => {
-    const song = SONGS.find((s) => s[0] === SPLIT)[1];
-    const compact = F.buildGame(song, { form: 'compact' });
-    const stream = F.buildGame(song, { form: 'stream' });
-    expect(gameOf(compact).file).toBeLessThan(gameOf(stream).file);
-    expect(gameOf(stream).memory).toBeLessThan(gameOf(compact).memory);
-    const chosen = F.buildGame(song, {});
-    expect(chosen.form).toBe('stream');
-    expect(chosen.why).toBe('smaller');
-    const asm = F.exportGame(song, { t: (id) => id });
-    const note = asm.notes.find((n) => n.id === 'form-memory');
-    expect(note.values).toEqual({ form: 'stream', n: chosen.memory.compact - chosen.memory.stream, file: chosen.sizes.stream - chosen.sizes.compact });
-  });
-});
+// Retired with the choice of form (EXP-044): every .tap plays the one
+// complete player, so no search chooses between the compact and stream forms.
+// Retired with the choice of form (EXP-044): every game build plays the one
+// complete player, so no search chooses between the compact and stream forms.
 
 describe('memory first: the stream with and without repeated runs', () => {
   // The player's part that plays a repeated run costs bytes of its own: the

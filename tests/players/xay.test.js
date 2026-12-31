@@ -91,6 +91,9 @@ function playXay(song, machine, opts, how) {
   return { built, uses, player: p, frames: run.frames, want, run };
 }
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('each item plays as the app (15.8 test 1)', () => {
   for (const [name, song] of CRAFTED) {
     for (const machine of ['ZX128', 'PENTAGON']) {
@@ -194,16 +197,17 @@ describe('used only where it pays; 1.4 songs unchanged (15.8 tests 3 and 4)', ()
     expect(endings).toBeGreaterThan(2);
   });
 
+  // The chosen XAY 1.5 form is the compact reference's (EXP-044): named here.
   it('the .tap and the game export carry the chosen form, and still play as the app', () => {
     const song = pt3('moonlight.pt3');
-    const sp = F.buildSpectrum(song, { target: 'ZX128' });
+    const sp = F.buildSpectrum(song, { target: 'ZX128', form: 'compact' });
     const best = F.bestCompact(song, { target: 'ZX128' });
     expect(sp.bytes).toBe(best.size);
     const m = z80.createMachine({ model: '128k' });
     m.load(sp.origin, sp.code);
     const want = appFrames(onTarget(song, 'ZX128'));
     same(z80.playFrames(m, { start: sp.entries.start, play: sp.entries.play, frames: want.length }).frames, want, 'tap');
-    const g = F.buildGame(song, { target: 'ZX128', address: 33000 });
+    const g = F.buildGame(song, { target: 'ZX128', address: 33000, form: 'compact' });
     const gm = z80.createMachine({ model: '128k' });
     gm.load(g.address, g.bin);
     same(z80.playFrames(gm, { start: g.address, play: g.address + 3, frames: want.length }).frames, want, 'game');
@@ -241,7 +245,10 @@ describe('the .xay file (15.1)', () => {
   it('the five bytes never reach the Spectrum: the .tap carries the data only', () => {
     const song = pt3('summer.pt3');
     const x = F.exportXay(song, { target: 'ZX128' });
-    const sp = F.buildSpectrum(song, { target: 'ZX128' });
+    // Not in the complete player's .tap (every export's, EXP-044), nor in the
+    // compact reference's, whose data is the .xay's after its five bytes.
+    expect(Buffer.from(F.buildSpectrum(song, { target: 'ZX128' }).code).includes(Buffer.from([0x58, 0x41, 0x59, 0x15]))).toBe(false);
+    const sp = F.buildSpectrum(song, { target: 'ZX128', form: 'compact' });
     const code = Buffer.from(sp.code);
     expect(code.includes(Buffer.from([0x58, 0x41, 0x59, 0x15]))).toBe(false);
     expect(Array.from(sp.code.subarray(sp.playerBuild.size))).toEqual(Array.from(x.bytes.subarray(5)));

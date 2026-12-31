@@ -60,6 +60,9 @@ function firstDifference(got, want) {
   return null;
 }
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('a player whose parts cover a song\'s needs plays its data (15.11 point 3)', () => {
   for (const y of made) {
     it(`${y.name}: its data, on every other song's player that has all the parts its needs line names`, () => {

@@ -35,6 +35,9 @@ function same(a, b, what) {
   for (let i = 0; i < b.length; i++) for (let r = 0; r < 14; r++) if (a[i][r] !== b[i][r]) throw new Error(`${what} frame ${i} reg ${r}`);
 }
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the .xay tile (help text AF): Pro view, with the other formats', () => {
   it('is a ready tile after .pt3, for the 128K and the Pentagon, not PC; worded "XAY song file"', () => {
     const x = model.FILES.find((f) => f.id === 'xay');
@@ -158,31 +161,33 @@ describe('the .tap tile\'s Address and Song address, in Pro view (game-export.md
     expect(codes[1].param1).toBeGreaterThan(39999);
   });
 
-  it('a song with parts whose stream form is smaller still keeps its song apart when asked: the compact form, said as asked', () => {
+  // The export no longer picks a form (EXP-044): the lines that it picked the
+  // stream form, then the compact one for the song apart, are retired; the
+  // complete player keeps the song apart.
+  it('a song with parts keeps its song apart when asked, on the complete player', () => {
     const song = simple.simpleSong(App, simple.SONGS['Tune and Bass']);
-    expect(F.buildSpectrum(song, { target: 'ZX128' }).form).toBe('stream');
     const sp = F.buildSpectrum(song, { target: 'ZX128', songAddress: 40000 });
-    expect(sp.form).toBe('compact');
-    expect(sp.why).toBe('asked');
+    expect(sp.form).toBe('mixed');
     expect(sp.songBlock.address).toBe(40000);
-    const lines = texts(model.readyCheck(song, model.setTap(choice(['tap']), { songAddress: '40000' }), 'pro'));
-    expect(lines).toContain('Uses the compact player, as asked.');
+    const lines = model.readyCheck(song, model.setTap(choice(['tap']), { songAddress: '40000' }), 'pro');
+    expect(lines.some((l) => l.text === t('export.tap.not-apart'))).toBe(false);
   });
 
   // A sound longer than the 64 lines the compact form holds (its late-buzz
   // song, used here before, is now held by the buzz slide).
-  it('a song the compact form cannot hold has no song apart: said, and the stream form is used', () => {
+  // Turned round (EXP-044): the fallback to the stream form, which had no song
+  // apart, is retired; the complete player holds this song apart too.
+  it('a song the compact form cannot hold keeps its song apart on the complete player', () => {
     const song = core.createSong({ title: 'Long sound', rows: 8, speed: 3 });
     const line = { tone: true, noise: false, env: false, volume: 12, pitch: 0, noiseOffset: 0, volumeSlide: 0 };
     song.samples = [{ name: '', loop: 64, frames: Array.from({ length: 65 }, () => Object.assign({}, line)) }]; global.App.core.storeInstruments(song);
     song.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+    expect(F.buildSpectrum(song, { target: 'ZX128', songAddress: 40000, form: 'compact' }).compactReasonId).toBe('sound-long');
     const sp = F.buildSpectrum(song, { target: 'ZX128', songAddress: 40000 });
-    expect(sp.form).toBe('stream');
-    expect(sp.compactReasonId).toBe('sound-long');
+    expect(sp.form).toBe('mixed');
+    expect(sp.songBlock.address).toBe(40000);
     const lines = model.readyCheck(song, model.setTap(choice(['tap']), { songAddress: '40000' }), 'pro');
-    const apart = lines.find((l) => l.text === t('export.tap.not-apart'));
-    expect(!!apart).toBe(true);
-    expect(apart.amber).toBe(true);
+    expect(lines.some((l) => l.text === t('export.tap.not-apart'))).toBe(false);
   });
 
   it('an address that is not a number, in the ROM, or too high for a .tap holds the export back, in words', () => {
@@ -302,8 +307,12 @@ describe('help text AF: the .tap and .asm ready-check lines in their final words
     expect(App.ui.hasString('pt3.export.not-fit-next-tap')).toBe(false);
   });
 
+  // The trimmed player and its savings are the compact reference's (EXP-044):
+  // asked for by name; the packing line is every .tap's.
   it('a .tap of a real song says it in those words', () => {
-    const lines = texts(model.readyCheck(pt3('moonlight.pt3'), choice(['tap']), 'pro'));
+    const whole = texts(model.readyCheck(pt3('moonlight.pt3'), choice(['tap']), 'pro'));
+    expect(whole.some((l) => /^The file is packed and unpacks itself when it loads, once, before the music starts: [\d,]+ bytes smaller\.$/.test(l))).toBe(true);
+    const lines = texts(model.readyCheck(pt3('moonlight.pt3'), choice(['tap'], { form: 'compact' }), 'pro'));
     expect(lines.some((l) => /^The player carries only what this song uses: [\d,]+ bytes smaller than the whole player\.$/.test(l))).toBe(true);
     expect(lines.some((l) => /^The file is packed and unpacks itself when it loads, once, before the music starts: [\d,]+ bytes smaller\.$/.test(l))).toBe(true);
     expect(lines.some((l) => l.startsWith('Made smaller with: '))).toBe(true);

@@ -44,20 +44,20 @@
        "sha": "ccc7a2a2b35efa91ce3268872c566aac4c889eadcea5b60b785739bcb0940749"
       },
       "smallest tap .tap": {
-       "length": 7842,
-       "sha": "0cd72ce0c714b980f3cb46fb18542b08ce70981bfbc69fed5326800604ffe418"
+       "length": 9434,
+       "sha": "464d6146c00a9a50d9440593b244c1d9e87783cf6e1bb97a9f7c6924932f4fe9"
       },
       "smallest tzx .tzx": {
-       "length": 7870,
-       "sha": "5b1257e687398ffc3ac335e36aee6becaf652abb17e1e74992c1bbfee70659e9"
+       "length": 9462,
+       "sha": "64c37369a1919bbefe846d3480b0f80cdc6f219b37cd42fbff999a428f516487"
       },
       "smallest asm .asm": {
-       "length": 6073,
-       "sha": "dbe6aff9410058a8da5dde5c98385d5ed6f24f59658ebfc147364167dde4afed"
+       "length": 26847,
+       "sha": "ab14c5b826986a7fc1a30b1bfd96fc5d8228cf931a2390e97c523ef3de9fcde2"
       },
       "smallest bin -128k.bin": {
-       "length": 491,
-       "sha": "7da33558a9aa8a64403c5a6d070adff8890abfd80e6663e75565d7ccb9557fa6"
+       "length": 2086,
+       "sha": "115edaf417d188e2823d036dfddbf96c9d23a2d57e5e7db14cfa9271a26ab7f5"
       },
       "compact tap .tap": {
        "length": 8456,
@@ -102,20 +102,20 @@
      },
      "builds": {
       "smallest .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 444,
-       "memoryCompact": 1811,
-       "memoryStream": 444
+       "form": "mixed",
+       "player": 2032,
+       "work": 122,
+       "block": 2147,
+       "memoryCompact": null,
+       "memoryStream": null
       },
       "smallest .asm": {
-       "form": "stream",
-       "player": 317,
-       "work": 10,
-       "data": 174,
-       "block": 491,
-       "slowestT": 2112,
+       "form": "mixed",
+       "player": 1956,
+       "work": 126,
+       "data": 130,
+       "block": 2086,
+       "slowestT": 4654,
        "contendedT": 0
       },
       "compact .tap": {
@@ -205,20 +205,20 @@
        "sha": "fa1d0d5d7e097a4f3310af44735d441abfe955f7c6fe7d4b3a0fbaacad0a795b"
       },
       "smallest tap .tap": {
-       "length": 7842,
-       "sha": "a584bee68f495a1f54a62b0f97cab6671656db9801d4879c3395124698db6fa5"
+       "length": 9435,
+       "sha": "36fc2cb31a190d4c265fd890232abb3c3d59aaf95302b8b76d08b7b34470cf98"
       },
       "smallest tzx .tzx": {
-       "length": 7870,
-       "sha": "19119040636f1573038a15fb46564b5dda8731b0c7bd5a5b2f65938de2c8cbd3"
+       "length": 9463,
+       "sha": "8ee776f4d15e46949dd9c99809c6f490e638a9cb48bb76c89e7ac6168b42ecf9"
       },
       "smallest asm .asm": {
-       "length": 6065,
-       "sha": "d560866ebaa2c58e31c0dbf436c1fb5ab4058483c561bf2ebdd871595dbf8c2c"
+       "length": 26845,
+       "sha": "3f2452038e533c73b2be93a6c0292f33a6280ff2596f94c4573a277771b927e1"
       },
       "smallest bin -pentagon.bin": {
-       "length": 491,
-       "sha": "2a12511f7c7c9eb412d3c0a5a314857a36409727f10c5aa58c164d5f80a6e0e9"
+       "length": 2088,
+       "sha": "c06b2d84c0e79496ec503eb4888e083bde9154a74c029fbc84436150c17fec75"
       },
       "compact tap .tap": {
        "length": 8533,
@@ -263,20 +263,20 @@
      },
      "builds": {
       "smallest .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 444,
-       "memoryCompact": 1893,
-       "memoryStream": 444
+       "form": "mixed",
+       "player": 2032,
+       "work": 122,
+       "block": 2149,
+       "memoryCompact": null,
+       "memoryStream": null
       },
       "smallest .asm": {
-       "form": "stream",
-       "player": 317,
-       "work": 10,
-       "data": 174,
-       "block": 491,
-       "slowestT": 2112,
+       "form": "mixed",
+       "player": 1956,
+       "work": 126,
+       "data": 132,
+       "block": 2088,
+       "slowestT": 4654,
        "contendedT": 0
       },
       "compact .tap": {
@@ -368,20 +368,20 @@
        "sha": "7b5a91a213a9e70852922761d3bbff960e7f273629d86cdcc5877b4e56a0fd5c"
       },
       "smallest tap .tap": {
-       "length": 7952,
-       "sha": "e481d86ef43853ec80073ca679e112ad3d726481f878e844e11840769f37c5c1"
+       "length": 9514,
+       "sha": "032841ca00fa2ca4031e5c03a43beb9179acb608cc1748dbab043f327b7cb917"
       },
       "smallest tzx .tzx": {
-       "length": 7980,
-       "sha": "bdd7e62cbf90b7a047ab7eb3f72b7a6ea8d966fd0ce4ed3952d53d19ec0ac3f8"
+       "length": 9542,
+       "sha": "32d3fb65a0cc56903e1cb58f3f1eca154d00e855164e717e161e5cf805049de3"
       },
       "smallest asm .asm": {
-       "length": 6633,
-       "sha": "59b48b9b763f0560dc4de679c4a1333f2d92682fabc82a35e66a9891da507091"
+       "length": 27106,
+       "sha": "f1ee2306503ae5cdf5bae3cd079124f9a2d45da8c46306d496ad8986169dc325"
       },
       "smallest bin -128k.bin": {
-       "length": 605,
-       "sha": "e2e3a03a02af5fd2794e22c77ac8de513832ffd15a51b71e5674a36f3e601e11"
+       "length": 2148,
+       "sha": "ee1b5b9bdb2db26585de35ed4028ee84588861d845130fef9016fb9b425fa836"
       },
       "compact tap .tap": {
        "length": 8611,
@@ -426,20 +426,20 @@
      },
      "builds": {
       "smallest .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 554,
-       "memoryCompact": 1966,
-       "memoryStream": 554
+       "form": "mixed",
+       "player": 2032,
+       "work": 138,
+       "block": 2214,
+       "memoryCompact": null,
+       "memoryStream": null
       },
       "smallest .asm": {
-       "form": "stream",
-       "player": 317,
-       "work": 10,
-       "data": 288,
-       "block": 605,
-       "slowestT": 2112,
+       "form": "mixed",
+       "player": 1956,
+       "work": 134,
+       "data": 192,
+       "block": 2148,
+       "slowestT": 4617,
        "contendedT": 0
       },
       "compact .tap": {
@@ -529,20 +529,20 @@
        "sha": "3043c9e5b24a4bee8800fce313f98646950eeec64c38e7d6e7c902a7389c4e61"
       },
       "smallest tap .tap": {
-       "length": 7949,
-       "sha": "6d19820f8efcfcd37c689b2fd9c1e00c9e8cf01f6d4a218961bc8ce3259e9499"
+       "length": 9515,
+       "sha": "f99eeecab9392ff11e6faf47c68e0b13729cf715d31fee5975dc602a357e74a0"
       },
       "smallest tzx .tzx": {
-       "length": 7977,
-       "sha": "adb81f2b39514482fd5b815e73966067fab3f504ae31d5e9dce48c1db0b57eaf"
+       "length": 9543,
+       "sha": "0b94e41045885ace6b70d8b2a25383b162ca2249aba1413e4bef06b677c8804e"
       },
       "smallest asm .asm": {
-       "length": 6611,
-       "sha": "f90f79373e1a4e790c55545da215a409a539ec2ddb5b133c24782aa36d47c463"
+       "length": 27097,
+       "sha": "11414eab069800f02c135beaa75c1821f3e4b9f20163e0d34f0357c20a60937d"
       },
       "smallest bin -pentagon.bin": {
-       "length": 602,
-       "sha": "dce592b9820b31f7e8a8b7bde1a43a7ec037f2de0965d1ddf4832d7b1aecb9c5"
+       "length": 2148,
+       "sha": "a6440fc836ccee35e8989073b49050843f933262e2d037c7d8b17c0fa2fed876"
       },
       "compact tap .tap": {
        "length": 8689,
@@ -587,20 +587,20 @@
      },
      "builds": {
       "smallest .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 551,
-       "memoryCompact": 2050,
-       "memoryStream": 551
+       "form": "mixed",
+       "player": 2032,
+       "work": 138,
+       "block": 2215,
+       "memoryCompact": null,
+       "memoryStream": null
       },
       "smallest .asm": {
-       "form": "stream",
-       "player": 317,
-       "work": 10,
-       "data": 285,
-       "block": 602,
-       "slowestT": 2112,
+       "form": "mixed",
+       "player": 1956,
+       "work": 134,
+       "data": 192,
+       "block": 2148,
+       "slowestT": 4617,
        "contendedT": 0
       },
       "compact .tap": {
@@ -692,20 +692,20 @@
        "sha": "02e7bda43e168c46653832d61042b37ce5fce7d2a4f042c353190274bc9f72d8"
       },
       "smallest tap .tap": {
-       "length": 7736,
-       "sha": "f191cd991c90f14c238791b939d499611091bdf368d209bb04fbb3fdb8883601"
+       "length": 9410,
+       "sha": "e86a09ccaa2b6281c5398bda8db3ac5b6b4f4aedf1cb6393e57f6418c49c0fe6"
       },
       "smallest tzx .tzx": {
-       "length": 7764,
-       "sha": "910fbaa072ae85b0c6edfd36cda8eb8531cf1b7186549a89caf9003ff61ecfaf"
+       "length": 9438,
+       "sha": "35811ad6b98c8684e9060e7389a4d83ec19e6271cf18b6a96c21203aa987fc92"
       },
       "smallest asm .asm": {
-       "length": 5440,
-       "sha": "a974e41f26a9b822d4f4e725b78b5775dce3f87c6b9ab6895bc2866309a9d880"
+       "length": 26852,
+       "sha": "8a7c016868e0885a19fb0abaf0146a10c67de7ea02cb927e466a25c0fe07fed9"
       },
       "smallest bin -128k.bin": {
-       "length": 432,
-       "sha": "fbda5c16a74a421e40af7923723364dc1c5eade7192d9a07893e68d8095b2f5c"
+       "length": 2087,
+       "sha": "355ca5ca51a9793b5c2d2cb28b8b13cabbec28b03d999e901aafb10ad24c56aa"
       },
       "compact tap .tap": {
        "length": 8495,
@@ -750,20 +750,20 @@
      },
      "builds": {
       "smallest .tap": {
-       "form": "stream",
-       "player": 263,
-       "work": 0,
-       "block": 396,
-       "memoryCompact": 1879,
-       "memoryStream": 396
+       "form": "mixed",
+       "player": 2032,
+       "work": 118,
+       "block": 2149,
+       "memoryCompact": null,
+       "memoryStream": null
       },
       "smallest .asm": {
-       "form": "stream",
-       "player": 275,
-       "work": 10,
-       "data": 157,
-       "block": 432,
-       "slowestT": 2112,
+       "form": "mixed",
+       "player": 1956,
+       "work": 118,
+       "data": 131,
+       "block": 2087,
+       "slowestT": 4754,
        "contendedT": 0
       },
       "compact .tap": {
@@ -853,20 +853,20 @@
        "sha": "a498336ee65220b2e2465772c1c0825d78d1f00936a9cd56b35ef675458d67ba"
       },
       "smallest tap .tap": {
-       "length": 7736,
-       "sha": "528eebe1cb88a500ecdeca7b00b1b3f9411a88d5e26b52e0f1b6ffa53212e10d"
+       "length": 9410,
+       "sha": "91b16aed04a718d50c3eb18c31e0235eca3aa28f57cd9dcc47f4cfe8deea75f8"
       },
       "smallest tzx .tzx": {
-       "length": 7764,
-       "sha": "6e60a9bfe337d437fc3a34ed3da34e593c2c386c2a38eae3ac5b3516f6f5bc93"
+       "length": 9438,
+       "sha": "3f940531a21a49e3c2e4a0e7ca454d3fff360cfb841bb69a54a64805af1d2926"
       },
       "smallest asm .asm": {
-       "length": 5432,
-       "sha": "6965995c1902edc0a75d4399c092f93d151ea3fd6c17ded52ce3dc7c2fbd765d"
+       "length": 26842,
+       "sha": "3a454d43f159f45c74cfea93fad410e5028ee66e90c4568be5c6e669d33a1378"
       },
       "smallest bin -pentagon.bin": {
-       "length": 432,
-       "sha": "04c82bdb6b90c1c8c0e81cd481b21e926da870e64085c42af62ab9fc68a5f940"
+       "length": 2087,
+       "sha": "d99a888b0f1a63da3fba50e7336b6157eaf55944dd0114b76c6d0dbd315207bb"
       },
       "compact tap .tap": {
        "length": 8571,
@@ -911,20 +911,20 @@
      },
      "builds": {
       "smallest .tap": {
-       "form": "stream",
-       "player": 263,
-       "work": 0,
-       "block": 396,
-       "memoryCompact": 1959,
-       "memoryStream": 396
+       "form": "mixed",
+       "player": 2032,
+       "work": 118,
+       "block": 2149,
+       "memoryCompact": null,
+       "memoryStream": null
       },
       "smallest .asm": {
-       "form": "stream",
-       "player": 275,
-       "work": 10,
-       "data": 157,
-       "block": 432,
-       "slowestT": 2112,
+       "form": "mixed",
+       "player": 1956,
+       "work": 118,
+       "data": 131,
+       "block": 2087,
+       "slowestT": 4754,
        "contendedT": 0
       },
       "compact .tap": {
@@ -1016,20 +1016,20 @@
        "sha": "24b49598056b932e3f4db3bfb445d79d1824b0801a00b734e61c8ed5e7b4036e"
       },
       "smallest tap .tap": {
-       "length": 7985,
-       "sha": "12e3f459232e97be755a967079de724efc77da1ec63ca00d03dee3bf56eb39ff"
+       "length": 9501,
+       "sha": "cc8de4959983f78f7109b0ce3c25c14dc2a24cc22391606c441b3795d7422fd7"
       },
       "smallest tzx .tzx": {
-       "length": 8013,
-       "sha": "b386b2581385b92034d240d75e1ac1370396c4e018b68edd5c1f134ace6cb64b"
+       "length": 9529,
+       "sha": "211e000095ad89b9cd3b848cf313b25e487d1b2379f49155a712ce341b79218e"
       },
       "smallest asm .asm": {
-       "length": 7239,
-       "sha": "e99bf0beb5949d450c9e0cfe85d87626c05dfced812c02b40f3afb753780a6e0"
+       "length": 27209,
+       "sha": "06bb392f8b5ffc59702144be88b0a2b4c7e01f833a64cc95d94eec7415a612f1"
       },
       "smallest bin -128k.bin": {
-       "length": 720,
-       "sha": "66c9e5da84f4a95cc88281a8751c50224e64549239184e8d3fb58713326db4cb"
+       "length": 2157,
+       "sha": "88b416fd591047f2c254d182f18fe38102814a468349b1711b0578d1a05afa11"
       },
       "compact tap .tap": {
        "length": 8528,
@@ -1074,20 +1074,20 @@
      },
      "builds": {
       "smallest .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 644,
-       "memoryCompact": 1888,
-       "memoryStream": 644
+       "form": "mixed",
+       "player": 2032,
+       "work": 150,
+       "block": 2218,
+       "memoryCompact": null,
+       "memoryStream": null
       },
       "smallest .asm": {
-       "form": "stream",
-       "player": 317,
-       "work": 10,
-       "data": 403,
-       "block": 720,
-       "slowestT": 2112,
+       "form": "mixed",
+       "player": 1956,
+       "work": 154,
+       "data": 201,
+       "block": 2157,
+       "slowestT": 4665,
        "contendedT": 0
       },
       "compact .tap": {
@@ -1177,20 +1177,20 @@
        "sha": "d6950318e1415039293c5c9323c5c69cd51148ae7b4f3c7b3d86d2a1780e6b97"
       },
       "smallest tap .tap": {
-       "length": 7987,
-       "sha": "291a719a220a3cffbf25f07f9011192942f56ba63569de2923faf2a42af52849"
+       "length": 9506,
+       "sha": "6b9318bd17663fa0a065497a831549cff3d5ac10efc6dc89da2c68f67582d819"
       },
       "smallest tzx .tzx": {
-       "length": 8015,
-       "sha": "4492e21f92473b1c52d978a628376cbabef5f415a570f440096bbdf76c9c48a3"
+       "length": 9534,
+       "sha": "8580f291b73a3ed96b149d319b5729aea3f8aa02bfad7d1d5f9362a339d2dfd8"
       },
       "smallest asm .asm": {
-       "length": 7144,
-       "sha": "6fed94fe1107d48bf30f9fc7f0083fa5119ce2ce95d92d61e5b8d768671d513b"
+       "length": 27198,
+       "sha": "85689701e3b46f47d4c3a61f13ca2a60833ea910f0245d109185ac2908142c83"
       },
       "smallest bin -pentagon.bin": {
-       "length": 703,
-       "sha": "874b1b4cbf1d537d8ade3f542e27fb2d862d680c7e088fcf45ac6dc316ea7796"
+       "length": 2157,
+       "sha": "670575128d883d47a032cbbb181d5a5083a8a07cd1d0c59d76ebb994e9468afc"
       },
       "compact tap .tap": {
        "length": 8610,
@@ -1235,20 +1235,20 @@
      },
      "builds": {
       "smallest .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 633,
-       "memoryCompact": 1969,
-       "memoryStream": 633
+       "form": "mixed",
+       "player": 2032,
+       "work": 150,
+       "block": 2218,
+       "memoryCompact": null,
+       "memoryStream": null
       },
       "smallest .asm": {
-       "form": "stream",
-       "player": 317,
-       "work": 10,
-       "data": 386,
-       "block": 703,
-       "slowestT": 2112,
+       "form": "mixed",
+       "player": 1956,
+       "work": 154,
+       "data": 201,
+       "block": 2157,
+       "slowestT": 4665,
        "contendedT": 0
       },
       "compact .tap": {
@@ -1340,20 +1340,20 @@
        "sha": "ead8b696b81462a367463966e540d5cf418d830737efa62cf9dce91ba8ba755c"
       },
       "smallest tap .tap": {
-       "length": 7965,
-       "sha": "a9c77889ce5c9457e79098e3c3dd7f5a5089e4ab2fc7696891c8a59e978a838c"
+       "length": 9610,
+       "sha": "99dfaed00c395ace78b76967b57e709a14e737a86236ce6e4a92f4bc29eb3560"
       },
       "smallest tzx .tzx": {
-       "length": 7993,
-       "sha": "f3b00d7ebaa1a1ce25792472dbb34e9084ded83686d83bed9d55c565488b6964"
+       "length": 9638,
+       "sha": "12e2923ba6ece74f8ce5607dd00bac6dbb979b9b4d487505990e8c197bdcb2be"
       },
       "smallest asm .asm": {
-       "length": 6290,
-       "sha": "bde0ef03f11e7685bf8c8a5fca64a4ada25acbd527670a6c05ce04a9db54acb2"
+       "length": 27677,
+       "sha": "51d459278516db852366b7c8fb9aa9b9d32dae72f7ee878c9dfc0319317c69c6"
       },
       "smallest bin -128k.bin": {
-       "length": 589,
-       "sha": "c9e787365264490d49351a4c7aaec2a84c5dd3b7dcb68f996192b9d92590192e"
+       "length": 2248,
+       "sha": "534501ff322385e40130101f7f1b0a660f2ede7799426ab330325b216df6190c"
       },
       "compact tap .tap": {
        "length": 9040,
@@ -1398,20 +1398,20 @@
      },
      "builds": {
       "smallest .tap": {
-       "form": "stream",
-       "player": 263,
-       "work": 0,
-       "block": 567,
-       "memoryCompact": 2400,
-       "memoryStream": 567
+       "form": "mixed",
+       "player": 2032,
+       "work": 114,
+       "block": 2317,
+       "memoryCompact": null,
+       "memoryStream": null
       },
       "smallest .asm": {
-       "form": "stream",
-       "player": 275,
-       "work": 10,
-       "data": 314,
-       "block": 589,
-       "slowestT": 2112,
+       "form": "mixed",
+       "player": 1956,
+       "work": 114,
+       "data": 292,
+       "block": 2248,
+       "slowestT": 5157,
        "contendedT": 0
       },
       "compact .tap": {
@@ -1501,20 +1501,20 @@
        "sha": "5ad23638d0bb6ea07a9daa36665ba703e3f153f0679cd834f0b138ab43e097f0"
       },
       "smallest tap .tap": {
-       "length": 8177,
-       "sha": "bb3546e029a88ad2e1a985060f37c843b7445ec0a3c3bf086fc454162f692ce4"
+       "length": 9659,
+       "sha": "ce718629db3b0dbe88fbd0589fa9f34b112e1da2f805d352526cba42c1c8ce77"
       },
       "smallest tzx .tzx": {
-       "length": 8205,
-       "sha": "e5a3f85fa6241ee426b3249fe96337f0c2e1b48f4b96eeb095e19332113fa397"
+       "length": 9687,
+       "sha": "578964e6d0bb7e9dbc5012916e0048e07167bae551808d67d07311542b5d4ce6"
       },
       "smallest asm .asm": {
-       "length": 7954,
-       "sha": "889cc720de16cdd89a4d6a014c173afee140f642798dd011dc41e9571c1dd5c0"
+       "length": 28063,
+       "sha": "f59635f3b17c61f67f0e68448b92be5ed1dedc3131a6d998fce4c6d330c3e314"
       },
       "smallest bin -pentagon.bin": {
-       "length": 841,
-       "sha": "133053553deb946175702e7f68592cfb5badfa6cc570befa87c940619638e883"
+       "length": 2326,
+       "sha": "d53caa813c641384d0c6e6977eb316dafa32469ab417b57ceea4448a7a9fd9fd"
       },
       "compact tap .tap": {
        "length": 9142,
@@ -1559,20 +1559,20 @@
      },
      "builds": {
       "smallest .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 789,
-       "memoryCompact": 2544,
-       "memoryStream": 789
+       "form": "mixed",
+       "player": 2032,
+       "work": 130,
+       "block": 2375,
+       "memoryCompact": null,
+       "memoryStream": null
       },
       "smallest .asm": {
-       "form": "stream",
-       "player": 317,
-       "work": 10,
-       "data": 524,
-       "block": 841,
-       "slowestT": 2112,
+       "form": "mixed",
+       "player": 1956,
+       "work": 130,
+       "data": 370,
+       "block": 2326,
+       "slowestT": 5077,
        "contendedT": 0
       },
       "compact .tap": {
@@ -1664,20 +1664,20 @@
        "sha": "787e53c244c164ad722e5c7a55bd9a59725a000e2d5fd2f503722d71f4eacd9b"
       },
       "smallest tap .tap": {
-       "length": 10914,
-       "sha": "e2601838d7ad83faa45acc870cf519456bded64ce226e6824ae8714acb998df6"
+       "length": 11335,
+       "sha": "a739de4ee8a6c323cb3c04a628ff51f3e6e1b27b22e22e98f77bbd74520758ec"
       },
       "smallest tzx .tzx": {
-       "length": 10942,
-       "sha": "edeed3a76fcdf255bc799386361b7f17bc89ed4e1e7bf19f5a1ece3d38760ca5"
+       "length": 11363,
+       "sha": "86667123df4df8d81a3782582549b40711c04810ed94ee7ac539bfa4b213b4a0"
       },
       "smallest asm .asm": {
-       "length": 40449,
-       "sha": "bae26e1bcd441675c84a8b7f5f1c23ca6132785e2d94d27f61a06ea1595b4c5a"
+       "length": 39462,
+       "sha": "d9722866e87cbbff193458e558ca16e0fc73b89e36b7d9db5851074f36c9b4ef"
       },
       "smallest bin -128k.bin": {
-       "length": 4911,
-       "sha": "c5881d72b9f317e13168c907573f88bf0dd95a1ce9012437b1c1defebad7c4be"
+       "length": 4612,
+       "sha": "3c4e9bdfc762857386e73bfdef0b1ca9aaa13a237478303824e38a4c039a3ece"
       },
       "compact tap .tap": {
        "length": 10914,
@@ -1722,20 +1722,20 @@
      },
      "builds": {
       "smallest .tap": {
-       "form": "compact",
-       "player": 1503,
-       "work": 752,
-       "block": 4890,
-       "memoryCompact": 5642,
-       "memoryStream": 16682
+       "form": "mixed",
+       "player": 2032,
+       "work": 202,
+       "block": 4008,
+       "memoryCompact": null,
+       "memoryStream": null
       },
       "smallest .asm": {
-       "form": "compact",
-       "player": 1524,
-       "work": 554,
-       "data": 3387,
-       "block": 4911,
-       "slowestT": 9465,
+       "form": "mixed",
+       "player": 1956,
+       "work": 202,
+       "data": 2656,
+       "block": 4612,
+       "slowestT": 8474,
        "contendedT": 0
       },
       "compact .tap": {
@@ -1825,20 +1825,20 @@
        "sha": "f42375924615a1453d65173c2c77362a324ae364d521b3e65ab518e40a5f24bc"
       },
       "smallest tap .tap": {
-       "length": 10840,
-       "sha": "acb6dbd720bd33cdeb4d87c17564ad142fd7db4e0bcd023cd639db0460c21421"
+       "length": 11137,
+       "sha": "d1dea2d3f4772c2394bb393d2664ce21ca6371c2a54d62ef9618ee35f7463631"
       },
       "smallest tzx .tzx": {
-       "length": 10868,
-       "sha": "4c75a11fa565c2569ac4785aba4b793259d66e59f3882cc4d6895052c526b8da"
+       "length": 11165,
+       "sha": "9bfb65167f5704f293b5d6b9ba9a2641c5256eab3ae1a6d3bcde28782a541ad8"
       },
       "smallest asm .asm": {
-       "length": 39455,
-       "sha": "92ebc0c9953e994463e0b378508ef80028ad7e7269ab830c20007482da4bd33e"
+       "length": 38424,
+       "sha": "7943829689b6301b2e5cc4913514ba6672f58c858e5ea2611e919f7b211b6ba0"
       },
       "smallest bin -pentagon.bin": {
-       "length": 4827,
-       "sha": "cda57d46678945c179bc6ba1dd22b76d1643de1929c6d512d86878838a225ff6"
+       "length": 4409,
+       "sha": "9f90ce639d8515995663c4c19bc9f7c4972d973274b4ba54579d6d30cb6745ec"
       },
       "compact tap .tap": {
        "length": 10840,
@@ -1883,20 +1883,20 @@
      },
      "builds": {
       "smallest .tap": {
-       "form": "compact",
-       "player": 1429,
-       "work": 752,
-       "block": 4806,
-       "memoryCompact": 5558,
-       "memoryStream": 16468
+       "form": "mixed",
+       "player": 2032,
+       "work": 194,
+       "block": 3807,
+       "memoryCompact": null,
+       "memoryStream": null
       },
       "smallest .asm": {
-       "form": "compact",
-       "player": 1450,
-       "work": 591,
-       "data": 3377,
-       "block": 4827,
-       "slowestT": 9288,
+       "form": "mixed",
+       "player": 1956,
+       "work": 194,
+       "data": 2453,
+       "block": 4409,
+       "slowestT": 8335,
        "contendedT": 0
       },
       "compact .tap": {
@@ -1988,20 +1988,20 @@
        "sha": "52f0991fc0986ebb4b3071f959ef4e72f9b9f721e9b3441fb4b97f2ccc2c31f4"
       },
       "smallest tap .tap": {
-       "length": 12724,
-       "sha": "c65b7b300da6bea018772567d3371c6313a971b09792b34fe29a49289878dd58"
+       "length": 13936,
+       "sha": "b16f9a6be8ac8a701299ad1ba6113e3b1c9549132b78d822e41309c3fc059b15"
       },
       "smallest tzx .tzx": {
-       "length": 12752,
-       "sha": "c1bede1e79662d4dc86fabdee7c6dd8f06e3b39acb19708d635ca58e5ba2b42c"
+       "length": 13964,
+       "sha": "b7347290c24a6bab368a989feb9c6841c2b73f8606386bdd2bb0710649e3c385"
       },
       "smallest asm .asm": {
-       "length": 60916,
-       "sha": "e42d8d9b99dc2b919755872a48019352190bb024e3a188fa0bfc1e6205611f85"
+       "length": 54111,
+       "sha": "7e3dc2fc60aba845099e0759e3b8412446a6777ff7f3aa0587ae5e1d05b914a7"
       },
       "smallest bin -128k.bin": {
-       "length": 8792,
-       "sha": "72060e6e6fdd4b0dec0755b8037161f7999f4f95d7b5f363c91743d7ad4773ec"
+       "length": 7577,
+       "sha": "89c61ce86da04309e55115259e263d3ec59ec6e725e22d3390ff3634146168ab"
       },
       "compact tap .tap": {
        "length": 12724,
@@ -2046,20 +2046,20 @@
      },
      "builds": {
       "smallest .tap": {
-       "form": "compact",
-       "player": 1536,
-       "work": 752,
-       "block": 8771,
-       "memoryCompact": 9523,
-       "memoryStream": 23337
+       "form": "mixed",
+       "player": 2032,
+       "work": 210,
+       "block": 6728,
+       "memoryCompact": null,
+       "memoryStream": null
       },
       "smallest .asm": {
-       "form": "compact",
-       "player": 1557,
-       "work": 554,
-       "data": 7235,
-       "block": 8792,
-       "slowestT": 9514,
+       "form": "mixed",
+       "player": 1956,
+       "work": 206,
+       "data": 5621,
+       "block": 7577,
+       "slowestT": 9816,
        "contendedT": 0
       },
       "compact .tap": {
@@ -2149,20 +2149,20 @@
        "sha": "40ffe877baf926cd695a7ab594a981448f783f28653656f1c5e6bf2b117b3005"
       },
       "smallest tap .tap": {
-       "length": 12645,
-       "sha": "b6844750fb38136878015e92423beed1a3cc7586f11426216f080ba86f78d300"
+       "length": 13286,
+       "sha": "7ca8ef89bfb6e018535a7f693e90f7d84e073760e084c298cddacbba426ee426"
       },
       "smallest tzx .tzx": {
-       "length": 12673,
-       "sha": "eef3c7f5a17bb26dd7cf19f3b1ba0f68355b292797bb75ec30c3ca42dc26adbc"
+       "length": 13314,
+       "sha": "4a1546beb5c3534fc4c9a3b3ec1bb2dfef33af49e875606542d5f8ddfac5520c"
       },
       "smallest asm .asm": {
-       "length": 59652,
-       "sha": "8f457ed7ed18b6aac75ceb25357a2eb0878238458b8afe6d7f952c8e7557683d"
+       "length": 51375,
+       "sha": "ff5a1bd6cba6f08d453c0b9f0ca7d16bee9878f88b7f8f425d4d55436fe3e17b"
       },
       "smallest bin -pentagon.bin": {
-       "length": 8652,
-       "sha": "8465733b5589024a08bdb4e99d78cab6651b39c3c6ece07d754f1a894a360940"
+       "length": 7027,
+       "sha": "6c25d35ad6db42ca409b5cfffc134d462a2efdd69e5f7ae82ece65db3928a413"
       },
       "compact tap .tap": {
        "length": 12645,
@@ -2207,20 +2207,20 @@
      },
      "builds": {
       "smallest .tap": {
-       "form": "compact",
-       "player": 1462,
-       "work": 752,
-       "block": 8631,
-       "memoryCompact": 9383,
-       "memoryStream": 22728
+       "form": "mixed",
+       "player": 2032,
+       "work": 218,
+       "block": 6067,
+       "memoryCompact": null,
+       "memoryStream": null
       },
       "smallest .asm": {
-       "form": "compact",
-       "player": 1483,
-       "work": 606,
-       "data": 7169,
-       "block": 8652,
-       "slowestT": 9337,
+       "form": "mixed",
+       "player": 1956,
+       "work": 214,
+       "data": 5071,
+       "block": 7027,
+       "slowestT": 9439,
        "contendedT": 0
       },
       "compact .tap": {
@@ -2312,20 +2312,20 @@
        "sha": "32d85c8380c0ab15cef5f4073e94f9776cea1b334be378e7dedd8f5df2731d22"
       },
       "smallest tap .tap": {
-       "length": 9880,
-       "sha": "d506fbfd882c74e809052ce5a2138f359cd3a9c159d1c64904504169f2b85cd8"
+       "length": 10322,
+       "sha": "ada867ea9318c94988baad47398a451872c84956efcf101c8647f2cfb3d6548f"
       },
       "smallest tzx .tzx": {
-       "length": 9908,
-       "sha": "87a25f90dd324f91b605b393ec551a69255bf3d86afd5f2d51b0d5e0e6a3bf31"
+       "length": 10350,
+       "sha": "7679e1f3eeb7739645229bd724b23c8ca3031a5e411e3d102961175f00a1f940"
       },
       "smallest asm .asm": {
-       "length": 30418,
-       "sha": "366275130cb961952b5f27abb763e833e8f2ebf0e9f525a94867f0f65c76841a"
+       "length": 33951,
+       "sha": "4c919ad527e0c0aa0e38662016809f69e513675429491e2f4fcfe4650f2c6e4c"
       },
       "smallest bin -128k.bin": {
-       "length": 3342,
-       "sha": "e28731eecb32a3a924f80336823d78378106825789cf1c0e2b8a0e3b42abe521"
+       "length": 3507,
+       "sha": "61457be2ccfa142b387aab9beaeb5e0f38d7dfed226b1fb252c98b7b3794e97a"
       },
       "compact tap .tap": {
        "length": 9880,
@@ -2370,20 +2370,20 @@
      },
      "builds": {
       "smallest .tap": {
-       "form": "compact",
-       "player": 1297,
-       "work": 670,
-       "block": 3321,
-       "memoryCompact": 3991,
-       "memoryStream": 4588
+       "form": "mixed",
+       "player": 2032,
+       "work": 166,
+       "block": 3110,
+       "memoryCompact": null,
+       "memoryStream": null
       },
       "smallest .asm": {
-       "form": "compact",
-       "player": 1318,
-       "work": 554,
-       "data": 2024,
-       "block": 3342,
-       "slowestT": 8921,
+       "form": "mixed",
+       "player": 1956,
+       "work": 170,
+       "data": 1551,
+       "block": 3507,
+       "slowestT": 7078,
        "contendedT": 0
       },
       "compact .tap": {
@@ -2473,20 +2473,20 @@
        "sha": "5a5754ac8c4a9978c722a007dd1d46087ec1128a0e744ada68fcf5a50e92eca9"
       },
       "smallest tap .tap": {
-       "length": 9332,
-       "sha": "854e918492d9d02ba392e0cbcc368f74af6272e21da503367737e60adc056b99"
+       "length": 10522,
+       "sha": "315fe755e26c38b379ee25fde512ba06b7169e7e46817d49ad4ba4fdcc1a127c"
       },
       "smallest tzx .tzx": {
-       "length": 9360,
-       "sha": "8c878c8a4eb09869e1d86593618aa5a8db8507fb581c3a8cf59575c8e2874286"
+       "length": 10550,
+       "sha": "d5025557529daa998e99c1c14099643de69bb0d492c282c6338b945cc9f02458"
       },
       "smallest asm .asm": {
-       "length": 32249,
-       "sha": "33b503889d9839a097cd95ceccd53f651e42c399bde564fa057355e15accc7dc"
+       "length": 34628,
+       "sha": "23a7fc5ab01791261b9db542e0db68de37ecf83554c4399fc897283ba111c94c"
       },
       "smallest bin -pentagon.bin": {
-       "length": 3736,
-       "sha": "e8a12967460de0d6d8d76360c18c4b63c1b45f4e48d0c7a2f9c0d286c0fa591b"
+       "length": 3642,
+       "sha": "c1979f0aa098055377521056b67300c31567d2b98766fe2be02058ce68e7e6d0"
       },
       "compact tap .tap": {
        "length": 10159,
@@ -2531,20 +2531,20 @@
      },
      "builds": {
       "smallest .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 4289,
-       "memoryCompact": 4385,
-       "memoryStream": 4289
+       "form": "mixed",
+       "player": 2032,
+       "work": 170,
+       "block": 3253,
+       "memoryCompact": null,
+       "memoryStream": null
       },
       "smallest .asm": {
-       "form": "compact",
-       "player": 1318,
-       "work": 554,
-       "data": 2418,
-       "block": 3736,
-       "slowestT": 8921,
+       "form": "mixed",
+       "player": 1956,
+       "work": 170,
+       "data": 1686,
+       "block": 3642,
+       "slowestT": 6724,
        "contendedT": 0
       },
       "compact .tap": {

@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A song made ready for a 128K or Pentagon: the player and the data, the
-// smaller form kept (docs/specs/compact-player-spec.md v1.2, section 11).
+// one complete player (EXP-044); the compact and stream forms as references.
 // REQ: EXP-001, EXP-004, EXP-008, FMT-003, ENG-010, ENG-011.
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
-const { readdirSync } = require('node:fs');
 const { songWith } = require('../../helpers/compact-songs.js');
 const { fixture, pt3 } = require('../../helpers/golden-songs.js');
 
@@ -19,21 +18,24 @@ load('src/formats/spectrum.js');
 const { buildSpectrum } = App.formats;
 const core = App.core;
 
-const PT3 = readdirSync('tests/golden/pt3').filter((f) => f.endsWith('.pt3')).sort();
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
 
 describe('the full or the lite compact player (section 10.4)', () => {
+  // The compact and stream players stay as test-only references (EXP-044):
+  // each build here names its form.
   // The file held the prebuilt lite or full player. Since M5.9 (EXP-011)
   // it holds that player trimmed to the song (playerBuild), never larger;
   // player and playerKey still name the one it is trimmed from.
   it('a song using none of #E1 to #E5 gets the lite player, and its size counts the lite player', () => {
-    const r = buildSpectrum(pt3('moonlight.pt3'), { target: 'ZX128' });
+    const r = buildSpectrum(pt3('moonlight.pt3'), { form: 'compact', target: 'ZX128' });
     expect(r.form).toBe('compact');
     expect(r.player).toBe('lite');
     expect(r.playerKey).toBe('compactLite');
     const lite = r.playerBuild;
     // Since M5.11 the player may carry XAY 1.5 parts where the whole, player
     // and data, comes out smaller than the prebuilt lite player and the plain data.
-    const plain = App.formats.buildCompact(pt3('moonlight.pt3'), { target: 'ZX128' }).data.length;
+    const plain = App.formats.buildCompact(pt3('moonlight.pt3'), { form: 'compact', target: 'ZX128' }).data.length;
     expect(r.bytes).toBeLessThan(App.players.compactLite.size + plain + 1);
     expect(r.bytes).toBe(lite.size + r.code.length - lite.size);
     expect(Array.from(r.code.slice(0, lite.size))).toEqual(Array.from(lite.bytes));
@@ -42,7 +44,7 @@ describe('the full or the lite compact player (section 10.4)', () => {
   });
 
   it('a song using any of them gets the full player', () => {
-    const r = buildSpectrum(pt3('proper_summer.pt3'), { target: 'ZX128' });
+    const r = buildSpectrum(pt3('proper_summer.pt3'), { form: 'compact', target: 'ZX128' });
     expect(r.form).toBe('compact');
     expect(r.player).toBe('full');
     expect(r.playerKey).toBe('compact');
@@ -51,58 +53,19 @@ describe('the full or the lite compact player (section 10.4)', () => {
   });
 
   it('the stream form names no compact player', () => {
-    expect(buildSpectrum(fixture('tones'), { target: 'ZX128' }).player).toBe(null);
+    expect(buildSpectrum(fixture('tones'), { form: 'stream', target: 'ZX128' }).player).toBe(null);
   });
 });
 
-describe('the smaller form is kept (section 11, point 8)', () => {
-  it('a real PT3 song is far smaller in the compact form', () => {
-    const r = buildSpectrum(pt3('summer.pt3'), { target: 'ZX128' });
-    expect(r.ok).toBe(true);
-    expect(r.form).toBe('compact');
-    expect(r.why).toBe('smaller');
-    expect(r.sizes.compact).toBeLessThan(r.sizes.stream);
-    expect(r.bytes).toBe(r.sizes.compact);
-  });
-
-  it('a very short piece can be smaller as a stream, and then the stream is kept', () => {
-    const r = buildSpectrum(fixture('envelope-bass'), { target: 'ZX128' });
-    expect(r.form).toBe('stream');
-    expect(r.why).toBe('smaller');
-    expect(r.sizes.stream).toBeLessThan(r.sizes.compact);
-  });
-
-  it('every test song, both machines: the form with the smaller whole size is kept', () => {
-    for (const s of [...['tones', 'noise-drums', 'envelope-bass', 'ornaments', 'effects'].map(fixture), ...PT3.map(pt3)]) {
-      for (const target of ['ZX128', 'PENTAGON']) {
-        const r = buildSpectrum(s, { target });
-        expect(r.ok).toBe(true);
-        expect(r.bytes).toBe(Math.min(r.sizes.compact, r.sizes.stream));
-        expect(r.code.length + r.banks.reduce((n, b) => n + b.bytes.length, 0)).toBe(r.bytes);
-      }
-    }
-  });
-});
+// Retired with the choice of form (EXP-044): every .tap plays the one complete
+// player, so the smaller of the compact and stream forms is no longer kept.
 
 describe('the fallback (section 12)', () => {
-  it('a song with extra parts is exported in the stream form, and the report says why', () => {
-    const song = songWith(core, { A: { 0: { note: 60 } } });
-    song.parts = [{ id: 'p1', name: 'Bass', priority: 0 }];
-    const r = buildSpectrum(song, { target: 'ZX128' });
-    expect(r.ok).toBe(true);
-    expect(r.form).toBe('stream');
-    expect(r.why).toBe('compact-cannot');
-    expect(r.compactReason).toMatch(/parts/);
-    expect(r.compactReasonId).toBe('parts');
-    expect(r.sizes.compact).toBe(null);
-  });
+  // Retired with the choice of form (EXP-044): a song with parts is no longer
+  // sent to the stream form; the complete player plays it.
 
-  it('a note below C-1 (the app\'s lowest three) cannot be held by the compact form', () => {
-    const r = buildSpectrum(songWith(core, { A: { 0: { note: 22 } } }), { target: 'ZX128' });
-    expect(r.form).toBe('stream');
-    expect(r.compactReason).toMatch(/below C-1/);
-    expect(r.compactReasonId).toBe('note-range');
-  });
+  // Retired with the choice of form (EXP-044): a note below C-1 is no longer
+  // sent to the stream form; the complete player plays it.
 
   it('every reason the compact form gives has an id, and its values', () => {
     const many = songWith(core, { A: { 0: { note: 60 } } });
@@ -125,12 +88,12 @@ describe('the fallback (section 12)', () => {
     song.patterns.forEach((pat) => App.core.positionCells(pat).forEach((list) => {
       for (let r = 0; r < 64; r++) list[r] = { note: 24 + Math.floor(next() * 90), volume: 1 + Math.floor(next() * 15), noise: Math.floor(next() * 32) };
     }));
-    // The parts make the compact form impossible, so the stream is measured.
+    // Measured on the complete player (EXP-044), which plays songs with parts.
     song.parts = [{ id: 'p1', name: 'x', priority: 0 }];
     require('../../helpers/song-held.js').held(core, song);
     const r = buildSpectrum(song, { target: 'ZX128' });
     expect(r.ok).toBe(true);
-    expect(r.form).toBe('stream');
+    expect(r.form).toBe('mixed');
     expect(r.banks.length).toBeGreaterThan(1);
     expect(r.banks.map((b) => b.bank)).toEqual([0, 1, 3, 4, 6].slice(0, r.banks.length));
   });

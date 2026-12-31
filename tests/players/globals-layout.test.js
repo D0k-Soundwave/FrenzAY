@@ -21,6 +21,9 @@ const sizeOf = (k) => SIZES[k] || 1;
 const NOT_FIELDS = /^(W_|ROWS_K|G_PACKED)/;
 const places = (L, w) => Object.entries(L.defines).filter(([k]) => !NOT_FIELDS.test(k)).map(([k, e]) => [k, w + Number(e.replace('WORK+', ''))]);
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the song-wide values laid out for the build (15.10.3)', () => {
   const SETS = [[], ['SONG_ADDR'], ['SONG_ADDR', 'NUMBERED'], ['SONG_ADDR', 'LAYOUTS', 'NUMBERED', 'VOLUME'], ['NO_VOLSLIDE', 'NO_OFFSETS'], ['VOLRULE', 'NO_ORN']];
   it('every value at its own place, inside the globals run on one page, at every low byte, with and without SELFSTATE', () => {

@@ -15,6 +15,7 @@ const { loadApp } = require('../../../scripts/app-loader.js');
 const App = loadApp(['formats', 'export', 'optimise', 'fixes']);
 const z80 = require('../../helpers/z80-harness.js');
 const { appFrames } = require('../../helpers/golden-songs.js');
+const { firstPlayIndex } = require('../../helpers/player-runs.js');
 const S = App.ui.startModel;
 const core = App.core;
 const F = App.formats;
@@ -82,6 +83,8 @@ function same(actual, expected, what) {
 // the compact player writes R11 and R12 = 0 before them, the stream player
 // after), and a frame with no writes between Start's and Play's is neither's.
 function firstPlayed(run, tap) {
+  // The one complete player (EXP-044): its own Start writes (player-runs.js).
+  if (tap.form === 'mixed') return firstPlayIndex(run);
   let first = 0;
   while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
   if (!tap.packed) return first;

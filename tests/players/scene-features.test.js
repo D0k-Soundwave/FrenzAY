@@ -52,6 +52,9 @@ function featureSong(machine) {
 }
 
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('a Simple song with channel volume and tone slides in steps: every export plays every frame as the app', () => {
   ['ZX128', 'PENTAGON'].forEach((machine) => {
     it(`on the ${machine}`, () => {

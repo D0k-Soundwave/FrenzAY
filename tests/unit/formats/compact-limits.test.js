@@ -4,7 +4,9 @@
 // form, and the reason says the exporter stopped on a fault. The test breaks
 // the "note below C-1" check on purpose, in a copy of the exporter run in
 // a child process with a time limit, so a hang fails this test instead of
-// stopping the run. REQ: EXP-001, FMT-003.
+// stopping the run. The .tap is asked of the compact reference by name
+// (test-only form: every export plays the complete player, EXP-044).
+// REQ: EXP-001, FMT-003.
 'use strict';
 const { describe, it, expect } = require('../../helpers/harness.js');
 const { spawnSync } = require('node:child_process');
@@ -30,7 +32,7 @@ new Function('window', broken)(window);
 load('src/formats/spectrum.js');
 const song = songWith(App.core, { A: { 0: { note: 22 } } });
 const c = App.formats.buildCompact(song, { target: 'ZX128' });
-const s = App.formats.buildSpectrum(song, { target: 'ZX128' });
+const s = App.formats.buildSpectrum(song, { target: 'ZX128', form: 'compact' });
 console.log('CHILD ' + JSON.stringify({ ok: c.ok, fault: c.fault, reasonId: c.reasonId, reason: c.reason, form: s.form, why: s.why }));
 `;
 

@@ -143,9 +143,9 @@
     }
     // A .tap's player is loaded below the banked memory (#C000).
     if (tapAt !== null && tapAt >= TOP) return { ok: false, id: 'export.game.past-end', values: {}, error: 'The player would run past the memory a .tap loads into.' };
-    // The mixed form (EXP-017), asked for by name only: test-only until the
-    // mixed player passes the gate (no export picks it, no switch shows).
-    if (o.form === 'mixed') return mixedSpectrum(song, machine, played, s, tapAt, songAt);
+    // Every Spectrum export plays the one complete player (EXP-044); the
+    // compact and stream forms below only when a test names one.
+    if (!formats.referenceForm(o)) return mixedSpectrum(song, machine, played, s, tapAt, songAt);
     // The file a .tap would be: packed where that is smaller (15.5, 15.7:
     // packing is tried with every data saving), 53 bytes of unpacker [M: 26 November 2026, with the near copy].
     var fileOf = function (r) {
@@ -304,8 +304,13 @@
   function mixedSpectrum(song, machine, played, s, tapAt, songAt) {
     if (!formats.buildMixed) throw new Error('The mixed form needs src/formats/mixed.js.');
     var origin = tapAt === null ? MIXED_ORIGIN : tapAt;
-    var built = formats.buildMixed(song, { target: machine, prog: true, origin: origin, work: MIXED_WORK, songAt: songAt === null ? undefined : songAt });
-    if (!built.ok) return built;
+    var built = null;
+    try {
+      built = formats.buildMixed(s, { target: machine, played: { song: s, result: played }, prog: true, origin: origin, work: MIXED_WORK, songAt: songAt === null ? undefined : songAt });
+    } catch (e) {
+      if (!(e instanceof RangeError)) throw e;      // too big for one block: the banks below
+    }
+    if (built && !built.ok) return built;
     var over = function (a0, a1, b0, b1) { return a0 < b1 && b0 < a1; };
     // The song after the player ends below the working memory; a song apart
     // may load anywhere up to the top of memory (bank 0 at #C000, as the
@@ -324,9 +329,9 @@
     // or the one chosen, with the bank loader just below it, as the
     // stream's; the .tap then checks for 128K paging first (9.9). The song
     // apart has no banked form.
-    if (!roomFor(built)) {
+    if (!built || !roomFor(built)) {
       if (songAt !== null) return cannot;
-      built = formats.buildMixed(song, { target: machine, prog: true, origin: origin, work: MIXED_WORK, banked: true });
+      built = formats.buildMixed(s, { target: machine, played: { song: s, result: played }, prog: true, origin: origin, work: MIXED_WORK, banked: true });
       if (!built.ok) return built;
       if (!roomFor(built)) return cannot;
     }

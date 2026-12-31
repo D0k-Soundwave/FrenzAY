@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // REQ: NFR-008, EXP-008, BGN-016. The Share stage loads only what its two
 // Save buttons write (the .tap and the WAV): the game build's files (the
-// game players and their text, the effect room and bank, the .asm writer)
-// wait for More formats or the Export dialog. Smallest first still picks
+// game players and their text, the effect room, the .asm writer) wait for
+// More formats or the Export dialog. The effect bank comes with Share: the
+// one complete player serves every export, so Share's .tap of a song with
+// effects needs it (EXP-044). Smallest first still picks
 // between both song forms, so the .tap and the WAV are the same bytes with
 // the Share files alone as with the whole Export group.
 'use strict';
@@ -17,7 +19,9 @@ const { fixture, pt3, onTarget } = require('../../helpers/golden-songs.js');
 const share = App.ui.shareModel;
 const exportModel = App.ui.exportModel;
 
-const GAME = ['src/players/game-bin.js', 'src/players/game-asm.js', 'src/allocator/effect-room.js', 'src/formats/effect-bank.js', 'src/formats/game.js'];
+const GAME = ['src/players/game-bin.js', 'src/players/game-asm.js', 'src/allocator/effect-room.js', 'src/formats/game.js'];
+// In Share for the complete player's .tap with effects (EXP-044).
+const BANK = 'src/formats/effect-bank.js';
 const TIME = 'src/formats/frame-time.js';
 const groups = App.files.onDemand;
 // What the Share files alone hold, read before More formats is pressed below.
@@ -26,6 +30,9 @@ const before = {
   gameFrameTimes: App.formats.gameFrameTimes, address: App.formats.parseAddress && App.formats.parseAddress('#8000')
 };
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the Share group leaves the game files to the Export dialog', () => {
   it('none of the game files is in the share group or at start-up; the export group still has every one', () => {
     for (const f of GAME) {
@@ -33,6 +40,8 @@ describe('the Share group leaves the game files to the Export dialog', () => {
       expect(App.files.start, f).not.toContain(f);
       expect(groups.export, f).toContain(f);
     }
+    expect(groups.share).toContain(BANK);
+    expect(groups.export).toContain(BANK);
   });
 
   it('everything else the Export dialog loads comes with Share, so More formats adds only the game files', () => {
@@ -52,7 +61,7 @@ describe('the Share group leaves the game files to the Export dialog', () => {
     expect(before.exportGame).toBe(undefined);
     expect(before.game).toBe(undefined);
     expect(before.effectRoom).toBe(undefined);
-    expect(before.effectBank).toBe(undefined);
+    expect(typeof before.effectBank).toBe('function');
     expect(typeof before.gameFrameTimes).toBe('function');
     expect(before.address).toBe(32768);
   });

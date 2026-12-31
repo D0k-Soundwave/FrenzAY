@@ -57,6 +57,9 @@ function same(actual, expected, what) {
 
 const song = seventhSong();
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the song as the app plays it', () => {
   it('Fill for me wrote four notes for every chord, the seventh on top', () => {
     const byRow = {};

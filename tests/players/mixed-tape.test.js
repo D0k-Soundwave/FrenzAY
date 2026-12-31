@@ -189,9 +189,12 @@ describe('the program build and the tape (10.1, 6.1, test 18)', () => {
     sameFrames(fromFirstPlay(z80.runTap(r.bytes, { model: '128k', frames: want.length + 20 })).frames, want, 'at 30,001');
   });
 
-  it('no export picks the mixed form unasked (test-only, EXP-017)', () => {
+  // Turned round (EXP-044): every export plays the complete player unasked;
+  // the earlier forms only when a test names one.
+  it('every export plays the mixed form unasked (EXP-044); the earlier forms only by name', () => {
     const r = F.exportTap(cut, { target: 'ZX128', name: 'x' });
-    expect(['compact', 'stream']).toContain(r.form);
+    expect(r.form).toBe('mixed');
+    expect(F.exportTap(cut, { target: 'ZX128', name: 'x', form: 'compact' }).form).toBe('compact');
   });
 });
 

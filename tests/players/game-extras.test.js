@@ -88,6 +88,9 @@ function fadeStep(s) {
   s.now += target > s.now ? 1 : -1;
 }
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the five bytes after the finished flag (section 1)', () => {
   for (const key of ALL) {
     it(`${key}: start + 10 to + 14 are Event, Event count, Volume target, Fade speed and Volume now, with Start's values`, () => {

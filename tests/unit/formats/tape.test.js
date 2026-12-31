@@ -99,6 +99,9 @@ function tapes() {
 
 // ---- .tzx
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the .tzx file (tape-files-spec.md 2)', () => {
   it('is the header, then one standard-speed block for each .tap block, its pause 1000 ms, the last included', () => {
     const tap = smallTap();

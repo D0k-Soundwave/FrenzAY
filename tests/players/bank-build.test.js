@@ -54,6 +54,9 @@ function playBank(r, machine, frames, extra) {
   return { frames: out, calls, machine: m };
 }
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the bank build (15.6)', () => {
   it('every test song, both forms where they fit, in bank 4 and bank 6, plays as the app on both machines with the game\'s paging put back', () => {
     let n = 0;

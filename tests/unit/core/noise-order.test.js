@@ -26,6 +26,9 @@ function clash(order, cells) {
 }
 const noiseOf = (song) => core.sequenceSong(song).frames.map((r) => r[6]);
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the song\'s noise order', () => {
   it('is optional, and when given is one of the six orders of A, B and C', () => {
     for (const o of ['ABC', 'ACB', 'BAC', 'BCA', 'CAB', 'CBA']) expect(core.validateSong(clash(o)).ok, o).toBe(true);

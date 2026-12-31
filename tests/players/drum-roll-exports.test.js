@@ -40,6 +40,9 @@ const plain = () => rolled([0, 0, 0, 0].map(() => undefined));
 
 function atLeast(actual, expected, what) { same(actual.slice(0, expected.length), expected, what); }
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('a roll is in the frames every export starts from', () => {
   it('the rolled song plays more drum starts than the same song without rolls', () => {
     const r = core.sequenceSong(rolled());

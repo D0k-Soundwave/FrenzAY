@@ -133,6 +133,11 @@ const timesIn = (hay, needle) => {
   return n;
 };
 
+// Every export plays the one complete player (EXP-044), whose effects are
+// tested in mixed-effects, mixed-sets and mixed-bank-build. This file tests
+// the compact player's own effect part (compact spec 16), which stays as a
+// test-only reference player, so each build here names the compact form.
+
 describe('a song set carrying sound effects (15.9.3, 16, EXP-006)', () => {
   const sets = [['three small songs', ['tones', 'noise-drums', 'envelope-bass'].map(fixture)],
     ['the same PT3 song twice (shared tracks)', [pt3('moonlight.pt3'), pt3('moonlight.pt3')]]];
@@ -140,7 +145,7 @@ describe('a song set carrying sound effects (15.9.3, 16, EXP-006)', () => {
     for (const form of ['runs', 'bits']) {
       it(`${name}, lists as ${form}: each song, chosen by its number, plays every effect on its rows on the lists' channel`, () => {
         const songs = songs0.map((s) => withEffects(s, 'ZX128'));
-        const g = F.buildGameSet(songs, { target: 'ZX128', address: 30000, effectForm: form });
+        const g = F.buildGameSet(songs, { form: 'compact', target: 'ZX128', address: 30000, effectForm: form });
         expect(g.ok, g.error || g.id).toBe(true);
         expect(g.player.parts.includes('EFFECTS')).toBe(true);
         expect([g.entries.songNumber, g.entries.effect, g.entries.effectNow, g.entries.effectChannel]).toEqual([30017, 30018, 30021, 30022]);
@@ -162,7 +167,7 @@ describe('a song set carrying sound effects (15.9.3, 16, EXP-006)', () => {
   it('the effect bank is stored once in the set, every song pointing at it, whether the songs share their tracks or not', () => {
     for (const share of [false, true]) {
       const songs = [pt3('moonlight.pt3'), pt3('moonlight.pt3'), fixture('tones')].map((s) => withEffects(s, 'ZX128'));
-      const g = F.buildGameSet(songs, { target: 'ZX128', share });
+      const g = F.buildGameSet(songs, { form: 'compact', target: 'ZX128', share });
       expect(g.ok, g.error || g.id).toBe(true);
       const offs = bankOffsets(g.set);
       expect(new Set(offs).size, 'one bank (share ' + share + ')').toBe(1);
@@ -172,7 +177,7 @@ describe('a song set carrying sound effects (15.9.3, 16, EXP-006)', () => {
       expect(g.effects.bankBytes).toBe(BANK.length);
       expect(g.effects.listBytes.length).toBe(3);
       // Against each song carrying its own bank: smaller by the banks left out.
-      const without = F.buildGameSet(songs, { target: 'ZX128', share, effects: false });
+      const without = F.buildGameSet(songs, { form: 'compact', target: 'ZX128', share, effects: false });
       expect(without.ok).toBe(true);
       expect(without.player.parts.includes('EFFECTS')).toBe(false);
       const listTotal = g.effects.listBytes.reduce((a, b) => a + b, 0);
@@ -185,7 +190,7 @@ describe('a song set carrying sound effects (15.9.3, 16, EXP-006)', () => {
   it('a project\'s songs (EDT-013) carry the project\'s effects as one set with one player', () => {
     const song = withEffects(fixture('tones'), 'ZX128');
     core.addSubsong(song, { title: 'level 2' });
-    const g = F.buildProjectSet(song, { target: 'ZX128', address: 30000 });
+    const g = F.buildProjectSet(song, { form: 'compact', target: 'ZX128', address: 30000 });
     expect(g.ok, g.error || g.id).toBe(true);
     expect(g.player.parts.includes('EFFECTS')).toBe(true);
     const offs = bankOffsets(g.set);
@@ -201,31 +206,31 @@ describe('a song set carrying sound effects (15.9.3, 16, EXP-006)', () => {
 
   it('a set without effects, or with effects left out, is the set it was: no Effect entry, no marked header', () => {
     const plain = ['tones', 'noise-drums'].map(fixture);
-    const g = F.buildGameSet(plain, { target: 'ZX128' });
+    const g = F.buildGameSet(plain, { form: 'compact', target: 'ZX128' });
     expect(g.ok).toBe(true);
     expect(g.player.parts.includes('EFFECTS')).toBe(false);
     expect(g.effects).toBe(null);
     expect(g.entries.effect).toBe(undefined);
-    const off = F.buildGameSet(plain.map((s) => withEffects(s, 'ZX128')), { target: 'ZX128', effects: false });
+    const off = F.buildGameSet(plain.map((s) => withEffects(s, 'ZX128')), { form: 'compact', target: 'ZX128', effects: false });
     expect(Array.from(off.bin)).toEqual(Array.from(g.bin));
   });
 
   it('songs with different effects are refused: a set has one bank', () => {
     const a = withEffects(fixture('tones'), 'ZX128');
     const b = withEffects(fixture('noise-drums'), 'ZX128', EFFECTS.slice(0, 2));
-    const g = F.buildGameSet([a, b], { target: 'ZX128' });
+    const g = F.buildGameSet([a, b], { form: 'compact', target: 'ZX128' });
     expect(g.ok).toBe(false);
     expect(g.id).toBe('export.effects.set-differ');
     // A song with none takes the set's bank.
     const c = withEffects(fixture('noise-drums'), 'ZX128', []);
-    const h = F.buildGameSet([a, c], { target: 'ZX128' });
+    const h = F.buildGameSet([a, c], { form: 'compact', target: 'ZX128' });
     expect(h.ok, h.error || h.id).toBe(true);
     expect(bankOffsets(h.set).length).toBe(2);
   });
 
   it('a channel asked for: no lists in any song, every effect on that channel', () => {
     const songs = ['tones', 'envelope-bass'].map((n) => withEffects(fixture(n), 'ZX128'));
-    const g = F.buildGameSet(songs, { target: 'ZX128', address: 30000, effectChannel: 1 });
+    const g = F.buildGameSet(songs, { form: 'compact', target: 'ZX128', address: 30000, effectChannel: 1 });
     expect(g.ok).toBe(true);
     expect(g.effects.listBytes).toEqual([0, 0]);
     const fixed = { bits: false, bytes: Uint8Array.from([0x7f, 0xff, 0xff, 0xff]), frames: 1, loop: 0 };
@@ -265,7 +270,7 @@ describe('the bank build carrying sound effects (15.6, 16)', () => {
       it(`${name}, ${machine}, bank 4 and 6: every effect on its rows through the stub, the lists' channel, the paging put back`, () => {
         const song = withEffects(song0, machine);
         for (const bank of [4, 6]) {
-          const r = F.buildGame(song, { target: machine, bank, stubAddress: 32768 });
+          const r = F.buildGame(song, { form: 'compact', target: machine, bank, stubAddress: 32768 });
           expect(r.ok, JSON.stringify(r.id)).toBe(true);
           expect(r.playerBuild.parts.includes('EFFECTS')).toBe(true);
           expect([r.entries.effect, r.entries.effectNow, r.entries.effectChannel]).toEqual([32768 + 18, 32768 + 21, 32768 + 22]);
@@ -284,7 +289,7 @@ describe('the bank build carrying sound effects (15.6, 16)', () => {
 
   it('Effect through the stub keeps IX, IY and the alternate registers and the interrupt state; Effect now goes back to 0 when the effect ends', () => {
     const song = withEffects(fixture('tones'), 'ZX128');
-    const r = F.buildGame(song, { target: 'ZX128', bank: 4, stubAddress: 32768 });
+    const r = F.buildGame(song, { form: 'compact', target: 'ZX128', bank: 4, stubAddress: 32768 });
     expect(r.ok).toBe(true);
     const { m, check } = bankMachine(r, 'ZX128');
     m.call(r.entries.start, { stack: 0xbff0 });
@@ -312,9 +317,9 @@ describe('the bank build carrying sound effects (15.6, 16)', () => {
   it('the stub costs the T-states the time model counts on every Play call, and the slowest frame counts it', () => {
     const song = withEffects(pt3('moonlight.pt3'), 'ZX128');
     for (const fade of [false, true]) {
-      const r = F.buildGame(song, { target: 'ZX128', bank: 4, stubAddress: 32768, fade });
+      const r = F.buildGame(song, { form: 'compact', target: 'ZX128', bank: 4, stubAddress: 32768, fade });
       expect(r.ok).toBe(true);
-      const plain = F.buildGame(song, { target: 'ZX128', address: r.address, work: r.work, fade });
+      const plain = F.buildGame(song, { form: 'compact', target: 'ZX128', address: r.address, work: r.work, fade });
       expect(Array.from(plain.bin)).toEqual(Array.from(r.bin));
       const m = z80.createMachine({ model: '128k' });
       m.setPaging(4);
@@ -337,7 +342,7 @@ describe('the bank build carrying sound effects (15.6, 16)', () => {
   });
 
   it('the bank build\'s .asm names the Effect entry and its two bytes', () => {
-    const r = F.exportGame(withEffects(fixture('tones'), 'ZX128'), { target: 'ZX128', bank: 4, stubAddress: 32768, prefix: 'music_', t: (id) => id });
+    const r = F.exportGame(withEffects(fixture('tones'), 'ZX128'), { form: 'compact', target: 'ZX128', bank: 4, stubAddress: 32768, prefix: 'music_', t: (id) => id });
     expect(r.ok, JSON.stringify(r.id)).toBe(true);
     const text = new TextDecoder().decode(r.asm);
     for (const name of ['music_effect:', 'music_effect_now:', 'music_effect_channel:', 'effects.asm-effect']) {
@@ -347,7 +352,7 @@ describe('the bank build carrying sound effects (15.6, 16)', () => {
 
   it('a stub broken on purpose is caught: Effect sent to Play', () => {
     const song = withEffects(fixture('tones'), 'ZX128');
-    const r = F.buildGame(song, { target: 'ZX128', bank: 4, stubAddress: 32768 });
+    const r = F.buildGame(song, { form: 'compact', target: 'ZX128', bank: 4, stubAddress: 32768 });
     const lists = listsOf(song, r.effects.lists);
     const broken = (patch) => {
       const b = Object.assign({}, r, { stub: Object.assign({}, r.stub, { bytes: Uint8Array.from(r.stub.bytes) }) });

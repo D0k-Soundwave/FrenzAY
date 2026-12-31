@@ -20,6 +20,39 @@ function same(actual, expected, what) {
   }
 }
 
+// The frames of a tape's run from the first Play call: frame 0 (before the
+// first interrupt) is never kept; a packed tape unpacks first, so Start's
+// writes may stand in a frame of their own, and a frame with no writes may
+// follow before the first Play.
+// Start's writes in the one complete player (EXP-044): all 14 pairs in the
+// order of 6.5, R0 to R12 at 0 (R12 twice, the R13 slot), R7 #3F last.
+const START_WRITES = [0, 1, 8, 2, 3, 9, 4, 5, 10, 6, 11, 12, 12, 7].map((r) => r + ':' + (r === 7 ? 0x3f : 0)).join(' ');
+function fromFirstPlay(run) {
+  const f = firstPlayIndex(run);
+  return { frames: run.frames.slice(f), writes: run.frameWrites.slice(f) };
+}
+// The index of that first frame Play writes.
+function firstPlayIndex(run) {
+  let f = 0;
+  while (f < run.frameWrites.length && !run.frameWrites[f].length) f++;
+  // Start's 14 writes, which may fall across a frame's end in the core
+  const want = START_WRITES.split(' ');
+  let k = 0;
+  let g = f;
+  while (g < run.frameWrites.length && k < want.length) {
+    const w = run.frameWrites[g].map((x) => x.reg + ':' + x.value);
+    if (!w.length) { g++; continue; }
+    if (w.join(' ') !== want.slice(k, k + w.length).join(' ')) break;
+    k += w.length;
+    g++;
+  }
+  if (k === want.length) {
+    f = g;
+    while (f < run.frameWrites.length && !run.frameWrites[f].length) f++;
+  }
+  return f;
+}
+
 // A .tap run from its first block, frame by frame against the app (the
 // unpacking frames left out, as tests/players/player.test.js does). The
 // frame in which a packed block finished unpacking holds Start's writes
@@ -35,6 +68,11 @@ function playsTap(song, machine, form, opts) {
   if (form) expect(r.form).toBe(form);
   const want = o.want || appFrames(song);
   const run = z80.runTap(r.bytes, { model: MODEL[machine], frames: want.length + 20 });
+  // The one complete player (EXP-044): from its first Play call.
+  if (r.form === 'mixed') {
+    same(fromFirstPlay(run).frames, want, `${form || 'kept'} .tap on the ${machine}`);
+    return r;
+  }
   let first = 0;
   while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
   // Start's writes may fall on both sides of a frame interrupt.
@@ -91,19 +129,7 @@ function playsXay(song, machine) {
   same(F().playCompact(back.data, want.length, null, null, back.layout), want, `.xay on the ${machine}`);
   return x;
 }
-// What the Spectrum export keeps: the smaller of the two forms, both made.
-function keepsSmaller(song, machine) {
-  const sp = F().buildSpectrum(song, { target: machine });
-  expect(sp.ok).toBe(true);
-  expect(sp.sizes.compact).not.toBe(null);
-  expect(sp.compactReasonId).toBe(null);
-  // The smaller in EXP-008's order: the memory taken while playing (the
-  // player, the data and the working memory), then the file.
-  const less = sp.memory.compact < sp.memory.stream || (sp.memory.compact === sp.memory.stream && sp.sizes.compact <= sp.sizes.stream);
-  expect(sp.form).toBe(less ? 'compact' : 'stream');
-  expect(sp.bytes).toBe(sp.sizes[sp.form]);
-  expect(sp.memory[sp.form]).toBe(sp.bytes + sp.playerBuild.workSize);
-  return sp;
-}
+// keepsSmaller retired with the choice of form (EXP-044): no export keeps
+// the smaller of the compact and stream forms.
 
-module.exports = { MODEL, same, playsTap, playsGame, playsXay, keepsSmaller };
+module.exports = { MODEL, same, fromFirstPlay, firstPlayIndex, playsTap, playsGame, playsXay };

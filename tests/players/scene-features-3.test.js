@@ -51,6 +51,9 @@ function featureSong(machine) {
 }
 
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('a Simple song with base noise, a buzz slide, on/off, a sound and a chord pattern started later, buzz offsets in a sound and a glide from the block before: every export plays every frame as the app', () => {
   ['ZX128', 'PENTAGON'].forEach((machine) => {
     it(`on the ${machine}`, () => {

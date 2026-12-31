@@ -23,14 +23,19 @@ function tune(title) {
 }
 
 // A song far too long for one block: many patterns of notes that never repeat.
-function huge() {
+function huge(count) {
   const s = createSong({ title: 'Long Road', rows: 64, speed: 3 });
   s.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
   let seed = 7;
-  const rnd = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+  // The generator multiplied exactly (Math.imul) and read from its high
+  // bits. Before, the product passed 2 ** 53 and lost its low bits, and the
+  // low bits it read repeat every 16 values: the one complete player
+  // (EXP-044) packs repeats, so that song took 18.5 KB there and fitted one
+  // block. Now nothing repeats and the song is too big for one block.
+  const rnd = (n) => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return (seed >>> 16) % n; };
   s.patterns = [];
   s.positions = [];
-  for (let p = 0; p < 160; p++) {   // 160 (was 120): too big even from 16,384, the lowest address since 15.10.1
+  for (let p = 0; p < (count || 160); p++) {   // 160 (was 120): too big even from 16,384, the lowest address since 15.10.1
     const channels = [0, 1, 2].map(() => Array.from({ length: 64 }, () => ({ note: 36 + rnd(48), sample: 0, volume: 1 + rnd(15) })));
     s.patterns.push({ rows: 64, channels: App.core.songChips.cellsFrom(channels) });
     s.positions.push(p);
@@ -41,6 +46,9 @@ function huge() {
 
 const asm = (changes, files) => model.setAsm({ ...model.defaultChoice('ZX128'), files: files || ['asm'], own: true }, changes || {});
 const texts = (song, choice, view) => model.readyCheck(song, choice, view || 'pro').map((l) => l.text);
+
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
 
 describe('the .asm tile and its details row (section 2)', () => {
   it('starts with a binary, address 32,768, the working memory after the block, prefix music_ and the smallest player', () => {
@@ -158,6 +166,15 @@ describe('the address checks hold the export back (section 5, help text S.5)', (
     // At 16,384, the lowest address there is now (it was 24,576, with 40,960 free).
     const text = blocked(huge(), { address: '16384' });
     expect(text).toMatch(/^Long Road is too big for one block in a game: it needs [\d,]+ bytes and 49,152 are free\. Save a \.tap instead, or shorten it\.$/);
+    // Both ways the one player refuses: song data past 64 KB (160 patterns,
+    // the player and the data counted) and a block and working memory past
+    // the top of memory (100 patterns, under 64 KB of data).
+    const need = (text) => Number(text.match(/needs ([\d,]+) bytes/)[1].replace(/,/g, ''));
+    expect(need(text)).toBeGreaterThan(65536);
+    const less = blocked(huge(100), { address: '16384' });
+    expect(less).toMatch(/^Long Road is too big for one block in a game: it needs [\d,]+ bytes and 49,152 are free\. Save a \.tap instead, or shorten it\.$/);
+    expect(need(less)).toBeGreaterThan(49152);
+    expect(need(less)).toBeLessThan(65536);
   });
 
   it('an address, working memory or prefix that cannot be read', () => {
@@ -206,15 +223,18 @@ describe('the ready check with .asm ticked (sections 5 and 6)', () => {
     const bin = made.files[1].bytes;
     const lines = texts(song, asm());
     const g = App.formats.buildGame(song, { target: 'ZX128' });
-    // Straight after the block for the stream form (any byte); the next
-    // multiple of 256 for the compact form (compact-player-spec.md 15.10.3).
-    const work = g.form === 'stream' ? 32768 + bin.length : Math.ceil((32768 + bin.length) / 256) * 256;
+    // Straight after the block for the one complete player (EXP-044), as
+    // for the stream form before (any byte); the next multiple of 256 was
+    // the compact form's (compact-player-spec.md 15.10.3).
+    expect(g.form).toBe('mixed');
+    const work = 32768 + bin.length;
     expect(g.work).toBe(work);
     expect(lines).toContain(t('export.game.range', { from: 32768, to: 32768 + bin.length - 1, wfrom: work, wto: work + g.workSize - 1 }));
     expect(lines).toContain('Call music_start once, then music_play once every frame. music_stop silences it.');
     expect(lines.some((l) => /^Fits · /.test(l))).toBe(true);
     expect(lines.some((l) => /^The slowest frame takes \d+\.\d% of a frame\.$/.test(l))).toBe(true);
-    expect(lines.some((l) => /^Uses the /.test(l))).toBe(true);
+    // The one player's line (help text CB), with its size.
+    expect(lines).toContain(t('export.form.one', { n: g.playerBuild.size.toLocaleString('en-GB') }));
     // Numbers of four or more digits with commas.
     expect(lines.join(' ')).toMatch(/32,768 to /);
   });
@@ -223,37 +243,18 @@ describe('the ready check with .asm ticked (sections 5 and 6)', () => {
     expect(texts(tune(), asm({ prefix: 'tune' }))).toContain('Call tunestart once, then tuneplay once every frame. tunestop silences it.');
   });
 
-  it('Quickest uses the stream player, as asked', () => {
-    const lines = texts(tune(), asm({ player: 'quickest' }));
-    expect(lines).toContain(t('export.form.asked', { form: 'stream' }));
-  });
+  // Retired with the switch (EXP-044; D0k's decision of 30 December 2026
+  // removes the Smallest / Quickest choice, help text CB retires the lines
+  // naming a form): "Quickest uses the stream player, as asked". Every .asm
+  // plays the one complete player; no choice picks the stream player.
 
-  it('Quickest falls back to the quickest player that fits when the stream will not, and says so (section 9)', () => {
-    const { readFileSync } = require('node:fs');
-    load('src/formats/pt3.js');
-    const song = App.formats.importPT3(readFileSync('tests/golden/pt3/timeup.pt3')).song;
-    const r = App.formats.buildGame(song, { target: 'ZX128', address: 49152, player: 'quickest' });
-    expect(r.ok).toBe(true);
-    expect(r.form).toBe('compact');
-    expect(r.player).toBe('lite');
-    expect(r.why).toBe('quickest-fallback');
-    const lines = texts(song, asm({ address: '49152', player: 'quickest' }));
-    // The player's full name, as the player line gives it (help text T).
-    expect(lines).toContain('The quickest player does not fit, so the lite compact player is used.');
-    expect(lines.some((l) => /, as asked\.$/.test(l))).toBe(false);
-    // Where the stream fits, Quickest still takes it.
-    expect(App.formats.buildGame(song, { target: 'ZX128', address: 24576, player: 'quickest' }).form).toBe('stream');
-  });
+  // Retired for the same reason: "Quickest falls back to the quickest player
+  // that fits when the stream will not, and says so (section 9)". There is
+  // no quickest player to fall back from.
 
-  it('a fallback to the full compact player names it “compact” (help text T)', () => {
-    const { readFileSync } = require('node:fs');
-    load('src/formats/pt3.js');
-    const song = App.formats.importPT3(readFileSync('tests/golden/pt3/proper_summer.pt3')).song;
-    const r = App.formats.buildGame(song, { target: 'ZX128', address: 49152, player: 'quickest' });
-    expect(r.player).toBe('full');
-    expect(r.why).toBe('quickest-fallback');
-    expect(texts(song, asm({ address: '49152', player: 'quickest' }))).toContain('The quickest player does not fit, so the compact player is used.');
-  });
+  // Retired for the same reason: "a fallback to the full compact player
+  // names it compact (help text T)". No export falls back to a compact
+  // player.
 
   it('in Simple view the details row is not used: the defaults are (section 9)', () => {
     const odd = asm({ address: '40000', work: '#F000', prefix: 'tune', player: 'quickest', binary: false });

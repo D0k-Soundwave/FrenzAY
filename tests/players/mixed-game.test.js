@@ -504,7 +504,8 @@ describe('the ready check\'s figures and the contended bound (14 point 4)', () =
       const note = (id) => out.notes.find((n) => n.id === id);
       expect(note('fits').values).toEqual({ song: r.data.length, player: r.playerBuild.size });
       expect(note('range').values).toEqual({ from: r.address, to: r.end - 1, wfrom: r.work, wto: r.workEnd - 1 });
-      expect(note('form-asked').values).toEqual({ form: 'mixed' });
+      expect(note('form-one').values).toEqual({ n: r.playerBuild.size });   // the one player's line (help text CB)
+      expect(ids.includes('form-asked')).toBe(false);
       expect(ids.includes('events-in')).toBe(true);
       expect(ids.includes('fade-in')).toBe(true);   // the one player always has the fade (EXP-044)
       expect(note('scratch').values.from).toBe(r.scratch.from);

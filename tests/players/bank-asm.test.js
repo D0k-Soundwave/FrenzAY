@@ -21,6 +21,9 @@ const body = (text) => text.split('\n').filter((l) => !l.startsWith(';'));
 const head = (text) => text.split('\n').filter((l) => l.startsWith(';')).map((l) => l.slice(2));
 const tools = [['sjasmplus', z80.assemblerPath() && ((s) => z80.assemble(s).bytes)], ['pasmo', z80.pasmoPath() && z80.assemblePasmo]];
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the bank build exported (15.6, help text AO)', () => {
   const song = pt3('moonlight.pt3');
   const g = F.exportGame(song, { target: 'ZX128', bank: 4, stubAddress: 32768, prefix: 'music_', title: 'Moonlight', t });

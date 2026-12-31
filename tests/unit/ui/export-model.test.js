@@ -38,6 +38,9 @@ const refusing = (fn) => {
   try { return fn(); } finally { formats.exportPSG = keep; }
 };
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('what the dialog offers', () => {
   it('three targets: 128K (the default), Pentagon and PC; no Next', () => {
     expect(model.TARGETS.map((x) => x.id)).toEqual(['ZX128', 'PENTAGON', 'PC']);
@@ -276,43 +279,45 @@ describe('the ready check (help text K and Q)', () => {
   // This test had three lines and a 0.4 KB player. Since M5.9 (EXP-011)
   // the player is trimmed to the song: a fourth line says by how much
   // (a stand-in until worded), and the player is smaller.
-  it('with .tap ticked: the size it needs on the Spectrum, then the player kept and why', () => {
+  it('with .tap ticked: the size it needs on the Spectrum, then the one player and its size', () => {
     const lines = model.readyCheck(tune(), { ...model.defaultChoice(), files: ['tap'] }, 'pro');
-    // Since the screen and the song bar (EXP-015, 23 December 2026) the code
-    // block carries the bar too, and packed it comes out smaller: the
-    // packed line follows (4 lines before).
-    expect(lines.length).toBe(5);
+    // Since the switch to the one complete player (EXP-044, help text CB)
+    // the player line names the one player and its size; no form is chosen
+    // and nothing is trimmed, so the trimmed line has gone (5 lines before).
+    expect(lines.length).toBe(4);
     expect(lines[0].text).toBe('Plays at 50.02 Hz on 128K timing');
-    // 0.3 KB since the end keys (EXP-015, 29 December 2026): the program
-    // block's key routine and its wait for the keys to be let go, +12 bytes.
-    expect(lines[1].text).toMatch(/^Fits · \d+\.\d KB song \+ 0\.3 KB player$/);
-    expect(lines[2].text).toMatch(/^Uses the register-stream player: \d{1,3}(,\d{3})* bytes smaller than the compact one\.$/);
+    // 2.0 KB since the switch: the one player in full (0.3 KB on the
+    // stream player trimmed to this tune before).
+    expect(lines[1].text).toMatch(/^Fits · \d+\.\d KB song \+ 2\.0 KB player$/);
     const sp = App.formats.buildSpectrum(tune(), { target: 'ZX128' });
-    expect(lines[3]).toEqual({ text: 'The player carries only what this song uses: ' + sp.trimmed + ' bytes smaller than the whole player.', amber: false });
-    expect(lines[4].text).toMatch(/^The file is packed and unpacks itself when it loads, once, before the music starts: [\d,]+ bytes smaller\.$/);
+    expect(sp.form).toBe('mixed');
+    expect(sp.trimmed).toBe(0);
+    expect(lines[2]).toEqual({ text: t('export.form.one', { n: sp.playerBuild.size.toLocaleString('en-GB') }), amber: false });
+    expect(lines[2].text).toMatch(/^Uses .+'s one player: \d,\d{3} bytes, the same in every export for this machine\.$/);
+    expect(lines[3].text).toMatch(/^The file is packed and unpacks itself when it loads, once, before the music starts: [\d,]+ bytes smaller\.$/);
     expect(lines[1].help).toBe('export.fits');
     expect(lines[1].amber).toBe(false);
   });
 
   // The player here was the whole compact player (1.9 KB) and the loop line
   // the fourth. Since M5.9 it is trimmed to the song (1.8 KB), and the line
-  // saying so comes before the loop's.
-  it('a real PT3 song keeps the compact player; a loop that does not settle is said in amber', () => {
+  // saying so comes before the loop's. Since the switch (EXP-044) it is the
+  // one complete player, the same for every song: no trimmed line and no
+  // savings line, and the one player's line in their place.
+  it('a real PT3 song plays on the one player; a loop that does not settle is said in amber', () => {
     const { readFileSync } = require('node:fs');
     const song = App.formats.importPT3(readFileSync('tests/golden/pt3/proper_summer.pt3')).song;
     const lines = model.readyCheck(song, { ...model.defaultChoice(), target: 'PENTAGON', files: ['tap'] }, 'pro');
     expect(lines[0].text).toBe('Plays at 48.83 Hz on Pentagon timing');
-    // 1.7 KB since M5.11: the register writes in a loop where the slowest frame allows (15.6).
-    expect(lines[1].text).toMatch(/^Fits · \d+\.\d KB song \+ 1\.7 KB player$/);
-    expect(lines[2].text).toMatch(/^Uses the compact player: \d{1,3}(,\d{3})* bytes smaller than the register stream\.$/);
-    expect(lines[3].text).toMatch(/^The player carries only what this song uses: \d+ bytes smaller than the whole player\.$/);
+    // 1.7 KB since M5.11 on the compact player; 2.0 KB since the switch.
+    expect(lines[1].text).toMatch(/^Fits · \d+\.\d KB song \+ 2\.0 KB player$/);
+    const size = App.formats.buildSpectrum(song, { target: 'PENTAGON' }).playerBuild.size;
+    expect(lines[2].text).toBe(t('export.form.one', { n: size.toLocaleString('en-GB') }));
     // Since M5.11 the .tap is packed where that makes it smaller: that line
-    // comes before the loop's. And since step 6 the savings the search kept
-    // come first. Both were stand-ins until help text AF (26 November 2026)
-    // worded them, as matched here.
-    expect(lines[4].text).toMatch(/^Made smaller with: .+\.$/);
-    expect(lines[5].text).toMatch(/^The file is packed and unpacks itself when it loads, once, before the music starts: [\d,]+ bytes smaller\.$/);
-    expect(lines[6]).toEqual({ text: 'The loop does not settle; from the third time round it may sound slightly different from the app.', amber: true });
+    // comes before the loop's.
+    expect(lines[3].text).toMatch(/^The file is packed and unpacks itself when it loads, once, before the music starts: [\d,]+ bytes smaller\.$/);
+    expect(lines.length).toBe(5);
+    expect(lines[4]).toEqual({ text: 'The loop does not settle; from the third time round it may sound slightly different from the app.', amber: true });
   });
 
   it('a song too long for the five memory banks: the .tap is not made, and export.too-long says why in amber', async () => {
@@ -358,19 +363,10 @@ describe('the ready check (help text K and Q)', () => {
     expect(line.text).toBe('This song is long enough to need the memory banks, so the player goes at 24,576, under them, not at the address you chose.');
   });
 
-  it('a song the lite player can play: the ready check says so (help text S.4)', () => {
-    const { readFileSync } = require('node:fs');
-    const song = App.formats.importPT3(readFileSync('tests/golden/pt3/moonlight.pt3')).song;
-    const lines = model.readyCheck(song, { ...model.defaultChoice(), files: ['tap'] }, 'pro');
-    // 1.4 KB since M5.11: the register writes in a loop where the slowest frame allows (15.6);
-    // 1.5 KB since the end keys (EXP-015, 29 December 2026), +12 bytes in the program block.
-    expect(lines[1].text).toMatch(/^Fits · \d+\.\d KB song \+ 1\.5 KB player$/);
-    // The lite player's size as built (it grew by 8 bytes with event markers, compact-player-spec.md v1.4),
-    // and since M5.9 as trimmed to the song: the build in the file.
-    const size = App.formats.buildSpectrum(song, { target: 'ZX128' }).playerBuild.size.toLocaleString('en-GB');
-    expect(lines[2].text).toBe('Uses the lite compact player (' + size + ' bytes), because the song needs none of its five rarer effects.');
-    expect(model.sentence('tap', { id: 'form-lite', values: { n: 1547 } }, 'simple')).toBe(null);
-  });
+  // Retired with the switch (EXP-044, D0k's decision of 30 December 2026 removing
+  // the player choice; help text CB retires the form lines): "a song the
+  // lite player can play: the ready check says so (help text S.4)". No
+  // export picks the lite compact player now, so no ready check names it.
 
   it('a .tap file is made with the song’s file name, and loads and plays', () => {
     const made = model.makeFiles(tune(), { ...model.defaultChoice(), files: ['tap'] }, { untitled: 'Untitled song' });
@@ -379,7 +375,9 @@ describe('the ready check (help text K and Q)', () => {
     const z80 = require('../../helpers/z80-harness.js');
     const blocks = z80.readTap(made.files[0].bytes);
     expect(z80.readHeader(blocks[0]).name).toBe('Neon Harbo');
-    const run = z80.runTap(made.files[0].bytes, { frames: 30 });
+    // From the first frame Play writes: the one player's Start silences all
+    // 14 registers first, a frame of its own in the core (EXP-044).
+    const run = require('../../helpers/player-runs.js').fromFirstPlay(z80.runTap(made.files[0].bytes, { frames: 32 }));
     const want = sequenceSong(model.songFor(tune(), 'ZX128')).frames;
     for (let i = 0; i < 24; i++) expect(Array.from(run.frames[i])).toEqual(Array.from(want[i]));
   });
@@ -657,12 +655,11 @@ describe('help text S.4: why the compact player cannot hold a song', () => {
     expect(cannot('ornament-long', { n: 12 })).toMatch(/: ornament C is longer than 255 steps\.$/);
   });
 
-  it('the .tap ready check gives the reason by id', () => {
-    const s = tune();
-    s.parts = [{ id: 'p1', name: 'x', priority: 0 }];
-    const lines = model.readyCheck(s, { ...model.defaultChoice(), files: ['tap'] }, 'pro');
-    expect(lines[2].text).toBe('Uses the register-stream player, because the compact one cannot hold this song: it has extra parts, which the compact player cannot hold.');
-  });
+  // Retired with the switch (EXP-044; help text CB retires
+  // export.form.stream-cannot): "the .tap ready check gives the reason by
+  // id". The one player holds every song the app plays, extra parts too, so
+  // no .tap says why another player was used. The reasons' own words are
+  // still checked above while the compact reference keeps them.
 });
 
 describe('while a WAV is being made (export.making)', () => {
@@ -777,9 +774,12 @@ describe('game extras in the Export dialog (docs/design/game-extras.md, help tex
     const lines = (song, fade) => model.readyCheck(song, asmOnly(fade), 'pro').map((l) => l.text);
     const fadeIn = 'Music volume and fade: in. The game writes start + 12 and + 13 and reads + 14.';
     const eventsIn = 'Event markers: in. The game can read them at start + 10 and + 11.';
-    expect(lines(tune(), false).filter((x) => x === fadeIn || x === eventsIn)).toEqual([]);
+    // The one complete player (EXP-044) always holds the music volume and
+    // fade, ticked or not, so the line is always there (it followed the tick
+    // on the compact player).
+    expect(lines(tune(), false).filter((x) => x === fadeIn || x === eventsIn)).toEqual([fadeIn]);
     expect(lines(tune(), true).filter((x) => x === fadeIn || x === eventsIn)).toEqual([fadeIn]);
-    expect(lines(withEvents(), false).filter((x) => x === fadeIn || x === eventsIn)).toEqual([eventsIn]);
+    expect(lines(withEvents(), false).filter((x) => x === fadeIn || x === eventsIn)).toEqual([eventsIn, fadeIn]);
     expect(lines(withEvents(), true).filter((x) => x === fadeIn || x === eventsIn)).toEqual([eventsIn, fadeIn]);
   });
 

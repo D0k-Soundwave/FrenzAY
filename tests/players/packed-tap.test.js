@@ -45,6 +45,9 @@ function fewest(d) {
   return cost[0] + 1;
 }
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the packed form (15.5)', () => {
   it('gives back exactly what was packed: random bytes, runs, repeats, and every test song\'s code block', () => {
     const next = rng(5);
@@ -211,10 +214,13 @@ describe('the bank blocks of a long stream, packed (15.5)', () => {
   }
 
   it('random notes in two and three banks, and a real song in three: each block packed, loaded past the player and unpacked into its bank; the .tap smaller; every frame as the app; the bank put back', () => {
-    for (const [seed, n] of [[9, 40], [5, 60], ['moonlight']]) {
+    // The random songs on the complete player (every export's, EXP-044); moonlight
+    // twice through fits main memory there, so it is played on the stream
+    // reference, the form it was measured long enough for (test-only form).
+    for (const [seed, n, form] of [[9, 40], [5, 60], ['moonlight', 0, 'stream']]) {
       const song = n ? long(seed, n) : twice(pt3('moonlight.pt3'));
-      const r = F.exportTap(song, { target: 'ZX128', name: 'x' });
-      const plain = F.exportTap(song, { target: 'ZX128', name: 'x', pack: false });
+      const r = F.exportTap(song, { target: 'ZX128', name: 'x', form });
+      const plain = F.exportTap(song, { target: 'ZX128', name: 'x', pack: false, form });
       const banks = r.spectrum.banks;
       expect(banks.length, 'seed ' + seed).toBeGreaterThan(1);
       expect(r.packed.banks).toBe(banks.length);

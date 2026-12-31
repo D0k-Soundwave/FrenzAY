@@ -94,33 +94,9 @@ function checkWrites(calls, loopRegs, startRegs, what) {
   });
 }
 
-// The frames of a tape's run from the first Play call: frame 0 (before the
-// first interrupt) is never kept; a packed tape unpacks first, so Start's
-// writes may stand in a frame of their own, and a frame with no writes may
-// follow before the first Play.
-// Start's writes in the one complete player (EXP-044): all 14 pairs in the
-// order of 6.5, R0 to R12 at 0 (R12 twice, the R13 slot), R7 #3F last.
-const START_WRITES = [0, 1, 8, 2, 3, 9, 4, 5, 10, 6, 11, 12, 12, 7].map((r) => r + ':' + (r === 7 ? 0x3f : 0)).join(' ');
-function fromFirstPlay(run) {
-  let f = 0;
-  while (f < run.frameWrites.length && !run.frameWrites[f].length) f++;
-  // Start's 14 writes, which may fall across a frame's end in the core
-  const want = START_WRITES.split(' ');
-  let k = 0;
-  let g = f;
-  while (g < run.frameWrites.length && k < want.length) {
-    const w = run.frameWrites[g].map((x) => x.reg + ':' + x.value);
-    if (!w.length) { g++; continue; }
-    if (w.join(' ') !== want.slice(k, k + w.length).join(' ')) break;
-    k += w.length;
-    g++;
-  }
-  if (k === want.length) {
-    f = g;
-    while (f < run.frameWrites.length && !run.frameWrites[f].length) f++;
-  }
-  return { frames: run.frames.slice(f), writes: run.frameWrites.slice(f) };
-}
+// The frames of a tape's run from the first Play call: player-runs.js
+// fromFirstPlay, shared.
+const { fromFirstPlay } = require('./player-runs.js');
 
 // The frames played against the frames wanted, every register R0 to R13:
 // `exact` where the counts must be equal, else at least those wanted.

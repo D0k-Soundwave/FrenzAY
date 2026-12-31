@@ -64,7 +64,7 @@ const withEffects = (song, machine, effects) => {
 const { MODEL, appPlay, machineFor, run, sameFrames } = require('../helpers/effect-runs.js');
 const z80 = require('../helpers/z80-harness.js');
 function built(song, machine, extra) {
-  const r = buildGame(withEffects(song, machine, extra && extra.effects), Object.assign({ target: machine, address: 32768 }, extra || {}));
+  const r = buildGame(withEffects(song, machine, extra && extra.effects), Object.assign({ form: 'compact', target: machine, address: 32768 }, extra || {}));
   if (!r.ok) throw new Error('not built: ' + JSON.stringify(r));
   return r;
 }
@@ -76,6 +76,11 @@ const listsOf = (r, song, form) => {
 };
 
 const SONGS = FIXTURES.map((n) => [n, fixture(n)]).concat([[PT3[0], pt3(PT3[0])]]);
+
+// Every export plays the one complete player (EXP-044), whose effects are
+// tested in mixed-effects, mixed-sets and mixed-bank-build. This file tests
+// the compact player's own effect part (compact spec 16), which stays as a
+// test-only reference player, so each build here names the compact form.
 
 describe('the bytes at start + 17 to + 22 (16.2)', () => {
   it('a build with an effect bank has the Effect jump at + 18, Effect now at + 21 and Effect channel at + 22, and + 17 spare', () => {
@@ -92,12 +97,12 @@ describe('the bytes at start + 17 to + 22 (16.2)', () => {
   });
 
   it('a build without effects has none of these bytes, and its bytes are those of the build before effects', () => {
-    const r = buildGame(withEffects(fixture('tones'), 'ZX128', []), { target: 'ZX128', address: 32768 });
+    const r = buildGame(withEffects(fixture('tones'), 'ZX128', []), { form: 'compact', target: 'ZX128', address: 32768 });
     expect(r.ok).toBe(true);
     expect(r.playerBuild.parts.includes('EFFECTS')).toBe(false);
     expect(r.playerBuild.labels.effect).toBe(undefined);
     expect(r.effects).toBe(null);
-    const off = buildGame(withEffects(fixture('tones'), 'ZX128'), { target: 'ZX128', address: 32768, effects: false });
+    const off = buildGame(withEffects(fixture('tones'), 'ZX128'), { form: 'compact', target: 'ZX128', address: 32768, effects: false });
     expect(Array.from(off.bin)).toEqual(Array.from(r.bin));
   });
 
@@ -315,7 +320,7 @@ describe('16.7 points 3 and 4: one effect after another, Stop and Start', () => 
       const s = withEffects(fixture('effects'), machine);
       core.setPlaysOnce(s, true);
       expect(core.validateSong(s).ok).toBe(true);
-      const r = buildGame(s, { target: machine, address: 32768 });
+      const r = buildGame(s, { form: 'compact', target: machine, address: 32768 });
       expect(r.ok).toBe(true);
       const bank = readEffectBank(r.data.subarray(r.data.length - bankLength()));
       const m = machineFor(r);
@@ -396,9 +401,9 @@ describe('16.7 point 6 and 16.6: nesting, the Any song build, sizes', () => {
   it('the data of a 1.5 song plays the same in the Any song effect build, where Effect does nothing', () => {
     for (const [name, song] of SONGS) {
       for (const machine of MACHINES) {
-        const plain = buildGame(withEffects(song, machine, []), { target: machine, address: 32768, what: 'data', form: 'compact' });
+        const plain = buildGame(withEffects(song, machine, []), { form: 'compact', target: machine, address: 32768, what: 'data' });
         expect(plain.form, name).toBe('compact');
-        const any = buildGame(withEffects(song, machine), { target: machine, address: 32768, what: 'player', playerFor: 'any' });
+        const any = buildGame(withEffects(song, machine), { form: 'compact', target: machine, address: 32768, what: 'player', playerFor: 'any' });
         expect(any.ok && plain.ok, name).toBe(true);
         expect(any.playerBuild.parts.includes('EFFECTS'), name).toBe(true);
         const m = z80.createMachine({ model: MODEL[machine] });
@@ -423,7 +428,7 @@ describe('16.7 point 6 and 16.6: nesting, the Any song build, sizes', () => {
     const song = fixture('ornaments');
     for (const form of ['runs', 'bits']) {
       const data = built(song, 'ZX128', { effectForm: form, what: 'data' });
-      const any = buildGame(withEffects(song, 'ZX128'), { target: 'ZX128', address: 32768, what: 'player', playerFor: 'any' });
+      const any = buildGame(withEffects(song, 'ZX128'), { form: 'compact', target: 'ZX128', address: 32768, what: 'player', playerFor: 'any' });
       // The song after the player's working memory: one block from the
       // player's address, the gap left empty.
       const songAt = any.workEnd;
@@ -444,7 +449,7 @@ describe('16.7 point 6 and 16.6: nesting, the Any song build, sizes', () => {
 
   it('the ready check gives the bank\'s, the lists\' and the code\'s sizes apart', () => {
     const r = built(fixture('tones'), 'ZX128');
-    const out = F.exportGame(withEffects(fixture('tones'), 'ZX128'), { target: 'ZX128', address: 32768, t: (id, v) => id + JSON.stringify(v || {}) });
+    const out = F.exportGame(withEffects(fixture('tones'), 'ZX128'), { form: 'compact', target: 'ZX128', address: 32768, t: (id, v) => id + JSON.stringify(v || {}) });
     const note = out.notes.find((n) => n.id === 'effects-in');
     expect(note.values.bank).toBe(bankLength());
     expect(note.values.lists).toBe(r.effects.listBytes);
@@ -456,7 +461,7 @@ describe('16.7 point 6 and 16.6: nesting, the Any song build, sizes', () => {
   });
 
   it('a song kept in a memory bank with effects is built with them, never without (the stub: tests/players/effect-sets.test.js)', () => {
-    const r = buildGame(withEffects(fixture('tones'), 'ZX128'), { target: 'ZX128', bank: 4 });
+    const r = buildGame(withEffects(fixture('tones'), 'ZX128'), { form: 'compact', target: 'ZX128', bank: 4 });
     expect(r.ok).toBe(true);
     expect(r.playerBuild.parts.includes('EFFECTS')).toBe(true);
     expect(r.effects.count).toBe(EFFECTS.length);

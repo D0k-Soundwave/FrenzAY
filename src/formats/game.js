@@ -85,7 +85,6 @@
   var TOP = 65536;
   var DEFAULT_ADDRESS = 32768;   // [A: the usual place for a 128K program's music]
   var PREFIX = 'music_';
-  var SLOW = 0.15;               // NFR-005: a guideline, not a limit
   var RARE = [0xe1, 0xe2, 0xe3, 0xe4, 0xe5];
 
   // ---- the time a frame takes, and the address reader (frame-time.js,
@@ -363,7 +362,7 @@
       slowestT: slowestT,
       contendedT: waits,
       slowest: slowestT / r.frameT,
-      slow: slowestT / r.frameT > SLOW,
+      slow: slowestT / r.frameT > formats.SLOW_GUIDE,
       // Main memory the bank build leaves free: the block and the working
       // memory are in the bank; only the stub is in main memory.
       mainMemory: size
@@ -395,7 +394,9 @@
   function* buildGameSteps(song, options) {
     var o = options || {};
     if (o.bank !== undefined && o.bank !== null) return yield* bankGameSteps(song, o);
-    if (o.form === 'mixed') return yield* mixedGameSteps(song, o);
+    // Every game build plays the one complete player (EXP-044); the compact
+    // and stream forms below only when a test names one.
+    if (!formats.referenceForm(o)) return yield* mixedGameSteps(song, o);
     var machine = o.target || song.target.machine;
     // The machines the Spectrum players serve: the live rows of the one
     // table (docs/design/machines.md).
@@ -574,7 +575,7 @@
       contendedT: waits,
       frameT: frameT,
       slowest: (chosen.slowestT + waits) / frameT,
-      slow: (chosen.slowestT + waits) / frameT > SLOW,
+      slow: (chosen.slowestT + waits) / frameT > formats.SLOW_GUIDE,
       bytes: chosen.size,
       sizes: sizes,
       report: chosen.report
@@ -653,9 +654,20 @@
     } catch {
       return { ok: false, id: 'export.game.past-end', values: {} };
     }
-    var made = formats.buildMixed(song, { target: machine, origin: DEFAULT_ADDRESS, work: 0xc000, events: true, fade: !!o.fade, songHere: timeAt, steady: !!o.steady,
-      effects: effects, instruments: o.instruments, pitch: o.pitch,
-      slow: SLOW, contended: function (t, z) { return contendedT(t, machine, placeOf(z).ranges); } });
+    // A song too big for one block (game-export.md section 5, help text
+    // S.5) is refused with the bytes it needs and the bytes free: data
+    // past 64 KB counts the player and the data (its working memory is not
+    // known then, so the count is the least it needs).
+    var tooBig = function (n) { return { ok: false, id: 'export.game-too-big', values: { n: n, max: TOP - address } }; };
+    var made;
+    try {
+      made = formats.buildMixed(s, { target: machine, played: { song: s, result: played }, origin: DEFAULT_ADDRESS, work: 0xc000, events: true, fade: !!o.fade, songHere: timeAt, steady: !!o.steady,
+        effects: effects, instruments: o.instruments, pitch: o.pitch,
+        slow: formats.SLOW_GUIDE, contended: function (t, z) { return contendedT(t, machine, placeOf(z).ranges); } });
+    } catch (e) {
+      if (!(e instanceof RangeError) || e.bytes === undefined) throw e;
+      return tooBig(formats.mixedSongAt(address) - address + e.bytes);
+    }
     if (!made.ok) return made;
     yield;
     var data = made.player.song;
@@ -664,6 +676,11 @@
     var at = placeOf({ player: made.player.size, data: data.length, work: workSize });
     var size = at.end - address;
     var end = at.end;
+    // Past the top of memory, the song in the block: past the end here
+    // where the block and its working memory would fit from the lowest
+    // address, else too big for one block (as the compact player's refusal).
+    var need = at.end - address + (dataOnly ? 0 : workSize);
+    if (!apart && (end > TOP || (!dataOnly && at.work + workSize > TOP)) && !(ROM_TOP + need <= TOP && work === null)) return tooBig(need);
     if (end > TOP) return { ok: false, id: 'export.game.past-end', values: {} };
     var w = at.work;
     var songHere = at.songHere;
@@ -717,7 +734,7 @@
       events: events, fade: fade, effects: effectsOut,
       stack: pb.stack,
       slowestT: made.slowest + waits, contendedT: waits, frameT: frameT,
-      slowest: (made.slowest + waits) / frameT, slow: (made.slowest + waits) / frameT > SLOW,
+      slowest: (made.slowest + waits) / frameT, slow: (made.slowest + waits) / frameT > formats.SLOW_GUIDE,
       bytes: size,
       sizes: { compact: null, stream: null, mixed: size },
       report: { bytes: data.length },
@@ -926,7 +943,9 @@
     var otherForm = r.form === 'compact' ? 'stream' : 'compact';
     var both = r.sizes.compact !== null && r.sizes.stream !== null;
     var larger = r.why === 'asked' && both ? r.sizes[r.form] - r.sizes[otherForm] : 0;
-    if (larger > 0) notes.push({ id: 'form-chosen', values: { form: r.form, n: larger } });
+    // The one complete player (EXP-044, help text CB): its size, no form or why.
+    if (r.form === 'mixed') notes.push({ id: 'form-one', values: { n: p.size } });
+    else if (larger > 0) notes.push({ id: 'form-chosen', values: { form: r.form, n: larger } });
     else if (r.why === 'asked') notes.push({ id: 'form-asked', values: { form: r.form } });
     // Chosen for the memory it takes while playing (EXP-008) though the
     // player and song together are the larger: the memory saved, and the
@@ -1041,6 +1060,10 @@
   function needsOf(r) {
     // Data in the stream form needs the stream player, whatever it holds.
     if (r.form === 'stream') return ['stream-player'];
+    // The complete player (EXP-044) is the same for every song and holds
+    // every part: the note names only its parts this data uses, never a
+    // trimmed player's (help text AK).
+    if (r.form === 'mixed') return [].concat(r.events ? ['events'] : [], r.effects ? ['sound-effects'] : [], r.fade ? ['fade'] : []);
     var out = partsOf(r.playerBuild, r.events);
     // Its own player reads the base noise item whenever it reads any item
     // from #E0 up; the data needs that only where it holds one.
@@ -1101,7 +1124,7 @@
     if (!songs || songs.length < 2 || songs.length > 127) return { ok: false, id: 'export.game.set-count', error: 'A set holds 2 to 127 songs.' };
     var effects = setEffects(songs, o);
     if (effects && effects.ok === false) return effects;
-    if (o.form === 'mixed') return mixedGameSet(songs, o, machine, effects);
+    if (!formats.referenceForm(o)) return mixedGameSet(songs, o, machine, effects);
     var built = [];
     var fxs = [];
     for (var i = 0; i < songs.length; i++) {
@@ -1242,7 +1265,7 @@
     for (var i = 0; i < n; i++) {
       var one = forTarget(songs[i], machine);
       if (effects) one.effects = JSON.parse(JSON.stringify(effects));
-      var made = formats.buildMixed(one, { target: machine, origin: address, work: 0xc000, events: true, songHere: at, effects: !!effects, effectBank: bank, slow: SLOW, steady: !!o.steady });
+      var made = formats.buildMixed(one, { target: machine, origin: address, work: 0xc000, events: true, songHere: at, effects: !!effects, effectBank: bank, slow: formats.SLOW_GUIDE, steady: !!o.steady });
       if (!made.ok) return Object.assign({}, made, { song: i });
       parts.push({ made: made, at: at });
       at += made.player.song.length - (bank ? bank.bytes.length : 0);
@@ -1281,7 +1304,7 @@
         effect: bank ? L.game_effect : undefined, effectNow: bank ? L.effect_now : undefined, effectChannel: bank ? L.effect_channel : undefined },
       effects: bank ? { count: effects.length, bankBytes: bank.bytes.length, bankAt: bankAt,
         listBytes: parts.map(function (x) { return formats.mixedEffectListOf(x.made.effects).bytes.length; }) } : null,
-      slowestT: slowestT, frameT: frameT, slow: slowestT / frameT > SLOW,
+      slowestT: slowestT, frameT: frameT, slow: slowestT / frameT > formats.SLOW_GUIDE,
       sizes: { separate: separate, together: bin.length, data: { apart: bin.length - player.size, shared: null } } };
   }
 
@@ -1296,7 +1319,7 @@
   };
   formats.exportGame = exportGame;
   formats.gameContendedT = contendedT;
-  formats.GAME = Object.freeze({ LOWEST: LOWEST, HIGHEST: HIGHEST, DEFAULT_ADDRESS: DEFAULT_ADDRESS, PREFIX: PREFIX, SLOW: SLOW, CONTENTION_FREE: CONTENTION_FREE,
+  formats.GAME = Object.freeze({ LOWEST: LOWEST, HIGHEST: HIGHEST, DEFAULT_ADDRESS: DEFAULT_ADDRESS, PREFIX: PREFIX, CONTENTION_FREE: CONTENTION_FREE,
     MARGIN: MARGIN, STREAM_SLOWEST: STREAM_SLOWEST });
   formats.holds = formats.holds || {};
   formats.holds.game = holds;

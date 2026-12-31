@@ -191,6 +191,9 @@ function dataWith(song, machine, items) {
 
 // ---- 1. Player against app
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('1. player against app: every frame of rows at speeds 1, 2, 3, 6 and 7, and a speed pattern of 6, 6, 6, 7', () => {
   for (const speed of [1, 2, 3, 6, 7]) {
     it(`speed ${speed}: Event and Event count after every Play equal the app's, the song and three loop passes, compact and stream`, () => {
@@ -423,11 +426,12 @@ describe('11. nesting (15.11.5): larger builds play smaller builds\' data; a bui
       }
     }
   });
+  // The countdown item is the compact reference's (15.11.5, EXP-044): named here.
   it('the "Any song" build holds the countdown and plays the new test songs', () => {
     for (const machine of MACHINES) {
       for (const song of [everyFrame(6), everyFrame(2, true)]) {
         const on = onTarget(song, machine);
-        const r = F.buildGame(on, { target: machine, address: 24576, what: 'player', playerFor: 'any' });
+        const r = F.buildGame(on, { target: machine, address: 24576, what: 'player', playerFor: 'any', form: 'compact' });
         expect(r.ok).toBe(true);
         expect(r.playerBuild.switches.includes('ITEM_LATEEV')).toBe(true);
         const d = F.buildGame(on, { target: machine, address: 24576, what: 'data', form: 'compact' });

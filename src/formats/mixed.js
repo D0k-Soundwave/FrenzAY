@@ -93,6 +93,9 @@
 //   buildMixed(song, options) -> { ok, target, frames, loopFrame, loops, packed,
 //                                  player, bytes, memory, file, slowest, typical,
 //                                  notePart, tries, slow }
+//     options.played { song, result }: the frames of the song on the
+//     target just played by the caller, used instead of playing it again
+//     (EXP-008) when song is that same song object
 //     the song played for the target (128K or Pentagon) and written every
 //     way 5.2 tries (raw tones; the note part with the 12-value table and
 //     with the stored table, each with and without form 6; each packed with
@@ -150,6 +153,10 @@
   var MASK = formats.STREAM.MASK;
   var START = formats.STREAM.START;
   var NO_WRITE = App.core.frame.NO_WRITE;
+  // The slowest frame's guideline, a share of the frame (NFR-005: a
+  // guideline, not a limit), for every export of the one player (EXP-044).
+  var SLOW = 0.15;
+  formats.SLOW_GUIDE = SLOW;
   var MOST_WAIT = 48;            // #00 to #2F
   var MOST_SHORT = 31;           // a call's count in its control byte
   var MOST_LONG = 255;           // the long form's count byte
@@ -622,7 +629,8 @@
       // Memory order: header, table, A, B, C, shared; each sub-stream ends
       // with its End, except B, C and shared in a song that ends (4.5.5).
       var placed = placeGroups(segs[0], [END, loops ? END : 0, loops ? END : 0, loops ? END : 0], head + tableBytes.length);
-      if (placed.at > 0xffff) throw new RangeError('the song data is too big for one block');
+      // The size it would take goes with the error, for the refusal's count.
+      if (placed.at > 0xffff) throw Object.assign(new RangeError('the song data is too big for one block'), { bytes: placed.at });
       var data = new Uint8Array(placed.at);
       writeGroups(placed.groups, data, stats);
       placed.groups.forEach(function (g, k) {
@@ -780,10 +788,12 @@
     };
     var cuts = [];
     var from = 0;
+    var whole = null;
     while (from < n) {
       var rest = span(from, n);
+      if (whole === null) whole = rest.pl.at;
       if (rest.pl.at <= room) break;
-      if (cuts.length + 1 >= BANK_ORDER.length) throw tooLong();
+      if (cuts.length + 1 >= BANK_ORDER.length) throw tooLong(whole);
       var b = judgeCut(rest, from ? SEG_STARTS + 1 : 1, room);
       for (;;) {
         if (b <= from) throw new RangeError('one frame does not fit in a bank');
@@ -816,11 +826,12 @@
     return marks.length ? marks[marks.length - 1][0] : 0;
   }
   // A song too long for the five banks (9.3): export.too-long, as the
-  // stream says it ({ n: the bytes it needs at the least, max }).
-  function tooLong() {
+  // stream says it ({ n: the bytes it needs at the least, max }): n is the
+  // song's data packed as one block, which no cut makes smaller.
+  function tooLong(n) {
     var e = new RangeError('the song needs more than five banks');
     e.id = 'export.too-long';
-    e.values = { n: null, max: BANK_ORDER.length * BANK_BYTES };
+    e.values = { n: n === undefined ? null : n, max: BANK_ORDER.length * BANK_BYTES };
     return e;
   }
   function sizeOf(g) {
@@ -1735,15 +1746,19 @@
     if (o.banked && o.prog && o.songAt !== undefined && o.songAt !== null) return cannot('banked-apart');
     var machine = o.target || song.target.machine;
     var s = formats.songOnMachine(song, machine);
-    var played;
-    try {
-      played = App.core.sequenceSong(s);
-    } catch (e) {
-      return { ok: false, id: 'export.spectrum.cannot', error: String(e.message || e) };
+    // The frames the caller has just played of this very song (o.played
+    // { song, result }) are used, never played again (EXP-008).
+    var played = o.played && o.played.song === s ? o.played.result : null;
+    if (!played) {
+      try {
+        played = App.core.sequenceSong(s);
+      } catch (e) {
+        return { ok: false, id: 'export.spectrum.cannot', error: String(e.message || e) };
+      }
     }
     var loops = !played.playsOnce;
     var frameT = App.core.machines.machine(machine).frameT;
-    var guide = (o.slow === undefined ? formats.GAME.SLOW : o.slow) * frameT;
+    var guide = (o.slow === undefined ? SLOW : o.slow) * frameT;
     var notes = formats.fullNoteTable(s);
     var count = loops ? played.frames.length + 2 * (played.frames.length - played.loopFrame) : played.frames.length;
     // Game effects (section 12): the song's own effects, the bank packed

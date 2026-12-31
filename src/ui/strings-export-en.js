@@ -147,6 +147,8 @@
     'export.form.stream-big': 'Uses the register-stream player, because the compact form does not fit in memory.',
     'export.banks': 'Fills {n} memory banks, so load it from the 128K menu (Tape Loader), not from 48 BASIC.',
     'export.form.asked': 'Uses the {form} player, as asked.',
+    // The one complete player (EXP-044, help text CB).
+    'export.form.one': "Uses {app}'s one player: {n} bytes, the same in every export for this machine.",
     'export.loop-unsettled': 'The loop does not settle; from the third time round it may sound slightly different from the app.',
     // Why the compact player cannot hold a song (help text S.4).
     'export.reason.parts': 'it has extra parts, which the compact player cannot hold',
@@ -248,6 +250,7 @@
     'export.feature.shared-endings': 'shared endings',
     'export.feature.shifted-copies': 'shifted copies',
     'export.feature.events': 'event markers',
+    'export.feature.sound-effects': 'sound effects for a game',
     'export.feature.stream-player': 'the stream player',
     'export.feature.noise-order': 'a noise order',
     'export.feature.lanes': 'sound lanes',

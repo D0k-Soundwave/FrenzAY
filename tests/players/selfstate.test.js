@@ -63,6 +63,9 @@ function runGame(build, data, count, model, again) {
   return z80.playFrames(m, { start: build.origin, play: build.origin + 3, frames: count }).frames;
 }
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('player state in its own code plays every test song as the app (15.8 test 1)', () => {
   it('the songs are read', () => {
     expect(BUILT.length).toBeGreaterThan(30);
@@ -173,11 +176,12 @@ describe('the exporter uses it only where it pays (15.6, 15.7)', () => {
     expect(used).toBeGreaterThan(10);
   });
 
+  // SELFSTATE is the compact reference's item (EXP-044): named here.
   it('the .tap and the .asm export with it play as the app', () => {
     const song = pt3('under_the_sun.pt3');
-    const tap = F.exportTap(song, { target: 'ZX128', name: 'x' });
+    const tap = F.exportTap(song, { target: 'ZX128', name: 'x', form: 'compact' });
     expect(tap.spectrum.items).toContain('selfState');
-    const g = F.exportGame(song, { target: 'ZX128', t: (id) => id });
+    const g = F.exportGame(song, { target: 'ZX128', t: (id) => id, form: 'compact' });
     expect(g.game.items).toContain('selfState');
   });
 });
@@ -209,10 +213,19 @@ describe('a player for read-only memory never writes into its own code', () => {
       expect(g.game.items.includes('selfState'), file).toBe(false);
       const frames = core.sequenceSong(core.onMachine(song, 'ZX128')).frames;
       expect(changed(blockAfter(g, frames), g.game.bin), file).toBe(false);
-      const usual = F.exportGame(song, { target: 'ZX128', t: (id) => id });
+      // The complete player's game build has no self-changing code with or
+      // without the tick (mixed-player-spec 6.6 point 3, EXP-044).
+      const whole = F.exportGame(song, { target: 'ZX128', t: (id) => id });
+      expect(whole.game.items.includes('selfState'), file).toBe(false);
+      expect(changed(blockAfter(whole, frames), whole.game.bin), file).toBe(false);
+      // The compact reference keeps its state in its code unless ticked.
+      const usual = F.exportGame(song, { target: 'ZX128', t: (id) => id, form: 'compact' });
       expect(usual.game.items, file).toContain('selfState');
       expect(changed(blockAfter(usual, frames), usual.game.bin), file).toBe(true);
-      expect(g.game.bytes, file).toBeGreaterThan(usual.game.bytes);
+      const ticked = F.exportGame(song, { target: 'ZX128', t: (id) => id, romSafe: true, form: 'compact' });
+      expect(ticked.game.items.includes('selfState'), file).toBe(false);
+      expect(changed(blockAfter(ticked, frames), ticked.game.bin), file).toBe(false);
+      expect(ticked.game.bytes, file).toBeGreaterThan(usual.game.bytes);
     }
   });
 

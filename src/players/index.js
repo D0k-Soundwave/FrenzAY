@@ -38,7 +38,10 @@
     return null;
   };
   // The player a prebuilt one ('compact', 'compactLite', 'stream') is of, or null.
+  // No key (the one complete player's build, EXP-044) is no listed player,
+  // though a player without a lite build has null for it.
   players.ofBuild = function (key) {
+    if (key === null || key === undefined) return null;
     for (var i = 0; i < LIST.length; i++) if (LIST[i].whole === key || LIST[i].lite === key) return LIST[i];
     return null;
   };

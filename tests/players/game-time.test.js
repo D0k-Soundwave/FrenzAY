@@ -37,6 +37,9 @@ function measured(r, frames) {
 
 const rows = { compact: [], stream: [] };
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the time model is never below a measured frame', () => {
   for (const [name, song] of SONGS) {
     for (const machine of ['ZX128', 'PENTAGON']) {
@@ -58,7 +61,7 @@ describe('the time model is never below a measured frame', () => {
       });
 
       it(`${name} on the ${machine}: the stream player, at or under its stated slowest frame`, () => {
-        const r = buildGame(song, { target: machine, address: 24576, player: 'quickest' });
+        const r = buildGame(song, { target: machine, address: 24576, form: 'stream', player: 'quickest' });
         if (!r.ok) { expect(r.id).toBe('export.game-too-big'); return; }
         const p = App.core.sequenceSong(App.core.soundForm.songAtClock(JSON.parse(JSON.stringify(Object.assign({}, song, { target: Object.assign({}, song.target, { machine, clock: App.core.CLOCKS[machine] }) })))));
         const run = measured(r, p.frames.length * 2);
@@ -82,7 +85,7 @@ describe('the figure stated', () => {
     expect(r.frameT).toBe(71680);
     expect(r.slowest).toBe(r.slowestT / 71680);
     expect(r.slow).toBe(r.slowest > 0.15);
-    const q = buildGame(pt3(PT3[0]), { target: 'ZX128', player: 'quickest' });
+    const q = buildGame(pt3(PT3[0]), { target: 'ZX128', form: 'stream', player: 'quickest' });
     expect(q.form).toBe('stream');
     expect(q.slow).toBe(false);
     expect(players.game.stream.size).toBeLessThan(players.game.compact.size);
@@ -128,7 +131,7 @@ describe('the time model with event markers and the music volume and fade', () =
           expect(c.slowestT).toBeGreaterThan(longest - 1);
           expect(c.slowestT - longest).toBeLessThan(0.01 * c.frameT);
         }
-        const s = buildGame(song, { target: machine, address: 24576, player: 'quickest', fade: true });
+        const s = buildGame(song, { target: machine, address: 24576, form: 'stream', player: 'quickest', fade: true });
         if (!s.ok) return;
         expect(s.playerKey).toBe('streamEventsVolume');
         const p = App.core.sequenceSong(App.core.soundForm.songAtClock(JSON.parse(JSON.stringify(Object.assign({}, song, { target: Object.assign({}, song.target, { machine, clock: App.core.CLOCKS[machine] }) })))));

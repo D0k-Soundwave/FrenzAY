@@ -34,10 +34,16 @@ const choice = (files, extra) => model.cleanChoice(Object.assign({ target: 'ZX12
 const texts = (lines) => lines.map((l) => l.text);
 const ids = (notes) => notes.map((n) => n.id);
 const other = (form) => (form === 'compact' ? 'stream' : 'compact');
+// The default export plays the one complete player (EXP-044), so the smaller
+// of the two forms a user may ask for is read from the sizes the writer gives.
+const smaller = (sizes) => (sizes.compact <= sizes.stream ? 'compact' : 'stream');
 const withSetting = (setting, fn) => {
   model.useFilesSetting(setting);
   try { return fn(); } finally { model.useFilesSetting(null); }
 };
+
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
 
 describe('the words (help text AG)', () => {
   it('the Form row, the two ready-check lines and the setting, as the help text has them', () => {
@@ -52,9 +58,8 @@ describe('the words (help text AG)', () => {
 describe('the form asked for, in the writers', () => {
   const song = pt3('moonlight.pt3');
   it('the .tap: the form asked for is used even when larger, and says by how much; the smallest form asked for says "as asked"', () => {
-    const plain = F.exportTap(song, { target: 'ZX128' });
-    const smallest = plain.form;
-    const sizes = plain.spectrum.sizes;
+    const sizes = F.exportTap(song, { target: 'ZX128', form: 'compact' }).spectrum.sizes;
+    const smallest = smaller(sizes);
     const larger = F.exportTap(song, { target: 'ZX128', form: other(smallest) });
     expect(larger.ok).toBe(true);
     expect(larger.form).toBe(other(smallest));
@@ -67,8 +72,8 @@ describe('the form asked for, in the writers', () => {
   });
 
   it('the .asm: the same, by player and song together', () => {
-    const plain = F.exportGame(song, { target: 'ZX128', address: 30000, t: (id) => id });
-    const smallest = plain.game.form;
+    const plain = F.exportGame(song, { target: 'ZX128', address: 30000, form: 'compact', t: (id) => id });
+    const smallest = smaller(plain.game.sizes);
     const larger = F.exportGame(song, { target: 'ZX128', address: 30000, form: other(smallest), t: (id) => id });
     expect(larger.ok).toBe(true);
     expect(larger.game.form).toBe(other(smallest));
@@ -104,7 +109,7 @@ describe('the choice in the dialog', () => {
 
   it('the .tap and .asm are made in the form chosen, and the ready check says how much larger', () => {
     const song = pt3('moonlight.pt3');
-    const smallest = F.exportTap(song, { target: 'ZX128' }).form;
+    const smallest = smaller(F.exportTap(song, { target: 'ZX128', form: 'compact' }).spectrum.sizes);
     const made = model.makeFiles(song, choice(['tap', 'asm'], { form: other(smallest) }), { untitled: 'x' });
     expect(made.errors).toEqual([]);
     expect(made.game.form).toBe(other(smallest));

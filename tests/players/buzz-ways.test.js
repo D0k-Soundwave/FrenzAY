@@ -123,6 +123,9 @@ const WAYS = {
     bass: mine({ volume: 'F', buzz: { shape: 8, tone: true, toneOff: { frames: [0, 1] } }, lite: { volume: 'D' } }) }
 };
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the buzz that plays once: every one-shot code on the Bass, compact form, .xay and the Z80 compact player', () => {
   MACHINES.forEach((machine) => {
     it(`on the ${machine}`, () => {

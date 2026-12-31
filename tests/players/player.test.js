@@ -10,6 +10,7 @@ const { describe, it, expect, load } = require('../helpers/harness.js');
 const { readdirSync } = require('node:fs');
 const z80 = require('../helpers/z80-harness.js');
 const { fixture, pt3 } = require('../helpers/golden-songs.js');
+const { firstPlayIndex } = require('../helpers/player-runs.js');
 
 const App = load('src/formats/pt3.js');
 for (const f of ['src/formats/stream.js', 'src/formats/compact.js', 'src/players/index.js', 'src/players/stream-bin.js',
@@ -49,6 +50,14 @@ function playTap(song, target, model) {
   // player first writes the chip are left out; the music then starts on a
   // frame of its own, as before.
   const run = z80.runTap(r.bytes, { model, frames: want.length + 20 });
+  // The one complete player (EXP-044) starts on its own Start writes
+  // (player-runs.js firstPlayIndex).
+  if (r.form === 'mixed') {
+    run.frames = run.frames.slice(firstPlayIndex(run));
+    expect(run.frames.length).toBeGreaterThan(want.length - 1);
+    compare(run.frames, want);
+    return { r, run, want };
+  }
   let first = 0;
   while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
   // The frame in which the unpacking ended holds Start's writes alone,
@@ -63,6 +72,9 @@ function playTap(song, target, model) {
   return { r, run, want };
 }
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the exported .tap reproduces the app, frame by frame', () => {
   for (const [target, model] of TARGETS) {
     for (const name of FIXTURES) {
@@ -71,7 +83,8 @@ describe('the exported .tap reproduces the app, frame by frame', () => {
     for (const file of PT3) {
       it(`${file} (.tap, ${model})`, () => {
         const { r } = playTap(pt3(file), target, model);
-        expect(r.form).toBe('compact');
+        // Every .tap plays the one complete player (EXP-044).
+        expect(r.form).toBe('mixed');
       });
     }
   }
@@ -128,6 +141,8 @@ describe('the program in the .tap (stream-player-spec.md section 8)', () => {
     }
   });
 
+  // The stream form's banks (stream-player-spec 8) are the stream reference's
+  // (test-only form, EXP-044): named here.
   it('a long stream loads its segments into the banks and plays across them, then puts the bank back', () => {
     const song = core.createSong({ rows: 64, speed: 1 });
     const { rng } = require('../helpers/frames.js');
@@ -139,7 +154,7 @@ describe('the program in the .tap (stream-player-spec.md section 8)', () => {
     }));
     song.parts = [{ id: 'p1', name: 'x', priority: 0 }];   // so the stream form is used
     require('../helpers/song-held.js').held(core, song);
-    const r = exportTap(song, { target: 'ZX128' });
+    const r = exportTap(song, { target: 'ZX128', form: 'stream' });
     expect(r.form).toBe('stream');
     expect(r.spectrum.banks.length).toBeGreaterThan(1);
     const blocks = z80.readTap(r.bytes);
@@ -168,7 +183,7 @@ describe('the program in the .tap (stream-player-spec.md section 8)', () => {
     expect(run.machine.peek(0x5b5c)).toBe(0x10);
     // An address chosen for the player is not used where the banks are
     // needed, and the ready check says so; it still plays as the app.
-    const at = exportTap(song, { target: 'ZX128', tapAddress: 30000 });
+    const at = exportTap(song, { target: 'ZX128', form: 'stream', tapAddress: 30000 });
     expect(at.spectrum.banks.length).toBeGreaterThan(1);
     expect(at.notes.find((n) => n.id === 'address-dropped')).toEqual({ id: 'address-dropped', values: { addr: at.spectrum.origin } });
     compare(music(z80.runTap(at.bytes, { frames: want.length + 60, keyAt: want.length + 55 })), want);

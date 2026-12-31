@@ -394,7 +394,9 @@
     var otherForm = sp.form === 'compact' ? 'stream' : 'compact';
     var both = sp.sizes.compact !== null && sp.sizes.stream !== null;
     var larger = o.form && both ? sp.sizes[sp.form] - sp.sizes[otherForm] : 0;
-    if (larger > 0) notes.push({ id: 'form-chosen', values: { form: sp.form, n: larger } });
+    // The one complete player (EXP-044, help text CB): its size, no form or why.
+    if (sp.form === 'mixed') notes.push({ id: 'form-one', values: { n: player.size } });
+    else if (larger > 0) notes.push({ id: 'form-chosen', values: { form: sp.form, n: larger } });
     else if (sp.why === 'asked') notes.push({ id: 'form-asked', values: { form: sp.form } });
     // Chosen for the memory it takes while playing (EXP-008) though its
     // file is the larger: the memory saved, and the extra bytes of the file.

@@ -82,6 +82,9 @@ function run(song, machine, how) {
   return { built, uses, player: p, frames: r.frames, longest: r.longest, want };
 }
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the speed pattern item (17.1)', () => {
   for (const machine of ['ZX128', 'PENTAGON']) {
     it(`a tempo that is not whole on the ${machine}: #ED in the data, the reference player and the Z80 player as the app (17.4.2, 17.4.3)`, () => {

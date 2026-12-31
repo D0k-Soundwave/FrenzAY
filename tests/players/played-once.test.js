@@ -46,6 +46,9 @@ const SONGS = [
 ];
 const gameBytes = (r) => ({ ok: r.ok, form: r.form, bin: Array.from(r.bin), data: Array.from(r.data), slowestT: r.slowestT, items: r.items, work: r.work, workEnd: r.workEnd });
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('one game build plays no song twice', () => {
   for (const [name, make] of SONGS) {
     it(name, () => {
@@ -58,6 +61,8 @@ describe('one game build plays no song twice', () => {
     });
   }
 
+  // The search for a form is the compact reference's (EXP-044), named here;
+  // the complete player builds once and is held to one play above.
   it('the song itself is played once however many forms of its data the search builds', () => {
     // The song on the machine it is built for: the song built is the song given.
     const song = core.onMachine(pt3('enchanted_woods.pt3'), 'ZX128');
@@ -71,7 +76,7 @@ describe('one game build plays no song twice', () => {
     Object.keys(real).forEach((k) => { core.sequenceSong[k] = real[k]; });
     F.buildCompactSteps = function () { builds++; return realBuild.apply(this, arguments); };
     try {
-      const r = F.buildGame(song, { target: 'ZX128', address: 32768 });
+      const r = F.buildGame(song, { target: 'ZX128', address: 32768, form: 'compact' });
       expect(r.ok).toBe(true);
     } finally { core.sequenceSong = real; F.buildCompactSteps = realBuild; }
     expect(builds).toBeGreaterThan(1);

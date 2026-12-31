@@ -11,6 +11,9 @@ const { pt3 } = require('../helpers/golden-songs.js');
 const manifestPath = 'src/players/players.json';
 const hasPlayers = existsSync(manifestPath);
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe.skipIf(!hasPlayers)('player manifest (active from M5)', () => {
   const manifest = hasPlayers ? JSON.parse(readFileSync(manifestPath, 'utf8')) : { players: [] };
 
@@ -86,14 +89,18 @@ describe.skipIf(!hasPlayers)('exported files (active from M5)', () => {
     }));
     long.parts = [{ id: 'p1', name: 'x', priority: 0 }];
     require('../helpers/song-held.js').held(App.core, long);
-    const cases = [['stream', fixture('tones'), null], ['full', pt3('proper_summer.pt3'), 'full'], ['lite', pt3('moonlight.pt3'), 'lite'],
-      ['banks', long, null]];
+    // Every case on the complete player (every export's, EXP-044), then on
+    // the earlier player it was written for, named (test-only forms).
+    const cases = [['stream', fixture('tones'), null, 'stream'], ['full', pt3('proper_summer.pt3'), 'full', 'compact'], ['lite', pt3('moonlight.pt3'), 'lite', 'compact'],
+      ['banks', long, null, 'stream']].flatMap(([w, song, player, form]) => [[w + ' complete', song, null, undefined], [w, song, player, form]]);
     const seen = [];
-    for (const [what, song, player] of cases) {
+    const whole = {};
+    for (const [what, song, player, form] of cases) {
       for (const target of ['ZX128', 'PENTAGON']) {
-        const r = App.formats.exportTap(song, { target, name: 'x' });
+        const r = App.formats.exportTap(song, { target, name: 'x', form });
         expect(r.ok, what).toBe(true);
         expect(r.spectrum.player, what).toBe(player);
+        expect(r.spectrum.form, what).toBe(form || 'mixed');
         const text = new TextDecoder('latin1').decode(r.bytes);
         for (const s of ['GPL', 'BSD', 'License', 'Licence', 'http', 'www.', 'Copyright', '(c)', name]) expect(text, what + ' ' + s).not.toContain(s);
         const blocks = z80.readTap(r.bytes);
@@ -107,8 +114,16 @@ describe.skipIf(!hasPlayers)('exported files (active from M5)', () => {
         // Never larger than before (compact-player-spec.md 15.8 test 3):
         // XAY 1.5's items may add to the player only where the whole, player
         // and data, comes out smaller than the prebuilt player and plain data.
-        const plain = sp.form === 'compact' ? App.formats.buildCompact(song, { target }).data.length : sp.bytes - p.size;
-        expect(sp.bytes, what).toBeLessThan(App.players[sp.playerKey].size + plain + 1);
+        // The complete player is one player, the same size for every song on a
+        // machine (EXP-044); the earlier players are trimmed, never larger.
+        if (sp.form === 'mixed') {
+          const k = target + (sp.banks.length ? ' banked' : '');
+          if (whole[k] === undefined) whole[k] = p.size;
+          expect(p.size, what).toBe(whole[k]);
+        } else {
+          const plain = sp.form === 'compact' ? App.formats.buildCompact(song, { target }).data.length : sp.bytes - p.size;
+          expect(sp.bytes, what).toBeLessThan(App.players[sp.playerKey].size + plain + 1);
+        }
         // A packed code block (since M5.11, compact-player-spec.md 15.5) is looked at unpacked; the
         // unpacker after it is checked for text with the rest of the file.
         // The blocks: the BASIC loader, the code, the screen (EXP-015), then any banks.
@@ -147,10 +162,10 @@ describe.skipIf(!hasPlayers)('exported files (active from M5)', () => {
         });
         if (sp.banks.length) expect(banksPacked, what + ': the bank blocks packed').toBe(true);
         expect(blocks.length, what).toBe(6 + sp.banks.length);
-        seen.push(sp.playerKey);
+        seen.push(sp.playerKey || sp.form);
       }
     }
-    expect([...new Set(seen)].sort()).toEqual(['banks', 'compact', 'compactLite', 'stream']);
+    expect([...new Set(seen)].sort()).toEqual(['banks', 'compact', 'compactLite', 'mixed', 'stream']);
   });
 
   // The .asm and its binary (FMT-006, EXP-004, EXP-005): our player and the
@@ -166,10 +181,13 @@ describe.skipIf(!hasPlayers)('exported files (active from M5)', () => {
     const song = createSong({ title: 'x', rows: 8 });
     song.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }]; global.App.core.storeInstruments(song);
     song.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
+    const cp = JSON.parse(require('node:fs').readFileSync('tests/fixtures/mixed/complete-player.json', 'utf8'));
     for (const target of ['ZX128', 'PENTAGON']) {
-      for (const player of ['smallest', 'quickest']) {
-        const g = App.formats.exportGame(song, { target, player, title: 'x', t: App.ui.t });
+      // The complete player (EXP-044), then the earlier players by name (test-only forms).
+      for (const [player, form] of [['smallest', undefined], ['smallest', 'compact'], ['quickest', 'stream']]) {
+        const g = App.formats.exportGame(song, { target, player, form, title: 'x', t: App.ui.t });
         expect(g.ok).toBe(true);
+        expect(g.game.form).toBe(form || 'mixed');
         const bin = new TextDecoder('latin1').decode(g.bin);
         const asm = new TextDecoder().decode(g.asm);
         for (const s of ['GPL', 'BSD', 'License', 'Licence', 'http', 'Copyright', '(c)', name]) expect(bin).not.toContain(s);
@@ -183,7 +201,8 @@ describe.skipIf(!hasPlayers)('exported files (active from M5)', () => {
         // build trimmed to the song, never larger.)
         expect(g.bin.length).toBe(g.game.playerBuild.size + g.game.data.length);
         expect(Array.from(g.bin.subarray(0, g.game.playerBuild.size))).toEqual(Array.from(g.game.playerBuild.bytes));
-        expect(g.game.playerBuild.size).toBeLessThan(App.players.game[g.game.playerKey].size + 1);
+        if (g.game.form === 'mixed') expect(g.game.playerBuild.size).toBe(cp.builds['game #8000 #F000'].size);
+        else expect(g.game.playerBuild.size).toBeLessThan(App.players.game[g.game.playerKey].size + 1);
       }
     }
   });

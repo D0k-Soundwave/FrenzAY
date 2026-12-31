@@ -682,7 +682,13 @@
     if (!build.game) throw new Error('the .asm text is of a game build');
     // The mixed player (mixed-player-spec.md 6.6 point 6): its own defines,
     // the parts its song uses, from the one source.
-    if (build.name === 'mixed') return formats.z80asm.portable(App.players.sources.mixed, { defines: build.defines, rename: RENAME, workLow: build.work & 0xff }).join('\n');
+    // It holds at any working-memory address and any origin: every value
+    // made from an address stays tied to its label (game-export.md section
+    // 4), the song apart's address too (the .asm's song EQU).
+    if (build.name === 'mixed') {
+      return formats.z80asm.portable(App.players.sources.mixed, { defines: build.defines, rename: RENAME, anyWork: true,
+        external: build.defines.SONG_AT !== undefined ? { SONG_AT: 'song' } : undefined }).join('\n');
+    }
     var d = { GAME: true };
     build.parts.forEach(function (p) { d[p] = true; });
     build.switches.forEach(function (n) { d[n] = true; });

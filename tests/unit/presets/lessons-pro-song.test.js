@@ -33,6 +33,9 @@ function atLeast(actual, expected, what) {
   same(actual.slice(0, expected.length), expected, what);
 }
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the Pro lesson song: in cells, the Four-chord pop tune and chords', () => {
   it('is a valid song written in cells: no part notes, cells on A, B and C of every block', () => {
     const song = songOf();

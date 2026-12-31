@@ -21,6 +21,9 @@ const model = App.ui.exportModel;
 function once() { return S.buildPurposeSong('jingle'); }
 function looping() { const s = S.buildPurposeSong('jingle'); core.setPlaysOnce(s, false); return s; }
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('a song that plays once: the sequence and live playback', () => {
   it('the Jingle has no loop point and its sequence says it plays once', () => {
     const s = once();

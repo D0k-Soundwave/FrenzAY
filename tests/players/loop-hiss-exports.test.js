@@ -54,6 +54,9 @@ function atLeast(actual, expected, what) {
   same(actual.slice(0, expected.length), expected, what);
 }
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the test song: the hiss the loop starts with differs from the one the song ends with', () => {
   MACHINES.forEach((machine) => {
     it(`on the ${machine}: the loop starts without hiss, at the song's first noise period, and the song ends on another`, () => {

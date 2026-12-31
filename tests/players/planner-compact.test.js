@@ -28,7 +28,7 @@ const MACHINES = ['ZX128', 'PENTAGON'];
 const hash = (b) => crypto.createHash('sha256').update(Buffer.from(b)).digest('hex').slice(0, 16);
 
 // The player runs against the app's frames, shared with the over notes' exports (tests/helpers/player-runs.js).
-const { same, playsTap, playsGame, playsXay, keepsSmaller } = require('../helpers/player-runs.js');
+const { same, playsTap, playsGame, playsXay } = require('../helpers/player-runs.js');
 const songOf = (name, machine) => simple.simpleSong(App, Object.assign({}, simple.SONGS[name], { machine }));
 
 // The listening pieces made for a machine (they are made for the 128K).
@@ -46,7 +46,10 @@ function piecesOn(machine) {
 const PIECES = {};
 for (const machine of MACHINES) PIECES[machine] = piecesOn(machine);
 
-describe('Simple test songs: the compact form holds them, and the export keeps the smaller form', () => {
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
+describe('Simple test songs: the compact form holds them, and the export plays them', () => {
   for (const machine of MACHINES) {
     for (const name of Object.keys(simple.SONGS)) {
       it(`${name}, on the ${machine}`, () => {
@@ -68,9 +71,9 @@ describe('Simple test songs: the compact form holds them, and the export keeps t
         expect(built.ok).toBe(true);
         expect(built.report.fitted.fitted).toBe(true);
         same(built.frames, appFrames(song), 'compact form');
-        const sp = keepsSmaller(song, machine);
-        // In the Z80 core: the form kept, and the compact form whichever is kept.
-        expect(playsTap(song, machine).form).toBe(sp.form);
+        // The smaller form is no longer kept (EXP-044): the .tap plays the one
+        // complete player; in the Z80 core it, and the compact form as asked.
+        expect(playsTap(song, machine).form).toBe('mixed');
         expect(playsTap(song, machine, 'compact').form).toBe('compact');
         playsXay(song, machine);
         playsGame(song, machine);
@@ -104,7 +107,7 @@ describe('Simple test songs: the compact form holds them, and the export keeps t
 // on 26 November 2026 [M]: 08b, whose envelope starts again on every frame,
 // between the lines. The fitter may fit more, never fewer.
 const PIECES_REFUSED = ['08b'];
-describe('the listening pieces, on the 128K and the Pentagon: the compact form where the fitter writes them, the smaller form kept', () => {
+describe('the listening pieces, on the 128K and the Pentagon: the compact form where the fitter writes them, the export plays them', () => {
   for (const machine of MACHINES) {
     const made = PIECES[machine];
     for (const p of made.buildPieces()) {
@@ -120,8 +123,8 @@ describe('the listening pieces, on the 128K and the Pentagon: the compact form w
         const played = core.sequenceSong(r.song);
         expect(played.frames.length).toBe(frames.length);
         same(played.frames, frames, 'song of cells');
-        keepsSmaller(r.song, machine);
-        playsTap(r.song, machine);
+        // The smaller form is no longer kept (EXP-044): the .tap plays the complete player.
+        expect(playsTap(r.song, machine).form).toBe('mixed');
         playsTap(r.song, machine, 'compact');
       });
     }
@@ -229,7 +232,8 @@ describe('what the compact form cannot hold is refused with the reason, and the 
       playsXay(song, machine);
       playsTap(song, machine, 'compact');
       playsGame(song, machine);
-      keepsSmaller(song, machine);
+      // The smaller form is no longer kept (EXP-044): the .tap plays the complete player.
+      expect(playsTap(song, machine).form).toBe('mixed');
     });
   }
 
@@ -293,12 +297,15 @@ describe('a song of cells is stored byte for byte as before', () => {
       MACHINES.forEach((machine, m) => {
         const b = F.buildCompact(song, { target: machine });
         expect(b.report.fitted).toBe(null);
+        // The .tap in the form each was pinned in, the form then kept (the
+        // fixtures' stream, the PT3 songs' compact), named now that every
+        // export plays the complete player (EXP-044).
         // The .tap with each block whole (bars: false): bar sharing (EXP-008,
         // 2 December 2026) may make it smaller, which bar-sharing.test.js checks.
         // Without the screen and the song bar (bar: false, EXP-015, 23 December
         // 2026): the pins stay those of the tape before them; song-bar.test.js
         // checks the tape with them.
-        expect(hash(b.data) + ' ' + hash(F.exportTap(song, { target: machine, name: 'x', bars: false, bar: false }).bytes)).toBe(want[m]);
+        expect(hash(b.data) + ' ' + hash(F.exportTap(song, { form: name.endsWith('.pt3') ? 'compact' : 'stream', target: machine, name: 'x', bars: false, bar: false }).bytes)).toBe(want[m]);
       });
     });
   }

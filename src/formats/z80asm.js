@@ -640,10 +640,13 @@
 
   // Values for the portable text: { k: 'const', v } | { k: 'code', label, v }
   // (a label in the block plus v) | { k: 'work', v } (the working memory
-  // plus v) | { k: 'page', v } (the working memory's page plus v).
+  // plus v) | { k: 'page', v } (the working memory's page plus v) |
+  // { k: 'low', at, v } and { k: 'high', at, v } (the low and high byte of
+  // the working memory plus at, plus v; only in a text for any address).
   var constant = function (v) { return { k: 'const', v: v }; };
   function addValues(a, b, sign) {
     if (b.k === 'const') return Object.assign({}, a, { v: a.v + sign * b.v });
+    if (a.k === 'const' && sign === 1 && (b.k === 'low' || b.k === 'high')) return Object.assign({}, b, { v: b.v + a.v });
     if (a.k === 'const' && sign === 1) return Object.assign({}, b, { v: b.v + a.v });
     if (a.k === 'work' && b.k === 'work' && sign === -1) return constant(a.v - b.v);
     if (a.k === 'page' && b.k === 'page' && sign === -1) return constant(a.v - b.v);
@@ -653,7 +656,11 @@
   // The working memory's low byte (0 at a multiple of 256): what a page
   // and a low byte of a working-memory address come to (compact-player-spec.md
   // 15.10.3). The text holds at any address with the same low byte.
+  // anyWork (the mixed player, mixed-player-spec.md 6.6 point 6): the text
+  // holds at any address, so a byte of a working-memory address is written
+  // from the label itself, never as a number (game-export.md section 4).
   var workLow = 0;
+  var anyWork = false;
   var SYMBOLIC = {
     num: constant,
     unary: function (op, a) {
@@ -664,6 +671,9 @@
       if (op === '+') return addValues(a, b, 1);
       if (op === '-') return addValues(a, b, -1);
       if (a.k === 'const' && b.k === 'const') return constant(NUMERIC.binary(op, a.v, b.v));
+      if (anyWork && a.k === 'work' && b.k === 'const' && op === '>>' && b.v === 8) return a.v === 0 ? { k: 'page', v: 0 } : { k: 'high', at: a.v, v: 0 };
+      if (anyWork && a.k === 'work' && b.k === 'const' && op === '&' && b.v === 0xff) return { k: 'low', at: a.v, v: 0 };
+      if (anyWork && a.k === 'page') throw new Error('a page times 256 in a text for any address');
       // @work/256 is the working memory's page; its low byte is workLow.
       if (a.k === 'work' && b.k === 'const' && op === '>>' && b.v === 8 && workLow + a.v >= 0) return { k: 'page', v: (workLow + a.v) >> 8 };
       if (a.k === 'work' && b.k === 'const' && op === '&' && b.v === 0xff) return constant((workLow + a.v) & 0xff);
@@ -678,6 +688,10 @@
       case 'code': return '@' + x.label + off(x.v);
       case 'work': return '@work' + off(x.v);
       case 'page': return '@work/256' + off(x.v);
+      // Plain arithmetic, as every assembler reads it: no & (a hex mark in
+      // some), and no bracket first (a memory operand in some).
+      case 'low': return '@work' + off(x.at) + '-(@work' + off(x.at) + ')/256*256' + off(x.v);
+      case 'high': return '0+(@work' + off(x.at) + ')/256' + off(x.v);
       case 'diff': return '@' + x.a.label + off(x.a.v) + '-@' + x.b.label + (x.b.v ? (x.b.v > 0 ? '-' + x.b.v : '+' + -x.b.v) : '');
     }
     throw new Error('no value');
@@ -692,6 +706,7 @@
     var defines = definesOf(o);
     var rename = o.rename || {};
     workLow = o.workLow || 0;
+    anyWork = !!o.anyWork;
     var lines = expandSource(text, defines);
     var equs = {};
     var labels = {};

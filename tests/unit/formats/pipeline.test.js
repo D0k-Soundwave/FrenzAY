@@ -29,6 +29,9 @@ const P = App.players;
 const machines = App.core.machines;
 const baseline = G.readBaseline();
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the player list', () => {
   it('holds today\'s players, the compact and the stream, each with its processor, family and chip access', () => {
     expect(P.LIST.map((p) => p.id)).toEqual(['compact', 'stream']);
@@ -72,6 +75,10 @@ describe('the player list', () => {
     expect(P.ofBuild('compactLite').id).toBe('compact');
     expect(P.ofBuild('stream').id).toBe('stream');
     expect(P.ofBuild('nosuch')).toBe(null);
+    // No key (the one complete player's build) names no player, though the
+    // stream player has no lite build.
+    expect(P.ofBuild(null)).toBe(null);
+    expect(P.ofBuild(undefined)).toBe(null);
   });
 
   it('the Spectrum rows of the machine table name the players of the list', () => {
@@ -169,14 +176,15 @@ describe('the pipeline picks the same form and player as the baseline, every shi
         expect(sp.form).toBe(tap.form);
         expect(sp.playerBuild.size).toBe(tap.player);
         expect(sp.bytes).toBe(tap.block);
-        const listed = P.ofBuild(sp.playerKey);
-        expect(listed !== null, sp.playerKey).toBe(true);
-        expect(listed.form).toBe(sp.form);
-        expect(F.playersFor(machine).indexOf(listed) !== -1).toBe(true);
+        // Every export plays the one complete player (EXP-044), which is not
+        // a row of the player list of the earlier forms (src/players/index.js).
+        expect(sp.form).toBe('mixed');
+        expect(P.ofBuild(sp.playerKey), sp.playerKey).toBe(null);
         const g = F.gameFor(cut, { target: machine, address: F.GAME.DEFAULT_ADDRESS });
         const asm = was['smallest .asm'];
         expect(g.ok).toBe(true);
         expect(g.form).toBe(asm.form);
+        expect(g.form).toBe('mixed');
         expect(g.playerBuild.size).toBe(asm.player);
         expect(g.bin.length).toBe(asm.block);
       });

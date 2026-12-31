@@ -245,6 +245,9 @@ function measure(name, machine, song, r) {
 
 // ---- the tests -----------------------------------------------------------------
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('23.9 point 1: library sounds as the line, an over note from its attack, sustain and release, for 1, 2, 7, 64 and 300 frames', () => {
   for (const machine of MACHINES) {
     for (const lineId of LINES) {
@@ -294,7 +297,9 @@ describe('23.9 point 6: a game build, an effect over an over note, over a hand-b
       // the over note from frame 2 to its end on frame 12; the hand-back on frames 12 to 14
       const song = specSong(CASES['one line note falling due while hidden'], machine);
       song.effects = clone(EFFECTS);
-      const r = F.buildGame(song, { target: machine, address: 32768, effectChannel: 0 });
+      // The compact reference's effects over its over notes (16, 23.9; EXP-044):
+      // named here, as effects.test.js does.
+      const r = F.buildGame(song, { target: machine, address: 32768, effectChannel: 0, form: 'compact' });
       expect(r.ok).toBe(true);
       expect(r.effects.lists).toBe(null);
       const bankLength = F.effectBank(EFFECTS).bytes.length;
@@ -310,7 +315,9 @@ describe('23.9 point 6: a game build, an effect over an over note, over a hand-b
   }
 });
 
-describe('23.9 point 7: a song with over notes the fitter refuses goes to the stream form, and plays exactly', () => {
+// The export no longer picks a form (EXP-044): the line that it went to the
+// stream form is retired; the song now plays on the complete player.
+describe('23.9 point 7: a song with over notes the fitter refuses, and plays exactly', () => {
   for (const machine of MACHINES) {
     it(`256 positions (the compact form holds 255), on the ${machine}`, () => {
       const spec = { rows: 2, positions: new Array(256).fill(0), at: [{ line: { 0: { note: C4, sample: 'HOLD' } }, cols: [{ 1: { note: E4, sample: 'LEAD' } }] }] };
@@ -321,9 +328,8 @@ describe('23.9 point 7: a song with over notes the fitter refuses goes to the st
       expect(fit.reasonId).toBe('positions');
       const sp = F.buildSpectrum(song, { target: machine });
       expect(sp.ok).toBe(true);
-      expect(sp.form).toBe('stream');
-      expect(sp.sizes.compact).toBe(null);
-      expect(playsTap(song, machine).form).toBe('stream');
+      expect(sp.form).toBe('mixed');
+      expect(playsTap(song, machine).form).toBe('mixed');
       // and PT3 (23.8) is not offered, the ready check naming its limit
       const p = F.exportPT3(song);
       expect([p.ok, p.offered]).toEqual([false, false]);

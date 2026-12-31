@@ -39,6 +39,9 @@ function everyCombination(song, game) {
   return out;
 }
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the combination search (15.7)', () => {
   for (const [name, song] of SONGS) {
     it(`${name}: no combination of the items is smaller, memory first then file, nor file first then memory`, () => {
@@ -59,13 +62,14 @@ describe('the combination search (15.7)', () => {
     });
   }
 
+  // The savings are the compact reference's search (15.7, EXP-044): named here.
   it('the .tap and the .asm ready checks list the savings used', () => {
     const song = pt3('moonlight.pt3');
-    const tap = F.exportTap(song, { target: 'ZX128', name: 'x' });
+    const tap = F.exportTap(song, { target: 'ZX128', name: 'x', form: 'compact' });
     const note = tap.notes.find((n) => n.id === 'xay-items');
     expect(note.values.items).toEqual(tap.spectrum.items);
     expect(note.values.items.length).toBeGreaterThan(0);
-    const g = F.exportGame(song, { target: 'ZX128', t: (id) => id });
+    const g = F.exportGame(song, { target: 'ZX128', t: (id) => id, form: 'compact' });
     expect(g.notes.find((n) => n.id === 'xay-items').values.items).toEqual(g.game.items);
   });
 });

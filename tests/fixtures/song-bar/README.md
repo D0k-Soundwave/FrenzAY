@@ -11,3 +11,9 @@ byte.
 Taken again on 29 December 2026 for the machine mark (FMT-043): each .asm
 gains its one `machine EQU` line (0 on the 128K, 1 on the Pentagon); every
 binary and song binary is as before. Old and new were compared leaf by leaf.
+
+Taken again on 31 December 2026 for the switch to the one complete player
+(EXP-044): every game export plays it now (56 of 56 were the compact or
+stream player before), so all 56 .asm texts and binaries and the 14 song
+binaries apart moved. Nothing else in the test changed; the old values are
+in the file's history.

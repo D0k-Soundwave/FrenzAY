@@ -24,6 +24,9 @@ function tune(machine) {
   return s;
 }
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the Share stage loads on first use', () => {
   it('its files are a group of their own, after the Export dialog’s but the game build’s, and none is a start-up file', () => {
     const group = App.files.onDemand.share;

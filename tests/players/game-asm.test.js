@@ -31,6 +31,9 @@ const SONGS = FIXTURES.map((n) => [n, fixture(n)]).concat(PT3.map((f) => [f, pt3
 const asmOf = (r, prefix, title) => writeGameAsm(r, { prefix, title: title === undefined ? 'Neon Harbour' : title, t });
 const body = (text) => text.split('\n').filter((l) => !l.startsWith(';'));
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the .asm text: plain assembler (section 4)', () => {
   const r = buildGame(fixture('effects'), { target: 'ZX128' });
   const text = asmOf(r, 'music_');
@@ -53,13 +56,16 @@ describe('the .asm text: plain assembler (section 4)', () => {
       expect(/^\s*\./.test(line), line).toBe(false);
     }
     const directives = new Set(body(text).map((l) => (l.match(/\b(EQU|DEFB|DEFW|DEFS|DEFM)\b/) || [])[1]).filter(Boolean));
-    expect([...directives].sort()).toEqual(['DEFB', 'EQU']);
+    // Section 4 allows EQU, DEFB and DEFW; the complete player's .asm uses
+    // DEFW for the song's address at start + 15 (EXP-044).
+    expect([...directives].sort()).toEqual(['DEFB', 'DEFW', 'EQU']);
   });
 
   it('every label begins with the prefix and ends with a colon; the four entry points and the working memory are named', () => {
     const labels = body(text).filter((l) => /^\S/.test(l) && l.trim());
     for (const l of labels) expect(/^music_[A-Za-z0-9_]+(:| EQU )/.test(l), l).toBe(true);
-    for (const n of ['start', 'play', 'stop', 'finished', 'song']) expect(labels).toContain('music_' + n + ':');
+    // The complete player names the song by its address at start + 15 (EXP-044).
+    for (const n of ['start', 'play', 'stop', 'finished', 'song_address']) expect(labels).toContain('music_' + n + ':');
     expect(labels).toContain('music_work EQU ' + r.work);
     // The entry points come first, three bytes apart, then the flag.
     const first = body(text).filter((l) => l.trim() && !/EQU/.test(l)).slice(0, 8);
@@ -84,8 +90,9 @@ describe('the .asm text: plain assembler (section 4)', () => {
     expect(head.join('\n')).toContain(r.workSize + ' bytes');
     expect(head.join('\n')).toContain(String(r.bytes.toLocaleString('en-GB')));
     expect(head.join('\n')).toMatch(/Slowest frame: \d+\.\d% of a frame/);
-    // Ten lines of header and the one comment on the working memory.
-    expect(head.length).toBe(11);
+    // Ten lines of header, the three on the music volume and fade (always in
+    // the complete player, EXP-044) and the one comment on the working memory.
+    expect(head.length).toBe(14);
     expect(text).not.toMatch(/\[placeholder|\[export/);
   });
 
@@ -101,12 +108,14 @@ describe('the .asm text: plain assembler (section 4)', () => {
     };
     for (const [events, fade] of [[false, false], [true, false], [false, true], [true, true]]) {
       const g = buildGame(events ? song : fixture('tones'), { target: 'ZX128', fade });
-      expect([g.events, g.fade]).toEqual([events, fade]);
+      // The music volume and fade are always in the complete player (EXP-044);
+      // the choice sets only the slowest frame's bound.
+      expect([g.events, g.fade]).toEqual([events, true]);
       const made = asmOf(g, 'music_');
       const head = made.split('\n').filter((l) => l.startsWith(';'));
-      expect(head.length).toBe(11 + (events ? 2 : 0) + (fade ? 3 : 0));
+      expect(head.length).toBe(11 + (events ? 2 : 0) + 3);
       for (const l of lines.events) expect(head.includes(l)).toBe(events);
-      for (const l of lines.fade) expect(head.includes(l)).toBe(fade);
+      for (const l of lines.fade) expect(head.includes(l)).toBe(true);
       // The five labels are in the text whatever the parts, at +10 to +14.
       for (const n of ['music_event:', 'music_event_count:', 'music_volume_target:', 'music_fade_speed:', 'music_volume_now:']) {
         expect(body(made).some((l) => l.startsWith(n))).toBe(true);
@@ -177,6 +186,53 @@ describe('the .asm is the binary: two assemblers, every test song (section 7)', 
     if (z80.assemblerPath()) expect(checked).toBeGreaterThan(0);
     const stream = buildGame(song, { target: 'ZX128', address: 32768, form: 'stream', work: 50001 });
     expect(asmOf(stream, 'm_')).toContain('m_machine EQU 0\n; ' + t('asm.work-change') + '\nm_work EQU 50001\n');
+  });
+
+  // The complete player's .asm holds at any address (game-export.md section
+  // 4: the header says the user may change the work EQU): every value made
+  // from an address stays tied to its label. The text made for one place,
+  // with only its work EQU, its ORG and (apart) its song EQU changed, is
+  // the block made for the new place and plays the app's frames there. The
+  // places cover a working memory whose low byte carries into the next page
+  // (OUTB + 1 past 255) and one that does not.
+  it('the complete player at other places: the .asm with its work EQU, ORG and song EQU changed is the block made there and plays the app', () => {
+    const players = require('../helpers/player-runs.js');
+    const { appFrames } = require('../helpers/golden-songs.js');
+    const ran = [];
+    for (const [name, song] of [['ornaments', fixture('ornaments')], [PT3[0], pt3(PT3[0])]]) {
+      for (const machine of ['ZX128', 'PENTAGON']) {
+        const first = buildGame(song, { target: machine, address: 32768 });
+        expect([first.ok, first.form]).toEqual([true, 'mixed']);
+        const text = asmOf(first, 'm_', name);
+        expect(text).toContain('; ' + t('asm.work-change') + '\nm_work EQU ' + first.work + '\n');
+        // No number in the player's text may stand for a byte of an address.
+        expect(body(text).filter((l) => /\(OUTB|&\s*255|>>/.test(l))).toEqual([]);
+        const want = appFrames(song, machine);
+        for (const [address, work, songAt] of [[40003, 61664, null], [26000, 50001, null], [33000, 60000, 45000]]) {
+          const b = buildGame(song, { target: machine, address, work, songAddress: songAt === null ? undefined : songAt });
+          expect([b.ok, b.work], `${name} ${address} ${work}`).toEqual([true, work]);
+          const source = songAt === null ? first : buildGame(song, { target: machine, address: 32768, songAddress: 52000 });
+          let moved = asmOf(source, 'm_', name).replace('m_work EQU ' + source.work + '\n', 'm_work EQU ' + work + '\n');
+          if (songAt !== null) moved = moved.replace('m_song EQU 52000\n', 'm_song EQU ' + songAt + '\n');
+          expect(moved).toContain('m_work EQU ' + work + '\n');
+          const outputs = [];
+          if (z80.assemblerPath()) outputs.push(['sjasmplus', (s) => z80.assemble(s).bytes]);
+          if (z80.pasmoPath()) outputs.push(['pasmo', z80.assemblePasmo]);
+          for (const [tool, assemble] of outputs) {
+            const bytes = Uint8Array.from(assemble(`        ORG ${address}\n` + moved));
+            expect(bytes.length, `${tool} ${name} at ${address}, work ${work}`).toBe(b.bin.length);
+            expect(bytes.findIndex((x, i) => x !== b.bin[i]), `${tool} ${name} at ${address}, work ${work}: first byte that differs`).toBe(-1);
+            const m = z80.createMachine({ model: players.MODEL[machine] });
+            m.load(address, bytes);
+            if (songAt !== null) m.load(songAt, b.data);
+            const got = z80.playFrames(m, { start: b.entries.start, play: b.entries.play, frames: want.length }).frames;
+            players.same(got, want, `${tool} ${name} on the ${machine} at ${address}, work ${work}`);
+            ran.push(tool);
+          }
+        }
+      }
+    }
+    if (z80.assemblerPath()) expect(ran.filter((x) => x === 'sjasmplus').length).toBe(12);
   });
 
   // The builds with the optional parts (game-extras.md section 4): every

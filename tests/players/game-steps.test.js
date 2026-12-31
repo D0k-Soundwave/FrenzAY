@@ -24,6 +24,8 @@ const parts = () => simple.simpleSong(App, Object.assign({}, simple.SONGS['four 
 const SONGS = [['a song of cells', () => pt3('moonlight.pt3')], ['a song with parts', parts]];
 const bytesOf = (r) => ({ ok: r.ok, form: r.form, bin: Array.from(r.bin), data: Array.from(r.data), slowestT: r.slowestT, slowest: r.slowest, items: r.items, work: r.work, workEnd: r.workEnd, bytes: r.bytes });
 const OPTIONS = { target: 'ZX128', address: 32768 };
+// The compact reference, named where a test reads its search (EXP-044).
+const COMPACT = Object.assign({ form: 'compact' }, OPTIONS);
 
 // The steps run to the end: -> { value, steps }.
 function runAll(steps, each) {
@@ -40,6 +42,9 @@ function counted(owner, name, seen, fn) {
   try { return fn(); } finally { owner[name] = real; }
 }
 
+// Every Spectrum export plays the one complete player (EXP-044).
+load('src/formats/mixed.js');
+
 describe('the game build in steps', () => {
   for (const [name, make] of SONGS) {
     it(name + ': run straight through, the steps give what buildGame gives', () => {
@@ -49,8 +54,10 @@ describe('the game build in steps', () => {
       F.forgetCompactData();
       const run = runAll(F.buildGameSteps(JSON.parse(JSON.stringify(song)), OPTIONS));
       expect(bytesOf(run.value)).toEqual(whole);
-      // The page is handed back many times in one build: more often than the search tries a form.
-      expect(run.steps).toBeGreaterThan(20);
+      // The compact reference's search hands the page back many times in one
+      // build: more often than it tries a form (test-only form, EXP-044).
+      F.forgetCompactData();
+      expect(runAll(F.buildGameSteps(JSON.parse(JSON.stringify(song)), COMPACT)).steps).toBeGreaterThan(20);
     });
 
     it(name + ': no step plays more than one song', () => {
@@ -84,6 +91,7 @@ describe('the game build in steps', () => {
     });
   }
 
+  // The planner fit is the compact reference's (EXP-044): named here.
   it('a song with parts: no step holds more than one way of the planner fit', () => {
     const song = parts();
     F.forgetCompactData();
@@ -92,7 +100,7 @@ describe('the game build in steps', () => {
     let inStep = 0;
     let most = 0;
     let ways = 0;
-    const steps = F.buildGameSteps(song, OPTIONS);
+    const steps = F.buildGameSteps(song, COMPACT);
     // Each way of the fit lays the song's rows out as lines once (pt3FitSteps.timeline).
     counted(S, 'timeline', () => { ways++; inStep++; if (inStep > most) most = inStep; }, () => {
       let r = steps.next();
@@ -197,7 +205,8 @@ describe('one game build at a time, paced', () => {
       const second = pt3('summer.pt3');
       F.forgetCompactData();
       const a = F.buildGamePaced(first, OPTIONS);
-      hand.turn(hand.runs[0], 5);
+      // One turn: the complete player's build takes two steps, so it is still running.
+      hand.turn(hand.runs[0], 1);
       const b = F.buildGamePaced(second, OPTIONS);
       expect(hand.runs.length).toBe(2);
       // The first run stops at its next turn: it takes no further step.
@@ -221,7 +230,7 @@ describe('one game build at a time, paced', () => {
       const song = pt3('moonlight.pt3');
       F.forgetCompactData();
       const a = F.buildGamePaced(song, OPTIONS);
-      hand.turn(hand.runs[0], 5);
+      hand.turn(hand.runs[0], 1);
       song.speed = (song.speed || 3) + 1;
       const b = F.buildGamePaced(song, OPTIONS);
       expect(hand.runs.length).toBe(2);
@@ -241,7 +250,7 @@ describe('one game build at a time, paced', () => {
       F.forgetCompactData();
       let stale = false;
       const a = F.buildGamePaced(song, OPTIONS, { stop: () => stale });
-      hand.turn(hand.runs[0], 4);
+      hand.turn(hand.runs[0], 1);
       stale = true;
       hand.turn(hand.runs[0]);
       expect(await a).toBe(null);

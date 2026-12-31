@@ -9,6 +9,7 @@
 const { describe, it, expect } = require('../helpers/harness.js');
 const z80 = require('../helpers/z80-harness.js');
 const { F, SONGS, fixture, pt3, onTarget, appFrames, same, playGame } = require('../helpers/placement-cases.js');
+const { firstPlayIndex } = require('../helpers/player-runs.js');
 describe('any RAM address (15.10.1), rows by rule and the song apart', () => {
   it('rows by rule laid out for each address: never more memory than the fixed layout, and the song played as the app at several addresses', () => {
     for (let low = 0; low < 256; low++) {
@@ -87,13 +88,14 @@ describe('player only and song data only (game-export.md section 2)', () => {
     expect(typeof range.values.wfrom).toBe('number');
   });
 
-  it('"Any song": one player plays the song data of every test song held in the compact form', () => {
+  // Every export's song data is the complete player's (EXP-044).
+  it('"Any song": one player plays the song data of every test song held in the complete player\'s form', () => {
     const any = F.exportGame(fixture('tones'), { target: 'ZX128', address: 30000, what: 'player', playerFor: 'any', t });
     expect(any.ok).toBe(true);
     let played = 0;
     for (const [name, song] of SONGS) {
       const data = F.exportGame(song, { target: 'ZX128', address: 30000, what: 'data', t });
-      if (!data.ok || data.game.form !== 'compact') continue;
+      if (!data.ok || data.game.form !== 'mixed') continue;
       const want = appFrames(song, 'ZX128');
       const m = z80.createMachine({ model: '128k' });
       m.load(30000, any.bin);
@@ -107,30 +109,39 @@ describe('player only and song data only (game-export.md section 2)', () => {
   });
 
   it('the player alone lists its parts in the .asm header and the ready check; the song data alone lists what it needs (game-export.md 2, help text AK)', () => {
+    // The trimmed player's parts are the compact reference's (EXP-044): named here.
     const words = (list) => list.map((x) => x === 'fade' ? 'export.group.volume' : 'export.feature.' + x).join(', ');
     for (const [name, song] of SONGS.slice(5, 8)) {
-      const p = F.exportGame(song, { target: 'ZX128', address: 30000, what: 'player', t, fade: true });
+      const p = F.exportGame(song, { target: 'ZX128', address: 30000, what: 'player', t, fade: true, form: 'compact' });
       expect(p.ok, name).toBe(true);
       const parts = p.notes.find((n) => n.id === 'player-parts').values.features;
       expect(parts, name).toEqual(F.playerFeatures(p.game.playerBuild).concat(['fade']));
       const head = new TextDecoder().decode(p.asm).split(/\n/).filter((l) => l.startsWith(';'));
       expect(head, name).toContain('; export.player-parts');
-      const d = F.exportGame(song, { target: 'ZX128', what: 'data', t });
+      const d = F.exportGame(song, { target: 'ZX128', what: 'data', t, form: 'compact' });
       const needs = d.notes.find((n) => n.id === 'needs').values.features;
       const dataHead = new TextDecoder().decode(d.asm).split(/\n/).filter((l) => l.startsWith(';'));
       expect(dataHead, name).toContain('; export.needs');
       // In words: every part by its header name.
       const said = [];
-      F.exportGame(song, { target: 'ZX128', what: 'data', t: (id, v) => { said.push([id, v]); return id; } });
+      F.exportGame(song, { target: 'ZX128', what: 'data', form: 'compact', t: (id, v) => { said.push([id, v]); return id; } });
       expect(said.find((x) => x[0] === 'export.needs')[1].features, name).toBe(words(needs));
     }
   });
 
-  it('the song data names the parts its player needs: the stream player for the stream form, else the parts its build keeps', () => {
+  it('the song data names the parts its player needs: the complete player\'s own parts, the stream player for the stream form, else the parts its build keeps', () => {
     const needs = (g) => g.notes.find((n) => n.id === 'needs').values.features;
     let compact = 0;
     for (const [name, song] of SONGS) {
-      const g = F.exportGame(song, { target: 'ZX128', what: 'data', t });
+      // The complete player (EXP-044) holds every part: the note names only
+      // its own parts the data uses (the events, the music volume and fade),
+      // never a trimmed player's.
+      const mixed = F.exportGame(song, { target: 'ZX128', what: 'data', t });
+      expect(mixed.game.form, name).toBe('mixed');
+      expect(needs(mixed), name).toEqual([].concat(mixed.game.events ? ['events'] : [], ['fade']));
+      // The compact reference, named, keeps its own build's parts.
+      const g = F.exportGame(song, { target: 'ZX128', what: 'data', t, form: 'compact' });
+      if (!g.ok) continue;
       if (g.game.form === 'stream') { expect(needs(g), name).toEqual(['stream-player']); continue; }
       compact++;
       const sw = g.game.playerBuild.switches;
@@ -138,6 +149,17 @@ describe('player only and song data only (game-export.md section 2)', () => {
       expect(needs(g).includes('noise'), name).toBe(!sw.includes('NO_NOISE'));
     }
     expect(compact).toBeGreaterThan(3);
+    // A song with sound effects for a game names them (help text,
+    // export.feature.sound-effects), between the events and the fade.
+    const ping = { id: 'ping', name: 'ping', frames: [0, 1, 2, 3].map((k) => ({ volume: 15 - 3 * k, tone: 300 + 20 * k })) };
+    for (const [name, song] of SONGS.slice(0, 3)) {
+      const fx = F.exportGame(Object.assign({}, song, { effects: [ping] }), { target: 'ZX128', what: 'data', t });
+      expect(fx.ok, name).toBe(true);
+      expect(needs(fx), name).toEqual([].concat(fx.game.events ? ['events'] : [], ['sound-effects', 'fade']));
+      const said = [];
+      F.exportGame(Object.assign({}, song, { effects: [ping] }), { target: 'ZX128', what: 'data', t: (id, v) => { said.push([id, v]); return id; } });
+      expect(said.find((x) => x[0] === 'export.needs')[1].features, name).toContain('export.feature.sound-effects');
+    }
   });
 });
 
@@ -149,10 +171,8 @@ describe('the .tap placed in Pro (15.10.4)', () => {
         expect(r.ok, name).toBe(true);
         const want = appFrames(song, 'ZX128');
         const run = z80.runTap(r.bytes, { model: '128k', frames: want.length + 20 });
-        let first = 0;
-        while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
-        const tail = (run.frameWrites[first] || []).slice(-4).map((x) => x.reg + ':' + x.value).join(' ');
-        if (r.packed && tail === '7:63 8:0 9:0 10:0') first++;
+        // From the complete player's first Play (player-runs.js, EXP-044).
+        const first = firstPlayIndex(run);
         same(run.frames.slice(first, first + want.length), want, name + ' tap at ' + tapAddress);
         // Packed, each block loads where it unpacks in place (ADR-0025).
         // The code and the song load first; then the screen (EXP-015), last, to 16,384.
@@ -203,10 +223,7 @@ describe('the .tap placed in Pro (15.10.4)', () => {
       expect(r.packed.songLoad, name).toBeGreaterThan(41000 - 1);
       const want = appFrames(song, 'ZX128');
       const run = z80.runTap(r.bytes, { model: '128k', frames: want.length + 20 });
-      let first = 0;
-      while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
-      const tail = (run.frameWrites[first] || []).slice(-4).map((x) => x.reg + ':' + x.value).join(' ');
-      if (tail === '7:63 8:0 9:0 10:0') first++;
+      const first = firstPlayIndex(run);
       same(run.frames.slice(first, first + want.length), want, name + ' packed, song apart');
       console.log('NOTE: .tap with the song apart, ' + name + ': ' + plain.bytes.length + ' bytes, packed ' + r.bytes.length);
     }

@@ -192,6 +192,9 @@ test('the card stays on screen, beside the item and not over it', async ({ page,
 // open when the files arrive (it would stay up with nothing under the pointer to close it).
 test('a hover card still loading does not open once the pointer has left its item', async ({ page, isMobile }) => {
   test.skip(isMobile, 'mouse path');
+  // The page's clock is the test's: the last card is read at its hover wait, however busy the machine
+  // running the test is (a CI runner held the page back half a second past a real-time bound).
+  await page.clock.install();
   await startApp(page);
   await waitSeconds(page, 1);
   expect(await page.evaluate(() => window.App.loaded('help'))).toBe(false);
@@ -216,9 +219,15 @@ test('a hover card still loading does not open once the pointer has left its ite
   await expect.poll(() => page.evaluate(() => window.App.loaded('help'))).toBe(true);
   await page.evaluate(() => new Promise((resolve) => window.requestAnimationFrame(() => setTimeout(resolve, 0))));
   await expect(page.getByRole('tooltip')).toBeHidden();
-  // The card still opens for the next item hovered.
+  // The pointer rests in the corner a minute (the page's clock then stops): the card still has not opened.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60 * 1000));
+  await expect(page.getByRole('tooltip')).toBeHidden();
+  // The card still opens for the next item hovered, at the hover wait (1 s) and not before.
   await page.locator('.readout.speed').hover();
-  await expect(page.getByRole('tooltip')).toBeVisible({ timeout: 1500 });
+  await page.clock.runFor(999);
+  await expect(page.getByRole('tooltip')).toBeHidden();
+  await page.clock.runFor(1);
+  await expect(page.getByRole('tooltip')).toBeVisible();
 });
 
 test('focusing with the keyboard shows one line, and F1 the whole card', async ({ page, isMobile }) => {

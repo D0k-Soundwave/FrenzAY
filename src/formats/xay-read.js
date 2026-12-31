@@ -9,6 +9,9 @@
 //
 //   readXaySong(bytes) -> { ok: true, song, machine, version, layout }
 //                         or { ok: false, error }
+//     A file of version 2.0 or later is read by xay.js (readXayFile): the
+//     whole song from its song section. The reading below is of the
+//     compact song data before 2.0, the compact player's test reference.
 //     bytes  the whole file (the family head, then the song data)
 //     song   a song of cells, every column's first note naming its sound,
 //            every instrument in the one sounds list in the stored shape
@@ -90,6 +93,12 @@
   function readXaySong(bytes) {
     var head = formats.ayFamily.read(bytes);
     if (!head.ok) return { ok: false, error: head.error };
+    // Version 2.0 and later (FMT-042): the song section holds the whole
+    // song (xay.js); the song data before it is not read back.
+    if (head.version >= 0x20) {
+      if (!formats.readXayFile) return { ok: false, error: 'an .xay version this app does not read' };
+      return formats.readXayFile(bytes);
+    }
     if (head.layout.set) return { ok: false, error: 'an .xay song set, which belongs to a game build, not to one song' };
     try {
       return songOf(head);

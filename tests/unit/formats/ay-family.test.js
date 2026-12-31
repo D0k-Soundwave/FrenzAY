@@ -87,7 +87,9 @@ describe('the head: written from the machine row, read back to its machine parts
     const cases = [null, undefined, 7, 'XAY', [], bytesOf('XAY'), bytesOf('XAY').concat([0x15]),
       bytesOf('XBY').concat([0x15, 0]), bytesOf('xAY').concat([0x15, 0]), bytesOf('QAY').concat([0x15, 0]), bytesOf('@AY').concat([0x15, 0]),
       bytesOf('XAY').concat([0x16, 0]), bytesOf('XAY').concat([0x1c, 0]), bytesOf('XAY').concat([0x14, 0]),
-      bytesOf('XAY').concat([0x15, 8]), bytesOf('XAY').concat([0x15, 0x40]), bytesOf('XAY').concat([0x15, 0xc0])];
+      bytesOf('XAY').concat([0x15, 8]), bytesOf('XAY').concat([0x15, 0x40]), bytesOf('XAY').concat([0x15, 0xc0]),
+      // Version 2.0 (FMT-042) has the machine byte's bit alone: no other layout.
+      bytesOf('XAY').concat([0x20, 7]), bytesOf('XAY').concat([0x20, 0]), bytesOf('XAY').concat([0x20, 9])];
     for (const c of cases) {
       const input = Array.isArray(c) ? Uint8Array.from(c) : c;
       let r;
@@ -95,7 +97,7 @@ describe('the head: written from the machine row, read back to its machine parts
       expect(r.ok, JSON.stringify(c)).toBe(false);
       expect(typeof r.error === 'string' && r.error.length > 0, JSON.stringify(c)).toBe(true);
     }
-    for (const v of fam.VERSIONS) expect(F.readXay(Uint8Array.from(bytesOf('XAY').concat([v, 7]))).ok, v.toString(16)).toBe(true);
+    for (const v of fam.VERSIONS) expect(F.readXay(Uint8Array.from(bytesOf('XAY').concat([v, v >= 0x20 ? 8 : 7]))).ok, v.toString(16)).toBe(true);
   });
 });
 

@@ -37,7 +37,10 @@ function files(song, machine) {
   const model = App.ui.exportModel;
   const made = model.makeFiles(song, model.cleanChoice({ target: machine, files: ['pt3', 'xay'], own: true }), { untitled: 'Song' });
   const out = {};
-  made.files.forEach((f) => { out[f.id] = Buffer.from(f.bytes).toString('hex'); });
+  // The .xay 2.0 also holds the whole song as set, the ids included
+  // (FMT-042): what plays is its song data, compared byte for byte.
+  const played = (f) => (f.id === 'xay' ? App.formats.readXayFile(f.bytes).data : f.bytes);
+  made.files.forEach((f) => { out[f.id] = Buffer.from(played(f)).toString('hex'); });
   made.errors.forEach((e) => { out[e.id] = 'refused: ' + e.error; });
   return out;
 }

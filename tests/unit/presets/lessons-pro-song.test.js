@@ -13,7 +13,7 @@ load('src/ui/lessons-model.js');
 ['src/ui/song-model.js', 'src/presets/starter-tunes.js'].forEach((f) => load(f));
 const { loadApp } = require('../../../scripts/app-loader.js');
 const App = loadApp(['formats', 'export', 'optimise', 'fixes']);
-const { playsTap } = require('../../helpers/player-runs.js');
+const { playsTap, xayFrames } = require('../../helpers/player-runs.js');
 const z80 = require('../../helpers/z80-harness.js');
 const { appFrames, onTarget, same } = require('../../helpers/golden-songs.js');
 const core = App.core;
@@ -151,9 +151,8 @@ describe('every export of the Pro lesson song plays exactly', () => {
       const model = App.ui.exportModel;
       const made = model.makeFiles(song, model.cleanChoice({ target: machine, files: ['xay'], own: true }), { untitled: 'Song' });
       expect(made.errors, JSON.stringify(made.errors)).toEqual([]);
-      const back = F.readXay(made.files[0].bytes);
-      expect(back.ok).toBe(true);
-      atLeast(F.playCompact(back.data, want.length, null, null, back.layout), want, `.xay on the ${machine}`);
+      // The .xay 2.0 plays its song data on the one complete player (FMT-042).
+      atLeast(xayFrames(made.files[0].bytes, machine, want.length).frames, want, `.xay on the ${machine}`);
       const c = F.buildCompact(onTarget(song, machine), { target: machine });
       expect(c.ok, c.reason).toBe(true);
       atLeast(c.frames, want, `compact form on the ${machine}`);

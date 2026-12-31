@@ -15,7 +15,7 @@ for (const f of ['src/formats/stream.js', 'src/formats/compact.js', 'src/players
   'src/players/game-asm.js', 'src/formats/game.js', 'src/formats/pt3-fit.js']) load(f);
 const z80 = require('../../helpers/z80-harness.js');
 const { appFrames } = require('../../helpers/golden-songs.js');
-const { playsTap } = require('../../helpers/player-runs.js');
+const { playsTap, xayFrames } = require('../../helpers/player-runs.js');
 const core = App.core;
 const F = App.formats;
 const chords = App.ui.chordModel;
@@ -106,9 +106,8 @@ MACHINES.forEach((machine) => {
     it('the .xay, the compact form and the .tap play every frame as the app', () => {
       const made = model.makeFiles(song, model.cleanChoice({ target: machine, files: ['xay'], own: true }), { untitled: 'Song' });
       expect(made.errors).toEqual([]);
-      const back = F.readXay(made.files[0].bytes);
-      expect(back.ok).toBe(true);
-      same(F.playCompact(back.data, want.length, null, null, back.layout), want, `.xay on the ${machine}`);
+      // The .xay 2.0 plays its song data on the one complete player (FMT-042).
+      same(xayFrames(made.files[0].bytes, machine, want.length).frames, want, `.xay on the ${machine}`);
       const c = F.buildCompact(song, { target: machine });
       expect(c.ok).toBe(true);
       same(c.frames, want, `compact form on the ${machine}`);
@@ -203,9 +202,8 @@ describe('a pulse of seventh chords in the exports', () => {
       const want = appFrames(model.songFor(pulse, machine));
       const made = model.makeFiles(pulse, model.cleanChoice({ target: machine, files: ['xay'], own: true }), { untitled: 'Song' });
       expect(made.errors).toEqual([]);
-      const back = F.readXay(made.files[0].bytes);
-      expect(back.ok).toBe(true);
-      same(F.playCompact(back.data, want.length, null, null, back.layout), want, `.xay on the ${machine}`);
+      // The .xay 2.0 plays its song data on the one complete player (FMT-042).
+      same(xayFrames(made.files[0].bytes, machine, want.length).frames, want, `.xay on the ${machine}`);
       const c = F.buildCompact(pulse, { target: machine });
       expect(c.ok).toBe(true);
       same(c.frames, want, `compact form on the ${machine}`);

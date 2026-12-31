@@ -129,7 +129,23 @@ function playsXay(song, machine) {
   same(F().playCompact(back.data, want.length, null, null, back.layout), want, `.xay on the ${machine}`);
   return x;
 }
+// A .xay 2.0 file (FMT-042) played as a program plays it: reopened by the
+// app's reader, its song data loaded at 50,000 beside the one complete
+// player's Player only build of the reopened song (EXP-044), Start once,
+// then n frames of Play. -> { frames, song, machine }; the file must open.
+const XAY_AT = 50000;
+function xayFrames(bytes, machine, n) {
+  const r = F().readXayFile(bytes);
+  expect(r.ok).toBe(true);
+  const player = F().buildGame(global.App.core.loopCut(r.song), { target: machine, what: 'player', songAddress: XAY_AT });
+  expect(player.ok).toBe(true);
+  const m = z80.createMachine({ model: MODEL[machine] });
+  m.load(player.address, player.bin);
+  m.load(XAY_AT, r.data);
+  const frames = z80.playFrames(m, { start: player.entries.start, play: player.entries.play, frames: n }).frames;
+  return { frames, song: r.song, machine: r.machine };
+}
 // keepsSmaller retired with the choice of form (EXP-044): no export keeps
 // the smaller of the compact and stream forms.
 
-module.exports = { MODEL, same, fromFirstPlay, firstPlayIndex, playsTap, playsGame, playsXay };
+module.exports = { MODEL, same, fromFirstPlay, firstPlayIndex, playsTap, playsGame, playsXay, xayFrames };

@@ -4,9 +4,9 @@
 // a label on every cell that holds something, make on the 128K and the
 // Pentagon the same register frames and every export byte for byte as the
 // same songs unlabelled (PT3 or its reason, .psg, .ym, .vgm, .musicxml,
-// .xay, and in each song form the .tap, .tzx, .asm and bare binaries and
-// the builds behind them). Only the project file holds them, and it opens
-// again with them.
+// the .xay's song data, and in each song form the .tap, .tzx, .asm and
+// bare binaries and the builds behind them). Only the project file and the
+// song a .xay holds (FMT-042) hold them, and each opens again with them.
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -38,14 +38,24 @@ function labelAll(song) {
   return n;
 }
 
-// What a measure holds apart from the project file.
+// What a measure holds apart from the project file and the .xay, which
+// holds the whole song as the project file does (FMT-042); the .xay's song
+// data, what a machine plays, is compared on its own below.
 function withoutProject(m) {
   const out = JSON.parse(JSON.stringify(m));
   ['quick', 'exports'].forEach((k) => {
     if (!out[k]) return;
-    Object.keys(out[k].files).forEach((f) => { if (f.startsWith('project') || / project /.test(f)) delete out[k].files[f]; });
+    Object.keys(out[k].files).forEach((f) => { if (f.startsWith('project') || / project /.test(f) || /^xay /.test(f)) delete out[k].files[f]; });
   });
   return out;
+}
+// A .xay 2.0 reopened: its song data, and the song it holds.
+function xayOf(song, machine) {
+  const made = App.formats.writeXay(song, { target: machine });
+  expect(made.ok).toBe(true);
+  const r = App.formats.readXayFile(made.bytes);
+  expect(r.ok).toBe(true);
+  return r;
 }
 
 describe('labels never reach a machine export', () => {
@@ -63,6 +73,13 @@ describe('labels never reach a machine export', () => {
         const a = withoutProject(G.measure(plain, machine, ['quick', 'exports']));
         const b = withoutProject(G.measure(song, machine, ['quick', 'exports']));
         expect([machine, b]).toEqual([machine, a]);
+        // The .xay: its song data byte for byte as the unlabelled song's; the
+        // labels only in the song it holds, as in the project file.
+        const xa = xayOf(plain, machine);
+        const xb = xayOf(song, machine);
+        expect(Buffer.from(xb.data).toString('hex'), machine + ' .xay song data').toBe(Buffer.from(xa.data).toString('hex'));
+        expect(xb.song.patterns.map((p) => p.labels)).toEqual(song.patterns.map((p) => p.labels));
+        expect(xb.song.labels).toEqual(song.labels);
       });
     });
   });

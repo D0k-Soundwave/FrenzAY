@@ -157,7 +157,8 @@ describe('the pipeline list', () => {
     const s = App.core.createSong({ rows: 4, speed: 3, target: { machine: 'NEXT' } });
     expect(F.exportFor('xay', s, {}).id).toBe('export.pipeline.unknown');
     const on = App.ui.exportModel.songFor(App.core.createSong({ rows: 4, speed: 3 }), 'PENTAGON');
-    const direct = F.exportXay(on, { target: 'PENTAGON' });
+    // The .xay is the 2.0 file (FMT-042): xay.js's writer.
+    const direct = F.writeXay(on, { target: 'PENTAGON' });
     const piped = F.exportFor('xay', on, { target: 'PENTAGON' });
     expect(piped.ok).toBe(true);
     expect(Buffer.from(piped.bytes).equals(Buffer.from(direct.bytes))).toBe(true);

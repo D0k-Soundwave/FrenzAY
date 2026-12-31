@@ -13,7 +13,7 @@ const { describe, it, expect, load } = require('../helpers/harness.js');
   'src/presets/styles.js', 'src/presets/songs.js', 'src/ui/start-model.js'].forEach((f) => load(f));
 const { loadApp } = require('../../scripts/app-loader.js');
 const App = loadApp(['formats', 'export', 'optimise', 'fixes']);
-const { playsTap } = require('../helpers/player-runs.js');
+const { playsTap, xayFrames } = require('../helpers/player-runs.js');
 const z80 = require('../helpers/z80-harness.js');
 const { appFrames, onTarget, same } = require('../helpers/golden-songs.js');
 const core = App.core;
@@ -98,9 +98,8 @@ describe('the Spectrum files play every frame as the app', () => {
       atLeast(c.frames, want, `compact form on the ${machine}`);
       const made = model.makeFiles(song, model.cleanChoice({ target: machine, files: ['xay'], own: true }), { untitled: 'Song' });
       expect(made.errors).toEqual([]);
-      const back = F.readXay(made.files[0].bytes);
-      expect(back.ok).toBe(true);
-      atLeast(F.playCompact(back.data, want.length, null, null, back.layout), want, `.xay on the ${machine}`);
+      // The .xay 2.0 plays its song data on the one complete player (FMT-042).
+      atLeast(xayFrames(made.files[0].bytes, machine, want.length).frames, want, `.xay on the ${machine}`);
     });
 
     it(`stream form on the ${machine}`, () => {

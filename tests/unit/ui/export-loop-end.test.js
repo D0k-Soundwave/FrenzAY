@@ -41,7 +41,24 @@ const OUTRO_LINE = 'export.outro-left-out';
 const notesOf = (song, files) => model.makeFiles(song, { target: 'ZX128', files }, {}).notes.map((n) => n.note.id);
 
 describe('the files that loop for ever hold the song to the loop end (point 4)', () => {
-  for (const id of ['pt3', 'xay', 'psg', 'ym', 'vgm', 'tap', 'asm']) {
+  // The .xay 2.0 holds the whole song (FMT-042): its song data is the song
+  // cut at the loop end, and its song section reopens the whole song.
+  it('xay: the song data is the song cut at the loop end, and the file reopens as the whole song', () => {
+    const fileOf = (song) => App.formats.readXayFile(Uint8Array.from(bytesOf(song, 'xay')));
+    const s = withOutro();
+    const cut = loopCut(s);
+    expect(cut).not.toBe(s);
+    const r = fileOf(s);
+    expect(r.ok).toBe(true);
+    expect(Array.from(r.data)).toEqual(Array.from(fileOf(cut).data));
+    const whole = song3();
+    whole.loopPosition = 1;
+    expect(Array.from(r.data)).not.toEqual(Array.from(fileOf(whole).data));
+    const saved = (song) => JSON.parse(App.core.writeProject(song).text).song;
+    expect(saved(r.song)).toEqual(saved(s));
+    expect(saved(r.song)).not.toEqual(saved(cut));
+  });
+  for (const id of ['pt3', 'psg', 'ym', 'vgm', 'tap', 'asm']) {
     it(id + ': the same file as the song cut at the loop end', () => {
       const s = withOutro();
       const cut = loopCut(s);

@@ -567,8 +567,8 @@
     'asm:slow-memory': 'export.game.slow-memory', 'asm:paged': 'export.game.paged',
     'asm:scratch': 'export.game.scratch',
     'asm:bank-frees': 'export.bank.frees',
-    // The XAY 1.5 savings used (15.7).
-    'tap:xay-items': 'export.xay-items', 'asm:xay-items': 'export.xay-items', 'xay:xay-items': 'export.xay-items', 'xay:line-starts': 'export.xay.line-starts', 'xay:tempo-cost': 'export.tempo-cost', 'tap:tempo-cost': 'export.tempo-cost', 'asm:tempo-cost': 'export.tempo-cost',
+    // True tempo's cost (17.2.5) and the .xay's own lines.
+    'xay:line-starts': 'export.xay.line-starts', 'xay:tempo-cost': 'export.tempo-cost', 'tap:tempo-cost': 'export.tempo-cost', 'asm:tempo-cost': 'export.tempo-cost',
     // Two channels with a buzz move at once (compact-player-spec.md 19.3): a stand-in.
     'xay:buzz-moves-shared': 'export.buzz-moves-shared', 'tap:buzz-moves-shared': 'export.buzz-moves-shared', 'asm:buzz-moves-shared': 'export.buzz-moves-shared',
     // A song address typed for a song only the stream player holds (a stand-in).
@@ -590,7 +590,7 @@
     'vgm:text-character': true, 'tap:form-compact': true, 'tap:form-lite': true, 'tap:form-stream': true, 'tap:form-stream-cannot': true,
     'tap:form-stream-big': true, 'tap:form-asked': true, 'tap:form-chosen': true, 'asm:form-chosen': true, 'tap:form-memory': true, 'asm:form-memory': true, 'tap:banks': true, 'tap:loop-unsettled': true,
     'asm:form-compact': true, 'asm:form-lite': true, 'asm:form-stream': true, 'asm:form-stream-cannot': true,
-    'asm:form-stream-big': true, 'asm:form-asked': true, 'tap:form-one': true, 'asm:form-one': true, 'asm:fade-in': true, 'tap:trimmed': true, 'asm:trimmed': true, 'tap:packed': true, 'asm:scratch': true, 'tap:xay-items': true, 'asm:xay-items': true, 'xay:xay-items': true, 'xay:line-starts': true
+    'asm:form-stream-big': true, 'asm:form-asked': true, 'tap:form-one': true, 'asm:form-one': true, 'asm:fade-in': true, 'tap:trimmed': true, 'asm:trimmed': true, 'tap:packed': true, 'asm:scratch': true, 'xay:line-starts': true
   };
 
   // Why the compact player cannot hold a song, by the id the exporter gave
@@ -643,6 +643,10 @@
   // -> { text, amber }, or null where the view does not say it.
   function sentence(file, note, view) {
     if (view === 'simple' && PRO_ONLY[file + ':' + note.id]) return null;
+    // The compact reference's savings (15.7) are no longer said: every export
+    // plays the one complete player (EXP-044) and the .xay holds the whole
+    // song (FMT-042), so no ready check has a "Made smaller with" line.
+    if (note.id === 'xay-items') return null;
     var values = {};
     var v = note.values || {};
     for (var k in v) if (Object.prototype.hasOwnProperty.call(v, k)) values[k] = v[k];
@@ -650,10 +654,6 @@
     if (values.way) values.way = ui.t('export.word.' + values.way);
     if (values.set) values.set = ui.t('export.word.' + values.set);
     if (typeof values.addr === 'number') values.addr = String(values.addr).replace(/\B(?=(\d{3})+$)/g, ',');
-    // The savings kept and the parts a player needs, in words (help text AF).
-    if (Array.isArray(values.items)) values.items = values.items.map(function (x) {
-      return ui.t('export.item.' + x);
-    }).join(', ');
     // A player's parts on screen (help text AK): the finer parts by their
     // group, each group once; the hover card lists every part by its name.
     if (Array.isArray(values.features)) {
@@ -909,13 +909,10 @@
         if (tr.ok && songApart !== null && !tr.spectrum.songBlock) tr.notes = tr.notes.concat([{ id: 'not-apart', values: {} }]);
         return tr;
       }
-      // The song data alone, as the compact player reads it (help text AF).
-      case 'xay': {
-        var x = f.exportFor('xay', looped, { target: song.target.machine });
-        if (!x.ok) return { ok: false, error: reasonWords(x.id.replace(/^export\.reason\./, ''), x.values, null) };
-        x.notes = (x.items && x.items.length ? [{ id: 'xay-items', values: { items: x.items } }] : []).concat(x.notes || []);
-        return x;
-      }
+      // The .xay (FMT-042, xay.js): the one player's song data to the loop
+      // end, then the whole song as the project file holds it, so the song
+      // goes in whole (the writer cuts the data at the loop itself).
+      case 'xay': return heldWords(f.exportFor('xay', song, { target: song.target.machine }));
       case 'asm': {
         // The details row as typed: a number in decimal or hex, an empty
         // working memory for the first multiple of 256 after the block.

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // REQ: EXP-008, EXP-012, EXP-013, FMT-003, NFR-007. The Export dialog's
-// workings for XAY 1.5 (help text AF, 26 November 2026): the .xay tile in
+// workings for the .xay (help text AF, 26 November 2026; the 2.0 file of
+// FMT-042 since 31 December 2026): the .xay tile in
 // Pro view under the other formats, its file and what the ready check says
 // of it; the PT3 refusal then naming .xay; the .tap tile's Address and Song
 // address in Pro view (docs/design/game-export.md section 2, the fields of
@@ -11,7 +12,7 @@ const { describe, it, expect, load } = require('../../helpers/harness.js');
 const fs = require('node:fs');
 const z80 = require('../../helpers/z80-harness.js');
 const simple = require('../../helpers/simple-songs.js');
-const { appFrames, pt3 } = require('../../helpers/golden-songs.js');
+const { pt3 } = require('../../helpers/golden-songs.js');
 
 const App = load('src/ui/export-model.js');
 load('src/presets/sound-library.js');
@@ -31,9 +32,6 @@ function tune(title) {
 }
 const choice = (files, extra) => model.cleanChoice(Object.assign({ target: 'ZX128', files, own: true }, extra || {}));
 const texts = (lines) => lines.map((l) => l.text);
-function same(a, b, what) {
-  for (let i = 0; i < b.length; i++) for (let r = 0; r < 14; r++) if (a[i][r] !== b[i][r]) throw new Error(`${what} frame ${i} reg ${r}`);
-}
 
 // Every Spectrum export plays the one complete player (EXP-044).
 load('src/formats/mixed.js');
@@ -61,42 +59,48 @@ describe('the .xay tile (help text AF): Pro view, with the other formats', () =>
     expect(made.files.map((f) => f.name)).toEqual(['Neon Harbour.tap']);
   });
 
-  it('makes {name}.xay: X, A, Y, version #15, the layout byte, then song data that plays as the app', () => {
+  // The .xay is the 2.0 file (FMT-042, src/formats/xay.js): the one
+  // player's song data, then the whole song.
+  const savedOf = (x) => JSON.parse(core.writeProject(x).text).song;
+  it('makes {name}.xay: X, A, Y, version #20, the layout byte, the machine byte, the one player\'s song data, then the song itself', () => {
     const song = pt3('moonlight.pt3');
     song.title = 'Moonlight';
     const made = model.makeFiles(song, choice(['xay']), { untitled: 'Untitled song' });
     expect(made.errors).toEqual([]);
     expect(made.files.map((f) => f.name)).toEqual(['Moonlight.xay']);
     const bytes = made.files[0].bytes;
-    expect(Array.from(bytes.subarray(0, 4))).toEqual([0x58, 0x41, 0x59, 0x15]);
-    expect(Array.from(bytes)).toEqual(Array.from(F.exportXay(song, { target: 'ZX128' }).bytes));
-    const back = F.readXay(bytes);
+    expect(Array.from(bytes.subarray(0, 6))).toEqual([0x58, 0x41, 0x59, 0x20, 0x08, 0]);
     // Made for the 128K (the export's first choice): the song there, its tempo kept.
-    const want = appFrames(song, 'ZX128');
-    same(F.playCompact(back.data, want.length, null, null, back.layout), want, '.xay');
+    const on = model.songFor(song, 'ZX128');
+    expect(Array.from(bytes)).toEqual(Array.from(F.writeXay(on, { target: 'ZX128' }).bytes));
+    const back = F.readXaySong(bytes);
+    expect(back.ok).toBe(true);
+    expect(JSON.stringify(back.song)).toBe(JSON.stringify(savedOf(on)));
+    expect(Array.from(back.data)).toEqual(Array.from(F.buildGame(core.loopCut(on), { target: 'ZX128', what: 'data' }).data));
   });
 
-  it('a song with parts is made as .xay too (the compact form holds it), on the target chosen', () => {
+  it('a song with parts is made as .xay too, its parts kept, on the target chosen', () => {
     const song = simple.simpleSong(App, simple.SONGS['four parts']);
     for (const target of ['ZX128', 'PENTAGON']) {
       const made = model.makeFiles(song, choice(['xay'], { target }), { untitled: 'Untitled song' });
       expect(made.errors).toEqual([]);
-      const back = F.readXay(made.files[0].bytes);
+      const back = F.readXaySong(made.files[0].bytes);
+      expect(back.ok).toBe(true);
+      expect(back.machine).toBe(target);
       const s = model.songFor(song, target);
-      const want = appFrames(s);
-      same(F.playCompact(back.data, want.length, null, null, back.layout), want, '.xay ' + target);
+      expect(back.song.patterns.some((p) => p.parts)).toBe(true);
+      expect(JSON.stringify(back.song)).toBe(JSON.stringify(savedOf(s)));
     }
   });
 
-  it('the ready check says what the .xay holds; a song the compact form cannot hold is said, in words, and nothing is written', () => {
-    const lines = texts(model.readyCheck(pt3('moonlight.pt3'), choice(['xay']), 'pro'));
-    expect(lines.some((l) => l.startsWith('Made smaller with: '))).toBe(true);
+  it('a note below C-1, which the compact form refused, is written and reopens as set (FMT-042)', () => {
     const s = tune();
     s.patterns[0].channels['1A'][0] = { note: 22, sample: 0 };      // below C-1
     const made = model.makeFiles(s, choice(['xay']), { untitled: 'Untitled song' });
-    expect(made.files).toEqual([]);
-    expect(made.errors.map((e) => e.error)).toEqual(['a note is outside C-1 to B-8']);
-    expect(texts(model.readyCheck(s, choice(['xay']), 'pro'))).toContain("Neon Harbour.xay can’t be made: a note is outside C-1 to B-8");
+    expect(made.errors).toEqual([]);
+    const back = F.readXaySong(made.files[0].bytes);
+    expect(back.ok).toBe(true);
+    expect(back.song.patterns[0].channels['1A'][0].note).toBe(22);
   });
 
   it('with .xay offered, a song PT3 cannot play exactly is pointed to .xay, .tap and .asm (pt3.export.not-fit-next)', () => {
@@ -218,11 +222,13 @@ describe('help text AF: the .tap and .asm ready-check lines in their final words
     expect(say('asm', 'trimmed', { n: 51 })).toBe('The player carries only what this song uses: 51 bytes smaller than the whole player.');
     expect(say('tap', 'packed', { n: 489 })).toBe('The file is packed and unpacks itself when it loads, once, before the music starts: 489 bytes smaller.');
     expect(say('asm', 'needs', { features: ['noise', 'envelope'] })).toBe('This song needs a player with: buzz and hiss.');
-    expect(say('tap', 'xay-items', { items: ['rule', 'endings', 'shifted', 'numbered', 'counts', 'loopRegs'] }))
-      .toBe('Made smaller with: volume rows worked out at the start, shared endings, shifted copies, numbered tracks, a shorter header, register writes in a loop.');
-    // An item not yet worded is said by its stand-in line.
-    expect(say('tap', 'xay-items', { items: ['rule', 'selfState'] }))
-      .toBe('Made smaller with: volume rows worked out at the start, ' + App.ui.t('export.item.selfState') + '.');
+    // The compact reference's savings are no longer said, in any file or view
+    // (FMT-042, EXP-044: no ready check has a "Made smaller with" line).
+    for (const file of ['tap', 'asm', 'xay']) {
+      for (const view of ['pro', 'simple']) {
+        expect(model.sentence(file, { id: 'xay-items', values: { items: ['rule', 'endings', 'selfState'] } }, view), file + ' ' + view).toBe(null);
+      }
+    }
     // Every part is said by its group (help text AK), the older parts too;
     // the hover list and the .asm header keep each part's own name.
     const FEATURES = {
@@ -292,8 +298,12 @@ describe('help text AF: the .tap and .asm ready-check lines in their final words
   });
 
   it('no stand-in id of these lines is left in the text table or the code', () => {
-    const ids = ['export.form.trimmed', 'export.packed', 'export.needs', 'export.xay-items', 'export.tap.not-apart'];
-    for (const x of ['rule', 'endings', 'shifted', 'numbered', 'counts', 'loopRegs']) ids.push('export.item.' + x);
+    const ids = ['export.form.trimmed', 'export.packed', 'export.needs', 'export.tap.not-apart'];
+    // The savings line and its words are taken out (FMT-042), not left as stand-ins.
+    for (const id of ['export.xay-items'].concat(['rule', 'endings', 'shifted', 'numbered', 'counts', 'loopRegs', 'selfState', 'bars'].map((x) => 'export.item.' + x))) {
+      expect(App.ui.hasString(id), id).toBe(false);
+      expect(App.ui.hasString('placeholder.' + id), 'placeholder.' + id).toBe(false);
+    }
     for (const x of ['noise', 'envelope', 'ornaments', 'effects', 'volume-slides', 'channel-volumes', 'many-sounds', 'many-ornaments',
       'shared-endings', 'shifted-copies', 'events', 'stream-player']) ids.push('export.feature.' + x);
     for (const id of ids) {
@@ -315,6 +325,6 @@ describe('help text AF: the .tap and .asm ready-check lines in their final words
     const lines = texts(model.readyCheck(pt3('moonlight.pt3'), choice(['tap'], { form: 'compact' }), 'pro'));
     expect(lines.some((l) => /^The player carries only what this song uses: [\d,]+ bytes smaller than the whole player\.$/.test(l))).toBe(true);
     expect(lines.some((l) => /^The file is packed and unpacks itself when it loads, once, before the music starts: [\d,]+ bytes smaller\.$/.test(l))).toBe(true);
-    expect(lines.some((l) => l.startsWith('Made smaller with: '))).toBe(true);
+    expect(lines.some((l) => l.startsWith('Made smaller with: '))).toBe(false);
   });
 });

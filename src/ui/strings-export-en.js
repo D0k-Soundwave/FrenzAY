@@ -220,25 +220,14 @@
     'export.game.scratch': 'Your program may use {from} to {to} between calls to {play}.',
     'export.game.data-only': 'The song data alone, {n} bytes. Load it anywhere and give the player its address.',
     // Help text AF: the needs line (in place of export.game.needs: the app
-    // keeps no record of the last player exported), the savings the search
-    // kept (15.7) and the names of a player's parts (game-export.md 2).
+    // keeps no record of the last player exported) and the names of a
+    // player's parts (game-export.md 2).
     'export.needs': 'This song needs a player with: {features}.',
-    'export.xay-items': 'Made smaller with: {items}.',
     // Stand-in until worded: sounds started at a line in the .xay file.
     'export.buzz-moves-shared': 'Two channels move the buzz at once for {n} frames; the last of A, B and C is heard.',
     'export.xay.line-starts': '{n} notes start part-way through a longer sound, so their own sounds are not stored.',
     // Help text AV: what keeping the tempo exact costs (EDT-020).
     'export.tempo-cost': { pro: 'The exact tempo takes {n} bytes.', simple: 'Keeping the tempo exact takes {n} bytes.' },
-    'export.item.rule': 'volume rows worked out at the start',
-    'export.item.endings': 'shared endings',
-    'export.item.shifted': 'shifted copies',
-    'export.item.numbered': 'numbered tracks',
-    'export.item.counts': 'a shorter header',
-    'export.item.loopRegs': 'register writes in a loop',
-    // Stand-in until worded: player state held in its own code (15.6).
-    'export.item.selfState': "the player's state kept in its own code",
-    // Stand-in until worded: repeated bars stored once (EXP-008).
-    'export.item.bars': 'repeated bars stored once',
     'export.feature.noise': 'noise',
     'export.feature.envelope': 'the envelope',
     'export.feature.ornaments': 'ornaments',

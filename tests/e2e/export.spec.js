@@ -538,7 +538,7 @@ test('with .asm ticked: "Music volume and fade" is off at first, and the ready c
 
 // A player kept in read-only memory (help text export.rom-safe): a Pro tick
 // on the .asm row, off at first; ticked, the export is made without the
-// player state in its own code, so "Made smaller with:" never names it.
+// player state in its own code, and no line names that state.
 test('with .asm ticked: "Player in read-only memory" is off at first and ticked leaves the state out of the code', PLATFORM, async ({ page }) => {
   await open(page);
   await openExport(page);
@@ -610,7 +610,7 @@ test('a song PT3 cannot play exactly, in Pro view: the .pt3 tile says the reason
   await expect(ready).toContainText('Save it as .xay, or as a .tap or .asm, which carry');
 });
 
-// XAY 1.5 in the Export dialog (help text AF, 26 November 2026).
+// The .xay in the Export dialog (help text AF, 26 November 2026; version 2.0, FMT-042).
 test('the .xay tile: in Pro view after .pt3, worded "XAY song file", and it writes {name}.xay', PLATFORM, async ({ page }) => {
   await open(page, 'none');
   await openExport(page);
@@ -626,7 +626,8 @@ test('the .xay tile: in Pro view after .pt3, worded "XAY song file", and it writ
   const file = await download;
   expect(file.suggestedFilename()).toBe('Neon Harbour.xay');
   const bytes = fs.readFileSync(await file.path());
-  expect(Array.from(bytes.subarray(0, 4))).toEqual([0x58, 0x41, 0x59, 0x15]);
+  // The .xay 2.0 head (FMT-042): version #20, file layout #08 (the machine byte follows).
+  expect(Array.from(bytes.subarray(0, 5))).toEqual([0x58, 0x41, 0x59, 0x20, 0x08]);
 });
 
 test('in Simple view the dialog draws no .xay tile', PLATFORM, async ({ page }) => {

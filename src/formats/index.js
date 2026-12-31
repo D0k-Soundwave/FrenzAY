@@ -41,7 +41,7 @@
       id: 'spectrum',
       family: 'spectrum',
       files: Object.freeze(['tap', 'tzx', 'asm', 'xay']),
-      makers: Object.freeze({ tap: 'exportTap', asm: 'exportGame', xay: 'exportXay' }),
+      makers: Object.freeze({ tap: 'exportTap', asm: 'exportGame', xay: 'writeXay' }),
       wraps: Object.freeze({ tzx: Object.freeze({ from: 'tap', by: 'tzxFromTap' }) }),
       build: 'buildSpectrum',
       game: 'buildGame'

@@ -19,7 +19,9 @@ const { fixture, pt3, onTarget } = require('../../helpers/golden-songs.js');
 const share = App.ui.shareModel;
 const exportModel = App.ui.exportModel;
 
-const GAME = ['src/players/game-bin.js', 'src/players/game-asm.js', 'src/allocator/effect-room.js', 'src/formats/game.js'];
+// The .xay writer builds the one complete player's song data (FMT-042), so it
+// comes with the game files; Share makes no .xay.
+const GAME = ['src/players/game-bin.js', 'src/players/game-asm.js', 'src/allocator/effect-room.js', 'src/formats/game.js', 'src/formats/xay-reference.js', 'src/formats/xay.js'];
 // In Share for the complete player's .tap with effects (EXP-044).
 const BANK = 'src/formats/effect-bank.js';
 const TIME = 'src/formats/frame-time.js';

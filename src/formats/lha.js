@@ -11,7 +11,15 @@
 //   wrapLh0(filename, data)  -> the same with the data as it is (method
 //                               -lh0-); kept for reading tests and tools,
 //                               not used for any file the app saves
-//   packLh5(data)            -> the compressed data alone
+//   packLh5(data, options)   -> the compressed data alone; options.dictionary:
+//                               bytes placed in the window before the data
+//                               (matches may reach back into them), never
+//                               written out: the reader must be given the
+//                               same bytes (the .xay song section, FMT-042)
+//   unpackLh5(b, from, to, size, prefix)
+//                            -> { data, ranOut } or { error }: size bytes
+//                               read from b[from..to); prefix: the same
+//                               bytes the packer was given as its dictionary
 //   unwrapLha(bytes)         -> { ok: true, filename, data, method, level, warnings }
 //                               or { ok: false, error }; never throws
 //   isLha(bytes)             -> true or false
@@ -204,7 +212,9 @@
   // (0 = the byte before). The longest match among the 64 most recent
   // places the next three bytes were seen.
   var MOST_TRIES = 64;
-  function findMatches(data) {
+  // start: the first place coded (the places before it are the dictionary,
+  // only searched).
+  function findMatches(data, start) {
     var symbols = [];
     var distances = [];
     var heads = {};
@@ -214,7 +224,9 @@
       if (heads[key]) heads[key].push(i);
       else heads[key] = [i];
     };
-    var i = 0;
+    var first = start || 0;
+    for (var q = 0; q < first; q++) add(q);
+    var i = first;
     while (i < data.length) {
       var best = 0;
       var from = 0;
@@ -275,12 +287,22 @@
 
   // options are for testing the reader with forms the best packing does
   // not produce: { blockCodes: codes in a block (16,384 unless given),
-  // lengthAlphabet: 19 code lengths to use for the length alphabet }
+  // lengthAlphabet: 19 code lengths to use for the length alphabet }, and
+  // dictionary (above).
   function packLh5(input, options) {
     var data = asBytes(input);
     var o = options || {};
     var blockCodes = o.blockCodes >= 1 && o.blockCodes <= 65535 ? Math.floor(o.blockCodes) : 16384;
-    var found = findMatches(data);
+    var dict = o.dictionary ? asBytes(o.dictionary) : null;
+    var found;
+    if (dict && dict.length) {
+      var all = new Uint8Array(dict.length + data.length);
+      all.set(dict, 0);
+      all.set(data, dict.length);
+      found = findMatches(all, dict.length);
+    } else {
+      found = findMatches(data);
+    }
     var w = new BitWriter();
     var i;
     for (var start = 0; start < found.symbols.length; start += blockCodes) {
@@ -568,11 +590,15 @@
   }
 
   // -> { data, ranOut } or { error }
-  function unpackLh5(b, from, to, size) {
+  function unpackLh5(b, from, to, size, prefix) {
     var damaged = { error: 'The compressed data in the archive is damaged.' };
-    var out = new Uint8Array(size);
+    var pre = prefix ? asBytes(prefix) : null;
+    var start = pre ? pre.length : 0;
+    var out = new Uint8Array(start + size);
+    if (pre) out.set(pre, 0);
     var reader = new BitReader(b, from, to);
-    var pos = 0;
+    var pos = start;
+    size += start;
     while (pos < size) {
       // A block: how many codes it holds, then the three sets of codes.
       var left = reader.bits(16);
@@ -610,7 +636,7 @@
     }
     // ranOut: bytes were needed past the end of the data. Sound data never
     // needs any, so the caller's check value will not match.
-    return { data: out, ranOut: reader.over > 0 };
+    return { data: start ? out.subarray(start) : out, ranOut: reader.over > 0 };
   }
 
   // ------------------------------------------------------------------ read
@@ -660,6 +686,7 @@
   formats.wrapLh0 = wrapLh0;
   formats.wrapLh5 = wrapLh5;
   formats.packLh5 = packLh5;
+  formats.unpackLh5 = unpackLh5;
   formats.unwrapLha = unwrapLha;
   formats.crc16 = crc16;
 })();

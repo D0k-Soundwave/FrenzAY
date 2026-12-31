@@ -10,6 +10,7 @@
 // machines.
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
+const { xayFrames } = require('../../helpers/player-runs.js');
 ['src/ui/simple-model.js', 'src/ui/roll-model.js', 'src/ui/write-tools-model.js', 'src/ui/drum-model.js', 'src/ui/chord-model.js',
   'src/presets/part-sounds.js', 'src/presets/sound-library.js', 'src/ui/sounds-model.js', 'src/presets/beats.js', 'src/presets/chord-sets.js',
   'src/presets/styles.js', 'src/presets/songs.js', 'src/ui/start-model.js', 'src/presets/starter-tunes.js'].forEach((f) => load(f));
@@ -239,9 +240,8 @@ describe('whole-note hiss in every shipped song', () => {
         const want = appFrames(model.songFor(song, machine));
         const made = model.makeFiles(song, model.cleanChoice({ target: machine, files: ['xay'], own: true }), { untitled: 'Song' });
         expect(made.errors).toEqual([]);
-        const back = F.readXay(made.files[0].bytes);
-        expect(back.ok).toBe(true);
-        same(F.playCompact(back.data, want.length, null, null, back.layout), want, `${id} .xay on the ${machine}`);
+        // The .xay 2.0 plays its song data on the one complete player (FMT-042).
+        same(xayFrames(made.files[0].bytes, machine, want.length).frames, want, `${id} .xay on the ${machine}`);
         const c = F.buildCompact(song, { target: machine });
         expect(c.ok).toBe(true);
         same(c.frames, want, `${id} compact form on the ${machine}`);

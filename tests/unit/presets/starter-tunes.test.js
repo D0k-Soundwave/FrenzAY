@@ -15,7 +15,7 @@ const { loadApp } = require('../../../scripts/app-loader.js');
 const App = loadApp(['formats', 'export', 'optimise', 'fixes']);
 const z80 = require('../../helpers/z80-harness.js');
 const { appFrames } = require('../../helpers/golden-songs.js');
-const { firstPlayIndex } = require('../../helpers/player-runs.js');
+const { firstPlayIndex, xayFrames } = require('../../helpers/player-runs.js');
 const S = App.ui.startModel;
 const core = App.core;
 const F = App.formats;
@@ -478,9 +478,8 @@ function tuneTests(def) {
         const want = appFrames(model.songFor(song, machine));
         const made = model.makeFiles(song, model.cleanChoice({ target: machine, files: ['xay'], own: true }), { untitled: 'Song' });
         expect(made.errors).toEqual([]);
-        const back = F.readXay(made.files[0].bytes);
-        expect(back.ok).toBe(true);
-        same(F.playCompact(back.data, want.length, null, null, back.layout), want, `${def.id} .xay on the ${machine}`);
+        // The .xay 2.0 plays its song data on the one complete player (FMT-042).
+        same(xayFrames(made.files[0].bytes, machine, want.length).frames, want, `${def.id} .xay on the ${machine}`);
         const c = F.buildCompact(song, { target: machine });
         expect(c.ok).toBe(true);
         same(c.frames, want, `${def.id} compact form on the ${machine}`);

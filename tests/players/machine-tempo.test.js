@@ -11,6 +11,7 @@
 // noise period on its row.
 'use strict';
 const { describe, it, expect, load } = require('../helpers/harness.js');
+const { xayFrames } = require('../helpers/player-runs.js');
 const { appFrames } = require('../helpers/golden-songs.js');
 
 const App = load('src/ui/export-model.js');
@@ -224,10 +225,9 @@ describe('the compact form holds every song it can hold exactly: .xay offered (E
         const song = App.ui.startModel.buildSong(def);
         const made = model.makeFiles(song, model.cleanChoice({ target: machine, files: ['xay'], own: true }), { untitled: 'Song' });
         expect(made.errors).toEqual([]);
-        const back = F.readXay(made.files[0].bytes);
-        expect(back.ok).toBe(true);
         const want = appFrames(model.songFor(song, machine));
-        same(F.playCompact(back.data, want.length, null, null, back.layout), want, `.xay on the ${machine}`);
+        // The .xay 2.0 plays its song data on the one complete player (FMT-042).
+        same(xayFrames(made.files[0].bytes, machine, want.length).frames, want, `.xay on the ${machine}`);
       });
     }
   }
@@ -243,10 +243,9 @@ describe('the compact form holds every song it can hold exactly: .xay offered (E
         const song = App.ui.startModel.buildStarter(style.id);
         const made = model.makeFiles(song, model.cleanChoice({ target: machine, files: ['xay'], own: true }), { untitled: 'Song' });
         expect(made.errors).toEqual([]);
-        const back = F.readXay(made.files[0].bytes);
-        expect(back.ok).toBe(true);
         const want = appFrames(model.songFor(song, machine));
-        same(F.playCompact(back.data, want.length, null, null, back.layout), want, `.xay on the ${machine}`);
+        // The .xay 2.0 plays its song data on the one complete player (FMT-042).
+        same(xayFrames(made.files[0].bytes, machine, want.length).frames, want, `.xay on the ${machine}`);
       });
     }
   }

@@ -1461,9 +1461,13 @@
       if (ctx) open(ctx, e);
     });
     if (o.main) {
-      var pressedAt = 0;
+      // The second press of this pair was already judged by the press below (whatever the item
+      // answered): the browser's own double click of the same two presses is not judged again.
+      // Held until the next press, not for a time: on a busy page the double click can come
+      // late, and a time left over from an earlier pair must not stand for this one.
+      var judged = false;
       root.addEventListener('dblclick', function (e) {
-        if (e.defaultPrevented || Date.now() - pressedAt < DOUBLE_MS) return;
+        if (e.defaultPrevented || judged) { judged = false; return; }
         var ctx = o.itemAt(e.target, e);
         if (ctx) { e.preventDefault(); o.main(ctx, e); }
       });
@@ -1472,6 +1476,7 @@
       if (o.pressDouble) {
         var lastPress = null;
         root.addEventListener('pointerdown', function (e) {
+          judged = false;
           if (e.button !== 0 || e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) { lastPress = null; return; }
           var now = Date.now();
           var near = e.pointerType === 'mouse' ? DOUBLE_PX : (ui.TOUCH_SLOP || 10);
@@ -1480,7 +1485,9 @@
           if (!was || now - was.t > DOUBLE_MS || Math.hypot(e.clientX - was.x, e.clientY - was.y) > near) return;
           lastPress = null;
           var ctx = o.itemAt(e.target, e);
-          if (ctx && o.main(ctx, e)) { pressedAt = now; e.preventDefault(); e.stopImmediatePropagation(); }
+          if (!ctx) return;
+          judged = true;
+          if (o.main(ctx, e)) { e.preventDefault(); e.stopImmediatePropagation(); }
         }, true);
         // A press that became a drag, or a press anywhere else in between, is no first click.
         root.addEventListener('pointermove', function (e) {

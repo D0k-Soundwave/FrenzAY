@@ -201,10 +201,12 @@ const VIEWS = {
     },
     item: (page) => page.locator('[data-ia-view="pro-roll"] [data-ia-item="0:4"]'),
     // A double click on a note takes it out; on an empty step it adds one (as a click).
-    async double(page) {
+    // between: what happens between the two double clicks (the long-after test lets time pass there).
+    async double(page, between) {
       const before = await count(page, 'pro-roll');
       await VIEWS['pro-roll'].item(page).dblclick({ position: { x: 4, y: 8 } });
       await expect.poll(() => count(page, 'pro-roll')).toBe(before - 1);
+      if (between) await between();
       const b = await page.locator('[data-ia-view="pro-roll"] [data-ia-item="0:8"]').boundingBox();
       const s = await page.locator('.proroll-step[data-row="16"]').boundingBox();
       await page.mouse.dblclick(s.x + s.width / 2, b.y + b.height / 2);
@@ -302,10 +304,12 @@ const VIEWS = {
     },
     item: (page) => page.locator('[data-ia-view="simple-roll"] [data-ia-item="tune:1"]'),
     // A double click on a note takes it out; on an empty step it adds one (as a click).
-    async double(page) {
+    // between: what happens between the two double clicks (the long-after test lets time pass there).
+    async double(page, between) {
       const before = await count(page, 'simple-roll');
       await VIEWS['simple-roll'].item(page).dblclick({ position: { x: 4, y: 4 } });
       await expect.poll(() => count(page, 'simple-roll')).toBe(before - 1);
+      if (between) await between();
       const grid = page.getByRole('group', { name: 'Piano roll' });
       const g = await grid.boundingBox();
       const steps = Number(await grid.getAttribute('data-steps'));
@@ -773,6 +777,24 @@ test.describe('project panel lists', () => {
       await rightClick(page, VIEWS[name].item(page));
       await menu(page).locator('[data-ia-cmd="rename"]').click();
       await expect(page.locator(field)).toBeFocused();
+    });
+  }
+});
+
+// ---- a double click long after the one before (UIX-019): the second press is judged once. A note taken
+// out by a double click, then, after a pause longer than the double-click window (500 ms, DOUBLE_MS in
+// src/ui/interact.js), a double click on an empty step: the step's note is added and stays. A busy page
+// delays the browser's double click in the same way, so a real user's slower hand and a slow machine both
+// met the note being added and taken out again.
+
+test.describe('a double click long after the one before', () => {
+  for (const name of ['simple-roll', 'pro-roll']) {
+    test(`${name}: a double click on an empty step adds a note that stays`, async ({ page }, info) => {
+      test.skip(!!info.project.use.hasTouch, 'mouse: desktop projects');
+      await page.clock.install();
+      await VIEWS[name].open(page);
+      // Twice the double-click window: the earlier pair is over in every reading of it.
+      await VIEWS[name].double(page, () => page.clock.fastForward(1000));
     });
   }
 });

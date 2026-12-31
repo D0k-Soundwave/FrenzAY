@@ -177,6 +177,58 @@ describe('the address checks hold the export back (section 5, help text S.5)', (
     expect(need(less)).toBeLessThan(65536);
   });
 
+  // One packing way too big for one block is that way failing, not the
+  // song (game-export.md section 5): the one player tries the other ways
+  // and refuses only when every way fails, with the least any way needs.
+  it('a packing way past 64 KB is skipped: 108 patterns builds, and its refusal from 16,384 counts what the song needs', () => {
+    const song = huge(108);
+    // At 108 patterns the raw tones on each channel's own sub-stream need
+    // 66,088 bytes of data, the smallest way 54,877 (measured 31 December 2026).
+    const made = App.formats.buildMixed(song, { target: 'ZX128', origin: 32768, work: 0xc000, events: true });
+    expect(made.ok).toBe(true);
+    expect(made.packed.data.length).toBe(54877);
+    // Raw tones on each channel's own sub-stream was the way skipped; raw
+    // tones across channels (62,226 bytes) was still tried.
+    expect(made.tries.some((x) => !x.notePart && !x.across)).toBe(false);
+    expect(made.tries.some((x) => !x.notePart && x.across)).toBe(true);
+    const need = (text) => Number(text.match(/needs ([\d,]+) bytes/)[1].replace(/,/g, ''));
+    const text = blocked(song, { address: '16384' });
+    expect(text).toMatch(/^Long Road is too big for one block in a game: it needs [\d,]+ bytes and 49,152 are free\. Save a \.tap instead, or shorten it\.$/);
+    expect(need(text)).toBeGreaterThan(49152);
+    expect(need(text)).toBeLessThan(65536);
+  });
+
+  it('a song whose raw tones pass 64 KB but whose note part fits 49,152 bytes exports from 16,384', () => {
+    // One phrase of 10 blocks played at 12 pitches: the note part plays it
+    // as calls at a pitch, raw tones cannot, so the worst way is far over
+    // 1.4 times the smallest and passes 64 KB while the smallest fits.
+    const s = createSong({ title: 'Long Road', rows: 64, speed: 3 });
+    s.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
+    let seed = 11;
+    const rnd = (n) => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return (seed >>> 16) % n; };
+    const phrase = Array.from({ length: 10 }, () => [0, 1, 2].map(() => Array.from({ length: 64 }, () => ({ note: 36 + rnd(36), volume: 1 + rnd(15) }))));
+    s.patterns = [];
+    s.positions = [];
+    for (let k = 0; k < 12; k++) {
+      for (const block of phrase) {
+        const channels = block.map((ch) => ch.map((c) => ({ note: c.note + k, sample: 0, volume: c.volume })));
+        s.positions.push(s.patterns.length);
+        s.patterns.push({ rows: 64, channels: App.core.songChips.cellsFrom(channels) });
+      }
+    }
+    require('../../helpers/song-held.js').held(global.App.core, s);
+    const made = App.formats.buildMixed(s, { target: 'ZX128', origin: 32768, work: 0xc000, events: true });
+    expect(made.ok).toBe(true);
+    const sizes = made.tries.map((x) => x.file);
+    expect(Math.min(...sizes)).toBeLessThan(47000);
+    // The raw-tone ways were tried and failed: none of them is in the list.
+    expect(made.tries.every((x) => x.notePart)).toBe(true);
+    const lines = model.readyCheck(s, asm({ address: '16384' }), 'pro');
+    expect(lines.filter((l) => l.blocking), JSON.stringify(lines)).toEqual([]);
+    const files = model.makeFiles(s, asm({ address: '16384' })).files;
+    expect(files.length).toBeGreaterThan(0);
+  });
+
   it('an address, working memory or prefix that cannot be read', () => {
     expect(blocked(tune(), { address: 'eighty' })).toBe(t('export.game.address-help'));
     expect(blocked(tune(), { work: 'lots' })).toBe(t('export.game.work-help'));

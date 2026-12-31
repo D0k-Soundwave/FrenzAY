@@ -136,6 +136,65 @@ describe('the game build in steps', () => {
   });
 });
 
+// The one complete player's builds in steps (EXP-044, UIX-023): the game
+// build, the bank build, the .tap's build and a set hand the page back
+// after every way is packed and after it is played by the model, so no
+// step holds more than one way's packing or one way's play. Before, the
+// game build was two steps, its middle one every way at once (up to 281 ms
+// for enchanted_woods.pt3 in Node on the reference PC, 31 December 2026).
+// The limit for one step is the slices' (ui.SLICE_LIMIT_MS, 100 ms: the
+// time a user feels as at once).
+load('src/ui/slices.js');
+describe('the one complete player in steps', () => {
+  const { performance } = require('node:perf_hooks');
+  // -> { value, steps, longest (ms) }
+  const timedRun = (steps) => {
+    let n = 0;
+    let longest = 0;
+    let t = performance.now();
+    let r = steps.next();
+    for (;;) {
+      longest = Math.max(longest, performance.now() - t);
+      if (r.done) return { value: r.value, steps: n, longest };
+      n++;
+      t = performance.now();
+      r = steps.next();
+    }
+  };
+  const ways = (song, o) => F.buildMixed(F.songOnMachine(song, o.target), o).tries.length;
+
+  it('the game build and the bank build: two steps a way at least, the same bytes as run whole, no step past the slices\' limit', () => {
+    const song = pt3('moonlight.pt3');
+    for (const o of [OPTIONS, { target: 'ZX128', bank: 4 }]) {
+      const whole = F.buildGame(JSON.parse(JSON.stringify(song)), o);
+      const run = timedRun(F.buildGameSteps(JSON.parse(JSON.stringify(song)), o));
+      expect(Array.from(run.value.bin)).toEqual(Array.from(whole.bin));
+      expect(run.steps).toBeGreaterThanOrEqual(2 * ways(song, { target: 'ZX128', events: true, effects: false }));
+      expect(run.longest, JSON.stringify(o)).toBeLessThan(App.ui.SLICE_LIMIT_MS);
+    }
+  });
+
+  it('the .tap\'s build: two steps a way at least, the same as buildSpectrum', () => {
+    const song = pt3('moonlight.pt3');
+    const whole = F.buildSpectrum(JSON.parse(JSON.stringify(song)), { target: 'ZX128' });
+    const run = timedRun(F.buildSpectrumSteps(JSON.parse(JSON.stringify(song)), { target: 'ZX128' }));
+    expect(run.value.ok).toBe(true);
+    expect(Array.from(run.value.bytes || run.value.player.bytes)).toEqual(Array.from(whole.bytes || whole.player.bytes));
+    expect(run.steps).toBeGreaterThanOrEqual(2 * ways(song, { target: 'ZX128', prog: true }));
+    expect(run.longest).toBeLessThan(App.ui.SLICE_LIMIT_MS);
+  });
+
+  it('a set: two steps a way of each song at least, the same as buildGameSet', () => {
+    const two = ['moonlight.pt3', 'summer.pt3'].map((f) => pt3(f));
+    const whole = F.buildGameSet(JSON.parse(JSON.stringify(two)), { target: 'ZX128' });
+    const run = timedRun(F.buildGameSetSteps(JSON.parse(JSON.stringify(two)), { target: 'ZX128' }));
+    expect(whole.ok).toBe(true);
+    expect(Array.from(run.value.bin)).toEqual(Array.from(whole.bin));
+    expect(run.steps).toBeGreaterThanOrEqual(2 * (ways(two[0], { target: 'ZX128', events: true }) + ways(two[1], { target: 'ZX128', events: true })));
+    expect(run.longest).toBeLessThan(App.ui.SLICE_LIMIT_MS);
+  });
+});
+
 describe('the model of the player in steps', () => {
   it('playCompact in steps gives the frames playCompact gives, and hands back within a stretch of frames', () => {
     const song = pt3('moonlight.pt3');

@@ -111,7 +111,11 @@
   var HOLDS = Object.freeze({ chips: 1, extras: false });
   function holds(heard) { return App.core.frame.canHold(HOLDS, heard); }
 
-  function buildSpectrum(song, options) {
+  // buildSpectrumSteps(song, options): the same as steps for a paced
+  // runner (UIX-023): the one player's .tap build hands the page back as
+  // each way is packed and played.
+  function buildSpectrum(song, options) { return App.core.runSteps(buildSpectrumSteps(song, options)); }
+  function* buildSpectrumSteps(song, options) {
     var o = options || {};
     var machine = o.target || song.target.machine;
     if (!serves(machine)) return machineRefusal();
@@ -145,7 +149,7 @@
     if (tapAt !== null && tapAt >= TOP) return { ok: false, id: 'export.game.past-end', values: {}, error: 'The player would run past the memory a .tap loads into.' };
     // Every Spectrum export plays the one complete player (EXP-044); the
     // compact and stream forms below only when a test names one.
-    if (!formats.referenceForm(o)) return mixedSpectrum(song, machine, played, s, tapAt, songAt);
+    if (!formats.referenceForm(o)) return yield* mixedSpectrum(song, machine, played, s, tapAt, songAt);
     // The file a .tap would be: packed where that is smaller (15.5, 15.7:
     // packing is tried with every data saving), 53 bytes of unpacker [M: 26 November 2026, with the near copy].
     var fileOf = function (r) {
@@ -301,12 +305,12 @@
   // apart at its own address. The same shape as the other forms' builds.
   var MIXED_ORIGIN = 0x6000;      // the .tap's usual place, as both players' (ORIGIN in compact.asm and stream.asm)
   var MIXED_WORK = 0xbd00;        // where both players' working memory starts (WORK in compact.asm and stream.asm)
-  function mixedSpectrum(song, machine, played, s, tapAt, songAt) {
+  function* mixedSpectrum(song, machine, played, s, tapAt, songAt) {
     if (!formats.buildMixed) throw new Error('The mixed form needs src/formats/mixed.js.');
     var origin = tapAt === null ? MIXED_ORIGIN : tapAt;
     var built = null;
     try {
-      built = formats.buildMixed(s, { target: machine, played: { song: s, result: played }, prog: true, origin: origin, work: MIXED_WORK, songAt: songAt === null ? undefined : songAt });
+      built = yield* formats.buildMixedSteps(s, { target: machine, played: { song: s, result: played }, prog: true, origin: origin, work: MIXED_WORK, songAt: songAt === null ? undefined : songAt });
     } catch (e) {
       if (!(e instanceof RangeError)) throw e;      // too big for one block: the banks below
     }
@@ -331,7 +335,7 @@
     // apart has no banked form.
     if (!built || !roomFor(built)) {
       if (songAt !== null) return cannot;
-      built = formats.buildMixed(s, { target: machine, played: { song: s, result: played }, prog: true, origin: origin, work: MIXED_WORK, banked: true });
+      built = yield* formats.buildMixedSteps(s, { target: machine, played: { song: s, result: played }, prog: true, origin: origin, work: MIXED_WORK, banked: true });
       if (!built.ok) return built;
       if (!roomFor(built)) return cannot;
     }
@@ -387,6 +391,7 @@
   formats.holds = formats.holds || {};
   formats.holds.spectrum = holds;
   formats.buildSpectrum = buildSpectrum;
+  formats.buildSpectrumSteps = buildSpectrumSteps;
   formats.servesMachine = serves;
   formats.machineRefusal = machineRefusal;
   formats.machineClock = clockOf;

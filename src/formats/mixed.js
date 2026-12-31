@@ -93,6 +93,13 @@
 //   buildMixed(song, options) -> { ok, target, frames, loopFrame, loops, packed,
 //                                  player, bytes, memory, file, slowest, typical,
 //                                  notePart, tries, slow }
+//   buildMixedSteps(song, options): the same as steps (a generator) for a
+//     paced runner (App.analysis.runPaced, UIX-023): the page is handed
+//     back after each way is packed and after it is played by the model
+//   A way too big for one block (its song data, or its effect bank, past
+//     65,535 bytes) is skipped and the others tried; only where every way
+//     is too big does it throw the packer's RangeError, its bytes the
+//     least any way needed (game-export.md section 5)
 //     options.played { song, result }: the frames of the song on the
 //     target just played by the caller, used instead of playing it again
 //     (EXP-008) when song is that same song object
@@ -966,7 +973,7 @@
     sh.streams.forEach(function (st) { groups.push({ pack: sh, first: st.first, count: st.count, end: 0, bytesOf: sharedBytes }); });
     var at = layGroups(groups, head);
     var volItem = ch.outs.some(function (it) { return it.call === undefined && !!it.lit.volItem; });
-    if (at > 0xffff) throw new RangeError('the effect bank is too big for one block');
+    if (at > 0xffff) throw Object.assign(new RangeError('the effect bank is too big for one block'), { bytes: at });
     var bytes = new Uint8Array(at);
     bytes[0] = list.length;
     var stats = { calls: 0, nearCalls: 0, pitchCalls: 0, crossCalls: 0 };
@@ -1740,7 +1747,8 @@
     return { ok: false, id: 'export.form-cannot', error: 'The mixed form cannot hold this song.', values: { form: 'mixed', nearest: nearest || 'mixed', reason: reason, detail: {} } };
   }
 
-  function buildMixed(song, options) {
+  function buildMixed(song, options) { return App.core.runSteps(buildMixedSteps(song, options)); }
+  function* buildMixedSteps(song, options) {
     var o = options || {};
     // Banks are in the program build only, its song after the player (9.1).
     if (o.banked && o.prog && o.songAt !== undefined && o.songAt !== null) return cannot('banked-apart');
@@ -1776,6 +1784,10 @@
     var ranges = null;
     var changeable = false;
     var bankOf = null;
+    // The least bytes a way too big for one block needed (game-export.md
+    // section 5): only where every way is, the song is refused with it.
+    var least = null;
+    var needed = function (n) { if (least === null || n < least) least = n; };
     if (o.effects && !o.prog) {
       list = (Array.isArray(s.effects) ? s.effects : []).slice();
       var ins = o.instruments || [];
@@ -1798,14 +1810,23 @@
       // The bank for each way: raw tones (every effect of fixed pitch, a
       // build without the note part), or with note forms (a build with it;
       // form 6 in effects of fixed pitch where the way has it).
+      // A bank too big for one block is that way failing (null), not the
+      // song: the ways with another bank are still tried.
       var banks = {};
       bankOf = function (depth, kind, form6) {
         var key = depth + kind + form6;
         if (!banks[key]) {
-          banks[key] = { bank: kind === 'raw' ? packEffects(list, { depth: depth }) : packEffects(list, { depth: depth, notes: notes, form6: form6, pitch: ranges }),
-            lists: lists, channel: where.channel };
+          var bank;
+          try {
+            bank = kind === 'raw' ? packEffects(list, { depth: depth }) : packEffects(list, { depth: depth, notes: notes, form6: form6, pitch: ranges });
+          } catch (e) {
+            if (!(e instanceof RangeError) || e.bytes === undefined) throw e;
+            needed(e.bytes);
+            bank = null;
+          }
+          banks[key] = bank ? { bank: bank, lists: lists, channel: where.channel } : { failed: true };
         }
-        return banks[key];
+        return banks[key].failed ? false : banks[key];
       };
       fxs = [2, 1, 0];
       // A set's one bank (section 11), the same for every song: only it.
@@ -1821,17 +1842,27 @@
     // every way is refused (export.too-long).
     var banked = !!(o.banked && o.prog);
     var refused = null;
-    var tryOne = function (way, fx) {
+    // One way, in steps (UIX-023): packed, then played by the model, the
+    // page handed back after each. A way whose bank failed (fx false) is
+    // not tried; a way whose song data is too big for one block is
+    // skipped, as a banked way too long for the banks is.
+    var tryOne = function* (way, fx) {
+      if (fx === false) return { table12: false };
       var packed;
       try {
         packed = packMixed(played.frames, { loopFrame: played.loopFrame, loops: loops, notes: way.notes ? notes : null, table12: way.table12, form6: way.form6, across: way.across,
           reach: fx && fx.bank.notes ? fx.bank.reach : null, banked: banked ? o.banked : false,
           events: o.prog ? null : Array.isArray(o.events) ? o.events : o.events ? played.events : null });
       } catch (e) {
+        if (!banked && e instanceof RangeError && e.bytes !== undefined) {
+          needed(e.bytes);
+          return { table12: false };
+        }
         if (!banked || e.id !== 'export.too-long') throw e;
         refused = e;
         return { table12: false };
       }
+      yield;
       var segBytes = packed.banked ? packed.segments.reduce(function (n, x) { return n + x.length; }, 0) : 0;
       var player = mixedPlayer(packed, { origin: o.origin === undefined ? 32768 : o.origin, work: o.work, prog: !!o.prog, songAt: o.songAt, effects: fx, steady: !!o.steady });
       // With options.fade (a game that moves the music volume) the figure is
@@ -1840,6 +1871,7 @@
       // point 3). Timed where the song sits (the near call's low byte).
       var build = { prog: !!o.prog, bound: !!o.fade, steady: !!o.steady, songAt: o.songHere === undefined || o.songHere === null ? player.songAt : o.songHere };
       var run = playMixed(packed, count, fx ? Object.assign({ effects: { bank: fx.bank, lists: fx.lists, channel: fx.channel } }, build) : build);
+      yield;
       var times = run.times.slice().sort(function (a, b) { return a - b; });
       var extra = player.song.length - packed.data.length;   // the description, with effects the bank and the list
       var musicSlowest = times[times.length - 1];
@@ -1858,19 +1890,26 @@
     // With an effect of changeable pitch only the ways with the note part
     // (5.2: such a game always has it); with effects of fixed pitch only,
     // each note-part way with the raw bank and with note forms in the bank.
-    fxs.forEach(function (depth) {
-      [true, false].forEach(function (across) {
-        if (!changeable) tryOne({ notes: false, across: across }, bankOf ? bankOf(depth, 'raw', false) : null);
-        [true, false].forEach(function (form6) {
+    var BOTH = [true, false];
+    for (var fi = 0; fi < fxs.length; fi++) {
+      var depth = fxs[fi];
+      for (var ai = 0; ai < 2; ai++) {
+        var across = BOTH[ai];
+        if (!changeable) yield* tryOne({ notes: false, across: across }, bankOf ? bankOf(depth, 'raw', false) : null);
+        for (var si = 0; si < 2; si++) {
+          var form6 = BOTH[si];
           var kinds = !bankOf ? [null] : changeable ? ['notes'] : ['raw', 'notes'];
-          kinds.forEach(function (kind) {
-            var fx = kind ? bankOf(depth, kind, form6) : null;
-            var twelve = tryOne({ notes: true, table12: true, form6: form6, across: across }, fx);
-            if (twelve.table12) tryOne({ notes: true, table12: false, form6: form6, across: across }, fx);   // where the rule failed, the stored table was the one tried
-          });
-        });
-      });
-    });
+          for (var ki = 0; ki < kinds.length; ki++) {
+            var fx = kinds[ki] ? bankOf(depth, kinds[ki], form6) : null;
+            var twelve = yield* tryOne({ notes: true, table12: true, form6: form6, across: across }, fx);
+            if (twelve.table12) yield* tryOne({ notes: true, table12: false, form6: form6, across: across }, fx);   // where the rule failed, the stored table was the one tried
+          }
+        }
+      }
+    }
+    // Every way too big for one block: refused with the least any way
+    // needed (game-export.md section 5), as the packer's error.
+    if (!tries.length && !refused) throw Object.assign(new RangeError('the song data is too big for one block'), { bytes: least });
     // The program build (the .tap, music to listen to) has no processor
     // limit (NFR-005): memory first alone.
     if (!tries.length) return { ok: false, id: refused.id, error: refused.message, values: refused.values };
@@ -1905,6 +1944,7 @@
   // Where the song follows the one player placed at origin (its end).
   formats.mixedSongAt = function (origin) { return assembled({ ORIGIN: origin, WORK: 0xf000 }).labels.player_end; };
   formats.buildMixed = buildMixed;
+  formats.buildMixedSteps = buildMixedSteps;
   formats.mixedCannot = cannot;
   formats.packEffects = packEffects;
   formats.mixedEffectBound = effectBound;

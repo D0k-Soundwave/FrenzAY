@@ -661,7 +661,7 @@
     var tooBig = function (n) { return { ok: false, id: 'export.game-too-big', values: { n: n, max: TOP - address } }; };
     var made;
     try {
-      made = formats.buildMixed(s, { target: machine, played: { song: s, result: played }, origin: DEFAULT_ADDRESS, work: 0xc000, events: true, fade: !!o.fade, songHere: timeAt, steady: !!o.steady,
+      made = yield* formats.buildMixedSteps(s, { target: machine, played: { song: s, result: played }, origin: DEFAULT_ADDRESS, work: 0xc000, events: true, fade: !!o.fade, songHere: timeAt, steady: !!o.steady,
         effects: effects, instruments: o.instruments, pitch: o.pitch,
         slow: formats.SLOW_GUIDE, contended: function (t, z) { return contendedT(t, machine, placeOf(z).ranges); } });
     } catch (e) {
@@ -1118,13 +1118,17 @@
     }
     return list;
   }
-  function buildGameSet(songs, options) {
+  // buildGameSetSteps(songs, options): the same as steps for a paced
+  // runner (UIX-023): the one player's set hands the page back as each
+  // song's ways are packed and played.
+  function buildGameSet(songs, options) { return App.core.runSteps(buildGameSetSteps(songs, options)); }
+  function* buildGameSetSteps(songs, options) {
     var o = options || {};
     var machine = o.target || App.core.machines.listed()[0].id;
     if (!songs || songs.length < 2 || songs.length > 127) return { ok: false, id: 'export.game.set-count', error: 'A set holds 2 to 127 songs.' };
     var effects = setEffects(songs, o);
     if (effects && effects.ok === false) return effects;
-    if (!formats.referenceForm(o)) return mixedGameSet(songs, o, machine, effects);
+    if (!formats.referenceForm(o)) return yield* mixedGameSet(songs, o, machine, effects);
     var built = [];
     var fxs = [];
     for (var i = 0; i < songs.length; i++) {
@@ -1232,7 +1236,7 @@
   // { at (its description's address), offset, bytes, slowestT, workSize,
   // packed, effects (with bankAt, where the one bank sits) } and slowestT
   // the set's slowest frame.
-  function mixedGameSet(songs, o, machine, effects) {
+  function* mixedGameSet(songs, o, machine, effects) {
     if (!formats.buildMixed) throw new Error('The mixed form needs src/formats/mixed.js.');
     if (!formats.servesMachine(machine)) return formats.machineRefusal();
     if (o.pitch && Object.keys(o.pitch).length) return formats.mixedCannot('set-pitch', 'compact');
@@ -1253,19 +1257,31 @@
     // depth that takes the least memory: its bytes and the effect's two
     // sub-stream states (6 + 4 a level each).
     var bank = null;
+    // A depth whose bank is too big for one block is skipped; only where
+    // every depth is, the set is refused (game-export.md section 5).
     if (effects) {
+      var least = null;
       [0, 1, 2].forEach(function (d) {
-        var b = formats.packEffects(effects, { depth: d });
+        var b;
+        try {
+          b = formats.packEffects(effects, { depth: d });
+        } catch (e) {
+          if (!(e instanceof RangeError) || e.bytes === undefined) throw e;
+          if (least === null || e.bytes < least) least = e.bytes;
+          return;
+        }
         var cost = function (x) { return x.bytes.length + 6 + 4 * x.depths[0] + (x.hiss ? 6 + 4 * x.depths[1] : 0); };
         if (!bank || cost(b) < cost(bank)) bank = b;
       });
+      if (!bank) return { ok: false, id: 'export.game-too-big', values: { n: setAt - address + least, max: TOP - address } };
+      yield;
     }
     var parts = [];
     var at = first;
     for (var i = 0; i < n; i++) {
       var one = forTarget(songs[i], machine);
       if (effects) one.effects = JSON.parse(JSON.stringify(effects));
-      var made = formats.buildMixed(one, { target: machine, origin: address, work: 0xc000, events: true, songHere: at, effects: !!effects, effectBank: bank, slow: formats.SLOW_GUIDE, steady: !!o.steady });
+      var made = yield* formats.buildMixedSteps(one, { target: machine, origin: address, work: 0xc000, events: true, songHere: at, effects: !!effects, effectBank: bank, slow: formats.SLOW_GUIDE, steady: !!o.steady });
       if (!made.ok) return Object.assign({}, made, { song: i });
       parts.push({ made: made, at: at });
       at += made.player.song.length - (bank ? bank.bytes.length : 0);
@@ -1309,6 +1325,7 @@
   }
 
   formats.buildGameSet = buildGameSet;
+  formats.buildGameSetSteps = buildGameSetSteps;
   // A project's songs (EDT-013: song 0 and its subsongs, sharing the
   // project's sounds) as one song set with one player (EXP-006); a project
   // of one song is refused as buildGameSet refuses it.

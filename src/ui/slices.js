@@ -56,12 +56,19 @@
   // result, its drawing included.
   var LIMIT_MS = 100;
 
-  function windowClock() {
-    var w = window;
+  // The clock slices are timed and run by (shared with the transport's
+  // rest of a song made after a change while playing): w the window (this
+  // one where none is given); idle(fn, within) runs fn in idle time, and
+  // within ms at the latest where within is given.
+  function windowClock(w) {
+    w = w || window;
     var p = w.performance;
     return {
       now: function () { return p && p.now ? p.now() : Date.now(); },
-      idle: function (fn) { return w.requestIdleCallback ? { idle: w.requestIdleCallback(fn) } : { timer: w.setTimeout(fn, 0) }; },
+      idle: function (fn, within) {
+        if (!w.requestIdleCallback) return { timer: w.setTimeout(fn, 0) };
+        return { idle: within ? w.requestIdleCallback(fn, { timeout: within }) : w.requestIdleCallback(fn) };
+      },
       cancel: function (id) {
         if (!id) return;
         if (id.idle !== undefined && w.cancelIdleCallback) w.cancelIdleCallback(id.idle);
@@ -259,4 +266,5 @@
 
   ui.SLICE_LIMIT_MS = LIMIT_MS;
   ui.createSlices = createSlices;
+  ui.sliceClock = windowClock;
 })();

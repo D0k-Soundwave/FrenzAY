@@ -1730,6 +1730,14 @@
     w.at[q] = r;
     return r;
   }
+  // The state a kept time through (w) starts position q with: the one kept
+  // there, or, where it stopped at q (sequenceSong's ahead), its state at the end.
+  function keptHere(w, q) {
+    var r = keptAt(w, q);
+    if (r) return r.kept;
+    if (w.stoppedAt === q) return w.end;
+    throw new RangeError('nothing kept at position ' + q);
+  }
   // A channel's fields put back into the channel itself (so what holds the
   // channel holds it still), each as copyFields copies it.
   function putFields(into, from) {
@@ -1816,6 +1824,17 @@
     // only the blocks named are checked again (core.validateSong's
     // `patterns`). Kept only for a plain play: no start, watch, kept slides,
     // virtual notes or loop end.
+    // options.ahead: { frames }: the song's first time through is played
+    // only until `frames` frames are made, to the end of the position that
+    // reaches them, and given back at once with partial: true: its frames,
+    // rows and events are those a whole play gives there, frame for frame
+    // (the sequencer reads only what came before), and nothing after them is
+    // played (no loop, no outro; loopFrame null: where the song goes back is
+    // not known until the end). With keep, what it kept carries on: a later call with
+    // reuse { kept, blocks: [] } takes its frames and plays on from where it
+    // stopped (UIX-024: a change while playing heard from the playing
+    // place first, the rest of the song made after it).
+    var aheadFrames = options && options.ahead && typeof options.ahead.frames === 'number' ? Math.max(0, options.ahead.frames) : null;
     var keep = !!(options && (options.keep || options.reuse));
     var reuseOf = options && options.reuse && options.reuse.kept ? options.reuse : null;
     if (keep && (options.start || typeof options.watch === 'function' || Array.isArray(options.keptSlides) ||
@@ -2174,7 +2193,10 @@
       var tryTail = !!src;
       // The state at the end, as kept, where it is known without reading it: taken to the end, or the tail's.
       var endKept = null;
+      // Where the song's first time through stopped (options.ahead), or null.
+      var stopped = null;
       for (var position = from; position < upTo; position++) {
+        if (aheadFrames !== null && pass === 0 && frame >= aheadFrames) { stopped = position; break; }
         var patternIndex = song.positions[position];
         var pattern = song.patterns[patternIndex];
         if (mine) {
@@ -2207,7 +2229,8 @@
             kept.taken += 1;
             continue;
           }
-          if (taking) { here = here || keptAt(was, position).kept; putKept(here); taking = false; }
+          // Where an earlier play stopped (options.ahead) its state at the end is the state here.
+          if (taking) { here = here || keptHere(was, position); putKept(here); taking = false; }
           var now = here || keepNow();
           mine.at[position] = { pattern: patternIndex, kept: now, mark: mark };
           if (unchanged && r0.mark.frame === frame && sameAsKept(now, r0.kept)) {
@@ -2375,7 +2398,7 @@
           }
         }
       }
-      if (!mine) return { chips: out, rows: rows, events: events, lanes: lanes, voices: voices, wants: wants, heard: heard, length: frame, shared: shared, loopAt: loopAt };
+      if (!mine) return { chips: out, rows: rows, events: events, lanes: lanes, voices: voices, wants: wants, heard: heard, length: frame, shared: shared, loopAt: loopAt, stopped: stopped };
       shut();
       // A rope of many stretches (a song whose loop's times through never
       // come together, written many times) is made one list again.
@@ -2384,10 +2407,11 @@
           ropes[k] = k === 'chips' ? ropes.chips.map(function (r) { return ropeOf(ropeFlat(r)); }) : ropeOf(ropeFlat(ropes[k]));
         });
       }
-      var result = { chips: ropes.chips, rows: ropes.rows, events: ropes.events, lanes: ropes.lanes, voices: ropes.voices, wants: ropes.wants, heard: ropes.heard, length: frame, shared: shared, loopAt: loopAt };
-      if (taking) { putKept(was.end); endKept = was.end; }
+      var result = { chips: ropes.chips, rows: ropes.rows, events: ropes.events, lanes: ropes.lanes, voices: ropes.voices, wants: ropes.wants, heard: ropes.heard, length: frame, shared: shared, loopAt: loopAt, stopped: stopped };
+      if (taking) { endKept = stopped === null ? was.end : keptHere(was, stopped); putKept(endKept); }
       mine.end = endKept || keepNow();
       mine.endMark = marksAt();
+      mine.stoppedAt = stopped;
       mine.out = result;
       kept.passes[pass] = mine;
       return result;
@@ -2412,6 +2436,17 @@
       firstRopes = { chips: first.chips.map(ropeOf) };
       ['rows', 'events', 'lanes', 'voices', 'wants', 'heard'].forEach(function (k) { firstRopes[k] = ropeOf(first[k]); });
       kept.passes[0].out = firstRopes;
+    }
+    // Stopped ahead of the end (options.ahead): the first time through so far.
+    if (first.stopped !== null) {
+      var part = {
+        chips: first.chips, frames: first.chips[partsChip], loopFrame: null, rows: first.rows, events: first.events,
+        lanes: first.lanes, voices: first.voices, wants: first.wants, columns: withExtra ? first.heard : null,
+        loop: null, outro: null, buzzMovesShared: first.shared, extras: core.frame.NONE, partial: true
+      };
+      if (once) part.playsOnce = true;
+      if (kept) part.kept = kept;
+      return part;
     }
     var loopFrame = first.loopAt === null ? 0 : first.loopAt;
     // The song's loop back to its loop position stops every move

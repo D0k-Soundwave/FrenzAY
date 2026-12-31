@@ -94,13 +94,19 @@ const settle = async () => { for (let i = 0; i < 8; i++) await Promise.resolve()
 function rig(song) {
   const log = [];
   const made = [];
-  const win = { setTimeout: (fn) => { fn(); return 1; }, clearTimeout: () => {} };
+  // Idle time comes between frames: what waits for it runs before the player plays on (advance).
+  const idle = [];
+  const win = {
+    setTimeout: (fn) => { fn(); return 1; }, clearTimeout: () => {},
+    requestIdleCallback: (fn) => { idle.push(fn); return idle.length; }, cancelIdleCallback: (id) => { idle[id - 1] = null; }
+  };
+  const runIdle = () => { while (idle.some(Boolean)) { const i = idle.findIndex(Boolean); const fn = idle[i]; idle[i] = null; fn(); } };
   const store = createStore({ song });
   const transport = createTransport(store, win, { createPlayer: (o) => { const p = mixerPlayer(o, log); made.push(p); return p; } });
   const heard = [];
   transport.onHeard((h) => heard.push(h));
   const live = () => made[made.length - 1];
-  return { store, transport, log, made, heard, live, advance: (n) => live().advance(n) };
+  return { store, transport, log, made, heard, live, runIdle, advance: (n) => { runIdle(); live().advance(n); } };
 }
 
 // Where the music is: the frame of the song heard last, by its block's
@@ -116,10 +122,21 @@ function place(r, request) {
   return { count: last.count, frame: at, position: where.position, pattern: s.song.positions[where.position], row: where.row, offset: at - rowStart };
 }
 
-// The frames the player holds are the song's own, planned for the request.
+// The frames the player holds are the song's own, planned for the request:
+// those handed over first (the song made from the playing place first) are
+// the start of the song's, frame for frame; once idle time has come, all of them.
 function expectFramesAreTheSong(r, request) {
   const s = r.store.state;
   const want = model.plan(sequenceSong(heldSong(JSON.parse(JSON.stringify(s.song))), { listen: s.partListening }), request);
+  const first = r.live().mixer;
+  expect(first.chipFrames.length).toBe(want.chips.length);
+  first.chipFrames.forEach((frames, c) => {
+    expect(frames.length).toBeLessThanOrEqual(want.chips[c].length);
+    for (let i = 0; i < frames.length; i++) {
+      if (Array.from(frames[i]).join() !== Array.from(want.chips[c][i]).join()) throw new Error('frame ' + i + ' of chip ' + c + ' handed first is not the song\'s');
+    }
+  });
+  r.runIdle();
   const mixer = r.live().mixer;
   expect(mixer.chipFrames.length).toBe(want.chips.length);
   mixer.chipFrames.forEach((frames, c) => {

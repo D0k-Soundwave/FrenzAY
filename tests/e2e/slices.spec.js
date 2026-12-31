@@ -152,7 +152,9 @@ test.describe('a song-wide edit in slices', () => {
             if (starts) {
               const o = arguments[1] || {};
               if (!o.keep && !o.reuse) return r;
-              group = { ms: 0, whole: !r.kept || r.kept.whole, blocks: o.reuse ? o.reuse.blocks.length : 0, seq: r };
+              // The rest of the song made after a change is handed over (reuse naming no block): its own, made in idle time.
+              const rest = !!o.reuse && !o.reuse.blocks.length;
+              group = { ms: 0, whole: !r.kept || r.kept.whole, rest, blocks: o.reuse ? o.reuse.blocks.length : 0, seq: r };
               groups.push(group);
             }
             if (group) { group.ms += ms; group[key] = (group[key] || 0) + ms; }
@@ -171,12 +173,14 @@ test.describe('a song-wide edit in slices', () => {
       });
       expect(started.first, machine).toBe(started.under);
       expect(started.left > 0, machine).toBe(true);
-      await page.waitForFunction(() => !window.__slices.pending().length, null, { timeout: 120000 });
+      // Every slice written, and the rest of the song after the last handed over.
+      await page.waitForFunction(() => !window.__slices.pending().length && !window.App.ui.app.transport.restPending(), null, { timeout: 120000 });
       const end = await page.evaluate(() => {
         const App = window.App;
         const store = App.ui.app.store;
         const groups = window.__groups;
-        const sliced = groups.filter((g) => !g.whole);
+        const sliced = groups.filter((g) => !g.whole && !g.rest);
+        const rest = groups.filter((g) => g.rest).map((g) => g.sequenceSong || 0).sort((a, b) => a - b);
         const perBlock = sliced.map((g) => g.ms / Math.max(1, g.blocks)).sort((a, b) => a - b);
         const framesPerBlock = sliced.map((g) => (g.sequenceSong || 0) / Math.max(1, g.blocks)).sort((a, b) => a - b);
         const last = groups[groups.length - 1].seq;
@@ -195,6 +199,7 @@ test.describe('a song-wide edit in slices', () => {
           median: perBlock[Math.floor(perBlock.length / 2)], most: perBlock[perBlock.length - 1],
           frames: framesPerBlock[Math.floor(framesPerBlock.length / 2)],
           wholeMs: groups.filter((g) => g.whole).map((g) => +g.ms.toFixed(1)),
+          restSlices: rest.length, restMedian: rest.length ? +rest[Math.floor(rest.length / 2)].toFixed(1) : null, restMost: rest.length ? +rest[rest.length - 1].toFixed(1) : null,
           parts: ['sequenceSong', 'plan', 'follow', 'replace'].map((k) => { const l = sliced.map((g) => g[k] || 0).sort((a, b) => a - b); return k + ' ' + (l.length ? l[Math.floor(l.length / 2)].toFixed(1) : '-'); }).join(', '),
           positions: sliced.length ? sliced[sliced.length - 1].seq.kept.played : null
         };

@@ -129,6 +129,7 @@
       var view = (event.gen !== undefined && playing.views[event.gen]) || playing.view;
       var count = typeof event.count === 'number' ? playing.countBase + event.count : undefined;
       playing.last = { frame: event.frame, gen: event.gen, count: count };
+      if (rest && (restDue(view, event.frame) || (rest.ready && restBegun()))) { try { restNow(); } catch (error) { fail(error); return; } }
       when(event.at, function () {
         if (current !== playing) return;
         var where = model.rowAt(view.sequence, view.plan.source(event.frame));
@@ -157,6 +158,7 @@
     }
 
     function finish() {
+      cancelRest();
       current = null;
       endSample();
       if (handing) { var h = handing; handing = null; try { h.close(); } catch { /* never started */ } }
@@ -175,6 +177,7 @@
     var playingSong = null;   // the song in the store when Play was pressed
     function begin(request, trial) {
       var mine = claim();
+      cancelRest();
       var wasPlaying = store.state.playing;
       playingSong = store.state.song;
       clearTimers();
@@ -492,19 +495,146 @@
       return o;
     }
 
-    // The song as it is now, made into frames for what is playing.
-    function viewNow() {
-      var song = store.state.song;
-      var request = fitRequest(current.request, current.view.positions, song);
-      var sequence = App.core.sequenceSong(song, keptOptions(current.view.sequence));
-      wroteSince = [];
-      var planned = request && model.plan(sequence, request);
-      if (!planned || !App.core.songChips.frameCount(planned)) return null;
-      return { request: request, view: { sequence: sequence, plan: planned, positions: song.positions.slice() } };
-    }
-
     function framesOf(plan) { return App.core.songChips.playable(plan.chips); }
     function loopOf(plan) { return plan.loopFrom === null ? undefined : plan.loopFrom; }
+    function frameCount(plan) { return App.core.songChips.frameCount(plan); }
+
+    // ---- a change heard from the playing place first (UIX-024, NFR-011)
+    // Every change while playing takes one path: the song is made into
+    // frames from its top only until the place playing and LEAD frames after
+    // it are made (core.sequenceSong's ahead, keeping what it played), and
+    // those frames are handed over at once; the rest of the song is then made
+    // in slices in idle time (the slices' own clock, ui.sliceClock), each
+    // carrying on from what the one before kept (reuse, no block named), and
+    // handed over whole when it is made. The frames are a whole play's from
+    // the first (tests/golden/sequencer-ahead.test.js): only the time they
+    // take to reach the player moves. A song the sequencer cannot keep for
+    // (virtual notes, a loop end) has its rest made whole in one go.
+    // LEAD: 3 s at 50 frames a second [C: 150 / 50]. The rest of the starter
+    // song took 52 ms at 3x CPU on this PC, the whole song [M, 30 December
+    // 2026, CDP profile]; at the slices' limit for a felt reaction, 100 ms
+    // (ui.SLICE_LIMIT_MS [P: Nielsen 1993]), the rest is made 30 times over
+    // before the frames handed run out [C: 3,000 / 100]. Where playing comes
+    // within half of it of their end, the rest is made at once (restDue).
+    var LEAD = 150;
+    // A slice of the rest takes at most half a 20 ms frame [C: 20 / 2], so a
+    // change made while one runs still has the other half to be handed over
+    // in (the change is heard within one frame); it runs in idle time, and
+    // within REST_WITHIN ms at the latest, two frames [C: 2 x 20].
+    var SLICE_MS = 10;
+    var REST_WITHIN = 40;
+    var clock = o.clock || ui.sliceClock(win);
+    // While the rest is being made: { song (the song it is made for), sequence (made so far), request, perFrame (ms),
+    // id (the idle call), gen (the number of the frames handed first), ready (the rest made, waiting for them to begin) }.
+    var rest = null;
+    function cancelRest() {
+      if (rest && rest.id) clock.cancel(rest.id);
+      rest = null;
+    }
+    // The song now made into frames for `request` with options `o`: a view.
+    function makeView(song, request, opts) {
+      var sequence = App.core.sequenceSong(song, opts);
+      var planned = model.plan(sequence, request);
+      return { sequence: sequence, plan: planned && frameCount(planned) ? planned : null, positions: song.positions.slice() };
+    }
+    // The options that carry on from a sequence made so far, `more` frames further (all the rest where null).
+    function carryOn(sequence, more) {
+      var opts = listenOptions();
+      if (!sequence.kept) return opts;
+      opts.reuse = { kept: sequence.kept, blocks: [] };
+      if (more !== null) opts.ahead = { frames: sequence.frames.length + more };
+      return opts;
+    }
+    // The frame of `view`'s plan now playing: the last the player told of,
+    // followed from the frames it was playing then.
+    function playingIn(view) {
+      var last = current.last;
+      if (!last || last.frame === undefined) return 0;
+      var from = (last.gen !== undefined && current.views[last.gen]) || view;
+      if (from === view) return last.frame;
+      var map = model.follow(from, view);
+      return map[Math.min(last.frame, map.length - 1)];
+    }
+    // The song as it is now, made into frames for what is playing, from the
+    // top as far as `from`'s frame `at` and LEAD frames on (all of it where
+    // that needs it): { request, view, map (from's frames to the view's) }, or null.
+    function viewNow(from, at) {
+      var song = store.state.song;
+      var request = fitRequest(current.request, current.view.positions, song);
+      if (!request) return null;
+      var opts = keptOptions(current.view.sequence);
+      if (!opts.reuse) opts.keep = true;
+      var length = frameCount(from.plan);
+      opts.ahead = { frames: from.plan.source(Math.max(0, Math.min(at, length - 1))) + LEAD };
+      wroteSince = [];
+      for (;;) {
+        var t = clock.now();
+        var view = makeView(song, request, opts);
+        var made = view.sequence.frames.length;
+        if (!view.sequence.partial) return view.plan ? { request: request, view: view, map: model.follow(from, view) } : null;
+        if (view.plan) {
+          var map = model.follow(from, view);
+          if (map[Math.min(at, map.length - 1)] + LEAD <= frameCount(view.plan)) {
+            rest = { song: song, sequence: view.sequence, request: request, perFrame: (clock.now() - t) / Math.max(1, made), id: null };
+            return { request: request, view: view, map: map };
+          }
+        }
+        // Not far enough (a slower tempo, a block further on): twice as far, carrying on.
+        opts = carryOn(view.sequence, made + LEAD);
+      }
+    }
+    // The next slice of the rest, as many frames as fit in SLICE_MS by the
+    // last slice's time a frame (at least LEAD); handed over when it is the end.
+    function restSlice(mine) {
+      if (!rest || mine !== run || !current) return;
+      rest.id = null;
+      rest.token = null;
+      var t = clock.now();
+      var before = rest.sequence.frames.length;
+      var more = Math.max(LEAD, Math.floor(SLICE_MS / Math.max(rest.perFrame, 1e-6)));
+      var view = makeView(rest.song, rest.request, carryOn(rest.sequence, more));
+      if (view.sequence.partial) {
+        rest.perFrame = (clock.now() - t) / Math.max(1, view.sequence.frames.length - before);
+        rest.sequence = view.sequence;
+        restLater(mine);
+        return;
+      }
+      // Handed over once the player has begun the frames handed first, so
+      // they are heard and the two lists never reach it in the same frame.
+      if (restBegun()) handRest(view);
+      else rest.ready = view;
+    }
+    // Whether the player has begun the frames handed first (or tells of no frames at all).
+    function restBegun() {
+      var last = current.last;
+      return rest.gen === undefined || !last || (last.gen !== undefined && last.gen >= rest.gen);
+    }
+    // The rest made whole now (playing has come near the end of what was handed over).
+    function restNow() {
+      if (!rest) return;
+      if (rest.id) clock.cancel(rest.id);
+      handRest(rest.ready || makeView(rest.song, rest.request, carryOn(rest.sequence, null)));
+    }
+    function handRest(view) {
+      var request = rest.request;
+      rest = null;
+      if (!view.plan) { player.stop(); finish(); return; }
+      var gen = player.replace(framesOf(view.plan), { loopFrom: loopOf(view.plan), map: model.follow(current.view, view) });
+      adopt(view, request, gen);
+    }
+    function startRest(gen) { if (rest) { rest.gen = gen; restLater(run); } }
+    // The next slice in idle time; each call its own token, so a clock that
+    // runs it at once (a test's) leaves the slice it ran to name its own next.
+    function restLater(mine) {
+      var token = {};
+      rest.token = token;
+      var id = clock.idle(function () { if (rest && rest.token === token) restSlice(mine); }, REST_WITHIN);
+      if (rest && rest.token === token) rest.id = id;
+    }
+    // Whether playing, at frame `frame` of `view`, has come within half of LEAD of the end of the frames handed over.
+    function restDue(view, frame) {
+      return view === current.view && frame + LEAD / 2 >= frameCount(view.plan);
+    }
 
     // Makes the frames again and hands them over at the frame now sounding.
     function refresh() {
@@ -514,11 +644,12 @@
       var key = targetKey(song);
       if (key !== playerFor || !player.replace) { handOver(key); return; }
       if (handing) { var h = handing; handing = null; try { h.close(); } catch { /* never started */ } }
-      var now = viewNow();
+      cancelRest();
+      var now = viewNow(current.view, playingIn(current.view));
       if (!now) { player.stop(); finish(); return; }
-      var map = model.follow(current.view, now.view);
-      var gen = player.replace(framesOf(now.view.plan), { loopFrom: loopOf(now.view.plan), map: map });
+      var gen = player.replace(framesOf(now.view.plan), { loopFrom: loopOf(now.view.plan), map: now.map });
       adopt(now.view, now.request, gen);
+      startRest(gen);
     }
 
     // The clock, the chip or the spread changed: a new player takes over at
@@ -534,15 +665,16 @@
         if (mine !== run || handing !== fresh || !current) { try { fresh.close(); } catch { /* gone */ } return; }
         handing = null;
         if (targetKey(store.state.song) !== key) { try { fresh.close(); } catch { /* gone */ } refresh(); return; }
-        var now = viewNow();
-        if (!now) { if (player) player.stop(); finish(); return; }
         var last = current.last;
         var from = (last && last.gen !== undefined && current.views[last.gen]) || current.view;
-        var map = model.follow(from, now.view);
+        cancelRest();
+        var now = viewNow(from, last ? last.frame + 1 : 0);
+        if (!now) { if (player) player.stop(); finish(); return; }
+        var map = now.map;
         var plan = now.view.plan;
         var startAt = last ? map[Math.min(last.frame + 1, map.length - 1)] : map[0];
         if (startAt >= App.core.songChips.frameCount(plan)) {
-          if (plan.loopFrom === null) { if (player) player.stop(); finish(); return; }
+          if (plan.loopFrom === null) { cancelRest(); if (player) player.stop(); finish(); return; }
           startAt = plan.loopFrom;
         }
         var old = player;
@@ -559,6 +691,7 @@
         // The new player numbers its lists from its own first: this play's lists start there.
         if (gen !== undefined) current.firstGen = gen;
         adopt(now.view, now.request, gen);
+        startRest(gen);
       }, function (error) {
         // The new player would not start: the old one plays on as it was.
         if (handing === fresh) handing = null;
@@ -636,6 +769,8 @@
       playRange: playRange,
       // What is playing now, as transport-model's plan() takes it, or null.
       request: function () { return current ? current.request : null; },
+      // Whether the rest of the song after a change while playing is still being made (or waits to be handed over).
+      restPending: function () { return !!rest; },
       soundLive: soundLive,
       closeMonitor: closeMonitor,
       // The player, made and started (from a click or a key press).

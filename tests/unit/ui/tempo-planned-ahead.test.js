@@ -80,7 +80,14 @@ describe('a change planned ahead while playing', () => {
     expect(r.log.filter((e) => e.type === 'stop').length).toBe(0);
     core.keptPlanStats(true);
     const want = model.plan(core.sequenceSong(r.store.state.song, { listen: r.store.state.partListening }), SONG);
-    expect(frames(handed[0].frames)).toBe(frames(want.chips[0]));
+    // Handed over from the playing place first: the start of the song's own
+    // frames; the rest, made after it (in idle time, here the timers), needs
+    // no plan either and hands over the song's frames whole.
+    expect(handed[0].frames.length).toBeLessThanOrEqual(want.chips[0].length);
+    expect(frames(handed[0].frames)).toBe(frames(want.chips[0].slice(0, handed[0].frames.length)));
+    expect(plansMade(() => r.run())).toBe(0);
+    const last = r.log.filter((e) => e.type === 'replace').pop();
+    expect(frames(last.frames)).toBe(frames(want.chips[0]));
   });
 
   it('a later plan ahead replaces one not yet run; not playing, nothing is planned', async () => {

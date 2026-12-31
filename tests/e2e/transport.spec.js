@@ -141,16 +141,22 @@ test('rows chosen with Shift and the arrows are played alone', async ({ page }) 
   await page.keyboard.press('Shift+ArrowDown');
   await expect(grid(page).locator('.tracker-cell.selected')).toHaveCount(3);
   await expect(cell(page, 5, 0)).toHaveAttribute('aria-selected', 'true');
-  await page.keyboard.press(' ');
-  const rows = await page.evaluate(() => new Promise((resolve) => {
+  // The rows are watched from before Space is pressed: a row lasts about
+  // 100 ms, and a watcher set up after the press can start a row late on a
+  // busy machine (it saw only 5 and 6 on the GitHub runner).
+  await page.evaluate(() => {
     const store = window.App.ui.app.store;
     const seen = [];
-    const off = store.subscribe((s) => {
-      if (s.playRow !== null && seen[seen.length - 1] !== s.playRow) seen.push(s.playRow);
-      if (!s.playing && seen.length) { off(); resolve(seen); }
+    window.__blockRows = new Promise((resolve) => {
+      const off = store.subscribe((s) => {
+        if (s.playRow !== null && seen[seen.length - 1] !== s.playRow) seen.push(s.playRow);
+        if (!s.playing && seen.length) { off(); resolve(seen); }
+      });
     });
-  }));
-  expect(rows).toEqual([4, 5, 6]);                    // those rows, once, then it stops by itself
+  });
+  await page.keyboard.press(' ');
+  const rows = await page.evaluate(() => window.__blockRows);
+  expect(rows).toEqual([4, 5, 6]);                   // those rows, once, then it stops by itself
   expect((await state(page)).playing).toBe(false);
   // A plain move lets go of the block.
   await page.keyboard.press('ArrowDown');

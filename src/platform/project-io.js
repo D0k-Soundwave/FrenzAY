@@ -43,7 +43,7 @@
     // options: { description }: what the open dialog calls this kind of file
     function openSong(options) {
       var o = options || {};
-      return adapter.openFile({ accept: core.projectFileExtensions(), description: o.description, kind: 'project' }).then(function (file) {
+      return adapter.openFile({ accept: core.openableSongExtensions(), description: o.description, kind: 'project' }).then(function (file) {
         if (!file) return null;
         // The song features' code is loaded first where the song uses them.
         return core.readProjectReady(file.bytes).then(function (read) {

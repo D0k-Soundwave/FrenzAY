@@ -332,7 +332,7 @@
       return loadGroup('formats').then(function () {
         return o.adapter();
       }).then(function (adapter) {
-        var accept = App.core.projectFileExtensions().concat(['.pt3', '.stc', '.sqt', '.stp', '.mid', '.midi', '.mod', '.musicxml', '.mxl', '.xml', '.txt', App.identity.soundFileExtension, '.psg', '.ym', '.vgm']);
+        var accept = App.core.openableSongExtensions().concat(['.pt3', '.stc', '.sqt', '.stp', '.mid', '.midi', '.mod', '.musicxml', '.mxl', '.xml', '.txt', App.identity.soundFileExtension, '.psg', '.ym', '.vgm']);
         return adapter.openFile({ accept: accept, description: ui.t('import.formats', null, view), kind: 'open' }).then(function (file) {
           return file ? importRead(adapter, file, view) : null;
         });
@@ -388,22 +388,30 @@
       if (/\.sqt$/i.test(file.name || '')) return importSTCFile(adapter, file, view, 'sqt');
       if (/\.stp$/i.test(file.name || '')) return importSTCFile(adapter, file, view, 'stp');
       if (!formats.isPT3(bytes)) {
-        var project = App.core.readProject(bytes);
-        if (project.ok) return adoptOpened(adapter, project.song, file.name, file.handle).then(function (r) { if (r) r.kind = 'project'; return r; });
-        // A file named as a project says what the project reader found,
-        // not that it is no PT3.
-        var ending = ((file.name || '').match(/\.[^.]*$/) || [''])[0].toLowerCase();
-        var projectEndings = App.core.projectFileExtensions().map(function (e) { return e.toLowerCase(); });
-        if (projectEndings.indexOf(ending) !== -1) {
-          if (project.wording) { tell(project.wording, { file: file.name }); return { ok: false, error: project.error }; }
-          tell('import.failed', { file: file.name, reason: reasonFor(project.error, view) });
-          return { ok: false, error: project.error };
-        }
-        if (formats.isPSG(bytes) || formats.isYM(bytes) || formats.isVGM(bytes)) {
-          tell('import.recording', { file: file.name });
-          return { ok: false, recording: true };
-        }
+        // One reader for a project file and a .xay (core.readProjectReady).
+        return App.core.readProjectReady(bytes).then(function (project) {
+          if (project.ok) return adoptOpened(adapter, project.song, file.name, file.handle).then(function (r) { if (r) r.kind = 'project'; return r; });
+          // A file named as a project says what the project reader found,
+          // not that it is no PT3.
+          var ending = ((file.name || '').match(/\.[^.]*$/) || [''])[0].toLowerCase();
+          var projectEndings = App.core.openableSongExtensions().map(function (e) { return e.toLowerCase(); });
+          if (projectEndings.indexOf(ending) !== -1) {
+            if (project.wording) { tell(project.wording, { file: file.name }); return { ok: false, error: project.error }; }
+            tell('import.failed', { file: file.name, reason: reasonFor(project.error, view) });
+            return { ok: false, error: project.error };
+          }
+          if (formats.isPSG(bytes) || formats.isYM(bytes) || formats.isVGM(bytes)) {
+            tell('import.recording', { file: file.name });
+            return { ok: false, recording: true };
+          }
+          return readAsPT3(adapter, file, view, bytes);
+        });
       }
+      return readAsPT3(adapter, file, view, bytes);
+    }
+
+    function readAsPT3(adapter, file, view, bytes) {
+      var formats = App.formats;
       if (!formats.isPT3(bytes) && recordingByStart(bytes)) return soundRecording(file);
       // A file that is no kind of song this app reads, and is not named as a
       // PT3 (which has its own reasons), says so in one sentence.

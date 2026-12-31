@@ -201,9 +201,33 @@
     };
   }
 
+  // A file the .xay writer made (FMT-042): bytes whose second and third are "A" "Y" and the first a capital
+  // (the family's head, ay-family.js); a project file is text and starts with "{". The one .xay reader
+  // (formats.readXayFile) is loaded with the figures group, then gives the song as readProject does.
+  function isXayBytes(input) {
+    return !!input && typeof input !== 'string' && typeof input.length === 'number' && input.length >= 5 &&
+      input[1] === 0x41 && input[2] === 0x59 && input[0] >= 0x41 && input[0] <= 0x5a;
+  }
+  function readXayReady(bytes) {
+    if (!App.load) return Promise.resolve(fail('The .xay reader cannot be loaded here.'));
+    function once() {
+      var r = App.formats.readXayFile(bytes);
+      if (!r.ok) return r;
+      return { ok: true, song: r.song, version: r.version, savedWith: '', warnings: [], machine: r.machine };
+    }
+    return App.load('figures').then(function () {
+      var r = once();
+      if (r.ok || !r.needsFeatureCode) return r;
+      return core.loadFeatureCode().then(once);
+    }, function (e) {
+      return fail('The .xay reader could not be loaded: ' + (e && e.message ? e.message : String(e)));
+    });
+  }
+
   // readProject, after loading the song features' code where the song uses
   // them (ruled 9 December 2026): a promise of what readProject returns.
   function readProjectReady(input) {
+    if (isXayBytes(input)) return readXayReady(input);
     var read = readProject(input);
     if (!read.needsFeatureCode) return Promise.resolve(read);
     return core.loadFeatureCode().then(function () { return readProject(input); }, function (e) {
@@ -250,4 +274,6 @@
   core.readProjectReady = readProjectReady;
   core.projectFileName = projectFileName;
   core.projectFileExtensions = projectFileExtensions;
+  // What the Open dialog offers: the project's endings and the .xay the app writes (FMT-042; foundation 2.3).
+  core.openableSongExtensions = function () { return projectFileExtensions().concat(['.xay']); };
 })();

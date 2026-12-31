@@ -594,8 +594,8 @@ describe('Import', () => {
     await v.files.fileImport();
     const accept = v.b.log.find((e) => e.click === 'input').accept.split(',');
     // One Open for every type (import-export.md 12.1): the project file
-    // first, then the songs, the sounds file and the chip recordings.
-    expect(accept).toEqual([...App.core.projectFileExtensions().map((e) => (e[0] === '.' ? e : '.' + e)), '.pt3', '.stc', '.sqt', '.stp', '.mid', '.midi', '.mod', '.musicxml', '.mxl', '.xml', '.txt', App.identity.soundFileExtension, '.psg', '.ym', '.vgm']);
+    // first (and the .xay the app writes, FMT-042), then the songs, the sounds file and the chip recordings.
+    expect(accept).toEqual([...App.core.openableSongExtensions().map((e) => (e[0] === '.' ? e : '.' + e)), '.pt3', '.stc', '.sqt', '.stp', '.mid', '.midi', '.mod', '.musicxml', '.mxl', '.xml', '.txt', App.identity.soundFileExtension, '.psg', '.ym', '.vgm']);
   });
 
   // One Open, one Save, 5 December 2026, item 1: Open takes the sounds file too; its sounds go to My

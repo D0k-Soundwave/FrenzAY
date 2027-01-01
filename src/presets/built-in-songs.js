@@ -63,6 +63,9 @@
   // repeats bar 2 as it is (its bass too); Metal's solo bar 6 repeats solo
   // bar 2 (the same C chord); the Demo tune's B bar 4 holds its D for the
   // whole bar; Sci-fi's A bar 8 holds its D, and its B bar 5 repeats bar 1.
+  // Batch 5, the same way: Lo-fi beats was 9 bytes bigger than the live song
+  // on both machines; its B bar 7 repeats B bar 3 (the same Dm7, up to C
+  // rather than E).
   function bar(d, block, n, text) {
     d.blocks.filter(function (b) { return b.name === block; })[0].bars[n - 1] = text;
   }
@@ -195,10 +198,10 @@
         bar(d, 'B', 5, '@B.1');
       }),
       entry('drumAndBass', 'starter tune', 'drumAndBass', 'starterTunes.drumAndBass', 4, 'remade'),
-      // Batch 5.
-      entry('italoDisco', 'starter tune', 'italoDisco', 'starterTunes.italoDisco', 5),
-      entry('blues', 'starter tune', 'blues', 'starterTunes.blues', 5),
-      entry('lofiBeats', 'starter tune', 'lofiBeats', 'starterTunes.lofiBeats', 5)
+      // Batch 5, the last: three starter tunes.
+      entry('italoDisco', 'starter tune', 'italoDisco', 'starterTunes.italoDisco', 5, 'remade'),
+      entry('blues', 'starter tune', 'blues', 'starterTunes.blues', 5, 'remade'),
+      changed(entry('lofiBeats', 'starter tune', 'lofiBeats', 'starterTunes.lofiBeats', 5, 'new'), function (d) { bar(d, 'B', 7, '@B.3'); })
     ]
   };
 })();

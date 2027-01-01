@@ -66,13 +66,16 @@ describe('the built-in songs list (FMT-029)', () => {
       expect([null, 'remade', 'new'].includes(e.route), e.id).toBe(true);
     });
   });
-  it('batches 1 to 4 are done: the demo, the purpose starters, thirteen example songs and seven starter tunes', () => {
-    expect(B.done().map((e) => e.id)).toEqual(['demo', 'jingle', 'levelComplete', 'ode-to-joy', 'irish-washerwoman', 'wiegenlied', 'toccata', 'infernal-galop', 'envelope-dance', 'neon-drive', 'cold-city', 'deep-space', 'red-alert', 'press-start', 'level-1', 'boss-fight', 'gameLevel', 'loadingScreen', 'titleTune', 'bossFight', 'reggaeSka', 'metal', 'gameLoop', 'fourChordPop', 'demoTune', 'sciFi', 'drumAndBass']);
+  it('batches 1 to 5 are done: every built-in song, the demo, the purpose starters, thirteen example songs and ten starter tunes', () => {
+    expect(B.done().map((e) => e.id)).toEqual(['demo', 'jingle', 'levelComplete', 'ode-to-joy', 'irish-washerwoman', 'wiegenlied', 'toccata', 'infernal-galop', 'envelope-dance', 'neon-drive', 'cold-city', 'deep-space', 'red-alert', 'press-start', 'level-1', 'boss-fight', 'gameLevel', 'loadingScreen', 'titleTune', 'bossFight', 'reggaeSka', 'metal', 'gameLoop', 'fourChordPop', 'demoTune', 'sciFi', 'drumAndBass', 'italoDisco', 'blues', 'lofiBeats']);
+    expect(B.done().length).toBe(LIST.length);
+    expect(LIST.length).toBe(30);
+    expect(LIST.filter((e) => !e.route).map((e) => e.id)).toEqual([]);
     expect(P.purposeStarters.list.filter((d) => !d.loops).map((d) => d.id)).toEqual(['jingle', 'levelComplete']);
   });
   it('a new arrangement is the same tune in the same style and length, with no problems, and CC0 1.0', () => {
     const news = LIST.filter((e) => e.route === 'new');
-    expect(news.map((e) => e.id)).toEqual(['irish-washerwoman', 'wiegenlied', 'infernal-galop', 'deep-space', 'boss-fight', 'bossFight', 'reggaeSka', 'metal', 'demoTune', 'sciFi']);
+    expect(news.map((e) => e.id)).toEqual(['irish-washerwoman', 'wiegenlied', 'infernal-galop', 'deep-space', 'boss-fight', 'bossFight', 'reggaeSka', 'metal', 'demoTune', 'sciFi', 'lofiBeats']);
     LIST.forEach((e) => expect(!!e.song, e.id).toBe(e.route === 'new'));
     news.forEach((e) => {
       const was = B.definition(e);

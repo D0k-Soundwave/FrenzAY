@@ -4182,8 +4182,9 @@ Every Spectrum export uses the one complete player (EXP-044). These replace ever
 | `export.form.one` | Uses {app}'s one player: {n} bytes, the same in every export for this machine. |
 | `export.form.one-set` | One copy of {app}'s player for all {count} songs: {n} bytes. |
 | `export.form.one-tape` | The tape adds {m} bytes that start the music and wait for a key. |
+| `export.busy` | Checking the files... |
 
-The ready check shows `export.form.one` once, with the player's own size (the game build's), for every file ticked; a tape adds `export.form.one-tape` below it. Every "Fits" line and every line that belongs to one file starts with that file's ending (for example ".tap: Fits...") so two lines never look alike (31 December 2026, review of the Save as screenshot).
+The ready check shows `export.form.one` once, with the player's own size (the game build's), for every file ticked; a tape adds `export.form.one-tape` below it. Every "Fits" line and every line that belongs to one file starts with that file's ending (for example ".tap: Fits...") so two lines never look alike (31 December 2026, review of the Save as screenshot). The same goes for the address boxes in section 2: each file's group of boxes starts with its file ending (".tap", ".asm"), so the two "Song address" boxes never look alike. While the ready check is worked out, `export.busy` shows in its place (1 January 2027).
 
 Retired with the compact and stream players (remove the strings, their help and any setting that chose between them): `export.form.stream`, `export.form.stream-cannot`, `export.form.stream-big`, `export.form.trimmed`, the Smallest / Quickest player choice, the Smallest / Compact (XAY) / Stream form choice in Save as and its "song form for all work" in Settings > Files, and every ready-check line in sections K, Q, S.4, T and AG that says which form or player was picked or why. Share's "nearest form" offer stays only if it is about something other than the Spectrum player form; if it is about that form, it goes too.
 

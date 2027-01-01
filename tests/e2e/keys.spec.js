@@ -241,8 +241,13 @@ test('Enter plays the pattern from the cursor, round and round, until another ke
   await expect(note(page, 3, 0)).toHaveText('C-4');
 });
 
-// A choice takes Escape before Stop (interaction.md 5).
+// A choice takes Escape before Stop (interaction.md 5). Loop is on, so the music plays until it is stopped:
+// the two chosen rows alone play for about a third of a second [M: 328 to 353 ms, Firefox, 1 January 2027],
+// and on a busy CI runner they had ended by themselves before the first Escape was read [M, GitHub run
+// 53184284105], which is not the Escape stopping them.
 test('Escape lets go of the chosen rows; with none chosen it stops the music', async ({ page }) => {
+  await page.getByRole('button', { name: 'Loop pattern' }).click();
+  await grid(page).focus();
   await page.keyboard.press('Shift+ArrowDown');
   await page.keyboard.press(' ');
   await page.waitForFunction(() => window.App.ui.app.store.state.playing === true);

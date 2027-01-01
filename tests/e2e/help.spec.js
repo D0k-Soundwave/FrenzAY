@@ -158,13 +158,24 @@ test('keyboard users get help with F1 and close it with Escape', async ({ page, 
   await expect(page.getByRole('tooltip')).toBeHidden();
 });
 
+// The card opens at the hover wait, then as soon as the help files have loaded the first time help is asked
+// for (NFR-008). The wait is read on the test's clock; the load is the machine's own time, so the card is
+// waited for and not held to a bound: 1.5 s of real time left a busy CI runner half a second for the load
+// and the wait's own lateness, and the card opened just after it [M, GitHub run 53184284105].
+async function hoverCard(page, item) {
+  await item.hover();
+  await page.clock.runFor(1000);
+  const card = page.getByRole('tooltip');
+  await expect(card).toBeVisible();
+  return card;
+}
+
 test('hovering the speed readout explains frames in real time, with the terms', async ({ page, isMobile }) => {
   test.skip(isMobile, 'mouse path');
+  await page.clock.install();
   await startApp(page);
   await waitSeconds(page, 1);
-  await page.locator('.readout.speed').hover();
-  const card = page.getByRole('tooltip');
-  await expect(card).toBeVisible({ timeout: 1500 });
+  const card = await hoverCard(page, page.locator('.readout.speed'));
   await expect(card).toContainText('Each row lasts 6 frames = 120 milliseconds (0.12 seconds)');
   await expect(card).toContainText('What the words mean');
   await expect(card).toContainText(/Frame/);
@@ -173,12 +184,11 @@ test('hovering the speed readout explains frames in real time, with the terms', 
 
 test('the card stays on screen, beside the item and not over it', async ({ page, isMobile }) => {
   test.skip(isMobile, 'mouse path');
+  await page.clock.install();
   await startApp(page);
   await waitSeconds(page, 1);
   const item = page.locator('.readout.speed');
-  await item.hover();
-  const card = page.getByRole('tooltip');
-  await expect(card).toBeVisible({ timeout: 1500 });
+  const card = await hoverCard(page, item);
   const a = await item.boundingBox();
   const b = await card.boundingBox();
   const vp = page.viewportSize();

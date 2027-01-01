@@ -44,12 +44,12 @@
        "sha": "a63c823165d54dc7df8456e7f848c7a7e3bcdaedc30d898e5fee533f4ced44a7"
       },
       "smallest tap .tap": {
-       "length": 9434,
-       "sha": "464d6146c00a9a50d9440593b244c1d9e87783cf6e1bb97a9f7c6924932f4fe9"
+       "length": 4567,
+       "sha": "7599399227bc2e31da806b1fd221e6b0b020946252bc5c087b0cfe192a918eb2"
       },
       "smallest tzx .tzx": {
-       "length": 9462,
-       "sha": "64c37369a1919bbefe846d3480b0f80cdc6f219b37cd42fbff999a428f516487"
+       "length": 4589,
+       "sha": "99da9cf00094706976f6b0936ff54da1ddda6aa8af7a11a0d3745ba791d11f6b"
       },
       "smallest asm .asm": {
        "length": 26847,
@@ -60,12 +60,12 @@
        "sha": "115edaf417d188e2823d036dfddbf96c9d23a2d57e5e7db14cfa9271a26ab7f5"
       },
       "mixed tap .tap": {
-       "length": 9434,
-       "sha": "464d6146c00a9a50d9440593b244c1d9e87783cf6e1bb97a9f7c6924932f4fe9"
+       "length": 4567,
+       "sha": "7599399227bc2e31da806b1fd221e6b0b020946252bc5c087b0cfe192a918eb2"
       },
       "mixed tzx .tzx": {
-       "length": 9462,
-       "sha": "64c37369a1919bbefe846d3480b0f80cdc6f219b37cd42fbff999a428f516487"
+       "length": 4589,
+       "sha": "99da9cf00094706976f6b0936ff54da1ddda6aa8af7a11a0d3745ba791d11f6b"
       }
      },
      "builds": {
@@ -173,12 +173,12 @@
        "sha": "08f832b8a60391348cd162345695c403eb6a0a4b70b0b6dc472670eaa10046d7"
       },
       "smallest tap .tap": {
-       "length": 9435,
-       "sha": "36fc2cb31a190d4c265fd890232abb3c3d59aaf95302b8b76d08b7b34470cf98"
+       "length": 4568,
+       "sha": "cd68a58f31111e79a057cee6657ecb0b67420ef07f235c8a850848e0782da7ee"
       },
       "smallest tzx .tzx": {
-       "length": 9463,
-       "sha": "8ee776f4d15e46949dd9c99809c6f490e638a9cb48bb76c89e7ac6168b42ecf9"
+       "length": 4590,
+       "sha": "ba08e91622a9218f2fd40c387af98a202b613172cd6dbd062bc3ebb5e20c3610"
       },
       "smallest asm .asm": {
        "length": 26845,
@@ -189,12 +189,12 @@
        "sha": "c06b2d84c0e79496ec503eb4888e083bde9154a74c029fbc84436150c17fec75"
       },
       "mixed tap .tap": {
-       "length": 9435,
-       "sha": "36fc2cb31a190d4c265fd890232abb3c3d59aaf95302b8b76d08b7b34470cf98"
+       "length": 4568,
+       "sha": "cd68a58f31111e79a057cee6657ecb0b67420ef07f235c8a850848e0782da7ee"
       },
       "mixed tzx .tzx": {
-       "length": 9463,
-       "sha": "8ee776f4d15e46949dd9c99809c6f490e638a9cb48bb76c89e7ac6168b42ecf9"
+       "length": 4590,
+       "sha": "ba08e91622a9218f2fd40c387af98a202b613172cd6dbd062bc3ebb5e20c3610"
       }
      },
      "builds": {
@@ -304,12 +304,12 @@
        "sha": "848fb02b4c5e52e065a4bfc4d7d0443e9ee252793e4a7b48d512a7e574c8fb86"
       },
       "smallest tap .tap": {
-       "length": 9514,
-       "sha": "032841ca00fa2ca4031e5c03a43beb9179acb608cc1748dbab043f327b7cb917"
+       "length": 4647,
+       "sha": "d8b70aebefc204384c1bf1cfa9d17e0b890b07e5a9c37b5995156d8a5765f521"
       },
       "smallest tzx .tzx": {
-       "length": 9542,
-       "sha": "32d3fb65a0cc56903e1cb58f3f1eca154d00e855164e717e161e5cf805049de3"
+       "length": 4669,
+       "sha": "d0f680fcf0a429296031cac616215fbc75f4d60c74cd789925bfeac6b0ce79c7"
       },
       "smallest asm .asm": {
        "length": 27106,
@@ -320,12 +320,12 @@
        "sha": "ee1b5b9bdb2db26585de35ed4028ee84588861d845130fef9016fb9b425fa836"
       },
       "mixed tap .tap": {
-       "length": 9514,
-       "sha": "032841ca00fa2ca4031e5c03a43beb9179acb608cc1748dbab043f327b7cb917"
+       "length": 4647,
+       "sha": "d8b70aebefc204384c1bf1cfa9d17e0b890b07e5a9c37b5995156d8a5765f521"
       },
       "mixed tzx .tzx": {
-       "length": 9542,
-       "sha": "32d3fb65a0cc56903e1cb58f3f1eca154d00e855164e717e161e5cf805049de3"
+       "length": 4669,
+       "sha": "d0f680fcf0a429296031cac616215fbc75f4d60c74cd789925bfeac6b0ce79c7"
       }
      },
      "builds": {
@@ -433,12 +433,12 @@
        "sha": "2db717d4392b86031f50163e4395ce02d8f655f09458457a88ff6d73c5e640b7"
       },
       "smallest tap .tap": {
-       "length": 9515,
-       "sha": "f99eeecab9392ff11e6faf47c68e0b13729cf715d31fee5975dc602a357e74a0"
+       "length": 4648,
+       "sha": "d9209c1d42f8cc44db36e8cb218c05c3eca4fd18b15520bc9a06cf580d59cf56"
       },
       "smallest tzx .tzx": {
-       "length": 9543,
-       "sha": "0b94e41045885ace6b70d8b2a25383b162ca2249aba1413e4bef06b677c8804e"
+       "length": 4670,
+       "sha": "8bff001869cc3a4cec1f43e823d6ca09d103058bcc31ffd639e3d0cbfbc06604"
       },
       "smallest asm .asm": {
        "length": 27097,
@@ -449,12 +449,12 @@
        "sha": "a6440fc836ccee35e8989073b49050843f933262e2d037c7d8b17c0fa2fed876"
       },
       "mixed tap .tap": {
-       "length": 9515,
-       "sha": "f99eeecab9392ff11e6faf47c68e0b13729cf715d31fee5975dc602a357e74a0"
+       "length": 4648,
+       "sha": "d9209c1d42f8cc44db36e8cb218c05c3eca4fd18b15520bc9a06cf580d59cf56"
       },
       "mixed tzx .tzx": {
-       "length": 9543,
-       "sha": "0b94e41045885ace6b70d8b2a25383b162ca2249aba1413e4bef06b677c8804e"
+       "length": 4670,
+       "sha": "8bff001869cc3a4cec1f43e823d6ca09d103058bcc31ffd639e3d0cbfbc06604"
       }
      },
      "builds": {
@@ -564,12 +564,12 @@
        "sha": "76e7aa4d7ff8d0aee33dd502a7e73e47c2b6160df6fb81afa36738845df49e4a"
       },
       "smallest tap .tap": {
-       "length": 9410,
-       "sha": "e86a09ccaa2b6281c5398bda8db3ac5b6b4f4aedf1cb6393e57f6418c49c0fe6"
+       "length": 4543,
+       "sha": "6efdee5236fd576fb703c1dfcc130dd7dd7d76ddf4f4944f4505e6c1119e983d"
       },
       "smallest tzx .tzx": {
-       "length": 9438,
-       "sha": "35811ad6b98c8684e9060e7389a4d83ec19e6271cf18b6a96c21203aa987fc92"
+       "length": 4565,
+       "sha": "ca2c226adeb69380089deaa37923a0f2e83ef55fbba2defd06f4dfa6aafac0b6"
       },
       "smallest asm .asm": {
        "length": 26852,
@@ -580,12 +580,12 @@
        "sha": "355ca5ca51a9793b5c2d2cb28b8b13cabbec28b03d999e901aafb10ad24c56aa"
       },
       "mixed tap .tap": {
-       "length": 9410,
-       "sha": "e86a09ccaa2b6281c5398bda8db3ac5b6b4f4aedf1cb6393e57f6418c49c0fe6"
+       "length": 4543,
+       "sha": "6efdee5236fd576fb703c1dfcc130dd7dd7d76ddf4f4944f4505e6c1119e983d"
       },
       "mixed tzx .tzx": {
-       "length": 9438,
-       "sha": "35811ad6b98c8684e9060e7389a4d83ec19e6271cf18b6a96c21203aa987fc92"
+       "length": 4565,
+       "sha": "ca2c226adeb69380089deaa37923a0f2e83ef55fbba2defd06f4dfa6aafac0b6"
       }
      },
      "builds": {
@@ -693,12 +693,12 @@
        "sha": "6cfd7c3b6bcdfcf741be25d59ae521b00dac785d5ca03f827163a6d50ed32218"
       },
       "smallest tap .tap": {
-       "length": 9410,
-       "sha": "91b16aed04a718d50c3eb18c31e0235eca3aa28f57cd9dcc47f4cfe8deea75f8"
+       "length": 4543,
+       "sha": "473dc397d7a7debf1e1b70603537f294a7042691d9e424177010cfe24d3f80aa"
       },
       "smallest tzx .tzx": {
-       "length": 9438,
-       "sha": "3f940531a21a49e3c2e4a0e7ca454d3fff360cfb841bb69a54a64805af1d2926"
+       "length": 4565,
+       "sha": "9d06cd0ce9466be5523b64d39213d70d80753cbc6f6b0ffa42ece5d6537e15b0"
       },
       "smallest asm .asm": {
        "length": 26842,
@@ -709,12 +709,12 @@
        "sha": "d99a888b0f1a63da3fba50e7336b6157eaf55944dd0114b76c6d0dbd315207bb"
       },
       "mixed tap .tap": {
-       "length": 9410,
-       "sha": "91b16aed04a718d50c3eb18c31e0235eca3aa28f57cd9dcc47f4cfe8deea75f8"
+       "length": 4543,
+       "sha": "473dc397d7a7debf1e1b70603537f294a7042691d9e424177010cfe24d3f80aa"
       },
       "mixed tzx .tzx": {
-       "length": 9438,
-       "sha": "3f940531a21a49e3c2e4a0e7ca454d3fff360cfb841bb69a54a64805af1d2926"
+       "length": 4565,
+       "sha": "9d06cd0ce9466be5523b64d39213d70d80753cbc6f6b0ffa42ece5d6537e15b0"
       }
      },
      "builds": {
@@ -824,12 +824,12 @@
        "sha": "7ad64a771db7e48ab998836334187de27b42d6dab12f6f6cf95a57c90c5ce7ae"
       },
       "smallest tap .tap": {
-       "length": 9501,
-       "sha": "cc8de4959983f78f7109b0ce3c25c14dc2a24cc22391606c441b3795d7422fd7"
+       "length": 4634,
+       "sha": "cfdb94f799e32c0b3304cfd17aa0fb19be49f893fd192a4e6f19345bc872ec96"
       },
       "smallest tzx .tzx": {
-       "length": 9529,
-       "sha": "211e000095ad89b9cd3b848cf313b25e487d1b2379f49155a712ce341b79218e"
+       "length": 4656,
+       "sha": "c5b93a939e6c7e201aad7d44d2893b7bafdff30c2d86747a8ba2276a9f19b48f"
       },
       "smallest asm .asm": {
        "length": 27209,
@@ -840,12 +840,12 @@
        "sha": "88b416fd591047f2c254d182f18fe38102814a468349b1711b0578d1a05afa11"
       },
       "mixed tap .tap": {
-       "length": 9501,
-       "sha": "cc8de4959983f78f7109b0ce3c25c14dc2a24cc22391606c441b3795d7422fd7"
+       "length": 4634,
+       "sha": "cfdb94f799e32c0b3304cfd17aa0fb19be49f893fd192a4e6f19345bc872ec96"
       },
       "mixed tzx .tzx": {
-       "length": 9529,
-       "sha": "211e000095ad89b9cd3b848cf313b25e487d1b2379f49155a712ce341b79218e"
+       "length": 4656,
+       "sha": "c5b93a939e6c7e201aad7d44d2893b7bafdff30c2d86747a8ba2276a9f19b48f"
       }
      },
      "builds": {
@@ -953,12 +953,12 @@
        "sha": "cae9e8c99a47ea8e89263ef2adc6283d1b771296c74aebcf9727679880c18190"
       },
       "smallest tap .tap": {
-       "length": 9506,
-       "sha": "6b9318bd17663fa0a065497a831549cff3d5ac10efc6dc89da2c68f67582d819"
+       "length": 4639,
+       "sha": "46a1308285c359a59c70cdf2ae289aa19b155bf36d892dbbaca96ce214110ce7"
       },
       "smallest tzx .tzx": {
-       "length": 9534,
-       "sha": "8580f291b73a3ed96b149d319b5729aea3f8aa02bfad7d1d5f9362a339d2dfd8"
+       "length": 4661,
+       "sha": "912037085c72583e8511e27b7aa0256d2fa3d1ce91085c01539f2a42e32b3931"
       },
       "smallest asm .asm": {
        "length": 27198,
@@ -969,12 +969,12 @@
        "sha": "670575128d883d47a032cbbb181d5a5083a8a07cd1d0c59d76ebb994e9468afc"
       },
       "mixed tap .tap": {
-       "length": 9506,
-       "sha": "6b9318bd17663fa0a065497a831549cff3d5ac10efc6dc89da2c68f67582d819"
+       "length": 4639,
+       "sha": "46a1308285c359a59c70cdf2ae289aa19b155bf36d892dbbaca96ce214110ce7"
       },
       "mixed tzx .tzx": {
-       "length": 9534,
-       "sha": "8580f291b73a3ed96b149d319b5729aea3f8aa02bfad7d1d5f9362a339d2dfd8"
+       "length": 4661,
+       "sha": "912037085c72583e8511e27b7aa0256d2fa3d1ce91085c01539f2a42e32b3931"
       }
      },
      "builds": {
@@ -1084,12 +1084,12 @@
        "sha": "cd34e86a2b3eb40559957887399860c9000f94d137f87c20578abe5995858f00"
       },
       "smallest tap .tap": {
-       "length": 9610,
-       "sha": "99dfaed00c395ace78b76967b57e709a14e737a86236ce6e4a92f4bc29eb3560"
+       "length": 4743,
+       "sha": "ec71037e52da223c1d2a1b8ae5445cea7a599bcd47077a79c62ccfba6cda5643"
       },
       "smallest tzx .tzx": {
-       "length": 9638,
-       "sha": "12e2923ba6ece74f8ce5607dd00bac6dbb979b9b4d487505990e8c197bdcb2be"
+       "length": 4765,
+       "sha": "77c10bb343f2623114116ed4c0131615f54e0b4830fd0db8798ab835d815f0b6"
       },
       "smallest asm .asm": {
        "length": 27677,
@@ -1100,12 +1100,12 @@
        "sha": "534501ff322385e40130101f7f1b0a660f2ede7799426ab330325b216df6190c"
       },
       "mixed tap .tap": {
-       "length": 9610,
-       "sha": "99dfaed00c395ace78b76967b57e709a14e737a86236ce6e4a92f4bc29eb3560"
+       "length": 4743,
+       "sha": "ec71037e52da223c1d2a1b8ae5445cea7a599bcd47077a79c62ccfba6cda5643"
       },
       "mixed tzx .tzx": {
-       "length": 9638,
-       "sha": "12e2923ba6ece74f8ce5607dd00bac6dbb979b9b4d487505990e8c197bdcb2be"
+       "length": 4765,
+       "sha": "77c10bb343f2623114116ed4c0131615f54e0b4830fd0db8798ab835d815f0b6"
       }
      },
      "builds": {
@@ -1213,12 +1213,12 @@
        "sha": "efc0c4fb9d0dd5eff248ea46c2924d7e87a515758ab7ac2d6e70a318c8407b7b"
       },
       "smallest tap .tap": {
-       "length": 9659,
-       "sha": "ce718629db3b0dbe88fbd0589fa9f34b112e1da2f805d352526cba42c1c8ce77"
+       "length": 4792,
+       "sha": "b239ff0d9aa272f910df626a8ebaa4fb7a7910409e359c34419a215d14d7be9d"
       },
       "smallest tzx .tzx": {
-       "length": 9687,
-       "sha": "578964e6d0bb7e9dbc5012916e0048e07167bae551808d67d07311542b5d4ce6"
+       "length": 4814,
+       "sha": "80199e94974c31dcf3699727f2ab82d4943f8342f2b4af6ce546bce30cf4ff83"
       },
       "smallest asm .asm": {
        "length": 28063,
@@ -1229,12 +1229,12 @@
        "sha": "d53caa813c641384d0c6e6977eb316dafa32469ab417b57ceea4448a7a9fd9fd"
       },
       "mixed tap .tap": {
-       "length": 9659,
-       "sha": "ce718629db3b0dbe88fbd0589fa9f34b112e1da2f805d352526cba42c1c8ce77"
+       "length": 4792,
+       "sha": "b239ff0d9aa272f910df626a8ebaa4fb7a7910409e359c34419a215d14d7be9d"
       },
       "mixed tzx .tzx": {
-       "length": 9687,
-       "sha": "578964e6d0bb7e9dbc5012916e0048e07167bae551808d67d07311542b5d4ce6"
+       "length": 4814,
+       "sha": "80199e94974c31dcf3699727f2ab82d4943f8342f2b4af6ce546bce30cf4ff83"
       }
      },
      "builds": {
@@ -1344,12 +1344,12 @@
        "sha": "bdca1ef50e46433273d087f009a7795cc6bcfe1c63545700dc98c88996803a80"
       },
       "smallest tap .tap": {
-       "length": 11335,
-       "sha": "a739de4ee8a6c323cb3c04a628ff51f3e6e1b27b22e22e98f77bbd74520758ec"
+       "length": 6463,
+       "sha": "5cc5edbbe6f4da6f94c2e7e9d70c5fbbcfabacbd8f49e7d6e8fc8f93d1bad0c1"
       },
       "smallest tzx .tzx": {
-       "length": 11363,
-       "sha": "86667123df4df8d81a3782582549b40711c04810ed94ee7ac539bfa4b213b4a0"
+       "length": 6485,
+       "sha": "67830294bf89fd2ca60656cc2329c04a6d1b3fa9e2b2dd8eab7e72dbc542eeac"
       },
       "smallest asm .asm": {
        "length": 39462,
@@ -1360,12 +1360,12 @@
        "sha": "3c4e9bdfc762857386e73bfdef0b1ca9aaa13a237478303824e38a4c039a3ece"
       },
       "mixed tap .tap": {
-       "length": 11335,
-       "sha": "a739de4ee8a6c323cb3c04a628ff51f3e6e1b27b22e22e98f77bbd74520758ec"
+       "length": 6463,
+       "sha": "5cc5edbbe6f4da6f94c2e7e9d70c5fbbcfabacbd8f49e7d6e8fc8f93d1bad0c1"
       },
       "mixed tzx .tzx": {
-       "length": 11363,
-       "sha": "86667123df4df8d81a3782582549b40711c04810ed94ee7ac539bfa4b213b4a0"
+       "length": 6485,
+       "sha": "67830294bf89fd2ca60656cc2329c04a6d1b3fa9e2b2dd8eab7e72dbc542eeac"
       }
      },
      "builds": {
@@ -1473,12 +1473,12 @@
        "sha": "3be19c71728cf6e2409e39e834d7f2906c907dd85700d71f16492c2bf8cf9cdc"
       },
       "smallest tap .tap": {
-       "length": 11137,
-       "sha": "d1dea2d3f4772c2394bb393d2664ce21ca6371c2a54d62ef9618ee35f7463631"
+       "length": 6265,
+       "sha": "93fb506ec3d716d9d52a3df8521209879bc4bc67aa66d4e05c270d0446382b9b"
       },
       "smallest tzx .tzx": {
-       "length": 11165,
-       "sha": "9bfb65167f5704f293b5d6b9ba9a2641c5256eab3ae1a6d3bcde28782a541ad8"
+       "length": 6287,
+       "sha": "f550a7b707609221b555a467ea982eecc1ab44c731b4668574d376c4f123aa32"
       },
       "smallest asm .asm": {
        "length": 38424,
@@ -1489,12 +1489,12 @@
        "sha": "9f90ce639d8515995663c4c19bc9f7c4972d973274b4ba54579d6d30cb6745ec"
       },
       "mixed tap .tap": {
-       "length": 11137,
-       "sha": "d1dea2d3f4772c2394bb393d2664ce21ca6371c2a54d62ef9618ee35f7463631"
+       "length": 6265,
+       "sha": "93fb506ec3d716d9d52a3df8521209879bc4bc67aa66d4e05c270d0446382b9b"
       },
       "mixed tzx .tzx": {
-       "length": 11165,
-       "sha": "9bfb65167f5704f293b5d6b9ba9a2641c5256eab3ae1a6d3bcde28782a541ad8"
+       "length": 6287,
+       "sha": "f550a7b707609221b555a467ea982eecc1ab44c731b4668574d376c4f123aa32"
       }
      },
      "builds": {
@@ -1604,12 +1604,12 @@
        "sha": "00bda20fac753d7db3ee6b0e628648671f5e6a24ac0a412617b58a896ab39cae"
       },
       "smallest tap .tap": {
-       "length": 13936,
-       "sha": "b16f9a6be8ac8a701299ad1ba6113e3b1c9549132b78d822e41309c3fc059b15"
+       "length": 9063,
+       "sha": "4b3548b4ee5be0ff9cf023f33818eaec3cb3b38cd87245ecb31280b10bbd590d"
       },
       "smallest tzx .tzx": {
-       "length": 13964,
-       "sha": "b7347290c24a6bab368a989feb9c6841c2b73f8606386bdd2bb0710649e3c385"
+       "length": 9085,
+       "sha": "46704fec74398b7175994ad63dc6a5e5a880a17c83832630b6dfa5b2dc1c5ce4"
       },
       "smallest asm .asm": {
        "length": 54111,
@@ -1620,12 +1620,12 @@
        "sha": "89c61ce86da04309e55115259e263d3ec59ec6e725e22d3390ff3634146168ab"
       },
       "mixed tap .tap": {
-       "length": 13936,
-       "sha": "b16f9a6be8ac8a701299ad1ba6113e3b1c9549132b78d822e41309c3fc059b15"
+       "length": 9063,
+       "sha": "4b3548b4ee5be0ff9cf023f33818eaec3cb3b38cd87245ecb31280b10bbd590d"
       },
       "mixed tzx .tzx": {
-       "length": 13964,
-       "sha": "b7347290c24a6bab368a989feb9c6841c2b73f8606386bdd2bb0710649e3c385"
+       "length": 9085,
+       "sha": "46704fec74398b7175994ad63dc6a5e5a880a17c83832630b6dfa5b2dc1c5ce4"
       }
      },
      "builds": {
@@ -1733,12 +1733,12 @@
        "sha": "df946b328de171abf368de1ba5a244d36e43483fb20336d3509a17b476468247"
       },
       "smallest tap .tap": {
-       "length": 13286,
-       "sha": "7ca8ef89bfb6e018535a7f693e90f7d84e073760e084c298cddacbba426ee426"
+       "length": 8412,
+       "sha": "4fcd2d3147581879079272f62e785d07d2dfdfc179c4d88dfc1b40d2d9d42ba2"
       },
       "smallest tzx .tzx": {
-       "length": 13314,
-       "sha": "4a1546beb5c3534fc4c9a3b3ec1bb2dfef33af49e875606542d5f8ddfac5520c"
+       "length": 8434,
+       "sha": "89b3c64c19cd17123b19f4a772d9ed1ac6fde3875e995a03d2110406d8a65e25"
       },
       "smallest asm .asm": {
        "length": 51375,
@@ -1749,12 +1749,12 @@
        "sha": "6c25d35ad6db42ca409b5cfffc134d462a2efdd69e5f7ae82ece65db3928a413"
       },
       "mixed tap .tap": {
-       "length": 13286,
-       "sha": "7ca8ef89bfb6e018535a7f693e90f7d84e073760e084c298cddacbba426ee426"
+       "length": 8412,
+       "sha": "4fcd2d3147581879079272f62e785d07d2dfdfc179c4d88dfc1b40d2d9d42ba2"
       },
       "mixed tzx .tzx": {
-       "length": 13314,
-       "sha": "4a1546beb5c3534fc4c9a3b3ec1bb2dfef33af49e875606542d5f8ddfac5520c"
+       "length": 8434,
+       "sha": "89b3c64c19cd17123b19f4a772d9ed1ac6fde3875e995a03d2110406d8a65e25"
       }
      },
      "builds": {
@@ -1864,12 +1864,12 @@
        "sha": "14b937ab75c31875b6d2272380af960635ee40ba6f15927f3186621ff4a219ac"
       },
       "smallest tap .tap": {
-       "length": 10322,
-       "sha": "ada867ea9318c94988baad47398a451872c84956efcf101c8647f2cfb3d6548f"
+       "length": 5451,
+       "sha": "6d722678d6385ca5614c33889f4fa2b4d3cc96be7db9daf8e0bf8d7dac8330b2"
       },
       "smallest tzx .tzx": {
-       "length": 10350,
-       "sha": "7679e1f3eeb7739645229bd724b23c8ca3031a5e411e3d102961175f00a1f940"
+       "length": 5473,
+       "sha": "ba3fa0a165f0d8bf6ab1f10e18f71e78a3a30654dd3d34d7c2a90ed37b30454b"
       },
       "smallest asm .asm": {
        "length": 33951,
@@ -1880,12 +1880,12 @@
        "sha": "61457be2ccfa142b387aab9beaeb5e0f38d7dfed226b1fb252c98b7b3794e97a"
       },
       "mixed tap .tap": {
-       "length": 10322,
-       "sha": "ada867ea9318c94988baad47398a451872c84956efcf101c8647f2cfb3d6548f"
+       "length": 5451,
+       "sha": "6d722678d6385ca5614c33889f4fa2b4d3cc96be7db9daf8e0bf8d7dac8330b2"
       },
       "mixed tzx .tzx": {
-       "length": 10350,
-       "sha": "7679e1f3eeb7739645229bd724b23c8ca3031a5e411e3d102961175f00a1f940"
+       "length": 5473,
+       "sha": "ba3fa0a165f0d8bf6ab1f10e18f71e78a3a30654dd3d34d7c2a90ed37b30454b"
       }
      },
      "builds": {
@@ -1993,12 +1993,12 @@
        "sha": "5f92f235757bc0b282e95d42186156ffb32d6e3501d4ac431a2a5e8e3b406946"
       },
       "smallest tap .tap": {
-       "length": 10522,
-       "sha": "315fe755e26c38b379ee25fde512ba06b7169e7e46817d49ad4ba4fdcc1a127c"
+       "length": 5651,
+       "sha": "b749b9282e6c2f5e61ae818869c836401d4a77ef658142ad727a2c0dc2165169"
       },
       "smallest tzx .tzx": {
-       "length": 10550,
-       "sha": "d5025557529daa998e99c1c14099643de69bb0d492c282c6338b945cc9f02458"
+       "length": 5673,
+       "sha": "18897a1d9f67b2c21e7006e7c9369609fe2969996a15642a220aae8c4a8959b7"
       },
       "smallest asm .asm": {
        "length": 34629,
@@ -2009,12 +2009,12 @@
        "sha": "c1979f0aa098055377521056b67300c31567d2b98766fe2be02058ce68e7e6d0"
       },
       "mixed tap .tap": {
-       "length": 10522,
-       "sha": "315fe755e26c38b379ee25fde512ba06b7169e7e46817d49ad4ba4fdcc1a127c"
+       "length": 5651,
+       "sha": "b749b9282e6c2f5e61ae818869c836401d4a77ef658142ad727a2c0dc2165169"
       },
       "mixed tzx .tzx": {
-       "length": 10550,
-       "sha": "d5025557529daa998e99c1c14099643de69bb0d492c282c6338b945cc9f02458"
+       "length": 5673,
+       "sha": "18897a1d9f67b2c21e7006e7c9369609fe2969996a15642a220aae8c4a8959b7"
       }
      },
      "builds": {

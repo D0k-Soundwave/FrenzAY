@@ -439,7 +439,9 @@ describe('the zero-cost rule (design 3.1): no build without banks changes', () =
     // player 11 bytes longer, every memory figure 11 more; taken again on
     // 31 December 2026 when Effect set Effect now and Effect channel at the
     // call (spec 12.3 point 2): the player 32 bytes longer, every memory
-    // figure 32 more.
+    // figure 32 more; taken again on 1 January 2027 when the tape carried its
+    // loading screen packed (EXP-015): every tape hash moved, no game build or
+    // memory figure.
     const before = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'mixed', 'bank-exports-before.json'), 'utf8'));
     const sha = (b) => crypto.createHash('sha256').update(Buffer.from(b)).digest('hex').slice(0, 16);
     let n = 0;

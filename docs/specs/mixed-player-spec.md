@@ -762,16 +762,21 @@ EXP-006, EDT-013, EXP-017 ("A game holding several songs shares one player").
    needs, events, fade, effects.
 2. **Layout** as compact spec 15.9.3: one byte, the number of songs (2 to 127); one two-byte offset per song to
    its own data (layout byte, kept in a set (3.1), sub-stream table, bank table where banked, note table where
-   kept, sub-streams). Offsets inside a song's data count from the set's first byte. The song number at
+   kept, sub-streams). Offsets inside a song's data count from that song's own data (the one complete player's
+   Start sets its base to the song chosen; corrected 1 January 2027 from "the set's first byte"). The song number at
    start + 17 chooses which song Start plays.
 3. **Shared note table:** songs whose tables are equal over their ranges share one copy (the song's header
    points at it: a two-byte table offset is added to the layout of every song in a set that keeps a table
    [our design]). The effect bank uses the same table.
-4. **Calls across songs:** a call in one song may point at a run stored in another song of the set (offsets are
-   counted from the set's first byte), so subsongs that share material store it once. The exporter packs the
+4. **Calls across songs:** a call in one song may point at a run stored in an earlier song of the set (the
+   offset counts from the calling song's own data and wraps round to reach it), so subsongs that share material
+   store it once. A run that itself makes a far call cannot be called from another song, and each song keeps its
+   own note table (the player reads it after the song's header). The exporter packs the
    songs in order, each searching every earlier song's sub-streams of the same kind [our design; the saving is
-   not measured, A]. Not built in the first one-player exports (1 January 2027: a song twice in a set is stored twice,
-   3,955 = 2 x 1,976 + 3 bytes [M]); still required, built next.
+   not measured, A]. Built 1 January 2027 [M, 128K]: a song twice 3,955 to 2,590 bytes; the 24 shipped songs each
+   twice -36.8% (Pentagon -35.8%); the six long songs as one set save 27 bytes; all 24 as one set 20,671 to 20,160.
+   Busiest frame rises at most 721 T (toccata twice), every set inside 15%; a deeper call can add 4 bytes of
+   working memory.
 5. **Working memory** is one song's (the set's deepest stack): Start sets it up for the song chosen.
 6. **The per-song choice** of the note part becomes a choice for the set: the exporter tries the set with and
    without it and keeps the smaller by EXP-008's order.

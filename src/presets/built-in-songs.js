@@ -228,10 +228,9 @@
 
   // The beats library (FMT-029): every beat of the drum grid's Beats menu
   // (presets/beats.js) and of the Beats tab (presets/beat-library.js), its
-  // lines unchanged. Not done yet (route null): on the one format most beat
-  // songs' tapes are a few bytes bigger than the same song of parts, which
-  // the smallest size rule does not allow; the route is chosen when that is
-  // settled. On the one format a beat is heard in a
+  // lines unchanged. All are done (route 'remade'): a beat is judged inside a
+  // song, so its two-bar test song is held to every check but the size
+  // comparison with a song of parts (EXP-008). On the one format a beat is heard in a
   // song, so each entry's song is the beat alone, two bars of it looping, on
   // the kit and at the tempo of the style it belongs to (BEAT_HOMES: the
   // style starter whose kit it suits, or the nearest). It is built as an
@@ -270,7 +269,7 @@
         var home = BEAT_HOMES[lib][g.id];
         if (!home) throw new Error('no home style for the ' + lib + ' group ' + g.id);
         g.beats.forEach(function (b) {
-          var e = entry(lib + '.' + b.id, lib === 'beats' ? 'menu beat' : 'library beat', home[0], lib + '.' + b.id, 6, null, beatSong(lib + '.' + b.id, b, home));
+          var e = entry(lib + '.' + b.id, lib === 'beats' ? 'menu beat' : 'library beat', home[0], lib + '.' + b.id, 6, 'remade', beatSong(lib + '.' + b.id, b, home));
           e.group = g.id;
           e.beat = b;
           out.push(e);

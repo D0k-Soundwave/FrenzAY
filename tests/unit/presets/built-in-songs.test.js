@@ -17,7 +17,9 @@
 //   - PT3 where it fits: offered, and the file plays every frame exactly;
 //   - the smallest size: its tape is no bigger than the live song's;
 //   - a new arrangement (route 'new') keeps the live song's tune, style,
-//     blocks and order, its tempo within 5%, and says it is new and CC0 1.0.
+//     blocks and order, its tempo within 5% (an example song), or is its
+//     live definition with one change in its bars or Chords lines (a
+//     starter), and says it is new and CC0 1.0.
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const z80 = require('../../helpers/z80-harness.js');
@@ -64,22 +66,39 @@ describe('the built-in songs list (FMT-029)', () => {
       expect([null, 'remade', 'new'].includes(e.route), e.id).toBe(true);
     });
   });
-  it('batches 1 to 3 are done: the demo, the purpose starters but one, and thirteen example songs', () => {
-    expect(B.done().map((e) => e.id)).toEqual(['demo', 'jingle', 'levelComplete', 'ode-to-joy', 'irish-washerwoman', 'wiegenlied', 'toccata', 'infernal-galop', 'envelope-dance', 'neon-drive', 'cold-city', 'deep-space', 'red-alert', 'press-start', 'level-1', 'boss-fight', 'gameLevel', 'loadingScreen', 'titleTune']);
+  it('batches 1 to 4 are done: the demo, the purpose starters, thirteen example songs and seven starter tunes', () => {
+    expect(B.done().map((e) => e.id)).toEqual(['demo', 'jingle', 'levelComplete', 'ode-to-joy', 'irish-washerwoman', 'wiegenlied', 'toccata', 'infernal-galop', 'envelope-dance', 'neon-drive', 'cold-city', 'deep-space', 'red-alert', 'press-start', 'level-1', 'boss-fight', 'gameLevel', 'loadingScreen', 'titleTune', 'bossFight', 'reggaeSka', 'metal', 'gameLoop', 'fourChordPop', 'demoTune', 'sciFi', 'drumAndBass']);
     expect(P.purposeStarters.list.filter((d) => !d.loops).map((d) => d.id)).toEqual(['jingle', 'levelComplete']);
   });
   it('a new arrangement is the same tune in the same style and length, with no problems, and CC0 1.0', () => {
     const news = LIST.filter((e) => e.route === 'new');
-    expect(news.map((e) => e.id)).toEqual(['irish-washerwoman', 'wiegenlied', 'infernal-galop', 'deep-space', 'boss-fight']);
+    expect(news.map((e) => e.id)).toEqual(['irish-washerwoman', 'wiegenlied', 'infernal-galop', 'deep-space', 'boss-fight', 'bossFight', 'reggaeSka', 'metal', 'demoTune', 'sciFi']);
     LIST.forEach((e) => expect(!!e.song, e.id).toBe(e.route === 'new'));
     news.forEach((e) => {
-      const was = P.songs.examples.find((d) => d.id === e.id);
-      expect(App.ui.startModel.problems(e.song), e.id).toEqual([]);
+      const was = B.definition(e);
       expect(e.song.id).toBe(e.id);
-      expect(e.song.style, e.id).toBe(e.style);
-      ['title', 'style', 'key', 'time', 'order', 'loop', 'blocks', 'beat'].forEach((k) => expect(JSON.stringify(e.song[k]), e.id + ' ' + k).toBe(JSON.stringify(was[k])));
-      expect(Math.abs(e.song.tempo - was.tempo) / was.tempo <= 0.05, e.id + ' tempo ' + e.song.tempo + ' against ' + was.tempo).toBe(true);
       expect(/this arrangement is new and CC0 1\.0$/.test(e.song.source), e.id).toBe(true);
+      if (e.kind === 'example') {
+        expect(App.ui.startModel.problems(e.song), e.id).toEqual([]);
+        expect(e.song.style, e.id).toBe(e.style);
+        ['title', 'style', 'key', 'time', 'order', 'loop', 'blocks', 'beat'].forEach((k) => expect(JSON.stringify(e.song[k]), e.id + ' ' + k).toBe(JSON.stringify(was[k])));
+        expect(Math.abs(e.song.tempo - was.tempo) / was.tempo <= 0.05, e.id + ' tempo ' + e.song.tempo + ' against ' + was.tempo).toBe(true);
+        return;
+      }
+      // A starter: its live definition with one change, in its blocks' bars
+      // or their Chords line; everything else as it was, the same length.
+      expect(App.ui.startModel.tuneProblems(e.song), e.id).toEqual([]);
+      Object.keys(was).concat(Object.keys(e.song)).filter((k) => k !== 'blocks' && k !== 'source')
+        .forEach((k) => expect(JSON.stringify(e.song[k]), e.id + ' ' + k).toBe(JSON.stringify(was[k])));
+      expect(e.song.blocks.map((b) => b.name + ' ' + b.bars.length), e.id).toEqual(was.blocks.map((b) => b.name + ' ' + b.bars.length));
+      let bars = 0, lines = 0;
+      e.song.blocks.forEach((b, i) => {
+        b.bars.forEach((t, n) => { if (t !== was.blocks[i].bars[n]) bars++; });
+        if (b.chords !== was.blocks[i].chords) lines++;
+        Object.keys(b).concat(Object.keys(was.blocks[i])).filter((k) => k !== 'bars' && k !== 'chords')
+          .forEach((k) => expect(JSON.stringify(b[k]), e.id + ' ' + b.name + ' ' + k).toBe(JSON.stringify(was.blocks[i][k])));
+      });
+      expect(bars + lines > 0 && bars <= 2, e.id + ': ' + bars + ' bars and ' + lines + ' Chords lines changed').toBe(true);
     });
   });
 });

@@ -29,31 +29,42 @@ function app() {
   return A;
 }
 
-// The live song an entry's definition builds today (a song of parts).
-function liveSong(e) {
-  const A = app();
-  const S = A.ui.startModel;
-  const P = A.presets;
+// The live definition an entry is made from (the existing preset shape).
+function definition(e) {
+  const P = app().presets;
   const [list, id] = e.from.split(/\.(.*)/s);
-  if (list === 'songs') {
-    if (id === 'demo') return S.buildSong(P.songs.demo);
-    const ex = id.replace(/^examples\./, '');
-    return S.buildSong(P.songs.examples.find((d) => d.id === ex));
-  }
-  if (list === 'purposeStarters') return S.buildPurposeSong(id);
-  if (list === 'starterTunes') {
-    const T = P.starterTunes;
-    return S.buildStarterTune(['list', 'awaiting', 'awaiting3', 'awaiting4'].flatMap((k) => T[k] || []).find((d) => d.id === id));
-  }
+  if (list === 'songs') return id === 'demo' ? P.songs.demo : P.songs.examples.find((d) => d.id === id.replace(/^examples\./, ''));
+  if (list === 'purposeStarters') return P.purposeStarters.list.find((d) => d.id === id);
+  if (list === 'starterTunes') return ['list', 'awaiting', 'awaiting3', 'awaiting4'].flatMap((k) => P.starterTunes[k] || []).find((d) => d.id === id);
   throw new Error('no definition at ' + e.from);
 }
 
+// The live song an entry's definition builds today (a song of parts).
+function liveSong(e) {
+  const S = app().ui.startModel;
+  const list = e.from.split('.')[0];
+  if (list === 'songs') return S.buildSong(definition(e));
+  if (list === 'purposeStarters') return S.buildPurposeSong(definition(e).id);
+  return S.buildStarterTune(definition(e));
+}
+
 // The song an entry is made from: a new song's own definition (route 'new':
-// entry.song, in the shape of the example songs, built as the app builds
-// them), or the live song its definition builds today.
+// entry.song, in the shape of the definition it replaces, built as the app
+// builds that kind: an example song's shape, a starter tune's, or a purpose
+// starter's, which also sets whether it plays once and its profile as
+// ui.startModel.buildPurposeSong does), or the live song its definition
+// builds today.
 function madeFrom(e) {
-  if (e.route === 'new') return app().ui.startModel.buildSong(clone(e.song));
-  return liveSong(e);
+  if (e.route !== 'new') return liveSong(e);
+  const S = app().ui.startModel;
+  const list = e.from.split('.')[0];
+  if (list === 'songs') return S.buildSong(clone(e.song));
+  const song = S.buildStarterTune(clone(e.song));
+  if (list === 'purposeStarters') {
+    app().core.setPlaysOnce(song, !e.song.loops);
+    song.meta.profile = e.song.profile === 'game' ? 'game-safe' : 'showcase';
+  }
+  return song;
 }
 
 // The entry's song on the one format.
@@ -81,7 +92,7 @@ function exportsOf(song, machine, ids) {
   return { files, errors: made.errors };
 }
 
-module.exports = { app, liveSong, madeFrom, oneFormat, done, exportsOf };
+module.exports = { app, definition, liveSong, madeFrom, oneFormat, done, exportsOf };
 
 if (require.main === module) {
   if (process.argv[2] !== 'tapes' || !process.argv[3]) {

@@ -138,6 +138,23 @@ test('Steady chip timing: off unless ticked, its help line under it, and the .as
   await expect(d.locator('.ready-line').filter({ hasText: /Steady chip timing/ })).toHaveCount(0);
 });
 
+test('each file\'s group of address boxes starts with its file ending (.tap, .asm)', PLATFORM, async ({ page }) => {
+  await page.addInitScript(() => { window.showSaveFilePicker = undefined; window.showDirectoryPicker = undefined; window.showOpenFilePicker = undefined; });
+  await page.goto('index.html');
+  await page.evaluate(() => window.App.ui.app.ready);
+  await openExport(page);
+  const d = dialog(page);
+  await d.locator('.tile.file', { hasText: '.tap' }).click();
+  await d.locator('.tile.file', { hasText: '.asm' }).click();
+  const tap = d.locator('.export-tap');
+  const asm = d.locator('.export-asm');
+  await expect(tap.locator('.export-details-ext')).toHaveText('.tap');
+  await expect(asm.locator('.export-details-ext')).toHaveText('.asm');
+  // The ending comes first in its group, before the Address and Song address boxes.
+  const order = await page.evaluate(() => ['.export-tap', '.export-asm'].map((q) => document.querySelector('.dialog.export ' + q).firstElementChild.className));
+  order.forEach((c) => expect(c).toContain('export-details-ext'));
+});
+
 // DSK review of the Save as screenshot (1 January 2027): at 1440 x 900 the
 // ready check's last line ran under File name. The list scrolls inside its
 // own area; File name and the Save button stay clear of it, at each size.

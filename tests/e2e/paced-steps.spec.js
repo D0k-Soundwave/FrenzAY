@@ -5,9 +5,10 @@
 // no single step takes 100 ms or more (the limit export-paced.spec.js
 // holds the builds to), so the page answers within a tenth of a second
 // while they work, and the result is the same as the straight run's.
-// Each test prints its slowest step, which is the measure of the
-// architecture's paced-clock entry (run with E2E_CPU_SLOWDOWN=4 for the
-// slowed figures).
+// Each test prints its slowest step and its longest chunk (the steps taken
+// between two hand-backs, first step's start to last step's end), which
+// are the measures of the architecture's paced-clock entry (run with
+// E2E_CPU_SLOWDOWN=4 for the slowed figures).
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -24,18 +25,36 @@ test.beforeEach(async ({ page }, testInfo) => {
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') testInfo.errors_.push(m.type() + ': ' + m.text()); });
   await page.goto('index.html');
   await page.evaluate(() => window.App.ui.app.ready);
-  // Times every step (one next() of the work handed to the clock) of every
-  // paced run from here on, and hashes a result as the Node tests do.
+  // Times every step (one next() of the work handed to the clock) and every
+  // chunk (the steps between two of the clock's hand-backs) of every paced
+  // run from here on, and hashes a result as the Node tests do.
   await page.evaluate(() => {
     const A = window.App.core;
     const original = A.runPaced;
     window.__steps = [];
+    window.__chunks = [];
     A.runPaced = function (steps, options) {
+      const o = Object.assign({}, options);
+      const clock = o.clock || A.pacedClock();
+      let from = null;
+      let end = 0;
+      const closeChunk = () => { if (from !== null) window.__chunks.push(end - from); from = null; };
+      o.clock = Object.assign({}, clock, { soon(fn) { closeChunk(); return clock.soon(fn); } });
       const timed = {
-        next(back) { const t0 = performance.now(); const r = steps.next(back); const ms = performance.now() - t0; window.__steps.push(ms); if (ms >= Math.max(...window.__steps)) window.__worstAt = '#' + window.__steps.length + ' ' + String(r.value); return r; },
+        next(back) {
+          const t0 = performance.now();
+          if (from === null) from = t0;
+          const r = steps.next(back);
+          end = performance.now();
+          const ms = end - t0;
+          window.__steps.push(ms);
+          if (ms >= Math.max(...window.__steps)) window.__worstAt = '#' + window.__steps.length + ' ' + String(r.value);
+          if (r.done) closeChunk();
+          return r;
+        },
         [Symbol.iterator]() { return this; }
       };
-      return original.call(this, timed, options);
+      return original.call(this, timed, o);
     };
     window.__hash = async (v) => {
       const text = JSON.stringify(v, (k, x) => (x instanceof Uint8Array ? Array.from(x) : x));
@@ -56,15 +75,19 @@ async function importIn(page, kind, bytes) {
     const b = new Uint8Array(bytes);
     const F = window.App.formats;
     window.__steps = [];
+    window.__chunks = [];
     const paced = await F.importPaced(kind, b, { title: 'x' }, {});
     const steps = window.__steps.slice();
+    const chunks = window.__chunks.slice();
     const plain = kind === 'midi' ? F.importMIDI(b, { title: 'x' }) : kind === 'mod' ? F.importMOD(b, { title: 'x' }) : F.importMusicXML(b, { title: 'x' });
     const hash = await window.__hash(paced);
-    return { ok: paced.ok, n: steps.length, slowest: Math.max(...steps), at: window.__worstAt, same: hash === await window.__hash(plain), hash };
+    return { ok: paced.ok, n: steps.length, slowest: Math.max(...steps), at: window.__worstAt, chunks, same: hash === await window.__hash(plain), hash };
   }, { kind, bytes });
 }
 function report(name, got) {
-  console.log(name, 'slowest step', got.slowest.toFixed(1), 'ms of', got.n, 'steps', got.hash, got.at);
+  const c = got.chunks.slice().sort((a, b) => a - b);
+  const chunk = c.length ? 'median chunk ' + c[c.length >> 1].toFixed(1) + ', longest ' + c[c.length - 1].toFixed(1) + ' ms of ' + c.length : 'no chunks';
+  console.log(name, 'slowest step', got.slowest.toFixed(1), 'ms of', got.n, 'steps;', chunk, got.hash, got.at);
 }
 
 // A module of 12 samples of 3,000 bytes across four channels (as
@@ -159,11 +182,13 @@ for (const file of ['enchanted_woods', 'summer']) {
       const out = [];
       for (const target of ['ZX128', 'PENTAGON']) {
         window.__steps = [];
+        window.__chunks = [];
         const paced = await m.pt3Prepare(song, target);
         const steps = window.__steps.slice();
+        const chunks = window.__chunks.slice();
         const plain = F.exportPT3(window.App.core.loopCut(m.songFor(song, target)));
         const hash = await window.__hash(paced);
-        out.push({ target, ok: paced.ok, n: steps.length, slowest: Math.max(...steps), at: window.__worstAt, same: hash === await window.__hash(plain), hash });
+        out.push({ target, ok: paced.ok, n: steps.length, slowest: Math.max(...steps), at: window.__worstAt, chunks, same: hash === await window.__hash(plain), hash });
       }
       return out;
     }, bytes);
@@ -189,13 +214,15 @@ test('the Export dialog plays the song in steps under 100 ms before its paced ru
     const song = window.App.formats.importPT3(new Uint8Array(bytes)).song;
     const choice = m.cleanChoice({ target: song.target.machine, files: ['tap', 'asm'] });
     window.__steps = [];
+    window.__chunks = [];
     const t0 = performance.now();
     const running = m.makeFilesAsync(song, choice, { untitled: 'x' });
     const call = performance.now() - t0;
     const paced = await running;
     const steps = window.__steps.slice();
+    const chunks = window.__chunks.slice();
     const plain = m.makeFiles(song, choice, { untitled: 'x' });
-    return { call, n: steps.length, slowest: Math.max(...steps), at: window.__worstAt, errors: paced.errors, hash: await window.__hash(paced.files), same: await window.__hash(paced.files) === await window.__hash(plain.files) };
+    return { call, n: steps.length, slowest: Math.max(...steps), at: window.__worstAt, chunks, errors: paced.errors, hash: await window.__hash(paced.files), same: await window.__hash(paced.files) === await window.__hash(plain.files) };
   }, bytes);
   console.log('export call', got.call.toFixed(1), 'ms');
   report('export files enchanted_woods', got);

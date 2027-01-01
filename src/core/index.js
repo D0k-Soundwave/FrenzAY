@@ -29,14 +29,16 @@
   // a slow computer as on a fast one. False outside a paced run.
   core.pacedDue = function () { return due !== null && due.clock.now() >= due.until; };
   // The same, looking one part ahead: also true where the part just done,
-  // done once more, would run past the time (the time since the last ask
-  // in this chunk, or since the chunk began). For a step whose parts are
-  // long (the sequencer's positions), so it hands back before its time is
-  // passed rather than just after it. False outside a paced run.
-  core.pacedDueAhead = function () {
+  // done once more, would run past the time (the time since `since` where
+  // it is given, else since the last ask in this chunk, or since the chunk
+  // began). For a step whose parts are long (the sequencer's positions),
+  // so it hands back before its time is passed rather than just after it;
+  // the paced runner asks it after each step, with the step's start. False
+  // outside a paced run.
+  core.pacedDueAhead = function (since) {
     if (due === null) return false;
     var now = due.clock.now();
-    var part = now - (due.asked === undefined ? due.from : due.asked);
+    var part = now - (since !== undefined ? since : due.asked === undefined ? due.from : due.asked);
     due.asked = now;
     return now + part >= due.until;
   };
@@ -99,9 +101,12 @@
   // A long piece of work written as a generator that yields between its
   // steps (a frame, a bin, a note, a packing way), and may yield a word
   // naming the stage it has reached. core.runSteps goes straight through;
-  // core.runPaced works for about chunkMs, then hands control back to the
+  // core.runPaced works for up to chunkMs, then hands control back to the
   // page (the clock's soon), so the page repaints and hears a press, and
-  // asks stop() whether to go on.
+  // asks stop() whether to go on. It hands back where the next step, as
+  // long as the one just done, would reach the chunk's end
+  // (core.pacedDueAhead), so a chunk is not passed by a last slow step;
+  // the first step of a chunk always runs.
   // A step may yield { threads: { work, jobs } }: renders to be done side by
   // side in render threads (src/engine/threads.js). runPaced has them done
   // there and sends the results back into the steps; where no thread will
@@ -132,13 +137,17 @@
           var outer = due;
           due = { clock: clock, until: until, from: from };
           try {
+            var began = from;
+            var ahead;
             do {
               var r = steps.next(back);
               back = undefined;
               if (r.done) { done(resolve, r.value); return; }
               if (typeof r.value === 'string' && o.progress) o.progress(r.value);
               if (r.value && r.value.threads && inThreads(r.value.threads)) return;
-            } while (clock.now() < until);
+              ahead = core.pacedDueAhead(began);
+              began = due.asked;
+            } while (!ahead);
           } finally { due = outer; }
           later();
         } catch (e) { done(reject, e); }

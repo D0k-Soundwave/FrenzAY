@@ -36,12 +36,13 @@ describe('core.runPaced', () => {
     expect(paced).toBe(core.runSteps(timedSteps(handClock(), 12, 10)));
   });
 
-  it('hands back once each chunk of its own step limit is used up', async () => {
+  it('hands back where the next step would reach the end of its own step limit', async () => {
     const clock = handClock();
     await core.runPaced(timedSteps(clock, 12, 10), { clock, chunkMs: 25 });
-    // 3 steps a chunk (30 ms past 25): 4 chunks, and a fifth that finds the
-    // end, each started by a hand-back.
-    expect(clock.handBacks).toBe(5);
+    // 2 steps a chunk (a third, as long as the second, would end at 30, past
+    // 25): 6 chunks, and a seventh that finds the end, each started by a
+    // hand-back.
+    expect(clock.handBacks).toBe(7);
     const wide = handClock();
     await core.runPaced(timedSteps(wide, 12, 10), { clock: wide, chunkMs: 1000 });
     expect(wide.handBacks).toBe(1);
@@ -51,8 +52,9 @@ describe('core.runPaced', () => {
     const clock = handClock();
     await core.runPaced(timedSteps(clock, 20, 10), { clock });
     expect(core.PACED_CHUNK_MS).toBe(50);
-    // 5 steps a chunk [C: 50 / 10], 4 chunks and the one that finds the end.
-    expect(clock.handBacks).toBe(5);
+    // 4 steps a chunk [C: a fifth would end at 5 x 10 = 50, the chunk's
+    // end], 5 chunks and the one that finds the end.
+    expect(clock.handBacks).toBe(6);
   });
 
   it('starts only after handing back: nothing runs in the call itself', () => {
@@ -76,7 +78,60 @@ describe('core.runPaced', () => {
     let asked = 0;
     const r = await core.runPaced(timedSteps(clock, 12, 10, null, seen), { clock, chunkMs: 25, stop: () => ++asked > 2 });
     expect(r).toBe(core.STOPPED);
-    expect(seen.length).toBe(6);
+    // Two chunks of 2 steps.
+    expect(seen.length).toBe(4);
+  });
+
+  // Steps of the lengths given (ms on the clock) -> each chunk's
+  // { ms, steps, last, before }: its time from its first step's start to its
+  // last step's end, its step count and its last two steps' lengths.
+  async function chunksOf(lengths, chunkMs) {
+    const clock = handClock();
+    const chunks = [];
+    function* steps() {
+      for (const ms of lengths) {
+        const from = clock.t;
+        clock.t += ms;
+        const c = chunks[clock.handBacks - 1] || (chunks[clock.handBacks - 1] = { from, ms: 0, steps: [] });
+        c.steps.push(ms);
+        c.ms = clock.t - c.from;
+        yield;
+      }
+      return 'done';
+    }
+    expect(await core.runPaced(steps(), { clock, chunkMs })).toBe('done');
+    return chunks.filter(Boolean).map((c) => ({ ms: c.ms, steps: c.steps.length, last: c.steps[c.steps.length - 1], before: c.steps[c.steps.length - 2] }));
+  }
+
+  it('a chunk never passes its limit by a last slow step', async () => {
+    // Steps of every length from 1 to 60 ms, 50 ms a chunk: each chunk of
+    // more than one step ends by its limit. The old rule (take steps until
+    // the time is up) passed it by up to one step: 30 ms steps made chunks
+    // of 60 ms.
+    for (let ms = 1; ms <= 60; ms++) {
+      const chunks = await chunksOf(new Array(12).fill(ms), 50);
+      for (const c of chunks) {
+        if (c.steps > 1) expect(c.ms).toBeLessThan(50 + 1e-9);
+        else expect(c.ms).toBe(ms);
+      }
+    }
+    const thirty = await chunksOf(new Array(6).fill(30), 50);
+    expect(thirty.map((c) => c.ms)).toEqual([30, 30, 30, 30, 30, 30]);
+    // Slow steps late in a chunk, as the MIDI import's block plans come
+    // after its quick parts: a run of 2 ms steps, then 45 ms ones, then
+    // 2 ms again. Once one slow step is done, no chunk takes another past
+    // its limit; a chunk passes its limit only where its last step is
+    // longer than the one before it, the one step no look-ahead can see.
+    const lengths = [].concat(new Array(30).fill(2), new Array(8).fill(45), new Array(30).fill(2));
+    const mixed = await chunksOf(lengths, 50);
+    for (const c of mixed) {
+      if (c.ms > 50) {
+        expect(c.steps).toBeGreaterThan(1);
+        expect(c.last).toBeGreaterThan(c.before);
+      }
+    }
+    expect(mixed.filter((c) => c.ms > 50).length).toBe(1);
+    expect(mixed.filter((c) => c.last === 45 && c.steps > 1 && c.before === 45).length).toBe(0);
   });
 
   it('a step that throws rejects the promise', async () => {
@@ -253,7 +308,7 @@ describe('core.pacedDue', () => {
     }
     await core.runPaced(steps(), { clock: c, chunkMs: 10 });
     expect(seen).toEqual([[false, false], [false, false], [false, true]]);
-    expect(core.runSteps((function* () { return core.pacedDueAhead(); })())).toBe(false);
+    expect(core.runSteps((function* () { yield; return core.pacedDueAhead(); })())).toBe(false);
   });
 
   it('the sequencer and the packer yield by it and give what the plain calls give', async () => {

@@ -1873,7 +1873,7 @@ The implementer's stand-ins, kept; ids lose `placeholder.`.
 | `touch.write-more` | More for this block |
 | `touch.drums-more` | More for drums |
 | `touch.room-key` | Room map key |
-| `work-same-low-byte` | To move the working memory, change this by a multiple of 256, clear of the player and the song: its layout is worked out for this address. |
+| `work-same-low-byte` | To move the working memory, change this by a multiple of 256, clear of the player and the song: its layout is worked out for this address. | **Retired 1 January 2027** (the old players are gone; the one player's working memory moves freely).
 | `touch.hint` / `touch.hint-locked` | Tap to add a note. / Tap to add a note. Every row fits the key. |
 | `touch.chord-bar` / `.chord-bar-plain` | {feel} · bar {n} / bar {n} (a middle dot, as on the boards, not a hyphen) |
 | `touch.note-value` / `.note-none` | {note} · {length} / Nothing chosen |
@@ -2303,7 +2303,7 @@ Every song plays at its exact tempo (EDT-020). Where a tempo is not a whole numb
 
 | Id | Pro | Simple |
 |---|---|---|
-| `export.tempo-cost` | The exact tempo takes {n} bytes. | Keeping the tempo exact takes {n} bytes. |
+| `export.tempo-cost` | The exact tempo takes {n} bytes. | Keeping the tempo exact takes {n} bytes. | **Retired 1 January 2027** (the one complete player's tempo takes no bytes of its own, so this note never shows).
 | `copysong.tempo` | Tempo {bpm} bpm: {speeds} frames a step, in turn. Where one speed is enough: Tempo {bpm} bpm: {speed} frames a step. | (not shown) |
 
 Not said anywhere: `copysong.tempo-nearest`, `midi.import.tempo-nearest`, `musicxml.import.tempo-nearest`. `tempo.result` keeps its id with the shorter wording above;
@@ -3090,7 +3090,7 @@ Approved by the design side on 5 December 2026 from a list of every `placeholder
 | `export.xay.line-starts` | "{n} notes start part-way through a longer sound, so their own sounds are not stored." |
 | `tabtext.moved` | "{n} notes were too high or too low for a song and were moved up or down by whole octaves." |
 | `tabtext.moved.one` | "{n} notes were too high or too low for a song and were moved up or down by whole octaves." |
-| `work-same-low-byte` | "To move the working memory, change this address by a multiple of 256. Keep it clear of the player and the song." |
+| `work-same-low-byte` | "To move the working memory, change this address by a multiple of 256. Keep it clear of the player and the song." | **Retired 1 January 2027** (the old players are gone; the one player's working memory moves freely).
 
 ### Share
 

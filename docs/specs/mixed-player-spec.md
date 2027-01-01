@@ -40,7 +40,7 @@ each entry rounded once from a 16-bit value (5.3). Exporter and preview pick an 
 ties included (5.1.1). Channel lists per song, stepped every frame (12.2). Figures corrected: the one-block
 .tap saves about 10 bytes, not 25 (10.2.8); a 25-frame volume-only effect is 56 bytes, not 31 (12.2); the
 effect code 150 to 250 bytes, not 75 to 110, with the reader's own effect work listed (12.5); the 128K check 45
-to 58 bytes (9.9.3); scratch 9 bytes; stack 10 bytes; the headroom with way (b) 16.3% (14). Tests 2, 4, 5, 9,
+to 58 bytes (9.9.3); scratch 5 bytes (9 before the one complete player, 6.3); stack 10 bytes; the headroom with way (b) 16.3% (14). Tests 2, 4, 5, 9,
 11, 16 and 17 extended, 16 and 17 with the test-core additions they need (15).
 
 **Changes in 0.2.** D0k's rulings (EXP-017, 23 December 2026) and the design side's applied: default build Small
@@ -476,10 +476,11 @@ first build's source]. No address a user's program sees changes.
 | Effects (section 12.5) | + one or two more sub-stream states at the effects' own depth, + 10 hand-back copies, + 1 the effect's mixer bits, + 1 the effect flag, + about 3 for the channel-list step [A] |
 | The 12-value table, way (a) | + 2 x the table's notes |
 
-Scratch bytes lent to the game (compact spec 15.9.4): the current state address, channel number, control byte,
-count, item address and period hold nothing between Play calls (all are rewritten on every sub-stream read):
-9 bytes [C: CUR 2, CHAN 1, CTL 1, CNT 1, ITEM 2, PER 2], placed as one range (as the first build places it), and
-the .asm names it. The running bases of form 6 are kept between Play calls and are not scratch.
+Scratch bytes lent to the game (compact spec 15.9.4): the current state address, channel number, control byte
+and count hold nothing between Play calls (all are rewritten on every sub-stream read): 5 bytes [M: the one
+complete player's labels, 1 January 2027; CUR 2, CHAN 1, CTL 1, CNT 1], placed as one range, and the .asm names
+it. The one complete player keeps the item address and the period in registers, so they take no working memory
+(earlier builds kept them there and lent 9 bytes). The running bases of form 6 are kept between Play calls and are not scratch.
 
 ### 6.4 Play, frame by frame
 
@@ -756,7 +757,7 @@ defaults unchanged.
 
 EXP-006, EDT-013, EXP-017 ("A game holding several songs shares one player").
 
-1. **One player** assembled with every part any song of the set uses: the note part if any song keeps it (or
+1. **One player** (since 30 December 2026 the one complete player, EXP-044: every part always, the same bytes in every export for the machine, so points 1 and 6 no longer choose anything; the rest of this point is how earlier builds chose). Earlier builds: one player assembled with every part any song of the set uses: the note part if any song keeps it (or
    any effect is of changeable pitch), the 12-value way (b) if any song uses it, the deepest stack any song
    needs, events, fade, effects.
 2. **Layout** as compact spec 15.9.3: one byte, the number of songs (2 to 127); one two-byte offset per song to
@@ -769,7 +770,8 @@ EXP-006, EDT-013, EXP-017 ("A game holding several songs shares one player").
 4. **Calls across songs:** a call in one song may point at a run stored in another song of the set (offsets are
    counted from the set's first byte), so subsongs that share material store it once. The exporter packs the
    songs in order, each searching every earlier song's sub-streams of the same kind [our design; the saving is
-   not measured, A].
+   not measured, A]. Not built in the first one-player exports (1 January 2027: a song twice in a set is stored twice,
+   3,955 = 2 x 1,976 + 3 bytes [M]); still required, built next.
 5. **Working memory** is one song's (the set's deepest stack): Start sets it up for the song chosen.
 6. **The per-song choice** of the note part becomes a choice for the set: the exporter tries the set with and
    without it and keeps the smaller by EXP-008's order.

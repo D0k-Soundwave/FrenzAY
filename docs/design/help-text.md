@@ -1032,7 +1032,7 @@ The line at the left of the status bar. One for each view of the Write stage; mo
 
 | Id | Pro wording | Simple wording |
 |---|---|---|
-| `status.hint.write-tracker` | Notes Z–M and Q–I · A note-off · Space plays · Enter plays from here · Ctrl+Z undo | (Simple view does not show the tracker) |
+| `status.hint.write-tracker` | Notes Z–M and Q–I · A note-off · Shift+A a release · Space plays · Enter plays from here · Ctrl+Z undo | (Simple view does not show the tracker; changed 1 January 2027, section CC.3) |
 | `tracker.row.period-no-shape` | Give a channel an envelope shape on this row first. | (Simple view does not show the tracker) |
 
 ## R. Saving, opening and keeping songs (approved 20 November 2026)
@@ -4205,3 +4205,212 @@ The ready check shows `export.form.one` once, with the player's own size (the ga
 
 Retired with the compact and stream players (remove the strings, their help and any setting that chose between them): `export.form.stream`, `export.form.stream-cannot`, `export.form.stream-big`, `export.form.trimmed`, the Smallest / Quickest player choice, the Smallest / Compact (XAY) / Stream form choice in Save as and its "song form for all work" in Settings > Files, and every ready-check line in sections K, Q, S.4, T and AG that says which form or player was picked or why. Share's "nearest form" offer stays only if it is about something other than the Spectrum player form; if it is about that form, it goes too.
 
+## CC. The screens block: imported songs, every view, note ends, Play over, repeats, Reverse, undo steps (1 January 2027)
+
+Words for the screens block. Simple and Pro say the same unless a Simple or Pro form is given. Every fill-in is the name the user sees ("Tune", "Snare", "Chords"), never a stored key. {app} is the name.
+
+### CC.1 Imported songs in Simple view (`imported.*`)
+
+| Id | Words |
+|---|---|
+| `imported.part.lead` | "Lead" |
+| `imported.part.bass` | "Bass" |
+| `imported.part.chords` | "Chords" |
+| `imported.part.drums` | "Drums" |
+| `imported.part.joined` | "{a} and {b}" (as "Bass and drums": the second name in lower case) |
+| `imported.part.numbered` | "{name} {n}" (as "Lead 2") |
+| `imported.part.channel` | "Channel {letter}" (only for a channel with no notes, which has no part of its own) |
+| `imported.drums-inside` | "This song's drums are inside its parts."; hover help "This song came from a tracker, so its drum hits sit inside the parts that play them. The drum boxes show and change them where they are." |
+| `imported.show-part` | "Show {part}"; hover help "Opens the part that holds most of this song's drum hits." |
+| `imported.one-note` | "A part plays one note at a time: this step already has one. Try {parts}." |
+| `imported.one-note.none` | "A part plays one note at a time: this step already has one." |
+| `imported.or` | " or " (joins the last two part names in `imported.one-note`: "Try Bass or Chords.") |
+| `imported.no-chords` | "This song came from a tracker, so it has no chords yet."; hover help on Fill for me while it is greyed "Add chords in the chord row first. Fill for me then fills the parts from them where there is room." |
+| `imported.everywhere` | "everywhere in this part"; hover help "Changes the sound on every note of this sound in the part." |
+| `imported.chosen-notes` | "the notes chosen"; hover help "Changes the sound only on the notes you chose." |
+| `imported.effect.slides-up` | "Slides up" |
+| `imported.effect.slides-down` | "Slides down" |
+| `imported.effect.glides` | "Glides to the next note" |
+| `imported.effect.wobbles` | "Wobbles" |
+| `imported.effect.cuts` | "Cuts on and off" |
+| `imported.effect.buzz` | "Buzz slides" |
+| `imported.effect.starts` | "Starts part-way through its sound" (only for an effect that starts the sound or its ornament part-way through) |
+| `imported.effect-unknown` | "An effect {app} can't show yet; it still plays." |
+| `imported.take-off` | "Take it off"; hover help "Takes this movement off the note. The note keeps its pitch, length and sound. Pro view can change the movement instead." |
+| `imported.drum.kick` | "Kick" |
+| `imported.drum.snare` | "Snare" |
+| `imported.drum.hat` | "Hi-hat" |
+| `imported.drum.other` | "Drum" (a drum hit that maps to no kit sound; a hit that maps to one shows that kit sound's own name, as "Clap" or "Low tom") |
+| `imported.drum-row` | "Drums"; hover help "The drum hits of this song, on their own row at the foot of the roll. Each hit shows its drum's name." |
+| `imported.sound-name` | "{kind} {n}" (as "Lead 1", "Kick 2"): a sound's name where the file gives it none |
+| `imported.this-song` | "This song"; hover help "The sounds this song came with, each under its kind. Change any of them for a library sound, or keep one in My sounds." |
+| `imported.sound-use` | "{part} · {n} notes" (as "Bass · 12 notes") |
+
+Where it shows: Simple view on a song opened from a tracker file: the part buttons and names, the roll and its drum row, the status line, the Selected note panel, the Fill for me card, and the Sounds stage's "This song" group and sound cards.
+
+### CC.2 Every view edits every song (`every-view.*`)
+
+**Pro piano roll and Timeline roll on a block of parts:**
+
+| Id | Words |
+|---|---|
+| `every-view.piece` | "{part}, {note}, {steps}" (as "Tune, E4, 2 steps" or "Tune, E4, 1 step"; {steps} is `note.steps` or `note.steps.one`) |
+| `every-view.drum` | "{drum} on channel {channel}" (as "Snare on channel B"; {drum} is the drum's full name) |
+
+**Status line, when an edit lands somewhere else or cannot be made there:**
+
+| Id | Words |
+|---|---|
+| `every-view.landed` | "Heard on {channel} ({side}): {typed} belongs to the {other} here." (as "Heard on C (Right): B belongs to the Chords here."; {side} is the channel's Left, Centre or Right word, from the one shared set of side words; {typed} and {other} are the names the user sees) |
+| `every-view.not-heard` | "Kept, but not heard: this block has no room for it. The room map shows where it would fit." |
+| `every-view.no-home` | "No part plays on this channel in this block, so the note went to the {part}, the part you chose last." |
+| `every-view.nothing-sounding` | "Nothing is sounding here, so there is nothing to end or change." |
+| `every-view.chords-stay` | "The chords stayed where they were: chords move only by whole bars." |
+| `every-view.hit-length` | "A drum hit has no length to change: it plays its drum's own sound." |
+| `every-view.hit-sound` | "A drum hit takes a drum or one of the song's instruments. Pick one of those to change it." |
+| `every-view.move-not-head` | "This is the end of a note that started earlier. Move it from where it starts." |
+| `every-view.sound-not-head` | "This is the end of a note that started earlier. Change its sound where it starts." |
+| `every-view.delete-rest` | "This is the {part}'s {note} again after a turn: Delete on row {row} takes the note out." |
+| `every-view.delete-echo` | "This is an echo. Turn Echo off for the note it echoes to take it away." |
+| `every-view.delete-thicken` | "This is Thicken's second layer. Change the part's Thicken setting to take it away." |
+| `every-view.not-here` | "This is part of a note that started earlier, or a sound made from another note. Change it where it starts." (every notice with no row of its own: a change of volume, effect, noise, buzz or ornament, or a delete, on a piece that cannot be changed on that row) |
+| `every-view.copied` | "Made block {n}, a copy of block {m}, for the places it plays differently." |
+
+**Pro grid on a block of parts: drum short names** (Pro only; three letters, the note column's width; hover help on each is the drum's full name, the kit sound's own name):
+
+| Id | Words | | Id | Words |
+|---|---|---|---|---|
+| `every-view.drum-short.kick` | "KCK" (Kick) | | `every-view.drum-short.rim` | "RIM" (Rim) |
+| `every-view.drum-short.snare` | "SNR" (Snare) | | `every-view.drum-short.noiseSnare` | "NSN" (Noise snare) |
+| `every-view.drum-short.hat` | "HAT" (Hi-hat) | | `every-view.drum-short.zapTom` | "ZTM" (Zap tom) |
+| `every-view.drum-short.clap` | "CLP" (Clap) | | `every-view.drum-short.riser` | "RSR" (Riser) |
+| `every-view.drum-short.crash` | "CRS" (Crash) | | `every-view.drum-short.metal` | "MTL" (Metal) |
+| `every-view.drum-short.openHat` | "OHT" (Open hi-hat) | | `every-view.drum-short.crackle` | "CRK" (Crackle) |
+| `every-view.drum-short.ride` | "RDE" (Ride) | | | |
+| `every-view.drum-short.highTom` | "HTM" (High tom) | | | |
+| `every-view.drum-short.lowTom` | "LTM" (Low tom) | | | |
+
+**Pro grid on a block of parts: what starts on a drawn cell** (the cell's hover help):
+
+| Id | Words |
+|---|---|
+| `every-view.cell.head` | "{part}: {note} starts here" |
+| `every-view.cell.rest` | "{part}: {note} again, after a turn or a move to this channel" |
+| `every-view.cell.echo` | "Echo of the {part}'s {note}" (as "Echo of the Tune's E4": {part} is the part echoed) |
+| `every-view.cell.counter` | "Counter line: {note}" |
+| `every-view.cell.thicken` | "Thicken's second layer: {note}" |
+| `every-view.cell.drum` | "{note} for {frames} frames" (as "Snare for 2 frames": the drum's full name, never its short name) |
+| `every-view.cell.drum.one` | "{note} for 1 frame" |
+| `every-view.cell.off` | "{part}: the note ends here" |
+| `every-view.cell.tempo` | "The tempo changes here" |
+| `every-view.cell.then` | "{first}, then {then}" (as "Snare for 2 frames, then the Chords start again") |
+| `every-view.cell.and` | ", " (joins the rest after "then") |
+| `every-view.part.tune` | "Tune" |
+| `every-view.part.chords` | "Chords" |
+| `every-view.part.bass` | "Bass" |
+| `every-view.part.counter` | "Counter line" |
+| `every-view.part.drums` | "Drums" |
+| `every-view.part.echo` | "Echo" |
+| `every-view.part.thicken` | "Thicken" |
+
+Where it shows: on a block of parts, the Pro piano roll and Timeline roll hovers, the status line after an edit, the Pro grid's drum column and each drawn cell's hover; `every-view.part.*` fills {part} in every row above.
+
+### CC.3 Note ends and the release mark (FMT-036)
+
+A note's own fade is one of two kinds. A rate fade, typed in Pro as R~ and a digit 1 to F, steps the level down one step every n frames (1 to 15), as a sound's fade does. A fade drawn on the note is its exact whole length in frames: the note falls silent exactly that many frames after its release starts; Pro marks it R~L (L for length).
+
+**Simple** (board desktop-203):
+
+| Id | Words |
+|---|---|
+| `note.ends` | "Ends"; hover help "How the note ends: at once, or fading out." |
+| `note.ends.stop` | "Stops at once"; hover help "The note goes silent the moment it ends. New notes start this way." |
+| `note.ends.fade-sound` | "Fades out with the sound's fade"; hover help "When the note ends, it fades to silence over its sound's own fade." |
+| `note.ends.fade-own` | "Fades out with the note's own fade" (a rate fade set in Pro); hover help "The note fades at its own pace, set in Pro view, instead of its sound's fade. Drag the handle on its tail to fade it over an exact length instead." |
+| `note.ends.fade-exact` · `note.ends.fade-exact.one` | "Fades out over {n} frames" · "Fades out over 1 frame" (a fade drawn on the note); hover help "The note fades to silence over exactly this many frames after it ends. Drag the handle on its tail to change it." |
+| `note.fade` | "fade {time}" (as "fade 0.10 s"); hover help "The fade: the note falls silent at the tip. Drag the handle to set where the fade starts." |
+| `note.fade.menu` | "Fade out..."; hover help "Fades out the notes still sounding at a point you choose." |
+| `note.fade.from` | "Fade from"; the value "{time} · bar {bar}, beat {beat}" |
+| `note.fade.drag` | "Drag the handle on a note: the fade runs from there down to the note's end." |
+| `note.fade.apply` | "Apply to" |
+| `note.fade.apply.note` | "This note" |
+| `note.fade.apply.chosen` | "The chosen notes" |
+| `note.fade.apply.part` | "The {part} part" |
+| `note.fade.apply.sound` | "Every {sound} note" |
+| `note.fade.apply.song` | "The whole song" |
+| `note.fade.apply.help` | "Every {sound} note changes the sound's own fade. The others draw a fade of that length on each note." |
+
+**Pro** (board desktop-186; the drawn fade from board desktop-203):
+
+| Id | Words |
+|---|---|
+| `tracker.note.off` | "R--"; hover help "Off: the note goes silent at once. Key A." |
+| `tracker.note.release` | "R~~"; hover help "Release: the note fades out with its sound's fade. Key Shift+A." |
+| `tracker.note.release-own` | "R~{n}" (as "R~4"); hover help "Release with this note's own fade: one step down every {n} frames, as a sound's fade does. Keys 1 to F set it; 0 goes back to the sound's fade." |
+| `tracker.note.release-exact` | "R~L"; hover help "Release with a fade drawn on the note: silent exactly {n} frames after the release. The inspector shows and changes the frames. Keys 1 to F turn it into a rate fade; 0 goes back to the sound's fade." |
+| `inspector.note-end` | "Note end"; values "Off", "Release" |
+| `inspector.fade.own` | "This note's fade"; value "a step every {n} frames" · "a step every frame" (a rate fade, R~1 to R~F) |
+| `inspector.fade.exact` | "This note's drawn fade"; value "{n} frames" · "1 frame"; hover help "The note falls silent exactly this many frames after its release. Change the number to change it." |
+| `inspector.fade.sound` | "The sound's fade"; value "a step every {n} frames" · "a step every frame" |
+| `inspector.fade.what` | "The {note} from row {row} fades from the level it has here to silence over {n} frames." (a drawn fade) |
+| `inspector.fade.what.rate` | "The {note} from row {row} fades from the level it has here, one step down every {n} frames." (a rate fade, the note's own or its sound's) |
+| `inspector.fade.use-sound` | "Use the sound's fade"; hover help "Drops this note's own fade, so it fades with its sound again. Key 0." |
+| `inspector.note-ends` | "Note ends" (the key card: "A R-- Off: silent at once"; "Shift+A R~~ Release: the sound's fade"; "1 to F R~4 On a release: this note's own fade, a step every 1 to 15 frames"; "R~L A fade drawn on the note: its frames in the inspector; 1 to F turns it into a rate fade"; "0 R~~ Back to the sound's fade") |
+(`status.hint.write-tracker` gains "Shift+A a release"; changed in place in its own section.)
+
+Where it shows: Simple's Selected note panel (Ends, in the wording for the note's kind of fade), the V tail on every fading note and the right-click Fade out box on a dragged choice; Pro's grid note column (R~{n} or R~L), the inspector and its key card, and the status line while keys write in the grid.
+
+### CC.4 Play over and Replace (FMT-037)
+
+| Id | Words |
+|---|---|
+| `over.typed` | "When a note lands on a longer one"; hover help "What a note you type does to a note already sounding on that channel. Kept on this device, not in your songs." |
+| `over.typed.replace` | "Replace"; hover help "The new note cuts the old one short." |
+| `over.typed.default` | "default" (the small mark beside Replace) |
+| `over.typed.over` | "Play over"; hover help "The new note is heard on top for its full length. The old note runs on silently underneath and comes back in time where the new one ends." |
+| `over.menu.over` | "Play over"; hover help "Moves this note into a spare column of its channel, so it plays over the note under it for its full length." |
+| `over.menu.replace` | "Replace"; hover help "Puts this note back in the channel's own line. It cuts the note under it short." |
+| `over.legend.title` | "How to read it" |
+| `over.legend.line` | "The line, heard" |
+| `over.legend.hidden` | "The line, running on underneath, not heard" (also the hidden line's label: "runs on, not heard") |
+| `over.legend.over` | "An over note: heard over the line" |
+| `over.legend.note` | "An over note is a note in a spare column of its channel ({ch}2 to {ch}5, up to four at once). The line under it keeps its own time and is never changed." |
+| `over.hear.over` | "Rows {from} to {to}: {note}, over the line." |
+| `over.hear.back` | "From row {row}: {note} again, {n} rows in, as if it had never stopped." |
+
+Where it shows: the Pro pattern toolbar's second line (the typed-note switch, board desktop-206), a note's right-click in every view (Play over, Replace), the grid's key, and the inspector's What you hear.
+
+### CC.5 The repeat count
+
+| Id | Words |
+|---|---|
+| `simple.block.times` · `simple.block.times.one` | "plays {n} times" · "plays once"; hover help "This block plays {n} times in a row. Change the number to play it more or fewer times. Changing its notes changes every repeat." (one time: "This block plays once. Change the number to repeat it.") |
+| `repeat.short` | "x{n}"; hover help the same as `simple.block.times` |
+| `repeat.ownCopy` | "Make this repeat its own copy"; hover help "Copies the block for this one place, so you can change it without changing the other repeats." |
+| `repeat.limit` | Pro "The song has no room for more positions ({max} at most)"; Simple "The song is as long as it can be: {max} blocks in the order at most." (hover help on the count at its limit) |
+
+Where it shows: the block headers in the rolls, notation, tab and drum boxes, the Simple Song stage's blocks and block menu, the Pro order list and the Timeline header.
+
+### CC.6 Reverse and Paste reversed (EDT-029)
+
+| Id | Words |
+|---|---|
+| `menu.pattern.reverse` | "Reverse"; hover help "Plays the chosen notes backwards, in one of two ways. One undo step." |
+| `menu.pattern.reverse.notes` | "Notes backwards"; hover help "Each note keeps its length. Plays the tune backwards." |
+| `menu.pattern.reverse.rows` | "Rows mirrored"; hover help Pro "Exact, cell for cell: the last row comes first."; Simple "Exact, step for step: the last step comes first." |
+| `menu.pattern.reverse.note` | "One undo step. Paste reversed offers the same two." |
+| `menu.pattern.paste-reversed` | "Paste reversed"; hover help "Pastes what you copied backwards, in one of the same two ways." |
+| `menu.pattern.reverse.rows.more` | "Rows mirrored turns each note's end over too, so a held note now starts where it used to stop, and rings on until the next thing on its channel." |
+| `menu.key.pattern.reverse.notes`, `menu.key.pattern.reverse.rows`, `menu.key.pattern.paste-reversed` | no words: no key by default (a key can be set in Keys) |
+
+Where it shows: the Edit menu and the right-click of a choice, beside Fade in and Fade out (Reverse) and beside Paste (Paste reversed), in every view; the pop-out's foot and the hover card; the key list.
+
+### CC.7 The undo-steps setting (UIX-040)
+
+| Id | Words |
+|---|---|
+| `settings.section.editing` | "Editing" |
+| `settings.undo-steps` | "Undo steps"; the value "at most {n}"; hover help "The most changes you can take back, from 10 to 600. A very large song may keep fewer, to save memory. Kept on this device, not in your songs." |
+| `settings.undo-steps.help` | "When you go past it, the oldest change can no longer be taken back. Lowering it lets go of the oldest changes at once." |
+
+Where it shows: Settings, the Editing section, in Simple and Pro.

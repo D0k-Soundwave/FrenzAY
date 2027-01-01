@@ -17,3 +17,8 @@ Taken again on 31 December 2026 for the switch to the one complete player
 stream player before), so all 56 .asm texts and binaries and the 14 song
 binaries apart moved. Nothing else in the test changed; the old values are
 in the file's history.
+
+Taken again on 1 January 2027 for the steady chip timing line (help text CA):
+every .asm header says whether steady chip timing is on or off (off here),
+one more line, so all 56 .asm hashes moved; every binary and song binary is
+as before.

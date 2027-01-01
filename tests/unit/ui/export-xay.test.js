@@ -316,7 +316,7 @@ describe('help text AF: the .tap and .asm ready-check lines in their final words
   // The packing line is every .tap's; no line names a trimmed player (help text CB).
   it('a .tap of a real song says it in those words', () => {
     const lines = texts(model.readyCheck(pt3('moonlight.pt3'), choice(['tap']), 'pro'));
-    expect(lines.some((l) => /^The file is packed and unpacks itself when it loads, once, before the music starts: [\d,]+ bytes smaller\.$/.test(l))).toBe(true);
+    expect(lines.some((l) => /^\.tap: The file is packed and unpacks itself when it loads, once, before the music starts: [\d,]+ bytes smaller\.$/.test(l))).toBe(true);
     expect(lines.some((l) => l.startsWith('The player carries only'))).toBe(false);
     expect(lines.some((l) => l.startsWith('Made smaller with: '))).toBe(false);
   });

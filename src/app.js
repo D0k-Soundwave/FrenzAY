@@ -177,7 +177,7 @@
       // The Export dialog, with the writers it needs, its wording and its styles.
       // The players are assembled for each song in the app (z80asm.js, the
       // sources): the one complete player (EXP-044).
-      export: Object.freeze(['src/ui/dialogs.js', 'src/formats/index.js', 'src/formats/bars.js', 'src/formats/pt3-tables.js', 'src/formats/pt3.js', 'src/formats/pt3-fit.js', 'src/formats/psg.js', 'src/formats/lha.js', 'src/formats/ym.js', 'src/formats/vgm.js', 'src/engine/threads.js', 'src/formats/wav.js', 'src/formats/stems.js',
+      export: Object.freeze(['src/ui/dialogs.js', 'src/formats/index.js', 'src/formats/bars.js', 'src/formats/pt3-tables.js', 'src/formats/pt3.js', 'src/formats/pt3-fit.js', 'src/formats/psg.js', 'src/formats/lha.js', 'src/formats/ym.js', 'src/formats/vgm.js', 'src/engine/threads.js', 'src/analysis/index.js', 'src/analysis/dsp.js', 'src/formats/wav.js', 'src/formats/stems.js',
         'src/players/index.js', 'src/players/banks-bin.js',
         'src/formats/z80asm.js', 'src/players/sources.js', 'src/formats/ay-family.js', 'src/formats/xay-read.js', 'src/formats/pack.js', 'src/formats/spectrum.js', 'src/core/song-shape.js', 'src/presets/tape-screen.js', 'src/formats/tap.js', 'src/formats/tape.js', 'src/formats/frame-time.js',
         'src/allocator/effect-room.js', 'src/formats/effect-bank.js', 'src/formats/mixed.js', 'src/formats/game.js', 'src/formats/xay-reference.js', 'src/formats/xay.js',
@@ -186,7 +186,7 @@
       // build's (the game players, the effect room and bank, the .asm
       // writer), which its two Save buttons never use and More formats
       // loads with the dialog; then its own; style sheets last.
-      share: Object.freeze(['src/ui/dialogs.js', 'src/formats/index.js', 'src/formats/bars.js', 'src/formats/pt3-tables.js', 'src/formats/pt3.js', 'src/formats/pt3-fit.js', 'src/formats/psg.js', 'src/formats/lha.js', 'src/formats/ym.js', 'src/formats/vgm.js', 'src/engine/threads.js', 'src/formats/wav.js', 'src/formats/stems.js',
+      share: Object.freeze(['src/ui/dialogs.js', 'src/formats/index.js', 'src/formats/bars.js', 'src/formats/pt3-tables.js', 'src/formats/pt3.js', 'src/formats/pt3-fit.js', 'src/formats/psg.js', 'src/formats/lha.js', 'src/formats/ym.js', 'src/formats/vgm.js', 'src/engine/threads.js', 'src/analysis/index.js', 'src/analysis/dsp.js', 'src/formats/wav.js', 'src/formats/stems.js',
         'src/players/index.js', 'src/players/banks-bin.js',
         'src/formats/z80asm.js', 'src/players/sources.js', 'src/formats/ay-family.js', 'src/formats/xay-read.js', 'src/formats/pack.js', 'src/formats/spectrum.js', 'src/core/song-shape.js', 'src/presets/tape-screen.js', 'src/formats/tap.js', 'src/formats/tape.js', 'src/formats/frame-time.js', 'src/formats/effect-bank.js', 'src/formats/mixed.js',
         'src/ui/strings-export-en.js', 'src/ui/export-model.js', 'src/ui/export-dialog.js',

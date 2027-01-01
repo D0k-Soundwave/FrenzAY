@@ -92,6 +92,8 @@ function parse(text) {
     if (!/^\|/.test(line)) { head = null; return; }
     const c = splitRow(line);
     if (/^[-: ]+$/.test(c[0])) return;
+    // A glossary table marked with the dagger ("Term \u2020", help text CA) is read wherever it stands.
+    if (c[0] === 'Term \u2020') { head = ['Term'].concat(c.slice(1)); inGlossary = true; return; }
     if (c[0] === 'Help id' || c[0] === 'Id' || c[0] === 'Term' || (c[0] === 'Stand-in' && c[1] === 'Id')) { head = c; return; }
     if (!head) return;
     // A two-column words table: an item's final words, as the string table

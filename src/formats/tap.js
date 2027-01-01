@@ -265,9 +265,13 @@
     return out;
   }
 
-  function exportTap(song, options) {
+  // The .tap as steps (UIX-023): the build's own steps, then a step after
+  // the song bar and after the screen packed; exportTap runs them straight
+  // through, so the page's paced run and the plain call make the same tape.
+  function exportTap(song, options) { return App.core.runSteps(exportTapSteps(song, options)); }
+  function* exportTapSteps(song, options) {
     var o = options || {};
-    var sp = formats.buildSpectrum(song, { target: o.target, tapAddress: o.tapAddress, songAddress: o.songAddress, bars: o.bars });
+    var sp = yield* formats.buildSpectrumSteps(song, { target: o.target, tapAddress: o.tapAddress, songAddress: o.songAddress, bars: o.bars });
     if (!sp.ok) return { ok: false, error: sp.error, id: sp.id, values: sp.values };
     var name = o.name === undefined ? (song.title || 'music') : o.name;
     var players = App.players;
@@ -277,10 +281,12 @@
     // The screen and the song bar (EXP-015): the build with the bar where
     // it can have one, else the plain picture.
     var bar = o.bar === false ? { made: false, why: 'asked' } : songBar(sp, !App.core.playsOnce(song));
+    yield 'bar';
     var screen = o.bar === false ? null : bar.made ? bar.screen : App.presets.tapeScreen();
     // The screen packed by our own packer (EXP-015), carried in the packed
     // code block where there is room; not where nothing is packed.
     var screenPacked = screen && o.pack !== false && formats.packBytes ? formats.packBytes(screen) : null;
+    yield 'screen';
     var songPlayer = sp.playerBuild;   // the song's player as built, before the bar's call is added
     if (bar.made) sp = bar.sp;
     // A banked stream's bank blocks as they are, and packed where that
@@ -435,7 +441,10 @@
     var player = songPlayer;
     var notes = [{ id: 'fits', values: { song: sp.bytes - sp.playerBuild.size, player: player.size } }];
     // The one complete player (EXP-044, help text CB): its size.
-    notes.push({ id: 'form-one', values: { n: player.size } });
+    // The player's own size, as every export has it, and what the tape's
+    // program adds to it.
+    var gameSize = typeof player.gameSize === 'number' ? player.gameSize : player.size;
+    notes.push({ id: 'form-one', values: { n: gameSize, m: player.size - gameSize } });
     // The player carries only what the song uses (EXP-011).
     if (sp.trimmed > 0) notes.push({ id: 'trimmed', values: { n: sp.trimmed } });
     // The XAY 1.5 savings the search kept (15.7).
@@ -817,6 +826,7 @@
   // code's place in it, and its floor for a program of a given length.
   formats.TAP_ONE_BLOCK = Object.freeze({ margin: PROG_MARGIN, codeAt: CODE_AT, valRoom: VAL_PROG_ROOM, floor: oneBlockFloor });
   formats.exportTap = exportTap;
+  formats.exportTapSteps = exportTapSteps;
   formats.songBar = songBar;
   formats.TAP_BAR = BAR;
   // The stack the .tap's floor counts below the code: the players' own, and the program's with the song bar.

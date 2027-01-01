@@ -152,7 +152,7 @@ test('with .tap ticked, the ready check says what the music needs on the Spectru
   const d = dialog(page);
   await click(page, '.tap');
   const lines = d.locator('.ready-line');
-  await expect(lines.nth(1)).toHaveText(/^Fits · \d+\.\d KB song \+ \d+\.\d KB player$/);
+  await expect(lines.nth(1)).toHaveText(/^\.tap: Fits · \d+\.\d KB song \+ \d+\.\d KB player$/);
   await expect(lines.nth(1)).toHaveAttribute('data-help', 'export.fits');
   // The one complete player's line (EXP-044, help text CB).
   await expect(lines.nth(2)).toHaveText(/^Uses .+'s one player: [\d,]+ bytes, the same in every export for this machine\.$/);
@@ -450,12 +450,12 @@ test('with .asm ticked: its details row, the block and working memory in the rea
   await expect(d.getByRole('radiogroup', { name: 'Player', exact: true })).toHaveCount(0);
   await expect(d.getByRole('radiogroup', { name: 'Form' })).toHaveCount(0);
   const lines = d.locator('.ready-line');
-  await expect(lines.filter({ hasText: /^Player and song at 32,768 to [\d,]+; working memory at [\d,]+ to [\d,]+\.$/ })).toHaveCount(1);
-  await expect(lines.filter({ hasText: 'Call music_start once, then music_play once every frame. music_stop silences it.' })).toHaveCount(1);
+  await expect(lines.filter({ hasText: /^\.asm: Player and song at 32,768 to [\d,]+; working memory at [\d,]+ to [\d,]+\.$/ })).toHaveCount(1);
+  await expect(lines.filter({ hasText: '.asm: Call music_start once, then music_play once every frame. music_stop silences it.' })).toHaveCount(1);
   await expect(d.getByRole('button', { name: 'Save 2 files' })).toBeEnabled();
   // Hex is read as well.
   await d.locator('.export-asm').getByLabel('Address', { exact: true }).fill('#9000');
-  await expect(lines.filter({ hasText: /^Player and song at 36,864 to / })).toHaveCount(1);
+  await expect(lines.filter({ hasText: /^\.asm: Player and song at 36,864 to / })).toHaveCount(1);
   // In the ROM: said in amber, and nothing is exported until it fits. (This
   // was 16,384, below the old floor of 24,576; since 15.10.1 only the ROM is
   // refused, and 16,384 gets the screen warning instead.)
@@ -468,7 +468,7 @@ test('with .asm ticked: its details row, the block and working memory in the rea
   await expect(d.getByRole('button', { name: 'Save 2 files' })).toBeDisabled();
   await d.getByLabel('Working memory').fill('');
   await d.getByLabel('Label prefix').fill('tune');
-  await expect(lines.filter({ hasText: 'Call tunestart once, then tuneplay once every frame. tunestop silences it.' })).toHaveCount(1);
+  await expect(lines.filter({ hasText: '.asm: Call tunestart once, then tuneplay once every frame. tunestop silences it.' })).toHaveCount(1);
   // The line is the one player's (help text CB).
   await expect(lines.filter({ hasText: /^Uses .+'s one player: [\d,]+ bytes, the same in every export for this machine\.$/ })).toHaveCount(1);
   await expect(lines.filter({ hasText: 'as asked' })).toHaveCount(0);
@@ -498,7 +498,7 @@ test('with .asm ticked: Memory bank None / 4 / 6; with a bank, Part in main memo
   await expect(row.getByLabel('Part in main memory at')).toHaveValue('32768');
   await expect(row.getByLabel('Address', { exact: true })).toHaveValue('49152');
   const lines = d.locator('.ready-line');
-  await expect(lines.filter({ hasText: /^Frees [\d,]+ bytes of main memory\.$/ })).toHaveCount(1);
+  await expect(lines.filter({ hasText: /^\.asm: Frees [\d,]+ bytes of main memory\.$/ })).toHaveCount(1);
   await expect(d.getByRole('button', { name: 'Save 4 files' })).toBeEnabled();
   // The part in main memory must end below 49,152: said, and held back.
   await row.getByLabel('Part in main memory at').fill('49150');
@@ -525,7 +525,7 @@ test('with .asm ticked: there is no "Music volume and fade" tick, and the ready 
   const d = dialog(page);
   await click(page, 'Project file', '.asm');
   await expect(d.getByLabel('Music volume and fade')).toHaveCount(0);
-  const said = d.locator('.ready-line', { hasText: 'Music volume and fade: in. The game writes start + 12 and + 13 and reads + 14.' });
+  const said = d.locator('.ready-line', { hasText: '.asm: Music volume and fade: in. The game writes start + 12 and + 13 and reads + 14.' });
   await expect(said).toHaveCount(1);
 });
 
@@ -559,7 +559,7 @@ test('in Simple view the .asm tile has no details row, and the defaults are used
   await expect(d.locator('.tile.file', { hasText: '.asm' }).locator('input')).toBeChecked();
   await expect(d.locator('.export-asm').getByLabel('Address', { exact: true })).toBeHidden();
   await expect(d.getByLabel('Also make a binary')).toBeHidden();
-  await expect(d.locator('.ready-line').filter({ hasText: /^Player and song at 32,768 to / })).toHaveCount(1);
+  await expect(d.locator('.ready-line').filter({ hasText: /^\.asm: Player and song at 32,768 to / })).toHaveCount(1);
   // Simple view's word for the button (help text V).
   await expect(d.getByRole('button', { name: 'Save 2 files' })).toBeEnabled();
 });
@@ -681,11 +681,11 @@ test('the .tzx tile: off at first, the .tap details row while it is ticked, the 
   const lines = d.locator('.ready-line');
   await expect(lines.filter({ hasText: /^Neon Harbour\.tzx · \d+\.\d KB$/ })).toHaveCount(1);
   // The .tap's own lines, as with .tap ticked.
-  await expect(lines.filter({ hasText: /^Fits · / })).toHaveCount(1);
+  await expect(lines.filter({ hasText: /^\.tap: Fits · / })).toHaveCount(1);
   // With the .tap ticked too: the .tap's lines once, then the size.
   await click(page, '.tap');
   await expect(lines.filter({ hasText: /^Neon Harbour\.tzx · \d+\.\d KB$/ })).toHaveCount(1);
-  await expect(lines.filter({ hasText: /^Fits · / })).toHaveCount(1);
+  await expect(lines.filter({ hasText: /^\.tap: Fits · / })).toHaveCount(1);
   // Both unticked, the row goes; ticked again, it is back.
   await click(page, '.tap', '.tzx');
   await expect(row).toBeHidden();

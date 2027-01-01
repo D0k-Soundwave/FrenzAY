@@ -388,7 +388,7 @@
       entries: { start: address, play: address + 3, stop: address + 6, finished: address + 9, event: address + 10,
         eventCount: address + 11, volumeTarget: address + 12, fadeSpeed: address + 13, volumeNow: address + 14,
         songAddress: apart ? pb.songAddress : null, effect: fx ? pb.effect : null, effectNow: fx ? pb.effectNow : null, effectChannel: fx ? pb.effectChannel : null },
-      events: events, fade: fade, effects: effectsOut,
+      events: events, fade: fade, steady: !!o.steady, effects: effectsOut,
       stack: pb.stack,
       slowestT: made.slowest + waits, contendedT: waits, frameT: frameT,
       slowest: (made.slowest + waits) / frameT, slow: (made.slowest + waits) / frameT > formats.SLOW_GUIDE,
@@ -473,6 +473,7 @@
     }
     head.push(
       t('asm.registers', { n: r.stack }),
+      t(r.steady ? 'asm.steady' : 'asm.steady-off'),
       t('asm.work', { n: r.workSize, label: label('work') }),
       t('asm.size', { n: r.bytes }),
       t('asm.slowest', { p: percent }));
@@ -537,7 +538,8 @@
         t('asm.volume-now', { label: label('volume_now') }));
     }
     head.push(
-      t('asm.registers', { n: r.stack }));
+      t('asm.registers', { n: r.stack }),
+      t(r.steady ? 'asm.steady' : 'asm.steady-off'));
     // Sound effects (compact-player-spec.md 16.2; stand-in words).
     if (r.effects) {
       head.push(t('effects.asm-effect', { label: label('effect') }), t('effects.asm-now', { label: label('effect_now') }),
@@ -576,9 +578,12 @@
   // check says (help text S.3 and S.5): the size, the two address ranges,
   // the entry points, the form and why, the slowest frame and, above 15%,
   // the warning.
-  function exportGame(song, options) {
+  // The .asm as steps (UIX-023): the build's steps, then the text; exportGame
+  // runs them straight through.
+  function exportGame(song, options) { return App.core.runSteps(exportGameSteps(song, options)); }
+  function* exportGameSteps(song, options) {
     var o = options || {};
-    var r = buildGame(song, o);
+    var r = yield* buildGameSteps(song, o);
     if (!r.ok) return r;
     var prefix = o.prefix || PREFIX;
     if (r.what === 'data') return dataOnly(r, o, prefix);
@@ -602,6 +607,7 @@
     // Which optional parts are in (game-extras.md section 4).
     if (r.events) notes.push({ id: 'events-in', values: {} });
     if (r.fade) notes.push({ id: 'fade-in', values: {} });
+    if (r.steady) notes.push({ id: 'steady-in', values: {} });
     // The effect bank, the channel lists and the effect code, each apart (16.6).
     if (r.effects) {
       notes.push({ id: 'effects-in', values: { n: r.effects.count, bank: r.effects.bankBytes, lists: r.effects.listBytes, code: r.effects.codeBytes,
@@ -825,6 +831,7 @@
     return buildGameSet(songs, options);
   };
   formats.exportGame = exportGame;
+  formats.exportGameSteps = exportGameSteps;
   formats.gameContendedT = contendedT;
   formats.GAME = Object.freeze({ LOWEST: LOWEST, HIGHEST: HIGHEST, DEFAULT_ADDRESS: DEFAULT_ADDRESS, PREFIX: PREFIX, CONTENTION_FREE: CONTENTION_FREE });
   formats.holds = formats.holds || {};

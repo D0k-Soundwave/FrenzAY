@@ -1119,6 +1119,23 @@
     "aka": [],
     "plain": "An add-on for the Spectrum that loads files from an SD card.",
     "more": ""
+   },
+   {
+    "term": "Event marker",
+    "aka": [
+     "event",
+     "Ev"
+    ],
+    "plain": "A value 01 to FF put on a row (Pro, the Ev column) that your program reads while the music plays, to know which frame something happens on: a beat, a drop, the end of a part.",
+    "more": "Saved only in the .asm and binary. The machine guide, section 5, shows the bytes and a short example."
+   },
+   {
+    "term": "Steady chip timing",
+    "aka": [
+     "steady writes"
+    ],
+    "plain": "An export setting, off by default, that makes the player write the sound chip at the same moment in every frame. For effects timed inside a frame; the music comes one frame later.",
+    "more": "The machine guide, section 7a. Events say which frame; steady timing says when in the frame."
    }
   ];
 })();

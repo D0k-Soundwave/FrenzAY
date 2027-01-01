@@ -88,8 +88,9 @@ describe('the .asm text: plain assembler (section 4)', () => {
     expect(head.join('\n')).toContain(String(r.bytes.toLocaleString('en-GB')));
     expect(head.join('\n')).toMatch(/Slowest frame: \d+\.\d% of a frame/);
     // Ten lines of header, the three on the music volume and fade (always in
-    // the complete player, EXP-044) and the one comment on the working memory.
-    expect(head.length).toBe(14);
+    // the complete player, EXP-044), the steady chip timing line (help text
+    // CA, on or off) and the one comment on the working memory.
+    expect(head.length).toBe(15);
     expect(text).not.toMatch(/\[placeholder|\[export/);
   });
 
@@ -110,7 +111,7 @@ describe('the .asm text: plain assembler (section 4)', () => {
       expect([g.events, g.fade]).toEqual([events, true]);
       const made = asmOf(g, 'music_');
       const head = made.split('\n').filter((l) => l.startsWith(';'));
-      expect(head.length).toBe(11 + (events ? 2 : 0) + 3);
+      expect(head.length).toBe(12 + (events ? 2 : 0) + 3);
       for (const l of lines.events) expect(head.includes(l)).toBe(events);
       for (const l of lines.fade) expect(head.includes(l)).toBe(true);
       // The five labels are in the text whatever the parts, at +10 to +14.

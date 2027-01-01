@@ -54,7 +54,7 @@ describe('the .asm tile and its details row (section 2)', () => {
     // Since M5.11 also the song address (empty: straight after the player), what to export and who the player is for (game-export.md 2),
     // and the memory bank with the part in main memory (help text AO); and the player for read-only memory, off.
     expect(model.defaultChoice().asm).toEqual({ binary: true, address: '32768', work: '', prefix: 'music_',
-      songAddress: '', what: 'both', playerFor: 'song', bank: 'none', stubAddress: '32768', romSafe: false });
+      songAddress: '', what: 'both', playerFor: 'song', bank: 'none', stubAddress: '32768', romSafe: false, steady: false });
   });
 
   it('is offered for the 128K and Pentagon, not for PC', () => {
@@ -77,9 +77,9 @@ describe('the .asm tile and its details row (section 2)', () => {
   it('the details are remembered with the choice, and anything unknown is put right', () => {
     const c = model.cleanChoice({ target: 'ZX128', files: ['asm'], asm: { binary: false, address: '#9000', work: '#C000', prefix: 'tune', player: 'quickest', fade: true } });
     expect(c.asm).toEqual({ binary: false, address: '#9000', work: '#C000', prefix: 'tune',
-      songAddress: '', what: 'both', playerFor: 'song', bank: 'none', stubAddress: '32768', romSafe: false });
+      songAddress: '', what: 'both', playerFor: 'song', bank: 'none', stubAddress: '32768', romSafe: false, steady: false });
     expect(model.cleanChoice({ target: 'ZX128', files: ['asm'], asm: { player: 'fastest', binary: 'yes', address: 5, what: 'all', playerFor: 'me' } }).asm)
-      .toEqual({ binary: true, address: '32768', work: '', prefix: 'music_', songAddress: '', what: 'both', playerFor: 'song', bank: 'none', stubAddress: '32768', romSafe: false });
+      .toEqual({ binary: true, address: '32768', work: '', prefix: 'music_', songAddress: '', what: 'both', playerFor: 'song', bank: 'none', stubAddress: '32768', romSafe: false, steady: false });
   });
 });
 
@@ -148,7 +148,7 @@ describe('the address checks hold the export back (section 5, help text S.5)', (
     const lines = model.readyCheck(tune(), choice, 'pro');
     expect(lines.some((l) => l.blocking)).toBe(false);
     const g = App.formats.buildGame(tune(), { target: 'ZX128', address: 40000, work: 32768 });
-    expect(lines.map((l) => l.text)).toContain(t('export.game.range', { from: 40000, to: g.end - 1, wfrom: 32768, wto: 32768 + g.workSize - 1 }));
+    expect(lines.map((l) => l.text)).toContain('.asm: ' + t('export.game.range', { from: 40000, to: g.end - 1, wfrom: 32768, wto: 32768 + g.workSize - 1 }));
   });
 
   it('any working memory address is taken, odd ones too, for either form (compact-player-spec.md 15.10.3)', () => {
@@ -279,10 +279,10 @@ describe('the ready check with .asm ticked (sections 5 and 6)', () => {
     expect(g.form).toBe('mixed');
     const work = 32768 + bin.length;
     expect(g.work).toBe(work);
-    expect(lines).toContain(t('export.game.range', { from: 32768, to: 32768 + bin.length - 1, wfrom: work, wto: work + g.workSize - 1 }));
-    expect(lines).toContain('Call music_start once, then music_play once every frame. music_stop silences it.');
-    expect(lines.some((l) => /^Fits · /.test(l))).toBe(true);
-    expect(lines.some((l) => /^The slowest frame takes \d+\.\d% of a frame\.$/.test(l))).toBe(true);
+    expect(lines).toContain('.asm: ' + t('export.game.range', { from: 32768, to: 32768 + bin.length - 1, wfrom: work, wto: work + g.workSize - 1 }));
+    expect(lines).toContain('.asm: Call music_start once, then music_play once every frame. music_stop silences it.');
+    expect(lines.some((l) => /^\.asm: Fits · /.test(l))).toBe(true);
+    expect(lines.some((l) => /^\.asm: The slowest frame takes \d+\.\d% of a frame\.$/.test(l))).toBe(true);
     // The one player's line (help text CB), with its size.
     expect(lines).toContain(t('export.form.one', { n: g.playerBuild.size.toLocaleString('en-GB') }));
     // Numbers of four or more digits with commas.
@@ -290,7 +290,7 @@ describe('the ready check with .asm ticked (sections 5 and 6)', () => {
   });
 
   it('the prefix typed names the entry points', () => {
-    expect(texts(tune(), asm({ prefix: 'tune' }))).toContain('Call tunestart once, then tuneplay once every frame. tunestop silences it.');
+    expect(texts(tune(), asm({ prefix: 'tune' }))).toContain('.asm: Call tunestart once, then tuneplay once every frame. tunestop silences it.');
   });
 
   // Retired with the switch (EXP-044; D0k's decision of 30 December 2026
@@ -309,8 +309,8 @@ describe('the ready check with .asm ticked (sections 5 and 6)', () => {
   it('in Simple view the details row is not used: the defaults are (section 9)', () => {
     const odd = asm({ address: '40000', work: '#F000', prefix: 'tune', player: 'quickest', binary: false });
     const lines = texts(tune(), odd, 'simple');
-    expect(lines.some((l) => /^Player and song at 32,768 to /.test(l))).toBe(true);
-    expect(lines.some((l) => /^Call music_start/.test(l))).toBe(true);
+    expect(lines.some((l) => /^\.asm: Player and song at 32,768 to /.test(l))).toBe(true);
+    expect(lines.some((l) => /^\.asm: Call music_start/.test(l))).toBe(true);
     expect(model.fileCount(model.forView(odd, 'simple'))).toBe(2);
     expect(model.forView(odd, 'simple').asm).toEqual(model.defaultChoice('ZX128').asm);
     expect(model.forView(odd, 'pro')).toEqual(odd);
@@ -333,7 +333,7 @@ describe('the ready check with .asm ticked (sections 5 and 6)', () => {
   it('in Simple view the player lines are left out, as for .tap', () => {
     const lines = texts(tune(), asm(), 'simple');
     expect(lines.some((l) => /^Uses the /.test(l))).toBe(false);
-    expect(lines.some((l) => /^Call music_start/.test(l))).toBe(true);
+    expect(lines.some((l) => /^\.asm: Call music_start/.test(l))).toBe(true);
   });
 
   it('above 15% of a frame: the amber warning, and the export still allowed (a guideline, NFR-005)', () => {
@@ -381,7 +381,7 @@ describe('the bank build in the .asm details row (help text AO)', () => {
     const made = model.makeFiles(tune(), asm({ bank: '4' }));
     const g = made.game;
     const n = g.bytes + g.workEnd - g.work - g.stub.size;
-    expect(texts(tune(), asm({ bank: '4' }))).toContain(t('export.bank.frees', { bytes: n.toLocaleString('en-GB') }));
+    expect(texts(tune(), asm({ bank: '4' }))).toContain('.asm: ' + t('export.bank.frees', { bytes: n.toLocaleString('en-GB') }));
   });
 
   it('what cannot be placed is said in AO\'s words and holds the export back', () => {

@@ -145,6 +145,10 @@
     }
     var pb = built.player;
     var data = pb.song;
+    // The player as a game has it, without the program that starts the music
+    // and waits for a key (help text CB: the tape says what it adds).
+    var gameSize;
+    try { gameSize = formats.mixedPlayer(built.packed, { origin: pb.origin, work: pb.work, songAt: songAt === null ? undefined : songAt }).size; } catch { gameSize = null; }
     var banks = built.packed.banked ? built.packed.segments.map(function (b, i) { return { bank: built.packed.banks[i], bytes: b }; }) : [];
     var size = pb.size + data.length + banks.reduce(function (n, b) { return n + b.bytes.length; }, 0);
     var result = {
@@ -153,7 +157,7 @@
       memory: { compact: null, stream: null, mixed: built.memory },
       compactReason: null, compactReasonId: null, compactReasonValues: null,
       why: 'asked', form: 'mixed', player: null, playerKey: null,
-      playerBuild: { name: 'mixed', bytes: pb.bytes, size: pb.size, origin: pb.origin, labels: pb.labels, defines: pb.defines, work: pb.work, workSize: pb.workSize, switches: [] },
+      playerBuild: { name: 'mixed', bytes: pb.bytes, size: pb.size, gameSize: gameSize, origin: pb.origin, labels: pb.labels, defines: pb.defines, work: pb.work, workSize: pb.workSize, switches: [] },
       items: [], buzzMovesShared: played.buzzMovesShared || 0, trimmed: 0,
       origin: pb.origin,
       // the routines the program calls (as with the song bar's call, tap.js)

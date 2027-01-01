@@ -1317,3 +1317,6 @@
 /* The Instrument Studio and the Arpeggio Builder over Simple view: the stage fills a tall box. */
 #app .dialog.pro-box { width: min(1100px, calc(var(--win-w) - 24px)); max-width: none; height: min(760px, calc(var(--win-h) - 48px)); display: flex; flex-direction: column; }
 #app .dialog.pro-box > section { flex: 1; min-height: 0; overflow: auto; }
+/* The value box: the one look of a typed or numbered box in a dialog (Address and Working memory in Save as, Times through the loop, Biggest tune for a game in Settings). A width is the row's own. */
+#app .value-field { height: var(--h-control); padding: 0 8px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-well); color: var(--text); font-family: var(--font-mono); font-size: var(--fs-md); }
+#app .value-field::placeholder { color: var(--text-muted); opacity: 1; }

@@ -18,6 +18,10 @@
 #app .settings-what { flex: 0 0 200px; }
 #app .settings-row-wide { flex-direction: column; }
 #app .settings-row-wide .settings-what { flex: none; }
+/* Its control is as tall as its content: the 260px basis of a beside-the-label control is a height in a column (the gap under the Files ticks). */
+#app .settings-row-wide .settings-control { flex: none; }
+#app .settings-game-box { display: inline-flex; align-items: center; gap: 8px; }
+#app .settings-game-kb { width: 6ch; text-align: right; }
 #app .settings-name { font-size: var(--fs-lg); font-weight: 600; }
 #app .settings-help { margin: 4px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--text-muted); }
 #app .settings-control { flex: 1 1 260px; min-width: 0; }

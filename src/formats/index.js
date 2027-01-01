@@ -23,6 +23,7 @@
 //   exportFor(file, song, o)   the file made by the branch (machine: o.target,
 //                              else the song's); a file the branch does not
 //                              make: { ok: false, id: 'export.pipeline.file', values: { file, pipeline } }
+//   exportForSteps(file, song, o)   the same as steps for a paced run (UIX-023)
 //   buildFor(song, o), gameFor(song, o)   the branch's builds
 //   playersFor(machine)        the players of the list (App.players.LIST)
 //                              the machine's row names, in its order
@@ -71,6 +72,16 @@
     return { ok: false, id: 'export.pipeline.file', values: { file: file, pipeline: pipelineFor(machineOf(song, o)).pipeline.id },
       error: 'This file is not made for this machine.' };
   }
+  // The same file as steps, for a paced run (UIX-023): a maker with steps
+  // (formats.<name>Steps) hands back between them; any other is one step.
+  // exportFor is this run straight through.
+  function* exportForSteps(file, song, o) {
+    var r = pipelineFor(machineOf(song, o));
+    var name = r.ok ? r.pipeline.makers[file] : null;
+    if (name && typeof formats[name + 'Steps'] === 'function') return yield* formats[name + 'Steps'](song, o);
+    yield file;
+    return exportFor(file, song, o);
+  }
   function buildFor(song, o) { return stage(song, o, function (p) { return p.build; }); }
   function gameFor(song, o) { return stage(song, o, function (p) { return p.game; }); }
   function playersFor(machine) {
@@ -85,6 +96,7 @@
   formats.pipelineFor = pipelineFor;
   formats.makes = makes;
   formats.exportFor = exportFor;
+  formats.exportForSteps = exportForSteps;
   formats.buildFor = buildFor;
   formats.gameFor = gameFor;
   formats.playersFor = playersFor;

@@ -143,6 +143,7 @@
     // The one complete player (EXP-044, help text CB).
     'export.form.one-set': "One copy of {app}'s player for all {count} songs: {n} bytes.",
     'export.form.one': "Uses {app}'s one player: {n} bytes, the same in every export for this machine.",
+    'export.form.one-tape': 'The tape adds {m} bytes that start the music and wait for a key.',
     'export.loop-unsettled': 'The loop does not settle; from the third time round it may sound slightly different from the app.',
     // Why the compact player cannot hold a song (help text S.4).
     'export.reason.parts': 'it has extra parts, which the compact player cannot hold',
@@ -189,6 +190,12 @@
     // Game extras (help text U).
     'export.rom-safe': 'Player in read-only memory',
     'export.rom-safe-help': 'For a player kept in ROM, such as a cartridge, or a game that checks its own code. The player is a few bytes larger.',
+    // Steady chip timing (help text CA, board desktop-220).
+    'export.game.steady': 'Steady chip timing',
+    'export.game.steady-help': 'Writes the sound chip at the same moment in every frame, for screen effects that need exact timing, such as border stripes. The music and its events come one frame (20 ms) later. Adds no bytes. Off unless you need it.',
+    'export.game.steady-in': 'Steady chip timing: on. Play writes the chip first, at the same point in every call.',
+    'export.game.timing-more': 'Keep pictures in time with the music: see "Events and steady timing" in the machine guide.',
+    'export.busy': 'Checking the files...',
     'export.game.events-in': 'Event markers: in. The game can read them at start + 10 and + 11.',
     'export.game.fade-in': 'Music volume and fade: in. The game writes start + 12 and + 13 and reads + 14.',
     'export.events.not-kept': 'This file cannot hold event markers. They are kept only in the .asm and binary.',
@@ -290,6 +297,8 @@
     'asm.stop': '{label} (start + 6): silences the chip. Play can carry on afterwards.',
     'asm.finished': '{label} (start + 9, one byte): 0 while playing, not 0 after a song with no loop has ended.',
     // Game extras (help text U).
+    'asm.steady': 'Steady chip timing: on. Play writes the chip at its start, from the values worked out in the call before; sound and events come one frame later, together.',
+    'asm.steady-off': 'Steady chip timing: off. Play writes the chip at the end of its own work, so the moment moves a little from frame to frame.',
     'asm.event': '{label} (start + 10, one byte): the latest event marker, 0 until the first.',
     'asm.event-count': '{label} (start + 11, one byte): goes up by one at every event marker.',
     'asm.volume-target': '{label} (start + 12, one byte): write the music volume wanted, 0 to 15.',

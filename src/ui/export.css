@@ -47,13 +47,12 @@
 /* WAV's times through the loop and Fade out at the end (EXP-014). */
 #app .export-wav-loop { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
 #app .export-wav-length { font-size: var(--fs-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
-#app .export-wav-times { width: 6ch; height: var(--h-control); padding: 0 8px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-well); color: var(--text); font-family: var(--font-mono); font-size: var(--fs-md); }
+#app .export-wav-times { width: 6ch; }
 #app .export-wav-fade { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 /* The .asm tile's details row (game-export.md section 2). */
 #app .export-asm { align-items: center; }
-#app .export-asm-field { width: 8.5ch; height: var(--h-control); padding: 0 8px; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-well); color: var(--text); font-family: var(--font-mono); font-size: var(--fs-md); }
+#app .export-asm-field { width: 8.5ch; }
 #app #export-asm-prefix { width: 9.5ch; }
-#app .export-asm-field::placeholder { color: var(--text-muted); opacity: 1; }
 #app .export-asm-binary { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 #app .ready-lines { margin: 0; padding: 0; list-style: none; }
 #app .ready-line { display: flex; gap: 9px; margin-bottom: 9px; font-size: var(--fs-md); line-height: 1.45; color: var(--text); }
@@ -94,3 +93,7 @@
 #app .save-cannot-text svg { flex: none; margin-top: 2px; }
 #app .save-cannot-offers { display: flex; flex-wrap: wrap; gap: 8px; }
 #app[data-layout="tablet"] .save-cannot-offer, #app[data-layout="phone"] .save-cannot-offer { min-height: 44px; }
+/* Steady chip timing (help text CA, board desktop-220): a row of its own, the tick the binary tick's size, its help line under it. */
+#app .export-steady { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex: 1 1 100%; }
+#app .export-asm-steady, #app .export-asm-rom-safe { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+#app .export-steady-help { margin: 0; max-width: 64ch; font-size: var(--fs-sm); line-height: 1.45; color: var(--text-muted); }

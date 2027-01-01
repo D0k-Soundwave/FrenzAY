@@ -43,7 +43,7 @@
       try { seconds = lengthOf(ui.exportModel.cleanWav(w)); } catch { seconds = null; }
       lengthOut.textContent = typeof seconds === 'number' && ui.songLength ? t('export.wav.length', { length: ui.songLength(seconds) }) : '';
     }
-    var times = h(doc, 'input', { type: 'number', class: 'export-wav-times', id: timesId, min: '1', max: String(most), step: '1', inputmode: 'numeric',
+    var times = h(doc, 'input', { type: 'number', class: 'export-wav-times value-field', id: timesId, min: '1', max: String(most), step: '1', inputmode: 'numeric',
       on: { change: function () { change({ times: times.value }); showLength({ times: times.value, fade: fade.checked }); } } });
     var fade = h(doc, 'input', { type: 'checkbox', class: 'export-wav-fade', id: fadeId,
       on: { change: function () { change({ fade: fade.checked }); } } });
@@ -114,6 +114,12 @@
     function update() {
       var seen = {};
       model.whileDrawing(function () { draw(seen); });
+      track(seen, false);
+    }
+    // What is still to be made for the PT3 tile and for the ready check:
+    // runs it in slices and draws again when it is kept. settled: the ready
+    // lines are drawn (its paced run is done), so the working line may follow them.
+    function track(seen, settled) {
       // The tile asks about the song, the ready check about it with its name.
       var named = songNamed();
       var waiting = [];
@@ -131,7 +137,7 @@
         workingTimer = window.setTimeout(function () { workingTimer = null; if (ready.isConnected) update(); },
           Math.max(0, model.PT3_WORKING_MS - (Date.now() - workingSince)));
       }
-      if (Date.now() - workingSince >= model.PT3_WORKING_MS) {
+      if (settled && Date.now() - workingSince >= model.PT3_WORKING_MS) {
         ready.appendChild(h(doc, 'li', { class: 'ready-line ready-working', 'data-help': 'export.ready', 'aria-live': 'polite' }, [
           h(doc, 'span', { text: t('pt3.export.checking', null, view) })
         ]));
@@ -165,6 +171,7 @@
       tapDetails.hidden = !['tap', 'tzx'].some(function (id) { return choice.files.indexOf(id) !== -1; }) || view === 'simple';
       asmFields.binary.checked = choice.asm.binary;
       asmFields.romSafe.checked = choice.asm.romSafe;
+      asmFields.steady.checked = choice.asm.steady;
       asmDetails.querySelectorAll('[data-what]').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-what') === choice.asm.what)); });
       asmDetails.querySelectorAll('[data-player-for]').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-player-for') === choice.asm.playerFor)); });
       // Memory bank (help text AO): the part in main memory only with a bank.
@@ -192,8 +199,42 @@
       if (cannot.length) blocked = true;
       if (fileBoxes.pt3) fileBoxes.pt3.tile.classList.toggle('cannot', cannot.some(function (x) { return x.id === 'pt3'; }));
       ui.clear(ready);
-      // The empty working-memory field shows the address it will use, in muted text.
-      var checked = model.readyCheck(named, choice, view, { untitled: options.untitled, report: seen });
+      // The ready check runs in steps, the page free between them
+      // (UIX-023): a busy line shows and the button waits until it is drawn.
+      ready.appendChild(h(doc, 'li', { class: 'ready-line ready-busy', 'data-help': 'export.ready', 'aria-live': 'polite' }, [
+        h(doc, 'span', { text: t('export.busy') })
+      ]));
+      // The button stays where it is (it holds the focus as the dialog opens); a
+      // click before the lines are drawn waits for them and goes on if they allow it.
+      goButton.disabled = n === 0 || blocked;
+      waiting = false;
+      goButton.setAttribute('aria-busy', 'true');
+      readyRun(named, choice, n, blocked, seen);
+      if (options.remember) options.remember(choice);
+    }
+
+    // The ready check in hand: a newer one stops it. Drawn when it is done,
+    // unless the choice has moved on.
+    var current = null;
+    var waiting = false;   // Export was clicked while the ready check was being made
+    function readyRun(named, chosen, n, blocked, seen) {
+      if (current) current.stale = true;
+      var mine = { stale: false };
+      current = mine;
+      var done = function (checked) {
+        if (mine.stale || !ready.isConnected) return;
+        current = null;
+        drawReady(checked, n, blocked, seen);
+      };
+      model.readyCheckPaced(named, chosen, view, { untitled: options.untitled, report: seen }, { stop: function () { return mine.stale || !ready.isConnected; } }).then(function (checked) {
+        if (checked) done(checked);
+      }, function (e) {
+        done([{ text: t('export.cannot', { file: '', reason: e && e.message ? e.message : String(e) }), amber: true }]);
+      });
+    }
+
+    function drawReady(checked, n, blocked, seen) {
+      ui.clear(ready);
       asmFields.work.placeholder = seen.asmWork === null || seen.asmWork === undefined ? '' : String(seen.asmWork);
       // The score's writer is loading: check again once it has.
       if (seen.loading && App.load) {
@@ -220,7 +261,10 @@
       // the button is off when no file would be written (stems a song cannot
       // be split into): the reason is in the ready lines beside it.
       goButton.disabled = n === 0 || blocked;
-      if (options.remember) options.remember(choice);
+      goButton.removeAttribute('aria-busy');
+      if (waiting && !goButton.disabled) { waiting = false; goButton.click(); }
+      waiting = false;
+      track(seen, true);
     }
 
     // A file tile's line: what the file is, or why it is off for this song
@@ -348,7 +392,7 @@
           var wordId = words || 'export.asm.' + key;
           var fields = tile === 'tap' ? tapFields : asmFields;
           var input = h(doc, 'input', {
-            class: 'field export-asm-field', type: 'text', id: 'export-' + tile + '-' + key, spellcheck: 'false', autocomplete: 'off',
+            class: 'field export-asm-field value-field', type: 'text', id: 'export-' + tile + '-' + key, spellcheck: 'false', autocomplete: 'off',
             'data-help': wordId, size: String(width),
             on: { input: function () { var c = {}; c[key] = input.value; if (tile === 'tap') setTap(c); else setAsm(c); } }
           });
@@ -381,10 +425,22 @@
         // A player kept in read-only memory (help text export.rom-safe): off unless ticked.
         asmFields.romSafe = h(doc, 'input', { type: 'checkbox', class: 'export-asm-rom-safe', id: 'export-asm-rom-safe',
           on: { change: function () { setAsm({ romSafe: asmFields.romSafe.checked }); } } });
+        // Steady chip timing (help text CA, board desktop-220): off unless ticked,
+        // its help line under it; one help id on both, so the hover card sits
+        // beside them and covers neither.
+        asmFields.steady = h(doc, 'input', { type: 'checkbox', class: 'export-asm-steady', id: 'export-asm-steady',
+          on: { change: function () { setAsm({ steady: asmFields.steady.checked }); } } });
         asmDetails = h(doc, 'div', { class: 'export-wav export-asm' }, [
           h(doc, 'label', { class: 'export-option', 'data-help': 'export.asm.binary', for: 'export-asm-binary' }, [
             asmFields.binary,
             h(doc, 'span', { class: 'export-option-label', text: t('export.asm.binary') })
+          ]),
+          h(doc, 'div', { class: 'export-steady', 'data-help': 'export.game.steady' }, [
+            h(doc, 'label', { class: 'export-option', for: 'export-asm-steady' }, [
+              asmFields.steady,
+              h(doc, 'span', { class: 'export-option-label', text: t('export.game.steady') })
+            ]),
+            h(doc, 'p', { class: 'export-steady-help', text: t('export.game.steady-help') })
           ]),
           h(doc, 'label', { class: 'export-option', 'data-help': 'export.rom-safe', title: t('export.rom-safe-help'), for: 'export-asm-rom-safe' }, [
             asmFields.romSafe,
@@ -414,6 +470,7 @@
           class: 'button primary big export-go', type: 'button', 'data-help': 'export.go',
           on: {
             click: function () {
+              if (goButton.getAttribute('aria-busy') === 'true') { waiting = true; return; }
               var named = songNamed();
               var c = choice;
               close();

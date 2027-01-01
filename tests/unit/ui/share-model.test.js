@@ -76,8 +76,8 @@ describe('Play on a Spectrum', () => {
 
   it('a song too long for the machine says why, in the Simple words, and has no size', () => {
     // As the Export dialog's own test does: the builder says the song is too long.
-    const real = App.formats.buildSpectrum;
-    App.formats.buildSpectrum = () => ({ ok: false, id: 'export.too-long', values: { n: 90000, max: 81920 }, error: 'too long' });
+    const real = App.formats.buildSpectrumSteps;
+    App.formats.buildSpectrumSteps = () => ({ next: () => ({ done: true, value: { ok: false, id: 'export.too-long', values: { n: 90000, max: 81920 }, error: 'too long' } }), [Symbol.iterator]() { return this; } });
     try {
       const facts = share.tapFacts(tune(), 'Untitled song');
       expect(facts.ok).toBe(false);
@@ -85,7 +85,7 @@ describe('Play on a Spectrum', () => {
       expect(facts.text).toMatch(/^Neon Harbour is too long for a 128K: it needs 90,000 bytes and 81,920 are free\./);
       expect(facts.bytes).toBe(undefined);
     } finally {
-      App.formats.buildSpectrum = real;
+      App.formats.buildSpectrumSteps = real;
     }
   });
 
@@ -167,12 +167,12 @@ describe('the words', () => {
   });
 
   it('a .tap too long for a 128K is refused in Simple view\'s words', () => {
-    const real = App.formats.buildSpectrum;
-    App.formats.buildSpectrum = () => ({ ok: false, id: 'export.too-long', values: { n: 90000, max: 81920 }, error: 'too long' });
+    const real = App.formats.buildSpectrumSteps;
+    App.formats.buildSpectrumSteps = () => ({ next: () => ({ done: true, value: { ok: false, id: 'export.too-long', values: { n: 90000, max: 81920 }, error: 'too long' } }), [Symbol.iterator]() { return this; } });
     App.ui.setView('simple');
     try {
       expect(share.tapFacts(tune(), 'Untitled song').text).toBe('Neon Harbour is too long to fit in a 128K. Shorten it, or save it as a sound file instead.');
-    } finally { App.formats.buildSpectrum = real; App.ui.setView('pro'); }
+    } finally { App.formats.buildSpectrumSteps = real; App.ui.setView('pro'); }
   });
 
   it('nothing the stage says in Simple view uses a word Simple keeps for Pro, in any form (simple-mode.md 3)', () => {

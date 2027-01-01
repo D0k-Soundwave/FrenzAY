@@ -84,7 +84,7 @@
       // The biggest tune for a game (UIX-035): the Fits in my game meter's guide; the meter never blocks anything.
       var game = null;
       if (options.game && want('game')) {
-        var field = h(doc, 'input', { class: 'field settings-game-kb', type: 'number', min: '1', max: '48', step: '1', inputmode: 'numeric', 'aria-label': t('settings.game'),
+        var field = h(doc, 'input', { class: 'field settings-game-kb value-field', type: 'number', min: '1', max: '48', step: '1', inputmode: 'numeric', 'aria-label': t('settings.game'),
           on: { change: function () {
             var n = Math.round(Number(field.value));
             if (!(n >= 1 && n <= 48)) { field.value = String(options.game.value); return; }

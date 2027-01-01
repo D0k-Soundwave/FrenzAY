@@ -300,7 +300,7 @@
   function defaultAddress() { return String(App.formats && App.formats.GAME ? App.formats.GAME.DEFAULT_ADDRESS : 32768); }
   function defaultAsm() {
     return { binary: true, address: defaultAddress(), work: '', prefix: 'music_',
-      songAddress: '', what: 'both', playerFor: 'song', bank: 'none', stubAddress: defaultAddress(), romSafe: false };
+      songAddress: '', what: 'both', playerFor: 'song', bank: 'none', stubAddress: defaultAddress(), romSafe: false, steady: false };
   }
   function cleanAsm(a) {
     var d = defaultAsm();
@@ -317,7 +317,9 @@
       playerFor: a.playerFor === 'any' ? 'any' : 'song',
       bank: BANK_CHOICES.indexOf(a.bank) !== -1 ? a.bank : 'none',
       stubAddress: text(a.stubAddress, 12, d.stubAddress),
-      romSafe: a.romSafe === true
+      romSafe: a.romSafe === true,
+      // Steady chip timing (EXP-006, help text CA): off unless ticked.
+      steady: a.steady === true
     };
   }
   // The bank build is used for the player (with or without its song);
@@ -515,6 +517,7 @@
     // Which optional parts are in (help text U).
     'asm:events-in': 'export.game.events-in',
     'asm:fade-in': 'export.game.fade-in',
+    'asm:steady-in': 'export.game.steady-in',
     // Sound effects in (compact-player-spec.md 16.6; a stand-in until worded).
     'asm:effects-in': 'effects.ready',
     'asm:slow': 'export.game-slow',
@@ -542,9 +545,14 @@
   // Where the design has one sentence for a count, the stand-in singular.
   var ONE = { 'musicxml:cells-as-rests': true, 'pt3:tuning': true, 'wav:clipped': true, 'stems:clipped': true };
 
+  // The files whose lines start with their ending in the ready check (help
+  // text CB), and the lines of theirs that are about the whole export.
+  var ENDING_OF = { tap: '.tap', asm: '.asm', xay: '.xay' };
+  var UNPREFIXED = { 'buzz-moves-shared': true, 'events-not-kept': true, 'outro-left-out': true };
+
   // Not said in Simple view (help text Q.6, S.3).
   var PRO_ONLY = {
-    'vgm:text-character': true, 'tap:banks': true, 'tap:loop-unsettled': true, 'tap:form-one': true, 'asm:form-one': true, 'asm:fade-in': true,
+    'vgm:text-character': true, 'tap:banks': true, 'tap:loop-unsettled': true, 'tap:form-one': true, 'asm:form-one': true, 'asm:fade-in': true, 'asm:steady-in': true,
     'tap:packed': true, 'asm:scratch': true, 'xay:line-starts': true
   };
 
@@ -837,7 +845,8 @@
   // Makes one file: -> { ok: true, bytes, notes } or { ok: false, error }.
   // ready: the WAV writer's answer for the WAV or the stems, already made
   // in render threads (makeFilesAsync), or nothing.
-  function makeOne(id, made, choice, name, ready) {
+  // One file as steps (UIX-023): the builds hand back between their steps.
+  function* makeOneSteps(id, made, choice, name, ready) {
     var f = App.formats;
     var song = made.song, heard = made.heard, sound = made.sound;
     // The files that loop for ever hold the song to the loop end (point 4).
@@ -853,7 +862,7 @@
         if (tapAt === null && tp.address.trim() !== '') return { ok: false, id: 'export.game.address-help', values: {} };
         var songApart = tp.songAddress.trim() === '' ? null : f.parseAddress(tp.songAddress);
         if (songApart === null && tp.songAddress.trim() !== '') return { ok: false, id: 'export.game.song-address-help', values: {} };
-        var tr = heldWords(f.exportFor('tap', looped, { target: song.target.machine, name: name.replace(/\.tap$/, ''), tapAddress: tapAt, songAddress: songApart }));
+        var tr = heldWords(yield* f.exportForSteps('tap', looped, { target: song.target.machine, name: name.replace(/\.tap$/, ''), tapAddress: tapAt, songAddress: songApart }));
         // A song only the stream player holds keeps its song with the player.
         if (tr.ok && songApart !== null && !tr.spectrum.songBlock) tr.notes = tr.notes.concat([{ id: 'not-apart', values: {} }]);
         return tr;
@@ -861,7 +870,7 @@
       // The .xay (FMT-042, xay.js): the one player's song data to the loop
       // end, then the whole song as the project file holds it, so the song
       // goes in whole (the writer cuts the data at the loop itself).
-      case 'xay': return heldWords(f.exportFor('xay', song, { target: song.target.machine }));
+      case 'xay': return heldWords(yield* f.exportForSteps('xay', song, { target: song.target.machine }));
       case 'asm': {
         // The details row as typed: a number in decimal or hex, an empty
         // working memory for the first multiple of 256 after the block.
@@ -879,8 +888,8 @@
         var bank = bankOf(a);
         var stubAt = bank === null ? null : f.parseAddress(a.stubAddress);
         if (bank !== null && stubAt === null) return { ok: false, id: 'export.game.address-help', values: {} };
-        var g = f.exportFor('asm', looped, { target: song.target.machine, address: address, work: work, prefix: a.prefix,
-          binary: a.binary, title: song.title || base, t: ui.t, songAddress: songAt, what: a.what, playerFor: a.playerFor, name: base,
+        var g = yield* f.exportForSteps('asm', looped, { target: song.target.machine, address: address, work: work, prefix: a.prefix,
+          binary: a.binary, steady: a.steady, title: song.title || base, t: ui.t, songAddress: songAt, what: a.what, playerFor: a.playerFor, name: base,
           bank: bank, stubAddress: stubAt, romSafe: a.romSafe });
         if (!g.ok) return heldWords(g);
         // Each binary's name ends with the machine it is for (FMT-043), as
@@ -995,12 +1004,15 @@
   // song sequenced), ready (the WAV and the stems already made) }; listen: mute and solo per part
   // (core.listenOf), mask: the Pro mixer's (mixer-model.js maskFor), virtual: the virtual
   // channel's track (false or 'only'). The WAV and the stems obey all three and no other file.
-  function makeFiles(song, choice, options) {
+  function makeFiles(song, choice, options) { return core.runSteps(makeFilesSteps(song, choice, options)); }
+  // The same as steps (UIX-023): a paced run hands the page back between them.
+  function* makeFilesSteps(song, choice, options) {
     // A song-wide edit still written in slices is finished first: the file holds the song planned whole.
     if (ui.finishPending) ui.finishPending(song);
     var o = options || {};
     var c = forSong(cleanChoice(choice), song);
     var made = o.made || sequenced(song, c.target);
+    yield 'frames';
     var listen = heardAs(o);
     var played = o.played || null;
     var ready = o.ready || {};
@@ -1011,7 +1023,7 @@
     // or why it cannot be made) is said once, by the first of them.
     var tape = null;
     var tapeSaid = false;
-    c.files.forEach(function (id) {
+    var each = function* (id) {
       var name = fileName(song, id, o.untitled);
       var r;
       var wrap = TAPE_WRAP[id];
@@ -1024,12 +1036,12 @@
       }
       try {
         if (id === 'tap' || wrap) {
-          if (!tape) tape = makeOne('tap', made, c, fileName(song, 'tap', o.untitled), null);
+          if (!tape) tape = yield* makeOneSteps('tap', made, c, fileName(song, 'tap', o.untitled), null);
           r = tape;
           if (r.ok && wrap) r = { ok: true, bytes: wrap(tape.bytes), notes: [], spectrum: tape.spectrum };
         } else {
           if (listen && HEARD_AS_PLAYED[id] && !played) played = sequenced(song, c.target, listen);
-          r = makeOne(id, listen && HEARD_AS_PLAYED[id] ? played : made, c, name, ready[id]);
+          r = yield* makeOneSteps(id, listen && HEARD_AS_PLAYED[id] ? played : made, c, name, ready[id]);
         }
       } catch (e) { r = { ok: false, error: e.message }; }
       // A PT3 fit left out of the dialog's drawing: nothing said yet.
@@ -1075,7 +1087,8 @@
         saidOutro = true;
         out.notes.push({ id: id, name: name, note: { id: 'outro-left-out', values: {} } });
       }
-    });
+    };
+    for (var fi = 0; fi < c.files.length; fi++) yield* each(c.files[fi]);
     return out;
   }
 
@@ -1084,6 +1097,16 @@
   // the stems are made side by side. The same files as makeFiles makes; in
   // the page where no thread will start. -> a Promise of makeFiles's answer.
   // options: makeFiles's, with window (where the threads start; for tests).
+  // makeFiles in steps with the page free between them (UIX-023). -> a
+  // promise of makeFiles's answer.
+  function makeFilesPaced(song, choice, options, stop) {
+    var A = App.analysis;
+    if (!A || !A.runPaced) return Promise.resolve(makeFiles(song, choice, options));
+    return A.runPaced(makeFilesSteps(song, choice, options), { stop: stop }).then(function (r) {
+      if (r === A.STOPPED) throw new Error('stopped');
+      return r;
+    });
+  }
   function makeFilesAsync(song, choice, options) {
     // A song-wide edit still written in slices is finished first: the file holds the song planned whole.
     if (ui.finishPending) ui.finishPending(song);
@@ -1102,6 +1125,7 @@
       return Promise.resolve(makeFiles(song, choice, o));
     }
     var heardBy = played || made;
+    var paced = !o.sync;
     var run = { window: o.window };
     var ready = {};
     var chain = Promise.resolve();
@@ -1119,7 +1143,7 @@
       mine.made = made;
       mine.played = played;
       mine.ready = ready;
-      return makeFiles(song, choice, mine);
+      return paced ? makeFilesPaced(song, choice, mine, o.stop) : makeFiles(song, choice, mine);
     });
   }
 
@@ -1145,26 +1169,49 @@
   // options: { untitled, report }: report, an object, is given asmWork:
   // the working memory's address the .asm will use (null if it cannot be
   // made), for the empty field to show (game-export.md section 9).
-  function readyCheck(song, choice, view, options) {
+  function readyCheck(song, choice, view, options) { return core.runSteps(readyCheckSteps(song, choice, view, options)); }
+  function* readyCheckSteps(song, choice, view, options) {
     var o = options || {};
     if (o.report) { o.report.asmWork = null; o.report.tapAddress = null; o.report.loading = null; o.report.pt3Working = false; }
     pendingSeen = false;
-    var lines = readyLines(song, choice, view, o);
+    var lines = yield* readyLines(song, choice, view, o);
     // A PT3 fit left out of the drawing (whileDrawing): the dialog runs it
     // and checks again (pt3Prepare).
     if (o.report) o.report.pt3Working = pendingSeen;
     return lines;
   }
-  function readyLines(song, choice, view, o) {
+  // The ready check as the page runs it (UIX-023): in steps, the
+  // page free between them, each step worked out as the dialog draws (no
+  // PT3 fit made in it, as whileDrawing). -> a promise of the lines, or of
+  // null where stop() said so. The steps are the ones readyCheck runs
+  // straight through, so the lines are the same.
+  function* drawingSteps(steps) {
+    for (;;) {
+      var r;
+      drawing++;
+      try { r = steps.next(); } finally { drawing--; }
+      if (r.done) return r.value;
+      yield r.value;
+    }
+  }
+  function readyCheckPaced(song, choice, view, options, how) {
+    var h = how || {};
+    var A = App.analysis;
+    if (!A || !A.runPaced) return Promise.resolve(readyCheck(song, choice, view, options));
+    return A.runPaced(drawingSteps(readyCheckSteps(song, choice, view, options)), { stop: h.stop }).then(function (r) { return r === A.STOPPED ? null : r; });
+  }
+  function* readyLines(song, choice, view, o) {
     var c = forSong(cleanChoice(forView(choice, view)), song);
     var tm = timing(c.target);
     var lines = [{ text: ui.t('export.timing', { n: tm.rate.toFixed(2), machine: ui.t('machine.' + tm.machine) }, view), amber: false }];
     // A song PT3 cannot play exactly: why, whether or not .pt3 was ticked
     // (help text AC).
     offWords('pt3', song, c.target, view).forEach(function (l) { lines.push(l); });
+    yield 'pt3';
     // Buzz notes past the tuning limit play their sound's Lite version, in
     // every file: said once, not amber.
     if (buzzOutOfTune(song)) lines.push({ text: ui.t('buzz.out-of-tune-lite', {}, view), amber: false });
+    yield 'buzz';
     // A WAV (or each stem) that would pass the format's 4 GB limit is said
     // now, and the export waits; nothing shorter is refused (D0k, 4 December
     // 2026). The size is worked out from the frames, before any is mixed.
@@ -1192,14 +1239,29 @@
     }
     if (!quick.files.length) return lines;
     var made;
-    try { made = makeFiles(song, quick, { untitled: o.untitled }); } catch (e) {
+    try { made = yield* makeFilesSteps(song, quick, { untitled: o.untitled }); } catch (e) {
       lines.push({ text: ui.t('export.cannot', { file: '', reason: e.message }, view), amber: true });
       return lines;
     }
     if (o.report && made.game) o.report.asmWork = made.game.work;
     if (o.report && made.tapAddress !== undefined) o.report.tapAddress = made.tapAddress;
+    // The one player is said once, with its own size, whatever files are
+    // ticked; a tape adds what its program takes (help text CB). Every
+    // other line of a file starts with the file's ending, so two lines
+    // never look alike (.tap: Fits, .asm: Fits).
+    var oneSaid = false;
     made.notes.forEach(function (n) {
+      if (n.note.id === 'form-one') {
+        if (oneSaid) return;
+        oneSaid = true;
+        var first = sentence(n.id, n.note, view);
+        if (first) lines.push(first);
+        var tape = made.notes.filter(function (x) { return x.id === 'tap' && x.note.id === 'form-one' && x.note.values.m > 0; })[0];
+        if (tape && first) lines.push({ text: ENDING_OF.tap + ': ' + ui.t('export.form.one-tape', { m: tape.note.values.m }, view), amber: false });
+        return;
+      }
       var line = sentence(n.id, n.note, view);
+      if (line && ENDING_OF[n.id] && !UNPREFIXED[n.note.id]) line.text = ENDING_OF[n.id] + ': ' + line.text;
       if (line) lines.push(line);
     });
     made.errors.forEach(function (e) {
@@ -1448,6 +1510,8 @@
     makeFiles: makeFiles,
     makeFilesAsync: makeFilesAsync,
     readyCheck: readyCheck,
+    readyCheckPaced: readyCheckPaced,
+    makeFilesPaced: makeFilesPaced,
     pt3Version: pt3Version,
     whileDrawing: whileDrawing,
     pt3Pending: pt3Pending,

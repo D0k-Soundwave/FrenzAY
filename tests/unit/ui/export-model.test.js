@@ -24,7 +24,7 @@ function tune(title) {
 
 // The .asm tile's details row as it starts (game-export.md section 2).
 // Since M5.11 with the song address, what to export and who the player is for (game-export.md 2).
-const ASM = { binary: true, address: '32768', work: '', prefix: 'music_', songAddress: '', what: 'both', playerFor: 'song', bank: 'none', stubAddress: '32768', romSafe: false };
+const ASM = { binary: true, address: '32768', work: '', prefix: 'music_', songAddress: '', what: 'both', playerFor: 'song', bank: 'none', stubAddress: '32768', romSafe: false, steady: false };
 
 // The last line of the ready check where a PT3 is written (help text P).
 const HEAR = { text: 'Hear the PT3 version', amber: false, hear: 'pt3', help: 'export.ready' };
@@ -284,17 +284,24 @@ describe('the ready check (help text K and Q)', () => {
     // Since the switch to the one complete player (EXP-044, help text CB)
     // the player line names the one player and its size; no form is chosen
     // and nothing is trimmed, so the trimmed line has gone (5 lines before).
-    expect(lines.length).toBe(4);
+    // Since the review of the Save as screen (help text CB) the player is said
+    // once with its own size and the tape adds the bytes of its program, and
+    // every line of a file starts with the file's ending.
+    expect(lines.length).toBe(5);
     expect(lines[0].text).toBe('Plays at 50.02 Hz on 128K timing');
     // 2.0 KB since the switch: the one player in full (0.3 KB on the
     // stream player trimmed to this tune before).
-    expect(lines[1].text).toMatch(/^Fits · \d+\.\d KB song \+ 2\.0 KB player$/);
+    expect(lines[1].text).toMatch(/^\.tap: Fits · \d+\.\d KB song \+ 2\.0 KB player$/);
     const sp = App.formats.buildSpectrum(tune(), { target: 'ZX128' });
     expect(sp.form).toBe('mixed');
     expect(sp.trimmed).toBe(0);
-    expect(lines[2]).toEqual({ text: t('export.form.one', { n: sp.playerBuild.size.toLocaleString('en-GB') }), amber: false });
+    const own = sp.playerBuild.gameSize;
+    expect(own).toBeLessThan(sp.playerBuild.size);
+    expect(lines[2]).toEqual({ text: t('export.form.one', { n: own.toLocaleString('en-GB') }), amber: false });
+    expect(lines[3]).toEqual({ text: '.tap: ' + t('export.form.one-tape', { m: sp.playerBuild.size - own }), amber: false });
+    expect(lines[3].text).toMatch(/^\.tap: The tape adds \d+ bytes that start the music and wait for a key\.$/);
     expect(lines[2].text).toMatch(/^Uses .+'s one player: \d,\d{3} bytes, the same in every export for this machine\.$/);
-    expect(lines[3].text).toMatch(/^The file is packed and unpacks itself when it loads, once, before the music starts: [\d,]+ bytes smaller\.$/);
+    expect(lines[4].text).toMatch(/^\.tap: The file is packed and unpacks itself when it loads, once, before the music starts: [\d,]+ bytes smaller\.$/);
     expect(lines[1].help).toBe('export.fits');
     expect(lines[1].amber).toBe(false);
   });
@@ -310,19 +317,20 @@ describe('the ready check (help text K and Q)', () => {
     const lines = model.readyCheck(song, { ...model.defaultChoice(), target: 'PENTAGON', files: ['tap'] }, 'pro');
     expect(lines[0].text).toBe('Plays at 48.83 Hz on Pentagon timing');
     // 1.7 KB since M5.11 on the compact player; 2.0 KB since the switch.
-    expect(lines[1].text).toMatch(/^Fits · \d+\.\d KB song \+ 2\.0 KB player$/);
-    const size = App.formats.buildSpectrum(song, { target: 'PENTAGON' }).playerBuild.size;
-    expect(lines[2].text).toBe(t('export.form.one', { n: size.toLocaleString('en-GB') }));
+    expect(lines[1].text).toMatch(/^\.tap: Fits · \d+\.\d KB song \+ 2\.0 KB player$/);
+    const built = App.formats.buildSpectrum(song, { target: 'PENTAGON' }).playerBuild;
+    expect(lines[2].text).toBe(t('export.form.one', { n: built.gameSize.toLocaleString('en-GB') }));
+    expect(lines[3].text).toBe('.tap: ' + t('export.form.one-tape', { m: built.size - built.gameSize }));
     // Since M5.11 the .tap is packed where that makes it smaller: that line
     // comes before the loop's.
-    expect(lines[3].text).toMatch(/^The file is packed and unpacks itself when it loads, once, before the music starts: [\d,]+ bytes smaller\.$/);
-    expect(lines.length).toBe(5);
-    expect(lines[4]).toEqual({ text: 'The loop does not settle; from the third time round it may sound slightly different from the app.', amber: true });
+    expect(lines[4].text).toMatch(/^\.tap: The file is packed and unpacks itself when it loads, once, before the music starts: [\d,]+ bytes smaller\.$/);
+    expect(lines.length).toBe(6);
+    expect(lines[5]).toEqual({ text: '.tap: The loop does not settle; from the third time round it may sound slightly different from the app.', amber: true });
   });
 
   it('a song too long for the five memory banks: the .tap is not made, and export.too-long says why in amber', async () => {
-    const real = formats.buildSpectrum;
-    formats.buildSpectrum = () => ({ ok: false, id: 'export.too-long', values: { n: 90000, max: 81920 }, error: 'too long' });
+    const real = formats.buildSpectrumSteps;
+    formats.buildSpectrumSteps = () => ({ next: () => ({ done: true, value: { ok: false, id: 'export.too-long', values: { n: 90000, max: 81920 }, error: 'too long' } }), [Symbol.iterator]() { return this; } });
     try {
       const lines = model.readyCheck(tune(), { ...model.defaultChoice(), files: ['tap'] }, 'pro');
       expect(lines.length).toBe(2);
@@ -332,7 +340,7 @@ describe('the ready check (help text K and Q)', () => {
       expect(made.files.map((f) => f.id)).toEqual(['pt3']);
       expect(made.errors[0].id).toBe('tap');
       expect(made.errors[0].error).toMatch(/^Neon Harbour is too long for a 128K/);
-    } finally { formats.buildSpectrum = real; }
+    } finally { formats.buildSpectrumSteps = real; }
   });
 
   it('a .tap address below the floor: nothing is made, and export.tap.too-low names the floor with its thousands marked', () => {
@@ -761,8 +769,8 @@ describe('game extras in the Export dialog (docs/design/game-extras.md, help tex
 
   it('the ready check says which optional parts are in', () => {
     const lines = (song, fade) => model.readyCheck(song, asmOnly(fade), 'pro').map((l) => l.text);
-    const fadeIn = 'Music volume and fade: in. The game writes start + 12 and + 13 and reads + 14.';
-    const eventsIn = 'Event markers: in. The game can read them at start + 10 and + 11.';
+    const fadeIn = '.asm: Music volume and fade: in. The game writes start + 12 and + 13 and reads + 14.';
+    const eventsIn = '.asm: Event markers: in. The game can read them at start + 10 and + 11.';
     // The one complete player (EXP-044) always holds the music volume and
     // fade, ticked or not, so the line is always there (it followed the tick
     // on the compact player).
@@ -770,6 +778,42 @@ describe('game extras in the Export dialog (docs/design/game-extras.md, help tex
     expect(lines(tune(), true).filter((x) => x === fadeIn || x === eventsIn)).toEqual([fadeIn]);
     expect(lines(withEvents(), false).filter((x) => x === fadeIn || x === eventsIn)).toEqual([eventsIn, fadeIn]);
     expect(lines(withEvents(), true).filter((x) => x === fadeIn || x === eventsIn)).toEqual([eventsIn, fadeIn]);
+  });
+
+  // Steady chip timing (EXP-006, help text CA, board desktop-220): an .asm
+  // setting, off unless ticked; it sets the steady bit of the player and the
+  // .asm header says on or off in the design's words.
+  it('Steady chip timing is off unless ticked, sets the steady bit, and the .asm header and ready check say so', () => {
+    const steady = (v) => model.setAsm({ ...model.defaultChoice(), files: ['asm'] }, { steady: v });
+    expect(model.defaultChoice().asm.steady).toBe(false);
+    expect(steady(true).asm.steady).toBe(true);
+    expect(model.cleanChoice({ ...steady(true) }).asm.steady).toBe(true);
+    expect(model.cleanChoice({ ...model.defaultChoice(), asm: { ...ASM, steady: 'yes' } }).asm.steady).toBe(false);
+    const header = (made) => Buffer.from(made.files.find((f) => f.id === 'asm').bytes).toString('latin1').split('\n').filter((l) => /Steady chip timing/.test(l));
+    const off = model.makeFiles(tune(), steady(false));
+    const on = model.makeFiles(tune(), steady(true));
+    expect(off.errors).toEqual([]);
+    expect(on.errors).toEqual([]);
+    expect(header(off)).toEqual(['; ' + t('asm.steady-off')]);
+    expect(header(on)).toEqual(['; ' + t('asm.steady')]);
+    // The bit is the player's own (bit 4 of the flags byte, mixed.js), and only that moves the frame.
+    expect(on.game.steady).toBe(true);
+    expect(off.game.steady).toBe(false);
+    const lines = (c) => model.readyCheck(tune(), c, 'pro').map((l) => l.text);
+    expect(lines(steady(true))).toContain('.asm: ' + t('export.game.steady-in'));
+    expect(lines(steady(false)).some((x) => /Steady chip timing/.test(x))).toBe(false);
+    expect(lines(steady(true))).toContain('.asm: ' + t('export.game.steady-in'));
+    expect(model.readyCheck(tune(), steady(true), 'simple').map((l) => l.text).some((x) => /Steady chip timing/.test(x))).toBe(false);
+  });
+
+  it('the ready check says the one player once, and every line of a file starts with its ending (help text CB)', () => {
+    const c = { ...model.defaultChoice(), files: ['tap', 'asm'] };
+    const lines = model.readyCheck(tune(), c, 'pro').map((l) => l.text);
+    expect(lines.filter((x) => /one player/.test(x)).length).toBe(1);
+    expect(lines.filter((x) => /The tape adds/.test(x)).length).toBe(1);
+    const fits = lines.filter((x) => /Fits/.test(x));
+    expect(fits.map((x) => x.slice(0, 5))).toEqual(['.tap:', '.asm:']);
+    expect(new Set(lines).size).toBe(lines.length);
   });
 
   it('"Player in read-only memory" is off unless ticked, and ticked it leaves the state out of the player code', () => {

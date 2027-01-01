@@ -29,7 +29,7 @@
 //     song, each way of the fit, each try of the search and each stretch of
 //     the player's model. buildGame runs them straight through.
 //   buildGamePaced(song, options, { stop }) -> a promise of buildGame's
-//     result, the steps run by the paced runner (App.analysis.runPaced),
+//     result, the steps run by the paced runner (App.core.runPaced),
 //     one build at a time: asked again for the same song and options while
 //     it runs, the same run answers; asked for anything else, the run
 //     before is dropped and answers null, as does a run whose stop() says
@@ -410,12 +410,12 @@
     var key = JSON.stringify([song, options || {}]);
     if (pacedRun && pacedRun.key === key) return pacedRun.promise;
     if (pacedRun) pacedRun.dropped = true;
-    var A = App.analysis;
+    var core = App.core;
     var run = { key: key, dropped: false, promise: null };
     pacedRun = run;
-    run.promise = A.runPaced(buildGameSteps(song, options), { stop: function () { return run.dropped || !!(h.stop && h.stop()); } }).then(function (r) {
+    run.promise = core.runPaced(buildGameSteps(song, options), { stop: function () { return run.dropped || !!(h.stop && h.stop()); } }).then(function (r) {
       if (pacedRun === run) pacedRun = null;
-      return r === A.STOPPED ? null : r;
+      return r === core.STOPPED ? null : r;
     }, function (e) {
       if (pacedRun === run) pacedRun = null;
       throw e;

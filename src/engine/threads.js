@@ -38,7 +38,7 @@
   // phone of the last ten years has].
   var CORES_UNKNOWN = 2;
   // How often stop() is asked while the threads work: as often as the paced
-  // runner hands the page back (src/analysis/dsp.js, CHUNK_MS 50).
+  // runner hands the page back (core.runPaced in src/core/index.js, PACED_CHUNK_MS 50).
   var STOP_MS = 50;
   // How long a thread may take to say it is ready before the page does the
   // work itself. A thread starts in well under a second here [M: see the

@@ -175,18 +175,11 @@
     work.promise = new Promise(function (resolve) { work.resolve = resolve; });
     try { work.steps = App.formats.exportPT3Steps(cut); } catch (e) { settle(work, { ok: false, error: e.message }); return work.promise; }
     pt3Works[key] = work;
-    var slice = function () {
-      if (work.done) return;
-      var until = Date.now() + SLICE_MS;
-      try {
-        do {
-          var step = work.steps.next();
-          if (step.done) { settle(work, step.value); return; }
-        } while (Date.now() < until);
-      } catch (e) { settle(work, { ok: false, error: e.message }); return; }
-      window.setTimeout(slice, 0);
-    };
-    window.setTimeout(slice, 0);
+    // By the one paced clock (core.runPaced), this job's own step limit;
+    // Save finishing the fit meanwhile (finishWork) ends the run.
+    core.runPaced(work.steps, { chunkMs: SLICE_MS, stop: function () { return work.done; } }).then(function (r) {
+      if (r !== core.STOPPED && !work.done) settle(work, r);
+    }, function (e) { if (!work.done) settle(work, { ok: false, error: e.message }); });
     return work.promise;
   }
   function settle(work, r) {
@@ -1100,10 +1093,8 @@
   // makeFiles in steps with the page free between them (UIX-023). -> a
   // promise of makeFiles's answer.
   function makeFilesPaced(song, choice, options, stop) {
-    var A = App.analysis;
-    if (!A || !A.runPaced) return Promise.resolve(makeFiles(song, choice, options));
-    return A.runPaced(makeFilesSteps(song, choice, options), { stop: stop }).then(function (r) {
-      if (r === A.STOPPED) throw new Error('stopped');
+    return core.runPaced(makeFilesSteps(song, choice, options), { stop: stop }).then(function (r) {
+      if (r === core.STOPPED) throw new Error('stopped');
       return r;
     });
   }
@@ -1196,9 +1187,7 @@
   }
   function readyCheckPaced(song, choice, view, options, how) {
     var h = how || {};
-    var A = App.analysis;
-    if (!A || !A.runPaced) return Promise.resolve(readyCheck(song, choice, view, options));
-    return A.runPaced(drawingSteps(readyCheckSteps(song, choice, view, options)), { stop: h.stop }).then(function (r) { return r === A.STOPPED ? null : r; });
+    return core.runPaced(drawingSteps(readyCheckSteps(song, choice, view, options)), { stop: h.stop }).then(function (r) { return r === core.STOPPED ? null : r; });
   }
   function* readyLines(song, choice, view, o) {
     var c = forSong(cleanChoice(forView(choice, view)), song);

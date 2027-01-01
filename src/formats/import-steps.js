@@ -2,8 +2,8 @@
 // MOD, MIDI and MusicXML import paced (FMT-010, FMT-011, NOT-010): the
 // importers' own steps (App.conversion.importModSteps and importMidiSteps,
 // App.formats.importMusicXmlSteps, which formats.importMOD, importMIDI and
-// importMusicXML run straight through) run in chunks by the runner of
-// Copy a whole song, so the page stays answering. The loudness balance's
+// importMusicXML run straight through) run in chunks by the one paced
+// runner (App.core.runPaced), so the page stays answering. The loudness balance's
 // renders are done side by side in render threads where they start
 // (src/engine/threads.js), in the page where they do not.
 //
@@ -22,7 +22,7 @@
   var App = window.App = window.App || {};
   var formats = App.formats = App.formats || {};
 
-  // The steps run in chunks of the runner Copy a whole song uses. The MIDI
+  // The steps run in chunks of the one paced runner. The MIDI
   // group loads no MOD reader, so each kind is looked up when asked for.
   function importPaced(kind, bytes, options, run) {
     var r = run || {};
@@ -30,9 +30,9 @@
     var steps = kind === 'midi' ? conversion.importMidiSteps(bytes, options)
       : kind === 'musicxml' ? formats.importMusicXmlSteps(bytes, options)
       : conversion.importModSteps(bytes, options);
-    var A = App.analysis;
-    return A.runPaced(steps, { progress: r.progress, stop: r.stop, chunkMs: r.chunkMs, window: r.window }).then(function (done) {
-      return done === A.STOPPED ? { ok: false, stopped: true } : done;
+    var core = App.core;
+    return core.runPaced(steps, { progress: r.progress, stop: r.stop, chunkMs: r.chunkMs, window: r.window }).then(function (done) {
+      return done === core.STOPPED ? { ok: false, stopped: true } : done;
     });
   }
 

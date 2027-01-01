@@ -173,7 +173,7 @@
   }
 
   // Every part alone and the whole song are asked for at once: a paced
-  // runner with render threads (App.analysis.runPaced) measures them side
+  // runner with render threads (App.core.runPaced) measures them side
   // by side and sends the figures back; given nothing back (run() straight
   // through, or no thread would start) they are measured here, one by one.
   function partLoudness(song) { return run(partLoudnessSteps(song)); }

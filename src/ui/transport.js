@@ -504,7 +504,7 @@
     // frames from its top only until the place playing and LEAD frames after
     // it are made (core.sequenceSong's ahead, keeping what it played), and
     // those frames are handed over at once; the rest of the song is then made
-    // in slices in idle time (the slices' own clock, ui.sliceClock), each
+    // in slices in idle time (the one paced clock, core.pacedClock), each
     // carrying on from what the one before kept (reuse, no block named), and
     // handed over whole when it is made. The frames are a whole play's from
     // the first (tests/golden/sequencer-ahead.test.js): only the time they
@@ -523,7 +523,7 @@
     // within REST_WITHIN ms at the latest, two frames [C: 2 x 20].
     var SLICE_MS = 10;
     var REST_WITHIN = 40;
-    var clock = o.clock || ui.sliceClock(win);
+    var clock = o.clock || App.core.pacedClock(win);
     // While the rest is being made: { song (the song it is made for), sequence (made so far), request, perFrame (ms),
     // id (the idle call), gen (the number of the frames handed first), ready (the rest made, waiting for them to begin) }.
     var rest = null;

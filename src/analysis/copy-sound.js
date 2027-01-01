@@ -722,7 +722,7 @@
   //      for a hit copied for the Drums part) }
   //    or { ok: false, reason: 'silent' | 'short' }.
   // The work is written as steps that yield between its heavy parts (the
-  // measure of each try), so a page can run it in chunks (A.runPaced, as
+  // measure of each try), so a page can run it in chunks (App.core.runPaced, as
   // MOD import does for each sample); copySound goes straight through.
   function copySound(rec, options) { return A.run(copySoundSteps(rec, options)); }
   function* copySoundSteps(rec, options) {

@@ -94,7 +94,7 @@
 //                                  player, bytes, memory, file, slowest, typical,
 //                                  notePart, tries, slow }
 //   buildMixedSteps(song, options): the same as steps (a generator) for a
-//     paced runner (App.analysis.runPaced, UIX-023): the page is handed
+//     paced runner (App.core.runPaced, UIX-023): the page is handed
 //     back after each way is packed and after it is played by the model
 //   A way too big for one block (its song data, or its effect bank, past
 //     65,535 bytes) is skipped and the others tried; only where every way

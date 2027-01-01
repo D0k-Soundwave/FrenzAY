@@ -46,7 +46,7 @@ async function openExport(page) {
 function timeSteps(page) {
   return page.evaluate(() => {
     window.__steps = [];
-    const A = window.App.analysis;
+    const A = window.App.core;
     const original = A.runPaced;
     A.runPaced = function (steps, options) {
       const timed = {

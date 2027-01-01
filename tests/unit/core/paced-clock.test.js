@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// REQ: NFR-011, UIX-023. The one paced clock (core.pacedClock) and the one
+// paced runner (core.runPaced): every paced job of the tool is timed and
+// handed back by them, each with its own step limit, and no file keeps a
+// pacing loop of its own.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { describe, it, expect, load } = require('../../helpers/harness.js');
+
+const App = load('src/core/index.js');
+const core = App.core;
+const ROOT = path.join(__dirname, '..', '..', '..');
+
+// A clock whose time moves only when a step says so; soon runs fn as a timer.
+function handClock() {
+  const c = { t: 0, handBacks: 0 };
+  c.now = () => c.t;
+  c.soon = (fn) => { c.handBacks++; return { timer: setTimeout(fn, 0) }; };
+  return c;
+}
+// Steps that each take `ms` on the clock, yielding `words[i]` where given.
+function* timedSteps(clock, count, ms, words, seen) {
+  for (let i = 0; i < count; i++) {
+    clock.t += ms;
+    if (seen) seen.push(i);
+    yield words ? words[i] : undefined;
+  }
+  return 'made ' + count;
+}
+
+describe('core.runPaced', () => {
+  it('gives what core.runSteps gives', async () => {
+    const clock = handClock();
+    const paced = await core.runPaced(timedSteps(clock, 12, 10), { clock, chunkMs: 25 });
+    expect(paced).toBe(core.runSteps(timedSteps(handClock(), 12, 10)));
+  });
+
+  it('hands back once each chunk of its own step limit is used up', async () => {
+    const clock = handClock();
+    await core.runPaced(timedSteps(clock, 12, 10), { clock, chunkMs: 25 });
+    // 3 steps a chunk (30 ms past 25): 4 chunks, and a fifth that finds the
+    // end, each started by a hand-back.
+    expect(clock.handBacks).toBe(5);
+    const wide = handClock();
+    await core.runPaced(timedSteps(wide, 12, 10), { clock: wide, chunkMs: 1000 });
+    expect(wide.handBacks).toBe(1);
+  });
+
+  it('without a limit of its own, works for PACED_CHUNK_MS a chunk', async () => {
+    const clock = handClock();
+    await core.runPaced(timedSteps(clock, 20, 10), { clock });
+    expect(core.PACED_CHUNK_MS).toBe(50);
+    // 5 steps a chunk [C: 50 / 10], 4 chunks and the one that finds the end.
+    expect(clock.handBacks).toBe(5);
+  });
+
+  it('starts only after handing back: nothing runs in the call itself', () => {
+    const clock = handClock();
+    const seen = [];
+    const p = core.runPaced(timedSteps(clock, 3, 1, null, seen), { clock });
+    expect(seen.length).toBe(0);
+    return p;
+  });
+
+  it('tells each word yielded to progress', async () => {
+    const clock = handClock();
+    const heard = [];
+    await core.runPaced(timedSteps(clock, 3, 30, ['10', undefined, '90']), { clock, chunkMs: 40, progress: (w) => heard.push(w) });
+    expect(heard).toEqual(['10', '90']);
+  });
+
+  it('stop() between chunks gives core.STOPPED and pulls no more steps', async () => {
+    const clock = handClock();
+    const seen = [];
+    let asked = 0;
+    const r = await core.runPaced(timedSteps(clock, 12, 10, null, seen), { clock, chunkMs: 25, stop: () => ++asked > 2 });
+    expect(r).toBe(core.STOPPED);
+    expect(seen.length).toBe(6);
+  });
+
+  it('a step that throws rejects the promise', async () => {
+    const clock = handClock();
+    function* bad() { yield; throw new Error('broken step'); }
+    let got = null;
+    await core.runPaced(bad(), { clock }).catch((e) => { got = e.message; });
+    expect(got).toBe('broken step');
+  });
+
+  it('runs on this window\'s clock where none is given', async () => {
+    function* three() { yield; yield; return 3; }
+    expect(await core.runPaced(three())).toBe(3);
+  });
+});
+
+describe('core.pacedClock', () => {
+  // A window with a MessageChannel that counts its ports' closing.
+  function fakeWindow() {
+    const w = { made: 0, closed: 0, timers: 0 };
+    w.performance = { now: () => 7 };
+    w.setTimeout = (fn) => { w.timers++; return setTimeout(fn, 0); };
+    w.clearTimeout = (id) => clearTimeout(id);
+    w.MessageChannel = function () {
+      const real = new (require('worker_threads').MessageChannel)();
+      w.made++;
+      const close = real.port1.close.bind(real.port1);
+      real.port1.close = () => { w.closed++; close(); };
+      return real;
+    };
+    return w;
+  }
+  const tick = () => new Promise((go) => setTimeout(go, 5));
+
+  it('now() is the window\'s performance.now', () => {
+    expect(core.pacedClock(fakeWindow()).now()).toBe(7);
+  });
+
+  it('soon runs its work in order as the next tasks, by one channel closed once none waits', async () => {
+    const w = fakeWindow();
+    const clock = core.pacedClock(w);
+    const order = [];
+    clock.soon(() => { order.push('a'); clock.soon(() => order.push('c')); });
+    clock.soon(() => order.push('b'));
+    expect(order).toEqual([]);
+    await tick();
+    expect(order).toEqual(['a', 'b', 'c']);
+    expect(w.made).toBe(1);
+    expect(w.closed).toBe(1);
+    expect(w.timers).toBe(0);
+  });
+
+  it('cancel drops work asked for soon', async () => {
+    const w = fakeWindow();
+    const clock = core.pacedClock(w);
+    const order = [];
+    const id = clock.soon(() => order.push('dropped'));
+    clock.soon(() => order.push('kept'));
+    clock.cancel(id);
+    await tick();
+    expect(order).toEqual(['kept']);
+  });
+
+  it('with no MessageChannel, soon is a timer; with no requestIdleCallback, idle is too', async () => {
+    const w = fakeWindow();
+    delete w.MessageChannel;
+    const clock = core.pacedClock(w);
+    const order = [];
+    clock.soon(() => order.push('soon'));
+    clock.idle(() => order.push('idle'), 40);
+    await tick();
+    expect(order).toEqual(['soon', 'idle']);
+    expect(w.timers).toBe(2);
+  });
+
+  it('idle asks requestIdleCallback, with its latest time where given, and cancel undoes it', () => {
+    const w = fakeWindow();
+    const asked = [];
+    const cancelled = [];
+    w.requestIdleCallback = (fn, o) => { asked.push(o || null); return asked.length; };
+    w.cancelIdleCallback = (id) => cancelled.push(id);
+    const clock = core.pacedClock(w);
+    clock.idle(() => {}, 40);
+    const id = clock.idle(() => {});
+    clock.cancel(id);
+    expect(asked).toEqual([{ timeout: 40 }, null]);
+    expect(cancelled).toEqual([2]);
+  });
+});
+
+describe('one paced clock across the tool', () => {
+  function sources(dir) {
+    const out = [];
+    for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+      const rel = dir + '/' + e.name;
+      if (e.isDirectory()) out.push(...sources(rel));
+      else if (e.name.endsWith('.js')) out.push(rel);
+    }
+    return out;
+  }
+  const files = sources('src').concat(sources('shells')).filter((f) => f !== 'src/core/index.js');
+
+  it('no other file makes a MessageChannel or runs steps until a time is up', () => {
+    const own = [];
+    for (const f of files) {
+      const text = fs.readFileSync(path.join(ROOT, f), 'utf8');
+      if (/MessageChannel\s*\(/.test(text)) own.push(f + ': a MessageChannel');
+      if (/while\s*\(\s*[\w.]*(now|Date\.now)\(\)\s*</.test(text)) own.push(f + ': a loop until a time');
+    }
+    expect(own).toEqual([]);
+  });
+
+  it('the earlier two clocks are gone', () => {
+    const all = load('src/ui/slices.js');
+    expect(all.ui.sliceClock).toBe(undefined);
+    expect(typeof all.ui.createSlices).toBe('function');
+    load('src/analysis/dsp.js');
+    expect(all.analysis.runPaced).toBe(undefined);
+    expect(all.analysis.STOPPED).toBe(undefined);
+  });
+});

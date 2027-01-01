@@ -33,9 +33,10 @@
 //
 //   App.ui.createSlices(store, opts) -> slices
 //     opts.clock: { now() -> ms, idle(fn) -> id, cancel(id), layout?() } (the
-//       window's performance.now and requestIdleCallback, or setTimeout where
-//       there is none; layout lays the page out, as the browser does before
-//       its next paint, so its time is measured; none: no layout counted)
+//       one paced clock, core.pacedClock, where none is given: the window's
+//       performance.now and requestIdleCallback, or setTimeout where there
+//       is none; layout lays the page out, as the browser does before its
+//       next paint, so its time is measured; none: no layout counted)
 //   slices.edit(kind, args, label) -> whether anything changed: kind one of
 //       core.planEdits.jobs (tempo, kit, sound, swapChannels), args its own
 //       arguments after the song (tempo: [{ speed, bpm? }])
@@ -56,31 +57,9 @@
   // result, its drawing included.
   var LIMIT_MS = 100;
 
-  // The clock slices are timed and run by (shared with the transport's
-  // rest of a song made after a change while playing): w the window (this
-  // one where none is given); idle(fn, within) runs fn in idle time, and
-  // within ms at the latest where within is given.
-  function windowClock(w) {
-    w = w || window;
-    var p = w.performance;
-    return {
-      now: function () { return p && p.now ? p.now() : Date.now(); },
-      idle: function (fn, within) {
-        if (!w.requestIdleCallback) return { timer: w.setTimeout(fn, 0) };
-        return { idle: within ? w.requestIdleCallback(fn, { timeout: within }) : w.requestIdleCallback(fn) };
-      },
-      cancel: function (id) {
-        if (!id) return;
-        if (id.idle !== undefined && w.cancelIdleCallback) w.cancelIdleCallback(id.idle);
-        if (id.timer !== undefined) w.clearTimeout(id.timer);
-      },
-      layout: function () { if (w.document && w.document.body) w.document.body.getBoundingClientRect(); }
-    };
-  }
-
   function createSlices(store, opts) {
     var o = opts || {};
-    var clock = o.clock || windowClock();
+    var clock = o.clock || App.core.pacedClock();
     var core = App.core;
     var job = null;       // the job being written
     var handle = null;    // the open step it amends
@@ -266,5 +245,4 @@
 
   ui.SLICE_LIMIT_MS = LIMIT_MS;
   ui.createSlices = createSlices;
-  ui.sliceClock = windowClock;
 })();

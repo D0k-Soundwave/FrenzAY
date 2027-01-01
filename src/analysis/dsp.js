@@ -216,62 +216,10 @@
 
   // ---- work in steps ----------------------------------------------------
   // A long piece of work is written as a generator that yields between its
-  // steps (a frame, a bin, a note), and may yield a word naming the stage it
-  // has reached. run() goes straight through; runPaced() works for about
-  // CHUNK_MS, then hands control back to the page (a message to itself,
-  // which a browser does not hold back as it does a timer), so the page
-  // repaints and hears a press, and asks stop() whether to go on.
-  // A step may yield { threads: { work, jobs } }: renders to be done side by
-  // side in render threads (src/engine/threads.js). runPaced has them done
-  // there and sends the results back into the steps; where no thread will
-  // start, or the threads are not loaded, and always in run(), it sends
-  // nothing back and the steps do the work themselves, as before.
-  //   CHUNK_MS 50 [A]: a twentieth of a second of work between repaints.
-  var CHUNK_MS = 50;
+  // steps; run() goes straight through (core.runSteps), and the one paced
+  // runner, core.runPaced (src/core/index.js), hands the page back between
+  // them.
   var run = App.core.runSteps;
-  // options: { progress(word), stop() -> true to stop, chunkMs, window
-  //   (where render threads start; for tests) }
-  // -> a Promise of the work's result, or of STOPPED where stop() said so.
-  var STOPPED = Object.freeze({ stopped: true });
-  function runPaced(steps, options) {
-    var o = options || {};
-    var chunk = o.chunkMs > 0 ? o.chunkMs : CHUNK_MS;
-    var clock = window.performance;
-    var now = clock && clock.now ? function () { return clock.now(); } : Date.now;
-    return new Promise(function (resolve, reject) {
-      var channel = typeof window.MessageChannel === 'function' ? new window.MessageChannel() : null;
-      var done = function (fn, v) { if (channel) channel.port1.close(); fn(v); };
-      var later = channel ? function () { channel.port2.postMessage(0); } : function () { window.setTimeout(step, 0); };
-      var back;
-      function step() {
-        try {
-          if (o.stop && o.stop()) { done(resolve, STOPPED); return; }
-          var until = now() + chunk;
-          do {
-            var r = steps.next(back);
-            back = undefined;
-            if (r.done) { done(resolve, r.value); return; }
-            if (typeof r.value === 'string' && o.progress) o.progress(r.value);
-            if (r.value && r.value.threads && inThreads(r.value.threads)) return;
-          } while (now() < until);
-          later();
-        } catch (e) { done(reject, e); }
-      }
-      // Starts the threads asked for; false where they are not loaded.
-      function inThreads(ask) {
-        var engine = App.engine;
-        if (!engine || typeof engine.runInThreads !== 'function') return false;
-        engine.runInThreads(ask.work, ask.jobs, { stop: o.stop, window: o.window }).then(function (got) {
-          if (got === engine.STOPPED_IN_THREADS) { done(resolve, STOPPED); return; }
-          back = got;
-          later();
-        }, function (e) { done(reject, e); });
-        return true;
-      }
-      if (channel) channel.port1.onmessage = step;
-      later();
-    });
-  }
 
   var midiOf = function (hz) { return 69 + 12 * Math.log(hz / 440) / Math.LN2; };
   var median = function (list) {
@@ -294,9 +242,6 @@
   A.stftSteps = stftSteps;
   A.istftSteps = istftSteps;
   A.run = run;
-  A.runPaced = runPaced;
-  A.STOPPED = STOPPED;
-  A.CHUNK_MS = CHUNK_MS;
   A.pitchAt = pitchAt;
   A.midiOf = midiOf;
   A.median = median;

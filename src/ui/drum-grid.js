@@ -187,38 +187,36 @@
     }
 
     // The room marks the planner has to work out, in pieces of about MARK_SLICE_MS between
-    // pauses, so the boxes are on screen and the page answers while they come. A draw
-    // made again drops the pieces still waiting and starts over with what is kept.
+    // pauses (the one paced clock, core.runPaced), so the boxes are on screen and the page
+    // answers while they come. A draw made again drops the pieces still waiting and starts
+    // over with what is kept.
     var MARK_SLICE_MS = 8;   // [A: a piece a phone can do inside one frame at its slowest]
     var markRun = 0;
-    var markTimer = 0;
-    function nowMs() { var w = doc.defaultView; return w && w.performance ? w.performance.now() : Date.now(); }
     function fillMarks(cells) {
       markRun++;
       var run = markRun;
       var win = doc.defaultView || window;
-      if (markTimer) { win.clearTimeout(markTimer); markTimer = 0; }
       var map = roomMap;
       var todo = allBoxes().filter(function (b) { return !map.peek(b.getAttribute('data-drum'), Number(b.getAttribute('data-step'))); });
-      var at = 0;
       // data-marked says whether every box shows its room mark yet.
       rowsBox.setAttribute('data-marked', todo.length ? 'false' : 'true');
-      function piece() {
-        markTimer = 0;
-        if (run !== markRun) return;
-        var until = nowMs() + MARK_SLICE_MS;
-        do {
-          if (at >= todo.length) break;
-          var b = todo[at++];
+      if (!todo.length) return;
+      // The key shows while any box has a room mark; the end says every box is marked.
+      function* pieces() {
+        for (var at = 0; at < todo.length; at++) {
+          var b = todo[at];
           var drum = b.getAttribute('data-drum');
           var step = Number(b.getAttribute('data-step'));
+          var had = b.hasAttribute('data-room');
           markBox(b, b.getAttribute('aria-label'), cells[drum + ':' + step], map.at(drum, step));
-        } while (nowMs() < until);
+          if (b.hasAttribute('data-room')) drumKey.hidden = false;
+          else if (had) drumKey.hidden = !rowsBox.querySelector('.drum-box[data-room]');
+          yield;
+        }
         drumKey.hidden = !rowsBox.querySelector('.drum-box[data-room]');
-        if (at < todo.length) markTimer = win.setTimeout(piece, 0);
-        else rowsBox.setAttribute('data-marked', 'true');
+        rowsBox.setAttribute('data-marked', 'true');
       }
-      if (todo.length) markTimer = win.setTimeout(piece, 0);
+      core.runPaced(pieces(), { chunkMs: MARK_SLICE_MS, clock: core.pacedClock(win), stop: function () { return run !== markRun; } });
     }
 
     function touchLayout() { var c = store.state.layoutClass; return c === 'tablet' || c === 'phone'; }

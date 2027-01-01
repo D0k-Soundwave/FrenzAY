@@ -166,16 +166,16 @@ describe('one game build at a time, paced', () => {
   // A paced runner that the test turns by hand: each turn runs one step.
   function handRunner() {
     const runs = [];
-    const real = App.analysis.runPaced;
-    App.analysis.runPaced = (steps, o) => new Promise((resolve) => { runs.push({ steps, o, resolve, done: false }); });
+    const real = App.core.runPaced;
+    App.core.runPaced = (steps, o) => new Promise((resolve) => { runs.push({ steps, o, resolve, done: false }); });
     const turn = (run, most) => {
       for (let k = 0; k < (most || Infinity) && !run.done; k++) {
-        if (run.o && run.o.stop && run.o.stop()) { run.done = true; run.resolve(App.analysis.STOPPED); return; }
+        if (run.o && run.o.stop && run.o.stop()) { run.done = true; run.resolve(App.core.STOPPED); return; }
         const r = run.steps.next();
         if (r.done) { run.done = true; run.resolve(r.value); }
       }
     };
-    return { runs, turn, restore: () => { App.analysis.runPaced = real; } };
+    return { runs, turn, restore: () => { App.core.runPaced = real; } };
   }
 
   it('gives buildGame\'s result', async () => {

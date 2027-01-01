@@ -14,7 +14,7 @@
 //   App.conversion.copySongPaced(recording, { machine, title, bpm,
 //     progress(stage), stop(), chunkMs }) -> a Promise of the same, or of
 //     { ok: false, reason: 'stopped' }: the work in chunks of about 50 ms
-//     (A.runPaced), the page repainting between them; progress hears
+//     (App.core.runPaced), the page repainting between them; progress hears
 //     'tune', 'drums', 'bass' and 'close' in turn, stop() is asked between
 //     chunks and stopping throws the work away.
 //   found: { bpm, bpmGiven, speed, kit, seconds, ms, tuneFrom, fastNotes,
@@ -359,7 +359,7 @@
 //   RENDER_PIECE 4,096 samples [A]: How close renders the song this much
 //     at a time, 93 ms of sound at 44,100 a second [C], a step of the
 //     paced work.
-//   The paced work: chunks of about 50 ms [A] (A.CHUNK_MS); the longest
+//   The paced work: chunks of about 50 ms [A] (App.core.PACED_CHUNK_MS); the longest
 //     step between yields on a 3-minute recording 85 ms [M, 1 December
 //     2026, Node on the build PC].
 //   Repeats: a repeat that differs by NEAR_MOST 2 notes or fewer in a block
@@ -1623,13 +1623,13 @@
     return A.run(copySongWork(rec, options));
   }
   // The same in chunks that hand control back to the page between them
-  // (A.runPaced): options.progress(stage) hears each stage, 'tune',
+  // (App.core.runPaced): options.progress(stage) hears each stage, 'tune',
   // 'drums', 'bass' and then 'close', and options.stop() is asked between
   // chunks; where it says stop, the work is thrown away.
   // -> a Promise of what copySong returns, or of { ok: false, reason: 'stopped' }
   function copySongPaced(rec, options) {
-    return A.runPaced(copySongWork(rec, options), options).then(function (r) {
-      return r === A.STOPPED ? { ok: false, reason: 'stopped' } : r;
+    return core.runPaced(copySongWork(rec, options), options).then(function (r) {
+      return r === core.STOPPED ? { ok: false, reason: 'stopped' } : r;
     });
   }
   function* copySongWork(given, options) {

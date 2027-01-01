@@ -16,6 +16,7 @@
 // search is cut short).
 //
 //   formats.packBytes(bytes)   -> Uint8Array, the packed form
+//   formats.packBytesSteps(bytes) the same as steps for a paced run (UIX-023)
 //   formats.unpackBytes(packed) -> { bytes, ahead }: the bytes, and how far
 //     the writing ever ran ahead of the reading (for unpacking in place)
 //   formats.packMargin(packed, length) -> the bytes the packed form must end
@@ -37,7 +38,7 @@
 
   // The longest earlier match at each place (up to MAX_COPY), and one
   // distance that gives it; the same within NEAR bytes (nearLen, nearDist).
-  function matches(d) {
+  function* matches(d) {
     var n = d.length;
     var len = new Int32Array(n);
     var dist = new Int32Array(n);
@@ -46,6 +47,7 @@
     var head = new Map();
     var prev = new Int32Array(n).fill(-1);
     for (var i = 0; i + MIN <= n; i++) {
+      if ((i & 255) === 0 && i && App.core.pacedDue()) yield;
       var key = d[i] | (d[i + 1] << 8) | (d[i + 2] << 16);
       var j = head.has(key) ? head.get(key) : -1;
       while (j >= 0 && i - j <= WINDOW) {
@@ -61,16 +63,20 @@
     return { len: len, dist: dist, nearLen: nearLen, nearDist: nearDist };
   }
 
-  function packBytes(input) {
+  function packBytes(input) { return App.core.runSteps(packBytesSteps(input)); }
+  // The same as steps (UIX-023): yields where the paced run's time is up
+  // (core.pacedDue); the same bytes as packBytes.
+  function* packBytesSteps(input) {
     var d = Uint8Array.from(input);
     var n = d.length;
-    var m = matches(d);
+    var m = yield* matches(d);
     // cost[i]: the fewest bytes for d[i..]; how[i]: positive = literals,
     // negative = a copy of that length; far[i]: the copy is a far one.
     var cost = new Float64Array(n + 1);
     var how = new Int32Array(n + 1);
     var far = new Uint8Array(n + 1);
     for (var i = n - 1; i >= 0; i--) {
+      if ((i & 255) === 0 && App.core.pacedDue()) yield;
       var best = Infinity;
       var pick = 0;
       for (var L = 1; L <= MAX_LIT && i + L <= n; L++) {
@@ -147,6 +153,7 @@
 
   formats.PACK = Object.freeze({ MIN: MIN, MAX_COPY: MAX_COPY, MAX_NEAR: MAX_NEAR, MAX_FAR: MAX_FAR, MAX_LIT: MAX_LIT, NEAR: NEAR, WINDOW: WINDOW });
   formats.packBytes = packBytes;
+  formats.packBytesSteps = packBytesSteps;
   formats.unpackBytes = unpackBytes;
   formats.packMargin = packMargin;
 })();

@@ -66,42 +66,39 @@ describe('a song that plays once: the WAV', () => {
 const silent = (r) => r[8] === 0 && r[9] === 0 && r[10] === 0;
 
 describe('a song that plays once: the Spectrum players stop at the end', () => {
-  ['compact', 'stream'].forEach((form) => {
-    it(form + ' form: every frame as the app, then silence for ever', () => {
-      const s = once();
-      const heard = core.sequenceSong(s);
-      const g = F.buildGame(core.loopCut(s), { target: 'ZX128', address: 32768, form });
-      if (!g.ok) throw new Error(JSON.stringify(g.reasons || g.error || g.id || g).slice(0, 600));
-      const m = z80.createMachine({ model: '128k' });
-      m.load(g.address, g.bin);
-      const extra = 150;
-      const run = z80.playFrames(m, { start: g.address, play: g.address + 3, frames: heard.frames.length + extra });
-      for (let i = 0; i < heard.frames.length; i++) {
-        for (let r = 0; r < 13; r++) {
-          if (run.frames[i][r] !== heard.frames[i][r]) throw new Error(form + ' frame ' + i + ' register ' + r + ' differs');
-        }
+  // The one player (EXP-044).
+  it('every frame as the app, then silence for ever', () => {
+    const s = once();
+    const heard = core.sequenceSong(s);
+    const g = F.buildGame(core.loopCut(s), { target: 'ZX128', address: 32768 });
+    if (!g.ok) throw new Error(JSON.stringify(g.reasons || g.error || g.id || g).slice(0, 600));
+    const m = z80.createMachine({ model: '128k' });
+    m.load(g.address, g.bin);
+    const extra = 150;
+    const run = z80.playFrames(m, { start: g.address, play: g.address + 3, frames: heard.frames.length + extra });
+    for (let i = 0; i < heard.frames.length; i++) {
+      for (let r = 0; r < 13; r++) {
+        if (run.frames[i][r] !== heard.frames[i][r]) throw new Error('frame ' + i + ' register ' + r + ' differs');
       }
-      for (let i = heard.frames.length + 2; i < run.frames.length; i++) expect(silent(run.frames[i])).toBe(true);
-      // Not looped: the frame after the end does not start the song again.
-      expect(silent(run.frames[run.frames.length - 1])).toBe(true);
-      expect(run.frames[heard.frames.length + 5].slice(0, 7)).toEqual(run.frames[run.frames.length - 1].slice(0, 7));
-    });
-    it(form + ' form: the .tap and .asm are made', () => {
-      const made = model.makeFiles(once(), model.cleanChoice({ target: 'ZX128', files: ['tap', 'asm'], own: true, form }), { untitled: 'Song' });
-      expect(made.errors).toEqual([]);
-      const ids = made.files.map((f) => f.id);
-      expect(ids.indexOf('tap') !== -1 && ids.indexOf('asm') !== -1).toBe(true);
-    });
+    }
+    for (let i = heard.frames.length + 2; i < run.frames.length; i++) expect(silent(run.frames[i])).toBe(true);
+    // Not looped: the frame after the end does not start the song again.
+    expect(silent(run.frames[run.frames.length - 1])).toBe(true);
+    expect(run.frames[heard.frames.length + 5].slice(0, 7)).toEqual(run.frames[run.frames.length - 1].slice(0, 7));
+  });
+  it('the .tap and .asm are made', () => {
+    const made = model.makeFiles(once(), model.cleanChoice({ target: 'ZX128', files: ['tap', 'asm'], own: true }), { untitled: 'Song' });
+    expect(made.errors).toEqual([]);
+    const ids = made.files.map((f) => f.id);
+    expect(ids.indexOf('tap') !== -1 && ids.indexOf('asm') !== -1).toBe(true);
   });
 });
 
 describe('a song that loops is unchanged by the play once code (the guard)', () => {
   const bytesOf = (s) => {
     const out = {};
-    ['smallest', 'compact', 'stream'].forEach((form) => {
-      const made = model.makeFiles(s, model.cleanChoice({ target: 'ZX128', files: ['tap', 'asm', 'xay'], own: true, form }), { untitled: 'Song' });
-      made.files.forEach((f) => { out[form + ' ' + f.id] = Buffer.from(f.bytes).toString('latin1'); });
-    });
+    const made = model.makeFiles(s, model.cleanChoice({ target: 'ZX128', files: ['tap', 'asm', 'xay'], own: true }), { untitled: 'Song' });
+    made.files.forEach((f) => { out[f.id] = Buffer.from(f.bytes).toString('latin1'); });
     return out;
   };
   it('a layout 23 file saying loops true reads as the song with its loop point: the same files byte for byte', () => {
@@ -113,14 +110,12 @@ describe('a song that loops is unchanged by the play once code (the guard)', () 
     expect('loops' in read.song).toBe(false);
     expect(bytesOf(read.song)).toEqual(bytesOf(a));
   });
-  it('play once adds nothing to the player: the same player size in both forms, and no more data', () => {
-    ['compact', 'stream'].forEach((form) => {
-      const l = F.buildGame(core.loopCut(looping()), { target: 'ZX128', address: 32768, form });
-      const o = F.buildGame(core.loopCut(once()), { target: 'ZX128', address: 32768, form });
-      expect(l.ok && o.ok).toBe(true);
-      expect(o.playerBuild.size).toBe(l.playerBuild.size);
-      expect(o.data.length).toBeLessThanOrEqual(l.data.length);
-    });
+  it('play once adds nothing to the player: the same player size, and no more data', () => {
+    const l = F.buildGame(core.loopCut(looping()), { target: 'ZX128', address: 32768 });
+    const o = F.buildGame(core.loopCut(once()), { target: 'ZX128', address: 32768 });
+    expect(l.ok && o.ok).toBe(true);
+    expect(o.playerBuild.size).toBe(l.playerBuild.size);
+    expect(o.data.length).toBeLessThanOrEqual(l.data.length);
   });
 });
 

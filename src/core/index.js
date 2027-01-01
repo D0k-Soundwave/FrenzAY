@@ -10,11 +10,24 @@
   // Work written as a generator that yields between steps: runs it straight
   // through and gives its result. Imports and the loudness balance use it;
   // the paced runner (core.runPaced) hands the page back between steps.
+  // Straight through means no time is up (core.pacedDue) while it runs.
   core.runSteps = function (steps) {
-    var r = steps.next();
-    while (!r.done) r = steps.next();
-    return r.value;
+    var outer = due;
+    due = null;
+    try {
+      var r = steps.next();
+      while (!r.done) r = steps.next();
+      return r.value;
+    } finally { due = outer; }
   };
+  // The paced run's time (core.runPaced): the clock and the time its
+  // present chunk of work ends, or null where nothing is paced.
+  var due = null;
+  // Whether the paced run's chunk of work is used up (UIX-023): a long
+  // step (the sequencer's positions, a packer's blocks) asks it between its
+  // parts and yields where it is, so that no step runs on past its time, on
+  // a slow computer as on a fast one. False outside a paced run.
+  core.pacedDue = function () { return due !== null && due.clock.now() >= due.until; };
 
   // ---- the one paced clock (NFR-011, UIX-023) ----------------------------
   // Every paced job of the tool is timed and handed back by this clock: the
@@ -103,13 +116,17 @@
         try {
           if (o.stop && o.stop()) { done(resolve, STOPPED); return; }
           var until = clock.now() + chunk;
-          do {
-            var r = steps.next(back);
-            back = undefined;
-            if (r.done) { done(resolve, r.value); return; }
-            if (typeof r.value === 'string' && o.progress) o.progress(r.value);
-            if (r.value && r.value.threads && inThreads(r.value.threads)) return;
-          } while (clock.now() < until);
+          var outer = due;
+          due = { clock: clock, until: until };
+          try {
+            do {
+              var r = steps.next(back);
+              back = undefined;
+              if (r.done) { done(resolve, r.value); return; }
+              if (typeof r.value === 'string' && o.progress) o.progress(r.value);
+              if (r.value && r.value.threads && inThreads(r.value.threads)) return;
+            } while (clock.now() < until);
+          } finally { due = outer; }
           later();
         } catch (e) { done(reject, e); }
       }

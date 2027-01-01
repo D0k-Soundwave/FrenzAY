@@ -220,12 +220,9 @@ const CASES = [
   // a starter with an intro: Metal loops back to its verse, 300 frames in on the 128K (0:06)
   ['the Metal starter (loops to a point after its start)', () => starter('metal'), {}],
   // a starter that loops to its start: 46.06 s once through on the 128K, shown as 0:46
-  ['the Reggae and ska starter (loops to its start)', () => starter('reggaeSka'), {}],
-  // the mixed form's program build (mixed-player-spec.md 10.1; test-only, EXP-017)
-  ['summer.pt3 (mixed)', () => pt3('summer.pt3'), { form: 'mixed' }],
-  ['moonlight.pt3, played once (mixed)', () => once(pt3('moonlight.pt3')), { form: 'mixed' }],
-  ['the song apart at 50,000 (mixed)', () => pt3('summer.pt3'), { form: 'mixed', songAddress: 50000 }],
-  ['the Metal starter (mixed)', () => starter('metal'), { form: 'mixed' }]
+  // Every case is built by the one player (EXP-044); the copies of these
+  // cases that named a form are gone with the forms.
+  ['the Reggae and ska starter (loops to its start)', () => starter('reggaeSka'), {}]
 ];
 
 // The approved digits and colon (the test tapes D0k approved by eye, read
@@ -628,17 +625,15 @@ describe('the frame time', () => {
   for (const [name, make] of SONGS) {
     for (const target of TARGETS) {
       it(`${name} on the ${target}: the slowest frame with the bar, through the loop, stays inside the frame`, () => {
-        for (const form of ['compact', 'stream', 'mixed']) {
-          const r = F.exportTap(make(), { target, form });
-          const N = r.bar.frames;
-          const got = measure(r, target, 2 * N + 10);
-          const ranges = [[r.spectrum.origin, r.bar.at + r.bar.size], [16384, 16384 + 6912]];
-          const held = F.gameContendedT(got.slowest, target, ranges);
-          expect(got.slowest + held, name + ' ' + form + ': ' + got.slowest + ' T, ' + held + ' held up at most').toBeLessThan(got.frameT);
-          // the bar's own most in a frame [M: 23 December 2026, this test]: the frame the song begins again
-          expect(got.barMost).toBeGreaterThan(0);
-          expect(got.barMost).toBeLessThan(26000);
-        }
+        const r = F.exportTap(make(), { target });
+        const N = r.bar.frames;
+        const got = measure(r, target, 2 * N + 10);
+        const ranges = [[r.spectrum.origin, r.bar.at + r.bar.size], [16384, 16384 + 6912]];
+        const held = F.gameContendedT(got.slowest, target, ranges);
+        expect(got.slowest + held, name + ': ' + got.slowest + ' T, ' + held + ' held up at most').toBeLessThan(got.frameT);
+        // the bar's own most in a frame [M: 23 December 2026, this test]: the frame the song begins again
+        expect(got.barMost).toBeGreaterThan(0);
+        expect(got.barMost).toBeLessThan(26000);
       });
     }
   }

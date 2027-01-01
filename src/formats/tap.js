@@ -280,12 +280,12 @@
     var mark = formats.machineMark(sp.target);
     // The screen and the song bar (EXP-015): the build with the bar where
     // it can have one, else the plain picture.
-    var bar = o.bar === false ? { made: false, why: 'asked' } : songBar(sp, !App.core.playsOnce(song));
+    var bar = o.bar === false ? { made: false, why: 'asked' } : yield* songBarSteps(sp, !App.core.playsOnce(song));
     yield 'bar';
     var screen = o.bar === false ? null : bar.made ? bar.screen : App.presets.tapeScreen();
     // The screen packed by our own packer (EXP-015), carried in the packed
     // code block where there is room; not where nothing is packed.
-    var screenPacked = screen && o.pack !== false && formats.packBytes ? formats.packBytes(screen) : null;
+    var screenPacked = screen && o.pack !== false && formats.packBytesSteps ? yield* formats.packBytesSteps(screen) : null;
     yield 'screen';
     var songPlayer = sp.playerBuild;   // the song's player as built, before the bar's call is added
     if (bar.made) sp = bar.sp;
@@ -597,7 +597,10 @@
     }
   }
 
-  function songBar(sp, loops) {
+  function songBar(sp, loops) { return App.core.runSteps(songBarSteps(sp, loops)); }
+  // The same as steps (UIX-023): yields between the song's shape and the
+  // three assemblies where the paced run's time is up (core.pacedDue).
+  function* songBarSteps(sp, loops) {
     var core = App.core;
     if (!formats.z80asm || !App.players.sources || !App.players.sources.bar || !core.songShape || !App.presets || !App.presets.tapeScreen) {
       throw new Error('The song bar needs src/formats/z80asm.js, src/players/sources.js, src/core/song-shape.js and src/presets/tape-screen.js.');
@@ -608,7 +611,13 @@
     if (!once) return { made: false, why: 'empty' };
     var f = timingOf(sp.target);
     if (!f) return { made: false, why: 'timing' };
-    var heights = core.songShape(sp.frames.slice(0, once));
+    // core.songShape in its three parts, the page handed back between them.
+    var slices = core.shapeSlices(sp.frames.slice(0, once));
+    if (core.pacedDue()) yield;
+    var differences = core.shapeDifferences(slices);
+    if (core.pacedDue()) yield;
+    var heights = core.shapeHeights(differences);
+    if (core.pacedDue()) yield;
     var cols = columnPair(once, heights.length);
     var secs = secondsPair(sp.target);
     // The seconds go by on the time played to the nearest second: the
@@ -647,9 +656,11 @@
       return formats.z80asm.assemble(App.players.sources[pb.name], { defines: d });
     };
     var probe = callFor(0);
+    if (core.pacedDue()) yield;
     var size = (probe.labels.player_end !== undefined ? probe.labels.player_end : probe.labels.song) - probe.labels.program;
     var barAt = pb.origin + size + data.length;
     var made = formats.z80asm.assemble(App.players.sources.bar, { defines: Object.assign({ ORIGIN: barAt }, defines) });
+    if (core.pacedDue()) yield;
     var B = made.labels;
     var block = Uint8Array.from(made.bytes.subarray(0, B.bar_end - barAt));
     packShape(heights, block, B.shape - barAt);
@@ -660,6 +671,7 @@
     if (end > 0xc000 || (pb.name === 'mixed' && pb.work !== null && over(pb.work, pb.work + pb.workSize)) ||
         (sp.songBlock && over(sp.songBlock.address, sp.songBlock.address + sp.songBlock.bytes.length))) return { made: false, why: 'room' };
     var withCall = callFor(barAt);
+    if (core.pacedDue()) yield;
     var L = withCall.labels;
     var playerBytes = Uint8Array.from(withCall.bytes.subarray(0, size));
     if (sp.songBlock && L.song_address !== undefined) {

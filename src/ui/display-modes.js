@@ -343,7 +343,7 @@
     }
     // normal: its value for Back to normal (interaction.md 1.8).
     function number(lo, hi, help, onChange, normal) {
-      var input = h(doc, 'input', { class: 'score-number mono', type: 'number', min: String(lo), max: String(hi), step: '1', 'data-normal': String(normal), 'aria-label': t(help) });
+      var input = h(doc, 'input', { class: 'score-number value-field', type: 'number', min: String(lo), max: String(hi), step: '1', 'data-normal': String(normal), 'aria-label': t(help) });
       input.addEventListener('change', function () { onChange(Number(input.value)); });
       return input;
     }

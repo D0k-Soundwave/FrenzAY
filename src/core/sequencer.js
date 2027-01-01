@@ -1807,8 +1807,24 @@
   // options (optional): { listen, virtual }: listen is mute and solo per part (core.listenOf); virtual
   // is false or 'only' for the virtual track muted or soloed (below);
   // for playing and the WAV only; every other export calls without it.
-  function sequenceSong(song, options) { return withForms(function () { return sequenceOnce(song, options); }); }
-  function sequenceOnce(song, options) {
+  function sequenceSong(song, options) { return withForms(function () { return core.runSteps(sequenceOnce(song, options)); }); }
+  // The same as steps (UIX-023): the play yields between positions where
+  // the paced run's time is up (core.pacedDue), so a paced export or ready
+  // check hands the page back in the middle of a long song. The same frames
+  // as sequenceSong, frame for frame.
+  function* sequenceSongSteps(song, options) {
+    var mine = new Map();
+    var steps = sequenceOnce(song, options);
+    for (;;) {
+      var outer = forms;
+      if (!outer) forms = mine;
+      var r;
+      try { r = steps.next(); } finally { forms = outer; }
+      if (r.done) return r.value;
+      yield r.value;
+    }
+  }
+  function* sequenceOnce(song, options) {
     var listen = options && options.listen ? core.listenOf(options.listen) : null;
     var keptSlides = options && Array.isArray(options.keptSlides) ? options.keptSlides : null;
     // A column that names no sound is silent (the song check elsewhere refuses it), so a song
@@ -2110,7 +2126,7 @@
     // stands, and returns that stretch's frames and rows. `pass` numbers the
     // time through (0 the song once, 1 and 2 the loop, 3 the outro) for what
     // is kept.
-    function playFrom(from, to, watched, pass) {
+    function* playFrom(from, to, watched, pass) {
       var upTo = to === undefined ? loopEndAt : to;
       var loopAt = null;
       var out = [];
@@ -2196,6 +2212,7 @@
       // Where the song's first time through stopped (options.ahead), or null.
       var stopped = null;
       for (var position = from; position < upTo; position++) {
+        if (position > from && core.pacedDue()) yield;
         if (aheadFrames !== null && pass === 0 && frame >= aheadFrames) { stopped = position; break; }
         var patternIndex = song.positions[position];
         var pattern = song.patterns[patternIndex];
@@ -2426,7 +2443,7 @@
     }
 
     // A song that plays once (above) is played to its last position.
-    var first = playFrom(0, once ? song.positions.length : undefined, true, 0);
+    var first = yield* playFrom(0, once ? song.positions.length : undefined, true, 0);
     // A play that keeps: the song once through made plain lists (the play's
     // own), and kept as one stretch of each, the loop's times through taken
     // from it.
@@ -2461,11 +2478,11 @@
       });
     };
     stopMoves();
-    var second = playFrom(song.loopPosition, undefined, false, 1);
+    var second = yield* playFrom(song.loopPosition, undefined, false, 1);
     stopMoves();
-    var third = playFrom(song.loopPosition, undefined, false, 2);
+    var third = yield* playFrom(song.loopPosition, undefined, false, 2);
     // The outro: from the loop end to the song's end, after the loop.
-    var outro = playFrom(once ? song.positions.length : loopEndAt, song.positions.length, false, 3);
+    var outro = yield* playFrom(once ? song.positions.length : loopEndAt, song.positions.length, false, 3);
     if (kept) outro = flatOf(outro);
 
     var out = first.chips;
@@ -2786,6 +2803,7 @@
   core.playingSeconds = playingSeconds;
   core.scaleVolume = scaleVolume;
   core.sequenceSong = sequenceSong;
+  core.sequenceSongSteps = sequenceSongSteps;
   core.renderRegisterFrames = renderRegisterFrames;
   core.cellColumn = function (song, notes, length, base) { return withForms(function () { return cellColumn(song, notes, length, base); }); };
   core.INSTRUMENT_ENVELOPE_PERIOD = INSTRUMENT_ENVELOPE_PERIOD;

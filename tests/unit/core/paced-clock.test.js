@@ -198,3 +198,66 @@ describe('one paced clock across the tool', () => {
     expect(all.analysis.STOPPED).toBe(undefined);
   });
 });
+
+// A long step asks core.pacedDue between its parts and yields where the
+// paced run's chunk is used up, so no step runs on past its time on a slow
+// computer (UIX-023): the sequencer, the packers, the model's play-through
+// and the song bar. The same results as straight through.
+describe('core.pacedDue', () => {
+  // A clock that moves on 1 ms each time it is read.
+  function tickClock() {
+    const c = handClock();
+    c.now = () => ++c.t;
+    return c;
+  }
+  // Steps that ask pacedDue `count` times and say what it answered.
+  function* asking(count, seen) {
+    for (let i = 0; i < count; i++) seen.push(core.pacedDue());
+    yield;
+    return seen;
+  }
+
+  it('is false outside a paced run and while steps run straight through', () => {
+    expect(core.pacedDue()).toBe(false);
+    expect(core.runSteps(asking(3, []))).toEqual([false, false, false]);
+  });
+
+  it('is true once the paced chunk is used up, and false again in a straight run inside it', async () => {
+    const clock = tickClock();
+    const seen = [];
+    let inner = null;
+    function* steps() {
+      for (let i = 0; i < 6; i++) seen.push(core.pacedDue());
+      inner = core.runSteps(asking(2, []));
+      seen.push(core.pacedDue());
+      yield;
+    }
+    await core.runPaced(steps(), { clock, chunkMs: 3 });
+    // Each read moves the clock 1 ms: the chunk starts at 1 and ends at 4,
+    // so the reads at 2 and 3 are in time and the one at 4 is not.
+    expect(seen.slice(0, 4)).toEqual([false, false, true, true]);
+    expect(inner).toEqual([false, false]);
+    expect(seen[seen.length - 1]).toBe(true);
+    expect(core.pacedDue()).toBe(false);
+  });
+
+  it('the sequencer and the packer yield by it and give what the plain calls give', async () => {
+    const all = load('src/formats/game.js');
+    load('src/formats/pack.js');
+    const { pt3 } = require('../../helpers/golden-songs.js');
+    const song = pt3('enchanted_woods.pt3');
+    let yields = 0;
+    const counted = function* (steps) { let r = steps.next(); while (!r.done) { yields++; yield r.value; r = steps.next(); } return r.value; };
+    const heard = await all.core.runPaced(counted(all.core.sequenceSongSteps(song)), { clock: tickClock(), chunkMs: 5 });
+    expect(yields).toBeGreaterThan(5);
+    const plain = all.core.sequenceSong(song);
+    expect(heard.frames.length).toBe(plain.frames.length);
+    expect(heard.frames.every((f, i) => f.every((b, k) => b === plain.frames[i][k]))).toBe(true);
+    expect(heard.loopFrame).toBe(plain.loopFrame);
+    const screen = all.presets && all.presets.tapeScreen ? all.presets.tapeScreen() : Uint8Array.from({ length: 6912 }, (_, i) => (i * 7) & 0x3f);
+    yields = 0;
+    const packed = await all.core.runPaced(counted(all.formats.packBytesSteps(screen)), { clock: tickClock(), chunkMs: 5 });
+    expect(yields).toBeGreaterThan(5);
+    expect(Array.from(packed)).toEqual(Array.from(all.formats.packBytes(screen)));
+  });
+});

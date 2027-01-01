@@ -106,11 +106,11 @@
 
     // ---- the settings at the right
     var side = h(doc, 'aside', { class: 'arp-side', role: 'document', 'aria-label': t('arp.settings') });
-    var stepsBox = h(doc, 'input', { class: 'arp-input arp-steps', type: 'number', min: '1', step: '1', 'aria-label': t('arp.steps.label'), 'data-help': 'arp.steps' });
-    var loopBox = h(doc, 'select', { class: 'arp-input arp-loop', 'aria-label': t('arp.loop'), 'data-help': 'arp.loop' });
-    var directionBox = h(doc, 'select', { class: 'arp-input arp-direction', 'aria-label': t('arp.direction'), 'data-help': 'arp.direction' });
+    var stepsBox = h(doc, 'input', { class: 'arp-input value-field arp-steps', type: 'number', min: '1', step: '1', 'aria-label': t('arp.steps.label'), 'data-help': 'arp.steps' });
+    var loopBox = h(doc, 'select', { class: 'arp-input value-field arp-loop', 'aria-label': t('arp.loop'), 'data-help': 'arp.loop' });
+    var directionBox = h(doc, 'select', { class: 'arp-input value-field arp-direction', 'aria-label': t('arp.direction'), 'data-help': 'arp.direction' });
     model.DIRECTIONS.forEach(function (d) { directionBox.appendChild(h(doc, 'option', { value: d, text: t('arp.direction.' + d) })); });
-    var speedBox2 = h(doc, 'input', { class: 'arp-input arp-speed', type: 'number', min: '1', max: String(model.MAX_SPEED), step: '1', 'aria-label': t('arp.speed'), 'data-help': 'arp.speed' });
+    var speedBox2 = h(doc, 'input', { class: 'arp-input value-field arp-speed', type: 'number', min: '1', max: String(model.MAX_SPEED), step: '1', 'aria-label': t('arp.speed'), 'data-help': 'arp.speed' });
     var playsAs = h(doc, 'p', { class: 'arp-plays-as', 'data-help': 'arp.plays-as' });
     var attach = h(doc, 'button', { class: 'button arp-attach', type: 'button', 'data-help': 'arp.attach', on: { click: function () { attachToInstrument(); } } });
     var insert = h(doc, 'button', { class: 'button primary arp-insert', type: 'button', 'data-help': 'arp.insert', text: t('arp.insert'), on: { click: function () { insertInPattern(); } } });
@@ -171,7 +171,7 @@
     directionBox.addEventListener('change', function () { setDirection(directionBox.value); });
 
     function rename(i) {
-      var input = h(doc, 'input', { class: 'arp-input arp-name', type: 'text', 'aria-label': t('arp.name.label', { nn: 'A' + small.hex2(i) }), 'data-help': 'arp.title' });
+      var input = h(doc, 'input', { class: 'arp-input value-field arp-name', type: 'text', 'aria-label': t('arp.name.label', { nn: 'A' + small.hex2(i) }), 'data-help': 'arp.title' });
       input.value = song().ornaments[i].name;
       var finished = false;
       function finish(keep) {

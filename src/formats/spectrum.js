@@ -82,7 +82,7 @@
     var s = forTarget(song, machine);
     var played;
     try {
-      played = App.core.sequenceSong(s);
+      played = yield* App.core.sequenceSongSteps(s);
     } catch (e) {
       return { ok: false, id: 'export.spectrum.cannot', error: String(e.message || e) };
     }

@@ -137,3 +137,49 @@ test('Steady chip timing: off unless ticked, its help line under it, and the .as
   await tick.uncheck();
   await expect(d.locator('.ready-line').filter({ hasText: /Steady chip timing/ })).toHaveCount(0);
 });
+
+// DSK review of the Save as screenshot (1 January 2027): at 1440 x 900 the
+// ready check's last line ran under File name. The list scrolls inside its
+// own area; File name and the Save button stay clear of it, at each size.
+const { useFor } = require('../helpers/window-sizes.js');
+for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 1024, height: 768, touch: true }]) {
+  test.describe(`Save as at ${size.width} x ${size.height}${size.touch ? ' touch' : ''}`, () => {
+    test.use(useFor(size));
+    test('the ready check scrolls in its own area and never runs under File name or the Save button', PLATFORM, async ({ page }) => {
+      await openLong(page);
+      await openExport(page);
+      const d = dialog(page);
+      await d.locator('.tile.file', { hasText: '.tap' }).click();
+      await d.locator('.tile.file', { hasText: '.asm' }).click();
+      await expect(d.locator('.ready-line').filter({ hasText: /^\.asm: Fits/ })).toBeVisible({ timeout: 60000 });
+      await expect(d.locator('.ready-busy')).toHaveCount(0);
+      const got = await page.evaluate(() => {
+        const list = document.querySelector('.dialog.export .ready-lines');
+        list.scrollTop = list.scrollHeight;
+        const r = (el) => el.getBoundingClientRect();
+        const lines = [...list.querySelectorAll('.ready-line')];
+        const last = r(lines[lines.length - 1]);
+        const label = document.querySelector('.dialog.export .export-label');
+        const name = document.querySelector('.dialog.export #export-name');
+        const go = document.querySelector('.dialog.export .export-go');
+        const mid = (el) => { const b = r(el); return document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); };
+        return {
+          listBottom: r(list).bottom, lastBottom: last.bottom, labelTop: r(label).top,
+          labelOwn: label.contains(mid(label)), nameOwn: mid(name) === name, goOwn: go.contains(mid(go)),
+          clientHeight: list.clientHeight, window: window.innerHeight, goBottom: r(go).bottom,
+          scrolls: list.scrollHeight > list.clientHeight, edge: parseFloat(getComputedStyle(list).borderBottomWidth)
+        };
+      });
+      const say = JSON.stringify(got);
+      expect(got.lastBottom, say).toBeLessThanOrEqual(got.listBottom + 0.5);
+      expect(got.listBottom, say).toBeLessThanOrEqual(got.labelTop);
+      expect(got.labelOwn, say).toBe(true);
+      expect(got.nameOwn, say).toBe(true);
+      expect(got.goOwn, say).toBe(true);
+      expect(got.goBottom, say).toBeLessThanOrEqual(got.window);
+      expect(got.clientHeight, say).toBeGreaterThan(40);
+      // Its own area has an edge of its own, so a line cut at its foot is seen to scroll.
+      expect(got.edge, say).toBeGreaterThanOrEqual(1);
+    });
+  });
+}

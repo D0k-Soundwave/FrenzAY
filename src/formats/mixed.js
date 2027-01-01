@@ -239,7 +239,10 @@
   // not the loop item, 4.2); a shared { wait, frames } or { mask, vals }.
   // `loop` marks the loop item (stored where it is, never replayed). `key`
   // is what a run's first item is looked up by.
-  function mixedItems(frames, options) {
+  function mixedItems(frames, options) { return App.core.runSteps(mixedItemsSteps(frames, options)); }
+  // The same as steps (UIX-023): yields between channels where the paced
+  // run's time is up (core.pacedDue).
+  function* mixedItemsSteps(frames, options) {
     var o = options || {};
     var loops = o.loops !== false;
     var loopFrame = loops ? o.loopFrame || 0 : -1;
@@ -249,7 +252,11 @@
     var cutAt = {};
     (o.cuts || []).forEach(function (f) { cutAt[f] = true; });
     var channels = [];
-    for (var c = 0; c < 3; c++) channels.push(channelPlaces(frames, loopFrame, end, c, table, false, cutAt));
+    for (var c = 0; c < 3; c++) {
+      if (App.core.pacedDue()) yield;
+      channels.push(channelPlaces(frames, loopFrame, end, c, table, false, cutAt));
+    }
+    if (App.core.pacedDue()) yield;
     return { channels: channels, shared: sharedPlaces(frames, loopFrame, end, eventsAt(o.events, frames.length), cutAt) };
   }
 
@@ -472,7 +479,11 @@
   // never written again. A run may not hold one whose replay reads a far
   // call (far): its offset counts from its own song's data (6.2), so from
   // this song it would point elsewhere.
-  function packKind(lists, depth, kind, across, prior) {
+  function packKind(lists, depth, kind, across, prior) { return App.core.runSteps(packKindSteps(lists, depth, kind, across, prior)); }
+  // The same as steps (UIX-023): yields between places where the paced
+  // run's time is up (core.pacedDue); the same items as packKind.
+  function* packKindSteps(lists, depth, kind, across, prior) {
+    var ticks = 0;
     var outs = [];               // every written item of this kind, in memory order
     var byKey = {};
     var pos = 0;
@@ -482,10 +493,12 @@
       if (!p.loop && !p.far) (byKey[p.key] = byKey[p.key] || []).push(outs.length);
       outs.push(it);
     });
-    lists.forEach(function (toks, k) {
+    for (var k = 0; k < lists.length; k++) {
+      var toks = lists[k];
       var first = outs.length;
       var st = kind.start();
       for (var i = 0; i < toks.length;) {
+        if ((++ticks & 31) === 0 && App.core.pacedDue()) yield;
         var g0 = toks[i];
         if (g0.loop) st = kind.start();      // the running base cleared at the loop item
         var best = null;
@@ -551,7 +564,7 @@
       }
       pos += 1;                  // its End (at most)
       streams.push({ first: first, count: outs.length - first });
-    });
+    }
     return { outs: outs, streams: streams };
   }
   // The written items a run may start from for place g, latest first: those
@@ -606,7 +619,9 @@
   // may hold, for tests): the banked form of section 9. Each segment's
   // places packed on their own, so no call crosses a cut and the running
   // base starts cleared in each (9.4).
-  function packMixed(frames, options) {
+  function packMixed(frames, options) { return App.core.runSteps(packMixedSteps(frames, options)); }
+  // The same as steps (UIX-023), for the build's paced run.
+  function* packMixedSteps(frames, options) {
     var o = options || {};
     var loops = o.loops !== false;
     var loopFrame = loops ? o.loopFrame || 0 : -1;
@@ -615,13 +630,13 @@
     var cuts = o.cuts ? o.cuts.slice() : o.banked ? cutsFor(frames, o) : null;
     if (cuts) cuts.forEach(function (f, i) { if (!(f > (i ? cuts[i - 1] : 0) && f < frames.length)) throw new RangeError('the cut frames must rise inside the song'); });
     if (cuts && cuts.length >= BANK_ORDER.length) throw tooLong();
-    var items = mixedItems(frames, { loops: loops, loopFrame: loopFrame, notes: o.notes, events: o.events, cuts: cuts });
+    var items = yield* mixedItemsSteps(frames, { loops: loops, loopFrame: loopFrame, notes: o.notes, events: o.events, cuts: cuts });
     var table = o.notes ? tableOf(o.notes) : null;
     // options.prior { ch, sh, bytes, at }: the earlier songs of a set
     // (section 11 point 4): their written items of each kind (packKind) and
     // their bytes from `at` (below 0) up to this song's data, for the model.
     var prior = o.prior && !cuts ? o.prior : null;
-    var segs = segmentPacks(items, cuts ? [0].concat(cuts, [frames.length]) : null, depth, channelKind(table, !!table && o.form6 !== false), o.across !== false, prior);
+    var segs = yield* segmentPacksSteps(items, cuts ? [0].concat(cuts, [frames.length]) : null, depth, channelKind(table, !!table && o.form6 !== false), o.across !== false, prior);
 
     // The notes reached, pitches included (5.1 point 5), and the table.
     var reached = {};
@@ -742,13 +757,18 @@
 
   // Each segment's two packs (channels and shared), from the places of
   // its frames; bounds null: the whole song, one block.
-  function segmentPacks(items, bounds, depth, kindC, across, prior) {
-    if (!bounds) return [{ ch: packKind(items.channels, depth, kindC, across, prior && prior.ch), sh: packKind([items.shared], depth, sharedKind, true, prior && prior.sh) }];
+  function segmentPacks(items, bounds, depth, kindC, across, prior) { return App.core.runSteps(segmentPacksSteps(items, bounds, depth, kindC, across, prior)); }
+  function* segmentPacksSteps(items, bounds, depth, kindC, across, prior) {
+    if (!bounds) {
+      var ch = yield* packKindSteps(items.channels, depth, kindC, across, prior && prior.ch);
+      return [{ ch: ch, sh: yield* packKindSteps([items.shared], depth, sharedKind, true, prior && prior.sh) }];
+    }
     var out = [];
     for (var s = 0; s + 1 < bounds.length; s++) {
       var chs = items.channels.map(placesIn(bounds[s], bounds[s + 1]));
       var shl = placesIn(bounds[s], bounds[s + 1])(items.shared);
-      out.push({ ch: packKind(chs, depth, kindC, across), sh: packKind([shl], depth, sharedKind, true), lists: chs, shared: shl });
+      var chOf = yield* packKindSteps(chs, depth, kindC, across);
+      out.push({ ch: chOf, sh: yield* packKindSteps([shl], depth, sharedKind, true), lists: chs, shared: shl });
     }
     return out;
   }
@@ -1193,7 +1213,10 @@
     return { song: at, bank: bank, data: data };
   }
 
-  function playMixed(packed, count, build) {
+  function playMixed(packed, count, build) { return App.core.runSteps(playMixedSteps(packed, count, build)); }
+  // The same as steps (UIX-023): yields between frames where the paced
+  // run's time is up (core.pacedDue).
+  function* playMixedSteps(packed, count, build) {
     var d = packed.data;
     // A song of a set calling into earlier songs (section 11 point 4): the
     // 64K the player's 16-bit sums reach, counted from this song's data, the
@@ -1596,6 +1619,7 @@
       readSub(5, esubs[1]);
     };
     for (var f = 0; f < count; f++) {
+      if ((f & 15) === 0 && App.core.pacedDue()) yield;
       w = [];
       T = 0;
       // What the game calls before this Play call: Effect (its number and
@@ -1824,7 +1848,7 @@
     var played = o.played && o.played.song === s ? o.played.result : null;
     if (!played) {
       try {
-        played = App.core.sequenceSong(s);
+        played = yield* App.core.sequenceSongSteps(s);
       } catch (e) {
         return { ok: false, id: 'export.spectrum.cannot', error: String(e.message || e) };
       }
@@ -1935,7 +1959,7 @@
       if (fx === false) return { table12: false };
       var packed;
       try {
-        packed = packMixed(played.frames, { loopFrame: played.loopFrame, loops: loops, notes: way.notes ? notes : null, table12: way.table12, form6: way.form6, across: way.across, prior: prior,
+        packed = yield* packMixedSteps(played.frames, { loopFrame: played.loopFrame, loops: loops, notes: way.notes ? notes : null, table12: way.table12, form6: way.form6, across: way.across, prior: prior,
           reach: fx && fx.bank.notes ? fx.bank.reach : null, banked: banked ? o.banked : false,
           events: o.prog ? null : Array.isArray(o.events) ? o.events : o.events ? played.events : null });
       } catch (e) {
@@ -1950,12 +1974,13 @@
       yield;
       var segBytes = packed.banked ? packed.segments.reduce(function (n, x) { return n + x.length; }, 0) : 0;
       var player = mixedPlayer(packed, { origin: o.origin === undefined ? 32768 : o.origin, work: o.work, prog: !!o.prog, songAt: o.songAt, effects: fx, steady: !!o.steady });
+      if (App.core.pacedDue()) yield;
       // With options.fade (a game that moves the music volume) the figure is
       // the bound over every Volume target and Fade speed the game may write
       // (14); with effects, the song's worst frame plus the effect bound (14
       // point 3). Timed where the song sits (the near call's low byte).
       var build = { prog: !!o.prog, bound: !!o.fade, steady: !!o.steady, songAt: o.songHere === undefined || o.songHere === null ? player.songAt : o.songHere };
-      var run = playMixed(packed, count, fx ? Object.assign({ effects: { bank: fx.bank, lists: fx.lists, channel: fx.channel } }, build) : build);
+      var run = yield* playMixedSteps(packed, count, fx ? Object.assign({ effects: { bank: fx.bank, lists: fx.lists, channel: fx.channel } }, build) : build);
       yield;
       var times = run.times.slice().sort(function (a, b) { return a - b; });
       var extra = player.song.length - packed.data.length;   // the description, with effects the bank and the list

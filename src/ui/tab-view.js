@@ -961,7 +961,7 @@
                 staffRows.appendChild(h(doc, 'label', { class: 'value-line score-setting tab-sub' }, [h(doc, 'span', { class: 'value-label', text: t('tab.number', { s: i + 1, name: mine.names[i] }) }), h(doc, 'span', { class: 'grow' }), str]));
               });
             }
-            var capo = h(doc, 'input', { class: 'score-number mono tab-capo', type: 'number', min: '0', max: String(notation.CAPO_MAX), step: '1', 'data-normal': '0', 'aria-label': t('tab.capo'), 'data-help': 'tab.capo' });
+            var capo = h(doc, 'input', { class: 'score-number value-field tab-capo', type: 'number', min: '0', max: String(notation.CAPO_MAX), step: '1', 'data-normal': '0', 'aria-label': t('tab.capo'), 'data-help': 'tab.capo' });
             capo.value = String(mine.capo);
             capo.addEventListener('change', function () {
               var v = Number(capo.value);

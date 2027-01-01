@@ -43,7 +43,8 @@
 #app .arp-card { padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); display: flex; flex-direction: column; gap: var(--sp-2); }
 #app .arp-card-title { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
 #app .arp-field { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); color: var(--text-2); font-size: var(--fs-md); }
-#app .arp-input { min-width: 90px; height: 28px; box-sizing: border-box; padding: 0 var(--sp-2); border: 1px solid var(--line-control); border-radius: 4px; background: var(--bg-well); color: var(--text); font: var(--fs-md) var(--font-mono); text-align: right; }
+/* The builder's boxes and lists: the shared value box (.value-field, frame.css) at the width of their row. */
+#app .arp-input { min-width: 90px; box-sizing: border-box; text-align: right; }
 #app .arp-name { text-align: left; font-family: var(--font-ui); }
 #app .arp-plays-as { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
 #app .arp-use { display: flex; gap: var(--sp-2); flex-wrap: wrap; }

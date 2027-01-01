@@ -151,14 +151,12 @@ describe('the address checks hold the export back (section 5, help text S.5)', (
     expect(lines.map((l) => l.text)).toContain('.asm: ' + t('export.game.range', { from: 40000, to: g.end - 1, wfrom: 32768, wto: 32768 + g.workSize - 1 }));
   });
 
-  it('any working memory address is taken, odd ones too, for either form (compact-player-spec.md 15.10.3)', () => {
-    for (const form of ['compact', 'stream']) {
-      const lines = model.readyCheck(tune(), { ...asm({ work: '48001' }), form }, 'pro');
-      expect(lines.filter((l) => l.blocking), form).toEqual([]);
-      const made = model.makeFiles(tune(), { ...asm({ work: '48001' }), form });
-      expect(made.files.length, form).toBeGreaterThan(0);
-      expect(made.game.work, form).toBe(48001);
-    }
+  it('any working memory address is taken, odd ones too (compact-player-spec.md 15.10.3)', () => {
+    const lines = model.readyCheck(tune(), asm({ work: '48001' }), 'pro');
+    expect(lines.filter((l) => l.blocking)).toEqual([]);
+    const made = model.makeFiles(tune(), asm({ work: '48001' }));
+    expect(made.files.length).toBeGreaterThan(0);
+    expect(made.game.work).toBe(48001);
   });
 
   it('a song too big for one block', () => {

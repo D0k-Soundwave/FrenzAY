@@ -20,6 +20,8 @@
 #app:not([data-layout="phone"]) .dialog.export .export-side { min-height: 0; overflow: hidden; }
 #app:not([data-layout="phone"]) .dialog.export .export-side > * { flex: none; }
 #app:not([data-layout="phone"]) .dialog.export .export-side > .ready-lines { flex: 0 1 auto; min-height: 3em; overflow-y: auto; overscroll-behavior: contain; }
+/* Its own area: framed, so a line cut at its foot is seen to scroll inside it and never to run under File name (Save as review, 1 January 2027). */
+#app:not([data-layout="phone"]) .dialog.export .export-side > .ready-lines { box-sizing: border-box; padding: 9px 10px 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-card); }
 #app .export-step { margin: 18px 0 10px; font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
 #app .export-targets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
 #app .tile { display: flex; border: 1px solid var(--line-control); border-radius: var(--r-md); background: var(--bg-card); color: var(--text); text-align: left; }
@@ -51,6 +53,9 @@
 #app .export-wav-fade { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 /* The .asm tile's details row (game-export.md section 2). */
 #app .export-asm { align-items: center; }
+/* The file ending each details row starts with (help text, under export.form.one-tape). */
+#app .export-details-ext { flex: none; font-family: var(--font-mono); font-size: var(--fs-lg); font-weight: 600; color: var(--text); }
+#app .export-tap { align-items: center; }
 #app .export-asm-field { width: 8.5ch; }
 #app #export-asm-prefix { width: 9.5ch; }
 #app .export-asm-binary { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }

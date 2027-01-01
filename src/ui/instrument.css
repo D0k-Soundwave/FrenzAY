@@ -91,8 +91,8 @@
 #app .value-box .number-box:focus-visible { outline: none; }
 #app .value-box .number-box::-webkit-inner-spin-button, #app .value-box .number-box::-webkit-outer-spin-button { appearance: none; -webkit-appearance: none; margin: 0; }
 #app .value-unit { color: var(--text); }
-#app .number-box { width: 72px; height: 28px; padding: 0 8px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-well); color: var(--text); text-align: right; font: var(--fs-md) var(--font-mono); }
-#app .number-box:focus-visible { outline: 2px solid var(--focus); }
+/* A numbered setting: the shared value box (.value-field, frame.css) at the width of its row. */
+#app .number-box { width: 72px; box-sizing: border-box; text-align: right; }
 #app .toggle-box { min-width: 72px; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-well); color: var(--text); font: var(--fs-md) var(--font-mono); text-align: right; cursor: pointer; }
 #app .toggle-box[aria-checked="true"] { border-color: var(--accent); }
 #app .shape-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }

@@ -405,9 +405,17 @@
         };
         var field = function (key, width, words) { return typed('asm', key, width, words); };
         var setTap = function (changes) { choice = model.setTap(choice, changes); update(); };
+        // Each file's group of boxes starts with its file ending, as its
+        // ready check lines do, so the .tap's and the .asm's Song address
+        // never look alike (help text, under export.form.one-tape).
+        var endingOf = function (id) {
+          var f = model.FILES.filter(function (x) { return x.id === id; })[0];
+          return h(doc, 'span', { class: 'export-details-ext', text: f.ext });
+        };
         // The .tap tile's details row (game-export.md section 2): the .asm
         // tile's Address and Song address, empty for the usual place.
         tapDetails = h(doc, 'div', { class: 'export-wav export-tap' }, [
+          endingOf('tap'),
           typed('tap', 'address', 7, 'export.asm.address'),
           typed('tap', 'songAddress', 7, 'export.asm.song-address')
         ]);
@@ -431,6 +439,7 @@
         asmFields.steady = h(doc, 'input', { type: 'checkbox', class: 'export-asm-steady', id: 'export-asm-steady',
           on: { change: function () { setAsm({ steady: asmFields.steady.checked }); } } });
         asmDetails = h(doc, 'div', { class: 'export-wav export-asm' }, [
+          endingOf('asm'),
           h(doc, 'label', { class: 'export-option', 'data-help': 'export.asm.binary', for: 'export-asm-binary' }, [
             asmFields.binary,
             h(doc, 'span', { class: 'export-option-label', text: t('export.asm.binary') })

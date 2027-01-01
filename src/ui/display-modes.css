@@ -125,8 +125,9 @@
 
 /* The Score card's settings: each a box or a list on its line. */
 #app .score-setting { display: flex; align-items: center; gap: var(--sp-2); }
-#app .score-number { width: 56px; text-align: right; }
-#app .score-number, #app .score-select {
+/* A numbered setting: the shared value box (.value-field, frame.css) at the width of its line. */
+#app .score-number { width: 56px; box-sizing: border-box; text-align: right; }
+#app .score-select {
   background: var(--bg-well); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; font: inherit;
 }
 #app .score-slash { color: var(--text-muted); }

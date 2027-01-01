@@ -2,8 +2,8 @@
 // Start under a running interrupt (docs/design/game-export.md section 3):
 // a game may call Start while its frame interrupt keeps calling Play. Start
 // turns interrupts off on entry and back on at the end only if they were
-// on, so Play never runs on a half-made start. Each of 120 random songs is
-// built for a game in both forms; Start is called with interrupts on in
+// on, so Play never runs on a half-made start. Each of 240 random songs is
+// built for a game by the one player; Start is called with interrupts on in
 // mode 2 and a frame interrupt raised at points through it; the handler
 // calls Play. Play must never begin before Start has returned, and every
 // Play from then on gives the app's frames. Run in the test-only Z80 core.
@@ -135,26 +135,26 @@ function same(actual, expected, what) {
 }
 
 describe('Start under a running interrupt (game-export.md section 3)', () => {
-  it('120 random songs, both forms: Play never begins inside Start, and every Play after it gives the app\'s frames', () => {
+  // The one player (EXP-044): 240 random songs, as many runs as the two
+  // forms of 120 songs made before.
+  it('240 random songs: Play never begins inside Start, and every Play after it gives the app\'s frames', () => {
     let points = 0;
     let longest = 0;
-    for (let n = 1; n <= 120; n++) {
+    for (let n = 1; n <= 240; n++) {
       const song = randomSong(n);
       const want = appFrames(song).slice(0, 40);
-      for (const form of ['compact', 'stream']) {
-        const g = F.buildGame(song, { target: 'ZX128', address: 32768, form });
-        if (!g.ok) continue;
-        // How long Start takes with nothing interrupting it.
-        const quiet = machineFor(g).call(g.entries.start, { stack: 0xfff0 }).tstates;
-        longest = Math.max(longest, quiet);
-        for (const share of [0, 0.2, 0.4, 0.6, 0.8, 0.99]) {
-          const at = Math.max(40, Math.floor(quiet * share));
-          const run = startUnderInterrupt(g, at, want.length);
-          points++;
-          expect(run.early, 'song ' + n + ' ' + form + ': Play ran inside Start at T ' + at).toBe(false);
-          expect(run.iffAfter, 'song ' + n + ' ' + form + ': interrupts back on').toBe(1);
-          same(run.frames, want, 'song ' + n + ' ' + form + ' interrupt at T ' + at);
-        }
+      const g = F.buildGame(song, { target: 'ZX128', address: 32768 });
+      if (!g.ok) continue;
+      // How long Start takes with nothing interrupting it.
+      const quiet = machineFor(g).call(g.entries.start, { stack: 0xfff0 }).tstates;
+      longest = Math.max(longest, quiet);
+      for (const share of [0, 0.2, 0.4, 0.6, 0.8, 0.99]) {
+        const at = Math.max(40, Math.floor(quiet * share));
+        const run = startUnderInterrupt(g, at, want.length);
+        points++;
+        expect(run.early, 'song ' + n + ': Play ran inside Start at T ' + at).toBe(false);
+        expect(run.iffAfter, 'song ' + n + ': interrupts back on').toBe(1);
+        same(run.frames, want, 'song ' + n + ' interrupt at T ' + at);
       }
     }
     expect(points).toBeGreaterThan(1000);
@@ -163,15 +163,13 @@ describe('Start under a running interrupt (game-export.md section 3)', () => {
 
   it('called with interrupts off, Start leaves them off (as from inside the game\'s own interrupt routine)', () => {
     const song = randomSong(7);
-    for (const form of ['compact', 'stream']) {
-      const g = F.buildGame(song, { target: 'ZX128', address: 32768, form });
-      expect(g.ok, form).toBe(true);
-      const m = machineFor(g);
-      m.setRegisters({ iff1: 0, iff2: 0, imode: 2, i: VECTOR_I });
-      m.call(g.entries.start, { stack: 0xfff0 });
-      expect(m.state().iff1, form).toBe(0);
-      expect(m.state().iff2, form).toBe(0);
-    }
+    const g = F.buildGame(song, { target: 'ZX128', address: 32768 });
+    expect(g.ok).toBe(true);
+    const m = machineFor(g);
+    m.setRegisters({ iff1: 0, iff2: 0, imode: 2, i: VECTOR_I });
+    m.call(g.entries.start, { stack: 0xfff0 });
+    expect(m.state().iff1).toBe(0);
+    expect(m.state().iff2).toBe(0);
   });
 });
 
@@ -215,27 +213,25 @@ function stopUnderInterrupt(g, at) {
 }
 
 describe('Stop under a running interrupt (game-export.md section 3)', () => {
-  it('20 random songs, both forms: Play never begins inside Stop, and interrupts are back on after it', () => {
+  it('40 random songs: Play never begins inside Stop, and interrupts are back on after it', () => {
     let points = 0;
     let longest = 0;
-    for (let n = 1; n <= 20; n++) {
+    for (let n = 1; n <= 40; n++) {
       const song = randomSong(n);
-      for (const form of ['compact', 'stream']) {
-        const g = F.buildGame(song, { target: 'ZX128', address: 32768, form });
-        if (!g.ok) continue;
-        const m = machineFor(g);
-        m.call(g.entries.start, { stack: 0xfff0 });
-        const quiet = m.call(g.entries.stop, { stack: 0xfff0 }).tstates;
-        longest = Math.max(longest, quiet);
-        for (const share of [0, 0.2, 0.4, 0.6, 0.8, 0.99]) {
-          // From T 40, as for Start: an interrupt before Stop's first few
-          // instructions runs Play before Stop has written anything.
-          const at = Math.max(40, Math.floor(quiet * share));
-          const run = stopUnderInterrupt(g, at);
-          points++;
-          expect(run.early, 'song ' + n + ' ' + form + ': Play ran inside Stop at T ' + at).toBe(false);
-          expect(run.iffAfter, 'song ' + n + ' ' + form + ': interrupts back on').toBe(1);
-        }
+      const g = F.buildGame(song, { target: 'ZX128', address: 32768 });
+      if (!g.ok) continue;
+      const m = machineFor(g);
+      m.call(g.entries.start, { stack: 0xfff0 });
+      const quiet = m.call(g.entries.stop, { stack: 0xfff0 }).tstates;
+      longest = Math.max(longest, quiet);
+      for (const share of [0, 0.2, 0.4, 0.6, 0.8, 0.99]) {
+        // From T 40, as for Start: an interrupt before Stop's first few
+        // instructions runs Play before Stop has written anything.
+        const at = Math.max(40, Math.floor(quiet * share));
+        const run = stopUnderInterrupt(g, at);
+        points++;
+        expect(run.early, 'song ' + n + ': Play ran inside Stop at T ' + at).toBe(false);
+        expect(run.iffAfter, 'song ' + n + ': interrupts back on').toBe(1);
       }
     }
     expect(points).toBeGreaterThan(200);
@@ -244,14 +240,12 @@ describe('Stop under a running interrupt (game-export.md section 3)', () => {
 
   it('called with interrupts off, Stop leaves them off', () => {
     const song = randomSong(7);
-    for (const form of ['compact', 'stream']) {
-      const g = F.buildGame(song, { target: 'ZX128', address: 32768, form });
-      const m = machineFor(g);
-      m.call(g.entries.start, { stack: 0xfff0 });
-      m.setRegisters({ iff1: 0, iff2: 0, imode: 2, i: VECTOR_I });
-      m.call(g.entries.stop, { stack: 0xfff0 });
-      expect(m.state().iff1, form).toBe(0);
-      expect(m.state().iff2, form).toBe(0);
-    }
+    const g = F.buildGame(song, { target: 'ZX128', address: 32768 });
+    const m = machineFor(g);
+    m.call(g.entries.start, { stack: 0xfff0 });
+    m.setRegisters({ iff1: 0, iff2: 0, imode: 2, i: VECTOR_I });
+    m.call(g.entries.stop, { stack: 0xfff0 });
+    expect(m.state().iff1).toBe(0);
+    expect(m.state().iff2).toBe(0);
   });
 });

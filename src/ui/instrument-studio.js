@@ -780,7 +780,7 @@
       return h(doc, 'div', { class: 'setting', 'data-help': help }, [h(doc, 'span', { class: 'setting-label', text: label }), valueNode]);
     }
     function numberBox(value, min, max, apply, name, normal) {
-      var input = h(doc, 'input', { class: 'number-box', type: 'number', min: min, max: max, value: value, 'data-setting': name, 'aria-label': name });
+      var input = h(doc, 'input', { class: 'number-box value-field', type: 'number', min: min, max: max, value: value, 'data-setting': name, 'aria-label': name });
       if (normal !== undefined) input.setAttribute('data-normal', String(normal));   // Back to normal (interaction.md 1.8)
       input.addEventListener('change', function () {
         var v = parseInt(input.value, 10);
@@ -797,7 +797,7 @@
     }
     // A number box for the Lanes view's settings: the sound's lanes are changed by fn(lanes, value).
     function lanesBox(value, min, max, fn, name, normal) {
-      var input = h(doc, 'input', { class: 'number-box', type: 'number', min: min, max: max, value: value, 'data-setting': name, 'aria-label': name });
+      var input = h(doc, 'input', { class: 'number-box value-field', type: 'number', min: min, max: max, value: value, 'data-setting': name, 'aria-label': name });
       if (normal !== undefined) input.setAttribute('data-normal', String(normal));   // Back to normal (interaction.md 1.8)
       input.addEventListener('change', function () {
         var v = parseInt(input.value, 10);
@@ -941,7 +941,7 @@
             cb.addEventListener('change', function () { change(function (d) { return model.setField(d, i, c[0], cb.checked); }); });
             cell.appendChild(cb);
           } else {
-            var nb = h(doc, 'input', { class: 'number-box', type: 'number', min: c[3], max: c[4], value: f[c[0]] || 0, 'data-field': c[0], 'aria-label': t(c[2]) + ' ' + i });
+            var nb = h(doc, 'input', { class: 'number-box value-field', type: 'number', min: c[3], max: c[4], value: f[c[0]] || 0, 'data-field': c[0], 'aria-label': t(c[2]) + ' ' + i });
             nb.addEventListener('change', function () { var v = parseInt(nb.value, 10); change(function (d) { return model.setField(d, i, c[0], v); }); });
             cell.appendChild(nb);
           }
@@ -1094,7 +1094,7 @@
       var range = LM.moveRange(m);
       var sgn = function (n) { return (n > 0 ? '+' : '') + n; };
       var plain = function (value, min, max, fn, name) {
-        var input = h(doc, 'input', { class: 'number-box', type: 'number', min: min, max: max, value: value, 'data-setting': name, 'aria-label': name });
+        var input = h(doc, 'input', { class: 'number-box value-field', type: 'number', min: min, max: max, value: value, 'data-setting': name, 'aria-label': name });
         input.addEventListener('change', function () {
           var v = parseInt(input.value, 10);
           if (isNaN(v)) { input.value = value; return; }

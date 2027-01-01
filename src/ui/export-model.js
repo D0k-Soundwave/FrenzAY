@@ -688,13 +688,15 @@
   // only; every other file is made from the song as written.
   // as: { listen, virtual, mask } for the song as heard (the WAV and the
   // stems), or left out for the song as written.
-  function sequenced(song, target, as) {
+  function sequenced(song, target, as) { return core.runSteps(sequencedSteps(song, target, as)); }
+  // The same as steps (UIX-023): the sequencer hands back where the paced run's time is up.
+  function* sequencedSteps(song, target, as) {
     var s = songFor(song, target);
     var a = as || {};
     var how = {};
     if (a.listen) how.listen = a.listen;
     if (a.virtual === false || a.virtual === 'only') how.virtual = a.virtual;
-    var heard = Object.keys(how).length ? core.sequenceSong(s, how) : core.sequenceSong(s);
+    var heard = Object.keys(how).length ? yield* core.sequenceSongSteps(s, how) : yield* core.sequenceSongSteps(s);
     if (a.mask) heard = masked(heard, a.mask);
     // cut: the song to the loop end, for the files that loop for ever
     // (import-export.md 11 point 4); the same frames as heard, less the outro.
@@ -1004,7 +1006,7 @@
     if (ui.finishPending) ui.finishPending(song);
     var o = options || {};
     var c = forSong(cleanChoice(choice), song);
-    var made = o.made || sequenced(song, c.target);
+    var made = o.made || (yield* sequencedSteps(song, c.target));
     yield 'frames';
     var listen = heardAs(o);
     var played = o.played || null;
@@ -1033,7 +1035,7 @@
           r = tape;
           if (r.ok && wrap) r = { ok: true, bytes: wrap(tape.bytes), notes: [], spectrum: tape.spectrum };
         } else {
-          if (listen && HEARD_AS_PLAYED[id] && !played) played = sequenced(song, c.target, listen);
+          if (listen && HEARD_AS_PLAYED[id] && !played) played = yield* sequencedSteps(song, c.target, listen);
           r = yield* makeOneSteps(id, listen && HEARD_AS_PLAYED[id] ? played : made, c, name, ready[id]);
         }
       } catch (e) { r = { ok: false, error: e.message }; }

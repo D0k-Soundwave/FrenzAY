@@ -241,6 +241,21 @@ describe('core.pacedDue', () => {
     expect(core.pacedDue()).toBe(false);
   });
 
+  it('pacedDueAhead is also true where the part just done, done again, would pass the chunk', async () => {
+    expect(core.pacedDueAhead()).toBe(false);
+    const c = handClock();
+    c.t = 0;
+    const seen = [];
+    function* steps() {
+      // Parts of 3 ms in a chunk of 10 ms: at 3 and 6 another fits; at 9 it would end at 12.
+      for (let i = 0; i < 3; i++) { c.t += 3; seen.push([core.pacedDue(), core.pacedDueAhead()]); }
+      yield;
+    }
+    await core.runPaced(steps(), { clock: c, chunkMs: 10 });
+    expect(seen).toEqual([[false, false], [false, false], [false, true]]);
+    expect(core.runSteps((function* () { return core.pacedDueAhead(); })())).toBe(false);
+  });
+
   it('the sequencer and the packer yield by it and give what the plain calls give', async () => {
     const all = load('src/formats/game.js');
     load('src/formats/pack.js');

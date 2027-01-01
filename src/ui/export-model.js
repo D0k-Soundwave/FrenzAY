@@ -1104,21 +1104,37 @@
     // A song-wide edit still written in slices is finished first: the file holds the song planned whole.
     if (ui.finishPending) ui.finishPending(song);
     var o = options || {};
-    var f = App.formats;
     var c;
-    var made;
-    var played = null;
     var listen;
     try {
       c = forSong(cleanChoice(choice), song);
       listen = heardAs(o);
-      made = sequenced(song, c.target);
-      if (listen && (c.files.indexOf('wav') !== -1 || c.files.indexOf('stems') !== -1)) played = sequenced(song, c.target, listen);
     } catch {
       return Promise.resolve(makeFiles(song, choice, o));
     }
-    var heardBy = played || made;
     var paced = !o.sync;
+    // The song played once (and as heard, for the WAV and the stems), for
+    // the render threads: paced too (UIX-023), by the one clock, so it does
+    // not hold the page for a whole play before the paced run starts.
+    var plays = function* () {
+      var made = yield* sequencedSteps(song, c.target);
+      var played = listen && (c.files.indexOf('wav') !== -1 || c.files.indexOf('stems') !== -1) ? yield* sequencedSteps(song, c.target, listen) : null;
+      return { made: made, played: played };
+    };
+    var first;
+    try {
+      first = paced ? core.runPaced(plays(), { stop: o.stop }) : Promise.resolve(core.runSteps(plays()));
+    } catch {
+      return Promise.resolve(makeFiles(song, choice, o));
+    }
+    return first.then(function (got) {
+      if (got === core.STOPPED) throw new Error('stopped');
+      return filesAfterPlays(song, choice, o, c, got.made, got.played, paced);
+    }, function () { return makeFiles(song, choice, o); });
+  }
+  function filesAfterPlays(song, choice, o, c, made, played, paced) {
+    var f = App.formats;
+    var heardBy = played || made;
     var run = { window: o.window };
     var ready = {};
     var chain = Promise.resolve();

@@ -99,16 +99,37 @@
     return renderFrames(song, core.sequenceSong(song).chips);
   }
 
-  // Who holds each channel of the first chip, frame by frame: the
-  // planner's part names, or the channel's name in a block of cells.
-  function holders(frames, lanes) {
-    return frames.map(function (f, i) {
-      var lane = lanes[i];
-      return [0, 1, 2].map(function (c) {
-        if (lane) return lane[c] ? lane[c].split('+') : [];
-        return levelOf(f, c) > 0 ? [CHANNEL_NAMES[c]] : [];
-      });
-    });
+  // Who holds each channel of chip k (0 the first), frame by frame: the
+  // planner's part names, or the channel's name in a block of cells (the
+  // second chip's named chip2-A and so on), and every name in the order
+  // first heard. In steps (UIX-023): yields every HOLDERS_PIECE frames where
+  // the paced run's time is up (core.pacedDue), so a long song's frames do
+  // not hold the page in one step. -> { who, names }
+  //   HOLDERS_PIECE 512 [A]: frames between asking the time; a piece is a
+  //   fraction of a millisecond.
+  var HOLDERS_PIECE = 512;
+  function* holdersSteps(frames, lanes, k) {
+    var who = new Array(frames.length);
+    var names = [];
+    var seen = {};
+    var prefix = k > 0 ? 'chip' + (k + 1) + '-' : '';
+    var name = function (x) {
+      var n = prefix + x;
+      if (!seen[n]) { seen[n] = true; names.push(n); }
+      return n;
+    };
+    for (var i = 0; i < frames.length; i++) {
+      if (i && i % HOLDERS_PIECE === 0 && core.pacedDue()) yield;
+      var lane = k === 0 && lanes ? lanes[i] : null;
+      var f = frames[i];
+      var chs = [];
+      for (var c = 0; c < 3; c++) {
+        if (lane) chs.push(lane[c] ? lane[c].split('+').map(name) : []);
+        else chs.push(levelOf(f, c) > 0 ? [name(CHANNEL_NAMES[c])] : []);
+      }
+      who[i] = chs;
+    }
+    return { who: who, names: names };
   }
 
   // The measuring of one render, written to stand alone (it names nothing
@@ -178,7 +199,7 @@
   // through, or no thread would start) they are measured here, one by one.
   function partLoudness(song) { return run(partLoudnessSteps(song)); }
   function* partLoudnessSteps(song) {
-    var r = core.sequenceSong(song);
+    var r = yield* core.sequenceSongSteps(song);
     yield;
     var rate = core.rateOf(song);
     var asks = [];
@@ -186,8 +207,7 @@
       var frames = r.chips[k];
       // The planner's parts are on the first chip; a block of cells has each
       // channel of every chip, the second chip's named chip2-A and so on.
-      var who = holders(frames, k === 0 ? r.lanes : []);
-      if (k > 0) who = who.map(function (chs) { var n = k + 1; return chs.map(function (list) { return list.map(function (x) { return 'chip' + n + '-' + x; }); }); });
+      var who = (yield* holdersSteps(frames, r.lanes, k)).who;
       asks = asks.concat(chipParts(song, frames, who, rate));
     }
     var jobs = asks.map(function (a) { return a.job; }).concat([measureJob(song, r.chips, null, null, true)]);
@@ -531,7 +551,7 @@
   function* partLoudnessFromFramesSteps(song) {
     var engine = App.engine;
     if (!engine || !engine.Ayumi || !engine.FILTER_TAPS || !engine.DC_FILTER_SIZE || !engine.mixerOptions) return null;
-    var r = core.sequenceSong(song);
+    var r = yield* core.sequenceSongSteps(song);
     yield { share: SEQUENCE_SHARE };
     var rate = core.rateOf(song);
     var s = core.stereoOf(song);
@@ -545,10 +565,9 @@
     var parts = [];
     for (var k = 0; k < r.chips.length; k++) {
       var frames = r.chips[k];
-      var who = holders(frames, k === 0 ? r.lanes : []);
-      if (k > 0) who = who.map(function (chs) { var n = k + 1; return chs.map(function (list) { return list.map(function (x) { return 'chip' + n + '-' + x; }); }); });
-      var names = [];
-      who.forEach(function (chs) { chs.forEach(function (list) { list.forEach(function (x) { if (names.indexOf(x) === -1) names.push(x); }); }); });
+      var held = yield* holdersSteps(frames, r.lanes, k);
+      var who = held.who;
+      var names = held.names;
       var from = SEQUENCE_SHARE + (1 - SEQUENCE_SHARE) * k / r.chips.length;
       var width = (1 - SEQUENCE_SHARE) / r.chips.length;
       parts = parts.concat(yield* est.estimateSteps(frames, who, names, rate, gains, function (x) { return { share: from + width * x }; }));

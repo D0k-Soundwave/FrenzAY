@@ -593,6 +593,8 @@
     if (!offer.offered) r.reasons = offer.reasons;
     return r;
   }
+  // Between its stages it yields where the paced run's time is up
+  // (core.pacedDue, UIX-023), so the fit of a long song is ended by time.
   function* exportPT3AnySteps(song, options) {
     var valid = song && typeof song === 'object' ? core.validateSong(song) : { ok: false, errors: ['there is no song'] };
     if (!valid.ok) {
@@ -604,6 +606,7 @@
     // is not offered as PT3, each limit named (pastLimits); it saves as .xay.
     var past = pastLimits(song);
     if (past.length) return formats.pt3Refused(past, { path: 'limits', fits: false });
+    if (core.pacedDue()) yield;
     // An instrument's own envelope is written as the envelope of each note
     // it starts on, as the song plays it (sequencer.js).
     song = core.withInstrumentEnvelopes(song);
@@ -615,8 +618,9 @@
     // rows where the speed changes; where that cannot play the same, the
     // fitter decides from the frames.
     var plain = core.explicitSpeeds(song);
+    if (core.pacedDue()) yield;
     var bars = !(options && options.bars === false);
-    var cells = plain ? smallestCells(plain, bars) : null;
+    var cells = plain ? yield* smallestCellsSteps(plain, bars) : null;
     if (cells) return cells;
     if (!formats.fitPT3Steps) return { ok: false, error: 'This song cannot be saved as PT3: the PT3 fitter is not loaded.', issues: [] };
     // splits and tails false: the rows alone, the samples as they are.
@@ -650,7 +654,7 @@
   // tie. A split plays every frame as the song (bars.js checks it), so the
   // file plays the same. report.bars: 'all' or 'repeats' where a split was
   // kept, else null.
-  function smallestCells(song, bars) {
+  function* smallestCellsSteps(song, bars) {
     var best = exportCells(song, bars);
     if (!best) return null;
     // An imported PT3 still in its own note table and volume table is
@@ -661,12 +665,16 @@
     }
     delete best.fromSource;
     best.report.bars = null;
-    if (!bars || !formats.splitBars) return best;
-    ['repeats', 'all'].forEach(function (mode) {
-      var split = formats.splitBars(song, mode);
+    if (!bars || !formats.splitBarsSteps) return best;
+    var modes = ['repeats', 'all'];
+    for (var i = 0; i < modes.length; i++) {
+      var mode = modes[i];
+      if (core.pacedDue()) yield;
+      var split = yield* formats.splitBarsSteps(song, mode);
+      if (split && core.pacedDue()) yield;
       var r = split ? exportCells(split, true) : null;
       if (r && r.bytes.length < best.bytes.length) { delete r.fromSource; r.report.bars = mode; best = r; }
-    });
+    }
     return best;
   }
 

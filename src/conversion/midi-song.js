@@ -383,6 +383,9 @@
       return list;
     };
 
+    // Between its stages the work yields where the paced run's time is up
+    // (core.pacedDue, UIX-023), and before each block's room check.
+    if (core.pacedDue()) yield;
     // The Tune and the Bass: one note at a time. The others struck with it
     // are kept for the Chords (below); a copy of the kept note is not.
     var spare = {};
@@ -400,6 +403,7 @@
         });
       });
     });
+    if (core.pacedDue()) yield;
     // The Chords: up to three notes a chord (four for a seventh chord), each chord to the next.
     var chords = byStart(all('chords'));
     var chordAt = {};
@@ -415,6 +419,7 @@
       chordAt[same[0].start] = same;
       spans.push([same[0].start, end]);
     });
+    if (core.pacedDue()) yield;
     // Notes struck together in the Tune or the Bass (merged channels' extra
     // notes, VCH-007, VCH-010) go to the Chords where the Chords have room
     // on that step: they join a chord starting there, up to three notes (a
@@ -483,6 +488,7 @@
         place('chords', n.start, n.end, n.note, n);
       });
     });
+    if (core.pacedDue()) yield;
     // The Drums.
     var hits = {};
     // Drum rolls (7 December 2026): where one drum's notes inside one step are 2,
@@ -530,6 +536,7 @@
         if (blk < blocks) song.patterns[blk].parts.drums.push(hit);
       });
     });
+    if (core.pacedDue()) yield;
     song.patterns.forEach(function (p) {
       ['tune', 'chords', 'bass'].forEach(function (k) { p.parts[k].sort(function (x, y) { return x.row - y.row || x.note - y.note; }); });
       p.parts.drums.sort(function (x, y) { return x.row - y.row; });
@@ -543,7 +550,7 @@
     newChords.forEach(function (st) { (byBlock[Math.floor(st / rows)] = byBlock[Math.floor(st / rows)] || []).push(st % rows); });
     var blocksWith = Object.keys(byBlock).map(Number);
     for (var q = 0; q < blocksWith.length; q++) {
-      if (q) yield { share: 0.2 * q / blocksWith.length };
+      yield { share: 0.2 * q / blocksWith.length };
       var blk = blocksWith[q];
       var gone = unheardChords(song, blk, byBlock[blk]);
       if (!gone.length) continue;
@@ -566,6 +573,7 @@
     if (count.cut) say('cut', { n: count.cut });
     (read.warnings || []).forEach(function (w) { say(w.id, w.values); });
 
+    if (core.pacedDue()) yield;
     // Range fitting: each melodic part moved by whole octaves where it must.
     var optimise = App.optimise;
     var fits = optimise.fitRange(song).filter(function (f) { return f.shift; });

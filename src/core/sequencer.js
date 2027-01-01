@@ -1809,7 +1809,7 @@
   // for playing and the WAV only; every other export calls without it.
   function sequenceSong(song, options) { return withForms(function () { return core.runSteps(sequenceOnce(song, options)); }); }
   // The same as steps (UIX-023): the play yields between positions where
-  // the paced run's time is up (core.pacedDue), so a paced export or ready
+  // the paced run's time would be passed (core.pacedDueAhead), so a paced export or ready
   // check hands the page back in the middle of a long song. The same frames
   // as sequenceSong, frame for frame.
   function* sequenceSongSteps(song, options) {
@@ -2212,7 +2212,7 @@
       // Where the song's first time through stopped (options.ahead), or null.
       var stopped = null;
       for (var position = from; position < upTo; position++) {
-        if (position > from && core.pacedDue()) yield;
+        if (position > from && core.pacedDueAhead()) yield;
         if (aheadFrames !== null && pass === 0 && frame >= aheadFrames) { stopped = position; break; }
         var patternIndex = song.positions[position];
         var pattern = song.patterns[patternIndex];
@@ -2492,9 +2492,9 @@
     var voices = first.voices;
     var wants = first.wants;
     var heard = first.heard;
-    var loopSame = !once && (kept ? sameRopes(second.chips, 0, firstRopes.chips, loopFrame) : sameFrames(second.chips, 0, first.chips, loopFrame));
+    var loopSame = !once && (kept ? sameRopes(second.chips, 0, firstRopes.chips, loopFrame) : yield* sameFramesSteps(second.chips, 0, first.chips, loopFrame));
     var carried = !once && !loopSame;
-    var settles = kept ? sameRopes(third.chips, 0, second.chips, 0) : sameFrames(third.chips, 0, second.chips, 0);
+    var settles = kept ? sameRopes(third.chips, 0, second.chips, 0) : yield* sameFramesSteps(third.chips, 0, second.chips, 0);
     if (kept) {
       // Two times through found the same are kept as the one stretch of
       // frames (they hold the same registers), so the next play finds the
@@ -2553,12 +2553,20 @@
 
   // True if stretch a (from frame aFrom to its end) holds exactly the frames
   // of stretch b from bFrom to its end, for every chip.
-  function sameFrames(a, aFrom, b, bFrom) {
+  function sameFrames(a, aFrom, b, bFrom) { return core.runSteps(sameFramesSteps(a, aFrom, b, bFrom)); }
+  // The same in steps (UIX-023): yields every SAME_PIECE frames where the
+  // paced run's time is up (core.pacedDue), so the loop's check of a long
+  // song does not hold the page in one step.
+  //   SAME_PIECE 2048 [A]: frames compared between asking the time, well
+  //   under a millisecond.
+  var SAME_PIECE = 2048;
+  function* sameFramesSteps(a, aFrom, b, bFrom) {
     for (var c = 0; c < a.length; c++) {
       var x = a[c];
       var y = b[c];
       if (x.length - aFrom !== y.length - bFrom) return false;
       for (var i = aFrom; i < x.length; i++) {
+        if ((i - aFrom) % SAME_PIECE === SAME_PIECE - 1 && core.pacedDue()) yield;
         var fx = x[i];
         var fy = y[i - aFrom + bFrom];
         for (var k = 0; k < 14; k++) if (fx[k] !== fy[k]) return false;

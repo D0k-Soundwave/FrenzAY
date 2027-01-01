@@ -28,6 +28,18 @@
   // parts and yields where it is, so that no step runs on past its time, on
   // a slow computer as on a fast one. False outside a paced run.
   core.pacedDue = function () { return due !== null && due.clock.now() >= due.until; };
+  // The same, looking one part ahead: also true where the part just done,
+  // done once more, would run past the time (the time since the last ask
+  // in this chunk, or since the chunk began). For a step whose parts are
+  // long (the sequencer's positions), so it hands back before its time is
+  // passed rather than just after it. False outside a paced run.
+  core.pacedDueAhead = function () {
+    if (due === null) return false;
+    var now = due.clock.now();
+    var part = now - (due.asked === undefined ? due.from : due.asked);
+    due.asked = now;
+    return now + part >= due.until;
+  };
 
   // ---- the one paced clock (NFR-011, UIX-023) ----------------------------
   // Every paced job of the tool is timed and handed back by this clock: the
@@ -115,9 +127,10 @@
         if (ended) return;
         try {
           if (o.stop && o.stop()) { done(resolve, STOPPED); return; }
-          var until = clock.now() + chunk;
+          var from = clock.now();
+          var until = from + chunk;
           var outer = due;
-          due = { clock: clock, until: until };
+          due = { clock: clock, until: until, from: from };
           try {
             do {
               var r = steps.next(back);

@@ -71,7 +71,11 @@
     var made = splitBarsPlayed(song, mode, options);
     return made ? made.song : null;
   }
-  function splitBarsPlayed(song, mode, options) {
+  function splitBarsPlayed(song, mode, options) { return App.core.runSteps(splitBarsPlayedSteps(song, mode, options)); }
+  // The same in steps (UIX-023): the two plays and their comparison yield
+  // where the paced run's time is up (core.pacedDue), so the PT3 fit's bar
+  // split does not hold the page for a whole play.
+  function* splitBarsPlayedSteps(song, mode, options) {
     var core = App.core;
     var o = options || {};
     if (!song || !song.positions || !song.positions.length) return null;
@@ -177,18 +181,28 @@
     if (!App.core.playsOnce(song)) out.loopPosition = loopPosition;
     // The tempo runs stay fitted to the song's own blocks (EDT-020).
     if (!(out.tempoBlocks > 0)) out.tempoBlocks = core.blockLength(song);
-    var played = core.sequenceSong(out);
-    if (!samePlay(played, o.played || core.sequenceSong(song))) return null;
+    var played = yield* core.sequenceSongSteps(out);
+    var own = o.played || (yield* core.sequenceSongSteps(song));
+    if (!(yield* samePlaySteps(played, own))) return null;
     return { song: out, played: played };
   }
+  function* splitBarsSteps(song, mode, options) {
+    var made = yield* splitBarsPlayedSteps(song, mode, options);
+    return made ? made.song : null;
+  }
 
-  // The same frames on every chip, the same loop and the same events.
-  function samePlay(a, b) {
+  // The same frames on every chip, the same loop and the same events;
+  // yields every SAME_PIECE frames where the paced run's time is up.
+  //   SAME_PIECE 2048 [A]: frames compared between asking the time, well
+  //   under a millisecond.
+  var SAME_PIECE = 2048;
+  function* samePlaySteps(a, b) {
     if (a.frames.length !== b.frames.length || a.loopFrame !== b.loopFrame) return false;
     if (a.loop.carried !== b.loop.carried || a.loop.settles !== b.loop.settles) return false;
     if (a.chips.length !== b.chips.length) return false;
     for (var k = 0; k < a.chips.length; k++) {
       for (var i = 0; i < a.chips[k].length; i++) {
+        if (i % SAME_PIECE === SAME_PIECE - 1 && App.core.pacedDue()) yield;
         var x = a.chips[k][i];
         var y = b.chips[k][i];
         if (x.length !== y.length) return false;
@@ -201,5 +215,6 @@
 
   formats.splitBars = splitBars;
   formats.splitBarsPlayed = splitBarsPlayed;
+  formats.splitBarsSteps = splitBarsSteps;
   formats.barRows = barRows;
 })();

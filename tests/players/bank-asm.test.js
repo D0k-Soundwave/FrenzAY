@@ -89,11 +89,12 @@ describe('the bank build exported (15.6, help text AO)', () => {
     if (z80.assemblerPath()) expect(checked).toBeGreaterThan(0);
   });
 
-  it('every part the stub can have: events, the music volume, the song apart; both forms, bank 6', () => {
+  it('every part the stub can have: events, the music volume, the song apart; bank 6', () => {
     const s = JSON.parse(JSON.stringify(fixture('effects')));
     s.patterns.forEach((p) => { p.events = [{ row: 0, value: 9 }]; });
     let checked = 0;
-    for (const o of [{ fade: true }, { songAddress: 40000 }, { fade: true, songAddress: 52000 }]) {
+    const ways = [{ fade: true }, { songAddress: 40000 }, { fade: true, songAddress: 52000 }];
+    for (const o of ways) {
       const x = F.exportGame(s, Object.assign({ target: 'ZX128', bank: 6, prefix: 'm_', t }, o));
       expect(x.ok, JSON.stringify(o)).toBe(true);
       for (const [tool, assemble] of tools) {
@@ -110,7 +111,8 @@ describe('the bank build exported (15.6, help text AO)', () => {
       }
       if (o.songAddress) expect(Array.from(x.song)).toEqual(Array.from(x.game.songBin));
     }
-    if (z80.assemblerPath()) expect(checked).toBeGreaterThan(3);
+    // sjasmplus assembles every way (pasmo too, where it is installed).
+    if (z80.assemblerPath()) expect(checked).toBeGreaterThanOrEqual(ways.length);
   });
 
   it('with sound effects (16.2): the stub\'s Effect entry and its two bytes named in the header; both parts assemble to their binaries', () => {

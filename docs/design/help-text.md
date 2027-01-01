@@ -2596,6 +2596,19 @@ Approved by the design side on 5 December 2026 from a list of every `placeholder
 | `start-choice.trackers` | "I use trackers" |
 | `start-choice.trackers.points` | "Time runs top to bottom\ |
 | `start-choice.trackers.sub` | "Classic layout" |
+
+Front page (UIX-046, 1 January 2027; board desktop-221):
+| `front.title` | "Welcome to {app}" |
+| `front.tracker` | "Straight to the tracker" |
+| `front.tracker.sub` | "Opens your last song, or an empty one" |
+| `front.tracker.hover` | "Goes straight to the tracker with the song you last worked on, or an empty song if there is none." |
+| `front.choices` | "Choices" |
+| `front.choices.sub` | "How you like to work, styles, examples, opening a song, bringing music in" |
+| `front.choices.hover` | "Shows every way to start: your way of working, a style, an example, a song of yours or music from another tool." |
+| `front.remember` | "Remember my choice" |
+| `front.remember.hover` | "Next time, {app} goes straight to the way you pick now. File > Start page brings this page back." |
+| `settings.front.remember` | "Remember my choice on the front page" |
+The first-visit question (`start-choice.*`) becomes the top of Choices, not a page of its own; its Skip button goes (the front page's two buttons replace it).
 | `start.demo.playing` | "Playing the demo. Press to stop it." |
 | `start.sample.stop` | "Stop the sample of {style}" |
 | `update.ready` | (removed 23 December 2026, PLT-007: no update notice) |

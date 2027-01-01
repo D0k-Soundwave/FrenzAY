@@ -58,10 +58,14 @@ describe('the game build in steps', () => {
       let inStep = 0;
       let most = 0;
       const steps = F.buildGameSteps(song, OPTIONS);
-      counted(core, 'sequenceSong', () => { inStep++; if (inStep > most) most = inStep; }, () => {
-        let r = steps.next();
-        while (!r.done) { inStep = 0; r = steps.next(); }
-        expect(r.value.ok).toBe(true);
+      // A song is sequenced the whole way or in steps of the paced clock (pacedDue); either way it is counted when it starts.
+      const note = () => { inStep++; if (inStep > most) most = inStep; };
+      counted(core, 'sequenceSong', note, () => {
+        counted(core, 'sequenceSongSteps', note, () => {
+          let r = steps.next();
+          while (!r.done) { inStep = 0; r = steps.next(); }
+          expect(r.value.ok).toBe(true);
+        });
       });
       expect(most).toBe(1);
     });

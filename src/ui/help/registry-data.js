@@ -5415,6 +5415,180 @@
     "what": "The same sounds, drums, chords and tempo, with no tune: write your own.",
     "units": "",
     "terms": []
+   },
+   "imported.drums-inside": {
+    "title": "This song's drums are inside its parts.",
+    "what": "This song came from a tracker, so its drum hits sit inside the parts that play them. The drum boxes show and change them where they are.",
+    "units": "",
+    "terms": []
+   },
+   "imported.show-part": {
+    "title": "{label}",
+    "what": "Opens the part that holds most of this song's drum hits.",
+    "units": "",
+    "terms": []
+   },
+   "imported.everywhere": {
+    "title": "everywhere in this part",
+    "what": "Changes the sound on every note of this sound in the part.",
+    "units": "",
+    "terms": []
+   },
+   "imported.chosen-notes": {
+    "title": "the notes chosen",
+    "what": "Changes the sound only on the notes you chose.",
+    "units": "",
+    "terms": []
+   },
+   "imported.take-off": {
+    "title": "Take it off",
+    "what": "Takes this movement off the note. The note keeps its pitch, length and sound. Pro view can change the movement instead.",
+    "units": "",
+    "terms": []
+   },
+   "imported.drum-row": {
+    "title": "Drums",
+    "what": "The drum hits of this song, on their own row at the foot of the roll. Each hit shows its drum's name.",
+    "units": "",
+    "terms": []
+   },
+   "imported.this-song": {
+    "title": "This song",
+    "what": "The sounds this song came with, each under its kind. Change any of them for a library sound, or keep one in My sounds.",
+    "units": "",
+    "terms": []
+   },
+   "note.ends": {
+    "title": "Ends",
+    "what": "How the note ends: at once, or fading out.",
+    "units": "",
+    "terms": []
+   },
+   "note.ends.stop": {
+    "title": "Stops at once",
+    "what": "The note goes silent the moment it ends. New notes start this way.",
+    "units": "",
+    "terms": []
+   },
+   "note.ends.fade-sound": {
+    "title": "Fades out with the sound's fade",
+    "what": "When the note ends, it fades to silence over its sound's own fade.",
+    "units": "",
+    "terms": []
+   },
+   "note.ends.fade-own": {
+    "title": "Fades out with the note's own fade",
+    "what": "The note fades at its own pace, set in Pro view, instead of its sound's fade. Drag the handle on its tail to fade it over an exact length instead.",
+    "units": "",
+    "terms": []
+   },
+   "note.fade": {
+    "title": "{label}",
+    "what": "The fade: the note falls silent at the tip. Drag the handle to set where the fade starts.",
+    "units": "",
+    "terms": []
+   },
+   "note.fade.menu": {
+    "title": "Fade out...",
+    "what": "Fades out the notes still sounding at a point you choose.",
+    "units": "",
+    "terms": []
+   },
+   "tracker.note.off": {
+    "title": "R--",
+    "what": "Off: the note goes silent at once. Key A.",
+    "units": "",
+    "terms": []
+   },
+   "tracker.note.release": {
+    "title": "R~~",
+    "what": "Release: the note fades out with its sound's fade. Key Shift+A.",
+    "units": "",
+    "terms": []
+   },
+   "tracker.note.release-own": {
+    "title": "{label}",
+    "what": "Release with this note's own fade: one step down every {n} frames, as a sound's fade does. Keys 1 to F set it; 0 goes back to the sound's fade.",
+    "units": "",
+    "terms": []
+   },
+   "tracker.note.release-exact": {
+    "title": "R~L",
+    "what": "Release with a fade drawn on the note: silent exactly {n} frames after the release. The inspector shows and changes the frames. Keys 1 to F turn it into a rate fade; 0 goes back to the sound's fade.",
+    "units": "",
+    "terms": []
+   },
+   "inspector.fade.exact": {
+    "title": "This note's drawn fade",
+    "what": "The note falls silent exactly this many frames after its release. Change the number to change it.",
+    "units": "",
+    "terms": []
+   },
+   "inspector.fade.use-sound": {
+    "title": "Use the sound's fade",
+    "what": "Drops this note's own fade, so it fades with its sound again. Key 0.",
+    "units": "",
+    "terms": []
+   },
+   "over.typed": {
+    "title": "When a note lands on a longer one",
+    "what": "What a note you type does to a note already sounding on that channel. Kept on this device, not in your songs.",
+    "units": "",
+    "terms": []
+   },
+   "over.typed.replace": {
+    "title": "Replace",
+    "what": "The new note cuts the old one short.",
+    "units": "",
+    "terms": []
+   },
+   "over.typed.over": {
+    "title": "Play over",
+    "what": "The new note is heard on top for its full length. The old note runs on silently underneath and comes back in time where the new one ends.",
+    "units": "",
+    "terms": []
+   },
+   "over.menu.over": {
+    "title": "Play over",
+    "what": "Moves this note into a spare column of its channel, so it plays over the note under it for its full length.",
+    "units": "",
+    "terms": []
+   },
+   "over.menu.replace": {
+    "title": "Replace",
+    "what": "Puts this note back in the channel's own line. It cuts the note under it short.",
+    "units": "",
+    "terms": []
+   },
+   "repeat.ownCopy": {
+    "title": "Make this repeat its own copy",
+    "what": "Copies the block for this one place, so you can change it without changing the other repeats.",
+    "units": "",
+    "terms": []
+   },
+   "menu.pattern.reverse": {
+    "title": "Reverse",
+    "what": "Plays the chosen notes backwards, in one of two ways. One undo step.",
+    "units": "",
+    "terms": []
+   },
+   "menu.pattern.reverse.notes": {
+    "title": "Notes backwards",
+    "what": "Each note keeps its length. Plays the tune backwards.",
+    "units": "",
+    "terms": []
+   },
+   "menu.pattern.paste-reversed": {
+    "title": "Paste reversed",
+    "what": "Pastes what you copied backwards, in one of the same two ways.",
+    "units": "",
+    "terms": []
+   },
+   "settings.undo-steps": {
+    "title": "Undo steps",
+    "what": "The most changes you can take back, from 10 to 600. A very large song may keep fewer, to save memory. Kept on this device, not in your songs.",
+    "units": "",
+    "terms": []
    }
   };
 })();

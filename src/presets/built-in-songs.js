@@ -91,6 +91,37 @@
     ]
   };
 
+  // New arrangements (batch 3): the same tune, sound and style as the live
+  // song, at a tempo where both machines' tapes are smaller than the live
+  // song's: Deep space at 91 beats a minute (was 90), Boss fight at 167
+  // (was 165).
+  var deepSpace = {
+    id: 'deep-space', title: 'Deep space',
+    source: 'An original tune; this arrangement is new and CC0 1.0',
+    style: 'sciFi', key: 'Am', time: '4/4', tempo: 91, fill: { bass: 'steady', chords: 'held' }, beat: 'sci-fi-pulse',
+    order: ['Intro', 'A', 'B', 'A', 'Outro'], loop: 'Intro',
+    blocks: [
+      { name: 'Intro', bars: ['@A.1', '@A.2', '@A.3', '@A.4'], like: 'A', tuneOff: true, off: ['drums'] },
+      { name: 'A', bars: ['Am | E5:12 D5:4', 'Bb | F5:12 E5:2 D5:2', 'Am | E5:8 A4:8', 'G | B4:8 D5:4 G5:4'] },
+      { name: 'B', bars: ['Am | A5:16', 'Bb | Bb5:8 A5:4 F5:4', 'Am | E5:16', 'G | D5:8 B4:8'] },
+      { name: 'Outro', bars: ['Am | A4:32', 'Am | ='], off: ['drums'] }
+    ]
+  };
+  var bossFight = {
+    id: 'boss-fight', title: 'Boss fight',
+    source: 'An original tune; this arrangement is new and CC0 1.0',
+    style: 'gameLoop', key: 'Em', time: '4/4', tempo: 167, sounds: { chords: 'padArp2', bass: 'bassBuzz8' }, fill: { bass: 'octaves', chords: 'pulse' }, beat: 'break-1',
+    order: ['Intro', 'A', 'A', 'B', 'A'], loop: 'A',
+    blocks: [
+      { name: 'Intro', bars: ['Em |', 'Em |'], off: ['chords'] },
+      { name: 'A', bars: [
+        'Em | E5:2 E5:2 G5:2 E5:2 B5:4 A5:2 G5:2', 'C | E5:2 E5:2 G5:2 E5:2 C6:4 B5:2 A5:2',
+        'D | D5:2 F#5:2 A5:2 D6:4 C6:2 B5:2 A5:2', 'B | B5:4 A5:2 G5:2 F#5:4 D#5:4'
+      ] },
+      { name: 'B', bars: ['Em | E6:8 D6:4 B5:4', 'C | C6:8 B5:4 G5:4', 'D | A5:4 F#5:4 D5:4 A5:4', 'B | B5:16; drums=snare-roll'] }
+    ]
+  };
+
   presets.builtInSongs = {
     list: [
       // Batch 1: the demo and the two starters that play once.
@@ -106,15 +137,15 @@
       entry('envelope-dance', 'example', 'demoTune', 'songs.examples.envelope-dance', 2, 'remade'),
       entry('neon-drive', 'example', 'synthwave', 'songs.examples.neon-drive', 2, 'remade'),
       entry('cold-city', 'example', 'darkwave', 'songs.examples.cold-city', 2, 'remade'),
-      // Batch 3.
-      entry('deep-space', 'example', 'sciFi', 'songs.examples.deep-space', 3),
-      entry('red-alert', 'example', 'sciFi', 'songs.examples.red-alert', 3),
-      entry('press-start', 'example', 'gameLoop', 'songs.examples.press-start', 3),
-      entry('level-1', 'example', 'gameLoop', 'songs.examples.level-1', 3),
-      entry('boss-fight', 'example', 'gameLoop', 'songs.examples.boss-fight', 3),
-      entry('gameLevel', 'purpose starter', 'gameLoop', 'purposeStarters.gameLevel', 3),
-      entry('loadingScreen', 'purpose starter', 'gameLoop', 'purposeStarters.loadingScreen', 3),
-      entry('titleTune', 'purpose starter', 'gameLoop', 'purposeStarters.titleTune', 3),
+      // Batch 3: five example songs and three looping purpose starters.
+      entry('deep-space', 'example', 'sciFi', 'songs.examples.deep-space', 3, 'new', deepSpace),
+      entry('red-alert', 'example', 'sciFi', 'songs.examples.red-alert', 3, 'remade'),
+      entry('press-start', 'example', 'gameLoop', 'songs.examples.press-start', 3, 'remade'),
+      entry('level-1', 'example', 'gameLoop', 'songs.examples.level-1', 3, 'remade'),
+      entry('boss-fight', 'example', 'gameLoop', 'songs.examples.boss-fight', 3, 'new', bossFight),
+      entry('gameLevel', 'purpose starter', 'gameLoop', 'purposeStarters.gameLevel', 3, 'remade'),
+      entry('loadingScreen', 'purpose starter', 'gameLoop', 'purposeStarters.loadingScreen', 3, 'remade'),
+      entry('titleTune', 'purpose starter', 'gameLoop', 'purposeStarters.titleTune', 3, 'remade'),
       // Batch 4.
       entry('bossFight', 'purpose starter', 'gameLoop', 'purposeStarters.bossFight', 4),
       entry('reggaeSka', 'starter tune', 'reggaeSka', 'starterTunes.reggaeSka', 4),

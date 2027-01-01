@@ -64,13 +64,13 @@ describe('the built-in songs list (FMT-029)', () => {
       expect([null, 'remade', 'new'].includes(e.route), e.id).toBe(true);
     });
   });
-  it('batches 1 and 2 are done: the demo, the two starters that play once and eight example songs', () => {
-    expect(B.done().map((e) => e.id)).toEqual(['demo', 'jingle', 'levelComplete', 'ode-to-joy', 'irish-washerwoman', 'wiegenlied', 'toccata', 'infernal-galop', 'envelope-dance', 'neon-drive', 'cold-city']);
+  it('batches 1 to 3 are done: the demo, the purpose starters but one, and thirteen example songs', () => {
+    expect(B.done().map((e) => e.id)).toEqual(['demo', 'jingle', 'levelComplete', 'ode-to-joy', 'irish-washerwoman', 'wiegenlied', 'toccata', 'infernal-galop', 'envelope-dance', 'neon-drive', 'cold-city', 'deep-space', 'red-alert', 'press-start', 'level-1', 'boss-fight', 'gameLevel', 'loadingScreen', 'titleTune']);
     expect(P.purposeStarters.list.filter((d) => !d.loops).map((d) => d.id)).toEqual(['jingle', 'levelComplete']);
   });
   it('a new arrangement is the same tune in the same style and length, with no problems, and CC0 1.0', () => {
     const news = LIST.filter((e) => e.route === 'new');
-    expect(news.map((e) => e.id)).toEqual(['irish-washerwoman', 'wiegenlied', 'infernal-galop']);
+    expect(news.map((e) => e.id)).toEqual(['irish-washerwoman', 'wiegenlied', 'infernal-galop', 'deep-space', 'boss-fight']);
     LIST.forEach((e) => expect(!!e.song, e.id).toBe(e.route === 'new'));
     news.forEach((e) => {
       const was = P.songs.examples.find((d) => d.id === e.id);

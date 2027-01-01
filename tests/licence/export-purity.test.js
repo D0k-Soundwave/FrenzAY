@@ -126,15 +126,25 @@ describe.skipIf(!hasPlayers)('exported files (active from M5)', () => {
         }
         // A packed code block (since M5.11, compact-player-spec.md 15.5) is looked at unpacked; the
         // unpacker after it is checked for text with the rest of the file.
-        // The blocks: the BASIC loader, the code, the screen (EXP-015), then any banks.
-        expect(z80.readHeader(blocks[4]).param1, what).toBe(16384);
-        const screenText = Buffer.from(blocks[5].data).toString('latin1');
+        // The blocks: the BASIC loader, the code with the screen packed at its
+        // end (EXP-015), then any banks; the screen a block of its own only
+        // where its packed bytes would pass #C000 after the code's unpacker.
+        const inCode = r.packed ? r.packed.screen : 0;
+        if (!inCode) {
+          const top = r.packed && r.packed.main ? r.packed.usr + r.packed.unpacker : sp.origin + sp.code.length;
+          expect(top + App.formats.packBytes(blocks[5].data).length, what + ': no room for the screen in the code').toBeGreaterThan(0xc000);
+          expect(z80.readHeader(blocks[4]).param1, what).toBe(16384);
+        }
+        const screenBytes = inCode ? App.formats.unpackBytes(blocks[3].data.subarray(blocks[3].data.length - inCode)).bytes : blocks[5].data;
+        expect(screenBytes.length, what).toBe(6912);
+        const screenText = Buffer.from(screenBytes).toString('latin1');
         for (const s of ['GPL', 'BSD', 'License', 'Licence', 'http', 'www.', 'Copyright', '(c)', name]) expect(screenText, what + ' screen ' + s).not.toContain(s);
         // After the player and the song's data the code holds the song bar (bar.asm, our own) and nothing else.
         expect(r.bar.made, what).toBe(true);
         expect(sp.code.length + sp.banks.reduce((n, b) => n + b.bytes.length, 0), what).toBe(sp.bytes + r.bar.size);   // sp.bytes counts the banks too
         const block = blocks[3].data;
-        const code = r.packed && r.packed.main ? App.formats.unpackBytes(block.subarray(0, r.packed.packed)).bytes : block;
+        // (not packed: the code as it is, then the unpacker and the packed screen)
+        const code = r.packed && r.packed.main ? App.formats.unpackBytes(block.subarray(0, r.packed.packed)).bytes : inCode ? block.subarray(0, block.length - inCode - r.packed.unpacker) : block;
         if (r.packed && r.packed.main) {
           const ctext = Buffer.from(code).toString('latin1') + Buffer.from(block.subarray(r.packed.packed)).toString('latin1');
           for (const s of ['GPL', 'BSD', 'License', 'Licence', 'http', 'www.', 'Copyright', '(c)', name]) expect(ctext, what + ' unpacked ' + s).not.toContain(s);
@@ -154,14 +164,14 @@ describe.skipIf(!hasPlayers)('exported files (active from M5)', () => {
         expect(Array.from(code.subarray(start)), what).toEqual(Array.from(sp.code));
         // Each bank block is the stream's bytes, packed or as they are.
         sp.banks.forEach((b, i) => {
-          const d = blocks[6 + i].data;
+          const d = blocks[(inCode ? 4 : 6) + i].data;
           const bytes = d.length < b.bytes.length ? App.formats.unpackBytes(d).bytes : d;
           expect(Array.from(bytes), what).toEqual(Array.from(b.bytes));
           const btext = Buffer.from(bytes).toString('latin1');
           for (const s of ['GPL', 'BSD', 'License', 'Licence', 'http', 'www.', 'Copyright', '(c)', name]) expect(btext, what + ' bank ' + s).not.toContain(s);
         });
         if (sp.banks.length) expect(banksPacked, what + ': the bank blocks packed').toBe(true);
-        expect(blocks.length, what).toBe(6 + sp.banks.length);
+        expect(blocks.length, what).toBe((inCode ? 4 : 6) + sp.banks.length);
         seen.push(sp.playerKey || sp.form);
       }
     }

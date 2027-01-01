@@ -376,9 +376,15 @@ function checkAppAssembler(sourcesText) {
     cases.push(['compact.asm', Object.assign({ GAME: true, ORIGIN: 33333, WORK: 0xd000, EFFECTS: true }, d)]);
   }
   cases.push(['unpack.asm', { ORIGIN: 40000, PACKED: 39000, DEST: 24576, GO: 24576 }]);
+  // With the loading screen packed (EXP-015): alone, and with the song apart.
+  cases.push(['unpack.asm', { ORIGIN: 40000, PACKED: 39000, DEST: 24576, GO: 24576, SCREEN: 40100 }],
+    ['unpack.asm', { ORIGIN: 40000, PACKED: 39000, DEST: 24576, GO: 24576, PACKED2: 45000, DEST2: 50000, SCREEN: 40100 }],
+    ['unpack.asm', { ORIGIN: 40000, PACKED: 40100, DEST: 16384, GO: 24576, HIDE: true }]);
   // Line 1 of a one-block .tap (mixed-player-spec.md 10.2): addressed from BC, packed or copied, with and without the song apart.
   cases.push(['unpack.asm', { ORIGIN: 23760, FROM_BC: true, DEST: 32768, GO: 32768 }],
     ['unpack.asm', { ORIGIN: 23760, FROM_BC: true, DEST: 32768, GO: 32768, PACKED2: 1234, DEST2: 50000 }],
+    ['unpack.asm', { ORIGIN: 23760, FROM_BC: true, DEST: 32768, GO: 32768, SCREEN: 2345 }],
+    ['unpack.asm', { ORIGIN: 23760, FROM_BC: true, DEST: 32768, GO: 32768, PACKED2: 1234, DEST2: 50000, SCREEN: 2345 }],
     ['unpack.asm', { ORIGIN: 23760, FROM_BC: true, DEST: 32768, GO: 32768, COPY: 4321 }],
     ['unpack.asm', { ORIGIN: 23760, FROM_BC: true, DEST: 32768, GO: 32768, COPY: 4321, DEST2: 50000, COPY2: 999 }]);
   // The song bar of the listening tape (EXP-015): on its own, and called from each program loop.

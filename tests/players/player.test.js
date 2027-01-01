@@ -94,8 +94,9 @@ describe('the program in the .tap (stream-player-spec.md section 8)', () => {
   it('the BASIC loader clears below the code, loads it and starts it, by itself on loading', () => {
     const r = exportTap(pt3('moonlight.pt3'), { target: 'ZX128', name: 'moonlight' });
     const blocks = z80.readTap(r.bytes);
-    // The loader, the code, then the screen (EXP-015: LOAD "" SCREEN$ after the code, the border black).
-    expect(blocks.length).toBe(6);
+    // The loader and the code, the screen packed in it (EXP-015: unpacked
+    // first by the code's own unpacker; the border black).
+    expect(blocks.length).toBe(4);
     const head = z80.readHeader(blocks[0]);
     expect(head.type).toBe(0);
     expect(head.param1).toBe(10);
@@ -105,14 +106,13 @@ describe('the program in the .tap (stream-player-spec.md section 8)', () => {
     // past where the unpacked ones will, and USR starts the unpacker after
     // them, which unpacks to 24,576 and goes on there. CLEAR is unchanged.
     expect(r.packed).not.toBe(null);
-    expect(z80.readBasic(blocks[1].data)).toEqual([{ op: 'BORDER', value: 0 }, { op: 'CLEAR', value: 24575 }, { op: 'LOADCODE' }, { op: 'LOADSCREEN' }, { op: 'USR', value: r.packed.usr }]);
-    const screen = z80.readHeader(blocks[4]);
-    expect([screen.type, screen.param1, screen.length]).toEqual([3, 16384, 6912]);
-    expect(blocks[5].data.length).toBe(6912);
+    expect(z80.readBasic(blocks[1].data)).toEqual([{ op: 'BORDER', value: 0 }, { op: 'CLEAR', value: 24575 }, { op: 'LOADCODE' }, { op: 'USR', value: r.packed.usr }]);
     const code = z80.readHeader(blocks[2]);
     expect(code.type).toBe(3);
     expect(code.param1).toBe(r.packed.load);
-    expect(code.length).toBe(r.packed.packed + r.packed.unpacker);
+    expect(code.length).toBe(r.packed.packed + r.packed.unpacker + r.packed.screen);
+    // the screen's packed bytes after the unpacker unpack to the 6,912 bytes of the picture
+    expect(App.formats.unpackBytes(blocks[3].data.subarray(r.packed.packed + r.packed.unpacker)).bytes.length).toBe(6912);
     expect(r.packed.usr).toBe(r.packed.load + r.packed.packed);
     expect(r.packed.load + r.packed.packed).toBe(24576 + r.spectrum.bytes + r.bar.size + r.packed.margin);   // the code: player, song, then the song bar (EXP-015)
     expect(Array.from(App.formats.unpackBytes(blocks[3].data.subarray(0, r.packed.packed)).bytes)).toEqual(Array.from(r.spectrum.code));
@@ -158,9 +158,10 @@ describe('the program in the .tap (stream-player-spec.md section 8)', () => {
     expect(r.form).toBe('stream');
     expect(r.spectrum.banks.length).toBeGreaterThan(1);
     const blocks = z80.readTap(r.bytes);
-    expect(blocks.length).toBe(6 + r.spectrum.banks.length);   // the loader, the code, the screen (EXP-015), the banks
+    expect(blocks.length).toBe(4 + r.spectrum.banks.length);   // the loader, the code with the screen packed in it (EXP-015), the banks
     // USR starts the unpacker where the first code block is packed (since M5.11).
-    expect(z80.readBasic(blocks[1].data)).toEqual([{ op: 'BORDER', value: 0 }, { op: 'CLEAR', value: 24319 }, { op: 'LOADCODE' }, { op: 'LOADSCREEN' }, { op: 'USR', value: r.packed ? r.packed.usr : 24320 }]);
+    expect(r.packed.screen).toBeGreaterThan(0);
+    expect(z80.readBasic(blocks[1].data)).toEqual([{ op: 'BORDER', value: 0 }, { op: 'CLEAR', value: 24319 }, { op: 'LOADCODE' }, { op: 'USR', value: r.packed.usr }]);
     const want = appFrames(song, 'ZX128');
     // Since the bank blocks may be packed (compact-player-spec.md 15.5),
     // the bank loader unpacks them first: the frames before the music

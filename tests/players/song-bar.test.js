@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The song bar on the listening tape's screen (EXP-015, board desktop-216c
 // variant A, the shape of desktop-216d way 3): the .tap's loader sets the
-// border black and loads the code, then the standard screen as SCREEN$ (last,
-// so that it covers the ROM's "Bytes:" line), with the bar's colours, centre
+// border black and loads the code, which carries the standard screen packed
+// (EXP-015: the code's own unpacker unpacks it first, its colours black until
+// its own come, so it shows whole at once and covers the ROM's "Bytes:"
+// line; as SCREEN$, last, only where nothing is packed), with the bar's colours, centre
 // line and the clock at the song's length drawn in (and, for a song that
 // loops, the infinity mark right of the bar), and the player's program calls the
 // bar's routine (src/players/bar.asm) once a frame. Run in the test-only
@@ -22,6 +24,7 @@
 'use strict';
 const { describe, it, expect, load } = require('../helpers/harness.js');
 const z80 = require('../helpers/z80-harness.js');
+const { firstPlayIndex } = require('../helpers/player-runs.js');
 const { pt3, fixture } = require('../helpers/golden-songs.js');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -148,6 +151,13 @@ function screenBlock(bytes) {
   const at = blocks.findIndex((b) => b.flag === 0 && b.data.length === 17 && z80.readHeader(b).param1 === 16384 && z80.readHeader(b).length === 6912);
   return blocks[at + 1].data;
 }
+// The picture a tape shows: the screen memory when its program starts (the
+// screen packed in the code unpacked by then, EXP-015; or loaded as SCREEN$).
+function shownScreen(r, target) {
+  const run = z80.runTap(r.bytes, { model: MODEL[target], frames: 30, snapAt: r.spectrum.entries.program });
+  expect(run.snap === null, 'the program never started').toBe(false);
+  return run.snap;
+}
 const starter = (id) => App.ui.startModel.buildStarterTune(App.presets.starterTunes.list.find((d) => d.id === id));
 
 // Runs a .tap, keeping the screen after every frame (its 6,912 bytes) and
@@ -161,8 +171,10 @@ function runWithScreens(r, target, frames, keyAt) {
   return { run, screens, calls };
 }
 // The first frame of the music (the frame of Play's first call), as
-// tests/players/player.test.js finds it: a packed tape unpacks first.
-function firstFrame(run, packed) {
+// tests/players/player.test.js finds it: a packed tape unpacks first. The
+// one complete player (EXP-044): from its first Play, as player-runs.js finds it.
+function firstFrame(run, packed, form) {
+  if (form === 'mixed') return firstPlayIndex(run);
   let f = 0;
   while (f < run.frameWrites.length && !run.frameWrites[f].length) f++;
   const w = run.frameWrites[f] || [];
@@ -223,24 +235,26 @@ const APPROVED = ['.###.#...##..###.#.###..##...#.###.', '..#...##....#....#....
   '.###.#...##....####.#...##...#.###.', '#####....#...#...#...#....#....#...', '.###.#...##...#.###.#...##...#.###.',
   '.###.#...##...#.####....#...#..##..'];
 
-describe('the tape: the code with the bar after it, then the screen loaded as SCREEN$, last', () => {
-  it('the loader is BORDER 0, CLEAR, LOAD "" CODE, LOAD "" SCREEN$, RANDOMIZE USR; the screen is the picture with the bar drawn in, nothing else changed', () => {
+describe('the tape: the code with the bar after it, and the screen packed in it', () => {
+  it('the loader is BORDER 0, CLEAR, LOAD "" CODE, RANDOMIZE USR; the screen shown is the picture with the bar drawn in, nothing else changed', () => {
     const picture = App.presets.tapeScreen();
     expect(picture.length).toBe(6912);
     for (const target of TARGETS) {
       const r = F.exportTap(pt3('summer.pt3'), { target, name: 'x' });
       const blocks = z80.readTap(r.bytes);
       const basic = z80.readBasic(blocks[1].data);
-      expect(basic.map((s) => s.op)).toEqual(['BORDER', 'CLEAR', 'LOADCODE', 'LOADSCREEN', 'USR']);
+      expect(basic.map((s) => s.op)).toEqual(['BORDER', 'CLEAR', 'LOADCODE', 'USR']);
       // the border black (the approved tapes)
       expect(basic[0].value).toBe(0);
       expect(z80.runTap(r.bytes, { model: MODEL[target], frames: 2 }).border).toBe(0);
-      expect(blocks.length).toBe(6);
+      expect(blocks.length).toBe(4);
       const c = z80.readHeader(blocks[2]);
-      expect([c.type, c.param1]).toEqual([3, r.packed ? r.packed.load : r.spectrum.origin]);
-      const h = z80.readHeader(blocks[4]);
-      expect([h.type, h.length, h.param1]).toEqual([3, 6912, 16384]);
-      const scr = blocks[5].data;
+      expect([c.type, c.param1]).toEqual([3, r.packed.load]);
+      // the code block ends with the screen packed by our own packer (EXP-015)
+      const packedScreen = F.packBytes(screenBlock(F.exportTap(pt3('summer.pt3'), { target, name: 'x', pack: false }).bytes));
+      expect(r.packed.screen).toBe(packedScreen.length);
+      expect(Array.from(blocks[3].data.subarray(blocks[3].data.length - packedScreen.length))).toEqual(Array.from(packedScreen));
+      const scr = shownScreen(r, target);
       // outside character rows 14 and 15 (pixel rows 112 to 127), the picture as it is
       for (let y = 0; y < 192; y++) {
         if (y >= 112 && y < 128) continue;
@@ -279,13 +293,13 @@ describe('the tape: the code with the bar after it, then the screen loaded as SC
     }
   });
 
-  it('the .tzx is the same tape: the screen block and the bar ride along unchanged', () => {
+  it('the .tzx is the same tape: the code block with the screen and the bar rides along unchanged', () => {
     const tap = F.exportTap(pt3('summer.pt3'), { target: 'ZX128', name: 'x' }).bytes;
     const blocks = F.tapeBlocks(tap);
-    expect(blocks.length).toBe(6);
+    expect(blocks.length).toBe(4);
     const tzx = F.tzxFromTap(tap);
     expect(tzx.length).toBe(10 + tap.length + 3 * blocks.length);
-    // every block as in the .tap, in its order: the screen's two blocks fifth and sixth
+    // every block as in the .tap, in its order
     let at = 10;
     for (let i = 0; i < blocks.length; i++) {
       const len = tzx[at + 3] | (tzx[at + 4] << 8);
@@ -295,13 +309,15 @@ describe('the tape: the code with the bar after it, then the screen loaded as SC
     expect(at).toBe(tzx.length);
   });
 
-  // The order of every listening tape (EXP-015): the loader, the code (and
-  // the song's own block where it is placed apart), the screen, then any
-  // bank blocks, which the code loads itself, headerless: the screen is the
-  // last block with a header, so nothing the ROM prints is left on it. The
-  // .tzx holds the same blocks in the same order. (A tape of several songs
-  // is not made yet, J17j; each song's tape is this one.)
-  it('every listening .tap and .tzx: the code first, the screen last of the blocks BASIC loads', () => {
+  // The order of every listening tape (EXP-015): the loader, the code with
+  // the screen packed in it (and the song's own block where it is placed
+  // apart), then any bank blocks, which the code loads itself, headerless;
+  // the screen unpacks after every block with a header has loaded, so
+  // nothing the ROM prints is left on it. Where nothing is packed the
+  // screen is a block of its own, the last block with a header. The .tzx
+  // holds the same blocks in the same order. (A tape of several songs is
+  // not made yet, J17j; each song's tape is this one.)
+  it('every listening .tap and .tzx: the code first, the screen in it or last of the blocks BASIC loads', () => {
     const SONGS = CASES.concat([['summer.pt3, not packed', () => pt3('summer.pt3'), { pack: false }],
       ['the song apart, not packed', () => pt3('summer.pt3'), { songAddress: 50000, pack: false }]]);
     let n = 0;
@@ -313,16 +329,22 @@ describe('the tape: the code with the bar after it, then the screen loaded as SC
         const blocks = z80.readTap(r.bytes);
         const heads = blocks.map((b, i) => (b.flag === 0 ? i : -1)).filter((i) => i >= 0);
         const codes = r.spectrum.songBlock ? 2 : 1;
-        expect(heads.length, what).toBe(2 + codes);
+        // packed: the screen in the code block; only where nothing is packed a block of its own
+        const inCode = !!(r.packed && r.packed.screen);
+        expect(inCode, what).toBe(opts.pack !== false);
+        const screens = inCode ? 0 : 1;
+        expect(heads.length, what).toBe(1 + codes + screens);
         // the loader, then each CODE header with its block straight after it
-        expect(heads, what).toEqual(Array.from({ length: 2 + codes }, (_, i) => 2 * i));
+        expect(heads, what).toEqual(Array.from({ length: 1 + codes + screens }, (_, i) => 2 * i));
         expect(z80.readHeader(blocks[0]).type, what).toBe(0);
         const ops = z80.readBasic(blocks[1].data).map((s) => s.op);
-        expect(ops, what).toEqual(['BORDER', 'CLEAR'].concat(Array(codes).fill('LOADCODE'), ['LOADSCREEN', 'USR']));
+        expect(ops, what).toEqual(['BORDER', 'CLEAR'].concat(Array(codes).fill('LOADCODE'), inCode ? [] : ['LOADSCREEN'], ['USR']));
         for (let k = 1; k <= codes; k++) expect(z80.readHeader(blocks[2 * k]).param1, what + ' code ' + k).not.toBe(16384);
-        const last = z80.readHeader(blocks[2 * (1 + codes)]);
-        expect([last.type, last.length, last.param1], what).toEqual([3, 6912, 16384]);
-        expect(blocks.length, what).toBe(2 * (2 + codes) + r.spectrum.banks.length);
+        if (!inCode) {
+          const last = z80.readHeader(blocks[2 * (1 + codes)]);
+          expect([last.type, last.length, last.param1], what).toEqual([3, 6912, 16384]);
+        }
+        expect(blocks.length, what).toBe(2 * (1 + codes + screens) + r.spectrum.banks.length);
         // the .tzx: the same blocks, in the same order
         const tzx = F.tzxFromTap(r.bytes);
         const raw = F.tapeBlocks(r.bytes);
@@ -333,11 +355,14 @@ describe('the tape: the code with the bar after it, then the screen loaded as SC
           at += 5 + len;
         });
         expect(at, what).toBe(tzx.length);
-        // loaded in that order: the code, then the screen
+        // loaded in that order: the code, then the screen where it is a block of its own
         const run = z80.runTap(r.bytes, { model: MODEL[target], frames: 1 });
         const loads = run.loads.filter((l) => l.bank === null || l.screen);
-        expect(loads.map((l) => !!l.screen), what).toEqual(Array(codes).fill(false).concat([true]));
+        expect(loads.map((l) => !!l.screen), what).toEqual(Array(codes).fill(false).concat(inCode ? [] : [true]));
         expect(run.border, what).toBe(0);
+        // the picture shown is the same either way
+        const plain = F.exportTap(make(), Object.assign({ target, name: 'x' }, opts, { pack: false }));
+        expect(Array.from(shownScreen(r, target)), what + ': the picture shown').toEqual(Array.from(screenBlock(plain.bytes)));
         n++;
       }
     }
@@ -420,8 +445,8 @@ describe('played in the test-only Spectrum', () => {
         const keyAt = plays ? N + 20 : undefined;
         const { run, screens, calls } = runWithScreens(r, target, frames, keyAt);
         const run0 = z80.runTap(r0.bytes, { model: MODEL[target], frames, keyAt });
-        const f = firstFrame(run, r.packed);
-        const f0 = firstFrame(run0, r0.packed);
+        const f = firstFrame(run, r.packed, r.form);
+        const f0 = firstFrame(run0, r0.packed, r0.form);
 
         // the chip: written exactly as without the bar, frame for frame
         const a = run.frameWrites.slice(f);
@@ -434,10 +459,18 @@ describe('played in the test-only Spectrum', () => {
         for (let k = 0; k < n; k++) expect(JSON.stringify(a[k]), 'frame ' + k).toBe(JSON.stringify(b[k]));
         expect(run.returned).toBe(run0.returned);
 
-        // the colours: the attributes of rows 14 and 15 as loaded, at every frame
-        const loaded = screenBlock(r.bytes);
+        // the colours: the attributes of rows 14 and 15 as shown when the
+        // program starts, at every frame of the music
+        const loaded = shownScreen(r, target);
         const rows = Array.from(loaded.subarray(6144 + 14 * 32, 6144 + 16 * 32)).join(',');
-        for (let k = 0; k < screens.length; k++) expect(Array.from(screens[k].subarray(6144 + 14 * 32, 6144 + 16 * 32)).join(','), 'frame ' + k).toBe(rows);
+        for (let k = f; k < screens.length; k++) expect(Array.from(screens[k].subarray(6144 + 14 * 32, 6144 + 16 * 32)).join(','), 'frame ' + k).toBe(rows);
+        // the picture shown is today's: the screen of the same tape with nothing packed
+        expect(Array.from(loaded), name + ': the picture shown').toEqual(Array.from(screenBlock(F.exportTap(song, Object.assign({ target, name: 'x', pack: false }, opts)).bytes)));
+        // shown at once (EXP-015): while it unpacks, every colour byte is black
+        // on black (0) or the picture's own, so no part of it shows in other colours
+        for (let k = 0; k < f; k++) {
+          for (let i = 6144; i < 6912; i++) if (screens[k][i] !== 0 && screens[k][i] !== loaded[i]) { expect(i, 'frame ' + k + ': a colour byte neither black nor the picture\'s').toBe(-1); break; }
+        }
         expect(Array.from(screens[screens.length - 1].subarray(6144)).join(',')).toBe(Array.from(loaded.subarray(6144)).join(','));
 
         // the song's own timing: where it loops back to, and the bar's figure for it

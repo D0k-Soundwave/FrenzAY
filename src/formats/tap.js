@@ -25,11 +25,13 @@
 //              where one block was asked for and the code lies below that
 //              floor, else null)
 //     packed   null, or { load, usr, packed, unpacker, margin, saved, main,
-//              banks } when anything is packed (compact-player-spec.md
+//              banks, screen } when anything is packed (compact-player-spec.md
 //              15.5): main, the code block packed (load, usr, packed,
 //              unpacker and margin are its; else the plain block's load and
-//              usr); banks, how many bank blocks are packed; saved, bytes
-//              smaller than the .tap with nothing packed
+//              usr); banks, how many bank blocks are packed; screen, the
+//              loading screen's packed bytes carried with the code (0 where
+//              the picture is a block of its own); saved, bytes smaller
+//              than the .tap with nothing packed
 //     notes    [{ id, values }]: what the ready check says (the size, the
 //              form and why, and anything to know)
 //     bar      the song bar (below): { made: true, at, size, code, digits,
@@ -52,18 +54,27 @@
 //
 // What the file holds, in order:
 //   1. a BASIC loader:  10 BORDER VAL "0": CLEAR VAL "c": LOAD "" CODE :
-//      LOAD "" SCREEN$ : RANDOMIZE USR VAL "a", started by itself on
-//      loading (line 10);
+//      RANDOMIZE USR VAL "a", started by itself on loading (line 10);
 //   2. one code block: the player (program build) and the song data, or,
 //      for a stream long enough to need memory banks, the bank loader just
 //      below the player, then the player and the stream's header (and the
-//      song's own block after it where the song is placed apart);
-//   3. the screen (EXP-015), last of the blocks BASIC loads, so that it
-//      covers the "Bytes:" line the ROM prints: the standard picture
+//      song's own block after it where the song is placed apart); packed,
+//      with the unpacker, and the loading screen packed after it;
+//   3. the screen (EXP-015): the standard picture
 //      (src/presets/tape-screen.js) with the song bar's colours, centre
 //      line and the clock at the song's length drawn in (and the infinity
-//      mark right of the bar for a song that loops), loaded as SCREEN$;
-//      the plain picture where the song has no bar;
+//      mark right of the bar for a song that loops); the plain picture
+//      where the song has no bar. Packed by our own packer and carried in
+//      the code block (EXP-015, "the loading screen is packed"): the
+//      unpacker the block already carries unpacks it first, to 16384, its
+//      colours black on black until its own come, so the whole picture
+//      shows at once and covers the "Bytes:" line the ROM printed; then
+//      the player and the song. Where the code is not packed (packing it
+//      does not pay or does not fit), the code goes as it is with the same
+//      unpacker and the packed screen after it, unpacking only the screen.
+//      Only with pack: false (or no room below #C000 for it) is the screen
+//      a block of its own, last of the blocks BASIC loads, loaded as
+//      SCREEN$ (LOAD "" SCREEN$ : before RANDOMIZE);
 //   4. for a banked stream: one code block per segment, which the bank
 //      loader loads into its bank at #C000; or, packed where that is
 //      smaller, higher in the bank, and unpacks there to #C000.
@@ -105,7 +116,8 @@
   var STACK_MARKS = 3;       // the GO SUB end mark and the error address under the code [P: ROM CLEAR, #1EE2 to #1EE6]
   var PLAYER_STACK = 14;     // the deepest either player's stack goes [M: 26 November 2026, test-only Z80 core]
   var BAR_STACK = 20;        // the deepest the program goes with the song bar: USR's return, the frame's call, the bar's and its own 12, and the one complete player's program (EXP-044) [M: 30 December 2026, test-only Z80 core, tests/players/mixed-one-block.test.js: 20 deep with the complete player; 18 before it (24 December 2026, song-bar.test.js), 20 before the bar was made smaller (EXP-008), 18 before it went back to the loop point]
-  // screen: the loader also loads the screen; bar: the program calls the bar.
+  // screen: the loader also loads the screen (the most it may hold, so the
+  // floor is the same with the screen packed); bar: the program calls the bar.
   function tapFloor(loads, screen, bar, check) {
     var end = BASIC_START + basicLoader(65535, 65535, loads, screen, check).length + VARS_END + EDIT_LINE + LOAD_ROOM + VAL_ROOM;
     var low = end + ROM_STACK + STACK_MARKS + (bar ? Math.max(PLAYER_STACK, BAR_STACK) : PLAYER_STACK);
@@ -149,19 +161,26 @@
   }
   // Line 1's code: the unpacker or the copy (src/players/unpack.asm with
   // FROM_BC), then the bytes. code goes to dest, the song apart to its own
-  // address; go is where the program starts. Packed where the program
-  // comes out smaller (10.2 point 9; noPack, the export's pack: false). { code, packed } or null where the
-  // sources are not loaded.
-  function lineOneCode(code, dest, go, apart, noPack) {
+  // address; go is where the program starts. Packed where the tape comes
+  // out smaller (10.2 point 9; noPack, the export's pack: false); packed,
+  // with screen (the loading screen's packed bytes, EXP-015), it carries
+  // the screen too, after the player's and the song's, and unpacks it
+  // first: the tape then has no screen block. { code, packed, screen } or
+  // null where the sources are not loaded.
+  function lineOneCode(code, dest, go, apart, noPack, screen) {
     if (!formats.z80asm || !App.players.sources || !App.players.sources.unpack) return null;
     var asm = function (d) { return formats.z80asm.assemble(App.players.sources.unpack, { defines: Object.assign({ ORIGIN: BASIC_START + CODE_AT, FROM_BC: true, DEST: dest, GO: go }, d) }).bytes; };
     var plainDefs = apart ? { COPY: code.length, DEST2: apart.address, COPY2: apart.bytes.length } : { COPY: code.length };
     var plain = join([asm(plainDefs), code].concat(apart ? [apart.bytes] : []));
-    if (!formats.packBytes || noPack) return { code: plain, packed: false };
+    if (!formats.packBytes || noPack) return { code: plain, packed: false, screen: false };
     var p1 = formats.packBytes(code);
     var p2 = apart ? formats.packBytes(apart.bytes) : null;
-    var packed = join([asm(apart ? { PACKED2: p1.length, DEST2: apart.address } : {}), p1].concat(p2 ? [p2] : []));
-    return packed.length < plain.length ? { code: packed, packed: true } : { code: plain, packed: false };
+    var defs = apart ? { PACKED2: p1.length, DEST2: apart.address } : {};
+    if (screen) defs.SCREEN = p1.length + (p2 ? p2.length : 0);
+    var packed = join([asm(defs), p1].concat(p2 ? [p2] : [], screen ? [screen] : []));
+    // On tape: the program, and the screen as a block of its own where line 1 does not carry it.
+    var packedTape = packed.length + (screen ? 0 : SCREEN_TAPE);
+    return packedTape < plain.length + SCREEN_TAPE ? { code: packed, packed: true, screen: !!screen } : { code: plain, packed: false, screen: false };
   }
 
   function tapBlock(flag, data) {
@@ -220,13 +239,15 @@
   // screen, so the screen comes after CLEAR). check: a banked mixed-form
   // song (mixed-player-spec.md 9.9): IF USR VAL "start" THEN PRINT "Needs a
   // 128K" in RANDOMIZE's place; the code returns BC = 0 after the music and
-  // not 0 where the machine cannot page.
+  // not 0 where the machine cannot page. screen 'packed': the screen comes
+  // packed in the code (EXP-015), so the border is set black and nothing
+  // more is loaded for it.
   // start may be the text inside VAL's quotes, as bytes (the one-block
   // form's PROG sum); line, the line's number (10 unless given).
   function basicLoader(clear, start, loads, screen, check, line) {
     var load = [];
     for (var i = 0; i < (loads === undefined ? 1 : loads); i++) load.push(TOKEN.LOAD, 0x22, 0x22, TOKEN.CODE, 0x3a);
-    if (screen) load.push(TOKEN.LOAD, 0x22, 0x22, TOKEN.SCREEN, 0x3a);
+    if (screen && screen !== 'packed') load.push(TOKEN.LOAD, 0x22, 0x22, TOKEN.SCREEN, 0x3a);
     var border = screen ? [TOKEN.BORDER, TOKEN.VAL, 0x22, 0x30, 0x22, 0x3a] : [];
     var run = [check ? TOKEN.IF : TOKEN.RANDOMIZE, TOKEN.USR, TOKEN.VAL, 0x22].concat(Array.isArray(start) ? start : digits(start), [0x22]);
     if (check) run = run.concat([TOKEN.THEN, TOKEN.PRINT, 0x22], NEEDS_128K.split('').map(function (c) { return c.charCodeAt(0); }), [0x22]);
@@ -267,6 +288,9 @@
     // it can have one, else the plain picture.
     var bar = o.bar === false ? { made: false, why: 'asked' } : songBar(sp, !App.core.playsOnce(song));
     var screen = o.bar === false ? null : bar.made ? bar.screen : App.presets.tapeScreen();
+    // The screen packed by our own packer (EXP-015), carried in the packed
+    // code block where there is room; not where nothing is packed.
+    var screenPacked = screen && o.pack !== false && formats.packBytes ? formats.packBytes(screen) : null;
     var songPlayer = sp.playerBuild;   // the song's player as built, before the bar's call is added
     if (bar.made) sp = bar.sp;
     // A banked stream's bank blocks as they are, and packed where that
@@ -285,6 +309,7 @@
     var codeStart = made.codeStart;
     var pack = made.pack;
     var usePacked = made.usePacked;
+    var screenOnly = made.screenOnly;
     var packedBanks = made.segs.filter(function (x) { return x.packed; }).length;
     var chosenTap = made.bytes;
     var one = made.one && made.one.ok ? made.one : null;
@@ -329,8 +354,9 @@
       if (chosenLow || (apart ? Math.min(codeStart, apart.address) : codeStart) < floor) {
         return { ok: false, id: 'export.tap.too-low', values: { addr: floor }, error: 'A .tap cannot start below ' + floor + '.' };
       }
-      function tapOf(load, block, usr) {
-        var basic = basicLoader((apart ? Math.min(codeStart, apart.address) : codeStart) - 1, usr, apart ? 2 : 1, !!screen, !!sp.needs128);
+      // screenIn: the block carries the screen packed (no screen block).
+      function tapOf(load, block, usr, screenIn) {
+        var basic = basicLoader((apart ? Math.min(codeStart, apart.address) : codeStart) - 1, usr, apart ? 2 : 1, screenIn ? 'packed' : !!screen, !!sp.needs128);
         var list = [];
         list.push(tapBlock(0x00, tapHeader({ type: 0, name: name, length: basic.length, param1: 10, param2: basic.length })));
         list.push(tapBlock(0xff, basic));
@@ -340,14 +366,14 @@
           list.push(tapBlock(0x00, tapHeader({ type: 3, name: name, length: apart.bytes.length, param1: apart.address, param2: mark.code })));
           list.push(tapBlock(0xff, apart.bytes));
         }
-        if (screen) list = list.concat(screenBlocks(name, screen, mark.code));
+        if (screen && !screenIn) list = list.concat(screenBlocks(name, screen, mark.code));
         segs.forEach(function (b) { list.push(tapBlock(0xff, b.bytes)); });
         return buildTap(list);
       }
       // Two packed blocks: the player's with the unpacker after it, then the
       // song's, each loaded where it unpacks in place.
       function tapOfTwo(pk) {
-        var basic = basicLoader(Math.min(pk.load, pk.song.load, codeStart, apart.address) - 1, pk.usr, 2, !!screen);
+        var basic = basicLoader(Math.min(pk.load, pk.song.load, codeStart, apart.address) - 1, pk.usr, 2, pk.screen ? 'packed' : !!screen);
         return buildTap([
           tapBlock(0x00, tapHeader({ type: 0, name: name, length: basic.length, param1: 10, param2: basic.length })),
           tapBlock(0xff, basic),
@@ -355,33 +381,61 @@
           tapBlock(0xff, pk.block),
           tapBlock(0x00, tapHeader({ type: 3, name: name, length: pk.song.block.length, param1: pk.song.load, param2: mark.code })),
           tapBlock(0xff, pk.song.block)
-        ].concat(screen ? screenBlocks(name, screen, mark.code) : []));
+        ].concat(screen && !pk.screen ? screenBlocks(name, screen, mark.code) : []));
       }
       var plainTap = tapOf(codeStart, code, codeStart);
+      // The code as it is, then the unpacker and the screen packed (EXP-015),
+      // the unpacker unpacking the screen alone and going on to the program:
+      // { block, usr, unpacker, screen } or null where it lands on the song
+      // apart or past #C000.
+      function plainWithScreen() {
+        if (!screenPacked || !formats.z80asm || !App.players.sources || !App.players.sources.unpack) return null;
+        var at = codeStart + code.length;
+        var asm = function (screenAt) { return formats.z80asm.assemble(App.players.sources.unpack, { defines: { ORIGIN: at, PACKED: screenAt, DEST: SCREEN_AT, GO: codeStart, HIDE: true } }).bytes; };
+        var screenAt = at + asm(0).length;
+        var end = screenAt + screenPacked.length;
+        if (end > PACK_TOP || (apart && apart.address < end && at < apart.address + apart.bytes.length)) return null;
+        var stub = asm(screenAt);
+        return { block: join([code, stub, screenPacked]), usr: at, unpacker: stub.length, screen: screenPacked.length };
+      }
       var packedTap = null;
       // The song apart (15.10.4): each of the two blocks packed, and one
       // unpacker run that unpacks the player, then the song (ADR-0025).
-      var pack = o.pack === false ? null : apart ? packedApart(code, codeStart, apart) : packedBlock(code, codeStart);
+      var pack = o.pack === false ? null : apart ? packedApart(code, codeStart, apart, screenPacked) : packedBlock(code, codeStart, screenPacked);
       if (pack && pack.song) packedTap = tapOfTwo(pack);
-      else if (pack) packedTap = tapOf(pack.load, pack.block, pack.usr);
-      var usePacked = !!packedTap && packedTap.length < plainTap.length;
+      else if (pack) packedTap = tapOf(pack.load, pack.block, pack.usr, pack.screen > 0);
+      var ps = o.pack === false || (pack && pack.screen) ? null : plainWithScreen();
+      var screenTap = ps ? tapOf(codeStart, ps.block, ps.usr, true) : null;
+      var usePacked = !!packedTap && packedTap.length < plainTap.length && !(screenTap && screenTap.length < packedTap.length);
+      var useScreen = !usePacked && !!screenTap && screenTap.length < plainTap.length;
       // One BASIC block (10.2), where it is asked for and the code's
       // address passes the margin rule (point 6); else the two-block .tap.
       var one = o.oneBlock ? oneBlockTap() : null;
       function oneBlockTap() {
         var low = apart ? Math.min(codeStart, apart.address) : codeStart;
-        var line1 = lineOneCode(code, codeStart, codeStart, apart, o.pack === false);
+        // The screen packed in line 1 (EXP-015) where the margin rule still
+        // holds with it (no LOAD for it, so no header work space); else, so
+        // that the tape stays one block, line 1 without it and the screen
+        // as SCREEN$, as before.
+        var line1 = null;
+        var prog = null;
+        var floor = null;
+        [screenPacked, null].some(function (scr) {
+          line1 = lineOneCode(code, codeStart, codeStart, apart, o.pack === false, scr);
+          if (!line1) return true;
+          prog = join([remLine(line1.code), basicLoader(low - 1, PROG_TEXT, 0, line1.screen ? 'packed' : !!screen, !!sp.needs128, mark.line)]);
+          floor = oneBlockFloor(prog.length, !!screen && !line1.screen, bar.made);
+          return low >= floor;
+        });
         if (!line1) return { ok: false, why: 'sources' };
-        var prog = join([remLine(line1.code), basicLoader(low - 1, PROG_TEXT, 0, !!screen, !!sp.needs128, mark.line)]);
-        var floor = oneBlockFloor(prog.length, !!screen, bar.made);
         if (low < floor) return { ok: false, why: 'margin', floor: floor, program: prog.length };
         var list = [tapBlock(0x00, tapHeader({ type: 0, name: name, length: prog.length, param1: mark.line, param2: prog.length })), tapBlock(0xff, prog)];
-        if (screen) list = list.concat(screenBlocks(name, screen, mark.code));
+        if (screen && !line1.screen) list = list.concat(screenBlocks(name, screen, mark.code));
         segs.forEach(function (b) { list.push(tapBlock(0xff, b.bytes)); });
-        return { ok: true, bytes: buildTap(list), packed: line1.packed, program: prog.length, code: line1.code.length, floor: floor };
+        return { ok: true, bytes: buildTap(list), packed: line1.packed, screen: line1.screen ? screenPacked.length : 0, program: prog.length, code: line1.code.length, floor: floor };
       }
-      var chosen = one && one.ok ? one.bytes : usePacked ? packedTap : plainTap;
-      return { codeStart: codeStart, pack: pack, usePacked: usePacked && !(one && one.ok), plainTap: plainTap, bytes: chosen, segs: segs, one: one };
+      var chosen = one && one.ok ? one.bytes : usePacked ? packedTap : useScreen ? screenTap : plainTap;
+      return { codeStart: codeStart, pack: pack, usePacked: usePacked && !(one && one.ok), screenOnly: useScreen && !(one && one.ok) ? ps : null, plainTap: plainTap, bytes: chosen, segs: segs, one: one };
     }
 
     // What the ready check says: the size (export.fits), the form and why,
@@ -415,7 +469,7 @@
     if (sp.buzzMovesShared > 0) notes.push({ id: 'buzz-moves-shared', values: { n: sp.buzzMovesShared } });
     // Packed: how much smaller the file is (a stand-in until worded).
     var saved = unpackedTap.length - chosenTap.length;
-    var anyPacked = usePacked || packedBanks > 0 || !!(one && one.packed);
+    var anyPacked = usePacked || packedBanks > 0 || !!(one && one.packed) || !!screenOnly;
     if (anyPacked) notes.push({ id: 'packed', values: { n: saved } });
     if (sp.banks.length) notes.push({ id: 'banks', values: { n: sp.banks.length } });
     // A stream long enough for the banks keeps its player in its usual
@@ -423,9 +477,10 @@
     if (sp.banks.length && o.tapAddress !== undefined && o.tapAddress !== null && o.tapAddress !== sp.origin) notes.push({ id: 'address-dropped', values: { addr: sp.origin } });
     if (!sp.loop.settles) notes.push({ id: 'loop-unsettled', values: {} });
     return { ok: true, bytes: chosenTap, form: sp.form, notes: notes, spectrum: sp, bar: barFigures(bar), tape: tape,
-      packed: !anyPacked ? null : one ? { load: null, usr: null, packed: null, unpacker: 0, margin: 0, saved: saved, songLoad: null, main: one.packed, banks: packedBanks } : usePacked ? { load: pack.load, usr: pack.usr, packed: pack.packedLength, unpacker: pack.unpacker, margin: pack.margin, saved: saved,
-        songLoad: pack.song ? pack.song.load : null, main: true, banks: packedBanks }
-        : { load: codeStart, usr: codeStart, packed: null, unpacker: 0, margin: 0, saved: saved, songLoad: null, main: false, banks: packedBanks } };
+      packed: !anyPacked ? null : one ? { load: null, usr: null, packed: null, unpacker: 0, margin: 0, saved: saved, songLoad: null, main: one.packed, banks: packedBanks, screen: one.screen } : usePacked ? { load: pack.load, usr: pack.usr, packed: pack.packedLength, unpacker: pack.unpacker, margin: pack.margin, saved: saved,
+        songLoad: pack.song ? pack.song.load : null, main: true, banks: packedBanks, screen: pack.screen }
+        : { load: codeStart, usr: screenOnly ? screenOnly.usr : codeStart, packed: null, unpacker: screenOnly ? screenOnly.unpacker : 0, margin: 0, saved: saved, songLoad: null, main: false, banks: packedBanks,
+          screen: screenOnly ? screenOnly.screen : 0 } };
   }
 
   // ---------------------------------------------------------------- the song bar
@@ -434,6 +489,9 @@
   // LOAD "" SCREEN$ reads it, then the picture.
   var SCREEN_AT = 16384;
   var SCREEN_BYTES = 6912;
+  // The screen's two blocks on tape: header and data, each with its
+  // length, flag and checksum [C: (2 + 1 + 17 + 1) + (2 + 1 + 6,912 + 1)].
+  var SCREEN_TAPE = 21 + SCREEN_BYTES + 4;
   function screenBlocks(name, screen, code) {
     return [tapBlock(0x00, tapHeader({ type: 3, name: name, length: SCREEN_BYTES, param1: SCREEN_AT, param2: code })), tapBlock(0xff, screen)];
   }
@@ -711,22 +769,38 @@
   // top of the memory that is always paged in (#C000; banks start there).
   var PACK_TOP = 0xc000;
 
-  // The code block packed, with the unpacker after it, or null where it
-  // does not fit: { load, usr, block, packedLength, unpacker, margin }.
-  function packedBlock(code, start) {
+  // The unpacker for an absolute-address .tap (defines as unpack.asm
+  // names them), and with the loading screen's packed bytes straight after
+  // it (EXP-015) where they end at or below #C000: { stub, screenAt } with
+  // screenAt null where the screen is not carried (none given, or no room).
+  // The screen unpacks first, before anything it could be in the way of.
+  function unpackerWith(defines, scr) {
+    var asm = function (d) { return formats.z80asm.assemble(App.players.sources.unpack, { defines: d }).bytes; };
+    if (scr) {
+      var len = asm(Object.assign({ SCREEN: 0 }, defines)).length;
+      var at = defines.ORIGIN + len;
+      if (at + scr.length <= PACK_TOP) return { stub: asm(Object.assign({ SCREEN: at }, defines)), screenAt: at };
+    }
+    return { stub: asm(defines), screenAt: null };
+  }
+
+  // The code block packed, with the unpacker after it (and the screen
+  // packed after that, scr, where it fits), or null where it does not fit:
+  // { load, usr, block, packedLength, unpacker, margin, screen } (screen,
+  // the screen's packed bytes carried, 0 for none).
+  function packedBlock(code, start, scr) {
     if (!formats.packBytes || !formats.z80asm || !App.players.sources || !App.players.sources.unpack) return null;
     var packed = formats.packBytes(code);
     var margin = formats.packMargin(packed, code.length);
     var load = start + code.length + margin - packed.length;
     if (load < start) return null;
     var at = load + packed.length;
-    var un = formats.z80asm.assemble(App.players.sources.unpack, { defines: { ORIGIN: at, PACKED: load, DEST: start, GO: start } });
-    var stub = un.bytes;
+    var un = unpackerWith({ ORIGIN: at, PACKED: load, DEST: start, GO: start }, scr);
+    var stub = un.stub;
     if (at + stub.length > PACK_TOP) return null;
-    var block = new Uint8Array(packed.length + stub.length);
-    block.set(packed, 0);
-    block.set(stub, packed.length);
-    return { load: load, usr: at, block: block, packedLength: packed.length, unpacker: stub.length, margin: margin };
+    var tail = un.screenAt !== null ? scr : new Uint8Array(0);
+    var block = join([packed, stub, tail]);
+    return { load: load, usr: at, block: block, packedLength: packed.length, unpacker: stub.length, margin: margin, screen: tail.length };
   }
 
   // The player's block and the song's block apart (15.10.4), each packed
@@ -734,7 +808,9 @@
   // packed bytes; null where any of it would land on something still needed
   // (the unpacker on the song, the song's packed bytes on the player) or
   // past the memory a .tap loads into.
-  function packedApart(code, start, apart) {
+  // With scr, the screen packed after the unpacker where it lands on
+  // neither the song's packed block (loaded after it) nor past #C000.
+  function packedApart(code, start, apart, scr) {
     if (!formats.packBytes || !formats.z80asm || !App.players.sources || !App.players.sources.unpack) return null;
     var p1 = formats.packBytes(code);
     var p2 = formats.packBytes(apart.bytes);
@@ -742,19 +818,20 @@
     var load2 = apart.address + apart.bytes.length + formats.packMargin(p2, apart.bytes.length) - p2.length;
     if (load1 < start || load2 < apart.address) return null;
     var at = load1 + p1.length;
-    var un = formats.z80asm.assemble(App.players.sources.unpack, { defines: { ORIGIN: at, PACKED: load1, DEST: start, GO: start, PACKED2: load2, DEST2: apart.address } });
-    var stub = un.bytes;
+    var defs = { ORIGIN: at, PACKED: load1, DEST: start, GO: start, PACKED2: load2, DEST2: apart.address };
     var over = function (a, b) { return a[0] < b[1] && b[0] < a[1]; };
+    var un = unpackerWith(defs, scr);
+    if (un.screenAt !== null && over([un.screenAt, un.screenAt + scr.length], [load2, load2 + p2.length])) un = unpackerWith(defs, null);
+    var stub = un.stub;
+    var tail = un.screenAt !== null ? scr : new Uint8Array(0);
     var unp = [at, at + stub.length];
     var packedSong = [load2, load2 + p2.length];
     var player = [start, start + code.length];
     var song = [apart.address, apart.address + apart.bytes.length];
     if (over(unp, song) || over(unp, packedSong) || over(packedSong, player) || over([load1, at], packedSong)) return null;
     if (unp[1] > PACK_TOP || packedSong[1] > PACK_TOP || song[1] > PACK_TOP) return null;
-    var block = new Uint8Array(p1.length + stub.length);
-    block.set(p1, 0);
-    block.set(stub, p1.length);
-    return { load: load1, usr: at, block: block, packedLength: p1.length, unpacker: stub.length, song: { load: load2, block: p2 } };
+    var block = join([p1, stub, tail]);
+    return { load: load1, usr: at, block: block, packedLength: p1.length, unpacker: stub.length, screen: tail.length, song: { load: load2, block: p2 } };
   }
 
   formats.tapBlock = tapBlock;

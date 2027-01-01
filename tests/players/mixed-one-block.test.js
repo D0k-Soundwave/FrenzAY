@@ -121,7 +121,17 @@ describe('test 16: every song of test 1 in one BASIC block, the program at three
         const { blocks, L } = checkOneBlock(r, id);
         const two = F.exportTap(cutOf(song, machine), { target: machine, name: 'x', form: 'mixed', tapAddress: HIGH });
         expect(two.tape.blocks).toBe(2);
-        sizes.push({ id, machine, one: r.bytes.length, two: two.bytes.length, secs: tapeSeconds(two.bytes) - tapeSeconds(r.bytes), packed: r.tape.packed, two_packed: !!(two.packed && two.packed.main), program: r.tape.program });
+        sizes.push({ id, machine, one: r.bytes.length, two: two.bytes.length, secs: tapeSeconds(two.bytes) - tapeSeconds(r.bytes), packed: r.tape.packed, two_packed: !!(two.packed && two.packed.main), program: r.tape.program,
+          screen: !!(r.packed && r.packed.screen), two_screen: !!(two.packed && two.packed.screen) });
+        // The loading screen (EXP-015): packed in line 1 where the margin rule
+        // holds with it (no screen block then); else line 1 as before and the
+        // screen as SCREEN$, so the tape stays one block.
+        const screenBlocks = blocks.slice(2).filter((b) => b.flag === 0).length;
+        expect(screenBlocks, id + ': a screen block only where line 1 does not carry the screen').toBe(r.packed && r.packed.screen ? 0 : 1);
+        if (!(r.packed && r.packed.screen)) {
+          const withScreen = L.code.length + F.packBytes(blocks[3].data).length;
+          expect(USUAL + ONE.margin + 5 + withScreen + 60, id + ': line 1 with the screen passes the margin').toBeGreaterThan(HIGH);
+        }
         const sp = r.spectrum;
         const loops = sp.mixed.packed.loops;
         const want = loops ? threePasses(sp.frames, sp.loopFrame) : sp.frames;
@@ -151,8 +161,15 @@ describe('test 16: every song of test 1 in one BASIC block, the program at three
     const saved = sizes.map((s) => s.two - s.one);
     const packed = sizes.filter((s) => s.packed).length;
     console.log(`NOTE: one block against two over ${sizes.length} exports: saved ${Math.min(...saved)} to ${Math.max(...saved)} bytes (median ${saved.slice().sort((a, b) => a - b)[saved.length >> 1]}), line 1 packed in ${packed}, copied in ${sizes.length - packed}; loading ${Math.min(...sizes.map((x) => x.secs)).toFixed(2)} to ${Math.max(...sizes.map((x) => x.secs)).toFixed(2)} s less with the .tzx pause, ${Math.min(...sizes.map((x) => x.secs - 2 * F.TAPE.PAUSE_MS / 1000)).toFixed(2)} to ${Math.max(...sizes.map((x) => x.secs - 2 * F.TAPE.PAUSE_MS / 1000)).toFixed(2)} s without the two pauses`);
-    for (const s of sizes) expect(s.secs, s.id).toBeGreaterThan(4.9);
-    for (const s of sizes) expect(s.one, s.id).toBeLessThan(s.two);
+    // Where both carry the screen packed (EXP-015) the one block is the
+    // smaller and the quicker; where line 1 cannot carry it (the margin),
+    // the one-block .tap is as before, its screen as SCREEN$, so larger than
+    // the two-block .tap that carries it packed.
+    const both = sizes.filter((s) => s.screen && s.two_screen);
+    console.log(`NOTE: the screen packed in line 1 in ${sizes.filter((s) => s.screen).length} of ${sizes.length}; in the two-block .tap in ${sizes.filter((s) => s.two_screen).length}`);
+    expect(both.length).toBeGreaterThan(sizes.length * 0.9);
+    for (const s of both) expect(s.secs, s.id).toBeGreaterThan(4.9);
+    for (const s of both) expect(s.one, s.id).toBeLessThan(s.two);
   });
 });
 
@@ -170,17 +187,27 @@ describe('the margin rule (10.2 point 6): the one block only where the code lies
     // the floor at an address above it, then an address at the floor's page and one page below
     const first = F.exportTap(cutOf(song, 'ZX128'), { target: 'ZX128', name: 'x', form: 'mixed', tapAddress: HIGH, oneBlock: true });
     const floor = first.tape.floor;
-    expect(floor).toBe(ONE.floor(first.tape.program, true, first.bar.made));
+    // (the screen packed in line 1, EXP-015: no LOAD for it, so no header work space)
+    expect(floor).toBe(ONE.floor(first.tape.program, !(first.packed && first.packed.screen), first.bar.made));
     const at = Math.ceil(floor / 256) * 256;
     const above = F.exportTap(cutOf(song, 'ZX128'), { target: 'ZX128', name: 'x', form: 'mixed', tapAddress: at, oneBlock: true });
     expect(above.tape.blocks).toBe(1);
     expect(above.spectrum.origin).toBeGreaterThan(above.tape.floor - 1);
-    const below = F.exportTap(cutOf(song, 'ZX128'), { target: 'ZX128', name: 'x', form: 'mixed', tapAddress: at - 256, oneBlock: true });
+    expect(above.packed.screen, 'the screen packed in line 1').toBeGreaterThan(0);
+    // one page below: line 1 without the screen (EXP-015: the tape stays one
+    // block, the screen as SCREEN$), from its own lower floor up
+    const middle = F.exportTap(cutOf(song, 'ZX128'), { target: 'ZX128', name: 'x', form: 'mixed', tapAddress: at - 256, oneBlock: true });
+    expect(middle.tape.blocks).toBe(1);
+    expect(middle.packed.screen).toBe(0);
+    expect(middle.tape.floor).toBe(ONE.floor(middle.tape.program, true, middle.bar.made));
+    expect(middle.tape.floor).toBeLessThan(at - 255);
+    // and one page below that floor's page: the two-block .tap
+    const below = F.exportTap(cutOf(song, 'ZX128'), { target: 'ZX128', name: 'x', form: 'mixed', tapAddress: Math.ceil(middle.tape.floor / 256) * 256 - 256, oneBlock: true });
     expect(below.tape.blocks).toBe(2);
     expect(below.tape.why).toBe('margin');
     const sp = above.spectrum;
     const want = sp.frames.slice(0, 200);
-    for (const r of [above, below]) {
+    for (const r of [above, middle, below]) {
       for (const [where, prog] of PLACES) {
         if (r === below && prog !== USUAL) continue;
         const run = z80.runTap(r.bytes, { model: '128k', frames: 220, prog });

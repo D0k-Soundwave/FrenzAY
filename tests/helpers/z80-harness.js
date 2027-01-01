@@ -217,11 +217,13 @@ function createMachine(options) {
   // Runs a program from `addr` as BASIC would with USR: interrupts on in
   // mode 1 and a frame interrupt every frame, until it returns or `frames`
   // frames have passed. options: { stack, frames, keyAt, keys, onFrame,
-  // lowestStack, countAt, press }: onFrame(machine, n, count) is called at each
+  // lowestStack, countAt, press, snapAt }: onFrame(machine, n, count) is called at each
   // frame interrupt once n frames are recorded; lowestStack keeps the
   // lowest stack pointer reached (lowest in the result); countAt, an
-  // address: count is how many times the program has reached it.
-  // Gives { returned, frames, frameWrites, lowest, count }: frames[k] is the chip as it
+  // address: count is how many times the program has reached it; snapAt, an
+  // address: snap is the screen memory (6,912 bytes from 16,384) the first
+  // time the program reaches it, null if it never does.
+  // Gives { returned, frames, frameWrites, lowest, count, snap }: frames[k] is the chip as it
   // stood at the end of frame k + 1 (counted from the first interrupt after
   // the program started), R13 as written in that frame; a last entry holds
   // what was written after the last interrupt, if anything was.
@@ -277,15 +279,17 @@ function createMachine(options) {
     const most = c.frames === undefined ? 1000 : c.frames;
     let lowest = s.sp;
     let count = 0;
+    let snap = null;
     while (frameNo <= most && !m.returned) {
       if (c.countAt !== undefined && cpu.getState().pc === c.countAt) count++;
+      if (c.snapAt !== undefined && c.snapAt !== null && snap === null && cpu.getState().pc === c.snapAt) snap = banks[5].slice(0, 6912);
       m.step(true);
       if (c.lowestStack) { const sp = cpu.getState().sp; if (sp < lowest) lowest = sp; }
     }
     const tail = m.writes;
     if (tail.length && frameNo > 0) { frames.push(snapshot(m.ay.regs, tail)); frameWrites.push(tail); }
     m.onFrame = null;
-    return { returned: m.returned, frames, frameWrites, lowest, count };
+    return { returned: m.returned, frames, frameWrites, lowest, count, snap };
   };
   return m;
 }
@@ -466,7 +470,7 @@ function readBasic(prog) {
 // the first program is read and its statements carried out; its code runs
 // with frame interrupts on, a key pressed at frame options.keyAt and let
 // go 3 frames later (if given), until it returns to BASIC or options.frames frames have passed;
-// options.onFrame, options.lowestStack and options.countAt as for runProgram.
+// options.onFrame, options.lowestStack, options.countAt and options.snapAt as for runProgram.
 // options.model ('128k', 'pentagon' or '48k') and options.locked (a 128K
 // whose paging is locked) choose the machine. options.prog: where the
 // program lands (PROG, 23,755 unless given, as a system that adds its own
@@ -474,7 +478,7 @@ function readBasic(prog) {
 // there with PROG (23,635) set, its lines run from the header's autostart
 // line on, and the CLEAR check counts from there.
 // Gives { returned, frames, writes, machine, usr, clear, loads, startBank,
-// lowest, border, value, printed, count, prog, endsAfterUsr }: endsAfterUsr,
+// lowest, border, value, printed, count, snap, prog, endsAfterUsr }: endsAfterUsr,
 // no statement follows the one that runs the code, so the program ends
 // cleanly after it; count as for runProgram's
 // countAt; value, BC as the code returned it (USR's
@@ -569,13 +573,13 @@ function runTap(bytes, options) {
   if (usr === null) throw new Error('the BASIC program never runs any code');
   const endsAfterUsr = statements[statements.length - 1].op === 'USR';
 
-  const { returned, frames, frameWrites, lowest, count } = m.runProgram(usr, { stack: clear !== null ? clear : 0xff00, frames: o.frames, keyAt: o.keyAt, keys: o.keys, press: o.press,
-    onFrame: o.onFrame, lowestStack: o.lowestStack, countAt: o.countAt });
+  const { returned, frames, frameWrites, lowest, count, snap } = m.runProgram(usr, { stack: clear !== null ? clear : 0xff00, frames: o.frames, keyAt: o.keyAt, keys: o.keys, press: o.press,
+    onFrame: o.onFrame, lowestStack: o.lowestStack, countAt: o.countAt, snapAt: o.snapAt });
   // USR's value: BC as the code left it; IF USR ... THEN PRINT prints where it is not 0.
   const st = m.cpu.getState();
   const value = returned ? (st.b << 8) | st.c : null;
   const printed = returned && print !== null && value !== 0 ? [print] : [];
-  return { returned, frames, frameWrites, machine: m, usr, clear, loads, startBank, statements, lowest, border, value, printed, count, prog: at, endsAfterUsr };
+  return { returned, frames, frameWrites, machine: m, usr, clear, loads, startBank, statements, lowest, border, value, printed, count, snap, prog: at, endsAfterUsr };
 }
 
 // ---------------------------------------------------------------- test files

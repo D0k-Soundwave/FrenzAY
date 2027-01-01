@@ -25,6 +25,13 @@
 ;   PACKED2, DEST2  (only for a .tap whose song is apart, a second CODE
 ;           block): the song's packed bytes and where they unpack to,
 ;           unpacked after the player's
+;   SCREEN  (a tape with a loading screen, EXP-015) where the picture's
+;           packed bytes start: unpacked first, to 16384, its colours made
+;           black on black before, so that it shows whole the moment its
+;           own colours, the last of its bytes, are written
+;   HIDE    (the screen the only stream, where the code is not packed: then
+;           PACKED is the picture's packed bytes and DEST 16384) the
+;           colours made black on black first, as with SCREEN
 ;
 ; In line 1 of a one-block .tap (docs/specs/mixed-player-spec.md 10.2) the
 ; code sits in the BASIC program, which moves with PROG, so it holds no
@@ -34,6 +41,8 @@
 ;           from BC (ORIGIN is then any address: the bytes are the same)
 ;   PACKED2 (song apart) where the song's packed bytes start, counted from
 ;           unpack_end (the player's packed length)
+;   SCREEN  (the loading screen) where the picture's packed bytes start,
+;           counted from unpack_end (after the player's and the song's)
 ;   COPY    (the bytes as they are, where packing does not pay: 10.2 point
 ;           9) the player's length to copy, and COPY2 the song's, copied
 ;           after it to DEST2; no unpacking code is assembled
@@ -49,8 +58,35 @@
 
         org     ORIGIN
 
+; CALLS: more than one stream, each unpacked by a call (its end returns).
+; HIDE: the picture's colours made black on black before it unpacks.
+        ifdef   SCREEN
+        define  CALLS
+        ifndef  HIDE
+        define  HIDE
+        endif
+        endif
+        ifdef   PACKED2
+        ifndef  CALLS
+        define  CALLS
+        endif
+        endif
+
 unpack_start:
         di
+        ifdef   HIDE
+        ifdef   FROM_BC
+        push    bc
+        endif
+        ld      hl,#5800                ; the colours black on black: the
+        ld      de,#5801                ; picture stays hidden while it
+        ld      bc,767                  ; unpacks
+        ld      (hl),l
+        ldir
+        ifdef   FROM_BC
+        pop     bc
+        endif
+        endif
         ifdef   FROM_BC
         ifdef   COPY
         ld      hl,unpack_end-unpack_start
@@ -65,9 +101,11 @@ unpack_start:
         endif
         jp      GO
         else
-        ifdef   PACKED2
-        ld      hl,GO                   ; the second end returns to the program
+        ifdef   CALLS
+        ld      hl,GO                   ; the last end returns to the program
         push    hl
+        endif
+        ifdef   PACKED2
         ld      hl,unpack_end-unpack_start+PACKED2
         add     hl,bc
         push    hl                      ; the song's packed bytes
@@ -77,6 +115,18 @@ unpack_start:
         endif
         ld      hl,unpack_end-unpack_start
         add     hl,bc                   ; the player's packed bytes
+        ifdef   SCREEN
+        push    hl
+        ld      hl,.player-unpack_start
+        add     hl,bc
+        push    hl                      ; the picture's end returns to .player
+        ld      hl,unpack_end-unpack_start+SCREEN
+        add     hl,bc                   ; the picture's packed bytes
+        ld      de,#4000
+        jr      .token
+.player:
+        pop     hl
+        endif
         ld      de,DEST
         ifdef   PACKED2
         jr      .token
@@ -86,12 +136,19 @@ unpack_start:
         endif
         endif
         else
+        ifdef   SCREEN
+        ld      hl,SCREEN               ; the picture first
+        ld      de,#4000
+        call    .unpack
+        endif
         ld      hl,PACKED
         ld      de,DEST
+        ifdef   CALLS
         ifdef   PACKED2
         call    .unpack
         ld      hl,PACKED2
         ld      de,DEST2
+        endif
         call    .unpack
         jp      GO
 .unpack:
@@ -110,7 +167,7 @@ unpack_start:
         jr      .token
 .copy:
         inc     a                       ; #FF: the end
-        ifdef   PACKED2
+        ifdef   CALLS
         ret     z
         else
         jp      z,GO

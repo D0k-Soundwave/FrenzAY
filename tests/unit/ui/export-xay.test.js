@@ -155,13 +155,15 @@ describe('the .tap tile\'s Address and Song address, in Pro view (game-export.md
     // Since ADR-0025 the two blocks may be packed: the song's then loads
     // where it unpacks in place, to 40000 (tests/players/placement.test.js
     // runs it); unpacked, it loads at 40000 itself.
-    // The player and the song come first; then the screen (EXP-015), last, to 16,384.
+    // The player and the song, nothing more: the screen comes packed in the
+    // player's block (EXP-015), so no block loads to 16,384.
     const all = heads.filter((h) => h.type === 3);
-    expect(all.length).toBe(3);
-    expect([all[2].param1, all[2].length]).toEqual([16384, 6912]);
+    expect(all.length).toBe(2);
+    expect(all.some((h) => h.param1 === 16384)).toBe(false);
     const codes = all.slice(0, 2);
     const r = F.exportTap(song, { target: 'ZX128', name: 'x', songAddress: 40000 });
-    expect(codes[1].param1).toBe(r.packed ? r.packed.songLoad : 40000);
+    expect(r.packed.screen).toBeGreaterThan(0);
+    expect(codes[1].param1).toBe(r.packed.main ? r.packed.songLoad : 40000);
     expect(codes[1].param1).toBeGreaterThan(39999);
   });
 

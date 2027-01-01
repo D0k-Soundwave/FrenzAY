@@ -7,11 +7,12 @@
 // An entry: { id, kind ('demo', 'example', 'starter tune', 'purpose
 // starter'), style (its style starter's id), from (where its definition
 // lives, in the existing preset shape: 'songs.demo', 'songs.examples.<id>',
-// 'starterTunes.<id>', 'purposeStarters.<id>'), batch, route }. route is
-// 'remade' (the definition as it stands, written by the planner as
+// 'starterTunes.<id>', 'purposeStarters.<id>'), batch, route, song }.
+// route is 'remade' (the definition as it stands, written by the planner as
 // labelled tracker cells, every sound in the one sound form) or 'new' (a
-// new song in the same style and length, written here in the same shape);
-// null until its batch is done. A remade song keeps its definition's
+// new song in the same style and length, written here in the shape of the
+// example songs as song, and made the same way); null until its batch is
+// done. A remade song keeps its definition's
 // licence (CC0 1.0, as every song the app ships: docs/09-licensing.md); a
 // new arrangement written here is CC0 1.0 too.
 //
@@ -25,9 +26,70 @@
   var App = window.App = window.App || {};
   var presets = App.presets = App.presets || {};
 
-  function entry(id, kind, style, from, batch, route) {
-    return { id: id, kind: kind, style: style, from: from, batch: batch, route: route || null };
+  function entry(id, kind, style, from, batch, route, song) {
+    var e = { id: id, kind: kind, style: style, from: from, batch: batch, route: route || null };
+    if (song) e.song = song;
+    return e;
   }
+
+  // New arrangements (batch 2): the same tune, style and length as the live
+  // song, each changed where its labelled cells would otherwise miss a rule
+  // for our own songs. The Irish Washerwoman's held chords, played in turn
+  // across its 6/8 bars, would need 19 ornaments, past PT3's 15: its chords
+  // are stabs, at 120 beats a minute. The Lullaby's held chords made its
+  // tape a byte bigger than the live song's: its chords are soft stabs, as
+  // a music box plays them. The Infernal Galop runs at 167 beats a minute,
+  // where its Pentagon tape is smaller than the live song's.
+  var washerwoman = {
+    id: 'irish-washerwoman', title: 'The Irish Washerwoman',
+    source: 'Traditional jig, printed in the 1790s (public domain); this arrangement is new and CC0 1.0',
+    loudness: { chords: 13 }, style: 'folkTune', key: 'G', time: '6/8', tempo: 120, fill: { bass: 'rootFifth', chords: 'stabs' }, beat: 'jig',
+    order: ['A', 'A', 'B', 'B'], loop: 'A',
+    blocks: [
+      { name: 'A', bars: [
+        'G | B4:2 G4:2 G4:2 D4:2 G4:2 G4:2', 'G | B4:2 G4:2 B4:2 D5:2 C5:2 B4:2',
+        'Am | C5:2 A4:2 A4:2 E4:2 A4:2 A4:2', 'D | C5:2 B4:2 C5:2 E5:2 D5:2 C5:2',
+        'G | B4:2 G4:2 G4:2 D4:2 G4:2 G4:2', 'G | B4:2 G4:2 B4:2 D5:2 C5:2 B4:2',
+        'D | C5:2 B4:2 C5:2 A4:2 D5:2 C5:2', 'G | B4:2 G4:2 G4:2 G4:4 -:2'
+      ] },
+      { name: 'B', bars: [
+        'D | F#5:2 D5:2 D5:2 A4:2 D5:2 D5:2', 'D | F#5:2 D5:2 D5:2 F#5:2 G5:2 A5:2',
+        'C | E5:2 C5:2 C5:2 G4:2 C5:2 C5:2', 'C | E5:2 C5:2 C5:2 E5:2 F#5:2 G5:2',
+        'D | F#5:2 D5:2 D5:2 A4:2 D5:2 D5:2', 'D | F#5:2 D5:2 D5:2 F#5:2 G5:2 A5:2',
+        'Em | B5:2 G5:2 E5:2 F#5:2 G5:2 A5:2', 'G | G5:2 D5:2 B4:2 G4:4 -:2'
+      ] }
+    ]
+  };
+  var lullaby = {
+    id: 'wiegenlied', title: 'Lullaby',
+    source: 'Brahms, Wiegenlied Op. 49 No. 4, 1868 (public domain); this arrangement is new and CC0 1.0',
+    style: 'lullaby', key: 'C', time: '3/4', tempo: 72, fill: { bass: 'rootFifth', chords: 'stabs' }, beat: null,
+    order: ['Song'], loop: 'Song',
+    blocks: [
+      { name: 'Song', bars: [
+        'C | -:8 E4:2 E4:2', 'C | G4:8 E4:2 E4:2', 'C | G4:8 E4:2 G4:2', 'G | C5:4 B4:6 A4:2',
+        'G | A4:4 G4:4 D4:2 E4:2', 'G | F4:4 D4:4 D4:2 E4:2', 'G | F4:8 D4:2 F4:2', 'G | B4:2 A4:2 G4:4 B4:4',
+        'C | C5:8 C4:2 C4:2', 'F | C5:8 A4:2 F4:2', 'C | G4:8 E4:2 C4:2', 'F | F4:4 G4:4 A4:4',
+        'C | G4:8 C4:2 C4:2', 'F | C5:8 A4:2 F4:2', 'C | G4:8 E4:2 C4:2', 'G | F4:4 E4:4 D4:4', 'C | C4:12'
+      ] }
+    ]
+  };
+  var galop = {
+    id: 'infernal-galop', title: 'Infernal Galop',
+    source: 'Offenbach, Orpheus in the Underworld, 1858 (public domain); this arrangement is new and CC0 1.0',
+    style: 'gameLoop', key: 'C', time: '4/4', tempo: 167, fill: { bass: 'walking', chords: 'stabs' }, beat: 'game-1',
+    order: ['A', 'A', 'B', 'B', 'A', 'A'], loop: 'A',
+    blocks: [
+      { name: 'A', bars: [
+        'C | C5:4 C5:2 D5:2 F5:2 E5:2 D5:2 G5:2', 'G | G5:4 G5:2 A5:2 E5:2 F5:2 D5:4',
+        'G | D5:4 D5:2 F5:2 E5:2 D5:2 C5:2 C6:2', 'C | B5:2 A5:2 G5:2 F5:2 E5:2 D5:2 C5:4'
+      ] },
+      { name: 'B', bars: [
+        'C | C5:2 E5:2 G5:2 C6:2 G5:2 E5:2 C5:4', 'G | B4:2 D5:2 G5:2 B5:2 G5:2 D5:2 B4:4',
+        'F | A4:2 C5:2 F5:2 A5:2 F5:2 C5:2 A4:4', 'G | G4:2 B4:2 D5:2 G5:2 F5:4 -:4'
+      ] }
+    ]
+  };
 
   presets.builtInSongs = {
     list: [
@@ -35,15 +97,15 @@
       entry('demo', 'demo', 'demoTune', 'songs.demo', 1, 'remade'),
       entry('jingle', 'purpose starter', 'gameLoop', 'purposeStarters.jingle', 1, 'remade'),
       entry('levelComplete', 'purpose starter', 'gameLoop', 'purposeStarters.levelComplete', 1, 'remade'),
-      // Batch 2.
-      entry('ode-to-joy', 'example', 'littleOrchestra', 'songs.examples.ode-to-joy', 2),
-      entry('irish-washerwoman', 'example', 'folkTune', 'songs.examples.irish-washerwoman', 2),
-      entry('wiegenlied', 'example', 'lullaby', 'songs.examples.wiegenlied', 2),
-      entry('toccata', 'example', 'rockBand', 'songs.examples.toccata', 2),
-      entry('infernal-galop', 'example', 'gameLoop', 'songs.examples.infernal-galop', 2),
-      entry('envelope-dance', 'example', 'demoTune', 'songs.examples.envelope-dance', 2),
-      entry('neon-drive', 'example', 'synthwave', 'songs.examples.neon-drive', 2),
-      entry('cold-city', 'example', 'darkwave', 'songs.examples.cold-city', 2),
+      // Batch 2: eight example songs.
+      entry('ode-to-joy', 'example', 'littleOrchestra', 'songs.examples.ode-to-joy', 2, 'remade'),
+      entry('irish-washerwoman', 'example', 'folkTune', 'songs.examples.irish-washerwoman', 2, 'new', washerwoman),
+      entry('wiegenlied', 'example', 'lullaby', 'songs.examples.wiegenlied', 2, 'new', lullaby),
+      entry('toccata', 'example', 'rockBand', 'songs.examples.toccata', 2, 'remade'),
+      entry('infernal-galop', 'example', 'gameLoop', 'songs.examples.infernal-galop', 2, 'new', galop),
+      entry('envelope-dance', 'example', 'demoTune', 'songs.examples.envelope-dance', 2, 'remade'),
+      entry('neon-drive', 'example', 'synthwave', 'songs.examples.neon-drive', 2, 'remade'),
+      entry('cold-city', 'example', 'darkwave', 'songs.examples.cold-city', 2, 'remade'),
       // Batch 3.
       entry('deep-space', 'example', 'sciFi', 'songs.examples.deep-space', 3),
       entry('red-alert', 'example', 'sciFi', 'songs.examples.red-alert', 3),

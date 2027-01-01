@@ -48,11 +48,19 @@ function liveSong(e) {
   throw new Error('no definition at ' + e.from);
 }
 
+// The song an entry is made from: a new song's own definition (route 'new':
+// entry.song, in the shape of the example songs, built as the app builds
+// them), or the live song its definition builds today.
+function madeFrom(e) {
+  if (e.route === 'new') return app().ui.startModel.buildSong(clone(e.song));
+  return liveSong(e);
+}
+
 // The entry's song on the one format.
 function oneFormat(e) {
   const A = app();
   const core = A.core;
-  const s = clone(held(core, clone(liveSong(e))));
+  const s = clone(held(core, clone(madeFrom(e))));
   for (let pi = 0; pi < s.patterns.length; pi++) {
     if (core.blockKind(s, pi) !== 'parts') continue;
     const ctx = core.planCells.contextsOf(s, [pi])[0] || { pace: core.songPace(s), before: null };
@@ -73,7 +81,7 @@ function exportsOf(song, machine, ids) {
   return { files, errors: made.errors };
 }
 
-module.exports = { app, liveSong, oneFormat, done, exportsOf };
+module.exports = { app, liveSong, madeFrom, oneFormat, done, exportsOf };
 
 if (require.main === module) {
   if (process.argv[2] !== 'tapes' || !process.argv[3]) {

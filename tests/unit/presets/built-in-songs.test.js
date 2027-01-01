@@ -15,7 +15,9 @@
 //   - every Spectrum export is made with no refusal, and the one player's
 //     busiest frame is within the slow guide (formats.SLOW_GUIDE);
 //   - PT3 where it fits: offered, and the file plays every frame exactly;
-//   - the smallest size: its tape is no bigger than the live song's.
+//   - the smallest size: its tape is no bigger than the live song's;
+//   - a new arrangement (route 'new') keeps the live song's tune, style,
+//     blocks and order, its tempo within 5%, and says it is new and CC0 1.0.
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const z80 = require('../../helpers/z80-harness.js');
@@ -62,9 +64,23 @@ describe('the built-in songs list (FMT-029)', () => {
       expect([null, 'remade', 'new'].includes(e.route), e.id).toBe(true);
     });
   });
-  it('batch 1 is done: the demo and the two starters that play once', () => {
-    expect(B.done().map((e) => e.id)).toEqual(['demo', 'jingle', 'levelComplete']);
+  it('batches 1 and 2 are done: the demo, the two starters that play once and eight example songs', () => {
+    expect(B.done().map((e) => e.id)).toEqual(['demo', 'jingle', 'levelComplete', 'ode-to-joy', 'irish-washerwoman', 'wiegenlied', 'toccata', 'infernal-galop', 'envelope-dance', 'neon-drive', 'cold-city']);
     expect(P.purposeStarters.list.filter((d) => !d.loops).map((d) => d.id)).toEqual(['jingle', 'levelComplete']);
+  });
+  it('a new arrangement is the same tune in the same style and length, with no problems, and CC0 1.0', () => {
+    const news = LIST.filter((e) => e.route === 'new');
+    expect(news.map((e) => e.id)).toEqual(['irish-washerwoman', 'wiegenlied', 'infernal-galop']);
+    LIST.forEach((e) => expect(!!e.song, e.id).toBe(e.route === 'new'));
+    news.forEach((e) => {
+      const was = P.songs.examples.find((d) => d.id === e.id);
+      expect(App.ui.startModel.problems(e.song), e.id).toEqual([]);
+      expect(e.song.id).toBe(e.id);
+      expect(e.song.style, e.id).toBe(e.style);
+      ['title', 'style', 'key', 'time', 'order', 'loop', 'blocks', 'beat'].forEach((k) => expect(JSON.stringify(e.song[k]), e.id + ' ' + k).toBe(JSON.stringify(was[k])));
+      expect(Math.abs(e.song.tempo - was.tempo) / was.tempo <= 0.05, e.id + ' tempo ' + e.song.tempo + ' against ' + was.tempo).toBe(true);
+      expect(/this arrangement is new and CC0 1\.0$/.test(e.song.source), e.id).toBe(true);
+    });
   });
 });
 

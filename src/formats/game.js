@@ -750,13 +750,19 @@
     }
     var parts = [];
     var at = first;
+    // Calls across songs (section 11 point 4): each song after the first
+    // searches the written items of every earlier one, of the same kind,
+    // and keeps the smaller of its ways with and without them (EXP-008's
+    // order); options.acrossSongs false packs each song on its own.
+    var prior = o.acrossSongs === false ? null : { ch: [], sh: [], bytes: new Uint8Array(0), from: first };
     for (var i = 0; i < n; i++) {
       var one = forTarget(songs[i], machine);
       if (effects) one.effects = JSON.parse(JSON.stringify(effects));
-      var made = yield* formats.buildMixedSteps(one, { target: machine, origin: address, work: 0xc000, events: true, fade: true, songHere: at, effects: !!effects, effectBank: bank, slow: formats.SLOW_GUIDE, steady: !!o.steady, effectChannel: o.effectChannel, effectForm: o.effectForm });
+      var made = yield* formats.buildMixedSteps(one, { target: machine, origin: address, work: 0xc000, events: true, fade: true, songHere: at, effects: !!effects, effectBank: bank, slow: formats.SLOW_GUIDE, steady: !!o.steady, effectChannel: o.effectChannel, effectForm: o.effectForm, prior: i && prior ? prior : null });
       if (!made.ok) return Object.assign({}, made, { song: i });
       parts.push({ made: made, at: at });
       at += made.player.song.length - (bank ? bank.bytes.length : 0);
+      if (prior && i + 1 < n) prior = setPrior(prior, made.packed, at - made.packed.data.length, i);
     }
     var bankAt = bank ? at : null;
     var end = at + (bank ? bank.bytes.length : 0);
@@ -794,6 +800,18 @@
         listBytes: parts.map(function (x) { return formats.mixedEffectListOf(x.made.effects).bytes.length; }) } : null,
       slowestT: slowestT, frameT: frameT, slow: slowestT / frameT > formats.SLOW_GUIDE,
       sizes: { separate: separate, together: bin.length, data: { apart: bin.length - player.size, shared: null } } };
+  }
+
+  // The earlier songs of a set as the next song searches them: song k's
+  // written items at their addresses (its data at dataAt), and the set's
+  // bytes from its first song up to the end of song k's data.
+  function setPrior(prior, packed, dataAt, k) {
+    var w = packed.written;
+    var abs = function (p) { return Object.assign({}, p, { at: p.at + dataAt, stream: k + ':' + p.chan }); };
+    var bytes = new Uint8Array(dataAt + packed.data.length - prior.from);
+    bytes.set(prior.bytes, 0);
+    bytes.set(packed.data, dataAt - prior.from);
+    return { ch: prior.ch.concat(w.ch.map(abs)), sh: prior.sh.concat(w.sh.map(abs)), bytes: bytes, from: prior.from };
   }
 
   formats.buildGameSet = buildGameSet;

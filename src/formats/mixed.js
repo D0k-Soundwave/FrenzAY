@@ -397,7 +397,8 @@
       if (s.volItem) return !g.tone && !g.mixCh && g.vol === s.vol;
       if (s.mix !== g.mix || s.vol !== g.vol) return false;
       if (!s.form || !g.tone) return !s.form && !g.tone;
-      if (g.rawOnly && s.form >= 4) return false;
+      // A raw build has no table: an earlier song's note form is not for it.
+      if ((g.rawOnly || !table) && s.form >= 4) return false;
       // A place of an effect of changeable pitch takes its own note and
       // offset only, so every shift moves the note the preview moves (12.1).
       if (g.pitched) {
@@ -464,11 +465,23 @@
   // replays gives what this place needs; the run that saves most bytes is
   // written as a call. Each written item keeps what it plays: exp, a list
   // of [written item, pitch].
-  function packKind(lists, depth, kind, across) {
+  // prior: the written items of this kind in the earlier songs of a set
+  // (section 11 point 4), in memory order, each { stream, chan, exp, depth,
+  // size, at, key, loop, far } with `at` counted from this song's data (so
+  // below 0); they are searched as this song's own earlier items are and
+  // never written again. A run may not hold one whose replay reads a far
+  // call (far): its offset counts from its own song's data (6.2), so from
+  // this song it would point elsewhere.
+  function packKind(lists, depth, kind, across, prior) {
     var outs = [];               // every written item of this kind, in memory order
     var byKey = {};
     var pos = 0;
     var streams = [];
+    (prior || []).forEach(function (p) {
+      var it = { stream: p.stream, chan: p.chan, exp: p.exp, depth: p.depth, size: p.size, pos: p.pos, at: p.at, prior: true, far: p.far, key: p.key };
+      if (!p.loop && !p.far) (byKey[p.key] = byKey[p.key] || []).push(outs.length);
+      outs.push(it);
+    });
     lists.forEach(function (toks, k) {
       var first = outs.length;
       var st = kind.start();
@@ -479,7 +492,7 @@
         var cands = g0.loop ? [] : candidates(byKey, g0);
         for (var q = 0; q < cands.length; q++) {
           var a = cands[q];
-          if (!across && outs[a].stream !== k) continue;
+          if (!across && (outs[a].prior ? outs[a].chan : outs[a].stream) !== k) continue;
           var shift = kind.pitched ? null : 0;
           var sim = kind.copy(st);
           var ti = i;
@@ -488,7 +501,7 @@
           var src = 0;
           for (var b = a; b < outs.length && outs[b].stream === outs[a].stream && cnt < MOST_LONG; b++) {
             var ob = outs[b];
-            if (ti + ob.exp.length > toks.length) break;
+            if (ob.far || ti + ob.exp.length > toks.length) break;
             var sh = shift;
             var s2 = kind.copy(sim);
             var ok = true;
@@ -530,7 +543,9 @@
           i++;
         }
         var key = toks[item.from].key;
-        if (!toks[item.from].loop) (byKey[key] = byKey[key] || []).push(outs.length);
+        item.key = key;
+        if (toks[item.from].loop) item.loop = true;
+        else (byKey[key] = byKey[key] || []).push(outs.length);
         outs.push(item);
         pos += item.size;
       }
@@ -575,7 +590,7 @@
     if (long) b.push(it.count);
     if (it.pitch) b.push(it.pitch & 0xff);
     if (dist <= MOST_NEAR) b.push(dist);
-    else b.push(src.at & 0xff, src.at >> 8);
+    else b.push(src.at & 0xff, (src.at >> 8) & 0xff);   // below 0: an earlier song of a set, 16 bits round (6.2)
     return b;
   }
 
@@ -602,7 +617,11 @@
     if (cuts && cuts.length >= BANK_ORDER.length) throw tooLong();
     var items = mixedItems(frames, { loops: loops, loopFrame: loopFrame, notes: o.notes, events: o.events, cuts: cuts });
     var table = o.notes ? tableOf(o.notes) : null;
-    var segs = segmentPacks(items, cuts ? [0].concat(cuts, [frames.length]) : null, depth, channelKind(table, !!table && o.form6 !== false), o.across !== false);
+    // options.prior { ch, sh, bytes, at }: the earlier songs of a set
+    // (section 11 point 4): their written items of each kind (packKind) and
+    // their bytes from `at` (below 0) up to this song's data, for the model.
+    var prior = o.prior && !cuts ? o.prior : null;
+    var segs = segmentPacks(items, cuts ? [0].concat(cuts, [frames.length]) : null, depth, channelKind(table, !!table && o.form6 !== false), o.across !== false, prior);
 
     // The notes reached, pitches included (5.1 point 5), and the table.
     var reached = {};
@@ -610,8 +629,9 @@
     var form6s = 0;
     var eventItems = 0;
     segs.forEach(function (pk) {
-      pk.sh.outs.forEach(function (it) { if (it.lit && it.lit.mask & 16) eventItems++; });
+      pk.sh.outs.forEach(function (it) { if (!it.prior && it.lit && it.lit.mask & 16) eventItems++; });
       pk.ch.outs.forEach(function (it) {
+        if (it.prior) return;
         it.exp.forEach(function (p) {
           var s = p[0];
           if (s.form === 4 || s.form === 5) reached[s.n + p[1]] = true;
@@ -636,7 +656,7 @@
       else for (var n = lowest; n <= highest; n++) { var p = table.period(n); tableBytes.push(p & 0xff, p >> 8); }
     }
     var head = loops ? 16 : 8;
-    var stats = { calls: 0, nearCalls: 0, pitchCalls: 0, crossCalls: 0 };
+    var stats = { calls: 0, nearCalls: 0, pitchCalls: 0, crossCalls: 0, songCalls: 0 };
     var out = {
       loops: loops, loopFrame: loopFrame, frames: frames.length, notes: notePart, table12: !!values, values: values,
       form6: form6s > 0, volItem: volItems > 0, events: eventItems > 0, eventItems: eventItems,
@@ -665,6 +685,10 @@
       out.data = data;
       out.tableAt = head;
       out.streams = placed.groups.map(function (g) { return { start: g.start, loop: g.loop, bytes: sizeOf(g) + (g.end ? 1 : 0), depth: g.depth }; });
+      // For the later songs of a set (section 11 point 4) and the model:
+      // kept off the result's own fields.
+      Object.defineProperty(out, 'written', { value: writtenOf(segs[0]) });
+      if (prior) Object.defineProperty(out, 'before', { value: { bytes: prior.bytes, at: prior.at } });
     } else {
       // Main memory: the header (segment 0's starts and the loop offsets,
       // counted from #C000), the bank table (the loop segment, then each
@@ -718,8 +742,8 @@
 
   // Each segment's two packs (channels and shared), from the places of
   // its frames; bounds null: the whole song, one block.
-  function segmentPacks(items, bounds, depth, kindC, across) {
-    if (!bounds) return [{ ch: packKind(items.channels, depth, kindC, across), sh: packKind([items.shared], depth, sharedKind, true) }];
+  function segmentPacks(items, bounds, depth, kindC, across, prior) {
+    if (!bounds) return [{ ch: packKind(items.channels, depth, kindC, across, prior && prior.ch), sh: packKind([items.shared], depth, sharedKind, true, prior && prior.sh) }];
     var out = [];
     for (var s = 0; s + 1 < bounds.length; s++) {
       var chs = items.channels.map(placesIn(bounds[s], bounds[s + 1]));
@@ -739,7 +763,7 @@
   function placeGroups(pk, ends, at) {
     var groups = [];
     pk.ch.streams.forEach(function (s, k) { groups.push({ pack: pk.ch, first: s.first, count: s.count, end: ends[k], bytesOf: channelBytes }); });
-    groups.push({ pack: pk.sh, first: 0, count: pk.sh.outs.length, end: ends[3], bytesOf: sharedBytes });
+    groups.push({ pack: pk.sh, first: pk.sh.streams[0].first, count: pk.sh.streams[0].count, end: ends[3], bytesOf: sharedBytes });
     return { groups: groups, at: layGroups(groups, at) };
   }
   // Groups of items ({ pack, first, count, end, bytesOf }) laid out one
@@ -775,7 +799,8 @@
           var dist = it.at - src.at;
           stats.calls++;
           if (it.pitch) stats.pitchCalls++;
-          if (src.stream !== it.stream) stats.crossCalls++;
+          if (src.prior) stats.songCalls++;
+          else if (src.stream !== it.stream) stats.crossCalls++;
           if (dist <= MOST_NEAR) stats.nearCalls++;
           b = callBytes(it, src, dist);
         } else b = g.bytesOf(it.lit);
@@ -784,6 +809,27 @@
       }
       if (g.end) data[g.start + sizeOf(g)] = g.end;
     });
+  }
+
+  // A song's written items of each kind as a later song of its set
+  // searches them (packKind's prior), `at` counted from this song's data:
+  // far marks an item whose replay reads a far call (the call itself, or a
+  // call whose run holds one).
+  function writtenOf(pk) {
+    var list = function (pack, chanOf) {
+      var far = [];
+      return pack.outs.map(function (it) {
+        if (it.prior) { far.push(it.far); return null; }
+        var f = false;
+        if (it.call !== undefined) {
+          f = it.at - pack.outs[it.call].at > MOST_NEAR;
+          for (var x = it.call; !f && x < it.call + it.count; x++) f = far[x];
+        }
+        far.push(f);
+        return { chan: chanOf(it), exp: it.exp, depth: it.depth, size: it.size, at: it.at, key: it.key, loop: !!it.loop, far: f };
+      }).filter(Boolean);
+    };
+    return { ch: list(pk.ch, function (it) { return it.stream; }), sh: list(pk.sh, function () { return 3; }) };
   }
 
   // The cut frames of a banked song (9.4): each segment as long as one
@@ -1149,6 +1195,14 @@
 
   function playMixed(packed, count, build) {
     var d = packed.data;
+    // A song of a set calling into earlier songs (section 11 point 4): the
+    // 64K the player's 16-bit sums reach, counted from this song's data, the
+    // earlier songs' bytes just below it.
+    if (packed.before) {
+      d = new Uint8Array(0x10000);
+      d.set(packed.data, 0);
+      d.set(packed.before.bytes, 0x10000 + packed.before.at);
+    }
     var P = PATH;
     var timed = !!build;
     var prog = !!(build && build.prog);
@@ -1384,7 +1438,7 @@
           var run;
           if (c & CALL_NEAR) {
             var dist = mem[pos++];
-            run = from - dist;
+            run = (from - dist) & 0xffff;
             T += ((memAt + from) & 0xff) < dist ? P.nearBorrow : P.near;
           } else {
             run = word(mem, pos);
@@ -1857,11 +1911,31 @@
     // page handed back after each. A way whose bank failed (fx false) is
     // not tried; a way whose song data is too big for one block is
     // skipped, as a banked way too long for the banks is.
+    // A song of a set (section 11 point 4, options.prior { ch, sh, bytes,
+    // from }: the earlier songs' written items, `at` their addresses, and
+    // their bytes from address `from`): each way is packed again calling
+    // into them, counted from where this song's data sits (after its
+    // description and, with effects, its list), and the smaller kept.
+    var priorAt = function (fx) {
+      var D = o.songHere + (fx ? 16 + effectListOf(fx).bytes.length : 5);
+      var head = loops ? 16 : 8;
+      var rel = function (list) {
+        return list.map(function (p) { return Object.assign({}, p, { at: p.at - D, pos: p.at - D - head }); });
+      };
+      var bytes = new Uint8Array(D - o.prior.from);
+      bytes.set(o.prior.bytes.subarray(0, Math.min(o.prior.bytes.length, bytes.length)), 0);
+      return { ch: rel(o.prior.ch), sh: rel(o.prior.sh), bytes: bytes, at: o.prior.from - D };
+    };
     var tryOne = function* (way, fx) {
+      var first = yield* tryAt(way, fx, null);
+      if (o.prior && fx !== false) yield* tryAt(way, fx, priorAt(fx));
+      return first;
+    };
+    var tryAt = function* (way, fx, prior) {
       if (fx === false) return { table12: false };
       var packed;
       try {
-        packed = packMixed(played.frames, { loopFrame: played.loopFrame, loops: loops, notes: way.notes ? notes : null, table12: way.table12, form6: way.form6, across: way.across,
+        packed = packMixed(played.frames, { loopFrame: played.loopFrame, loops: loops, notes: way.notes ? notes : null, table12: way.table12, form6: way.form6, across: way.across, prior: prior,
           reach: fx && fx.bank.notes ? fx.bank.reach : null, banked: banked ? o.banked : false,
           events: o.prog ? null : Array.isArray(o.events) ? o.events : o.events ? played.events : null });
       } catch (e) {
@@ -1892,7 +1966,7 @@
       // chosen by.
       var waits = o.contended ? o.contended(slowest, { player: player.size, data: extra + packed.data.length, work: player.workSize }) : 0;
       tries.push({
-        packed: packed, player: player, notePart: !!way.notes, table12: packed.table12, form6: packed.form6, across: way.across, effects: fx,
+        packed: packed, player: player, notePart: !!way.notes, table12: packed.table12, form6: packed.form6, across: way.across, acrossSongs: !!prior, effects: fx,
         memory: player.size + extra + packed.data.length + segBytes + player.workSize, file: player.size + extra + packed.data.length + segBytes,
         slowest: slowest, contendedT: waits, bound: slowest + waits, musicSlowest: musicSlowest, typical: times[times.length >> 1], frames: run.frames
       });

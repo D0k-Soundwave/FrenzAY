@@ -216,8 +216,6 @@
     // Stand-in until worded: sounds started at a line in the .xay file.
     'export.buzz-moves-shared': 'Two channels move the buzz at once for {n} frames; the last of A, B and C is heard.',
     'export.xay.line-starts': '{n} notes start part-way through a longer sound, so their own sounds are not stored.',
-    // Help text AV: what keeping the tempo exact costs (EDT-020).
-    'export.tempo-cost': { pro: 'The exact tempo takes {n} bytes.', simple: 'Keeping the tempo exact takes {n} bytes.' },
     'export.feature.noise': 'noise',
     'export.feature.envelope': 'the envelope',
     'export.feature.ornaments': 'ornaments',
@@ -302,9 +300,6 @@
     'asm.size': 'Size: {n} bytes, player and song.',
     'asm.slowest': 'Slowest frame: {p}% of a frame.',
     'asm.work-change': 'To move the working memory, change this to any address clear of the player and the song.',
-    // The compact player's working memory is laid out for its address
-    // (15.10.3): its .asm text holds at any address with the same low byte.
-    'work-same-low-byte': 'To move the working memory, change this address by a multiple of 256. Keep it clear of the player and the song.',
     // The bank build (compact-player-spec.md 15.6, help text AO).
     'bank-which': 'The player can go in memory bank 4 or 6.',
     'bank-range': 'In a memory bank, the player, the song and the working memory go at 49,152 or higher.',

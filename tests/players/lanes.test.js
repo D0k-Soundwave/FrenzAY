@@ -1,20 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Lane sounds in the compact form (compact-player-spec.md section 18, XAY
-// 1.8): the exporter's choice between a table and lanes (18.4), and the
-// player trimmed to the song, the game build and the "Any song" build, run
-// in the test-only Z80 core on the 128K and the Pentagon, playing every
-// frame as the app over the song and its loop twice more (18.5, section
-// 10's test). REQ: SND-027, EXP-008, EXP-011, NFR-005.
+// Lane sounds (SND-027) played by the one complete player (EXP-044,
+// mixed-player-spec.md): the game binary and the .xay file, run in the
+// test-only Z80 core on the 128K and the Pentagon, play every frame as the
+// app over the song and its loop twice more. Each lane alone and together,
+// keep, switches, shape and restart, 64 steps. REQ: SND-027, EXP-008,
+// EXP-044, NFR-005.
 'use strict';
 const { describe, it, expect, load } = require('../helpers/harness.js');
-const z80 = require('../helpers/z80-harness.js');
-const { songWith, sound } = require('../helpers/compact-songs.js');
+const { songWith } = require('../helpers/compact-songs.js');
+const { playsGame, playsXay } = require('../helpers/player-runs.js');
 
 const App = load('src/formats/game.js');
-load('src/formats/player-build.js');
-const F = App.formats;
+load('src/formats/xay.js');
 const core = App.core;
-const MODEL = { ZX128: '128k', PENTAGON: 'pentagon' };
 const copy = (x) => JSON.parse(JSON.stringify(x));
 const vol = (list, slides) => list.map((v, i) => (slides && slides[i] ? { volume: v, slide: slides[i] } : { volume: v }));
 
@@ -41,52 +39,14 @@ function theSong(lanes, o) {
   if (opts.steady) s.patterns.forEach((p) => App.core.positionCells(p).forEach((l) => l.forEach((c, r) => { if (c && c.sample !== undefined && c.note === undefined) l[r] = null; })));
   return onMachine(s, opts.machine || 'ZX128');
 }
-function appFrames(song) {
-  const p = core.sequenceSong(song);
-  const again = p.frames.slice(p.loopFrame);
-  return p.loop.settles ? p.frames.concat(again, again) : p.frames;
-}
-function same(actual, expected, what) {
-  expect(actual.length, what).toBe(expected.length);
-  for (let i = 0; i < expected.length; i++) {
-    for (let r = 0; r < 14; r++) {
-      if (actual[i][r] !== expected[i][r]) throw new Error(`${what}: frame ${i} reg ${r}: got ${actual[i][r]}, app ${expected[i][r]}`);
-    }
-  }
-}
-// The data, its player built from what the data uses (how.extra: switches
-// added; how.any: the "Any song" build), run in the core.
-function run(song, machine, how) {
-  const h = how || {};
-  const built = F.buildCompact(song, { target: machine });
-  if (!built.ok) throw new Error('refused: ' + built.reason);
-  const uses = F.compactUses(built.data);
-  const game = !!h.game || !!h.any;
-  let switches = F.compactSwitches(uses, { game, events: false }).concat(F.compactItems(uses), h.extra || []);
-  if (h.any) switches = F.COMPACT_ANY_PARTS.slice();
-  const p = F.buildPlayer('compact', { switches, game, events: false, origin: game ? 30000 : undefined, work: game ? (h.work || 0xc000) : undefined });
-  const m = z80.createMachine({ model: MODEL[machine] });
-  m.load(p.origin, p.bytes);
-  let songAt = game ? p.origin + p.labels.song : p.labels.song;
-  if (h.any) {
-    songAt = 0xa000;
-    m.load(p.origin + 15, [songAt & 0xff, songAt >> 8]);
-  }
-  m.load(songAt, built.data);
-  const want = appFrames(song);
-  const r = z80.playFrames(m, { start: game ? p.origin : p.labels.start, play: game ? p.origin + 3 : p.labels.play, frames: want.length });
-  return { built, uses, switches, player: p, frames: r.frames, longest: r.longest, times: r.calls.map((c) => c.tstates), want };
-}
-// Played every way: the program build and the game build on the machine.
+// Played by the one complete player on both machines: the game binary as a
+// game calls it and the .xay file, every frame as the app.
 function check(lanes, what, o) {
   for (const machine of ['ZX128', 'PENTAGON']) {
     const song = theSong(lanes, Object.assign({ machine }, o || {}));
-    const r = run(song, machine);
-    expect(r.built.report.lanes, what + ': stored as lanes').toBe(true);
-    expect(r.switches, what).toContain('ITEM_LANES');
-    same(r.built.frames, r.want, `${what}, ${machine}, reference player`);
-    same(r.frames, r.want, `${what}, ${machine}, Z80 program build`);
-    same(run(song, machine, { game: true }).frames, r.want, `${what}, ${machine}, Z80 game build`);
+    expect(!!song.samples[0].lanes, what).toBe(true);
+    playsGame(song, machine);
+    playsXay(song, machine);
   }
 }
 
@@ -102,7 +62,7 @@ const ALONE = {
   shape: { steps: [null, 10, null, 14, 8], loop: 1 }
 };
 
-describe('a lane sound played by the Z80 player as the app plays it (18.5)', () => {
+describe('a lane sound played by the one complete player as the app plays it', () => {
   for (const name of core.LANES) {
     it(`the ${name} lane alone, looping`, () => {
       const lanes = { [name]: ALONE[name] };
@@ -149,111 +109,5 @@ describe('a lane sound played by the Z80 player as the app plays it (18.5)', () 
     const long = [];
     for (let i = 0; i < 64; i++) long.push((i * 37) % 200 - 100);
     check({ pitch: { steps: long, loop: 63 }, buzz: { steps: long.map((v) => v % 128), loop: 0 }, volume: { steps: vol([15]), loop: 0 }, shape: SHAPE }, '64 steps', { speed: 1 });
-  });
-
-  it('the "Any song" build plays lane data (15.11)', () => {
-    const song = theSong({ volume: ALONE.volume, pitch: ALONE.pitch, shape: SHAPE });
-    const r = run(song, 'ZX128', { any: true });
-    same(r.frames, r.want, 'Any song build');
-  });
-});
-
-describe('the exporter stores each lane sound smallest first (18.4)', () => {
-  it('a lane sound a table holds, no larger, is written as that table: no lane code in the player', () => {
-    const lanes = { volume: { steps: vol([15, 12, 9, 6]), loop: 2 } };
-    const song = theSong(lanes, { steady: true });
-    const r = run(song, 'ZX128');
-    expect(r.built.report.lanes).toBe(false);
-    expect(r.switches).not.toContain('ITEM_LANES');
-    same(r.frames, r.want, 'as a table');
-    const asTable = core.lanesAsTables(song);
-    expect(Array.from(F.buildCompact(asTable, { target: 'ZX128' }).data)).toEqual(Array.from(r.built.data));
-  });
-
-  it('where a sound is changed in the middle of a note, which a table plays otherwise, the lanes are kept', () => {
-    // Eight table lines, where the lanes' positions are at most 3: the
-    // sound changed to mid-note goes on from other places.
-    const other = { name: 'other', lanes: { volume: { steps: vol([14, 10, 6, 2]), loop: 0 } } };
-    const song = theSong({ volume: { steps: vol([15, 12, 9, 6]), loop: 2 }, pitch: { steps: [0, 1, 2], loop: 0 } }, { other });
-    expect(core.sequenceSong(core.lanesAsTables(song)).frames.map(String)).not.toEqual(core.sequenceSong(song).frames.map(String));
-    expect(core.lanesToTable(song.samples[1].lanes).frames.length).toBe(8);
-    const r = run(song, 'ZX128');
-    expect(r.built.report.lanes).toBe(true);
-    same(r.frames, r.want, 'kept as lanes');
-  });
-
-  it('lanes at their defaults are left out of the mask', () => {
-    const lanes = { volume: { steps: vol([15, 15]), loop: 0 }, pitch: { steps: [0], loop: 0 }, shape: { steps: [null, 9], hold: true } };
-    const b = F.compactInternals.soundBytes({ name: '', lanes });
-    expect(b[0]).toBe(0xc0 | 0x20);
-    expect(b.slice(1)).toEqual([0x81, 0xff, 9]);
-  });
-
-  it('a table sound turned into lanes and stored as lanes plays the same frames as the table (18.5)', () => {
-    const table = sound([{ volume: 15, pitch: 4, pitchAccumulates: true }, { volume: 13, volumeSlide: -1, noise: true, noiseOffset: 2, offsetAccumulates: true },
-      { volume: 12, env: true, envOffset: -3 }, { volume: 10, tone: false, noise: true, noiseOffset: -1, offsetAccumulates: true }], 1);
-    const lanes = Object.assign(core.tableToLanes(table), { shape: SHAPE });
-    const withShape = theSong(lanes);
-    const r = run(withShape, 'ZX128');
-    expect(r.built.report.lanes).toBe(true);
-    same(r.frames, r.want, 'table as lanes');
-  });
-
-  it('a song with no lane sound keeps the 1.7 data, the .xay mark #15 and a player without lane code', () => {
-    const plain = theSong({}, {});
-    plain.samples[1] = sound([{ volume: 15 }, { volume: 12 }], 1); global.App.core.storeInstruments(plain);
-    plain.samples[2] = sound([{ volume: 14 }, { volume: 10 }, { volume: 6 }], 2); global.App.core.storeInstruments(plain);
-    const r = run(plain, 'ZX128');
-    expect(r.built.report.lanes).toBe(false);
-    expect(r.uses.lanes).toBe(false);
-    expect(r.switches).not.toContain('ITEM_LANES');
-    expect(F.exportXay(plain, { target: 'ZX128' }).bytes[3]).toBe(0x15);
-    const lane = theSong({ shape: SHAPE, volume: ALONE.volume });
-    const x = F.exportXay(lane, { target: 'ZX128' });
-    expect(x.bytes[3]).toBe(0x18);
-    expect(F.readXay(x.bytes).ok).toBe(true);
-  });
-});
-
-describe('the lane code, its size and its time (18.4)', () => {
-  it('the lane code is the bytes the exporter counts, in the whole game build', () => {
-    const a = F.buildPlayer('compact', { switches: [], game: true });
-    const b = F.buildPlayer('compact', { switches: ['ITEM_LANES'], game: true });
-    expect(b.size - a.size).toBe(F.compactInternals.LANES_CODE);
-    console.log('NOTE: lane code ' + (b.size - a.size) + ' bytes in the whole game build');
-  });
-
-  it('the time model is at or above every frame of the game build on lane sounds; the worst case of six lanes on three channels measured', () => {
-    const full = (name) => {
-      const steps = [];
-      for (let i = 0; i < 64; i++) {
-        if (name === 'volume') steps.push({ volume: (i * 7) % 16, slide: [-1, 0, 1][i % 3] });
-        else if (name === 'switches') steps.push({ tone: i % 3 !== 0, noise: i % 2 === 0, buzz: true, restart: i % 5 === 0 });
-        else if (name === 'shape') steps.push(i % 2 ? null : 8 + (i % 7));
-        else steps.push(((i * 37) % 31) - 16);
-      }
-      const lane = { steps, loop: 63 };
-      if (name === 'pitch' || name === 'buzz') lane.keep = true;
-      return lane;
-    };
-    const lanes = {};
-    core.LANES.forEach((name) => { lanes[name] = full(name); });
-    const env = { shape: 10, period: 200 };
-    const cells = { A: {}, B: {}, C: {} };
-    for (let r = 0; r < 16; r += 4) {
-      cells.A[r] = { note: 40 + r, sample: 1, envelope: env };
-      cells.B[r + 1] = { note: 55 + r, sample: 1, noise: r };
-      cells.C[r + 2] = { note: 64 + r, sample: 1, envelope: env };
-    }
-    const worst = songWith(core, cells, { rows: 16, speed: 1, samples: [{ name: 'six', lanes }] });
-    let slowest = 0;
-    for (const song of [worst, theSong({ volume: ALONE.volume, pitch: ALONE.pitch, buzz: ALONE.buzz, shape: SHAPE })]) {
-      const r = run(song, 'ZX128', { game: true });
-      same(r.frames, r.want, 'game build');
-      const model = F.gameFrameTimes(r.player, r.built.data, r.times.length);
-      r.times.forEach((t, i) => { if (t > model[i]) throw new Error(`frame ${i}: measured ${t} T over the model's ${model[i]} T`); });
-      slowest = Math.max(slowest, ...r.times);
-    }
-    console.log('NOTE: slowest lane frame ' + slowest + ' T, ' + (100 * slowest / 70908).toFixed(2) + '% of a 128K frame');
   });
 });

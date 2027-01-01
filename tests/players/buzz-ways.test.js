@@ -4,12 +4,11 @@
 // every export: a Simple song whose sounds use the buzz that plays once
 // (every one-shot code, the "struck again" switch on and off, restarts on
 // and inside a row, with a new shape), level only, the buzz at a free
-// ratio and the tone off under the buzz, written in the compact form
-// (.xay, the .tap of the form kept and of the compact form, the game
-// binary) and the stream form, each played in the test-only Z80 core on the
-// 128K and the Pentagon, gives every register of every frame as the app;
-// PSG, YM and VGM read back the same frames; WAV is written from the same
-// frames; PT3 is the fit's answer (EXP-012). The players' code
+// ratio and the tone off under the buzz, played by the one complete player
+// (EXP-044: the .xay, the .tap and the game binary) in the test-only Z80
+// core on the 128K and the Pentagon, gives every register of every frame as
+// the app; PSG, YM and VGM read back the same frames; WAV is written from
+// the same frames; PT3 is the fit's answer (EXP-012). The player's code
 // bytes and slowest frame are measured against the same song without the
 // way (spec 2.8 and 3.5: 0 code bytes).
 'use strict';
@@ -22,7 +21,7 @@ load('src/identity.js');
 load('src/ui/strings-en.js');
 load('src/ui/strings-export-en.js');
 const App = load('src/formats/game.js');
-load('src/formats/compact-fit.js');
+load('src/formats/xay.js');
 load('src/formats/wav.js');
 load('src/formats/psg.js');
 load('src/formats/ym.js');
@@ -38,22 +37,14 @@ const LITE = { volume: 'DCBA9|8' };
 // The frame check and the .tap run are the shared ones (tests/helpers/player-runs.js,
 // NFR-011): its .tap run also passes over Start's writes begun before the first
 // frame with writes, as a packed tape that unpacks a little longer gives.
-const { same, playsTap: tapRun } = require('../helpers/player-runs.js');
+const { same, playsTap: tapRun, playsGame, playsXay } = require('../helpers/player-runs.js');
 const mine = (sound) => ({ id: 'mine', name: 'Mine', sound });
 const songOf = (machine, sounds) => simple.simpleSong(App, { machine, sounds });
 
-// The compact form, its player model and .xay.
-function compactPlays(song, machine, what) {
-  const want = appFrames(song);
-  const built = F.buildCompact(song, { target: machine });
-  expect(built.ok, what).toBe(true);
-  same(built.frames, want, what + ' compact form');
-  const x = F.exportXay(song, { target: machine });
-  expect(x.ok, what).toBe(true);
-  const back = F.readXay(x.bytes);
-  expect(back.ok).toBe(true);
-  same(F.playCompact(back.data, want.length, null, null, back.layout), want, `${what} .xay on the ${machine}`);
-  return built;
+// The one complete player: the game binary as a game calls it and the .xay.
+function onePlays(song, machine) {
+  playsGame(song, machine);
+  playsXay(song, machine);
 }
 // The game binary, called as a game calls it: its player's code bytes and
 // its slowest frame in T-states, measured.
@@ -64,7 +55,7 @@ function gameRun(song, machine, opts) {
   const m = z80.createMachine({ model: MODEL[machine] });
   m.load(32768, g.bin);
   const run = z80.playFrames(m, { start: g.entries ? g.entries.start : 32768, play: g.entries ? g.entries.play : 32771, frames: want.length });
-  same(run.frames, want, `${g.form} game binary on the ${machine}`);
+  same(run.frames, want, `game binary on the ${machine}`);
   return { form: g.form, code: g.playerBuild.size, longest: run.longest, model: g.slowestT, data: g.data.length };
 }
 // PSG, YM and VGM give back the frames; WAV is the frames' render.
@@ -126,7 +117,7 @@ const WAYS = {
 // Every Spectrum export plays the one complete player (EXP-044).
 load('src/formats/mixed.js');
 
-describe('the buzz that plays once: every one-shot code on the Bass, compact form, .xay and the Z80 compact player', () => {
+describe('the buzz that plays once: every one-shot code on the Bass, the game binary, .xay and .tap on the one player', () => {
   MACHINES.forEach((machine) => {
     it(`on the ${machine}`, () => {
       ONE_SHOT.forEach((c) => {
@@ -135,9 +126,8 @@ describe('the buzz that plays once: every one-shot code on the Bass, compact for
         // The buzz plays: its shape written on every Bass note's first frame.
         const written = want.filter((r) => r[13] !== 0xff).map((r) => r[13]);
         expect(written.length > 0 && written.every((v) => v === core.buzzWrittenShape(c)), 'code ' + c).toBe(true);
-        const built = compactPlays(song, machine, 'code ' + c);
-        expect(built.form || 'compact').toBe('compact');
-        expect(tapRun(song, machine, 'compact').form, 'code ' + c).toBe('compact');
+        onePlays(song, machine);
+        tapRun(song, machine);
       });
     });
   });
@@ -151,12 +141,8 @@ describe('each way in every export, on the 128K and the Pentagon', () => {
         const want = appFrames(song);
         // The way is heard: the frames are not those of the song without it.
         expect(JSON.stringify(want) === JSON.stringify(appFrames(songOf(machine)))).toBe(false);
-        compactPlays(song, machine, name);
+        onePlays(song, machine);
         tapRun(song, machine);
-        expect(tapRun(song, machine, 'compact').form).toBe('compact');
-        expect(tapRun(song, machine, 'stream').form).toBe('stream');
-        expect(gameRun(song, machine, { form: 'compact' }).form).toBe('compact');
-        expect(gameRun(song, machine, { form: 'stream' }).form).toBe('stream');
         const asm = F.exportGame(song, { target: machine, binary: false, t: App.ui.t });
         expect(asm.ok).toBe(true);
         registerFiles(song, name);
@@ -170,7 +156,7 @@ describe('each way in every export, on the 128K and the Pentagon', () => {
   });
 });
 
-// Measured: each Spectrum player's code bytes and slowest frame for a song
+// Measured: the one player's code bytes and slowest frame for a song
 // using each way, against the same song with the plain sound in its place
 // (spec 2.8, 3.5, 4.4, 5.6, 6.4: 0 code bytes). Printed for the report.
 describe('what each way costs the Spectrum players', () => {
@@ -187,24 +173,15 @@ describe('what each way costs the Spectrum players', () => {
   };
   const ways = Object.assign({ 'one-shot code 9 (Falls once)': { tune: mine({ volume: 'F', buzz: { shape: 9, seconds: 0.12 }, lite: LITE }), bass: 'sawBuzzBass' } }, WAYS);
   MACHINES.forEach((machine) => {
-    it(`the compact and stream players on the ${machine}: no more code bytes for any way but a restart inside a row`, () => {
+    it(`the one player on the ${machine}: no more code bytes for any way`, () => {
       const rows = [];
       Object.keys(ways).forEach((name) => {
-        const base = songOf(machine, BASE[name]);
-        const song = songOf(machine, ways[name]);
-        const b0 = gameRun(base, machine, { form: 'compact' });
-        const s0 = gameRun(base, machine, { form: 'stream' });
-        const b = gameRun(song, machine, { form: 'compact' });
-        const s = gameRun(song, machine, { form: 'stream' });
-        rows.push({ way: name, compactCode: b.code - b0.code, compactSlowest: b.longest - b0.longest, compactData: b.data - b0.data,
-          streamCode: s.code - s0.code, streamSlowest: s.longest - s0.longest, streamData: s.data - s0.data, base: [b0.code, b0.longest, s0.code, s0.longest] });
-        // Measured 13 December 2026: a restart inside a row makes the fitter
-        // start a row there with a change of speed, and the trimmed compact
-        // player keeps its speed-change code for it (EXP-011); every other
-        // way adds no code.
-        if (name === 'a restart inside a row') expect(b.code > b0.code, name + ': compact code bytes').toBe(true);
-        else expect(b.code, name + ': compact code bytes').toBe(b0.code);
-        expect(s.code, name + ': stream code bytes').toBe(s0.code);
+        const b0 = gameRun(songOf(machine, BASE[name]), machine);
+        const b = gameRun(songOf(machine, ways[name]), machine);
+        rows.push({ way: name, code: b.code - b0.code, slowest: b.longest - b0.longest, data: b.data - b0.data, base: [b0.code, b0.longest] });
+        // The one complete player has every part always there (EXP-044):
+        // no way adds a code byte.
+        expect(b.code, name + ': code bytes').toBe(b0.code);
       });
       if (process.env.BUZZ_WAYS_COSTS) console.log(machine, JSON.stringify(rows));
     });

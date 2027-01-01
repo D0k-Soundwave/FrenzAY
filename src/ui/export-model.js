@@ -524,8 +524,8 @@
     'asm:slow-memory': 'export.game.slow-memory', 'asm:paged': 'export.game.paged',
     'asm:scratch': 'export.game.scratch',
     'asm:bank-frees': 'export.bank.frees',
-    // True tempo's cost (17.2.5) and the .xay's own lines.
-    'xay:line-starts': 'export.xay.line-starts', 'xay:tempo-cost': 'export.tempo-cost', 'tap:tempo-cost': 'export.tempo-cost', 'asm:tempo-cost': 'export.tempo-cost',
+    // The .xay's own lines.
+    'xay:line-starts': 'export.xay.line-starts',
     // Two channels with a buzz move at once (compact-player-spec.md 19.3): a stand-in.
     'xay:buzz-moves-shared': 'export.buzz-moves-shared', 'tap:buzz-moves-shared': 'export.buzz-moves-shared', 'asm:buzz-moves-shared': 'export.buzz-moves-shared',
     // A song address typed for a song only the stream player holds (a stand-in).

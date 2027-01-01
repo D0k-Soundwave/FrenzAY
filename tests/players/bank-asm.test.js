@@ -93,7 +93,7 @@ describe('the bank build exported (15.6, help text AO)', () => {
     const s = JSON.parse(JSON.stringify(fixture('effects')));
     s.patterns.forEach((p) => { p.events = [{ row: 0, value: 9 }]; });
     let checked = 0;
-    for (const o of [{ fade: true }, { form: 'stream' }, { songAddress: 40000 }, { fade: true, songAddress: 52000 }]) {
+    for (const o of [{ fade: true }, { songAddress: 40000 }, { fade: true, songAddress: 52000 }]) {
       const x = F.exportGame(s, Object.assign({ target: 'ZX128', bank: 6, prefix: 'm_', t }, o));
       expect(x.ok, JSON.stringify(o)).toBe(true);
       for (const [tool, assemble] of tools) {

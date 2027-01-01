@@ -26,11 +26,6 @@
 //   buildFor(song, o), gameFor(song, o)   the branch's builds
 //   playersFor(machine)        the players of the list (App.players.LIST)
 //                              the machine's row names, in its order
-//   referenceForm(o)           the earlier compact or stream form when
-//                              o.form names it, else null: every export
-//                              plays the one complete player (EXP-044);
-//                              the earlier forms are test references only,
-//                              asked for by name; no export or setting asks
 'use strict';
 (function () {
   var App = window.App = window.App || {};
@@ -86,13 +81,7 @@
       .filter(function (p) { return p && p.family === r.pipeline.family; });
   }
 
-  function referenceForm(o) {
-    var f = o && o.form;
-    return f === 'compact' || f === 'stream' ? f : null;
-  }
-
   formats.PIPELINES = PIPELINES;
-  formats.referenceForm = referenceForm;
   formats.pipelineFor = pipelineFor;
   formats.makes = makes;
   formats.exportFor = exportFor;

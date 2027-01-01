@@ -14,6 +14,7 @@ const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.co
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const { songWith } = require('../../helpers/compact-songs.js');
 const { pt3, appFrames, same } = require('../../helpers/golden-songs.js');
+const { xayFrames } = require('../../helpers/player-runs.js');
 const { named } = require('../../helpers/instrument-ids.js');
 
 const App = load('src/ui/export-model.js');
@@ -340,11 +341,10 @@ describe('a moved or deleted song saves and exports exactly', () => {
       const back = F.importPT3(out.bytes);
       expect(back.ok).toBe(true);
       same(appFrames(back.song), want, file + ' PT3 read back');
-      const x = F.exportXay(s, { target: s.target.machine });
+      const x = F.writeXay(s, { target: s.target.machine });
       expect(x.ok).toBe(true);
-      const xb = F.readXay(x.bytes);
       const wantX = appFrames(song, s.target.machine);
-      same(F.playCompact(xb.data, wantX.length, null, null, xb.layout), wantX, file + ' .xay');
+      same(xayFrames(x.bytes, s.target.machine, wantX.length).frames, wantX, file + ' .xay');
     });
   }
 });

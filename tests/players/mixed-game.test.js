@@ -33,8 +33,6 @@ load('src/ui/strings-en.js');
 load('src/ui/strings-export-en.js');
 load('src/formats/mixed.js');
 load('src/players/index.js');
-load('src/players/game-bin.js');
-load('src/players/game-asm.js');
 load('src/formats/game.js');
 const F = App.formats;
 const t = App.ui.t;
@@ -60,8 +58,9 @@ function withEvents(s0) {
 // The game block in the core: Start, then before each Play call what the
 // game writes (Volume target, Fade speed), then Play. Gives each call's
 // frame, writes, T and the block's Event, Event count and Volume now.
-function runGame(r, model, count, control, onCall) {
+function runGame(r, model, count, control, onCall, before) {
   const m = z80.createMachine({ model });
+  if (before) before(m);
   m.load(r.address, r.bin);
   if (r.apart) m.load(r.songAddress, r.songBin);
   m.call(r.entries.start);
@@ -189,7 +188,7 @@ describe('events in the packer (tests 4 and 5): on any frame, replayed inside ca
     return out;
   };
   const frames = runFrames(48);
-  const playBoth = (packed, count, events) => {
+  const playBoth = (packed, count, events, length = frames.length) => {
     const mine = F.playMixed(packed, count, {});
     const player = F.mixedPlayer(packed, {});
     const r = { address: player.origin, bin: Uint8Array.from([...player.bytes, ...player.song]), apart: false,
@@ -200,7 +199,7 @@ describe('events in the packer (tests 4 and 5): on any frame, replayed inside ca
     let ev = 0;
     let n = 0;
     for (let i = 0; i < count; i++) {
-      const v = at.get(i % frames.length);
+      const v = at.get(i % length);
       if (v !== undefined) { ev = v; n = (n + 1) & 255; }
       expect([z.game[i].event, z.game[i].count], 'call ' + i).toEqual([ev, n]);
       expect([mine.game[i].event, mine.game[i].count]).toEqual([ev, n]);
@@ -240,6 +239,16 @@ describe('events in the packer (tests 4 and 5): on any frame, replayed inside ca
     expect(p2.streams[3].bytes).toBe(2 + 1 + 2 + 1);  // event, Wait, event, Wait
     const m2 = F.playMixed(p2, still.length, {});
     expect([m2.game[16].count, m2.game[17].event, m2.game[17].count]).toEqual([1, 255, 2]);
+  });
+
+  // game-extras.md 5: Event count is one byte and goes from 255 back to 0.
+  it('Event count goes from 255 back to 0: an event on each of 300 frames, the Z80 and the app\'s own player', () => {
+    const long = runFrames(300);
+    const events = long.map((f, frame) => ({ frame, value: 1 + (frame % 255) }));
+    const packed = F.packMixed(long, { loops: false, events });
+    expect(packed.events).toBe(true);
+    const mine = playBoth(packed, long.length, events, long.length);
+    expect(mine.game.slice(253, 258).map((g) => g.count)).toEqual([254, 255, 0, 1, 2]);
   });
 
   it('refuses event markers outside the song, out of range or two on one frame', () => {
@@ -464,6 +473,38 @@ describe('placement and the .asm (test 14): three places each, two assemblers', 
       if (z80.assemblerPath() && z80.pasmoPath()) expect(checked).toBeGreaterThan(5);
     });
   }
+
+  // The song apart in bank 7 above the second screen (#DB00 = 56,064, the
+  // screen being bank 7's first 6,912 bytes): the program pages bank 7 in
+  // before it loads the song and calls Start; the player never writes #7FFD
+  // (test 15), so bank 7 stays in, and the second screen is left as it was.
+  it('the song apart in bank 7 above the second screen: played as the app on both machines, the second screen untouched', () => {
+    const SONG_AT = 0xc000 + 6912;
+    let ran = 0;
+    for (const [id, s0] of ALL.filter(([x]) => x.startsWith('shipped') || x.startsWith('fixture'))) {
+      for (const machine of Object.keys(MACHINES)) {
+        const r = F.buildGame(s0, { target: machine, form: 'mixed', address: 24576, songAddress: SONG_AT, effects: false });
+        if (!r.ok && r.id === 'export.game.past-end') continue;
+        expect(r.ok, `${id} ${machine}: ${r.id}`).toBe(true);
+        expect([r.apart, r.songAddress]).toEqual([true, SONG_AT]);
+        const built = r.mixed;
+        const count = built.loops ? built.frames.length + 2 * (built.frames.length - built.loopFrame) : built.frames.length;
+        const want = built.loops ? threePasses(built.frames, built.loopFrame) : built.frames;
+        const screen = (i) => (i * 29 + 7) & 255;
+        const z = runGame(r, MACHINES[machine], count, null, null, (m) => {
+          m.setPaging(7);
+          for (let i = 0; i < 6912; i++) m.poke(0xc000 + i, screen(i));
+        });
+        sameFrames(z.frames, want, `${id} ${machine}, song in bank 7 at ${SONG_AT}`);
+        expect(z.m.port7ffd & 7).toBe(7);
+        for (let i = 0; i < 6912; i++) if (z.m.bank(7)[i] !== screen(i)) throw new Error(`${id} ${machine}: second screen byte ${i} changed`);
+        // The song is in bank 7, not in bank 0 where #C000 would be without paging.
+        expect(z.m.bank(0).slice(6912, 6912 + r.songBin.length).some((b) => b !== 0)).toBe(false);
+        ran++;
+      }
+    }
+    expect(ran).toBeGreaterThan(3);
+  });
 
   it('the .asm names the scratch range and the working memory; the header holds the figures and nothing from the forbidden list', () => {
     const s = withEvents(song('demo'));

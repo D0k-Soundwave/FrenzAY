@@ -273,18 +273,8 @@ describe('the project file layout version for extra columns', () => {
   });
 });
 
-describe('exports of a song with notes in extra columns', () => {
-  it('take the planned-song path and never write cells PT3 cannot hold', () => {
-    load('src/formats/compact-fit.js');
-    const song = songOf({ a: { 0: { note: BASS, sample: 0 } }, extra: [{ 0: { note: KICK, sample: 1 } }] });
-    expect(App.formats.compactNeedsFit(song)).toBe(true);
-    const plain = songOf({ a: { 0: { note: BASS, sample: 0 } }, extra: [{}] });
-    expect(App.formats.compactNeedsFit(plain)).toBe(false);
-  });
-});
-
 describe('what you hear is what exports (rule 7)', () => {
-  it('the compact form of a song with a kick cutting a bass plays the frames the app plays', () => {
+  it('the one player\'s game build of a song with a kick cutting a bass plays the frames the app plays, in the Z80 core', () => {
     load('src/formats/game.js');
     load('src/formats/pt3.js');
     load('src/formats/pt3-fit.js');
@@ -303,11 +293,15 @@ describe('what you hear is what exports (rule 7)', () => {
     a2[8] = { note: BASS + 3, sample: 0 };
     p.channels['1B'][2] = { note: 60, sample: 0 };
     expect(core.validateSong(heldSong(song)).ok).toBe(true);
-    const built = App.formats.buildCompact(song, { target: 'ZX128' });
-    expect(built.ok === undefined || built.ok).toBe(true);
+    const built = App.formats.buildGame(song, { target: 'ZX128', address: 32768 });
+    expect(built.ok).toBe(true);
     const heard = core.sequenceSong(core.onMachine(song, 'ZX128')).frames;
+    const z80 = require('../../helpers/z80-harness.js');
+    const m = z80.createMachine({ model: '128k' });
+    m.load(32768, built.bin);
+    const got = z80.playFrames(m, { start: built.entries.start, play: built.entries.play, frames: heard.length }).frames;
     const hex = (b) => Buffer.from(b).toString('hex');
-    expect(built.frames.slice(0, heard.length).map(hex)).toEqual(heard.map(hex));
+    expect(got.map(hex)).toEqual(heard.map(hex));
   });
 });
 

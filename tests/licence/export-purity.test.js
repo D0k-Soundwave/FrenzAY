@@ -39,8 +39,7 @@ describe.skipIf(!hasPlayers)('player manifest (active from M5)', () => {
 
 describe.skipIf(!hasPlayers)('exported files (active from M5)', () => {
   it('contain no licence text, URLs or watermark strings', async () => {
-    for (const f of ['src/formats/stream.js', 'src/formats/compact.js', 'src/players/index.js', 'src/players/stream-bin.js',
-      'src/players/compact-bin.js', 'src/players/compact-lite-bin.js', 'src/players/banks-bin.js', 'src/formats/spectrum.js']) load(f);
+    for (const f of ['src/players/index.js', 'src/players/banks-bin.js', 'src/formats/spectrum.js']) load(f);
     const { exportTap } = load('src/formats/tap.js').formats;
     const { createSong } = load('src/core/song.js').core;
     for (const target of ['ZX128', 'PENTAGON']) {
@@ -64,67 +63,56 @@ describe.skipIf(!hasPlayers)('exported files (active from M5)', () => {
     }
   });
 
-  // Every player a .tap can carry: the stream player, the full and lite
-  // compact players, and the bank loader with a stream in memory banks. The
-  // whole file holds no licence text, product name or watermark, and its
-  // code block is our player and the song's data, nothing else; the bank
-  // blocks are the stream's segments.
-  it('a .tap with each player and with memory banks: no licence text, product name or watermark; only our player and the data', () => {
-    for (const f of ['src/ui/strings.js', 'src/identity.js', 'src/formats/pt3.js', 'src/formats/stream.js', 'src/formats/compact.js',
-      'src/players/index.js', 'src/players/stream-bin.js', 'src/players/compact-bin.js', 'src/players/compact-lite-bin.js',
+  // What a .tap can carry: the one complete player (EXP-044), and the bank
+  // loader with the song in memory banks. The whole file holds no licence
+  // text, product name or watermark, and its code block is our player and
+  // the song's data, nothing else; the bank blocks are the song's segments.
+  it('a .tap of the one player, with and without memory banks: no licence text, product name or watermark; only our player and the data', () => {
+    for (const f of ['src/ui/strings.js', 'src/identity.js', 'src/formats/pt3.js', 'src/players/index.js',
       'src/players/banks-bin.js', 'src/formats/spectrum.js']) load(f);
     const App = load('src/formats/tap.js');
     const z80 = require('../helpers/z80-harness.js');
     const { readFileSync } = require('node:fs');
     const name = App.identity.name;
         const fixture = (file) => require('../helpers/song-held.js').held(global.App.core, JSON.parse(readFileSync('tests/golden/fixtures/' + file + '.song.json', 'utf8')));
-    // A stream long enough for memory banks: notes that never repeat.
+    // A song long enough for memory banks: notes that never repeat. On the
+    // one player 40 blocks of these fit without banks (22,143 bytes) and 80
+    // take three [M: the .tap's build on the 128K, 1 January 2027].
     const long = App.core.createSong({ title: 'x', rows: 64, speed: 1 });
     let seed = 3;
     const rnd = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
-    for (let p = 1; p < 40; p++) long.patterns.push(JSON.parse(JSON.stringify(long.patterns[0])));
-    long.positions = Array.from({ length: 40 }, (_, i) => i);
+    for (let p = 1; p < 80; p++) long.patterns.push(JSON.parse(JSON.stringify(long.patterns[0])));
+    long.positions = Array.from({ length: 80 }, (_, i) => i);
     long.patterns.forEach((pat) => App.core.positionCells(pat).forEach((list) => {
       for (let r = 0; r < 64; r++) list[r] = { note: 24 + rnd(90), volume: 1 + rnd(15), noise: rnd(32) };
     }));
     long.parts = [{ id: 'p1', name: 'x', priority: 0 }];
     require('../helpers/song-held.js').held(App.core, long);
-    // Every case on the complete player (every export's, EXP-044), then on
-    // the earlier player it was written for, named (test-only forms).
-    const cases = [['stream', fixture('tones'), null, 'stream'], ['full', pt3('proper_summer.pt3'), 'full', 'compact'], ['lite', pt3('moonlight.pt3'), 'lite', 'compact'],
-      ['banks', long, null, 'stream']].flatMap(([w, song, player, form]) => [[w + ' complete', song, null, undefined], [w, song, player, form]]);
+    // Every case on the one complete player, every export's (EXP-044).
+    const cases = [['tones', fixture('tones')], ['proper_summer', pt3('proper_summer.pt3')], ['moonlight', pt3('moonlight.pt3')], ['banks', long]];
     const seen = [];
     const whole = {};
-    for (const [what, song, player, form] of cases) {
+    for (const [what, song] of cases) {
       for (const target of ['ZX128', 'PENTAGON']) {
-        const r = App.formats.exportTap(song, { target, name: 'x', form });
+        const r = App.formats.exportTap(song, { target, name: 'x' });
         expect(r.ok, what).toBe(true);
-        expect(r.spectrum.player, what).toBe(player);
-        expect(r.spectrum.form, what).toBe(form || 'mixed');
+        expect(r.spectrum.player, what).toBe(null);
+        expect(r.spectrum.form, what).toBe('mixed');
         const text = new TextDecoder('latin1').decode(r.bytes);
         for (const s of ['GPL', 'BSD', 'License', 'Licence', 'http', 'www.', 'Copyright', '(c)', name]) expect(text, what + ' ' + s).not.toContain(s);
         const blocks = z80.readTap(r.bytes);
         const sp = r.spectrum;
-        // The player in the file was the prebuilt one; since M5.9 (EXP-011)
-        // it is that player trimmed to the song, assembled in the app from
-        // the same source. It must still be only our player.
+        // The player in the file is assembled in the app from our own
+        // source (EXP-044). It must be only our player.
         const p = sp.playerBuild;
         const ptext = Buffer.from(p.bytes).toString('latin1');
         for (const s of ['GPL', 'BSD', 'icence', 'icense', 'http', 'opyright', name]) expect(ptext, what + ' player ' + s).not.toContain(s);
-        // Never larger than before (compact-player-spec.md 15.8 test 3):
-        // XAY 1.5's items may add to the player only where the whole, player
-        // and data, comes out smaller than the prebuilt player and plain data.
         // The complete player is one player, the same size for every song on a
-        // machine (EXP-044); the earlier players are trimmed, never larger.
-        if (sp.form === 'mixed') {
-          const k = target + (sp.banks.length ? ' banked' : '');
-          if (whole[k] === undefined) whole[k] = p.size;
-          expect(p.size, what).toBe(whole[k]);
-        } else {
-          const plain = sp.form === 'compact' ? App.formats.buildCompact(song, { target }).data.length : sp.bytes - p.size;
-          expect(sp.bytes, what).toBeLessThan(App.players[sp.playerKey].size + plain + 1);
-        }
-        // A packed code block (since M5.11, compact-player-spec.md 15.5) is looked at unpacked; the
+        // machine (EXP-044).
+        const k = target + (sp.banks.length ? ' banked' : '');
+        if (whole[k] === undefined) whole[k] = p.size;
+        expect(p.size, what).toBe(whole[k]);
+        // A packed code block (since M5.11) is looked at unpacked; the
         // unpacker after it is checked for text with the rest of the file.
         // The blocks: the BASIC loader, the code with the screen packed at its
         // end (EXP-015), then any banks; the screen a block of its own only
@@ -149,20 +137,25 @@ describe.skipIf(!hasPlayers)('exported files (active from M5)', () => {
           const ctext = Buffer.from(code).toString('latin1') + Buffer.from(block.subarray(r.packed.packed)).toString('latin1');
           for (const s of ['GPL', 'BSD', 'License', 'Licence', 'http', 'www.', 'Copyright', '(c)', name]) expect(ctext, what + ' unpacked ' + s).not.toContain(s);
         }
-        // The bank loader (with its table and the gap up to the player) comes first for a banked stream:
-        // the prebuilt one, or, with its bank blocks packed (15.5), the same source with PACKED, assembled in the app.
+        // The bank loader (with its table and the gap up to the player) comes first for a banked song:
+        // the prebuilt one, or our own banks.asm assembled in the app, with PACKED for packed bank
+        // blocks and CHECK128 for the one player's check for 128K paging (mixed-player-spec.md 9.9),
+        // starting where the code starts.
         const start = sp.banks.length ? code.length - sp.code.length : 0;
         const banksPacked = !!(r.packed && r.packed.banks);
         if (sp.banks.length) {
-          const loader = banksPacked
-            ? App.formats.z80asm.assemble(App.players.sources.banks, { defines: { PACKED: true, ORIGIN: App.players.banks.origin, PLAYER: sp.origin } }).bytes
+          const d = { ORIGIN: sp.origin - start, PLAYER: sp.origin };
+          if (banksPacked) d.PACKED = true;
+          if (sp.needs128) d.CHECK128 = true;
+          const loader = banksPacked || sp.needs128
+            ? App.formats.z80asm.assemble(App.players.sources.banks, { defines: d }).bytes
             : App.players.bytesOf(App.players.banks);
           expect(Array.from(code.subarray(0, loader.length)), what).toEqual(Array.from(loader));
           seen.push('banks');
         }
         expect(Array.from(code.subarray(start, start + p.size)), what).toEqual(Array.from(p.bytes));
         expect(Array.from(code.subarray(start)), what).toEqual(Array.from(sp.code));
-        // Each bank block is the stream's bytes, packed or as they are.
+        // Each bank block is the song's bytes, packed or as they are.
         sp.banks.forEach((b, i) => {
           const d = blocks[(inCode ? 4 : 6) + i].data;
           const bytes = d.length < b.bytes.length ? App.formats.unpackBytes(d).bytes : d;
@@ -175,7 +168,7 @@ describe.skipIf(!hasPlayers)('exported files (active from M5)', () => {
         seen.push(sp.playerKey || sp.form);
       }
     }
-    expect([...new Set(seen)].sort()).toEqual(['banks', 'compact', 'compactLite', 'mixed', 'stream']);
+    expect([...new Set(seen)].sort()).toEqual(['banks', 'mixed']);
   });
 
   // The .asm and its binary (FMT-006, EXP-004, EXP-005): our player and the
@@ -183,8 +176,7 @@ describe.skipIf(!hasPlayers)('exported files (active from M5)', () => {
   // (docs/design/game-export.md section 4); OUT (C),A is the player's own
   // instruction, so "(c)" is looked for in the comments.
   it('the .asm and .bin contain no licence text, URLs, product name or watermark strings', () => {
-    for (const f of ['src/ui/strings.js', 'src/identity.js', 'src/ui/strings-en.js', 'src/ui/strings-export-en.js', 'src/formats/stream.js',
-      'src/formats/compact.js', 'src/players/index.js', 'src/players/game-bin.js', 'src/players/game-asm.js']) load(f);
+    for (const f of ['src/ui/strings.js', 'src/identity.js', 'src/ui/strings-en.js', 'src/ui/strings-export-en.js', 'src/players/index.js']) load(f);
     const App = load('src/formats/game.js');
     const { createSong } = App.core;
     const name = App.identity.name;
@@ -193,11 +185,11 @@ describe.skipIf(!hasPlayers)('exported files (active from M5)', () => {
     song.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
     const cp = JSON.parse(require('node:fs').readFileSync('tests/fixtures/mixed/complete-player.json', 'utf8'));
     for (const target of ['ZX128', 'PENTAGON']) {
-      // The complete player (EXP-044), then the earlier players by name (test-only forms).
-      for (const [player, form] of [['smallest', undefined], ['smallest', 'compact'], ['quickest', 'stream']]) {
-        const g = App.formats.exportGame(song, { target, player, form, title: 'x', t: App.ui.t });
+      // The one complete player, every game export's (EXP-044).
+      {
+        const g = App.formats.exportGame(song, { target, title: 'x', t: App.ui.t });
         expect(g.ok).toBe(true);
-        expect(g.game.form).toBe(form || 'mixed');
+        expect(g.game.form).toBe('mixed');
         const bin = new TextDecoder('latin1').decode(g.bin);
         const asm = new TextDecoder().decode(g.asm);
         for (const s of ['GPL', 'BSD', 'License', 'Licence', 'http', 'Copyright', '(c)', name]) expect(bin).not.toContain(s);
@@ -206,13 +198,11 @@ describe.skipIf(!hasPlayers)('exported files (active from M5)', () => {
         }
         const comments = asm.split('\n').filter((l) => l.startsWith(';')).join('\n');
         expect(comments.toLowerCase()).not.toContain('(c)');
-        // Nothing but the player and the data: the binary is the placed player followed by the song.
-        // (The player was the prebuilt game build; since M5.9 it is that
-        // build trimmed to the song, never larger.)
+        // Nothing but the player and the data: the binary is the placed player followed by the song,
+        // the one player's recorded size.
         expect(g.bin.length).toBe(g.game.playerBuild.size + g.game.data.length);
         expect(Array.from(g.bin.subarray(0, g.game.playerBuild.size))).toEqual(Array.from(g.game.playerBuild.bytes));
-        if (g.game.form === 'mixed') expect(g.game.playerBuild.size).toBe(cp.builds['game #8000 #F000'].size);
-        else expect(g.game.playerBuild.size).toBeLessThan(App.players.game[g.game.playerKey].size + 1);
+        expect(g.game.playerBuild.size).toBe(cp.builds['game #8000 #F000'].size);
       }
     }
   });

@@ -151,15 +151,26 @@
 //     item (4.4 point 7, 4.5 point 2);
 //   - in a song that ends, only sub-stream A stores an End (4.5.5).
 //
-// Pure: no page, no sound output. Loaded on first use, after stream.js.
+// Pure: no page, no sound output. Loaded on first use, with the exporters.
 'use strict';
 (function () {
   var App = window.App = window.App || {};
   var formats = App.formats = App.formats || {};
 
-  var MASK = formats.STREAM.MASK;
-  var START = formats.STREAM.START;
+  // The bits each register of a frame holds (registers 0 to 13), and the
+  // chip's state at the start of a song (mixed-player-spec.md 3).
+  var MASK = [0xff, 0x0f, 0xff, 0x0f, 0xff, 0x0f, 0x1f, 0x3f, 0x1f, 0x1f, 0x1f, 0xff, 0xff, 0x0f];
+  var START = [0, 0, 0, 0, 0, 0, 0, 0x3f, 0, 0, 0, 0, 0];
   var NO_WRITE = App.core.frame.NO_WRITE;
+  // The song's tone period for each MIDI note from `first`, as the sequencer has them.
+  function fullNoteTable(song) {
+    var lookup = App.core.songPeriodLookup(song);
+    var first = song.tuning && song.tuning.kind === 'table' ? song.tuning.firstNote : App.core.NOTE_MIN;
+    var last = song.tuning && song.tuning.kind === 'table' ? first + song.tuning.periods.length - 1 : App.core.NOTE_MAX;
+    var periods = [];
+    for (var n = first; n <= last; n++) periods.push(lookup(n));
+    return { first: first, periods: periods };
+  }
   // The slowest frame's guideline, a share of the frame (NFR-005: a
   // guideline, not a limit), for every export of the one player (EXP-044).
   var SLOW = 0.15;
@@ -1767,7 +1778,7 @@
     var loops = !played.playsOnce;
     var frameT = App.core.machines.machine(machine).frameT;
     var guide = (o.slow === undefined ? SLOW : o.slow) * frameT;
-    var notes = formats.fullNoteTable(s);
+    var notes = fullNoteTable(s);
     var count = loops ? played.frames.length + 2 * (played.frames.length - played.loopFrame) : played.frames.length;
     // Game effects (section 12): the song's own effects, the bank packed
     // to depth 2, 1 and 0 (3.2 of the design), the channel list of the
@@ -1936,7 +1947,7 @@
   formats.MIXED = Object.freeze({ DEPTH_CAP: DEPTH_CAP, MOST_WAIT: MOST_WAIT, MOST_SHORT: MOST_SHORT, MOST_LONG: MOST_LONG, MOST_NEAR: MOST_NEAR,
     END: END, NEXT: NEXT, VOLUME: VOLUME, PATHS: Object.freeze({ complete: Object.freeze(PATH), program: PROGRAM }), PAIRS: PAIRS, STACK: STACK,
     BANK_BYTES: BANK_BYTES, BANK_ORDER: BANK_ORDER,
-    STACK_EFFECTS: STACK_EFFECTS });
+    STACK_EFFECTS: STACK_EFFECTS, MASK: Object.freeze(MASK.slice()), START: Object.freeze(START.slice()) });
   formats.mixedItems = mixedItems;
   formats.packMixed = packMixed;
   formats.playMixed = playMixed;
@@ -1959,5 +1970,6 @@
     var L = assembled({ ORIGIN: 32768, WORK: 0xf000 }).labels;
     return L.STATES - 0xf000 + 4 * (6 + 4 * DEPTH_CAP) + 2 * (6 + 4 * 2);
   };
+  formats.fullNoteTable = fullNoteTable;
   formats.mixedInternals = { twelveValues: twelveValues, twelveEntry: twelveEntry, tableOf: tableOf, channelBytes: channelBytes, sharedBytes: sharedBytes, callBytes: callBytes };
 })();

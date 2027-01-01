@@ -4,15 +4,14 @@
 // set it in the order named and the last wins; with no order (the
 // default) A, B, C, so C's wins, as every song has played until now. An
 // SQT import names C, B, A (the SQ-Tracker player's), so A's wins. The
-// compact form plays the order (compact-player-spec.md section 20; the Z80
-// player in tests/players/noise-order.test.js); PT3's cells take a song
+// one player plays the frames, so the order with them; PT3's cells take a song
 // only where its order changes nothing, otherwise the PT3 fitter, which
 // follows the frames.
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const App = load('src/formats/pt3.js');
-for (const f of ['src/formats/pt3-fit.js', 'src/formats/stream.js', 'src/players/index.js', 'src/players/stream-bin.js', 'src/players/compact-bin.js',
-  'src/players/compact-lite-bin.js', 'src/formats/compact.js', 'src/formats/spectrum.js']) load(f);
+for (const f of ['src/formats/pt3-fit.js', 'src/formats/mixed.js', 'src/players/index.js', 'src/formats/spectrum.js', 'src/formats/game.js']) load(f);
+const { playsGame } = require('../../helpers/player-runs.js');
 const core = App.core;
 const formats = App.formats;
 const { songWith, sound } = require('../../helpers/compact-songs.js');
@@ -89,23 +88,15 @@ describe('the song\'s noise order', () => {
 });
 
 describe('the exports with a noise order', () => {
-  it('the compact form takes a song whose order changes nothing as before, and one where it does with the order written (section 20), playing every frame as the app', () => {
+  it('the one player plays a song whose order changes nothing, one where it does, and one with no order, every frame as the app, in the Z80 core', () => {
     const quiet = clash('CBA', { A: { 0: { note: 48, sample: 1 } }, C: { 0: { note: 48, sample: 0 } } });
-    const q = formats.buildCompact(quiet, { target: 'ZX128' });
-    expect(q.ok).toBe(true);
-    expect(q.report.noiseOrder).toBe(false);
     const song = clash('CBA');
-    const c = formats.buildCompact(song, { target: 'ZX128' });
-    expect(c.ok).toBe(true);
-    expect(c.report.noiseOrder).toBe(true);
-    const want = core.sequenceSong(song).frames;
-    want.forEach((f, i) => { for (let k = 0; k < 14; k++) expect(c.frames[i][k], 'frame ' + i + ' reg ' + k).toBe(f[k]); });
-    expect(formats.buildCompact(clash(), { target: 'ZX128' }).report.noiseOrder).toBe(false);
-    // The .tap picks the smaller form, as for the song without an order:
-    // the compact form is no longer refused.
+    expect(noiseOf(song)).not.toEqual(noiseOf(clash()));
+    for (const s of [quiet, song, clash()]) playsGame(s, 'ZX128');
+    // The .tap takes it as the song without an order: the one player, no refusal.
     const s = formats.buildSpectrum(song, { target: 'ZX128' });
     const plain = formats.buildSpectrum(clash(), { target: 'ZX128' });
-    expect(s.compactReasonId).toBe(plain.compactReasonId);
+    expect(s.form).toBe('mixed');
     expect(s.form).toBe(plain.form);
     expect(s.why).toBe(plain.why);
   });

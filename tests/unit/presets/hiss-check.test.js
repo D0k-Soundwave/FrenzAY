@@ -21,7 +21,6 @@ const { wholeNoteBreaks } = require('../../helpers/whole-note-hiss.js');
 const core = App.core;
 const S = App.ui.startModel;
 const T = App.presets.starterTunes;
-const F = App.formats;
 const model = App.ui.exportModel;
 const MACHINES = ['ZX128', 'PENTAGON'];
 
@@ -235,16 +234,13 @@ describe('whole-note hiss in every shipped song', () => {
   // The starter tunes' exports on both machines are starter-tunes.test.js's.
   for (const id of ['Rock band, earlier lead']) {
     for (const machine of MACHINES) {
-      it(`${id}: the rule changes its frames, and the .xay and the compact form still play every frame as the app on the ${machine}`, () => {
+      it(`${id}: the rule changes its frames, and the .xay still plays every frame as the app on the ${machine}`, () => {
         const song = REACHED;
         const want = appFrames(model.songFor(song, machine));
         const made = model.makeFiles(song, model.cleanChoice({ target: machine, files: ['xay'], own: true }), { untitled: 'Song' });
         expect(made.errors).toEqual([]);
         // The .xay 2.0 plays its song data on the one complete player (FMT-042).
         same(xayFrames(made.files[0].bytes, machine, want.length).frames, want, `${id} .xay on the ${machine}`);
-        const c = F.buildCompact(song, { target: machine });
-        expect(c.ok).toBe(true);
-        same(c.frames, want, `${id} compact form on the ${machine}`);
       });
     }
   }

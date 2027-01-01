@@ -132,7 +132,7 @@ describe('the shared check: what a consumer can hold', () => {
 });
 
 describe('each exporter has one "can I hold this?" check', () => {
-  const ONE_CHIP = ['psg', 'ym', 'vgm', 'spectrum', 'game', 'compact', 'pt3'];
+  const ONE_CHIP = ['psg', 'ym', 'vgm', 'spectrum', 'game', 'pt3'];
   const ANY_CHIPS = ['wav', 'stems'];
   it('every exporter lists its check', () => {
     for (const id of ONE_CHIP.concat(ANY_CHIPS)) expect(typeof F.holds[id], id).toBe('function');
@@ -214,7 +214,7 @@ describe('audit row F01: a two-chip song is refused with the reason, not cut to 
     expect(g.id).toBe('export.reason.chips');
   });
   it('the .xay still refuses it, as before', () => {
-    const x = F.exportXay(two, {});
+    const x = F.writeXay(two, {});
     expect(x.ok).toBe(false);
     expect(x.id).toBe('export.reason.chips');
   });

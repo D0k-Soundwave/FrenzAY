@@ -12,29 +12,18 @@
 //              work      where the working memory starts, any byte
 //                        (default: where the memory used ends lowest,
 //                        after the block)
-//              player    'smallest' (default) or 'quickest': the quickest
-//                        player that fits (section 9: the stream player, or,
-//                        where it does not fit, the quickest that does;
-//                        why is then 'quickest-fallback')
-//              form      'compact' or 'stream': only that form (for comparing);
-//                        'mixed' (with src/formats/mixed.js loaded, test-only:
-//                        no export picks it) the one complete player's game
-//                        build: the song after the player or apart, Player
-//                        only, Song data only, with the song's effects;
-//                        result.mixed holds its packing, its effects and
-//                        the frames it plays; buildGameSet takes form
-//                        'mixed' too (song sets and effect sets), and
-//                        bank 4 or 6 gives its bank build (15.6) behind
-//                        the same stub as the compact form's
-//              romSafe   true for a player kept in read-only memory (a
-//                        cartridge, or a game that checks its code): no
-//                        state held in the player's own code (15.6
-//                        SELFSTATE), so Start and Play write only into
-//                        the working memory (help text export.rom-safe)
-//              fade      true for the music volume and fade (the .asm
-//                        details row's tick, docs/design/game-extras.md
-//                        section 4); event markers are put in whenever the
-//                        song has one
+//              what      'both' (default), 'player' or 'data': the song
+//                        after the player or apart, Player only, Song data
+//                        only (the one complete player, EXP-044; every part
+//                        always in: events, volume and fade, effects)
+//              bank      4 or 6: the bank build behind the stub
+//              effects   false to leave the song's effects out
+//              effectChannel  0, 1 or 2: every effect on that channel,
+//                        else the planner's lists (mixed-player-spec 12);
+//                        effectForm 'runs' or 'bits' for the lists' form;
+//                        buildGameSet takes both for every song of a set
+//              result.mixed holds its packing, its effects and the frames
+//              it plays
 //   buildGameSteps(song, options): the same work in steps (a generator, as
 //     the PT3 export's is): the page is given back after each play of a
 //     song, each way of the fit, each try of the search and each stretch of
@@ -85,14 +74,10 @@
   var TOP = 65536;
   var DEFAULT_ADDRESS = 32768;   // [A: the usual place for a 128K program's music]
   var PREFIX = 'music_';
-  var RARE = [0xe1, 0xe2, 0xe3, 0xe4, 0xe5];
 
   // ---- the time a frame takes, and the address reader (frame-time.js,
   // loaded before this file)
 
-  var MARGIN = formats.GAME_MARGIN;
-  var STREAM_SLOWEST = formats.GAME_STREAM_SLOWEST.stream;
-  var streamSlowest = formats.gameStreamSlowest;
   // ---- the forms
 
   function forTarget(song, machine) {
@@ -105,124 +90,8 @@
     // Its tempo kept (EDT-020).
     return App.core.keepTempo(s, song.target.machine);
   }
-  var pageUp = function (n) { return Math.ceil(n / 256) * 256; };
 
-  // The key of a player's game build with the optional parts asked for
-  // (scripts/build-players.js: Events, then Volume, added to the player's).
-  function buildKey(player, events, fade) { return player + (events ? 'Events' : '') + (fade ? 'Volume' : ''); }
-
-  // Each form the song can be held in, without memory banks: { key (the
-  // prebuilt game build it is trimmed from), build (its player trimmed to
-  // the song, EXP-011), form, data, size (the block), slowestT }.
-  // how: { apart (the song kept apart: SONG_ADDR, 15.10.2), noLayouts (no
-  // layout item), any (a player that plays any song: every part, every
-  // layout, for "Player only, Any song"), work (the working memory's
-  // address, where chosen: the search lays it out there) }. Song data exported on its own
-  // may use the layout items: the data is marked with its layout, and every
-  // larger player reads it (compact-player-spec.md 15.11).
-  function* formsSteps(s, played, machine, address, fade, how) {
-    var h = how || {};
-    var players = App.players;
-    // The players, from the player list by the form each reads.
-    var compactPlayer = players.forForm('spectrum', 'compact');
-    var streamPlayer = players.forForm('spectrum', 'stream');
-    var out = [];
-    // XAY 1.5's items where they make the song smaller (formats.bestCompact).
-    // A working-memory address chosen is where the search lays it out
-    // (15.10.3: the layout, and so its size, depends on the address);
-    // left empty, at a multiple of 256.
-    var bo = { target: machine, game: true, volume: fade, songApart: !!h.apart, noLayouts: !!h.noLayouts, fileFirst: !!h.fileFirst };
-    // Sound effects (compact-player-spec.md 16): the bank and the lists go
-    // with the song data; only the compact player plays them.
-    if (h.effects) bo.effects = h.effects;
-    // A player kept in read-only memory: no state held in its own code.
-    if (h.romSafe) bo.selfState = false;
-    if (h.work !== null && h.work !== undefined) bo.work = h.work;
-    // The song as played here is handed on: the search plays it no more.
-    bo.played = { song: s, result: played };
-    var best = yield* formats.bestCompactSteps(s, bo);
-    var compact = best.ok ? best.built : best;
-    if (compact.ok) {
-      var lite = !compact.report.effects.some(function (e) { return RARE.indexOf(e) !== -1; });
-      var events = compact.report.events > 0;
-      var key = buildKey(lite ? compactPlayer.lite : compactPlayer.whole, events, fade);
-      var cb = best.player;
-      if (h.any) {
-        cb = formats.buildPlayer(compactPlayer.id, { game: true, events: true, volume: fade, effects: !!h.effects, switches: formats.COMPACT_ANY_PARTS.slice() });
-        cb.form = {};
-        key = buildKey(compactPlayer.whole, true, fade);
-        lite = false;
-      }
-      var slowestT = yield* formats.gameSlowestSteps(cb, compact.data, compact.frames.length);
-      out.push({ key: key, build: cb, items: h.any ? [] : best.items, form: 'compact', player: lite ? 'lite' : 'full', data: compact.data, report: compact.report,
-        size: cb.size + (h.apart ? 0 : compact.data.length), slowestT: slowestT });
-    }
-    yield;
-    var streamEvents = played.events.length > 0;
-    var streamKey = buildKey(streamPlayer.whole, streamEvents, fade);
-    var sp = players.game[streamKey];
-    var room = TOP - address - sp.size - 6;
-    if (room > 0 && !h.effects) {
-      try {
-        var packed = formats.packStream(played.frames, { loopFrame: played.loopFrame, loops: !played.playsOnce, segmentLimit: room, events: played.events });
-        var data = formats.streamBytes(packed);
-        var sw = h.any ? ['SONG_ADDR'] : formats.streamSwitches({ repeats: packed.repeats, banked: false, game: true });
-        if (h.apart && sw.indexOf('SONG_ADDR') === -1) sw.push('SONG_ADDR');
-        var sb = formats.buildPlayer(streamPlayer.id, { game: true, events: h.any || streamEvents, volume: fade, switches: sw });
-        // Repeated runs need a part of the player: kept only where the
-        // player and the data together take less memory (EXP-008).
-        if (packed.repeats && !h.any) {
-          var packed0 = null;
-          try {
-            packed0 = formats.packStream(played.frames, { loopFrame: played.loopFrame, loops: !played.playsOnce, segmentLimit: room, events: played.events, repeats: false });
-          } catch (e0) {
-            if (!(e0 instanceof RangeError)) throw e0;  // without them it does not fit here
-          }
-          var sw0 = formats.streamSwitches({ repeats: 0, banked: false, game: true });
-          if (h.apart && sw0.indexOf('SONG_ADDR') === -1) sw0.push('SONG_ADDR');
-          var sb0 = formats.buildPlayer(streamPlayer.id, { game: true, events: streamEvents, volume: fade, switches: sw0 });
-          var data0 = packed0 ? formats.streamBytes(packed0) : null;
-          if (data0 && sb0.size + data0.length + sb0.workSize < sb.size + data.length + sb.workSize) { packed = packed0; data = data0; sb = sb0; }
-        }
-        out.push({ key: streamKey, build: sb, form: 'stream', player: null, data: data,
-          report: { bytes: data.length, segments: 1, repeats: packed.repeats, banked: false },
-          size: sb.size + (h.apart ? 0 : data.length), slowestT: streamSlowest(streamKey) + (h.apart ? 10 : 0) });
-      } catch (e) {
-        if (!(e instanceof RangeError)) throw e;      // too big for one block here
-      }
-    }
-    return { list: out, compact: compact };
-  }
-
-  // Where a form goes: { ok, work, workEnd } or { ok: false, why }. With
-  // the song apart (songAt), its data must not overlap the block or the
-  // working memory, nor run past 65,535 (15.10.1).
   var overlaps = function (a0, a1, b0, b1) { return a0 < b1 && b0 < a1; };
-  function place(f, address, work, songAt) {
-    var p = f.build;
-    var end = address + f.size;
-    if (end > TOP) return { ok: false, why: 'past-end' };
-    // The working memory at any byte (15.10.3). The stream player's is the
-    // same at every address; the compact player's layout is worked out for
-    // the address, so its size depends on it. Left empty, it goes where
-    // the memory used ends lowest: from the first byte its layout uses
-    // after the song.
-    var lay = p.name === 'compact' ? function (n) { return formats.compactLayout(p.switches.concat(p.parts), n); } : null;
-    var after = function (n) { return lay ? lay(n).from : n; };
-    var sizeAt = function (n) { return lay ? lay(n).size : p.workSize; };
-    var w = work === null || work === undefined ? after(end) : work;
-    // The song apart may lie where the working memory would go: then after it.
-    if ((work === null || work === undefined) && songAt !== null && songAt !== undefined && overlaps(w, w + sizeAt(w), songAt, songAt + f.data.length)) w = after(songAt + f.data.length);
-    var size = sizeAt(w);
-    if (w + size > TOP) return { ok: false, why: 'past-end' };
-    if (overlaps(w, w + size, address, end)) return { ok: false, why: 'overlap' };
-    if (songAt !== null && songAt !== undefined) {
-      if (songAt + f.data.length > TOP) return { ok: false, why: 'past-end' };
-      if (overlaps(songAt, songAt + f.data.length, address, end) || overlaps(songAt, songAt + f.data.length, w, w + size)) return { ok: false, why: 'overlap' };
-    }
-    return { ok: true, work: w, workEnd: w + size };
-  }
-
   // The amber warnings of 15.10.1 for the memory used: the screen, the
   // system variables, the slower memory below 32,768 on the 128K, and the
   // paged memory from 49,152. -> note ids, each once.
@@ -305,19 +174,6 @@
       d.PITCH = true;
       return d;
     }
-    if (r.events) d.EVENTS = true;
-    if (r.fade) d.VOLUME = true;
-    if (p.labels.songAddress !== undefined) {
-      if (p.labels.songAddress !== 15) throw new Error('the song address is not at start + 15');
-      d.SONG_ADDR = true;
-      d.SONG = r.songAddress !== null ? r.songAddress : r.address + p.size;
-    }
-    if (p.labels.songNumber !== undefined) d.SONG_SET = true;
-    // Sound effects (16.2): the Effect entry at + 18 and its two bytes.
-    if (p.labels.effect !== undefined) {
-      if (p.labels.effect !== 18 || !d.SONG_ADDR) throw new Error('the Effect entry is not at start + 18');
-      d.EFFECTS = true;
-    }
     return d;
   }
   function* bankGameSteps(song, o) {
@@ -369,21 +225,6 @@
     });
   }
 
-  // The sound effects an export carries (compact-player-spec.md 16): the
-  // song's effects as a bank, and its channel lists (the planner's least
-  // harm a frame, 16.4) unless a channel is asked for (options.effectChannel
-  // 0, 1 or 2), when every effect plays there and no lists are stored.
-  // options.effects false leaves them out; options.effectForm 'runs' or
-  // 'bits' takes that form of the lists (else the smaller). -> null, a refusal, or the parts
-  // the compact form stores: { bank, channel, lists, count }.
-  function effectsOf(s, played, o) {
-    if (o.effects === false || !Array.isArray(s.effects) || !s.effects.length || !formats.effectBank) return null;
-    var bank = formats.effectBank(s.effects);
-    if (!bank.ok) return bank;
-    var where = formats.effectListsFor(s, played, o);
-    return { bank: bank.bytes, channel: where.channel, lists: where.lists, count: s.effects.length };
-  }
-
   // Can the game build (.asm, .bin) hold this? (core/frame.js) Its
   // players write one chip, once a frame: no second chip and no writes
   // inside a frame.
@@ -394,192 +235,8 @@
   function* buildGameSteps(song, options) {
     var o = options || {};
     if (o.bank !== undefined && o.bank !== null) return yield* bankGameSteps(song, o);
-    // Every game build plays the one complete player (EXP-044); the compact
-    // and stream forms below only when a test names one.
-    if (!formats.referenceForm(o)) return yield* mixedGameSteps(song, o);
-    var machine = o.target || song.target.machine;
-    // The machines the Spectrum players serve: the live rows of the one
-    // table (docs/design/machines.md).
-    if (!formats.servesMachine(machine)) return formats.machineRefusal();
-    var address = o.address === undefined || o.address === null ? DEFAULT_ADDRESS : o.address;
-    var work = o.work === undefined ? null : o.work;
-    var songAt = o.songAddress === undefined ? null : o.songAddress;
-    var what = o.what || 'both';
-    // Any RAM address (15.10.1): only the ROM is refused here; running past
-    // 65,535 is refused when the block is placed.
-    if (!Number.isInteger(address) || address < ROM_TOP) return { ok: false, id: 'export.game.rom', values: {} };
-    if (address >= TOP) return { ok: false, id: 'export.game.past-end', values: {} };
-    if (songAt !== null && (!Number.isInteger(songAt) || songAt < ROM_TOP)) return { ok: false, id: 'export.game.rom', values: {} };
-    if (work !== null && (!Number.isInteger(work) || work < ROM_TOP)) return { ok: false, id: 'export.game.rom', values: {} };
-
-    var s = forTarget(song, machine);
-    var played;
-    try {
-      played = App.core.sequenceSong(s);
-    } catch (e) {
-      return { ok: false, id: 'export.spectrum.cannot', error: String(e.message || e) };
-    }
-    // What it cannot hold is refused with the reason, never cut to the
-    // first chip (audit row F01).
-    var held = holds(played);
-    if (!held.ok) return held;
-    yield;
-    var apart = songAt !== null || what !== 'both';
-    var fx = effectsOf(s, played, o);
-    if (fx && fx.ok === false) return fx;
-    if (fx) yield;
-    var made = yield* formsSteps(s, played, machine, address, !!o.fade, { apart: apart, any: what === 'player' && o.playerFor === 'any', fileFirst: !!o.fileFirst, work: work, romSafe: !!o.romSafe,
-      effects: fx });
-    // The least memory while playing: the player, the song (wherever it
-    // goes) and the working memory; the file breaks a tie (EXP-008).
-    var together = function (f) { return f.size + (apart ? f.data.length : 0); };
-    // The working memory as it is laid out where it goes (15.10.3: the
-    // compact player's size depends on the address).
-    var memoryOf = function (f) {
-      if (f.memory === undefined) {
-        var at0 = what === 'data' ? null : place(f, address, work, songAt);
-        f.memory = together(f) + (at0 && at0.ok ? at0.workEnd - at0.work : f.build.workSize);
-      }
-      return f.memory;
-    };
-    var list = made.list.slice().sort(function (a, b) { return memoryOf(a) - memoryOf(b) || together(a) - together(b); });
-    // Quickest: by the slowest frame, so the stream player first, then
-    // the quickest that fits (section 9).
-    if (o.player === 'quickest') list.sort(function (a, b) { return a.slowestT - b.slowestT || a.size - b.size; });
-    // A form asked for (the user's choice, import-export.md 3.1): only that
-    // form; if it cannot hold the song here, the export says why and names
-    // the nearest form that can, never swapping it silently.
-    if (o.form) {
-      var others = list.filter(function (f) { return f.form !== o.form; });
-      list = list.filter(function (f) { return f.form === o.form; });
-      var fits = function (f) { return what === 'data' || place(f, address, work, songAt).ok; };
-      if (!list.some(fits) && others.some(fits)) {
-        var c0 = made.compact;
-        var whyNot = o.form === 'compact' && !c0.ok ? c0.reasonId : 'too-big';
-        return { ok: false, id: 'export.form-cannot', error: 'The ' + o.form + ' form cannot hold this song.',
-          values: { form: o.form, nearest: others.filter(fits)[0].form, reason: whyNot, detail: o.form === 'compact' && !c0.ok && c0.reasonValues ? c0.reasonValues : {} } };
-      }
-    }
-    // "Player only, Any song": the compact player with every part, which
-    // plays the data of any song held in the compact form.
-    if (what === 'player' && o.playerFor === 'any') list = list.filter(function (f) { return f.form === 'compact'; });
-    var chosen = null;
-    var spot = null;
-    var first = null;
-    for (var i = 0; i < list.length && !chosen; i++) {
-      var at = what === 'data' ? { ok: true, work: null, workEnd: null } : place(list[i], address, work, songAt);
-      if (!first) first = at;
-      if (at.ok) { chosen = list[i]; spot = at; }
-    }
-    if (!chosen) {
-      var smallest = list[0];
-      if (first && first.why === 'overlap') return { ok: false, id: 'export.game.overlap', values: {} };
-      if (first && first.why === 'work-help') return { ok: false, id: 'export.game.work-help', values: {} };
-      var need = smallest ? smallest.size + smallest.build.workSize : null;
-      // It would fit lower down: say so; else it is too big for one block.
-      if (need !== null && pageUp(ROM_TOP + smallest.size) + smallest.build.workSize <= TOP && work === null) {
-        return { ok: false, id: 'export.game.past-end', values: {} };
-      }
-      return { ok: false, id: 'export.game-too-big', values: { n: need === null ? 0 : need, max: TOP - address } };
-    }
-
-    // The chosen player assembled where it goes.
-    var b0 = chosen.build;
-    var effectsIn = b0.parts.indexOf('EFFECTS') !== -1;
-    var p = formats.buildPlayer(b0.name, { game: true, events: b0.parts.indexOf('EVENTS') !== -1, volume: b0.parts.indexOf('VOLUME') !== -1,
-      effects: effectsIn, switches: b0.switches, origin: address, work: spot.work === null ? 0xc000 : spot.work });
-    // What the effects take (16.6): the bank, the lists and the header's
-    // bytes in the data, and the code, against the same player without it
-    // (and without the song address, where only the effects asked for it).
-    var effects = null;
-    if (effectsIn) {
-      var keepAddr = apart || b0.switches.indexOf('LAYOUTS') !== -1;
-      var without = formats.buildPlayer(b0.name, { game: true, events: b0.parts.indexOf('EVENTS') !== -1, volume: b0.parts.indexOf('VOLUME') !== -1,
-        switches: b0.switches.filter(function (n) { return n !== 'EFF_RUNS' && n !== 'EFF_BITS' && (n !== 'SONG_ADDR' || keepAddr); }),
-        origin: address, work: spot.work === null ? 0xc000 : spot.work });
-      var sz = chosen.report.parts;
-      effects = { count: fx.count, channel: fx.lists ? null : fx.channel, lists: fx.lists ? (fx.lists.bits ? 'bits' : 'runs') : null,
-        bankBytes: sz.effectBank, listBytes: sz.effectLists, headerBytes: sz.effectHeader, codeBytes: p.size - without.size };
-    }
-    p.form = b0.form;
-    var bin = new Uint8Array(chosen.size);
-    bin.set(p.bytes, 0);
-    if (!apart) bin.set(chosen.data, p.size);
-    // The song address at start + 15 (15.10.2): where the song is put, or
-    // straight after the player.
-    var songHere = songAt !== null ? songAt : address + p.size;
-    if (apart && p.labels.songAddress !== undefined) { bin[p.labels.songAddress] = songHere & 0xff; bin[p.labels.songAddress + 1] = songHere >> 8; }
-    var ranges = what === 'data' ? [[songHere, songHere + chosen.data.length]]
-      : [[address, address + chosen.size], [spot.work, spot.workEnd]].concat(apart && what !== 'player' ? [[songHere, songHere + chosen.data.length]] : []);
-    var whole = App.players.game[buildKey(p.name === 'stream' ? 'stream' : 'compact', p.parts.indexOf('EVENTS') !== -1, p.parts.indexOf('VOLUME') !== -1)];
-    var frameT = App.core.machines.machine(machine).frameT;
-    var waits = contendedT(chosen.slowestT, machine, ranges);
-    var compact = made.compact;
-    var sizes = { compact: null, stream: null };
-    var memory = { compact: null, stream: null };
-    made.list.forEach(function (f) { sizes[f.form] = together(f); memory[f.form] = memoryOf(f); });
-    var why = o.form ? 'asked'
-      // The stream player is the quickest (section 6); any other is a fallback.
-      : o.player === 'quickest' ? (chosen.form === 'stream' ? 'asked' : 'quickest-fallback')
-        : chosen.form === 'compact' ? 'smaller'
-        : !compact.ok ? 'compact-cannot' : memory.compact !== null && memory.compact >= memory.stream ? 'smaller' : 'compact-too-big';
-    return {
-      ok: true,
-      target: machine,
-      // Frames where two channels have a buzz move (19.3: the exporter warns).
-      buzzMovesShared: played.buzzMovesShared || 0,
-      rate: App.core.rateOf(s),
-      clock: s.target.clock,
-      form: chosen.form,
-      player: chosen.player,
-      playerKey: chosen.key,
-      // The player in the block, trimmed to the song (EXP-011), and how many
-      // bytes smaller it is than the whole player with the same parts.
-      playerBuild: p,
-      trimmed: whole.size - p.size,
-      why: why,
-      // The memory each form takes while playing: the order they are chosen in.
-      memory: memory,
-      compactReasonId: compact.ok ? null : compact.reasonId,
-      compactReasonValues: compact.ok ? null : compact.reasonValues,
-      address: address,
-      end: address + chosen.size,
-      // The song apart (15.10.2), player only and song data only (game-export.md 2).
-      what: what,
-      apart: apart,
-      items: chosen.items || [],
-      // What the true tempo costs in the data, the #ED code counted (17.2.5).
-      tempoCost: chosen.form === 'compact' && chosen.report && chosen.report.tempoCost > 0 ? chosen.report.tempoCost : 0,
-      songAddress: apart ? songHere : null,
-      songBin: apart ? chosen.data : null,
-      warnings: warningsFor(ranges),
-      // The scratch bytes lent to the game (15.9.4), in the working memory.
-      scratch: p.labels.scratch !== undefined ? { from: p.labels.scratch, to: p.labels.scratch + p.labels.scratchSize - 1, size: p.labels.scratchSize } : null,
-      work: spot.work,
-      workEnd: spot.workEnd,
-      workSize: p.workSize,
-      data: chosen.data,
-      bin: bin,
-      entries: { start: address, play: address + 3, stop: address + 6, finished: address + 9, event: address + 10,
-        eventCount: address + 11, volumeTarget: address + 12, fadeSpeed: address + 13, volumeNow: address + 14,
-        effect: effectsIn ? address + p.labels.effect : null, effectNow: effectsIn ? address + p.labels.effectNow : null,
-        effectChannel: effectsIn ? address + p.labels.effectChannel : null },
-      events: p.parts.indexOf('EVENTS') !== -1,
-      fade: p.parts.indexOf('VOLUME') !== -1,
-      // Sound effects (16.2, 16.6): what they take, or null.
-      effects: effects,
-      stack: p.stack,
-      slowestT: chosen.slowestT + waits,
-      // The waits counted for contended memory (0 where none is used, or
-      // where the slowest frame ends before the screen starts).
-      contendedT: waits,
-      frameT: frameT,
-      slowest: (chosen.slowestT + waits) / frameT,
-      slow: (chosen.slowestT + waits) / frameT > formats.SLOW_GUIDE,
-      bytes: chosen.size,
-      sizes: sizes,
-      report: chosen.report
-    };
+    // Every game build plays the one complete player (EXP-044).
+    return yield* mixedGameSteps(song, o);
   }
 
   // ---- the mixed form's game build (mixed-player-spec.md 6.1, 7, 8, 14)
@@ -661,7 +318,7 @@
     var tooBig = function (n) { return { ok: false, id: 'export.game-too-big', values: { n: n, max: TOP - address } }; };
     var made;
     try {
-      made = yield* formats.buildMixedSteps(s, { target: machine, played: { song: s, result: played }, origin: DEFAULT_ADDRESS, work: 0xc000, events: true, fade: true, songHere: timeAt, steady: !!o.steady,
+      made = yield* formats.buildMixedSteps(s, { target: machine, played: { song: s, result: played }, origin: DEFAULT_ADDRESS, work: 0xc000, events: true, fade: true, songHere: timeAt, steady: !!o.steady, effectChannel: o.effectChannel, effectForm: o.effectForm,
         effects: effects, instruments: o.instruments, pitch: o.pitch,
         slow: formats.SLOW_GUIDE, contended: function (t, z) { return contendedT(t, machine, placeOf(z).ranges); } });
     } catch (e) {
@@ -722,7 +379,7 @@
       trimmed: 0, why: 'asked',
       memory: { compact: null, stream: null, mixed: memory },
       compactReasonId: null, compactReasonValues: null,
-      address: address, end: end, what: what, apart: apart, items: [], tempoCost: 0,
+      address: address, end: end, what: what, apart: apart, items: [],
       songAddress: apart ? songHere : null, songBin: apart && !alone ? data : null,
       warnings: warningsFor(ranges),
       scratch: { from: pb.scratch.from, to: pb.scratch.from + pb.scratch.size - 1, size: pb.scratch.size },
@@ -814,9 +471,6 @@
       head.push(t('effects.asm-effect', { label: label('effect') }), t('effects.asm-now', { label: label('effect_now') }),
         t('effects.asm-channel', { label: label('effect_channel') }));
     }
-    // The player alone lists its parts by their names (game-export.md 2,
-    // help text AK), so data can be matched to it.
-    if (r.what === 'player' && playerParts(r).length) head.push(t('export.player-parts', { groups: partWords(playerParts(r), t) }));
     head.push(
       t('asm.registers', { n: r.stack }),
       t('asm.work', { n: r.workSize, label: label('work') }),
@@ -836,7 +490,7 @@
     // the working-memory comment, so the comment labels the work EQU below it.
     var mark = formats.machineMark(r.target);
     if (mark.n !== null) lines.push(label('machine') + ' EQU ' + mark.n);
-    lines.push('; ' + t(r.form === 'compact' ? 'work-same-low-byte' : 'asm.work-change'));
+    lines.push('; ' + t('asm.work-change'));
     lines.push(label('work') + ' EQU ' + r.work);
     // The scratch bytes (15.9.4): the game may use them between Play calls.
     if (r.scratch) {
@@ -848,7 +502,7 @@
     var songEqu = r.form === 'mixed' && r.apart;
     if (songEqu) lines.push(label('song') + ' EQU ' + r.songAddress);
     lines.push('');
-    formats.playerAsmText(r.playerBuild).split('\n').forEach(function (l) { if (!(songEqu && l === '@song:')) lines.push(l.replace(/@/g, prefix)); });
+    playerAsmText(r.playerBuild).split('\n').forEach(function (l) { if (!(songEqu && l === '@song:')) lines.push(l.replace(/@/g, prefix)); });
     // The song apart (15.10.2) is a file of its own: no data here.
     if (!r.apart) dataLines(r.data).forEach(function (l) { lines.push(l); });
     return lines.join('\n') + '\n';
@@ -939,30 +593,11 @@
       { id: alone ? 'range-player' : 'range', values: { from: r.address, to: r.end - 1, wfrom: r.work, wto: r.workEnd - 1 } },
       { id: 'entry', values: { start: prefix + 'start', play: prefix + 'play', stop: prefix + 'stop' } }
     ];
-    // A form chosen that is larger than the smallest says by how much (help text AG).
-    var otherForm = r.form === 'compact' ? 'stream' : 'compact';
-    var both = r.sizes.compact !== null && r.sizes.stream !== null;
-    var larger = r.why === 'asked' && both ? r.sizes[r.form] - r.sizes[otherForm] : 0;
-    // The one complete player (EXP-044, help text CB): its size, no form or why.
-    if (r.form === 'mixed') notes.push({ id: 'form-one', values: { n: p.size } });
-    else if (larger > 0) notes.push({ id: 'form-chosen', values: { form: r.form, n: larger } });
-    else if (r.why === 'asked') notes.push({ id: 'form-asked', values: { form: r.form } });
-    // Chosen for the memory it takes while playing (EXP-008) though the
-    // player and song together are the larger: the memory saved, and the
-    // extra bytes.
-    else if (r.why === 'smaller' && both && r.sizes[r.form] > r.sizes[otherForm]) notes.push({ id: 'form-memory', values: { form: r.form, n: r.memory[otherForm] - r.memory[r.form], file: r.sizes[r.form] - r.sizes[otherForm] } });
-    // The player's full name, as the player line gives it (help text T).
-    else if (r.why === 'quickest-fallback') notes.push({ id: 'quickest-fallback', values: { form: r.player === 'lite' ? 'lite compact' : r.form } });
-    else if (r.player === 'lite') notes.push({ id: 'form-lite', values: { n: p.size } });
-    else if (r.form === 'compact') { if (r.sizes.stream !== null) notes.push({ id: 'form-compact', values: { n: r.sizes.stream - r.sizes.compact } }); }
-    else if (r.why === 'compact-cannot') notes.push({ id: 'form-stream-cannot', values: { reason: r.compactReasonId, detail: r.compactReasonValues } });
-    else if (r.why === 'compact-too-big') notes.push({ id: 'form-stream-big', values: {} });
-    else notes.push({ id: 'form-stream', values: { n: r.sizes.compact - r.sizes.stream } });
+    // The one complete player (EXP-044, help text CB): its size.
+    notes.push({ id: 'form-one', values: { n: p.size } });
     // The player carries only what the song uses (EXP-011).
     if (r.trimmed > 0) notes.push({ id: 'trimmed', values: { n: r.trimmed } });
     if (r.items && r.items.length) notes.push({ id: 'xay-items', values: { items: r.items } });
-    // True tempo (EDT-020): the bytes it costs, when it costs any (17.2.5).
-    if (r.tempoCost > 0) notes.push({ id: 'tempo-cost', values: { n: r.tempoCost } });
     if (r.buzzMovesShared > 0) notes.push({ id: 'buzz-moves-shared', values: { n: r.buzzMovesShared } });
     // Which optional parts are in (game-extras.md section 4).
     if (r.events) notes.push({ id: 'events-in', values: {} });
@@ -978,7 +613,7 @@
     // player alone, and the memory that needs a word.
     if (r.what === 'player') {
       notes.push({ id: 'player-only', values: { from: r.address, to: r.end - 1, start: prefix + 'start' } });
-      notes.push({ id: 'player-parts', values: { features: playerParts(r) } });
+      notes.push({ id: 'player-parts', values: { features: [] } });
     }
     else if (r.apart) notes.push({ id: 'song-apart', values: { file: songFile(o), address: r.songAddress } });
     r.warnings.forEach(function (w) { notes.push({ id: w, values: { play: prefix + 'play' } }); });
@@ -1002,108 +637,35 @@
     r.warnings.forEach(function (w) { notes.push({ id: w, values: { play: prefix + 'play' } }); });
     return { ok: true, asm: asm, bin: o.binary === false ? null : r.data, song: null, notes: notes, game: r };
   }
-  // The parts of a player, by name, and what a song's data needs of a player
-  // (game-export.md 2, compact-player-spec.md 15.11 point 3): every part a
-  // player trimmed to its songs can lack has a name, so that a part the data
-  // uses and a player lacks is always named.
-  var PART_NAMES = { NO_NOISE: 'noise', NO_ENV: 'envelope', NO_ORN: 'ornaments', NO_FX: 'effects', NO_VOLSLIDE: 'volume-slides',
-    NO_CHVOL: 'channel-volumes', ITEM_SOUNDN: 'many-sounds', ITEM_ORNN: 'many-ornaments', ITEM_CONT: 'shared-endings', ITEM_SHIFT: 'shifted-copies',
-    ITEM_SPEEDPAT: 'speed-pattern',
-    // The layout items (15.11 point 3): a player that lacks one is not given the data.
-    VOLRULE: 'volume-rule', NUMBERED: 'numbered-tracks', COUNTS: 'header-counts',
-    // Each effect, and the other parts left out of a player whose songs do
-    // not use them (EXP-011; the names at the top of compact.asm).
-    NO_SLIDE: 'tone-slides', NO_GLIDE: 'glides', NO_LINE: 'sound-lines', NO_STEP: 'ornament-steps', NO_ONOFF: 'on-off',
-    NO_ENVSLIDE: 'env-slides', NO_SPEED: 'speed-changes', NO_OFFSETS: 'period-offsets', NO_LINE2: 'two-byte-lines',
-    NO_LINE4: 'four-byte-lines', NO_SPACING: 'spacing', NO_NOTEOFF: 'note-offs',
-    // Parts only a song using them is given (sections 18, 19 and 20), named by their own words.
-    ITEM_LANES: 'lanes', ITEM_MOVES: 'moves', NOISEORD: 'noise-order',
-    // Events on any frame (14.1.3: the ready check names it, so a player
-    // without the countdown is never given data with #F8).
-    ITEM_LATEEV: 'late-events' };
-  // The plain layout's three ways of reading. A player made for a layout
-  // item reads only that layout, unless it holds more than one (LAYOUTS).
-  var PLAIN_NAMES = { VOLRULE: 'stored-volume-rows', NUMBERED: 'tracks-by-offset', COUNTS: 'header-offsets' };
-  // The parts a player build has.
-  function partsOf(build, events) {
-    if (build.name === 'stream') return ['stream-player'];
-    var sw = build.switches;
-    var defined = function (k) { return sw.indexOf(k) !== -1; };
-    var out = [];
-    Object.keys(PART_NAMES).forEach(function (k) {
-      if (k.indexOf('NO_') === 0 ? !defined(k) : defined(k)) out.push(PART_NAMES[k]);
-    });
-    Object.keys(PLAIN_NAMES).forEach(function (k) {
-      if (!defined(k) || defined('LAYOUTS')) out.push(PLAIN_NAMES[k]);
-    });
-    // The base noise item (#E7): read by a player that has noise and reads
-    // the items from #E0 up.
-    if (!defined('NO_NOISE') && !defined('NO_EITEMS')) out.push('base-noise');
-    if (events) out.push('events');
-    return out;
-  }
-  // A player's parts as the player-only export lists them: its parts, and
-  // the music volume and fade where it is in.
-  function playerParts(r) {
-    if (r.form === 'mixed') return [];
-    var out = partsOf(r.playerBuild, r.events);
-    if (r.fade) out.push('fade');
-    return out;
-  }
   // Part names in the .asm header's words (help text AK); fade has no name
   // of its own and is said by its group.
+  // The .asm text of the one player's game build (mixed-player-spec.md 6.6
+  // point 6): its own defines, the parts its song uses, from the one source.
+  // It holds at any working-memory address and any origin: every value made
+  // from an address stays tied to its label (game-export.md section 4), the
+  // song apart's address too (the .asm's song EQU). Plain assembler, '@'
+  // where the label prefix goes.
+  var RENAME = { game_start: 'start', game_play: 'play', game_stop: 'stop', start: 'start_routine', play: 'play_routine', stop: 'stop_routine',
+    game_effect: 'effect', effect_call: 'effect_routine' };
+  function playerAsmText(build) {
+    if (!build.game) throw new Error('the .asm text is of a game build');
+    return formats.z80asm.portable(App.players.sources.mixed, { defines: build.defines, rename: RENAME, anyWork: true,
+      external: build.defines.SONG_AT !== undefined ? { SONG_AT: 'song' } : undefined }).join('\n');
+  }
   function partWords(list, t) {
     return list.map(function (x) { return x === 'fade' ? t('export.group.volume') : t('export.feature.' + x); }).join(', ');
   }
-  // What a player needs to play the data: the parts of the player trimmed
-  // to it (the parts a player for "Any song" has all of).
+  // What the data needs of the player: the parts it uses.
   function needsOf(r) {
-    // Data in the stream form needs the stream player, whatever it holds.
-    if (r.form === 'stream') return ['stream-player'];
     // The complete player (EXP-044) is the same for every song and holds
     // every part: the note names only its parts this data uses, never a
     // trimmed player's (help text AK).
-    if (r.form === 'mixed') return [].concat(r.events ? ['events'] : [], r.effects ? ['sound-effects'] : [], r.fade ? ['fade'] : []);
-    var out = partsOf(r.playerBuild, r.events);
-    // Its own player reads the base noise item whenever it reads any item
-    // from #E0 up; the data needs that only where it holds one.
-    if (r.data && !formats.compactUses(r.data).noiseItems) out = out.filter(function (n) { return n !== 'base-noise'; });
-    return out;
+    return [].concat(r.events ? ['events'] : [], r.effects ? ['sound-effects'] : [], r.fade ? ['fade'] : []);
   }
 
-  // A song set (compact-player-spec.md 15.9.3): several songs (subsongs, sound
-  // effects) with one player built for everything any of them uses. The set
-  // is one byte, the number of songs, then a two-byte offset to each song's
-  // header, then each song's data, every offset counted from the set's
-  // first byte. Each song is in the plain layout. The game writes the song
-  // number at start + 17 and calls Start.
-  // Sound effects (compact-player-spec.md 16, EXP-006): the set holds one
-  // effect bank, stored once after everything else, and every song's
-  // header points at it; each song keeps its own channel lists. A song
-  // with effects is marked (the layout byte holds only the effect bits).
-  //   buildGameSet(songs, { target, address, work, share, effects,
-  //     effectChannel, effectForm }) -> { ok, bin, set, player, songs:
-  //     [{ offset, bytes }], address, work, workEnd, entries, effects: null
-  //     or { count, bankBytes, bankAt, listBytes: [a song] }, sizes:
-  //     { separate (each song with its own player), together } } or a refusal
-  // The song's data without its effect bank, its offsets counted from `at`.
-  function relocated(d, at) {
-    var m = d[4] & 0x80 ? 1 : 0;
-    if (m && (d[5] & 3)) throw new Error('a song of a set is in the plain layout');
-    var fx = m && (d[5] & 0x08);
-    var out = Uint8Array.from(fx ? d.subarray(0, d[16] | (d[17] << 8)) : d);
-    var w = function (o) { return out[o] | (out[o + 1] << 8); };
-    var put = function (o, v) { out[o] = v & 0xff; out[o + 1] = (v >> 8) & 0xff; };
-    var pat = w(5 + m);
-    var snd = w(7 + m);
-    var notes = w(11 + m);
-    for (var o = pat; o < snd; o += 2) put(o, w(o) + at);
-    for (o = snd; o < notes; o += 2) put(o, w(o) + at);
-    [5, 7, 9, 11, 13].forEach(function (f) { if (w(f + m)) put(f + m, w(f + m) + at); });
-    // The lists' offset; the bank's is written when the set is laid out.
-    if (fx && (d[5] & 0x10)) put(18, w(18) + at);
-    return out;
-  }
+  // A song set: several songs (subsongs, sound effects) with the one player.
+  //   buildGameSet(songs, { target, address, work, effects, effectChannel,
+  //     effectForm }) -> the set's result or a refusal (mixedGameSet).
   // The effects every song of a set carries: those of the songs that have
   // any, which must be the same (one bank). -> null, a list, or a refusal.
   function setEffects(songs, o) {
@@ -1128,97 +690,7 @@
     if (!songs || songs.length < 2 || songs.length > 127) return { ok: false, id: 'export.game.set-count', error: 'A set holds 2 to 127 songs.' };
     var effects = setEffects(songs, o);
     if (effects && effects.ok === false) return effects;
-    if (!formats.referenceForm(o)) return yield* mixedGameSet(songs, o, machine, effects);
-    var built = [];
-    var fxs = [];
-    for (var i = 0; i < songs.length; i++) {
-      var one = forTarget(songs[i], machine);
-      var fx = null;
-      if (effects) {
-        one.effects = effects;
-        var played;
-        try {
-          played = App.core.sequenceSong(one);
-        } catch (e) {
-          return { ok: false, id: 'export.spectrum.cannot', error: String(e.message || e), song: i };
-        }
-        fx = effectsOf(one, played, o);
-        if (fx && fx.ok === false) return fx;
-      }
-      var b = formats.buildCompact(one, { target: machine, effects: fx });
-      if (!b.ok) return { ok: false, id: 'export.reason.' + b.reasonId, error: b.reason, song: i };
-      built.push(b);
-      fxs.push(fx);
-    }
-    var bank = effects ? fxs[0].bank : null;
-    // One player for all: a part is left out only where every song leaves it out.
-    var lists = built.map(function (b) {
-      var u = formats.compactUses(b.data);
-      return { switches: formats.compactSwitches(u, { game: true, events: true }), items: formats.compactItems(u), events: u.events || u.lateEvents };
-    });
-    var switches = lists[0].switches.filter(function (n) { return lists.every(function (l) { return l.switches.indexOf(n) !== -1; }); });
-    lists.forEach(function (l) { l.items.forEach(function (n) { if (switches.indexOf(n) === -1) switches.push(n); }); });
-    var events = lists.some(function (l) { return l.events; });
-    if (!events) switches = switches.filter(function (n) { return n !== 'NO_EITEMS'; });
-    switches.push('SONG_ADDR', 'SONG_SET');
-    // The channel lists' forms the songs use (16.4).
-    if (bank) {
-      if (fxs.some(function (f) { return f.lists && !f.lists.bits; })) switches.push('EFF_RUNS');
-      if (fxs.some(function (f) { return f.lists && f.lists.bits; })) switches.push('EFF_BITS');
-    }
-    var address = o.address === undefined ? DEFAULT_ADDRESS : o.address;
-    if (!Number.isInteger(address) || address < ROM_TOP) return { ok: false, id: 'export.game.rom', values: {} };
-    // The working memory as buildGame checks it: refused, never thrown.
-    var workAt = o.work === undefined || o.work === null ? null : o.work;
-    if (workAt !== null && (!Number.isInteger(workAt) || workAt < ROM_TOP)) return { ok: false, id: 'export.game.rom', values: {} };
-    var probe = formats.buildPlayer('compact', { game: true, events: events, effects: !!bank, switches: switches, origin: address, work: 0xc000 });
-    var head = 1 + 2 * built.length;
-    var at = head;
-    var parts = built.map(function (b) { var x = { offset: at, bytes: relocated(b.data, at) }; at += x.bytes.length; return x; });
-    var set = new Uint8Array(at);
-    set[0] = built.length;
-    parts.forEach(function (x, k) { set[1 + 2 * k] = x.offset & 0xff; set[2 + 2 * k] = x.offset >> 8; set.set(x.bytes, x.offset); });
-    // What the songs have in common stored once (15.9.3): tracks, sounds,
-    // ornaments and volume rows with the same bytes, where that is smaller.
-    var shared = o.share === false ? null : formats.shareCompactSet(built.map(function (b) { return b.data; }));
-    var setSizes = { apart: set.length, shared: shared && shared.ok ? shared.set.length : null };
-    if (shared && shared.ok && shared.set.length < set.length) {
-      set = shared.set;
-      parts = shared.offsets.map(function (off) { return { offset: off, bytes: null }; });
-    }
-    // The one effect bank after everything else, every song's header
-    // pointing at it (the offset after the header and the layout byte).
-    var bankAt = null;
-    if (bank) {
-      bankAt = set.length;
-      var withBank = new Uint8Array(set.length + bank.length);
-      withBank.set(set, 0);
-      withBank.set(bank, bankAt);
-      set = withBank;
-      parts.forEach(function (x) { set[x.offset + 16] = bankAt & 0xff; set[x.offset + 17] = bankAt >> 8; });
-      setSizes.apart += bank.length;
-      if (setSizes.shared !== null) setSizes.shared += bank.length;
-    }
-    var end = address + probe.size + set.length;
-    var work = o.work === undefined || o.work === null ? formats.compactLayout(probe.switches, end).from : o.work;
-    if (work + formats.compactLayout(probe.switches, work).size > TOP || end > TOP) return { ok: false, id: 'export.game.past-end', values: {} };
-    var player = formats.buildPlayer('compact', { game: true, events: events, effects: !!bank, switches: switches, origin: address, work: work });
-    if (bank && player.labels.effect !== 18) throw new Error('the Effect entry is not at start + 18');
-    var bin = new Uint8Array(player.size + set.length);
-    bin.set(player.bytes, 0);
-    bin.set(set, player.size);
-    var separate = 0;
-    songs.forEach(function (song) {
-      var one = formats.bestCompact(forTarget(song, machine), { target: machine, game: true, loopRegs: false });
-      separate += one.size;
-    });
-    return { ok: true, bin: bin, set: set, player: player, songs: parts, address: address, work: work, workEnd: work + player.workSize,
-      entries: { start: address, play: address + 3, stop: address + 6, songAddress: address + player.labels.songAddress, songNumber: address + player.labels.songNumber,
-        effect: bank ? address + player.labels.effect : undefined, effectNow: bank ? address + player.labels.effectNow : undefined,
-        effectChannel: bank ? address + player.labels.effectChannel : undefined },
-      effects: bank ? { count: effects.length, bankBytes: bank.length, bankAt: bankAt,
-        listBytes: fxs.map(function (f) { return f.lists ? f.lists.bytes.length : 0; }) } : null,
-      sizes: { separate: separate, together: bin.length, data: setSizes } };
+    return yield* mixedGameSet(songs, o, machine, effects);
   }
 
   // The mixed form's set (mixed-player-spec.md 11, EXP-006; test-only, no
@@ -1281,7 +753,7 @@
     for (var i = 0; i < n; i++) {
       var one = forTarget(songs[i], machine);
       if (effects) one.effects = JSON.parse(JSON.stringify(effects));
-      var made = yield* formats.buildMixedSteps(one, { target: machine, origin: address, work: 0xc000, events: true, fade: true, songHere: at, effects: !!effects, effectBank: bank, slow: formats.SLOW_GUIDE, steady: !!o.steady });
+      var made = yield* formats.buildMixedSteps(one, { target: machine, origin: address, work: 0xc000, events: true, fade: true, songHere: at, effects: !!effects, effectBank: bank, slow: formats.SLOW_GUIDE, steady: !!o.steady, effectChannel: o.effectChannel, effectForm: o.effectForm });
       if (!made.ok) return Object.assign({}, made, { song: i });
       parts.push({ made: made, at: at });
       at += made.player.song.length - (bank ? bank.bytes.length : 0);
@@ -1336,8 +808,7 @@
   };
   formats.exportGame = exportGame;
   formats.gameContendedT = contendedT;
-  formats.GAME = Object.freeze({ LOWEST: LOWEST, HIGHEST: HIGHEST, DEFAULT_ADDRESS: DEFAULT_ADDRESS, PREFIX: PREFIX, CONTENTION_FREE: CONTENTION_FREE,
-    MARGIN: MARGIN, STREAM_SLOWEST: STREAM_SLOWEST });
+  formats.GAME = Object.freeze({ LOWEST: LOWEST, HIGHEST: HIGHEST, DEFAULT_ADDRESS: DEFAULT_ADDRESS, PREFIX: PREFIX, CONTENTION_FREE: CONTENTION_FREE });
   formats.holds = formats.holds || {};
   formats.holds.game = holds;
   formats.buildGame = buildGame;
@@ -1346,5 +817,4 @@
   formats.writeGameAsm = writeGameAsm;
   formats.writeBankAsm = writeBankAsm;
   formats.gameNeeds = needsOf;
-  formats.playerFeatures = function (build) { return partsOf(build, build.parts.indexOf('EVENTS') !== -1); };
 })();

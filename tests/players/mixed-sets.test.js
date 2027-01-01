@@ -18,8 +18,6 @@ const SHIPPED = G.shippedSongs();
 const App = global.App;
 load('src/formats/mixed.js');
 load('src/players/index.js');
-load('src/players/game-bin.js');
-load('src/players/game-asm.js');
 load('src/formats/game.js');
 load('src/core/effect-design.js');
 load('src/allocator/effect-room.js');
@@ -195,4 +193,25 @@ describe('effect sets: the songs of a set share one effect bank, each keeps its 
       expect(r.sizes.together).toBeLessThan(r.sizes.separate);
     });
   }
+});
+
+// The set rules of the earlier players' effect-set tests, on the one player
+// (EXP-044): one bank a set, and a set without effects carries none.
+describe('effect sets: what a set refuses or leaves out (11, 12.2)', () => {
+  it('songs with different effects are refused with the song that differs: a set has one bank', () => {
+    const a = withFx(SET[0], 'ZX128');
+    const b = withFx(SET[1], 'ZX128');
+    b.effects = b.effects.slice(0, 2);
+    const r = F.buildGameSet([a, b], { target: 'ZX128' });
+    expect(r.ok).toBe(false);
+    expect(r.id).toBe('export.effects.set-differ');
+    expect(r.values).toEqual({ song: 2 });
+  });
+  it('a set with its effects left out is the set of the same songs without effects, byte for byte, with no Effect bank', () => {
+    const plain = F.buildGameSet(SET.map((s) => F.songOnMachine(JSON.parse(JSON.stringify(s)), 'ZX128')), { target: 'ZX128' });
+    const left = F.buildGameSet(SET.map((s) => withFx(s, 'ZX128')), { target: 'ZX128', effects: false });
+    expect([plain.ok, left.ok]).toEqual([true, true]);
+    expect(Array.from(left.bin)).toEqual(Array.from(plain.bin));
+    expect(!!left.effects).toBe(false);
+  });
 });

@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Notes played over other notes in every export (FMT-037, EDT-022, EXP-008,
-// EXP-012; compact-player-spec.md 23.2 to 23.9, ADR-0023): a song with a
-// note in a spare column goes through the planned-song fitter, which writes
-// what each channel plays (the over notes, the hand-backs and the line
-// coming back from where it has got to) as ordinary notes; the player is
-// not changed and knows nothing of columns. The tests of 23.9, each named
-// by its point:
+// EXP-012, EXP-044; ADR-0023): the one complete player plays the song's
+// frames, so a note in a spare column needs no song of cells; the over
+// notes, the hand-backs and the line coming back from where it has got to
+// are in the frames the app plays. The cases, each named by its point of
+// the over notes' test list:
 //   1. library sounds as the line, an over note from frames of its attack,
 //      sustain and release, for 1, 2, 7, 64 and 300 frames;
 //   2. silent frames, line notes falling due while hidden, the line silent
@@ -15,26 +14,24 @@
 //      move, the hidden line's buzz;
 //   5. block boundaries, a block at two places, the loop for three passes;
 //   6. a game build: an effect over an over note and its hand-back;
-//   7. a song the fitter refuses goes to the stream form, exactly;
+//   7. a song of 256 positions with over notes plays exactly;
 //   8. a song with no spare-column note is byte for byte as before;
-//   9. the compact data size of the test songs, and how many hand-backs got
-//      a sound of their own, measured (printed as NOTE lines).
-// For each, on the 128K and the Pentagon: the fitter's song of cells plays
-// every register of every frame as the song; the compact form by the
-// player's rules plays the app's frames (the song once and the loop twice
-// more); the .tap with the compact form, run in the test-only Z80 core,
-// plays them too. PT3 (23.8): exactly, or not offered with its reasons.
-// REQ: FMT-037, EDT-022, EXP-008, EXP-011, EXP-012, ENG-010, ENG-011.
+//   9. the one player's data size of the test songs, and how many
+//      hand-backs they hold, measured (printed as NOTE lines).
+// For each, on the 128K and the Pentagon: the .tap, the game binary and the
+// .xay, run on the one player in the test-only Z80 core, play the app's
+// frames (the song once and the loop twice more). PT3 (23.8): exactly, or
+// not offered with its reasons.
+// REQ: FMT-037, EDT-022, EXP-008, EXP-011, EXP-012, EXP-044, ENG-010, ENG-011.
 'use strict';
 const { describe, it, expect, load } = require('../helpers/harness.js');
 const { appFrames } = require('../helpers/golden-songs.js');
-const { same, playsTap, playsGame } = require('../helpers/player-runs.js');
-const { run: runEffects, sameFrames: sameEffectFrames } = require('../helpers/effect-runs.js');
+const { playsTap, playsGame, playsXay } = require('../helpers/player-runs.js');
 const OVER = require('../helpers/over-songs.js');
 const { C4, E4, G4, B4, C5 } = OVER.NOTES;
 
 const App = load('src/formats/game.js');
-load('src/formats/compact-fit.js');
+load('src/formats/xay.js');
 load('src/presets/sound-library.js');
 load('src/core/effect-design.js');
 load('src/allocator/effect-room.js');
@@ -146,28 +143,14 @@ const CASES = {
 
 // ---- the checks ----------------------------------------------------------------
 
-// The fitter's song of cells, the compact form by the player's rules and the
-// .tap's compact form in the Z80 core, each against the app's frames.
+// The .tap, the game binary and the .xay on the one player, each against
+// the app's frames.
 function exportsExactly(song, machine) {
-  expect(F.compactNeedsFit(song)).toBe(true);
-  const fit = F.fitCompactSong(song);
-  if (!fit.ok) throw new Error('the fitter refused: ' + fit.reason);
-  expect(F.compactNeedsFit(fit.song)).toBe(false);
-  const a = core.sequenceSong(song);
-  const b = core.sequenceSong(fit.song);
-  expect(b.frames.length).toBe(a.frames.length);
-  same(b.frames, a.frames, 'song of cells');
-  expect(b.loopFrame).toBe(a.loopFrame);
-  // and round the loop: the song and two more passes (a loop that does not
-  // settle is written twice, as section 11 says, so the song of cells' own
-  // loop may settle where the song's is carried)
-  same(appFrames(fit.song), appFrames(song), 'song of cells round the loop');
-  const built = F.buildCompact(song, { target: machine });
-  expect(built.ok).toBe(true);
-  expect(built.report.fitted.fitted).toBe(true);
-  same(built.frames, appFrames(song), 'compact form');
-  expect(playsTap(song, machine, 'compact').form).toBe('compact');
-  return { fit, built, played: a };
+  const played = core.sequenceSong(song);
+  expect(playsTap(song, machine).form).toBe('mixed');
+  const game = playsGame(song, machine);
+  playsXay(song, machine);
+  return { game, played };
 }
 
 // One frame as heard: each channel that sounds in either, with its level (or
@@ -210,43 +193,17 @@ function handBacksOf(song, played) {
   });
   return out;
 }
-// The notes of a song of cells on channel A, as { frame, sample }.
-function notesOf(cells) {
-  const played = core.sequenceSong(cells);
-  const out = [];
-  let sample = 0;
-  played.rows.forEach((r) => {
-    const cell = core.positionCells(cells.patterns[r.pattern])[0][r.row];
-    if (!cell) return;
-    if (cell.sample !== undefined) sample = cell.sample;
-    if (typeof cell.note === 'number') out.push({ frame: r.frame + (cell.delay || 0), sample });
-  });
-  return out;
-}
-// How many hand-backs got a sound of their own in the song of cells: the
-// note heard on channel A on the first frame after the 3-frame blend, whose
-// sound no note starting outside every hand-back's 4 frames uses.
-function ownSounds(fitSong, backs) {
-  const notes = notesOf(fitSong);
-  const inBack = (f) => backs.some((b) => f >= b.frame && f <= b.frame + 3);
-  const shared = new Set(notes.filter((n) => !inBack(n.frame)).map((n) => n.sample));
-  let own = 0;
-  for (const b of backs) {
-    const at = notes.filter((n) => n.frame <= b.frame + 3).pop();
-    if (at && inBack(at.frame) && !shared.has(at.sample)) own++;
-  }
-  return own;
-}
 const MEASURED = [];
 function measure(name, machine, song, r) {
   const backs = handBacksOf(song, r.played);
-  MEASURED.push({ name, machine, data: r.built.data.length, sounds: r.fit.report.sounds, backs: backs.length, own: ownSounds(r.fit.song, backs) });
+  MEASURED.push({ name, machine, data: r.game.data.length, backs: backs.length });
 }
 
 // ---- the tests -----------------------------------------------------------------
 
 // Every Spectrum export plays the one complete player (EXP-044).
 load('src/formats/mixed.js');
+const FX = require('../helpers/mixed-effects-run.js');
 
 describe('23.9 point 1: library sounds as the line, an over note from its attack, sustain and release, for 1, 2, 7, 64 and 300 frames', () => {
   for (const machine of MACHINES) {
@@ -280,7 +237,6 @@ describe('23.9 points 2 to 5: the one rule\'s cases', () => {
       const want = appFrames(song);
       const p = core.sequenceSong(song);
       expect(want.length).toBe(p.loop.settles ? p.frames.length + 2 * (p.frames.length - p.loopFrame) : p.frames.length);
-      expect(F.buildCompact(song, { target: machine }).frames.length >= want.length).toBe(true);
       playsGame(song, machine);
     }
   });
@@ -296,36 +252,32 @@ describe('23.9 point 6: a game build, an effect over an over note, over a hand-b
     it(`effects on channel A over the over note, its hand-back and the line after, on the ${machine}`, () => {
       // the over note from frame 2 to its end on frame 12; the hand-back on frames 12 to 14
       const song = specSong(CASES['one line note falling due while hidden'], machine);
-      song.effects = clone(EFFECTS);
-      // The compact reference's effects over its over notes (16, 23.9; EXP-044):
-      // named here, as effects.test.js does.
-      const r = F.buildGame(song, { target: machine, address: 32768, effectChannel: 0, form: 'compact' });
-      expect(r.ok).toBe(true);
-      expect(r.effects.lists).toBe(null);
-      const bankLength = F.effectBank(EFFECTS).bytes.length;
+      // The one player's effect build (mixed-player-spec.md 12), effects on channel A.
+      const b = FX.build(song, machine, { effects: EFFECTS, channel: 0 });
+      const count = b.played.frames.length;
       // over the over note (3 to 6); over the hand-back's start (11 to 14);
       // ending on the hand-back's middle frame (12 to 13); and over the line after (20 to 23)
       for (const calls of [{ 3: [1] }, { 11: [1] }, { 12: [2] }, { 20: [1] }, { 3: [1], 11: [2], 12: [1] }]) {
-        const res = runEffects(r, song, calls, { bankLength, channel: 0 });
-        sameEffectFrames(res, `${machine}, effects at ${Object.keys(calls).join(', ')}`);
+        FX.check(b, count, calls, `${machine}, effects at ${Object.keys(calls).join(', ')}`);
       }
       // with no effect started the music is the app's on every frame
-      sameEffectFrames(runEffects(r, song, {}, { bankLength, channel: 0 }), `${machine}, no effect`);
+      FX.check(b, count, {}, `${machine}, no effect`);
+      // and the game export builds it
+      const s2 = clone(song);
+      s2.effects = clone(EFFECTS);
+      expect(F.buildGame(s2, { target: machine, address: 32768, effectChannel: 0 }).ok).toBe(true);
     });
   }
 });
 
-// The export no longer picks a form (EXP-044): the line that it went to the
-// stream form is retired; the song now plays on the complete player.
-describe('23.9 point 7: a song with over notes the fitter refuses, and plays exactly', () => {
+// The export no longer picks a form (EXP-044): the fitter and the stream
+// form it fell back to are retired; the song plays on the complete player.
+describe('23.9 point 7: a song of 256 positions with over notes plays exactly', () => {
   for (const machine of MACHINES) {
-    it(`256 positions (the compact form holds 255), on the ${machine}`, () => {
+    it(`256 positions, on the ${machine}`, () => {
       const spec = { rows: 2, positions: new Array(256).fill(0), at: [{ line: { 0: { note: C4, sample: 'HOLD' } }, cols: [{ 1: { note: E4, sample: 'LEAD' } }] }] };
       const song = specSong(spec, machine);
-      expect(F.compactNeedsFit(song)).toBe(true);
-      const fit = F.fitCompactSong(song);
-      expect(fit.ok).toBe(false);
-      expect(fit.reasonId).toBe('positions');
+      expect(core.hasColumnNotes(song)).toBe(true);
       const sp = F.buildSpectrum(song, { target: machine });
       expect(sp.ok).toBe(true);
       expect(sp.form).toBe('mixed');
@@ -340,18 +292,18 @@ describe('23.9 point 7: a song with over notes the fitter refuses, and plays exa
 
 describe('23.9 point 8: a song with no spare-column note is byte for byte as without spare columns', () => {
   for (const machine of MACHINES) {
-    it(`the compact data, the .tap, the .xay, the game binary and the PT3 file, on the ${machine}`, () => {
+    it(`the .tap, the .xay, the game binary and the PT3 file, on the ${machine}`, () => {
       // the over note's spec with its spare columns kept and emptied, against the line alone
       const spec = CASES['several line notes falling due while hidden'];
       const empty = Object.assign({}, spec, { columns: 4, at: spec.at.map((p) => ({ line: p.line, b: p.b, cols: [{}, {}, {}, {}] })) });
       const a = specSong(empty, machine);
       const b = specSong(OVER.lineAlone(spec), machine);
       expect(core.hasColumnNotes(a)).toBe(false);
-      expect(F.compactNeedsFit(a)).toBe(F.compactNeedsFit(b));
       const bytes = (s) => [
-        F.buildCompact(s, { target: machine }).data,
         F.exportTap(s, { target: machine, name: 'x' }).bytes,
-        F.exportXay(s, { target: machine }).bytes,
+        // the .xay's song data: a .xay 2.0 also carries the song itself
+        // (FMT-042), spare columns and all, so the whole file differs
+        F.writeXay(s, { target: machine }).data,
         F.buildGame(s, { target: machine, address: 32768 }).bin,
         F.exportPT3(s).bytes
       ].map((x) => Buffer.from(x).toString('hex'));
@@ -396,8 +348,8 @@ describe('23.9 point 9: the measured data size of the test songs (for 23.6)', ()
     for (const m of MACHINES) {
       const on = MEASURED.filter((x) => x.machine === m);
       const sum = (k) => on.reduce((t, x) => t + x[k], 0);
-      for (const x of on) console.log(`NOTE: over notes, ${x.name} on the ${m}: ${x.data} bytes of compact data, ${x.sounds} sounds, ${x.backs} hand-backs, ${x.own} with a sound of their own`);
-      console.log(`NOTE: over notes on the ${m}, all ${on.length} test songs: ${sum('data')} bytes of compact data, ${sum('backs')} hand-backs, ${sum('own')} with a sound of their own`);
+      for (const x of on) console.log(`NOTE: over notes, ${x.name} on the ${m}: ${x.data} bytes of song data, ${x.backs} hand-backs`);
+      console.log(`NOTE: over notes on the ${m}, all ${on.length} test songs: ${sum('data')} bytes of song data, ${sum('backs')} hand-backs`);
     }
   });
 });

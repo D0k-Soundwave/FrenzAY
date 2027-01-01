@@ -43,7 +43,7 @@ describe('the machine mark on a tape (FMT-043)', () => {
     it(`${machine}: every CODE header of every form holds ${CODE[machine]} as its second parameter, in the .tap and the .tzx`, () => {
       expect(F.machineMark(machine).code).toBe(CODE[machine]);
       const song = pt3('summer.pt3');
-      const cases = [{ form: 'compact' }, { form: 'stream' }, { form: 'mixed' }, { form: 'compact', pack: false }, { form: 'stream', songAddress: 50000 }, { form: 'compact', bar: false }];
+      const cases = [{}, { pack: false }, { songAddress: 50000 }, { bar: false }, { pack: false, songAddress: 50000 }];
       for (const c of cases) {
         const r = F.exportTap(song, Object.assign({ target: machine, name: 'x' }, c));
         expect(r.ok, JSON.stringify(c) + ': ' + r.error).toBe(true);

@@ -179,16 +179,13 @@ describe('the .tap tile\'s Address and Song address, in Pro view (game-export.md
     expect(lines.some((l) => l.text === t('export.tap.not-apart'))).toBe(false);
   });
 
-  // A sound longer than the 64 lines the compact form holds (its late-buzz
-  // song, used here before, is now held by the buzz slide).
-  // Turned round (EXP-044): the fallback to the stream form, which had no song
-  // apart, is retired; the complete player holds this song apart too.
-  it('a song the compact form cannot hold keeps its song apart on the complete player', () => {
+  // A sound longer than 64 lines (which a removed player could not hold):
+  // the one player (EXP-044) holds this song apart too.
+  it('a song with a sound of 65 lines keeps its song apart on the one player', () => {
     const song = core.createSong({ title: 'Long sound', rows: 8, speed: 3 });
     const line = { tone: true, noise: false, env: false, volume: 12, pitch: 0, noiseOffset: 0, volumeSlide: 0 };
     song.samples = [{ name: '', loop: 64, frames: Array.from({ length: 65 }, () => Object.assign({}, line)) }]; global.App.core.storeInstruments(song);
     song.patterns[0].channels['1A'][0] = { note: 60, sample: 0 };
-    expect(F.buildSpectrum(song, { target: 'ZX128', songAddress: 40000, form: 'compact' }).compactReasonId).toBe('sound-long');
     const sp = F.buildSpectrum(song, { target: 'ZX128', songAddress: 40000 });
     expect(sp.form).toBe('mixed');
     expect(sp.songBlock.address).toBe(40000);
@@ -289,12 +286,9 @@ describe('help text AF: the .tap and .asm ready-check lines in their final words
       expect(line.text, n).toBe('This song needs a player with: ' + words + '.');
       expect(line.parts, n).toBe(words);
     }
-    // A player trimmed to a song that uses them needs each by name; one without, none of them.
-    const base = { form: 'compact', events: false, data: null };
-    const without = F.gameNeeds(Object.assign({ playerBuild: { name: 'compact', switches: [] } }, base));
-    const withThem = F.gameNeeds(Object.assign({ playerBuild: { name: 'compact', switches: ['NOISEORD', 'ITEM_LANES', 'ITEM_MOVES'] } }, base));
-    expect(withThem.filter((x) => without.indexOf(x) === -1).sort()).toEqual(['lanes', 'moves', 'noise-order']);
-    for (const n of Object.keys(WORDS)) expect(without.indexOf(n), n).toBe(-1);
+    // The one player holds every part (EXP-044): no build needs one of these by name.
+    const needs = F.gameNeeds({ form: 'mixed', events: false, effects: false, fade: false, data: null });
+    for (const n of Object.keys(WORDS)) expect(needs.indexOf(n), n).toBe(-1);
   });
 
   it('no stand-in id of these lines is left in the text table or the code', () => {

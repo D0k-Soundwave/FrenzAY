@@ -73,9 +73,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 122,
-       "block": 2147,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2147
       },
       "smallest .asm": {
        "form": "mixed",
@@ -84,40 +82,6 @@
        "data": 130,
        "block": 2086,
        "slowestT": 5392,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 861,
-       "work": 704,
-       "block": 1107,
-       "memoryCompact": 1811,
-       "memoryStream": 444
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 920,
-       "work": 554,
-       "data": 182,
-       "block": 1102,
-       "slowestT": 5517,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 444,
-       "memoryCompact": 1811,
-       "memoryStream": 444
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 317,
-       "work": 10,
-       "data": 174,
-       "block": 491,
-       "slowestT": 2112,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -202,9 +166,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 122,
-       "block": 2149,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2149
       },
       "smallest .asm": {
        "form": "mixed",
@@ -213,40 +175,6 @@
        "data": 132,
        "block": 2088,
        "slowestT": 5392,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 933,
-       "work": 704,
-       "block": 1189,
-       "memoryCompact": 1893,
-       "memoryStream": 444
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 992,
-       "work": 554,
-       "data": 192,
-       "block": 1184,
-       "slowestT": 6023,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 444,
-       "memoryCompact": 1893,
-       "memoryStream": 444
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 317,
-       "work": 10,
-       "data": 174,
-       "block": 491,
-       "slowestT": 2112,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -333,9 +261,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 138,
-       "block": 2214,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2214
       },
       "smallest .asm": {
        "form": "mixed",
@@ -344,40 +270,6 @@
        "data": 192,
        "block": 2148,
        "slowestT": 5355,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 982,
-       "work": 704,
-       "block": 1262,
-       "memoryCompact": 1966,
-       "memoryStream": 554
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1041,
-       "work": 577,
-       "data": 216,
-       "block": 1257,
-       "slowestT": 6103,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 554,
-       "memoryCompact": 1966,
-       "memoryStream": 554
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 317,
-       "work": 10,
-       "data": 288,
-       "block": 605,
-       "slowestT": 2112,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -462,9 +354,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 138,
-       "block": 2215,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2215
       },
       "smallest .asm": {
        "form": "mixed",
@@ -473,40 +363,6 @@
        "data": 192,
        "block": 2148,
        "slowestT": 5355,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1061,
-       "work": 704,
-       "block": 1346,
-       "memoryCompact": 2050,
-       "memoryStream": 551
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1120,
-       "work": 554,
-       "data": 221,
-       "block": 1341,
-       "slowestT": 6650,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 551,
-       "memoryCompact": 2050,
-       "memoryStream": 551
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 317,
-       "work": 10,
-       "data": 285,
-       "block": 602,
-       "slowestT": 2112,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -593,9 +449,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 118,
-       "block": 2149,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2149
       },
       "smallest .asm": {
        "form": "mixed",
@@ -604,40 +458,6 @@
        "data": 131,
        "block": 2087,
        "slowestT": 5492,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 941,
-       "work": 704,
-       "block": 1175,
-       "memoryCompact": 1879,
-       "memoryStream": 396
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1000,
-       "work": 554,
-       "data": 186,
-       "block": 1186,
-       "slowestT": 6209,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 263,
-       "work": 0,
-       "block": 396,
-       "memoryCompact": 1879,
-       "memoryStream": 396
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 275,
-       "work": 10,
-       "data": 157,
-       "block": 432,
-       "slowestT": 2112,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -722,9 +542,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 118,
-       "block": 2149,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2149
       },
       "smallest .asm": {
        "form": "mixed",
@@ -733,40 +551,6 @@
        "data": 131,
        "block": 2087,
        "slowestT": 5492,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1013,
-       "work": 704,
-       "block": 1255,
-       "memoryCompact": 1959,
-       "memoryStream": 396
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1072,
-       "work": 554,
-       "data": 194,
-       "block": 1266,
-       "slowestT": 6713,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 263,
-       "work": 0,
-       "block": 396,
-       "memoryCompact": 1959,
-       "memoryStream": 396
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 275,
-       "work": 10,
-       "data": 157,
-       "block": 432,
-       "slowestT": 2112,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -853,9 +637,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 150,
-       "block": 2218,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2218
       },
       "smallest .asm": {
        "form": "mixed",
@@ -864,40 +646,6 @@
        "data": 201,
        "block": 2157,
        "slowestT": 5403,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 944,
-       "work": 704,
-       "block": 1184,
-       "memoryCompact": 1888,
-       "memoryStream": 644
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 965,
-       "work": 554,
-       "data": 240,
-       "block": 1205,
-       "slowestT": 6347,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 644,
-       "memoryCompact": 1888,
-       "memoryStream": 644
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 317,
-       "work": 10,
-       "data": 403,
-       "block": 720,
-       "slowestT": 2112,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -982,9 +730,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 150,
-       "block": 2218,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2218
       },
       "smallest .asm": {
        "form": "mixed",
@@ -993,40 +739,6 @@
        "data": 201,
        "block": 2157,
        "slowestT": 5403,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1016,
-       "work": 704,
-       "block": 1265,
-       "memoryCompact": 1969,
-       "memoryStream": 633
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1037,
-       "work": 554,
-       "data": 249,
-       "block": 1286,
-       "slowestT": 6849,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 633,
-       "memoryCompact": 1969,
-       "memoryStream": 633
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 317,
-       "work": 10,
-       "data": 386,
-       "block": 703,
-       "slowestT": 2112,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -1113,9 +825,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 114,
-       "block": 2317,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2317
       },
       "smallest .asm": {
        "form": "mixed",
@@ -1124,40 +834,6 @@
        "data": 292,
        "block": 2248,
        "slowestT": 5895,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1504,
-       "work": 670,
-       "block": 1730,
-       "memoryCompact": 2400,
-       "memoryStream": 567
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1525,
-       "work": 595,
-       "data": 226,
-       "block": 1751,
-       "slowestT": 8124,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 263,
-       "work": 0,
-       "block": 567,
-       "memoryCompact": 2400,
-       "memoryStream": 567
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 275,
-       "work": 10,
-       "data": 314,
-       "block": 589,
-       "slowestT": 2112,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -1242,9 +918,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 130,
-       "block": 2375,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2375
       },
       "smallest .asm": {
        "form": "mixed",
@@ -1253,40 +927,6 @@
        "data": 370,
        "block": 2326,
        "slowestT": 5815,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1591,
-       "work": 670,
-       "block": 1874,
-       "memoryCompact": 2544,
-       "memoryStream": 789
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1612,
-       "work": 554,
-       "data": 283,
-       "block": 1895,
-       "slowestT": 8462,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 789,
-       "memoryCompact": 2544,
-       "memoryStream": 789
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 317,
-       "work": 10,
-       "data": 524,
-       "block": 841,
-       "slowestT": 2112,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -1373,9 +1013,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 202,
-       "block": 4008,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 4008
       },
       "smallest .asm": {
        "form": "mixed",
@@ -1384,40 +1022,6 @@
        "data": 2656,
        "block": 4612,
        "slowestT": 9212,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1503,
-       "work": 752,
-       "block": 4890,
-       "memoryCompact": 5642,
-       "memoryStream": 16682
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1524,
-       "work": 554,
-       "data": 3387,
-       "block": 4911,
-       "slowestT": 9465,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 16682,
-       "memoryCompact": 5642,
-       "memoryStream": 16682
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 317,
-       "work": 10,
-       "data": 19783,
-       "block": 20100,
-       "slowestT": 2112,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -1502,9 +1106,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 194,
-       "block": 3807,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 3807
       },
       "smallest .asm": {
        "form": "mixed",
@@ -1513,40 +1115,6 @@
        "data": 2453,
        "block": 4409,
        "slowestT": 9073,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1429,
-       "work": 752,
-       "block": 4806,
-       "memoryCompact": 5558,
-       "memoryStream": 16468
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1450,
-       "work": 591,
-       "data": 3377,
-       "block": 4827,
-       "slowestT": 9288,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 16468,
-       "memoryCompact": 5558,
-       "memoryStream": 16468
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 317,
-       "work": 10,
-       "data": 19526,
-       "block": 19843,
-       "slowestT": 2112,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -1633,9 +1201,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 210,
-       "block": 6728,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 6728
       },
       "smallest .asm": {
        "form": "mixed",
@@ -1644,40 +1210,6 @@
        "data": 5621,
        "block": 7577,
        "slowestT": 10554,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1536,
-       "work": 752,
-       "block": 8771,
-       "memoryCompact": 9523,
-       "memoryStream": 23337
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1557,
-       "work": 554,
-       "data": 7235,
-       "block": 8792,
-       "slowestT": 9514,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 23337,
-       "memoryCompact": 9523,
-       "memoryStream": 23337
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 317,
-       "work": 10,
-       "data": 28281,
-       "block": 28598,
-       "slowestT": 2112,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -1762,9 +1294,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 218,
-       "block": 6067,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 6067
       },
       "smallest .asm": {
        "form": "mixed",
@@ -1773,40 +1303,6 @@
        "data": 5071,
        "block": 7027,
        "slowestT": 10177,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1462,
-       "work": 752,
-       "block": 8631,
-       "memoryCompact": 9383,
-       "memoryStream": 22728
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1483,
-       "work": 606,
-       "data": 7169,
-       "block": 8652,
-       "slowestT": 9337,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 22728,
-       "memoryCompact": 9383,
-       "memoryStream": 22728
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 317,
-       "work": 10,
-       "data": 27876,
-       "block": 28193,
-       "slowestT": 2112,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -1893,9 +1389,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 166,
-       "block": 3110,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 3110
       },
       "smallest .asm": {
        "form": "mixed",
@@ -1904,40 +1398,6 @@
        "data": 1551,
        "block": 3507,
        "slowestT": 7816,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1297,
-       "work": 670,
-       "block": 3321,
-       "memoryCompact": 3991,
-       "memoryStream": 4588
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1318,
-       "work": 554,
-       "data": 2024,
-       "block": 3342,
-       "slowestT": 8921,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 4588,
-       "memoryCompact": 3991,
-       "memoryStream": 4588
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 317,
-       "work": 10,
-       "data": 5162,
-       "block": 5479,
-       "slowestT": 2112,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -2022,9 +1482,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 170,
-       "block": 3253,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 3253
       },
       "smallest .asm": {
        "form": "mixed",
@@ -2033,40 +1491,6 @@
        "data": 1686,
        "block": 3642,
        "slowestT": 7462,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1297,
-       "work": 670,
-       "block": 3715,
-       "memoryCompact": 4385,
-       "memoryStream": 4289
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1318,
-       "work": 554,
-       "data": 2418,
-       "block": 3736,
-       "slowestT": 8921,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 4289,
-       "memoryCompact": 4385,
-       "memoryStream": 4289
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 317,
-       "work": 10,
-       "data": 4905,
-       "block": 5222,
-       "slowestT": 2112,
        "contendedT": 0
       },
       "mixed .tap": {

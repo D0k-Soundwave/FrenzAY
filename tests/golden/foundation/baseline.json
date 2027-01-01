@@ -73,9 +73,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 166,
-       "block": 3110,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 3110
       },
       "smallest .asm": {
        "form": "mixed",
@@ -84,40 +82,6 @@
        "data": 1078,
        "block": 3034,
        "slowestT": 7683,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1289,
-       "work": 670,
-       "block": 2984,
-       "memoryCompact": 3654,
-       "memoryStream": 4588
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1293,
-       "work": 554,
-       "data": 1695,
-       "block": 2988,
-       "slowestT": 8890,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 4588,
-       "memoryCompact": 3654,
-       "memoryStream": 4588
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 4280,
-       "block": 4572,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -131,20 +95,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 3712,
-       "slowestT": 8664,
-       "typicalT": 5142,
-       "sha": "b4c17040ffcf4f66ee27e5a02a066c023298c84a278191b0accb599376f1ed6d"
-      },
-      "stream": {
-       "frames": 3712,
-       "slowestT": 1516,
-       "typicalT": 525,
-       "sha": "b4c17040ffcf4f66ee27e5a02a066c023298c84a278191b0accb599376f1ed6d"
-      }
-     },
      "wav": {
       "length": 6996690,
       "sha": "f10b5d4a577796699b37bc25f657a65397f0ce9578249897d5bd15ad4a73c3b3"
@@ -222,9 +172,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 170,
-       "block": 3253,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 3253
       },
       "smallest .asm": {
        "form": "mixed",
@@ -233,40 +181,6 @@
        "data": 1221,
        "block": 3177,
        "slowestT": 7051,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1289,
-       "work": 670,
-       "block": 3438,
-       "memoryCompact": 4108,
-       "memoryStream": 4289
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1293,
-       "work": 554,
-       "data": 2149,
-       "block": 3442,
-       "slowestT": 8759,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 4289,
-       "memoryCompact": 4108,
-       "memoryStream": 4289
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 3981,
-       "block": 4273,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -280,20 +194,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 3616,
-       "slowestT": 8540,
-       "typicalT": 5142,
-       "sha": "70fa2a57922cf321fe3bc15446e8e0399072d27246d7f8a8cc8b49e80f3df18c"
-      },
-      "stream": {
-       "frames": 3616,
-       "slowestT": 1516,
-       "typicalT": 525,
-       "sha": "70fa2a57922cf321fe3bc15446e8e0399072d27246d7f8a8cc8b49e80f3df18c"
-      }
-     },
      "wav": {
       "length": 6987006,
       "sha": "a9f681539f3b125e2149ccf1aaa0701044324f71473fb6a2ae14761f0ffeb45c"
@@ -373,9 +273,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 154,
-       "block": 2561,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2561
       },
       "smallest .asm": {
        "form": "mixed",
@@ -384,40 +282,6 @@
        "data": 529,
        "block": 2485,
        "slowestT": 6779,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1246,
-       "work": 670,
-       "block": 3059,
-       "memoryCompact": 3729,
-       "memoryStream": 2791
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1250,
-       "work": 554,
-       "data": 1813,
-       "block": 3063,
-       "slowestT": 8476,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 2791,
-       "memoryCompact": 3729,
-       "memoryStream": 2791
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 2483,
-       "block": 2775,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -431,20 +295,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 1780,
-       "slowestT": 8245,
-       "typicalT": 5154,
-       "sha": "cdc1b0d3003861757bee1e08fe42634108f073dafee34d0e5c03d062629436ec"
-      },
-      "stream": {
-       "frames": 1780,
-       "slowestT": 1425,
-       "typicalT": 637,
-       "sha": "cdc1b0d3003861757bee1e08fe42634108f073dafee34d0e5c03d062629436ec"
-      }
-     },
      "wav": {
       "length": 6277260,
       "sha": "75f547b746c7ebbcc7360427640845275a93f1ae93b2389defa43caf925de27a"
@@ -522,9 +372,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 154,
-       "block": 2595,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2595
       },
       "smallest .asm": {
        "form": "mixed",
@@ -533,40 +381,6 @@
        "data": 563,
        "block": 2519,
        "slowestT": 7092,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1246,
-       "work": 670,
-       "block": 3293,
-       "memoryCompact": 3963,
-       "memoryStream": 2699
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1250,
-       "work": 585,
-       "data": 2047,
-       "block": 3297,
-       "slowestT": 8476,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 2699,
-       "memoryCompact": 3963,
-       "memoryStream": 2699
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 2391,
-       "block": 2683,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -580,20 +394,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 1736,
-       "slowestT": 8245,
-       "typicalT": 5154,
-       "sha": "bcbeda60aca6698542ca7a0c7227b483749ee909d563cf72c5acc03e24072059"
-      },
-      "stream": {
-       "frames": 1736,
-       "slowestT": 1425,
-       "typicalT": 637,
-       "sha": "bcbeda60aca6698542ca7a0c7227b483749ee909d563cf72c5acc03e24072059"
-      }
-     },
      "wav": {
       "length": 6271676,
       "sha": "647907a884e4686d4c209608f3c51d7e6d0d6f1fb3faa9fee8f2aa70a4c30ca7"
@@ -673,9 +473,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 178,
-       "block": 2969,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2969
       },
       "smallest .asm": {
        "form": "mixed",
@@ -684,40 +482,6 @@
        "data": 937,
        "block": 2893,
        "slowestT": 8518,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1289,
-       "work": 670,
-       "block": 3502,
-       "memoryCompact": 4172,
-       "memoryStream": 7643
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1293,
-       "work": 554,
-       "data": 2213,
-       "block": 3506,
-       "slowestT": 8687,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 7643,
-       "memoryCompact": 4172,
-       "memoryStream": 7643
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 7335,
-       "block": 7627,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -731,20 +495,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 4968,
-       "slowestT": 8309,
-       "typicalT": 5011,
-       "sha": "a00ed4d46bcfc1e9c5ac89a7a23d3fa6cde9570fb912f76c03fc04c20664bb1f"
-      },
-      "stream": {
-       "frames": 4968,
-       "slowestT": 1598,
-       "typicalT": 615,
-       "sha": "a00ed4d46bcfc1e9c5ac89a7a23d3fa6cde9570fb912f76c03fc04c20664bb1f"
-      }
-     },
      "wav": {
       "length": 17519778,
       "sha": "7d1125d6a8f8ede6fd8f529bff7111fda8a858ae16c5c924de4a83065fd7c9e7"
@@ -822,9 +572,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 178,
-       "block": 2954,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2954
       },
       "smallest .asm": {
        "form": "mixed",
@@ -833,40 +581,6 @@
        "data": 922,
        "block": 2878,
        "slowestT": 8889,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1289,
-       "work": 670,
-       "block": 3843,
-       "memoryCompact": 4513,
-       "memoryStream": 7454
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1293,
-       "work": 554,
-       "data": 2554,
-       "block": 3847,
-       "slowestT": 8724,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 7454,
-       "memoryCompact": 4513,
-       "memoryStream": 7454
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 7146,
-       "block": 7438,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -880,20 +594,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 4848,
-       "slowestT": 8309,
-       "typicalT": 5011,
-       "sha": "3ec2d9b95dec00c730f80d550229cbfcc7f57d3d358e76d4b7d0db22426bc54d"
-      },
-      "stream": {
-       "frames": 4848,
-       "slowestT": 1598,
-       "typicalT": 583,
-       "sha": "3ec2d9b95dec00c730f80d550229cbfcc7f57d3d358e76d4b7d0db22426bc54d"
-      }
-     },
      "wav": {
       "length": 17514318,
       "sha": "6aac1f53e16c25deae0bad8880f95b2ccc1fcb2c2c9083f39beb598e62290b5b"
@@ -973,9 +673,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 174,
-       "block": 2552,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2552
       },
       "smallest .asm": {
        "form": "mixed",
@@ -984,40 +682,6 @@
        "data": 520,
        "block": 2476,
        "slowestT": 7924,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1030,
-       "work": 670,
-       "block": 1961,
-       "memoryCompact": 2631,
-       "memoryStream": 3771
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1034,
-       "work": 554,
-       "data": 931,
-       "block": 1965,
-       "slowestT": 7467,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 3771,
-       "memoryCompact": 2631,
-       "memoryStream": 3771
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 3463,
-       "block": 3755,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -1031,20 +695,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 2125,
-       "slowestT": 6537,
-       "typicalT": 4032,
-       "sha": "0710752e70d789b4fb59320a1ade33410b277c8de3e7dfb6bcd4f25c30127118"
-      },
-      "stream": {
-       "frames": 2125,
-       "slowestT": 1328,
-       "typicalT": 593,
-       "sha": "0710752e70d789b4fb59320a1ade33410b277c8de3e7dfb6bcd4f25c30127118"
-      }
-     },
      "wav": {
       "length": 7493900,
       "sha": "e884fd5f733edf6f40c5819fcdf0266e10ba28d4a3022e3aa2d5b3393813f3d1"
@@ -1122,9 +772,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 174,
-       "block": 2550,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2550
       },
       "smallest .asm": {
        "form": "mixed",
@@ -1133,40 +781,6 @@
        "data": 518,
        "block": 2474,
        "slowestT": 7924,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1030,
-       "work": 670,
-       "block": 1966,
-       "memoryCompact": 2636,
-       "memoryStream": 3606
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1034,
-       "work": 554,
-       "data": 936,
-       "block": 1970,
-       "slowestT": 7467,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 3606,
-       "memoryCompact": 2636,
-       "memoryStream": 3606
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 3298,
-       "block": 3590,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -1180,20 +794,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 2074,
-       "slowestT": 6537,
-       "typicalT": 4032,
-       "sha": "63276455e41ce4d282c33db758612621371bf872d93093f3f08fed3cc02b5205"
-      },
-      "stream": {
-       "frames": 2074,
-       "slowestT": 1420,
-       "typicalT": 593,
-       "sha": "63276455e41ce4d282c33db758612621371bf872d93093f3f08fed3cc02b5205"
-      }
-     },
      "wav": {
       "length": 7492752,
       "sha": "61ef9f37e009fc7139ae5469fa9a668349bc99322430706dbf98f7721d523792"
@@ -1273,9 +873,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 178,
-       "block": 2621,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2621
       },
       "smallest .asm": {
        "form": "mixed",
@@ -1284,40 +882,6 @@
        "data": 589,
        "block": 2545,
        "slowestT": 7780,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1056,
-       "work": 670,
-       "block": 2425,
-       "memoryCompact": 3095,
-       "memoryStream": 2755
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1060,
-       "work": 554,
-       "data": 1369,
-       "block": 2429,
-       "slowestT": 7202,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 2755,
-       "memoryCompact": 3095,
-       "memoryStream": 2755
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 2447,
-       "block": 2739,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -1331,20 +895,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 2300,
-       "slowestT": 6748,
-       "typicalT": 4077,
-       "sha": "bf8d702bb927606583708a93338d88bab8945f03d70d925a1b72b1856fd43958"
-      },
-      "stream": {
-       "frames": 2300,
-       "slowestT": 1466,
-       "typicalT": 402,
-       "sha": "bf8d702bb927606583708a93338d88bab8945f03d70d925a1b72b1856fd43958"
-      }
-     },
      "wav": {
       "length": 8111060,
       "sha": "46f103ba38431379129595a2881494bee12f42573c4925559d826783eb3da578"
@@ -1422,9 +972,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 178,
-       "block": 2638,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2638
       },
       "smallest .asm": {
        "form": "mixed",
@@ -1433,40 +981,6 @@
        "data": 606,
        "block": 2562,
        "slowestT": 7296,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1056,
-       "work": 670,
-       "block": 2549,
-       "memoryCompact": 3219,
-       "memoryStream": 2731
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1060,
-       "work": 554,
-       "data": 1493,
-       "block": 2553,
-       "slowestT": 7252,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 2731,
-       "memoryCompact": 3219,
-       "memoryStream": 2731
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 2423,
-       "block": 2715,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -1480,20 +994,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 2254,
-       "slowestT": 6839,
-       "typicalT": 4140,
-       "sha": "7a7ed046aa562ed1feb6b656b97112df8323281611d10902498f339f78d7e574"
-      },
-      "stream": {
-       "frames": 2254,
-       "slowestT": 1466,
-       "typicalT": 410,
-       "sha": "7a7ed046aa562ed1feb6b656b97112df8323281611d10902498f339f78d7e574"
-      }
-     },
      "wav": {
       "length": 8143056,
       "sha": "e344deba0e50e718b616398fe4162ba2eb7d46ea0b1e652e2659cf0ee649f1ee"
@@ -1573,9 +1073,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 166,
-       "block": 2603,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2603
       },
       "smallest .asm": {
        "form": "mixed",
@@ -1584,40 +1082,6 @@
        "data": 571,
        "block": 2527,
        "slowestT": 6848,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1266,
-       "work": 670,
-       "block": 2539,
-       "memoryCompact": 3209,
-       "memoryStream": 2755
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1270,
-       "work": 554,
-       "data": 1273,
-       "block": 2543,
-       "slowestT": 8527,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 2755,
-       "memoryCompact": 3209,
-       "memoryStream": 2755
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 2447,
-       "block": 2739,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -1631,20 +1095,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 1800,
-       "slowestT": 8039,
-       "typicalT": 5141,
-       "sha": "80a12ca0b101b04bef72b53b556292101158724bcae6081651b975e4bc2020f1"
-      },
-      "stream": {
-       "frames": 1800,
-       "slowestT": 1506,
-       "typicalT": 705,
-       "sha": "80a12ca0b101b04bef72b53b556292101158724bcae6081651b975e4bc2020f1"
-      }
-     },
      "wav": {
       "length": 6347796,
       "sha": "6cfacf094169fc940abc4ac453c0fb6653f3aa004658415d0e1c93e23c31d61f"
@@ -1722,9 +1172,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 158,
-       "block": 2708,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2708
       },
       "smallest .asm": {
        "form": "mixed",
@@ -1733,40 +1181,6 @@
        "data": 676,
        "block": 2632,
        "slowestT": 6879,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1251,
-       "work": 670,
-       "block": 2812,
-       "memoryCompact": 3482,
-       "memoryStream": 3050
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1255,
-       "work": 554,
-       "data": 1561,
-       "block": 2816,
-       "slowestT": 8527,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 3050,
-       "memoryCompact": 3482,
-       "memoryStream": 3050
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 2742,
-       "block": 3034,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -1780,20 +1194,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 1758,
-       "slowestT": 7948,
-       "typicalT": 5141,
-       "sha": "f3baad04bdaf5d3a90144d745f58d347e9436b0fcfc49663cdc4d4652a68d36a"
-      },
-      "stream": {
-       "frames": 1758,
-       "slowestT": 1506,
-       "typicalT": 705,
-       "sha": "f3baad04bdaf5d3a90144d745f58d347e9436b0fcfc49663cdc4d4652a68d36a"
-      }
-     },
      "wav": {
       "length": 6351156,
       "sha": "c3c05d14a36f3aa55c613071f5c0ef22b99a2ea9722a1db315cbf69a4b59042e"
@@ -1873,9 +1273,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 162,
-       "block": 2706,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2706
       },
       "smallest .asm": {
        "form": "mixed",
@@ -1884,40 +1282,6 @@
        "data": 674,
        "block": 2630,
        "slowestT": 6477,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1289,
-       "work": 670,
-       "block": 2727,
-       "memoryCompact": 3397,
-       "memoryStream": 4295
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1293,
-       "work": 554,
-       "data": 1438,
-       "block": 2731,
-       "slowestT": 8620,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 4295,
-       "memoryCompact": 3397,
-       "memoryStream": 4295
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 3987,
-       "block": 4279,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -1931,20 +1295,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 2400,
-       "slowestT": 8277,
-       "typicalT": 5141,
-       "sha": "ecaa3a565bb59102a1331d9a2e058990e691cf757314100e1088eb65d026c175"
-      },
-      "stream": {
-       "frames": 2400,
-       "slowestT": 1516,
-       "typicalT": 571,
-       "sha": "ecaa3a565bb59102a1331d9a2e058990e691cf757314100e1088eb65d026c175"
-      }
-     },
      "wav": {
       "length": 8463700,
       "sha": "c543b037cbf9fcb6bff6d1cb6d0e81b2a2c1b787de555d5f82784fdbf331c638"
@@ -2022,9 +1372,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 162,
-       "block": 2738,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2738
       },
       "smallest .asm": {
        "form": "mixed",
@@ -2033,40 +1381,6 @@
        "data": 706,
        "block": 2662,
        "slowestT": 6399,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1284,
-       "work": 670,
-       "block": 2747,
-       "memoryCompact": 3417,
-       "memoryStream": 4438
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1288,
-       "work": 554,
-       "data": 1463,
-       "block": 2751,
-       "slowestT": 8241,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 4438,
-       "memoryCompact": 3417,
-       "memoryStream": 4438
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 4130,
-       "block": 4422,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -2080,20 +1394,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 2350,
-       "slowestT": 7911,
-       "typicalT": 5141,
-       "sha": "58a0833473a9ef45aa5d27212917e585dbe7d6aba5a64e7f417c82a299734bb0"
-      },
-      "stream": {
-       "frames": 2350,
-       "slowestT": 1516,
-       "typicalT": 571,
-       "sha": "58a0833473a9ef45aa5d27212917e585dbe7d6aba5a64e7f417c82a299734bb0"
-      }
-     },
      "wav": {
       "length": 8489860,
       "sha": "481293e93777e0c89986bd6294541bbe343acaa7cef0e64070977d8f44d03cac"
@@ -2173,9 +1473,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 186,
-       "block": 2865,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2865
       },
       "smallest .asm": {
        "form": "mixed",
@@ -2184,40 +1482,6 @@
        "data": 833,
        "block": 2789,
        "slowestT": 8593,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1309,
-       "work": 670,
-       "block": 3515,
-       "memoryCompact": 4185,
-       "memoryStream": 5093
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1313,
-       "work": 554,
-       "data": 2206,
-       "block": 3519,
-       "slowestT": 8692,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 5093,
-       "memoryCompact": 4185,
-       "memoryStream": 5093
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 4785,
-       "block": 5077,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -2231,20 +1495,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 2775,
-       "slowestT": 8344,
-       "typicalT": 5113,
-       "sha": "f5c9f93d02ae475dcd50801f19978b2b38b6d87911049a91abe4ba6de524cfe8"
-      },
-      "stream": {
-       "frames": 2775,
-       "slowestT": 1598,
-       "typicalT": 593,
-       "sha": "f5c9f93d02ae475dcd50801f19978b2b38b6d87911049a91abe4ba6de524cfe8"
-      }
-     },
      "wav": {
       "length": 9786136,
       "sha": "2fe79088b3264c9c9abc60265183ff2fe7b97e1a48cf5e4e028c581f495dd8f2"
@@ -2322,9 +1572,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 170,
-       "block": 2931,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2931
       },
       "smallest .asm": {
        "form": "mixed",
@@ -2333,40 +1581,6 @@
        "data": 899,
        "block": 2855,
        "slowestT": 7513,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1304,
-       "work": 670,
-       "block": 3659,
-       "memoryCompact": 4329,
-       "memoryStream": 4972
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1308,
-       "work": 554,
-       "data": 2355,
-       "block": 3663,
-       "slowestT": 8340,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 4972,
-       "memoryCompact": 4329,
-       "memoryStream": 4972
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 4664,
-       "block": 4956,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -2380,20 +1594,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 2725,
-       "slowestT": 8012,
-       "typicalT": 5142,
-       "sha": "a89103d89d93a161fcbe6698d35c90eea9e31595b00f2043e68f3243d834b622"
-      },
-      "stream": {
-       "frames": 2725,
-       "slowestT": 1562,
-       "typicalT": 583,
-       "sha": "a89103d89d93a161fcbe6698d35c90eea9e31595b00f2043e68f3243d834b622"
-      }
-     },
      "wav": {
       "length": 9844608,
       "sha": "8803d03583479dc2ff3017f08f1da8e7ebf4d357cf078c03ea1d06f9ec5a3ca1"
@@ -2473,9 +1673,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 170,
-       "block": 2670,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2670
       },
       "smallest .asm": {
        "form": "mixed",
@@ -2484,40 +1682,6 @@
        "data": 638,
        "block": 2594,
        "slowestT": 8374,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1099,
-       "work": 670,
-       "block": 2736,
-       "memoryCompact": 3406,
-       "memoryStream": 4493
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1103,
-       "work": 554,
-       "data": 1637,
-       "block": 2740,
-       "slowestT": 7339,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 4493,
-       "memoryCompact": 3406,
-       "memoryStream": 4493
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 4185,
-       "block": 4477,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -2531,20 +1695,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 2500,
-       "slowestT": 6851,
-       "typicalT": 4105,
-       "sha": "4f646431f1333de2588b3b3bad9876e602133ee391a8a68fbf30c5a12ba180f1"
-      },
-      "stream": {
-       "frames": 2500,
-       "slowestT": 1292,
-       "typicalT": 683,
-       "sha": "4f646431f1333de2588b3b3bad9876e602133ee391a8a68fbf30c5a12ba180f1"
-      }
-     },
      "wav": {
       "length": 8816342,
       "sha": "865cd15acf20394cb3a32330c063b9abf503029d5eb0a9719e205d0034580587"
@@ -2622,9 +1772,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 174,
-       "block": 2643,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2643
       },
       "smallest .asm": {
        "form": "mixed",
@@ -2633,40 +1781,6 @@
        "data": 611,
        "block": 2567,
        "slowestT": 7730,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1099,
-       "work": 670,
-       "block": 2799,
-       "memoryCompact": 3469,
-       "memoryStream": 5298
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1103,
-       "work": 554,
-       "data": 1700,
-       "block": 2803,
-       "slowestT": 7339,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 5298,
-       "memoryCompact": 3469,
-       "memoryStream": 5298
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 4990,
-       "block": 5282,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -2680,20 +1794,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 2450,
-       "slowestT": 6851,
-       "typicalT": 4105,
-       "sha": "34cd328ea75bcd1cf94a356783fbe6f19b4716034e90595d8b34f041e5334524"
-      },
-      "stream": {
-       "frames": 2450,
-       "slowestT": 1328,
-       "typicalT": 710,
-       "sha": "34cd328ea75bcd1cf94a356783fbe6f19b4716034e90595d8b34f041e5334524"
-      }
-     },
      "wav": {
       "length": 8851122,
       "sha": "f125fadbd3a8cd56a459e2cdf08833dd3d8c4cb2f7f92fc84ba12e0b901915e3"
@@ -2773,9 +1873,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 174,
-       "block": 2695,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2695
       },
       "smallest .asm": {
        "form": "mixed",
@@ -2784,40 +1882,6 @@
        "data": 663,
        "block": 2619,
        "slowestT": 7150,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1266,
-       "work": 670,
-       "block": 3090,
-       "memoryCompact": 3760,
-       "memoryStream": 3829
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1270,
-       "work": 554,
-       "data": 1824,
-       "block": 3094,
-       "slowestT": 8776,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 3829,
-       "memoryCompact": 3760,
-       "memoryStream": 3829
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 3521,
-       "block": 3813,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -2831,20 +1895,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 2403,
-       "slowestT": 8123,
-       "typicalT": 5142,
-       "sha": "2cddaf059f67bc7812c9734f230b3be4439f58b44996a046515387fbf3b53472"
-      },
-      "stream": {
-       "frames": 2403,
-       "slowestT": 1516,
-       "typicalT": 583,
-       "sha": "2cddaf059f67bc7812c9734f230b3be4439f58b44996a046515387fbf3b53472"
-      }
-     },
      "wav": {
       "length": 8474276,
       "sha": "968d6f5c2029b202324a9e805d4e2295f5906e3d2dc85fb52f66ba1bcdc87b80"
@@ -2922,9 +1972,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 170,
-       "block": 2622,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2622
       },
       "smallest .asm": {
        "form": "mixed",
@@ -2933,40 +1981,6 @@
        "data": 590,
        "block": 2546,
        "slowestT": 7044,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1251,
-       "work": 670,
-       "block": 2746,
-       "memoryCompact": 3416,
-       "memoryStream": 3704
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1255,
-       "work": 554,
-       "data": 1495,
-       "block": 2750,
-       "slowestT": 8646,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 3704,
-       "memoryCompact": 3416,
-       "memoryStream": 3704
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 3396,
-       "block": 3688,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -2980,20 +1994,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 2340,
-       "slowestT": 8005,
-       "typicalT": 5156,
-       "sha": "dd9a5ff9edbd905e9fcd8a2bf86341e6c54b250422a25a78661008e3c0a0c2ae"
-      },
-      "stream": {
-       "frames": 2340,
-       "slowestT": 1470,
-       "typicalT": 615,
-       "sha": "dd9a5ff9edbd905e9fcd8a2bf86341e6c54b250422a25a78661008e3c0a0c2ae"
-      }
-     },
      "wav": {
       "length": 8453728,
       "sha": "eece82cc2aab5bf23659f84f2c120f4794af58077ad14f29efc64c1aa65b9332"
@@ -3073,9 +2073,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 178,
-       "block": 2656,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2656
       },
       "smallest .asm": {
        "form": "mixed",
@@ -3084,40 +2082,6 @@
        "data": 624,
        "block": 2580,
        "slowestT": 7278,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1266,
-       "work": 670,
-       "block": 2994,
-       "memoryCompact": 3664,
-       "memoryStream": 3194
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1270,
-       "work": 554,
-       "data": 1728,
-       "block": 2998,
-       "slowestT": 8686,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 3194,
-       "memoryCompact": 3664,
-       "memoryStream": 3194
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 2886,
-       "block": 3178,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -3131,20 +2095,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 1634,
-       "slowestT": 8191,
-       "typicalT": 5112,
-       "sha": "eaea015938e05d59b2082dfb590d34f6d5b5cba56bb4898501938ce698d19fc2"
-      },
-      "stream": {
-       "frames": 1634,
-       "slowestT": 1506,
-       "typicalT": 673,
-       "sha": "eaea015938e05d59b2082dfb590d34f6d5b5cba56bb4898501938ce698d19fc2"
-      }
-     },
      "wav": {
       "length": 5762390,
       "sha": "31d5a4857280a8e417d4eb6a06b26ca36987e0dee593e5265fb85980de9b4413"
@@ -3222,9 +2172,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 178,
-       "block": 2582,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2582
       },
       "smallest .asm": {
        "form": "mixed",
@@ -3233,40 +2181,6 @@
        "data": 550,
        "block": 2506,
        "slowestT": 7482,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1251,
-       "work": 670,
-       "block": 2936,
-       "memoryCompact": 3606,
-       "memoryStream": 3039
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1255,
-       "work": 554,
-       "data": 1685,
-       "block": 2940,
-       "slowestT": 8556,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 3039,
-       "memoryCompact": 3606,
-       "memoryStream": 3039
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 2731,
-       "block": 3023,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -3280,20 +2194,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 1596,
-       "slowestT": 8004,
-       "typicalT": 5114,
-       "sha": "11c9cbb48e73bb32a12bd57101d27c9901496bc3d42463d3c87496da15815d97"
-      },
-      "stream": {
-       "frames": 1596,
-       "slowestT": 1506,
-       "typicalT": 673,
-       "sha": "11c9cbb48e73bb32a12bd57101d27c9901496bc3d42463d3c87496da15815d97"
-      }
-     },
      "wav": {
       "length": 5765898,
       "sha": "36f5e183087decb5f82d432b75440aeb44f472286f00a298d36c33b25d842061"
@@ -3373,9 +2273,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 146,
-       "block": 2673,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2673
       },
       "smallest .asm": {
        "form": "mixed",
@@ -3384,40 +2282,6 @@
        "data": 641,
        "block": 2597,
        "slowestT": 6977,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1266,
-       "work": 670,
-       "block": 2567,
-       "memoryCompact": 3237,
-       "memoryStream": 1794
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1270,
-       "work": 554,
-       "data": 1301,
-       "block": 2571,
-       "slowestT": 8509,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 1794,
-       "memoryCompact": 3237,
-       "memoryStream": 1794
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 1486,
-       "block": 1778,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -3431,20 +2295,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 1029,
-       "slowestT": 8038,
-       "typicalT": 5141,
-       "sha": "8b62f5f1e88144d7166fee5c097ce8c3df9d7a0475cdd704021aaa9765fa442a"
-      },
-      "stream": {
-       "frames": 1029,
-       "slowestT": 1506,
-       "typicalT": 547,
-       "sha": "8b62f5f1e88144d7166fee5c097ce8c3df9d7a0475cdd704021aaa9765fa442a"
-      }
-     },
      "wav": {
       "length": 3628852,
       "sha": "8bdab2823e8ab8a544734e4cb43b585605dc2a22806caab1dc5b8c4aa9f248f7"
@@ -3522,9 +2372,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 142,
-       "block": 2663,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2663
       },
       "smallest .asm": {
        "form": "mixed",
@@ -3533,40 +2381,6 @@
        "data": 631,
        "block": 2587,
        "slowestT": 6977,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1266,
-       "work": 670,
-       "block": 2723,
-       "memoryCompact": 3393,
-       "memoryStream": 1815
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1270,
-       "work": 554,
-       "data": 1457,
-       "block": 2727,
-       "slowestT": 8509,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 1815,
-       "memoryCompact": 3393,
-       "memoryStream": 1815
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 1507,
-       "block": 1799,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -3580,20 +2394,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 1005,
-       "slowestT": 8038,
-       "typicalT": 5141,
-       "sha": "af66b3db11125bb3e5fe518c1694316ff242113dfe7295e5d52cbc0249556eab"
-      },
-      "stream": {
-       "frames": 1005,
-       "slowestT": 1460,
-       "typicalT": 571,
-       "sha": "af66b3db11125bb3e5fe518c1694316ff242113dfe7295e5d52cbc0249556eab"
-      }
-     },
      "wav": {
       "length": 3630812,
       "sha": "2d7fa40f785b1256ad40b435a66e2b2c70e9271f04d1b166e615a5e68bb18fe6"
@@ -3673,9 +2473,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 174,
-       "block": 2486,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2486
       },
       "smallest .asm": {
        "form": "mixed",
@@ -3684,40 +2482,6 @@
        "data": 454,
        "block": 2410,
        "slowestT": 7535,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1108,
-       "work": 670,
-       "block": 1924,
-       "memoryCompact": 2594,
-       "memoryStream": 2865
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1112,
-       "work": 554,
-       "data": 816,
-       "block": 1928,
-       "slowestT": 7611,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 2865,
-       "memoryCompact": 2594,
-       "memoryStream": 2865
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 2557,
-       "block": 2849,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -3731,20 +2495,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 1600,
-       "slowestT": 7023,
-       "typicalT": 4046,
-       "sha": "2da582a0e5349f53cfe3be45c46256804c414a73c9fcbe7f6c347a7487b9f548"
-      },
-      "stream": {
-       "frames": 1600,
-       "slowestT": 1420,
-       "typicalT": 727,
-       "sha": "2da582a0e5349f53cfe3be45c46256804c414a73c9fcbe7f6c347a7487b9f548"
-      }
-     },
      "wav": {
       "length": 5642484,
       "sha": "a75a5813818a73aeb9f45d37f39c214b5971bc41d6576179bb59347360e99a9f"
@@ -3822,9 +2572,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 178,
-       "block": 2488,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2488
       },
       "smallest .asm": {
        "form": "mixed",
@@ -3833,40 +2581,6 @@
        "data": 456,
        "block": 2412,
        "slowestT": 7796,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1160,
-       "work": 670,
-       "block": 2010,
-       "memoryCompact": 2680,
-       "memoryStream": 2881
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1164,
-       "work": 588,
-       "data": 850,
-       "block": 2014,
-       "slowestT": 7947,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 2881,
-       "memoryCompact": 2680,
-       "memoryStream": 2881
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 2573,
-       "block": 2865,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -3880,20 +2594,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 1560,
-       "slowestT": 7262,
-       "typicalT": 4410,
-       "sha": "12e84cfb3d8843b474d2f7f8767e3e87143d5375b7ec6175fe44c35b293dc237"
-      },
-      "stream": {
-       "frames": 1560,
-       "slowestT": 1420,
-       "typicalT": 763,
-       "sha": "12e84cfb3d8843b474d2f7f8767e3e87143d5375b7ec6175fe44c35b293dc237"
-      }
-     },
      "wav": {
       "length": 5635840,
       "sha": "2b0bf5506ea3c66e0e022f6f90e25539c8ca5f702462e9d1c603b225b862c49c"
@@ -3973,9 +2673,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 162,
-       "block": 2769,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2769
       },
       "smallest .asm": {
        "form": "mixed",
@@ -3984,40 +2682,6 @@
        "data": 737,
        "block": 2693,
        "slowestT": 7076,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1266,
-       "work": 670,
-       "block": 2707,
-       "memoryCompact": 3377,
-       "memoryStream": 2417
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1270,
-       "work": 554,
-       "data": 1441,
-       "block": 2711,
-       "slowestT": 8314,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 2417,
-       "memoryCompact": 3377,
-       "memoryStream": 2417
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 2109,
-       "block": 2401,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -4031,20 +2695,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 1314,
-       "slowestT": 7911,
-       "typicalT": 5140,
-       "sha": "03c15c0e6a0ca887e507491911cde9d6d4c03d459328f355b53c2afeb9bb05e4"
-      },
-      "stream": {
-       "frames": 1314,
-       "slowestT": 1506,
-       "typicalT": 571,
-       "sha": "03c15c0e6a0ca887e507491911cde9d6d4c03d459328f355b53c2afeb9bb05e4"
-      }
-     },
      "wav": {
       "length": 4633908,
       "sha": "b42c82605f72eb259ee7cb69dc4147f5e89a9a093667ec9f4c1f8a537a40bfec"
@@ -4122,9 +2772,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 170,
-       "block": 2794,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2794
       },
       "smallest .asm": {
        "form": "mixed",
@@ -4133,40 +2781,6 @@
        "data": 762,
        "block": 2718,
        "slowestT": 7462,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1266,
-       "work": 670,
-       "block": 2763,
-       "memoryCompact": 3433,
-       "memoryStream": 2363
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1270,
-       "work": 603,
-       "data": 1497,
-       "block": 2767,
-       "slowestT": 8314,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 2363,
-       "memoryCompact": 3433,
-       "memoryStream": 2363
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 2055,
-       "block": 2347,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -4180,20 +2794,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 1278,
-       "slowestT": 7911,
-       "typicalT": 5142,
-       "sha": "6f98e73b1e20341e928d0464634b6e79652f58a2ba9213bff956bd30cba77bd8"
-      },
-      "stream": {
-       "frames": 1278,
-       "slowestT": 1506,
-       "typicalT": 583,
-       "sha": "6f98e73b1e20341e928d0464634b6e79652f58a2ba9213bff956bd30cba77bd8"
-      }
-     },
      "wav": {
       "length": 4617072,
       "sha": "6d0bc90d0e5530804bf12523269e75d73b8ebae74fcc3bc1e57ee0abe0fa84d5"
@@ -4273,9 +2873,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 166,
-       "block": 3179,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 3179
       },
       "smallest .asm": {
        "form": "mixed",
@@ -4284,40 +2882,6 @@
        "data": 1147,
        "block": 3103,
        "slowestT": 7675,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1294,
-       "work": 670,
-       "block": 5815,
-       "memoryCompact": 6485,
-       "memoryStream": 4911
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1298,
-       "work": 554,
-       "data": 4521,
-       "block": 5819,
-       "slowestT": 8631,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 4911,
-       "memoryCompact": 6485,
-       "memoryStream": 4911
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 4603,
-       "block": 4895,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -4331,20 +2895,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 2304,
-       "slowestT": 8210,
-       "typicalT": 5141,
-       "sha": "0bd19f585d710c603ccb801c131d743e4c9d4ea436f73cdf548f411ec53ba341"
-      },
-      "stream": {
-       "frames": 2304,
-       "slowestT": 1552,
-       "typicalT": 683,
-       "sha": "0bd19f585d710c603ccb801c131d743e4c9d4ea436f73cdf548f411ec53ba341"
-      }
-     },
      "wav": {
       "length": 8125120,
       "sha": "dea9ad51ade255b21391bf864f01d5d01c9a068976b329ebff53a84eb9b13683"
@@ -4422,9 +2972,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 170,
-       "block": 3483,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 3483
       },
       "smallest .asm": {
        "form": "mixed",
@@ -4433,40 +2981,6 @@
        "data": 1451,
        "block": 3407,
        "slowestT": 7675,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1289,
-       "work": 670,
-       "block": 6437,
-       "memoryCompact": 7107,
-       "memoryStream": 5136
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1293,
-       "work": 554,
-       "data": 5148,
-       "block": 6441,
-       "slowestT": 8652,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 5136,
-       "memoryCompact": 7107,
-       "memoryStream": 5136
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 4828,
-       "block": 5120,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -4480,20 +2994,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 2248,
-       "slowestT": 8021,
-       "typicalT": 5156,
-       "sha": "4d811de3c3874c898921fb521b5637ebe7701a797ac7777cb457e5936f4ad9a5"
-      },
-      "stream": {
-       "frames": 2248,
-       "slowestT": 1470,
-       "typicalT": 705,
-       "sha": "4d811de3c3874c898921fb521b5637ebe7701a797ac7777cb457e5936f4ad9a5"
-      }
-     },
      "wav": {
       "length": 8121332,
       "sha": "4b60b1992e3c304c179a33c4979e2e8f682328151fe564ced64d6ca4469a0325"
@@ -4573,9 +3073,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 186,
-       "block": 4188,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 4188
       },
       "smallest .asm": {
        "form": "mixed",
@@ -4584,40 +3082,6 @@
        "data": 2156,
        "block": 4112,
        "slowestT": 8871,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1370,
-       "work": 670,
-       "block": 7648,
-       "memoryCompact": 8318,
-       "memoryStream": 8928
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1374,
-       "work": 582,
-       "data": 6278,
-       "block": 7652,
-       "slowestT": 9159,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 8928,
-       "memoryCompact": 8318,
-       "memoryStream": 8928
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 8620,
-       "block": 8912,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -4631,20 +3095,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 3900,
-       "slowestT": 8501,
-       "typicalT": 5104,
-       "sha": "3528f15417c8520ad355234ef84a5534aa3affb86610ab7e3c9b7ab5a89d871d"
-      },
-      "stream": {
-       "frames": 3900,
-       "slowestT": 1736,
-       "typicalT": 925,
-       "sha": "3528f15417c8520ad355234ef84a5534aa3affb86610ab7e3c9b7ab5a89d871d"
-      }
-     },
      "wav": {
       "length": 13753424,
       "sha": "6eb29ed3bdd69a035c953ba42ca6b9f982ce154868c4d47a5475af8c1c0053b7"
@@ -4722,9 +3172,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 186,
-       "block": 4481,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 4481
       },
       "smallest .asm": {
        "form": "mixed",
@@ -4733,40 +3181,6 @@
        "data": 2449,
        "block": 4405,
        "slowestT": 8781,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1370,
-       "work": 670,
-       "block": 8610,
-       "memoryCompact": 9280,
-       "memoryStream": 9563
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1374,
-       "work": 554,
-       "data": 7240,
-       "block": 8614,
-       "slowestT": 8924,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 9563,
-       "memoryCompact": 9280,
-       "memoryStream": 9563
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 9255,
-       "block": 9547,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -4780,20 +3194,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 3809,
-       "slowestT": 8349,
-       "typicalT": 5150,
-       "sha": "38ac5e57069db4f128a41f7b3a7c643d3214d44c86bbc51650889f769c3519c0"
-      },
-      "stream": {
-       "frames": 3809,
-       "slowestT": 1736,
-       "typicalT": 926,
-       "sha": "38ac5e57069db4f128a41f7b3a7c643d3214d44c86bbc51650889f769c3519c0"
-      }
-     },
      "wav": {
       "length": 13760712,
       "sha": "909cb370424d52f283322fd84521d30d7d2c97c999424ec30566dbac620dee0c"
@@ -4873,9 +3273,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 178,
-       "block": 2853,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2853
       },
       "smallest .asm": {
        "form": "mixed",
@@ -4884,40 +3282,6 @@
        "data": 821,
        "block": 2777,
        "slowestT": 8483,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1147,
-       "work": 670,
-       "block": 3253,
-       "memoryCompact": 3923,
-       "memoryStream": 3617
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1151,
-       "work": 554,
-       "data": 2106,
-       "block": 3257,
-       "slowestT": 8548,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 3617,
-       "memoryCompact": 3923,
-       "memoryStream": 3617
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 3309,
-       "block": 3601,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -4931,20 +3295,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 1280,
-       "slowestT": 7712,
-       "typicalT": 4419,
-       "sha": "bde8eabb97c34a376ad7dfd070469ebf581e77103cf155c8102e00237b96844b"
-      },
-      "stream": {
-       "frames": 1280,
-       "slowestT": 1430,
-       "typicalT": 878,
-       "sha": "bde8eabb97c34a376ad7dfd070469ebf581e77103cf155c8102e00237b96844b"
-      }
-     },
      "wav": {
       "length": 4513976,
       "sha": "9bdbf064e30a1f43c98373582831f49e9944efc4f912ac73058b0eecf56cb073"
@@ -5022,9 +3372,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 178,
-       "block": 2945,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2945
       },
       "smallest .asm": {
        "form": "mixed",
@@ -5033,40 +3381,6 @@
        "data": 913,
        "block": 2869,
        "slowestT": 9056,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1180,
-       "work": 670,
-       "block": 3417,
-       "memoryCompact": 4087,
-       "memoryStream": 3582
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1184,
-       "work": 554,
-       "data": 2237,
-       "block": 3421,
-       "slowestT": 8429,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 3582,
-       "memoryCompact": 4087,
-       "memoryStream": 3582
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 3274,
-       "block": 3566,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -5080,20 +3394,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 1248,
-       "slowestT": 7649,
-       "typicalT": 4419,
-       "sha": "bfb83b8516bfe5fdfbe6a1457c01d97abe5019ac208351e5484c3070de1df305"
-      },
-      "stream": {
-       "frames": 1248,
-       "slowestT": 1430,
-       "typicalT": 878,
-       "sha": "bfb83b8516bfe5fdfbe6a1457c01d97abe5019ac208351e5484c3070de1df305"
-      }
-     },
      "wav": {
       "length": 4508660,
       "sha": "839b6b834c2779acfd6e5612cd49fd8f781f28a2642c3879a006dda848f85e91"
@@ -5173,9 +3473,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 166,
-       "block": 2815,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2815
       },
       "smallest .asm": {
        "form": "mixed",
@@ -5184,40 +3482,6 @@
        "data": 783,
        "block": 2739,
        "slowestT": 7456,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1086,
-       "work": 670,
-       "block": 2959,
-       "memoryCompact": 3629,
-       "memoryStream": 2526
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1090,
-       "work": 554,
-       "data": 1873,
-       "block": 2963,
-       "slowestT": 7280,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 2526,
-       "memoryCompact": 3629,
-       "memoryStream": 2526
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 2218,
-       "block": 2510,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -5231,20 +3495,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 1600,
-       "slowestT": 6483,
-       "typicalT": 4107,
-       "sha": "efe76c84df4c4e164a09bf6c438d4ebe783bdcdbd426746404aa32293817a3cc"
-      },
-      "stream": {
-       "frames": 1600,
-       "slowestT": 1284,
-       "typicalT": 547,
-       "sha": "efe76c84df4c4e164a09bf6c438d4ebe783bdcdbd426746404aa32293817a3cc"
-      }
-     },
      "wav": {
       "length": 5642456,
       "sha": "5274aa77b82268cba01392b78a61e82e5444f1b98d3208121d49442c00fef600"
@@ -5322,9 +3572,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 162,
-       "block": 2902,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2902
       },
       "smallest .asm": {
        "form": "mixed",
@@ -5333,40 +3581,6 @@
        "data": 870,
        "block": 2826,
        "slowestT": 7386,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1091,
-       "work": 670,
-       "block": 3179,
-       "memoryCompact": 3849,
-       "memoryStream": 2553
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1095,
-       "work": 554,
-       "data": 2088,
-       "block": 3183,
-       "slowestT": 7422,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 2553,
-       "memoryCompact": 3849,
-       "memoryStream": 2553
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 2245,
-       "block": 2537,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -5380,20 +3594,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 1564,
-       "slowestT": 6922,
-       "typicalT": 4167,
-       "sha": "9f20e49150c34723fdacd0053189719b1bdac40638367425575c3d85ef6731c2"
-      },
-      "stream": {
-       "frames": 1564,
-       "slowestT": 1330,
-       "typicalT": 547,
-       "sha": "9f20e49150c34723fdacd0053189719b1bdac40638367425575c3d85ef6731c2"
-      }
-     },
      "wav": {
       "length": 5650264,
       "sha": "2c87e21428d3989f903571531cee77966399ceb8ef4f15866020f2456ed0c430"
@@ -5473,9 +3673,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 174,
-       "block": 3032,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 3032
       },
       "smallest .asm": {
        "form": "mixed",
@@ -5484,40 +3682,6 @@
        "data": 1000,
        "block": 2956,
        "slowestT": 7043,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1327,
-       "work": 670,
-       "block": 4028,
-       "memoryCompact": 4698,
-       "memoryStream": 5883
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1331,
-       "work": 554,
-       "data": 2701,
-       "block": 4032,
-       "slowestT": 9412,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 5883,
-       "memoryCompact": 4698,
-       "memoryStream": 5883
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 5575,
-       "block": 5867,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -5531,20 +3695,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 3072,
-       "slowestT": 8796,
-       "typicalT": 5154,
-       "sha": "daec9d55e516914fda2aac606feb6a3ee69376806d7807726a38392cd9aa4c2f"
-      },
-      "stream": {
-       "frames": 3072,
-       "slowestT": 1598,
-       "typicalT": 593,
-       "sha": "daec9d55e516914fda2aac606feb6a3ee69376806d7807726a38392cd9aa4c2f"
-      }
-     },
      "wav": {
       "length": 5416760,
       "sha": "fb228bc6ba37f9bf94bb75df185fb0e14fe53783a569dd08ebd53909f72a788c"
@@ -5622,9 +3772,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 178,
-       "block": 3155,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 3155
       },
       "smallest .asm": {
        "form": "mixed",
@@ -5633,40 +3781,6 @@
        "data": 1123,
        "block": 3079,
        "slowestT": 6916,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1327,
-       "work": 670,
-       "block": 4339,
-       "memoryCompact": 5009,
-       "memoryStream": 5802
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1331,
-       "work": 554,
-       "data": 3012,
-       "block": 4343,
-       "slowestT": 9382,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 5802,
-       "memoryCompact": 5009,
-       "memoryStream": 5802
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 5494,
-       "block": 5786,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -5680,20 +3794,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 3000,
-       "slowestT": 8796,
-       "typicalT": 5142,
-       "sha": "c537e7bd4ea758038dc333c8ab954526c6fe2be14faca7ad3c9d010977bd01a4"
-      },
-      "stream": {
-       "frames": 3000,
-       "slowestT": 1598,
-       "typicalT": 610,
-       "sha": "c537e7bd4ea758038dc333c8ab954526c6fe2be14faca7ad3c9d010977bd01a4"
-      }
-     },
      "wav": {
       "length": 5419052,
       "sha": "649d3fda9dd488d7cee0a6938a177966434a1702f9cf97343bca10bc55442494"
@@ -5773,9 +3873,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 162,
-       "block": 2732,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2732
       },
       "smallest .asm": {
        "form": "mixed",
@@ -5784,40 +3882,6 @@
        "data": 700,
        "block": 2656,
        "slowestT": 7474,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1294,
-       "work": 670,
-       "block": 3452,
-       "memoryCompact": 4122,
-       "memoryStream": 3788
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1298,
-       "work": 554,
-       "data": 2158,
-       "block": 3456,
-       "slowestT": 8931,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 3788,
-       "memoryCompact": 4122,
-       "memoryStream": 3788
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 3480,
-       "block": 3772,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -5831,20 +3895,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 2048,
-       "slowestT": 8382,
-       "typicalT": 5153,
-       "sha": "0331c410793f64db5f1389895974311cc70f5748e4937399ab067202442a6b5b"
-      },
-      "stream": {
-       "frames": 2048,
-       "slowestT": 1424,
-       "typicalT": 571,
-       "sha": "0331c410793f64db5f1389895974311cc70f5748e4937399ab067202442a6b5b"
-      }
-     },
      "wav": {
       "length": 7222332,
       "sha": "36949cad6919b0ffc93008dc71b3d50a694a35da2f78ccc583f447cea3dd7703"
@@ -5922,9 +3972,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 158,
-       "block": 2848,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2848
       },
       "smallest .asm": {
        "form": "mixed",
@@ -5933,40 +3981,6 @@
        "data": 816,
        "block": 2772,
        "slowestT": 7474,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1289,
-       "work": 670,
-       "block": 3498,
-       "memoryCompact": 4168,
-       "memoryStream": 3654
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1293,
-       "work": 554,
-       "data": 2209,
-       "block": 3502,
-       "slowestT": 8631,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 3654,
-       "memoryCompact": 4168,
-       "memoryStream": 3654
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 3346,
-       "block": 3638,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -5980,20 +3994,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 2000,
-       "slowestT": 8071,
-       "typicalT": 5152,
-       "sha": "f7bc11300a287899aabec119cae824a365aa1da27a1e9bedd1bc186d7e8bcdaf"
-      },
-      "stream": {
-       "frames": 2000,
-       "slowestT": 1378,
-       "typicalT": 571,
-       "sha": "f7bc11300a287899aabec119cae824a365aa1da27a1e9bedd1bc186d7e8bcdaf"
-      }
-     },
      "wav": {
       "length": 7225388,
       "sha": "725684222dfe3c8a51eabbb8fcf524b9df6ccc252a3e5742b86e04e8301ef4da"
@@ -6073,9 +4073,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 170,
-       "block": 3892,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 3892
       },
       "smallest .asm": {
        "form": "mixed",
@@ -6084,40 +4082,6 @@
        "data": 1860,
        "block": 3816,
        "slowestT": 8425,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1322,
-       "work": 670,
-       "block": 7146,
-       "memoryCompact": 7816,
-       "memoryStream": 8934
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1326,
-       "work": 554,
-       "data": 5824,
-       "block": 7150,
-       "slowestT": 8681,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 8934,
-       "memoryCompact": 7816,
-       "memoryStream": 8934
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 8626,
-       "block": 8918,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -6131,20 +4095,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 3864,
-       "slowestT": 8296,
-       "typicalT": 5230,
-       "sha": "c8b3fd1a9ab4b99d20ad634a2db897dad4b8be5e0c2e6b79dcf234d8040cc353"
-      },
-      "stream": {
-       "frames": 3864,
-       "slowestT": 1644,
-       "typicalT": 834,
-       "sha": "c8b3fd1a9ab4b99d20ad634a2db897dad4b8be5e0c2e6b79dcf234d8040cc353"
-      }
-     },
      "wav": {
       "length": 13626472,
       "sha": "c0e7d221cfb6aa0ee5462bfadabb7e77509b457ebda458e1a1ef79a5e5f84276"
@@ -6222,9 +4172,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 178,
-       "block": 3960,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 3960
       },
       "smallest .asm": {
        "form": "mixed",
@@ -6233,40 +4181,6 @@
        "data": 1928,
        "block": 3884,
        "slowestT": 8425,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1322,
-       "work": 670,
-       "block": 7217,
-       "memoryCompact": 7887,
-       "memoryStream": 8558
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1326,
-       "work": 554,
-       "data": 5895,
-       "block": 7221,
-       "slowestT": 8681,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 8558,
-       "memoryCompact": 7887,
-       "memoryStream": 8558
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 8250,
-       "block": 8542,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -6280,20 +4194,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 3780,
-       "slowestT": 8296,
-       "typicalT": 5230,
-       "sha": "9438d03fa2aa8cd316e314e5093ff11f13c609cb0c44890858b1def0553a88dc"
-      },
-      "stream": {
-       "frames": 3780,
-       "slowestT": 1644,
-       "typicalT": 834,
-       "sha": "9438d03fa2aa8cd316e314e5093ff11f13c609cb0c44890858b1def0553a88dc"
-      }
-     },
      "wav": {
       "length": 13655944,
       "sha": "717b80cb50918d14658714a3ad11ddae775a113800bec8e655a4df11c9b9d878"
@@ -6373,9 +4273,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 174,
-       "block": 2814,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2814
       },
       "smallest .asm": {
        "form": "mixed",
@@ -6384,40 +4282,6 @@
        "data": 782,
        "block": 2738,
        "slowestT": 7640,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1294,
-       "work": 670,
-       "block": 3409,
-       "memoryCompact": 4079,
-       "memoryStream": 3093
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1298,
-       "work": 554,
-       "data": 2115,
-       "block": 3413,
-       "slowestT": 8339,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 3093,
-       "memoryCompact": 4079,
-       "memoryStream": 3093
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 2785,
-       "block": 3077,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -6431,20 +4295,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 1536,
-       "slowestT": 7948,
-       "typicalT": 5156,
-       "sha": "97f3dfb585f4ce3f0c2945e24d3f8741365bb3f9c6e00e60b215a9ad6a211141"
-      },
-      "stream": {
-       "frames": 1536,
-       "slowestT": 1552,
-       "typicalT": 673,
-       "sha": "97f3dfb585f4ce3f0c2945e24d3f8741365bb3f9c6e00e60b215a9ad6a211141"
-      }
-     },
      "wav": {
       "length": 5416760,
       "sha": "3c9ca9b401634bd1b9c41276d6224a14deb5c59b22bbe80ed7c072161e4715ee"
@@ -6522,9 +4372,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 170,
-       "block": 3012,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 3012
       },
       "smallest .asm": {
        "form": "mixed",
@@ -6533,40 +4381,6 @@
        "data": 980,
        "block": 2936,
        "slowestT": 6973,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1294,
-       "work": 670,
-       "block": 3843,
-       "memoryCompact": 4513,
-       "memoryStream": 3096
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1298,
-       "work": 554,
-       "data": 2549,
-       "block": 3847,
-       "slowestT": 8540,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 3096,
-       "memoryCompact": 4513,
-       "memoryStream": 3096
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 2788,
-       "block": 3080,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -6580,20 +4394,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 1500,
-       "slowestT": 8104,
-       "typicalT": 5160,
-       "sha": "5bd20cadd178126b7697a9d6e5b4bdeacc786755fb0d97dcab89ed304e588064"
-      },
-      "stream": {
-       "frames": 1500,
-       "slowestT": 1552,
-       "typicalT": 673,
-       "sha": "5bd20cadd178126b7697a9d6e5b4bdeacc786755fb0d97dcab89ed304e588064"
-      }
-     },
      "wav": {
       "length": 5419052,
       "sha": "0fe3a16df7ae55e48fa8492e892a03954228ece61a622e189a5edc0955aef7d9"
@@ -6673,9 +4473,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 166,
-       "block": 3014,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 3014
       },
       "smallest .asm": {
        "form": "mixed",
@@ -6684,40 +4482,6 @@
        "data": 982,
        "block": 2938,
        "slowestT": 7127,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1202,
-       "work": 670,
-       "block": 2858,
-       "memoryCompact": 3528,
-       "memoryStream": 4904
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1206,
-       "work": 554,
-       "data": 1656,
-       "block": 2862,
-       "slowestT": 8342,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 4904,
-       "memoryCompact": 3528,
-       "memoryStream": 4904
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 4596,
-       "block": 4888,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -6731,20 +4495,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 2112,
-       "slowestT": 7755,
-       "typicalT": 4386,
-       "sha": "959cc1000b9ce91a479456ce01cca4a926de836695dbe2749b5a3009d2b5dac1"
-      },
-      "stream": {
-       "frames": 2112,
-       "slowestT": 1470,
-       "typicalT": 705,
-       "sha": "959cc1000b9ce91a479456ce01cca4a926de836695dbe2749b5a3009d2b5dac1"
-      }
-     },
      "wav": {
       "length": 7448028,
       "sha": "cdba3d9801995b388dc4a25f37e9596c092e61e076030e71a64e16be8f6d9785"
@@ -6822,9 +4572,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 158,
-       "block": 3152,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 3152
       },
       "smallest .asm": {
        "form": "mixed",
@@ -6833,40 +4581,6 @@
        "data": 1120,
        "block": 3076,
        "slowestT": 7130,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1202,
-       "work": 670,
-       "block": 3262,
-       "memoryCompact": 3932,
-       "memoryStream": 4943
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1206,
-       "work": 554,
-       "data": 2060,
-       "block": 3266,
-       "slowestT": 8544,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 4943,
-       "memoryCompact": 3932,
-       "memoryStream": 4943
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 4635,
-       "block": 4927,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -6880,20 +4594,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 2064,
-       "slowestT": 7971,
-       "typicalT": 4414,
-       "sha": "f1797d4c26e0588f0d65b6e9ca2030d92146770294123b1926048fbf92a5d190"
-      },
-      "stream": {
-       "frames": 2064,
-       "slowestT": 1470,
-       "typicalT": 705,
-       "sha": "f1797d4c26e0588f0d65b6e9ca2030d92146770294123b1926048fbf92a5d190"
-      }
-     },
      "wav": {
       "length": 7456600,
       "sha": "c2f0bc7637199ac411d7eeaa5363e9a90307bf32c47bf7f7d41eafca70c9b494"
@@ -6973,9 +4673,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 170,
-       "block": 2937,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 2937
       },
       "smallest .asm": {
        "form": "mixed",
@@ -6984,40 +4682,6 @@
        "data": 905,
        "block": 2861,
        "slowestT": 7565,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1172,
-       "work": 670,
-       "block": 3296,
-       "memoryCompact": 3966,
-       "memoryStream": 6044
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1176,
-       "work": 582,
-       "data": 2124,
-       "block": 3300,
-       "slowestT": 7917,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 6044,
-       "memoryCompact": 3966,
-       "memoryStream": 6044
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 5736,
-       "block": 6028,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -7031,20 +4695,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 2496,
-       "slowestT": 7197,
-       "typicalT": 4410,
-       "sha": "42f4cbea8d69921428543f0006bfa7dea167a9a418f9869460c2e664a80b283f"
-      },
-      "stream": {
-       "frames": 2496,
-       "slowestT": 1284,
-       "typicalT": 708,
-       "sha": "42f4cbea8d69921428543f0006bfa7dea167a9a418f9869460c2e664a80b283f"
-      }
-     },
      "wav": {
       "length": 8802208,
       "sha": "0167d85f85f2748f8e30fbefbcd351f39fb1dd8ce49686106f0ea55ee76433a1"
@@ -7122,9 +4772,7 @@
        "form": "mixed",
        "player": 2032,
        "work": 162,
-       "block": 3067,
-       "memoryCompact": null,
-       "memoryStream": null
+       "block": 3067
       },
       "smallest .asm": {
        "form": "mixed",
@@ -7133,40 +4781,6 @@
        "data": 1035,
        "block": 2991,
        "slowestT": 7465,
-       "contendedT": 0
-      },
-      "compact .tap": {
-       "form": "compact",
-       "player": 1172,
-       "work": 670,
-       "block": 3643,
-       "memoryCompact": 4313,
-       "memoryStream": 5846
-      },
-      "compact .asm": {
-       "form": "compact",
-       "player": 1176,
-       "work": 554,
-       "data": 2471,
-       "block": 3647,
-       "slowestT": 7917,
-       "contendedT": 0
-      },
-      "stream .tap": {
-       "form": "stream",
-       "player": 308,
-       "work": 0,
-       "block": 5846,
-       "memoryCompact": 4313,
-       "memoryStream": 5846
-      },
-      "stream .asm": {
-       "form": "stream",
-       "player": 292,
-       "work": 10,
-       "data": 5538,
-       "block": 5830,
-       "slowestT": 1972,
        "contendedT": 0
       },
       "mixed .tap": {
@@ -7180,20 +4794,6 @@
      }
     },
     "full": {
-     "z80": {
-      "compact": {
-       "frames": 2436,
-       "slowestT": 7197,
-       "typicalT": 4408,
-       "sha": "75692af865fb2fe5afe573cea33aba2c5c51edc39e690fbf91442fa3628f7e15"
-      },
-      "stream": {
-       "frames": 2436,
-       "slowestT": 1284,
-       "typicalT": 708,
-       "sha": "75692af865fb2fe5afe573cea33aba2c5c51edc39e690fbf91442fa3628f7e15"
-      }
-     },
      "wav": {
       "length": 8800512,
       "sha": "298126d98df8467c77462b8cadb29db7292dc1ed515295e85b2c1a96108a7571"

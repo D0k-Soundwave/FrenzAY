@@ -84,8 +84,7 @@ describe('every list comes from the table (machines.md sections 1 and 4)', () =>
 });
 
 describe('the song, the planner, Share and the .asm header read the table too', () => {
-  for (const f of ['src/formats/stream.js', 'src/formats/compact.js', 'src/players/index.js', 'src/players/game-bin.js',
-    'src/players/game-asm.js', 'src/formats/game.js', 'src/ui/strings-export-en.js', 'src/ui/strings-share-en.js', 'src/ui/share-model.js']) load(f);
+  for (const f of ['src/formats/mixed.js', 'src/players/index.js', 'src/formats/game.js', 'src/ui/strings-export-en.js', 'src/ui/strings-share-en.js', 'src/ui/share-model.js']) load(f);
   const share = App.ui.shareModel;
   const t = (id, v) => App.ui.t(id, v);
   const song = (machine) => {

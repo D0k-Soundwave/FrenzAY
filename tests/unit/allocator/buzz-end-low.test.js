@@ -16,6 +16,7 @@ const { describe, it, expect, load } = require('../../helpers/harness.js');
   'src/presets/styles.js', 'src/presets/songs.js', 'src/ui/start-model.js', 'src/presets/starter-tunes.js'].forEach((f) => load(f));
 const { loadApp } = require('../../../scripts/app-loader.js');
 const App = loadApp(['formats', 'export']);
+const z80 = require('../../helpers/z80-harness.js');
 load('src/allocator/planner.js');
 load('src/engine/render.js');
 const core = App.core;
@@ -131,7 +132,7 @@ describe('a buzz that ends low', () => {
     expect(over).toEqual(LEFT);
   });
 
-  it('a song using a marked sound exports to PT3 and the compact form with every frame the same, on the 128K and the Pentagon', () => {
+  it('a song using a marked sound exports to PT3 with every frame the same, and the one complete player takes it, on the 128K and the Pentagon', () => {
     // Drum and bass as it was before the genre rewrites (tests/fixtures), the
     // song these tests were written for.
     const def = require('../../fixtures/drum-and-bass-before-genre.js');
@@ -144,14 +145,15 @@ describe('a buzz that ends low', () => {
       const want = core.sequenceSong(core.withInstrumentEnvelopes(cut)).chips[0];
       const got = core.sequenceSong(back.song).frames;
       expect(F.comparePT3Frames(want, got, r.tuning ? r.tuning.largestCents : 0).exact, machine).toBe(want.length);
-      expect(F.fitCompactSong(cut).ok, machine).toBe(true);
+      const g = F.buildGame(cut, { target: machine });
+      expect(g.ok, machine + ' ' + g.id).toBe(true);
     }
   });
 
   // D0k's marks of 9 December 2026: the shipped songs using Round bass or
   // Ringing buzz bass, re-pinned in hiss-check and pulse-chords-unchanged,
   // still export exactly (the starters' .xay and .tap: starter-tunes.test.js).
-  it('every shipped song using Round bass or Ringing buzz bass plays the compact form exactly as the app, on the 128K and the Pentagon', () => {
+  it('every shipped song using Round bass or Ringing buzz bass plays the one complete player\'s game build exactly as the app, on the 128K and the Pentagon', () => {
     const S = App.ui.startModel;
     const T = App.presets.starterTunes;
     const { appFrames } = require('../../helpers/golden-songs.js');
@@ -162,9 +164,12 @@ describe('a buzz that ends low', () => {
     for (const [id, song] of songs) {
       for (const machine of MACHINES) {
         const want = appFrames(App.ui.exportModel.songFor(song, machine));
-        const c = F.buildCompact(song, { target: machine });
-        expect(c.ok, `${id} on the ${machine}`).toBe(true);
-        for (let i = 0; i < want.length; i++) for (let r = 0; r < 14; r++) if (c.frames[i][r] !== want[i][r]) throw new Error(`${id} on the ${machine} frame ${i} reg ${r}`);
+        const g = F.buildGame(song, { target: machine, address: 32768 });
+        expect(g.ok, `${id} on the ${machine}`).toBe(true);
+        const m = z80.createMachine({ model: machine === 'ZX128' ? '128k' : 'pentagon' });
+        m.load(g.address, g.bin);
+        const got = z80.playFrames(m, { start: g.address, play: g.address + 3, frames: want.length }).frames;
+        for (let i = 0; i < want.length; i++) for (let r = 0; r < 14; r++) if (got[i][r] !== want[i][r]) throw new Error(`${id} on the ${machine} frame ${i} reg ${r}`);
       }
     }
   });

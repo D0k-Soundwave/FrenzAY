@@ -138,7 +138,7 @@ describe('every piece still fits the chip', () => {
     it(piece.id + ': exports to .xay and .tap on both machines, and the planner gives it the room it had', () => {
       const song = P.songOf(App, piece);
       MACHINES.forEach((m) => {
-        const x = App.formats.exportXay(song, { target: m });
+        const x = App.formats.writeXay(song, { target: m });
         expect(!!(x && x.bytes && x.bytes.length), piece.id + ' .xay ' + m + ' ' + (x && x.error)).toBe(true);
         const t = App.formats.exportTap(song, { target: m });
         expect(!!(t && t.bytes && t.bytes.length), piece.id + ' .tap ' + m + ' ' + (t && t.error)).toBe(true);

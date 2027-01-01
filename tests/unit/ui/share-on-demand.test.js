@@ -20,15 +20,15 @@ const exportModel = App.ui.exportModel;
 
 // The .xay writer builds the one complete player's song data (FMT-042), so it
 // comes with the game files; Share makes no .xay.
-const GAME = ['src/players/game-bin.js', 'src/players/game-asm.js', 'src/allocator/effect-room.js', 'src/formats/game.js', 'src/formats/xay-reference.js', 'src/formats/xay.js'];
+const GAME = ['src/allocator/effect-room.js', 'src/formats/game.js', 'src/formats/xay-reference.js', 'src/formats/xay.js'];
 // In Share for the complete player's .tap with effects (EXP-044).
 const BANK = 'src/formats/effect-bank.js';
 const TIME = 'src/formats/frame-time.js';
 const groups = App.files.onDemand;
 // What the Share files alone hold, read before More formats is pressed below.
 const before = {
-  exportGame: App.formats.exportGame, game: App.players.game, effectRoom: App.allocator ? App.allocator.effectRoom : undefined, effectBank: App.formats.effectBank,
-  gameFrameTimes: App.formats.gameFrameTimes, address: App.formats.parseAddress && App.formats.parseAddress('#8000')
+  exportGame: App.formats.exportGame, effectRoom: App.allocator ? App.allocator.effectRoom : undefined, effectBank: App.formats.effectBank,
+  address: App.formats.parseAddress && App.formats.parseAddress('#8000')
 };
 
 // Every Spectrum export plays the one complete player (EXP-044).
@@ -58,12 +58,10 @@ describe('the Share group leaves the game files to the Export dialog', () => {
     expect(App.files.start).not.toContain(TIME);
   });
 
-  it('with the Share files alone the game writer is not there, and the time model and address reader are', () => {
+  it('with the Share files alone the game writer is not there, and the effect bank and address reader are', () => {
     expect(before.exportGame).toBe(undefined);
-    expect(before.game).toBe(undefined);
     expect(before.effectRoom).toBe(undefined);
     expect(typeof before.effectBank).toBe('function');
-    expect(typeof before.gameFrameTimes).toBe('function');
     expect(before.address).toBe(32768);
   });
 });

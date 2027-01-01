@@ -4,11 +4,9 @@
 // machine with another frame rate, each plain speed becomes the tempo it
 // played where it was set and is fitted by the true-tempo rule there, as a
 // song with a tempo is; the same run in playback, WAV and every export.
-// And the compact form holds every song it can hold exactly, so the demo
-// song and the starters are offered as .xay on both machines: an envelope
-// start between two of the song's rows starts a row of the song of cells,
-// and a noise period set while no channel has noise is written as the base
-// noise period on its row.
+// And the demo song, the shipped songs and the starters are offered as .xay
+// on both machines, played by the one complete player every frame as the
+// app (EXP-012, EXP-044).
 'use strict';
 const { describe, it, expect, load } = require('../helpers/harness.js');
 const { xayFrames } = require('../helpers/player-runs.js');
@@ -18,7 +16,7 @@ const App = load('src/ui/export-model.js');
 for (const f of ['src/presets/sound-library.js', 'src/presets/part-sounds.js', 'src/ui/simple-model.js', 'src/ui/roll-model.js',
   'src/ui/write-tools-model.js', 'src/ui/drum-model.js', 'src/ui/chord-model.js', 'src/ui/sounds-model.js', 'src/presets/beats.js',
   'src/presets/chord-sets.js', 'src/presets/styles.js', 'src/presets/songs.js', 'src/ui/start-model.js', 'src/formats/game.js',
-  'src/formats/compact-fit.js', 'src/conversion/index.js', 'src/ui/convert-model.js']) load(f);
+  'src/formats/xay.js', 'src/conversion/index.js', 'src/ui/convert-model.js']) load(f);
 const model = App.ui.exportModel;
 const F = App.formats;
 const core = App.core;
@@ -159,7 +157,7 @@ describe('every song keeps its tempo on every machine, songs set by speed includ
     expect(b.loopFrame).not.toBe(a.loopFrame);
   });
 
-  it('the demo song on the Pentagon: the same run in playback, the chip switch, WAV, .xay, the compact .tap, .asm and PT3', () => {
+  it('the demo song on the Pentagon: the same run in playback, the chip switch, WAV, .xay, the .tap, .asm and PT3', () => {
     const song = SONGS['the demo song']();
     const p = model.songFor(song, 'PENTAGON');
     const want = core.sequenceSong(p);
@@ -192,14 +190,10 @@ describe('every song keeps its tempo on every machine, songs set by speed includ
     expect(sampleRate).toBeGreaterThan(0);
     expect(Math.abs((size / frameBytes) / (size128 / frameBytes) - timeRatio)).toBeLessThanOrEqual(core.TEMPO_ERROR_WIDE);
     expect(Math.abs(timeRatio - 1)).toBeLessThanOrEqual(core.TEMPO_ERROR_WIDE);
-    // .xay and the compact form: every register of every frame.
-    const x = F.exportXay(song, { target: 'PENTAGON' });
+    // .xay on the one complete player: every register of every frame.
+    const x = F.writeXay(song, { target: 'PENTAGON' });
     expect(x.ok).toBe(true);
-    const back = F.readXay(x.bytes);
-    same(F.playCompact(back.data, appFrames(p).length, null, null, back.layout), appFrames(p), '.xay');
-    const built = F.buildCompact(song, { target: 'PENTAGON' });
-    expect(built.ok).toBe(true);
-    same(built.frames, appFrames(p), 'compact form');
+    same(xayFrames(x.bytes, 'PENTAGON', appFrames(p).length).frames, appFrames(p), '.xay');
     const sp = F.buildSpectrum(song, { target: 'PENTAGON' });
     expect(sp.ok).toBe(true);
     // PT3: the rows' lengths as the app plays them.
@@ -214,7 +208,7 @@ describe('every song keeps its tempo on every machine, songs set by speed includ
   });
 });
 
-describe('the compact form holds every song it can hold exactly: .xay offered (EXP-012)', () => {
+describe('every shipped song and starter: .xay offered and played by the one complete player (EXP-012)', () => {
   // Every song the app ships, on both machines: the demo, the lesson's song
   // and every example, as the app builds it (EXP-012; the re-voice keeps
   // them exact).
@@ -253,10 +247,9 @@ describe('the compact form holds every song it can hold exactly: .xay offered (E
   // Little orchestra as it was built before the re-voice (a project file
   // saved then, tests/fixtures/revoice): the buzz period drops from 63 to
   // 0 at the start of each block while nothing uses the buzz, further than
-  // its two lines free of hiss can carry. The song of cells reads the buzz
-  // slide there, and the .xay plays every frame as the app.
+  // its two lines free of hiss can carry; the .xay plays every frame as the app.
   for (const machine of MACHINES) {
-    it(`the Little orchestra starter as saved before the re-voice, its buzz period set back, on the ${machine}: held by the buzz slide`, () => {
+    it(`the Little orchestra starter as saved before the re-voice, its buzz period set back, on the ${machine}: .xay made and plays every frame as the app`, () => {
       const song = model.songFor(SONGS['the Little orchestra starter'](), machine);
       const frames = core.sequenceSong(song).frames;
       const env = (r) => r[11] | (r[12] << 8);
@@ -264,70 +257,14 @@ describe('the compact form holds every song it can hold exactly: .xay offered (E
       let jump = 0;
       for (let f = 1; f < frames.length; f++) if (!uses(frames[f]) && frames[f][13] === 0xff) jump = Math.max(jump, Math.abs(env(frames[f]) - env(frames[f - 1])));
       expect(jump > 32).toBe(true);
-      const fit = F.fitCompactSong(song);
-      expect(fit.ok).toBe(true);
-      const slides = [];
-      fit.song.patterns.forEach((p) => p.channels['1C'].forEach((cell) => (cell && cell.effects || []).forEach((e) => { if (e.type === 'envelopeSlide') slides.push(e); })));
-      expect(slides.some((e) => e.delay === 1 && e.step !== 0)).toBe(true);
-      const x = F.exportXay(song, { target: machine });
-      expect(x.ok).toBe(true);
-      const back = F.readXay(x.bytes);
+      const made = model.makeFiles(song, model.cleanChoice({ target: machine, files: ['xay'], own: true }), { untitled: 'Song' });
+      expect(made.errors).toEqual([]);
       const want = appFrames(song);
-      same(F.playCompact(back.data, want.length, null, null, back.layout), want, `.xay on the ${machine}`);
+      same(xayFrames(made.files[0].bytes, machine, want.length).frames, want, `.xay on the ${machine}`);
     });
   }
 
-  it('a noise period changed at a row while no channel has noise: written as the base noise period on that row', () => {
-    const frames = [];
-    for (let f = 0; f < 24; f++) {
-      const noisy = f < 12;
-      frames.push([0x40, 0x01, 0, 0, 0, 0, noisy ? 6 : 0, noisy ? 0x36 : 0x3e, 12, 0, 0, 0, 0, 0xff]);
-    }
-    const r = F.fitCompactFrames(frames, { rowFrames: 6 });
-    expect(r.ok).toBe(true);
-    same(core.sequenceSong(r.song).frames, frames, 'song of cells');
-    same(F.buildCompact(r.song, { target: 'ZX128' }).frames, frames, 'compact form');
-  });
-
-  // A song looping from a frame with no hiss whose hiss falls only between
-  // rows (a drum's second frame, as Ode to Joy's with a lead free of hiss):
-  // the player carries the last noise offset round the loop, so the loop's
-  // first frame would play the period the song's end left. A row started on
-  // the last hiss frame takes the base that leaves the offset the loop
-  // started with, and the loop plays as the first time.
-  it('a loop from a frame with no hiss, the hiss only between rows: a row started on the last hiss, and the loop plays exactly', () => {
-    const frames = [];
-    for (let f = 0; f < 48; f++) {
-      const noisy = f % 12 === 1;
-      frames.push([0x40, 0x01, 0, 0, 0, 0, f === 0 ? 0 : 10, noisy ? 0x36 : 0x3e, 12, 0, 0, 0, 0, 0xff]);
-    }
-    const r = F.fitCompactFrames(frames, { rowFrames: 6, loopFrame: 0 });
-    expect(r.ok).toBe(true);
-    const played = core.sequenceSong(r.song);
-    same(played.frames, frames, 'song of cells');
-    const round = played.frames.slice(played.loopFrame);
-    same(round.length ? round : played.frames, frames, 'song of cells round the loop');
-    same(F.buildCompact(r.song, { target: 'ZX128' }).frames, frames, 'compact form');
-  });
-
-  it('an envelope start between two rows: the song of cells starts a row there, and plays exactly', () => {
-    const frames = [];
-    for (let f = 0; f < 24; f++) frames.push([0x40, 0x01, 0, 0, 0, 0, 0, 0x3e, f < 9 ? 12 : 0x10, 0, 0, f < 9 ? 0 : 0x20, 0, f === 9 ? 8 : 0xff]);
-    const r = F.fitCompactFrames(frames, { rowFrames: 6 });
-    expect(r.ok).toBe(true);
-    same(core.sequenceSong(r.song).frames, frames, 'song of cells');
-    same(F.buildCompact(r.song, { target: 'ZX128' }).frames, frames, 'compact form');
-  });
-
-  it('where the compact form truly cannot hold a song, the ready check names what stops it', () => {
-    // The noise period changed in the middle of a row while no channel has noise.
-    const frames = [];
-    for (let f = 0; f < 24; f++) frames.push([0x40, 0x01, 0, 0, 0, 0, f < 15 ? 6 : 0, f < 12 ? 0x36 : 0x3e, 12, 0, 0, 0, 0, 0xff]);
-    const r = F.fitCompactFrames(frames, { rowFrames: 6 });
-    expect(r.ok).toBe(false);
-    expect(r.reasonId).toBe('differs-at');
-    expect(r.reasonValues.what).toBe('noise');
-    expect(r.reasonValues.frame).toBe(15);
+  it('the ready check words a frame that would not play exactly by its time', () => {
     const words = model.reasonWords('differs-at', { what: 'noise', frame: 15, rate: 50 }, null);
     expect(words.indexOf('placeholder.')).toBe(-1);
     expect(words).toBe(App.ui.t('export.reason.differs-at', { what: App.ui.t('export.reason.what.noise'), time: '0:00.30' }));

@@ -3,7 +3,7 @@
 // export (D0k, 7 December 2026): a song whose chord track holds 7, maj7 and
 // m7 chords, its Chords written by Fill for me, plays every note of each on
 // one channel, the seventh included (a note the Tune or the Bass holds is
-// theirs), and on the 128K and the Pentagon the .xay, the compact form, the
+// theirs), and on the 128K and the Pentagon the .xay, the
 // .tap, the .asm's binary, the WAV and the PT3 (it fits exactly) play every
 // frame as the app does.
 'use strict';
@@ -11,8 +11,7 @@ const { describe, it, expect, load } = require('../../helpers/harness.js');
 ['src/ui/roll-model.js', 'src/ui/chord-model.js', 'src/presets/chord-sets.js'].forEach((f) => load(f));
 const { loadApp } = require('../../../scripts/app-loader.js');
 const App = loadApp(['formats', 'export', 'optimise', 'fixes']);
-for (const f of ['src/formats/stream.js', 'src/formats/compact.js', 'src/players/index.js', 'src/players/game-bin.js',
-  'src/players/game-asm.js', 'src/formats/game.js', 'src/formats/pt3-fit.js']) load(f);
+for (const f of ['src/formats/mixed.js', 'src/players/index.js', 'src/formats/game.js', 'src/formats/pt3-fit.js']) load(f);
 const z80 = require('../../helpers/z80-harness.js');
 const { appFrames } = require('../../helpers/golden-songs.js');
 const { playsTap, xayFrames } = require('../../helpers/player-runs.js');
@@ -103,15 +102,12 @@ MACHINES.forEach((machine) => {
   describe(`exports on the ${machine}`, () => {
     const want = appFrames(model.songFor(song, machine));
 
-    it('the .xay, the compact form and the .tap play every frame as the app', () => {
+    it('the .xay and the .tap play every frame as the app', () => {
       const made = model.makeFiles(song, model.cleanChoice({ target: machine, files: ['xay'], own: true }), { untitled: 'Song' });
       expect(made.errors).toEqual([]);
       // The .xay 2.0 plays its song data on the one complete player (FMT-042).
       same(xayFrames(made.files[0].bytes, machine, want.length).frames, want, `.xay on the ${machine}`);
-      const c = F.buildCompact(song, { target: machine });
-      expect(c.ok).toBe(true);
-      same(c.frames, want, `compact form on the ${machine}`);
-      playsTap(song, machine, undefined, { want, name: 'sevenths' });
+      playsTap(song, machine, { want, name: 'sevenths' });
     });
 
     it('the .asm\'s binary, loaded and run, plays every frame as the app, with the smallest player and the quickest', () => {
@@ -198,16 +194,13 @@ describe('a pulse of seventh chords in the exports', () => {
   });
 
   MACHINES.forEach((machine) => {
-    it(`the .xay, the compact form, the .tap and the PT3 (it fits exactly) play every frame as the app on the ${machine}`, () => {
+    it(`the .xay, the .tap and the PT3 (it fits exactly) play every frame as the app on the ${machine}`, () => {
       const want = appFrames(model.songFor(pulse, machine));
       const made = model.makeFiles(pulse, model.cleanChoice({ target: machine, files: ['xay'], own: true }), { untitled: 'Song' });
       expect(made.errors).toEqual([]);
       // The .xay 2.0 plays its song data on the one complete player (FMT-042).
       same(xayFrames(made.files[0].bytes, machine, want.length).frames, want, `.xay on the ${machine}`);
-      const c = F.buildCompact(pulse, { target: machine });
-      expect(c.ok).toBe(true);
-      same(c.frames, want, `compact form on the ${machine}`);
-      playsTap(pulse, machine, undefined, { want, name: 'pulse' });
+      playsTap(pulse, machine, { want, name: 'pulse' });
       // This song fits PT3 exactly on both machines [M, 7 December 2026, this test].
       const p = F.fitPT3(model.songFor(pulse, machine), { target: machine });
       expect(p.ok, (p.issues || []).join(', ')).toBe(true);

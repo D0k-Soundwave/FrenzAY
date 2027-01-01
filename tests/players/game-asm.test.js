@@ -15,11 +15,8 @@ load('src/identity.js');
 load('src/ui/strings-en.js');
 load('src/ui/strings-export-en.js');
 load('src/formats/pt3.js');
-load('src/formats/compact.js');
-load('src/formats/stream.js');
+load('src/formats/mixed.js');
 load('src/players/index.js');
-load('src/players/game-bin.js');
-load('src/players/game-asm.js');
 load('src/formats/game.js');
 const { buildGame, writeGameAsm } = App.formats;
 const t = App.ui.t;
@@ -142,11 +139,12 @@ describe('the .asm is the binary: two assemblers, every test song (section 7)', 
   const tools = [['sjasmplus', z80.assemblerPath() && ((s) => z80.assemble(s).bytes)], ['pasmo', z80.pasmoPath() && z80.assemblePasmo]];
   for (const [name, song] of SONGS) {
     for (const machine of ['ZX128', 'PENTAGON']) {
-      it(`${name} on the ${machine}: smallest and quickest, at two addresses`, () => {
+      it(`${name} on the ${machine}: the one player at three addresses`, () => {
         let checked = 0;
-        for (const [player, address] of [['smallest', 32768], ['quickest', 25000 + 7], ['smallest', 40001]]) {
-          const r = buildGame(song, { target: machine, address, player });
-          if (!r.ok) { expect(r.id, name + ' ' + player).toBe('export.game-too-big'); continue; }
+        for (const address of [32768, 25000 + 7, 40001]) {
+          const player = 'the one player';
+          const r = buildGame(song, { target: machine, address });
+          if (!r.ok) { expect(r.id, name + ' ' + address).toBe('export.game-too-big'); continue; }
           expect(r.bin.length).toBe(r.bytes);
           const text = asmOf(r, 'm_', name);
           for (const [tool, assemble] of tools) {
@@ -163,19 +161,18 @@ describe('the .asm is the binary: two assemblers, every test song (section 7)', 
     }
   }
 
-  // The compact player's working memory is laid out for its address
-  // (compact-player-spec.md 15.10.3): its text holds at any address with
-  // the same low byte, and says so; the stream player's at any address.
-  it('the compact form at an odd working memory: the text, with the address moved by 256, is the block made for that address', () => {
+  // The one player's working memory may go at any address, and its text
+  // says it may be changed (asm.work-change).
+  it('the one player at an odd working memory: the text, with the address moved by 256, is the block made for that address', () => {
     const song = fixture('effects');
-    const a = buildGame(song, { target: 'ZX128', address: 32768, form: 'compact', work: 50001 });
-    const b = buildGame(song, { target: 'ZX128', address: 32768, form: 'compact', work: 50001 + 256 });
-    expect([a.ok, b.ok, a.form]).toEqual([true, true, 'compact']);
+    const a = buildGame(song, { target: 'ZX128', address: 32768, work: 50001 });
+    const b = buildGame(song, { target: 'ZX128', address: 32768, work: 50001 + 256 });
+    expect([a.ok, b.ok, a.form]).toEqual([true, true, 'mixed']);
     const text = asmOf(a, 'm_');
     // Since the machine mark (FMT-043, 29 December 2026) the machine EQU
     // stands above the working-memory comment, so the comment sits directly on
     // the work EQU (tests/players/machine-mark.test.js); 0 on the 128K.
-    expect(text).toContain('m_machine EQU 0\n; ' + t('work-same-low-byte') + '\nm_work EQU 50001\n');
+    expect(text).toContain('m_machine EQU 0\n; ' + t('asm.work-change') + '\nm_work EQU 50001\n');
     const moved = text.replace('m_work EQU 50001', 'm_work EQU ' + (50001 + 256));
     let checked = 0;
     for (const [, assemble] of tools) {
@@ -184,8 +181,6 @@ describe('the .asm is the binary: two assemblers, every test song (section 7)', 
       checked++;
     }
     if (z80.assemblerPath()) expect(checked).toBeGreaterThan(0);
-    const stream = buildGame(song, { target: 'ZX128', address: 32768, form: 'stream', work: 50001 });
-    expect(asmOf(stream, 'm_')).toContain('m_machine EQU 0\n; ' + t('asm.work-change') + '\nm_work EQU 50001\n');
   });
 
   // The complete player's .asm holds at any address (game-export.md section
@@ -235,31 +230,11 @@ describe('the .asm is the binary: two assemblers, every test song (section 7)', 
     if (z80.assemblerPath()) expect(ran.filter((x) => x === 'sjasmplus').length).toBe(12);
   });
 
-  // The builds with the optional parts (game-extras.md section 4): every
-  // test song with event markers, each of the four builds of both forms.
-  for (const [name, song0] of SONGS) {
-    it(`${name} with event markers: every build with and without the parts, both forms`, () => {
-      const song = JSON.parse(JSON.stringify(song0));
-      song.patterns.forEach((p) => { p.events = [{ row: 0, value: 9 }, { row: Math.min(5, p.rows - 1), value: 200 }]; });
-      let checked = 0;
-      for (const [form, address] of [['compact', 32768 + 3], ['stream', 25000]]) {
-        for (const [s, fade] of [[song0, false], [song0, true], [song, false], [song, true]]) {
-          const r = buildGame(s, { target: 'ZX128', address, form, fade });
-          if (!r.ok) continue;
-          expect([r.events, r.fade]).toEqual([s === song, fade]);
-          const text = asmOf(r, 'm_', name);
-          for (const [tool, assemble] of tools) {
-            if (!assemble) continue;
-            const bytes = assemble(`        ORG ${address}\n` + text);
-            expect(bytes.findIndex((b, i) => b !== r.bin[i]), `${tool} ${r.playerKey}: first byte that differs`).toBe(-1);
-            expect(bytes.length).toBe(r.bin.length);
-            checked++;
-          }
-        }
-      }
-      if (z80.assemblerPath() && z80.pasmoPath()) expect(checked).toBeGreaterThan(7);
-    });
-  }
+  // The builds with and without the optional parts in both forms
+  // (game-extras.md section 4) are retired: the one complete player has
+  // every part always there (EXP-044), so a song with event markers or the
+  // fade is the same player; its .asm with events and the fade, by two
+  // assemblers at three places, is mixed-game.test.js test 14.
 
   it('both assemblers are installed for this proof (build tools only)', () => {
     // A machine without both tools (GitHub has only sjasmplus): the app's own tests still run.

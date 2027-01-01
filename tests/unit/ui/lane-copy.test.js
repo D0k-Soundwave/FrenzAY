@@ -6,7 +6,6 @@
 // count differently (the Draw view's pitch -16 to 16 a frame, the Lanes view's a period change that can keep adding).
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
-load('src/formats/compact.js');
 load('src/ui/sound-lanes-model.js');
 const App = load('src/ui/instrument-model.js');
 const ui = App.ui;

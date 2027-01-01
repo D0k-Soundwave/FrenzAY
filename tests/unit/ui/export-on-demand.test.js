@@ -33,11 +33,10 @@ describe('the Export dialog loads its own styles and wording', () => {
     expect(group.indexOf('src/ui/strings-export-en.js')).toBeLessThan(group.indexOf('src/ui/export-dialog.js'));
   });
 
-  it('both compact players load with the Export dialog, never at start-up', () => {
-    for (const group of [App.files.onDemand.export, App.files.onDemand.players]) {
-      expect(group).toContain('src/players/compact-bin.js');
-      expect(group).toContain('src/players/compact-lite-bin.js');
-    }
+  it('the one player loads with the Export dialog, never at start-up (EXP-044)', () => {
+    for (const group of [App.files.onDemand.export, App.files.onDemand.players]) expect(group).toContain('src/players/index.js');
+    expect(App.files.onDemand.export).toContain('src/formats/mixed.js');
+    expect(App.files.start).not.toContain('src/formats/mixed.js');
     expect(App.files.start.filter((f) => f.startsWith('src/players/'))).toEqual([]);
   });
 

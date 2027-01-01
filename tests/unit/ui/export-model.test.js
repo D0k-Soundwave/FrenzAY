@@ -349,14 +349,6 @@ describe('the ready check (help text K and Q)', () => {
     expect(model.sentence('xay', { id: 'line-starts', values: { n: 18 } }, 'simple')).toBe(null);
   });
 
-  it('the bytes the exact tempo takes, in .xay, .tap and .asm, in Pro and Simple words (compact-player-spec 17.2.5)', () => {
-    for (const kind of ['xay', 'tap', 'asm']) {
-      expect(model.sentence(kind, { id: 'tempo-cost', values: { n: 70 } }, 'pro').text).toBe('The exact tempo takes 70 bytes.');
-      expect(model.sentence(kind, { id: 'tempo-cost', values: { n: 70 } }, 'simple').text).toBe('Keeping the tempo exact takes 70 bytes.');
-    }
-    expect(App.ui.hasString('placeholder.export.tempo-cost')).toBe(false);
-  });
-
   it('a .tap address not used because the stream needs the banks is said in amber, under a stand-in until worded', () => {
     const line = model.sentence('tap', { id: 'address-dropped', values: { addr: 24576 } }, 'pro');
     expect(line.amber).toBe(true);
@@ -614,7 +606,7 @@ describe('help text S.3: the .tap sentences', () => {
 
   it('Simple view does not show which player is used, the banks or the loop; the size and a refusal it does', () => {
     for (const id of ['form-one', 'banks', 'loop-unsettled']) {
-      expect(model.sentence('tap', { id, values: { n: 2, reason: 'x', form: 'compact' } }, 'simple'), id).toBe(null);
+      expect(model.sentence('tap', { id, values: { n: 2, reason: 'x', form: 'mixed' } }, 'simple'), id).toBe(null);
     }
     expect(model.sentence('tap', { id: 'fits', values: { song: 2048, player: 1024 } }, 'simple').text).toBe('Fits · 2.0 KB song + 1.0 KB player');
     // "Player only" (game-export.md 2): the player alone; stand-ins until worded.

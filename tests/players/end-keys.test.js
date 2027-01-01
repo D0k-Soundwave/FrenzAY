@@ -7,7 +7,7 @@
 // let go and pressed again. After an end key the chip is silent at once
 // and the program returns to BASIC only once ENTER and SPACE are both let
 // go, so BASIC never sees BREAK still held: every end key gives the same
-// return. Each player's program (compact, stream, mixed) run from the
+// return. The one complete player's program (EXP-044) run from the
 // tape's first block in the test-only Spectrum, with keys read by
 // half-row. REQ: EXP-015, NFR-011.
 'use strict';
@@ -24,7 +24,7 @@ load('src/formats/mixed.js');
 load('src/formats/tape.js');
 const F = App.formats;
 
-const FORMS = ['compact', 'stream', 'mixed'];
+const FORMS = ['mixed'];
 const SILENT = [0x3f, 0, 0, 0];
 const ENDS = [['ENTER'], ['SPACE'], ['CAPS', 'SPACE']];
 const NOT = [['Q'], ['A'], ['CAPS'], ['SYMBOL']];

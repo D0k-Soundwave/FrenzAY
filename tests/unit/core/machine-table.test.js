@@ -22,7 +22,7 @@ const { describe, it, expect, load } = require('../../helpers/harness.js');
 const App = load('src/core/machines.js');
 load('src/core/tuning.js');
 load('src/core/song.js');
-load('src/formats/compact.js');
+load('src/formats/mixed.js');
 load('src/formats/spectrum.js');
 load('src/formats/game.js');
 const core = App.core;
@@ -209,7 +209,7 @@ describe('the section 2 fields, on every row', () => {
     expect(z.memory.ram).toBe(131072);
     expect(z.contendedFrom).toBe(14361);
     expect(z.formats).toEqual(['xay']);
-    expect(z.players).toEqual(['compact', 'stream']);
+    expect(z.players).toEqual(['mixed']);
     expect(machines.machine('PENTAGON').chipList).toEqual([{ chip: 'AY', clock: 1750000 }]);
     expect(machines.machine('PENTAGON').chip).toBe('AY-3-8910/8912');
     expect(machines.machine('PENTAGON').frame).toEqual({ by: 'screen', cpuClock: 3500000, tstates: 71680 });

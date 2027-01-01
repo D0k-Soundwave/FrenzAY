@@ -1,24 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A song whose notes take their envelope from the instrument sounds and
 // exports the same everywhere: live (the sequencer), WAV, PT3, and the
-// Spectrum players (compact and stream, run in the test-only Z80 core on
-// the 128K and the Pentagon). Each is checked against the same song with
+// one complete Spectrum player (EXP-044: the game binary and the .xay file,
+// run in the test-only Z80 core on the 128K and the Pentagon). Each is checked against the same song with
 // the envelopes written by hand in the cells. REQ: ENG-008, ENG-010,
-// ENG-011, EXP-001, EXP-004, FMT-002, SND-001.
+// ENG-011, EXP-001, EXP-004, EXP-044, FMT-002, SND-001.
 'use strict';
 const { describe, it, expect, load } = require('../helpers/harness.js');
-const z80 = require('../helpers/z80-harness.js');
+const { playsGame, playsXay } = require('../helpers/player-runs.js');
 const { songWith, sound } = require('../helpers/compact-songs.js');
 
 const App = load('src/formats/pt3.js');
 load('src/formats/pt3-fit.js');
-load('src/formats/compact.js');
-load('src/formats/stream.js');
 load('src/formats/wav.js');
-load('src/players/index.js');
-load('src/players/compact-bin.js');
-load('src/players/stream-bin.js');
-const { buildCompact, exportPT3, importPT3, packStream, streamBytes, exportWAV } = App.formats;
+load('src/formats/game.js');
+load('src/formats/xay.js');
+const { exportPT3, importPT3, exportWAV } = App.formats;
 const core = App.core;
 const TARGETS = [['ZX128', '128k'], ['PENTAGON', 'pentagon']];
 const copy = (x) => JSON.parse(JSON.stringify(x));
@@ -56,20 +53,7 @@ function theSong(own, machine) {
   return hand;
 }
 const arrays = (frames) => frames.map((f) => Array.from(f));
-function compare(actual, expected, what) {
-  expect(actual.length, what).toBe(expected.length);
-  for (let i = 0; i < expected.length; i++) {
-    for (let r = 0; r < 14; r++) {
-      if (actual[i][r] !== expected[i][r]) throw new Error(`${what} frame ${i} reg ${r}: got ${actual[i][r]}, app ${expected[i][r]}`);
-    }
-  }
-}
 // The song once and its loop twice more.
-function appFrames(song) {
-  const p = core.sequenceSong(song);
-  const again = p.frames.slice(p.loopFrame);
-  return p.frames.concat(again, again);
-}
 
 describe('the song with instrument envelopes', () => {
   it('is a real test: the instruments give envelopes, and the hand-written song has none from them', () => {
@@ -123,34 +107,15 @@ describe('PT3', () => {
   });
 });
 
-describe('the Spectrum players, in the Z80 core', () => {
+describe('the one complete player, in the Z80 core', () => {
   for (const [machine, model] of TARGETS) {
-    it(`the compact player on the ${model === '128k' ? '128K' : 'Pentagon'} plays every frame as the app`, () => {
+    it(`on the ${model === '128k' ? '128K' : 'Pentagon'}: the game binary and the .xay file play every frame as the app`, () => {
       const song = theSong(false, machine);
-      const built = buildCompact(song, { target: machine });
-      expect(built.ok, built.reason).toBe(true);
-      const want = appFrames(song);
-      compare(built.frames, want, 'compact model');
-      const m = z80.createMachine({ model });
-      const player = App.players.compact;
-      m.load(player.origin, App.players.bytesOf(player));
-      m.load(player.labels.song, built.data);
-      compare(z80.playFrames(m, { start: player.labels.start, play: player.labels.play, frames: want.length }).frames, want, 'Z80');
-      // The same data as the song with the envelopes in its cells.
-      expect(Buffer.from(built.data).equals(Buffer.from(buildCompact(theSong(true, machine), { target: machine }).data))).toBe(true);
-    });
-    it(`the stream player on the ${model === '128k' ? '128K' : 'Pentagon'} plays every frame as the app`, () => {
-      const played = core.sequenceSong(theSong(false, machine));
-      const packed = packStream(played.frames, { loopFrame: played.loopFrame });
-      const want = appFrames(theSong(false, machine));
-      const player = App.players.stream;
-      const m = z80.createMachine({ model });
-      m.load(player.origin, App.players.bytesOf(player));
-      m.load(player.labels.song, streamBytes(packed));
-      if (packed.banks[0] !== 0xff) packed.segments.forEach((s, i) => m.loadBank(packed.banks[i], 0, s));
-      m.setPaging(0x10);
-      m.poke(0x5b5c, 0x10);
-      compare(z80.playFrames(m, { start: player.labels.start, play: player.labels.play, frames: want.length }).frames, want, 'Z80');
+      const game = playsGame(song, machine);
+      playsXay(song, machine);
+      // The game binary: the same bytes as the song with the envelopes in its cells.
+      expect(Buffer.from(game.bin).equals(Buffer.from(App.formats.buildGame(theSong(true, machine), { target: machine, address: 32768 }).bin))).toBe(true);
+      // (The .xay differs: it also carries the song itself, sounds and cells, to reopen.)
     });
   }
 });

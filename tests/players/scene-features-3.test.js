@@ -12,7 +12,7 @@
 'use strict';
 const { describe, it, expect, load } = require('../helpers/harness.js');
 const z80 = require('../helpers/z80-harness.js');
-const { same, playsTap } = require('../helpers/player-runs.js');
+const { same, playsTap, playsXay, xayFrames } = require('../helpers/player-runs.js');
 const simple = require('../helpers/simple-songs.js');
 const { appFrames } = require('../helpers/golden-songs.js');
 
@@ -20,7 +20,6 @@ load('src/identity.js');
 load('src/ui/strings-en.js');
 load('src/ui/strings-export-en.js');
 const App = load('src/formats/game.js');
-load('src/formats/compact-fit.js');
 load('src/formats/wav.js');
 load('src/presets/sound-library.js');
 const F = App.formats;
@@ -72,23 +71,9 @@ describe('a Simple song with base noise, a buzz slide, on/off, a sound and a cho
       expect(less((x) => p0(x).bass.forEach((n) => delete n.buzzSlide)), 'buzz slide').toBe(false);
       expect(less((x) => require('../helpers/song-held.js').changeSound(core, x, 'bass', (st) => { delete st.noiseBuzzOffsets; })), 'buzz offsets').toBe(false);
       expect(less((x) => x.patterns[1].parts.tune.forEach((n) => delete n.portamento)), 'glide from the block before').toBe(false);
-      // The compact form, by the player's rules, and its song of cells.
-      const fit = F.fitCompactSong(song);
-      expect(fit.ok).toBe(true);
-      same(core.sequenceSong(fit.song).frames, core.sequenceSong(song).frames, 'song of cells');
-      const built = F.buildCompact(song, { target: machine });
-      expect(built.ok).toBe(true);
-      same(built.frames, want, 'compact form');
-      // .xay
-      const x = F.exportXay(song, { target: machine });
-      expect(x.ok).toBe(true);
-      const back = F.readXay(x.bytes);
-      expect(back.ok).toBe(true);
-      same(F.playCompact(back.data, want.length, null, null, back.layout), want, `.xay on the ${machine}`);
-      // .tap: the form kept, the compact form and the stream form, in the Z80 core.
+      // .xay and .tap, both by the one complete player (EXP-044), the .tap in the Z80 core.
+      playsXay(song, machine);
       playsTap(song, machine);
-      expect(playsTap(song, machine, 'compact').form).toBe('compact');
-      expect(playsTap(song, machine, 'stream').form).toBe('stream');
       // The game binary, called as a game calls it, and its .asm.
       const g = F.buildGame(song, { target: machine, address: 32768, player: 'smallest' });
       expect(g.ok).toBe(true);
@@ -98,19 +83,23 @@ describe('a Simple song with base noise, a buzz slide, on/off, a sound and a cho
       const asm = F.exportGame(song, { target: machine, binary: false, t: App.ui.t });
       expect(asm.ok).toBe(true);
       expect(new TextDecoder().decode(asm.asm).length > 0).toBe(true);
-      // WAV is written from the frames playback plays: the same bytes as
-      // from the song of cells that plays them.
-      const opts = core.soundOf(song);
-      const w1 = F.exportWAV(core.sequenceSong(song).frames, opts);
-      const w2 = F.exportWAV(core.sequenceSong(fit.song).frames, opts);
-      expect(w1.ok && w2.ok).toBe(true);
-      expect(Buffer.from(w1.bytes).equals(Buffer.from(w2.bytes))).toBe(true);
+      // Two routes to one WAV (rule 7): the frames playback plays, and the
+      // one player's .xay played on the Z80 core (xayFrames), the same bytes.
+      const heard = core.sequenceSong(song).frames;
+      const w1 = F.exportWAV(heard, core.soundOf(song));
+      expect(w1.ok).toBe(true);
+      const xw = F.writeXay(song, { target: machine });
+      expect(xw.ok).toBe(true);
+      const w2 = F.exportWAV(xayFrames(xw.bytes, machine, heard.length).frames, core.soundOf(song));
+      expect(w2.ok).toBe(true);
+      expect(w2.bytes.length).toBe(w1.bytes.length);
+      expect(Buffer.from(w2.bytes).equals(Buffer.from(w1.bytes)), 'the WAV of the Z80 run').toBe(true);
     });
   });
 });
 
 describe('a glide on the loop\'s first note: the first time through it has no note before, the loop pass glides from the last block\'s last note', () => {
-  it('the compact form and .xay play both passes every frame as the app', () => {
+  it('the .xay plays both passes every frame as the app', () => {
     const s = core.createSong({ rows: 16, target: { machine: 'ZX128' } });
     s.speed = 2;
     s.partSounds = { tune: { id: 'mine', name: 'Mine', sound: { volume: 'FDB|9' } } };
@@ -129,12 +118,8 @@ describe('a glide on the loop\'s first note: the first time through it has no no
     expect(tone(played.frames[64])).not.toBe(tone(played.frames[0]));
     expect(tone(played.frames[1])).toBe(tone(played.frames[0]));
     const want = appFrames(s);
-    const built = F.buildCompact(s, { target: 'ZX128' });
-    expect(built.ok).toBe(true);
-    same(built.frames, want, 'compact form');
-    const x = F.exportXay(s, { target: 'ZX128' });
-    const back = F.readXay(x.bytes);
-    expect(back.ok).toBe(true);
-    same(F.playCompact(back.data, want.length, null, null, back.layout), want, '.xay');
+    const x = F.writeXay(s, { target: 'ZX128' });
+    expect(x.ok).toBe(true);
+    same(xayFrames(x.bytes, 'ZX128', want.length).frames, want, '.xay');
   });
 });

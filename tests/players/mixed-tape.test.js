@@ -191,10 +191,11 @@ describe('the program build and the tape (10.1, 6.1, test 18)', () => {
 
   // Turned round (EXP-044): every export plays the complete player unasked;
   // the earlier forms only when a test names one.
-  it('every export plays the mixed form unasked (EXP-044); the earlier forms only by name', () => {
+  it('every export plays the mixed form (EXP-044); an old form named in the options is ignored', () => {
     const r = F.exportTap(cut, { target: 'ZX128', name: 'x' });
     expect(r.form).toBe('mixed');
-    expect(F.exportTap(cut, { target: 'ZX128', name: 'x', form: 'compact' }).form).toBe('compact');
+    expect(F.exportTap(cut, { target: 'ZX128', name: 'x', form: 'compact' }).form).toBe('mixed');
+    expect(F.exportTap(cut, { target: 'ZX128', name: 'x', form: 'stream' }).form).toBe('mixed');
   });
 });
 

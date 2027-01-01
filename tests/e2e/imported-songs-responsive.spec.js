@@ -305,7 +305,7 @@ test('opened in Simple and left unchanged, the song saves and exports byte for b
     const song = JSON.parse(JSON.stringify(window.App.ui.app.store.state.song));
     const flat = (v) => JSON.stringify(v, (k, x) => (x instanceof Uint8Array || x instanceof ArrayBuffer || ArrayBuffer.isView(x) ? Array.from(new Uint8Array(x.buffer || x)) : x));
     const out = { project: flat(core.writeProject(song)), frames: flat(Array.from(core.renderRegisterFrames(song), (x) => Array.from(x))) };
-    for (const name of ['exportPT3', 'exportPSG', 'exportYM', 'exportVGM', 'exportXay', 'exportTap']) {
+    for (const name of ['exportPT3', 'exportPSG', 'exportYM', 'exportVGM', 'writeXay', 'exportTap']) {
       try { out[name] = flat(await f[name](song)); } catch (e) { out[name] = 'threw ' + e.message; }
     }
     return out;

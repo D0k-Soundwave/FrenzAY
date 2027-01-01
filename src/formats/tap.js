@@ -267,18 +267,8 @@
 
   function exportTap(song, options) {
     var o = options || {};
-    var sp = formats.buildSpectrum(song, { target: o.target, form: o.form, tapAddress: o.tapAddress, songAddress: o.songAddress, bars: o.bars });
+    var sp = formats.buildSpectrum(song, { target: o.target, tapAddress: o.tapAddress, songAddress: o.songAddress, bars: o.bars });
     if (!sp.ok) return { ok: false, error: sp.error, id: sp.id, values: sp.values };
-    // A form the user chose (import-export.md 3.1) is never swapped
-    // silently: if it cannot hold the song, the export says why and names
-    // the nearest form that plays it exactly.
-    if (o.form && sp.form !== o.form) {
-      var cannotCompact = o.form === 'compact';
-      return {
-        ok: false, id: 'export.form-cannot', error: 'The ' + o.form + ' form cannot hold this song.',
-        values: { form: o.form, nearest: sp.form, reason: cannotCompact ? (sp.compactReasonId || 'too-big') : 'too-big', detail: cannotCompact && sp.compactReasonValues ? sp.compactReasonValues : {} }
-      };
-    }
     var name = o.name === undefined ? (song.title || 'music') : o.name;
     var players = App.players;
     // The machine it is for (FMT-043): each CODE header's second parameter,
@@ -444,28 +434,12 @@
     // (the bar is the tape's, not the song's: the game exports have none).
     var player = songPlayer;
     var notes = [{ id: 'fits', values: { song: sp.bytes - sp.playerBuild.size, player: player.size } }];
-    // A form chosen that is larger than the smallest says by how much (help text AG).
-    var otherForm = sp.form === 'compact' ? 'stream' : 'compact';
-    var both = sp.sizes.compact !== null && sp.sizes.stream !== null;
-    var larger = o.form && both ? sp.sizes[sp.form] - sp.sizes[otherForm] : 0;
-    // The one complete player (EXP-044, help text CB): its size, no form or why.
-    if (sp.form === 'mixed') notes.push({ id: 'form-one', values: { n: player.size } });
-    else if (larger > 0) notes.push({ id: 'form-chosen', values: { form: sp.form, n: larger } });
-    else if (sp.why === 'asked') notes.push({ id: 'form-asked', values: { form: sp.form } });
-    // Chosen for the memory it takes while playing (EXP-008) though its
-    // file is the larger: the memory saved, and the extra bytes of the file.
-    else if (both && sp.sizes[sp.form] > sp.sizes[otherForm]) notes.push({ id: 'form-memory', values: { form: sp.form, n: sp.memory[otherForm] - sp.memory[sp.form], file: sp.sizes[sp.form] - sp.sizes[otherForm] } });
-    else if (sp.player === 'lite') notes.push({ id: 'form-lite', values: { n: player.size } });
-    else if (sp.form === 'compact') notes.push({ id: 'form-compact', values: { n: sp.sizes.stream - sp.sizes.compact } });
-    else if (sp.why === 'compact-cannot') notes.push({ id: 'form-stream-cannot', values: { reason: sp.compactReasonId, detail: sp.compactReasonValues } });
-    else if (sp.why === 'compact-too-big') notes.push({ id: 'form-stream-big', values: {} });
-    else notes.push({ id: 'form-stream', values: { n: sp.sizes.compact - sp.sizes.stream } });
+    // The one complete player (EXP-044, help text CB): its size.
+    notes.push({ id: 'form-one', values: { n: player.size } });
     // The player carries only what the song uses (EXP-011).
     if (sp.trimmed > 0) notes.push({ id: 'trimmed', values: { n: sp.trimmed } });
     // The XAY 1.5 savings the search kept (15.7).
     if (sp.items && sp.items.length) notes.push({ id: 'xay-items', values: { items: sp.items } });
-    // True tempo (EDT-020): the bytes it costs, when it costs any (17.2.5).
-    if (sp.tempoCost > 0) notes.push({ id: 'tempo-cost', values: { n: sp.tempoCost } });
     if (sp.buzzMovesShared > 0) notes.push({ id: 'buzz-moves-shared', values: { n: sp.buzzMovesShared } });
     // Packed: how much smaller the file is (a stand-in until worded).
     var saved = unpackedTap.length - chosenTap.length;
@@ -674,7 +648,7 @@
     // song placed apart.
     var end = barAt + block.length;
     var over = function (a0, a1) { return barAt < a1 && a0 < end; };
-    if (end > 0xc000 || ((pb.name === 'compact' || pb.name === 'mixed') && pb.work !== null && over(pb.work, pb.work + pb.workSize)) ||
+    if (end > 0xc000 || (pb.name === 'mixed' && pb.work !== null && over(pb.work, pb.work + pb.workSize)) ||
         (sp.songBlock && over(sp.songBlock.address, sp.songBlock.address + sp.songBlock.bytes.length))) return { made: false, why: 'room' };
     var withCall = callFor(barAt);
     var L = withCall.labels;

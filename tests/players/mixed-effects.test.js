@@ -45,7 +45,7 @@ const EFFECTS = [
 const QUIET = EFFECTS.filter((e) => e.frames.every((f) => f.noise === undefined));
 
 const FX = require('../helpers/mixed-effects-run.js');
-const { MACHINES, ORIGIN, runCore, sameFrames, schedule, check } = FX;
+const { MACHINES, ORIGIN, runCore, sameFrames, schedule, check, reference } = FX;
 const build = (song, machine, o) => FX.build(song, machine, Object.assign({ effects: EFFECTS }, o));
 
 describe('mixed effects: test 11, fixed pitch, every effect on each channel and by the list, both machines', () => {
@@ -238,4 +238,122 @@ describe('mixed effects: the exporter (14 point 3, design 3.2)', () => {
     expect(plain.player.labels.efx, 'no effect code').toBe(undefined);
     expect(plain.player.labels.put).toBe(undefined);
   });
+});
+
+// The bank's limits (effect-bank.js: one byte counts the effects, one the
+// frames of each), and an effect changed on purpose is caught.
+describe('mixed effects: the bank\'s limits and a changed effect byte', () => {
+  it('a bank of 1 to 255 effects is packed; none or 256 is refused', () => {
+    const one = { id: 'one', name: 'one', frames: [{ volume: 15, tone: 200 }] };
+    expect(F.packEffects(Array.from({ length: 255 }, () => one)).count).toBe(255);
+    expect(() => F.packEffects([])).toThrow(RangeError);
+    expect(() => F.packEffects(Array.from({ length: 256 }, () => one))).toThrow(RangeError);
+  });
+  it('a changed byte in the bank changes the frames the Z80 plays with the effect', () => {
+    const b = build(fixture('tones'), 'ZX128', { notes: true, effects: [slide] });
+    const calls = { 0: [1] };
+    const good = runCore(b, 20, calls);
+    const bank = b.fx.bank.bytes;
+    const hex = Buffer.from(b.bin).toString('hex');
+    const at = hex.indexOf(Buffer.from(bank).toString('hex')) / 2;
+    expect(at > 0 && Number.isInteger(at)).toBe(true);
+    const bad = Object.assign({}, b, { bin: Uint8Array.from(b.bin) });
+    bad.bin[at + bank.length - 1] ^= 0x0f;
+    expect(JSON.stringify(runCore(bad, 20, calls).frames)).not.toBe(JSON.stringify(good.frames));
+  });
+});
+
+// The effects behaviours the compact form's tests held, on the one player:
+// an effect equal to an earlier one, an effect past 255 frames, the ready
+// check's sizes, and a wrong channel in the list caught (EXP-017, EXP-044;
+// mixed-player-spec.md 12).
+describe('mixed effects: an equal effect, a long effect, the ready check\'s sizes, a wrong list channel', () => {
+  const hiss = EFFECTS[2];
+  const bytes = (list) => F.packEffects(list).bytes.length;
+
+  it('an effect the same as an earlier one is replayed by a call inside the bank (12.1 point 1): it costs less than the first, and plays as its frames', () => {
+    const again = Object.assign({}, slide, { id: 'again', name: 'again' });
+    const first = bytes([hiss, slide]) - bytes([hiss]);
+    const second = bytes([hiss, slide, again]) - bytes([hiss, slide]);
+    expect(second).toBeLessThan(first);
+    const b = build(fixture('tones'), 'ZX128', { notes: true, channel: 0, effects: [hiss, slide, again] });
+    check(b, 40, { 0: [3], 20: [2] }, 'the equal effect');
+  });
+
+  it('an effect of 300 frames is packed and plays every frame: this bank has no one-byte frame count, its Waits carry any length', () => {
+    const long = { id: 'long', name: 'long', frames: Array.from({ length: 300 }, (x, k) => ({ volume: 15 - (k % 16), tone: 300 + k })) };
+    for (const machine of Object.keys(MACHINES)) {
+      const b = build(fixture('tones'), machine, { channel: 1, effects: [long] });
+      check(b, 320, { 2: [1] }, 'a 300-frame effect on the ' + machine);
+    }
+  });
+
+  it('the ready check gives the bank\'s and the lists\' sizes apart, and no code of their own: the one player holds every part', () => {
+    const s = JSON.parse(JSON.stringify(fixture('tones')));
+    s.effects = [slide, hiss];
+    const g = F.exportGame(s, { target: 'ZX128', address: 32768, t: (id) => id });
+    expect(g.ok).toBe(true);
+    const note = g.notes.find((n) => n.id === 'effects-in');
+    expect(note.values).toEqual({ n: 2, bank: g.game.effects.bankBytes, lists: g.game.effects.listBytes, code: 0, effect: 'music_effect' });
+    expect(note.values.bank).toBe(F.packEffects([slide, hiss], { depth: 2 }).bytes.length);
+    expect(note.values.lists > 0).toBe(true);
+  });
+
+  it('a wrong channel in the list is caught: the effect plays on another channel and the frames change', () => {
+    const b = build(fixture('tones'), 'ZX128', { notes: true, form: 'runs', effects: [slide] });
+    const list = b.fx.lists.bytes;
+    expect(b.fx.lists.bits).toBe(false);
+    const at = Buffer.from(b.bin).toString('hex').indexOf(Buffer.from(list).toString('hex')) / 2;
+    expect(at > 0 && Number.isInteger(at)).toBe(true);
+    const calls = { 0: [1] };
+    const ref = reference(b, 20, calls);
+    const good = runCore(b, 20, calls);
+    sameFrames(good.frames, ref.frames, 'the list as built');
+    const bad = Object.assign({}, b, { bin: Uint8Array.from(b.bin) });
+    const ch = bad.bin[at] >> 6;
+    bad.bin[at] = (((ch + 1) % 3) << 6) | (bad.bin[at] & 0x3f);
+    const broken = runCore(bad, 20, calls);
+    expect(broken.channels[0]).not.toBe(good.channels[0]);
+    expect(() => sameFrames(broken.frames, ref.frames, 'a wrong channel')).toThrow();
+  });
+});
+
+// A channel asked for (mixed-player-spec.md 12; effectListsFor): one game
+// and every song of a set put every effect on that channel, with no lists,
+// and the Z80 plays each song with the effect over that channel.
+describe('mixed effects: a channel asked for, in one game and in a set', () => {
+  const songs = [fixture('tones'), fixture('noise-drums')];
+  for (const machine of Object.keys(MACHINES)) {
+    it(`${machine}: effectChannel 0, 1 and 2 give every effect that channel and no lists; every song of a set plays with the effect over it`, () => {
+      const onM = songs.map((x) => { const s = F.songOnMachine(JSON.parse(JSON.stringify(x)), machine); s.effects = JSON.parse(JSON.stringify(EFFECTS)); return s; });
+      for (const channel of [0, 1, 2]) {
+        const one = F.buildGame(onM[0], { target: machine, effectChannel: channel });
+        expect(one.ok).toBe(true);
+        expect(one.mixed.effects.channel, 'one game, channel ' + channel).toBe(channel);
+        const r = F.buildGameSet(onM, { target: machine, effectChannel: channel });
+        expect(r.ok).toBe(true);
+        for (let k = 0; k < onM.length; k++) {
+          const s = onM[k];
+          const p = core.sequenceSong(s);
+          expect(r.songs[k].effects.channel, `set song ${k}, channel ${channel}`).toBe(channel);
+          const b = { played: p, loops: !p.playsOnce, effects: s.effects, ranges: s.effects.map(() => null), fx: r.songs[k].effects, where: { channel, lists: null }, table: F.fullNoteTable(s) };
+          const count = Math.min(200, p.frames.length + 40);
+          const calls = schedule(b, k, 7, count);
+          const ref = reference(b, count, calls);
+          const m = z80.createMachine({ model: MACHINES[machine] });
+          m.load(r.address, r.bin);
+          m.poke(r.entries.songNumber, k);
+          m.call(r.entries.start);
+          const frames = [];
+          for (let j = 0; j < count; j++) {
+            for (const c of calls[j] || []) m.call(r.entries.effect, { registers: { a: c, b: 0 } });
+            const x = m.call(r.entries.play);
+            frames.push(z80.snapshot(m.ay.regs, x.writes));
+            if ((calls[j] || []).length) expect(m.peek(r.entries.effectChannel), `set song ${k}, frame ${j}`).toBe(channel);
+          }
+          sameFrames(frames, ref.frames, `set song ${k}, channel ${channel}, ${machine}`);
+        }
+      }
+    });
+  }
 });

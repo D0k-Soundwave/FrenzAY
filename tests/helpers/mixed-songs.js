@@ -56,7 +56,7 @@ function loopCalls(frames, loopFrame) {
 function loopRule(frames, loopFrame, startRegs, loops) {
   const out = new Map();
   if (loops === false) return out;
-  const MASK = global.App.formats.STREAM.MASK;
+  const MASK = global.App.formats.MIXED.MASK;
   const at = frames[loopFrame];
   const before = loopFrame ? frames[loopFrame - 1] : startRegs;
   const end = frames[frames.length - 1];

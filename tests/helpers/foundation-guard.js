@@ -57,11 +57,10 @@ const crypto = require('node:crypto');
 const ROOT = path.resolve(__dirname, '..', '..');
 const BASELINE = path.join(ROOT, 'tests', 'golden', 'foundation', 'baseline.json');
 const MACHINES = ['ZX128', 'PENTAGON'];
-const Z80_MODEL = { ZX128: '128k', PENTAGON: 'pentagon' };
 // The files made once a machine (the song form does not change them), the
 // song forms, and the files of a form.
 const ONCE = { quick: ['project', 'pt3', 'psg', 'ym', 'vgm', 'musicxml'], exports: ['xay'] };
-const FORMS = ['smallest', 'compact', 'stream'];
+const FORMS = ['smallest'];
 const BY_FORM = ['tap', 'tzx', 'asm'];
 // The songs whose Spectrum exports the quick test checks: the demo (the
 // song every new user hears first), a starter tune in layout 6 (seventh
@@ -69,7 +68,6 @@ const BY_FORM = ['tap', 'tzx', 'asm'];
 const QUICK_SONGS = ['demo', 'starter blues', 'starter drumAndBass'];
 
 let App = null;
-let z80 = null;
 function app() {
   if (App) return App;
   const { load } = require('./harness.js');
@@ -79,7 +77,6 @@ function app() {
   const { loadApp } = require('../../scripts/app-loader.js');
   App = loadApp(['formats', 'export', 'optimise', 'fixes', 'musicxml']);
   load('src/formats/mixed.js');
-  z80 = require('./z80-harness.js');
   return App;
 }
 
@@ -143,18 +140,16 @@ function filesOf(song, machine, ids, form, prefix, out) {
 }
 
 // The builds behind the .tap and the .asm, for one form.
-function tapBuild(cut, machine, form) {
+function tapBuild(cut, machine) {
   const F = app().formats;
-  const o = form === 'smallest' ? {} : { form };
-  const sp = F.buildSpectrum(cut, Object.assign({ target: machine }, o));
+  const sp = F.buildSpectrum(cut, { target: machine });
   return sp.ok
-    ? { form: sp.form, player: sp.playerBuild.size, work: sp.playerBuild.workSize, block: sp.bytes, memoryCompact: sp.memory.compact, memoryStream: sp.memory.stream }
+    ? { form: sp.form, player: sp.playerBuild.size, work: sp.playerBuild.workSize, block: sp.bytes }
     : { refused: sp.id || sp.error };
 }
-function gameBuild(cut, machine, form) {
+function gameBuild(cut, machine) {
   const F = app().formats;
-  const o = form === 'smallest' ? {} : { form };
-  const g = F.buildGame(cut, Object.assign({ target: machine, address: F.GAME ? F.GAME.DEFAULT_ADDRESS : 32768 }, o));
+  const g = F.buildGame(cut, { target: machine, address: F.GAME ? F.GAME.DEFAULT_ADDRESS : 32768 });
   const game = g.ok
     ? { form: g.form, player: g.playerBuild.size, work: g.workSize, data: g.data.length, block: g.bin.length, slowestT: g.slowestT, contendedT: g.contendedT }
     : { refused: g.id || g.error };
@@ -203,24 +198,9 @@ function measure(song, machine, parts) {
     out.exports = { files, builds };
   }
   if (!parts.includes('full')) return out;
-  const games = {};
-  for (const form of ['compact', 'stream']) {
-    const g = gameBuild(cut, machine, form).built;
-    if (g) games[form] = g;
-  }
-  const full = out.full = { z80: {} };
+  const full = out.full = {};
   const wav = model.makeFiles(song, model.cleanChoice({ target: machine, files: ['wav'], own: true }), { untitled: 'Song' });
   full.wav = wav.files.length ? fileOf(Buffer.from(wav.files[0].bytes)) : { refused: String(wav.errors.map((e) => e.error).join('; ')) };
-  for (const form of Object.keys(games)) {
-    const g = games[form];
-    const m = z80.createMachine({ model: Z80_MODEL[machine] });
-    m.load(g.address, g.bin);
-    const run = z80.playFrames(m, { start: g.address, play: g.address + 3, frames: heard.frames.length });
-    const t = run.calls.map((c) => c.tstates).sort((a, b) => a - b);
-    const h = crypto.createHash('sha256');
-    run.frames.forEach((r) => h.update(Uint8Array.from(r)));
-    full.z80[form] = { frames: run.frames.length, slowestT: run.longest, typicalT: t[t.length >> 1], sha: h.digest('hex') };
-  }
   return out;
 }
 

@@ -11,7 +11,7 @@
 const { describe, it, expect } = require('../../helpers/harness.js');
 const { loadApp } = require('../../../scripts/app-loader.js');
 const App = loadApp(['start', 'formats', 'export']);
-const { playsTap } = require('../../helpers/player-runs.js');
+const { playsTap, xayFrames } = require('../../helpers/player-runs.js');
 const z80 = require('../../helpers/z80-harness.js');
 const { appFrames, onTarget, same } = require('../../helpers/golden-songs.js');
 const core = App.core;
@@ -116,45 +116,32 @@ describe('the test song: a counter-arpeggio answering a lead', () => {
       expect(heard).toBe({ ZX128: 168, PENTAGON: 165 }[machine]);
     });
 
-    it(`.xay and the compact form on the ${machine}`, () => {
+    it(`.xay on the ${machine}`, () => {
       const song = testSong();
       const want = appFrames(song, machine);
-      const c = F.buildCompact(onTarget(song, machine), { target: machine });
-      expect(c.ok, c.reason).toBe(true);
-      atLeast(c.frames, want, `compact form on the ${machine}`);
-      const x = F.exportXay(onTarget(song, machine), { target: machine });
-      expect(x.ok, x.error).toBe(true);
-      const back = F.readXay(x.bytes);
-      expect(back.ok).toBe(true);
-      atLeast(F.playCompact(back.data, want.length, null, null, back.layout), want, `.xay on the ${machine}`);
+      const x = F.writeXay(onTarget(song, machine), { target: machine });
+      expect(x.ok, x.error || x.id).toBe(true);
+      // The .xay 2.0 plays its song data on the one complete player (FMT-042).
+      atLeast(xayFrames(x.bytes, machine, want.length).frames, want, `.xay on the ${machine}`);
     });
 
-    it(`stream form on the ${machine}`, () => {
-      const played = core.sequenceSong(onTarget(testSong(), machine));
-      const want = appFrames(testSong(), machine);
-      const back = F.unpackStream(F.packStream(played.frames, { loopFrame: played.loopFrame }), want.length);
-      atLeast(back.frames || back, want, `stream on the ${machine}`);
-    });
 
-    it(`.tap in each form on the ${machine}, run on the Z80`, () => {
+    it(`.tap on the ${machine}, run on the Z80 (the one complete player, EXP-044)`, () => {
       const song = testSong();
       const want = appFrames(song, machine);
-      ['compact', 'stream'].forEach((form) => {
-        playsTap(song, machine, form, { want, name: 'counter' });
-      });
+      playsTap(song, machine, { want, name: 'counter' });
     });
 
-    it(`the game .asm build in each form on the ${machine}, run on the Z80`, () => {
+    it(`the game .asm build on the ${machine}, run on the Z80`, () => {
       const song = testSong();
       const want = appFrames(song, machine);
-      ['compact', 'stream'].forEach((form) => {
-        const r = F.buildGame(song, { target: machine, address: 32768, form });
-        expect(r.ok, form + ': ' + r.id + ' ' + (r.values ? JSON.stringify(r.values) : '')).toBe(true);
-        const m = z80.createMachine({ model: MODEL[machine] });
-        m.load(r.address, r.bin);
-        const run = z80.playFrames(m, { start: r.address, play: r.address + 3, frames: want.length });
-        same(run.frames, want, `.asm build (${form}) on the ${machine}`);
-      });
+      const r = F.buildGame(song, { target: machine, address: 32768 });
+      expect(r.ok, r.id + ' ' + (r.values ? JSON.stringify(r.values) : '')).toBe(true);
+      expect(r.form).toBe('mixed');
+      const m = z80.createMachine({ model: MODEL[machine] });
+      m.load(r.address, r.bin);
+      const run = z80.playFrames(m, { start: r.address, play: r.address + 3, frames: want.length });
+      same(run.frames, want, `.asm build on the ${machine}`);
     });
 
     it(`PT3 on the ${machine}: written, and read back plays every frame as the app`, () => {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // REQ: EXP-008 (bar sharing, 2 December 2026), EXP-012, EDT-020. A bar
-// played again in blocks that differ is stored once inside the PT3 and
-// .xay files: the exporter writes the song as patterns cut at bar lines
+// played again in blocks that differ is stored once inside the PT3
+// file: the exporter writes the song as patterns cut at bar lines
 // where that makes the file smaller, the file plays every frame as the
 // song, and the song as edited is never changed.
 'use strict';
@@ -131,40 +131,5 @@ describe('bar sharing in PT3', () => {
     s.patterns[0].channels['1B'][8] = { note: 48, sample: 0 };
     expect(hex(F.exportPT3(s).bytes)).toBe(hex(F.exportPT3(s, { bars: false }).bytes));
     expect(F.exportPT3(s).report.bars).toBe(null);
-  });
-});
-
-describe('bar sharing in the compact form and .xay', () => {
-  it('cut beside the repeated bars, the data is smaller; cut either way, the reference player plays every frame as before', () => {
-    const s = theSong();
-    const plain = F.buildCompact(s, { target: 'ZX128' });
-    expect(plain.report.bars).toBe(null);
-    for (const way of ['repeats', 'all']) {
-      const barred = F.buildCompact(s, { target: 'ZX128', bars: way });
-      expect(barred.ok).toBe(true);
-      expect(barred.report.bars).toBe(way);
-      expect(barred.frames.map(hex)).toEqual(plain.frames.map(hex));
-      if (way === 'repeats') expect(barred.data.length).toBeLessThan(plain.data.length);
-    }
-  });
-
-  it('the .xay file takes bar sharing where it is smaller and names it among its savings', () => {
-    const s = theSong();
-    const before = JSON.stringify(s);
-    const x = F.exportXay(s, { target: 'ZX128' });
-    const off = F.exportXay(s, { target: 'ZX128', bars: false });
-    expect(JSON.stringify(s)).toBe(before);
-    expect(x.items).toContain('bars');
-    expect(off.items).not.toContain('bars');
-    expect(x.memory).toBeLessThan(off.memory);
-  });
-
-  it('a true tempo with its speed pattern still plays the same once cut at bar lines', () => {
-    const s = theSong({ bpm: 120 });
-    const items = F.buildCompact(s, { target: 'ZX128', tempoForm: 'items' });
-    const barred = F.buildCompact(s, { target: 'ZX128', tempoForm: 'items', bars: 'all' });
-    expect(barred.ok).toBe(true);
-    expect(barred.report.bars).toBe('all');
-    expect(barred.frames.map(hex)).toEqual(items.frames.map(hex));
   });
 });

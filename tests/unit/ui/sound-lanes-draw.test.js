@@ -6,7 +6,6 @@
 // "none" band is the lowest 15% of its height [A: a reading of the board, the strip has no written rule].
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
-load('src/formats/compact.js');
 const App = load('src/ui/sound-lanes-model.js');
 const M = App.ui.soundLanesModel;
 

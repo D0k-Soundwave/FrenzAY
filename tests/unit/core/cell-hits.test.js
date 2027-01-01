@@ -18,7 +18,6 @@ const G = require('../../helpers/plan-guard.js');
 
 const App = G.app();
 const core = App.core;
-const F = App.formats;
 const MACHINES = ['ZX128', 'PENTAGON'];
 const NAME = { ZX128: '128K', PENTAGON: 'Pentagon' };
 const ROWS = 16;
@@ -407,7 +406,6 @@ describe('the song model and the project file carry a cell\'s roll', () => {
     const plain = cellsSong('ZX128', { 0: { 2: { hit: { id: 'kick' } } } });
     for (const hit of [{ id: 'kick', roll: 2 }, { id: 'kick', roll: 4 }]) {
       const s = cellsSong('ZX128', { 0: { 2: { hit } } });
-      expect(F.compactNeedsFit(s)).toBe(true);
       expect(kinds(s)).toBe(kinds(plain));
     }
   });
@@ -491,10 +489,9 @@ describe('layout 14: the project file holds `hit` and `delay`', () => {
 });
 
 describe('what you hear is what exports: a song with a hit or a delay is written from its frames', () => {
-  it('goes through the fitter for the compact form and PT3, never cell for cell', () => {
+  it('goes through the fitter for PT3, never cell for cell', () => {
     for (const c of [{ hit: { id: 'kick' } }, { note: 60, sample: 0, delay: 2 }]) {
       const s = cellsSong('ZX128', { 0: { 2: c } });
-      expect(F.compactNeedsFit(s), JSON.stringify(c)).toBe(true);
       expect(core.pt3Findings(s).some((f) => f.id === 'sounds' && f.kind === 'written' && f.block === 0)).toBe(true);
     }
   });

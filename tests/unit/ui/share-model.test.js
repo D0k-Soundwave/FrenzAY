@@ -37,7 +37,7 @@ describe('the Share stage loads on first use', () => {
     // Everything the Export dialog needs comes with it but the game build's
     // files, which More formats loads with the dialog (share-on-demand.test.js).
     // The .xay writer builds the one player's song data (FMT-042): a game file too.
-    const game = ['src/players/game-bin.js', 'src/players/game-asm.js', 'src/allocator/effect-room.js', 'src/formats/effect-bank.js', 'src/formats/game.js', 'src/formats/xay-reference.js', 'src/formats/xay.js'];
+    const game = ['src/allocator/effect-room.js', 'src/formats/effect-bank.js', 'src/formats/game.js', 'src/formats/xay-reference.js', 'src/formats/xay.js'];
     for (const f of App.files.onDemand.export) if (game.indexOf(f) === -1) expect(group, f).toContain(f);
     expect(group.indexOf('src/ui/strings-share-en.js')).toBeLessThan(group.indexOf('src/ui/share.js'));
     // Style sheets last: a test loads the scripts before them as scripts.

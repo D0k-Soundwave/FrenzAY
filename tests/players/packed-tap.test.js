@@ -197,7 +197,7 @@ describe('the bank blocks of a long stream, packed (15.5)', () => {
     return p.frames.concat(again, again);
   }
 
-  // A real song long enough for the banks: moonlight twice through, the
+  // A real song played twice: moonlight twice through, the
   // second time a semitone higher (scripts/measure-packed-banks.js).
   function twice(song0) {
     const s = JSON.parse(JSON.stringify(song0));
@@ -213,14 +213,22 @@ describe('the bank blocks of a long stream, packed (15.5)', () => {
     return s;
   }
 
-  it('random notes in two and three banks, and a real song in three: each block packed, loaded past the player and unpacked into its bank; the .tap smaller; every frame as the app; the bank put back', () => {
-    // The random songs on the complete player (every export's, EXP-044); moonlight
-    // twice through fits main memory there, so it is played on the stream
-    // reference, the form it was measured long enough for (test-only form).
-    for (const [seed, n, form] of [[9, 40], [5, 60], ['moonlight', 0, 'stream']]) {
-      const song = n ? long(seed, n) : twice(pt3('moonlight.pt3'));
-      const r = F.exportTap(song, { target: 'ZX128', name: 'x', form });
-      const plain = F.exportTap(song, { target: 'ZX128', name: 'x', pack: false, form });
+  // A real song in three banks was a test of the stream form, gone with
+  // the one complete player (EXP-044): moonlight twice through fits main
+  // memory there [M: .tap 6,994 bytes, no bank, 1 January 2027], so it
+  // loads with no bank block; random notes still fill two and three banks.
+  it('a real song, moonlight twice through, fits main memory on the one complete player: no bank block, the .tap packed', () => {
+    const r = F.exportTap(twice(pt3('moonlight.pt3')), { target: 'ZX128', name: 'x' });
+    expect(r.ok).toBe(true);
+    expect(r.spectrum.banks.length).toBe(0);
+    expect(r.packed.banks || 0).toBe(0);
+  });
+
+  it('random notes in two and three banks: each block packed, loaded past the player and unpacked into its bank; the .tap smaller; every frame as the app; the bank put back', () => {
+    for (const [seed, n] of [[9, 40], [5, 60]]) {
+      const song = long(seed, n);
+      const r = F.exportTap(song, { target: 'ZX128', name: 'x' });
+      const plain = F.exportTap(song, { target: 'ZX128', name: 'x', pack: false });
       const banks = r.spectrum.banks;
       expect(banks.length, 'seed ' + seed).toBeGreaterThan(1);
       expect(r.packed.banks).toBe(banks.length);

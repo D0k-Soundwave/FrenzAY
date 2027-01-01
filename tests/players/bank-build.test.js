@@ -121,12 +121,12 @@ describe('the bank build (15.6)', () => {
     m.call(r.entries.start, { stack: 0xbff0 });
     expect(m.peek(r.entries.volumeTarget)).toBe(15);
     expect(m.peek(r.entries.volumeNow)).toBe(15);
-    // Finished: the data's loop position set to "no loop" (#FF, as the
-    // game build's own test does); the song ends and the stub's byte says so.
-    const tones = fixture('tones');
-    const r2 = F.buildGame(tones, { target: 'ZX128', bank: 4, form: 'compact' });
+    // Finished: a song with no loop point (core.setPlaysOnce); the song
+    // ends and the stub's byte says so.
+    const tones = JSON.parse(JSON.stringify(fixture('tones')));
+    core.setPlaysOnce(tones, true);
+    const r2 = F.buildGame(tones, { target: 'ZX128', bank: 4 });
     expect(r2.ok).toBe(true);
-    r2.bin[r2.playerBuild.size + 2] = 0xff;
     const frames = core.sequenceSong(onTarget(tones, 'ZX128')).frames.length;
     const run2 = playBank(r2, 'ZX128', frames - 10);
     expect(run2.machine.peek(r2.entries.finished)).toBe(0);

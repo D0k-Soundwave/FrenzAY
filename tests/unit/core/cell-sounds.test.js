@@ -20,7 +20,6 @@ const G = require('../../helpers/plan-guard.js');
 
 const App = G.app();
 const core = App.core;
-const F = App.formats;
 const MACHINES = ['ZX128', 'PENTAGON'];
 const NAME = { ZX128: '128K', PENTAGON: 'Pentagon' };
 const ROWS = 16;
@@ -268,13 +267,12 @@ describe('layout 14: the project file holds a cell naming a sound', () => {
 });
 
 describe('what you hear is what exports: a song with such cells is written from its frames', () => {
-  it('goes through the fitter for the compact form and PT3, never cell for cell', () => {
+  it('goes through the fitter for PT3, never cell for cell', () => {
     const s = cellsSong('ZX128', { 0: { 2: { note: 60, sound: { id: 'plain' } } } });
-    expect(F.compactNeedsFit(s)).toBe(true);
     expect(core.hasSoundCells(s)).toBe(true);
     expect(core.pt3Findings(s).some((f) => f.id === 'sounds' && f.kind === 'written' && f.block === 0)).toBe(true);
     const plain = cellsSong('ZX128', { 0: { 2: { note: 60, sample: 0 } } });
     expect(core.hasSoundCells(plain)).toBe(false);
-    expect(F.compactNeedsFit(plain)).toBe(false);
+    expect(core.pt3Findings(plain).some((f) => f.id === 'sounds' && f.kind === 'written')).toBe(false);
   });
 });

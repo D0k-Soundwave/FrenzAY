@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // REQ: EXP-008, EXP-011, EXP-012, EXP-044, FMT-003, FMT-006, NFR-007. Every
 // Spectrum export plays the one complete player (help text CB): the Save as
-// dialog and Settings > Files offer no form or player choice. The writers
-// keep a form option for the compact and stream reference code, which only
-// tests reach; a form that cannot play a song is refused with the reason.
+// dialog and Settings > Files offer no form or player choice, and a form
+// named in an old choice is ignored.
 // The Files setting holds the files ticked for each machine, used by every
 // export, Ctrl+E and the Share stage until changed; a song form kept by an
 // older version is ignored.
@@ -13,12 +12,11 @@ const { pt3 } = require('../../helpers/golden-songs.js');
 
 const App = load('src/ui/export-model.js');
 const model = App.ui.exportModel;
-const F = App.formats;
 const core = App.core;
 const t = App.ui.t;
 const app = App.identity.name;
 
-// A song the compact form cannot hold: a note below C-1 (help text S.4, note-range).
+// A song with a note below C-1, which a removed player could not hold (help text S.4).
 function lowNote() {
   const s = core.createSong({ title: 'Low', rows: 8, speed: 3 });
   s.samples = [{ name: '', loop: 0, frames: [{ tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 }] }];
@@ -29,11 +27,6 @@ function lowNote() {
 }
 const choice = (files, extra) => model.cleanChoice(Object.assign({ target: 'ZX128', files, own: true }, extra || {}));
 const texts = (lines) => lines.map((l) => l.text);
-const ids = (notes) => notes.map((n) => n.id);
-const other = (form) => (form === 'compact' ? 'stream' : 'compact');
-// The default export plays the one complete player (EXP-044), so the smaller
-// of the two forms a user may ask for is read from the sizes the writer gives.
-const smaller = (sizes) => (sizes.compact <= sizes.stream ? 'compact' : 'stream');
 const withSetting = (setting, fn) => {
   model.useFilesSetting(setting);
   try { return fn(); } finally { model.useFilesSetting(null); }
@@ -48,47 +41,6 @@ describe('the words (help text CB)', () => {
     expect(t('export.form.one-set', { count: 3, n: 1924 })).toBe(`One copy of ${app}'s player for all 3 songs: 1,924 bytes.`);
     ['export.form', 'export.form-help', 'export.form-chosen', 'export.form-cannot', 'export.form.memory', 'export.asm.player', 'settings.song-form', 'settings.form-help']
       .forEach((id) => expect(t(id)).toBe('[' + id + ']'));
-  });
-});
-
-describe('the form asked for, in the writers', () => {
-  const song = pt3('moonlight.pt3');
-  it('the .tap: the form asked for is used even when larger, and says by how much; the smallest form asked for says "as asked"', () => {
-    const sizes = F.exportTap(song, { target: 'ZX128', form: 'compact' }).spectrum.sizes;
-    const smallest = smaller(sizes);
-    const larger = F.exportTap(song, { target: 'ZX128', form: other(smallest) });
-    expect(larger.ok).toBe(true);
-    expect(larger.form).toBe(other(smallest));
-    const note = larger.notes.find((n) => n.id === 'form-chosen');
-    expect(note.values).toEqual({ form: other(smallest), n: sizes[other(smallest)] - sizes[smallest] });
-    const same = F.exportTap(song, { target: 'ZX128', form: smallest });
-    expect(same.form).toBe(smallest);
-    expect(ids(same.notes)).not.toContain('form-chosen');
-    expect(ids(same.notes)).toContain('form-asked');
-  });
-
-  it('the .asm: the same, by player and song together', () => {
-    const plain = F.exportGame(song, { target: 'ZX128', address: 30000, form: 'compact', t: (id) => id });
-    const smallest = smaller(plain.game.sizes);
-    const larger = F.exportGame(song, { target: 'ZX128', address: 30000, form: other(smallest), t: (id) => id });
-    expect(larger.ok).toBe(true);
-    expect(larger.game.form).toBe(other(smallest));
-    const note = larger.notes.find((n) => n.id === 'form-chosen');
-    expect(note.values.form).toBe(other(smallest));
-    expect(note.values.n).toBe(larger.game.sizes[other(smallest)] - larger.game.sizes[smallest]);
-    expect(note.values.n).toBeGreaterThan(0);
-  });
-
-  it('a form that cannot play the song exactly is refused with the reason and the nearest form, never swapped silently', () => {
-    const tap = F.exportTap(lowNote(), { target: 'ZX128', form: 'compact' });
-    expect(tap.ok).toBe(false);
-    expect(tap.id).toBe('export.form-cannot');
-    expect(tap.values).toEqual({ form: 'compact', nearest: 'stream', reason: 'note-range', detail: {} });
-    const asm = F.exportGame(lowNote(), { target: 'ZX128', address: 30000, form: 'compact', t: (id) => id });
-    expect(asm.ok).toBe(false);
-    expect(asm.id).toBe('export.form-cannot');
-    expect(asm.values.nearest).toBe('stream');
-    expect(asm.values.reason).toBe('note-range');
   });
 });
 

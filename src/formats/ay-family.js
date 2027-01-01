@@ -16,9 +16,8 @@
 //     machine: only the song data is;
 //   the song data after it. From version 2.0 (FMT-042) the file is xay.js's:
 //     the machine byte, the one player's song data unchanged and the song
-//     section (writeXay, readXayFile). Before 2.0 it was the compact song
-//     data (compact.js, player-build.js's exportXay, read by xay-read.js),
-//     kept as the compact player's test reference.
+//     section (writeXay, readXayFile). Before 2.0 it held the song data of a
+//     player since removed; xay-read.js refuses such a file with its reason.
 // The machine part, from the machine's row: the chip clock the note
 // table's periods are worked out for, and the frame rate the speed
 // pattern is worked out for (the writer takes both from the row through

@@ -169,7 +169,7 @@ test('Save the WAV: a download where there is no save dialog', PLATFORM, async (
 // The game build's files: Share's two Save buttons never use them. The
 // effect bank is the .tap's too: the one complete player packs a song's
 // effects with it (EXP-044).
-const GAME_FILES = ['src/players/game-bin.js', 'src/players/game-asm.js', 'src/allocator/effect-room.js', 'src/formats/game.js'];
+const GAME_FILES = ['src/allocator/effect-room.js', 'src/formats/game.js'];
 const gameFilesIn = (page) => page.evaluate((files) => files.filter((f) => document.querySelector('script[src$="' + f + '"]')), GAME_FILES);
 
 test('Share and its two Save buttons leave the game files to More formats, and write the same bytes once they are loaded', PLATFORM, async ({ page }) => {

@@ -200,8 +200,8 @@
   function tableOff(sound) { return asTable(sound) ? null : 'sound.view.table.off'; }
   function lanesOff(sound) { return asLanes(sound) ? null : 'sound.view.lanes.off'; }
 
-  // The compact form's size of a sound (compact-player-spec.md sections 6 and 18); tests/unit/ui/sound-lanes-model
-  // checks it against the exporter's own count.
+  // A sound's size as the removed compact form counted it (compact-player-spec.md sections 6 and 18),
+  // kept to choose how a sound is stored; tests/unit/ui/sound-lanes-model holds the counts it gave.
   function laneBytes(lanes) {
     var n = 1;
     NAMES.forEach(function (name) {

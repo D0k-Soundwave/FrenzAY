@@ -77,29 +77,6 @@ function same(actual, expected, what) {
     for (let r = 0; r < 14; r++) if (actual[i][r] !== expected[i][r]) throw new Error(`${what} frame ${i} reg ${r}: got ${actual[i][r]}, the app ${expected[i][r]}`);
   }
 }
-// The first frame Play writes in a .tap run, the unpacking frames left out
-// (as tests/players/planner-compact.test.js finds it): where a block was
-// packed, Start's writes end with Stop's (R7 = #3F, then R8 to R10 = 0;
-// the compact player writes R11 and R12 = 0 before them, the stream player
-// after), and a frame with no writes between Start's and Play's is neither's.
-function firstPlayed(run, tap) {
-  // The one complete player (EXP-044): its own Start writes (player-runs.js).
-  if (tap.form === 'mixed') return firstPlayIndex(run);
-  let first = 0;
-  while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
-  if (!tap.packed) return first;
-  const end = tap.form === 'compact' ? '11:0 12:0 7:63 8:0 9:0 10:0' : '7:63 8:0 9:0 10:0 11:0 12:0';
-  let acc = [];
-  for (let k = first; k < first + 3 && k < run.frameWrites.length; k++) {
-    acc = acc.concat(run.frameWrites[k]);
-    const all = acc.map((x) => x.reg + ':' + x.value).join(' ');
-    if (!(all + ' ').includes(end + ' ')) continue;
-    first = all.endsWith(end) ? k + 1 : k;
-    break;
-  }
-  while (first < run.frameWrites.length && !run.frameWrites[first].length) first++;
-  return first;
-}
 const built = {};
 const songOf = (def) => (built[def.id] = built[def.id] || S.buildStarterTune(def));
 const tuneDef = (blocks, more) => Object.assign({ id: 't', key: 'C', tempo: 125, kit: 'rockKit', time: '4/4',
@@ -473,20 +450,18 @@ function tuneTests(def) {
     });
 
     MACHINES.forEach((machine) => {
-      it(`exports exactly on the ${machine}: the .xay, the compact form and the .tap play every frame as the app`, () => {
+      it(`exports exactly on the ${machine}: the .xay and the .tap play every frame as the app`, () => {
         const song = songOf(def);
         const want = appFrames(model.songFor(song, machine));
         const made = model.makeFiles(song, model.cleanChoice({ target: machine, files: ['xay'], own: true }), { untitled: 'Song' });
         expect(made.errors).toEqual([]);
         // The .xay 2.0 plays its song data on the one complete player (FMT-042).
         same(xayFrames(made.files[0].bytes, machine, want.length).frames, want, `${def.id} .xay on the ${machine}`);
-        const c = F.buildCompact(song, { target: machine });
-        expect(c.ok).toBe(true);
-        same(c.frames, want, `${def.id} compact form on the ${machine}`);
         const t = F.exportTap(song, { target: machine, name: 'tune' });
         expect(t.ok).toBe(true);
         const run = z80.runTap(t.bytes, { model: MODEL[machine], frames: want.length + 20 });
-        same(run.frames.slice(firstPlayed(run, t)), want, `${def.id} .tap on the ${machine}`);
+        expect(t.form).toBe('mixed');
+        same(run.frames.slice(firstPlayIndex(run)), want, `${def.id} .tap on the ${machine}`);
       });
     });
   });

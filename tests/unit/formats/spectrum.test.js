@@ -1,19 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A song made ready for a 128K or Pentagon: the player and the data, the
-// one complete player (EXP-044); the compact and stream forms as references.
+// one complete player (EXP-044).
 // REQ: EXP-001, EXP-004, EXP-008, FMT-003, ENG-010, ENG-011.
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
-const { songWith } = require('../../helpers/compact-songs.js');
 const { fixture, pt3 } = require('../../helpers/golden-songs.js');
 
 const App = load('src/formats/pt3.js');
-load('src/formats/stream.js');
-load('src/formats/compact.js');
 load('src/players/index.js');
-load('src/players/stream-bin.js');
-load('src/players/compact-bin.js');
-load('src/players/compact-lite-bin.js');
 load('src/formats/spectrum.js');
 const { buildSpectrum } = App.formats;
 const core = App.core;
@@ -21,60 +15,12 @@ const core = App.core;
 // Every Spectrum export plays the one complete player (EXP-044).
 load('src/formats/mixed.js');
 
-describe('the full or the lite compact player (section 10.4)', () => {
-  // The compact and stream players stay as test-only references (EXP-044):
-  // each build here names its form.
-  // The file held the prebuilt lite or full player. Since M5.9 (EXP-011)
-  // it holds that player trimmed to the song (playerBuild), never larger;
-  // player and playerKey still name the one it is trimmed from.
-  it('a song using none of #E1 to #E5 gets the lite player, and its size counts the lite player', () => {
-    const r = buildSpectrum(pt3('moonlight.pt3'), { form: 'compact', target: 'ZX128' });
-    expect(r.form).toBe('compact');
-    expect(r.player).toBe('lite');
-    expect(r.playerKey).toBe('compactLite');
-    const lite = r.playerBuild;
-    // Since M5.11 the player may carry XAY 1.5 parts where the whole, player
-    // and data, comes out smaller than the prebuilt lite player and the plain data.
-    const plain = App.formats.buildCompact(pt3('moonlight.pt3'), { form: 'compact', target: 'ZX128' }).data.length;
-    expect(r.bytes).toBeLessThan(App.players.compactLite.size + plain + 1);
-    expect(r.bytes).toBe(lite.size + r.code.length - lite.size);
-    expect(Array.from(r.code.slice(0, lite.size))).toEqual(Array.from(lite.bytes));
-    expect(r.entries.play).toBe(lite.labels.play);
-    expect(r.sizes.compact).toBe(r.bytes);
-  });
-
-  it('a song using any of them gets the full player', () => {
-    const r = buildSpectrum(pt3('proper_summer.pt3'), { form: 'compact', target: 'ZX128' });
-    expect(r.form).toBe('compact');
-    expect(r.player).toBe('full');
-    expect(r.playerKey).toBe('compact');
-    expect(r.playerBuild.size).toBeLessThan(App.players.compact.size + 1);
-    expect(Array.from(r.code.slice(0, r.playerBuild.size))).toEqual(Array.from(r.playerBuild.bytes));
-  });
-
-  it('the stream form names no compact player', () => {
-    expect(buildSpectrum(fixture('tones'), { form: 'stream', target: 'ZX128' }).player).toBe(null);
-  });
-});
-
-// Retired with the choice of form (EXP-044): every .tap plays the one complete
-// player, so the smaller of the compact and stream forms is no longer kept.
-
 describe('the fallback (section 12)', () => {
   // Retired with the choice of form (EXP-044): a song with parts is no longer
   // sent to the stream form; the complete player plays it.
 
   // Retired with the choice of form (EXP-044): a note below C-1 is no longer
   // sent to the stream form; the complete player plays it.
-
-  it('every reason the compact form gives has an id, and its values', () => {
-    const many = songWith(core, { A: { 0: { note: 60 } } });
-    many.samples[0] = core.instrumentForm.withLines(many.samples[0], Array.from({ length: 65 }, () => ({ tone: true, noise: false, env: false, volume: 9, pitch: 0, noiseOffset: 0, volumeSlide: 0 })), 0);
-    const m = App.formats.buildCompact(many, { target: 'ZX128' });
-    expect(m.reasonId).toBe('sound-long');
-    expect(m.reasonValues).toEqual({ n: 0 });
-    expect(m.reason).toBe('instrument 0 is longer than 64 lines');
-  });
 
   it('a song too long for one block below #C000 goes into memory banks', () => {
     const song = core.createSong({ rows: 64, speed: 1 });
@@ -191,9 +137,7 @@ describe('purity (section 12)', () => {
       // The player in the file: since M5.9 the one trimmed to the song.
       const bytes = r.playerBuild.bytes;
       expect(Array.from(r.code.subarray(0, bytes.length))).toEqual(Array.from(bytes));
-      // The data as chosen with XAY 1.5's items (since M5.11, formats.bestCompact).
-      const data = r.form === 'compact' ? App.formats.bestCompact(s, { target }).built.data : null;
-      if (data) expect(Array.from(r.code.subarray(bytes.length))).toEqual(Array.from(data));
+      expect(r.form).toBe('mixed');
       const text = Buffer.from(r.code).toString('latin1');
       for (const word of ['title', 'Someone', 'GPL', 'icence', 'icense', 'http', 'opyright']) expect(text).not.toContain(word);
     }

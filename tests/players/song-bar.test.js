@@ -212,8 +212,8 @@ function longStream() {
 const CASES = [
   // a looping song shorter than 174 frames once through: several columns a frame
   ['tones (loops, 96 frames once)', () => fixture('tones'), {}],
-  ['summer.pt3 (compact)', () => pt3('summer.pt3'), { form: 'compact' }],
-  ['summer.pt3 (stream)', () => pt3('summer.pt3'), { form: 'stream' }],
+  ['summer.pt3', () => pt3('summer.pt3'), {}],
+  ['summer.pt3, its song at 50,000', () => pt3('summer.pt3'), { songAddress: 50000 }],
   ['moonlight.pt3, played once', () => once(pt3('moonlight.pt3')), {}],
   ['a stream in the memory banks', longStream, {}],
   ['the song apart at 50,000 (Pro placement)', () => pt3('summer.pt3'), { songAddress: 50000 }],
@@ -654,7 +654,6 @@ describe('the game exports', () => {
     let n = 0;
     for (const key of Object.keys(before)) {
       const [song, target, way] = key.split(' ');
-      if (F.forgetCompactData) F.forgetCompactData();
       const r = F.exportGame(songs[song], Object.assign({ target, t, title: 'x' }, ways[way]));
       const got = { asm: sha(r.asm), bin: sha(r.bin), song: r.song ? sha(r.song.bin || r.song) : null };
       expect(got, key).toEqual(before[key]);

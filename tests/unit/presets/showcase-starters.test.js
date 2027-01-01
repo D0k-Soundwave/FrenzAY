@@ -5,8 +5,8 @@
 // lead flutters on and off and falls away on three phrase ends (a tone
 // slide); Drum and bass's long Bass notes sink (a buzz slide). Notes,
 // chords, tempo and form are as before; every frame of Demo tune's lead is
-// as loud as before; PT3 and the compact form play every frame the same on
-// the 128K and the Pentagon. A starter bar marks a note 'E4:2!name' with
+// as loud as before; PT3 plays every frame the same and the one complete
+// player takes each, on the 128K and the Pentagon. A starter bar marks a note 'E4:2!name' with
 // the tune's own mark (start-model.js).
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
@@ -146,14 +146,15 @@ describe('the three showcase starters use the scene\'s features', () => {
 
   for (const id of ['demoTune', 'gameLoop', 'drumAndBass']) {
     for (const machine of MACHINES) {
-      it(`${id} on the ${machine === 'ZX128' ? '128K' : 'Pentagon'}: PT3 and the compact form play every frame the same`, () => {
+      it(`${id} on the ${machine === 'ZX128' ? '128K' : 'Pentagon'}: PT3 plays every frame the same and the one complete player takes it`, () => {
         const cut = core.loopCut(App.ui.exportModel.songFor(S.buildStarterTune(defOf(id)), machine));
         const r = F.exportPT3Any(cut);
         expect(r.ok).toBe(true);
         const back = F.importPT3(r.bytes);
         const want = core.sequenceSong(core.withInstrumentEnvelopes(cut)).chips[0];
         expect(F.comparePT3Frames(want, core.sequenceSong(back.song).frames, r.tuning ? r.tuning.largestCents : 0).exact).toBe(want.length);
-        expect(F.fitCompactSong(cut).ok).toBe(true);
+        const g = F.buildGame(cut, { target: machine });
+        expect(g.ok, g.id).toBe(true);
       });
     }
   }

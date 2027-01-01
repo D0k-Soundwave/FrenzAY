@@ -7,8 +7,7 @@
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const App = load('src/ui/export-model.js');
-for (const f of ['src/formats/stream.js', 'src/formats/compact.js', 'src/players/index.js', 'src/players/game-bin.js',
-  'src/players/game-asm.js', 'src/formats/game.js', 'src/ui/strings-export-en.js']) load(f);
+for (const f of ['src/formats/mixed.js', 'src/players/index.js', 'src/formats/game.js', 'src/ui/strings-export-en.js']) load(f);
 const model = App.ui.exportModel;
 const { createSong } = App.core;
 const t = App.ui.t;

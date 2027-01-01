@@ -8,7 +8,6 @@
 // [P: compact-player-spec.md 18.1, 19.1].
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
-load('src/formats/compact.js');
 const App = load('src/ui/sound-lanes-model.js');
 const core = App.core;
 const M = App.ui.soundLanesModel;
@@ -154,23 +153,25 @@ describe('lanes and tables', () => {
     expect(M.storedForm(wide)).toBe('lanes');
     expect(M.settle(wide)).toBe(wide);
   });
-  it('counts bytes as the compact form does', () => {
+  // The counts the compact form's own count gave for these sounds when it
+  // was removed (EXP-044; the last run of this test against it, 1 January
+  // 2027); the figure keeps choosing how a sound is stored (storedForm).
+  it('counts bytes as the removed compact form did', () => {
     const sounds = [
       { name: 'a', lanes: { volume: lane([{ volume: 15 }, { volume: 8 }], 0) } },
       { name: 'b', lanes: { pitch: lane([0, 1, 2, 3], 1), noise: lane([1, 2, 3]), switches: lane([{ tone: true }, { noise: true }, { buzz: true }], 0) } },
       { name: 'c', lanes: { shape: lane([8, null, null], 0), buzz: lane([0, 3], 0), volume: lane([{ volume: 3, slide: 1 }]) } }
     ];
-    const bytes = App.formats.compactInternals.soundBytes;
-    for (const s of sounds) expect(M.laneBytes(s.lanes)).toBe(bytes(s).length);
+    expect(sounds.map((s) => M.laneBytes(s.lanes))).toEqual([5, 19, 12]);
     const t = { name: 't', loop: 1, frames: [
       { tone: true, noise: false, env: false, volume: 15, pitch: 0, noiseOffset: 0, volumeSlide: 0 },
       { tone: true, noise: true, env: false, volume: 12, pitch: 3, noiseOffset: 2, volumeSlide: 1, pitchAccumulates: true }] };
-    expect(M.tableBytes(t)).toBe(bytes(t).length);
+    expect(M.tableBytes(t)).toBe(10);
     t.frames[1].pitch = 0;
     t.frames[1].pitchAccumulates = false;
-    expect(M.tableBytes(t)).toBe(bytes(t).length);
+    expect(M.tableBytes(t)).toBe(6);
     const plain = { name: 'p', loop: 0, frames: [t.frames[0]] };
-    expect(M.tableBytes(plain)).toBe(bytes(plain).length);
+    expect(M.tableBytes(plain)).toBe(3);
   });
   it('an edit in Table view that breaks the lane pattern gives the shortest lanes for the same frames', () => {
     const lanesSound = { name: 'x', lanes: { volume: lane([{ volume: 15 }, { volume: 9 }, { volume: 9 }, { volume: 5 }], 1), pitch: lane([0, 4, 0, -4, 0, 4], 0), shape: lane([8, null], 0) } };

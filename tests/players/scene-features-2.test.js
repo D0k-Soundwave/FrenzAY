@@ -10,7 +10,7 @@
 'use strict';
 const { describe, it, expect, load } = require('../helpers/harness.js');
 const z80 = require('../helpers/z80-harness.js');
-const { same, playsTap } = require('../helpers/player-runs.js');
+const { same, playsTap, playsXay, xayFrames } = require('../helpers/player-runs.js');
 const simple = require('../helpers/simple-songs.js');
 const { appFrames } = require('../helpers/golden-songs.js');
 
@@ -18,7 +18,6 @@ load('src/identity.js');
 load('src/ui/strings-en.js');
 load('src/ui/strings-export-en.js');
 const App = load('src/formats/game.js');
-load('src/formats/compact-fit.js');
 load('src/formats/wav.js');
 load('src/presets/sound-library.js');
 const F = App.formats;
@@ -67,23 +66,9 @@ describe('a Simple song with portamento in steps, a volume slide and accumulatin
       expect(less((x) => { x.patterns[0].parts.tune.forEach((n) => delete n.portamento); x.patterns[0].parts.bass.forEach((n) => delete n.portamento); })).toBe(false);
       expect(less((x) => require('../helpers/song-held.js').changeSound(core, x, 'tune', (st) => { delete st.volumeSlide; }))).toBe(false);
       expect(less((x) => require('../helpers/song-held.js').changeSound(core, x, 'chords', (st) => { delete st.toneOffsets; }))).toBe(false);
-      // The compact form, by the player's rules, and its song of cells.
-      const fit = F.fitCompactSong(song);
-      expect(fit.ok).toBe(true);
-      same(core.sequenceSong(fit.song).frames, core.sequenceSong(song).frames, 'song of cells');
-      const built = F.buildCompact(song, { target: machine });
-      expect(built.ok).toBe(true);
-      same(built.frames, want, 'compact form');
-      // .xay
-      const x = F.exportXay(song, { target: machine });
-      expect(x.ok).toBe(true);
-      const back = F.readXay(x.bytes);
-      expect(back.ok).toBe(true);
-      same(F.playCompact(back.data, want.length, null, null, back.layout), want, `.xay on the ${machine}`);
-      // .tap: the form kept, the compact form and the stream form, in the Z80 core.
+      // .xay and .tap, both by the one complete player (EXP-044), the .tap in the Z80 core.
+      playsXay(song, machine);
       playsTap(song, machine);
-      expect(playsTap(song, machine, 'compact').form).toBe('compact');
-      expect(playsTap(song, machine, 'stream').form).toBe('stream');
       // The game binary, called as a game calls it, and its .asm.
       const g = F.buildGame(song, { target: machine, address: 32768, player: 'smallest' });
       expect(g.ok).toBe(true);
@@ -93,13 +78,17 @@ describe('a Simple song with portamento in steps, a volume slide and accumulatin
       const asm = F.exportGame(song, { target: machine, binary: false, t: App.ui.t });
       expect(asm.ok).toBe(true);
       expect(new TextDecoder().decode(asm.asm).length > 0).toBe(true);
-      // WAV is written from the frames playback plays: the same bytes as
-      // from the song of cells that plays them.
-      const opts = core.soundOf(song);
-      const w1 = F.exportWAV(core.sequenceSong(song).frames, opts);
-      const w2 = F.exportWAV(core.sequenceSong(fit.song).frames, opts);
-      expect(w1.ok && w2.ok).toBe(true);
-      expect(Buffer.from(w1.bytes).equals(Buffer.from(w2.bytes))).toBe(true);
+      // Two routes to one WAV (rule 7): the frames playback plays, and the
+      // one player's .xay played on the Z80 core (xayFrames), the same bytes.
+      const heard = core.sequenceSong(song).frames;
+      const w1 = F.exportWAV(heard, core.soundOf(song));
+      expect(w1.ok).toBe(true);
+      const xw = F.writeXay(song, { target: machine });
+      expect(xw.ok).toBe(true);
+      const w2 = F.exportWAV(xayFrames(xw.bytes, machine, heard.length).frames, core.soundOf(song));
+      expect(w2.ok).toBe(true);
+      expect(w2.bytes.length).toBe(w1.bytes.length);
+      expect(Buffer.from(w2.bytes).equals(Buffer.from(w1.bytes)), 'the WAV of the Z80 run').toBe(true);
     });
   });
 });

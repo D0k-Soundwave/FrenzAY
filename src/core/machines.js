@@ -173,7 +173,7 @@
   function figures(more) { return Object.assign({}, SPECTRUM_FIGURES, more); }
   var TURBOSOUND = [{ name: 'TurboSound', chips: 2, select: { port: 0xFFFD, values: [0xFF, 0xFE] } }];
   var MEMORY_128K = { ram: 131072, banks: 8, bankBytes: 16384, romTop: 16384 };
-  var SPECTRUM_EXPORT = { pipeline: 'spectrum', containers: ['tap', 'tzx'], files: SPECTRUM_FILES, formats: ['xay'], formatLetter: 'X', players: ['compact', 'stream'],
+  var SPECTRUM_EXPORT = { pipeline: 'spectrum', containers: ['tap', 'tzx'], files: SPECTRUM_FILES, formats: ['xay'], formatLetter: 'X', players: ['mixed'],
     storage: ['DivMMC', 'DivIDE'], chipAddOns: TURBOSOUND, chipAccess: SPECTRUM_PORTS, stereo: 'song', timers: [], settingsRegisters: [] };
   function spectrum(row) {
     var copy = JSON.parse(JSON.stringify(SPECTRUM_EXPORT));

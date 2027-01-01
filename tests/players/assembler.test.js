@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The app's own Z80 assembler (src/formats/z80asm.js), which builds each
-// export's player with only the parts its song uses (EXP-011, roadmap
-// M5.9) at the address chosen (EXP-013), from the players' sources in
-// src/players/sources.js. Judged against hand-worked encodings from the Z80
-// instruction set, against the prebuilt players, and against sjasmplus
-// (when installed) on many builds. REQ: EXP-008, EXP-011, EXP-013, LIC-005.
+// export's one complete player (EXP-044) and its helpers (the bank loader,
+// the unpacker, the bank stub and the song bar) at the address chosen
+// (EXP-013), from the players' sources in src/players/sources.js. Judged
+// against hand-worked encodings from the Z80 instruction set, against the
+// prebuilt bank loader, and against sjasmplus (when installed) on each
+// source's builds; the one player's own builds against sjasmplus are
+// mixed-player.test.js. REQ: EXP-008, EXP-013, EXP-044, LIC-005.
 // REUSE-IgnoreStart
 // (lines below mention licence tags as text, not as this file's licence)
 'use strict';
@@ -15,12 +17,7 @@ const z80 = require('../helpers/z80-harness.js');
 const App = load('src/formats/z80asm.js');
 load('src/players/index.js');
 load('src/players/sources.js');
-load('src/players/stream-bin.js');
-load('src/players/compact-bin.js');
-load('src/players/compact-lite-bin.js');
 load('src/players/banks-bin.js');
-load('src/players/game-bin.js');
-load('src/players/game-asm.js');
 const asm = App.formats.z80asm;
 const players = App.players;
 const bp = require('../../scripts/build-players.js');
@@ -151,54 +148,30 @@ describe('instructions, as the Z80 encodes them', () => {
   });
 });
 
-describe('the players built in the app are the prebuilt players', () => {
+describe('the player built in the app is the prebuilt player', () => {
   const S = players.sources;
-  const program = (key, defines) => asm.assemble(S[key], { defines: defines || [] });
-  it('the program builds: stream, compact, lite compact (its five rarer effects left out) and the bank loader', () => {
-    const lite = bp.PLAYERS.find((p) => p.key === 'compactLite').defines;
-    for (const [key, src, defines] of [['stream', 'stream', []], ['compact', 'compact', []], ['compactLite', 'compact', lite], ['banks', 'banks', []]]) {
-      const made = program(src, defines);
-      const p = players[key];
-      expect(made.origin, key).toBe(p.origin);
-      expect(hex(made.bytes.subarray(0, p.size)), key).toBe(hex(players.bytesOf(p)));
-      for (const [name, at] of Object.entries(p.labels)) expect(made.labels[name], key + ' ' + name).toBe(at);
-    }
-  });
-
-  it('every game build, at its origin and with its working memory, and placed elsewhere', () => {
-    for (const g of bp.GAME) {
-      const p = players.game[g.key];
-      for (const [origin, work] of [[p.origin, p.work], [33333, 0xd000], [24576 + 1234, 0xe100]]) {
-        const d = { GAME: true, ORIGIN: origin, WORK: work };
-        g.defines.forEach((n) => { d[n] = true; });
-        const made = asm.assemble(S[g.player === 'stream' ? 'stream' : 'compact'], { defines: d });
-        expect(hex(made.bytes.subarray(0, p.size)), g.key + ' at ' + origin).toBe(hex(players.placeGame(p, origin, work)));
-      }
-    }
-  });
-
-  it('the .asm text of every game build is the one the export has carried (help text S.5, game-export.md section 4)', () => {
-    for (const g of bp.GAME) {
-      const p = players.game[g.key];
-      const lines = asm.portable(S[g.player === 'stream' ? 'stream' : 'compact'], { defines: ['GAME'].concat(g.defines), rename: bp.RENAME });
-      expect(lines.join('\n'), g.key).toBe(players.gameAsmText(p));
-    }
+  it('the bank loader\'s program build', () => {
+    const made = asm.assemble(S.banks, { defines: [] });
+    const p = players.banks;
+    expect(made.origin).toBe(p.origin);
+    expect(hex(made.bytes.subarray(0, p.size))).toBe(hex(players.bytesOf(p)));
+    for (const [name, at] of Object.entries(p.labels)) expect(made.labels[name], 'banks ' + name).toBe(at);
   });
 
   it('sources.js is the players\' sources without their comments, written by the build script', () => {
     const text = readFileSync('src/players/sources.js', 'utf8');
     expect(text).toMatch(/^\/\/ SPDX-License-Identifier: 0BSD/);
-    for (const [key, file] of [['compact', 'compact.asm'], ['stream', 'stream.asm'], ['banks', 'banks.asm']]) {
+    for (const [key, file] of [['banks', 'banks.asm'], ['mixed', 'mixed.asm'], ['unpack', 'unpack.asm'], ['bankStub', 'bank-stub.asm'], ['bar', 'bar.asm']]) {
       expect(S[key], key).toBe(bp.sourceText(file));
       expect(S[key]).not.toMatch(/;/);
     }
   });
 });
 
-describe('against sjasmplus, on many builds (when it is installed)', () => {
+describe('against sjasmplus, on each source\'s builds (when it is installed)', () => {
   const head = (d) => Object.keys(d).map((k) => '        define  ' + k + (d[k] === true ? '' : ' ' + d[k]) + '\n').join('');
   const same = (file, key, d) => {
-    const want = z80.assemble(head(d) + readFileSync('src/players/' + file, 'utf8'));
+    const want = z80.assemble(head(d) + readFileSync('src/players/' + file, 'utf8'), { includeDir: require('node:path').resolve('src/players') });
     const got = asm.assemble(players.sources[key], { defines: d });
     expect(hex(got.bytes), file + ' ' + JSON.stringify(d)).toBe(hex(want.bytes));
     for (const [name, v] of Object.entries(want.labels)) expect(got.labels[name] >>> 0, file + ' ' + name).toBe(v >>> 0);
@@ -212,42 +185,13 @@ describe('against sjasmplus, on many builds (when it is installed)', () => {
     for (const [name, v] of Object.entries(want.labels)) expect(got.labels[name] >>> 0, name).toBe(v >>> 0);
   });
 
-  it('every switch of the compact player on its own, in the program and the game build', () => {
+  it('the bank loader, the unpacker, the bank stub and the song bar, each with the names the exporter defines', () => {
     if (!z80.haveAssembler('the app assembler against sjasmplus')) return;
-    for (const n of bp.COMPACT_SWITCHES) {
-      same('compact.asm', 'compact', { [n]: true });
-      same('compact.asm', 'compact', { GAME: true, EVENTS: true, ORIGIN: 33333, WORK: 0xd000, [n]: true });
-    }
-  });
-
-  it('120 combinations of the compact player\'s switches and parts, at addresses chosen at random', () => {
-    if (!z80.haveAssembler('the app assembler against sjasmplus')) return;
-    let seed = 20261125;
-    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-    for (let k = 0; k < 120; k++) {
-      const d = {};
-      bp.COMPACT_SWITCHES.forEach((n) => { if (rnd() < 0.4) d[n] = true; });
-      if (rnd() < 0.5) {
-        d.GAME = true;
-        if (rnd() < 0.5) d.EVENTS = true;
-        if (rnd() < 0.5) d.VOLUME = true;
-        d.ORIGIN = 16384 + Math.floor(rnd() * 40000);
-        d.WORK = 0xc000 + 256 * Math.floor(rnd() * 60);
-      }
-      same('compact.asm', 'compact', d);
-    }
-  });
-
-  it('every combination of the stream player\'s switches and parts', () => {
-    if (!z80.haveAssembler('the app assembler against sjasmplus')) return;
-    const names = bp.STREAM_SWITCHES.concat(['GAME', 'EVENTS', 'VOLUME']);
-    for (let mask = 0; mask < 1 << names.length; mask++) {
-      const d = {};
-      names.forEach((n, i) => { if (mask & (1 << i)) d[n] = true; });
-      if (!d.GAME && (d.EVENTS || d.VOLUME)) continue;
-      if (d.GAME) { d.ORIGIN = 40000; d.WORK = 0xe000; }
-      same('stream.asm', 'stream', d);
-    }
+    for (const d of [{}, { PACKED: true, ORIGIN: players.banks.origin, PLAYER: 0x6000 }, { CHECK128: true }]) same('banks.asm', 'banks', d);
+    for (const d of [{ ORIGIN: 40000, FROM_BC: true, DEST: 24576, GO: 24576 }, { ORIGIN: 40000, PACKED: 39000, DEST: 24576, GO: 24576 },
+      { ORIGIN: 40000, FROM_BC: true, DEST: 24576, GO: 24576, COPY: 100 }]) same('unpack.asm', 'unpack', d);
+    for (const d of [{}, { SONG_ADDR: true }, { SONG_SET: true }]) same('bank-stub.asm', 'bankStub', d);
+    for (const d of [{}, { DIGITS2: true }, { DIGITS4: true, ORIGIN: 41234 }]) same('bar.asm', 'bar', d);
   });
 });
 // REUSE-IgnoreEnd

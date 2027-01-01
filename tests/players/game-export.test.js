@@ -13,8 +13,7 @@ const z80 = require('../helpers/z80-harness.js');
 const { fixture, pt3 } = require('../helpers/golden-songs.js');
 
 const App = load('src/formats/pt3.js');
-for (const f of ['src/formats/compact.js', 'src/formats/stream.js', 'src/players/index.js', 'src/players/game-bin.js',
-  'src/players/game-asm.js', 'src/formats/game.js']) load(f);
+for (const f of ['src/formats/mixed.js', 'src/players/index.js', 'src/formats/game.js']) load(f);
 const { buildGame } = App.formats;
 const core = App.core;
 

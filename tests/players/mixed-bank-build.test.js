@@ -26,8 +26,6 @@ load('src/ui/strings-en.js');
 load('src/ui/strings-export-en.js');
 load('src/formats/mixed.js');
 load('src/players/index.js');
-load('src/players/game-bin.js');
-load('src/players/game-asm.js');
 load('src/formats/game.js');
 load('src/core/effect-design.js');
 load('src/core/effect-notes.js');
@@ -229,6 +227,45 @@ describe('the bank build on the one complete player (15.6, EXP-044)', () => {
       expect(got.game).toEqual(direct.game);
     });
   }
+
+  // With effects (EXP-017): the stub's cost on every Play call, an effect
+  // playing or not, is the T the time model adds, and the slowest frame
+  // counts it; a stub broken on purpose (its Effect entry sent to Play) is
+  // caught by the frames.
+  it('with effects: every Play call through the stub costs the stub\'s T more than the player called directly, and the slowest frame counts it; a stub with its Effect jump sent to Play is caught', () => {
+    const EFFECTS = [
+      { id: 'slide', name: 'slide', frames: [0, 1, 2, 3, 4, 5].map((k) => ({ volume: 15 - k, tone: 200 + 10 * k })) },
+      { id: 'hiss', name: 'hiss', frames: [3, 4, 5, 6, 8].map((n, k) => ({ volume: 12 - k, noise: n })) }
+    ];
+    const s = F.songOnMachine(JSON.parse(JSON.stringify(song('starter blues'))), 'ZX128');
+    s.effects = EFFECTS;
+    for (const fade of [false, true]) {
+      const r = F.buildGame(s, { target: 'ZX128', form: 'mixed', bank: 4, stubAddress: 32768, fade });
+      expect(r.ok).toBe(true);
+      expect(r.effects.count).toBe(2);
+      const plain = F.buildGame(s, { target: 'ZX128', form: 'mixed', address: r.address, work: r.work, fade });
+      expect(Array.from(r.bin)).toEqual(Array.from(plain.bin));
+      const calls = { 5: [1], 30: [2], 33: [1] };
+      const got = playStub(r, 'ZX128', 60, { calls });
+      const direct = playDirect(Object.assign({}, plain, { bank: 4 }), 'ZX128', 60, { calls });
+      for (let k = 0; k < 60; k++) if (got.times[k] - direct.times[k] !== r.stub.t) throw new Error(`Play ${k}${fade ? ' (fade)' : ''}: ${got.times[k] - direct.times[k]} T more through the stub, the model says ${r.stub.t}`);
+      expect(got.game).toEqual(direct.game);
+      expect(r.slowestT).toBe(plain.slowestT + r.stub.t);
+    }
+    const r = F.buildGame(s, { target: 'ZX128', form: 'mixed', bank: 4, stubAddress: 32768 });
+    const p = core.sequenceSong(s);
+    const b = { played: p, loops: !p.playsOnce, effects: s.effects, ranges: s.effects.map(() => null), fx: r.mixed.effects, where: F.effectListsFor(s, p, {}), table: F.fullNoteTable(s) };
+    const calls = schedule(b, 0, 7, 60);
+    const ref = reference(b, 60, calls);
+    sameFrames(playStub(r, 'ZX128', 60, { calls }).frames, ref.frames, 'the stub as built');
+    const at = r.entries.effect - r.stub.address;
+    expect(r.stub.bytes[at]).toBe(0xc3);
+    const bytes = Uint8Array.from(r.stub.bytes);
+    bytes[at + 1] = r.entries.play & 0xff;
+    bytes[at + 2] = r.entries.play >> 8;
+    const broken = Object.assign({}, r, { stub: Object.assign({}, r.stub, { bytes }) });
+    expect(() => sameFrames(playStub(broken, 'ZX128', 60, { calls }).frames, ref.frames, 'Effect sent to Play')).toThrow();
+  });
 
   it('an effect of changeable pitch: the shift given in B reaches the player through the stub (the frames as the player called directly with the same B)', () => {
     const s = F.songOnMachine(JSON.parse(JSON.stringify(song('starter blues'))), 'ZX128');

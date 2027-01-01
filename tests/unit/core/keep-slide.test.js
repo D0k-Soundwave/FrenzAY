@@ -5,8 +5,8 @@
 // when a note is changed without its sample; set by the SQT import only.
 // The cell field is `keepSlide: true` (left out when off), on a note
 // number only. The sequencer keeps the amount; the slide itself goes on
-// only where the cell names it again. The compact form and the PT3 cells
-// path hold it as copies of the note's sound carrying the kept amount
+// only where the cell names it again. The one player plays it as the
+// app's frames; the PT3 cells path holds it as copies of the note's sound carrying the kept amount
 // (core.keptSlidesAsSounds), only where every frame plays the same; a
 // project file with it is written in layout 8. A song without it plays as
 // before.
@@ -14,8 +14,8 @@
 const heldSong = (s) => require('../../helpers/song-held.js').held(global.App.core, s);
 const { describe, it, expect, load, gridOf } = require('../../helpers/harness.js');
 const App = load('src/formats/pt3.js');
-for (const f of ['src/formats/pt3-fit.js', 'src/formats/stream.js', 'src/players/index.js', 'src/players/stream-bin.js', 'src/players/compact-bin.js',
-  'src/players/compact-lite-bin.js', 'src/formats/compact.js', 'src/formats/spectrum.js']) load(f);
+for (const f of ['src/formats/pt3-fit.js', 'src/formats/mixed.js', 'src/players/index.js', 'src/formats/spectrum.js', 'src/formats/game.js']) load(f);
+const { playsGame } = require('../../helpers/player-runs.js');
 const core = App.core;
 const formats = App.formats;
 
@@ -143,16 +143,13 @@ describe('keep the slide: held as copies of the sound', () => {
 });
 
 describe('keep the slide: the exports', () => {
-  it('the compact form holds it, every frame as the app', () => {
-    const s = song(true);
-    const built = formats.buildCompact(s, { target: 'ZX128' });
-    expect(built.ok).toBe(true);
+  it('the one player plays it, every frame as the app, in the Z80 core', () => {
+    playsGame(song(true), 'ZX128');
   });
-  it('the compact form refuses one it cannot hold, saying so, rather than play it wrong', () => {
+  it('the one player plays one no copy of the sound can hold (a sound whose pitch accumulates), every frame as the app', () => {
     const s = song(true, (x) => { x.samples[0].frames = [{ tone: true, noise: false, env: false, volume: 15, pitch: 1, noiseOffset: 0, volumeSlide: 0, pitchAccumulates: true }]; });
-    const built = formats.buildCompact(s, { target: 'ZX128' });
-    expect(built.ok).toBe(false);
-    expect(built.reasonId).toBe('differs');
+    expect(core.keptSlidesAsSounds(s)).toBe(null);
+    playsGame(s, 'ZX128');
   });
   it('PT3 holds it as copies of the sound, read back playing every frame as the app (apart from PT3 note table tuning, the same as the song without it)', () => {
     const s = song(true);

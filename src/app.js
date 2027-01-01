@@ -173,22 +173,22 @@
       // report's wording.
       musicxml: Object.freeze(['src/ui/dialogs.js', 'src/formats/zip.js', 'src/formats/musicxml.js', 'src/analysis/index.js', 'src/analysis/dsp.js', 'src/optimise/index.js', 'src/optimise/range-tuning.js', 'src/engine/threads.js', 'src/optimise/balance.js', 'src/conversion/index.js', 'src/conversion/midi-song.js', 'src/formats/import-steps.js', 'src/ui/strings-musicxml-en.js']),
       // The status bar's Player time and Song size: the writers of the Export dialog without its words and styles.
-      figures: Object.freeze(['src/analysis/index.js', 'src/analysis/dsp.js', 'src/formats/index.js', 'src/formats/bars.js', 'src/formats/pt3-tables.js', 'src/formats/pt3.js', 'src/formats/pt3-fit.js', 'src/formats/psg.js', 'src/formats/lha.js', 'src/formats/ym.js', 'src/formats/vgm.js', 'src/engine/threads.js', 'src/formats/wav.js', 'src/formats/stems.js', 'src/formats/stream.js', 'src/formats/compact.js', 'src/formats/compact-fit.js', 'src/players/index.js', 'src/players/stream-bin.js', 'src/players/compact-bin.js', 'src/players/compact-lite-bin.js', 'src/players/banks-bin.js', 'src/formats/z80asm.js', 'src/players/sources.js', 'src/formats/ay-family.js', 'src/formats/player-build.js', 'src/formats/xay-read.js', 'src/formats/pack.js', 'src/formats/spectrum.js', 'src/core/song-shape.js', 'src/presets/tape-screen.js', 'src/formats/tap.js', 'src/formats/frame-time.js', 'src/players/game-bin.js', 'src/players/game-asm.js', 'src/allocator/effect-room.js', 'src/formats/effect-bank.js', 'src/formats/mixed.js', 'src/formats/game.js', 'src/formats/xay-reference.js', 'src/formats/xay.js']),
+      figures: Object.freeze(['src/analysis/index.js', 'src/analysis/dsp.js', 'src/formats/index.js', 'src/formats/bars.js', 'src/formats/pt3-tables.js', 'src/formats/pt3.js', 'src/formats/pt3-fit.js', 'src/formats/psg.js', 'src/formats/lha.js', 'src/formats/ym.js', 'src/formats/vgm.js', 'src/engine/threads.js', 'src/formats/wav.js', 'src/formats/stems.js', 'src/players/index.js', 'src/players/banks-bin.js', 'src/formats/z80asm.js', 'src/players/sources.js', 'src/formats/ay-family.js', 'src/formats/xay-read.js', 'src/formats/pack.js', 'src/formats/spectrum.js', 'src/core/song-shape.js', 'src/presets/tape-screen.js', 'src/formats/tap.js', 'src/formats/frame-time.js', 'src/allocator/effect-room.js', 'src/formats/effect-bank.js', 'src/formats/mixed.js', 'src/formats/game.js', 'src/formats/xay-reference.js', 'src/formats/xay.js']),
       // The Export dialog, with the writers it needs, its wording and its styles.
       // The players are assembled for each song in the app (z80asm.js, the
-      // sources and player-build.js): only what the song uses (EXP-011).
+      // sources): the one complete player (EXP-044).
       export: Object.freeze(['src/ui/dialogs.js', 'src/formats/index.js', 'src/formats/bars.js', 'src/formats/pt3-tables.js', 'src/formats/pt3.js', 'src/formats/pt3-fit.js', 'src/formats/psg.js', 'src/formats/lha.js', 'src/formats/ym.js', 'src/formats/vgm.js', 'src/engine/threads.js', 'src/formats/wav.js', 'src/formats/stems.js',
-        'src/formats/stream.js', 'src/formats/compact.js', 'src/formats/compact-fit.js', 'src/players/index.js', 'src/players/stream-bin.js', 'src/players/compact-bin.js', 'src/players/compact-lite-bin.js', 'src/players/banks-bin.js',
-        'src/formats/z80asm.js', 'src/players/sources.js', 'src/formats/ay-family.js', 'src/formats/player-build.js', 'src/formats/xay-read.js', 'src/formats/pack.js', 'src/formats/spectrum.js', 'src/core/song-shape.js', 'src/presets/tape-screen.js', 'src/formats/tap.js', 'src/formats/tape.js', 'src/formats/frame-time.js',
-        'src/players/game-bin.js', 'src/players/game-asm.js', 'src/allocator/effect-room.js', 'src/formats/effect-bank.js', 'src/formats/mixed.js', 'src/formats/game.js', 'src/formats/xay-reference.js', 'src/formats/xay.js',
+        'src/players/index.js', 'src/players/banks-bin.js',
+        'src/formats/z80asm.js', 'src/players/sources.js', 'src/formats/ay-family.js', 'src/formats/xay-read.js', 'src/formats/pack.js', 'src/formats/spectrum.js', 'src/core/song-shape.js', 'src/presets/tape-screen.js', 'src/formats/tap.js', 'src/formats/tape.js', 'src/formats/frame-time.js',
+        'src/allocator/effect-room.js', 'src/formats/effect-bank.js', 'src/formats/mixed.js', 'src/formats/game.js', 'src/formats/xay-reference.js', 'src/formats/xay.js',
         'src/ui/strings-export-en.js', 'src/ui/export-model.js', 'src/ui/export-dialog.js', 'src/ui/export.css']),
       // The Simple view's Share stage: the Export dialog's files but the game
       // build's (the game players, the effect room and bank, the .asm
       // writer), which its two Save buttons never use and More formats
       // loads with the dialog; then its own; style sheets last.
       share: Object.freeze(['src/ui/dialogs.js', 'src/formats/index.js', 'src/formats/bars.js', 'src/formats/pt3-tables.js', 'src/formats/pt3.js', 'src/formats/pt3-fit.js', 'src/formats/psg.js', 'src/formats/lha.js', 'src/formats/ym.js', 'src/formats/vgm.js', 'src/engine/threads.js', 'src/formats/wav.js', 'src/formats/stems.js',
-        'src/formats/stream.js', 'src/formats/compact.js', 'src/formats/compact-fit.js', 'src/players/index.js', 'src/players/stream-bin.js', 'src/players/compact-bin.js', 'src/players/compact-lite-bin.js', 'src/players/banks-bin.js',
-        'src/formats/z80asm.js', 'src/players/sources.js', 'src/formats/ay-family.js', 'src/formats/player-build.js', 'src/formats/xay-read.js', 'src/formats/pack.js', 'src/formats/spectrum.js', 'src/core/song-shape.js', 'src/presets/tape-screen.js', 'src/formats/tap.js', 'src/formats/tape.js', 'src/formats/frame-time.js', 'src/formats/effect-bank.js', 'src/formats/mixed.js',
+        'src/players/index.js', 'src/players/banks-bin.js',
+        'src/formats/z80asm.js', 'src/players/sources.js', 'src/formats/ay-family.js', 'src/formats/xay-read.js', 'src/formats/pack.js', 'src/formats/spectrum.js', 'src/core/song-shape.js', 'src/presets/tape-screen.js', 'src/formats/tap.js', 'src/formats/tape.js', 'src/formats/frame-time.js', 'src/formats/effect-bank.js', 'src/formats/mixed.js',
         'src/ui/strings-export-en.js', 'src/ui/export-model.js', 'src/ui/export-dialog.js',
         'src/ui/strings-share-en.js', 'src/ui/share-model.js', 'src/ui/share-link-ui.js', 'src/ui/share.js', 'src/ui/export.css', 'src/ui/share.css']),
       // A page opened from a shared link (UIX-032, boards desktop-167, tablet-139, phone-274).
@@ -296,7 +296,7 @@
       // and with every group whose screens or writers make or read them
       // (App.files.withFeatures: App.load loads it beside them).
       features: Object.freeze(['src/core/sound-lanes.js', 'src/core/moves.js', 'src/core/columns.js', 'src/core/virtual.js', 'src/core/scene.js', 'src/allocator/scene-plan.js']),
-      players: Object.freeze(['src/players/index.js', 'src/players/stream-bin.js', 'src/players/compact-bin.js', 'src/players/compact-lite-bin.js', 'src/players/banks-bin.js'])
+      players: Object.freeze(['src/players/index.js', 'src/players/banks-bin.js'])
     })
   });
 

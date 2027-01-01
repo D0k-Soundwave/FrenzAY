@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // REQ: EXP-001, EXP-008, EXP-012, FMT-027, VCH-010. Drum rolls inside a step
 // (the drum menu's Roll row) in every export: the WAV and the stems, PT3,
-// the .xay (compact form), the stream form, the .tap and the game .asm
+// the .xay, the .tap and the game .asm (the one complete player)
 // build all come from the frames the app plays, so each holds a roll
 // exactly, on the 128K and the Pentagon (rule 6). Each file is played back
 // (our readers, our sequencer, the Z80 player) and compared with the app
@@ -90,32 +90,20 @@ describe('PT3 (exact or not at all, EXP-012)', () => {
 
 describe('the Spectrum files play every frame as the app', () => {
   MACHINES.forEach((machine) => {
-    it(`compact form and .xay on the ${machine}`, () => {
+    it(`.xay on the ${machine}`, () => {
       const song = rolled();
       const want = appFrames(song, machine);
-      const c = F.buildCompact(onTarget(song, machine), { target: machine });
-      expect(c.ok, c.reason).toBe(true);
-      atLeast(c.frames, want, `compact form on the ${machine}`);
       const made = model.makeFiles(song, model.cleanChoice({ target: machine, files: ['xay'], own: true }), { untitled: 'Song' });
-      expect(made.errors).toEqual([]);
+      expect(made.errors, JSON.stringify(made.errors)).toEqual([]);
       // The .xay 2.0 plays its song data on the one complete player (FMT-042).
       atLeast(xayFrames(made.files[0].bytes, machine, want.length).frames, want, `.xay on the ${machine}`);
     });
 
-    it(`stream form on the ${machine}`, () => {
-      const song = onTarget(rolled(), machine);
-      const played = core.sequenceSong(song);
-      const packed = F.packStream(played.frames, { loopFrame: played.loopFrame });
-      const back = F.unpackStream(packed, played.frames.length);
-      atLeast(back.frames || back, played.frames, `stream on the ${machine}`);
-    });
 
-    it(`.tap in each form on the ${machine}, run on the Z80`, () => {
+    it(`.tap on the ${machine}, run on the Z80 (the one complete player, EXP-044)`, () => {
       const song = rolled();
       const want = appFrames(song, machine);
-      ['compact', 'stream'].forEach((form) => {
-        playsTap(song, machine, form, { want, name: 'rolls' });
-      });
+      playsTap(song, machine, { want, name: 'rolls' });
     });
 
     it(`the game .asm build on the ${machine}, run on the Z80`, () => {

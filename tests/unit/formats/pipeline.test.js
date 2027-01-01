@@ -6,8 +6,8 @@
 //     machine naming a pipeline the list does not have is refused, and so
 //     is a file its pipeline does not make.
 //   The players are a list: each says its processor, the machine family it
-//     plays on and how it reaches the chip. Today: the compact and the
-//     stream players, Z80, the Spectrum family, ports #FFFD and #BFFD, the
+//     plays on and how it reaches the chip. Today: the one complete
+//     player (EXP-044), Z80, the Spectrum family, ports #FFFD and #BFFD, the
 //     same ports as the Spectrum rows of the machine table.
 //   For every shipped song on the 128K and the Pentagon, the pipeline picks
 //     the same form and the same player as the foundation guard's baseline
@@ -33,8 +33,8 @@ const baseline = G.readBaseline();
 load('src/formats/mixed.js');
 
 describe('the player list', () => {
-  it('holds today\'s players, the compact and the stream, each with its processor, family and chip access', () => {
-    expect(P.LIST.map((p) => p.id)).toEqual(['compact', 'stream']);
+  it('holds today\'s player, the one complete player (EXP-044), with its processor, family and chip access', () => {
+    expect(P.LIST.map((p) => p.id)).toEqual(['mixed']);
     const ports = machines.machine('ZX128').chipAccess;
     for (const p of P.LIST) {
       expect(p.processor, p.id).toBe('Z80');
@@ -49,36 +49,21 @@ describe('the player list', () => {
     expect(Object.isFrozen(P.LIST)).toBe(true);
   });
 
-  it('names each player\'s form and its prebuilt players, and every prebuilt one is listed', () => {
-    const compact = P.player('compact');
-    const stream = P.player('stream');
-    expect(compact.form).toBe('compact');
-    expect(stream.form).toBe('stream');
-    expect(compact.whole).toBe('compact');
-    expect(compact.lite).toBe('compactLite');
-    expect(stream.whole).toBe('stream');
-    expect(stream.lite).toBe(null);
-    for (const p of P.LIST) {
-      expect(!!P[p.whole], p.whole).toBe(true);
-      if (p.lite) expect(!!P[p.lite], p.lite).toBe(true);
-    }
-    expect(P.player('nosuch')).toBe(null);
+  it('names the one player and its form (EXP-044); the removed players are not listed', () => {
+    const one = P.player('mixed');
+    expect(one.form).toBe('mixed');
+    expect(one.source).toBe('mixed.asm');
+    expect(P.LIST.map((p) => p.id)).toEqual(['mixed']);
+    for (const id of ['compact', 'stream', 'compactLite', 'nosuch']) expect(P.player(id), id).toBe(null);
   });
 
-  it('finds a player by family and form, and by a prebuilt player\'s name', () => {
-    expect(P.forForm('spectrum', 'compact').id).toBe('compact');
-    expect(P.forForm('spectrum', 'stream').id).toBe('stream');
-    expect(P.forForm('cpc', 'compact')).toBe(null);
-    expect(P.listed('spectrum').map((p) => p.id)).toEqual(['compact', 'stream']);
+  it('finds the one player by family and form (EXP-044)', () => {
+    expect(P.forForm('spectrum', 'mixed').id).toBe('mixed');
+    expect(P.forForm('spectrum', 'compact')).toBe(null);
+    expect(P.forForm('spectrum', 'stream')).toBe(null);
+    expect(P.forForm('cpc', 'mixed')).toBe(null);
+    expect(P.listed('spectrum').map((p) => p.id)).toEqual(['mixed']);
     expect(P.listed('msx')).toEqual([]);
-    expect(P.ofBuild('compact').id).toBe('compact');
-    expect(P.ofBuild('compactLite').id).toBe('compact');
-    expect(P.ofBuild('stream').id).toBe('stream');
-    expect(P.ofBuild('nosuch')).toBe(null);
-    // No key (the one complete player's build) names no player, though the
-    // stream player has no lite build.
-    expect(P.ofBuild(null)).toBe(null);
-    expect(P.ofBuild(undefined)).toBe(null);
   });
 
   it('the Spectrum rows of the machine table name the players of the list', () => {
@@ -177,10 +162,10 @@ describe('the pipeline picks the same form and player as the baseline, every shi
         expect(sp.form).toBe(tap.form);
         expect(sp.playerBuild.size).toBe(tap.player);
         expect(sp.bytes).toBe(tap.block);
-        // Every export plays the one complete player (EXP-044), which is not
-        // a row of the player list of the earlier forms (src/players/index.js).
+        // Every export plays the one complete player (EXP-044), the one row
+        // of the player list (src/players/index.js).
         expect(sp.form).toBe('mixed');
-        expect(P.ofBuild(sp.playerKey), sp.playerKey).toBe(null);
+        expect(P.forForm('spectrum', sp.form).id).toBe('mixed');
         const g = F.gameFor(cut, { target: machine, address: F.GAME.DEFAULT_ADDRESS });
         const asm = was['smallest .asm'];
         expect(g.ok).toBe(true);
@@ -232,7 +217,7 @@ describe('the Export dialog and Share ask the list', () => {
     const root = path.resolve(__dirname, '..', '..', '..');
     for (const file of ['src/ui/export-model.js', 'src/ui/share-model.js', 'src/ui/share.js', 'src/ui/export-dialog.js']) {
       const text = fs.readFileSync(path.join(root, file), 'utf8');
-      expect(/\b(exportTap|exportXay|exportGame|buildSpectrum|buildGame)\s*\(/.test(text), file).toBe(false);
+      expect(/\b(exportTap|writeXay|exportGame|buildSpectrum|buildGame)\s*\(/.test(text), file).toBe(false);
       expect(/'PENTAGON'|"PENTAGON"/.test(text), file).toBe(false);
     }
   });

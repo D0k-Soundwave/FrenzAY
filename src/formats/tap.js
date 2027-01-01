@@ -410,13 +410,14 @@
       function oneBlockTap() {
         var low = apart ? Math.min(codeStart, apart.address) : codeStart;
         // The screen packed in line 1 (EXP-015) where the margin rule still
-        // holds with it (no LOAD for it, so no header work space); else, so
-        // that the tape stays one block, line 1 without it and the screen
-        // as SCREEN$, as before.
+        // holds with it (no LOAD for it, so no header work space); where it
+        // does not, the two-block .tap, which carries the screen packed and
+        // is the smaller and the quicker. Line 1 without the packed screen
+        // is tried only where there is none to carry (pack: false).
         var line1 = null;
         var prog = null;
         var floor = null;
-        [screenPacked, null].some(function (scr) {
+        (screenPacked ? [screenPacked] : [null]).some(function (scr) {
           line1 = lineOneCode(code, codeStart, codeStart, apart, o.pack === false, scr);
           if (!line1) return true;
           prog = join([remLine(line1.code), basicLoader(low - 1, PROG_TEXT, 0, line1.screen ? 'packed' : !!screen, !!sp.needs128, mark.line)]);

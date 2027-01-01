@@ -437,11 +437,10 @@ written against an export of the compact or stream player works with this one.
 | start + 18 | 3 | Effect | Effect builds only: a jump. A = effect number (0 stops); B = pitch shift in notes, signed, read only where the game has an effect of changeable pitch (section 12) |
 | start + 21, + 22 | 1 each | Effect now, Effect channel | Effect builds only |
 
-**The program build has no block (decided by the design side, 23 December 2026).** In the .tap's program build
-(10.1) no program reads Event, Event count, Volume target, Fade speed or Volume now, and nothing calls the
-three jumps from outside: the program's own loop calls Start, Play and Stop directly. That build drops the
-three jumps and the five bytes and keeps Finished as one byte the loop reads, where the code places it: 14 bytes
-a tape [C: 3 jumps x 3 + 5]. The game build keeps the block exactly as the table above, whether the song uses
+**Every build keeps the whole block (1 January 2027; replaces the 23 December 2026 ruling that the program build
+drops it).** The one complete player is the same bytes in every export for the selected machine (EXP-044), so the
+.tap's program build (10.1) keeps all 23 bytes of the block too [M: the assembler's labels, start + 0 to + 22],
+although its own loop calls Start, Play and Stop directly. The game build keeps the block exactly as the table above, whether the song uses
 those parts or not: that is the promise to the game's programmer (`game-extras.md`), 5 bytes a song [M: the
 first build's source]. No address a user's program sees changes.
 
@@ -537,7 +536,9 @@ call, first, from a held copy; the order inside that copy is the implementer's t
    off; never writes port `#7FFD` (except in a banked .tap, section 9). Stack: at most 10 bytes, return address
    included [M: the first build's test 15; 0.3's count was C: Play's return 2 + the call to the sub-stream reader
    2 + at most three pushes in the call path 6], measured again for 0.4's map and stated in the .asm header.
-3. No self-changing code in the game build (it can run from ROM, machine guide 9.4). The .tap build may use it.
+3. **No ROM build (1 January 2027).** Start and Play write the block's bytes inside the player, so the player
+   always runs from writable memory; there is no read-only memory choice in Save as (UIX-037: a control that
+   does nothing is not shown). The game build still uses no self-changing code.
 4. No text, name, version or licence wording in the player (EXP-004, absolute rule 6). The one exception in
    any export is the BASIC line "Needs a 128K" of a banked .tap (9.9, D0k's ruling), which is in the BASIC
    program, not the player.
@@ -548,8 +549,12 @@ call, first, from a held copy; the order inside that copy is the implementer's t
    build allows them. A set's player gives each sub-stream the deepest nesting any song of the set needs in
    that sub-stream. Where song data needs a part its player lacks ("Song data only", "Player only"), the ready
    check's `export.needs` line names it (compact 15.11.3).
-6. Each part is in the player only when the song (or set) uses it (EXP-011): the note part, the 12-value way
-   (b), the volume item, tone form 6, events, music volume and fade, effects, the hiss part of effects.
+6. **Every part is always in the player (EXP-044, 30 December 2026; replaces "only when the song uses it",
+   EXP-011):** the note part, the 12-value way (b), the volume item, tone form 6, events, music volume and fade,
+   effects and the hiss part of effects. Where point 5 and other sections speak of builds that lack a part, they
+   describe song data only; the player's bytes never change. "Any song" changes only how much working memory is
+   kept free (the deepest nesting in every sub-stream). Effect, called in an export whose song has no effects,
+   returns at once.
 
 ## 7. Events
 
@@ -668,9 +673,9 @@ thing and carries over unchanged: it is a placement of one block, not a banked s
 ### 10.1 The program build
 
 As `stream-player-spec.md` sections 5.3, 6 and 8, unchanged in behaviour: Start; wait until no key is held;
-then each frame wait for the frame interrupt, Play, read the keyboard; leave on a key or when Finished is set;
-Stop, put back the bank, return to BASIC. No event code, no fade code, no effect code, and no game block: no
-jumps and none of its five bytes, Finished kept for the loop (6.1, 14 bytes a tape [C]). The screen is left as it
+then each frame wait for the frame interrupt, Play, read the keyboard; leave on ENTER, SPACE or BREAK (only those keys, D0k 29 December 2026), or when Finished is set, where a song that does not loop then waits for one of those keys;
+Stop, put back the bank, return to BASIC. The player is the same one complete player as the game build, block
+and every part included (6.1, 6.6 point 6); the loop adds 76 bytes [M: 2,032 against 1,956, 1 January 2027]. The screen is left as it
 is; our code prints nothing (the one text, "Needs a 128K" of a banked song on a 48K, is printed by the BASIC
 line: 9.9). The load addresses of the player and the song are Pro's choice (compact spec 15.10.4), the
 defaults unchanged.

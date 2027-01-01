@@ -1552,6 +1552,9 @@ The implementer's stand-in wording is kept as written. Each `placeholder.` id be
 | `fit.heard` | Every note you can place will be heard on the Spectrum. |
 | `key.choose` | Choose a key |
 | `export.pt3.parts` | This song's parts can't be saved as PT3 yet |
+| `export.pt3.repeat` | Repeat song |
+| `export.pt3.repeat.hover` | Off: the song plays once and then stays silent. On: it starts again from the beginning. A PT3 file always loops, so off adds one silent position at the end (EXP-014). |
+| `export.pt3.repeat.loop` | This song has a loop point, so it repeats from there. |
 
 Hover help for the four help ids that had none:
 
@@ -1895,6 +1898,7 @@ The .asm details row (Pro) gains **Memory bank · None / 4 / 6** after Address. 
 | `export.bank.none` | None |
 | `export.bank.stub` | Part in main memory at |
 | `export.bank.frees` | Frees {bytes} bytes of main memory. |
+| `export.bank.hover` | Hover on Memory bank: On a +2A or +3, banks 4 and 6 are slower, so a busy frame may take a little longer there. |
 | `asm.bank-stack` | Keep your stack below 49,152 while you call the player. |
 | `asm.bank-back` | bank_back: the paging value put back after each call. Start sets it from the 128K's own record; write your own here if your game pages differently. |
 | `touch.drums-sub` | Half a bar shown · swipe for more |
@@ -1909,7 +1913,7 @@ The .asm details row (Pro) gains **Memory bank · None / 4 / 6** after Address. 
 | `bank.player` | Where the part in the bank starts. |
 | `bank.load` | Load this into memory bank {bank} at {address}. The game calls it only through the part in main memory. |
 | `export.item.selfState` | the player's state kept in its own code |
-| `export.rom-safe` | Player in read-only memory (hover: For a player kept in ROM, such as a cartridge, or a game that checks its own code. The player is a few bytes larger.) |
+| `export.rom-safe` | Retired 1 January 2027: the one complete player writes its own block, so it cannot run from read-only memory; the tick and its words are removed. |
 | `thicken.room` | Room to thicken |
 | `midi.import.tempo` | Plays at {bpm} bpm, as in the file. |
 | `midi.import.tempo-nearest` | Plays at {bpm} bpm, the nearest the Spectrum can play to the file's {file}. |

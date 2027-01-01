@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The built-in songs on the one format (FMT-029): every song the app ships
-// (the demo, the example songs, the starter tunes and the purpose starters)
-// remade with the new engine, in batches, beside the live songs. Nothing in
+// (the demo, the example songs, the starter tunes and the purpose starters;
+// the lessons and the beats library below) remade with the new engine, in
+// batches, beside the live songs. Nothing in
 // the app reads this list yet: the app switches to it at the switch-over.
 //
 // An entry: { id, kind ('demo', 'example', 'starter tune', 'purpose
@@ -202,6 +203,80 @@
       entry('italoDisco', 'starter tune', 'italoDisco', 'starterTunes.italoDisco', 5, 'remade'),
       entry('blues', 'starter tune', 'blues', 'starterTunes.blues', 5, 'remade'),
       changed(entry('lofiBeats', 'starter tune', 'lofiBeats', 'starterTunes.lofiBeats', 5, 'new'), function (d) { bar(d, 'B', 7, '@B.3'); })
+    ],
+
+    // The lessons (BGN-015; presets/lessons.js), shipped content of FMT-029
+    // too. A Simple lesson's song is its starter tune as the list above has
+    // it (the new arrangement where the starter has one) with the lesson's
+    // own changes; the two Pro lessons share the Pro lesson song, written in
+    // channel cells already (lessons.proSong). Every lesson is remade: its
+    // data and its words are unchanged, and its steps still match its song.
+    lessons: [
+      entry('fourChordPop', 'lesson', 'fourChordPop', 'lessons.simple.fourChordPop', 6, 'remade'),
+      entry('gameLoop', 'lesson', 'gameLoop', 'lessons.simple.gameLoop', 6, 'remade'),
+      entry('demoTune', 'lesson', 'demoTune', 'lessons.simple.demoTune', 6, 'remade'),
+      entry('sciFi', 'lesson', 'sciFi', 'lessons.simple.sciFi', 6, 'remade'),
+      entry('drumAndBass', 'lesson', 'drumAndBass', 'lessons.simple.drumAndBass', 6, 'remade'),
+      entry('italoDisco', 'lesson', 'italoDisco', 'lessons.simple.italoDisco', 6, 'remade'),
+      entry('blues', 'lesson', 'blues', 'lessons.simple.blues', 6, 'remade'),
+      entry('reggaeSka', 'lesson', 'reggaeSka', 'lessons.simple.reggaeSka', 6, 'remade'),
+      entry('metal', 'lesson', 'metal', 'lessons.simple.metal', 6, 'remade'),
+      entry('lofiBeats', 'lesson', 'lofiBeats', 'lessons.simple.lofiBeats', 6, 'remade'),
+      entry('proSong', 'lesson', 'fourChordPop', 'lessons.proSong', 6, 'remade')
     ]
   };
+
+  // The beats library (FMT-029): every beat of the drum grid's Beats menu
+  // (presets/beats.js) and of the Beats tab (presets/beat-library.js), its
+  // lines unchanged. Not done yet (route null): on the one format most beat
+  // songs' tapes are a few bytes bigger than the same song of parts, which
+  // the smallest size rule does not allow; the route is chosen when that is
+  // settled. On the one format a beat is heard in a
+  // song, so each entry's song is the beat alone, two bars of it looping, on
+  // the kit and at the tempo of the style it belongs to (BEAT_HOMES: the
+  // style starter whose kit it suits, or the nearest). It is built as an
+  // example song (a bar of rest in C, in 4/4 at four steps a beat, or three
+  // for a twelve-step beat), its block's parts then only the beat's hits as
+  // the Beats menu or tab puts them in a block. These songs are new and CC0
+  // 1.0, as the beats are. The list is made when it is read: the beats load
+  // on first use.
+  var BEAT_HOMES = {
+    beats: {
+      rock: ['rockBand', 'rockKit', 120], disco: ['italoDisco', 'synthwaveKit', 118], break: ['demoTune', 'chipKit', 125],
+      game: ['gameLoop', 'chipKit', 150], other: ['littleOrchestra', 'orchestraKit', 100], synth: ['synthwave', 'synthwaveKit', 108],
+      fills: ['rockBand', 'rockKit', 120]
+    },
+    beatLibrary: {
+      rock: ['rockBand', 'rockKit', 120], pop: ['italoDisco', 'synthwaveKit', 118], funk: ['rockBand', 'rockKit', 100],
+      hiphop: ['lofiBeats', 'lofiKit', 85], break: ['drumAndBass', 'chipKit', 172], electronic: ['synthwave', 'synthwaveKit', 120],
+      latin: ['reggaeSka', 'handKit', 110], jazz: ['blues', 'rockKit', 120], reggae: ['reggaeSka', 'rockKit', 80],
+      metal: ['metal', 'rockKit', 150], chip: ['gameLoop', 'chipKit', 150], gentle: ['littleOrchestra', 'orchestraKit', 100],
+      fills: ['rockBand', 'rockKit', 120]
+    }
+  };
+  function beatSong(id, beat, home) {
+    var rest = 'C | -:' + beat.steps;
+    return {
+      id: id, title: beat.name, source: 'A beat written fresh; this song of it is new and CC0 1.0',
+      style: beat.steps === 12 ? 'blues' : 'rockBand', kit: home[1], key: 'C', time: '4/4', tempo: home[2],
+      fill: { bass: 'steady', chords: 'held' }, beat: null, order: ['Beat'], loop: 'Beat',
+      blocks: [{ name: 'Beat', bars: [rest, rest] }]
+    };
+  }
+  Object.defineProperty(presets.builtInSongs, 'beats', { enumerable: true, get: function () {
+    var out = [];
+    ['beats', 'beatLibrary'].forEach(function (lib) {
+      ((presets[lib] && presets[lib].groups) || []).forEach(function (g) {
+        var home = BEAT_HOMES[lib][g.id];
+        if (!home) throw new Error('no home style for the ' + lib + ' group ' + g.id);
+        g.beats.forEach(function (b) {
+          var e = entry(lib + '.' + b.id, lib === 'beats' ? 'menu beat' : 'library beat', home[0], lib + '.' + b.id, 6, null, beatSong(lib + '.' + b.id, b, home));
+          e.group = g.id;
+          e.beat = b;
+          out.push(e);
+        });
+      });
+    });
+    return out;
+  } });
 })();

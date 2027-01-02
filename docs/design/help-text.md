@@ -3332,7 +3332,7 @@ Added 30 December 2026: `turn.device` is the only line a touch screen too small 
 | Id | Words |
 |---|---|
 | `file.start` | "Start page"; hover help "Back to the first page: starters, example songs and lessons. Your song stays as it is." |
-| `help.ways` | "How do you like to work?"; hover help "Shows the first-start choice again: Simple, a timeline like a DAW, or a tracker." |
+| `help.ways` | "How do you like to work?"; hover help "Picks how {app} looks when you write: Simple, a timeline like a DAW, or a tracker. Change it here at any time." |
 | `help.lessons` | "Lessons"; hover help "Every lesson, with the ones you have finished ticked." |
 
 ## BQ. Resuming a lesson (7 December 2026)

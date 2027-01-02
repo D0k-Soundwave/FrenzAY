@@ -50,6 +50,7 @@
     'file.start': 'Start page',
     'file.start.help': 'Back to the first page: starters, example songs and lessons. Your song stays as it is.',
     'help.lessons': 'Lessons',
+    'help.guide': 'How songs work',
     'help.lessons.help': 'Every lesson, with the ones you have finished ticked.',
     'restore.body': '{app} closed before this song was saved. Nothing is lost: restore it to carry on where you left off.',
     'restore.changed': 'Last changed {ago} · {length} long',

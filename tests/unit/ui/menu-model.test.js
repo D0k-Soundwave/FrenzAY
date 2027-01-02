@@ -50,7 +50,7 @@ describe('the menus', () => {
     expect(by('pattern')).toEqual(['pattern.new', 'pattern.copy', 'pattern.rename', 'pattern.next', 'pattern.prev', 'pattern.insert-row', 'pattern.delete-row', 'pattern.length', 'pattern.double', 'pattern.halve']);
     expect(by('instrument')).toEqual(['instrument.choose', 'octave.up', 'octave.down', 'sounds.make', 'instrument.studio', 'instrument.ornaments']);
     expect(by('tools')).toEqual(['simple.record', 'simple.metronome', 'tools.room-map', 'tools.sfx']);
-    expect(by('help')).toEqual(['help.lesson', 'help.lessons', 'help.examples', 'help.keys', 'help.glossary', 'help.tips', 'help.about']);
+    expect(by('help')).toEqual(['help.lesson', 'help.lessons', 'help.guide', 'help.examples', 'help.keys', 'help.glossary', 'help.tips', 'help.about']);
     // Note names, Numbers in and Theme are in Settings, Look (board desktop-208).
     expect(by('view')).toEqual(['view.display', 'view.fit', 'view.zoom-choice', 'view.project', 'view.mixer', 'view.simple', 'view.pro', 'view.layout', 'view.order']);
     expect(by('edit').slice(-3)).toEqual(['edit.select-all', 'edit.paste-merge', 'find.open']);

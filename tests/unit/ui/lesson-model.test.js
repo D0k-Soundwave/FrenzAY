@@ -8,6 +8,7 @@
 // stands on a phone.
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
+load('src/ui/strings-guide-en.js');
 load('src/ui/lessons-model.js');
 const App = load('src/ui/lesson.js');
 const M = App.ui.lessonsModel;
@@ -71,13 +72,14 @@ describe('a counted step shows its count', () => {
 describe('the words of help text BS', () => {
   it('every guide topic and every "cannot" thing has its words', () => {
     const has = (id) => App.ui.stringIds('en').indexOf(id) !== -1;
-    App.presets.lessons.guides.forEach((g) => expect(has('lesson.guide.' + g), g).toBe(true));
+    App.presets.lessons.guides.forEach((g) => expect(has('guide.' + g + '.title'), g).toBe(true));
     ['notes', 'bar', 'block', 'room'].forEach((w) => expect(has('lesson.cannot.' + w), w).toBe(true));
     expect(App.ui.t('lesson.cannot.bar')).toBe('more bars');
   });
   it('the done card names the lesson\'s guide topic', () => {
-    expect(C.guideName('fourChordPop')).toBe('Chords');
-    expect(C.guideName('gameLoop')).toBe('Song structure');
+    expect(C.guideName('fourChordPop')).toBe('Notes and scales');
+    expect(C.guideName('gameLoop')).toBe('Song structure: intro, verse, chorus and the rest');
+    expect(C.guideName('blues')).toBe('Chords and how they fit together');
   });
 });
 

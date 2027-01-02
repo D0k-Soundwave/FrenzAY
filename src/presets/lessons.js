@@ -52,7 +52,7 @@
     // The Simple lessons in the list's order: Four-chord pop ("Start
     // here"), then the starters' order (presets/styles.js).
     simple: [
-      lesson('fourChordPop', { kind: 'chordOrder', degrees: ['vi', 'IV', 'I', 'V'] }, 'write', 'chords', { keyed: ['Am, F, C, G'] }),
+      lesson('fourChordPop', { kind: 'chordOrder', degrees: ['vi', 'IV', 'I', 'V'] }, 'write', 'notes', { keyed: ['Am, F, C, G'] }),
       lesson('gameLoop', { kind: 'loop' }, 'song', 'structure'),
       lesson('demoTune', { kind: 'move', part: 'tune', move: 'echo', need: 4 }, 'write', 'channels'),
       lesson('sciFi', { kind: 'move', part: 'bass', need: 1 }, 'write', 'channels'),

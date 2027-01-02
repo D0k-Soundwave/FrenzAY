@@ -2126,6 +2126,7 @@
           startSong: function (song) { return c0.startLessonSong ? c0.startLessonSong(song) : Promise.resolve(null); },
           openSong: function (songId) { return c0.openLessonSong ? c0.openLessonSong(songId) : Promise.resolve({ ok: false }); },
           songId: function () { return c0.songId ? c0.songId() : null; },
+          guide: function (topic) { if (c0.guide) c0.guide(topic); },
           settings: settingsStore()
         });
         return lesson.api;
@@ -3224,6 +3225,19 @@
         return App.core.loadFeatureCode(song).then(function () { return transport.playTrial(song); });
       };
       commands.stopHearing = function () { transport.stop(); };
+      // The "How songs work" guide under Help (BGN-021), opened on a page by its topic (the lessons' Read more, command search).
+      // Its examples sound through Hear it first and open through a lesson's own open path.
+      commands.guide = function (page) {
+        return App.load('start').then(function () { return App.load('guide'); }).then(function () {
+          ui.guide.open(root, {
+            page: page, store: store, hear: commands.hearShared, stop: commands.stopHearing,
+            open: function (song) {
+              if (!commands.startLessonSong) return Promise.resolve(null);
+              return commands.startLessonSong(song).then(function (r) { if (r !== null) store.set({ start: false, stage: 'write' }); return r; });
+            }
+          });
+        }, function (e) { store.set({ notice: t('start.failed', { reason: e && e.message ? e.message : String(e) }) }); });
+      };
     }
     var chipButton = root.querySelector('.chip-button');
     // In Pro the Chip button opens the Convert stage's Chip view; Simple view has no Chip button.
@@ -3408,6 +3422,7 @@
           ui.attachHelpMenu(helpButton, {
             lesson: function () { startLesson(); },
             lessons: function () { listLessons(); },
+            guide: function () { if (commands && commands.guide) commands.guide(); },
             examples: showExamples,
             tips: function () { if (tips) tips.turnOn(); else openTips(); },
             // The keys sheet of the view on screen (interaction.md 1.13), as Pro's Help, Keys.
@@ -3482,6 +3497,7 @@
             if (find) list.push(item('more-find', t('top.search.field', null, 'simple'), function () { find.click(); }));
             list.push(item('more-lesson', t('simple.start.lesson'), function () { startLesson(); }));
             list.push(item('more-lessons', t('help.lessons'), function () { listLessons(); }));
+            if (commands && commands.guide) list.push(item('more-guide', t('help.guide'), function () { commands.guide(); }));
             list.push(item('more-examples', t('simple.start.examples'), showExamples));
             list.push(item('more-tips', t('start.tips'), function () { if (tips) tips.turnOn(); else openTips(); }));
             if (commands && commands.about) list.push(item('more-about', t('about.menu'), function () { commands.about(); }));

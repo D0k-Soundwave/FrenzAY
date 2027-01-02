@@ -83,6 +83,7 @@
     'menu.item.simple.metronome': 'Metronome',
     'menu.item.help.lesson': 'Your first tune',
     'menu.item.help.lessons': 'Lessons',
+    'menu.item.help.guide': 'How songs work',
     'menu.item.help.examples': 'See the examples',
     'menu.item.file.start': 'Start page',
     'menu.item.help.tips': 'Tips again',

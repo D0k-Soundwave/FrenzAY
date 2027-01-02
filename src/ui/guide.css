@@ -1,0 +1,20 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The "How songs work" guide (BGN-021): the pages at the left, the chosen page at the right. */
+#app .guide-dialog { width: min(960px, calc(var(--win-w, 100vw) - 32px)); max-width: none; display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(var(--win-h, 100vh) - 150px - var(--sp-4, 16px)); }
+#app .guide-body { display: flex; gap: 16px; align-items: stretch; flex: 1 1 auto; min-height: 0; }
+#app .guide-nav { display: flex; flex-direction: column; gap: 4px; flex: 0 0 220px; overflow: auto; }
+#app .guide-page-button { font: inherit; text-align: left; color: var(--text); background: transparent; border: 1px solid var(--line-control); border-radius: 6px; padding: 8px 10px; min-height: 36px; cursor: pointer; }
+#app .guide-page-button[aria-current="page"] { background: var(--accent-tint); border-color: var(--accent); }
+#app .guide-page { flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto; padding-right: 8px; }
+#app .guide-title { margin: 0 0 8px; font-size: var(--fs-lg, 1.15em); }
+#app .guide-text { margin: 0 0 10px; line-height: 1.5; }
+#app .guide-list { margin: 0 0 10px; padding-left: 22px; line-height: 1.5; }
+#app .guide-list li { margin-bottom: 4px; }
+#app .guide-examples { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+#app .guide-example { border: 1px solid var(--line-control); border-radius: 8px; background: var(--bg-card); padding: 10px 12px; }
+#app .guide-caption { margin: 0 0 8px; line-height: 1.45; }
+#app .guide-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+#app .guide-play[aria-pressed="true"] { background: var(--accent-tint); border-color: var(--accent); }
+#app[data-layout="tablet"] .guide-page-button, #app[data-layout="tablet"] .guide-buttons .button { min-height: 44px; }
+#app[data-layout="tablet"] .guide-body { flex-direction: column; }
+#app[data-layout="tablet"] .guide-nav { flex: 0 0 auto; flex-direction: row; flex-wrap: wrap; }

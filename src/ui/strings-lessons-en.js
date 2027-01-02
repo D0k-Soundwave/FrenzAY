@@ -31,13 +31,6 @@
     'lesson.cannot.bar': 'more bars',
     'lesson.cannot.block': 'this block',
     'lesson.cannot.room': 'a free place',
-    'lesson.guide.notes': 'Notes',
-    'lesson.guide.rhythm': 'Rhythm',
-    'lesson.guide.chords': 'Chords',
-    'lesson.guide.bass': 'Bass',
-    'lesson.guide.melody': 'Melody',
-    'lesson.guide.structure': 'Song structure',
-    'lesson.guide.channels': 'Channels',
     'lesson.song.name': '{lesson} lesson',
     'lesson.fourChordPop.name': 'Four-chord pop',
     // The Pro lessons' names (help text BT); their steps' words follow with their build

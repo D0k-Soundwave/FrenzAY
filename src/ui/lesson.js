@@ -38,7 +38,15 @@
   }
   function guideName(lessonId) {
     var l = ui.lessonsModel.find(lessonId);
-    return l && l.guide ? ui.t('lesson.guide.' + l.guide) : '';
+    return l && l.guide ? ui.t('guide.' + l.guide + '.title') : '';
+  }
+  // The done card's Read more line: a link to the guide's page, left out where the lesson has none (BGN-021).
+  function readMore(doc, lessonId, opts) {
+    var name = guideName(lessonId);
+    if (!name) return null;
+    var l = ui.lessonsModel.find(lessonId);
+    var link = ui.h(doc, 'button', { class: 'lesson-guide-link', type: 'button', text: name, on: { click: function () { if (opts.guide) opts.guide(l.guide); } } });
+    return ui.h(doc, 'p', { class: 'lesson-guide' }, [doc.createTextNode(ui.t('lesson.done.guide', { page: '' })), link]);
   }
   // A step's words as the card shows them: a skill's body and status line
   // with its chord and note names in the song's key (help text BS).
@@ -72,6 +80,7 @@
   // store: the app's store. host: where the card goes.
   // o: { startSong(song) -> promise (null when the person stayed),
   //      openSong(songId) -> promise of { ok }, songId() -> the open song's id,
+  //      guide(topic) opens the guide's page (the done card's Read more),
   //      settings: { get(key), set(key, value) } or null }.
   // -> { open(id), leave(), skip(), hint(state), update(state, changed), ready }
   var SETTING = 'lessons';
@@ -277,7 +286,7 @@
           h(doc, 'h2', { class: 'lesson-title', text: t('lesson.done.title', { style: nameOf(id) }) }),
           h(doc, 'p', { class: 'lesson-body', text: t('lesson.done.body') }),
           h(doc, 'p', { class: 'lesson-skill', text: t('lesson.done.skill', { skill: t(M.doneId(id)) }) }),
-          h(doc, 'p', { class: 'lesson-guide', text: t('lesson.done.guide', { page: guideName(id) }) }),
+          readMore(doc, id, opts),
           h(doc, 'div', { class: 'lesson-buttons' }, [button('lesson-close', t('lesson.done.close'), leave)].concat(after ? [
             button('primary lesson-next', t('lesson.done.next', { lesson: nameOf(after) }), function () { open(after); })
           ] : []))

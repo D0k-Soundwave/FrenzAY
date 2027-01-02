@@ -109,6 +109,7 @@
 #app .lesson-cannot { margin: 0; padding: 6px 8px; border-radius: var(--r-sm, 4px); background: var(--bg-well); color: var(--text); line-height: 1.45; }
 #app .lesson-skill, #app .lesson-guide { margin: 0; color: var(--text); line-height: 1.45; }
 #app .lesson-guide { color: var(--text-2); font-size: var(--fs-sm); }
+#app .lesson-guide-link { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 @container app (max-width: 860px) {
   #app .lesson-card { top: auto; bottom: 56px; right: 12px; left: 12px; width: auto; }
 }

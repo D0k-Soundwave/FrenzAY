@@ -407,6 +407,7 @@
           return [
             item('help-lesson', 'simple.start.lesson', a.lesson),
             item('help-lessons', 'help.lessons', a.lessons),
+            a.guide ? item('help-guide', 'help.guide', a.guide) : null,
             item('help-examples', 'simple.start.examples', a.examples),
             item('help-tips', 'start.tips', a.tips),
             a.keys ? item('help-keys', 'help.keys', a.keys) : null,

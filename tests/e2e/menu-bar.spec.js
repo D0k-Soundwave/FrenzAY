@@ -40,7 +40,7 @@ const NAMES = {
   Pattern: ['New pattern', 'Copy pattern', 'Rename…', 'Next pattern', 'Previous pattern', 'Insert a row', 'Delete a row', 'Pattern length…', 'Double the pattern', 'Halve the pattern'],
   Instrument: ['Choose a sound…', 'Octave up', 'Octave down', 'Make a sound…', 'Instrument Studio', 'Ornaments'],
   Tools: ['Record', 'Metronome', 'Room map', 'Sound effects…'],
-  Help: ['Your first tune', 'Lessons', 'See the examples', 'Keys', 'Glossary', 'Tips again', 'About ' + identity.name]
+  Help: ['Your first tune', 'Lessons', 'How songs work', 'See the examples', 'Keys', 'Glossary', 'Tips again', 'About ' + identity.name]
 };
 
 // Whether the rows shown are the table's rows in the table's order, with none that is not in it.

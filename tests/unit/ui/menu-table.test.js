@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // REQ: UIX-037, UIX-036, NFR-011, NFR-007. Every top menu's rows and order as data, against the menu table of
 // board desktop-211 (most likely first) and board desktop-208 (Edit's "On the chosen notes", Look in Settings):
-// 68 rows in the eight menus, none over 14, the same rows in Simple with the Pro-only ones behind Show more.
+// 69 rows in the eight menus (the 68 of the board and Help > How songs work, BGN-021), none over 14, the same rows in Simple with the Pro-only ones behind Show more.
 'use strict';
 const { describe, it, expect, load } = require('../../helpers/harness.js');
 const App = load('src/ui/frame.js');
@@ -19,16 +19,16 @@ const TABLE = {
   pattern: ['pattern.new', 'pattern.copy', 'pattern.rename', 'pattern.next', 'pattern.prev', 'pattern.insert-row', 'pattern.delete-row', 'pattern.length', 'pattern.double', 'pattern.halve'],
   instrument: ['instrument.choose', 'octave.up', 'octave.down', 'sounds.make', 'instrument.studio', 'instrument.ornaments'],
   tools: ['simple.record', 'simple.metronome', 'tools.room-map', 'tools.sfx'],
-  help: ['help.lesson', 'help.lessons', 'help.examples', 'help.keys', 'help.glossary', 'help.tips', 'help.about']
+  help: ['help.lesson', 'help.lessons', 'help.guide', 'help.examples', 'help.keys', 'help.glossary', 'help.tips', 'help.about']
 };
 const CHOSEN = ['edit.transpose.up', 'edit.transpose.down', 'edit.octave.up', 'edit.octave.down', 'edit.tidy', 'edit.interpolate', 'pattern.fade-in', 'pattern.fade-out', 'pattern.swap-left', 'pattern.swap-right'];
 const ids = (list) => list.filter((x) => x !== 'sep').map((x) => x.id);
 const menu = (id) => m.MENUS.find((x) => x.id === id);
 
 describe('the menu table of board desktop-211', () => {
-  it('Pro: every menu holds the rows of the table in its order, 68 in all', () => {
+  it('Pro: every menu holds the rows of the table in its order, 69 in all', () => {
     Object.keys(TABLE).forEach((id) => expect(ids(menu(id).items), id).toEqual(TABLE[id]));
-    expect(m.MENUS.reduce((n, x) => n + m.count(x), 0)).toBe(68);
+    expect(m.MENUS.reduce((n, x) => n + m.count(x), 0)).toBe(69);
   });
   it('no menu is over 14 rows, and none is left with a grey row to build (rows that cannot apply are left out)', () => {
     m.MENUS.forEach((x) => expect(m.count(x) <= 14, x.id).toBe(true));

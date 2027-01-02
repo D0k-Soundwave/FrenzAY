@@ -235,6 +235,7 @@
       'help.lessons': function () { ctx.lessons(); },
       'file.start': function () { ctx.startPage(); },
       'help.tips': function () { ctx.tips(); },
+      'help.guide': function () { if (commands.guide) commands.guide(); },
       'help.examples': function () { if (ctx.examples) ctx.examples(); },
       'help.keys': function () { ui.menuDialogs.keys(ctx.root); },
       'help.glossary': function () { App.load('help').then(function () { ui.menuDialogs.glossary(ctx.root); }); },

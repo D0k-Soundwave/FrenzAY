@@ -206,7 +206,10 @@
       // The Pro menu bar (docs/design/menus.md): its wording, contents and code.
       menus: Object.freeze(['src/ui/dialogs.js', 'src/ui/strings-menus-en.js', 'src/ui/strings-keys-en.js', 'src/ui/keys-sheet.js', 'src/ui/menu-model.js', 'src/ui/print-model.js', 'src/ui/pattern-ops.js', 'src/ui/menu-dialogs.js', 'src/ui/menu-bar.js']),
       // Command search and the History panel (UIX-006, UIX-007).
-      palette: Object.freeze(['src/ui/dialogs.js', 'src/ui/strings-palette-en.js', 'src/ui/palette-model.js', 'src/ui/palette.js', 'src/ui/palette.css']),
+      palette: Object.freeze(['src/ui/dialogs.js', 'src/ui/strings-palette-en.js', 'src/ui/strings-guide-en.js', 'src/ui/guide-data.js', 'src/ui/guide-model.js', 'src/ui/palette-model.js', 'src/ui/palette.js', 'src/ui/palette.css']),
+      // The "How songs work" guide under Help (BGN-021): its wording, pages and examples, the model that makes each
+      // example's song, the dialog, style sheet last. Opened after the start group (it makes the songs).
+      guide: Object.freeze(['src/ui/dialogs.js', 'src/ui/strings-guide-en.js', 'src/ui/guide-data.js', 'src/ui/guide-model.js', 'src/ui/guide.js', 'src/ui/guide.css']),
       // Make a sound from these (SND-029) and Save this sound as a WAV (SND-030): the two small dialogs
       // the item menus open, loaded the first time either is chosen.
       soundTools: Object.freeze(['src/ui/dialogs.js', 'src/ui/strings-sound-tools-en.js', 'src/ui/from-notes-model.js', 'src/formats/index.js', 'src/engine/threads.js', 'src/formats/wav.js', 'src/ui/sound-wav-model.js', 'src/ui/from-notes.js', 'src/ui/sound-wav.js', 'src/ui/sound-tools.css']),
@@ -254,7 +257,7 @@
       // workings, with what the starter tunes are made of. No screen yet.
       lessons: Object.freeze(['src/presets/chip-library.js', 'src/presets/sound-library.js', 'src/presets/beats.js', 'src/presets/chord-sets.js', 'src/presets/styles.js', 'src/presets/songs.js',
         'src/ui/strings-sounds-en.js', 'src/ui/sounds-model.js', 'src/ui/start-model.js', 'src/ui/strings-start-en.js', 'src/presets/starter-tunes.js',
-        'src/presets/lessons.js', 'src/ui/strings-lessons-en.js', 'src/ui/lesson-checks.js', 'src/ui/lessons-model.js']),
+        'src/presets/lessons.js', 'src/ui/strings-lessons-en.js', 'src/ui/strings-guide-en.js', 'src/ui/lesson-checks.js', 'src/ui/lessons-model.js']),
       // The dialogs (Find, the import report, Restore your work, Earlier
       // copies, the leave-unkept question and the shared dialog frame). Every
       // group whose files open one lists this file first; the start-up files

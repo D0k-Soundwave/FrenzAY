@@ -99,6 +99,13 @@
         add('theme-' + id, t('palette.theme', { name: t('theme.' + id) }), t('menu.view'), function () { store.set({ theme: id }); }, { words: 'colours colors dark light contrast retro' });
       });
     }
+    // The "How songs work" guide's pages (BGN-021): found by title and by a word from the page; each opens on its page.
+    if (ui.guideModel && commands && typeof commands.guide === 'function') {
+      ui.guideModel.pages().forEach(function (p) {
+        add('guide-' + p.topic, ui.guideModel.titleOf(p.topic), t('guide.name'), function () { commands.guide(p.topic); },
+          { words: ui.guideModel.searchText(p.topic), group: 'help', icon: 'info' });
+      });
+    }
     var stages = t('palette.stages');
     if (view === 'simple' && ui.simpleModel) {
       ui.simpleModel.STAGES.forEach(function (name) {

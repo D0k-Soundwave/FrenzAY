@@ -111,7 +111,7 @@
       item('tools.sfx')
     ] },
     { id: 'help', letter: 'H', items: [
-      helped('help.lesson'), item('help.lessons'), item('help.examples'), 'sep',
+      helped('help.lesson'), item('help.lessons'), item('help.guide'), item('help.examples'), 'sep',
       helped('help.keys'), helped('help.glossary'), helped('help.tips'), 'sep',
       item('help.about')
     ] }

@@ -227,7 +227,7 @@ test('the Help menu offers the lesson, the examples, the tips and the keys, and 
   await cards(page).filter({ hasText: 'Empty' }).click();
   await page.locator('.start-empty-button').click(); // was More styles and a double click (ten starters, D0k, 11 December 2026)
   await page.getByRole('button', { name: 'Help' }).click();
-  await expect(page.getByRole('menuitem')).toHaveText(['Your first tune in 5 minutes', 'Lessons', 'See the examples', 'Show tips while I work', 'Keys', 'About ' + identity.name]);
+  await expect(page.getByRole('menuitem')).toHaveText(['Your first tune in 5 minutes', 'Lessons', 'How songs work', 'See the examples', 'Show tips while I work', 'Keys', 'About ' + identity.name]);
   await page.getByRole('menuitem', { name: 'Your first tune in 5 minutes' }).click();
   await expect(page.locator('.lesson-card:not(.tip-card)')).toContainText('step 1 of 8');
 });

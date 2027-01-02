@@ -252,7 +252,12 @@ test('the Four-chord pop lesson walked through all 8 steps, each moving on by it
   await expect(c).toContainText('Four-chord pop · finished');
   await expect(c.locator('h2')).toHaveText('You made a Four-chord pop tune');
   await expect(c.locator('.lesson-skill')).toHaveText('New skill: turning four chords round');
-  await expect(c.locator('.lesson-guide')).toContainText('Read more: ');
+  await expect(c.locator('.lesson-guide')).toContainText('Read more: Notes and scales');
+  // The line is a link to the guide's page (BGN-021).
+  await c.locator('.lesson-guide-link').click();
+  await expect(page.getByRole('dialog', { name: 'How songs work' }).locator('.guide-title')).toHaveText('Notes and scales');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'How songs work' })).toHaveCount(0);
   await expect(c.locator('.lesson-next')).toHaveText('Next lesson: Game loop');
   await cardInView(page, 'the end', ['.lesson-close', '.lesson-next']);
   await picture(page, 'done');

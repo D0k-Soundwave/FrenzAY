@@ -1395,6 +1395,9 @@ stage.element, stage.update(state, changed), stage.stale()   // drawn again when
                                    // made while the stage was not on screen
 
 // file-menu.js; frame.js takes the commands as createFrame(root, store, win, transport, choices, commands)
+// The front page (UIX-046): ui.workWays.opening(offered, remember, last) -> "restore" | "tracker" | "choices" | "front" is the order on
+// opening (work-ways.js, loaded with the page). The store holds frontRemember (the tick) and frontLast (the card picked last), kept on this
+// device; ui.showFrontPage (front-page.js, loaded on first use) draws the page; App.ui.app.showFront() is what File > Start page calls.
 commands = { newSong, open, fileImport, fileExport, exportAgain, share, save, saveAs, earlier, recent, openRecent, recentFiles, openRecentFile, backup, file }
 // fileExport({ target }) opens the Export dialog with the last export's choice, kept in the browser's settings ('exportChoice'),
 // moved to that target when one is given (the Share stage's More formats gives the song's machine)

@@ -256,3 +256,24 @@ body:has([role="dialog"], [role="menu"]:not(.tip-menu)) #app .tip-card { display
 /* Tablet (board tablet-141): no demo strip and no line under the title; the starters by purpose come first. */
 #app[data-layout="tablet"] .start-demo, #app[data-layout="tablet"] .start-sub { display: none; }
 #app[data-layout="tablet"] .start-inner { padding-top: 10px; }
+
+/* The top row of Choices (UIX-046): how you like to work, three ways side by side. */
+#app .start-ways h3 { margin: 0 0 8px; font-size: var(--fs-lg); }
+#app .start-ways-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#app .start-way {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 0; padding: 10px 14px; min-height: 56px; box-sizing: border-box;
+  border: 1px solid var(--line-control); border-radius: var(--r-lg); background: var(--bg-card); color: var(--text); text-align: left; font: inherit; cursor: pointer;
+}
+#app .start-way.selected { border: 2px solid var(--accent); padding: 9px 13px; background: color-mix(in srgb, var(--accent) 9%, var(--bg-card)); }
+@media (hover: hover) { #app .start-way:hover { border-color: var(--line-on); } #app .start-way.selected:hover { border-color: var(--accent); } }
+#app .start-way:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+#app .start-way-title { font-size: var(--fs-lg); font-weight: 600; }
+#app .start-way-sub { font-size: var(--fs-md); color: var(--text-muted); }
+#app[data-layout="tablet"] .start-way { min-height: 48px; }
+#app[data-layout="phone"] .start-ways-cards { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+/* On the tablet the page fits the screen without scrolling (board tablet-141): the ways row is one tight line. */
+#app[data-layout="tablet"] .start-ways { margin-bottom: 0; }
+#app[data-layout="tablet"] .start-ways h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; white-space: nowrap; }
+#app[data-layout="tablet"] .start-way { flex-direction: row; align-items: center; gap: 8px; min-height: 44px; padding-top: 4px; padding-bottom: 4px; }
+#app[data-layout="tablet"] .start-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; padding: 0; white-space: nowrap; }
+#app[data-layout="tablet"] .start-inner { padding-top: 6px; padding-bottom: 6px; }

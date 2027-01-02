@@ -89,13 +89,13 @@ test('a choice is kept for the layout it was made in: another window size of the
   expect(await panels(page)).toEqual({ left: chosen, right: 'docked', bottom: 'dock' });
 });
 
-// Where the quick copy is refused, the first start asks how you like to work; Skip answers it.
+// Where the quick copy is refused, the front page shows; Choices answers it.
 async function skipFirstStart(page) {
-  const ask = page.locator('.dialog.start-choice');
+  const ask = page.locator('.dialog.front-page');
   // Asked once the database has answered and the dialog's files are in: with eight browsers at once
   // that took more than the 5 s default in Firefox from a web address (release check of 6 December 2026).
   await expect(ask).toBeVisible({ timeout: 15000 });
-  await ask.getByRole('button', { name: 'Skip' }).click();
+  await ask.locator('.front-card-choices').click();
   await expect(ask).toHaveCount(0);
 }
 
@@ -107,8 +107,8 @@ test('when the browser will keep nothing, panels still fold and open, and the ne
     Object.defineProperty(window, 'localStorage', { configurable: true, get: refuse });
   });
   await page.goto('index.html');
-  // Storage refused: the first-start question cannot be kept as answered either,
-  // so it is asked (tests/helpers/start-choice-answered.js) and answered here.
+  // Storage refused: Remember my choice cannot be kept either,
+  // so the front page shows (tests/helpers/start-choice-answered.js) and is answered here.
   await skipFirstStart(page);
   // Storage refused: no View choice can be kept, so Pro is chosen once open.
   await page.evaluate(() => window.App.ui.app.store.set({ view: 'pro' }));

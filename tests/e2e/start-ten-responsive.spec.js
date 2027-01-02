@@ -8,7 +8,6 @@
 // runs it). The file name carries "responsive" so the tablet and phone projects run it too.
 'use strict';
 const { test, expect } = require('../helpers/clean-page.js');
-const { MARK } = require('../helpers/start-choice-answered.js');
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];
@@ -210,32 +209,4 @@ test('the four other ways in work: Open a song, Bring music in, See the examples
   await page.locator('.start-tab-go').click();
   await expect.poll(() => store(page, 'view')).toBe('pro');
   await expect.poll(() => store(page, 'displayMode')).toBe('tab');
-});
-
-test('the first-open choice: three cards side by side with the first chosen, the first tune\'s step count from the lesson, 44 px Skip and Start', async ({ page }) => {
-  await open(page, MARK);
-  const dialog = page.locator('.dialog.start-choice');
-  await expect(dialog).toBeVisible();
-  const cardsHere = dialog.locator('.start-choice-card');
-  await expect(cardsHere).toHaveCount(3);
-  await expect(cardsHere.nth(0)).toHaveAttribute('aria-checked', 'true');
-  // Every Simple lesson has eight steps: the words take the number from the lesson (was a fixed 7).
-  const steps = await page.evaluate(() => window.App.presets.lessons.steps.length);
-  expect(steps).toBe(8);
-  await expect(cardsHere.nth(0)).toContainText('A ' + steps + '-step first tune');
-  await expect(cardsHere.nth(0)).not.toContainText('7-step');
-  const kind = await layout(page);
-  const boxes = await cardsHere.evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), h: r.height }; }));
-  if (kind === 'phone') {
-    // Phone board phone-57: side by side in one row, inside the 844 x 390 screen.
-    expect(new Set(boxes.map((b) => b.y)).size).toBe(1);
-    const box = await dialog.boundingBox();
-    expect(box.y + box.height).toBeLessThanOrEqual(390 + 1);
-  } else {
-    expect(new Set(boxes.map((b) => b.y)).size).toBe(1);
-  }
-  for (const name of ['Skip', 'Start']) {
-    const b = await dialog.getByRole('button', { name, exact: true }).boundingBox();
-    if (kind !== 'desktop') expect(b.height, name).toBeGreaterThanOrEqual(43.5);
-  }
 });

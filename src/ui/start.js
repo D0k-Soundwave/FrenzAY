@@ -287,6 +287,26 @@
       ]);
     }
 
+    // The top row of Choices (UIX-046): how you like to work, the first-visit question, folded in (three ways; the one in
+    // force is marked). New to music tools stays here in Simple view; the other two open Pro in their layout.
+    function waysRow() {
+      var now = o.way ? o.way() : null;
+      var cards = ui.workWays.WAYS.map(function (way) {
+        var base = 'start-choice.' + way;
+        return h(doc, 'button', {
+          class: 'start-way' + (now === way ? ' selected' : ''), type: 'button', 'data-way': way, 'aria-pressed': String(now === way),
+          on: { click: function () { if (o.chooseWay) o.chooseWay(way); draw(); } }
+        }, [
+          h(doc, 'span', { class: 'start-way-title', text: t(base) }),
+          h(doc, 'span', { class: 'start-way-sub', text: t(base + '.sub') })
+        ]);
+      });
+      return h(doc, 'div', { class: 'start-ways', role: 'group', 'data-help': 'help.ways', 'aria-label': t('start-choice.title') }, [
+        h(doc, 'h3', { text: t('start-choice.title') }),
+        h(doc, 'div', { class: 'start-ways-cards' }, cards)
+      ]);
+    }
+
     function exampleList() {
       var cards = songs().examples.map(function (s) {
         var style = t('start.style.' + s.style);
@@ -309,6 +329,7 @@
       ui.clear(element);
       if (examples) { element.appendChild(h(doc, 'div', { class: 'start-inner' }, [exampleList()])); return; }
       element.appendChild(h(doc, 'div', { class: 'start-inner' }, [
+        waysRow(),
         h(doc, 'div', { class: 'start-head' }, [
           h(doc, 'h1', { class: 'start-title', text: t('start.title') }),
           h(doc, 'p', { class: 'start-sub', text: t('start.sub') })

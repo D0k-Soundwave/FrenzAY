@@ -186,6 +186,14 @@
         class: 'switch settings-switch', type: 'button', role: 'switch', 'aria-checked': String(hearOn), 'aria-label': t('hear.setting'),
         on: { click: function () { options.hear.value = !hearOn; options.hear.change(!hearOn); draw(); } }
       }, [h(doc, 'span', { class: 'switch-knob', 'aria-hidden': 'true' })])) : null;
+      // Remember my choice on the front page (UIX-046): the same tick and setting as on the front page itself.
+      var front = null;
+      if (options.front && want('front')) {
+        var frontBox = h(doc, 'input', { type: 'checkbox', id: 'settings-front-remember', class: 'settings-check', 'aria-label': t('settings.front.remember'),
+          on: { change: function () { options.front.value = frontBox.checked; options.front.change(frontBox.checked); } } });
+        frontBox.checked = options.front.value === true;
+        front = row('settings.front.remember', null, frontBox);
+      }
       // Reset panel sizes (layout.md section 5): the sizes kept for this kind of screen go back to their first ones.
       var reset = null;
       if (options.panelSizes && want('panels')) {
@@ -193,7 +201,7 @@
           on: { click: function () { options.panelSizes.reset(); } } });
         reset = row('settings.panel-reset', 'settings.panel-reset.help', resetButton);
       }
-      return only ? [way, hear, colours, noteNames, radix, text, hoverText].concat(timeRows, [level], [buzz, reset]) : [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.look') }), way, hear, colours, noteNames, radix, text, hoverText].concat(timeRows, [level], [buzz, reset,
+      return only ? [way, front, hear, colours, noteNames, radix, text, hoverText].concat(timeRows, [level], [buzz, reset]) : [h(doc, 'h3', { class: 'settings-title', text: t('settings.section.look') }), way, front, hear, colours, noteNames, radix, text, hoverText].concat(timeRows, [level], [buzz, reset,
         h(doc, 'p', { class: 'settings-kept', text: t('settings.kept') })]);
     }
 

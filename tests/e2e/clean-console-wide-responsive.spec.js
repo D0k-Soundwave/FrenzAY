@@ -198,26 +198,25 @@ async function sweep(page, cleanPage, label, restore) {
 
 // ---------------------------------------------------------------------------
 
-test('a first open with nothing kept: the first-start choice, each card, then Skip', async ({ browser }, testInfo) => {
+test('a first open with nothing kept: the front page, each card', async ({ browser }, testInfo) => {
   test.setTimeout(240000);
   const use = testInfo.project.use;
   // A new, empty browser for each way in: the answer is kept once given.
-  const ways = [{ card: 0 }, { card: 1 }, { card: 2 }, { skip: true }];
+  const ways = [{ card: 'tracker' }, { card: 'choices' }];
   for (const way of ways) {
     const context = await browser.newContext({ baseURL: use.baseURL, viewport: use.viewport, hasTouch: use.hasTouch, isMobile: use.isMobile, deviceScaleFactor: use.deviceScaleFactor, userAgent: use.userAgent });
     const page = await context.newPage();
     const cleanPage = testInfo.cleanPageWatch;
     await addCounters(page);
-    const dialog = page.locator('.dialog.start-choice');
-    const label = way.skip ? 'Skip' : 'card ' + (way.card + 1);
+    const dialog = page.locator('.dialog.front-page');
+    const label = 'card ' + way.card;
     markStep(page, 'first open, ' + label);
     await page.goto('index.html' + MARK);
     await page.evaluate(() => window.App.ui.app.ready);
     await expect(dialog).toBeVisible();
     await idle(page);
     await checkPage(cleanPage, page);
-    if (way.skip) await dialog.getByRole('button', { name: 'Skip' }).click();
-    else { await dialog.locator('.start-choice-card').nth(way.card).click(); await dialog.getByRole('button', { name: 'Start' }).click(); }
+    await dialog.locator('.front-card[data-card="' + way.card + '"]').click();
     await expect(dialog).toHaveCount(0);
     await at(page, cleanPage, 'after first open, ' + label);
     await context.close();

@@ -390,7 +390,6 @@ module.exports = {
   'tests/unit/ui/sounds-colours.test.js': 0,
   'tests/unit/ui/sounds-families-choose.test.js': 0.1,
   'tests/unit/ui/sounds-model.test.js': 0.1,
-  'tests/unit/ui/start-choice-steps.test.js': 0.1,
   'tests/unit/ui/start-model.test.js': 0.7,
   'tests/unit/ui/start-screen.test.js': 0.1,
   'tests/unit/ui/start-ten.test.js': 0.1,

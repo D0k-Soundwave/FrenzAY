@@ -174,6 +174,8 @@ test('the list from the Start page and from Help in Simple and Pro, in its order
   const nav = page.getByRole('navigation', { name: 'Main menu' });
   await nav.getByRole('button', { name: 'File', exact: true }).click();
   await page.getByRole('menu', { name: 'File', exact: true }).getByRole('menuitem', { name: 'Start page', exact: true }).click();
+  await expect(page.locator('.front-page')).toBeVisible();
+  await page.locator('.front-card-choices').click();
   await expect(page.locator('section.start-stage')).toBeVisible();
   expect(await page.evaluate(() => window.App.ui.app.store.state.view)).toBe('simple');
   expect(await page.evaluate(() => JSON.stringify(window.App.ui.app.store.state.song))).toBe(before);

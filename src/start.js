@@ -320,6 +320,8 @@
           fresh: startFresh,
           // Look: How you like to work, the first-start choice again (UIX-026).
           workWay: { value: App.ui.workWays.wayOf(store.state), change: function (way) { App.ui.useWay(store, way); } },
+          // Look: Remember my choice on the front page (UIX-046), the tick the front page has too.
+          front: { value: store.state.frontRemember === true, change: function (on) { store.set({ frontRemember: on }); } },
           change: function (next) {
             var quick = App.platform.quick ? App.platform.quick() : null;
             if (quick) quick.set(MADE_FOR, next.madeFor);
@@ -671,7 +673,14 @@
         return list.length === 0 && store.revision() === 0 ? commands.loadDemo().then(function () { store.set({ start: true, notes: null }); }) : null;
       });
     };
-    return { files: files, commands: commands, offerAtStart: offerAtStart, firstOpen: firstOpen, takeSounds: function (fn) { soundsTaker = fn; } };
+    // Straight to the tracker (UIX-046): the song last worked on, where nothing is open yet; an empty song when none is kept.
+    var lastSong = function () {
+      if (store.revision() !== 0) return Promise.resolve(null);
+      return files.recent().then(function (list) {
+        return list && list.length ? commands.openRecent(list[0].songId) : null;
+      }, function () { return null; });
+    };
+    return { files: files, commands: commands, offerAtStart: offerAtStart, firstOpen: firstOpen, lastSong: lastSong, takeSounds: function (fn) { soundsTaker = fn; } };
   }
 
   // Ctrl+O opens, Ctrl+S saves, Ctrl+Shift+S saves as and Ctrl+P prints
@@ -932,7 +941,10 @@
         ['hoverCard', function (v) { return App.ui.HOVER.CARDS.indexOf(v) !== -1; }],
         ['hoverSize', function (v) { return App.ui.HOVER.SIZES.indexOf(v) !== -1; }],
         // Text size (UIX-043): kept as the user set it, on this device.
-        ['textSize', function (v) { return App.ui.TEXT_SIZES.some(function (s) { return s.id === v; }); }]].forEach(function (k) {
+        ['textSize', function (v) { return App.ui.TEXT_SIZES.some(function (s) { return s.id === v; }); }],
+        // The front page (UIX-046): the Remember my choice tick and the card picked last, kept on this device.
+        ['frontRemember', function (v) { return typeof v === 'boolean'; }],
+        ['frontLast', function (v) { return App.ui.workWays.CARDS.indexOf(v) !== -1; }]].forEach(function (k) {
         var saved = quick && quick.get ? quick.get(k[0]) : null;
         if (k[1](saved)) { var patch = {}; patch[k[0]] = saved; store.set(patch); }
         later.push(placeLater(k[0], k[1]));
@@ -1001,34 +1013,36 @@
       if (whole) fileKeys(win, root, whole.commands);
       fileDrops(win, root, store, whole && whole.commands, frame);
       if (whole) loadKeys(store, root, win);
-      // How do you like to work? (UIX-026): asked once, on the first start,
-      // never over a restore offer. The answers work-ways.js keeps; any
-      // other value (none kept) asks.
-      var WAY = 'startChoice';
-      var answeredWay = function (v) { return /^(new|daw|trackers|skip)$/.test(String(v)); };
-      var askWay = function (offered) {
-        var kept = quick && quick.get ? quick.get(WAY) : null;
-        if (offered || answeredWay(kept)) return null;
-        // The quick copy is only a second copy: where it holds nothing (a
-        // browser that refuses it), the settings proper are the record.
-        var record = settings ? settings.get(WAY).then(null, function () { return null; }) : Promise.resolve(null);
-        return record.then(function (saved) {
-          if (answeredWay(saved)) return null;
-          return askNow(kept, offered);
-        });
+      // The front page (UIX-046): what opens first. The restore offer is always first; then the card picked last where
+      // Remember my choice is on; otherwise the front page (work-ways.js opening).
+      var goTracker = function () {
+        App.ui.useWay(store, 'trackers');
+        return whole ? whole.lastSong() : null;
       };
-      var askNow = function (kept, offered) {
-        return App.load('startChoice').then(function () {
-          if (!App.ui.workWays.shouldAsk(kept, offered)) return;
-          App.ui.showStartChoice(root, {
-            touch: store.state.layoutClass !== 'desktop',
-            choose: function (way) {
-              if (quick && quick.set) quick.set(WAY, way);
-              if (settings) settings.set(WAY, way).then(null, function () { /* kept for this visit only */ });
-              App.ui.useWay(store, way);
-            }
+      var goChoices = function () {
+        if (store.state.view !== 'simple') store.set({ view: 'simple' });
+        return whole ? whole.firstOpen(false) : store.set({ start: true });
+      };
+      var pickCard = function (card) {
+        store.set({ frontLast: card });
+        return card === 'tracker' ? goTracker() : goChoices();
+      };
+      // dismiss: opened from File > Start page, where Escape leaves the song as it is.
+      var showFront = function (dismiss) {
+        return App.load('front').then(function () {
+          App.ui.showFrontPage(root, {
+            remember: store.state.frontRemember, dismiss: dismiss === true,
+            rememberChange: function (on) { store.set({ frontRemember: on }); },
+            pick: pickCard
           });
-        }, function () { /* not loaded: the app opens in Simple as before */ });
+        }, function () { /* not loaded: the app opens at the Start screen as before */ return goChoices(); });
+      };
+      var opened = function (offered) {
+        var route = App.ui.workWays.opening(offered, store.state.frontRemember, store.state.frontLast);
+        if (route === 'restore') return whole ? whole.firstOpen(true) : null;
+        if (route === 'tracker') return goTracker();
+        if (route === 'choices') return whole ? whole.firstOpen(false) : null;
+        return showFront(false);
       };
       App.ui.app = {
         store: store, transport: transport, frame: frame, panels: panels, view: view, keeper: keeper,
@@ -1036,6 +1050,8 @@
         showEarlier: whole ? whole.commands.earlier : function () { return Promise.resolve(); },
         // Settings (board desktop-32), in either view.
         showSettings: whole ? whole.commands.settings : function () { return Promise.resolve(); },
+        // File > Start page: the front page, always.
+        showFront: function () { return showFront(true); },
         // Done when the saved panel choices are in place, and the restore
         // offer, if there is one, is on screen.
         ready: Promise.all([
@@ -1047,7 +1063,7 @@
           Promise.all(later),
           whole ? whole.offerAtStart(root) : false
         ]).then(function (done) {
-          return Promise.resolve(whole ? whole.firstOpen(done[3]) : null).then(function () { return askWay(done[3]); });
+          return Promise.resolve(opened(done[3]));
         }).then(function (r) { return frame.settle().then(function () { return r; }, function () { return r; }); })
       };
     }

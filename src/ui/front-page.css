@@ -1,0 +1,29 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The front page (board desktop-221; 1440 x 900 and 1024 x 768): two cards of equal width, centred, with the tick under them. */
+#app .dialog-backdrop:has(> .dialog.front-page) { align-items: center; padding-top: var(--sp-4); }
+#app .dialog.front-page { width: min(760px, calc(var(--win-w) - 32px)); padding: 28px 28px 22px; }
+#app .dialog.front-page .dialog-head { justify-content: center; margin-bottom: 22px; gap: 12px; }
+#app .dialog.front-page .dialog-title { font-size: 26px; }
+#app .front-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+#app .front-card {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px;
+  min-height: 170px; padding: 20px 22px; margin: 0; box-sizing: border-box;
+  border: 1px solid var(--line-control); border-radius: var(--r-lg);
+  background: var(--bg-card); color: var(--text); text-align: left; font: inherit; cursor: pointer;
+}
+#app .front-card-main { border-color: var(--accent); background: var(--accent); color: var(--text-on-accent); }
+@media (hover: hover) {
+  #app .front-card-main:hover { background: var(--accent-hover); }
+  #app .front-card-choices:hover { border-color: var(--line-on); }
+}
+#app .front-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+#app .front-card-title { font-size: 24px; font-weight: 700; }
+#app .front-card-sub { font-size: var(--fs-lg); line-height: 1.4; }
+#app .front-card-choices .front-card-sub { color: var(--text-2); }
+#app .front-foot { display: flex; justify-content: center; margin-top: 22px; }
+#app .front-remember { display: inline-flex; align-items: center; gap: 10px; min-height: 32px; font-size: var(--fs-lg); cursor: pointer; }
+/* Stacked where the two cards do not fit side by side. */
+@container app (max-width: 640px) { #app .front-cards { grid-template-columns: minmax(0, 1fr); } #app .front-card { min-height: 110px; } }
+/* Touch sizes. */
+#app[data-layout="tablet"] .front-card, #app[data-layout="phone"] .front-card { min-height: 190px; }
+#app[data-layout="tablet"] .front-remember, #app[data-layout="phone"] .front-remember { min-height: 44px; }

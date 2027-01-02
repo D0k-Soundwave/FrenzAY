@@ -78,7 +78,7 @@ describe('browser test sets', () => {
   it('some browser tests are tagged @platform', () => {
     const dir = path.join(__dirname, '..', '..', 'e2e');
     const tagged = fs.readdirSync(dir).filter((f) => /\bPLATFORM\b/.test(fs.readFileSync(path.join(dir, f), 'utf8')));
-    for (const f of ['saving.spec.js', 'web-app.spec.js', 'platform-proof.spec.js', 'export.spec.js', 'import.spec.js', 'settings.spec.js', 'about.spec.js', 'start-choice.spec.js']) {
+    for (const f of ['saving.spec.js', 'web-app.spec.js', 'platform-proof.spec.js', 'export.spec.js', 'import.spec.js', 'settings.spec.js', 'about.spec.js', 'front-page.spec.js']) {
       expect(tagged).toContain(f);
     }
   });

@@ -2091,6 +2091,9 @@
           startEmpty: function (id) { if (store.state.sampling) transport.hush(); if (c0.startEmpty) c0.startEmpty(id); },
           startPurpose: function (id) { if (store.state.sampling) transport.hush(); if (c0.startPurpose) c0.startPurpose(id); },
           startTab: function () { if (c0.startTab) c0.startTab(); },
+          // The way row at the top of Choices (UIX-046): the way in force, and a way chosen.
+          way: function () { return ui.workWays.wayOf(store.state); },
+          chooseWay: function (way) { ui.useWay(store, way); },
           openExample: function (id) { if (c0.openExample) c0.openExample(id); },
           lessons: function () { listLessons(); },
           open: function () { if (c0.open) c0.open(); },
@@ -2138,8 +2141,12 @@
     function listLessons() {
       return openLesson().then(function (api) { return api.list(); });
     }
-    // File > Start page (menus.md, the first page from the menu): Simple's Start; Pro switches to Simple to show it. The song stays as it is.
-    function startPage() { store.set({ view: 'simple', start: true }); }
+    // File > Start page (UIX-046): always the front page; the song stays as it is.
+    function startPage() {
+      var app = ui.app;
+      if (app && app.showFront) { app.showFront(); return; }
+      store.set({ view: 'simple', start: true });
+    }
     // The notes of an example song, beside the stage.
     var margin = null;
     function openMargin() {

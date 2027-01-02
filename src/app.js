@@ -119,6 +119,7 @@
       'src/ui/file-menu.js',
       'src/ui/mode-chips.js',
       'src/ui/loop-places.js',
+      'src/ui/work-ways.js',
       'src/ui/frame.js',
       'src/start.js'
     ]),
@@ -146,9 +147,8 @@
       // tracks and clips, the piano roll of a block and the room strip.
       // Loaded the first time Timeline is chosen; it uses the Song stage's
       // block changes (song-model.js) for its clips.
-      // The first-start choice "How do you like to work?" (UIX-026): asked
-      // once, so it never weighs on a start-up after the first.
-      startChoice: Object.freeze(['src/ui/dialogs.js', 'src/presets/lessons.js', 'src/ui/work-ways.js', 'src/ui/start-choice.js', 'src/ui/start-choice.css']),
+      // The front page (UIX-046): the page the app opens on unless Remember my choice is on; its tick is the shared one.
+      front: Object.freeze(['src/ui/dialogs.js', 'src/ui/settings.css', 'src/ui/front-page.js', 'src/ui/front-page.css']),
       timeline: Object.freeze(['src/ui/strings-song-en.js', 'src/ui/song-model.js', 'src/ui/timeline-model.js', 'src/ui/timeline.js', 'src/ui/timeline.css']),
       // The Write stage (Simple slices 3, 4, 4b and 7): the piano roll, the
       // drum grid under it (its beats load on first use), the chord row (its
@@ -200,7 +200,7 @@
       // shipped, with its licence texts, made from THIRD_PARTY_NOTICES.md.
       about: Object.freeze(['src/ui/dialogs.js', 'src/ui/strings-about-en.js', 'src/ui/about-model.js', 'src/ui/notices-data.js', 'src/ui/gpl-data.js', 'src/ui/about.js', 'src/ui/about.css']),
       // Settings (board desktop-32): its wording, workings, dialog and styles.
-      settings: Object.freeze(['src/ui/dialogs.js', 'src/ui/strings-settings-en.js', 'src/ui/strings-keys-settings-en.js', 'src/ui/settings-model.js', 'src/ui/work-ways.js', 'src/ui/key-bindings.js', 'src/ui/settings.js', 'src/ui/settings.css']),
+      settings: Object.freeze(['src/ui/dialogs.js', 'src/ui/strings-settings-en.js', 'src/ui/strings-keys-settings-en.js', 'src/ui/settings-model.js', 'src/ui/key-bindings.js', 'src/ui/settings.js', 'src/ui/settings.css']),
       // The changed Pro keys (EDT-023): loaded at start-up only when the user has changed any.
       keybindings: Object.freeze(['src/ui/key-bindings.js']),
       // The Pro menu bar (docs/design/menus.md): its wording, contents and code.

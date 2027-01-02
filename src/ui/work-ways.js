@@ -16,7 +16,6 @@
   // The way chosen is kept in the quick settings under this name, so the
   // first picture of the next visit knows the question was answered.
   var SETTING = 'startChoice';
-  var KEPT = WAYS.concat(['skip']);
 
   // What a way changes on screen: the view, and for Pro the layout.
   function patchFor(way) {
@@ -35,12 +34,14 @@
     return null;
   }
 
-  // kept: what the quick settings hold; offered: a restore of earlier work
-  // is on screen, which is never covered (the question waits for a visit
-  // with nothing to restore).
-  function shouldAsk(kept, offered) {
-    if (offered) return false;
-    return KEPT.indexOf(kept) === -1;
+  // The front page (UIX-046): the order on opening. offered: a restore of earlier work is on screen, which always comes
+  // first. remember: the Remember my choice tick; last: the card picked last ('tracker' or 'choices').
+  // -> 'restore', 'tracker', 'choices' or 'front' (the front page itself).
+  var CARDS = ['tracker', 'choices'];
+  function opening(offered, remember, last) {
+    if (offered) return 'restore';
+    if (remember === true && CARDS.indexOf(last) !== -1) return last;
+    return 'front';
   }
 
   // Puts a way on screen: the view, and in Pro the layout as the Layout
@@ -53,5 +54,5 @@
     if (ui.chooseLayout) ui.chooseLayout(store, patch.proLayout); else store.set({ proLayout: patch.proLayout });
   };
 
-  ui.workWays = Object.freeze({ WAYS: WAYS, FIRST: WAYS[0], SETTING: SETTING, patchFor: patchFor, wayOf: wayOf, shouldAsk: shouldAsk });
+  ui.workWays = Object.freeze({ WAYS: WAYS, FIRST: WAYS[0], SETTING: SETTING, CARDS: CARDS, patchFor: patchFor, wayOf: wayOf, opening: opening });
 })();

@@ -23,12 +23,12 @@ async function open(page, { keepsNothing = false } = {}) {
   await page.goto('index.html');
   await page.evaluate(() => window.App.ui.app.ready);
   // Where the browser keeps nothing, the first-start question cannot be kept
-  // as answered (tests/helpers/start-choice-answered.js): it is asked, and
-  // answered here as a user would.
+  // as answered (tests/helpers/start-choice-answered.js): the front page shows, and
+  // is answered here as a user would.
   if (keepsNothing) {
-    const ask = page.locator('.dialog.start-choice');
+    const ask = page.locator('.dialog.front-page');
     await expect(ask).toBeVisible();
-    await ask.getByRole('button', { name: 'Skip' }).click();
+    await ask.locator('.front-card-choices').click();
     await expect(ask).toHaveCount(0);
   }
   // Where the browser keeps nothing, the Pro choice (startInPro) cannot be

@@ -165,6 +165,9 @@
       hearAsYouGo: true,
       // A MIDI keyboard (EDT-007): off at first; while it is off the app never asks the browser for MIDI.
       useMidi: false,
+      // The front page (UIX-046): the Remember my choice tick, and the card picked last ('tracker' or 'choices').
+      frontRemember: false,
+      frontLast: null,
       note: null,
       noteLength: 4,
       // The bar of the current block whose chord the chord panel shows

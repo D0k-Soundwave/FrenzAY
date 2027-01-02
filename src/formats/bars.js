@@ -73,7 +73,7 @@
   }
   function splitBarsPlayed(song, mode, options) { return App.core.runSteps(splitBarsPlayedSteps(song, mode, options)); }
   // The same in steps (UIX-023): the two plays and their comparison yield
-  // where the paced run's time is up (core.pacedDue), so the PT3 fit's bar
+  // where the paced run's time would be up by the next part (core.pacedDueAhead), so the PT3 fit's bar
   // split does not hold the page for a whole play.
   function* splitBarsPlayedSteps(song, mode, options) {
     var core = App.core;
@@ -192,7 +192,7 @@
   }
 
   // The same frames on every chip, the same loop and the same events;
-  // yields every SAME_PIECE frames where the paced run's time is up.
+  // yields every SAME_PIECE frames where the paced run's time would be up by the next part.
   //   SAME_PIECE 2048 [A]: frames compared between asking the time, well
   //   under a millisecond.
   var SAME_PIECE = 2048;
@@ -202,7 +202,7 @@
     if (a.chips.length !== b.chips.length) return false;
     for (var k = 0; k < a.chips.length; k++) {
       for (var i = 0; i < a.chips[k].length; i++) {
-        if (i % SAME_PIECE === SAME_PIECE - 1 && App.core.pacedDue()) yield;
+        if (i % SAME_PIECE === SAME_PIECE - 1 && App.core.pacedDueAhead()) yield;
         var x = a.chips[k][i];
         var y = b.chips[k][i];
         if (x.length !== y.length) return false;

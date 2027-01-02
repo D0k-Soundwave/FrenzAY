@@ -8,14 +8,13 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { test, expect } = require('../helpers/clean-page.js');
+const { test, expect, stepLimitMs } = require('../helpers/clean-page.js');
 const { PLATFORM } = require('../helpers/e2e-sets.js');
 const { startInPro } = require('../helpers/start-in-pro.js');
 
 startInPro(test);
 
 const LONG = path.join(__dirname, '..', 'golden', 'pt3', 'enchanted_woods.pt3');
-const STEP_LIMIT_MS = 100;
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];
@@ -58,7 +57,7 @@ function timeSteps(page) {
   });
 }
 
-test('the ready check of a long song is made in steps: a busy line, the button waits, no step takes 100 ms', PLATFORM, async ({ page }) => {
+test('the ready check of a long song is made in steps: a busy line, the button waits, no step takes 100 ms', PLATFORM, async ({ page, browserName }) => {
   await openLong(page);
   await openExport(page);
   const d = dialog(page);
@@ -83,10 +82,10 @@ test('the ready check of a long song is made in steps: a busy line, the button w
   expect(got.busy.seen).toBeGreaterThan(0);
   expect(got.busy.buttonOff).toBe(true);
   expect(got.steps.length).toBeGreaterThan(5);
-  expect(Math.max(...got.steps)).toBeLessThan(STEP_LIMIT_MS);
+  expect(Math.max(...got.steps)).toBeLessThan(stepLimitMs(browserName));
 });
 
-test('the export itself is made in steps too: the same files as the plain build, no step of 100 ms', PLATFORM, async ({ page }) => {
+test('the export itself is made in steps too: the same files as the plain build, no step of 100 ms', PLATFORM, async ({ page, browserName }) => {
   await openLong(page);
   await openExport(page);
   await timeSteps(page);
@@ -103,7 +102,7 @@ test('the export itself is made in steps too: the same files as the plain build,
   expect(got.errors).toEqual([]);
   expect(got.same).toBe(true);
   expect(got.steps.length).toBeGreaterThan(5);
-  expect(Math.max(...got.steps)).toBeLessThan(STEP_LIMIT_MS);
+  expect(Math.max(...got.steps)).toBeLessThan(stepLimitMs(browserName));
 });
 
 test('Steady chip timing: off unless ticked, its help line under it, and the .asm says so', PLATFORM, async ({ page }) => {

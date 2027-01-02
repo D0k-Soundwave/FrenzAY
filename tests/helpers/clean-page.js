@@ -29,6 +29,14 @@
 const base = require('@playwright/test');
 const { ALLOWED } = require('./clean-page-allowed.js');
 
+// E2E_CPU_SLOWDOWN=N: the CPU slowdown the pages of a test run at (below).
+const SLOWDOWN = Number(process.env.E2E_CPU_SLOWDOWN) || 0;
+// The longest a paced step may take (UIX-023): 100 ms [P: Nielsen, response-time
+// limits: about 0.1 s is the limit for a response to feel instant], and 120 ms
+// where the page runs 4x slower or more (E2E_CPU_SLOWDOWN, Chromium only), so a
+// step at the edge does not flip there. Normal speed stays at 100.
+function stepLimitMs(browserName) { return SLOWDOWN >= 4 && browserName === 'chromium' ? 120 : 100; }
+
 // Asset types of the app: an abort of one of these that is not a navigation
 // is a fault. Other aborts (a download the test does not take) are not.
 const APP_FILE = /\.(js|mjs|css|png|svg|ico|woff2?|json|html|wasm)(\?|#|$)/i;
@@ -259,9 +267,8 @@ const test = base.test.extend({
     // E2E_CPU_SLOWDOWN=N (Chromium only) runs every page of the test with its
     // CPU N times slower, to try a spec as a slow CI runner would run it. Off
     // unless set; CI does not set it.
-    const slowdown = Number(process.env.E2E_CPU_SLOWDOWN) || 0;
-    if (slowdown > 1 && browserName === 'chromium') {
-      const slow = (p) => context.newCDPSession(p).then((s) => s.send('Emulation.setCPUThrottlingRate', { rate: slowdown })).catch(() => {});
+    if (SLOWDOWN > 1 && browserName === 'chromium') {
+      const slow = (p) => context.newCDPSession(p).then((s) => s.send('Emulation.setCPUThrottlingRate', { rate: SLOWDOWN })).catch(() => {});
       context.on('page', slow);
       for (const p of context.pages()) slow(p);
     }
@@ -276,4 +283,4 @@ const test = base.test.extend({
   }, { auto: true }],
 });
 
-module.exports = { ...base, test, expect: base.expect, markStep, createWatch, checkPage, idle, expectMessage, KNOWN, rawTest: base.test, matches };
+module.exports = { ...base, test, expect: base.expect, markStep, createWatch, checkPage, idle, expectMessage, KNOWN, rawTest: base.test, matches, stepLimitMs };

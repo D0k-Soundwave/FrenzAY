@@ -47,7 +47,7 @@
     var head = new Map();
     var prev = new Int32Array(n).fill(-1);
     for (var i = 0; i + MIN <= n; i++) {
-      if ((i & 255) === 0 && i && App.core.pacedDue()) yield;
+      if ((i & 255) === 0 && i && App.core.pacedDueAhead()) yield;
       var key = d[i] | (d[i + 1] << 8) | (d[i + 2] << 16);
       var j = head.has(key) ? head.get(key) : -1;
       while (j >= 0 && i - j <= WINDOW) {
@@ -64,8 +64,8 @@
   }
 
   function packBytes(input) { return App.core.runSteps(packBytesSteps(input)); }
-  // The same as steps (UIX-023): yields where the paced run's time is up
-  // (core.pacedDue); the same bytes as packBytes.
+  // The same as steps (UIX-023): yields where the paced run's time would be up by the next part
+  // (core.pacedDueAhead); the same bytes as packBytes.
   function* packBytesSteps(input) {
     var d = Uint8Array.from(input);
     var n = d.length;
@@ -76,7 +76,7 @@
     var how = new Int32Array(n + 1);
     var far = new Uint8Array(n + 1);
     for (var i = n - 1; i >= 0; i--) {
-      if ((i & 255) === 0 && App.core.pacedDue()) yield;
+      if ((i & 255) === 0 && App.core.pacedDueAhead()) yield;
       var best = Infinity;
       var pick = 0;
       for (var L = 1; L <= MAX_LIT && i + L <= n; L++) {

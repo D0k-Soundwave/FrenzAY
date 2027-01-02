@@ -241,7 +241,7 @@
   // is what a run's first item is looked up by.
   function mixedItems(frames, options) { return App.core.runSteps(mixedItemsSteps(frames, options)); }
   // The same as steps (UIX-023): yields between channels where the paced
-  // run's time is up (core.pacedDue).
+  // run's time would be up by the next part (core.pacedDueAhead).
   function* mixedItemsSteps(frames, options) {
     var o = options || {};
     var loops = o.loops !== false;
@@ -253,10 +253,10 @@
     (o.cuts || []).forEach(function (f) { cutAt[f] = true; });
     var channels = [];
     for (var c = 0; c < 3; c++) {
-      if (App.core.pacedDue()) yield;
+      if (App.core.pacedDueAhead()) yield;
       channels.push(channelPlaces(frames, loopFrame, end, c, table, false, cutAt));
     }
-    if (App.core.pacedDue()) yield;
+    if (App.core.pacedDueAhead()) yield;
     return { channels: channels, shared: sharedPlaces(frames, loopFrame, end, eventsAt(o.events, frames.length), cutAt) };
   }
 
@@ -481,7 +481,7 @@
   // this song it would point elsewhere.
   function packKind(lists, depth, kind, across, prior) { return App.core.runSteps(packKindSteps(lists, depth, kind, across, prior)); }
   // The same as steps (UIX-023): yields between places where the paced
-  // run's time is up (core.pacedDue); the same items as packKind.
+  // run's time would be up by the next part (core.pacedDueAhead); the same items as packKind.
   function* packKindSteps(lists, depth, kind, across, prior) {
     var ticks = 0;
     var outs = [];               // every written item of this kind, in memory order
@@ -498,7 +498,7 @@
       var first = outs.length;
       var st = kind.start();
       for (var i = 0; i < toks.length;) {
-        if ((++ticks & 31) === 0 && App.core.pacedDue()) yield;
+        if ((++ticks & 31) === 0 && App.core.pacedDueAhead()) yield;
         var g0 = toks[i];
         if (g0.loop) st = kind.start();      // the running base cleared at the loop item
         var best = null;
@@ -1215,7 +1215,7 @@
 
   function playMixed(packed, count, build) { return App.core.runSteps(playMixedSteps(packed, count, build)); }
   // The same as steps (UIX-023): yields between frames where the paced
-  // run's time is up (core.pacedDue).
+  // run's time would be up by the next part (core.pacedDueAhead).
   function* playMixedSteps(packed, count, build) {
     var d = packed.data;
     // A song of a set calling into earlier songs (section 11 point 4): the
@@ -1619,7 +1619,7 @@
       readSub(5, esubs[1]);
     };
     for (var f = 0; f < count; f++) {
-      if ((f & 15) === 0 && App.core.pacedDue()) yield;
+      if ((f & 15) === 0 && App.core.pacedDueAhead()) yield;
       w = [];
       T = 0;
       // What the game calls before this Play call: Effect (its number and
@@ -1974,7 +1974,7 @@
       yield;
       var segBytes = packed.banked ? packed.segments.reduce(function (n, x) { return n + x.length; }, 0) : 0;
       var player = mixedPlayer(packed, { origin: o.origin === undefined ? 32768 : o.origin, work: o.work, prog: !!o.prog, songAt: o.songAt, effects: fx, steady: !!o.steady });
-      if (App.core.pacedDue()) yield;
+      if (App.core.pacedDueAhead()) yield;
       // With options.fade (a game that moves the music volume) the figure is
       // the bound over every Volume target and Fade speed the game may write
       // (14); with effects, the song's worst frame plus the effect bound (14

@@ -12,12 +12,10 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { test, expect } = require('../helpers/clean-page.js');
+const { test, expect, stepLimitMs } = require('../helpers/clean-page.js');
 const { PACED } = require('../helpers/e2e-sets.js');
 
-// [P: Nielsen, response-time limits: about 0.1 s is the limit for a
-// response to feel instant]; the same limit as export-paced.spec.js.
-const STEP_LIMIT_MS = 100;
+// The step limit is the shared one (stepLimitMs), as export-paced.spec.js's.
 
 test.beforeEach(async ({ page }, testInfo) => {
   testInfo.errors_ = [];
@@ -137,41 +135,41 @@ function longScore(count) {
   return Array.from(Buffer.from('<?xml version="1.0"?><score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list><part id="P1">' + measures + '</part></score-partwise>'));
 }
 
-test('a long MIDI import is made in steps under 100 ms, the same song as straight through', PACED, async ({ page }) => {
+test('a long MIDI import is made in steps under 100 ms, the same song as straight through', PACED, async ({ page, browserName }) => {
   test.setTimeout(180000);
   const got = await importIn(page, 'midi', bytesOf('fixtures/midi/paced-long.mid'));
   report('midi paced-long', got);
   expect(got.ok).toBe(true);
   expect(got.same).toBe(true);
   expect(got.n).toBeGreaterThan(5);
-  expect(got.slowest).toBeLessThan(STEP_LIMIT_MS);
+  expect(got.slowest).toBeLessThan(stepLimitMs(browserName));
 });
 
-test('a MOD import is made in steps under 100 ms, the same song as straight through', PACED, async ({ page }) => {
+test('a MOD import is made in steps under 100 ms, the same song as straight through', PACED, async ({ page, browserName }) => {
   test.setTimeout(180000);
   const got = await importIn(page, 'mod', heavyMod());
   report('mod heavy', got);
   expect(got.ok).toBe(true);
   expect(got.same).toBe(true);
   expect(got.n).toBeGreaterThan(5);
-  expect(got.slowest).toBeLessThan(STEP_LIMIT_MS);
+  expect(got.slowest).toBeLessThan(stepLimitMs(browserName));
 });
 
 for (const [name, file] of [['voice-piano-drums', 'golden/musicxml/voice-piano-drums.musicxml'], ['simple-song', 'golden/musicxml/simple-song.musicxml'], ['long score', null]]) {
-  test(`a MusicXML import (${name}) is made in steps under 100 ms, the same song as straight through`, PACED, async ({ page }) => {
+  test(`a MusicXML import (${name}) is made in steps under 100 ms, the same song as straight through`, PACED, async ({ page, browserName }) => {
     test.setTimeout(180000);
     const got = await importIn(page, 'musicxml', file ? bytesOf(file) : longScore(960));
     report('musicxml ' + name, got);
     expect(got.ok).toBe(true);
     expect(got.same).toBe(true);
-    expect(got.slowest).toBeLessThan(STEP_LIMIT_MS);
+    expect(got.slowest).toBeLessThan(stepLimitMs(browserName));
   });
 }
 
 // The PT3 fit of the longest PT3 test song (enchanted_woods, the slowest
 // fit) and a shorter one, on both machines.
 for (const file of ['enchanted_woods', 'summer']) {
-  test(`the PT3 fit of ${file} is made in steps under 100 ms on both machines, the same file as straight through`, PACED, async ({ page }) => {
+  test(`the PT3 fit of ${file} is made in steps under 100 ms on both machines, the same file as straight through`, PACED, async ({ page, browserName }) => {
     test.setTimeout(180000);
     const bytes = bytesOf('golden/pt3/' + file + '.pt3');
     const got = await page.evaluate(async (bytes) => {
@@ -196,7 +194,7 @@ for (const file of ['enchanted_woods', 'summer']) {
       report('pt3 fit ' + file + ' ' + g.target, g);
       expect(g.ok).toBe(true);
       expect(g.same).toBe(true);
-      expect(g.slowest).toBeLessThan(STEP_LIMIT_MS);
+      expect(g.slowest).toBeLessThan(stepLimitMs(browserName));
     }
   });
 }
@@ -205,7 +203,7 @@ for (const file of ['enchanted_woods', 'summer']) {
 // (for the render threads) is paced by the same clock: neither the call
 // itself nor any step of the work takes 100 ms, and the files are the
 // plain build's.
-test('the Export dialog plays the song in steps under 100 ms before its paced run, the same files as the plain build', PACED, async ({ page }) => {
+test('the Export dialog plays the song in steps under 100 ms before its paced run, the same files as the plain build', PACED, async ({ page, browserName }) => {
   test.setTimeout(180000);
   const bytes = bytesOf('golden/pt3/enchanted_woods.pt3');
   const got = await page.evaluate(async (bytes) => {
@@ -228,6 +226,6 @@ test('the Export dialog plays the song in steps under 100 ms before its paced ru
   report('export files enchanted_woods', got);
   expect(got.errors).toEqual([]);
   expect(got.same).toBe(true);
-  expect(got.call).toBeLessThan(STEP_LIMIT_MS);
-  expect(got.slowest).toBeLessThan(STEP_LIMIT_MS);
+  expect(got.call).toBeLessThan(stepLimitMs(browserName));
+  expect(got.slowest).toBeLessThan(stepLimitMs(browserName));
 });

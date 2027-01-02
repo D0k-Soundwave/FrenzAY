@@ -593,8 +593,8 @@
     if (!offer.offered) r.reasons = offer.reasons;
     return r;
   }
-  // Between its stages it yields where the paced run's time is up
-  // (core.pacedDue, UIX-023), so the fit of a long song is ended by time.
+  // Between its stages it yields where the paced run's time would be up by the next part
+  // (core.pacedDueAhead, UIX-023), so the fit of a long song is ended by time.
   function* exportPT3AnySteps(song, options) {
     var valid = song && typeof song === 'object' ? core.validateSong(song) : { ok: false, errors: ['there is no song'] };
     if (!valid.ok) {
@@ -606,7 +606,7 @@
     // is not offered as PT3, each limit named (pastLimits); it saves as .xay.
     var past = pastLimits(song);
     if (past.length) return formats.pt3Refused(past, { path: 'limits', fits: false });
-    if (core.pacedDue()) yield;
+    if (core.pacedDueAhead()) yield;
     // An instrument's own envelope is written as the envelope of each note
     // it starts on, as the song plays it (sequencer.js).
     song = core.withInstrumentEnvelopes(song);
@@ -618,7 +618,7 @@
     // rows where the speed changes; where that cannot play the same, the
     // fitter decides from the frames.
     var plain = core.explicitSpeeds(song);
-    if (core.pacedDue()) yield;
+    if (core.pacedDueAhead()) yield;
     var bars = !(options && options.bars === false);
     var cells = plain ? yield* smallestCellsSteps(plain, bars) : null;
     if (cells) return cells;
@@ -669,9 +669,9 @@
     var modes = ['repeats', 'all'];
     for (var i = 0; i < modes.length; i++) {
       var mode = modes[i];
-      if (core.pacedDue()) yield;
+      if (core.pacedDueAhead()) yield;
       var split = yield* formats.splitBarsSteps(song, mode);
-      if (split && core.pacedDue()) yield;
+      if (split && core.pacedDueAhead()) yield;
       var r = split ? exportCells(split, true) : null;
       if (r && r.bytes.length < best.bytes.length) { delete r.fromSource; r.report.bars = mode; best = r; }
     }

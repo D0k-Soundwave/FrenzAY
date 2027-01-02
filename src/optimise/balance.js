@@ -293,10 +293,9 @@
   //   The hiss's band summed every 2 Hz up to 2,000 Hz (where the offset
   //     remover ripples) and every 50 Hz above [A]. All three are the
   //     first choices, not tuned to the comparison set.
-  //   PIECE_FRAMES 256 [A]: frames worked through between asks of the one
-  //     clock's look-ahead (core.pacedDueAhead), which yields where the
-  //     paced run's time would be up by the next piece (UIX-023). It was
-  //     1,024 [A] with a yield after every piece (about 20 s of song; a
+  //   PIECE_FRAMES 256 [A]: frames worked through between yields (about
+  //     5 s of song), so the paced runner's look-ahead ends a chunk on a
+  //     short step (UIX-023). It was 1,024 [A] (about 20 s of song; a
   //     5-minute song's whole balance took 85 ms in Node), until a piece
   //     took 50 ms on Firefox [M, 2 January 2027, the long MIDI import of
   //     tests/e2e/paced-steps.spec.js, folder-firefox, 1 worker].
@@ -484,7 +483,7 @@
     // frames: one chip's register frames; who: holders(); names: the parts;
     // rate: frames a second; gains: each channel's gain in mono; share(x):
     // the { share } to yield when x (0 to 1) of this chip's work is done.
-    // Asks the look-ahead every PIECE_FRAMES frames. -> [{ part, db, frames }]
+    // Yields every PIECE_FRAMES frames. -> [{ part, db, frames }]
     function* estimateSteps(frames, who, names, rate, gains, share) {
       var n = frames.length;
       var env = envelopeFrames(frames, rate);
@@ -513,7 +512,7 @@
           M[i] = m;
           P[i] = p;
           if (heard[i]) frameCount++;
-          if (i % PIECE_FRAMES === PIECE_FRAMES - 1 && core.pacedDueAhead()) yield share((at + i / n / 2) / names.length);
+          if (i % PIECE_FRAMES === PIECE_FRAMES - 1) yield share((at + i / n / 2) / names.length);
         }
         // The running sum of the steady level, sample by sample, at the
         // frame boundaries, for the offset remover's moving mean.
@@ -541,7 +540,7 @@
           }
           sum += (P[k] + off / OFFSET_POINTS) * len;
           count += len;
-          if (k % PIECE_FRAMES === PIECE_FRAMES - 1 && core.pacedDueAhead()) yield share((at + 0.5 + k / n / 2) / names.length);
+          if (k % PIECE_FRAMES === PIECE_FRAMES - 1) yield share((at + 0.5 + k / n / 2) / names.length);
         }
         out.push({ part: name, db: count && sum > 0 ? 10 * Math.log(sum / count) / Math.LN10 : -Infinity, frames: frameCount });
         yield share((at + 1) / names.length);

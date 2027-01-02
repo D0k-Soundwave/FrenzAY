@@ -5358,7 +5358,7 @@
    },
    "help.ways": {
     "title": "How do you like to work?",
-    "what": "Shows the first-start choice again: Simple, a timeline like a DAW, or a tracker.",
+    "what": "Picks how {app} looks when you write: Simple, a timeline like a DAW, or a tracker. Change it here at any time.",
     "units": "",
     "terms": []
    },

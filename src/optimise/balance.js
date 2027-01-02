@@ -103,8 +103,8 @@
   // planner's part names, or the channel's name in a block of cells (the
   // second chip's named chip2-A and so on), and every name in the order
   // first heard. In steps (UIX-023): yields every HOLDERS_PIECE frames where
-  // the paced run's time is up (core.pacedDue), so a long song's frames do
-  // not hold the page in one step. -> { who, names }
+  // the paced run's time would be up by the next piece (core.pacedDueAhead),
+  // so a long song's frames do not hold the page in one step. -> { who, names }
   //   HOLDERS_PIECE 512 [A]: frames between asking the time; a piece is a
   //   fraction of a millisecond.
   var HOLDERS_PIECE = 512;
@@ -119,7 +119,7 @@
       return n;
     };
     for (var i = 0; i < frames.length; i++) {
-      if (i && i % HOLDERS_PIECE === 0 && core.pacedDue()) yield;
+      if (i && i % HOLDERS_PIECE === 0 && core.pacedDueAhead()) yield;
       var lane = k === 0 && lanes ? lanes[i] : null;
       var f = frames[i];
       var chs = [];
@@ -293,13 +293,18 @@
   //   The hiss's band summed every 2 Hz up to 2,000 Hz (where the offset
   //     remover ripples) and every 50 Hz above [A]. All three are the
   //     first choices, not tuned to the comparison set.
-  //   PIECE_FRAMES 1,024 [A]: frames worked through between yields (about
-  //     20 s of song; a 5-minute song's whole balance took 85 ms in Node).
+  //   PIECE_FRAMES 256 [A]: frames worked through between asks of the one
+  //     clock's look-ahead (core.pacedDueAhead), which yields where the
+  //     paced run's time would be up by the next piece (UIX-023). It was
+  //     1,024 [A] with a yield after every piece (about 20 s of song; a
+  //     5-minute song's whole balance took 85 ms in Node), until a piece
+  //     took 50 ms on Firefox [M, 2 January 2027, the long MIDI import of
+  //     tests/e2e/paced-steps.spec.js, folder-firefox, 1 worker].
   //   SEQUENCE_SHARE 0.3 [A]: the share of the work that making the frames
   //     is taken as, for the progress line (0.39 s of 1.04 s over the 121 songs measured).
   var FIR_POINTS = 2048;
   var OFFSET_POINTS = 8;
-  var PIECE_FRAMES = 1024;
+  var PIECE_FRAMES = 256;
   var SEQUENCE_SHARE = 0.3;
   // The envelope's shapes: what it does first and after its first 32
   // steps: 0 slide down, 1 slide up, 2 hold at the bottom, 3 hold at the
@@ -479,7 +484,7 @@
     // frames: one chip's register frames; who: holders(); names: the parts;
     // rate: frames a second; gains: each channel's gain in mono; share(x):
     // the { share } to yield when x (0 to 1) of this chip's work is done.
-    // Yields every PIECE_FRAMES frames. -> [{ part, db, frames }]
+    // Asks the look-ahead every PIECE_FRAMES frames. -> [{ part, db, frames }]
     function* estimateSteps(frames, who, names, rate, gains, share) {
       var n = frames.length;
       var env = envelopeFrames(frames, rate);
@@ -508,7 +513,7 @@
           M[i] = m;
           P[i] = p;
           if (heard[i]) frameCount++;
-          if (i % PIECE_FRAMES === PIECE_FRAMES - 1) yield share((at + i / n / 2) / names.length);
+          if (i % PIECE_FRAMES === PIECE_FRAMES - 1 && core.pacedDueAhead()) yield share((at + i / n / 2) / names.length);
         }
         // The running sum of the steady level, sample by sample, at the
         // frame boundaries, for the offset remover's moving mean.
@@ -536,7 +541,7 @@
           }
           sum += (P[k] + off / OFFSET_POINTS) * len;
           count += len;
-          if (k % PIECE_FRAMES === PIECE_FRAMES - 1) yield share((at + 0.5 + k / n / 2) / names.length);
+          if (k % PIECE_FRAMES === PIECE_FRAMES - 1 && core.pacedDueAhead()) yield share((at + 0.5 + k / n / 2) / names.length);
         }
         out.push({ part: name, db: count && sum > 0 ? 10 * Math.log(sum / count) / Math.LN10 : -Infinity, frames: frameCount });
         yield share((at + 1) / names.length);
@@ -551,7 +556,13 @@
   function* partLoudnessFromFramesSteps(song) {
     var engine = App.engine;
     if (!engine || !engine.Ayumi || !engine.FILTER_TAPS || !engine.DC_FILTER_SIZE || !engine.mixerOptions) return null;
-    var r = yield* core.sequenceSongSteps(song);
+    // A play that keeps (the sequencer's options.keep): the loop's second
+    // and third times through are taken from the first where they come
+    // together, not played and stored again, the same frames frame for
+    // frame. Played again, a long song's times through fill the browser's
+    // young heap with frames that all stay, and clearing it paused one
+    // step by 70 ms or more on Firefox (UIX-023).
+    var r = yield* core.sequenceSongSteps(song, { keep: true });
     yield { share: SEQUENCE_SHARE };
     var rate = core.rateOf(song);
     var s = core.stereoOf(song);
